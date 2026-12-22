@@ -1253,6 +1253,12 @@ Yes. Tick **Don't encode again (the picture goes on the disc as it is)** in the
 title's properties. The line below it says whether your file can go on so. For
 what to export, see [Without encoding again](#bd-copy).
 
+**I quit while a build was running. Is something left behind?**
+
+No. The encoding stops with oncemore, also when it was paused, and what was
+half written is removed. Titles that were finished are kept and used by the
+next build. See [Checking and building](#build).
+
 **I changed one menu. Is everything encoded again?**
 
 No. Titles and menus that did not change are used again. See [Checking and

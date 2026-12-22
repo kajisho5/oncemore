@@ -14198,7 +14198,35 @@ How that is done, the same for every part of 2.0:
 
 ## 498. Nothing keeps running when the app is gone
 
-(2.0, encode: being made)
+The app asks "A build is running. Quit and stop it?", then sent the engine SIGTERM. The engine had nothing that
+listened, so it died and ffmpeg went on for hours, or stayed paused for ever. The same after a crash, a Force Quit, a
+`kill` of a command, and when the program that asks the MCP server went away.
+
+* **One place starts programs**: `rust/src/children.rs`. `spawn` and `output` stand for std's and keep the process id
+  until the program was waited for; the id leaves the list in the moment in which it is freed, under one lock, so no
+  signal reaches a program that got the same number later. What opens a window (the browser, the Finder, a file's own
+  program) is the person's and is started past it; a test counts those.
+* **`end_all`**: nothing new is started; SIGTERM, then SIGCONT, to every program (a paused one does not act on
+  SIGTERM alone; in this order it does not run on for a moment); every job's controls are cancelled, so what is half
+  written goes as when the person stops it (§188); SIGKILL after two seconds; a second more for the jobs to tidy.
+* **Signals**: SIGTERM, SIGINT and SIGHUP, for the server, a command and MCP alike; the exit status is 128 + the
+  signal. A second one ends at once, after a SIGKILL to all. `nohup` is respected. A command that is told to stop says
+  "interrupted", as with Ctrl-C.
+* **The app is gone without a word**: macOS cannot be asked to end a program with its parent. The app holds a pipe that
+  is the engine's standard input (`gui --lifeline`) and never writes to it; however the app goes, `kill -9` too, the
+  engine reads the end of it and calls `end_all`. The programs get /dev/null and not that pipe.
+* **The engine is gone without a word**: with `--lifeline` it leads a group of processes, and the app signals the
+  group when the engine ended, however it did. On Quit the app waits up to four seconds for the engine.
+* **A burn** ends too, as it does with Stop: quitting asked first. After a crash of the app its disc is spoiled.
+
+*Tried* on Linux with a real build: each signal, running and paused; the app killed with -9; the engine killed with -9
+and its group signalled as main.swift does it; a command whose encoder was paused; MCP. main.swift was not compiled
+here (no Swift): `macos/smoke_test.sh` checks on a Mac that the engine ends when the app quits and when it is killed.
+
+*Not possible*: ending the encoder when the app and the engine are both killed with -9 in the same moment. The next
+start removes the marks they left in the cache.
+
+`tests/test_2_encode.py` (NothingLeftRunning).
 
 ## 499. The free space asked for is what is needed
 

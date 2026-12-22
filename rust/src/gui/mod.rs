@@ -755,8 +755,8 @@ pub fn note_recent(path: &str) {
 /// `oncemore-core gui [project] [--port N] [--no-browser] [--json] [-v]`,
 /// as `oncemore gui` takes them; the exit status.
 pub fn main(args: &[String]) -> i32 {
-    let usage = "usage: oncemore-core gui [-h] [--json] [-v] [--port PORT] [--no-browser] [project]";
-    let (mut project, mut port, mut browser, mut json_mode) = (None::<String>, 0u16, true, false);
+    let usage = "usage: oncemore-core gui [-h] [--json] [-v] [--port PORT] [--no-browser] [--lifeline] [project]";
+    let (mut project, mut port, mut browser, mut json_mode, mut lifeline) = (None::<String>, 0u16, true, false, false);
     let mut i = 0;
     while i < args.len() {
         let a = &args[i];
@@ -774,6 +774,8 @@ pub fn main(args: &[String]) -> i32 {
             }
             "--no-browser" => browser = false,
             "--json" => json_mode = true,
+            // (the app: its engine ends when its input does; DECISIONS §498)
+            "--lifeline" => lifeline = true,
             "-v" | "--verbose" => {}
             _ if a == "--port" || a.starts_with("--port=") => {
                 let Some(v) = value(&mut i) else {
@@ -803,6 +805,13 @@ pub fn main(args: &[String]) -> i32 {
         }
         i += 1;
     }
+    if lifeline {
+        crate::children::lifeline();
+    }
+    crate::children::on_signals(|sig| {
+        crate::children::end_all();
+        std::process::exit(128 + sig);
+    });
     let mut path = crate::pypath::abspath(project.as_deref().unwrap_or("."));
     if sys::isfile(&path) {
         path = sys::dirname(&path);
@@ -845,6 +854,7 @@ pub fn main(args: &[String]) -> i32 {
         let url = url.clone();
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_millis(500));
+            // (the browser is the person's: it stays when oncemore ends, §498)
             let _ = std::process::Command::new(opener)
                 .arg(url)
                 .stdout(std::process::Stdio::null())

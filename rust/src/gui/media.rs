@@ -104,14 +104,13 @@ fn project_from(app: &App, body: &Body, check_files: bool) -> Res<Box<Project>> 
     app.build(&project_or_saved(app, body)?, check_files, false, None)
 }
 
-/// Popen of a program that shows something, not waited for
+/// Popen of a program that shows something, not waited for. (The window it opens is the person's: it stays when
+/// oncemore ends, §498; so std's own Command, not children::spawn.)
 fn show(cmd: Vec<String>) {
+    use std::process::Stdio;
     std::thread::spawn(move || {
-        let mut host = tools::ProcessHost::new("");
-        let mut sp = tools::Spawn::new(cmd);
-        sp.stdout = tools::Io::DevNull;
-        sp.stderr = tools::Io::DevNull;
-        let _ = tools::Host::spawn(&mut host, &sp, None);
+        let mut c = std::process::Command::new(&cmd[0]);
+        let _ = c.args(&cmd[1..]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
     });
 }
 
@@ -1315,6 +1314,7 @@ fn update_download(ctx: &mut Ctx) -> Res<()> {
     };
     let app = app.clone();
     std::thread::spawn(move || {
+        let _working = crate::children::Working::begin();
         let mut progress = |got: i64, total: i64| {
             let mut u = lock(&app.update);
             json::set(&mut u.state, "received", Json::Int(got));

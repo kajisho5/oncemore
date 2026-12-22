@@ -113,6 +113,11 @@ install (below).
 While a build, a transcode or a burn runs, the app keeps the Mac from
 sleeping when idle, and ⌘Q, closing the window or opening another project
 first asks *A build is running. Quit and stop it?* (Cancel is the default).
+Nothing keeps running afterwards: the encoder ends with the app, also one
+that was paused, and also when the app crashed or was forced to quit; what
+was half written is removed (2.0, DECISIONS §498). A command ends in the same
+way on Ctrl-C, `kill` and a closed terminal, and the MCP server when the
+program that asks it is gone.
 Before the window goes (⌘Q, closing it, opening another project) the app
 waits a few seconds for the page to save what is not saved yet; if it
 cannot, it asks: **Keep Window Open** (the default) or **Quit Anyway**.
@@ -2544,12 +2549,13 @@ cache, a disk's free space), both are given the same recorded answers or
 the same real files. The crate uses the standard library only and is not
 published.
 
-`oncemore-core gui <folder> [--no-browser] [--port N]` is the GUI server's
+`oncemore-core gui <folder> [--no-browser] [--port N] [--lifeline]` is the GUI server's
 frame in Rust (DECISIONS §416): the same address line, token, Host check,
 headers, static files, error answers and job registry as `oncemore gui`,
 with every one of its handlers (DECISIONS §437). `tests/rust_gui_parity.py`
 starts both servers on the same project and compares every answer byte for
-byte.
+byte. With `--lifeline`, which the Mac app gives it, the server ends when its
+standard input does (DECISIONS §498).
 
 `oncemore-core cli mcp [--root DIR]` is the MCP server in Rust (DECISIONS
 §422): the same JSON-RPC on stdio, the same tool list and schemas, and the
