@@ -13745,8 +13745,9 @@ clock are checked by the tests' own reading of Annex C, not by a verifier.
 
 1.6.30's CI failed on the Mac alone, in one of its tests and not in the app. A Mac's
 temporary folder is `/var/…`, a link to `/private/var/…`. The app gives the place a file
-really is, and the test compared that with the path it had made. The same had happened
-once before, in `test_walk_459`. Each time costs a round of CI.
+really is, and the test compared that with the path it had made. Two
+tests of `test_walk_459` do the same; they run on Linux only, and nobody saw it there.
+Each time costs a round of CI.
 
 * **`tools/test_part.py` gives every test a temporary folder that is a link**, on Linux
   too. The old test fails there now, before a push.

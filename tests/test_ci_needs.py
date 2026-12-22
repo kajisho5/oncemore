@@ -76,8 +76,8 @@ class SlowMachine(unittest.TestCase):
 
 
 class ATemporaryFolderAsAMacs(unittest.TestCase):
-    """Two of 1.6.27 to 1.6.30's Mac failures were a test's own, of one kind:
-    it compared a path with the place the app gives for it (DECISIONS §479)."""
+    """1.6.30 failed on a Mac alone in a test's own words: it compared a path
+    with the place the app gives for it (DECISIONS §479)."""
 
     def test_every_test_gets_a_link(self):
         seen = []

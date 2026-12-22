@@ -52,7 +52,7 @@ def make_project(folder):
 @unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
 class TestAssistant(unittest.TestCase):
     def setUp(self):
-        self.dir = tempfile.mkdtemp(prefix="oncemore-assistant-")
+        self.dir = os.path.realpath(tempfile.mkdtemp(prefix="oncemore-assistant-"))
         self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
         make_project(self.dir)
         self.server = test_gui.GuiServer(self.dir)
