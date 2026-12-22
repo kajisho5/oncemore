@@ -49,6 +49,7 @@ DIALOGS = {
     "shortcutsSheet": [("shortcutsSheet()", ".shortcuts tr")],
     "folderBox": [(f"folderBox('{m}')", ".fb-item, #fb-list .hint") for m in ("new", "open", "save_as", "queue")],
     "burnImageBox": [("burnImageBox()", ".fb-item, #fb-list .hint")],
+    "soundLevelsBox": [("soundLevelsBox()", "#lv-table tr:nth-child(2) td.mono:nth-child(3)")],
     "linkFilesBox": [("linkFilesBox()", ".fb-item, #fb-list .hint")],
     "burnImageRun": [("S.burnTest = true; burnImageRun({ path: '/tmp/x.iso', kind: 'dvd', bytes: 1e9 })", "#bi-test-hint")],
     "titleFieldsBox": [(T1 + f"titleFieldsBox('{k}')", "#tf-ok") for k in ("interpret_footage", "transcode_settings")],
@@ -212,6 +213,14 @@ class TestDialogs(unittest.TestCase):
                 page.locator("#modal " + row).click()
                 until(page, "S.sel.view === 'title' && S.sel.id === 't2'")
                 closed()
+            # how loud the titles are: the loudness of the one pressed (its name, or one of its files)
+            for row, tid in (("[data-lv=t1] [data-seen]", "t1"), ("[data-lv=t2] .hint[data-seen]", "t2")):
+                page.evaluate("select('disc')")
+                self.show(page, *DIALOGS["soundLevelsBox"][0])
+                page.locator("#lv-table " + row).first.click()
+                closed()
+                until(page, f"S.sel.view === 'title' && S.sel.id === '{tid}'")
+                focus("#inspector [data-k='audio.loudness']")
             # the times found: their picture
             self.show(page, *DIALOGS["chaptersAtScenes"][0])
             page.locator("#modal .dlg-why", has_text="Find").wait_for()
