@@ -23,6 +23,8 @@ break a test of any age (§464). Before a push:
 
     python tools/test_part.py --slow --changed
 
+Every form gives the tests a temporary folder that is a link, as a Mac's is.
+
 Without CI, run the whole suite with
 `python -m unittest discover -s tests -t .`.
 """
@@ -31,8 +33,10 @@ import concurrent.futures
 import glob
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 
@@ -128,7 +132,24 @@ def reached(files):
 def run(names, no_skip=False, workers=None, slow=0):
     """Run each name by itself, several at a time; the names that failed.
     `slow`: the app's answers late by up to that many milliseconds."""
-    env = dict(os.environ, ONCEMORE_TEST_SLOW=str(slow)) if slow else None
+    top = tempfile.mkdtemp(prefix="om-")
+    try:
+        return _run(names, no_skip, workers, dict(os.environ, TMPDIR=linked(top), **(
+            {"ONCEMORE_TEST_SLOW": str(slow)} if slow else {})))
+    finally:
+        shutil.rmtree(top, ignore_errors=True)
+
+
+def linked(top):
+    """A temporary folder in `top` that is a link, as a Mac's is (/var is
+    /private/var there): a test that takes the two paths for one, or for two,
+    fails here and not only on a Mac (§479)."""
+    os.mkdir(os.path.join(top, "real"))
+    os.symlink("real", os.path.join(top, "tmp"))
+    return os.path.join(top, "tmp")
+
+
+def _run(names, no_skip, workers, env):
     def one(name):
         begun = time.monotonic()
         r = subprocess.run([sys.executable, "-m", "unittest", "-v", name], cwd=ROOT, env=env,

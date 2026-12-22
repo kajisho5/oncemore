@@ -75,6 +75,25 @@ class SlowMachine(unittest.TestCase):
             self.assertEqual(test_part.reached({"oncemore/gui/static/app.js"}), [])
 
 
+class ATemporaryFolderAsAMacs(unittest.TestCase):
+    """Two of 1.6.27 to 1.6.30's Mac failures were a test's own, of one kind:
+    it compared a path with the place the app gives for it (DECISIONS §479)."""
+
+    def test_every_test_gets_a_link(self):
+        seen = []
+
+        def child(cmd, env=None, **_):
+            at = env["TMPDIR"]
+            seen.append((os.path.isdir(at), os.path.realpath(at) == at, env.get("ONCEMORE_TEST_SLOW")))
+            seen.append(at)
+            return mock.Mock(returncode=0, stdout=b"Ran 1 test in 0.1s\n\nOK\n")
+        with mock.patch("subprocess.run", child), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(test_part.run(["a"], workers=1), [])
+            self.assertEqual(test_part.run(["a"], workers=1, slow=700), [])
+        self.assertEqual([seen[0], seen[2]], [(True, False, None), (True, False, "700")])
+        self.assertFalse(os.path.exists(seen[1]) or os.path.exists(seen[3]))      # (and is taken away)
+
+
 class CiNeeds(unittest.TestCase):
     def test_every_no_skip_job_installs_what_its_tests_need(self):
         self.assertEqual(ci_needs.problems(ci_text()), [])

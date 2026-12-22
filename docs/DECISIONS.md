@@ -13740,3 +13740,15 @@ Not tried: a set-top player, and a file DaVinci Resolve itself wrote. The buffer
 clock are checked by the tests' own reading of Annex C, not by a verifier.
 `tests/test_copy_478.py`, `tests/test_bdcopy.py`, `test_h264disc` in
 `tests/test_rust_parity.py`.
+
+## 479. The tests' temporary folder is a link, as a Mac's is
+
+1.6.30's CI failed on the Mac alone, in one of its tests and not in the app. A Mac's
+temporary folder is `/var/…`, a link to `/private/var/…`. The app gives the place a file
+really is, and the test compared that with the path it had made. The same had happened
+once before, in `test_walk_459`. Each time costs a round of CI.
+
+* **`tools/test_part.py` gives every test a temporary folder that is a link**, on Linux
+  too. The old test fails there now, before a push.
+
+`tests/test_ci_needs.py` (`ATemporaryFolderAsAMacs`).
