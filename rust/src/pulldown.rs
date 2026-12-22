@@ -71,12 +71,12 @@ fn soft_pulldown_at(b: &mut [u8], touched: &mut Vec<usize>) -> i64 {
 
 /// The file's bytes to look at and change: a private map (§505), of which only what is changed takes memory, and
 /// which changes nothing in the file; an empty file's are none.
-struct Bytes {
+pub(crate) struct Bytes {
     at: *mut u8,
     len: usize,
 }
 
-fn read(path: &str) -> Result<Bytes> {
+pub(crate) fn read(path: &str) -> Result<Bytes> {
     use std::os::unix::io::AsRawFd;
     extern "C" {
         fn mmap(at: *mut u8, len: usize, prot: i32, flags: i32, fd: i32, from: i64) -> *mut u8;

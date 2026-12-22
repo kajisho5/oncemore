@@ -1009,7 +1009,7 @@ pub fn read_path(path: &str) -> Result<Document> {
 }
 
 /// The file's bytes: mapped, as only the pictures used are looked at in it (§505); what cannot be mapped is read
-fn bytes_of(path: &str) -> std::io::Result<vtskit::mapped::Buffer> {
+pub(crate) fn bytes_of(path: &str) -> std::io::Result<vtskit::mapped::Buffer> {
     match vtskit::mapped::Buffer::map(path) {
         Ok(m) => Ok(m),
         Err(_) => std::fs::read(path).map(vtskit::mapped::Buffer::Mem),

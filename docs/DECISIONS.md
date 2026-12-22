@@ -14231,4 +14231,99 @@ pressed there opens that title's loudness (`tests/test_dialogs_470.py`).
 
 ## 505. Faster, smaller, nothing done twice
 
-(2.0, speed: being made)
+For the Rust engine and the page. The Python engine is as it was, and what is
+answered, written and drawn is the same byte for byte (the parity tests).
+
+**Counted first.** `tools/count_work.py` puts a stand-in for each program in
+PATH that notes its words (and what is in the temporary files they name) and
+becomes the real one, and drives the app's page through a disc of 10 menus and
+30 titles. Before and after, on one machine that was busy with other work, so
+only what is counted says something (debug builds; "again": started before with
+the same words and the same files):
+
+| action | ffmpeg | ffprobe | of them again | MB read | processor s |
+|---|---|---|---|---|---|
+| open the project | 9 → 8 | 62 → 32 | 31 → 0 | 193 → 129 | 7.3 → 6.4 |
+| the page read again | 0 → 0 | 5 → 0 | 5 → 0 | 22.6 → 1.5 | 0.6 → 0.4 |
+| a label changed (its check) | 3 → 1 | 56 → 0 | 57 → 0 | 146 → 21 | 6.5 → 2.3 |
+| a title's name changed | 1 → 0 | 5 → 0 | 6 → 0 | 41.7 → 0.1 | 0.8 → 0.3 |
+| a menu's preview | 8 → 5 | 58 → 0 | 60 → 0 | 101 → 23 | 5.6 → 0.9 |
+| the same preview again | 7 → 0 | 33 → 0 | 40 → 0 | 73.8 → 0.5 | 3.3 → 0.2 |
+| another menu's preview | 4 → 2 | 30 → 0 | 31 → 0 | 94 → 21 | 2.9 → 0.5 |
+| back to the menu, the flowchart, the disc, the simulator | 13 → 1 | 0 | 6 → 0 | 233 → 1.2 | 1.3 → 0.7 |
+| the Monitor plays | 6 → 2 | 0 | 2 → 0 | 108 → 0.5 | 0.7 → 0.1 |
+| a build (4 menus, 6 titles) | 29 → 25 | 16 → 16 | 0 → 0 | 138 → 112 | 10.4 → 10.5 |
+| the same build again | 7 → 3 | 8 → 8 | 15 → 11 | 68 → 45 | 2.0 → 2.0 |
+
+**What a program answered is kept** (`rust/src/kept.rs`). Python keeps some
+answers for the process; the Rust engine made its caches new at each request.
+Rather than one cache more for each caller, the question is known where every
+program is started (`tools::ProcessHost`): what ffprobe says of a file, what an
+ffmpeg can do, a measurement of a file (`-f null -`) and one picture
+(`-frames:v 1`). The key is the program, its words and the files they name: a
+file by its device, number, size and both its times, one in the folder a menu is
+drawn in by its content (the folder has another name each time). So a file put
+in another's place under the same name, size and date is asked about again. Not
+kept: a file written less than two seconds ago (it may change again with nothing
+of that changing), a list that names other files, a pass or a filter that leaves
+a file, a program that failed. Two who ask the same at once wait for one answer.
+At most 32 MB, what was used longest ago first; an answer over 4 MB is not kept.
+Pictures drawn for measuring are nearly all black and are kept as runs (a frame
+of 415 KB in about 3 KB).
+
+The labels of all menus are drawn by one ffmpeg (§481); each of its pictures is
+kept as if it had been drawn alone, so after an edit only the label that changed
+is drawn, and a build does not measure what its own check has measured.
+
+**A font** for Japanese is some 20 MB and was read whole by every look at its
+tables, four times a preview. The engine reads it but for the tables with the
+letters' shapes, which it never looks at, once while the file stays as it is
+(24 MB at most).
+
+**Memory.** Read in pieces or mapped now, no longer whole: an encoded title whose
+flags are set (`pulldown`; a title of hours is gigabytes) or
+whose pictures are counted (angles), a Blu-ray's subtitle streams for the cache's
+key, a Photoshop file, the two files a template compares, a font or picture given
+to the page. The pictures of the check come 30 to 60 at a time and are now taken
+one by one. Limits where there was none: what is known of files (2,000) and of
+their sound (200). The most memory, in MB (debug builds, 10 menus and 30 titles;
+the long title is one of 4 minutes in 24p with an angle, a disc of 477 MB):
+
+| | before | after |
+|---|---|---|
+| at the start | 20.1 | 20.9 |
+| the first check of the menus | 48.0 | 53.7 |
+| a menu's preview | 40.6 | 31.1 |
+| between them, at rest | 22 to 23 | 30 to 31 |
+| a video of 94 MB brought in | 23.0 | 31.4 |
+| a build of the long title: its own memory | 241.0 | 24.9 |
+| the same, with the mapped files, which the system takes back when it needs them | 498.6 | 501.3 |
+
+So the engine holds about 8 MB more at rest, the font and the answers, for the work
+not done again; bringing a video in was in pieces before.
+
+**The page.** Each view was gone round seven times: 206 to 210 listeners, 1,520
+nodes each time, and nothing is drawn while nothing happens, so nothing was
+changed there. Asked for once now: what a file is, when two places want it at the
+same moment, and the ways through the disc, which the flowchart asked for each
+time it was opened and the assistant once more (13 KB each).
+
+**The app.** The engine carried the parity tests' driver: without it
+(`--no-default-features`) the binary is 11.5 MB instead of 13.2 (Linux, x86_64,
+symbols stripped). Left out of the bundle: the web player's files, which are in
+the engine, and the style guide (28 KB). Link-time optimisation of the whole engine takes
+another 0.04 MB (0.4 %) and two thirds more processor time for each release build (276 s,
+not 167), so it is not used.
+
+**Looked at and left.** Reading and checking the project at each request: 0.02 s
+of a debug build for 10 menus and 30 titles, less than keeping it would risk. The
+15 pictures of a title's timeline are 15 starts of ffmpeg, each a seek; one
+program for all would read a long recording from end to end. A command line's
+build again asks ffprobe about each file once, as it is a process of its own; an
+answer kept on the disk would have to be trusted over versions of ffprobe.
+Functions nothing calls any more in `rust/` are taken out when all parts of 2.0
+are together.
+
+**Not known.** Nothing of this was measured on a Mac. There the time a file's
+attributes changed also moves when Finder or Spotlight writes one: the file is
+then asked about once more, which costs a start and no wrong answer.

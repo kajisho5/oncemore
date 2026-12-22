@@ -181,6 +181,10 @@ fn question(s: &Spawn) -> Option<(String, Option<String>)> {
     if (probe || measured) && !matches!(s.stderr, Io::Pipe | Io::Stdout) {
         return None;
     }
+    // (a pass or a filter that leaves a file of its own is not a question alone)
+    if words.iter().any(|w| w == "-pass" || w == "-report" || measured && (w.contains("file=") || w.contains("filename="))) {
+        return None;
+    }
     let mut key = format!("{}\0{:?}\0{:?}", signature(&s.cmd[0])?, matches!(s.stdout, Io::Pipe), matches!(s.stderr, Io::Stdout));
     let full = |w: &str| match &s.cwd {
         Some(d) if !w.starts_with('/') => format!("{d}/{w}"),
@@ -220,11 +224,13 @@ fn question(s: &Spawn) -> Option<(String, Option<String>)> {
             if w.contains("subtitles=") || w.contains("ass=") || w.contains("movie=") {
                 return None;
             }
+            let said = work.as_ref().map_or(w.clone(), |d| w.replace(d.as_str(), "\u{1}"));
+            // (a filter that reads a file from elsewhere: what is in it is not known here)
+            if said.contains("=/") || said.contains("='/") {
+                return None;
+            }
             key += "\0";
-            key += &match &work {
-                Some(d) => w.replace(d.as_str(), "\u{1}"),
-                None => w.clone(),
-            };
+            key += &said;
         }
     }
     if files == 0 && (probe || measured) && !able {
@@ -417,6 +423,29 @@ mod tests {
         assert!(pack(&vec![0u8; 720 * 576]).len() < 4000);
     }
 
+    /// A title of gigabytes takes no memory of the engine's own while it is gone through
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_large_file_is_not_held() {
+        let own = || -> u64 {
+            let s = std::fs::read_to_string("/proc/self/status").unwrap();
+            let l = s.lines().find(|l| l.starts_with("RssAnon:")).unwrap().to_string();
+            l.split_whitespace().nth(1).unwrap().parse::<u64>().unwrap() >> 10
+        };
+        let path = std::env::temp_dir().join(format!("oncemore-large-{}", std::process::id()));
+        std::fs::File::create(&path).unwrap().set_len(256 << 20).unwrap();
+        let p = path.to_str().unwrap();
+        let before = own();
+        let mut m = crate::pulldown::read(p).unwrap();
+        assert_eq!((m.len(), m.iter().step_by(4096).map(|b| u64::from(*b)).sum::<u64>()), (256 << 20, 0));
+        m[5] = 7; // (changed in memory only)
+        let d = crate::psd::bytes_of(p).unwrap();
+        assert_eq!(d.base()[..8], [0; 8]);
+        assert_eq!(d.base().iter().step_by(4096).map(|b| u64::from(*b)).sum::<u64>(), 0);
+        assert!(own() < before + 100, "{} MB, then {}", before, own());
+        std::fs::remove_file(&path).unwrap();
+    }
+
     #[test]
     fn what_is_kept() {
         let of = |w: &str| {
@@ -439,6 +468,9 @@ mod tests {
         assert!(!of(&format!("{d}/ffprobe -v error {d}/none.mp4")));
         assert!(of(&format!("{d}/ffmpeg -hide_banner -filters")));
         assert!(of(&format!("{d}/ffmpeg -i {d}/a.mp4 -af loudnorm -f null -")));
+        assert!(!of(&format!("{d}/ffmpeg -i {d}/a.mp4 -vf lut3d=file=/x.cube -frames:v 1 {d}/x.png")));
+        assert!(!of(&format!("{d}/ffmpeg -i {d}/a.mp4 -pass 1 -f null -")));
+        assert!(!of(&format!("{d}/ffmpeg -i {d}/a.mp4 -vf metadata=print:file={d}/x -f null -")));
         assert!(!of(&format!("{d}/ffmpeg -f lavfi -i testsrc -f null -")));
         assert!(of(&format!("{d}/ffmpeg -i {d}/a.mp4 -frames:v 1 {d}/x.png")));
         assert!(!of(&format!("{d}/ffmpeg -i {d}/a.mp4 {d}/x.mpg")));
