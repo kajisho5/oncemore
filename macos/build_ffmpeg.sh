@@ -223,9 +223,8 @@ master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000
 if grep -i "disabled" "$CHECK/log" >&2; then echo "x265 does not keep to the 4K disc's rules" >&2; exit 1; fi
 got="$("$PREFIX/bin/ffprobe" -v error -select_streams v:0 -of default=nw=1:nk=1 \
   -show_entries stream=profile,width,height,pix_fmt,level,color_transfer,color_primaries \
-  "$CHECK/uhd.hevc" | sort | tr '\n' ' ')"
-want="153 2160 3840 bt2020 Main 10 smpte2084 yuv420p10le "
-[ "$(tr ' ' '\n' <<< "$got" | sort | tr -d '\n')" = "$(tr ' ' '\n' <<< "$want" | sort | tr -d '\n')" ] ||
+  "$CHECK/uhd.hevc" | tr '\n' ' ')"
+[ "$got" = "Main 10 3840 2160 yuv420p10le 153 smpte2084 bt2020 " ] ||
   { echo "the 4K pictures are not what the disc needs: $got" >&2; exit 1; }
 rm -rf "$CHECK"
 if [ "$(uname -s)" = Darwin ]; then
