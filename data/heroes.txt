@@ -1,6 +1,6 @@
 engine|Project files|Read, checked, written back.|||18.4
 rail|Launch|From the command to the answer.|212 ms|3.0 ms|71
-discs|Menu rendering|In the time Python draws one, Rust draws thirteen.|13.8 s|1.06 s|13.0
+discs|Menu rendering|Thirteen in the time of one.|13.8 s|1.06 s|13.0
 domino|Disc simulator|Every button, every jump, before you burn.|284 ms|10 ms|28
 wave|Blu-ray sound|One hour of 24-bit PCM.|2.19 s|0.39 s|5.6
 ring|Disc space|What fits, to the last sector.|||17.9

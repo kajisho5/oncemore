@@ -35,3 +35,16 @@
 - どのコマで止めても、ポスターになる。
 - 数字の場面は、音を消しても1.6秒で読める。
 - ちらつき、ノイズ、文字の欠け、見切れが1つもない。全コマを自分の目で確かめてから出す。
+
+
+## Said by the owner after the first whole draft (2026-12-22, 21:09)
+- "最後の余韻とかもっと残してね": the end needs room. After the last hit the logo stands, the camera keeps a very slow
+  drift, the dust settles, the music's tail (reverb and a low drone) dies away by itself, then a slow fade to black and
+  about a second of black silence. At least 8 s from the last hit to the end (3.2 s in the draft). Every line of the end card
+  must have come in fully and stand long enough to be read twice.
+- "なんか解像度悪い？": the draft was 400x225 blown up to 960x540. The final is 1920x1080 (3D at 1600x900 or more).
+- What 2.0 is: released as a normal version with all eight new things in it, not a beta. The end card says so ("in development" goes).
+- "X用で1:1かiPhoneで綺麗に見える解像度で作ってもいいからね" (21:12): the film is made square, 1:1, for X on an iPhone. Every
+  shot is composed again for the square: the subject fills the width, words are big enough to read on a phone (the
+  smallest line about 13 pt at 390 pt wide, that is 40 px of 1200), nothing sits where the player's controls and
+  the time are (bottom 90 px, corners).
