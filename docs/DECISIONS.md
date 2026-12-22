@@ -14160,6 +14160,8 @@ How that is done, the same for every part of 2.0:
   validators pass over the word; Python then walks project and schema together (`schemalite.newer`) and
   refuses with `needs_2_0`, naming each place.
 * `GET /api/state` of the Rust engine says `"engine": "rust"`; the page asks `is2()` before it draws a control.
+  A command marked `in2: true` in `COMMANDS` is in no menu, key or list without that engine, and so is a line
+  of the guide; `MENU_2` puts 2.0's commands into the menu bar, each after the item it belongs to.
 * A new endpoint is in `NEW_IN_2` of `rust/src/gui/api.rs`, a new MCP tool in `rust/src/mcp_tools_2.json`.
   A new command or option is declared in both engines, so that the help and the contract stay one, and
   Python's refuses it (`cli.in_2_0`, `cli.needs_2_0`).
@@ -14169,6 +14171,9 @@ How that is done, the same for every part of 2.0:
 * Its tests are `tests/test_2_*.py`, on the parts of `tests/engine20.py`. They need the engine and are skipped
   without one, so `tools/test_part.py --engine` fails when one of them skips. CI runs them on Linux, the page's
   with late answers once more (§460), and on a Mac what needs no page (§490).
+
+The list of how loud the titles are (§480) met the rule of §469 here: a title's name, or one of its files,
+pressed there opens that title's loudness (`tests/test_dialogs_470.py`).
 
 `tests/test_since_491.py`, `tests/test_2_engine.py`, `tests/test_ci_needs.py`.
 

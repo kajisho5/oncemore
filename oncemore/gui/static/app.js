@@ -782,6 +782,7 @@ const I18N = {
     remove_media_kept: "These are used in the project and stay: {x}", remove_media_all_used: "The {n} files chosen are all used in the project, so none is removed. Point their uses at other files first with File > Replace asset….",
     remove_unused_none: "Every file in the list is used in the project.",
     // 2.0 picture
+    gd_picture_bars: "Remove black bars, or cut the picture's edges", gd_picture_turn: "Turn a picture that lies on its side", gd_picture_bright: "Make a dark recording brighter, or change its colours",
     pic_adjust: "Adjust picture", pic_crop: "Crop", pic_head: "Adjust picture", cmd_adjust_picture: "Adjust picture", cmd_crop_picture: "Crop picture",
     pic_ask: "Encode this title again?", pic_ask_text: "This picture goes on the disc as it was recorded. To change it, it has to be encoded again: that takes time, a little quality is lost, and its size changes. The sound settings stay as they are.",
     pic_ask_yes: "Encode it and change", pic_ask_no: "Leave it as it is", pic_scope: "What to adjust", pic_scope_title: "The whole title", pic_scope_clip: "This clip only ({n}: {f})",
@@ -1577,6 +1578,7 @@ const I18N = {
     remove_media_kept: "次のファイルはプロジェクトで使われているため残します：{x}", remove_media_all_used: "選んだ {n} 個のファイルはすべてプロジェクトで使われているため、削除しません。先に「ファイル」＞「アセットを置き換え…」で別のファイルに置き換えてください。",
     remove_unused_none: "一覧のファイルはすべてプロジェクトで使われています。",
     // 2.0 picture
+    gd_picture_bars: "黒帯を消したい、映像の端を切りたい", gd_picture_turn: "横向きになった映像の向きを直したい", gd_picture_bright: "暗い録画を明るくしたい、色を直したい",
     pic_adjust: "映像を調整", pic_crop: "切り抜き", pic_head: "映像の調整", cmd_adjust_picture: "映像を調整", cmd_crop_picture: "映像を切り抜く",
     pic_ask: "このタイトルを作り直しますか？", pic_ask_text: "この映像は、いまは録画のままディスクに入ります。映像を変えるには作り直しが必要です。時間がかかり、画質が少し下がり、サイズが変わります。音声の設定は変わりません。",
     pic_ask_yes: "作り直して変更する", pic_ask_no: "そのままにする", pic_scope: "調整する範囲", pic_scope_title: "タイトル全体", pic_scope_clip: "このクリップだけ（{n}：{f}）",
@@ -2955,6 +2957,16 @@ const ICONS = {
   eyeOff: svg('<path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".45"/><path d="M2.5 13.5l11-11" stroke="currentColor" stroke-width="1.4"/>'),
   mtnS: svg('<path d="M3 12l3-4 2 2 2-3 3 5z" fill="currentColor"/>'),
   mtnL: svg('<path d="M0.5 14l4.5-7 3 3.5 3-5 4.5 8.5z" fill="currentColor"/>'),
+  // 2.0 picture
+  // 2.0 sound
+  // 2.0 menus
+  // 2.0 look
+  // 2.0 check
+  // 2.0 reopen
+  // 2.0 encode
+  // 2.0 avchd
+  // 2.0 uhd
+  // 2.0 speed
 };
 // the panel being worked in gets an amber outline
 function markFrame() {
@@ -3638,6 +3650,8 @@ const SEEN = {
   menuid: () => { if (!$("#menu-id")) { S.element = null; S.sels = []; renderMain(); renderInspector(); } const f = $("#menu-id"); f?.scrollIntoView({ block: "center" }); f?.focus(); },
   listname: () => $('#main [data-k="name"], #inspector [data-k="name"]')?.focus(),
   source: () => gotoTitleField(seenTitle(), '[data-k="source"]'),
+  // (the list of how loud the titles are: the loudness of the one pressed; §480)
+  loud: (el) => gotoTitleField(el.dataset.id, '[data-k="audio.loudness"]'),
   clips: () => { const b = $("#clip-box"); if (b) { b.scrollIntoView({ block: "center" }); b.querySelector("input, select, button")?.focus({ preventScroll: true }); } else select("title", seenTitle()); },
   // (a sound of the title's own list, or the one sound it has)
   audio: (el) => { const id = seenTitle(), ti = P().titles.find((x) => x.id === id);
@@ -6505,7 +6519,7 @@ function soundLevelsBox() {
     const on = all.map((x) => x.on).filter((v) => v !== null).sort((a, b) => a - b), mid = on[on.length >> 1];
     const word = (x) => (x.on === null || on.length < 2 ? "" : x.on <= mid - 3 ? t("lv_quiet") : x.on >= mid + 3 ? t("lv_loud") : "");
     $("#lv-table").innerHTML = `<table class="budget-table"><tr><th>${t("col_name")}</th><th>${t("lv_col_file")}</th><th>${t("lv_col_peak")}</th><th>${t("lv_col_disc")}</th><th></th></tr>${all.map((x) => `<tr data-lv="${esc(x.id)}">
-      <td>${esc(x.ti.name || x.ti.id)}${levelPlaces(x.ti).length > 1 ? ` <span class="hint">${esc(x.place.path.replace(/^media\//, ""))}${x.place.stream ? " #" + x.place.stream : ""}</span>` : ""}</td>
+      <td><span ${seen("loud", "seen_edit", `data-id="${esc(x.id)}"`, x.ti.name || x.ti.id)}>${esc(x.ti.name || x.ti.id)}</span>${levelPlaces(x.ti).length > 1 ? ` <span class="hint" ${seen("loud", "seen_edit", `data-id="${esc(x.id)}"`, x.place.path)}>${esc(x.place.path.replace(/^media\//, ""))}${x.place.stream ? " #" + x.place.stream : ""}</span>` : ""}</td>
       <td class="mono">${!x.r ? "…" : x.r.none ? "—" : x.r.loudness == null ? "—" : levelNumber(x.r.loudness)}</td><td class="mono">${x.r?.peak != null ? levelNumber(x.r.peak) + " dB" : ""}</td>
       <td class="mono">${x.on === null ? "" : levelNumber(x.on)}</td><td class="warn">${esc([word(x), levelCopied(x.ti) ? t("lv_copied") : ""].filter(Boolean).join(LANG === "ja" ? "、" : ", "))}</td></tr>`).join("")}</table>`;
     $("#lv-said").textContent = levelJob ? levelBusyText() : on.length > 1 && all.every((x) => x.r) && !all.some(word) ? t("lv_even") : "";
@@ -11045,7 +11059,7 @@ function aboutBox() {
   $("#about-sponsor").onclick = () => openLink(SPONSOR_URL);
 }
 function shortcutsSheet() {
-  const rows = Object.entries(COMMANDS).filter(([, c]) => c.key && !c.app).map(([id, c]) => `<tr><td><span ${seen("cmd", "seen_cmd", `data-cmd="${id}"`)}>${esc(t("cmd_" + id))}</span></td><td class="mono">${esc(keyLabel(c.key))}</td></tr>`).join("");
+  const rows = Object.entries(COMMANDS).filter(([id, c]) => c.key && !c.app && cmdHere(id)).map(([id, c]) => `<tr><td><span ${seen("cmd", "seen_cmd", `data-cmd="${id}"`)}>${esc(t("cmd_" + id))}</span></td><td class="mono">${esc(keyLabel(c.key))}</td></tr>`).join("");
   openModal(`<h2>${t("cmd_shortcuts")}</h2><table class="shortcuts">${rows}
     <tr><td>${esc(t("nudge"))}</td><td class="mono">← ↑ → ↓ / ${esc(keyLabel("shift"))}</td></tr></table>`);
 }
@@ -11203,8 +11217,6 @@ const COMMANDS = {
   trim: { run: gotoTrim, when: () => inTitle() && canTrim(curTitle()) },
   trim_start: { run: () => setTrim(curTitle(), "in", S.playhead[curTitle().id] || 0), when: () => inTitle() && canTrim(curTitle()) },
   trim_end: { run: () => setTrim(curTitle(), "out", S.playhead[curTitle().id] || 0), when: () => inTitle() && canTrim(curTitle()) },
-  adjust_picture: { since2: true, run: adjustPicture, when: () => inTitle() && canPicture(curTitle()) },
-  crop_picture: { since2: true, run: cropPicture, when: () => inTitle() && canPicture(curTitle()) },
   join_files: { run: joinFilesBox, when: () => hasProject() && joinChoice().length >= 2, why: () => (hasProject() ? "why_join" : "why_no_project") },
   set_poster: { run: setPosterFrame, when: () => inTitle() && !curTitle().slideshow, why: () => whyChapter() },
   save_frame: { run: saveFrame, when: () => inTitle() && !curTitle().slideshow && !!frameSource() },
@@ -11258,11 +11270,26 @@ const COMMANDS = {
   sponsor: { run: () => openLink(SPONSOR_URL) },
   check_updates: { run: checkUpdates },
   about: { run: aboutBox },
+  // -- 2.0 (DECISIONS §491): in2 leaves a command out of the menus, the keys and the lists without the Rust engine
+  // 2.0 picture
+  adjust_picture: { in2: true, run: adjustPicture, when: () => inTitle() && canPicture(curTitle()) },
+  crop_picture: { in2: true, run: cropPicture, when: () => inTitle() && canPicture(curTitle()) },
+  // 2.0 sound
+  // 2.0 menus
+  // 2.0 look
+  // 2.0 check
+  // 2.0 reopen
+  // 2.0 encode
+  // 2.0 avchd
+  // 2.0 uhd
+  // 2.0 speed
 };
 // The menu bar, in the order disc authoring people know: File, Edit, Object,
 // Menu, Timeline, View, Window, Help. [label, items]: an item is a command,
 // "-", or [label, items] for a submenu. Commands marked app: true are only in
 // the Mac app's own menu bar (it does them itself).
+// (what 2.0 adds stands in MENU_2, after the item it follows)
+const cmdHere = (id) => !COMMANDS[id].in2 || is2();
 const MENUBAR = [
   ["m_file", ["new_project", "quick_disc", "open_project", ["m_open_recent", "@recent"], "-", "save", "save_as", "revert_backup", "-", "save_project_template", "import_template", "-",
     ["m_import_as", ["import_files", "link_files", "import_menu", "import_timeline", "import_slideshow", "import_popup"]], "import_psd", "import_disc",
@@ -11280,7 +11307,7 @@ const MENUBAR = [
   ["m_menu", ["new_menu", "chapter_index", "add_page", "delete_page", "-", "add_button", "add_text", "add_rectangle", "add_picture", "-", "set_link", "default_button",
     "set_first_play", "-", "colour_set", "save_template", "save_menu_file", "-", ["m_tools", ["tool_select", "tool_rotate", "tool_text", "tool_zoom"]]]],
   ["m_timeline", ["new_timeline", "new_slideshow", "join_files", "new_playlist", "chapter_playlist", "-", "add_audio_track", "compare_levels", "add_subtitle_track",
-    "import_subtitles", ["m_export_subs", ["export_subtitles", "export_subtitles_script"]], "-", "add_chapter", "chapters_interval", "chapters_scenes", "chapters_list", "chapters_from_source", "import_chapters", "export_chapters", "clear_chapters", "set_poster", "-", "trim", "trim_start", "trim_end", "-", "adjust_picture", "crop_picture", "-",
+    "import_subtitles", ["m_export_subs", ["export_subtitles", "export_subtitles_script"]], "-", "add_chapter", "chapters_interval", "chapters_scenes", "chapters_list", "chapters_from_source", "import_chapters", "export_chapters", "clear_chapters", "set_poster", "-", "trim", "trim_start", "trim_end", "-",
     "save_frame", "-", "prev_chapter", "next_chapter", "play"]],
   ["m_view", ["zoom_in", "zoom_out", "zoom_fit", "zoom_actual", "-", "safe_area", "routing", "snap", "-",
     "show_guides", "lock_guides", "clear_guides", "new_guide", "snap_guides", "-", "chapter_names", "-",
@@ -11290,6 +11317,28 @@ const MENUBAR = [
     "theme", "language", "-", "reload", "full_screen", "minimize", "zoom_window"]],
   ["m_help", ["help", "guide", "assistant", "shortcuts", "-", "check_updates", "sponsor", "about"]],
 ];
+// [the item it comes after, [items]], in the menu or submenu that has the item: a line for each part of 2.0
+const MENU_2 = [
+  // 2.0 picture
+  ["trim_end", ["-", "adjust_picture", "crop_picture"]],
+  // 2.0 sound
+  // 2.0 menus
+  // 2.0 look
+  // 2.0 check
+  // 2.0 reopen
+  // 2.0 encode
+  // 2.0 avchd
+  // 2.0 uhd
+  // 2.0 speed
+];
+for (const [after, items] of MENU_2) {
+  const put = (l) => {
+    const i = l.indexOf(after);
+    if (i >= 0) l.splice(i + 1, 0, ...items);
+    return i >= 0 || l.some((x) => Array.isArray(x) && Array.isArray(x[1]) && put(x[1]));
+  };
+  if (!MENUBAR.some(([, l]) => put(l))) throw new Error(`MENU_2: no ${after} in the menu bar`);
+}
 const MENU_ROLES = { m_file: "file", m_edit: "edit", m_window: "window", m_help: "help" };
 // the menu items as the page shows them (and posts them to the Mac app)
 function menuItems(ids) {
@@ -11298,10 +11347,11 @@ function menuItems(ids) {
     if (id === "-") { if (out.length && out[out.length - 1] !== "-") out.push("-"); continue; }
     if (Array.isArray(id)) {
       const [label, sub] = id, items = sub === "@recent" ? recentItems() : menuItems(sub);
+      if (!items.length) continue;       // (all of it is 2.0's, and this is not its engine)
       out.push({ label: t(label), sub: items, disabled: !items.some((x) => x !== "-" && !x.disabled) });
       continue;
     }
-    if ((COMMANDS[id].app && !IN_APP) || (COMMANDS[id].since2 && !is2())) continue;
+    if ((COMMANDS[id].app && !IN_APP) || !cmdHere(id)) continue;
     const it = cmdItem(id);
     it.why = cmdWhy(it);
     out.push(it);
@@ -13026,6 +13076,8 @@ function renderAssist() {
   box.onkeydown = (e) => { if (e.key === "Escape") { e.stopPropagation(); S.assistOpen = false; renderAssist(); $("#assistant [data-as=more]").focus(); } };
   box.querySelectorAll("[data-guide]").forEach((b) => (b.onclick = () => { S.assistOpen = false; renderAssist(); guideGo(b.dataset.guide, GUIDE.find((g) => g.id === b.dataset.guide).go); }));
   box.querySelectorAll("[data-node]").forEach((b) => (b.onclick = () => { const [k, ...r] = b.dataset.node.split(":"); if (LISTS[k]) select(k, r.join(":")); }));
+  // (a line of the story or of the problems, pressed anywhere, leads where its button does; §485)
+  box.querySelectorAll(".as-story > li, .as-problems > li").forEach((li) => (li.onclick = (e) => { if (!e.target.closest("button")) li.querySelector("[data-node]")?.click(); }));
   const list = () => {
     const q = $("#as-q").value, hits = assistQuestions(q);
     S.assistQ = q;
@@ -13099,6 +13151,20 @@ const GUIDE = [
   { id: "write_out", group: "write", go: { chart: true } },
   { id: "burn_iso", group: "write", go: { cmd: "burn_image", at: "#fb-list" } },
   { id: "copies", group: "write", go: { cmd: "burn_image", burnAuto: true, at: "#fb-list", where: ["bi_copies"] } },
+  // (in2: true: only with the Rust engine; §491)
+  // 2.0 picture
+  { id: "picture_bars", group: "start", in2: true, go: { need: "recording", cmd: "crop_picture", at: "#crop-bars" } },
+  { id: "picture_turn", group: "start", in2: true, go: { need: "recording", cmd: "adjust_picture", at: "#look-panel" } },
+  { id: "picture_bright", group: "start", in2: true, go: { need: "recording", cmd: "adjust_picture", at: "#look-panel" } },
+  // 2.0 sound
+  // 2.0 menus
+  // 2.0 look
+  // 2.0 check
+  // 2.0 reopen
+  // 2.0 encode
+  // 2.0 avchd
+  // 2.0 uhd
+  // 2.0 speed
 ];
 // The chart for writing out the disc: what to make, then how, then where the
 // app takes you (`go`: the Build panel with the format and output chosen, the
@@ -13253,7 +13319,7 @@ async function guideBox(tab, said) {
       ${tab === "tasks" ? `<input id="gd-search" type="search" placeholder="${esc(t("help_search"))}" aria-label="${esc(t("help_search"))}">` : ""}</div>
     <p class="hint warn" id="gd-said" ${said ? "" : "hidden"}>${esc(said || "")}</p>
     ${tab === "tasks" ? `<div class="gd-body" id="gd-tasks"><p class="hint">${esc(t("gd_tasks_hint"))}</p>
-      ${GUIDE_GROUPS.map((k) => `<section class="gd-group" data-group="${k}"><h3>${esc(t("gd_group_" + k))}</h3><ul>${GUIDE.filter((g) => g.group === k).map(entry).join("")}</ul></section>`).join("")}
+      ${GUIDE_GROUPS.map((k) => `<section class="gd-group" data-group="${k}"><h3>${esc(t("gd_group_" + k))}</h3><ul>${GUIDE.filter((g) => g.group === k && (!g.in2 || is2())).map(entry).join("")}</ul></section>`).join("")}
       <p class="help-none" hidden>${esc(t("help_none"))}</p></div>`
     : `<div class="gd-body"><p class="hint">${esc(t("gd_chart_hint"))}</p><div class="gd-chart-wrap"><div class="gd-chart" id="gd-chart">${guideChartHtml()}</div></div></div>`}
   </div>`, "help-card");
@@ -14293,7 +14359,7 @@ function runCommand(id, via = "menu") {
 // returned (a promise for one that asks the server before its dialog opens) }
 function startCommand(id, via = "menu") {
   const c = COMMANDS[id];
-  if (!c || !c.run || (c.when && !c.when())) return null;
+  if (!c || !c.run || !cmdHere(id) || (c.when && !c.when())) return null;
   closePopups();
   return { ran: c.run(via) };
 }
@@ -14329,7 +14395,7 @@ function keyMatches(spec, e) {
 const CLIPBOARD_KEYS = ["copy", "cut", "paste"];
 function commandKeys(e) {
   for (const [id, c] of Object.entries(COMMANDS)) {
-    if (!c.key || c.app || !keyMatches(c.key, e)) continue;
+    if (!c.key || c.app || !cmdHere(id) || !keyMatches(c.key, e)) continue;
     if (CLIPBOARD_KEYS.includes(id)) return true;
     if (c.when && !c.when()) return false;
     e.preventDefault();
