@@ -11,9 +11,16 @@ import tempfile
 import unittest
 
 from oncemore import avchd, bluray, build, encode
-from oncemore.errors import OncemoreError
+from oncemore.errors import OncemoreError, ProjectError
 from oncemore.project import load_project
+from tests import test_gui
 from tests.helpers import have
+from tests.test_assistant import until
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    sync_playwright = None
 
 try:
     from . import bluray_sim
@@ -86,6 +93,15 @@ class TestWhichTitles(unittest.TestCase):
         self.assertEqual(bluray.black_bytes(self.of(["menu:m", "stop"])), one)
         self.assertGreater(bluray.black_bytes(self.of(["menu:m"], end_black=12)), 2 * one)
 
+    def test_whole_seconds_from_none(self):
+        for n in (0, 1, 60):
+            self.assertEqual(self.of(["menu:m"], end_black=n).disc.bluray_end_black, n)
+        self.assertEqual(self.of(["menu:m"]).disc.bluray_end_black, 5)
+        for bad in (-1, 2.5, "5", None):
+            with self.assertRaises(ProjectError) as e:
+                self.of(["menu:m"], end_black=bad)
+            self.assertIn("disc.bluray.end_black", [i["path"] for i in e.exception.issues])
+
     def test_an_avchd_card_has_its_own_most(self):
         p = self.of(["menu:m"])
         cap = avchd.video_cap(p)
@@ -143,6 +159,40 @@ class TestTheDisc(unittest.TestCase):
         self.assertAlmostEqual(two["duration"], SECONDS, delta=0.1)
         self.assertEqual([round(c) for c in one["chapters"]], [0, 2])           # (none of the black's)
         self.assertNotIn("error", [k for k, _ in events])
+
+
+@unittest.skipUnless(sync_playwright, "needs playwright")
+class TestTheSetting(unittest.TestCase):
+    def test_in_the_disc_s_properties(self):
+        folder = os.path.realpath(tempfile.mkdtemp(prefix="oncemore-end-"))
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, "project.oncemore.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "disc": {"label": "X", "standard": "NTSC", "aspect": "16:9", "format": "bluray"},
+                       "titles": [], "menus": []}, f)
+        server = test_gui.GuiServer(folder)
+        self.addCleanup(server.close)
+        with sync_playwright() as p:
+            browser = test_gui.TestGuiBrowser.launch(self, p)
+            page = browser.new_page(viewport={"width": 1440, "height": 900}, locale="ja-JP")
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"{server.base}/#token={server.app.token}")
+            until(page, "S.project")
+            page.evaluate("() => { LANG = 'ja'; renderAll(); }")
+            page.click(".nav-item[data-view=disc]")
+            field = page.locator("#inspector [data-k='bluray.end_black']")
+            field.wait_for()
+            self.assertEqual((field.input_value(), field.get_attribute("placeholder")), ("", "5"))
+            of = page.locator("#inspector label", has=page.locator("[data-k='bluray.end_black']"))
+            self.assertIn("黒い画面", of.inner_text())
+            # (5 is the default and leaves no key; 0 is none at all)
+            for typed, kept in (("0", 0), ("12", 12), ("5", None), ("-3", 0), ("", None)):
+                field.fill(typed)
+                field.press("Tab")
+                until(page, f"(S.project.disc.bluray?.end_black ?? null) === {json.dumps(kept)}")
+            browser.close()
+        self.assertEqual(errors, [])
 
 
 class TestAFileThatIsCutOff(unittest.TestCase):

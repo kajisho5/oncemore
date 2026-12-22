@@ -13899,3 +13899,61 @@ The same late answers showed three more.
   for a font without one, are greyed with the box.
 
 `tests/test_classic_timeline.py`, `tests/test_thumb_483.py`, `tests/press_all.py`.
+
+## 488. Black after a title on a Blu-ray
+
+A user's show of 4 hours 19 minutes ended too early on their set-top player: at 17 seconds before
+the end the picture and the sound stopped together, stood for 0.8 s, one picture of three seconds
+later was shown, and then the menu came. The file on the disc has every picture. libbluray reads it to
+the end; VLC drops the last five to seven pictures at the same place, the jump to the menu.
+
+What we take from it, and have not proved: a player reads and decodes ahead of what it shows, and when
+the reading of a title ends it goes on to the navigation command at once and drops what it has not
+shown yet. What is lost is then an amount of data and not of time, here 10 to 14 MB, and a title of a
+low bit rate loses the more seconds by it. What a disc can do is to have something else there to lose.
+
+* **A title is followed by five seconds of black and silence**, as a second play item of its playlist
+  (bdmvkit's `Title.tail`), at 36 Mbit/s, near the most a Blu-ray lets pass: some 23 MB, twice what was
+  seen to be cut. A good player shows black for five seconds before the menu.
+* **It is black, and still that large.** Black compresses to nothing, so the picture carries noise of one
+  step round black (luma 15, 16), which no screen shows, and the encoder is told to fill its rate with
+  it. The other way, filler data between the pictures, was tried and gave 22 MB; whether a player's
+  reader counts what its decoder throws away is not known, so the noise was taken.
+* **An item and not the title's own last seconds.** The title's clip stays as it was encoded or copied,
+  its cache too; it works for a copied stream and for every kind of sound; one clip does for all titles
+  of the same rate and sound tracks. It does not help with a player that cuts at the end of every
+  clip and not only at the end of a title; such a player would skip on each disc whose film is made of
+  several clips.
+* **Not after a title that goes on to another title** (its end action, a playlist, Play all): the black
+  would stand between them. Only the last one of a playlist has it.
+* **`disc.bluray.end_black`** (*Black after a title*, in the disc's Blu-ray settings): the seconds, 5 when
+  absent, 0 for none. Its data is in the plan of the disc's room.
+* The black has no chapter of its own.
+* A DVD has nothing of the kind: none was seen to end early, and the decoder of a DVD holds 1.8 Mbit
+  ahead of the picture where a Blu-ray's holds 30.
+
+Beside it, two things a player may stumble on at the end of a clip were put right in the libraries: a
+clip is now a whole number of aligned units of 6144 bytes (bdmvkit 0.13.0; libbluray gave back up to 21
+packets less than a clip held), and the extents of a file over 1 GiB and the end of the image keep to
+the units too (udfkit 0.3.4).
+
+`tests/test_title_end_488.py`.
+
+## 489. A title cut short stops the build
+
+Looking for the cause of §488 we asked what a disc looks like when the title's data is not all there,
+and found that oncemore would write it without a word. A recording whose file was cut off (a copy that
+stopped, a full card) has its length in its head, and ffmpeg reads as far as the data goes, says
+something on the way and ends without an error. The sound, padded to the title's length, hid it.
+
+* **What was encoded or copied is measured** before it is used or cached: when the picture ends more than
+  half a second before the title does, the build looks at why. When the source is cut off, it stops
+  with `source_cut_off` and says at what time the file ends. When the source has pictures there, it stops
+  with `title_cut_short`: something went wrong, and a second try may do. When the source has no
+  picture there (its sound is longer, its last picture stays), nothing is wrong and the build goes on.
+* **Check project says it before**: an MP4, MOV or Matroska file whose head names more data than the file
+  has is told as a warning, with the file's name. It costs a few reads, so the check stays quick. A
+  transport stream names no length; the build finds that only where it can see pictures missing.
+* A part of a cut file that is there can be used: the warning stays, the build goes on.
+
+`tests/test_title_end_488.py`.
