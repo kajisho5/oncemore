@@ -1768,8 +1768,26 @@ async function api(path, { method = "GET", body, raw, keepalive } = {}) {
   else if (body !== undefined) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
   const res = await fetch(path, { method, headers, body: payload, ...(keepalive ? { keepalive: true } : {}) });
   const data = res.headers.get("Content-Type")?.includes("json") ? await res.json() : null;
+  await letGo();
   if (!res.ok) { const e = new Error((data && data.error) || res.statusText); e.data = data; e.status = res.status; throw e; }
   return data;
+}
+// The mouse is held down on something: it is being dragged, or half clicked. What an answer draws
+// anew would take it from under the mouse, and the drag or the click with it, so an answer that comes
+// in meanwhile waits until it is let go (§487). (Not on a field: its own list or caret takes the mouse,
+// and may keep the letting go to itself; for the same reason a move with nothing held ends it too.)
+const hand = { free: null, open: null };
+const letGo = async () => { while (hand.free) await hand.free; };
+for (const what of ["pointerdown", "pointerup", "pointercancel", "pointermove", "dragend", "drop", "blur"]) {
+  window.addEventListener(what, (ev) => {
+    if (what === "pointerdown") {
+      if (hand.free || ev.button !== 0 || secondaryClick(ev) || ev.target.closest?.("select, textarea, input:not([type=range]), [contenteditable=true]")) return;
+      hand.free = new Promise((ok) => { hand.open = ok; });
+    } else if (hand.free && !(what === "pointermove" && ev.buttons & 1) && !(what === "blur" && ev.target !== window)) {   // (a field left for it is no letting go)
+      const { open } = hand;
+      setTimeout(() => { if (hand.open === open) hand.free = hand.open = null; open(); }, 0);     // (after what the letting go itself does)
+    }
+  }, true);
 }
 const imgUrl = (endpoint, params) =>
   `/api/${endpoint}?` + new URLSearchParams({ ...params, ...(S.fileRev?.[params.path] ? { v: S.fileRev[params.path] } : {}), token: S.token }).toString();
@@ -5382,6 +5400,8 @@ function renderSlideshow(m, ti) {
   });
   dragReorder([...m.querySelectorAll("[data-slide]")].map((el) => ({ el, at: Number(el.dataset.slide) })),
     (a, b) => edit((x) => spliceMove(x.slides, a, b)));
+  // (the whole of the dashed box adds a picture, not only the list in it; §487)
+  m.querySelector(".slide.add").onclick = (ev) => { const f = $("#ss-add"); if (ev.target.closest("select")) return; f.focus(); try { f.showPicker?.(); } catch (e) { /* (its list opens with the keyboard) */ } };
   $("#ss-add").onchange = (e) => { if (e.target.value) edit((x) => { x.slides.push({ image: e.target.value }); }); };
   $("#ss-tr").onchange = (e) => edit((x) => { if (e.target.value === "crossfade") delete x.transition; else x.transition = e.target.value; });
   // (0.1 s or more, shorter than every picture (the check says when not);
@@ -5854,6 +5874,8 @@ async function renderSim(m) {
   // (what is on the screen, opened to edit: the button, or two presses on its empty part; §471)
   $("#sim-edit").onclick = () => $("#sim-status [data-seen]")?.click();
   $("#sim-screen").ondblclick = (e) => { if (!e.target.closest("button, a, video, [data-btn]")) $("#sim-edit").click(); };
+  // (the video playing on it, pressed: it stops and goes on, as ▶ does; §487)
+  $("#sim-screen").onclick = (e) => { if (e.target.matches("video")) press("play"); };
   if (edited) $("#sim-from").onclick = () => { S.simFrom = edited; simRestart(); };
   $("#sim-screen").onkeydown = async (e) => {
     // as on a player's remote: 0-9 press the button with that number (with
@@ -7876,7 +7898,7 @@ function loadFont(path) {
   if (loadedFonts.has(path) || typeof FontFace === "undefined") return;
   loadedFonts.add(path);
   new FontFace(fontFamily(path).slice(1, -1), `url(${imgUrl("file", { path })})`).load()
-    .then((f) => { document.fonts.add(f); if (S.sel.view === "menu") renderMain(); }).catch(() => {});
+    .then((f) => letGo().then(() => { document.fonts.add(f); if (S.sel.view === "menu") renderMain(); })).catch(() => {});
 }
 function cssColor(c) {
   if (!c) return "transparent";

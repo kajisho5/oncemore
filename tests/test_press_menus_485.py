@@ -74,6 +74,8 @@ class TestMenusPressed(press_all.Pressed, unittest.TestCase):
             wrong = []
             for o in parts:
                 q.fresh(press_all.VIEWS["main"], 60)
+                # (a picture on its way has no height: nothing is seen of it, and nothing is there to press)
+                page.wait_for_function("() => [...document.querySelectorAll('#stage img')].every((i) => i.complete && i.naturalHeight)")
                 at = "(o) => { const m = S.project.menus[0], e = { button: m.buttons, text: m.texts, shape: m.shapes, image: m.images }[o.kind][o.i]; return [e.x, e.y]; }"
                 b, was = page.locator("#stage " + o["sel"]).bounding_box(), page.evaluate(at, o)
                 x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
@@ -87,6 +89,55 @@ class TestMenusPressed(press_all.Pressed, unittest.TestCase):
                 elif now[0] <= was[0] or now[1] <= was[1]:
                     wrong.append(f"{o['sel']}: not moved ({was} to {now})")
             self.assertEqual(wrong, [])
+            self.assertEqual(self.errors, [])
+            browser.close()
+
+    def test_what_is_held_stays_in_the_hand(self):
+        """An answer of the app that comes in while the mouse is held down waits until it is let go:
+        what it drew anew took the thing from under the mouse, and the drag or the click with it."""
+        ask = """() => { window.__came = 0; api("/api/state").then(() => { window.__came = 1; renderAll(); }); }"""
+        # (the app has answered, and the page has had the time of two pictures to draw what came)
+        there = """() => new Promise((ok) => { const look = () => (window.__waits ? setTimeout(look, 20) : requestAnimationFrame(() => requestAnimationFrame(() => ok(window.__came)))); look(); })"""
+        held = (("a button on the menu", "main", '#stage .el[data-kind="button"][data-i="0"]', (30, 20), "S.project.menus[0].buttons[0].x"),
+                ("the corner of a thumbnail", "thumb", '.rz.thumb .rz-h[data-h="se"]', (30, 20), "S.project.menus[0].buttons[2].thumbnail.w"),
+                ("a colour's slider", "button", '#inspector input[type="range"]:not(.off)', (25, 0), "JSON.stringify(S.project)"),
+                ("a chapter in the timeline", "t1", '#tl .tl-chapter[data-tlch="1"]', (40, 0), "JSON.stringify(S.project.titles[0].chapters)"),
+                ("a click half done", "main", '#tools [data-tool="text"]', None, "S.tool"))
+        with press_all.sync_playwright() as p:
+            browser, q = self.presser(p)
+            page = q.page
+            for name, view, sel, by, now in held:
+                with self.subTest(name):
+                    q.fresh(press_all.VIEWS[view], 500, True)
+                    page.evaluate("() => { S.snap = false; S.snapGuides = false; }")
+                    it = page.locator(sel).first
+                    it.scroll_into_view_if_needed()
+                    b, was = it.bounding_box(), page.evaluate(now)
+                    x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+                    page.mouse.move(x, y)
+                    page.mouse.down()
+                    page.evaluate(ask)
+                    self.assertEqual(page.evaluate(there), 0, "it came in while the mouse was held")
+                    if by:
+                        page.mouse.move(x + by[0], y + by[1], steps=4)
+                    page.mouse.up()
+                    self.assertNotEqual(page.evaluate(now), was)
+                    page.wait_for_function("() => window.__came === 1")          # (and it is not lost)
+            # a field's own list or caret may keep the letting go to itself: nothing waits for that one,
+            # nor when the window is left with the button down
+            q.fresh(press_all.VIEWS["main"], 500, True)
+            page.locator("#search").hover()
+            page.mouse.down()
+            page.evaluate(ask)
+            page.wait_for_function("() => window.__came === 1")
+            page.mouse.up()
+            page.locator('#stage .el[data-kind="button"][data-i="0"]').hover()
+            page.mouse.down()
+            page.evaluate(ask)
+            self.assertEqual(page.evaluate(there), 0)
+            page.evaluate("() => { window.dispatchEvent(new Event('blur')); }")
+            page.wait_for_function("() => window.__came === 1")
+            page.mouse.up()
             self.assertEqual(self.errors, [])
             browser.close()
 

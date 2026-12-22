@@ -27,8 +27,13 @@ QUIET = {
         ".hint", "h2", "h3", "legend", ".seg-label", ".sub-head", ".layer-group", ".muted", ".fl", "label", "label > span", "div.field > span", ".empty",
         ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",
         ".align-tools", "#sim-status", "#sim-status > b", ".unused-label"],
+    # (a pixel wide: whether a point of the grid lies on one is the window's size and the fonts' doing)
+    "the edge of a window, and the line between two groups of buttons": [".float-window", ".sep"],
+    # (what is pressed there is the menu's buttons, the video and the remote's keys; two presses on the
+    # picture open what is on the screen)
+    "the television of the Simulator: its picture, the line over it, the body of the remote": ["#sim-screen > .base", "#sim-osd", "#remote"],
     "the empty part of a panel, a bar or a list": [
-        "#topbar", "#menurow", "#toolbar", "#tools > .sep", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-bar",
+        "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-bar",
         ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", ".next-step", ".panel-foot",
         ".job-ask", ".fw-title", ".fw-body", ".chapter-list li", "#flow", "svg.flow-svg", ".stage-wrap", ".insp-foot", "#statusbar", "#stage", "#stage > .bg", ".tl-empty .tl-ruler", ".group", ".row", "hr", ".sim-screen"],
 }
@@ -119,6 +124,14 @@ SEEN = r"""([quiet, skip]) => {
   const st = document.createElement("style"); st.textContent = "*{pointer-events:auto !important}"; document.head.appendChild(st);
   const seen = new Map();
   for (let y = 2; y < innerHeight; y += 5) for (let x = 2; x < innerWidth; x += 5) { const e = document.elementFromPoint(x, y); if (e) { if (!seen.has(e)) seen.set(e, []); seen.get(e).push([x, y]); } }
+  // (a line a pixel wide lies on a point of the grid or between two, as the fonts and the size of the
+  // window have it: what the grid did not meet is asked at its own edges, or another machine finds it)
+  for (const e of document.body.querySelectorAll("*")) {
+    const r = e.getBoundingClientRect(), mx = r.x + r.width / 2, my = r.y + r.height / 2;
+    if (seen.has(e) || !r.width || !r.height) continue;
+    const edge = [[mx, r.y + 0.5], [r.right - 0.5, my], [mx, r.bottom - 0.5], [r.x + 0.5, my]].filter(([x, y]) => document.elementFromPoint(x, y) === e);
+    if (edge.length) seen.set(e, edge);
+  }
   st.remove();
   const clear = (c) => !c || c === "transparent" || /rgba\(.*, 0\)$/.test(c);
   const back = (e) => { for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; if (!clear(c)) return c; } return ""; };
@@ -199,11 +212,11 @@ class Presser:
 
     def fresh(self, js, quiet=250, answered=False):
         """The view as it opens, with the page come to rest; `answered`: and every question it asked
-        the app answered (an answer still on its way draws a list or a chart anew: under the mouse,
-        or after the view was looked at)."""
+        the app answered, every picture there (an answer still on its way draws a list or a chart anew:
+        under the mouse, or after the view was looked at; a picture on its way has no height)."""
         self.page.evaluate(FRESH, js)
         self.page.wait_for_function("""([ms, answered]) => { const w = window.__rest ||= {}; if (!w.obs) { w.t = Date.now(); w.obs = new MutationObserver(() => { w.t = Date.now(); }); w.obs.observe(document.body, { subtree: true, childList: true, characterData: true }); }
-          if (answered && window.__waits) w.t = Date.now();
+          if (answered && (window.__waits || [...document.images].some((i) => !i.complete && i.loading !== "lazy"))) w.t = Date.now();
           if (Date.now() - w.t < ms) return false; w.obs.disconnect(); w.obs = null; return true; }""", arg=[quiet, answered], timeout=30000)
 
     def press(self, i, drag=False, wait=80):
@@ -234,13 +247,16 @@ class Presser:
         """What is pressed in the view, and which of it does nothing: [{key, words, says}] twice."""
         js = VIEWS[view]
         self.fresh(js, 500, True)
+        # (what is marked hidden and stands there all the same: a class that says how it is laid out wins over the mark)
+        self.ghosts = self.page.evaluate("() => [...document.querySelectorAll('[hidden]')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.outerHTML.slice(0, 120))")
         found = [i for i in self.page.evaluate(SEEN, [QUIET, "" if view in WHOLE else EVERYWHERE]) if not i["quiet"] and not i["already"] and not i["grey"]]
         out, clean = [], True
         for i in found:
             # (what says it is dragged is dragged; the rest is pressed)
             drag = "resize" in i["says"] or i["says"] in ("grab", "move", "crosshair")
             if not clean:
-                self.fresh(js, REST.get(view, 60))
+                # (what the app still answers is drawn too, and would be taken for an answer to the press)
+                self.fresh(js, REST.get(view, 60), not os.environ.get("ONCEMORE_TEST_SLOW"))
             clean = self.press(i, drag) is False
             if clean and drag:
                 clean = self.press(i) is False
@@ -289,6 +305,7 @@ class Pressed:
             dead = []
             for view in views:
                 found, nothing = q.dead(view)
+                self.assertEqual(q.ghosts, [], f"{view}: marked hidden, and shown")
                 self.assertGreater(len(found), FEW.get(view, 12), view)      # (the view opened, and was looked at)
                 dead += [f"{view}: {i['key']} “{i['words']}” ({i['says']}) at {i['x']},{i['y']}" for i in nothing]
             self.assertEqual(dead, [], "\nseen, and nothing happens when pressed:\n" + "\n".join(dead))
