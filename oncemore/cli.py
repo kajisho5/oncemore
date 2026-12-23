@@ -1343,9 +1343,9 @@ def make_parser():
     s.set_defaults(func=cmd_print_files)
 
     s = sub.add_parser("import-disc", parents=[common],
-                       help="a DVD's titles (a VIDEO_TS folder or an .iso) as titles of a "
+                       help="a DVD's or a Blu-ray's titles (its folder or an .iso) as titles of a "
                             "project, with their chapters")
-    s.add_argument("disc", help="a VIDEO_TS folder, a folder holding one, or a DVD .iso")
+    s.add_argument("disc", help="a VIDEO_TS or BDMV folder, a folder holding one, or an .iso")
     s.add_argument("project", nargs="?", default=".",
                    help="the project (made when the folder has none; default: current folder)")
     s.add_argument("--title", type=int, action="append", metavar="N",

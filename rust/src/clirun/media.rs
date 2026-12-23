@@ -924,7 +924,10 @@ impl Run<'_> {
     /// `oncemore import-disc` of a Blu-ray or a camera's card (2.0)
     fn import_bluray(&mut self, disc: &crate::reopen::Disc) -> Result<i32> {
         use crate::reopen::titles;
-        let why = |t: &Json| list(t, "why").iter().map(|x| text_of(&at(x, "message"))).collect::<Vec<_>>().join("; ");
+        let why = |t: &Json| {
+            let own = list(t, "why").iter().map(|x| text_of(&at(x, "message"))).collect::<Vec<_>>();
+            own.into_iter().chain(list(t, "encoded").iter().map(text_of)).collect::<Vec<_>>().join("; ")
+        };
         if self.flag("list") {
             let r = titles::look(disc, "bluray")?;
             let mut lines: Vec<String> = list(&r, "titles").iter().map(|t| {
@@ -952,7 +955,12 @@ impl Run<'_> {
         let path = pypath::join(&folder, project::PROJECT_FILENAME);
         let data = if pyos::exists(&path) { self.read(&path)? } else { Json::Obj(vec![]) };
         pyos::makedirs(&folder, true)?;
-        let want = titles::wanted(&self.arg("title"))?;
+        let mut numbers = self.arg("title");
+        if !numbers.truthy() && disc.kind == crate::tried::files::Kind::Dvd {
+            // (every title of a DVD, as this command always did)
+            numbers = Json::Arr(crate::discread::read_disc(&disc.path)?.iter().map(|t| at(t, "number")).collect());
+        }
+        let want = titles::wanted(&numbers)?;
         let cx = self.cx();
         let (data, report) = titles::import(&cx, disc, &data, &folder, want.as_deref(), &mut self.rep)?;
         self.build(&data, &path, false, None)?;
@@ -997,7 +1005,7 @@ impl Run<'_> {
         let disc = self.str("disc").unwrap_or_default();
         if !crate::contract::as_1_6() {
             match crate::reopen::open(&disc) {
-                Ok(d) if d.kind != crate::tried::files::Kind::Dvd => return self.import_bluray(&d),
+                Ok(d) if d.kind != crate::tried::files::Kind::Dvd || !self.flag("list") => return self.import_bluray(&d),
                 Err(e) if crate::tried::code_of(&e) == "disc_protected" => return Err(e),
                 _ => {}
             }
