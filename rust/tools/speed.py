@@ -208,7 +208,7 @@ def app(show, tmp, say):
         a = App(cmd + [show, "--no-browser"], env)
         a.ask("/api/state")
         row = {"start": min(starts), "memory": a.memory()}
-        for name, path in (("check after an edit", "/api/check"), ("draw the flowchart", "/api/graph")):
+        for name, path in (("check after an edit", "/api/validate"), ("draw the flowchart", "/api/graph")):
             times = []
             for n in range(25):
                 project["disc"]["label"] = f"RECITAL_{n}"          # (an edit: nothing is answered from before)
