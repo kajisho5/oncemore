@@ -870,6 +870,7 @@ const I18N = {
     uhd_time_new: "This is known after the first 4K title made on this computer. A two-hour film can take many hours; with “Start at” below it can run at night.",
     uhd_time_none: "Every title is encoded already: only the menus and the disc are still to be made.",
     uhd_as_is: "As the recording is", why_uhd_copied: "The recording goes on as it is, with its own colours",
+    au_uhd: "a player may refuse a 4K video that was not made for a disc (Use it as it is puts it on unchanged all the same)",
     // 2.0 speed
   },
   ja: {
@@ -1730,6 +1731,7 @@ const I18N = {
     uhd_time_new: "このパソコンで 4K のタイトルを 1 本作ると、わかるようになります。2 時間の映像では何時間もかかることがあります。下の「開始時刻」で、夜のあいだに作ることもできます。",
     uhd_time_none: "タイトルはどれもエンコード済みです。残りはメニューとディスクの作成だけです。",
     uhd_as_is: "録画のまま", why_uhd_copied: "録画をそのまま入れるので、色も録画のままです",
+    au_uhd: "ディスク用に作られていない 4K の映像は、読めないプレーヤーがあります（「そのまま入れる」を選ぶと、変えずに入れます）",
     // 2.0 speed
   },
 };
@@ -11282,8 +11284,8 @@ async function encSay(box, ti) {
   const plan = ti.transcode === "auto" && S.encPlan?.auto?.[ti.id];
   if (r?.copy && plan && ["room", "sound", "captions"].includes(plan.why)) r = plan;
   if (!box.isConnected) return;
-  // (1080i's headers are written anew when the person says so: it can go on)
-  const copy = r && (r.copy || (ti.transcode !== "auto" && r.why === "headers")), n = ((r && r.bps) / 1e6).toFixed(1);
+  // (1080i's headers are written anew when the person says so, and 4K goes on as it is only then: it can go on)
+  const copy = r && (r.copy || (ti.transcode !== "auto" && ["headers", "uhd"].includes(r.why))), n = ((r && r.bps) / 1e6).toFixed(1);
   box.classList.toggle("warn", !!r && !copy && ti.transcode === false);
   box.textContent = r === false ? t("copy_unknown") : !r ? "" : copy ? t({ auto: "enc_copy", true: "copy_can", false: "copy_will" }[encValue(ti)], { n })
     : ti.transcode === false && !isBD() ? t("enc_cannot", { why: encWhy(r) }) : encValue(ti) === "auto" ? t("enc_not", { why: encWhy(r) })

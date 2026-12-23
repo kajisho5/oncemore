@@ -14499,7 +14499,9 @@ the word *experimental* is in the format's name wherever it is chosen.
 * **Buttons and subtitles are drawn at 1920x1080** and the player scales them, as every description found says. How bright a player shows them over
   HDR is not known.
 * **x265's own rules** (`uhd-bd=1`): when it switches them off it says so in its log and goes on; the build stops then.
-* **HEVC as it is** (`transcode: false`), when it keeps to the rules; the check says why not. "auto" of the colours never copies by itself.
+* **HEVC as it is** (`transcode: false`), when it keeps to the rules; the check says why not. `"auto"` (§502) never does so by
+  itself here: hardly any HEVC is made for a disc, and what its encoder left out (the stream's own clock) is not written anew. The app says so, and that
+  *Use it as it is* puts it on unchanged. The check of a project does not read the file for it; the page's question about one title does.
 * **The Mac's encoder** (`hardware_encoder`) for SDR titles only: what it makes is read back. Written from Apple's and ffmpeg's descriptions; **not tried on a Mac**.
   A test has an ffmpeg that lists that encoder and makes the stream with x265: it showed that the rate was read as a number where it is
   a fraction, so that every stream would have been refused.

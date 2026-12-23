@@ -1972,8 +1972,8 @@ not change by them:
   Ordinary video in an HDR10 title keeps its look (white at 203 nits).
 * `transcode: false` puts HEVC on the disc as it is when it fits (Main 10,
   3840x2160, level 5.1 at most, a key frame every second); the check says why not.
-  `"auto"`, which new titles have, does so by itself when nothing else is to be
-  changed and there is room.
+  `"auto"` never does on a 4K disc: a player may refuse a video that was not made
+  for one, so putting it on unchanged is your own choice.
 * x265 at this size takes many hours for a long film. Build in the app says how
   long the titles still to be encoded will take, by the speed of the last 4K
   title made on this computer (so not before the first).

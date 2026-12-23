@@ -9,8 +9,8 @@ use std::sync::Mutex;
 /// Why a title is encoded
 #[derive(Clone, Debug)]
 pub struct Why {
-    /// for the page: a setting's, "video" (`said`: what the disc's rules have against it), "headers", "sound", "rate",
-    /// "hdr", "captions", "kind" or "room"
+    /// for the page: a setting's, "video" (`said`: what the disc's rules have against it), "headers", "uhd", "sound",
+    /// "rate", "hdr", "captions", "kind" or "room"
     pub code: &'static str,
     pub said: Vec<String>,
 }
@@ -63,8 +63,6 @@ fn floor(p: &Project, bd: bool) -> f64 {
     match (bd, p.disc.bluray_video.as_str()) {
         (false, _) => 6e6,
         (_, Some("720")) => 10e6,
-        // (half of the most a 4K title is given, as for 1080)
-        _ if p.disc.uhd.is_some() => 25e6,
         _ => 20e6,
     }
 }
@@ -120,7 +118,7 @@ impl<'e> Build<'e> {
                 }
                 continue;
             };
-            match self.auto_rules(p, &t, info, bd, web, avchd)? {
+            match self.auto_rules(p, &t, info, bd, web, avchd, false)? {
                 Ok(headers) => {
                     let t = &mut p.titles[i];
                     t.transcode = Json::Bool(false);
@@ -137,7 +135,9 @@ impl<'e> Build<'e> {
     }
 
     /// Whether the picture of an open title may go on the disc as it is, room aside, and whether its headers get a Blu-ray's clock (`bd_headers`); or why not
-    pub(super) fn auto_rules(&mut self, p: &Project, t: &Title, info: &Json, bd: bool, web: bool, avchd: bool) -> Result<std::result::Result<bool, Why>> {
+    /// `one`: the page asks of this title alone. On a 4K disc the answer is always no, but the page also says whether the person could have it so: only then is the file read for it.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn auto_rules(&mut self, p: &Project, t: &Title, info: &Json, bd: bool, web: bool, avchd: bool, one: bool) -> Result<std::result::Result<bool, Why>> {
         let why = |code: &'static str| Ok(Err(Why { code, said: vec![] }));
         let bps = encode::source_video_bps(info, bd)?;
         if let Some(x) = needs_encoding(t).filter(|x| !(bd && x.code == "bitrate")) {
@@ -148,6 +148,16 @@ impl<'e> Build<'e> {
         let v = t.bd_video.as_ref().map_or(p.disc.bluray_video.clone(), |k| s(k));
         if web || bd && ![s("1080"), s("720"), s("1080p"), s("2160")].contains(&v) {
             return why("kind");
+        }
+        // (hardly any HEVC is made for a disc, and what an encoder left out of it is not written anew: as it is is the person's own choice, §504)
+        if t.uhd.is_some() && !one {
+            let mut i = info.clone();
+            set(&mut i, "gop", int(1));
+            if let Some(x) = self.uhd_changed(t, info)? {
+                set(&mut i, "changed", s(&x));
+            }
+            let said = crate::uhd::copy_problems(&i, title_fps(t, p))?;
+            return Ok(Err(Why { code: if said.is_empty() { "uhd" } else { "video" }, said }));
         }
         // (a 4K disc has HDR; one whose range is to change is told so by bd_copy_reasons)
         if truthy(info, "hdr") && t.uhd.is_none() {
@@ -191,6 +201,9 @@ impl<'e> Build<'e> {
         if !said.is_empty() {
             return Ok(Err(Why { code: "video", said }));
         }
+        if t.uhd.is_some() {
+            return why("uhd");
+        }
         if whole && crate::bluray::interlaced_format(fps, &v.to_str())? {
             // (whole frames that a Blu-ray shows as 1080i: its headers would say of each picture what it is not made as.
             // The person's own choice, §478. At the other rates they only get the clock a Blu-ray has.)
@@ -227,7 +240,7 @@ impl<'e> Build<'e> {
                 } else {
                     t.video_mode = Some(encode::video_mode(&etitle(&t), &info, &edisc(&p.disc))?);
                 }
-                (self.auto_rules(p, &t, &info, bd, false, false)?.err(), encode::source_video_bps(&info, bd)?)
+                (self.auto_rules(p, &t, &info, bd, false, false, true)?.err(), encode::source_video_bps(&info, bd)?)
             }
         };
         let mut out = vec![("copy", Json::Bool(why.is_none())), ("bps", bps)];

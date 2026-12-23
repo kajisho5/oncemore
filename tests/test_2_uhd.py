@@ -235,7 +235,7 @@ class Uhd(Disc):
         self.assertIn("the frame is 320x180, not 3840x2160", str(got))
 
     def test_left_to_itself(self):
-        """transcode "auto": 4K HEVC that a disc can have is not made anew; a small one is, and so is one whose colours change"""
+        """transcode "auto" never puts a file on a 4K disc as it is; it says whether the person could, and of a file that cannot why"""
         d = self.folder()
         self.ffmpeg("-f", "lavfi", "-i", "testsrc=s=3840x2160:r=24000/1001:d=1.3", "-f", "lavfi", "-i", "sine=d=1.3", "-c:a", "ac3",
                     *PQ, os.path.join(d, "big.mkv"))
@@ -243,14 +243,26 @@ class Uhd(Disc):
         both = [{"id": "big", "source": "big.mkv", "transcode": "auto"}, {"id": "small", "source": "small.mkv", "transcode": "auto"}]
         self.write(d, self.project(both))
         auto = self.events("validate", d)[-1]["auto"]
-        self.assertTrue(auto["big"]["copy"], auto)
-        self.assertGreater(auto["big"]["bps"], 0)
+        self.assertEqual((auto["big"]["copy"], auto["big"]["why"], auto["big"]["said"]), (False, "uhd", []))
         self.assertEqual((auto["small"]["copy"], auto["small"]["why"]), (False, "video"))
         self.assertIn("the frame is 320x180, not 3840x2160 with square pixels", auto["small"]["said"])
         both[0]["dynamic_range"] = "sdr"
         self.write(d, self.project(both))
         auto = self.events("validate", d)[-1]["auto"]
         self.assertEqual((auto["big"]["copy"], auto["big"]["said"]), (False, ["its colours are changed for the disc"]))
+        # (what the app asks of one title, whatever is chosen: the file is read for it)
+        del both[0]["dynamic_range"]
+        both.append({"id": "rare", "source": "rare.mkv", "transcode": False})
+        self.ffmpeg("-f", "lavfi", "-i", "testsrc=s=3840x2160:r=24000/1001:d=2.5", *(x.replace("keyint=24", "keyint=240") for x in PQ),
+                    os.path.join(d, "rare.mkv"))
+        for way in ("auto", True, False):
+            both[0]["transcode"] = way
+            self.write(d, self.project(both))
+            server = self.serve(d)
+            ask = lambda t: server.call("/api/copy_check", "POST", {"project": self.read(d), "title": t, "auto": True})[1]["check"]  # noqa: B023, E731
+            self.assertEqual({k: ask("big")[k] for k in ("copy", "why", "said")}, {"copy": False, "why": "uhd", "said": []}, way)
+            self.assertGreater(ask("big")["bps"], 0)
+        self.assertEqual((ask("rare")["why"], ask("rare")["said"]), ("video", ["a group of pictures is 60 frames long (a key frame at least every second)"]))
 
     def test_an_image_and_the_test_disc(self):
         """The image says early or late that it is a 4K disc's (what the burning asks), and the player's test disc has both colours"""
