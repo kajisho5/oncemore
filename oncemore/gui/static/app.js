@@ -6837,7 +6837,7 @@ function renderTitleInspector(el) {
     ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
     <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? greyed("why_bars") : ""}></label>
     <label class="field"><span></span><label><input type="checkbox" data-k="tone_map" id="ti-tonemap" ${ti.tone_map === false ? "" : "checked"}> ${t("tone_map")}</label><div class="hint">${esc(t("tone_map_hint"))}</div></label>`}
-    ${is2() ? lookHtml(ti) : ""}
+    ${is2() ? picLookHtml(ti) : ""}
     <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t("menu_item", { m: menuName(id) })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
     <h3>${t("audio")}</h3>
     <div class="grid2">
@@ -6966,7 +6966,7 @@ function renderTitleInspector(el) {
     },
   });
   // the picture used as it is: nothing about its encoding applies
-  if (is2()) bindLook(el, ti);
+  if (is2()) bindPicLook(el, ti);
   const copy = el.querySelector("#ti-copy");
   copySaid(el, "ti-copy", ti);
   levelsHere(el, ti);
@@ -10423,7 +10423,7 @@ function whiteAt([r, g, b]) {
 
 // -- the panel, in the title's Properties: [name, slider from, to, number from, to] in %
 const LOOK_ROWS = [["brightness", -100, 100, -100, 100], ["contrast", 0, 200, -100000, 100000], ["saturation", 0, 300, 0, 300], ["warmth", -100, 100, -500, 500], ["tint", -100, 100, -500, 500]];
-function lookHtml(ti) {
+function picLookHtml(ti) {
   if (!canPicture(ti)) return "";
   const i = picScope(ti), l = lookOf(ti, i), pc = (v) => Math.round(v * 100), k = clipIndexAt(ti, S.playhead[ti.id] || 0);
   const turned = (l.turn ? ` ${l.turn}°` : "") + (l.fx ? " ⇋" : "") + (l.fy ? " ⇵" : "");
@@ -10439,7 +10439,7 @@ function lookHtml(ti) {
     <div class="row"><button class="small shrink" id="look-crop">${esc(t("pic_crop"))}</button><button class="small shrink" id="look-reset" ${lookPlain(l) ? greyed("why_look_plain") : ""}>${esc(t("look_reset"))}</button><button class="small shrink" id="look-others" ${P().titles.filter((x) => x.id !== ti.id && canPicture(x)).length ? "" : greyed("why_look_alone")}>${esc(t("look_others"))}</button></div>
     ${ti.angles?.length ? `<div class="hint">${esc(t("look_angles"))}</div>` : ""}</div>`;
 }
-function bindLook(el, ti) {
+function bindPicLook(el, ti) {
   const box = el.querySelector("#look-panel");
   if (!box) return;
   const clip = picScope(ti), now = lookOf(ti, clip), img = $("#frame"), time = S.playhead[ti.id] || 0;
@@ -10716,7 +10716,7 @@ function sndAddBox(kind, ti = curTitle()) {
   const files = [...mediaOf("audio"), ...mediaOf("video").filter((f) => f !== ti.source)];
   const bring = () => pickUpload(SND_FILES, false, ([path]) => sndAdd(ti.id, kind, path));
   if (!files.length) return bring();
-  openModal(`<h2>${t(kind === "music" ? "snd_add_music" : "snd_add_voice")}</h2>
+  openModal(`<h2>${esc(t(kind === "music" ? "snd_add_music" : "snd_add_voice").replace(/…$/, ""))}</h2>
     <label class="field"><span>${t("snd_in_project")}</span><select id="snd-file" size="${Math.min(10, Math.max(3, files.length))}">${files.map((f, i) => `<option value="${esc(f)}" ${i ? "" : "selected"}>${esc(f.replace(/^media\//, ""))}</option>`).join("")}</select></label>
     <div class="hint">${esc(t(kind === "music" ? "snd_add_music_hint" : "snd_add_voice_hint"))}</div>
     <div class="dlg-buttons"><button id="snd-bring">${t("snd_from_mac")}</button><span class="spacer"></span><button id="snd-ok" class="primary">${t("snd_put")}</button></div>`);
@@ -10984,6 +10984,8 @@ function sndSetFade(ti, change) {
 function sndMenu(target) {
   const ti = curTitle();
   if (!is2() || !ti || !target.closest("#tl")) return null;
+  // (a clip's own menu, a chapter's and a subtitle's stay theirs)
+  if (!target.closest(".snd-lane, .lane-audio, .snd-tfade")) return null;
   const el = target.closest(".snd[data-snd]"), why = whySound(ti), off = why ? { disabled: true, why: t(why) } : {};
   if (el) {
     const [kind, n] = el.dataset.snd.split(":"), i = Number(n), x = sndAudio(ti)[kind]?.[i];
@@ -11132,7 +11134,7 @@ function sndTitleBind(el, ti) {
     const all = [...box.querySelectorAll("[data-mixt]")], on = all.filter((y) => y.checked).map((y) => Number(y.dataset.mixt));
     sndEdit(ti.id, (a) => { if (on.length === all.length) delete a.mix_tracks; else a.mix_tracks = on; });
   }));
-  const pick = (parts) => titlesPicker(ti, t("snd_others"), parts, (x, what) => {
+  const pick = (parts) => titlesPicker(ti, t("snd_others").replace(/…$/, ""), parts, (x, what) => {
     x.audio = x.audio || {};
     if (what.own && !x.slideshow && !sndCopied(x)) { if (a.own_db === undefined) delete x.audio.own_db; else x.audio.own_db = a.own_db; for (const c of x.clips || []) delete c.own_db; }
     if (what.noise && !x.slideshow && !sndCopied(x)) { x.audio.denoise_db = a.denoise_db; for (const c of x.clips || []) delete c.denoise_db; }

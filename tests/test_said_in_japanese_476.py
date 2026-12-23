@@ -73,6 +73,20 @@ def reasons():
         list(given(body_of(build, "bd_copy_reasons"), "build.py", {}))
 
 
+def rust_says(shape):
+    """A sentence only the Rust engine says (2.0, DECISIONS §491): all its fixed words are in its source."""
+    src = []
+    for path in glob.glob(os.path.join(os.path.dirname(ENGINE), "rust", "src", "**", "*.rs"), recursive=True):
+        with open(path, encoding="utf-8") as f:
+            src.append(re.sub(r"\\\n\s*", "", f.read()).replace('\\"', '"'))
+    src = "\n".join(src)
+    words = [re.sub(r"\\(.)", r"\1", w) for w in re.split(r"\([^)]*\)[?*]?", shape.strip("/").strip("^$"))]
+    words = [w for w in words if len(w.strip(" :\"")) > 3]
+    # (a reason stands alone in the source, and after its beginning in the sentence)
+    parts = [p for w in words for p in w.split("as it is: ")]
+    return bool(words) and all(p.strip(" :") in src for p in parts)
+
+
 def variants(node, named=None):
     """The texts an expression can make, with its values filled in (`named`:
     the texts the names around it stand for); None when it is not a text."""
@@ -230,7 +244,7 @@ class TestSaidInJapanese(unittest.TestCase):
             unused = page.evaluate("""(l) => [...SAID_JA, ...SAID_COPY, ...SAID_CAPTION]
                 .filter(([re]) => !l.some((x) => re.test(x))).map(([re]) => String(re))""",
                 list(said) + reasons() + [re.sub(r"^cue \d+ at \S+: ", "", n) for n in noted])
-            self.assertEqual(unused, [])
+            self.assertEqual([x for x in unused if not rust_says(x)], [])
             # and a build's log says the same
             line = page.evaluate("logLine({ level: 'warn', message: 'video bitrate limited to 7000k by the DVD rate limit' })")
             self.assertEqual(line, "⚠ DVD の上限に合わせて、映像のビットレートを 7000k にしました。")

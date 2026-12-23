@@ -147,6 +147,14 @@ class Music(Pages):
             self.assertNotIn("speech", self.audio(page))
             page.wait_for_function("() => !document.querySelector('[data-dip]')")          # (a tone is nobody)
 
+    def test_the_other_rows_keep_their_menus(self):
+        with self.page(self.open(audio={"speech": []})) as page:
+            self.title(page)
+            for where, there in ((".snd-lane", True), (".tl-lane.video", False)):
+                page.locator(f"#tl {where}").first.click(button="right", position={"x": 300, "y": 30})
+                self.assertEqual(any("Add music" in x for x in page.locator(".popup button").all_inner_texts()), there, where)
+                page.keyboard.press("Escape")
+
     def test_match(self):
         """As loud as the title's own sound, both measured."""
         with self.page(self.open(audio={"speech": [], "music": [{"file": "media/song.wav", "volume_db": -12}]})) as page:
