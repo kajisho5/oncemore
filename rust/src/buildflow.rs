@@ -2129,6 +2129,10 @@ impl<'e> Build<'e> {
         if let Some(over) = crate::titleoverlay::title_key(t) {
             payload2.push(("overlays".into(), over));
         }
+        // (4K: one recording in HDR10 and in ordinary colours is two)
+        if let Some(made) = &t.uhd {
+            payload2.push(("uhd".into(), made.json()));
+        }
         let mut all: Vec<(&str, Json)> = payload.drain(..).collect();
         for (k, v) in &payload2 {
             all.push((k.as_str(), v.clone()));
