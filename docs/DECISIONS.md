@@ -14219,6 +14219,9 @@ through the recording are looked at and only what is black in all of them goes).
 * **A copied title, a template and a replaced file** take the pictures and
   fonts of its overlays along: these walks look at every file named in the
   project, so nothing was added for them.
+* **One thing is chosen at a time.** A text chosen over a title takes the
+  title's place in Properties; a press on another row's name in the timeline, or on a line
+  of the check, brings the title's back. The name of the row chooses the first.
 * **The player test disc** has a title with all of it: a black frame cut off,
   small thin letters and a logo that fades.
 
