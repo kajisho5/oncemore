@@ -203,7 +203,7 @@ pub fn coverage_of(data: &[u8]) -> Result<Coverage> {
 
 /// missing(path, text): the characters the font cannot draw, sorted
 pub fn missing(path: &str, text: &str) -> Result<Vec<char>> {
-    let cov = coverage(path)?;
+    let cov = crate::kept::coverage(path)?;
     let mut out: Vec<char> = text.chars().filter(|&c| !crate::unicode::space(c) && !cov.contains(c as u32)).collect();
     out.sort();
     out.dedup();

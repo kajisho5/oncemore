@@ -130,6 +130,10 @@ pub trait PrintHost {
     fn require(&mut self) -> Result<()>;
     /// menu.find_font(disc.font, text=...)
     fn find_font(&mut self, explicit: Option<&str>, text: &str) -> Result<String>;
+    /// `encode::untagged` of a video
+    fn untagged(&mut self, _path: &str) -> &'static str {
+        ""
+    }
     /// os.path.isfile
     fn isfile(&self, path: &str) -> bool;
     /// tempfile.mkdtemp(prefix=...)
@@ -262,10 +266,14 @@ impl<'a> Painter<'a> {
             if self.frame.is_none() {
                 let frame = join(&self.work, "frame.png");
                 self.frame = Some(frame.clone());
+                let colours = host.untagged(&video).trim_end_matches(',');
+                let vf = if colours.is_empty() { vec![] } else { vec!["-vf".to_string(), colours.into()] };
                 let cmd: Vec<String> = [&self.ffmpeg as &str, "-hide_banner", "-nostdin", "-y", "-v", "error", "-ss", "1", "-i"]
                     .iter()
                     .map(|s| s.to_string())
-                    .chain([video, "-frames:v".into(), "1".into(), "-update".into(), "1".into(), frame])
+                    .chain([video])
+                    .chain(vf)
+                    .chain(["-frames:v".into(), "1".into(), "-update".into(), "1".into(), frame])
                     .collect();
                 host.run(&cmd, None, "ffmpeg (a frame of the menu)")?;
             }

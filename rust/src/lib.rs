@@ -113,6 +113,10 @@ pub mod titleoverlay;
 // check
 // reopen
 // encode
+pub mod bdfit;
+pub mod children;
+pub mod pipe;
 // avchd
 // uhd
 // speed
+pub mod kept;

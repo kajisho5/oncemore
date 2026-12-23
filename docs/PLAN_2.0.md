@@ -26,11 +26,11 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
       28 Mbit/s for the whole stream, on a card, a USB stick or a disc. A choice of its own, never the default,
       and it says that only a player made for AVCHD 2.0 shows it: a Blu-ray's own 1080 formats end at 59.94i
       and 23.976p. No player here to try it on, so it is called experimental until somebody has
-- [ ] A long Blu-ray uses the whole disc: `bluray.plan` caps the *peak* at the average that fits, and the
+- [x] (§501) A long Blu-ray uses the whole disc: `bluray.plan` caps the *peak* at the average that fits, and the
       quality is constant, so a show of 3.5 hours filled 15.6 of 25 GB with its busiest scenes held at about
       13 Mbit/s. Two passes at that average, with the format's own peak, give those scenes the room.
 - [x] A 29.97p (and 25p) H.264 picture on a Blu-ray without encoding it again (1.6.31, §478)
-- [ ] **The colours of an HD video that does not say which it has.** ffmpeg takes a picture without colour tags for
+- [x] (§500) **The colours of an HD video that does not say which it has.** ffmpeg takes a picture without colour tags for
       BT.601 whatever its size, and every player takes one of 1280 or more pixels a line, or over 576 lines, for
       BT.709. Measured on four patches (2026-12-22; ffmpeg 6.1, 9.0.2 and 9.1): up to 12 of 256 steps off on a
       Blu-ray, 9 on a DVD; 0 to 3 with the tag, SD 0 to 1. To do: the probe says so (`color_space` absent, a YUV
@@ -38,7 +38,7 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
       reads a video without it: a menu's background video, chapter pictures, a frame saved as a file, the app's
       frames and previews, printed covers. The cache key changes only for such a title. A copied title is not
       touched. Tests: the patches on a DVD and on a Blu-ray, with and without tags
-- [ ] The free space asked before a build counts a copied title at its own size, not at the disc's
+- [x] (§499) The free space asked before a build counts a copied title at its own size, not at the disc's
 
 ### Faster, smaller, nothing done twice
 
@@ -46,23 +46,23 @@ Everything that makes the app quicker or lighter goes in 2.0.0, not in 1.6. Each
 and after on the same machine, gives the same bytes and pictures as before, and has a test that fails when
 the work is done twice again (it counts programs started, never seconds).
 
-- [ ] The preview's start: every label of every menu was measured by an ffmpeg of its own. One ffmpeg a menu
+- [x] The preview's start (§481; each label is kept too, §505): every label of every menu was measured by an ffmpeg of its own. One ffmpeg a menu
       (a disc of 10 menus with 102 labels: 12.7 s to 4.4 s, Python, a busy machine; `claude/speed-2.0`)
 - [x] The menus' check: 85 starts of ffmpeg became 1, and the Rust engine stops looking for a font at the
       first that will do (§481)
-- [ ] The other places that start ffmpeg or ffprobe once an item: thumbnails, chapter pictures, the build's
-      menus. Listed by counting the programs each action starts
+- [x] The other places that start ffmpeg or ffprobe once an item: thumbnails, chapter pictures, the build's
+      menus. Listed by counting the programs each action starts (`tools/count_work.py`, §505)
 - [ ] A video that already is what the disc needs is not encoded again without being asked. Since 1.6.31 the
       title's properties say whether the file can go on as it is; the tick is still the person's. To be decided
       and tried: the app sets it by itself when the file is added and the disc has room
-- [ ] What is worked out again although nothing changed: probes, layouts, pictures, the project read and
+- [x] What is worked out again although nothing changed (§505; reading the project costs 0.02 s and is left): probes, layouts, pictures, the project read and
       checked at every request
-- [ ] Memory, at the start and at its most, in a preview, an import and a build of a long title: files read
+- [x] Memory (§505), at the start and at its most, in a preview, an import and a build of a long title: files read
       whole that could be read in pieces, pictures and answers kept without a limit
       (at the start, on Linux: Python 30.6 MB in 0.2 s, Rust 8.2 MB in 0.01 s)
-- [ ] The page: what is drawn again although it did not change, pictures and videos kept after they are left
+- [x] The page (§505): what is drawn again although it did not change, pictures and videos kept after they are left
       (going round 8 views three times: 4.3, 4.6, 4.7 MB and 383 listeners each time, so nothing piles up there)
-- [ ] The app's size: what is in it and not used
+- [x] The app's size: what is in it and not used (§505)
 - [ ] Code nothing calls any more, once the Python engine is out of the app
 
 ### Eight new things (decided 2026-12-22)
@@ -127,8 +127,9 @@ files, which bdmvkit does not write yet.
 Nobody working on this has a Mac. What a person would try there is done in CI's macOS runners, on the
 app as it is released:
 
-- [ ] A build started, stopped and finished in the app itself
-- [ ] An update from the released 1.6 app to a 2.0 one, by the app's own updater, and back to 1.6
+- [x] A build started, stopped and finished in the app itself (`macos/app_tour.js`; §508)
+- [x] An update from the released 1.6 app to a 2.0 one, found and downloaded by the old app's own updater, and back to 1.6
+      (`macos/update_test.sh`; §508)
 - [ ] Burning: no runner has a drive, so the commands, their order and what is read from their answers
       are compared with the Python engine's, which people burn with today
 - [ ] A pre-release (`2.0.0-beta.1`), marked as one, with 1.6 left as the latest: people who have a Mac

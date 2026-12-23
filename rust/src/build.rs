@@ -902,6 +902,8 @@ impl Builder<'_> {
             hd: None,
             subtitle_style: Json::Null,
             layer_break: None,
+            // 2.0 encode
+            bluray_fit: bluray.get("fit").and_then(Json::as_str) == Some("disc"),
         };
         self.theme = items(&match dd.get("theme") {
             Some(v) if v.truthy() => v.clone(),
@@ -2074,6 +2076,7 @@ impl Builder<'_> {
             chapter_posters: posters,
             scan: get_or(t, "scan", s("auto")),
             transcode: get_or(t, "transcode", Json::Bool(true)),
+            auto: false,
             picture,
             clips: clips.clone(),
             clip_chapters: !clips.is_empty() && !has(t, "chapters"),

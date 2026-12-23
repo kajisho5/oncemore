@@ -154,12 +154,15 @@ class TestTheProperties(unittest.TestCase):
             page.goto(f"{self.server.base}/#token={self.server.app.token}")
             until(page, "S.project && S.project.titles.length === 3")
 
+            # (2.0 has a choice of three where 1.6 has a tick; §502)
+            box = "#ti-enc-said" if test_gui.ENGINE else "#ti-copy-said"
+
             def said(title, has):
                 page.evaluate("(id) => { select('title', id); }", title)
-                until(page, "document.querySelector('#ti-copy-said')?.textContent.includes(" + json.dumps(has) + ")")
-                return page.locator("#ti-copy-said").inner_text()
+                until(page, f"document.querySelector('{box}')?.textContent.includes(" + json.dumps(has) + ")")
+                return page.locator(box).inner_text()
             self.assertIn("再エンコードせずに入れられます", said("good", "Mbit/s"))
-            page.check("#ti-copy")
+            page.select_option("#ti-enc", "false") if test_gui.ENGINE else page.check("#ti-copy")
             self.assertIn("再エンコードせずにそのまま入ります", said("good", "そのまま入ります"))
             self.assertIn("キーフレームの間隔が 75 フレーム", said("long", "理由"))
             self.assertIn("フレームレートが 29.970 ではなく 59.940", said("smooth", "理由"))
@@ -170,9 +173,12 @@ class TestTheProperties(unittest.TestCase):
             page.evaluate("closeModal()")
             page.evaluate("() => { LANG = 'en'; renderAll(); }")
             self.assertIn("a group of pictures is 75 frames long", said("long", "encoded"))
-            # a DVD's has the DVD's words, and asks nothing
+            # a DVD's has the DVD's words, and asks nothing (2.0: asks for the DVD)
             page.evaluate("() => { commit((p) => { p.disc.format = 'dvd'; }); renderAll(); }")
-            self.assertEqual(page.locator("#ti-copy-said").count(), 0)
+            if test_gui.ENGINE:
+                self.assertIn("the video is h264, not MPEG-2", said("long", "MPEG-2"))
+            else:
+                self.assertEqual(page.locator("#ti-copy-said").count(), 0)
             self.assertEqual(errors, [])
             browser.close()
 

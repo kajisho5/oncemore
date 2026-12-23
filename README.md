@@ -113,6 +113,11 @@ install (below).
 While a build, a transcode or a burn runs, the app keeps the Mac from
 sleeping when idle, and ⌘Q, closing the window or opening another project
 first asks *A build is running. Quit and stop it?* (Cancel is the default).
+Nothing keeps running afterwards: the encoder ends with the app, also one
+that was paused, and also when the app crashed or was forced to quit; what
+was half written is removed (2.0, DECISIONS §498). A command ends in the same
+way on Ctrl-C, `kill` and a closed terminal, and the MCP server when the
+program that asks it is gone.
 Before the window goes (⌘Q, closing it, opening another project) the app
 waits a few seconds for the page to save what is not saved yet; if it
 cannot, it asks: **Keep Window Open** (the default) or **Quit Anyway**.
@@ -710,8 +715,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * Everything is saved automatically to `my-disc/project.oncemore.json`;
   ⌘Z / Ctrl+Z undoes. The UI follows your browser language, with what a check and a
   build's log say (§476) (English/日本語;
-  Edit > Preferences switches it, sets the brightness and the theme: Auto,
-  the default, follows the system's light or dark appearance). Preferences
+  Edit > Preferences switches it, sets the brightness and the theme: Dark,
+  the default, Light, or Auto, which follows the system's appearance; the Mac app's title bar goes with it). Preferences
   are kept in `prefs.json` in the config folder (`ONCEMORE_CONFIG`), so they
   stay whatever address the page has; one changed just before the page goes
   is sent as it goes, and one the config folder did not take is kept by the
@@ -770,9 +775,11 @@ panel (selection, text, zoom, new button / rectangle, Photoshop, Preview) with
 the **Workspace** menu and a search field; **Project · Menus · Timelines ·
 Build** on the left, **Monitor · Menu Viewer · Flowchart** in the middle, the
 **Timeline** across the bottom of both, **Properties** and **Library ·
-Layers** on the right. Two skins (Edit > Preferences): **Modern**, the
-default, and **Classic** — mid-grey panels, light text fields, an amber outline
-on the panel you are working in, amber timecode; both use the Mac's own
+Layers** on the right. Yellow says two things (§495): a solid yellow button
+is the one next step, a yellow line or wash is what is chosen; the keyboard's place is a white ring.
+Two skins (Edit > Preferences): **Modern**, the
+default, near-black, and **Classic** — mid-grey panels, light text fields, an amber outline
+on the panel you are working in, amber timecode, lower rows; both use the Mac's own
 typeface (§463). What you change while a disc or a template is imported stays
 (§462). Panels are resized by dragging their edges. The design rules are in [docs/DESIGN.md](docs/DESIGN.md) and the
 app shows them at `/styleguide.html`.
@@ -1224,6 +1231,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, the fields of an interlaced, 50p or 59.94p source kept; film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
 | `bluray.quality` | 1–51: the Blu-ray titles' quality (x264 CRF; lower is better and bigger; 0 is lossless, which the High profile of Blu-ray video does not take; under about 16 the titles grow a lot for little to see, over about 28 the picture shows blocks, and the app says so under the field: §315). The disc's size still caps the rate, so a long show may get less than it asks for; a fast build uses 24; menus keep 19 | `19` |
 | `bluray.end_black` | whole seconds from 0: black after each title that goes on to a menu or stops. A set-top player was seen to leave a show of 8 Mbit/s 17 s before its end, probably because it goes on when it has read the title to its end and drops what it has not shown yet; with the black there, it is the black that is dropped. It is nearly as much data as a Blu-ray lets pass, about 5 MB a second, once for all the titles alike. `0`: none (§488) | `8` |
+| `bluray.fit` | `disc`: a long disc is used whole. The busiest scenes get up to 40 Mbit/s, and when the titles do not all fit they are encoded a second time, each to the same part of what it took (up to about twice the time). A disc that all fits on is made in one pass. `peak`: one pass, with one ceiling for every scene so that the disc cannot run over. The app writes `disc` in new Blu-ray projects. Not for AVCHD, 4K or a fast build (2.0, DECISIONS §501) | `peak` |
 | `bluray.hardware_encoder` | `true`: the titles' picture is encoded by the Mac's hardware encoder (ffmpeg's `h264_videotoolbox`, when the ffmpeg in use has it: `ffmpeg -encoders`), which is faster. It has none of x264's Blu-ray settings, so oncemore asks it for High profile level 4.1, a key frame at least every second and at each chapter, no B-frames, an average of 3/4 of the peak rate with the peak as its limit (not `quality`), and reads each title back: one that is not Blu-ray video (profile, level, frame, key frames, rate) stops the build, and fewer than x264's 4 slices a picture is a warning. Only progressive pictures use it (1080p 23.976 film, 720p); a 1080i title, a copied picture and an ffmpeg without it use x264, with a warning. Menus always use x264 | `false` |
 | `web.height` | `480` \| `720` \| `1080`: the web version's titles, in lines (the width follows the aspect). `1080` only from a source of 1080 lines or more; a smaller one gets 720 | `720` |
 | `web.quality` | 1–51: the web version's quality (x264 CRF; lower is better and bigger; as `bluray.quality`, §315); a fast build uses 26 | `21` |
@@ -1262,7 +1270,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `angle_looks[]` | an angle's own picture (2.0): `{adjust, rotate, flip}` for each of `angles`, the first being angle 2's; what one leaves out is the title's | none |
 | `overlays[]` | text and pictures over the title (2.0), the last in front: `{text or file, x, y, start, end, fade_in, fade_out, opacity, rotate, flip, hidden}` with the keys of a menu's text (`size`, `color`, `font`, `outline`, …) or, for a picture, `w`, `h`, `adjust`. Places are on the menus' grid (720 × 480 or 576), times the title's. The title is encoded for it | none |
 | `tone_map` | a phone's HDR recording (HLG or PQ, BT.2020) is tone-mapped to SDR BT.709 for the DVD, the Blu-ray, the web version and the thumbnails, so it does not look washed out (ffmpeg's `zscale`, from zimg; an ffmpeg without it only converts the colours, with a warning). `false`: converted as any other picture. Other video is not touched | `true` |
-| `transcode` | `false`: the source already is DVD video (MPEG-2 at the disc's frame size and rate or NTSC 23.976 film, the disc's aspect, at most 9.8 Mbit/s) and its picture goes on the disc as it is; the sound is still made to the title's settings, chapters start at key frames of the source (GOP starts), not exactly at their times. On a Blu-ray the same setting copies an H.264 picture that already is Blu-ray video (High or Main profile up to level 4.1, 4:2:0, 1920x1080 square pixels or 1440x1080 with 4:3 pixels as AVCHD cameras record, 23.976 progressive or 25 / 29.97 as 1080i: coded for fields, or whole frames, whose headers then say 1080i while the picture's data stays as it is; on a `720` disc 1280x720 at 50 / 59.94, a key frame at least every second, at most 40 Mbit/s); any other picture is encoded with a warning saying why | `true` |
+| `transcode` | `false`: the source already is DVD video (MPEG-2 at the disc's frame size and rate or NTSC 23.976 film, the disc's aspect, at most 9.8 Mbit/s) and its picture goes on the disc as it is; the sound is still made to the title's settings, chapters start at key frames of the source (GOP starts), not exactly at their times. On a Blu-ray the same setting copies an H.264 picture that already is Blu-ray video (High or Main profile up to level 4.1, 4:2:0, 1920x1080 square pixels or 1440x1080 with 4:3 pixels as AVCHD cameras record, 23.976 progressive or 25 / 29.97 as 1080i: coded for fields, or whole frames, whose headers then say 1080i while the picture's data stays as it is; on a `720` disc 1280x720 at 50 / 59.94, a key frame at least every second, at most 40 Mbit/s); any other picture is encoded with a warning saying why. `"auto"` (2.0, DECISIONS §502): the picture goes on as it is when that loses nothing (the file is right for the disc, no setting of the title changes the picture, and there is room), and is encoded otherwise; the app writes it for new titles and says which it is | `true` |
 | `audio.channels` | `2` (stereo, sources are down-mixed) \| `6` (5.1; with DTS, 5.1 or more). Left out, a surround source is warned about as it is mixed to stereo (§363) | `2` |
 | `end_action` | `menu:<id>` \| `title:<id>` \| `chapter:<title id>:<n>` \| `playlist:<id>` \| `playall` \| `lastmenu` (back to the menu shown last) \| `stop` | first-play menu, else `stop` |
 | `remote_menu` | menu the remote's Menu key opens during this title | first menu |
@@ -2203,7 +2211,10 @@ By hand:
   the burn started, which oncemore works out; hdiutil says none of these. Before a build or a transcode
   encodes anything, the free space is checked against the bit budget (the
   titles not in the cache yet, the folder and the image): too little stops
-  it with both numbers, less than 10 % to spare is a warning. Importing a
+  it with both numbers, less than 10 % to spare is a warning. A title is
+  counted once, though it is in the cache and in the disc's folder (a hard
+  link; twice when those are on two disks), a title that is in the cache
+  already not again, one used as it is at the size of its picture, and what is left is asked again after each title (§499). Importing a
   file into `media/` checks its size the same way. A build that fails
   removes its work folder (an image's `.NAME.oncemore-build/` and
   `.NAME.part.iso`) unless `--keep-work`; the log the error names is moved
@@ -2349,6 +2360,11 @@ own folder in it, named after the project folder.
   of the player's graphics memory. 4:3 titles and menus are
   pillarboxed in the 16:9 HD frame. Burning a BD uses the same tools as a DVD; growisofs
   documents BD media, `hdiutil burn` with a BD writer has not been tried.
+* An HD recording that does not say which colours it has (many screen recordings
+  and exports) is taken for BT.709, as players do: on every disc, in menus, in the
+  web version and in the app. There is nothing to set. Up to 1.6 it was taken for
+  SD's BT.601, so reds and greens were a little off; such a disc built again
+  has other, right, colours (§500).
 * Every output is SDR: no UHD Blu-ray (2160p, HEVC) and no HDR10, HLG or
   Dolby Vision on any disc or in the web version. An HDR recording is
   tone-mapped to SDR (`tone_map`). The policy is in
@@ -2430,6 +2446,24 @@ Every day `.github/workflows/library-updates.yml` looks on PyPI for a newer
 release of each library oncemore carries and opens a draft pull request that
 takes it, with CI run on it; merging it is still a person's call
 (`python tools/vendor.py --outdated` shows the same list).
+
+### What the app starts and reads (for contributors)
+
+`tools/count_work.py` makes a disc of 10 menus and 30 titles, opens it in the
+app with stand-ins for ffmpeg, ffprobe and the other programs that count and
+pass on, and prints for each action (opening it, the check after an edit, a
+menu's preview, each view, the Monitor, a build made twice) the programs
+started, how many of them asked again about something that had not changed, the
+bytes read, the processor time, the most memory and the page's requests (§505):
+
+```sh
+python tools/count_work.py --engine rust/target/debug/oncemore-core            # the table
+python tools/count_work.py --engine ENGINE --detail --no-build --menus 3 --titles 5   # what was done again, by name
+```
+
+The Rust engine keeps what a program answered about a file, and the pictures
+drawn from it, until the file changes; `tests/test_2_speed.py` fails when a
+program is started again for something that did not.
 
 ### Reference outputs and timings (for contributors)
 
@@ -2557,12 +2591,13 @@ cache, a disk's free space), both are given the same recorded answers or
 the same real files. The crate uses the standard library only and is not
 published.
 
-`oncemore-core gui <folder> [--no-browser] [--port N]` is the GUI server's
+`oncemore-core gui <folder> [--no-browser] [--port N] [--lifeline]` is the GUI server's
 frame in Rust (DECISIONS §416): the same address line, token, Host check,
 headers, static files, error answers and job registry as `oncemore gui`,
 with every one of its handlers (DECISIONS §437). `tests/rust_gui_parity.py`
 starts both servers on the same project and compares every answer byte for
-byte.
+byte. With `--lifeline`, which the Mac app gives it, the server ends when its
+standard input does (DECISIONS §498).
 
 `oncemore-core cli mcp [--root DIR]` is the MCP server in Rust (DECISIONS
 §422): the same JSON-RPC on stdio, the same tool list and schemas, and the
