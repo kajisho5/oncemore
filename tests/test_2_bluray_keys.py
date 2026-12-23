@@ -54,5 +54,28 @@ class TestBluRay(Case):
                     self.assertAlmostEqual(at(), 280 * 2.25, delta=30)      # (and still there two rounds later)
 
 
+class TestSaid(Case):
+    def test_what_a_blu_rays_button_cannot_do(self):
+        buttons = [{"id": i, "label": i, "x": 100, "y": 100 + 60 * k, "action": a}
+                   for k, (i, a) in enumerate((("s", "stop"), ("r", "resume"), ("u", "subtitle:off"), ("a", "title:a")))]
+        p = {"version": 1, "disc": {"label": "SAID", "format": "bluray", "standard": "NTSC", "aspect": "16:9", "first_play": "menu:main"},
+             "menus": [{"id": "main", "buttons": buttons}, {"id": "pop", "buttons": [{**b, "id": "p" + b["id"]} for b in buttons]}],
+             "titles": [{"id": "a", "source": "a.mp4", "remote_menu": "pop", "subtitles": [{"file": "a.srt", "lang": "en"}]}]}
+        d = self.folder(p)
+        self.video(os.path.join(d, "a.mp4"))
+        with open(os.path.join(d, "a.srt"), "w", encoding="utf-8") as f:
+            f.write("1\n00:00:00,000 --> 00:00:01,000\nHello\n")
+        said = self.cli("validate", d)
+        said = said.stdout + said.stderr
+        for text, there in (("menu 'main', button 's': stop does nothing", 1), ("menu 'main', button 'r': resume does nothing", 1),
+                            ("menu 'main', button 'u': subtitle:off alone has no effect", 1), ("menu 'pop', button 'ps': stop does nothing", 1),
+                            ("button 'pr'", 0), ("button 'pu'", 0), ("button 'a'", 0)):
+            self.assertEqual(said.count(text), there, (text, said))
+        p["disc"]["format"] = "dvd"
+        p["titles"][0].pop("remote_menu")
+        self.write(d, p)
+        self.assertNotIn("does nothing", self.cli("validate", d).stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

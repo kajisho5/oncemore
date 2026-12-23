@@ -1726,6 +1726,11 @@ building](#build).
 No. What an earlier version encoded is used as it is (from 1.6.33 on). Only
 when oncemore encodes in another way is it done once more.
 
+**My Stop or Resume button does nothing on a Blu-ray.**
+
+A Blu-ray's button has no such command. The check names the buttons that do
+nothing: give them a title or a chapter. On a DVD both work.
+
 ### Burning and copies {#faq-burn}
 
 **Which blank discs do I buy?**

@@ -777,7 +777,7 @@ impl<'e> Build<'e> {
         }
         let mut warnings: Vec<Json> = p.warnings.iter().map(|w| s(w)).collect();
         warnings.extend(plan.get("warnings").as_arr().cloned().unwrap_or_default());
-        warnings.extend(crate::bdmenu::unsupported(p).into_iter().map(Json::Str));
+        warnings.extend(crate::bdmenu::unsupported(p).into_iter().filter(|w| !p.warnings.contains(w)).map(Json::Str));
         set(&mut plan.d, "warnings", Json::Arr(warnings.clone()));
         for w in &warnings {
             self.warn(&w.to_str());

@@ -4263,6 +4263,10 @@ impl Builder<'_> {
         } else {
             None
         };
+        // (what a Blu-ray's menus leave out is said by a check already, not only by the build; §533)
+        if !crate::contract::as_1_6() && project.disc.format == s("bluray") {
+            self.warnings.extend(crate::bdmenu::unsupported(project));
+        }
         if first_end.as_deref() == Some("stop") && !project.menus.is_empty() {
             self.warnings.push(format!(
                 "disc.first_play: {kind} {} ends with stop, so the disc stops after it; set its end action to a menu (end_action: \"menu:{}\")",

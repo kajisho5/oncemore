@@ -15718,3 +15718,8 @@ Found by pressing the buttons of built discs with libbluray
   first at each repeat. The buttons take the lit one from the player now, and
   the menu is told which one it opens on: one of the links to it names its
   button in what bdmvkit gets.
+* What a Blu-ray's button cannot do is said and no longer offered: to stop the
+  disc, to go on with the film the Menu key left (but in a pop-up menu), and to
+  choose subtitles alone, which the film sets again when it starts. "Come back
+  to the button used last" is not shown for a Blu-ray, which opens a menu on
+  its first button.

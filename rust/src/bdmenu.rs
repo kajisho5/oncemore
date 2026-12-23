@@ -245,6 +245,24 @@ pub fn unsupported(p: &Project) -> Vec<String> {
                     b.action
                 ));
             }
+            // (tried on the disc with libbluray; §533. In a pop-up menu, over the film, the last two do what they say)
+            let over = p.titles.iter().any(|t| t.remote_menu.as_deref() == Some(m.id.as_str()));
+            let (menu, button) = (py::repr_str(&m.id), py::repr_str(&b.id));
+            if crate::contract::as_1_6() {
+                continue;
+            }
+            if b.action == "stop" {
+                out.push(format!("menu {menu}, button {button}: stop does nothing on a Blu-ray: a button there cannot stop the disc"));
+            } else if b.action == "resume" && !over {
+                out.push(format!(
+                    "menu {menu}, button {button}: resume does nothing on a Blu-ray: a film left with the Menu key cannot be gone on with"
+                ));
+            } else if b.action.starts_with("subtitle:") && !over {
+                let action = &b.action;
+                out.push(format!(
+                    "menu {menu}, button {button}: {action} alone has no effect on a Blu-ray: a film sets its own subtitles when it starts; choose them in the button that plays the film"
+                ));
+            }
         }
     }
     out

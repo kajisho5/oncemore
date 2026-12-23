@@ -2332,6 +2332,9 @@ const SAID_JA = [
   [/^(.+): button '(.+)' of menu '(.+)' is hidden, so this opens the menu$/, (p, b, m) => `${saidAt(p)}：行き先のメニュー「${m}」のボタン「${b}」は非表示なので、代わりにメニュー「${m}」が開きます。`],
   [/^(.+): no title has (\S+) angles \(the most is (\S+)\); a title with fewer plays its first angle$/, (p, a, b) => `${saidAt(p)}：アングルが ${a} 個あるタイトルはありません（いちばん多くて ${b} 個）。足りないタイトルでは 1 つ目のアングルを再生します。`],
   [/^menu (.+): return_to is for a DVD; a Blu-ray remote's Return key/, (m) => `メニュー${saidQ(m)}：「戻る」キーの行き先は DVD 用です。Blu-ray ではリモコンの「戻る」キーに割り当てられないので、メニューに戻るボタンを付けてください。`],
+  [/^menu (.+), button (.+): stop does nothing on a Blu-ray/, (m, b) => `メニュー${saidQ(m)}のボタン${saidQ(b)}：Blu-ray ではボタンでディスクを停止できないので、このボタンは何もしません。別のリンク先を選んでください。`],
+  [/^menu (.+), button (.+): resume does nothing on a Blu-ray/, (m, b) => `メニュー${saidQ(m)}のボタン${saidQ(b)}：Blu-ray では、メニューキーで抜けた動画の続きから再生できないので、このボタンは何もしません。タイトルかチャプターへのボタンにしてください。`],
+  [/^menu (.+), button (.+): \S+ alone has no effect on a Blu-ray/, (m, b) => `メニュー${saidQ(m)}のボタン${saidQ(b)}：Blu-ray では、動画の再生が始まると字幕がその動画の設定に戻るので、字幕だけを選ぶボタンは効きません。動画を再生するボタンで、字幕も選んでください。`],
   [/^menu (.+), button (.+): (\S+) picks an angle, which a Blu-ray button cannot do/, (m, b) => `メニュー${saidQ(m)}のボタン${saidQ(b)}：Blu-ray ではボタンでアングルを選べないので、このボタンは何もしません（リモコンのアングルキーを使います）。`],
   [/^little free space: (.+) needs? about (.+) on the disk of (.+), and (.+) is free$/, (x, a, d, b) => `空き容量が少なくなっています。${x.split(", ").flatMap((y) => y.split(" and ")).map((y) => SAID_SPACE[y] || y).join("と")}に約 ${a} 必要ですが、空きは ${b} です（${d}）。`],
   [/^the web version has the first sound track of each title only$/, () => "ウェブ版に入るのは、各タイトルの 1 つ目の音声だけです。"],
@@ -3116,7 +3119,8 @@ function actionOptions({ forButton = true, allowStop = true, includeChapters = f
     chaptersOf(ti).forEach((_, i) => opts.push([`chapter:${ti.id}:${i + 1}`,
       t("chapter_item", { t: ti.name || ti.id, n: i + 1 }) + (list[i]?.name ? ` ${list[i].name}` : ""), "chapters"]));
   }
-  if (forButton && (p.titles || []).length) opts.push(["resume", t("resume")]);
+  // (a Blu-ray's button can neither stop the disc nor, but in a pop-up menu, go on with the film; §533)
+  if (forButton && (p.titles || []).length && (!isBD() || p.titles.some((x) => x.remote_menu))) opts.push(["resume", t("resume")]);
   if (forButton) {
     const na = Math.max(1, ...(p.titles || []).map((x) => (x.audio_tracks || []).length));
     const ns = Math.max(0, ...(p.titles || []).map((x) => (x.subtitles || []).length));
@@ -3129,7 +3133,7 @@ function actionOptions({ forButton = true, allowStop = true, includeChapters = f
   }
   // (navigation scripts: DVD, buttons and end actions)
   if (allowScripts) for (const id of Object.keys(p.scripts || {})) opts.push([`commands:${id}`, t("script_item", { s: id })]);
-  if (allowStop) opts.push(["stop", t("stop")]);
+  if (allowStop && !(forButton && isBD())) opts.push(["stop", t("stop")]);
   for (const m of p.menus || []) for (const b of m.buttons || [])
     opts.push([`menu:${m.id}:${b.id}`, t("menu_button_item", { m: m.id, b: buttonName(b) }), "buttons"]);
   return opts.map(([v, l, g]) => [v, l, g || "other"]);
@@ -10458,7 +10462,7 @@ function renderMenuInspector(el) {
     ${isBD() ? "" : `<label class="field"><span>${t("return_to")}</span>${selectHtml("return_to", [...none, ...allMenuIds().filter((id) => id !== menu.id).map((id) => [id, t("menu_item", { m: menuName(id) })])], menu.return_to || "__none__")}<div class="hint">${esc(t("return_to_hint"))}</div></label>`}
     ${menu.psd ? `<label class="field"><span>Photoshop</span><div class="row"><span class="mono shrink" style="overflow:hidden;text-overflow:ellipsis">${esc(menu.psd)}</span><button class="small shrink" id="psd-edit">${t("cmd_edit_psd")}</button><button class="small shrink" id="psd-again">${t("reimport")}</button></div><div class="hint">${esc(t("reimport_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("default_button")}</span>${selectHtml("default_button", [["__none__", t("auto")], ...(menu.buttons || []).map((b) => [b.id, `${b.id} (${buttonName(b)})`])], menu.default_button || "__none__")}</label>
-    <label class="field"><span></span><label><input type="checkbox" id="remember-btn" ${menu.remember_button === false ? "" : "checked"}> ${t("remember_button")}</label></label>
+    <label class="field" ${isBD() ? "hidden" : ""}><span></span><label><input type="checkbox" id="remember-btn" ${menu.remember_button === false ? "" : "checked"}> ${t("remember_button")}</label></label>
     <label class="field"><span>${t("button_offset")}</span><input type="number" data-k="button_offset" min="0" max="${offsetMax(menu)}" value="${menu.button_offset || ""}" placeholder="0"><div class="hint">${esc(t("button_offset_hint"))}</div></label>
     ${uopsHtml(menu, "menu")}
     ${orderHtml(t("order_menu"))}
