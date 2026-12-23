@@ -26,7 +26,8 @@ QUIET = {
     "words that explain, name or count": [
         ".hint", "h2", "h3", "legend", ".seg-label", ".sub-head", ".layer-group", ".muted", ".fl", "label", "label > span", "div.field > span", ".empty",
         ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",
-        ".align-tools", ".look-ends span", "#sim-status", "#sim-status > b", ".unused-label", ".design-bar > span:first-child"],
+        ".align-tools", ".look-ends span", "#sim-status", "#sim-status > b", ".unused-label", ".design-bar > span:first-child",
+        ".as-how", ".as-problems b.warn"],
     # (a pixel wide: whether a point of the grid lies on one is the window's size and the fonts' doing)
     "the edge of a window, and the line between two groups of buttons": [".float-window", ".sep"],
     # (what is pressed there is the menu's buttons, the video and the remote's keys; two presses on the
@@ -36,7 +37,8 @@ QUIET = {
     "the empty part of a panel, a bar or a list": [
         "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-screen", ".monitor-bar",
         ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-row.lane-over > .tl-label", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", "#as-panel", ".next-step", ".panel-foot",
-        ".job-ask", ".fw-title", ".fw-body", ".chapter-list li", "#flow", "svg.flow-svg", ".stage-wrap", ".insp-foot", "#statusbar", "#stage", "#stage > .bg", ".tl-empty .tl-ruler", ".group", ".row", "hr", ".sim-screen"],
+        ".job-ask", ".fw-title", ".fw-body", ".chapter-list li", "#flow", "svg.flow-svg", ".stage-wrap", ".insp-foot", "#statusbar", "#stage", "#stage > .bg", ".tl-empty .tl-ruler", ".group", ".row", "hr", ".sim-screen",
+        ".as-panel", ".as-problems li"],
 }
 
 
@@ -189,6 +191,9 @@ REST = {"flow": 350, "build": 350}
 
 # everything drawn, one of each kind: the point to press, how it looks, and what its pointer says.
 # (for the asking alone every element takes the pointer, or what lets it through would not be found)
+# what a view has only when an answer of the app is in: waited for, or it would be looked at without it
+THERE = {"assistant": "#as-panel .as-problems li"}
+
 SEEN = r"""([quiet, skip]) => {
   const st = document.createElement("style"); st.textContent = "*{pointer-events:auto !important}"; document.head.appendChild(st);
   const seen = new Map();

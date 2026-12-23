@@ -14125,9 +14125,13 @@ something on the way and ends without an error. The sound, padded to the title's
   transport stream names no length; the build finds that only where it can see pictures missing.
 * A part of a cut file that is there can be used: the warning stays, the build goes on.
 * In 1.6.33 the same warning in a build's log was left in English; it has its Japanese there too now
-  (`SAID_JA`).
+  (`SAID_JA`). The test that says so ran after that release, as did one of §485's that pressed the assistant's
+  panel before the list of problems, an answer of the app, had moved what is under it: it waits for the list
+  (`tests/press_all.py`, `THERE`). Waited for, the list no longer drew itself just as something was pressed,
+  which had been taken for an answer: the panel's plain words, its empty part and the mark before a problem
+  do nothing, as in the other panels, and are named so (`QUIET`); what is pressed there is the buttons by them.
 
-`tests/test_title_end_488.py`, `tests/test_said_in_japanese_476.py`.
+`tests/test_title_end_488.py`, `tests/test_said_in_japanese_476.py`, `tests/test_press_panels_485.py`.
 
 ## 490. A Mac runs every test that needs no page
 
@@ -15150,3 +15154,29 @@ On the start screen the menu bar lies above it and the keys of the commands that
 *Left as it was.* In Classic, dark, the names of the tabs behind have 3.6:1, as in 1.6.
 
 `tests/test_early_dialogs_515.py`; `tests/test_gui.py` asks the contrasts of Classic in Light too.
+
+## 519. The buttons of a Blu-ray menu come again at each repeat
+
+(1.6.34. The numbers between are kept for 2.0.)
+
+* A menu of a Blu-ray that repeats from its loop point, or after its fade-in,
+  lost its buttons at the first repeat: nothing was lit, and the arrows and
+  Enter did nothing. Found by pressing the keys of discs made here in
+  libbluray for longer than one round of the menu.
+* The cause: a repeat reads the clip from the key frame of the loop point on.
+  The buttons lay in the clip once, at its start or just before that key
+  frame, so a repeat never read them.
+* They lie half a picture behind the key frame now: once more, as an
+  acquisition point that keeps the button that is lit, in a menu that shows
+  them from the start; there alone where they appear at the loop point.
+* `tests/test_bluray_remote.py` plays a disc of each engine in libbluray and
+  presses the keys after repeats. A DVD has its buttons in every navigation
+  pack, and never lost them.
+* **This update encodes nothing again.** The text of the encoding code is part
+  of every key of the cache, so a release made everything anew: hours for a
+  long show. This one changed only how a Blu-ray menu is made, and that is
+  never kept, so its text counts as 1.6.33's (`SAME_ENCODES` in `build.py`).
+  Tried: a disc built with 1.6.33 and then with this release from the same
+  cache: no title is encoded, and the disc is byte for byte the one made
+  without a cache. The entry is for this release alone; the next change of
+  that code takes it away.
