@@ -15,6 +15,10 @@ import unittest
 
 from .engine20 import ROOT, Case, main
 
+SHOW = {"version": 1, "disc": {"label": "OUR_SHOW", "standard": "NTSC", "aspect": "16:9", "first_play": "menu:main"},
+        "titles": [{"id": "show", "name": "Our show", "source": "media/show.mp4", "chapters": [0], "end_action": "menu:main"}],
+        "menus": [{"id": "main", "buttons": [{"id": "play", "label": "PLAY", "x": 120, "y": 220, "action": "title:show"}]}]}
+
 RUN = """(body) => { const Async = Object.getPrototypeOf(async function () {}).constructor; return new Async(body)(); }"""
 
 
@@ -27,12 +31,7 @@ class Tour(Case):
     def test_a_disc_made_stopped_and_made_again(self):
         folder = self.folder()
         self.video(os.path.join(folder, "media", "show.mp4"), seconds=40, size="1280x720", rate="30000/1001", picture="testsrc2")
-        self.write(folder, {"version": 1,
-                            "disc": {"label": "OUR_SHOW", "standard": "NTSC", "aspect": "16:9", "first_play": "menu:main"},
-                            "titles": [{"id": "show", "name": "Our show", "source": "media/show.mp4", "chapters": [0],
-                                        "end_action": "menu:main"}],
-                            "menus": [{"id": "main", "buttons": [{"id": "play", "label": "PLAY", "x": 120, "y": 220,
-                                                                  "action": "title:show"}]}]})
+        self.write(folder, SHOW)
         server = self.serve(folder)
         with self.page(server) as page:
             page.wait_for_selector(".nav-item")
@@ -49,7 +48,7 @@ class Tour(Case):
         self.assertRegex(self.cli("import-disc", "--list", said["dvd"]).stdout, r"^ +1 +0\.7 min +1 chapter\(s\) +NTSC 16:9 +ac3\n$")
 
     def test_the_tour_says_what_went_wrong(self):
-        folder = self.folder({"version": 1, "disc": {"label": "FIVE"}, "titles": [{"id": f"t{n}"} for n in range(5)], "menus": []})
+        folder = self.folder(SHOW)
         server = self.serve(folder)
         with self.page(server) as page:
             page.wait_for_function("() => !!P()")

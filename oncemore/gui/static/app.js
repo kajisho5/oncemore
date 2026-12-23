@@ -3819,6 +3819,8 @@ const seen = (way, hint, data = "", whole = "") => `data-seen="${way}" role="but
 async function gotoTitleField(tid, sel) {
   S.activeFrame = "props";
   if (S.sel.view !== "title" || S.sel.id !== tid || S.selectedMedia) select("title", tid);
+  // (Properties show a text over it: the title's come back)
+  if (S.piece) { choosePiece(tid, S.piece.lane, null); renderMain(); }
   await null;
   flashField(sel);
 }
@@ -3926,7 +3928,8 @@ function gotoPath(path) {
   }
   if (to.view === "title") {
     if (key === "chapters" || key === "clips") { select("title", to.id); SEEN[key](); return; }
-    gotoTitleField(to.id, key === "audio_tracks" && i ? `[data-track="${i}"]` : key === "subtitles" && i ? `[data-sub="${i}"]` : key === "angles" ? "#add-angle"
+    if (key === "overlays" && i) { S.activeFrame = "props"; select("title", to.id); choosePiece(to.id, "overlays", +i); return; }
+    gotoTitleField(to.id, ["adjust", "rotate", "flip", "angle_looks"].includes(key) && is2() ? "#ti-look" : key === "audio_tracks" && i ? `[data-track="${i}"]` : key === "subtitles" && i ? `[data-sub="${i}"]` : key === "angles" ? "#add-angle"
       : key === "auto_chapter_menu" ? "#cm-bg" : `[data-k="${key || "name"}"]`);
     return;
   }
