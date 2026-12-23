@@ -425,6 +425,9 @@ colour* when it is pressed.
 A menu is a picture with buttons. Select a menu to edit it in the **Menu
 Viewer**.
 
+* **Menu > Make menus from a design…** makes the menus for you: twelve
+  designs, each shown with pictures from your videos and the names of your
+  titles. See [Menus from a design](#designs).
 * **Menu > New menu…** starts blank or from a template (classic, banner,
   minimal, setup, or one of *My templates*). **Menu > Create chapter
   index…** makes a title's chapter menu, six chapters a page, with their
@@ -480,6 +483,34 @@ Viewer**.
   for the letterboxed one a 4:3 TV shows, so they stay on the buttons there
   too, for up to 18 buttons on a page. A page with more keeps one set, which
   a 4:3 TV shows off the buttons; *Check project* warns about it.
+
+### Menus from a design {#designs}
+
+**Menu > Make menus from a design…** (also in **New menu…**, the Library and
+the empty Menus panel) looks through your videos and shows twelve designs with
+what it found. Make a title first.
+
+* **What is the disc for?** puts the designs made for it first.
+* **Heading** and **Small line** are the words of the first menu; the cards
+  change as you type.
+* **Pictures**: press one to make it the main picture, ✕ leaves one out, and
+  one can be dragged onto a place in the large view. **Choose the scene…**
+  takes any moment of a title.
+* The buttons under the large view show the other menus: all titles, chapters,
+  audio and subtitles. Untick **Make chapter pages too** if you do not want them.
+* **Make these menus** adds them. One **Undo** takes them all away.
+
+They are ordinary menus: move, change or delete anything on them. The bar over
+the menu has the rest: **Change…** gives another design and keeps your words,
+your buttons and what you added, for all menus made together or this one;
+**Change picture…**; the three colours; and, when you have made another title
+since, a button that puts it on the menu.
+
+A menu you made yourself can take a design too, with **Give this menu a
+design…**. Its shapes are switched off, not deleted.
+
+A shape's **Fade out**, and a picture's **Blur** and **Fade the edges**, are in
+the properties of the shape or the picture, on any menu.
 
 ### A menu of names or a chapter menu {#names-or-chapters}
 
@@ -1080,6 +1111,17 @@ only slower. Then the discs in `output/`, if you can wait for a new build, and
 while no build is running. See [Projects and saving](#projects).
 
 ### Menus and the remote {#faq-remote}
+
+**Can the app choose the pictures of the menu?**
+
+Yes: **Menu > Make menus from a design…**. It passes over dark, blurred and
+empty scenes. It does not know faces, so look at the pictures; press another
+one, or take the moment you want with **Choose the scene…**.
+
+**Can each menu have a picture of its own?**
+
+Yes. **Change picture…** over a menu changes that menu's; **Background image** in
+its properties takes any picture.
 
 **What appears first when the disc goes in?**
 

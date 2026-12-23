@@ -743,6 +743,17 @@ impl<'a> Server<'a> {
                     vec![("project", s(&d)), ("psd", s(&psd)), ("menu", get("menu")), ("first_play", Json::Bool(flag("first_play")))],
                 )
             }
+            "list_menu_designs" => self.run_cli("cmd_design", vec![("what", s("list"))]),
+            "make_menus" => {
+                let d = self.project_dir(args)?;
+                let mut a = vec![("what", s(if flag("change") { "change" } else { "make" })), ("project", s(&d))];
+                for k in ["design", "occasion", "heading", "sub", "lang", "menu"] {
+                    if get(k).truthy() {
+                        a.push((k, Json::Str(get(k).to_str())));
+                    }
+                }
+                self.run_cli("cmd_design", a)
+            }
             "convert_chapter_menu" => {
                 let d = self.project_dir(args)?;
                 self.run_cli("cmd_convert_chapter_menu", vec![("project", s(&d)), ("title", Json::Str(get("title").to_str()))])

@@ -100,6 +100,11 @@ def more(d, fmt, media, ff):
     # 2.0 picture
     # 2.0 sound
     # 2.0 menus
+    d["menus"].append({"id": "designed", "design": {"id": "programme", "view": "left", "set": "designed", "part": "top", "pictures": [{"title": "t1", "time": 1}],
+                                                    "colors": {"deep": "#0A0A20", "ink": "#FFF6E6", "accent": "#F0CF94"}},
+                       "background_color": "#0A0A20", "shapes": [{"x": 0, "y": 0, "w": 460, "h": 480, "color": "#0A0A20E0", "role": "veil", "fade": {"to": "right", "hold": 0.3}}],
+                       "texts": [{"text": "Heading", "x": 84, "y": 120, "size": 50, "role": "heading"}],
+                       "buttons": [{"id": "play", "label": "Play", "x": 84, "y": 394, "size": 22, "action": "title:t1", "role": "item"}]})
     # 2.0 look
     # 2.0 check
     # 2.0 reopen
@@ -127,6 +132,7 @@ VIEWS = {
     # 2.0 picture
     # 2.0 sound
     # 2.0 menus
+    "designed": "select('menu','designed')", "own_design": "select('menu','second')",
     # 2.0 look
     # 2.0 check
     # 2.0 reopen

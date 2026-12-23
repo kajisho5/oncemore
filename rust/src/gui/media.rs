@@ -51,12 +51,12 @@ fn float(v: &Json) -> Res<f64> {
 }
 
 /// float(q.get(key, d))
-fn qf(ctx: &Ctx, key: &str, d: f64) -> Res<f64> {
+pub(super) fn qf(ctx: &Ctx, key: &str, d: f64) -> Res<f64> {
     ctx.q(key).map_or(Ok(d), |v| float(&s(v)))
 }
 
 /// int(q.get(key, d))
-fn qi(ctx: &Ctx, key: &str, d: i64) -> Res<i64> {
+pub(super) fn qi(ctx: &Ctx, key: &str, d: i64) -> Res<i64> {
     ctx.q(key).map_or(Ok(d), |v| py_int(&s(v)))
 }
 
@@ -118,7 +118,7 @@ fn show(cmd: Vec<String>) {
 const MAC: bool = cfg!(target_os = "macos");
 
 /// Handler._stoppable: `f` with a token kept under the page's `stop_id`
-fn stoppable<T>(app: &App, body: &Body, f: impl FnOnce() -> Res<T>) -> Res<T> {
+pub(super) fn stoppable<T>(app: &App, body: &Body, f: impl FnOnce() -> Res<T>) -> Res<T> {
     let stop_id = text_or(body, "stop_id");
     let token = jobs::token(false);
     if !stop_id.is_empty() {
@@ -605,7 +605,7 @@ fn probe(ctx: &mut Ctx) -> Res<()> {
     Ok(())
 }
 
-fn picture(ctx: &mut Ctx, data: &[u8], ctype: &str) -> Res<()> {
+pub(super) fn picture(ctx: &mut Ctx, data: &[u8], ctype: &str) -> Res<()> {
     ctx.send(200, data, ctype, &[("Cache-Control", "private, max-age=600".into())]);
     Ok(())
 }

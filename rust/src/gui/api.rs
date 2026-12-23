@@ -774,6 +774,14 @@ pub const NEW_IN_2: &[&str] = &[
     // picture
     // sound
     // menus
+    "get_designs",
+    "get_design_font",
+    "post_stills",
+    "get_still",
+    "post_designs_fill",
+    "post_designs_make",
+    "post_designs_change",
+    "post_design_font_use",
     // look
     // check
     // reopen
@@ -866,6 +874,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
                 // picture
                 // sound
                 // menus
+                super::menus::dispatch,
                 // look
                 // check
                 // reopen

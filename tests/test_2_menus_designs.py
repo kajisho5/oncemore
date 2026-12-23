@@ -1,0 +1,324 @@
+"""The designs: pictures found in the videos, and menus filled with them (DECISIONS §494)."""
+
+import hashlib
+import itertools
+import json
+import os
+import re
+import unittest
+
+from oncemore import tools
+
+from .engine20 import Case
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FONTS = os.path.join(ROOT, "oncemore", "fonts")
+with open(os.path.join(ROOT, "oncemore", "designs.json"), encoding="utf-8") as f:
+    DESIGNS = [d["id"] for d in json.load(f)["designs"]]
+
+
+def titles(n, name="Film {i}", **more):
+    return [{"id": f"t{i}", "name": name.format(i=i), "source": "media/a.mp4", "chapters": [0], **more} for i in range(1, n + 1)]
+
+
+@unittest.skipUnless(tools.find("ffmpeg"), "needs ffmpeg")
+class Designed(Case):
+    def made(self, ts, disc=None, film=None, **more):
+        d = self.folder()
+        (film or self.film)(d)
+        self.write(d, {"version": 1, "disc": {"label": "T", "standard": "NTSC", "aspect": "16:9", **(disc or {})}, "titles": ts, "menus": [], **more})
+        return d
+
+    def film(self, d):
+        self.video(os.path.join(d, "media", "a.mp4"), seconds=6)
+
+    def scenes(self, path, *scenes, size="320x180", rate=25):
+        """A film of scenes: (a source of ffmpeg's own and its filters, seconds)."""
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        inputs = [x for s, sec in scenes for x in ("-f", "lavfi", "-t", sec, "-i", f"{s},scale={size.replace('x', ':')},fps={rate},format=yuv420p,setsar=1")]
+        n = len(scenes)
+        self.ffmpeg(*inputs, "-filter_complex", "".join(f"[{i}:v]" for i in range(n)) + f"concat=n={n}:v=1:a=0", "-c:v", "libx264", "-g", rate, path)
+
+    def set_of(self, d, menu="top"):
+        return [m for m in self.read(d)["menus"] if m.get("design", {}).get("set") == menu]
+
+    def ask(self, server, what, body, want=200):
+        status, r = server.call("/api/" + what, "POST", body)[:2]
+        self.assertEqual(status, want, r)
+        return r
+
+    def reached(self, d):
+        """The titles the remote control gets to from the first menu."""
+        p = self.read(d)
+        menus, seen, titles, todo = {m["id"]: m for m in p["menus"]}, set(), set(), [p["menus"][0]["id"]]
+        while todo:
+            m = todo.pop()
+            if m in seen:
+                continue
+            seen.add(m)
+            for b in menus[m]["buttons"]:
+                kind, _, to = b["action"].partition(":")
+                if kind == "menu":
+                    todo.append(to)
+                elif kind in ("title", "chapter"):
+                    titles.add(to.split(":")[0])
+        return titles
+
+
+class Pictures(Designed):
+    DARK = ("color=black", 3)
+    DULL = ("testsrc2,gblur=sigma=40", 3)
+    SHARP = ("testsrc2", 3)
+    OTHER = ("mandelbrot=start_scale=0.3:end_scale=0.29", 3)
+
+    def test_a_still_is_sharp_and_lit_and_each_is_another_scene(self):
+        d = self.made(titles(1), film=lambda d: self.scenes(os.path.join(d, "media", "a.mp4"), self.DARK, self.DULL, self.SHARP, self.DARK, self.OTHER, self.DARK))
+        self.cli("design", "make", d, "--design", "postcards")
+        got = self.set_of(d)[0]["design"]["pictures"]
+        self.assertGreaterEqual(len(got), 2)
+        for p in got[:2]:
+            self.assertTrue(6 <= p["time"] <= 9 or 12 <= p["time"] <= 15, f"{p}: black, blurred or in the change of scenes")
+        self.assertEqual({6 <= p["time"] <= 9 for p in got[:2]}, {True, False}, "the first two are one scene")
+        for p in self.set_of(d)[0]["images"]:
+            self.assertTrue(os.path.isfile(os.path.join(d, p["file"])))
+
+    def test_every_title_is_looked_at_and_a_broken_one_drops_only_itself(self):
+        def film(d):
+            self.film(d)
+            self.video(os.path.join(d, "media", "b.mp4"), seconds=4, picture="testsrc2", size="180x320")
+            with open(os.path.join(d, "media", "a.mp4"), "rb") as f, open(os.path.join(d, "media", "c.mp4"), "wb") as g:
+                data = f.read()
+                g.write(data[:len(data) // 3] + b"\0" * (len(data) // 2))
+        ts = titles(3)
+        ts[1]["source"], ts[2]["source"] = "media/b.mp4", "media/c.mp4"
+        d = self.made(ts[:2], film=film)
+        self.cli("design", "make", d, "--design", "postcards")
+        self.assertEqual({p["title"] for p in self.set_of(d)[0]["design"]["pictures"]}, {"t1", "t2"})
+        r = self.ask(self.serve(d), "stills", {"project": dict(self.read(d), menus=[]), "quick": True})
+        self.assertEqual(r["without"], [])
+        self.assertLess(next(s["ratio"] for s in r["stills"] if s["title"] == "t2"), 1, "the upright film's shape")
+
+    def test_the_app_shows_a_still_and_a_jpeg_of_the_project(self):
+        d = self.made(titles(1))
+        self.cli("design", "make", d, "--design", "programme")
+        server, m = self.serve(d), self.set_of(d)[0]
+        r = self.ask(server, "stills", {"project": self.read(d), "quick": True})
+        s = r["stills"][0]
+        for url in (f"/api/still?key={s['key']}&time={s['time']}&w=160&crop=0,0,0.5,0.5&token={server.app.token}",
+                    f"/api/design_font?name=BebasNeue-Regular&token={server.app.token}"):
+            status, data = server.call(url, token=False)
+            self.assertEqual(status, 200, url)
+        status, data = server.call(f"/api/adjusted?path={m['background']}&w=160&b=0.1")
+        self.assertEqual((status, data[:4]), (200, b"\x89PNG"))
+        self.assertEqual(server.call("/api/design_font?name=../designs")[0], 404)
+
+    def test_the_picture_is_the_frame_at_its_time(self):
+        """A joined, trimmed title: the written picture is the scene the disc plays at that time."""
+        def film(d):
+            self.scenes(os.path.join(d, "media", "a.mp4"), ("color=red", 4))
+            self.scenes(os.path.join(d, "media", "b.mp4"), ("color=blue", 2), ("testsrc2", 4))
+        t = {"id": "t1", "name": "Joined", "chapters": [0], "clips": [{"source": "media/a.mp4", "in": 1, "out": 3}, {"source": "media/b.mp4", "in": 1}]}
+        d = self.made([t], film=film)
+        self.cli("design", "make", d, "--design", "report")
+        m = self.set_of(d)[0]
+        self.assertGreaterEqual(m["design"]["pictures"][0]["time"], 3, "the only sharp scene begins at 3 s of the title")
+        i = m["images"][0]["file"]
+        raw = self.ffmpeg("-i", os.path.join(d, i), "-vf", "scale=8:8", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1")
+        self.assertGreater(len({raw[k:k + 3] for k in range(0, len(raw), 3)}), 20, "one colour: another scene was written")
+
+
+class Filled(Designed):
+    LONG = "Rehearsal of the second movement with everybody who came on that rainy Sunday afternoon in the old hall by the river {i}"
+
+    def filled(self, server, project, words, **more):
+        return self.ask(server, "designs_fill", {"project": project, "pictures": [], "words": words, "picked": False, **more})["designs"]
+
+    def test_every_design_fits_every_disc(self):
+        d = self.made(titles(1))
+        server = self.serve(d)
+        shapes = [({"standard": s, "aspect": a}, None) for s in ("NTSC", "PAL") for a in ("4:3", "16:9")] + [({"format": "bluray"}, None)]
+        names = {"en": "Film {i}", "ja": "第{i}部　くるみ割り人形とねずみの王様"}
+        lengths = [("en", names["en"]), ("ja", names["ja"]), ("en", self.LONG)]
+        for (disc, _), n, (lang, name) in itertools.product(shapes, (1, 2, 8, 30), lengths):
+            if name == self.LONG and n == 30 and disc != {"standard": "PAL", "aspect": "4:3"}:
+                continue            # (the slowest: in the tightest shape only)
+            project = dict(self.read(d), disc={"label": "T", "standard": "NTSC", "aspect": "16:9", **disc}, titles=titles(n, name))
+            tall = 576 if disc.get("standard") == "PAL" else 480
+            for x in self.filled(server, project, {"heading": name.format(i=0)[:60], "sub": "2026", "lang": lang, "chapters": True}):
+                where = f"{x['id']} {disc} {n} titles {lang} {name[:9]}"
+                self.assertNotIn("error", x["set"], where)
+                linked = set()
+                for m in x["set"]["menus"]:
+                    for page in range(1, m.get("pages", 1) + 1):
+                        shown = [b for b in m["buttons"] if b.get("page", page) == page]
+                        self.assertLessEqual(len(shown), 18, where)
+                    for b in m["buttons"] + m.get("texts", []):
+                        self.assertGreaterEqual(b["x"], 30, f"{where}: {b}")
+                        self.assertLessEqual(b["x"], 690, f"{where}: {b}")
+                        self.assertGreaterEqual(b["y"], 20, f"{where}: {b}")
+                        self.assertLessEqual(b["y"] + b.get("size", 0), tall - 20, f"{where}: {b}")
+                    linked |= {b["action"] for b in m["buttons"]}
+                for i in range(1, n + 1):
+                    self.assertTrue(n == 1 or f"title:t{i}" in linked, f"{where}: t{i} is on no menu")
+
+    def test_the_disc_takes_each_design_without_a_warning(self):
+        for aspect, n in (("16:9", 3), ("4:3", 9)):
+            d = self.made(titles(n, "第{i}部　花のワルツ"), {"aspect": aspect})
+            for design in DESIGNS:
+                self.write(d, dict(self.read(d), menus=[]))
+                self.cli("design", "make", d, "--design", design, "--heading", "発表会", "--sub", "第24回　2026年")
+                r = self.cli("validate", d, ok=None)
+                bad = [line for line in (r.stdout + r.stderr).splitlines() if re.search(r"menu|font|button", line) and re.search(r"warn|error", line)]
+                self.assertEqual(bad, [], f"{design} {aspect}")
+                self.assertEqual(self.reached(d), {f"t{i}" for i in range(1, n + 1)}, f"{design} {aspect}")
+
+    def test_words_can_be_read_over_any_picture(self):
+        """The contrast of the words with what is behind them, in the picture the disc gets."""
+        def film(d):
+            self.scenes(os.path.join(d, "media", "a.mp4"), ("color=white,drawgrid=w=80:h=45:c=0xDDDDDD", 4), size="640x360")
+        light = lambda c: sum(k * (v / 3294.6 if v <= 10 else ((v / 255 + .055) / 1.055) ** 2.4) for k, v in zip((.2126, .7152, .0722), c))
+        d = self.made(titles(2, "Act {i}"), film=film)
+        for design in DESIGNS:
+            self.write(d, dict(self.read(d), menus=[]))
+            self.cli("design", "make", d, "--design", design, "--heading", "Spring", "--sub", "May 2026")
+            m = self.set_of(d)[0]
+            bare = dict(self.read(d))
+            bare["menus"] = [dict(x, texts=[], buttons=[dict(b, x=20, y=10, size=14, label="I") for b in x["buttons"]]) if x is m or x["id"] == m["id"] else x for x in bare["menus"]]
+            self.write(d, bare)
+            out = os.path.join(d, "bare.png")
+            self.cli("preview-menu", d, "--menu", m["id"], "-o", out)
+            s = self.probe(out)["streams"][0]
+            w, h = s["width"], s["height"]
+            raw = self.ffmpeg("-i", out, "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1")
+            for t in m["texts"] + m["buttons"]:
+                ink = light(bytes.fromhex(t.get("color", m["text_color"])[1:7]))
+                size = t.get("size", 20)
+                words = t.get("text") or t["label"]
+                across = min(size * .4 * len(words), 300)
+                left = t["x"] - (across if t.get("align") == "right" else across / 2 if t.get("align") == "center" else 0)
+                worst = 99
+                for x in range(int(left), int(left + across), 8):
+                    for y in range(int(t["y"]), int(t["y"] + size), 4):
+                        k = (min(h - 1, round(y * h / 480)) * w + max(0, min(w - 1, round(x * w / 720)))) * 3
+                        back = light(raw[k:k + 3])
+                        worst = min(worst, (max(ink, back) + .05) / (min(ink, back) + .05))
+                self.assertGreaterEqual(worst, 2.9 if size >= 24 else 4.3, f"{design}: {words!r} over the picture")
+
+    def test_a_row_stands_on_one_line(self):
+        d = self.made([dict(titles(1)[0], id="t1", name="Play"), dict(titles(1)[0], id="t2", name="演目")])
+        self.cli("design", "make", d, "--design", "curtain", "--heading", "A")
+        p = self.read(d)
+        row = p["menus"][0]["buttons"]
+        self.assertGreaterEqual(len(row), 3)
+        out = os.path.join(d, "o.png")
+        self.cli("preview-menu", d, "--menu", p["menus"][0]["id"], "-o", out)
+        s = self.probe(out)["streams"][0]
+        raw, w = self.ffmpeg("-i", out, "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"), s["width"]
+        ends = []
+        for b in row[1:]:
+            if re.fullmatch(r"[A-Za-zぁ-ん一-龠ァ-ンー]+", b["label"]):
+                x0 = round(b["x"] * w / 720)
+                ends.append(max(y for y in range(int(b["y"]) - 4, int(b["y"]) + 34) if max(raw[y * w + x0:y * w + x0 + 14]) > 150))
+        self.assertGreaterEqual(len(ends), 2)
+        self.assertLessEqual(max(ends) - min(ends), 2, f"{ends}: the words do not stand on one line")
+
+
+class Changed(Designed):
+    def own(self, d):
+        """What a person may have set, in every menu."""
+        return [(m["id"], [(b["id"], b.get("label"), b["action"]) for b in m["buttons"]], [t["text"] for t in m.get("texts", []) if t.get("role") != "number"]) for m in self.read(d)["menus"]]
+
+    def test_a_change_keeps_words_and_buttons_and_goes_back(self):
+        d = self.made(titles(3, "Act {i}"))
+        self.cli("design", "make", d, "--design", "programme", "--heading", "Spring", "--sub", "May")
+        p = self.read(d)
+        p["menus"][0]["texts"].append({"text": "My own words", "x": 300, "y": 60, "size": 20, "color": "#FF0000"})
+        p["menus"][0]["buttons"][0]["label"] = "Go!"
+        self.write(d, p)
+        a = DESIGNS[0]
+        self.cli("design", "change", d, "--menu", "top", "--design", a)
+        for b in DESIGNS[1:]:
+            before, was = self.own(d), self.read(d)
+            self.cli("design", "change", d, "--menu", "top", "--design", b)
+            after = {m: (dict((i, (l, act)) for i, l, act in bs), ts) for m, bs, ts in self.own(d)}
+            for m, bs, ts in before:
+                for i, label, act in bs:
+                    if i in after[m][0]:
+                        self.assertEqual(after[m][0][i], (label, act), f"{a} to {b}")
+                self.assertTrue(set(ts) - {""} <= set(after[m][1]) | {"Spring", "May"}, f"{a} to {b}: {ts} {after[m][1]}")
+            mine = next(t for t in self.read(d)["menus"][0]["texts"] if t["text"] == "My own words")
+            self.assertEqual((mine["x"], mine["y"], mine["color"]), (300, 60, "#FF0000"))
+            self.assertIn(("Go!", "playall"), [(x["label"], x["action"]) for x in self.read(d)["menus"][0]["buttons"]])
+            self.cli("design", "change", d, "--menu", "top", "--design", a)
+            self.assertEqual(self.read(d), was, f"{a} to {b} and back")
+
+    def test_a_menu_made_by_hand_gets_a_design(self):
+        d = self.made(titles(2, "Act {i}"))
+        p = self.read(d)
+        p["menus"] = [{"id": "m", "background_color": "#000000", "shapes": [{"x": 0, "y": 0, "w": 100, "h": 100, "color": "#FF0000"}],
+                       "texts": [{"text": "Mine", "x": 10, "y": 10, "size": 50}, {"text": "small", "x": 10, "y": 90, "size": 12}],
+                       "buttons": [{"id": "x", "label": "One", "x": 60, "y": 300, "size": 20, "action": "title:t1"}, {"id": "y", "label": "Two", "x": 60, "y": 340, "size": 20, "action": "title:t2"}]}]
+        self.write(d, p)
+        self.cli("design", "change", d, "--menu", "m", "--design", "vow")
+        m = self.read(d)["menus"][0]
+        self.assertTrue(next(s for s in m["shapes"] if s["color"] == "#FF0000")["hidden"])
+        self.assertEqual(next(t for t in m["texts"] if t["text"] == "Mine")["role"], "heading")
+        self.assertEqual([(b["id"], b["label"], b["action"]) for b in m["buttons"][:2]], [("x", "One", "title:t1"), ("y", "Two", "title:t2")])
+
+    def test_a_photoshop_menu_is_refused(self):
+        d = self.made(titles(1))
+        p = self.read(d)
+        p["menus"] = [{"id": "m", "psd": "media/x.psd", "buttons": [{"id": "x", "label": "One", "x": 60, "y": 300, "size": 20, "action": "title:t1"}]}]
+        r = self.ask(self.serve(d), "designs_change", {"project": p, "menu": "m", "design": "vow", "words": {"lang": "en"}, "only": True}, 422)
+        self.assertEqual(r["error"]["code"] if isinstance(r.get("error"), dict) else r.get("code"), "design_psd")
+
+    def test_an_added_title_is_put_in_and_colours_stay(self):
+        d = self.made(titles(2, "Act {i}"))
+        self.cli("design", "make", d, "--design", "tracklist", "--heading", "Spring")
+        p = self.read(d)
+        p["titles"] = titles(3, "Act {i}")
+        server = self.serve(d)
+        r = self.ask(server, "designs_change", {"project": p, "menu": "top", "words": {"lang": "en", "colors": {"accent": "#00FF00"}}, "add": True, "write": True})
+        top = r["project"]["menus"][0]
+        self.assertIn("title:t3", [b["action"] for b in top["buttons"]])
+        self.assertEqual(top["highlight_color"], "#00FF00")
+        r = self.ask(server, "designs_change", {"project": r["project"], "menu": "top", "design": "tracklist", "words": {"lang": "en"}, "write": True})
+        self.assertEqual(r["project"]["menus"][0]["highlight_color"], "#00FF00", "the colour chosen by hand is gone")
+        r = self.ask(server, "designs_change", {"project": r["project"], "menu": "top", "design": "tracklist", "words": {"lang": "en"}, "reset_colors": True, "write": True})
+        self.assertNotEqual(r["project"]["menus"][0]["highlight_color"], "#00FF00")
+
+
+class Shipped(unittest.TestCase):
+    def test_every_font_has_its_licence_and_checksum(self):
+        with open(os.path.join(FONTS, "SOURCES.txt"), encoding="utf-8") as f:
+            sources = f.read()
+        fonts = sorted(x for x in os.listdir(FONTS) if x.endswith(".ttf"))
+        self.assertGreaterEqual(len(fonts), 12)
+        for x in fonts:
+            with open(os.path.join(FONTS, x), "rb") as f:
+                self.assertIn(hashlib.sha256(f.read()).hexdigest(), sources, x)
+        with open(os.path.join(ROOT, "oncemore", "designs.json"), encoding="utf-8") as f:
+            named = {x for d in json.load(f)["designs"] for part in d["fonts"].values() for x in part.values()}
+        self.assertLessEqual({n + ".ttf" for n in named}, set(fonts))
+        for x in (x for x in os.listdir(FONTS) if x.startswith("OFL")):
+            with open(os.path.join(FONTS, x), encoding="utf-8") as f:
+                self.assertIn("SIL OPEN FONT LICENSE", f.read().upper(), x)
+
+    def test_the_mac_app_holds_them(self):
+        with open(os.path.join(ROOT, "macos", "build_app.sh"), encoding="utf-8") as f:
+            script = f.read()
+        self.assertIn("find oncemore -path oncemore/_vendor -prune -o -type f", script)
+        with open(os.path.join(ROOT, "macos", "Credits.html"), encoding="utf-8") as f:
+            self.assertIn("Open Font License", f.read())
+
+    def test_a_change_of_what_draws_a_menu_makes_the_disc_anew(self):
+        """Every module `compose` draws with is part of the name a finished disc is kept under."""
+        with open(os.path.join(ROOT, "rust", "src", "prodenv.rs"), encoding="utf-8") as f:
+            signed = f.read()
+        with open(os.path.join(ROOT, "rust", "src", "menu.rs"), encoding="utf-8") as f:
+            self.assertIn("fades::", f.read())
+        self.assertIn('include_str!("fades.rs")', signed)
+
+
+if __name__ == "__main__":
+    unittest.main()

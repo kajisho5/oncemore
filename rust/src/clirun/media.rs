@@ -371,6 +371,80 @@ impl Run<'_> {
         self.result(res, lines.join("\n"))
     }
 
+    /// oncemore design: menus from a design (DECISIONS §494)
+    pub(super) fn design(&mut self) -> Result<i32> {
+        use crate::{designs, stills};
+        let given = |k: &str| self.str(k).filter(|v| !v.is_empty());
+        let on = |k: &str| self.args.get(k).is_some_and(Json::truthy);
+        let what = given("what").unwrap_or_default();
+        if what == "list" {
+            let all = designs::all();
+            let line = |d: &Json| format!("{}  {}  ({})", pad(&at(d, "id").to_str(), 10, true), d.get("name").map(|n| at(n, "en").to_str()).unwrap_or_default(), at(d, "for").as_arr().map(|a| a.iter().map(Json::to_str).collect::<Vec<_>>().join(", ")).unwrap_or_default());
+            let human = all.iter().map(line).collect::<Vec<_>>().join("\n");
+            let short = all.iter().map(|d| obj(vec![("id", at(d, "id")), ("name", at(d, "name")), ("for", at(d, "for"))])).collect();
+            return self.result(obj(vec![("designs", Json::Arr(short))]), human);
+        }
+        let Some(project) = given("project") else {
+            return oncemore_err("OncemoreError", format!("design {what}: give a project"), None);
+        };
+        let path = crate::project::resolve_project_path(&project);
+        let data = self.read(&path)?;
+        let p = self.build(&designs::bare(&data), &path, true, None)?;
+        let cx = self.cx();
+        let fonts = designs::Fonts::new();
+        let list = |v: &Json, k: &str| v.get(k).and_then(Json::as_arr).cloned().unwrap_or_default();
+        let (mut set, first) = if what == "make" {
+            let found = stills::find(&cx, &p, &[], false)?;
+            let pictures: Vec<designs::Picture> = found.into_iter().map(|x| designs::Picture { title: x.title, time: x.time, score: x.score, look: x.look, file: None }).collect();
+            let heading = given("heading").unwrap_or_else(|| designs::heading_of(&data));
+            let names = format!("{heading}{}", p.titles.iter().map(|t| t.name.to_str()).collect::<String>());
+            let words = designs::Words {
+                heading,
+                sub: given("sub").unwrap_or_default(),
+                lang: given("lang").unwrap_or_else(|| if names.chars().any(|c| ('\u{3040}'..='\u{30ff}').contains(&c) || ('\u{4e00}'..='\u{9fff}').contains(&c)) { "ja" } else { "en" }.into()),
+                chapters: !on("no_chapters"),
+                ..Default::default()
+            };
+            let set = match given("design") {
+                Some(id) => designs::fill(&designs::named(&id)?, &data, &pictures, &words, &fonts)?,
+                None => {
+                    let mut best: Option<designs::Set> = None;
+                    for d in designs::all() {
+                        if given("occasion").is_some_and(|o| !list(&d, "for").contains(&Json::Str(o))) {
+                            continue;
+                        }
+                        let made = designs::fill(&d, &data, &pictures, &words, &fonts)?;
+                        if best.as_ref().is_none_or(|b| made.score > b.score) {
+                            best = Some(made);
+                        }
+                    }
+                    best.expect("a design")
+                }
+            };
+            (set, true)
+        } else {
+            let menus = list(&data, "menus");
+            let menu = given("menu").or_else(|| menus.iter().find(|m| m.get("design").is_some_and(Json::truthy)).map(|m| at(m, "id").to_str()));
+            let Some(menu) = menu else {
+                return oncemore_err("OncemoreError", "no menu of this project has a design: say which with --menu, or make menus with oncemore design make", None);
+            };
+            let how = designs::Change { menu, design: given("design"), only: on("only"), lang: given("lang").unwrap_or_else(|| "en".into()), keep_colors: true, ..Default::default() };
+            (designs::change(&cx, &p, &data, &how, &fonts)?, false)
+        };
+        designs::write(&cx, &p, &mut set)?;
+        let new = designs::put(&data, &set, first);
+        self.build(&new, &path, true, None)?;
+        write_json(&path, &new, true)?;
+        for n in &set.notes {
+            self.rep.info(&s(&designs::note_en(n)));
+        }
+        let ids: Vec<String> = set.menus.iter().map(|m| at(m, "id").to_str()).collect();
+        let id = set.menus.first().and_then(|m| m.get("design")).map(|d| at(d, "id").to_str()).unwrap_or_default();
+        let human = format!("{path}: {} menu{} in the design \"{id}\": {}", ids.len(), if ids.len() == 1 { "" } else { "s" }, ids.join(", "));
+        let pictures = set.files.iter().map(|f| at(f, "path")).collect();
+        self.result(obj(vec![("project", Json::str(&path)), ("design", Json::Str(id)), ("menus", Json::Arr(ids.iter().map(|i| Json::str(i)).collect())), ("pictures", Json::Arr(pictures)), ("notes", Json::Arr(set.notes.clone()))]), human)
+    }
+
     pub(super) fn import_psd(&mut self) -> Result<i32> {
         let given = self.str("project").unwrap_or_default();
         let path = if pyos::isdir(&given) { pypath::join(&given, project::PROJECT_FILENAME) } else { given.clone() };

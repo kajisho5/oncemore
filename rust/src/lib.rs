@@ -107,7 +107,10 @@ pub mod prodenv;
 // picture
 // sound
 // menus
+pub mod designs;
 pub mod fades;
+pub mod looks;
+pub mod stills;
 // look
 // check
 // reopen

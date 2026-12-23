@@ -1044,6 +1044,29 @@ def make_parser():
     s.add_argument("--title", required=True, help="id of the title whose chapter menu it is")
     s.set_defaults(func=cmd_convert_chapter_menu)
 
+    s = sub.add_parser("design", parents=[common],
+                       help="make the disc's menus from a design, with pictures taken from its videos")
+    s.add_argument("what", choices=["list", "make", "change"],
+                   help="list the designs; make the menus of one; change menus that are there to one, "
+                        "with their words and buttons")
+    s.add_argument("project", nargs="?", help=proj_help)
+    s.add_argument("--design", metavar="ID",
+                   help="the design (make: default the one that suits the pictures best; change: default "
+                        "the one it has, set again)")
+    s.add_argument("--occasion", choices=["recital", "wedding", "travel", "birthday", "graduation", "film",
+                                          "sport", "seasons", "company"],
+                   help="what the disc is for: the best of the designs made for it")
+    s.add_argument("--heading", metavar="TEXT",
+                   help="the large words (default: the only title's name, else the disc's)")
+    s.add_argument("--sub", metavar="TEXT", help="the small line under them (default: none)")
+    s.add_argument("--lang", choices=["en", "ja"],
+                   help="the language of the buttons (default: that of the names)")
+    s.add_argument("--menu", metavar="ID",
+                   help="change: the menu; those made with it change too (default: the first with a design)")
+    s.add_argument("--only", action="store_true", help="change: this menu alone")
+    s.add_argument("--no-chapters", action="store_true", help="make: no chapter pages")
+    s.set_defaults(func=in_2_0("design"))
+
     s = sub.add_parser("simulate", parents=[common],
                        help="press remote-control keys on the project (no encoding)")
     s.add_argument("project", help=proj_help)

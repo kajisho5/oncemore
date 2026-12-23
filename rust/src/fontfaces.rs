@@ -342,6 +342,24 @@ impl Font {
         u16_(d, hmtx + 4 * glyph.min(n - 1))
     }
 
+    /// How high the tallest letter of `text` stands over the baseline, in font units: its glyphs' own yMax. None: the
+    /// font keeps its outlines in another table (§494).
+    pub fn ink_top(&self, text: &str) -> Option<i64> {
+        let (glyf, loca, head) = (self.table(b"glyf")?, self.table(b"loca")?, self.table(b"head")?);
+        let d = &self.data;
+        let long = i16_(d, head + 50).ok()? != 0;
+        let at = |g: i64| if long { u32_(d, loca + 4 * g) } else { u16_(d, loca + 2 * g).map(|v| v * 2) };
+        let mut top: Option<i64> = None;
+        for c in text.chars() {
+            let g = self.glyph(c).ok()?;
+            let (a, b) = (at(g).ok()?, at(g + 1).ok()?);
+            if b > a {
+                top = top.max(Some(i16_(d, glyf + a + 8).ok()?));
+            }
+        }
+        top
+    }
+
     /// (ascender, descender) as fractions of the font size
     pub fn extent(&self) -> Result<(f64, f64)> {
         let Some(hhea) = self.table(b"hhea") else {

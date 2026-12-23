@@ -612,7 +612,12 @@ impl App {
         let (rc, out, err) = cx.tools(|tl| {
             let mut cmd = vec![program(tl, "ffmpeg")?];
             cmd.extend(strs(&FF));
-            cmd.extend(["-ss".into(), py::fixed(t, 3), "-i".into(), full.into()]);
+            // (some ffmpegs, 6.1 among them, seek past the only picture of a JPEG, even to 0; §494)
+            let still = t <= 0.0 && [".jpg", ".jpeg"].iter().any(|x| full.to_lowercase().ends_with(x));
+            if !still {
+                cmd.extend(["-ss".into(), py::fixed(t, 3)]);
+            }
+            cmd.extend(["-i".into(), full.into()]);
             cmd.extend(strs(&["-frames:v", "1", "-vf", vf, "-f", "image2"]));
             cmd.extend(strs(codec));
             cmd.push("pipe:1".into());

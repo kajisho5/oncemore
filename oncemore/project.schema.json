@@ -1477,7 +1477,7 @@
                   }
                 }
               },
-              "description": "The scenes its pictures were taken from."
+              "description": "The scenes found for it, the main one first; the menu shows as many as its design has places for."
             },
             "colors": {
               "type": "object",
@@ -1494,6 +1494,19 @@
                 }
               },
               "description": "The three colours worked out from the pictures."
+            },
+            "words": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "heading": {
+                  "type": "string"
+                },
+                "sub": {
+                  "type": "string"
+                }
+              },
+              "description": "Its heading and small line as they were given, where the design writes them otherwise (in capitals, in two lines)."
             }
           }
         },
@@ -1510,7 +1523,7 @@
         "page_looks": {
           "type": "array",
           "maxItems": 99,
-          "description": "What each page has of its own, in the pages' order, over this menu's settings: null for a page with nothing of its own. A picture of a page's own is not covered by the menu's background_video, and background_adjust is for the menu's own background (DECISIONS §471).",
+          "description": "What each page has of its own, in the pages' order, over this menu's settings: null for a page with nothing of its own. A picture of a page's own is not covered by the menu's background_video, and the menu's background_adjust is for the menu's own background: a page's picture takes the background_adjust given here (DECISIONS §471, §494).",
           "items": {
             "anyOf": [
               {
