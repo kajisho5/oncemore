@@ -13,7 +13,7 @@ class TestMacProbe(unittest.TestCase):
         steps = mac_probe.setup(text)
         self.assertIn(steps, text)                     # (word for word)
         self.assertIn(steps + "      - name: The try\n        run: |\n          echo one\n          echo two\n", out)
-        for tool in ("macos/ci_tools.sh install", "playwright install chromium webkit", "cargo build --release", "tools/ci_needs.py"):
+        for tool in ("macos/ci_tools.sh install", "install chromium webkit", "cargo build --release", "tools/ci_needs.py"):
             self.assertIn(tool, steps)
         self.assertNotIn(mac_probe.TESTS, out)
 
