@@ -1059,14 +1059,6 @@ pub fn carry<T>(f: impl FnOnce() -> T) -> impl FnOnce() -> T {
     move || cancellable(tok, f)
 }
 
-/// The current job's clock without its pauses, or the monotonic one.
-pub fn job_clock(host: &dyn Host) -> f64 {
-    match current_token() {
-        Some(t) => t.clock(Some(host.monotonic())),
-        None => host.monotonic(),
-    }
-}
-
 // -- running a program --------------------------------------------------------
 
 /// popen + wait: a program run, registered with the current CancelToken

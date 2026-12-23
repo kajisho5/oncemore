@@ -18,8 +18,6 @@ use crate::build::{dirname, join};
 
 pub const PLAYER_FILES: [&str; 3] = ["index.html", "player.js", "player.css"];
 pub const HEIGHT: i64 = 720;
-pub const QUALITY: i64 = 21;
-pub const AUDIO_BPS: i64 = 160_000;
 /// menu.STILL_SECONDS
 pub const STILL_SECONDS: f64 = 1.0;
 /// project.FILM_FPS

@@ -1066,17 +1066,6 @@ impl<'r> Renderer<'r> {
         Ok((cmd, 300.0 + 10.0 * items.len() as f64))
     }
 
-    /// render_rgba_many's run of its command: each cue's RGBA bytes
-    pub fn many_run(&self, cmd: &[String], timeout: f64, n: usize) -> Result<Vec<Vec<u8>>> {
-        crate::tools::check_cancelled()?;
-        let size = (self.disc.width * self.disc.height * 4) as usize;
-        let (rc, out, err) = self.runner.run(cmd, Some(&self.work), timeout)?;
-        if rc != 0 || out.len() < size * n {
-            return failed_tool("ffmpeg could not render a subtitle".into(), &err);
-        }
-        Ok((0..n).map(|k| out[k * size..(k + 1) * size].to_vec()).collect())
-    }
-
     /// text_batches(cues, ns, workers)
     pub fn text_batches(&self, cues: &[Cue], ns: &[usize], workers: usize) -> Vec<Vec<usize>> {
         if ns.is_empty() {

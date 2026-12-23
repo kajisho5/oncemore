@@ -26,7 +26,6 @@ use crate::pyos;
 use crate::pypath::{join, splitext};
 use crate::sha256::Sha256;
 
-pub const REPO: &str = "kajisho5/oncemore";
 pub const API_URL: &str = "https://api.github.com/repos/kajisho5/oncemore/releases/latest";
 pub const RELEASES_URL: &str = "https://github.com/kajisho5/oncemore/releases";
 pub const HOSTS: [&str; 4] = [

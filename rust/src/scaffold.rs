@@ -12,7 +12,6 @@ use crate::pypath::{abspath, join, splitext};
 use crate::tools::{self, RunOpts, Tools};
 
 pub const SAMPLE_A_SECONDS: i64 = 24;
-pub const SAMPLE_A_CHAPTERS: [&str; 3] = ["00:00:00", "00:00:08", "00:00:16"];
 pub const SAMPLE_B_SECONDS: i64 = 12;
 
 /// menu.find_font(text=...): the font's path, or the OncemoreError

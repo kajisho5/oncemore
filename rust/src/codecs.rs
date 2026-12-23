@@ -37,11 +37,6 @@ pub fn latin1(raw: &[u8]) -> String {
     raw.iter().map(|&b| b as char).collect()
 }
 
-/// bytes.decode("ascii", "replace")
-pub fn ascii_replace(raw: &[u8]) -> String {
-    raw.iter().map(|&b| if b < 128 { b as char } else { '\u{fffd}' }).collect()
-}
-
 /// A UTF-16 decoding error: (start, end, reason), positions in bytes.
 type Utf16Err = (usize, usize, &'static str);
 
