@@ -61,8 +61,8 @@ API (all JSON unless noted):
   POST /api/names_menu_remake        the menu of names made again from the title's chapters
   POST /api/names_menu_preview       the first page of that menu of names, rendered
   GET  /api/recent                   recently opened project folders
-  GET  /api/dirs?path=ABS            the folders in a folder (folder chooser);
-                                     &files=iso: and the disc images in it; any: every file
+  GET  /api/dirs?path=ABS            the folders in a folder (folder chooser), with &files=any its files;
+                                     &files=iso: and the disc images in it
   GET  /api/disc_image?path=P        a disc image's size and kind (DVD or Blu-ray)
   GET  /api/drives                   the disc writers the system reports
   POST /api/burn_image               burn a disc image already made (job; File >

@@ -2669,6 +2669,8 @@ function stepTo(from, to, said) {
   const what = changedText(was, S.project);
   if (what) sayNote(t(said, { what }));
 }
+function undo() { stepTo(S.undo, S.redo, "undone"); }
+function redo() { stepTo(S.redo, S.undo, "redone"); }
 // what was open went with the step: what it was made from is opened (a copy stands just after it), or what
 // stands nearest, never the disc's settings (§515); the same place in a list as long as before: only its id is another
 function openStays(was) {
@@ -2678,8 +2680,6 @@ function openStays(was) {
   if (near) select(view, near.id);
   return !!near;
 }
-function undo() { stepTo(S.undo, S.redo, "undone"); }
-function redo() { stepTo(S.redo, S.undo, "redone"); }
 // Saving (DECISIONS §192). Each save says which project it is (the folder)
 // and the revision of the file the page read; the server refuses one meant
 // for another project or made from an older revision. One save is under way
@@ -5503,8 +5503,8 @@ async function encodePresetsBox(titleId) {
       };
     });
     $("#ep-save").onclick = async () => {
-      const name = $("#ep-name").value.trim();
-      if (!name) return refuseField($("#ep-name"), t("name_empty"));
+      const name = $("#ep-name").value.trim() || refuseField($("#ep-name"), t("name_empty"));
+      if (!name) return;
       const now = (P().titles || []).find((x) => x.id === titleId);
       try { presets = (await api("/api/save_encode_preset", { method: "POST", body: { name, title: now } })).presets; draw(); } catch (e) { alert(errText(e)); }
     };
@@ -9765,8 +9765,8 @@ function renderLayers() {
     ${count(ims) ? `<div class="layer-group">${t("pictures")} (${count(ims)})</div>${rows(ims, (x, i) => row("image", i, ICONS.picture, x.file.replace(/^media\//, "") + every(x), "", ims.length))}` : ""}
     ${count(ss) ? `<div class="layer-group">${t("shapes")} (${count(ss)})</div>${rows(ss, (x, i) => row("shape", i, ICONS.rect, `${t("rectangle")} ${i + 1}` + every(x), "", ss.length))}` : ""}
     <div class="layer-group">${t("background")}</div><div class="layer-row" ${seen("menuback", "ctx_background")}><span class="ico">${ICONS.back}</span><span class="nm">${esc(menuShown(menu).background_video || menuShown(menu).background || themed(menuShown(menu), "background_color", "#000000"))}</span></div>`;
-  rovingLayers(onRow);
   const list = elementList;
+  rovingLayers(onRow);
   const bulkEye = (hide) => {
     commit((p) => {
       const m = p.menus.find((x) => x.id === menu.id);
@@ -14520,8 +14520,10 @@ function contextItems(target) {
   const chapter = chapterAt(target);
   if (chapter) return chapter;
   const gen = target.closest(".stage.gen") && generatedMenus().find((g) => g.id === S.sel.id);
+  const lay = target.closest(LAYER_ROWS);       // (an object's row in Layers has the menu it has on the stage; §515)
+  if (lay) return stageMenu({ dataset: { kind: lay.dataset.lk, i: lay.dataset.li } });
   if (gen) return [{ label: t("ctx_background"), run: chapterMenuBack }, ...autoMenuActions(gen.title)];
-  const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), pic = target.closest(".stage .thumb-pv, .stage .hl-area"), lay = target.closest(LAYER_ROWS), el = pic ? { dataset: { kind: "button", i: pic.dataset.thumb ?? pic.dataset.hl } } : lay ? { dataset: { kind: lay.dataset.lk, i: lay.dataset.li } } : target.closest(".stage .el[data-kind]");
+  const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), pic = target.closest(".stage .thumb-pv, .stage .hl-area"), el = pic ? { dataset: { kind: "button", i: pic.dataset.thumb ?? pic.dataset.hl } } : target.closest(".stage .el[data-kind]");
   return nav && LISTS[nav.dataset.view] ? itemMenu(nav.dataset.view, nav.dataset.id) : media ? mediaMenu(media.dataset.media) : el ? stageMenu(el)
     : target.closest(".stage") && curMenu() ? [{ label: t("ctx_add_button"), run: addMenuButton }, { label: t("paste"), key: keyLabel("mod+v"), disabled: !S.clip?.length, run: () => duplicateElements(true) }] : null;
 }
