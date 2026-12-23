@@ -187,6 +187,8 @@ pub fn make_parser() -> Parser {
         x.add(Action::arg(&["--at"]).metavar("HH:MM").help(
             "start at this time of day (24-hour; tomorrow when it has gone by), after checking the project now",
         ));
+        x.add(Action::arg(&["--try"]).store_true().help("try the disc when it is made (`oncemore try`); ends with 5 when faults are found"));
+        x.add(Action::arg(&["--no-try"]).store_true().help("do not try it (as when --try is not given)"));
     };
     let request_opts = |x: &mut Parser| {
         x.add(Action::arg(&["--request"]).help("build a confirmed build request (request.json) instead of a project"));
@@ -277,6 +279,14 @@ pub fn make_parser() -> Parser {
     x.add(Action::arg(&["--no-cache"]).store_true().help("encode everything again"));
     cmd(x, "queue");
 
+    // (2.0: the disc is tried)
+    let x = p.add_parser("try", Some("try a disc: press its keys and read it to its end, and say what is wrong (nothing on it changes)"), common());
+    x.add(Action::arg(&["path"]).help("a disc image, a folder with VIDEO_TS or BDMV, or a disc in the drive"));
+    x.add(Action::arg(&["--project"]).metavar("PROJECT").help("the project it was made from: what comes is compared with what the project asks for"));
+    x.add(Action::arg(&["--every-picture"]).store_true().help("open every picture too, not only the first, the last and each chapter's (slow)"));
+    x.add(Action::arg(&["--save"]).metavar("FILE").help("write the report as one HTML file with its pictures inside"));
+    cmd(x, "try");
+
     let x = p.add_parser("burn", Some("write a disc image to a blank DVD or BD"), common());
     x.add(Action::arg(&["iso"]).help("the .iso made by `oncemore iso`"));
     x.add(Action::arg(&["--device"]).append().help(
@@ -307,6 +317,9 @@ pub fn make_parser() -> Parser {
     x.add(Action::arg(&["--at"]).metavar("HH:MM").help(
         "start at this time of day (24-hour; tomorrow when it has gone by). Keep the Mac awake until then, e.g. caffeinate -i oncemore burn ...",
     ));
+    x.add(Action::arg(&["--try"]).store_true().help("try the image first (it is, unless --no-try is given; an image already tried is not tried again)"));
+    x.add(Action::arg(&["--no-try"]).store_true().help("burn without trying the image first"));
+    x.add(Action::arg(&["--burn-anyway"]).store_true().help("burn even when faults are found (without it nothing is burned then, and it ends with 5)"));
     cmd(x, "burn");
 
     let x = p.add_parser("clean", Some("delete the encode cache (<project>/.oncemore-cache)"), common());

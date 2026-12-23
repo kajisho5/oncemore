@@ -7,10 +7,22 @@
 //! never used before it is checked, and what is damaged or not known is an error that names the file, not a guess.
 
 pub mod bdnav;
+pub mod bdrun;
 pub mod dvdnav;
 pub mod dvdplay;
+pub mod every;
+pub mod expect;
 pub mod files;
+pub mod job;
+pub mod judge;
+pub mod made;
+pub mod pictures;
+pub mod report;
+pub mod run;
 pub mod show;
+pub mod streams;
+pub mod walk;
+pub mod words;
 
 use crate::errors::{oncemore, Result};
 use crate::json::Json;

@@ -164,7 +164,7 @@ impl From<PyErr> for Fail {
                 code: g("code"),
                 params: g("params"),
             },
-            "OncemoreError" | "PsdError" | "MissingToolsError" | "ToolFailedError" | "Cancelled" => {
+            "OncemoreError" | "PsdError" | "MissingToolsError" | "ToolFailedError" | "DiscFaultsError" | "Cancelled" => {
                 let details = match g("details") {
                     Json::Obj(d) => d,
                     _ => vec![],

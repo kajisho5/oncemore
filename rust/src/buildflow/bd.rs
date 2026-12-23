@@ -706,6 +706,7 @@ impl<'e> Build<'e> {
             angles,
             tails,
         };
+        crate::tried::made::bluray(p, &parts);
         let disc = bluray::write_bdmv(p, &bd_titles(p), &parts, out_dir)?;
         let rom = if avchd { 0 } else { copy_rom_files(p, out_dir)? };
         let size = walk_files(&join(out_dir, "BDMV"))? + rom;
