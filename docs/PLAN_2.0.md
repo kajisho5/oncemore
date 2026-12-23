@@ -1,6 +1,6 @@
 # Plan for 2.0.0
 
-What is left between 1.6.31 and 2.0.0, in the order it is done. Each part is a pull request of its own
+What is left between 1.6.33 and 2.0.0, in the order it is done. Each part is a pull request of its own
 with green CI. What a part finds goes into its DECISIONS entry, and is ticked off here.
 
 ## 1. The app on the Rust engine gives what the Python one gives

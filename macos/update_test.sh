@@ -2,13 +2,13 @@
 # The app updated as a person does it, on a Mac (DECISIONS §508).
 #   macos/update_test.sh dist/Oncemore.app
 #
-# 1.6.31, the last version on the Python engine, is fetched from its release and
+# 1.6.33, the last version on the Python engine, is fetched from its release and
 # opens a project. Its own Help > Check for Updates is asked for this app, given
 # to it as a release gives it (the zip's name, SHA256SUMS), and downloads it. The
 # app downloaded takes the old one's place, opens by itself the project that was
-# open last, and saves a change. 1.6.31 is put back and opens that project again.
+# open last, and saves a change. 1.6.33 is put back and opens that project again.
 set -euo pipefail
-OLD=1.6.31
+OLD=1.6.33
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 BUNDLE=io.github.kajisho5.oncemore

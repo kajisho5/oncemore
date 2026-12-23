@@ -13977,6 +13977,9 @@ on had no thumbnail.
 `tests/test_press_panels_485.py`, `tests/test_press_bluray_485.py` (four files, so that CI runs them
 at the same time).
 
+The settings the app remembers go back after each press as well as the project: the × of the assistant put it away for
+good, and every press after it met an empty place.
+
 ## 486. A title's start and end are reached from its Properties
 
 A user looked for a way to end a title earlier and did not find one. *Start and end* (§205's part
@@ -14091,8 +14094,9 @@ have something else there to lose.
   several clips.
 * **Not after a title that goes on to another title** (its end action, a playlist, Play all): the black
   would stand between them. Only the last one of a playlist has it.
-* **`disc.bluray.end_black`** (*Black after each title*, in the disc's Blu-ray settings): the seconds, 8 when
-  absent, 0 for none. Its data is in the plan of the disc's room.
+* **`disc.bluray.end_black`** (*Black added to the end of a video*, in the disc's Blu-ray settings): the seconds, 8
+  when absent, 0 for none. Its data is in the plan of the disc's room. The setting and the help say "video":
+  what a person sees cut is the end of their video, and タイトル reads as its name.
 * The black has no chapter of its own.
 * A DVD has nothing of the kind: none was seen to end early, and the decoder of a DVD holds 1.8 Mbit
   ahead of the picture where a Blu-ray's holds 30.
@@ -14573,3 +14577,18 @@ it make a disc.
 * The same script runs in a browser on every computer that has the engine (`tests/test_2_mac_app.py`), so a change of the page that breaks
   it is seen before a Mac has built the app.
 * The Mac's screen is photographed on the way (`Oncemore-macOS-pictures`, kept two weeks): the only way to see the app here.
+
+## 509. Found while the parts of 2.0 were put together
+
+**A build that stood still.** Since §499 a Blu-ray title goes from ffmpeg through a named pipe to a thread that writes what is kept.
+A program that opens a named pipe to write waits until somebody opens it to read. When the thread had failed before ffmpeg opened
+its output (the file could not be made, for one), ffmpeg waited for a reader that would never come, the build waited for ffmpeg,
+and what was said at last was that ffmpeg had stopped answering.
+
+* The file is made before ffmpeg starts: where that fails, it is said at once and ffmpeg does not run.
+* A reader that has failed opens its end again for a moment, until ffmpeg is over: ffmpeg's open goes through, its next write
+  fails, and the reader's own error is what is said.
+
+It was seen because `rust/tools/speed.py` does the parity cases many times over: one run stood for an hour. The parity tests
+themselves run the engine as 1.6 had it (`ONCEMORE_AS_1_6`), without the pipe, and could not see it. The tool does so too
+now, since it compares with Python; the pipe has its own tests (`rust/src/pipe.rs`).
