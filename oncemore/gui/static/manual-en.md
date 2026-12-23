@@ -752,6 +752,12 @@ The **Build** panel (next to Project) checks and builds the disc.
   fast movement can look blocky: with stereo AC-3 sound that is after about 2
   hours on a DVD-5 (4.7 GB) and 3 and a half on a DVD-9 (8.5 GB). A DVD-9 needs
   a dual-layer blank. **Disc size** is in **Build** and in the disc's Properties.
+* **A long Blu-ray**: with **Use the whole disc for picture quality** (the disc's
+  Properties; on in a new Blu-ray project) the busiest scenes get up to
+  40 Mbit/s. When the titles do not all fit they are encoded a second time to
+  fit, which takes up to about twice as long; the progress says so. A short disc
+  has the best rate throughout and is made in one go. In an older project,
+  **Build** offers it where it helps.
 * **Split into two discs…** appears in the check when a DVD is too full or its
   picture would be too thin. It makes two new projects beside this one
   (`-disc1` and `-disc2`) and leaves this one as it is.
@@ -897,10 +903,21 @@ in a project made for a Blu-ray their settings say so.
 ### Without encoding again {#bd-copy}
 
 H.264 exported from an editor can go on the Blu-ray as it is, with nothing
-lost. Select the title and tick **Don't encode again (the picture goes on the
-disc as it is)** in its properties. The line below it says whether the file can
-go on so. When it cannot, the line says why, and that title is encoded. Without
-the tick, oncemore encodes any file.
+lost, and so can a DVD's MPEG-2 on a DVD. A new title does so by itself when
+the file is right for the disc, no setting changes its picture, and there is
+room. **How the picture goes on the disc** in the title's properties has the
+choice, and the line below it says what happens and why:
+
+* **Automatic**: as it is where that loses nothing; otherwise it is encoded.
+* **Encode it**: always encoded.
+* **Use it as it is**: also when there is less room for the other titles, or
+  when a 29.97p file has to be marked as 1080i.
+
+**Use for other titles…** beside it gives the choice to any others at once. In
+the list of titles, *Goes on as it is* leads to the same choice. The chapters
+of a picture used as it is start at its own key frames, up to a second from
+where they are set; **Encode it** puts them exactly there. A title from an older
+project is encoded until you choose.
 
 What to export (the names are DaVinci Resolve's):
 
@@ -1256,7 +1273,7 @@ things move, the disc is too full: see the question above. If you ticked
 
 **Can I put my editor's export on a Blu-ray without encoding it again?**
 
-Yes. Tick **Don't encode again (the picture goes on the disc as it is)** in the
+Yes, and a new title does so by itself. The choice is **How the picture goes on the disc** in the
 title's properties. The line below it says whether your file can go on so. For
 what to export, see [Without encoding again](#bd-copy).
 

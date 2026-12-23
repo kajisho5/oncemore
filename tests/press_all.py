@@ -104,6 +104,9 @@ def more(d, fmt, media, ff):
     # 2.0 check
     # 2.0 reopen
     # 2.0 encode
+    d["titles"][0]["transcode"] = "auto"
+    if fmt == "bluray":
+        d["disc"].setdefault("bluray", {})["fit"] = "disc"
     # 2.0 avchd
     # 2.0 uhd
     # 2.0 speed
