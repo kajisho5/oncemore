@@ -1238,9 +1238,10 @@ class RustCommandLine(unittest.TestCase):
         """The files left: a cached encode by its content (its name holds a
         hash of each side's own code), a disc image without its bytes (they
         hold the time it was written)."""
+        from tests import rust_mcp_parity
         out = {}
-        for path, h in self.M._listing(folder).items():
-            path = re.sub(r"(\.oncemore-backup/project)-[\d-]+", r"\1-TIME", path)
+        # (kept projects are numbered, oldest first: two of one second or of two are the same two)
+        for path, h in rust_mcp_parity._listing(folder).items():
             m = re.match(r"cache/([^/]+)/(encode|slideshow|linkfx)/[^/]+(\.\w+)$", path)
             if path == "images/manifest.json":  # (the list of a batch: the clock's times, an image's hash)
                 with open(os.path.join(folder, path)) as f:
