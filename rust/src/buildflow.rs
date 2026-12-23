@@ -2964,7 +2964,7 @@ impl<'e> Build<'e> {
         let (mut titles, mut start) = (vec![], 0.0);
         for ((t, v), n) in p.titles.iter().zip(rates.iter()).zip(bt.iter()) {
             let d = get(pair(infos, &t.id).unwrap_or(&Json::Null), "duration").f();
-            titles.push(obj(vec![
+            let mut row = vec![
                 ("id", s(&t.id)),
                 ("name", t.name.clone()),
                 ("seconds", r3(d)),
@@ -2972,7 +2972,12 @@ impl<'e> Build<'e> {
                 ("video_bps", v.clone()),
                 ("audio_bps", audio_bps(t)),
                 ("bytes", n.clone()),
-            ]));
+            ];
+            if let Some(m) = &t.uhd {
+                let fps = fixed(m.rate.0 as f64 / m.rate.1 as f64, 3);
+                row.push(("fps", s(fps.trim_end_matches('0').trim_end_matches('.'))));
+            }
+            titles.push(obj(row));
             start += d;
         }
         let used = add_all(bt.iter().cloned().chain([get(&b, "menus").clone(), get(&b, "other").clone()]), self.compensated());

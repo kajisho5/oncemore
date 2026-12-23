@@ -14519,7 +14519,9 @@ others at once, and a button under the Monitor says HDR10 or SDR: that window sh
 **How long it takes** is said in Build before it is begun. The speed of an encode here cannot be known before one was
 made, and a guess from the processor would be wrong by times; so the pictures a second of the last 4K title are kept
 beside the preferences (`uhd_speed.json`; x265, x265 at *fast* and the Mac's encoder each its own), and a title of under 240
-pictures counts only until there is a longer one. `GET /api/uhd_time` adds up the titles whose encode is not in the cache. Until
+pictures counts only until there is a longer one. `GET /api/uhd_time` adds up the titles whose encode is not in the cache. It plans the
+project for all three sizes of disc on the way, so each size in the list says what it has for the picture, or that the project is too long for it. What *Check* found is kept with the
+project it checked: the page threw it away with the dialog, so a title never said its rate. Until
 the first title it says that it cannot say.
 
 The chart of *What do you want to do?* has a branch for 4K, and AVCHD's leads to Build. The assistants' tool `build` takes `uhd` and

@@ -987,7 +987,9 @@ play a 4K disc?** says what is known. To try a player thoroughly, make the
 **Player test disc** (New project) as a 4K Blu-ray.
 
 * **Disc size**: 25, 50 or 100 GB. People report 100 GB discs to be refused or to
-  stutter more often.
+  stutter more often. Beside each size stands what it has for the picture of
+  your project, or that the project is too long for it. 50 Mbit/s is the most;
+  under 15 the picture suffers.
 * **Colour**: **As each video is** keeps HDR video HDR (as HDR10) and ordinary
   video ordinary. If a disc has both, the TV may go dark for a moment between
   them; **All HDR10** avoids that and leaves ordinary video looking as before.
