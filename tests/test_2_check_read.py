@@ -579,7 +579,7 @@ class DvdauthorsDvd(Read):
             self.assertEqual(d[second + 0xA0:second + 0xA2], b"\0\0")
             f.seek(second + 0xA0)
             f.write(b"\0\1")
-        ours = self.tried("play", disc, "down,down,down,enter,down,down,enter,return")
+        ours = self.tried("play", disc, "4,3,return")
         self.assertEqual([o["place"] for o in ours[-2:]], [[1, 2], [1, 1]])
         keys_against_libdvdnav(self, disc, 20, KEYS + ["return"] * 5 + ["down"] * 3)
 
