@@ -1,0 +1,25 @@
+name: try
+on: {push: {branches: ['claude/try-*']}}
+permissions: {contents: read}
+jobs:
+  try:
+    name: try on a Mac
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - name: ready
+        run: |
+          (rustup toolchain install stable --profile minimal && rustup default stable && cd rust && CARGO_PROFILE_DEV_DEBUG=0 cargo build) > /tmp/b 2>&1 & b=$!
+          (python -m pip install -q playwright==1.56.0 && python -m playwright install webkit chromium) > /tmp/a 2>&1 & a=$!
+          brew install --quiet ffmpeg-full xorriso libdvdnav libbluray > /tmp/c 2>&1 || tail -30 /tmp/c
+          wait $a || { tail -30 /tmp/a; exit 1; }
+          wait $b || { tail -60 /tmp/b; exit 1; }
+      - if: always()
+        name: go 0
+        run: |
+          export E="$PWD/rust/target/debug/oncemore-core"; export ONCEMORE_RUST_BIN="$E"
+          echo "=====BEGIN 0"; code=0; bash -c "$(echo 'cHl0aG9uIHRvb2xzL3Rlc3RfcGFydC5weSAtLXdlYmtpdCAtLWVuZ2luZSAkRSB0ZXN0cy50ZXN0XzJfaW5zaWRlX2J1cm4=' | base64 -d)" 2>&1 || code=$?; echo "=====END 0 exit $code"; exit $code
