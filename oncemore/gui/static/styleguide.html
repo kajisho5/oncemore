@@ -17,7 +17,7 @@
   .sg .sw i { display: block; height: 44px; }
   .sg .sw code { display: block; padding: var(--sp-2) var(--sp-3); font-size: var(--fs-xs); color: var(--muted); }
   .sg .demo { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; padding: var(--sp-4); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); }
-  .sg .space i { display: inline-block; background: var(--accent); height: 12px; vertical-align: middle; }
+  .sg .space i { display: inline-block; background: var(--c-text-2); height: 12px; vertical-align: middle; }
   .sg .mock { display: grid; grid-template-columns: 180px 1fr 200px; height: 220px; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
   .sg .mock > div { display: flex; flex-direction: column; }
 </style>
@@ -32,19 +32,19 @@
   <section><h3>Brand</h3><div class="demo"><img src="brand-lockup.svg" alt="oncemore" style="height:48px">
     <img src="favicon.svg" alt="" style="height:48px"></div>
     <div class="swatches" data-tokens="--brand-highlight --brand-activated --brand-ink --brand-paper" style="margin-top:var(--sp-3)"></div></section>
-  <section><h3>Surfaces and text</h3><div class="swatches" data-tokens="--c-bg-0 --c-bg-1 --c-bg-2 --c-bg-3 --c-bg-4 --c-bg-5 --c-field --c-field-border --c-text-field --c-line --c-line-strong --c-text --c-text-2 --c-text-on-ui --c-text-on-danger"></div></section>
-  <section><h3>Panel in use, timecode and timeline clips</h3><div class="swatches" data-tokens="--c-active-panel --c-timecode --c-playhead --c-clip --c-clip-head --c-clip-audio --c-clip-text"></div></section>
-  <section><h3>Accent and status</h3><div class="swatches" data-tokens="--c-ui --c-ui-soft --c-accent --c-accent-2 --c-accent-text --c-focus --c-success --c-warning --c-danger"></div></section>
+  <section><h3>Surfaces and text</h3><div class="swatches" data-tokens="--c-bg-0 --c-bg-1 --c-bg-2 --c-bg-3 --c-bg-4 --c-bg-5 --c-hover --c-surround --c-field --c-field-border --c-text-field --c-line --c-edge --c-etch --c-line-strong --c-text --c-text-2 --c-text-on-ui --c-text-on-danger"></div></section>
+  <section><h3>Panel in use, timecode and timeline clips</h3><div class="swatches" data-tokens="--c-active-panel --c-timecode --c-playhead --c-clip --c-clip-head --c-clip-audio --c-clip-sub --c-clip-text"></div></section>
+  <section><h3>The next step, what is chosen, the keyboard, status</h3><div class="swatches" data-tokens="--c-accent --c-ui --c-ui-soft --c-accent-text --c-accent-2 --c-check --c-focus --c-success --c-warning --c-danger"></div></section>
   <section><h3>Object kinds (same colour in every panel)</h3><div class="swatches" data-tokens="--c-kind-menu --c-kind-title --c-kind-playlist --c-kind-remote --c-kind-audio --c-kind-subtitle --c-kind-chapter"></div></section>
-  <section><h3>Picture and overlays</h3><div class="swatches" data-tokens="--c-picture --c-on-picture --c-guide --c-menu-guide --c-hit"></div></section>
+  <section><h3>Picture and overlays</h3><div class="swatches" data-tokens="--c-picture --c-on-picture --c-select-line --c-select-edge --c-handle --c-guide --c-menu-guide --c-hit"></div></section>
 
   <section><h3>Type</h3><div class="demo" style="flex-direction:column;align-items:flex-start">
-    <span style="font-size:var(--fs-xl);font-weight:700">Title 20 — メニュー</span>
-    <span style="font-size:var(--fs-lg);font-weight:600">Heading 15 — チャプター</span>
-    <span style="font-size:var(--fs-md)">Body 13 — The quick brown fox / 速い茶色の狐</span>
+    <span style="font-size:var(--fs-xl);font-weight:var(--fw-strong)">Title 18 — メニュー</span>
+    <span style="font-size:var(--fs-lg);font-weight:var(--fw-strong)">Heading 15 — チャプター</span>
+    <span style="font-size:var(--fs-md)">Body 14 — The quick brown fox / 速い茶色の狐</span>
     <span class="hint">Hint 12 — secondary text</span>
-    <span class="panel-head" style="background:none;border:0;padding:0">Panel label 11</span>
-    <span class="mono">00:01:23.456 mono 12</span></div></section>
+    <span class="panel-head" style="background:none;border:0;padding:0">Panel label 12</span>
+    <span class="mono">00:01:23.456 mono 13</span></div></section>
 
   <section><h3>Spacing (4 px grid) and radii</h3><div class="demo space" style="flex-direction:column;align-items:flex-start">
     <span><i style="width:var(--sp-1)"></i> sp-1 2</span><span><i style="width:var(--sp-2)"></i> sp-2 4</span>
@@ -53,9 +53,22 @@
     <span><i style="width:var(--sp-7)"></i> sp-7 32</span>
     <div class="row"><span class="pill">r-pill</span><span class="card" style="margin:0;border-radius:var(--r-sm)">r-sm</span><span class="card" style="margin:0">r-md / card</span></div></div></section>
 
-  <section><h3>Buttons</h3><div class="demo">
-    <button>Default</button><button class="primary">Primary</button><button class="danger">Delete</button>
-    <button class="small">Small</button><button class="icon">↶</button><button disabled>Disabled</button></div></section>
+  <section><h3>The one next step: solid yellow, one on a screen</h3>
+    <p class="hint">A <span class="mono">button.primary</span> in <span class="mono">.dlg-buttons</span>, <span class="mono">.actions</span>, <span class="mono">.job-ask</span>, <span class="mono">.ch-edit</span> or the assistant's line. It has no yellow until it can be pressed.</p>
+    <div class="demo dlg-buttons" style="margin:0"><button>Cancel</button><button class="primary" id="sg-next">Create</button><button class="primary" disabled>Not yet</button></div></section>
+
+  <section><h3>Every other button</h3><div class="demo">
+    <button>Default</button><button class="primary">A panel's main button</button><button class="danger">Delete</button>
+    <button class="small">Small</button><button disabled>Disabled</button></div></section>
+
+  <section><h3>On, chosen, under the pointer: a yellow line or wash</h3><div class="demo" style="display:block">
+    <div class="tools" style="margin-bottom:var(--sp-3)"><button class="tool on" title="On">A</button><button class="tool" title="Off">B</button></div>
+    <div class="layer-row selected"><span class="nm">Chosen</span><span class="to">where it leads</span></div>
+    <div class="layer-row" style="background:var(--c-hover)"><span class="nm">Under the pointer</span></div>
+    <div class="layer-row"><span class="nm">At rest</span></div></div></section>
+
+  <section><h3>Icons</h3><p class="hint">Of <span class="mono">ICONS</span> in <span class="mono">app.js</span>: a 16-unit grid, lines of 1.4 with round ends, currentColor.</p>
+    <div class="demo" id="sg-icons"></div></section>
 
   <section><h3>Fields</h3><div class="demo" style="display:block;max-width:420px">
     <label class="field"><span>Text</span><input value="PLAY ALL"></label>
@@ -69,7 +82,7 @@
         <div class="panel-body"><div class="nav-item active">main</div><div class="nav-item">chapters <span class="tag">generated</span></div></div></div>
       <div class="panel center"><header class="panel-head"><span class="kind-dot kind-menu"></span><span>Menu</span><span class="crumb">main</span></header><div class="panel-body"></div></div>
       <div class="panel"><header class="panel-head"><span class="title">Properties</span></header>
-        <div class="panel-body"><div class="layer-group">Buttons (2)</div><div class="layer-row selected"><span class="ico">◉</span><span class="nm">PLAY ALL</span><span class="to">playall</span></div><div class="layer-row"><span class="ico">◉</span><span class="nm">CHAPTERS</span></div></div></div>
+        <div class="panel-body"><div class="layer-group">Buttons (2)</div><div class="layer-row selected"><span class="ico"></span><span class="nm">PLAY ALL</span><span class="to">playall</span></div><div class="layer-row"><span class="ico"></span><span class="nm">CHAPTERS</span></div></div></div>
     </div></section>
 
   <section><h3>Workspaces</h3><div class="demo"><nav class="workspaces" style="margin:0"><button class="active">Author</button><button>Flowchart</button><button>Preview</button><button>Build</button></nav></div></section>

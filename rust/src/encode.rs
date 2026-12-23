@@ -393,7 +393,7 @@ pub struct Encoder<'a, 'h> {
 
 /// What ffmpeg's output passes through on its way to its file
 /// (run_ffmpeg's `through`).
-pub type Through<'f> = &'f mut dyn FnMut(&mut dyn std::io::Read, &mut dyn std::io::Write) -> Result<()>;
+pub type Through<'f> = &'f mut (dyn FnMut(&mut dyn std::io::Read, &mut dyn std::io::Write) -> Result<()> + Send);
 
 pub fn mtime_ns(p: &str) -> i128 {
     std::fs::metadata(p)
@@ -583,6 +583,9 @@ impl<'a, 'h> Encoder<'a, 'h> {
                 ("lang".into(), lang),
             ]));
         }
+        if !crate::contract::as_1_6() {
+            noted_rates(&streams, int0(&fmt, "bit_rate")?.f(), &mut audio);
+        }
         let duration = match float_pos(fmt.get("duration"))? {
             Some(d) => Some(d),
             None => match &v {
@@ -634,6 +637,9 @@ impl<'a, 'h> Encoder<'a, 'h> {
             json::set(&mut out, "hdr", hdr.map_or(Json::Null, Json::str));
             if hdr.is_some() && v.get("color_range").and_then(|c| c.as_str()) == Some("pc") {
                 json::set(&mut out, "hdr_full", Json::Bool(true));
+            }
+            if hdr.is_none() && !crate::contract::as_1_6() && untagged_hd(path, v, width.f(), height.f()) {
+                json::set(&mut out, "untagged_hd", Json::Bool(true));
             }
             let turn = rotation(v)?;
             if turn != 0 {
@@ -1096,6 +1102,10 @@ pub fn fit_filter(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Resu
     let (w, h, px, py_) = fit_geometry(fl(&iw)?, fl(&ih)?, sar, disc.width, disc.height, disc.dar)?;
     let (num, den) = disc.fps;
     let mut parts: Vec<String> = vec![];
+    // (first: every filter after it is told the right colours)
+    if !untagged(&info).is_empty() {
+        parts.push(untagged(&info).trim_end_matches(',').into());
+    }
     if o.tone_map && info.get("hdr").is_some_and(|x| x.truthy()) {
         parts.push(tone_map_filter(t, &info)?);
     }
@@ -1399,9 +1409,21 @@ impl<'a, 'h> Encoder<'a, 'h> {
                 Some(c) if !pypath::isabs(&last) => pypath::join(c, &last),
                 _ => last,
             };
-            // (no named pipes in Rust's std: the output is written whole
-            // first, then passed through, as Python does where it has none)
             let tmp = self.t.host.mkdtemp("oncemore-pipe-")?;
+            if !crate::contract::as_1_6() {
+                let fifo = pypath::join(&tmp, &pypath::basename(&out));
+                if let Some((read, held)) = crate::pipe::fifo(&fifo) {
+                    let mut a2 = args[..args.len() - 1].to_vec();
+                    a2.push(fifo);
+                    let r = crate::pipe::run(read, held, &out, what, func, || {
+                        self.run_ffmpeg(&a2, duration, log, on_progress, cwd, what, None)
+                    });
+                    pyos::rmtree(&tmp);
+                    return r;
+                }
+            }
+            // (no named pipes on this disk: the output is written whole
+            // first, then passed through)
             pyos::rmtree(&tmp);
             let part = format!("{out}.part");
             let mut a2 = args[..args.len() - 1].to_vec();
@@ -1874,7 +1896,7 @@ pub fn source_video_bps(info: &Json, bd: bool) -> Result<Json> {
         return Ok(b.clone());
     }
     if let Some(b) = info.get("bit_rate").filter(|b| b.truthy()) {
-        return Ok(b.clone());
+        return Ok(if crate::contract::as_1_6() { b.clone() } else { without_sound(info, b) });
     }
     let path = info.get("path").filter(|p| p.truthy()).and_then(|p| p.as_str());
     let duration = info.get("duration").filter(|d| d.truthy());
@@ -1884,6 +1906,70 @@ pub fn source_video_bps(info: &Json, bd: bool) -> Result<Json> {
         }
     }
     Ok(Json::Int(if bd { 40_000_000 } else { DVD_MAX_VIDEO_BPS }))
+}
+
+/// Whether an HD video leaves open which colours its numbers are: no colour matrix is named, and they are not RGB or
+/// grey. (By the size it was coded in; a still picture is not a video.) What is made of it is then BT.709, as every
+/// player takes it; ffmpeg takes it for BT.601 (§500).
+fn untagged_hd(path: &str, v: &Json, width: f64, height: f64) -> bool {
+    let word = |k: &str| v.get(k).and_then(Json::as_str).unwrap_or("");
+    let yuv = |p: &str| ["yuv", "yuyv422", "uyvy422", "nv", "p0"].iter().any(|k| p.starts_with(k));
+    matches!(word("color_space"), "" | "unknown" | "unspecified" | "reserved")
+        && yuv(word("pix_fmt"))
+        && (width >= 1280.0 || height > 576.0)
+        && !crate::build::is_image(path)
+}
+
+/// The filter that every chain that makes pictures from a video begins with: what an HD video's colours are when it does
+/// not say it; nothing for any other. `info`: `probe`'s answer. (The one place that knows, §500.)
+pub fn untagged(info: &Json) -> &'static str {
+    if info.get("untagged_hd").is_some_and(Json::truthy) {
+        "setparams=colorspace=bt709,"
+    } else {
+        ""
+    }
+}
+
+/// The picture's part of `all`, the rate of a whole file that names none for its picture (Matroska): what its sound
+/// leaves, when every track of it says how much it is, itself or by the statistics a Matroska writer notes. Never
+/// under half the file's, so that a wrong note does no harm (§499).
+fn without_sound(info: &Json, all: &Json) -> Json {
+    let tracks = info.get("audio").and_then(Json::as_arr).cloned().unwrap_or_default();
+    let mut sound = 0.0;
+    for t in &tracks {
+        match t.get("bit_rate").filter(|b| b.truthy()).or_else(|| t.get("noted_bps")) {
+            Some(b) => sound += b.f(),
+            None => return all.clone(),
+        }
+    }
+    if tracks.is_empty() || sound <= 0.0 {
+        return all.clone();
+    }
+    Json::Int((all.f() - sound).max(all.f() / 2.0) as i64)
+}
+
+/// The rates a Matroska writer noted for its tracks ("BPS", "BPS-eng"), put with the sound that names none; only when
+/// all the notes together are the file's own rate within a tenth (they stay behind when a file is encoded again).
+fn noted_rates(streams: &[Json], all: f64, audio: &mut [Json]) {
+    let note = |s: &Json| -> Option<f64> {
+        let Some(Json::Obj(tags)) = s.get("tags") else { return None };
+        let (_, v) = tags.iter().find(|(k, _)| k == "BPS" || k.starts_with("BPS-"))?;
+        v.as_str()?.parse::<f64>().ok().filter(|b| b.is_finite() && *b > 0.0)
+    };
+    let kind = |s: &Json, k: &str| s.get("codec_type").and_then(Json::as_str) == Some(k);
+    let media: Vec<&Json> = streams.iter().filter(|s| kind(s, "video") || kind(s, "audio")).collect();
+    let Some(sum) = media.iter().map(|s| note(s)).sum::<Option<f64>>() else { return };
+    if all <= 0.0 || (sum - all).abs() > all * 0.1 {
+        return;
+    }
+    let sound = streams.iter().filter(|s| kind(s, "audio"));
+    for (s, a) in sound.zip(audio) {
+        if let (Some(b), Json::Obj(a)) = (note(s), a) {
+            if !a.iter().any(|(k, v)| k == "bit_rate" && v.truthy()) {
+                json::set(a, "noted_bps", Json::Int(b as i64));
+            }
+        }
+    }
 }
 
 /// sound_only(info, title, disc)'s part that needs no probe: `pic`, the

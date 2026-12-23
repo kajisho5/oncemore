@@ -90,11 +90,14 @@ class TestNoRepeatedRequests(unittest.TestCase):
                 page.fill('[data-k="label"]', f"DISC_{n}")
                 page.press('[data-k="label"]', "Tab")
                 self.wait(page, lambda: self.project()["disc"]["label"] == f"DISC_{n}", "the label was not saved")
-            page.wait_for_timeout(1200)                 # (the transcode status follows the save)
+            statuses = lambda: [json.loads(b) for u, b in sent if u == "encode_status"]
+            # (the transcode status follows the save; on a busy machine one is asked while the save still goes)
+            self.wait(page, lambda: statuses() and "dir" in statuses()[-1], "no status of the saved project was asked")
+            page.wait_for_timeout(1200)
             self.assertEqual(len(checks()), 3, checks())
             self.assertEqual(said(), first)              # (each still says what it was told)
             # the transcode status names the saved project; the project is not sent again
-            status = [json.loads(b) for u, b in sent if u == "encode_status"]
+            status = statuses()
             self.assertTrue(status)
             self.assertNotIn("project", status[-1])
             self.assertEqual(status[-1].get("dir"), self.dir)
