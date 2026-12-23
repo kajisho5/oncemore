@@ -1,0 +1,121 @@
+{
+ "machine": {
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cores": 4,
+  "system": "Linux x86_64",
+  "python": "3.11.18",
+  "version": "2.0.0"
+ },
+ "parts": {
+  "start": {
+   "python": 0.1620812150000006,
+   "rust": 0.0017418449999979657
+  },
+  "rows": [
+   {
+    "part": "New projects",
+    "cases": 70,
+    "times": 5,
+    "python": 0.14836749620000092,
+    "rust": 0.08057063480000011,
+    "ratio": 1.841458697306934
+   },
+   {
+    "part": "Command texts",
+    "cases": 304,
+    "times": 58,
+    "python": 0.05373592741379353,
+    "rust": 0.004145232068965803,
+    "ratio": 12.963309778504184
+   },
+   {
+    "part": "Disc simulator",
+    "cases": 4665,
+    "times": 1,
+    "python": 24.221957222000015,
+    "rust": 2.7962255170000105,
+    "ratio": 8.66237614768177
+   },
+   {
+    "part": "Menu conversion",
+    "cases": 524,
+    "times": 1,
+    "python": 2.0641501889999745,
+    "rust": 0.2874999039999864,
+    "ratio": 7.179655228685128
+   },
+   {
+    "part": "Font faces",
+    "cases": 403,
+    "times": 1,
+    "python": 1.4531407220000006,
+    "rust": 0.2608683740000117,
+    "ratio": 5.5703982039614175
+   },
+   {
+    "part": "Blu-ray menus",
+    "cases": 521,
+    "times": 2,
+    "python": 1.631499623499991,
+    "rust": 0.184544970999994,
+    "ratio": 8.840661518216304
+   },
+   {
+    "part": "Disc splitting",
+    "cases": 1855,
+    "times": 1,
+    "python": 1.9569226389999699,
+    "rust": 0.4657532750000257,
+    "ratio": 4.201629369111493
+   },
+   {
+    "part": "Test discs",
+    "cases": 102,
+    "times": 2,
+    "python": 0.2977060075000111,
+    "rust": 0.1853086634999812,
+    "ratio": 1.6065412262823928
+   },
+   {
+    "part": "Preset library",
+    "cases": 267,
+    "times": 3,
+    "python": 0.6387545006666642,
+    "rust": 0.08328666799999951,
+    "ratio": 7.669348720573957
+   },
+   {
+    "part": "Scene detection",
+    "cases": 809,
+    "times": 24,
+    "python": 0.013331566541668375,
+    "rust": 0.009245142166665943,
+    "ratio": 1.4420077378297484
+   },
+   {
+    "part": "Subtitle files",
+    "cases": 110,
+    "times": 400,
+    "python": 0.0013964655825000705,
+    "rust": 0.00039540431999988355,
+    "ratio": 3.5317408330300535
+   },
+   {
+    "part": "Clipboard",
+    "cases": 170,
+    "times": 4,
+    "python": 0.20443464250000432,
+    "rust": 0.10494993050000545,
+    "ratio": 1.9479254681354334
+   },
+   {
+    "part": "PNG",
+    "cases": 1226,
+    "times": 6,
+    "python": 0.06743444183333243,
+    "rust": 0.045623337999998625,
+    "ratio": 1.4780690056771921
+   }
+  ]
+ }
+}

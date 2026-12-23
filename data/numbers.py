@@ -43,7 +43,7 @@ heroes = [
     hero("panels", "Pop-up menus", "Compiled for Blu-ray.", rows["Pop-up menus"]),
     hero("flags", "Chapters from silence", "Every pause in the show, found.", rows["Chapters from silence"]),
     hero("stairs", "Subtitles", "Text to picture, line by line.", rows["Subtitle pictures"]),
-    hero("checks", "Project check", "All the rules of the disc.", {k: app[k]["check after an edit"] for k in ("python", "rust")}),
+    hero("checks", "Project check", "Every rule of the disc.", commands["Check a project"]),
 ]
 listed = sorted((r for r in rows.values() if r["part"] != "Layer break"), key=lambda r: -r["ratio"])
 total = sum(r["python"] for r in rows.values()) / sum(r["rust"] for r in rows.values())

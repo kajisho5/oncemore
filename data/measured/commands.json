@@ -1,0 +1,41 @@
+{
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "cores": 4,
+  "system": "Linux x86_64",
+  "python": "3.11.18",
+  "version": "2.0.0"
+ },
+ "commands": [
+  {
+   "command": "Start",
+   "python": 0.11804441800001086,
+   "rust": 0.0018986270000027616,
+   "ratio": 62.17356963734276
+  },
+  {
+   "command": "Check a project",
+   "python": 0.15354603200000838,
+   "rust": 0.031078252999975575,
+   "ratio": 4.940626231472183
+  },
+  {
+   "command": "Check it and its media",
+   "python": 2.4838690419999807,
+   "rust": 1.2425506710000036,
+   "ratio": 1.9990082497005657
+  },
+  {
+   "command": "Press the remote's keys",
+   "python": 1.41386778399999,
+   "rust": 0.899100605000001,
+   "ratio": 1.5725356830340342
+  },
+  {
+   "command": "Write a chapter file",
+   "python": 0.15319959900000413,
+   "rust": 0.031047351999973216,
+   "ratio": 4.934385354349585
+  }
+ ]
+}

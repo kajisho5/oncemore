@@ -1,0 +1,145 @@
+{
+ "machine": {
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "cores": 4,
+  "system": "Linux x86_64",
+  "python": "3.11.18",
+  "version": "2.0.0"
+ },
+ "parts": {
+  "start": {
+   "python": 0.19662284800000407,
+   "rust": 0.001966862999950081
+  },
+  "rows": [
+   {
+    "part": "Project templates",
+    "cases": 150,
+    "times": 2,
+    "python": 0.6350948335000055,
+    "rust": 0.32185280050001097,
+    "ratio": 1.973246255783267
+   },
+   {
+    "part": "Menu scripts",
+    "cases": 1704,
+    "times": 7,
+    "python": 0.07993188128571253,
+    "rust": 0.037401241857147785,
+    "ratio": 2.137145113817569
+   },
+   {
+    "part": "Flowchart",
+    "cases": 3652,
+    "times": 1,
+    "python": 15.550854255000047,
+    "rust": 1.8386998200000448,
+    "ratio": 8.457527479933983
+   },
+   {
+    "part": "Photoshop files",
+    "cases": 736,
+    "times": 3,
+    "python": 0.2600399813333259,
+    "rust": 0.10433143833336089,
+    "ratio": 2.4924412572789754
+   },
+   {
+    "part": "Buttons on video",
+    "cases": 521,
+    "times": 2,
+    "python": 2.0884758284999805,
+    "rust": 0.2063079770000229,
+    "ratio": 10.123097801980524
+   },
+   {
+    "part": "Pop-up menus",
+    "cases": 21,
+    "times": 1,
+    "python": 2.5992957219999653,
+    "rust": 0.09692323600000918,
+    "ratio": 26.818086449359978
+   },
+   {
+    "part": "Subtitle pictures",
+    "cases": 39,
+    "times": 69,
+    "python": 0.07264117426086943,
+    "rust": 0.0016865096811603257,
+    "ratio": 43.07189876958903
+   },
+   {
+    "part": "Blu-ray subtitles",
+    "cases": 62,
+    "times": 8,
+    "python": 0.24224606737499954,
+    "rust": 0.023573149375003766,
+    "ratio": 10.276355675744783
+   },
+   {
+    "part": "DVD commands",
+    "cases": 4,
+    "times": 119,
+    "python": 0.0033722350336138295,
+    "rust": 0.000493646386554961,
+    "ratio": 6.831276649562541
+   },
+   {
+    "part": "Disc images",
+    "cases": 120,
+    "times": 300,
+    "python": 0.002056114166666513,
+    "rust": 0.0006310744100003755,
+    "ratio": 3.2581168465780284
+   },
+   {
+    "part": "Encode planning",
+    "cases": 4224,
+    "times": 1,
+    "python": 3.593937227999902,
+    "rust": 0.6777711870000189,
+    "ratio": 5.302581899221104
+   },
+   {
+    "part": "Pulldown",
+    "cases": 1214,
+    "times": 3,
+    "python": 0.3689089186666668,
+    "rust": 0.16272685633333595,
+    "ratio": 2.267043848687027
+   },
+   {
+    "part": "Chapters from silence",
+    "cases": 3410,
+    "times": 1,
+    "python": 3.0964354729999854,
+    "rust": 0.5175178830000391,
+    "ratio": 5.983243429289866
+   },
+   {
+    "part": "Reports",
+    "cases": 750,
+    "times": 13,
+    "python": 0.035680447923075814,
+    "rust": 0.01883711661539477,
+    "ratio": 1.8941565554632553
+   },
+   {
+    "part": "Build queue",
+    "cases": 270,
+    "times": 1,
+    "python": 0.7517582820000257,
+    "rust": 0.38463263800014147,
+    "ratio": 1.9544838573988856
+   },
+   {
+    "part": "XML",
+    "cases": 1505,
+    "times": 18,
+    "python": 0.029671177055550717,
+    "rust": 0.013694604888886235,
+    "ratio": 2.1666325751121276
+   }
+  ]
+ }
+}

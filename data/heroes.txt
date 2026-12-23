@@ -1,10 +1,10 @@
-engine|Project files|Read, checked, written back.|||18.4
-rail|Launch|From the command to the answer.|212 ms|3.0 ms|71
-discs|Menu rendering|Thirteen in the time of one.|13.8 s|1.06 s|13.0
-domino|Disc simulator|Every button, every jump, before you burn.|284 ms|10 ms|28
-wave|Blu-ray sound|One hour of 24-bit PCM.|2.19 s|0.39 s|5.6
-ring|Disc space|What fits, to the last sector.|||17.9
-panels|Blu-ray menus|Pop-up menus, compiled.|1.92 s|0.10 s|19
-flags|Chapters from silence|Every pause in the show, found.|||8.3
-stairs|Subtitles|Text to picture, line by line.|0.27 s|0.01 s|27
-checks|Project check|All the rules of the disc.|224 ms|10 ms|22
+engine|DVD authoring|From your project to the disc.|11.8 s|1.56 s|7.5
+rail|Launch|From start to the first answer.|249 ms|12 ms|21
+discs|Menu rendering|Eleven in the time of one.|8.35 s|704 ms|11.9
+domino|Disc simulator|Every button, every jump, before you burn.|24.2 s|2.80 s|8.7
+wave|Studio sound|20 minutes of 24-bit, 96 kHz.|1.79 s|350 ms|5.1
+ring|Blu-ray planning|What goes where on the disc.|2.26 s|297 ms|7.6
+panels|Pop-up menus|Compiled for Blu-ray.|2.60 s|97 ms|27
+flags|Chapters from silence|Every pause in the show, found.|3.10 s|518 ms|6.0
+stairs|Subtitles|Text to picture, line by line.|73 ms|1.7 ms|43
+checks|Project check|Every rule of the disc.|154 ms|31 ms|4.9

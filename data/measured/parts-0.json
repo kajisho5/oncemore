@@ -1,0 +1,121 @@
+{
+ "machine": {
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "cores": 4,
+  "system": "Linux x86_64",
+  "python": "3.11.18",
+  "version": "2.0.0"
+ },
+ "parts": {
+  "start": {
+   "python": 0.12329932099999041,
+   "rust": 0.0016813610000099288
+  },
+  "rows": [
+   {
+    "part": "Project files",
+    "cases": 4236,
+    "times": 10,
+    "python": 0.040630017700001984,
+    "rust": 0.025887381499998696,
+    "ratio": 1.5694912094529154
+   },
+   {
+    "part": "Settings",
+    "cases": 320,
+    "times": 3,
+    "python": 0.25084823000000256,
+    "rust": 0.08634993666666446,
+    "ratio": 2.905019270232342
+   },
+   {
+    "part": "DVD authoring",
+    "cases": 3669,
+    "times": 1,
+    "python": 11.773889932999992,
+    "rust": 1.5606827729999964,
+    "ratio": 7.5440634936770845
+   },
+   {
+    "part": "Menu rendering",
+    "cases": 587,
+    "times": 1,
+    "python": 8.352930160000028,
+    "rust": 0.7036034590000213,
+    "ratio": 11.871644536642016
+   },
+   {
+    "part": "Photoshop menus",
+    "cases": 478,
+    "times": 2,
+    "python": 0.3462607870000056,
+    "rust": 0.23199359550000054,
+    "ratio": 1.492544594835614
+   },
+   {
+    "part": "Transitions",
+    "cases": 171,
+    "times": 4,
+    "python": 0.4686869014999928,
+    "rust": 0.07103413525000235,
+    "ratio": 6.598051765541515
+   },
+   {
+    "part": "AVCHD",
+    "cases": 580,
+    "times": 2,
+    "python": 1.4628536840000095,
+    "rust": 0.19252143349999074,
+    "ratio": 7.598393889998123
+   },
+   {
+    "part": "Image writing",
+    "cases": 222,
+    "times": 4,
+    "python": 0.1282972417500048,
+    "rust": 0.09867259874999945,
+    "ratio": 1.3002317094643816
+   },
+   {
+    "part": "Encode presets",
+    "cases": 3014,
+    "times": 2,
+    "python": 0.5768707605000145,
+    "rust": 0.23305353299997478,
+    "ratio": 2.4752714669211944
+   },
+   {
+    "part": "Clips",
+    "cases": 519,
+    "times": 2,
+    "python": 1.1832362635000209,
+    "rust": 0.1484242674999905,
+    "ratio": 7.971986545260172
+   },
+   {
+    "part": "Chapter files",
+    "cases": 3629,
+    "times": 9,
+    "python": 0.10969649033333123,
+    "rust": 0.03063299122221805,
+    "ratio": 3.580991798599432
+   },
+   {
+    "part": "Printables",
+    "cases": 228,
+    "times": 1,
+    "python": 11.817620619000024,
+    "rust": 0.7090203660000043,
+    "ratio": 16.667533382249776
+   },
+   {
+    "part": "Burning",
+    "cases": 817,
+    "times": 2,
+    "python": 0.29909503499999346,
+    "rust": 0.15283847099999548,
+    "ratio": 1.9569355349020883
+   }
+  ]
+ }
+}
