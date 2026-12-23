@@ -1322,6 +1322,13 @@ the black that is cut. If that is not enough, make **Black added to the end of a
 video** longer in the disc's properties and build again (a disc made with oncemore
 1.6.31 or before has no black). See [Blu-ray](#bluray).
 
+**The buttons of my Blu-ray's menu stop working after a while. Why?**
+
+On a disc made with 1.6.33 or earlier, a menu with a **Fade in from black** or
+a **Repeat from** lost its buttons when it had repeated once. 1.6.34 puts that
+right: update the app and build the disc again. Videos encoded with 1.6.33
+are used as they are, so nothing is encoded from the start.
+
 **Why are there black bars, or a stretched picture?**
 
 Bars appear when the recording and the disc have different shapes, such as an
