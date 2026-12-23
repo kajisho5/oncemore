@@ -183,6 +183,7 @@ const I18N = {
     trim_hint: "Only the part from the start to the end goes on the disc. Chapters, buttons and subtitles keep the recording's times; the ones outside that part are dropped.",
     trim_clip_hint: "Sets the in or out point of the clip at the playhead.", trim_dropped: "{n} chapters are outside the kept part and are dropped when the disc is built.",
     trim_order: "The end must be after the start.", trim_still: "A still picture has no start or end to set; how long it is shown is its seconds in the clip list.", trim_bad_time: "Type a time as 00:01:30 or 90.5 (seconds).",
+    trim_clash: "To set a start or an end, first take this out of the title: {what}.", why_trimmed: "Only for a title that uses all of its video: press Keep all under Start and end first.",
     cmd_trim: "Start and End…", trim_all: "All of it: its settings…", trim_part: "{a} to {b}: its settings…", trim_each: "Clip by clip: its settings…", trim_goto_hint: "Go to the start and end this title keeps, under its picture in the Monitor.",
     cmd_trim_start: "Set start at playhead", cmd_trim_end: "Set end at playhead", cmd_join_files: "Join files into one title", add_each_title: "Add each as a title", join_hint: "The files play one after another as one title, in the order you chose them (Cmd/Ctrl-click in the Project panel; ▲ in the Join dialog moves one earlier). Each one starts a chapter.", join_up: "Play this file earlier",
     join_same: "They have the same picture size and frame rate.", join_converted: "{file} is {size} at {fps} fps. It is converted to the title's {to_size} at {to_fps} fps.",
@@ -211,6 +212,8 @@ const I18N = {
     subtitle_editor: "Subtitle cues", no_sub_tracks: "No subtitle track yet.", new_srt: "+ New subtitle file",
     sub_readonly: "This file is shown read-only (only a SubRip file without an offset is edited here).", convert_srt: "Convert to .srt to edit",
     sub_track_pos: "Track", add_cue: "+ Cue at the playhead", new_cue_text: "New subtitle", cue_bad_time: "Subtitle {n}: its start and end must be times, and it must end after it starts. Not saved.",
+    cue_twin: "Subtitle {n} starts at this time already. Write in that one, or choose another time.", cue_cut: "Subtitle {n} ends where the next one starts: a disc shows one at a time.", cues_seen: "The subtitle at the playhead is shown over the picture. Its letters may look a little different on the disc.",
+    cue_go: "Show this subtitle's picture", del_cue: "Delete subtitle {n}", cue_edit: "Change the words…", cue_tip: "Double-click: change the words",
     image: "Image", width: "Width", highlight_style: "Highlight", hl_frame: "Frame around it", hl_shape: "Its own pixels", hl_underline: "Line under it", hl_drawn: "A shape I draw",
     hl_auto: "Line under text, frame around a picture", hl_menu_default: "The menu's ({k})", hl_menu_theme: "The theme's ({k})",
     hl_theme_hint: "For the buttons that choose none. A picture button never gets a line under it (it gets a frame).", hl_menu_hint: "For this menu's buttons that choose none. Empty: the theme's.",
@@ -285,6 +288,7 @@ const I18N = {
     disc_tips: "Coordinates are on the menu's 720-wide grid (a Blu-ray scales the menu up to HD). Text uses the disc's font, or an element's own; Auto picks one that has every character.",
     ok: "OK", missing: "missing", tracks_hint: "Leave empty to use the video's own sound.", tracks_clips: "A title joined from clips takes no added sound track: each clip plays with its own sound.",
     stream: "Stream", file: "File", add_track: "+ Track", add_sub: "+ Subtitle file",
+    stream_hint: "Which of the sounds in the file: 0 is its first.", track_same: "The same sound as {t}. Choose another file, or another sound of it.",
     limit_reached: "The disc can have at most {n} of these, so there is no room for another.",
     tbtn: "Buttons over the title", tbtn_add: "+ Button", tbtn_hint: "Areas of the picture the viewer selects with the arrow keys and presses with OK while the title plays (DVD only: a Blu-ray build stops on them; the web version plays the title without them). Draw what they look like into the video; the disc lights the area. On the picture, drag a box to move it and its corner to resize it.", tbtn_from: "From", tbtn_to: "To", tbtn_to_end: "the end", tbtn_here: "Set to the playhead", tbtn_subs: "A title with subtitles cannot have buttons over it yet: the player lights the buttons in the subtitle stream it shows.", tbtn_hl: "Selected", tbtn_sel: "Activated", tbtn_link: "Link", sim_time: "Time in the title",
     tbtn_bd: "This project is made for a Blu-ray, which has no buttons over a title: a Blu-ray build stops on them (they still go on a DVD).",
@@ -765,13 +769,12 @@ const I18N = {
     // (refusals said where they happen, and what a change takes with it; §330–§335)
     id_empty: "An ID cannot be empty.", id_chars: "An ID can have only the letters A–Z, the digits, - and _, up to 100 of them (for example {x}).", id_used: "The ID {x} is already used.",
     cm_page_format_bad: "Only {p} and {pages} can stand in braces. Kept as it was.", label_empty: "The disc's label cannot be empty. Kept as it was.",
-    confirm_del_cue: "Delete subtitle {n} ({x})?\n\nThe file is written at once; Undo does not bring it back.",
     fx_stop: "These will stop instead: {where}.", fx_playlists_gone: "These playlists are left empty and are removed: {where}.", fx_end_of: "the end of {x}", fx_title_button: "button “{button}” over title “{title}”", fx_script: "script “{id}”",
     fx_from_start: "These play one of its chapters and will play the title from its start: {where}.",
     fx_transitions: "transitions", fx_seconds: "each picture's seconds", fx_pan_zoom: "pan and zoom",
     confirm_manual: "Advancing by hand holds each picture until Next or Play, so the slideshow loses its {what}. Go on? (Edit > Undo brings them back.)",
     np_empty_hint: "A project with nothing in it yet. To start from the template chosen above, press Create from template.",
-    undone: "Undone: {what}", redone: "Redone: {what}", chg_titles: "title “{n}”", chg_menus: "menu “{n}”", chg_playlists: "playlist “{n}”", chg_disc: "the disc's settings", chg_order: "the order", chg_more: " and {n} more",
+    undone: "Undone: {what}", redone: "Redone: {what}", chg_titles: "title “{n}”", chg_menus: "menu “{n}”", chg_playlists: "playlist “{n}”", chg_subs: "the subtitles “{n}”", chg_disc: "the disc's settings", chg_order: "the order", chg_more: " and {n} more",
     why_last_button: "A menu keeps at least one button, so its last button is not deleted.", deleted_undo: "Deleted. Edit > Undo brings it back.",
     page_deleted_undo: "Deleted page {p} and the {n} object(s) on it. Edit > Undo brings them back.",
     why_chapter_near: "Not added: there is a chapter point within half a second of the playhead.", name_empty: "Type a name first.",
@@ -967,6 +970,7 @@ const I18N = {
     trim_hint: "開始から終了までの部分だけがディスクに入ります。チャプター・ボタン・字幕の時刻は元の動画の時刻のままで、その部分の外にあるものは使われません。",
     trim_clip_hint: "再生ヘッドの位置にあるクリップのイン点・アウト点を設定します。", trim_dropped: "{n} 個のチャプターが使う部分の外にあり、ディスクを作るときに使われません。",
     trim_order: "終了は開始より後ろにしてください。", trim_still: "静止画には開始と終了を設定できません。表示する長さは、クリップの一覧にある秒数で決めます。", trim_bad_time: "時刻は 00:01:30 や 90.5（秒）のように入力してください。",
+    trim_clash: "開始と終了を設定するには、先にこのタイトルから次のものを外してください：{what}。", why_trimmed: "動画をすべて使うタイトルで使えます。先に「開始と終了」の「すべて使う」を押してください。",
     cmd_trim: "開始と終了…", trim_all: "すべて使う：設定へ…", trim_part: "{a}〜{b}：設定へ…", trim_each: "クリップごと：設定へ…", trim_goto_hint: "このタイトルの使う部分（開始と終了）の設定へ移ります。モニターの映像の下にあります。",
     cmd_trim_start: "再生ヘッドの位置を開始に", cmd_trim_end: "再生ヘッドの位置を終了に", cmd_join_files: "ファイルをつないで 1 つのタイトルに", add_each_title: "それぞれをタイトルとして追加", join_hint: "選んだ順に（プロジェクトパネルで Cmd／Ctrl を押しながらクリック。つなぐときのダイアログの ▲ で前へ移せます）、ファイルを続けて 1 つのタイトルとして再生します。ファイルごとにチャプターになります。", join_up: "このファイルを前へ",
     join_same: "画面サイズとフレームレートはすべて同じです。", join_converted: "{file} は {size}・{fps} fps です。タイトルの {to_size}・{to_fps} fps に変換します。",
@@ -994,6 +998,8 @@ const I18N = {
     subtitle_editor: "字幕の編集", no_sub_tracks: "字幕トラックはまだありません。", new_srt: "＋新しい字幕ファイル",
     sub_readonly: "このファイルは表示のみです（ここで編集できるのはオフセットのない SubRip だけです）。", convert_srt: ".srt に変換して編集",
     sub_track_pos: "トラック設定", add_cue: "＋再生位置に字幕を追加", new_cue_text: "新しい字幕", cue_bad_time: "字幕 {n}：開始と終了は時刻で、終了は開始より後にしてください。保存していません。",
+    cue_twin: "字幕 {n} がすでにこの時刻から始まっています。その字幕に書き足すか、別の時刻にしてください。", cue_cut: "字幕 {n} は、次の字幕が始まる時刻で終わります。ディスクでは、字幕を同時に 2 つ表示できません。", cues_seen: "再生位置の字幕は映像に重ねて表示します。文字の形は、ディスクでは少し変わります。",
+    cue_go: "この字幕の場面を表示", del_cue: "字幕 {n} を削除", cue_edit: "文字を編集…", cue_tip: "ダブルクリック：文字を編集",
     image: "画像", width: "幅", highlight_style: "ハイライト", hl_frame: "周りに枠", hl_shape: "ボタン自身の形", hl_underline: "下線", hl_drawn: "描いた図形",
     hl_auto: "文字は下線、画像は枠", hl_menu_default: "メニューの設定（{k}）", hl_menu_theme: "テーマの設定（{k}）",
     hl_theme_hint: "ハイライトを選んでいないボタンに使います。画像のボタンは下線にならず枠になります。", hl_menu_hint: "このメニューでハイライトを選んでいないボタンに使います。空欄ならテーマの設定です。",
@@ -1069,6 +1075,7 @@ const I18N = {
     disc_tips: "座標はメニューの幅 720 の格子です（Blu-ray ではメニューを HD に拡大します）。文字はディスクのフォントか要素ごとのフォントで描きます。自動なら全文字を描けるフォントを選びます。",
     ok: "OK", missing: "不足", tracks_hint: "空なら動画自体の音声を使います。", tracks_clips: "クリップをつないだタイトルには音声トラックを追加できません（各クリップは自身の音声で再生します）。",
     stream: "ストリーム", file: "ファイル", add_track: "＋トラック", add_sub: "＋字幕ファイル",
+    stream_hint: "ファイルに入っている音声の何番目かです（0 が最初）。", track_same: "{t} と同じ音声です。別のファイルか、同じファイルの別の音声を選んでください。",
     limit_reached: "ディスクに入れられるのは {n} 個までなので、これ以上は追加できません。",
     tbtn: "タイトル上のボタン", tbtn_add: "＋ボタン", tbtn_hint: "タイトルの再生中に、矢印キーで選び 決定で押せる映像上の領域です（DVD のみ。Blu-ray のビルドはこれがあると止まり、Web 版はボタンなしで再生します）。見た目は映像に描いておき、ディスクはその領域を光らせます。映像上の枠はドラッグで移動、角のドラッグで大きさを変えられます。", tbtn_from: "開始", tbtn_to: "終了", tbtn_to_end: "最後まで", tbtn_here: "再生位置にする", tbtn_subs: "字幕のあるタイトルには、まだボタンを置けません（プレーヤーは表示中の字幕ストリームの上でボタンを光らせるため）。", tbtn_hl: "選択中", tbtn_sel: "決定時", tbtn_link: "リンク", sim_time: "タイトル内の時刻",
     tbtn_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはタイトル上のボタンがありません。Blu-ray のビルドはこれがあると止まります（DVD には入ります）。",
@@ -1545,13 +1552,12 @@ const I18N = {
     // (§330–§335)
     id_empty: "ID は空にできません。", id_chars: "ID に使えるのは英字 A–Z、数字、- と _ だけで、100 文字までです（たとえば {x}）。", id_used: "ID {x} はすでに使われています。",
     cm_page_format_bad: "{…} に入れられるのは {p} と {pages} だけです。元のままにしました。", label_empty: "ディスクのラベルは空にできません。元のままにしました。",
-    confirm_del_cue: "字幕 {n}（{x}）を削除しますか？\n\nファイルはすぐに書き換わり、「取り消す」では戻せません。",
     fx_stop: "次のものは「停止」に変わります：{where}。", fx_playlists_gone: "次のプレイリストは空になるため削除されます：{where}。", fx_end_of: "{x} の終了時", fx_title_button: "タイトル「{title}」の上のボタン「{button}」", fx_script: "スクリプト「{id}」",
     fx_from_start: "次のものはこのタイトルのチャプターを再生していて、タイトルの先頭から再生するように変わります：{where}。",
     fx_transitions: "切り替え効果", fx_seconds: "各画像の秒数", fx_pan_zoom: "パン・ズーム",
     confirm_manual: "手動送りでは「次へ」か「再生」まで画像を止めて見せるため、スライドショーの{what}はなくなります。続けますか？（「編集」＞「取り消す」で戻せます）",
     np_empty_hint: "何も入っていないプロジェクトを作ります。上で選んだテンプレートから作るときは「テンプレートから作成」を押してください。",
-    undone: "取り消しました：{what}", redone: "やり直しました：{what}", chg_titles: "タイトル「{n}」", chg_menus: "メニュー「{n}」", chg_playlists: "プレイリスト「{n}」", chg_disc: "ディスクの設定", chg_order: "並び順", chg_more: " ほか {n} 件",
+    undone: "取り消しました：{what}", redone: "やり直しました：{what}", chg_titles: "タイトル「{n}」", chg_menus: "メニュー「{n}」", chg_playlists: "プレイリスト「{n}」", chg_subs: "字幕「{n}」", chg_disc: "ディスクの設定", chg_order: "並び順", chg_more: " ほか {n} 件",
     why_last_button: "メニューにはボタンが 1 つ以上必要なので、最後のボタンは削除しません。", deleted_undo: "削除しました。「編集」＞「取り消す」で戻せます。",
     page_deleted_undo: "ページ {p} とその上の {n} 個のオブジェクトを削除しました。「編集」＞「取り消す」で戻せます。",
     why_chapter_near: "追加しませんでした：再生位置から 0.5 秒以内にチャプターポイントがあります。", name_empty: "先に名前を入力してください。",
@@ -1603,7 +1609,8 @@ function errFields(e) {
   return { message: String((e instanceof Error ? e.message : d.message ?? d.error ?? e.message) ?? ""), code: d.code, params: d.params, hint: d.hint };
 }
 function errText(e) {
-  const f = errFields(e);
+  const f = errFields(e), first = e?.data?.issues?.[0];
+  if (first) return `${I18N.en["err_" + f.code] ? t("err_" + f.code) : f.message} ${errText(first)}`;   // (a project refused: what is wrong with it; §512)
   if (LANG === "en") return f.message;
   if (f.code && I18N.en["err_" + f.code]) return t("err_" + f.code, errParams(f.params));
   return schemaText(f.message) ?? f.message;
@@ -1888,10 +1895,11 @@ function bindAdjust(el, find, key) {
 }
 
 // ---------------------------------------------------------------- time helpers
+// (full-width digits and colons are read as the others; an emptied field is no time, not 0; §512)
 function parseTime(v) {
   if (typeof v === "number") return v;
-  const parts = String(v).trim().split(":").map(Number);
-  return parts.reduce((acc, p) => acc * 60 + p, 0);
+  const text = String(v).normalize("NFKC").trim();
+  return text ? text.split(":").map(Number).reduce((acc, p) => acc * 60 + p, 0) : NaN;
 }
 function fmtTime(sec, ms = true) {
   // (to the millisecond first: 59.9996 s is 00:01:00.000, not 00:00:60.000)
@@ -2599,12 +2607,20 @@ function changedText(a, b) {
 }
 function stepTo(from, to, said) {
   if (!from.length) return;
+  if (from[from.length - 1][0] === "[") { stepCues(from, to, said); return; }
   const was = S.project;
   S.chOffer = null; to.push(JSON.stringify(was));
   S.project = JSON.parse(from.pop());
   S.preview = null; scheduleSave(); renderAll();
   const what = changedText(was, S.project);
   if (what) sayNote(t(said, { what }));
+}
+// (a step that wrote a subtitle file, which is beside the project: ["cues", the file, its cues before, after]; §512)
+function stepCues(from, to, said) {
+  const step = from.pop(), [, path, was, now] = JSON.parse(step);
+  to.push(step); postMenuSpec();
+  sayNote(t(said, { what: t("chg_subs", { n: path.replace(/^media\//, "") }) }));
+  writeCues(path, said === "undone" ? was : now).then(cuesWritten);
 }
 function undo() { stepTo(S.undo, S.redo, "undone"); }
 function redo() { stepTo(S.redo, S.undo, "redone"); }
@@ -2982,7 +2998,7 @@ function renderStatus() {
     ${S.transcoding ? `<span class="busy" id="st-transcode">${esc(S.transcoding.text)}${S.transcoding.elapsed != null ? ` · ${esc(jobTimes(S.transcoding))}` : ""}</span>
       ${S.transcoding.pausable || S.transcoding.paused ? `<button class="small" id="st-pause" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.paused ? "resume_job" : "pause_job")}</button>` : ""}
       <button class="small" id="st-cancel" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
-    ${S.pasteNote ? `<span id="st-paste">${esc(S.pasteNote)}</span>${S.noteUndo && S.noteUndo === S.undo.length ? ` <button class="small" id="st-undo">${esc(t("cmd_undo"))}</button>` : ""}` : ""}
+    ${S.pasteNote ? `<span id="st-paste" title="${esc(S.pasteNote)}">${esc(S.pasteNote)}</span>${S.noteUndo && S.noteUndo === S.undo.length ? ` <button class="small" id="st-undo">${esc(t("cmd_undo"))}</button>` : ""}` : ""}
     ${S.rangeNote ? `<span class="warn" id="st-range">${esc(S.rangeNote)}</span>` : ""}
     <span class="spacer"></span><span class="mono" ${seen("folder", "seen_file", "", S.dir)}>${esc(S.dir)}</span>`;
   if ($("#st-undo")) $("#st-undo").onclick = () => { S.pasteNote = null; undo(); renderStatus(); };
@@ -3022,6 +3038,7 @@ function refuseField(inp, text, was) {
   let n = inp.nextElementSibling?.classList.contains("field-err") ? inp.nextElementSibling : null;
   if (!n) { n = document.createElement("div"); n.className = "hint warn field-err"; inp.insertAdjacentElement("afterend", n); }
   n.textContent = text;
+  n.scrollIntoView({ block: "nearest" });      // (under a field at the foot of its panel it would not be seen; §512)
   inp.addEventListener("input", () => n.remove(), { once: true });
 }
 // what is wrong with an id typed (null: nothing): empty, a character an id
@@ -4328,7 +4345,7 @@ function renderTitle(m) {
   m.innerHTML = `<div class="monitor">
     <div class="monitor-screen ${zoom === "fit" ? "fit" : ""}"><div class="viewer" style="aspect-ratio:${ar.replace(":", " / ")};${zoom === "fit" ? "" : `width:${Math.round(720 * Number(zoom))}px`}"><img id="frame" alt=""><video id="player" playsinline preload="none" hidden></video>
       ${S.showSafe ? `<div class="safe-guides"><i></i><b></b></div>` : ""}
-      ${(ti.buttons || []).length ? `<div class="tbtn-layer" id="tbtn-layer"></div>` : ""}
+      ${(ti.buttons || []).length ? `<div class="tbtn-layer" id="tbtn-layer"></div>` : ""}<div class="sub-now" id="sub-now"></div>
       <span class="tc" id="tc" ${seen("time", "seen_time")}>${fmtTime(ph)}</span><span class="proxy-msg" id="proxy-msg" hidden></span></div></div>
     <div class="timeline" id="timeline">
       ${chapters.map((c, i) => `<div class="marker" data-ch="${i}" title="${esc(t("chapter_at", { n: i + 1 }))} ${fmtTime(c)}" style="left:${dur ? (c / dur) * 100 : 0}%"></div>`).join("")}
@@ -4369,15 +4386,20 @@ function renderTitle(m) {
   const img = $("#frame");
   img.onclick = () => $("#play")?.click(); img.title = t("play");       // (as any player's picture; §471)
   let pending = null, last = -1;
-  const show = (time, follow = "") => {
-    S.playhead[ti.id] = time;
-    if (!img.isConnected) return;          // (left while it played: the time is kept, another view is drawn)
-    tlPlayhead(time, follow);
+  // what stands at `time` around the picture, playing or not: the clocks, the chapter, the buttons, the subtitle (§512)
+  const mark = (time) => {
     $("#tc").textContent = fmtTime(time); $("#tc-input").value = fmtTime(time);
     titleButtonLayer(ti, time);
     const n = Math.max(1, chapters.filter((c) => c <= time + 1e-6).length), chEl = $("#mon-ch");
     if (chEl) chEl.textContent = String(n).padStart(2, "0");
     const tlTc = $("#tl-tc"); if (tlTc) tlTc.textContent = fmtTime(time);
+    showSubNow(ti, time);
+  };
+  const show = (time, follow = "") => {
+    S.playhead[ti.id] = time;
+    if (!img.isConnected) return;          // (left while it played: the time is kept, another view is drawn)
+    tlPlayhead(time, follow);
+    mark(time);
     clearTimeout(pending);
     pending = setTimeout(() => {
       if (Math.abs(time - last) < 1e-4) return;
@@ -4408,8 +4430,7 @@ function renderTitle(m) {
   video.ontimeupdate = () => {
     if (!playing || !video.isConnected) return;
     scrub.value = video.currentTime; S.playhead[ti.id] = video.currentTime; tlPlayhead(video.currentTime, "play");
-    $("#tc").textContent = fmtTime(video.currentTime); $("#tc-input").value = fmtTime(video.currentTime);
-    titleButtonLayer(ti, video.currentTime);
+    mark(video.currentTime);
   };
   video.onerror = () => { if (video.getAttribute("src")) { msg.hidden = false; msg.textContent = t("play_err"); toFrames(null); } };
   playBtn.onclick = async () => {
@@ -4440,7 +4461,13 @@ function renderTitle(m) {
   m.querySelectorAll("[data-seek]").forEach((el) => (el.onclick = () => seek(Number(el.dataset.seek))));
   m.querySelectorAll(".marker").forEach((el) => (el.onclick = () => seek(chapters[Number(el.dataset.ch)])));
   m.querySelectorAll("[data-tbar]").forEach((el) => (el.onclick = () => seek(Number(el.dataset.tbar))));
-  $("#tc-input").onchange = (e) => seek(parseTime(e.target.value));
+  // (what is no time is said, and the time stays; emptied, it comes back; §512)
+  $("#tc-input").onchange = (e) => {
+    const x = parseTime(e.target.value);
+    if (Number.isFinite(x)) { seek(x); return; }
+    if (e.target.value.trim()) alert(t("trim_bad_time"));
+    e.target.value = fmtTime(S.playhead[ti.id] || 0);
+  };
   // (typed and entered: the keys are the timeline's again, as ＊ for a chapter there; §470)
   $("#tc-input").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) e.target.blur(); };
   $("#mon-prev").onclick = () => jumpChapter(-1);
@@ -5112,6 +5139,14 @@ function editChapterPicture() {
 // left out shaded.
 const trimmable = (ti) => !!ti && !!ti.source && !ti.clips && !ti.slideshow && mediaOf("video").includes(ti.source);
 const trimOf = (ti) => ({ a: ti.in != null ? parseTime(ti.in) : 0, b: ti.out != null ? parseTime(ti.out) : null });
+// What a title kept from a start to an end cannot have (the engine refuses it: §205), in one sentence for
+// where the times are set; what adds one of them to such a title is off, with `why_trimmed` (§512)
+const isTrimmed = (ti) => !!ti?.source && (ti.in != null || ti.out != null);
+function trimClash(ti) {
+  const what = [ti.audio_tracks && "audio_tracks", ti.angles && "angles", ti.transcode === false && "no_transcode",
+    ti.audio?.codec === "dts" ? "dts_copy" : ti.audio?.passthrough && "passthrough", ti.picture && "sound_picture"].filter((k) => k && !ti.clips);
+  return what.length ? t("trim_clash", { what: what.map((k) => t(k)).join(t("clip_list_sep")) }) : "";
+}
 // chapters outside the kept part (the build drops them; the one playing at the start moves to it)
 function trimDropped(ti) {
   if (!trimmable(ti) || (ti.in == null && ti.out == null)) return 0;
@@ -5147,14 +5182,15 @@ function gotoTrim() {
 function trimHtml(ti) {
   const clipsHere = !!ti.clips && !ti.slideshow;
   if (!canTrim(ti)) return "";
-  const n = trimDropped(ti);
+  const n = trimDropped(ti), clash = trimClash(ti), off = clash && `disabled title="${esc(clash)}"`;
   return `<div class="trim-box"><h3>${t("trim")}</h3><div class="row trim-row">
-    ${clipsHere ? "" : `<label>${t("trim_start")} <input id="trim-in" class="mono shrink" style="width:110px" value="${esc(ti.in != null ? fmtTime(parseTime(ti.in)) : "")}" placeholder="00:00:00.000"></label>`}
-    <button class="small" id="trim-in-here">${t("set_start_here")}</button>
-    ${clipsHere ? "" : `<label>${t("trim_end")} <input id="trim-out" class="mono shrink" style="width:110px" value="${esc(ti.out != null ? fmtTime(parseTime(ti.out)) : "")}" placeholder="${esc(t("clip_end"))}"></label>`}
-    <button class="small" id="trim-out-here">${t("set_end_here")}</button>
+    ${clipsHere ? "" : `<label>${t("trim_start")} <input id="trim-in" class="mono shrink" style="width:110px" value="${esc(ti.in != null ? fmtTime(parseTime(ti.in)) : "")}" placeholder="00:00:00.000" ${off}></label>`}
+    <button class="small" id="trim-in-here" ${off}>${t("set_start_here")}</button>
+    ${clipsHere ? "" : `<label>${t("trim_end")} <input id="trim-out" class="mono shrink" style="width:110px" value="${esc(ti.out != null ? fmtTime(parseTime(ti.out)) : "")}" placeholder="${esc(t("clip_end"))}" ${off}></label>`}
+    <button class="small" id="trim-out-here" ${off}>${t("set_end_here")}</button>
     ${!clipsHere && (ti.in != null || ti.out != null) ? `<button class="small" id="trim-clear">${t("trim_clear")}</button>` : ""}</div>
     <div class="hint">${esc(t(clipsHere ? "trim_clip_hint" : "trim_hint"))}</div>
+    ${clash ? `<div class="hint warn" id="trim-clash">${esc(clash)}</div>` : ""}
     ${n ? `<div class="hint warn" id="trim-dropped">${esc(t("trim_dropped", { n }))}</div>` : ""}</div>`;
 }
 // set the start ("in") or end ("out") at `time` (a time in the title's
@@ -5172,6 +5208,8 @@ function setTrim(ti, which, time) {
     commit((p) => { p.titles.find((y) => y.id === ti.id).clips[i][which] = fmtTime(at); });
     return true;
   }
+  const clash = time != null && trimClash(ti);
+  if (clash) { alert(clash); return false; }
   const { a, b } = trimOf(ti), na = which === "in" ? time ?? 0 : a, nb = which === "out" ? time : b;
   if (nb != null && nb <= na) { alert(t("trim_order")); return false; }
   commit((p) => {
@@ -5201,61 +5239,118 @@ function bindTrim(m, ti, now) {
 }
 
 // ---------------------------------------------------------------- subtitle editor
+// Two cues that start within this are one image on the disc: the engine's reader joins them (§512)
+const CUE_ONE = 0.04;
+// A subtitle file is written at once: the changes one after the other, in the order they were made
+function writeCues(path, cues) {
+  const dir = S.dir;
+  return (S.cuesSaving = (S.cuesSaving || Promise.resolve()).then(async () => {
+    if (S.dir !== dir) return false;                    // (another project was opened)
+    try { await api("/api/subtitles?" + new URLSearchParams({ path }), { method: "PUT", body: { cues } }); return true; }
+    catch (e) { alert(errText(e)); return false; }
+  }));
+}
+// the list and the timeline show what was written
+function cuesWritten() { S.subRedraw?.(); renderTimeline(); }
+// The words at the playhead over the Monitor's picture: the track chosen in the editor, with its
+// place, colour and about its size; the disc's own drawing is made with its font (§512)
+function showSubNow(ti, time) {
+  const el = $("#sub-now"), now = S.cuesNow?.id === ti.id ? S.cuesNow : null, s = now && (ti.subtitles || [])[now.k];
+  if (!el) return;
+  const c = s && now.cues.find((x) => time >= x.start && time < x.end);
+  el.textContent = c && !c.image ? c.text : "";
+  if (!c) return;
+  const st = { ...P().disc.subtitle_style, ...s.style }, pal = P().disc.standard === "PAL", H = discH(), k = el.parentElement.clientHeight / H;
+  const size = st.size ?? (pal ? 36 : 30), edge = `${((st.margin ?? (pal ? 43 : 36)) / H) * 100}%`, up = (c.position || s.position) === "top";
+  const w = (st.outline_width ?? 3) * k, o = st.outline || "#000000";
+  Object.assign(el.style, { top: up ? edge : "auto", bottom: up ? "auto" : edge, textAlign: st.align || "center", color: c.color || s.color || st.color || "#FFFFFF",
+    fontSize: `${size * k}px`, lineHeight: st.line_spacing || 1.25, padding: `0 ${/left|right/.test(st.align) ? (st.margin ?? (pal ? 43 : 36)) * k : 0}px`,
+    textShadow: w ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].map(([x, y]) => `${x * w}px ${y * w}px 0 ${o}`).join(", ") : "none" });
+  // (a line too long is drawn smaller on the disc, not broken)
+  if (el.scrollWidth > el.clientWidth) el.style.fontSize = `${size * k * el.clientWidth / el.scrollWidth}px`;
+}
+// from a subtitle in the timeline to its words in the list, whichever title and track the Monitor shows
+function openCue(id, k, at) {
+  S.subTrack = k; S.cueNext = { id, k, at };
+  if (S.sel.view === "title" && S.sel.id === id && $("#sub-editor")) S.subRedraw?.(); else select("title", id);
+}
 async function renderSubEditor(ti, playhead, seek) {
   const box = $("#sub-editor");
   if (!box) return;
+  const turn = S.subTurn = {};
+  S.subRedraw = () => renderSubEditor(ti, playhead, seek);
   const tracks = ti.subtitles || [];
   S.subTrack = Math.min(S.subTrack || 0, Math.max(0, tracks.length - 1));
   const head = `<h3>${t("subtitle_editor")}</h3>
     <div class="row">${tracks.length ? selectHtml("subtrack", tracks.map((x, i) => [String(i), `${i + 1}: ${x.file.replace(/^media\//, "")}${x.lang ? " (" + x.lang + ")" : ""}`]), String(S.subTrack), 'id="sub-track"') : `<span class="hint">${esc(t("no_sub_tracks"))}</span>`}
       <button class="small shrink" id="sub-new">${t("new_srt")}</button></div>`;
-  if (!tracks.length) { box.innerHTML = head; bindNew(); return; }
+  if (!tracks.length) { S.cuesNow = null; box.innerHTML = head; bindNew(); return; }
   const path = tracks[S.subTrack].file, offset = tracks[S.subTrack].offset ?? "";
-  let data, failed;
-  try { data = await api("/api/subtitles?" + new URLSearchParams({ path, offset })); }
-  catch (e) { failed = e; }
+  let data, failed, saving;
+  // (read after what is being written, and again when a change came in meanwhile)
+  do {
+    await (saving = S.cuesSaving); failed = null;
+    try { data = await api("/api/subtitles?" + new URLSearchParams({ path, offset })); }
+    catch (e) { failed = e; }
+  } while (saving !== S.cuesSaving);
   // (the page may have been drawn again while the cues were read: a
   // chapter's name changed, say. This editor's box is then gone and the
   // new one is filled by its own call; DECISIONS §197)
-  if (!box.isConnected) return;
-  if (failed) { box.innerHTML = head + `<div class="hint">${esc(errText(failed))}</div>`; bindNew(); return; }
-  const cues = data.cues;
-  box.innerHTML = head + (data.editable ? "" : `<div class="hint">${esc(t("sub_readonly"))} <button class="small" id="sub-convert">${t("convert_srt")}</button></div>`) +
+  if (!box.isConnected || S.subTurn !== turn) return;
+  // (what is being typed is not taken away: drawn once that field is left; a field only gone to stays in use; §512)
+  const a = document.activeElement, on = a?.dataset.f && box.contains(a) ? a : null;
+  if (on && !untyped(on)) { on.addEventListener("blur", () => setTimeout(() => S.subRedraw?.(), 0), { once: true }); return; }
+  const onCue = on && box.cues?.[Number(on.closest("tr").dataset.cue)], caret = on && [on.selectionStart, on.selectionEnd];
+  if (failed) { S.cuesNow = null; box.innerHTML = head + `<div class="hint">${esc(errText(failed))}</div>`; bindNew(); return; }
+  const cues = data.cues, shown = box.cues = [...cues];        // (shown: the rows as they are drawn; one deleted stays there until the next drawing)
+  S.cuesNow = { id: ti.id, k: S.subTrack, cues }; showSubNow(ti, playhead());
+  box.innerHTML = head + `<div class="hint" id="sub-seen">${esc(t("cues_seen"))}</div>` + (data.editable ? "" : `<div class="hint">${esc(t("sub_readonly"))} <button class="small" id="sub-convert">${t("convert_srt")}</button></div>`) +
     `<table class="cues"><tbody>${cues.map((c, i) => `<tr data-cue="${i}">
       <td><input class="mono" data-f="start" value="${fmtTime(c.start)}" ${data.editable ? "" : "disabled"}></td>
       <td><input class="mono" data-f="end" value="${fmtTime(c.end)}" ${data.editable ? "" : "disabled"}></td>
       <td style="width:100%"><textarea data-f="text" rows="${Math.max(1, c.text.split("\n").length)}" ${data.editable ? "" : "disabled"}>${esc(c.image ? "▣ " + c.image.split("/").pop() : c.text)}</textarea></td>
       <td>${selectHtml("pos", [["", t("sub_track_pos")], ["top", t("sub_top")], ["bottom", t("sub_bottom")]], c.position || "", `data-f="position" ${data.editable ? "" : "disabled"}`)}</td>
-      <td><button class="small" data-go="${i}" title="${esc(t("playhead"))}">▶</button>${data.editable ? `<button class="small danger" data-delcue="${i}">✕</button>` : ""}</td></tr>`).join("")}</tbody></table>
+      <td><button class="small" data-go="${i}" title="${esc(t("cue_go"))}">▶</button>${data.editable ? `<button class="small danger" data-delcue="${i}" title="${esc(t("del_cue", { n: i + 1 }))}">✕</button>` : ""}</td></tr>`).join("")}</tbody></table>
     ${data.editable ? `<button class="small" id="sub-add">${t("add_cue")}</button>` : ""}`;
-  const save = async (list, inp) => {
-    // (a time that is not a time, or a cue ending before it starts, is not
-    // saved: said under the field, which keeps what was typed to be put
-    // right, the file left as it was; §330)
-    const bad = list.findIndex((c) => !(Number.isFinite(c.start) && Number.isFinite(c.end) && c.end > c.start && c.start >= 0));
-    if (bad >= 0) {
-      if (inp) { refuseField(inp, t("cue_bad_time", { n: bad + 1 })); inp.focus(); return; }
-      alert(t("cue_bad_time", { n: bad + 1 }));
-    } else {
-      try { await api("/api/subtitles?" + new URLSearchParams({ path }), { method: "PUT", body: { cues: list } }); }
-      catch (e) { alert(errText(e)); }
-    }
-    renderSubEditor(ti, playhead, seek);
+  const cueField = (k, f) => box.querySelector(`tr[data-cue="${k}"] [data-f="${f}"]`), cueAt = (x, but) => shown.findIndex((c) => c !== but && Math.abs(c.start - x) < CUE_ONE);
+  // the file written, and a step of Undo, as every other change on the page (§512)
+  let before = JSON.stringify(cues);
+  const save = async () => {
+    const now = JSON.stringify(cues), step = `["cues",${JSON.stringify(path)},${before},${now}]`;
+    if (now === before) { S.subRedraw(); return; }       // (the same time in other letters)
+    before = now;
+    S.undo.push(step); if (S.undo.length > 200) S.undo.shift();
+    S.redo = []; S.chOffer = null; postMenuSpec();
+    if (!(await writeCues(path, JSON.parse(now)))) { const k = S.undo.lastIndexOf(step); if (k >= 0) S.undo.splice(k, 1); }
+    cuesWritten();
   };
-  box.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => seek(cues[Number(b.dataset.go)].start)));
+  const dropCue = (c) => { const i = cues.indexOf(c); if (i < 0) return; cues.splice(i, 1); save(); sayNote(t("deleted_undo", { n: 1 }), true); };
+  // (the picture too, which the list leaves out of sight in a small window)
+  box.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { seek(shown[Number(b.dataset.go)].start); $("#main .viewer")?.scrollIntoView({ block: "nearest" }); }));
   if (data.editable) {
     box.querySelectorAll("tr[data-cue]").forEach((row) => row.querySelectorAll("[data-f]").forEach((inp) => (inp.onchange = () => {
-      const c = cues[Number(row.dataset.cue)], f = inp.dataset.f;
-      if (f === "start" || f === "end") c[f] = parseTime(inp.value); else c[f] = inp.value || null;
-      save(cues, inp);
+      const k = Number(row.dataset.cue), c = shown[k], f = inp.dataset.f, was = c[f];
+      c[f] = f === "start" || f === "end" ? parseTime(inp.value) : inp.value || null;
+      if (f === "text" && !inp.value.trim()) { inp.defaultValue = inp.value; dropCue(c); return; }     // (no words, no subtitle)
+      // (a time that is not a time, a cue ending before it starts, or one starting where
+      // another does, is not taken: said under the field, which keeps what was typed to be
+      // put right, the file left as it was; §330)
+      const twin = cueAt(c.start, c);
+      const why = !(c.start >= 0 && c.end - c.start >= CUE_ONE && Number.isFinite(c.end)) ? t("cue_bad_time", { n: k + 1 }) : f === "start" && twin >= 0 ? t("cue_twin", { n: twin + 1 }) : null;
+      if (why) { c[f] = was; refuseField(inp, why); inp.focus(); return; }
+      if (f === "end" && c.end > shown[k + 1]?.start) sayNote(t("cue_cut", { n: k + 1 }));
+      inp.defaultValue = inp.value; save();
     })));
-    // (the file is written at once, outside Undo: asked first; §330)
-    box.querySelectorAll("[data-delcue]").forEach((b) => (b.onclick = () => {
-      const k = Number(b.dataset.delcue);
-      if (!confirm(t("confirm_del_cue", { n: k + 1, x: (cues[k].text || "").split("\n")[0] }))) return;
-      cues.splice(k, 1); save(cues);
-    }));
-    $("#sub-add", box).onclick = () => { const st = playhead(); cues.push({ start: st, end: st + 2, text: t("new_cue_text") }); save(cues); };
+    // (Undo brings it back, so it is not asked; the second press of a double click would take the next one)
+    box.querySelectorAll("[data-delcue]").forEach((b) => (b.onclick = (e) => { if (e.detail < 2) dropCue(shown[Number(b.dataset.delcue)]); }));
+    $("#sub-add", box).onclick = () => {
+      const st = playhead(), k = cueAt(st);
+      // (one starts here already: its words are the place to write, and that is said)
+      if (k >= 0) { const f = cueField(k, "text"); f.focus(); refuseField(f, t("cue_twin", { n: k + 1 })); return; }
+      if (cues.some((c) => c.start === st)) return;             // (pressed again before the new one is drawn)
+      cues.push({ start: st, end: st + 2, text: t("new_cue_text") });
+      S.cueNext = { id: ti.id, k: S.subTrack, at: st, typed: true }; save();
+    };
   } else {
     $("#sub-convert", box).onclick = async () => {
       // (to a file of its own when the name is taken, never over the file
@@ -5274,6 +5369,14 @@ async function renderSubEditor(ti, playhead, seek) {
   }
   $("#sub-track", box).onchange = (e) => { S.subTrack = Number(e.target.value); renderSubEditor(ti, playhead, seek); };
   bindNew();
+  const next = S.cueNext, f = onCue && cueField(cueAt(onCue.start), on.dataset.f);
+  if (next?.id === ti.id && next.k === S.subTrack) {
+    S.cueNext = null;
+    const row = cueField(cueAt(next.at), "text")?.closest("tr");
+    row?.scrollIntoView({ block: "nearest" }); row?.classList.add("flash");
+    row?.querySelector("textarea:not(:disabled)")?.focus({ preventScroll: true });
+    if (next.typed) row?.querySelector("textarea").select();       // (a new one's words are typed over)
+  } else if (f) { f.focus({ preventScroll: true }); if (caret[0] != null) f.setSelectionRange(...caret); }
   function bindNew() {
     $("#sub-new", box).onclick = async () => {
       const used = new Set(S.media.map((x) => x.path));
@@ -5534,8 +5637,8 @@ function renderSlideshow(m, ti) {
     try {
       await save();
       // rendered as a job: its progress and Cancel in the status bar (§281);
-      // while another job runs, here as before
-      if (!busyKind()) {
+      // while another job runs, or another title is at fault (§512), here as before
+      if (!busyKind() && !S.check?.issues?.length) {
         const job = await api("/api/slideshows", { method: "POST", body: { titles: [ti.id] } });
         const end = await followTranscode(job.job, "slideshows");
         if (!here()) return;
@@ -6229,7 +6332,7 @@ function anglesHtml(ti) {
   const ok = ti.source && !ti.clips && !ti.slideshow && ti.transcode !== false && mediaOf("video").includes(ti.source);
   const angles = ti.angles || [];
   if (!ok && !angles.length) return `<h3>${t("angles")}</h3><div class="hint">${esc(t("angles_none"))}</div>`;
-  const vids = angleChoices(ti);
+  const vids = angleChoices(ti), trimmed = isTrimmed(ti);
   return `<h3>${t("angles")}</h3>
     <div class="hint">${esc(t("angles_hint"))}</div>
     ${isBD() ? `<div class="hint">${esc(t("angles_bd"))}</div>` : ""}
@@ -6240,9 +6343,9 @@ function anglesHtml(ti) {
       ${selectHtml("angle", vids.map((v) => [v, v.replace(/^media\//, "")]), a)}
       <button class="small shrink" data-angle-up="${i}" ${i ? "" : "disabled"} title="▲">▲</button>
       <button class="small danger shrink" data-del-angle="${i}">✕</button></div>`).join("")}
-    <button class="small" id="add-angle" ${limitAttrs("angles", angles.length, ok && vids.length > 0, ok ? "why_no_video2" : "why_clips")}>${t("add_angle")}</button>
+    <button class="small" id="add-angle" ${limitAttrs("angles", angles.length, ok && !trimmed && vids.length > 0, !ok ? "why_clips" : trimmed ? "why_trimmed" : "why_no_video2")}>${t("add_angle")}</button>
     ${limitNote("angles", angles.length)}
-    ${full("angles", angles.length) ? "" : !ok ? `<div class="hint" id="angle-why">${esc(t("angles_none"))}</div>`
+    ${full("angles", angles.length) ? "" : !ok || trimmed ? `<div class="hint" id="angle-why">${esc(t(ok ? "why_trimmed" : "angles_none"))}</div>`
       : !vids.length ? `<div class="hint" id="angle-why">${esc(t("angles_no_video"))}</div>` : ""}`;
 }
 function bindAngles(el, find) {
@@ -6712,7 +6815,7 @@ function renderTitleInspector(el) {
     ${canTrim(ti) ? `<div class="field"><span>${t("trim")}</span><div class="row" data-nobind><button class="small shrink" id="ti-trim-goto" title="${esc(t("trim_goto_hint"))}">${esc(trimSaid(ti))}</button></div></div>` : ""}
     ${mediaOf("audio").includes(ti.source) ? `<label class="field"><span>${t("sound_picture")}</span>${selectHtml("picture", [["__none__", t("black")], ...mediaOf("image").map((v) => [v, v.replace(/^media\//, "")])], ti.picture || "__none__")}<div class="hint">${esc(t("sound_picture_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>
-    ${ti.slideshow || ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("ti-copy")}</label>`}
+    ${ti.slideshow || ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : isTrimmed(ti) ? greyed("why_trimmed") : ""}> ${t("no_transcode")}</label>${copyHint("ti-copy")}</label>`}
     ${ti.transcode === false ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`}
     ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
     <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? greyed("why_bars") : ""}></label>
@@ -6724,7 +6827,7 @@ function renderTitleInspector(el) {
       <label class="field"><span>${t("bitrate")}</span>${selectHtml("audio.bitrate", [["128k", "128k"], ["192k", "192k"], ["224k", "224k"], ["256k", "256k"], ["384k", "384k"], ["448k", "448k"]], audio.bitrate || (audio.channels === 6 ? "448k" : "192k"), audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : "")}</label>
       <label class="field"><span>${t("channels")}</span>${selectHtml("audio.channels", [["2", t("stereo")], ["6", t("surround")]], String(audio.channels || (audio.codec === "dts" ? 6 : 2)), audio.codec === "lpcm" ? "disabled" : "")}</label>
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", ti.transcode === false ? "disabled" : "")}</label>
-      <label class="field"><span></span><label title="${esc(t("passthrough_hint"))}"><input type="checkbox" data-k="audio.passthrough" ${audio.passthrough || audio.codec === "dts" ? "checked" : ""} ${audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : ""}> ${t("passthrough")}</label></label>
+      <label class="field"><span></span><label title="${esc(t("passthrough_hint"))}"><input type="checkbox" data-k="audio.passthrough" ${audio.passthrough || audio.codec === "dts" ? "checked" : ""} ${audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : isTrimmed(ti) && !own.passthrough ? greyed("why_trimmed") : ""}> ${t("passthrough")}</label></label>
     </div>
     ${lpcmHtml(audio)}
     ${soundHtml(audio, own)}
@@ -6733,15 +6836,17 @@ function renderTitleInspector(el) {
     ${tracks.length ? "" : `<label class="field"><span>${t("language")}</span>${selectHtml("audio.lang", langs, audio.lang || "")}</label>`}
     <h3>${t("audio_tracks")}</h3>
     <div class="hint">${esc(t("tracks_hint"))}</div>
-    ${tracks.map((tr, i) => `<div class="row" style="margin:6px 0" data-track="${i}" data-nobind>
+    ${tracks.map((tr, i) => `<div class="row" style="margin:6px 0 4px" data-track="${i}" data-nobind><span class="shrink hint">${esc(t("audio_n", { n: i + 1 }))}</span>
         ${selectHtml("source", [["", ti.source], ...mediaOf("audio").map((a) => [a, a]), ...mediaOf("video").filter((v) => v !== ti.source).map((v) => [v, v])], tr.source || "")}
-        <input type="number" min="0" class="shrink" style="width:52px" data-k="stream" value="${tr.stream || 0}" title="${t("stream")}">
+        <button class="small danger shrink" data-del-track="${i}">✕</button></div>
+        <div class="row" style="margin:0 0 10px;flex-wrap:wrap" data-track="${i}" data-nobind><label class="shrink hint" title="${esc(t("stream_hint"))}">${t("stream")}
+        <input type="number" min="0" style="width:52px" data-k="stream" value="${tr.stream || 0}"></label>
         ${selectHtml("lang", langs, tr.lang || "", 'class="shrink" style="width:90px"')}
-        <label class="shrink" title="${esc(t("audio_default_hint"))}"><input type="checkbox" data-k="default" ${tr.default ? "checked" : ""}> ${t("audio_default")}</label>
-        <button class="small danger shrink" data-del-track="${i}">✕</button></div>`).join("")}
-    <button class="small" id="add-track" ${limitAttrs("audio_tracks", tracks.length, !ti.clips, "why_clips")}>${t("add_track")}</button>
+        <label class="shrink" title="${esc(t("audio_default_hint"))}"><input type="checkbox" data-k="default" ${tr.default ? "checked" : ""}> ${t("audio_default")}</label></div>
+        ${sameSound(ti, i) < i ? `<div class="hint warn" style="margin:-6px 0 10px" data-track-same="${i}">${esc(t("track_same", { t: t("audio_n", { n: sameSound(ti, i) + 1 }) }))}</div>` : ""}`).join("")}
+    <button class="small" id="add-track" ${limitAttrs("audio_tracks", tracks.length, !ti.clips && !isTrimmed(ti), ti.clips ? "why_clips" : "why_trimmed")}>${t("add_track")}</button>
     ${limitNote("audio_tracks", tracks.length)}
-    ${ti.clips && !full("audio_tracks", tracks.length) ? `<div class="hint" id="track-why">${esc(t("tracks_clips"))}</div>` : ""}
+    ${(ti.clips || isTrimmed(ti)) && !full("audio_tracks", tracks.length) ? `<div class="hint" id="track-why">${esc(t(ti.clips ? "tracks_clips" : "why_trimmed"))}</div>` : ""}
     ${anglesHtml(ti)}
     ${titleButtonsHtml(ti)}
     <h3>${t("subtitles")}</h3>
@@ -6758,10 +6863,11 @@ function renderTitleInspector(el) {
         <input type="color" class="shrink${s.color ? "" : " off"}" style="width:44px" data-k="color" value="${esc(s.color || "#ffffff")}"></div>
         <div class="row" style="margin:-6px 0 10px" data-sub="${i}" data-nobind><span class="shrink hint">${t("sub_offset")}</span>
         <input class="mono" data-k="offset" value="${esc(s.offset ?? "")}" placeholder="0" title="${esc(t("sub_offset_hint"))}"></div>
-        <div class="row" style="margin:-6px 0 10px" data-sub="${i}" data-nobind><span class="shrink hint" title="${esc(t("sub_own_look_hint"))}">${t("sub_own_look")}</span>
-        <input type="number" class="shrink" style="width:64px" data-k="style.size" min="2" max="576" value="${s.style?.size ?? ""}" placeholder="${P().disc.subtitle_style?.size ?? (P().disc.standard === "PAL" ? 36 : 30)}" title="${esc(t("size"))}">
-        <input type="number" class="shrink" style="width:64px" data-k="style.margin" min="0" max="575" value="${s.style?.margin ?? ""}" placeholder="${P().disc.subtitle_style?.margin ?? (P().disc.standard === "PAL" ? 43 : 36)}" title="${esc(t("sub_margin"))}">
-        ${selectHtml("style.align", [["", t("sub_align_disc")], ["center", t("para_center")], ["left", t("para_left")], ["right", t("para_right")]], s.style?.align || "", 'class="shrink"')}</div>`).join("")}
+        <div class="row" style="margin:-6px 0 4px;flex-wrap:wrap" data-sub="${i}" data-nobind><span class="shrink hint" title="${esc(t("sub_own_look_hint"))}">${t("sub_own_look")}</span>
+        <label class="shrink hint">${t("size")} <input type="number" style="width:56px" data-k="style.size" min="2" max="576" value="${s.style?.size ?? ""}" placeholder="${P().disc.subtitle_style?.size ?? (P().disc.standard === "PAL" ? 36 : 30)}"></label>
+        <label class="shrink hint">${t("sub_margin")} <input type="number" style="width:56px" data-k="style.margin" min="0" max="575" value="${s.style?.margin ?? ""}" placeholder="${P().disc.subtitle_style?.margin ?? (P().disc.standard === "PAL" ? 43 : 36)}"></label></div>
+        <div class="row" style="margin:0 0 10px" data-sub="${i}" data-nobind><span class="shrink hint">${t("para_align")}</span>
+        ${selectHtml("style.align", [["", t("sub_align_disc")], ["center", t("para_center")], ["left", t("para_left")], ["right", t("para_right")]], s.style?.align || "")}</div>`).join("")}
     <button class="small" id="add-sub" ${limitAttrs("subtitles", subs.length, mediaOf("subtitle").length > 0, "why_no_sub_file")}>${t("add_sub")}</button>
     ${limitNote("subtitles", subs.length)}
     <h3>${t("captions")}</h3>
@@ -6815,6 +6921,11 @@ function renderTitleInspector(el) {
   el.querySelector("#cm-thumb-disc").onclick = (e) => { e.preventDefault(); gotoDiscField("thumbnail_offset"); };
   const cmOpen = el.querySelector("#ti-cm-open");
   if (cmOpen) cmOpen.onclick = () => { const g = generatedMenus().find((x) => x.title === ti.id); if (g) select("menu", g.id); };
+  // (DTS is copied as it is, which a title with a start and an end cannot be: refused before it is taken; §512)
+  const codec = el.querySelector('[data-k="audio.codec"]');
+  codec.addEventListener("change", (ev) => {
+    if (codec.value === "dts" && isTrimmed(ti)) { ev.stopImmediatePropagation(); refuseField(codec, t("why_trimmed"), own.codec || (dA.codec ? "__none__" : "ac3")); }
+  });
   bindFields(el, find, {
     numeric: ["audio.channels", "audio.delay_ms", "audio.gain_db", "audio.lpcm_bits"],
     onAfter: (p, key, val) => {   // LPCM is stereo only; 2 (DTS: 6) is the default anyway
@@ -6894,7 +7005,15 @@ function renderTitleInspector(el) {
   el.querySelectorAll("[data-del-sub]").forEach((b) => (b.onclick = () => commit((p) => {
     const x = find(p); x.subtitles.splice(Number(b.dataset.delSub), 1); if (!x.subtitles.length) delete x.subtitles;
   })));
-  $("#add-track").onclick = () => { if (!refuseAtLimit("audio_tracks", (find(P()).audio_tracks || []).length)) commit((p) => { const x = find(p); x.audio_tracks = x.audio_tracks || [{}]; x.audio_tracks.push({}); }); };
+  // (the next sound of its video that is no track yet, or its own again, which says so: another file is chosen there)
+  $("#add-track").onclick = async () => {
+    const heard = (await probe(ti.source))?.audio || [];
+    if (!find(P()) || refuseAtLimit("audio_tracks", (find(P()).audio_tracks || []).length)) return;
+    commit((p) => {
+      const x = find(p), list = soundTracks(x), k = heard.findIndex((_, n) => !list.some((y) => !y.source && (y.stream || 0) === n));
+      list.push(soundTrack("", Math.max(k, 0), k > 0 ? langOf(heard[k]) : ""));
+    });
+  };
   $("#ti-presets").onclick = () => encodePresetsBox(ti.id);
   bindAngles(el, find);
   bindTitleButtons(el, find);
@@ -9891,8 +10010,11 @@ async function renderTimeline() {
     try { data = await api("/api/subtitles?" + new URLSearchParams({ path: s.file, offset: s.offset ?? "" })); } catch (e) { return; }
     const host = box.querySelector(`[data-subk="${k}"]`);
     if (!host) return;
-    host.outerHTML = data.cues.map((c) => `<div class="tl-clip sub" data-cue="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, (c.end - c.start) * pps)}px" title="${esc(c.image || c.text)}">${c.image ? "▣ " + esc(c.image.split("/").pop()) : esc(c.text.split("\n")[0])}</div>`).join("");
-    box.querySelectorAll(".tl-clip.sub").forEach((c) => (c.onclick = () => seek(Number(c.dataset.cue))));
+    host.outerHTML = data.cues.map((c) => `<div class="tl-clip sub" data-cue="${c.start}" data-cuetrack="${k}" style="left:${c.start * pps}px;width:${Math.max(3, (c.end - c.start) * pps)}px" title="${esc(`${c.image || c.text}\n${t("cue_tip")}`)}">${c.image ? "▣ " + esc(c.image.split("/").pop()) : esc(c.text.split("\n")[0])}</div>`).join("");
+    box.querySelectorAll(".tl-clip.sub").forEach((c) => {
+      c.onclick = () => seek(Number(c.dataset.cue));
+      c.ondblclick = () => openCue(ti.id, Number(c.dataset.cuetrack), Number(c.dataset.cue));      // (its words, under the picture; §512)
+    });
   });
 }
 
@@ -10720,7 +10842,7 @@ const COMMANDS = {
   new_playlist: { run: () => addPlaylist(), when: () => hasProject() && (P().titles || []).length > 0 },
   chapter_playlist: { run: chapterPlaylistBox, when: () => hasProject() && (P().titles || []).some((x) => chaptersOf(x).length > 1), why: () => ((P()?.titles || []).length ? "why_no_chaptered" : "why_no_titles") },
   compare_levels: { run: soundLevelsBox, when: () => hasProject() && P().titles.some((ti) => levelPlaces(ti).length > 0) },
-  add_audio_track: { run: addAudioTrackBox, when: () => inTitle() && !curTitle().clips && !curTitle().slideshow },
+  add_audio_track: { run: addAudioTrackBox, when: () => inTitle() && !curTitle().clips && !curTitle().slideshow && !isTrimmed(curTitle()) },
   add_subtitle_track: { run: addSubtitleTrackBox, when: () => inTitle() && mediaOf("subtitle").length > 0 },
   // (an image script comes with its pictures: choose them together)
   import_subtitles: { run: () => pickUpload(".srt,.vtt,.ass,.ssa,.txt,.png,.bmp,.tif,.tiff,.jpg,.jpeg,.webp,.gif,.tga", true, (paths) => {
@@ -11809,18 +11931,39 @@ function chapterPlaylistBox() {
   };
 }
 const LANGS = [["", "—"], ["ja", "日本語 (ja)"], ["en", "English (en)"], ["fr", "Français (fr)"], ["de", "Deutsch (de)"], ["es", "Español (es)"], ["zh", "中文 (zh)"], ["ko", "한국어 (ko)"]];
+// The language a file says a sound of it is in (jpn, eng), as the lists have it; one they have not: none (§512)
+const LANG3 = { jpn: "ja", eng: "en", fra: "fr", fre: "fr", deu: "de", ger: "de", spa: "es", zho: "zh", chi: "zh", kor: "ko" };
+function langOf(a) {
+  const said = String(a?.lang || "").toLowerCase(), two = LANG3[said] || said.split("-")[0];
+  return LANGS.some(([v]) => v === two) ? two : "";
+}
+// A title's sound tracks, made when it has none: the first is its video's own sound, with the language chosen
+// for it before or else the one the file says
+function soundTracks(x) {
+  return (x.audio_tracks = x.audio_tracks || [soundTrack("", 0, x.audio?.lang || langOf(S.probes[x.source]?.audio?.[0]))]);
+}
+const soundTrack = (source, stream, lang) => ({ ...(source ? { source } : {}), ...(stream ? { stream } : {}), ...(lang ? { lang } : {}) });
+// the first track that is the same sound as track i (i itself: no other is)
+function sameSound(ti, i) {
+  const key = (x) => `${x.source || ti.source}#${x.stream || 0}`, of = ti.audio_tracks.map(key);
+  return of.indexOf(of[i]);
+}
 function addAudioTrackBox() {
   const ti = curTitle();
   openModal(`<h2>${t("cmd_add_audio_track")}</h2><div class="hint">${esc(t("tracks_hint"))}</div>
     <label class="field"><span>${t("source")}</span>${selectHtml("source", [["", `${ti.source} (${t("this_title")})`], ...mediaOf("audio").map((a) => [a, a]), ...mediaOf("video").filter((v) => v !== ti.source).map((v) => [v, v])], "", 'id="at-src"')}</label>
-    <label class="field"><span>${t("stream")}</span><span id="at-stream-box"><input type="number" min="0" id="at-stream" value="${(ti.audio_tracks || []).filter((x) => !x.source).length || 0}"></span></label>
+    <label class="field"><span>${t("stream")}</span><span id="at-stream-box"><input type="number" min="0" id="at-stream" value="0" title="${esc(t("stream_hint"))}"></span></label>
     <label class="field"><span>${t("language")}</span>${selectHtml("lang", LANGS, "", 'id="at-lang"')}</label>
     <div class="dlg-buttons"><button id="at-all" disabled data-why="${esc(t("why_dlg_wait"))}">${t("at_add_all")}</button><span class="spacer"></span><button id="at-ok" class="primary">OK</button></div>`);
   const find = (p) => p.titles.find((y) => y.id === ti.id);
   // (the tracks the title has now: none listed is stream 0 of its own video)
   const have = () => (find(P()).audio_tracks || [{}]).map((x) => `${x.source || ""}#${x.stream || 0}`);
   const room = () => limitOf("audio_tracks") - (find(P()).audio_tracks || [{}]).length;
-  let streams = [];
+  // (a number typed and a language chosen stay as they are; before, both follow the file: §512)
+  let streams = [], typed = false, spoken = false;
+  const speak = () => { if (!spoken) $("#at-lang").value = langOf(streams[Number($("#at-stream").value)]); };
+  $("#at-stream").oninput = () => { typed = true; speak(); };
+  $("#at-lang").onchange = () => { spoken = true; };
   // the source's sound streams, as probed: chosen from a list, not typed (#242, §338)
   const fill = async () => {
     const src = $("#at-src").value, info = await probe(src || ti.source);
@@ -11832,19 +11975,18 @@ function addAudioTrackBox() {
     // (the number stays, for a stream the probe does not list; the list sets it)
     box.querySelector("#at-pick")?.remove();
     box.insertAdjacentHTML("beforeend", ` ${selectHtml("pick", [["", t("at_stream_pick")], ...streams.map((a, k) => [String(k), t("at_stream_item", { n: k, c: (a.codec || "?").toUpperCase(), ch: a.channels || "?" })
-      + (used.includes(`${src}#${k}`) ? ` ${t("at_stream_used")}` : "")])], "", 'id="at-pick"')}`);
-    $("#at-pick").onchange = (e) => { if (e.target.value !== "") $("#at-stream").value = e.target.value; };
+      + (langOf(a) ? ` ${LANGS.find(([v]) => v === langOf(a))[1]}` : "") + (used.includes(`${src}#${k}`) ? ` ${t("at_stream_used")}` : "")])], "", 'id="at-pick"')}`);
+    $("#at-pick").onchange = (e) => { if (e.target.value !== "") { $("#at-stream").value = e.target.value; typed = true; speak(); } };
+    if (!typed && first >= 0) $("#at-pick").value = $("#at-stream").value = String(first);      // (the first that is no track yet)
+    speak();
     $("#at-all").disabled = first < 0; $("#at-all").dataset.why = t("why_at_all");
   };
-  $("#at-src").onchange = fill;
+  $("#at-src").onchange = () => { typed = false; streams = []; $("#at-stream").value = "0"; speak(); return fill(); };
   fill();
   $("#at-ok").onclick = () => {
-    const tr = {}, src = $("#at-src").value, st = Number($("#at-stream").value) || 0, lang = $("#at-lang").value;
-    if (src) tr.source = src;
-    if (st) tr.stream = st;
-    if (lang) tr.lang = lang;
+    const tr = soundTrack($("#at-src").value, Number($("#at-stream").value) || 0, $("#at-lang").value);
     closeModal();
-    commit((p) => { const x = find(p); x.audio_tracks = x.audio_tracks || [{}]; x.audio_tracks.push(tr); });
+    commit((p) => { soundTracks(find(p)).push(tr); });
   };
   // Add all: every sound stream of the source the title does not have yet
   $("#at-all").onclick = () => {
@@ -11852,11 +11994,7 @@ function addAudioTrackBox() {
     const add = streams.map((_, k) => k).filter((k) => !used.includes(`${src}#${k}`));
     if (add.length > room()) { alert(limitText("audio_tracks")); return; }
     closeModal();
-    commit((p) => {
-      const x = find(p);
-      x.audio_tracks = x.audio_tracks || [{}];
-      for (const k of add) x.audio_tracks.push({ ...(src ? { source: src } : {}), ...(k ? { stream: k } : {}), ...(lang ? { lang } : {}) });
-    });
+    commit((p) => { for (const k of add) soundTracks(find(p)).push(soundTrack(src, k, spoken ? lang : langOf(streams[k]))); });
   };
 }
 function addSubtitleTrack(tid, file, lang, offset) {
@@ -14024,7 +14162,7 @@ function whyGrey(id, c) {
     export_subtitles: () => (ti ? "why_no_subs" : "why_no_timeline"), export_subtitles_script: () => (ti ? "why_no_subs" : "why_no_timeline"),
     // (a timeline's, by what it is made of)
     ...Object.fromEntries(["interpret_footage", "transcode_settings", "add_audio_track", "trim", "trim_start", "trim_end", "save_frame", "transcode_title", "play"]
-      .map((k) => [k, () => (!ti ? "why_no_timeline" : ti.slideshow ? "why_not_slideshow" : isSlot(ti) ? "why_no_recording" : ti.clips ? "why_clips" : "why_no_recording")])),
+      .map((k) => [k, () => (!ti ? "why_no_timeline" : ti.slideshow ? "why_not_slideshow" : isSlot(ti) ? "why_no_recording" : ti.clips ? "why_clips" : k === "add_audio_track" && isTrimmed(ti) ? "why_trimmed" : "why_no_recording")])),
   }[id];
   if (own) return own();
   if (ti && /chapter/.test(id)) return "why_no_length";      // (the timeline is still being drawn)
@@ -14138,6 +14276,8 @@ function stageMenu(el) {
 function contextItems(target) {
   const chapter = chapterAt(target);
   if (chapter) return chapter;
+  const cue = target.closest(".tl-clip.sub");
+  if (cue) return [{ label: t("cue_edit"), run: () => openCue(seenTitle(), Number(cue.dataset.cuetrack), Number(cue.dataset.cue)) }];
   const gen = target.closest(".stage.gen") && generatedMenus().find((g) => g.id === S.sel.id);
   if (gen) return [{ label: t("ctx_background"), run: chapterMenuBack }, ...autoMenuActions(gen.title)];
   const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), pic = target.closest(".stage .thumb-pv, .stage .hl-area"), el = pic ? { dataset: { kind: "button", i: pic.dataset.thumb ?? pic.dataset.hl } } : target.closest(".stage .el[data-kind]");
@@ -14267,12 +14407,15 @@ $("#modal").addEventListener("keydown", (e) => {
   if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
   else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
 });
+// a field with nothing typed into it (or a slider, a tick, a list) has nothing of its own to take
+// back: Undo there is the project's last step, as beside it (the Mac app's Edit > Undo asks too; §512)
+const untyped = window.oncemoreUntyped = (a) => a?.tagName === "SELECT" || (/^(INPUT|TEXTAREA)$/.test(a?.tagName) && (/^(range|checkbox|radio|color)$/.test(a.type) || a.value === a.defaultValue));
 window.addEventListener("keydown", (e) => {
   // (Enter or Esc while an input method composes: the composition's, not the app's)
   if (imeComposing(e)) return;
   const inField = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
   if (e.key === "Escape") { closeModal(); closePopups(); }
-  if (inField || !$("#modal").hidden && e.key !== "?") return;
+  if (inField && !(modKey(e) && e.key.toLowerCase() === "z" && untyped(document.activeElement)) || !$("#modal").hidden && e.key !== "?") return;
   if (document.activeElement?.closest?.("#sim-screen")) return;     // the simulator's remote keys
   // (Esc puts a tool down, as its words on the stage say; §484)
   if (e.key === "Escape" && P() && S.sel.view === "menu" && (S.tool || "select") !== "select") { setTool("select"); return; }

@@ -570,6 +570,8 @@ impl<'a, 'h> Encoder<'a, 'h> {
             let (rate, channels, bit_rate) = (int0(s, "sample_rate")?, int0(s, "channels")?, int0(s, "bit_rate")?);
             let bits = int0(s, "bits_per_raw_sample")?;
             let bits = if bits.truthy() { bits } else { int0(s, "bits_per_sample")? };
+            let tags = s.get("tags").filter(|t| t.truthy()).cloned().unwrap_or(Json::Obj(vec![]));
+            let lang = attr_get(&tags, "language")?.cloned().unwrap_or(Json::Null);
             audio.push(Json::Obj(vec![
                 ("codec".into(), get(s, "codec_name").clone()),
                 ("rate".into(), rate),
@@ -578,6 +580,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
                 ("profile".into(), get(s, "profile").clone()),
                 ("sample_fmt".into(), get(s, "sample_fmt").clone()),
                 ("bits".into(), bits),
+                ("lang".into(), lang),
             ]));
         }
         let duration = match float_pos(fmt.get("duration"))? {
