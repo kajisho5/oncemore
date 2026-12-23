@@ -658,7 +658,7 @@ const I18N = {
     err_image_off_menu: "The picture of button \"{button}\" in menu \"{menu}\" runs off the menu. Make it smaller or move it.",
     err_label_off_menu: "The label of button \"{button}\" in menu \"{menu}\" is empty or off the screen.",
     err_tools_missing: "Some programs oncemore needs are missing ({tools}).", err_tools_missing_hint: "Install them with {install}",
-    err_tool_cannot_run: "{tool} cannot be run.", err_tool_failed: "{tool} failed. The log below says why.",
+    err_tool_cannot_run: "{tool} cannot be run.", tool_at: "the work on {x}", err_tool_failed: "{tool} failed. The log below says why.",
     err_busy: "A build is already running.", err_busy_burn: "A burn is already running.", err_busy_transcode: "A transcode is already running.", err_busy_slideshows: "Slideshows are being rendered.", err_busy_build_burn: "A build and burn is already running.", err_wait_job: "Wait for the build or transcode to finish first.",
     queue: "Queue", queue_add: "Add to queue", queue_add_hint: "Builds in the queue run one after another, each from its project as saved when its turn comes. A burn cannot wait in it; build an image, then burn it.",
     queue_other: "Add another project…", queue_clear: "Clear finished", queue_empty: "Nothing waits in the queue.", queue_up: "Earlier", queue_down: "Later", queue_remove: "Remove from the queue",
@@ -977,7 +977,7 @@ const I18N = {
     join_same: "画面サイズとフレームレートはすべて同じです。", join_converted: "{file} は {size}・{fps} fps です。タイトルの {to_size}・{to_fps} fps に変換します。",
     join_silent: "{file} には音声がありません。その間は無音になります。", join_no_video: "{file} には映像がないため、つなげません。", n_files: "{n} 個のファイル",
     pasted_note: "別のプロジェクトから {n} 個をペーストしました。media/ にコピーしたファイル {f} 個、リンクした動画 {l} 個。",
-    err_trim_not_with: "元の動画の開始から終了までを使うタイトルには {key} を設定できません。", err_paste_nothing: "クリップボードに oncemore でペーストできるものがありません。",
+    err_trim_not_with: "元の動画の開始から終了までを使うタイトルには、{key}を設定できません。", err_paste_nothing: "クリップボードに oncemore でペーストできるものがありません。",
     err_paste_version: "クリップボードの内容は別のバージョンの oncemore でコピーされたものです。", err_paste_source_gone: "コピー元のプロジェクトが見つかりません。そのプロジェクトを開いてもう一度コピーしてください。",
     err_paste_no_menu: "ペースト先のメニューを先に開いてください。",
     clips: "クリップ", add_clip: "クリップを追加…", clip_in: "イン", clip_out: "アウト", clip_end: "最後",
@@ -1443,7 +1443,7 @@ const I18N = {
     err_image_off_menu: "メニュー「{menu}」のボタン「{button}」の画像が画面からはみ出しています。小さくするか動かしてください。",
     err_label_off_menu: "メニュー「{menu}」のボタン「{button}」の文字が空か、画面の外にあります。",
     err_tools_missing: "oncemore に必要なプログラムがありません（{tools}）。", err_tools_missing_hint: "次のコマンドでインストールしてください。{install}",
-    err_tool_cannot_run: "{tool} を実行できません。", err_tool_failed: "{tool} が失敗しました。理由は下のログにあります。",
+    err_tool_cannot_run: "{tool} を実行できません。", tool_at: "{x}の処理", err_tool_failed: "{tool} が失敗しました。理由は下のログにあります。",
     err_busy: "ビルドが動いています。", err_busy_burn: "ディスクへの書き込みが動いています。", err_busy_transcode: "トランスコードが動いています。", err_busy_slideshows: "スライドショーを書き出しています。", err_busy_build_burn: "ビルドとディスクへの書き込みが動いています。", err_wait_job: "ビルドか変換が終わるまで待ってください。",
     queue: "キュー", queue_add: "キューに追加", queue_add_hint: "キューのビルドは 1 つずつ順に動きます。どのビルドも、順番が来たときに保存されているプロジェクトから作ります。ディスクへの書き込みはキューに入れられません。イメージを作ってから書き込んでください。",
     queue_other: "ほかのプロジェクトを追加…", queue_clear: "終わったものを消す", queue_empty: "キューで待っているビルドはありません。", queue_up: "前へ", queue_down: "後ろへ", queue_remove: "キューから外す",
@@ -1604,19 +1604,43 @@ function t(key, vars) {
 function errParams(p) {
   const out = {};
   for (const [k, v] of Object.entries(p || {})) out[k] = v === null || v === undefined ? "" : String(v);
+  // (a title, a menu, a button and a setting by the name the person sees, not the engine's id; §514)
+  const own = (P()?.menus || []).find((x) => x.id === menuId(out.menu))?.buttons || [];
+  if (out.title) out.title = titleName(out.title);
+  if (out.menu) out.menu = menuName(out.menu);
+  for (const k of ["button", "a", "b"]) if (p?.menu && out[k]) { const b = own.find((x) => x.id === out[k]); if (b) out[k] = buttonName(b); }
+  for (const k of ["key", "keys"]) if (out[k]) out[k] = out[k].split(", ").map((x) => settingName(x.split(".").pop())).join(LANG === "ja" ? "、" : ", ");
+  if (out.tool) out.tool = toolName(out.tool);
   return out;
 }
+const menuId = (id) => String(id ?? "").replace(/~\d+$/, "");
+// a program and what it was at work on: "ffmpeg (title t3 for the web)"
+function toolName(x) {
+  const m = /^\S+ \((title|menu) ([^ ,)]+)[^)]*\)$/.exec(x);
+  return m ? t("tool_at", { x: t("err_at_" + m[1], { x: m[1] === "title" ? titleName(m[2]) : menuName(m[2]) }) }) : x;
+}
+// what the engine says, with those names in the place of its ids
+function inNames(w) {
+  const h = /^menu(?: '([^']+)'|s\[(\d+)\])/.exec(w), q = (x) => (LANG === "en" && x.includes("'") ? `"${x}"` : `'${x}'`);
+  const own = (h && (h[2] !== undefined ? P()?.menus?.[+h[2]] : (P()?.menus || []).find((x) => x.id === menuId(h[1])))?.buttons) || [];
+  const named = (id) => { const b = own.find((x) => x.id === id); return q(b ? buttonName(b) : id); };
+  return w.replace(/\bbutton '([^']+)'/g, (all, id) => `button ${named(id)}`).replace(/\bbuttons '([^']+)' and '([^']+)'/g, (all, a, b) => `buttons ${named(a)} and ${named(b)}`)
+    .replace(/\bmenu '([^']+)'/g, (all, id) => `menu ${q(menuName(id))}`).replace(/\btitle '([^']+)'/g, (all, id) => `title ${q(titleName(id))}`)
+    .replace(/\b\w+ \((?:title|menu) [^ ,)]+[^)]*\)/g, toolName);
+}
+// (in English its own words, a place at their head by its name too)
+const saidEn = (w) => inNames(w).replace(/^(?:(?:titles|menus|playlists)\[\d+\]|menu (?:'[^']*'|"[^"]*")|disc(?=\.))(?:\.[a-z_]+(?:\[\d+\])?)*/, pathText);
 function errFields(e) {
   if (e === null || e === undefined) return { message: "" };
   if (typeof e !== "object") return { message: String(e) };
   const d = e.data && typeof e.data === "object" && !Array.isArray(e.data) ? e.data : e;
-  return { message: String((e instanceof Error ? e.message : d.message ?? d.error ?? e.message) ?? ""), code: d.code, params: d.params, hint: d.hint };
+  return { message: String((e instanceof Error ? e.message : d.message ?? d.error ?? e.message) ?? ""), code: d.code, params: d.params, hint: d.hint, path: e.path };
 }
 function errText(e) {
   const f = errFields(e);
-  if (LANG === "en") return f.message;
+  if (LANG === "en" && f.code !== "trim_not_with") return saidProblem(f.message) ?? saidEn(f.message);
   if (f.code && I18N.en["err_" + f.code]) return t("err_" + f.code, errParams(f.params));
-  return schemaText(f.message) ?? f.message;
+  return schemaText(f.message) ?? saidProblem(f.message) ?? (/^scripts\./.test(f.path || "") ? saidProblem(`the script does not compile: ${f.message}`) : f.message);
 }
 // a check's warning in the app's language: the server gives the code and
 // values of the ones it can (summary.warning_codes, DECISIONS §196)
@@ -1624,9 +1648,25 @@ const VERY_LOW_RE = /^average video bitrate is only (\S+) Mbit\/s/;
 function warnText(w, codes) {
   const c = codes && codes[w], low = VERY_LOW_RE.exec(w);
   if (low) return t("warn_very_low", { rate: low[1] });
-  if (LANG === "en") return w;
+  if (LANG === "en") return saidEn(w);
   if (c && I18N.en["warn_" + c.code]) return t("warn_" + c.code, errParams(c.params));
-  return saidJa(w) ?? w;
+  return saidJa(inNames(w)) ?? w;
+}
+// where a warning is about, as gotoPath takes it, from what it begins with (a page's own buttons and texts are
+// counted on it; §514)
+function warnPath(w) {
+  const m = /^menu '([^']+)'(?:(?:: |, )(?:button '([^']+)'|text (\d+)\b)|\.[a-z_.]+)?/.exec(w || "");
+  if (!m) { const x = /^title '([^']+)'/.exec(w || ""); return x ? `title:${x[1]}` : w; }
+  const own = (P()?.menus || []).find((x) => x.id === menuId(m[1]));
+  if (!own || !(m[2] || m[3])) return m[0].replace(/(?:: |, ).*$/, "");
+  const page = pagesOf(own) > 1 ? Number(/~(\d+)$/.exec(m[1])?.[1] || 1) : 0, key = m[2] ? "buttons" : "texts", list = own[key] || [];
+  const j = m[2] ? list.findIndex((x) => x.id === m[2]) : list.indexOf(list.filter((x) => !page || !x.page || x.page === page)[m[3] - 1]);
+  return `menu '${m[1]}'${j < 0 ? "" : `.${key}[${j}]`}`;
+}
+// a warning in a list: its sentence in the page's language, and a button to the place it is about (§514)
+function warnLi(w, codes) {
+  const path = warnPath(w);
+  return pathPlace(path) ? `<li><span ${seen("press", "seen_path")}>${esc(warnText(w, codes))}</span> <button class="small" data-seen="path" data-path="${esc(path)}">${esc(t("open"))}</button></li>` : `<li>${esc(warnText(w, codes))}</li>`;
 }
 // What the engine says in English while it checks and builds (its warnings,
 // and the lines of a build's log), in Japanese (§476): [what it says, the
@@ -1689,7 +1729,7 @@ const SAID_JA = [
   [/^menu (.+): (\S+) buttons, more than the (\S+) a 16:9 DVD menu has/, (m, n, x) => `メニュー${saidQ(m)}のボタンは ${n} 個で、16:9 の DVD メニューの ${x} 個を超えています。4:3 のテレビでは、ハイライトがボタンからずれて表示されます。`],
   [/^(.+): the title is (\S+) s long; it is over before it can be seen$/, (p, x) => `${saidAt(p)}：長さが ${x} 秒しかなく、見る前に終わります。`],
   [/^(.+): (.+) has surround sound \((\S+) channels\); it is mixed to stereo/, (p, x, n) => `${saidAt(p)}：「${x}」はサラウンド（${n} チャンネル）ですが、ステレオに変換します。5.1 のまま入れるには、「チャンネル」で 5.1 を選びます。`],
-  [/^(.+)\.audio: the title has no sound, so (.+) (?:does|do) nothing$/, (p, x) => `${saidAt(p)}：音声がないため、音声の設定（${x}）は効きません。`],
+  [/^(.+)\.audio: the title has no sound, so (.+) (?:does|do) nothing$/, (p, x) => `${saidAt(p)}：音声がないため、音声の設定（${x.split(/, | and /).map((k) => settingName(k.split(".").pop())).join("、")}）は効きません。`],
   [/^(.+)\.audio\.delay_ms: (\S+) ms moves the sound out of the title/, (p, x) => `${saidAt(p)}：${x} ミリ秒のずれで音がタイトルの外に出るため、音声がありません。`],
   [/^(.+)\.audio\.gain_db: (\S+) dB after the loudness takes the peaks past full scale/, (p, x) => `${saidAt(p)}：ラウドネスをそろえたあとに ${x} dB 上げると音が割れるので、-1 dBFS より下に抑えます。`],
   [/^(.+)\.audio: 24-bit LPCM would (not let the titles fit on the disc|leave the picture less than the DVD needs of its rate), so the sound is written at 16 bits/, (p, x) => `${saidAt(p)}：LPCM を 24 ビットにすると${x.startsWith("not") ? "ディスクに収まらない" : "映像に回せるレートが足りない"}ため、16 ビットで書き込みます。`],
@@ -1720,7 +1760,7 @@ const SAID_JA = [
   [/^(.+)\.audio\.bitrate is ignored for lpcm/, (p) => `${saidAt(p)}：LPCM のビットレートは決まっているので、音声のビットレートの設定は使いません。`],
   [/^(.+)\.audio\.bitrate is ignored for dts/, (p) => `${saidAt(p)}：DTS は元のビットレートのままなので、音声のビットレートの設定は使いません。`],
   [/^(.+)\.audio\.bitrate (\S+)k is low for 5\.1/, (p, x) => `${saidAt(p)}：音声の ${x}k は 5.1 には低めです（384k か 448k がおすすめです）。`],
-  [/^(.+)\.audio\.(\S+) is for lpcm; it is ignored for (\S+)$/, (p, k, x) => `${saidAt(p)}：音声の設定 ${k} は LPCM 用なので、${x} では使いません。`],
+  [/^(.+)\.audio\.(\S+) is for lpcm; it is ignored for (\S+)$/, (p, k, x) => `${saidAt(p)}：音声の設定${settingName(k)}は LPCM 用なので、${x} では使いません。`],
   [/^(.+)\.end_action is only used with a loop count$/, (p) => `${saidAt(p)}：「再生終了後」は、ループの回数を決めたときだけ使います。`],
   [/^(.+): it neither moves, grows nor fades in$/, (p) => `${saidAt(p)}：動き・拡大・フェードインのどれもない動きが付いています。`],
   [/^(.+): its key frames neither move nor fade it$/, (p) => `${saidAt(p)}：キーフレームがありますが、動きもフェードもありません。`],
@@ -1783,34 +1823,176 @@ function schemaText(m) {
   for (const [re, say] of shapes) { const h = re.exec(m || ""); if (h) return say(h); }
   return null;
 }
+// What a project is refused with and no code says (§189), in the page's own words, as SAID_JA has them for the
+// warnings (§514): [what the engine says, in Japanese, and in English where its own words call a setting as the
+// project file does]. tests/test_early_build_514.py finds every one in the engine and fails for one that is not here.
+const settingName = (k) => (FIELD_LABELS[k] ? (LANG === "ja" ? "「" : "“") + t(FIELD_LABELS[k]).replace(/\s*[（(].*$/, "") + (LANG === "ja" ? "」" : "”")
+  : ERR_FIELDS.includes(k) ? t("err_f_" + k, { n: "" }).trim() : k);
+const whyNot = (l) => l.split("; ").map((x) => saidBy(SAID_COPY_DVD, x) ?? saidBy(SAID_COPY, x) ?? x).join("、");
+const SAID_COPY_DVD = [
+  [/^the video is (.+), not MPEG-2$/, (x) => `映像が MPEG-2 ではなく ${x} です`],
+  [/^the frame is (\S+), not (\S+)$/, (a, b) => `画面の大きさが ${b} ではなく ${a} です`],
+  [/^the picture is (\S+):1, not (\S+)$/, (a, b) => `画面の形が ${b} ではなく ${a}:1 です`],
+  [/^a group of pictures is (.+) frames long \(at most (.+) on a DVD\)$/, (x, n) => `キーフレームの間隔が ${x} フレームあります（DVD は ${n} フレームまで）`],
+  [/^the video bitrate is (.+) Mbit\/s \(at most 9\.8\)$/, (x) => `映像のビットレートが ${x} Mbit/s です（9.8 まで）`],
+  [/^the video \((.+) Mbit\/s\) and the sound \((.+) Mbit\/s\) are more than the 10\.08 Mbit\/s a DVD reads$/, (a, b) => `映像（${a} Mbit/s）と音声（${b} Mbit/s）を合わせると、DVD の上限の 10.08 Mbit/s を超えます`],
+];
+const SAID_REGISTER = { "a resume button": "「再生再開」のボタン", "links to a menu button": "メニューのボタンを選んで開くリンク", "returning to the last menu": "「直前のメニューに戻る」", "end-action overrides": "「再生終了後（上書き）」" };
+const SAID_PROBLEM = [
+  [/^cannot use the picture as it is: (.+)$/, (x) => `そのままでは入れられません（${whyNot(x)}）。${settingName("transcode")}を外すと、ビルドのときにエンコードします。`,
+    (x) => `It cannot go on the disc as it is: ${x}. Untick ${settingName("transcode")}, and the build encodes it.`],
+  [/^angles are encoded to line up; the picture cannot be used as it is/, () => `アングルのあるタイトルは、切り替えの位置をそろえるためにエンコードします。${settingName("transcode")}を外してください。`,
+    () => `A title with angles is encoded, so that they line up. Untick ${settingName("transcode")}.`],
+  [/^the picture is not encoded \(transcode: false\)$/, () => `${settingName("transcode")}にしたタイトルでは、この設定は使えません。`, () => `This setting is not for a title with ${settingName("transcode")} ticked.`],
+  [/^only a title from one video file can use its picture as it is$/, () => `${settingName("transcode")}は、動画ファイル 1 つのタイトルで使えます。`],
+  [/^buttons over a title are for DVD; a Blu-ray title has none yet$/, () => "映像の上のボタンは DVD 用です。Blu-ray にするには、このタイトルのボタンを外してください。",
+    () => "Buttons over the picture are for DVD. For a Blu-ray, remove this title's buttons."],
+  [/^navigation scripts \(commands:\.\.\.\) are for DVD/, () => "ナビゲーションスクリプトは DVD 用で、Blu-ray とウェブ版では使えません。スクリプトを外すか、DVD にしてください。",
+    () => "Navigation scripts are for DVD; a Blu-ray and the web version have none yet."],
+  [/^the script does not compile: (.+)$/, (x) => `スクリプトに誤りがあります：${x}`],
+  [/^the scripts use (\S+) variables \((.+)\) and this disc leaves (\S+) player registers free/, (n, x, m) => `スクリプトの変数が ${n} 個あり（${x}）、このディスクで使えるのは ${m} 個です。変数を減らすか、「${t("remember_button")}」を外したメニューを増やしてください。`],
+  [/^(.+?) needs? one free player register, and this disc uses them all/, (x) => `プレーヤーの記憶場所が足りず、${SAID_REGISTER[x] || x}を使えません。「${t("remember_button")}」を外したメニューを増やしてください。`],
+  [/^the fade-out of (\S+)s starts before the loop point (\S+)s: the menu is (\S+)s long$/, (a, b, c) => `フェードアウト（${a} 秒）が、繰り返しの開始位置（${b} 秒）より前から始まります。メニューの長さは ${c} 秒です。`],
+  [/^(the fade-in ending at|loop point) (\S+)s must be at least 0\.5 s before the end of the menu \((\S+)s\)$/, (x, a, b) => `${x === "loop point" ? "繰り返しの開始位置" : "フェードインの終わり"}（${a} 秒）は、メニューの終わり（${b} 秒）より 0.5 秒以上前にしてください。`],
+  [/^(.+) is (\S+)s, shorter than the title \((\S+)s\); every angle plays as long as the source$/, (x, a, b) => `「${x}」は ${a} 秒で、タイトル（${b} 秒）より短いため、アングルに使えません。`],
+  [/^angles are for a title from one video file$/, () => "アングルを付けられるのは、動画ファイル 1 つのタイトルだけです。"],
+  [/^closed captions need 29\.97 fps video/, () => `クローズドキャプションは 29.97 fps の映像に付きます。このタイトルは映画の 24 コマなので、${settingName("scan")}で「${t("scan_interlaced")}」を選んでください。`,
+    () => `Closed captions need 29.97 fps video, and this title is film. Choose “${t("scan_interlaced")}” for ${settingName("scan")}.`],
+  [/^(.+): DTS at (\S+); a DVD takes DTS up to (\S+)$/, (x, a, b) => `「${x}」の DTS は ${a} です。DVD に入るのは ${b} までなので、音声の形式を AC-3 か LPCM にしてください。`],
+  [/^(.+): the DTS-HD stream's packets cannot be read$/, (x) => `「${x}」の DTS-HD の音声を読み取れません。音声の形式を AC-3 か LPCM にしてください。`],
+  [/^the (.+) source has (\S+) channel\(s\); set audio\.channels to (\S+) to copy it$/, (x, a, b) => `元の ${x} の音声は ${a} チャンネルです。そのままコピーするには、${settingName("channels")}で「${t(b === "2" ? "stereo" : "surround")}」を選んでください。`,
+    (x, a, b) => `The ${x} sound has ${a} channel(s). To copy it, choose “${t(b === "2" ? "stereo" : "surround")}” for ${settingName("channels")}.`],
+  [/^(.+) audio stream (\S+) is (.*); only 48 kHz (\S+) can be copied .*?(turn off audio\.passthrough)?\)$/, (x, n, a, k, off) => `「${x}」の音声（ストリーム ${n}）は ${a} です。そのままコピーできるのは 48 kHz の ${k} だけです。${off ? `${settingName("passthrough")}を外してください。` : "音声の形式を AC-3 か LPCM にしてください。"}`,
+    (x, n, a, k, off) => `The sound of ${x} (stream ${n}) is ${a}; only 48 kHz ${k} can be copied. ${off ? `Untick ${settingName("passthrough")}.` : "Choose AC-3 or LPCM to encode it."}`],
+  [/^(.+) audio stream (\S+) is DTS Express/, (x, n) => `「${x}」の音声（ストリーム ${n}）は DTS Express で、そのままコピーできません。音声の形式を AC-3 か LPCM にしてください。`],
+  [/^(.+) has no audio stream to copy \(turn off audio\.passthrough\)$/, (x) => `「${x}」には音声がありません。${settingName("passthrough")}を外してください。`, (x) => `${x} has no sound to copy. Untick ${settingName("passthrough")}.`],
+  [/^(.+) has (\S+) audio stream\(s\); stream (\S+) does not exist$/, (x, n, m) => `「${x}」の音声は ${n} 個で、ストリーム ${m} はありません（0 から数えます）。`],
+  [/^(\S+) audio tracks; an? (\S+) title has at most (\S+) \(a Blu-ray (\S+)\)$/, (n, x, m, b) => `音声トラックが ${n} 本あります。${x} の 1 タイトルに入るのは ${m} 本までです（Blu-ray は ${b} 本）。`],
+  [/^(\S+) (\S+) tracks need (\S+) Mbit\/s; DVD allows 9\.8 Mbit\/s in total/, (n, x, a) => `${x.toUpperCase()} の音声トラック ${n} 本で ${a} Mbit/s になり、映像の分が残りません（DVD は合わせて 9.8 Mbit/s まで）。トラックを減らすか、音声の形式を AC-3 にしてください。`],
+  [/^only AC-3 or DTS audio can be copied unchanged$/, () => "そのままコピーできる音声は、AC-3 と DTS だけです。"],
+  [/^DTS is copied from the sources; it cannot be encoded$/, () => "DTS は元の音声をそのままコピーするもので、新しく作ることはできません。"],
+  [/^must be ac3, lpcm or dts$/, () => "AC-3、LPCM、DTS のどれかにしてください。"],
+  [/^5\.1 needs AC-3; LPCM is stereo only$/, () => "5.1ch にできるのは AC-3 です。LPCM はステレオだけです。"],
+  [/^a title made of clips uses the clips' own sound/, () => "クリップをつなぐタイトルの音声はクリップのものです。音声トラックは追加できません。"],
+  [/^clips are joined, so their sound is encoded again/, () => `クリップをつなぐタイトルの音声は、作り直します。形式を AC-3 か LPCM にして、${settingName("passthrough")}は外してください。`],
+  [/^a picture is for a title from a sound file$/, () => "静止画を付けられるのは、音声ファイルのタイトルだけです。"],
+  [/^starts after the end of the file \((\S+)s\)$/, (x) => `開始が、動画の終わり（${x} 秒）より後ろにあります。`],
+  [/^no video stream$/, () => t("err_no_video")],
+  [/^a still picture has no in or out; give its duration$/, () => "静止画には開始と終了がありません。表示秒数を決めてください。"],
+  [/^duration and fit are for still pictures; a video is trimmed with in and out$/, () => "表示秒数と「拡大・縮小」は静止画用です。動画は開始と終了で決めます。", () => "Seconds and fit are for still pictures. A video is trimmed with its start and end."],
+  [/^must be 0\.5 s or more$/, () => "0.5 秒以上にしてください。"],
+  [/^the subtitles use (\S+) subpicture colours \(a DVD title has 16\)/, (n) => `字幕に ${n} 色使っています。DVD の 1 タイトルで使えるのは 16 色までなので、字幕の画像の色を減らしてください。`],
+  [/^a title with buttons over its picture cannot have subtitles yet/, () => "映像の上にボタンのあるタイトルには、字幕を付けられません。ボタンか字幕のどちらかを外してください。"],
+  [/^(\S+) buttons at (\S+) s \(at most 36 at a time\)$/, (n, at) => `${at} 秒のところでボタンが ${n} 個あります。同時に出せるのは 36 個までです。`],
+  [/^buttons appear or go at (\S+) s and (\S+) s, .+ leave at least (\S+) s between them/, (a, b, n) => `${a} 秒と ${b} 秒で、ボタンの出入りかチャプターが近すぎます。${n} 秒以上あけてください。`],
+  [/^the button \(.+\) is not inside the (.+) picture$/, () => "ボタンが画面からはみ出しています。画面の中に動かしてください。"],
+  [/^another button of the title is ('.+'|".+")$/, (x) => `このタイトルには、同じ ID のボタン${saidQ(x)}がもう 1 つあります。`],
+  [/^buttons (\S+)-(\S+): a remote's number keys go to 99$/, (a, b) => `ボタンの番号が ${a}〜${b} になります。リモコンの数字で選べるのは 99 番までです。`],
+  [/^needs a loop point \(or a fade-in\) to wait for$/, () => "繰り返しの開始位置か、フェードインを決めてください。"],
+  [/^button ('.+'|".+") is on page (\S+) only$/, (x, n) => `ボタン${saidQ(x)}があるのは ${n} ページ目だけです。`],
+  [/^the menu has (\S+) pages?$/, (n) => `このメニューは ${n} ページです。`],
+  [/^\(.+\) runs off the (.+) menu$/, () => "メニューの画面からはみ出しています。"],
+  [/^a button has a highlight picture or a drawn highlight, not both$/, () => "ハイライトは、画像か「描いた図形」のどちらか 1 つにしてください。"],
+  [/^only for a "drawn" highlight/, () => "範囲を決めるのは、ハイライトが「描いた図形」のときだけです。"],
+  [/^a "drawn" highlight needs its highlight_area/, () => "「描いた図形」のハイライトには、範囲が必要です。", () => "A highlight drawn as a shape needs its area."],
+  [/^"underline" is for text buttons/, () => "下線のハイライトは文字のボタン用です。画像のボタンでは、枠か形を選んでください。"],
+  [/^a picture mask is for a still thumbnail/, () => "画像のマスクは、動かないサムネイル用です。動くサムネイルでは、角丸か楕円を選んでください。"],
+  [/^a thumbnail needs a title:\.\.\. or chapter:\.\.\. action$/, () => "リンク先の絵を出すには、リンク先をタイトルかチャプターにしてください。", () => "To show its picture, link the button to a title or a chapter."],
+  [/^a text moves and fades in; only a picture grows$/, () => "文字に付けられるのは移動とフェードインです。大きさが変わるのは画像だけです。"],
+  [/^the crop goes past the picture's edge/, () => "切り抜きが、画像の端からはみ出しています。"],
+  [/^a slideshow advanced by hand has at most (\S+) pictures on a DVD \(this one has (\S+);/, (n, m) => `手動で送るスライドショーに入る写真は、DVD では ${n} 枚までです（いまは ${m} 枚。Blu-ray なら 999 枚まで）。`],
+  [/^a slideshow has its own fit and background_color$/, () => "スライドショーの「拡大・縮小」と「背景色」は、スライドショーの設定で決めます。", () => "A slideshow has a fit and a background colour of its own."],
+  [/^every slide must be longer than the cross-fade$/, () => "写真の表示秒数は、どれもクロスフェードより長くしてください。"],
+  [/^needs music \(audio\)$/, () => "先に音楽を選んでください。", () => "Choose music first."],
+  [/^is for a slideshow advanced by hand/, () => "手動で送るスライドショー用の設定です。", () => "This is for a slideshow advanced by hand."],
+  [/^a slideshow advanced by hand changes pictures with cuts$/, () => "手動で送るスライドショーでは、切り替えの効果は使えません。"],
+  [/^a slideshow advanced by hand has no music$/, () => "手動で送るスライドショーには、音楽を付けられません。"],
+  [/^('.+'|".+"): a title has at most 999 chapters$/, (x) => `${saidQ(x)}：1 つのタイトルのチャプターは 999 個までです。`],
+  [/^('.+'|".+") is not <title>, <title>:<n> or <title>:<first>-<last>$/, (x) => `${saidQ(x)}は、タイトルでもチャプターでもありません。`, (x) => `${x} is neither a title nor a chapter.`],
+  [/^title ('.+'|".+") has chapters 1-(\S+); (\S+) is not a range of them$/, (x, n, r) => `タイトル${saidQ(x)}のチャプターは 1〜${n} です。${r} はその中にありません。`],
+  [/^title ('.+'|".+") has (\S+) chapters$/, (x, n) => `タイトル${saidQ(x)}のチャプターは ${n} 個です。`],
+  [/^('.+'|".+") cannot be filled in for chapter (\S+): (.+)$/, (x, n) => `${saidQ(x)}という書き方は、${n} 番目のチャプターで使えません。`],
+  [/^takes \{p\} \(the page\) and \{pages\} \(how many\)/, () => "使えるのは、{p}（何ページ目か）と {pages}（全部で何ページか）だけです。"],
+  [/^(\S+) chapters a page do not fit with/, (n) => `1 ページに ${n} 個のチャプターは入りません。文字を小さくするか、1 ページの数を減らしてください。`],
+  [/^is a title's own/, () => "この設定は、タイトルごとのチャプターメニューで決めます。", () => "Set this in each title's own chapter menu."],
+  [/^(\S+) stream (\S+) is ('.+'|".+") in another title;/, (k, n, x) => `${n} 本目の${{ audio: "音声", subtitle: "字幕" }[k.toLowerCase()] || k}の言語が、ほかのタイトルでは${saidQ(x)}です。言語はディスクのすべてのタイトルで同じにしてください。`],
+  [/^on a disc with several titlesets, an end action that goes to a chapter needs a menu/, () => "「再生終了後」でチャプターへ進むには、ディスクにメニューが 1 つ必要です。", () => "To go on to a chapter after a title, the disc needs a menu."],
+  [/^a link transition is a video \(a still picture cannot play\)$/, () => "リンクトランジションに使えるのは動画です。静止画は使えません。"],
+  [/^a link transition needs a link to a menu, title, chapter, playlist or play all$/, () => "リンクトランジションが使えるのは、メニュー・タイトル・チャプター・プレイリストへのリンクと「すべて再生」です。"],
+  [/^an override needs a title:\.\.\. or chapter:\.\.\. action$/, () => `「${t("override")}」が使えるのは、タイトルかチャプターへのボタンです。`, () => `“${t("override")}” is for a button that links to a title or a chapter.`],
+  [/^already a stream button: use the action alone$/, () => "音声や字幕を切り替えるボタンに、別の切り替えを重ねることはできません。", () => "This button already switches the sound or the subtitles."],
+  [/^chapter actions are not allowed here$/, () => "ここではチャプターを選べません。", () => "A chapter cannot be chosen here."],
+  [/^lastmenu is only for the end of titles and playlists/, () => "「直前のメニューに戻る」を選べるのは、タイトルとプレイリストの「再生終了後」だけです。", () => "Back to the last menu is only for the end of a title or a playlist."],
+  [/^page:\.\.\. is for the buttons of a menu with pages$/, () => "ページへのリンクは、ページのあるメニューのボタンで使います。", () => "A link to a page is for the buttons of a menu with pages."],
+  [/^commands:\.\.\. runs on a menu's or a title's button/, () => "コマンドを動かせるのは、ボタン、メニューの時間切れ、タイトルとプレイリストの「再生終了後」です。", () => "Commands run on a button, a menu's time-out, or the end of a title or playlist."],
+  [/^('.+'|".+") is not a remote key oncemore can turn off/, (x) => `${saidQ(x)}は、使えなくできるリモコンのキーではありません。`],
+  [/^VIDEO_TS \/ AUDIO_TS are made by oncemore$/, () => "VIDEO_TS と AUDIO_TS は oncemore が作るので、追加できません。"],
+  [/^this needs oncemore (\S+?);/, (x) => `これには oncemore ${x} が必要です。`],
+  [/^invalid time (.+?)(?:: .+)?$/, (x) => `${saidQ(x)}は時刻として読めません。0:01:30 のように入れてください。`],
+  [/^time must not be negative$/, () => "時刻は 0 以上にしてください。"],
+  [/^time must be a number or string$/, () => "時刻を 0:01:30 のように入れてください。"],
+  [/^invalid bitrate(?: (.+?)(?:: .+)?)?$/, (x) => `ビットレートは、192k のように入れてください${x ? `（いまは${saidQ(x)}）` : ""}。`],
+  [/^(.+) is not a timecode \(hh;mm;ss;ff or hh:mm:ss:ff\)$/, (x) => `${saidQ(x)}はタイムコード（時:分:秒:フレーム）として読めません。`],
+  [/^(.+): minutes and seconds go to 59$/, (x) => `${saidQ(x)}：分と秒は 59 までです。`],
+  [/^(.+): frame (\S+) of (\S+)$/, (x, f, n) => `${saidQ(x)}：1 秒は ${n} フレームなので、フレームの ${f} はありません。`],
+  [/^(.+): (?:(?:line (\d+)|subtitle (\d+)|bad (?:SRT timing|ASS dialogue) line): .+|not a (?:WebVTT|Scenarist caption) file .+|no \[Events\] Format line: .+|no subtitles.*|cannot decode subtitle file)$/s,
+    (x, n, c) => `「${x.split("/").pop()}」を字幕として読めません${n ? `（${n} 行目）` : c ? `（${c} 番目の字幕）` : ""}。字幕のファイルかどうかを確かめ、UTF-8 で保存し直してください。`],
+  [/^the sound leaves (\S+) Mbit\/s for the picture \(AVCHD's/, (x) => `音声が大きく、映像に ${x} Mbit/s しか残りません（AVCHD は合わせて 24 Mbit/s まで）。音声の形式を AC-3 にするか、トラックを減らしてください。`],
+  [/^the picture is used as it is at (\S+) Mbit\/s; AVCHD allows (\S+) with this sound$/, (a, b) => `そのまま入れる映像が ${a} Mbit/s あり、この音声と一緒に AVCHD に入る ${b} Mbit/s を超えています。${settingName("transcode")}を外してください。`,
+    (a, b) => `The picture is ${a} Mbit/s, and AVCHD allows ${b} with this sound. Untick ${settingName("transcode")}.`],
+  [/^AVCHD sound is AC-3 or LPCM, not DTS$/, () => "AVCHD の音声は AC-3 か LPCM です。DTS は使えません。"],
+];
+// (each reason why a picture cannot be used as it is is a problem of its own to the engine, and one to the person)
+function inOne(issues) {
+  const head = "cannot use the picture as it is: ", out = [];
+  for (const i of issues || []) {
+    const had = i.message?.startsWith(head) && out.find((x) => x.path === i.path && x.message?.startsWith(head));
+    if (had) had.message += "; " + i.message.slice(head.length); else out.push({ ...i });
+  }
+  return out;
+}
+function saidProblem(m) {
+  for (const [re, ja, en] of SAID_PROBLEM) { const h = re.exec(m || ""); if (h) return (LANG === "en" ? en : ja)?.(...h.slice(1)) ?? null; }
+  return null;
+}
 // A place in the project as people name it: titles[0].source is the video of
-// the title "show" (the path itself stays in the tooltip). English shows the
-// path as it is.
+// the title "show" (the path itself stays in the tooltip). In English too (§514).
 const ERR_FIELDS = ["source", "chapters", "buttons", "audio_tracks", "subtitles", "clips", "angles", "audio", "background",
   "background_video", "video_bitrate", "texts", "items", "font", "fade_in", "fade_out", "loop_point", "default_button",
   "end_action", "action", "layer_break", "first_play"];
+// (and a setting by the name it has in Properties)
+const FIELD_LABELS = { transcode: "no_transcode", captions: "captions", slideshow: "slideshow", in: "trim_start", out: "trim_end", start: "tbtn_from", end: "tbtn_to", scan: "scan",
+  fit: "fit", background_color: "background_color", picture: "picture", codec: "codec", bitrate: "bitrate", channels: "channels", passthrough: "passthrough", lpcm_bits: "lpcm_bits",
+  dither: "dither", loudness: "loudness", gain_db: "audio_gain", delay_ms: "audio_delay", lang: "language", stream: "stream", page: "pages", pages: "pages", nav: "nav", override: "override",
+  transition: "transition", transition_effect: "transition_effect", transition_duration: "transition_duration", highlight: "highlight_style", highlight_area: "highlight_style",
+  button_offset: "button_offset", buttons_at_loop: "buttons_at_loop", return_to: "return_to", remote_menu: "menu_key", chapter_menu: "chapter_menu", auto_chapter_menu: "chapter_menu", rom_files: "rom_files" };
 function pathText(path) {
-  if (!path || LANG === "en") return path || "";
+  if (!path) return "";
   const p = P() || {}, parts = [];
   const byId = (list, id) => (list || []).find((x) => x.id === id);
   let s = String(path), m, owner = null;
   if ((m = /^titles\[(\d+)\]/.exec(s))) { owner = p.titles?.[+m[1]]; parts.push(t("err_at_title", { x: owner?.name || owner?.id || +m[1] + 1 })); }
   else if ((m = /^title:(.+)$/.exec(s))) { const x = byId(p.titles, m[1]); parts.push(t("err_at_title", { x: x?.name || m[1] })); }
   else if ((m = /^menus\[(\d+)\]/.exec(s))) { owner = p.menus?.[+m[1]]; parts.push(t("err_at_menu", { x: owner?.id || +m[1] + 1 })); }
-  else if ((m = /^menu '([^']*)'/.exec(s)) || (m = /^menu:(.+)$/.exec(s))) { owner = byId(p.menus, m[1]); parts.push(t("err_at_menu", { x: m[1] })); }
+  else if ((m = /^menu '([^']*)'/.exec(s)) || (m = /^menu "([^"]*)"/.exec(s)) || (m = /^menu:(.+)$/.exec(s))) { owner = byId(p.menus, menuId(m[1])); parts.push(t("err_at_menu", { x: menuName(m[1]) })); }
   else if ((m = /^playlists\[(\d+)\]/.exec(s))) parts.push(t("err_at_playlist", { x: p.playlists?.[+m[1]]?.id || +m[1] + 1 }));
   else if ((m = /^playlist:(.+)$/.exec(s))) parts.push(t("err_at_playlist", { x: m[1] }));
   else if ((m = /^disc(?=\.|$)/.exec(s))) parts.push(t("err_at_disc"));
+  else if ((m = /^scripts\.([\w-]+)/.exec(s))) parts.push(t("fx_script", { id: m[1] }));
   else return s;
   s = s.slice(m[0].length);
-  for (let f; (f = /^\.([a-z_]+)(?:\[(\d+)\])?/.exec(s)) && ERR_FIELDS.includes(f[1]); s = s.slice(f[0].length)) {
+  // (a title with a start and an end is a clip to the engine, and its video to the person; §514)
+  if (owner && !owner.clips) s = s.replace(/^\.clips\[0\]/, "");
+  for (let f; (f = /^\.([a-z_]+)(?:\[(\d+)\])?/.exec(s)) && (ERR_FIELDS.includes(f[1]) || FIELD_LABELS[f[1]]); s = s.slice(f[0].length)) {
     const j = f[2] === undefined ? null : +f[2];
+    if (!ERR_FIELDS.includes(f[1])) { parts.push(settingName(f[1])); if (f[1] === "slideshow") s = f[0]; owner = null; continue; }
     const b = f[1] === "buttons" && j !== null ? owner?.buttons?.[j] : null;
-    const n = b ? buttonName(b) : j === null ? "" : j + 1;
+    // (the first angle is the title's own video, and the list has the others)
+    const n = b ? buttonName(b) : j === null ? "" : f[1] === "angles" ? j + 2 : j + 1;
     parts.push(t("err_f_" + f[1], { n }).replace(/「」|""|\s+$/g, ""));
     owner = null;
   }
-  return parts.join(t("err_path_sep")) + (s ? ` (${s.replace(/^\./, "")})` : "");
+  return parts.join(t("err_path_sep")).replace(/(\d)(の)/g, "$1 $2") + (s ? ` (${s.replace(/^\./, "")})` : "");
 }
 
 // ---------------------------------------------------------------- state
@@ -2142,6 +2324,9 @@ const allMenuIds = () => [...(P()?.menus || []).map((m) => m.id), ...generatedMe
 // its name. The id stays as a tooltip or in Properties.
 function menuName(id) {
   if ((P()?.menus || []).some((m) => m.id === id)) return id;
+  // (a page of a menu with pages, which the engine makes as a menu of its own: "second~2"; §514)
+  const pg = /^(.+)~(\d+)$/.exec(id), whole = pg && (P()?.menus || []).find((m) => m.id === pg[1]);
+  if (whole) return `${whole.id} ${pg[2]}/${pagesOf(whole)}`;
   const all = generatedMenus(), g = all.find((x) => x.id === id);
   if (!g) return id;
   const pages = all.filter((x) => x.title === g.title);
@@ -2996,11 +3181,22 @@ function menuCheckLater() {
     } catch (e) { console.error(e); }
   }, 500);
 }
+// What the last check or build found (the check at each save reads no files), for the status bar: until one goes
+// well, or the project, the format to build or a file changes (§514)
+function keepFound(issues, of = JSON.stringify(S.project)) {
+  S.lastFound = issues?.length ? { of, fmt: buildFormat(), issues: inOne(issues), media: Object.fromEntries(S.media.map((m) => [m.path, m.bytes])) } : null;
+  renderStatus();
+}
+function foundLately(issues) {
+  const l = S.lastFound, had = new Set(issues.map((x) => x.path));
+  if (!l || l.fmt !== buildFormat() || l.of !== JSON.stringify(S.project) || S.media.some((m) => l.media[m.path] !== m.bytes)) return issues;
+  return [...issues, ...l.issues.filter((x) => !had.has(x.path))];
+}
 function renderStatus() {
   const bar = $("#statusbar");
   if (!P()) { bar.textContent = S.dir; return; }
   const mc = S.menuCheck || {};
-  const issues = [...(S.check?.issues || []), ...(mc.issues || [])];
+  const issues = foundLately([...(S.check?.issues || []), ...(mc.issues || [])]);
   // (a menu nothing leads to is one warning for all its pages, in the app's words, with a way to it; §451)
   const nav = S.check?.navigation || [], said = new Set(nav.map((n) => `${n.path}: ${n.message}`));
   const lost = assistProblems(nav).filter((x) => x.warn), rest = [...(S.check?.warnings || []).filter((w) => !said.has(w)), ...(mc.warnings || [])];
@@ -3025,7 +3221,7 @@ function renderStatus() {
   const sw = $("#st-warnings");
   if (sw) sw.onclick = sw.onkeydown = (ev) => {
     if (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ") return;
-    openModal(`<h2>${esc(t("warnings"))}</h2><ul class="issues">${lost.map((x, i) => `<li><span ${seen("press", "seen_path")}>${esc(x.text)}</span> <button class="small" data-warn-go="${i}">${esc(t("open"))}</button></li>`).join("")}${rest.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`);
+    openModal(`<h2>${esc(t("warnings"))}</h2><ul class="issues">${lost.map((x, i) => `<li><span ${seen("press", "seen_path")}>${esc(x.text)}</span> <button class="small" data-warn-go="${i}">${esc(t("open"))}</button></li>`).join("")}${rest.map((w) => warnLi(w, S.check?.summary?.warning_codes)).join("")}</ul>`);
     document.querySelectorAll("#modal-body [data-warn-go]").forEach((b) => (b.onclick = () => {
       closeModal(); gotoProblem(lost[Number(b.dataset.warnGo)]);
     }));
@@ -3066,6 +3262,7 @@ function idProblem(nid, current, taken) {
   return null;
 }
 function showIssues(issues, title) {
+  issues = inOne(issues);
   const have = new Set(S.media.map((m) => m.path)), missing = P() ? [...assetRefs().keys()].filter((r) => !have.has(r)) : [];
   // chapters after the end (a shorter video put in): one line a title, with
   // what to do about them (§459)
@@ -3694,16 +3891,17 @@ function pathPlace(path) {
   if (!p) return null;
   if ((m = /^titles\[(\d+)\]|^title:([\w-]+)/.exec(s)) && (x = at(p.titles, m, 2))) return { view: "title", id: x.id, rest: s.slice(m[0].length) };
   if ((m = /^menus\[(\d+)\]|^menu:([\w-]+)/.exec(s)) && (x = at(p.menus, m, 2))) return { view: "menu", id: x.id, rest: s.slice(m[0].length) };
-  if ((m = /^menu '([^']*)'/.exec(s)) && (x = (p.menus || []).find((y) => y.id === m[1]))) return { view: "menu", id: x.id, rest: s.slice(m[0].length) };
+  if ((m = /^menu '([^']*)'/.exec(s)) && [...(p.menus || []), ...generatedMenus(p)].some((y) => y.id === m[1] || (y.pages && y.id === menuId(m[1])))) return { view: "menu", id: m[1], rest: s.slice(m[0].length) };
   if ((m = /^playlists\[(\d+)\]|^playlist:([\w-]+)/.exec(s)) && (x = at(p.playlists, m, 2))) return { view: "playlist", id: x.id, rest: s.slice(m[0].length) };
   if ((m = /^disc(?=\.|$)/.exec(s))) return { view: "disc", rest: s.slice(4) };
+  if ((m = /^scripts\.([\w-]+)$/.exec(s)) && p.scripts?.[m[1]] !== undefined) return { view: "disc", rest: "", script: m[1] };
   return null;
 }
 function gotoPath(path) {
   const to = pathPlace(path);
   if (!to) return;
   const f = /^\.([a-z_]+)(?:\[(\d+)\])?/.exec(to.rest) || [], key = f[1], i = f[2];
-  if (to.view === "disc") { gotoDiscField(key || "label"); return; }
+  if (to.view === "disc") { gotoDiscField(to.script ? "" : key || "label"); if (to.script) $(`#scripts [data-script="${to.script}"]`)?.scrollIntoView({ block: "center" }); return; }
   // (what one page has of its own; §471)
   const page = /^\.(?:auto_chapter_menu\.pages|page_looks)\[(\d+)\]/.exec(to.rest);
   if (page) {
@@ -8900,13 +9098,14 @@ async function runCheck() {
     S.onModalGone = null;
     const s = r.summary;
     S.checkedProject = checked;           // (the next step is Build until the project changes: §199)
+    keepFound(null);
     if (S.leftTab !== "build") renderSidebar();
     renderAssist();
     openModal(`<h2>✓ ${t("check_ok")}</h2>
       <p>${t("estimated")}: <b>${fmtBytes(s.estimated_bytes)}</b> ${t("of")} ${fmtBytes(s.capacity_bytes)}</p>
       ${budgetHtml(s)}
       <p>${t(fmt === "dvd" ? "video_avg" : "video_peak")}: <b>${(s.video_bps / 1e6).toFixed(2)} Mbit/s</b></p>
-      ${s.warnings.length ? `<h3>${t("warnings")}</h3><ul class="issues">${s.warnings.map((w) => `<li>${esc(warnText(w, s.warning_codes))}</li>`).join("")}</ul>` : ""}
+      ${s.warnings.length ? `<h3>${t("warnings")}</h3><ul class="issues">${s.warnings.map((w) => warnLi(w, s.warning_codes)).join("")}</ul>` : ""}
       <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${fmt === "dvd" && (Object.values(s.warning_codes || {}).some((c) => /^low_rate/.test(c.code)) || (s.warnings || []).some((w) => VERY_LOW_RE.test(w))) ? splitButtonHtml() : ""}${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
     const go = $("#check-build");
     if (go) go.onclick = () => { closeModal(); runCommand("ws_build"); };
@@ -8915,7 +9114,7 @@ async function runCheck() {
     S.onModalGone = null;
     // (a size that does not fit comes with an empty list of issues: its own
     // message is said, not "0 problems"; §305)
-    if (e.data?.issues?.length) showIssues(e.data.issues);
+    if (e.data?.issues?.length) { keepFound(e.data.issues); showIssues(e.data.issues); }
     else {
       // (a DVD too full for one disc: it can be made into two; §305)
       const full = fmt === "dvd" && ["not_fit", "not_fit_full", "estimate_too_big"].includes(errFields(e).code);
@@ -9022,12 +9221,12 @@ function renderBuild(m, jobOnly = false) {
       <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
       ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
       <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
-      ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(warnText(w, S.check?.summary?.warning_codes || {}))}</li>`).join("")}</ul>` : ""}</div>` : ""}
+      ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => warnLi(w, S.check?.summary?.warning_codes)).join("")}</ul>` : ""}</div>` : ""}
   ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2>${error.cancelled && errFields(error).message === "Stopped" ? "" : `<p id="build-error">${esc(jobError(error))}</p>`}
       ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
       ${error.log && error.code === "burn_failed" ? `<p class="hint mono" id="build-error-log">${esc(error.log)}</p>` : ""}
       ${error.image ? `<button id="burn-again" title="${esc(t("burn_again_hint"))}">${esc(t("burn_again"))}</button>` : ""}
-      ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li>${pathHtml(i.path)} ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
+      ${error.issues ? `<ul class="issues">${inOne(error.issues).map((i) => `<li>${pathHtml(i.path)} ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
       ${error.output && !SAID_CAUSES.includes(error.code) ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
   ${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
     const f = progress[`${s.step}:${s.item ?? ""}`];
@@ -9115,7 +9314,7 @@ function renderBuild(m, jobOnly = false) {
   </div>
   <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>`;
   m.querySelectorAll("input[name=kind]").forEach((r) => (r.onchange = () => { S.buildKind = r.value; renderSidebar(); }));
-  $("#bformat").onchange = (e) => { S.buildFormat = e.target.value; renderSidebar(); };
+  $("#bformat").onchange = (e) => { S.buildFormat = e.target.value; renderSidebar(); renderInspector(); renderStatus(); };
   // (each setting kept apart: BD25 and 1080 are the defaults and leave no key)
   const setBluray = (key, value, dflt) => commit(() => {
     const b = { ...(d.bluray || {}) };
@@ -9259,7 +9458,11 @@ async function pollJob() {
     S.jobEvents.push(...r.events); S.jobNext = r.next; S.job.done = r.done; S.job.ok = r.ok;
     Object.assign(S.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling, paused: r.paused, pausable: r.pausable });
     S.job.misses = 0; S.job.lost = false;
-    if (r.done) jobEnded("build", r.ok, S.jobEvents.find((x) => x.event === "error")?.message);
+    if (r.done) {
+      const er = S.jobEvents.find((x) => x.event === "error");
+      jobEnded("build", r.ok, er?.message);
+      if (r.ok || er?.issues?.length) keepFound(er?.issues, S.job.of);
+    }
   } catch (e) {
     console.error(e);
     // (the job gone ends it; a server not answering is not a failed build:
@@ -11481,18 +11684,21 @@ function newSlideshow(images) {
 const missingAssets = () => { const have = new Set(S.media.map((m) => m.path)); return [...assetRefs().keys()].filter((x) => !have.has(x)); };
 // under "don't encode again": what it does and, in a Blu-ray project, whether
 // this file can go on the disc so, and why not (§478)
-const copyHint = (id) => (isBD() ? `<div class="hint">${esc(t("no_transcode_hint_bd"))} <a href="#bd-copy" data-copy-how>${esc(t("copy_how"))}</a></div><div class="hint copy-said" id="${id}-said" role="status"></div>`
+// (for the disc Build makes: the format chosen there may be another than the project's; §514)
+const copiesBD = () => buildFormat() === "bluray" || (buildFormat() !== "dvd" && isBD());
+const copyHint = (id) => (copiesBD() ? `<div class="hint">${esc(t("no_transcode_hint_bd"))} <a href="#bd-copy" data-copy-how>${esc(t("copy_how"))}</a></div><div class="hint copy-said" id="${id}-said" role="status"></div>`
   : `<div class="hint">${esc(t("no_transcode_hint"))}</div>`);
 const COPY_SAID = new Map();
 async function copySaid(root, id, ti) {
   root.querySelectorAll("[data-copy-how]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); openHelp("bd-copy"); }));
   const box = root.querySelector(`#${id}-said`);
   if (!box || !ti.source || mediaOf("audio").includes(ti.source)) return;
-  const key = JSON.stringify([S.dir, ti.source, S.media.find((m) => m.path === ti.source) || null, ti.scan || "", ti.angles || [], P().disc]);
+  const disc = { ...P().disc, format: "bluray" };
+  const key = JSON.stringify([S.dir, ti.source, S.media.find((m) => m.path === ti.source) || null, ti.scan || "", ti.angles || [], disc]);
   let r = COPY_SAID.get(key);
   if (r === undefined) {
     box.textContent = t("copy_asking");
-    try { r = (await api("/api/copy_check", { method: "POST", body: { project: P(), title: ti.id } })).check; COPY_SAID.set(key, r); } catch (e) { r = false; }
+    try { r = (await api("/api/copy_check", { method: "POST", body: { project: { ...P(), disc }, title: ti.id } })).check; COPY_SAID.set(key, r); } catch (e) { r = false; }
   }
   if (!box.isConnected) return;
   box.classList.toggle("warn", !!r && !r.copy && ti.transcode === false);
@@ -12551,7 +12757,7 @@ function assistProblems(notes, p = P()) {
       out.push(pr);
     } else if (n.level === "warning") {
       const pr = { kind, id, node: n.path, action: n.path, label: pathText(n.path), warn: true, fixes: [],
-        text: errText({ ...n, params: { ...n.params, ...(n.params?.title ? { title: titleName(n.params.title) } : {}) } }) };
+        text: errText(n) };
       if ((n.code === "nav_title_unreached" || n.code === "nav_playlist_unreached") && home) pr.fixes.push("button");
       if (n.code === "nav_title_unreached") pr.fixes.push("first", ...(mainTitle(id, p) ? ["after"] : []));
       out.push(pr);

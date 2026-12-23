@@ -1,16 +1,21 @@
 """Making the disc, as people tried it by hand (DECISIONS §514): what is chosen
 is what is burned, a burn's words reach the person, and what a build or a check
 found leads to its place, in the page's language and by the names shown."""
+import ast
 import base64
+import glob
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
 import unittest
 import unittest.mock
 
-from tests import test_gui, test_seen_469
+from oncemore import author, encode, project, subtitles
+from oncemore._vendor.dvdcc import captions
+from tests import test_gui, test_said_in_japanese_476 as said_476, test_seen_469
 from tests.test_assistant import until
 
 try:
@@ -276,6 +281,166 @@ def not_writable():
     with open("/proc/mounts", encoding="utf-8") as f:
         mounts = [line.split() for line in f]
     return next((m[1] for m in mounts if "ro" in m[3].split(",") and os.path.isdir(m[1])), None)
+
+
+def refusals():
+    """({what a project is refused with, and no code says: where}, [(where, expression) of the ones that pass on what another
+    said])."""
+    out, passed = {}, []
+    for path in sorted(glob.glob(os.path.join(said_476.ENGINE, "*.py"))):
+        base = os.path.basename(path)
+        if base in said_476.NOT_THE_PAGE | {"batch.py", "request.py", "errors.py"}:       # (the command line's; `issue` itself)
+            continue
+        with open(path, encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        for _, own in said_476.functions(tree):
+            named = said_476.names(own)
+            for n in own:
+                if isinstance(n, ast.Dict):
+                    d = {k.value: v for k, v in zip(n.keys, n.values) if isinstance(k, ast.Constant)}
+                    if not {"path", "message"} <= set(d) or "code" in d:
+                        continue
+                    text = d["message"]
+                elif isinstance(n, ast.Call) and ast.unparse(n.func) in ("self.err", "err", "issue") and len(n.args) == 2 \
+                        and not any(k.arg == "code" for k in n.keywords):
+                    text = n.args[1]
+                else:
+                    continue
+                found = said_476.variants(text, named)
+                if found:
+                    out.update((t, f"{base}:{n.lineno}") for t in found)
+                else:
+                    passed.append((f"{base}:{n.lineno}", ast.unparse(text)))
+    return {t: at for t, at in out.items() if not MIXED.search(t)}, passed
+
+
+# (`name` is a sound's in one part of build.inspect and a moment's in another: no text has both)
+MIXED = re.compile(r"^(DTS|AC-3) 7s must|(the|48 kHz) (the fade-in ending at|loop point) (source|can)")
+
+
+def raised(module, *functions, before=""):
+    """What those functions of a module refuse."""
+    return {before + t: f"{module.__name__}.{f}" for f in functions for n in said_476.body_of(module, f)
+            if isinstance(n, ast.Raise) and isinstance(n.exc, ast.Call) for t in said_476.variants(n.exc.args[0]) or []}
+
+
+@unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
+class TestSaid(Page):
+    """What a check and a build find is said in the page's language, by the names the person gave, and leads to its place."""
+    maxDiff = None
+
+    @staticmethod
+    def make(folder):
+        test_seen_469.make_project(folder)
+        path = os.path.join(folder, "project.oncemore.json")
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        d["titles"][0]["angles"] = ["media/two.mp4"]
+        d["titles"].append({"id": "t4", "name": "Quiz", "source": "media/two.mp4", "in": 1, "out": 9, "end_action": "menu:main",
+                            "buttons": [{"id": "a", "x": 100, "y": 300, "width": 80, "height": 40, "start": 2, "end": 6, "action": "title:t2"}]})
+        d["menus"][0]["buttons"] += [{"id": "q", "label": "QUIZ", "x": 420, "y": 360, "action": "title:t4"},
+                                     {"id": "m", "label": "MORE", "x": 120, "y": 410, "action": "menu:second"}]
+        d["menus"].append({"id": "second", "pages": 2, "texts": [{"text": "First page", "x": 200, "y": 60, "page": 1},
+                                                                 {"text": "At the edge", "x": 4, "y": 60, "page": 2}],
+                           "buttons": [{"id": "back", "label": "BACK", "x": 120, "y": 300, "action": "menu:main"},
+                                       {"id": "p", "label": "NEXT", "x": 300, "y": 300, "page": 1, "action": "page:2"},
+                                       {"id": "z", "label": "LOW DOWN", "x": 300, "y": 446, "page": 2, "action": "title:t2"}]})
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(d, f)
+
+    def check(self, page):
+        """プロジェクトをチェック… until it has answered."""
+        page.evaluate("closeModal(); void runCheck()")
+        until(page, "!document.querySelector('#modal').hidden && !document.querySelector('#check-cancel')")
+        return page.inner_text("#modal-body")
+
+    def test_every_refusal_is_in_the_page_s_language(self):
+        said, passed = refusals()
+        self.assertGreater(len(said), 90)
+        self.assertEqual({x for _, x in passed} - {"m", "str(e)", "e.message"}, set())     # (m: the schema's, whose shapes are test_error_codes')
+        # what they pass on, and the reasons that are a sentence of their own
+        for t in [t for t in said if t.endswith("as it is: 7")]:
+            said.update({t[:-1] + why: said[t] for why in said_476.given(said_476.body_of(encode, "dvd_compliance"), "encode.py", {})})
+            del said[t]
+        said.update(raised(project, "parse_time", "parse_bitrate", "chapter_grid"), **raised(author, "script_registers"),
+                    **raised(subtitles, "timecode_seconds"),
+                    **raised(subtitles, "parse_srt", "parse_vtt", "parse_ass", "parse_text_script", "parse_fab_script", before="/media/7.srt: "),
+                    **raised(captions, "parse_scc", before="/media/7.scc: "), **{"/media/7.srt: cannot decode subtitle file": "subtitles.load_subtitles"})
+        with sync_playwright() as p:
+            page = self.page(p)
+            ask = "(l) => l.map((x) => errText({ path: 'titles[0].source', message: x }))"
+            shown = page.evaluate(ask, list(said))
+            self.assertEqual([f"{at}: {t} -> {ja}" for (t, at), ja in zip(said.items(), shown)
+                              if not re.search("[ぁ-んァ-ヶ一-龠]", ja) or said_476.ENGLISH.search(ja)], [])
+            self.assertEqual(page.evaluate("""(l) => [...SAID_PROBLEM.map(([re]) => [re, l]), ...SAID_COPY_DVD.map(([re]) => [re, l.map((x) => x.replace(/^.*as it is: /, ""))])]
+                .filter(([re, l]) => !l.some((x) => re.test(x))).map(([re]) => String(re))""", list(said)), [])
+            # in English its own words, but for a setting the project file names
+            shown = self.page(p, "en-US").evaluate(ask, list(said))
+            self.assertEqual([x for x in shown if re.search(r"transcode|audio\.\w|[a-z]_[a-z]|:\.\.\.|<title>", x)], [])
+
+    def test_a_check_leads_to_what_it_found(self):
+        gone, other = os.path.join(self.dir, "media", "two.mp4"), os.path.join(self.dir, "other.mp4")
+        with sync_playwright() as p:
+            page = self.page(p)
+            told = self.check(page)
+            self.assertIn("ビルドできます", told)
+            # its warnings: by the words on a button, a page of a menu by its number
+            for says in ("メニュー「second 2/2」：ボタン「LOW DOWN」がセーフエリアの外に", "メニュー「second 2/2」：1 番目のテキスト「At the edge」が"):
+                self.assertIn(says, told)
+            for way in ("#modal-body", "#st-warnings"):
+                if way == "#st-warnings":                    # (the status bar's own list of them)
+                    page.evaluate("closeModal()")
+                    page.click(way)
+                    self.assertIn("ボタン「LOW DOWN」がセーフエリアの外に", page.inner_text("#modal-body"))
+                for words, element, at in (("LOW DOWN", {"kind": "button", "i": 2}, "span"), ("At the edge", {"kind": "text", "i": 1}, "button")):
+                    with self.subTest(way, words=words):
+                        page.evaluate("S.pages = {}; S.element = null")
+                        page.locator("#modal-body .issues li", has_text=words).locator(at).click()
+                        self.assertEqual(page.evaluate("[document.querySelector('#modal').hidden, S.sel, curPage(curMenu()), S.element]"),
+                                         [True, {"view": "menu", "id": "second"}, 2, element])
+                    page.evaluate("document.querySelector('#modal').hidden = false")
+            # a file gone since: each place by its name, in the check, in the status bar and after a build
+            os.rename(gone, other)
+            try:
+                told = self.check(page)
+                for place in ("タイトル「Concert」のアングル 2\n", "タイトル「Joined」のクリップ 2 の映像\n", "タイトル「Quiz」の映像\n"):
+                    self.assertIn(place, told)
+                page.keyboard.press("Escape")
+                self.assertIn("問題 3 件", page.inner_text("#statusbar"))
+                page.click("#st-issues")
+                self.assertIn("タイトル「Quiz」の映像", page.inner_text("#modal-body"))
+            finally:
+                os.rename(other, gone)
+            self.check(page)
+            page.keyboard.press("Escape")
+            self.assertIn("問題なし", page.inner_text("#statusbar"))
+            self.assertEqual(self.errors, [])
+
+    def test_a_picture_that_cannot_be_copied(self):
+        with sync_playwright() as p:
+            page = self.page(p)
+            page.evaluate("commit((p) => { p.titles[1] = { id: 't2', name: 'Alone', source: 'media/one.mp4', end_action: 'menu:main', transcode: false }; })")
+            until(page, "S.saveState === 'saved'")
+            page.evaluate("select('title', 't2')")
+            page.locator("#ti-copy").wait_for()
+            self.assertEqual(page.locator("#ti-copy-said").count(), 0)
+            told = self.check(page)
+            self.assertIn("問題 1 件", told)                     # (its reasons are one problem)
+            self.assertRegex(told, "タイトル「Alone」の「再エンコードしない」\n.*映像が MPEG-2 ではなく mpeg4 です、.*「再エンコードしない」を外すと")
+            page.keyboard.press("Escape")
+            # the hint follows the format that Build makes, and so does what the status bar keeps
+            page.click("[data-lt=build]")
+            page.select_option("#bformat", "bluray")
+            until(page, "document.querySelector('#ti-copy-said')?.textContent.includes('H.264 ではなく mpeg4')")
+            self.assertIn("問題なし", page.inner_text("#statusbar"))
+            page.select_option("#bformat", "dvd")
+            self.assertEqual(page.locator("#ti-copy-said").count(), 0)
+            self.assertIn("問題 1 件", page.inner_text("#statusbar"))
+            # one that is not the title's to choose names the setting too
+            page.evaluate("commit((p) => { p.titles[3].transcode = false; })")
+            until(page, "S.saveState === 'saved'")
+            self.assertIn("タイトル「Quiz」の「再エンコードしない」\n元の動画の開始から終了までを使うタイトルには、「再エンコードしない」を設定できません。", self.check(page))
+            self.assertEqual(self.errors, [])
 
 
 @unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
