@@ -70,6 +70,7 @@ FILTERS="
   overlay pad pan rotate scale select sendcmd setdar setfield setparams
   setpts setsar showwavespic sidechaincompress sidedata silencedetect
   silenceremove sine split testsrc2 threshold tonemap tpad transpose trim
+  unpremultiply
   vflip volume volumedetect vstack xfade yadif zoompan zscale
 "
 ENCODERS="aac ac3 flac libx264 libx265 mjpeg mpeg2video pcm_bluray pcm_dvd pcm_f32le pcm_s16be

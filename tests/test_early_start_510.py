@@ -422,7 +422,7 @@ class TestEarlyStart(unittest.TestCase):
             self.assertEqual(page.evaluate("String(getSelection())"), "")
             # what kind of file it is, in the page's language
             rows.nth(shown.index("media/tune.wav")).click()
-            self.assertRegex(page.inner_text("#inspector"), "音声 · ")
+            page.wait_for_function("() => document.querySelector('#inspector').innerText.includes('音声 · ')")
             # a search with no result says so, and how to end it
             page.fill("#search", "zzzz")
             page.locator("#search-clear").wait_for()

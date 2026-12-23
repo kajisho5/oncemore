@@ -771,7 +771,7 @@ class TestBuild(Page):
             # a file brought in: the same sentence
             page.evaluate("void uploadFiles([new File([new Uint8Array(3e6)], 'big.mp4')])")
             until(page, "!Object.keys(S.uploads).length")
-            self.assertEqual(self.said, [f"空き容量が足りません。{self.dir}/media のあるディスクに約2.9 MiB必要ですが、空きは1.9 MiBです。"])
+            self.assertEqual(self.said, [f"空き容量が足りません。{os.path.realpath(self.dir)}/media のあるディスクに約2.9 MiB必要ですが、空きは1.9 MiBです。"])
             self.assertEqual(self.errors, [])
 
 

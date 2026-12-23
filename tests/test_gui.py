@@ -1808,7 +1808,8 @@ class TestGuiBrowser(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(f"{self.s.base}/#token={self.s.app.token}")
-            page.locator("#st-transcode", has_text="t1").wait_for(timeout=30000)
+            # (the title by its name, as everywhere a person reads one)
+            page.locator("#st-transcode", has_text="Sample Title A").wait_for(timeout=30000)
             go.set()
             job.thread.join(10)
             page.locator("#st-transcode").wait_for(state="detached", timeout=30000)
