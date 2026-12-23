@@ -14,7 +14,7 @@ import unittest
 
 from oncemore.gui.server import MEDIA_EXT
 
-from .test_gui import MEDIA_TOOLS, PLAYWRIGHT, GuiServer, _chromium
+from .test_gui import ENGINE, MEDIA_TOOLS, PLAYWRIGHT, GuiServer, _chromium
 
 if PLAYWRIGHT:
     from playwright.sync_api import sync_playwright
@@ -140,10 +140,12 @@ class TestQuickDiscApp(unittest.TestCase):
                          [("media/first.mp4", True), ("media/second.mp4", True)])
         self.assertEqual(data["titles"][0]["chapters"], ["00:00:00", "00:01:00.000"])
         self.assertEqual(data["titles"][1]["chapters"], ["00:00:00"])
-        self.assertEqual([m["id"] for m in data["menus"]], ["classic1"])
-        actions = [x["action"] for x in data["menus"][0]["buttons"]]
-        self.assertEqual(actions, ["playall", "title:t1", "title:t2", "menu:chapters_t1",
-                                   "menu:chapters_t2"])
+        actions = {m["id"]: [x["action"] for x in m["buttons"]] for m in data["menus"]}
+        if ENGINE:                  # (2.0: the design that suits the pictures best, with a page that lists the chapter menus; §494)
+            self.assertEqual(actions, {"top": ["playall", "title:t1", "title:t2", "menu:top_chapters"],
+                                       "top_chapters": ["menu:chapters_t1", "menu:chapters_t2", "menu:top"]})
+        else:
+            self.assertEqual(actions, {"classic1": ["playall", "title:t1", "title:t2", "menu:chapters_t1", "menu:chapters_t2"]})
         self.assertTrue(self.s.app.check(data)["valid"])
         self.assertTrue(os.path.isfile(os.path.join(self.dir, "output", "MY_DISC.iso")))
 

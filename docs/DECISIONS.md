@@ -15015,3 +15015,8 @@ now, since it compares with Python; the pipe has its own tests (`rust/src/pipe.r
 * A 4K title of which only the sound changed has its picture used again (§493), and the moment that takes is not kept as the
   speed of a 4K encode, from which Build says how long one will take.
 * Folders and images of AVCHD and 4K are tried after a build in the app and in the queue too, not only a Blu-ray's.
+* The pictures in the report of a tried disc were a DVD's in their colours, whatever the disc was: a Blu-ray's red was too
+  dark, and a 4K disc's HDR a dull grey. The colours go by the disc now, not by what the film says of itself (§500).
+* Words of a button that the browser draws itself (upright text) had two lines under them when chosen: its own, and the one
+  that 2.0 draws where the disc has it (§494).
+* The Rust engine had the list of commands twice, and `oncemore contract` printed the one that did not name `design`.

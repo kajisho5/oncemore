@@ -180,7 +180,7 @@ class Page(App):
         self.app()
         with self.page(self.server) as page:
             self.to_build(page)
-            for fmt, here in (("web", 0), ("mp4", 0), ("bluray", 1), ("dvd", 1)):
+            for fmt, here in (("web", 0), ("mp4", 0), ("bluray", 1), ("avchd", 1), ("uhd", 1), ("dvd", 1)):
                 page.select_option("#bformat", fmt)
                 page.wait_for_function("([f, n]) => document.querySelector('#bformat').value === f && document.querySelectorAll('#try-tick').length === n", arg=[fmt, here])
             page.uncheck("#try-tick")

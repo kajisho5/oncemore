@@ -862,8 +862,10 @@ class RustParity(unittest.TestCase):
             self.assertGreater(refused, 10, module)
 
     def test_rust_unit_tests(self):
+        # (they try the engine as it is, not as it answers beside Python)
+        env = {k: v for k, v in os.environ.items() if k != "ONCEMORE_AS_1_6"}
         out = subprocess.run([CARGO, "test", "--release", "--quiet", "--manifest-path",
-                              os.path.join(ROOT, "rust", "Cargo.toml")], capture_output=True, text=True)
+                              os.path.join(ROOT, "rust", "Cargo.toml")], capture_output=True, text=True, env=env)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
 
 

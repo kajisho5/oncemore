@@ -7,7 +7,7 @@ use super::bdpair::{self, Aside, BdAlone, BdPair};
 use super::expect::{track_name, Expect};
 use super::files::{Files, Kind};
 use super::judge::{self, Judged, Shown};
-use super::pictures::{From, Shot};
+use super::pictures::{Colours, From, Shot};
 use super::report::MenuShown;
 use super::streams::{Ask, ClipAsk, Facts};
 use super::walk::{walk, Pair, Spot};
@@ -269,10 +269,10 @@ fn clips(files: &Files, disc: &Bluray, facts: &Facts, e: Option<&Expect>, names:
                             format!("{} のチャプター {}：プレーヤーが頭出しできる映像から始まっていません。", name.ja, m + 1)));
                         continue;
                     };
-                    j.shots.push(shot(format!("t{}-c{}", k + 1, s.chapters.len()), &path, points, i, c.packets, false));
+                    j.shots.push(shot(format!("t{}-c{}", k + 1, s.chapters.len()), &path, c, i, false));
                 }
                 if let Some(i) = points.len().checked_sub(1) {
-                    j.shots.push(shot(format!("t{}-last", k + 1), &path, points, i, c.packets, true));
+                    j.shots.push(shot(format!("t{}-last", k + 1), &path, c, i, true));
                 }
                 s.busiest = Some((f.busiest.0 as f64 / 90000.0, f.busiest.1 as f64 / 1e6));
             }
@@ -316,7 +316,7 @@ fn clips(files: &Files, disc: &Bluray, facts: &Facts, e: Option<&Expect>, names:
                 continue;
             };
             if !c.points().is_empty() {
-                j.shots.push(shot(format!("m-{}", m.number), &path, c.points(), 0, c.packets, false));
+                j.shots.push(shot(format!("m-{}", m.number), &path, c, 0, false));
             }
         }
     }
@@ -329,9 +329,16 @@ fn missing(j: &mut Judged, here: &Where, name: &Say, track: &Say) {
 }
 
 /// from one entry point to the next
-fn shot(key: String, path: &str, points: &[bdnav::EntryPoint], i: usize, packets: u32, last: bool) -> Shot {
+fn shot(key: String, path: &str, c: &bdnav::Clip, i: usize, last: bool) -> Shot {
+    let (points, packets) = (c.points(), c.packets);
+    let colours = match c.programs.iter().flat_map(|p| &p.streams).find(|s| s.kind == StreamKind::Video) {
+        Some(v) if v.dynamic_range != 0 => Colours::Hdr,
+        // (480i, 576i, 480p, 576p)
+        Some(v) if matches!(v.format, 1 | 2 | 3 | 7) => Colours::Dvd,
+        _ => Colours::Hd,
+    };
     // (a last picture may stand in the piece before: two of them)
     let from = points[if last { i.saturating_sub(1) } else { i }].packet as u64;
     let to = if last { packets as u64 } else { points.get(i + 1).map_or(packets as u64, |p| p.packet as u64) };
-    Shot { key, last, wide: true, from: From::Clip(path.into(), from * 192, to.saturating_sub(from) * 192) }
+    Shot { key, last, wide: true, colours, from: From::Clip(path.into(), from * 192, to.saturating_sub(from) * 192) }
 }

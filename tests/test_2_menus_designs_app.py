@@ -80,7 +80,7 @@ class Sheet(Designed):
     def test_three_presses_from_the_empty_menus_panel(self):
         d = self.made(titles(2, "Act {i}"))
         with self.page(self.serve(d)) as pg:
-            pg.evaluate("select('disc')")
+            pg.locator("[data-lt=menus]").click()
             pg.locator("#mp-design").click()
             self.drawn(pg)
             pg.wait_for_function("() => !document.querySelector('#dz-go').disabled")

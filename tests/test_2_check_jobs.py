@@ -112,8 +112,17 @@ class Jobs(App):
 
     def test_a_folder_is_tried(self):
         self.app()
-        for fmt, name in (("dvd", "KIND"), ("bluray", "KIND_BD")):
+        for fmt, name in (("dvd", "KIND"), ("bluray", "KIND_BD"), ("avchd", "KIND_AVCHD/PRIVATE/AVCHD")):
             ok, r, _ = self.job("build", {"kind": "folder", "format": fmt, "fast": True})
+            self.assertTrue(ok, r)
+            self.assertEqual(r["tried"]["faults"], 0, r)
+            self.assertTrue(r["tried"]["path"].endswith(name), r["tried"])
+
+    def test_a_4k_folder_and_image_are_tried(self):
+        d = self.app({"version": 1, "disc": check_kinds.disc(first_play="title:a", uhd={"end_black": 0}), "titles": [{"id": "a", "source": "short.mp4", "end_action": "stop"}], "menus": []})
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=320x180:r=24000/1001:d=0.6", "-c:v", "mpeg4", os.path.join(d, "short.mp4")], check=True)
+        for kind, name in (("folder", "KIND_4K"), ("iso", "KIND_4K.iso")):
+            ok, r, _ = self.job("build", {"kind": kind, "format": "uhd", "fast": True})
             self.assertTrue(ok, r)
             self.assertEqual(r["tried"]["faults"], 0, r)
             self.assertTrue(r["tried"]["path"].endswith(name), r["tried"])

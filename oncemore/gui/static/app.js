@@ -7675,7 +7675,7 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     if (!e.kerning) st += "font-kerning:none;";
     if (e.align) st += `text-align:${e.align};`;
     if (e.ls) st += `line-height:calc(1em + ${e.ls * scale}px);`;
-    const ink = is2() && !e.image && !e.hl && !e.vertical && String(e.label).trim();
+    const ink = inked(e);
     if (ink) st += inkCss(e, scale, faced || e.font);
     if (ink && look.line) st += inkLine(e, scale, hw, look.line);
     // (laid out as the disc draws it, DECISIONS §103: columns right to left,
@@ -7762,7 +7762,7 @@ function renderMenu(m) {
         return `<div class="hl-area ${a.form === "ellipse" ? "ellipse" : ""} ${on ? "on" : ""}" data-hl="${e.i}" title="${esc(t("hl_drawn"))}"
           style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
       }).join("")}
-      ${els.map((e) => `<div class="el ${e.kind} ${e.kind === "text" || (e.kind === "button" && !e.image && !e.hl) ? "words" : ""} ${isSel(e) ? "selected" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).frame ? "framed" : ""} ${e.kind === "button" && lookOf(e.i).line ? "lined" : ""} ${e.bare ? "bare" : ""}"
+      ${els.map((e) => `<div class="el ${e.kind} ${e.kind === "text" || (e.kind === "button" && !e.image && !e.hl) ? "words" : ""} ${isSel(e) ? "selected" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).frame ? "framed" : ""} ${e.kind === "button" && inked(e) && lookOf(e.i).line ? "lined" : ""} ${e.bare ? "bare" : ""}"
           data-kind="${e.kind}" data-i="${e.i}" style="${css(e)}">${inner(e)}</div>`).join("")}
       <div class="guide gx" hidden></div><div class="guide gy" hidden></div>
       ${tool === "select" ? "" : `<div class="tool-tip" role="status">${esc(t("tool_tip_" + tool, { k: IS_MAC ? "⌥" : "Alt" }))}</div>`}
@@ -12517,6 +12517,8 @@ function renderSlideTimeline(ti) {
 // or higher. What of the box is above and below the letters is kept in --ink-t and --ink-b (px): the frame of the
 // selection and the box that is aligned go round the letters.
 const inkPen = document.createElement("canvas").getContext("2d");
+// (words of the stage that are drawn so, and the line under a chosen one by itself; else the browser underlines them)
+const inked = (e) => is2() && !e.image && !e.hl && !e.vertical && !!String(e.label).trim();
 function inkCss(e, scale, font) {
   const px = e.size * scale, lines = String(e.label).split("\n"), own = font && loadedFonts.has(font) && document.fonts.check(`20px ${fontFamily(font)}`);
   const family = own ? fontFamily(font) : `"Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif`;
@@ -12997,7 +12999,7 @@ async function quickDesign(design) {
 // result (`tried`) or its error (`disc_faults`, `try_failed`); the report is asked for by the disc's path.
 const tryOn = () => store.get("try_disc", true) !== false;
 const tryAsked = () => (is2() && !tryOn() ? { try: false } : {});
-const tryHere = () => is2() && ["dvd", "bluray"].includes(buildFormat());
+const tryHere = () => is2() && ["dvd", "bluray", "avchd", "uhd"].includes(buildFormat());
 const tryKind = (info) => is2() && ["dvd", "bluray"].includes(info?.kind);
 const saidIn = (v) => (v ? v[LANG] ?? v.en ?? "" : "");
 const tryTickHtml = (here) => (here ? `<label class="frow"><span class="fl"></span><span><input type="checkbox" id="try-tick" ${tryOn() ? "checked" : ""}> ${esc(t("try_tick"))}</span></label>

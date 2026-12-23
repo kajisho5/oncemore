@@ -1445,106 +1445,13 @@ fn not_ported<T>(command: &str, needs: &str) -> Result<T> {
     )
 }
 
-/// contract.COMMANDS: capability, command, description
-const COMMANDS: [(&str, &str, &str); 16] = [
-    ("disc.create_project", "init", "create a sample project"),
-    ("disc.test_disc", "testdisc", "create a disc project for testing a set-top player"),
-    ("disc.validate", "validate", "check project, media and size"),
-    ("disc.menu_from_psd", "import-psd", "make a menu from a layered Photoshop file"),
-    ("disc.simulate", "simulate", "press remote-control keys on the project (no encoding)"),
-    ("disc.author", "build", "author VIDEO_TS (or a Blu-ray BDMV) into a directory"),
-    ("disc.image", "iso", "build and write an ISO image"),
-    ("disc.batch_images", "batch", "one verified DVD image per row of a CSV, with a manifest"),
-    ("disc.queue_builds", "queue", "build several projects one after another, each into its own output folder"),
-    (
-        "disc.build_request",
-        "request",
-        "check a typed build request (titles, chapters, menu texts, subtitle tracks) and give the token build / iso --request --confirm need",
-    ),
-    ("disc.try", "try", "try a disc image, folder or disc: its keys pressed and all of it read, faults named"),
-    ("disc.burn", "burn", "write a disc image to a blank DVD or BD"),
-    ("disc.chapter_suggestions", "scenes", "find the scene changes in a video: chapter suggestions"),
-    (
-        "disc.chapters_from_silence",
-        "chapters",
-        "chapters where a recording falls silent, named from an Excel or CSV list, with a menu of the names",
-    ),
-    ("disc.transcode", "transcode", "encode titles now; the next build or iso reuses them"),
-    ("disc.preview_menu", "preview-menu", "render a menu to PNG"),
-];
-
-/// contract.contract()
+/// contract.contract(), by the version this is run as
 pub fn contract() -> Json {
-    let id = "oncemore";
-    let cmds = &COMMANDS;
-    let strs = |xs: &[&str]| Json::Arr(xs.iter().map(|x| s(x)).collect());
-    obj(vec![
-        ("skill_id", s(id)),
-        ("id", s(id)),
-        ("version", Json::Str(cli::version())),
-        ("contract_version", s("1.0")),
-        (
-            "provides",
-            Json::Arr(
-                cmds.iter()
-                    .map(|(cap, cmd, _)| {
-                        obj(vec![("id", s(cap)), ("lifecycle", s("STABLE")), ("tool_id", Json::Str(format!("{id}/{cmd}")))])
-                    })
-                    .collect(),
-            ),
-        ),
-        ("dependencies", Json::Arr(vec![])),
-        ("vendored", strs(&["bdmvkit", "vtskit", "udfkit", "dvdcc"])),
-        (
-            "external_tools",
-            obj(vec![("required", strs(&["ffmpeg", "ffprobe"])), ("report", strs(&["oncemore", "doctor", "--json"]))]),
-        ),
-        (
-            "not_provided",
-            strs(&[
-                "editing, grading or mixing the titles (the video production Skills)",
-                "copy protection of any kind",
-                "network access (but the app's own Help > Check for Updates, when asked, and one check at start if the person turned it on)",
-            ]),
-        ),
-        (
-            "tools",
-            Json::Arr(
-                cmds.iter()
-                    .map(|(_, cmd, desc)| {
-                        obj(vec![("tool_id", Json::Str(format!("{id}/{cmd}"))), ("command", s(cmd)), ("description", s(desc))])
-                    })
-                    .collect(),
-            ),
-        ),
-        (
-            "build_request",
-            obj(vec![
-                ("schema", s("oncemore/build-request@1")),
-                ("schema_file", s("schema/build-request.schema.json")),
-                ("check", strs(&["oncemore", "request", "<request.json>", "--json"])),
-                (
-                    "run",
-                    strs(&["oncemore", "iso", "--request", "<request.json>", "--confirm", "<token>", "-o", "<disc.iso>", "--json"]),
-                ),
-                (
-                    "confirm",
-                    s("the token is the request's SHA-256 with the size and modification time of every file it names; a changed request or file needs a new one"),
-                ),
-                ("verified", s("a DVD image is read back: each title's chapters are the request's")),
-            ]),
-        ),
-        (
-            "execution",
-            obj(vec![
-                ("canonical_invocation", strs(&["oncemore", "<command>", "...", "--json"])),
-                ("output", s("JSON Lines on stdout with --json; the last line is the result")),
-                ("mcp", strs(&["oncemore", "mcp"])),
-                ("network", Json::Bool(false)),
-                ("shell", Json::Bool(false)),
-            ]),
-        ),
-    ])
+    let mut c = crate::contract::contract();
+    if let Json::Obj(items) = &mut c {
+        json::set(items, "version", Json::Str(cli::version()));
+    }
+    c
 }
 
 /// `python -m oncemore ARGS`: the exit status; the output in `io`.
@@ -1720,7 +1627,7 @@ mod tests {
     #[test]
     fn contract_lists_the_commands() {
         let c = contract();
-        assert_eq!(c.get("tools").and_then(Json::as_arr).map(Vec::len), Some(15));
+        assert_eq!(c.get("tools").and_then(Json::as_arr).map(Vec::len), Some(crate::contract::COMMANDS.len()));
         assert_eq!(c.get("version").map(Json::to_str), Some(cli::version()));
     }
 }

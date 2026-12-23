@@ -154,6 +154,24 @@ class Colours(Case):
         rgb = self.ffmpeg("-i", os.path.join(d, "jacket.jpg"), "-vf", f"format=rgb24,crop=16:16:{w - w // 20}:{h - h // 20}", "-f", "rawvideo", "-")
         self.right(tuple(sum(rgb[k::3]) / 256 for k in range(3)), "the insert")
 
+    def test_the_report_of_a_tried_disc_shows_them_right(self):
+        """A Blu-ray's film is HD whether it says so or not, and a JPEG has a DVD's colours; a 4K disc's HDR is turned into what a screen shows."""
+        d = self.folder()
+        self.patch(d, "plain.mp4", seconds=1)
+        self.ffmpeg("-f", "lavfi", "-i", "color=c=gray:s=640x360:r=24000/1001:d=1,format=yuv420p10le,lutyuv=y=573:u=512:v=512,setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc",
+                    "-c:v", "libx265", "-x265-params", "log-level=none", os.path.join(d, "bright.mkv"))
+        for fmt, source in (("dvd", "plain.mp4"), ("bluray", "plain.mp4"), ("uhd", "plain.mp4"), ("uhd", "bright.mkv")):
+            with self.subTest(fmt, source=source):
+                self.write(d, {"version": 1, "disc": {"label": "RED", "standard": "NTSC", "aspect": "16:9", "bluray": {"end_black": 0}, "uhd": {"end_black": 0}}, "menus": [], "titles": [{"id": "t", "source": source}]})
+                end = self.events("build", d, "-o", os.path.join(d, fmt + source), "--format", fmt, "--fast", "--try")[-1]
+                found = [os.path.join(r, "t1-c1.jpg") for r, _, fs in os.walk(self.home()["ONCEMORE_CACHE"]) if os.path.basename(r) == end["tried"]["report"] and "t1-c1.jpg" in fs]
+                self.assertEqual(len(found), 1, end["tried"])
+                got = self.seen(found[0], at=None)
+                if source == "plain.mp4":
+                    self.right(got, fmt)
+                else:                   # (the white of paper, 203 nits: as its numbers are it would be a dark grey, 143)
+                    self.assertGreater(min(got), 175, got)
+
     def steps(self, folder, fmt, **env):
         return [e.get("message", "") for e in self.events("build", folder, "-o", os.path.join(folder, "out"), "--format", fmt, "--fast", **env)
                 if e.get("step") == "encode"]
@@ -181,21 +199,24 @@ class Colours(Case):
 
     # a function of the engine that scales pictures, and why it need not ask what the colours of a video are
     DRAWN = "it reads pictures that oncemore has drawn, or still ones"
+    STILLS = "what is before it, stills::pre, asks"
     NO_VIDEO = {
         "bdmenu.rs": {"encode_menu": DRAWN},
         "encode.rs": {"tone_map_filter": "HDR names its colours"},
         "linkfx.rs": {"render": DRAWN},
-        "menu.rs": dict.fromkeys(("squeeze", "image_mask", "turned_mask", "masked", "encode", "preview"), DRAWN),
+        "menu.rs": dict.fromkeys(("squeeze", "image_mask", "turned_mask", "masked", "encode", "preview", "soft_edges"), DRAWN),
         "psdmenu.rs": {"composite": DRAWN, "import_psd": DRAWN},
         "scenes.rs": {"detect": "it looks for cuts; no picture is kept"},
         "slideshow.rs": {"framed": DRAWN},
+        "stills.rs": {"aside": STILLS, "fitted": STILLS, "look": STILLS, "look_file": DRAWN},
         "subtitles.rs": {"filter": DRAWN, "image_rgba": DRAWN},
         "titleoverlay.rs": {"drawing": DRAWN, "graph": DRAWN},
+        "tried/pictures.rs": {"draw": "it reads a disc, whose colours go by its size and its own list, whatever the film says"},
         "uhd.rs": {"menu_steps": DRAWN, "overlay": DRAWN, "range_step": "fit_parts calls it, after untagged"},
         "web.rs": {"join_parts": "it joins what oncemore has encoded, which names its colours"},
         "work.rs": {"scale_png": DRAWN, "video": DRAWN},
         "gui/run.rs": {"sim_drawn": DRAWN},
-        "titleoverlay.rs": {"drawing": DRAWN, "graph": DRAWN},
+        "gui/menus.rs": {"still": STILLS},
         "testdisc.rs": {"init": "it draws its videos itself"},
     }
 

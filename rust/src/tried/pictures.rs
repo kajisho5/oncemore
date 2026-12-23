@@ -3,6 +3,7 @@
 use super::dvdnav::{self, Area};
 use super::files::Files;
 use crate::errors::Result;
+use crate::json;
 use crate::tools::{self, RunOpts, Tools};
 
 /// Chapters whose picture is shown, at most; the rest is spread evenly.
@@ -19,7 +20,20 @@ pub struct Shot {
     pub key: String,
     pub last: bool,
     pub wide: bool,
+    pub colours: Colours,
     pub from: From,
+}
+
+/// What the numbers of a picture's colours mean on its disc. The film itself is not asked: many a video that was put on
+/// a disc as it is names nothing, and ffmpeg takes that for a DVD's (§500).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Colours {
+    /// BT.601: a DVD, or a Blu-ray's film of that size
+    Dvd,
+    /// BT.709
+    Hd,
+    /// a 4K disc's HDR10
+    Hdr,
 }
 
 #[derive(Clone, Debug)]
@@ -32,7 +46,7 @@ pub enum From {
 
 impl Shot {
     pub fn dvd(key: String, area: Area, sector: u32, size: u32, last: bool, wide: bool) -> Shot {
-        Shot { key, last, wide, from: From::Dvd(area, sector, size) }
+        Shot { key, last, wide, colours: Colours::Dvd, from: From::Dvd(area, sector, size) }
     }
 }
 
@@ -98,8 +112,15 @@ pub fn draw(t: &mut Tools, files: &Files, shots: &[Shot], out: &str, go_on: &mut
             cmd.extend(["-f", form, "-i", p].map(String::from));
         }
         for (n, (s, _)) in pieces.iter().enumerate() {
-            let size = if s.wide { "scale=480:270,setsar=1" } else { "scale=480:360,setsar=1" };
-            cmd.extend(["-map".into(), format!("{n}:v:0"), "-vf".into(), size.into()]);
+            let size = if s.wide { "480:270" } else { "480:360" };
+            // (what opens a JPEG takes its colours for BT.601)
+            let jpeg = "in_color_matrix=bt709:out_color_matrix=bt601,setsar=1";
+            let look = match s.colours {
+                Colours::Dvd => format!("scale={size},setsar=1"),
+                Colours::Hd => format!("scale={size}:{jpeg}"),
+                Colours::Hdr => format!("scale={size},{},scale={jpeg}", crate::encode::tone_map_filter(t, &json::parse(r#"{"hdr": "pq"}"#)?)?),
+            };
+            cmd.extend(["-map".into(), format!("{n}:v:0"), "-vf".into(), look]);
             if s.last {
                 cmd.extend(["-fps_mode", "passthrough"].map(String::from));
             } else {

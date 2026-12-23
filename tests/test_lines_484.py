@@ -131,7 +131,9 @@ class TestOnTheStage(unittest.TestCase):
 
     def look(self, i):
         return self.page.evaluate("""(i) => { const e = document.querySelector(`.stage .el.button[data-i="${i}"]`), c = getComputedStyle(e), a = getComputedStyle(e, "::after");
-          return { color: c.color, line: c.textDecorationLine, lineColor: c.textDecorationColor, frame: a.content === "none" ? "" : a.borderTopColor }; }""", i)
+          // (2.0 draws the line under the letters by itself, where the disc has it; §494)
+          const line = a.content !== "none" && e.matches(".lined") && a.height !== "0px" && a.backgroundColor;
+          return { color: c.color, line: line ? "underline" : c.textDecorationLine, lineColor: line || c.textDecorationColor, frame: a.content === "none" || line ? "" : a.borderTopColor }; }""", i)
 
     def press(self, sel):
         b = self.page.locator(sel).bounding_box()
