@@ -389,6 +389,7 @@ pub fn draw(t: &mut Tools, overlays: &[TitleOverlay], d: &EDisc, work: &str, fol
             let disc = plain_disc(&d.aspect, canvas_width(d), d.height);
             let p = Project {
                 path: String::new(), base_dir: work.into(), disc, titles: vec![], menus: vec![], warnings: vec![], playlists: vec![], scripts: vec![],
+                files: vec![],
             };
             let fc = crate::gui::sys::SysFc;
             let mut b = MenuBuilder::new(&p, &join(work, "overlays"), false, None, t, &fc, candidates.clone())?;

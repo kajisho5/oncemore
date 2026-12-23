@@ -5,12 +5,11 @@ gradients), so nothing large is stored in the repository and every name is
 obviously fictional.
 """
 
-import json
 import os
 import shutil
 import tempfile
 
-from . import tools
+from . import tools, writes
 from .errors import OncemoreError
 from .menu import find_font
 from .project import PROJECT_FILENAME
@@ -80,6 +79,7 @@ def init(target, standard="NTSC", aspect="16:9", force=False, reporter=None):
     if os.path.exists(project_path) and not force:
         raise OncemoreError(f"{project_path} already exists", hint="Use --force to overwrite.")
     media = os.path.join(target, "media")
+    writes.folder(media)
     os.makedirs(media, exist_ok=True)
     fps = "30000/1001" if standard == "NTSC" else "25"
 
@@ -138,8 +138,6 @@ def init(target, standard="NTSC", aspect="16:9", force=False, reporter=None):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    with open(project_path, "w", encoding="utf-8") as f:
-        json.dump(sample_project(standard, aspect), f, indent=2, ensure_ascii=False)
-        f.write("\n")
+    writes.replace(project_path, sample_project(standard, aspect))
     return {"project": project_path,
             "media": sorted(os.path.join(media, n) for n in os.listdir(media))}

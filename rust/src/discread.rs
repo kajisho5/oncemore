@@ -765,8 +765,97 @@ pub(crate) fn stem_of(s: &str) -> String {
     }
 }
 
+fn free_id(number: i64, ids: &[Json]) -> String {
+    let (mut tid, mut k) = (format!("t{number}"), 2);
+    while ids.iter().any(|x| x.as_str() == Some(tid.as_str())) {
+        tid = format!("disc_t{number}") + &if k == 2 { String::new() } else { format!("_{k}") };
+        k += 1;
+    }
+    tid
+}
+
+/// _folder(path, made): made with what is missing above it, each folder made noted
+fn make_folder(path: &str, made: &mut Vec<String>) -> Result<()> {
+    if !pyos::isdir(path) {
+        make_folder(&crate::pypath::dirname(path), made)?;
+        std::fs::create_dir(path).map_err(|e| crate::pypath::os_error(&e, path))?;
+        made.push(path.to_string());
+    }
+    Ok(())
+}
+
+/// take_back(made): what an import put on the disk removed (its files, and
+/// the folders that are empty then): the project does not name it
+pub fn take_back(made: &[String]) {
+    for p in made.iter().rev() {
+        if pyos::isdir(p) {
+            let _ = std::fs::remove_dir(p);
+        } else {
+            let _ = std::fs::remove_file(p);
+            let _ = std::fs::remove_file(format!("{p}.part"));
+        }
+    }
+}
+
+/// added_to(now, data, report): the titles import_titles added to `data`
+/// added to the project as it is `now`: somebody else changed it while they
+/// were copied (§517)
+pub fn added_to(now: &Json, data: &Json, report: &mut Json) -> Result<Json> {
+    let mut now = now.clone();
+    let notes = report.get("titles").and_then(Json::as_arr).cloned().unwrap_or_default();
+    let all = data.get("titles").and_then(Json::as_arr).cloned().unwrap_or_default();
+    let mut added = all[all.len().saturating_sub(notes.len())..].to_vec();
+    setdefault(&mut now, "version", Json::Int(1))?;
+    setdefault(&mut now, "disc", Json::Obj(vec![]))?;
+    let titles = setdefault(&mut now, "titles", Json::Arr(vec![]))?;
+    setdefault(&mut now, "menus", Json::Arr(vec![]))?;
+    for key in ["standard", "aspect", "label", "target"] {
+        let v = data.get("disc").and_then(|d| d.get(key)).cloned().unwrap_or(Json::Null);
+        setdefault(get_mut(&mut now, "disc"), key, v)?;
+    }
+    let mut ids: Vec<Json> = vec![];
+    for t in crate::usertemplates::iterate(&titles)? {
+        ids.push(crate::usertemplates::get_or(&t, "id", Json::Null)?);
+    }
+    let mut noted = vec![];
+    for (t, note) in added.iter_mut().zip(notes) {
+        let id = Json::Str(free_id(int(field(&note, "number")?)?, &ids));
+        ids.push(id.clone());
+        let mut note = note;
+        for x in [t, &mut note] {
+            if let Json::Obj(items) = x {
+                json::set(items, "id", id.clone());
+            }
+        }
+        noted.push(note);
+    }
+    for i in 0..added.len().saturating_sub(1) {
+        let next = field(&added[i + 1], "id")?.to_str();
+        if let Json::Obj(items) = &mut added[i] {
+            json::set(items, "end_action", Json::Str(format!("title:{next}")));
+        }
+    }
+    let first = added.first().and_then(|t| t.get("id")).map_or_else(String::new, Json::to_str);
+    if let Json::Arr(list) = get_mut(&mut now, "titles") {
+        list.extend(added);
+    }
+    let disc = get_mut(&mut now, "disc");
+    if !disc.get("first_play").is_some_and(Json::truthy) {
+        if let Json::Obj(items) = disc {
+            json::set(items, "first_play", Json::Str(format!("title:{first}")));
+        }
+    }
+    if let Json::Obj(items) = report {
+        json::set(items, "titles", Json::Arr(noted));
+    }
+    Ok(now)
+}
+
 /// import_titles(disc_path, data, project_dir, numbers, write, progress):
-/// (the project with the disc's titles added, the report)
+/// (the project with the disc's titles added, the report). One that fails
+/// or is stopped takes back what it copied; `made`: what it made, for a
+/// caller that fails later.
+#[allow(clippy::too_many_arguments)]
 pub fn import_titles(
     disc_path: &str,
     data: &Json,
@@ -775,6 +864,25 @@ pub fn import_titles(
     write: bool,
     progress: &mut dyn FnMut(i64, &Json),
     host: &dyn Host,
+    made: &mut Vec<String>,
+) -> Result<(Json, Json)> {
+    let r = import_all(disc_path, data, project_dir, numbers, write, progress, host, made);
+    if r.is_err() {
+        take_back(made);
+    }
+    r
+}
+
+#[allow(clippy::too_many_arguments)]
+fn import_all(
+    disc_path: &str,
+    data: &Json,
+    project_dir: &str,
+    numbers: &Json,
+    write: bool,
+    progress: &mut dyn FnMut(i64, &Json),
+    host: &dyn Host,
+    made: &mut Vec<String>,
 ) -> Result<(Json, Json)> {
     let mut found = read_disc(disc_path)?;
     if found.is_empty() {
@@ -835,13 +943,13 @@ pub fn import_titles(
     let report_folder = relpath(&folder, project_dir);
     let disc = get_mut(&mut data, "disc").clone();
     let mut added: Vec<Json> = vec![];
+    if write {
+        let bytes = found.iter().map(|t| t.get("bytes").and_then(|b| int(b).ok()).unwrap_or(0)).sum();
+        crate::space::check_here(project_dir, bytes, "the disc's titles")?;
+    }
     for t in &found {
         let number = int(t.get("number").unwrap())?;
-        let (mut tid, mut k) = (format!("t{number}"), 2);
-        while ids.iter().any(|x| x.as_str() == Some(tid.as_str())) {
-            tid = format!("disc_t{number}") + &if k == 2 { String::new() } else { format!("_{k}") };
-            k += 1;
-        }
+        let tid = free_id(number, &ids);
         ids.push(Json::Str(tid.clone()));
         let mut name = format!("title-{number:02}.vob");
         let mut n = 2;
@@ -900,8 +1008,9 @@ pub fn import_titles(
             _ => {}
         }
         if write {
-            pyos::makedirs(&folder, true)?;
+            make_folder(&folder, made)?;
             let full = join(project_dir, &rel);
+            made.push(full.clone());
             copy_title(disc_path, t, &full, progress)?;
             let ffids = stream_ids(&full, host)?;
             if audio.len() > 1 {

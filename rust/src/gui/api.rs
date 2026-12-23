@@ -254,16 +254,7 @@ pub fn load(app: &App) -> Res<Option<Json>> {
 
 /// App.rev(): the first 20 hex digits of the file's SHA-256, "" without it
 pub fn rev(app: &App) -> String {
-    match std::fs::read(app.path()) {
-        Ok(b) => sha_hex(&b)[..20].to_string(),
-        Err(_) => String::new(),
-    }
-}
-
-fn sha_hex(b: &[u8]) -> String {
-    let mut h = crate::sha256::Sha256::new();
-    h.update(b);
-    h.hex()
+    crate::writes::rev(&app.path())
 }
 
 /// App.load_rev()
@@ -442,11 +433,16 @@ fn check(app: &App, data: &Json) -> Res<Json> {
 /// App.backup(force): the project file kept as it is now, at most every
 /// BACKUP_EVERY seconds; the newest BACKUP_KEEP kept
 pub fn backup(app: &App, force: bool) -> std::io::Result<Option<String>> {
-    let path = app.path();
-    if !sys::isfile(&path) {
+    backup_of(&app.path(), if force { 0.0 } else { BACKUP_EVERY })
+}
+
+/// writes.backup(path, every)
+pub fn backup_of(path: &str, every: f64) -> std::io::Result<Option<String>> {
+    if !sys::isfile(path) {
         return Ok(None);
     }
-    let d = join(&app.dir(), BACKUP_DIR);
+    let force = every == 0.0;
+    let d = join(&crate::pypath::dirname(path), BACKUP_DIR);
     std::fs::create_dir_all(&d)?;
     let mut names: Vec<String> = std::fs::read_dir(&d)?
         .flatten()
@@ -457,7 +453,7 @@ pub fn backup(app: &App, force: bool) -> std::io::Result<Option<String>> {
     let now = sys::now();
     if let Some(last) = names.last() {
         let at = std::fs::metadata(join(&d, last)).map(|m| sys::mtime_of(&m))?;
-        if !force && now - at < BACKUP_EVERY {
+        if !force && now - at < every {
             return Ok(None);
         }
     }
@@ -472,7 +468,7 @@ pub fn backup(app: &App, force: bool) -> std::io::Result<Option<String>> {
         }
     }
     let target = join(&d, &name);
-    std::fs::copy(&path, &target)?;
+    std::fs::copy(path, &target)?;
     let t = std::time::UNIX_EPOCH + std::time::Duration::from_secs_f64(now);
     std::fs::File::options()
         .write(true)
@@ -508,6 +504,7 @@ pub(super) fn save(
     force: bool,
 ) -> Res<String> {
     let mut last = app.save_lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = crate::writes::alone(&app.path());
     let now = rev(app);
     if now.is_empty() && !std::path::Path::new(&app.dir()).is_dir() {
         return Err(Fail::Conflict {
@@ -528,22 +525,8 @@ pub(super) fn save(
         }
     }
     let _ = backup(app, force && !now.is_empty());
-    let text = dumps_indent(data, 2) + "\n";
     let path = app.path();
-    let tmp = format!("{path}.{}-{}.tmp", std::process::id(), sys::token_hex(6));
-    let written = (|| {
-        use std::io::Write;
-        let mut f = std::fs::File::options().write(true).create_new(true).open(&tmp)?;
-        f.write_all(text.as_bytes())?;
-        f.flush()?;
-        f.sync_all()?;
-        std::fs::rename(&tmp, &path)
-    })();
-    if let Err(e) = written {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(os_fail(&e, &tmp));
-    }
-    let new = sha_hex(text.as_bytes())[..20].to_string();
+    let new = crate::writes::put_io(&path, data).map_err(|e| os_fail(&e, &path))?;
     *last = tag.filter(|t| !t.is_empty()).map(|t| (t, new.clone()));
     Ok(new)
 }

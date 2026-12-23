@@ -432,7 +432,7 @@ fn import_dvd(cx: &Cx, disc: &Disc, data: &Json, dir: &str, want: Option<&[Want]
     crate::space::check_here(dir, total as i64 + (8 << 20), "the disc's titles")?;
     rep.step(&s("copy"), &s("Copying the titles"), &Json::Null);
     let media = join(dir, "media");
-    let before: BTreeSet<String> = files_below(&media).into_iter().collect();
+    let before = files_below(&media);
     // (discread's copy only tells how far it is: a stop is a panic that ends here, as in `whole`)
     struct Stop;
     let (mut last, mut title, mut done, mut now) = (0.0, Json::Null, 0.0, 0.0);
@@ -452,7 +452,7 @@ fn import_dvd(cx: &Cx, disc: &Disc, data: &Json, dir: &str, want: Option<&[Want]
                     std::panic::resume_unwind(Box::new(Stop));
                 }
             }
-        })
+        }, &mut vec![])
     }));
     let r = match run {
         Ok(r) => r,
@@ -462,11 +462,7 @@ fn import_dvd(cx: &Cx, disc: &Disc, data: &Json, dir: &str, want: Option<&[Want]
     let (mut data, mut report) = match r {
         Ok(x) => x,
         Err(e) => {
-            for p in files_below(&media) {
-                if !before.contains(&p) {
-                    let _ = std::fs::remove_file(p);
-                }
-            }
+            take_back(dir, &before);
             return Err(e);
         }
     };
@@ -547,7 +543,46 @@ fn at_mut<'a>(v: &'a mut Json, key: &str) -> Option<&'a mut Json> {
     }
 }
 
-fn files_below(dir: &str) -> Vec<String> {
+/// What an import put into the project's media since `before`, removed: the project does not name it
+pub fn take_back(dir: &str, before: &[String]) {
+    for p in files_below(&join(dir, "media")) {
+        if !before.contains(&p) {
+            let _ = std::fs::remove_file(&p);
+            // (and the folder that is empty then)
+            let _ = std::fs::remove_dir(crate::pypath::dirname(&p));
+        }
+    }
+}
+
+/// What an import added to `old` (giving `data`) added to the project as it is `now`: somebody else changed it while the
+/// disc was copied (§517). A name both gave to something new is said, and nothing is written.
+pub fn added_to(now: &Json, old: &Json, data: &Json) -> Result<Json> {
+    let list = |p: &Json, k: &str| p.get(k).and_then(Json::as_arr).cloned().unwrap_or_default();
+    let id = |x: &Json| x.get("id").cloned().unwrap_or(Json::Null);
+    let Json::Obj(mut out) = now.clone() else { return Ok(now.clone()) };
+    for key in ["titles", "menus"] {
+        let (had, mut has) = (list(old, key), list(now, key));
+        for x in list(data, key).into_iter().filter(|x| !had.iter().any(|y| id(y) == id(x))) {
+            if ["titles", "menus"].iter().any(|k| list(now, k).iter().any(|y| id(y) == id(&x))) {
+                return refuse("save_conflict", "the project was changed while the disc was copied, so nothing was written: run the command again", vec![]);
+            }
+            has.push(x);
+        }
+        json::set(&mut out, key, Json::Arr(has));
+    }
+    let mut disc = match now.get("disc") { Some(Json::Obj(d)) => d.clone(), _ => vec![] };
+    if let Some(Json::Obj(new)) = data.get("disc") {
+        for (k, v) in new {
+            if !disc.iter().any(|(x, _)| x == k) {
+                disc.push((k.clone(), v.clone()));
+            }
+        }
+    }
+    json::set(&mut out, "disc", Json::Obj(disc));
+    Ok(Json::Obj(out))
+}
+
+pub fn files_below(dir: &str) -> Vec<String> {
     let mut out = vec![];
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let p = e.path().to_string_lossy().into_owned();

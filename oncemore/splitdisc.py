@@ -17,10 +17,10 @@ candidate cuts in the order they are tried and the two halves of each.
 """
 
 import copy
-import json
 import os
 import re
 
+from . import writes
 from .errors import OncemoreError, ProjectError
 from .project import PROJECT_FILENAME, normalize_label, parse_action, parse_time
 
@@ -462,9 +462,7 @@ def split(path, into=None, texts=None, force=False, reporter=None):
         half, plan_ = checked[side]
         os.makedirs(folder)
         target = os.path.join(folder, PROJECT_FILENAME)
-        with open(target, "w", encoding="utf-8") as f:
-            json.dump(half, f, indent=2, ensure_ascii=False)
-            f.write("\n")
+        writes.put(target, half)
         discs.append({"project": target, "folder": folder, "label": half["disc"]["label"],
                       "titles": [t["id"] for t in half["titles"]],
                       "seconds": round(sum(seconds.get(t["id"], 0) for t in half["titles"])

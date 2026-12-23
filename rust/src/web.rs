@@ -603,6 +603,7 @@ pub fn build_web(
     fast: bool,
     keep_work: bool,
 ) -> Result<Json> {
+    crate::writes::output(out_dir, "web", Some(p), &[], "")?;
     e.t.require(&["ffmpeg", "ffprobe"], !p.menus.is_empty(), false, "auto")?;
     let out_dir = abspath(out_dir);
     let (parent, base) = (dirname(&out_dir), basename(&out_dir));
@@ -920,9 +921,12 @@ pub fn export_mp4(
     keep_work: bool,
 ) -> Result<Json> {
     e.t.require(&["ffmpeg", "ffprobe"], false, false, "auto")?;
-    let mut out = abspath(out);
-    if joined && splitext(&out).1.is_empty() {
-        out += ".mp4";
+    let mut out = out.to_string();
+    if joined {
+        crate::writes::output(&out, "file", None, &[], &format!("{}.mp4", crate::buildqueue::output_name(&p.disc)))?;
+        if splitext(&out).1.is_empty() {
+            out += ".mp4";
+        }
     }
     let ids: Vec<String> = if title_ids.is_empty() { p.titles.iter().map(|t| t.id.clone()).collect() } else { title_ids.to_vec() };
     if let Some(m) = ids.iter().find(|i| p.title(i).is_none()) {
@@ -933,6 +937,9 @@ pub fn export_mp4(
         );
     }
     let titles: Vec<&Title> = ids.iter().map(|i| p.title(i).unwrap()).collect();
+    let takes: Vec<String> = if joined { vec![] } else { ids.iter().map(|i| format!("{i}.mp4")).collect() };
+    crate::writes::output(&out, if joined { "file" } else { "folder" }, Some(p), &takes, "")?;
+    let out = abspath(&out);
     let folder = if joined { dirname(&out) } else { out.clone() };
     pyos::makedirs(&folder, true)?;
     let work = join(&folder, &format!(".{}.work", basename(&out)));

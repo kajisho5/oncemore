@@ -21,7 +21,7 @@ use crate::labels;
 use crate::model::{Disc, Project, Slideshow, Title};
 use crate::report::Reporter;
 use crate::{chapterfile, cli, convertmenu, fontcheck, fontfaces, graph, menu, namelist, presets, project, py, pyos, pypath};
-use crate::{simulate, slideshow, unicode};
+use crate::{simulate, slideshow, unicode, writes};
 
 /// The exit status of a command that is not ported yet (EX_UNAVAILABLE):
 /// the caller can run the Python oncemore instead.
@@ -667,21 +667,6 @@ fn shlex_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\"'\"'"))
 }
 
-/// json.dump(data, f, indent=2, ensure_ascii=False); f.write("\n") through a
-/// temporary file, then os.replace.
-fn write_json(path: &str, data: &Json, tmp: bool) -> Result<()> {
-    let mut text = String::new();
-    presets::indented(data, 0, &mut text);
-    text.push('\n');
-    if tmp {
-        let t = format!("{path}.tmp");
-        pyos::write(&t, text.as_bytes())?;
-        pyos::replace(&t, path)
-    } else {
-        pyos::write(path, text.as_bytes())
-    }
-}
-
 impl Run<'_> {
     fn str(&self, k: &str) -> Option<String> {
         self.args.str(k)
@@ -762,7 +747,9 @@ impl Run<'_> {
                     Some("Choose an empty folder for the new project, or --force."),
                 );
             }
-            pyos::makedirs(&pypath::join(&folder, "media"), true)?;
+            let media = pypath::join(&folder, "media");
+            writes::folder(&media)?;
+            pyos::makedirs(&media, true)?;
             let label = match get("label") {
                 Json::Str(l) => unicode::strip(&l).to_string(),
                 _ => String::new(),
@@ -780,7 +767,7 @@ impl Run<'_> {
                 ("titles", Json::Arr(vec![])),
                 ("menus", Json::Arr(vec![])),
             ]);
-            write_json(&path, &data, false)?;
+            writes::replace(&path, &data)?;
             obj(vec![("project", Json::Str(path)), ("slots", Json::Arr(vec![])), ("files", Json::Arr(vec![]))])
         };
         let slots = res.get("slots").and_then(Json::as_arr).cloned().unwrap_or_default();
@@ -931,6 +918,7 @@ impl Run<'_> {
     fn chapters(&mut self) -> Result<i32> {
         if let Some(t) = self.str("template") {
             if !t.is_empty() {
+                writes::output(&t, "file", None, &[], "names.xlsx")?;
                 let path = namelist::write_template(&t)?;
                 let human = format!(
                     "Wrote {path}: write the team names in column B, one a row, then run oncemore chapters <project> --names {}",
@@ -979,31 +967,32 @@ impl Run<'_> {
 
     fn import_chapters(&mut self) -> Result<i32> {
         let path = project::resolve_project_path(&self.str("project").unwrap_or_default());
-        let mut data = self.read(&path)?;
-        let p = self.build(&data, &path, false, None)?;
-        let title = self.chapter_title(&p)?;
         let file = self.str("file").unwrap_or_default();
-        let raw = {
-            use std::io::Read;
-            let mut f = pypath::open_rb(&file)?;
-            let mut b = vec![];
-            f.read_to_end(&mut b).map_err(|e| pypath::os_error(&e, &file))?;
-            b
-        };
-        let text = chapterfile::decode(&raw)?;
-        let want = self.str("format").filter(|f| f != "auto");
-        let (found, fmt) = chapterfile::parse(&text, want.as_deref())?;
-        let entries = chapterfile::entries(&found, &Self::fps_of(&p))?;
-        let tid = title.id.clone();
-        if let Json::Obj(top) = &mut data {
-            if let Some((_, Json::Arr(titles))) = top.iter_mut().find(|(k, _)| k == "titles") {
-                if let Some(Json::Obj(t)) = titles.iter_mut().find(|t| t.get("id") == Some(&Json::Str(tid.clone()))) {
-                    json::set(t, "chapters", entries.clone());
+        let ((tid, fmt, entries), _) = writes::change(&path, self.v313(), false, |mut data| {
+            let p = self.build(&data, &path, false, None)?;
+            let title = self.chapter_title(&p)?;
+            let raw = {
+                use std::io::Read;
+                let mut f = pypath::open_rb(&file)?;
+                let mut b = vec![];
+                f.read_to_end(&mut b).map_err(|e| pypath::os_error(&e, &file))?;
+                b
+            };
+            let text = chapterfile::decode(&raw)?;
+            let want = self.str("format").filter(|f| f != "auto");
+            let (found, fmt) = chapterfile::parse(&text, want.as_deref())?;
+            let entries = chapterfile::entries(&found, &Self::fps_of(&p))?;
+            let tid = title.id.clone();
+            if let Json::Obj(top) = &mut data {
+                if let Some((_, Json::Arr(titles))) = top.iter_mut().find(|(k, _)| k == "titles") {
+                    if let Some(Json::Obj(t)) = titles.iter_mut().find(|t| t.get("id") == Some(&Json::Str(tid.clone()))) {
+                        json::set(t, "chapters", entries.clone());
+                    }
                 }
             }
-        }
-        self.build(&data, &path, false, None)?;
-        write_json(&path, &data, true)?;
+            self.build(&data, &path, false, None)?;
+            Ok((data, (tid, fmt, entries)))
+        })?;
         let chapters = entries.as_arr().cloned().unwrap_or_default();
         let lines: Vec<String> = chapters
             .iter()
@@ -1035,11 +1024,14 @@ impl Run<'_> {
 
     fn export_chapters(&mut self) -> Result<i32> {
         let mut p = self.load(&self.str("project").unwrap_or_default(), false, None)?;
+        let output = self.str("output");
+        if let Some(out) = output.as_deref().filter(|o| !o.is_empty()) {
+            writes::output(out, "file", Some(&p), &[], &format!("{}-chapters.txt", self.chapter_title(&p)?.id))?;
+        }
         if self.chapter_title(&p)?.clip_chapters {
             self.cx().apply_clips(&mut p)?; // (a chapter at every clip)
         }
         let title = self.chapter_title(&p)?;
-        let output = self.str("output");
         let fmt = match self.str("format").filter(|f| !f.is_empty()) {
             Some(f) => f,
             None if output.as_deref().unwrap_or("").to_lowercase().ends_with(".xml") => "xml".into(),
@@ -1292,16 +1284,14 @@ impl Run<'_> {
                     menus = true;
                 }
                 let dir = pypath::dirname(&path);
-                let mut parts = pt::Parts { menus, disc, titles, write: false };
-                let data = self.read(&path)?;
-                let host = CliHost::new(self.env, &data, &path);
-                let (made, _) = pt::import_parts(root, &tid, &data, &dir, &parts, &host, v313)?;
-                self.build(&made, &path, false, None)?;
-                parts.write = true;
-                let data = self.read(&path)?;
-                let host = CliHost::new(self.env, &data, &path);
-                let (made, report) = pt::import_parts(root, &tid, &data, &dir, &parts, &host, v313)?;
-                write_json(&path, &made, true)?;
+                let (report, _) = writes::change(&path, v313, false, |data| {
+                    let mut parts = pt::Parts { menus, disc, titles, write: false };
+                    let host = CliHost::new(self.env, &data, &path);
+                    let (made, _) = pt::import_parts(root, &tid, &data, &dir, &parts, &host, v313)?;
+                    self.build(&made, &path, false, None)?;
+                    parts.write = true;
+                    pt::import_parts(root, &tid, &data, &dir, &parts, &host, v313)
+                })?;
                 let r = |k: &str| report.get(k).cloned().unwrap_or(Json::Null);
                 let list = |v: Json| -> Vec<String> { v.as_arr().cloned().unwrap_or_default().iter().map(text_of).collect() };
                 let added = list(r("menus")).join(", ");

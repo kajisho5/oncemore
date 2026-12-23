@@ -569,8 +569,9 @@ impl Cx {
         numbers: &Json,
         write: bool,
         progress: &mut dyn FnMut(i64, &Json),
+        made: &mut Vec<String>,
     ) -> Result<(Json, Json)> {
-        discread::import_titles(disc, data, folder, numbers, write, progress, &DiscHost { cx: self })
+        discread::import_titles(disc, data, folder, numbers, write, progress, &DiscHost { cx: self }, made)
     }
 
     /// MenuBuilder(project, work, rep).preview(menu, out, ...) in a folder

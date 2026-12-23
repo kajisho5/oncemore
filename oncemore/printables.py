@@ -24,7 +24,7 @@ import os
 import shutil
 import tempfile
 
-from . import fontfaces, tools
+from . import fontfaces, tools, writes
 from .errors import OncemoreError
 from .menu import find_font, link_font
 from .project import is_image
@@ -314,6 +314,7 @@ def make(project, out_dir, parts=("jacket", "label"), case=None, paper="a4"):
         raise OncemoreError(f"case is dvd or bluray, not {case!r}")
     if paper not in PAPERS:
         raise OncemoreError(f"paper is a4 or letter, not {paper!r}")
+    writes.output(out_dir, "folder")
     os.makedirs(out_dir, exist_ok=True)
     work = tempfile.mkdtemp(prefix="oncemore-print-")
     stem = "".join(c if c.isalnum() or c in "-_" else "_" for c in disc_title(project)).strip("_") \

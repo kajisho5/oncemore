@@ -432,9 +432,11 @@ impl Run<'_> {
             (designs::change(&cx, &p, &data, &how, &fonts)?, false)
         };
         designs::write(&cx, &p, &mut set)?;
-        let new = designs::put(&data, &set, first);
-        self.build(&new, &path, true, None)?;
-        write_json(&path, &new, true)?;
+        writes::change(&path, self.v313(), false, |now| {
+            let new = designs::put(&now, &set, first);
+            self.build(&new, &path, true, None)?;
+            Ok((new, ()))
+        })?;
         for n in &set.notes {
             self.rep.info(&s(&designs::note_en(n)));
         }
@@ -457,32 +459,33 @@ impl Run<'_> {
         if !pyos::isfile(&psd_path) {
             return oncemore_err("OncemoreError", format!("{psd}: file not found"), None);
         }
-        let mut data = self.read(&path)?;
         let menu_id = self.str("menu").unwrap_or_default();
         let out_dir = pypath::join(&pypath::join(&base, "media"), "psd");
-        let (menu, notes) = self.cx().import_psd(&psd_path, &data, &menu_id, &out_dir, &base)?;
-        let Json::Obj(items) = &mut data else { return raise("AttributeError", "'list' object has no attribute 'setdefault'") };
-        if !items.iter().any(|(k, _)| k == "menus") {
-            items.push(("menus".into(), Json::Arr(vec![])));
-        }
-        let mut updated = false;
-        for (k, v) in items.iter_mut() {
-            match (k.as_str(), v) {
-                ("menus", Json::Arr(menus)) => match menus.iter().position(|m| m.get("id") == Some(&s(&menu_id))) {
-                    Some(i) => {
-                        menus[i] = menu.clone();
-                        updated = true;
-                    }
-                    None => menus.push(menu.clone()),
-                },
-                ("disc", Json::Obj(disc)) if self.args.get("first_play").is_some_and(Json::truthy) => {
-                    json::set(disc, "first_play", Json::Str(format!("menu:{menu_id}")));
-                }
-                _ => {}
+        let ((menu, notes, updated), _) = writes::change(&path, self.v313(), false, |mut data| {
+            let (menu, notes) = self.cx().import_psd(&psd_path, &data, &menu_id, &out_dir, &base)?;
+            let Json::Obj(items) = &mut data else { return raise("AttributeError", "'list' object has no attribute 'setdefault'") };
+            if !items.iter().any(|(k, _)| k == "menus") {
+                items.push(("menus".into(), Json::Arr(vec![])));
             }
-        }
-        self.build(&data, &path, true, None)?;
-        write_json(&path, &data, true)?;
+            let mut updated = false;
+            for (k, v) in items.iter_mut() {
+                match (k.as_str(), v) {
+                    ("menus", Json::Arr(menus)) => match menus.iter().position(|m| m.get("id") == Some(&s(&menu_id))) {
+                        Some(i) => {
+                            menus[i] = menu.clone();
+                            updated = true;
+                        }
+                        None => menus.push(menu.clone()),
+                    },
+                    ("disc", Json::Obj(disc)) if self.args.get("first_play").is_some_and(Json::truthy) => {
+                        json::set(disc, "first_play", Json::Str(format!("menu:{menu_id}")));
+                    }
+                    _ => {}
+                }
+            }
+            self.build(&data, &path, true, None)?;
+            Ok((data, (menu, notes, updated)))
+        })?;
         for n in &notes {
             let m = at(n, "message");
             if at(n, "level") == s("warning") {
@@ -647,7 +650,15 @@ impl Run<'_> {
             (false, "uhd") => "uhd",
             _ => "dvd",
         };
+        // (a folder of its own in the one --build-dir names: a build clears and removes its folder, never the one a
+        // person keeps things in; §517)
         let build_dir = self.str("build_dir").filter(|d| !d.is_empty());
+        if let Some(d) = &build_dir {
+            writes::output(d, "folder", None, &[], "")?;
+        }
+        let build_dir = build_dir.map(|d| {
+            pypath::join(&d, &format!(".{}.oncemore-build", pypath::splitext(&pypath::basename(&out)).0))
+        });
         let mut res = Make { cx: &cx, rep: &mut self.rep, tries: false }.any(what, &p, &out, fast, keep, cache, &iso_tool, build_dir.as_deref())?;
         if let (Some(req), "iso") = (&req, what) {
             // _check_chapters(res, request, image, rep)
@@ -939,6 +950,8 @@ impl Run<'_> {
     pub(super) fn preview(&mut self) -> Result<i32> {
         // (a menu needs no title's recording: §191)
         let mut p = self.load_slots(&self.str("project").unwrap_or_default())?;
+        let png = format!("{}.png", self.str("menu").filter(|m| !m.is_empty()).unwrap_or_else(|| "menu".into()));
+        writes::output(&self.str("output").unwrap_or_default(), "file", Some(&p), &[], &png)?;
         let cx = self.cx();
         cx.tools(|t| t.require(&["ffmpeg", "ffprobe"], true, false, "auto"))?;
         let menu_id = self.str("menu").filter(|m| !m.is_empty()).or_else(|| p.menus.first().map(|m| m.id.clone()));
@@ -1033,7 +1046,8 @@ impl Run<'_> {
             folder = pypath::dirname(&folder);
         }
         let path = pypath::join(&folder, project::PROJECT_FILENAME);
-        let data = if pyos::exists(&path) { self.read(&path)? } else { Json::Obj(vec![]) };
+        let old = if pyos::exists(&path) { self.read(&path)? } else { Json::Obj(vec![]) };
+        writes::folder(&folder)?;
         pyos::makedirs(&folder, true)?;
         let mut numbers = self.arg("title");
         if !numbers.truthy() && disc.kind == crate::tried::files::Kind::Dvd {
@@ -1042,9 +1056,18 @@ impl Run<'_> {
         }
         let want = titles::wanted(&numbers)?;
         let cx = self.cx();
-        let (data, report) = titles::import_all(&cx, disc, &data, &folder, want.as_deref(), self.flag("menus"), &mut self.rep)?;
-        self.build(&data, &path, false, None)?;
-        write_json(&path, &data, true)?;
+        let before = titles::files_below(&pypath::join(&folder, "media"));
+        let (data, report) = titles::import_all(&cx, disc, &old, &folder, want.as_deref(), self.flag("menus"), &mut self.rep)?;
+        // (copying takes minutes: what the project got meanwhile stays; §517)
+        let put = writes::change(&path, self.v313(), true, |now| {
+            let new = if now == old { data.clone() } else { titles::added_to(&now, &old, &data)? };
+            self.build(&new, &path, false, None)?;
+            Ok((new, ()))
+        });
+        if let Err(e) = put {
+            titles::take_back(&folder, &before);
+            return Err(e);
+        }
         let mut lines: Vec<String> = list(&report, "titles").iter().map(|t| {
             let g = |k: &str| text_of(&at(t, k));
             let how = if at(t, "as_is").truthy() { "used as it is".into() } else { format!("encoded: {}", why(t)) };
@@ -1122,13 +1145,22 @@ impl Run<'_> {
             folder = pypath::dirname(&folder);
         }
         let path = pypath::join(&folder, project::PROJECT_FILENAME);
-        let data = if pyos::exists(&path) { self.read(&path)? } else { Json::Obj(vec![]) };
-        pyos::makedirs(&folder, true)?;
+        let old = if pyos::exists(&path) { self.read(&path)? } else { Json::Obj(vec![]) };
+        writes::folder(&folder)?;
         let numbers = self.arg("title");
         let numbers = if numbers.truthy() { numbers } else { Json::Null };
-        let (data, report) = self.cx().import_titles(&disc, &data, &folder, &numbers, true, &mut |_, _| {})?;
-        self.build(&data, &path, false, None)?;
-        write_json(&path, &data, true)?;
+        let mut made = vec![];
+        let (data, mut report) = self.cx().import_titles(&disc, &old, &folder, &numbers, true, &mut |_, _| {}, &mut made)?;
+        // (copying takes minutes: what the project got meanwhile stays)
+        let put = writes::change(&path, self.v313(), true, |now| {
+            let new = if now == old { data.clone() } else { crate::discread::added_to(&now, &data, &mut report)? };
+            self.build(&new, &path, false, None)?;
+            Ok((new, ()))
+        });
+        if let Err(e) = put {
+            crate::discread::take_back(&made);
+            return Err(e);
+        }
         let mut lines = vec![];
         for t in list(&report, "titles") {
             let how = if at(&t, "encoded").truthy() {
@@ -1153,7 +1185,7 @@ impl Run<'_> {
     pub(super) fn chapters_from_silence(&mut self) -> Result<i32> {
         use silencechapters as sc;
         let path = project::resolve_project_path(&self.str("project").unwrap_or_default());
-        let mut data = self.read(&path)?;
+        let data = self.read(&path)?;
         let titles = list(&data, "titles");
         let wanted = self.arg("title");
         let title = if wanted.truthy() { titles.iter().find(|t| t.get("id") == Some(&wanted)) } else { titles.first() };
@@ -1255,33 +1287,45 @@ impl Run<'_> {
         }
         let names_menu = !self.flag("no_menu");
         let (menu_id, comp) = (self.arg("menu_id"), !cx.py311);
-        let (mut trial, mut after) = (result.clone(), data.clone());
-        sc::apply(&mut fonts, &mut after, &id, &mut trial, &menu_id, &Json::Null, &options, names_menu, comp)?;
-        let effects = sc::effects(&data, &after, &id, &at(&trial, "menu_id"))?;
-        let said: String = effects.iter().map(|e| format!("\nnote: {}", text_of(&at(e, "message")))).collect();
+        let effects = |fonts: &mut NameFonts, data: &Json, result: &Json| -> Result<Json> {
+            let (mut trial, mut after) = (result.clone(), data.clone());
+            sc::apply(fonts, &mut after, &id, &mut trial, &menu_id, &Json::Null, &options, names_menu, comp)?;
+            Ok(Json::Arr(sc::effects(data, &after, &id, &at(&trial, "menu_id"))?))
+        };
         let put = |r: &mut Json, k: &str, v: Json| {
             if let Json::Obj(items) = r {
                 json::set(items, k, v);
             }
         };
-        put(&mut result, "effects", Json::Arr(effects));
+        let first = effects(&mut fonts, &data, &result)?;
+        put(&mut result, "effects", first);
         let write = self.flag("write");
         let mut how = if write {
-            let (_, _, was) = self.checked(&data, &path)?;
-            sc::apply(&mut fonts, &mut data, &id, &mut result, &menu_id, &Json::Null, &options, names_menu, comp)?;
-            let (valid, issues, now) = self.checked(&data, &path)?;
-            if !valid {
-                return crate::errors::oncemore(
-                    "ProjectError",
-                    "not written: the project would not be valid",
-                    vec![("issues", issues)],
-                );
-            }
-            let new: Vec<Json> = now.into_iter().filter(|w| !was.contains(w)).collect();
-            let app = crate::gui::App::new(&pypath::dirname(&path));
-            app.proj.lock().unwrap_or_else(std::sync::PoisonError::into_inner).path = path.clone();
-            let kept = crate::gui::api::backup(&app, true).map_err(|e| pypath::os_error(&e, &path))?;
-            crate::gui::api::save_plain(&app, &data)?;
+            let (new, kept) = writes::change(&path, self.v313(), false, |mut data| {
+                // (reading the recording takes minutes: into the project as it is now; §517)
+                let titles = list(&data, "titles");
+                let now = titles.iter().find(|t| t.get("id") == Some(&id));
+                if now.is_none_or(|t| ["source", "clips", "slideshow", "audio_tracks"].iter().any(|k| at(t, k) != at(&title, k))) {
+                    return crate::errors::oncemore(
+                        "OncemoreError",
+                        format!("title {} was changed while its recording was read, so nothing was written", id.repr()),
+                        vec![("hint", s("Run the command again.")), ("code", s("save_conflict"))],
+                    );
+                }
+                let now = effects(&mut fonts, &data, &result)?;
+                put(&mut result, "effects", now);
+                let (_, _, was) = self.checked(&data, &path)?;
+                sc::apply(&mut fonts, &mut data, &id, &mut result, &menu_id, &Json::Null, &options, names_menu, comp)?;
+                let (valid, issues, now) = self.checked(&data, &path)?;
+                if !valid {
+                    return crate::errors::oncemore(
+                        "ProjectError",
+                        "not written: the project would not be valid",
+                        vec![("issues", issues)],
+                    );
+                }
+                Ok((data, now.into_iter().filter(|w| !was.contains(w)).collect::<Vec<Json>>()))
+            })?;
             let mut how = format!("Written to {path}");
             if let Some(k) = kept {
                 how += &format!(" (the version before is {}/{k})", crate::gui::api::BACKUP_DIR);
@@ -1298,6 +1342,8 @@ impl Run<'_> {
         } else {
             "Not written: run again with --write to put these chapters and the menu in the project.".to_string()
         };
+        let said: String =
+            list(&result, "effects").iter().map(|e| format!("\nnote: {}", text_of(&at(e, "message")))).collect();
         if !said.is_empty() {
             how = format!("{}\n{how}", said.trim_start_matches('\n'));
         }

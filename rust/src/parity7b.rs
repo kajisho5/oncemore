@@ -575,6 +575,7 @@ fn disc_import(args: &[Json]) -> Result<Json> {
             arg(args, 6).truthy(),
             &mut |d, n| got.push(Json::Arr(vec![Json::Int(d), n.clone()])),
             &host,
+            &mut vec![],
         )
         .map(|(d, r)| Json::Arr(vec![d, r])),
     );

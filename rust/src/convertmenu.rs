@@ -6,7 +6,7 @@ use crate::errors::{oncemore, raise, Result};
 use crate::build::page_spec;
 use crate::json::{self, Json};
 use crate::model::{Menu, Project};
-use crate::{py, pyos, unicode};
+use crate::{py, unicode};
 
 pub const MAX_MENU_ID: usize = 100;
 pub const DEFAULT_BG: &str = "#101820";
@@ -308,18 +308,11 @@ pub fn convert(data: &Json, title_id: &str, path: &str, build: Build) -> Result<
 /// written back once it is checked with its files; the report.
 pub fn convert_file(project: &str, title_id: &str, build: Build, v313: bool) -> Result<Json> {
     let path = crate::project::resolve_project_path(project);
-    let data = match crate::project::read_json(&path, v313)? {
-        Ok(d) => d,
-        Err(e) => return refused(&e),
-    };
-    let (new, report) = convert(&data, title_id, &path, build)?;
-    build(&new, &path, true)?;
-    let tmp = format!("{path}.tmp");
-    let mut text = String::new();
-    crate::presets::indented(&new, 0, &mut text);
-    text.push('\n');
-    pyos::write(&tmp, text.as_bytes())?;
-    pyos::replace(&tmp, &path)?;
+    let (report, _) = crate::writes::change(&path, v313, false, |data| {
+        let made = convert(&data, title_id, &path, build)?;
+        build(&made.0, &path, true)?;
+        Ok(made)
+    })?;
     let mut r = match report {
         Json::Obj(o) => o,
         _ => vec![],

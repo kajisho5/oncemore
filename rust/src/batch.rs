@@ -507,6 +507,7 @@ pub fn run(
     cache: bool,
 ) -> Result<Json> {
     let jobs = plan(p, template, sessions, true)?;
+    crate::writes::output(out_dir, "folder", None, &[], "")?;
     let out_dir = abspath(out_dir);
     pyos::makedirs(&out_dir, true)?;
     let manifest_path = join(&out_dir, MANIFEST);

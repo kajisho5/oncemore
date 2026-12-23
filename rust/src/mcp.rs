@@ -553,20 +553,9 @@ impl<'a> Server<'a> {
         // App.save(data): a backup kept, the file written through a temporary one
         let app = self.app(d);
         let _guard = app.save_lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _alone = crate::writes::alone(&path);
         let _ = gui::api::backup(app, false);
-        let text = gui::api::dumps_indent(data, 2) + "\n";
-        let tmp = format!("{path}.{}-{}.tmp", std::process::id(), gui::sys::token_hex(6));
-        let written = (|| {
-            let mut f = std::fs::File::options().write(true).create_new(true).open(&tmp)?;
-            f.write_all(text.as_bytes())?;
-            f.flush()?;
-            f.sync_all()?;
-            std::fs::rename(&tmp, &path)
-        })();
-        if let Err(e) = written {
-            let _ = std::fs::remove_file(&tmp);
-            return Err(Stop::from(pypath::os_error(&e, &tmp)));
-        }
+        crate::writes::put(&path, data)?;
         Ok(())
     }
 
@@ -681,6 +670,7 @@ impl<'a> Server<'a> {
                     return tool("patch must be an object");
                 }
                 let path = pypath_join(&d, PROJECT_FILENAME);
+                let _alone = crate::writes::alone(&path); // (no change of another's in between)
                 let now = match project::read_json(&path, self.env.flavor.v313)? {
                     Ok(v) => v,
                     Err(r) => return Err(Stop::from(crate::convertmenu::refused::<()>(&r).unwrap_err())),

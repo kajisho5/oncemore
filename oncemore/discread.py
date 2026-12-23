@@ -27,12 +27,14 @@ private stream it passes over). Angle blocks: the first angle's cells only.
 Subpictures (the disc's subtitles), menus and navigation are not taken.
 """
 
+import contextlib
 import json
 import os
 import re
 import struct
 import subprocess
 
+from . import space
 from .errors import OncemoreError
 
 SECTOR = 2048
@@ -340,7 +342,52 @@ def _stream_ids(path):
 AUDIO_IDS = {"ac3": 0x80, "dts": 0x88, "lpcm": 0xA0, "mp2": 0x1C0}
 
 
-def import_titles(disc_path, data, project_dir, numbers=None, write=True, progress=None):
+def _free_id(number, ids):
+    tid, k = f"t{number}", 2
+    while tid in ids:
+        tid, k = f"disc_t{number}" + ("" if k == 2 else f"_{k}"), k + 1
+    return tid
+
+
+def _folder(path, made):
+    """`path` made with what is missing above it, each folder made noted."""
+    if not os.path.isdir(path):
+        _folder(os.path.dirname(path), made)
+        os.mkdir(path)
+        made.append(path)
+
+
+def take_back(made):
+    """Remove what an import put on the disk (its files, and the folders that
+    are empty then): the project does not name it."""
+    for p in reversed(made):
+        for remove, at in ((os.rmdir, p),) if os.path.isdir(p) else ((os.remove, p), (os.remove, p + ".part")):
+            with contextlib.suppress(OSError):
+                remove(at)
+
+
+def added_to(now, data, report):
+    """The titles import_titles added to `data` added to the project as it is
+    `now`: somebody else changed it while they were copied (§517)."""
+    now, added = json.loads(json.dumps([now, data["titles"][-len(report["titles"]):]]))
+    now.setdefault("version", 1)
+    disc, titles = now.setdefault("disc", {}), now.setdefault("titles", [])
+    now.setdefault("menus", [])
+    for key in ("standard", "aspect", "label", "target"):
+        disc.setdefault(key, data["disc"][key])
+    ids = {t.get("id") for t in titles}
+    for t, note in zip(added, report["titles"]):
+        t["id"] = note["id"] = _free_id(note["number"], ids)
+        ids.add(t["id"])
+    for a, b in zip(added, added[1:]):
+        a["end_action"] = f"title:{b['id']}"
+    titles.extend(added)
+    if not disc.get("first_play"):
+        disc["first_play"] = f"title:{added[0]['id']}"
+    return now
+
+
+def import_titles(disc_path, data, project_dir, numbers=None, write=True, progress=None, made=None):
     """The disc's titles (`numbers`, players' numbers; default all) added to
     the project `data` (a dict, changed and returned with a report): each
     title's sectors copied to media/<disc>/title-NN.vob, a title with its
@@ -349,7 +396,17 @@ def import_titles(disc_path, data, project_dir, numbers=None, write=True, progre
     the same check a build makes), else it is encoded; AC-3 sound is
     copied (audio.passthrough), DTS is always, LPCM and MPEG audio are
     encoded. Without `write`, nothing is copied and the titles are only
-    listed."""
+    listed. An import that fails or is stopped takes back what it copied;
+    `made`: the list it is noted in, for a caller that fails later."""
+    made = [] if made is None else made
+    try:
+        return _import_titles(disc_path, data, project_dir, numbers, write, progress, made)
+    except BaseException:
+        take_back(made)
+        raise
+
+
+def _import_titles(disc_path, data, project_dir, numbers, write, progress, made):
     from . import encode
     from .project import CAPACITY, Disc, normalize_label
 
@@ -377,10 +434,10 @@ def import_titles(disc_path, data, project_dir, numbers=None, write=True, progre
     folder = os.path.join(project_dir, "media", stem)
     report = {"disc": disc_label(disc_path), "titles": [], "folder": os.path.relpath(folder, project_dir)}
     added = []
+    if write:
+        space.check([(project_dir, sum(t["bytes"] for t in found), "the disc's titles")])
     for t in found:
-        tid, k = f"t{t['number']}", 2
-        while tid in ids:
-            tid, k = f"disc_t{t['number']}" + ("" if k == 2 else f"_{k}"), k + 1
+        tid = _free_id(t["number"], ids)
         ids.add(tid)
         name = f"title-{t['number']:02d}.vob"
         n = 2
@@ -402,7 +459,8 @@ def import_titles(disc_path, data, project_dir, numbers=None, write=True, progre
         elif first == "lpcm":
             entry["audio"] = {"codec": "lpcm"}
         if write:
-            os.makedirs(folder, exist_ok=True)
+            _folder(folder, made)
+            made.append(os.path.join(project_dir, rel))
             copy_title(disc_path, t, os.path.join(project_dir, rel), progress)
             full = os.path.join(project_dir, rel)
             ffids = _stream_ids(full)

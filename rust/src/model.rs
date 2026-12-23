@@ -1145,6 +1145,8 @@ pub struct Project {
     pub warnings: Vec<String>,
     pub playlists: Vec<Playlist>,
     pub scripts: Vec<(String, Vec<Stmt>)>,
+    /// every file it names, by its full path, which no output may replace (§517)
+    pub files: Vec<String>,
 }
 
 /// parse_action's kind, target and number as Rust values.

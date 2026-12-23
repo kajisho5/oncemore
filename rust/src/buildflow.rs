@@ -3472,6 +3472,7 @@ impl<'e> Build<'e> {
         cache: bool,
         image_dir: Option<&str>,
     ) -> Result<Json> {
+        crate::writes::output(out_dir, "dvd", Some(p), &[], "")?;
         let drawtext = !p.menus.is_empty() || p.titles.iter().any(|t| !t.subtitles.is_empty());
         self.call(
             "tools.require",
@@ -3934,6 +3935,7 @@ impl<'e> Build<'e> {
         build_dir: Option<&str>,
         cache: bool,
     ) -> Result<Json> {
+        crate::writes::output(out_iso, "file", Some(p), &[], &format!("{}.iso", crate::buildqueue::output_name(&p.disc)))?;
         let full = abspath(out_iso);
         let lock = join(&dirname(&full), &format!(".{}.oncemore-lock", crate::pypath::splitext(&basename(&full)).0));
         let mine = image_lock(&lock, self.env.ids().0)?;

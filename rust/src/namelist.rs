@@ -910,6 +910,19 @@ pub fn write_template(path: &str) -> Result<String> {
     let dir = crate::pypath::dirname(&abs);
     // (the OSError as Python words it: its class, errno and file; §417)
     crate::pyos::makedirs(&dir, true)?;
-    crate::pyos::write(path, &template())?;
+    let book = template();
+    if crate::pyos::exists(path) && std::fs::read(path).map_err(|e| crate::pypath::os_error(&e, path))? != book {
+        // (a list filled in, or another file: §517)
+        return crate::errors::oncemore(
+            "OncemoreError",
+            format!("{path} is there already, and is not an empty list of names"),
+            vec![
+                ("hint", crate::json::Json::str("Give the new list another name, then try again.")),
+                ("code", crate::json::Json::str("file_there")),
+                ("params", crate::json::Json::Obj(vec![("path".into(), crate::json::Json::str(path))])),
+            ],
+        );
+    }
+    crate::pyos::write(path, &book)?;
     Ok(path.to_string())
 }
