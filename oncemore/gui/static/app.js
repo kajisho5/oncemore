@@ -11628,6 +11628,7 @@ async function romFilesBox() {
         $("#rom-list").value = [...lines().filter((x) => bare(x) !== bare(c.dataset.rom)), ...(c.checked ? [c.dataset.rom] : [])].join("\n");
       }));
       ticks();
+      if (r.named) [...box.querySelectorAll("[data-rom]")].find((c) => c.dataset.rom === at + r.named && !c.checked)?.click();      // (a file's own path, typed; §514)
     } catch (e) { if (mine === asked && !gone()) $("#fb-err").textContent = errText(e); }
   };
   $("#rom-list").oninput = ticks;
