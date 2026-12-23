@@ -859,7 +859,8 @@ const I18N = {
     uhd_title: "Colour on the disc", uhd_as_disc: "As the disc is set", uhd_t_sdr: "Ordinary (SDR)",
     uhd_title_hint: "For a 4K Blu-ray. Ordinary video made HDR10 looks as before; HDR video made ordinary is converted to SDR.",
     uhd_menu_hint: "For a 4K Blu-ray. As the disc is set: ordinary (SDR), unless the disc is all HDR10.",
-    uhd_gets: "On the disc: 3840×2160, {r}", uhd_gets_rate: "On the disc: 3840×2160, {r}, about {n} Mbit/s",
+    uhd_gets: "On the disc: 3840×2160, {r}", uhd_gets_rate: "On the disc: 3840×2160, {f}p, {r}, about {n} Mbit/s",
+    uhd_fits: "{d}: about {n} Mbit/s for the picture", uhd_fits_not: "{d}: too long for it",
     uhd_badge_hint: "{r} on the disc. This window shows ordinary colours; on an HDR TV the bright parts are brighter. Click to choose the colour.",
     uhd_done: "Play the disc in your player before you give it away. If it refuses the disc: Help > Who can play a 4K disc?",
     no_transcode_hint_uhd: "HEVC (Main 10) of 3840×2160 goes on the disc as it is, with its own quality. If something does not fit, Check says what.", menu_px_uhd: "px (buttons scaled to 1920×1080; the TV shows them at 4K size)",
@@ -868,6 +869,7 @@ const I18N = {
     uhd_time: "Time", uhd_time_asking: "Working out how long it takes…", uhd_time_min: "About {n} min, going by the last 4K title made on this computer.",
     uhd_time_h: "About {n} hours, going by the last 4K title made on this computer. With “Start at” below it can run at night.",
     uhd_time_new: "This is known after the first 4K title made on this computer. A two-hour film can take many hours; with “Start at” below it can run at night.",
+    uhd_time_long: "The project is too long for this disc. Choose a bigger one or shorten it.", uhd_time_check: "This is known when Check finds nothing wrong with the project.",
     uhd_time_none: "Every title is encoded already: only the menus and the disc are still to be made.",
     uhd_as_is: "As the recording is", why_uhd_copied: "The recording goes on as it is, with its own colours",
     au_uhd: "a player may refuse a 4K video that was not made for a disc (Use it as it is puts it on unchanged all the same)",
@@ -1720,7 +1722,8 @@ const I18N = {
     uhd_title: "ディスクでの色", uhd_as_disc: "ディスクの設定に従う", uhd_t_sdr: "通常（SDR）",
     uhd_title_hint: "4K Blu-ray にしたときの色です。通常の映像を HDR10 にしても、明るさや色は変わりません。HDR の映像を通常にすると、SDR に合わせて変換します。",
     uhd_menu_hint: "4K Blu-ray にしたときの色です。「ディスクの設定に従う」で動画ごとの設定なら、メニューは通常（SDR）です。",
-    uhd_gets: "ディスクでは 3840×2160・{r}", uhd_gets_rate: "ディスクでは 3840×2160・{r}・約 {n} Mbit/s",
+    uhd_gets: "ディスクでは 3840×2160・{r}", uhd_gets_rate: "ディスクでは 3840×2160・{f}p・{r}・約 {n} Mbit/s",
+    uhd_fits: "{d}：映像に約 {n} Mbit/s", uhd_fits_not: "{d}：長くて入りません",
     uhd_badge_hint: "ディスクでは {r} です。このウインドウは通常の色で表示しています。HDR 対応テレビでは、明るい部分がもっと明るく見えます。クリックすると色を選べます。",
     uhd_done: "人に渡す前に、お使いのプレーヤーで再生してください。読み込まない場合はヘルプ＞「4K ディスクを再生できる機器」をご覧ください。",
     no_transcode_hint_uhd: "3840×2160 の HEVC（Main 10）を、画質を変えずにそのまま入れます。合わないところがあれば、チェックでその理由を表示します。", menu_px_uhd: "ピクセル（ボタンは 1920×1080 に拡大、テレビでは 4K の大きさ）",
@@ -1729,6 +1732,7 @@ const I18N = {
     uhd_time: "かかる時間", uhd_time_asking: "かかる時間を調べています…", uhd_time_min: "約 {n} 分です（このパソコンで前回 4K のタイトルを作ったときの速さから）。",
     uhd_time_h: "約 {n} 時間です（このパソコンで前回 4K のタイトルを作ったときの速さから）。下の「開始時刻」で、夜のあいだに作ることもできます。",
     uhd_time_new: "このパソコンで 4K のタイトルを 1 本作ると、わかるようになります。2 時間の映像では何時間もかかることがあります。下の「開始時刻」で、夜のあいだに作ることもできます。",
+    uhd_time_long: "このディスクには長くて入りません。大きいディスクを選ぶか、短くしてください。", uhd_time_check: "チェックで見つかる問題を直すと、わかるようになります。",
     uhd_time_none: "タイトルはどれもエンコード済みです。残りはメニューとディスクの作成だけです。",
     uhd_as_is: "録画のまま", why_uhd_copied: "録画をそのまま入れるので、色も録画のままです",
     au_uhd: "ディスク用に作られていない 4K の映像は、読めないプレーヤーがあります（「そのまま入れる」を選ぶと、変えずに入れます）",
@@ -11338,13 +11342,19 @@ function uhdWho() {
     <div class="dlg-buttons"><span class="spacer"></span><button id="uhd-who-close" class="primary">${esc(t("ok"))}</button></div>`);
   $("#uhd-who-close").onclick = closeModal;
 }
+// Beside each size, in Build: what it has for the picture of this project, or that the project is too long for it
+const UHD_SIZES = { BD25: "BD-R 25 GB", BD50: "BD-R DL 50 GB", BD100: "BD-R XL 100 GB" };
+function uhdSize(v) {
+  const f = S.uhdTime?.r?.fits;
+  return !f ? UHD_SIZES[v] : f[v] == null ? t("uhd_fits_not", { d: UHD_SIZES[v] }) : t("uhd_fits", { d: UHD_SIZES[v], n: Math.round(f[v] / 1e6) });
+}
 // The 4K disc's settings: in the Build panel (`p` "b") and, all of them, in the disc's ("d")
 function uhdFields(p, cls, all) {
   const u = P().disc.uhd || {}, lab = (k) => `<span${cls === "frow" ? ' class="fl"' : ""}>${esc(t(k))}</span>`;
   const list = (k, head, opts, dflt) => `<label class="${cls}">${lab(head)}<select id="${p}uhd-${k}" data-uhd="${k}" data-dflt="${dflt}">${opts.map(([v, l]) => `<option value="${v}" ${(u[k] || dflt) === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
   const num = (k, head, hint, dflt, lo, hi) => `<label class="${cls}">${lab(head)}<input type="number" data-uhd="${k}" data-dflt="${dflt}" id="${p}uhd-${k}" min="${lo}" ${hi ? `max="${hi}"` : ""} step="1" style="width:90px" value="${u[k] ?? ""}" placeholder="${dflt}"><div class="hint">${esc(t(hint))}</div></label>`;
   const tick = (k, head, hint) => `<label class="${cls}"><span${cls === "frow" ? ' class="fl"' : ""}></span><span><label><input type="checkbox" data-uhd="${k}" id="${p}uhd-${k}" ${u[k] ? "checked" : ""}> ${esc(t(head))}</label><div class="hint">${esc(t(hint))}</div></span></label>`;
-  return list("target", "bd_size", [["BD25", "BD-R 25 GB"], ["BD50", "BD-R DL 50 GB"], ["BD100", "BD-R XL 100 GB"]], "BD25")
+  return list("target", "bd_size", Object.keys(UHD_SIZES).map((v) => [v, p === "b" ? uhdSize(v) : UHD_SIZES[v]]), "BD25")
     + list("dynamic_range", "uhd_range", [["auto", t("uhd_auto")], ["hdr10", t("uhd_hdr10")], ["sdr", t("uhd_sdr")]], "auto")
     + (all ? num("quality", "uhd_quality", "uhd_quality_hint", 18, 1, 51) + num("end_black", "bd_end_black", "bd_end_black_hint", 8, 0) : "")
     + tick("hardware_encoder", "uhd_hw", "uhd_hw_hint") + (all ? tick("aacs_folder", "uhd_aacs", "uhd_aacs_hint") : "");
@@ -11366,8 +11376,10 @@ const uhdTimeKey = () => JSON.stringify([S.dir, S.rev, !!S.buildFast, !!S.buildN
 function uhdTimeText() {
   const r = S.uhdTime?.r;
   if (!S.uhdTime) return t("uhd_time_asking");
-  if (r && !r.titles) return t("uhd_time_none");
-  if (r?.seconds == null) return t("uhd_time_new");
+  if (!r) return t("uhd_time_check");
+  if (r.titles == null) return t("uhd_time_long");
+  if (!r.titles) return t("uhd_time_none");
+  if (r.seconds == null) return t("uhd_time_new");
   return r.seconds < 5400 ? t("uhd_time_min", { n: Math.max(1, Math.round(r.seconds / 60)) }) : t("uhd_time_h", { n: Math.round(r.seconds / 3600) });
 }
 async function uhdTime() {
@@ -11381,6 +11393,7 @@ async function uhdTime() {
       try { r = await api("/api/uhd_time?" + new URLSearchParams({ fast: S.buildFast ? 1 : 0, anew: S.buildNoCache ? 1 : 0 })); } catch (e) { /* (what is wrong with the project, Check says) */ }
       S.uhdTime = { key, r };
       if ($("#buhd-time")) $("#buhd-time").textContent = uhdTimeText();
+      document.querySelectorAll("#buhd-target option").forEach((o) => (o.textContent = uhdSize(o.value)));
     }
   } finally { S.uhdTimeAsks = false; }
 }
@@ -11391,7 +11404,7 @@ function uhdTitleHtml(ti) {
   const sm = S.check?.summary, b = Object.values(sm?.warning_codes || {}).some((c) => c.code === "uhd_experimental") ? sm.budget?.titles?.find((x) => x.id === ti.id) : null;
   const n = b?.video_bps ? Math.round(b.video_bps / 1e6) : 0, r = uhdRange(ti), more = P().titles.some((x) => x.id !== ti.id && canPicture(x));
   return `<label class="field"><span>${t("uhd_title")}</span>${selectHtml("dynamic_range", [["__none__", t("uhd_as_disc")], ["hdr10", "HDR10"], ["sdr", t("uhd_t_sdr")]], ti.dynamic_range || "__none__", 'id="ti-range"')}
-      <div class="hint" id="ti-range-gets">${esc(n ? t("uhd_gets_rate", { r, n }) : t("uhd_gets", { r }))}</div><div class="hint">${esc(t("uhd_title_hint"))}</div></label>
+      <div class="hint" id="ti-range-gets">${esc(n && b.fps ? t("uhd_gets_rate", { r, n, f: b.fps }) : t("uhd_gets", { r }))}</div><div class="hint">${esc(t("uhd_title_hint"))}</div></label>
     <div class="row" data-nobind><button class="small shrink" id="ti-range-others" ${more ? "" : greyed("why_av_one")}>${esc(t("av_others"))}</button></div>`;
 }
 // ---------------------------------------------------------------- 2.0: avchd

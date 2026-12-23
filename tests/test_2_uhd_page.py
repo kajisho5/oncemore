@@ -136,6 +136,28 @@ class Page(Case):
             page.check("#nocache")
             page.wait_for_function(f"{said}.startsWith('About 2 min')")
 
+    def test_what_fits(self):
+        """Beside each size what it has for the picture, or that the project is too long for it; after a check a title says its rate, colour and speed"""
+        d = self.open_folder()
+        self.ffmpeg("-f", "lavfi", "-i", "color=c=gray:s=64x36:r=1:d=50400", "-c:v", "libx264", "-preset", "ultrafast", os.path.join(d, "media", "long.mp4"))
+        p = self.read(d)
+        p["titles"][1]["source"] = "media/long.mp4"
+        self.write(d, p)
+        with self.page(self.serve(d)) as page:
+            page.evaluate("() => runCommand('build_uhd')")
+            page.wait_for_function("() => document.querySelector('#buhd-time')?.textContent.startsWith('The project is too long for this disc')", timeout=60000)
+            said = page.eval_on_selector_all("#buhd-target option", "(l) => l.map((o) => o.textContent)")
+            self.assertEqual(said[0], "BD-R 25 GB: too long for it")
+            rates = [int(x.split(": about ")[1].split(" ")[0]) for x in said[1:]]
+            self.assertTrue(6 <= rates[0] <= 8 and 14 <= rates[1] <= 16, said)
+            page.select_option("#buhd-target", "BD100")
+            page.wait_for_function("() => document.querySelector('#buhd-time').textContent.startsWith('This is known after the first')", timeout=60000)
+            page.evaluate("() => runCommand('check')")
+            page.wait_for_function("() => S.check?.summary?.budget", timeout=60000)
+            page.evaluate("() => select('title', 'a')")
+            page.wait_for_selector("#ti-range-gets")
+            self.assertEqual(page.inner_text("#ti-range-gets"), f"On the disc: 3840×2160, 23.976p, SDR, about {rates[1]} Mbit/s")
+
     def test_quick_disc(self):
         """Quick disc's third choice: what is said of it, who can play it, and the 4K image it goes on to make"""
         d = self.dir = self.folder()

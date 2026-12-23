@@ -531,7 +531,29 @@ impl<'e> Build<'e> {
     /// What is still to be encoded of a 4K disc: {"titles": how many, "pictures": n, "seconds": what this
     /// computer will take for them, or null when it has made none like them yet}. `anew`: all of them.
     pub fn uhd_time(&mut self, p: &mut Project, fast: bool, anew: bool) -> Result<Json> {
-        let (infos, plan) = self.inspect(p, false, true, false, false, None)?;
+        // (`fits`: what each size of disc has for the picture of a title, in bits a second; null where the project is too long for it.
+        // On the size that is chosen the rest is asked, and is null too where nothing can be made)
+        let (mut fits, mut chosen) = (vec![], None);
+        for disc in ["BD25", "BD50", "BD100"] {
+            let mut q = p.clone();
+            q.disc.bluray_target = s(disc);
+            let room = match self.inspect(&mut q, false, true, false, false, None) {
+                Ok((infos, plan)) => {
+                    let room = plan.get("video_bps").clone();
+                    if p.disc.bluray_target == s(disc) {
+                        chosen = Some((q, infos, plan));
+                    }
+                    room
+                }
+                Err(e) if ["not_fit", "not_fit_full", "not_fit_copy"].contains(&get(&parts(&e).1, "code").to_str().as_str()) => Json::Null,
+                Err(e) => return Err(e),
+            };
+            fits.push((disc, room));
+        }
+        let Some((q, infos, plan)) = chosen else {
+            return Ok(obj(vec![("titles", Json::Null), ("pictures", Json::Null), ("seconds", Json::Null), ("fits", obj(fits))]));
+        };
+        *p = q;
         let status = if anew { Json::Null } else { self.bd_status(p, fast, Some((&infos, &plan)))? };
         let (mut titles, mut pictures, mut seconds) = (0, 0.0, Some(0.0));
         for t in p.titles.clone() {
@@ -546,6 +568,7 @@ impl<'e> Build<'e> {
             ("titles", int(titles)),
             ("pictures", int(pictures as i64)),
             ("seconds", seconds.map_or(Json::Null, |x| int(x.ceil() as i64))),
+            ("fits", obj(fits)),
         ]))
     }
 
