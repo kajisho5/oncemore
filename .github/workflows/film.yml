@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 170
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 16
       matrix:
         job: ${{ fromJson(needs.kit.outputs.jobs) }}
     name: draw ${{ matrix.job.id }}

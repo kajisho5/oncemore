@@ -1,5 +1,5 @@
 engine|DVD authoring|From your project to the disc.|11.8 s|1.56 s|7.5
-rail|Launch|From start to the first answer.|249 ms|12 ms|21
+rail|Launch|From start to the first answer.|133 ms|3.6 ms|37
 discs|Menu rendering|Eleven in the time of one.|8.35 s|704 ms|11.9
 domino|Disc simulator|Every button, every jump, before you burn.|24.2 s|2.80 s|8.7
 wave|Studio sound|20 minutes of 24-bit, 96 kHz.|1.79 s|350 ms|5.1
