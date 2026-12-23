@@ -76,6 +76,20 @@ class TestSaid(Case):
         self.write(d, p)
         self.assertNotIn("does nothing", self.cli("validate", d).stdout)
 
+    def test_a_menu_over_the_picture_is_called_that(self):
+        """§535: on a Blu-ray the Menu key's menu lies over the video; on a DVD the key leaves it."""
+        for fmt, words in (("bluray", "Over the picture (pop-up menu): "), ("dvd", "Menu: ")):
+            with self.subTest(fmt):
+                d = self.folder({"version": 1, "disc": {"label": "KEY", "format": fmt, "standard": "NTSC", "aspect": "16:9"},
+                                 "menus": [{"id": "main", "buttons": [{"id": "a", "label": "PLAY", "x": 100, "y": 100, "action": "title:a"}]}],
+                                 "titles": [{"id": "a", "source": "a.mp4"}]})
+                self.video(os.path.join(d, "a.mp4"))
+                with self.page(self.serve(d)) as page:
+                    page.click(".nav-item[data-view=title][data-id=a]")
+                    choices = page.locator("select[data-k=remote_menu] option").all_text_contents()
+                    self.assertEqual(choices[0], "The menu the disc starts with")
+                    self.assertTrue(choices[1].startswith(words), choices)
+
 
 if __name__ == "__main__":
     unittest.main()

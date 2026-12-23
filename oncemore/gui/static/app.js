@@ -36,7 +36,7 @@ const I18N = {
     testdisc_done: "Made the player test disc. Build the image (Build menu), burn it, play it on the player and follow TEST-CHECKLIST.md in the project folder: {path}",
     title_props: "Title", name: "Name", id: "ID", source: "Video file", audio: "Audio",
     codec: "Codec", bitrate: "Bitrate", language: "Language", end_action: "When it ends",
-    title_key: "Title / Top Menu key opens", menu_key: "Menu key opens", menu_key_hint: "On a Blu-ray, a menu chosen here is this title's pop-up menu: the Pop-up key shows its buttons over the picture.", first_menu: "The menu the disc starts with",
+    title_key: "Title / Top Menu key opens", menu_key: "Menu key opens", menu_item_over: "Over the picture (pop-up menu): {m}", menu_key_hint: "On a Blu-ray, a menu chosen here is this title's pop-up menu: its buttons are shown over the playing picture. To leave the video and go back to the menu screen, choose “The menu the disc starts with”.", first_menu: "The menu the disc starts with",
     playback: "Playback", loop: "Plays", loop_forever: "Repeat forever", loop_n: "{n} time(s), then…",
     loop_point: "Repeat from (s)", buttons_at_loop: "Buttons appear at the loop point (the intro plays out)", fade_in: "Fade in from black (s)", menu_end: "When it ends", default_button: "Button highlighted first",
     remember_button: "Come back to the button used last",
@@ -1108,7 +1108,7 @@ const I18N = {
     testdisc_done: "実機テスト用ディスクを作りました。イメージを書き出して（ビルドメニュー）ディスクに書き込み、プレーヤーで再生して、プロジェクトのフォルダーにある TEST-CHECKLIST.md の順に確かめてください：{path}",
     title_props: "タイトル", name: "名前", id: "ID", source: "動画ファイル", audio: "音声",
     codec: "形式", bitrate: "ビットレート", language: "言語", end_action: "再生終了後",
-    title_key: "タイトル／トップメニューキーで開く", menu_key: "メニューキーで開く", menu_key_hint: "Blu-ray では、ここで選んだメニューがこのタイトルのポップアップメニューになり、ポップアップキーで映像の上にボタンが表示されます。", first_menu: "ディスクが最初に開くメニュー",
+    title_key: "タイトル／トップメニューキーで開く", menu_key: "メニューキーで開く", menu_item_over: "映像の上に重ねる（ポップアップメニュー）：{m}", menu_key_hint: "Blu-ray では、ここで選んだメニューがこのタイトルのポップアップメニューになり、再生中の映像の上にボタンが重なって表示されます。映像に重ねずにメニュー画面へ戻すには、「ディスクが最初に開くメニュー」を選びます。", first_menu: "ディスクが最初に開くメニュー",
     playback: "再生", loop: "再生回数", loop_forever: "ずっと繰り返す", loop_n: "{n} 回再生して…",
     loop_point: "繰り返しの開始位置（秒）", buttons_at_loop: "ボタンを繰り返しの開始位置から表示（イントロは最後まで再生）", fade_in: "黒からのフェードイン（秒）", menu_end: "再生終了後", default_button: "最初に選ばれるボタン",
     remember_button: "戻ってきたら前に使ったボタンを選ぶ",
@@ -8464,7 +8464,7 @@ function renderTitleInspector(el) {
     ${uhdHere() ? "" : `<label class="field"><span></span><label><input type="checkbox" data-k="tone_map" id="ti-tonemap" ${ti.tone_map === false ? "" : "checked"}> ${t("tone_map")}</label><div class="hint">${esc(t("tone_map_hint"))}</div></label>`}`}
     ${is2() && uhdHere() ? uhdTitleHtml(ti) : ""}
     ${is2() ? avchdTitleHtml(ti) + picLookHtml(ti) : ""}
-    <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t("menu_item", { m: menuName(id) })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
+    <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t(isBD() ? "menu_item_over" : "menu_item", { m: menuName(id) })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
     <h3>${t("audio")}</h3>
     <div class="grid2">
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [...(dA.codec ? [["__none__", t("disc_audio_codec_own", { c: dA.codec === "lpcm" ? "LPCM" : "AC-3" })]] : []), ["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], own.codec || (dA.codec ? "__none__" : "ac3"))}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>

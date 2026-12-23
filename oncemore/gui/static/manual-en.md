@@ -1495,6 +1495,13 @@ each title (**Menu key opens**), the Title key once for the disc (**Title /
 Top Menu key opens**). On a Blu-ray the Menu key's menu is the title's pop-up
 menu. See [Links and navigation](#links).
 
+**On a Blu-ray, the menu is shown over the playing video. Why?**
+
+Because a menu is chosen at **Menu key opens** in the title's properties. On a
+Blu-ray that is a pop-up menu, whose buttons are shown over the picture. Choose
+**The menu the disc starts with** there and build again: the remote's Top Menu
+key goes back to the menu screen. See [Pop-up menus](#popups).
+
 **How do I take a link away?**
 
 In the **Flowchart**, right-click the button or the line and choose **Take the

@@ -15752,3 +15752,13 @@ known" was drawn as one that is full.
   manual; −1 where it does not know). macOS takes the option for a burn, which
   was seen on a CI Mac without a drive; what a drive then says was not seen, so
   the pale bar stays for a burn that gives no number.
+
+## 535. A menu over the picture is called that where it is chosen
+
+A person chose the disc's menu at a Blu-ray title's *Menu key opens*, as the
+menu to go back to, and burned a disc whose menu lay over the playing video.
+On a Blu-ray that choice is the title's pop-up menu (§403); the hint said so,
+the choice itself read *Menu: …*, as on a DVD, where the key leaves the title.
+On a Blu-ray the choices now read *Over the picture (pop-up menu): …*, and the
+hint says what to choose to go back to the menu screen instead. What the disc
+does is unchanged.

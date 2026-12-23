@@ -2074,7 +2074,7 @@ metadata file and its mirror):
   Blu-ray interactive menu: the same highlights in full colour, the same
   routing, links to titles, chapters, playlists, Play All and other menus,
   stream changes, Resume (in a pop-up menu only), end-action overrides and the remote's Top Menu
-  key. A title's Menu-key menu (`remote_menu`) is its pop-up menu: the
+  key. A title's Menu-key menu (`remote_menu`, *Over the picture (pop-up menu)* in the app) is its pop-up menu: the
   remote's Pop-up key shows its buttons over the playing picture. Still
   menus hold their picture; menus with motion or music repeat
   (from the loop point); with a loop count a menu plays that many times
