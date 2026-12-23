@@ -825,7 +825,7 @@ const I18N = {
     snd_fades: "Fade the title in and out", snd_fade_in_title: "Fade in at the start", snd_fade_out_title: "Fade out at the end", snd_fade_what: "What fades", snd_fade_both: "Picture and sound", snd_fade_picture: "Picture only", snd_fade_sound: "Sound only",
     snd_fade_copied: "This title's picture is used as it is, so only its sound can fade. To fade the picture, choose to encode it.", snd_others: "Use for other titles…", part_noise: "Less noise", part_own: "Volume of its own sound", part_fades: "Fades",
     snd_tracks: "Heard on", snd_tracks_hint: "The sound tracks that get the music and the voice.", snd_go_hint: "Show it on the timeline and its settings here", snd_bad_time: "Write a time like 1:23 or 00:01:23.500.",
-    why_snd_copied: "This title's sound is copied as it is, so nothing can be mixed into it. Take away the tick at “Copy the sound as it is” in the title's properties.", why_no_recording: "Choose this title's recording first.",
+    why_snd_copied: "This title's sound is copied as it is, so nothing can be mixed into it. Take away the tick at “Copy the sound as it is” in the title's properties.",
     snd_as: "As recorded", snd_as_hint: "Compare: hear the recording without its music, volume and loudness.", snd_measuring: "Not at its loudness yet (measuring)",
     rec_hint: "Put the playhead where you want to begin. Your voice is recorded while the title plays.", rec_go: "Record", rec_stop: "Stop", rec_again: "Record again", rec_done: "Done", rec_mic: "Microphone", rec_level: "How loud the microphone is",
     rec_hear: "Hear the title while recording (with headphones)", rec_asking: "Asking for the microphone…", rec_ready: "Your voice begins at {t}. Press Record.", rec_wait: "Recording. Press Stop or Space.", rec_keeping: "Keeping the recording…", rec_kept: "Your voice is on the timeline. Record again replaces it.",
@@ -860,6 +860,28 @@ const I18N = {
     fade_hold: "Part that stays solid", fade_hint: "On the menu, drag the line across the shape to move where it begins to fade.", fade_grip: "Drag: where the shape begins to fade",
     // 2.0 look
     // 2.0 check
+    err_disc_damaged: "{file} is damaged: {what}.",
+    err_disc_not_known: "{file} uses something oncemore does not know: {what}.",
+    err_disc_no_file: "{file} is not on the disc.",
+    err_disc_unreadable: "{file} cannot be read at byte {at} ({why}).",
+    err_disc_no_file_system: "{file} is not a disc image: it has neither a UDF nor an ISO 9660 file system.",
+    err_disc_no_image: "A folder has no image.",
+    err_disc_protected: "This disc is copy-protected, so oncemore does not open it.",
+    step_try: "Trying the disc", try_tick: "Try the disc before it is burned", try_tick_hint: "Every button and chapter of the finished disc is pressed on paper, as a player would, and its titles are read to the end. A disc with a fault is not burned.",
+    try_see: "See what was tried", try_see_faults: "See what was found", try_now: "Try it now", try_again: "Try it again", try_not: "The disc was not tried.", try_stopped: "Nothing was burned", try_first: "The first: {x}",
+    try_anyway: "Burn it anyway…", try_anyway_on: "It will be burned as it is, with what was found.", try_blocked: "See what was found first, or choose “Burn it anyway…”.",
+    try_note_none: "This image has not been tried yet. It is tried first, before a disc is asked for.", try_note_ok: "Tried: nothing wrong was found in what was looked at.", try_note_n: "Tried: {n} faults were found.", try_note_1: "Tried: 1 fault was found.",
+    try_ended_n: "Nothing was burned: {n} faults", try_ended_1: "Nothing was burned: 1 fault", try_ended_not: "Nothing was burned: the disc could not be tried",
+    cmd_try_disc: "Try a disc…", try_box_hint: "Choose a disc image (.iso), a folder that holds VIDEO_TS or BDMV, or a disc in a drive. It is only read: nothing on it is changed, and nothing is burned.",
+    try_drives: "Discs in a drive", try_no_drive: "There is no DVD or Blu-ray in a drive.", try_look_again: "Look again", try_chosen: "Chosen: {x}", try_chosen_known: "Chosen: {x}. It was tried before.", try_compare: "Compare it with the open project", try_compare_hint: "For a disc made from this project: what each button should lead to is taken from the project as it is now.",
+    try_go: "Try", why_dlg_disc_in: "Put the burned disc in, then press “Look again”.", why_try: "Choose an image, a folder with a disc in it, or a disc in a drive first.", try_background: "Go on working", try_running: "It goes on when this is closed. File > Try a disc… shows it again.", try_empty: "There is no folder or disc image here.",
+    try_burned: "Try the burned disc…", try_burned_hint: "Put the burned disc back into the drive. Its files are read and compared with the image, piece by piece. That takes about as long as the burn did.", try_burned_go: "Compare",
+    tried_title: "What was tried", tried_faults: "Faults", tried_notes: "Notes", tried_starts: "What starts first", tried_disc: "The disc", tried_unseen: "Not looked at", tried_button: "Button", tried_came: "What came", tried_right: "right", tried_wrong: "fault", tried_unpressed: "not pressed",
+    tried_open_disc: "Open the disc's settings", tried_open_button: "Open this button", tried_open_menu: "Open this menu", tried_open_title: "Open this title", tried_open_chapter: "Open this title at the chapter", tried_hint: "These are the pictures of the finished disc: nothing can be moved here. A button shows what came when it was pressed; from there you can open it in the project.",
+    tried_length: "Length on the disc", tried_wanted: "Length in the project", tried_chapters: "Chapters", tried_sound: "Sound", tried_subtitles: "Subtitles", tried_angles: "Angles", tried_busiest: "Busiest moment", tried_rate: "{at} ({r} Mbit/s)", tried_chapter: "Chapter {n} ({t})", tried_last: "Last picture",
+    tried_changed: "The project was changed after this disc was built. Build again to try it as it is now.", tried_every: "Look at every picture (slow)", tried_save: "Save the report…", tried_saved: "Saved: {x}", tried_back: "Back", tried_picked: "{b}: {x}",
+    busy_try: "Trying a disc", ended_try_ok: "The disc was tried", ended_try_fail: "The disc could not be tried", gd_try_disc: "Try a disc before I burn it",
+    err_busy_try: "A disc is being tried.", err_disc_faults: "{n} faults were found on the disc. Nothing was burned, and the image is kept.", err_try_failed: "The disc could not be tried: {why}. Nothing was burned.", err_not_a_disc: "There is no DVD or Blu-ray in {path}.", err_try_changed: "The disc was changed while it was being tried. Try it again.",
     // 2.0 reopen
     // 2.0 encode
     bd_fit: "Use the whole disc for picture quality",
@@ -1740,7 +1762,7 @@ const I18N = {
     snd_fades: "タイトルの始めと終わりのフェード", snd_fade_in_title: "始めのフェード", snd_fade_out_title: "終わりのフェード", snd_fade_what: "フェードするもの", snd_fade_both: "映像と音", snd_fade_picture: "映像だけ", snd_fade_sound: "音だけ",
     snd_fade_copied: "このタイトルは映像をそのまま使うので、フェードできるのは音だけです。映像もフェードするには、映像を変換する設定にしてください。", snd_others: "ほかのタイトルにも使う…", part_noise: "雑音を減らす", part_own: "元の音の大きさ", part_fades: "フェード",
     snd_tracks: "重ねる音声", snd_tracks_hint: "音楽と声を重ねる音声トラックです。", snd_go_hint: "タイムラインの場所と設定を表示します", snd_bad_time: "1:23 や 00:01:23.500 のように時刻を書いてください。",
-    why_snd_copied: "このタイトルは音をそのままコピーする設定なので、何も重ねられません。タイトルのプロパティで「そのままコピー」のチェックを外してください。", why_no_recording: "先に、このタイトルの録画を選んでください。",
+    why_snd_copied: "このタイトルは音をそのままコピーする設定なので、何も重ねられません。タイトルのプロパティで「そのままコピー」のチェックを外してください。",
     snd_as: "元の音", snd_as_hint: "聞き比べます。音楽、音量、大きさの調整なしで、録画のままの音を流します。", snd_measuring: "音量はまだそろえていません（測定中）",
     rec_hint: "話し始めたい場所に再生ヘッドを置いてください。タイトルを再生しながら声を録音します。", rec_go: "録音", rec_stop: "止める", rec_again: "もう一度録音", rec_done: "閉じる", rec_mic: "マイク", rec_level: "マイクの音の大きさ",
     rec_hear: "録音中もタイトルの音を聞く（ヘッドホンで）", rec_asking: "マイクの許可を待っています…", rec_ready: "声は {t} から始まります。「録音」を押してください。", rec_wait: "録音しています。「止める」かスペースキーで終わります。", rec_keeping: "録音を保存しています…", rec_kept: "声をタイムラインに入れました。「もう一度録音」で録り直せます。",
@@ -1770,6 +1792,28 @@ const I18N = {
     fade_hold: "濃いまま残す部分", fade_hint: "メニューの上で図形の中の線をドラッグすると、消え始める位置を変えられます。", fade_grip: "ドラッグで消え始める位置を変える",
     // 2.0 look
     // 2.0 check
+    err_disc_damaged: "ディスクの {file} が壊れています（{what}）。",
+    err_disc_not_known: "ディスクの {file} に、oncemore の知らない書き方があります（{what}）。",
+    err_disc_no_file: "ディスクに {file} がありません。",
+    err_disc_unreadable: "{file} の {at} バイト目が読めません（{why}）。",
+    err_disc_no_file_system: "{file} はディスクイメージではありません（UDF も ISO 9660 もありません）。",
+    err_disc_no_image: "フォルダーにはイメージがありません。",
+    err_disc_protected: "コピー防止のかかったディスクなので、oncemore では開きません。",
+    step_try: "ディスクを試しています", try_tick: "書き込む前にディスクを試す", try_tick_hint: "できあがったディスクのボタンとチャプターを、プレーヤーと同じ決まりですべて押し、タイトルを最後まで読みます。問題のあるディスクは書き込みません。",
+    try_see: "試した結果を見る", try_see_faults: "見つかった問題を見る", try_now: "今すぐ試す", try_again: "もう一度試す", try_not: "ディスクは試していません。", try_stopped: "書き込みはしていません", try_first: "1 つ目：{x}",
+    try_anyway: "このまま書き込む…", try_anyway_on: "見つかった問題を残したまま書き込みます。", try_blocked: "先に、見つかった問題を見るか、「このまま書き込む…」を選んでください。",
+    try_note_none: "このイメージはまだ試していません。空のディスクを入れる前に、まず試します。", try_note_ok: "試しました。調べた範囲では問題ありません。", try_note_n: "試しました。問題が {n} 件あります。", try_note_1: "試しました。問題が 1 件あります。",
+    try_ended_n: "書き込みはしていません。問題が {n} 件あります", try_ended_1: "書き込みはしていません。問題が 1 件あります", try_ended_not: "書き込みはしていません。ディスクを試せませんでした",
+    cmd_try_disc: "ディスクを試す…", try_box_hint: "ディスクイメージ（.iso）、VIDEO_TS か BDMV の入ったフォルダー、またはドライブのディスクを選びます。読むだけなので、中身は変わらず、書き込みもしません。",
+    try_drives: "ドライブのディスク", try_no_drive: "ドライブに DVD も Blu-ray も入っていません。", try_look_again: "もう一度探す", try_chosen: "選んだもの：{x}", try_chosen_known: "選んだもの：{x}（前に試したことがあります）", try_compare: "開いているプロジェクトと比べる", try_compare_hint: "このプロジェクトから作ったディスクのときに使います。各ボタンの行き先を、今のプロジェクトの内容と照らし合わせます。",
+    try_go: "試す", why_dlg_disc_in: "書き込んだディスクを入れて、「もう一度探す」を押してください。", why_try: "先に、イメージ、ディスクの入ったフォルダー、ドライブのディスクのどれかを選んでください。", try_background: "作業に戻る", try_running: "閉じても続きます。「ファイル」›「ディスクを試す…」でまた表示できます。", try_empty: "ここにはフォルダーもディスクイメージもありません。",
+    try_burned: "書き込んだディスクを試す…", try_burned_hint: "書き込んだディスクをドライブに入れ直してください。ファイルを読み、イメージと少しずつ比べます。書き込みと同じくらいの時間がかかります。", try_burned_go: "比べる",
+    tried_title: "試した結果", tried_faults: "問題", tried_notes: "お知らせ", tried_starts: "最初に出るもの", tried_disc: "ディスク", tried_unseen: "見ていないもの", tried_button: "ボタン", tried_came: "出たもの", tried_right: "正しい", tried_wrong: "問題", tried_unpressed: "押していません",
+    tried_open_disc: "ディスクの設定を開く", tried_open_button: "このボタンを開く", tried_open_menu: "このメニューを開く", tried_open_title: "このタイトルを開く", tried_open_chapter: "このチャプターの位置でタイトルを開く", tried_hint: "できあがったディスクの映像なので、ここでは何も動かせません。ボタンを選ぶと、押したときに出たものが分かり、プロジェクトの中のそのボタンを開けます。",
+    tried_length: "ディスクでの長さ", tried_wanted: "プロジェクトでの長さ", tried_chapters: "チャプター", tried_sound: "音声", tried_subtitles: "字幕", tried_angles: "アングル", tried_busiest: "データが最も多い場面", tried_rate: "{at}（{r} Mbit/s）", tried_chapter: "チャプター {n}（{t}）", tried_last: "最後の映像",
+    tried_changed: "このディスクを作ったあとにプロジェクトが変わっています。今の内容で試すには、もう一度ビルドしてください。", tried_every: "すべての映像を調べる（時間がかかります）", tried_save: "結果を保存…", tried_saved: "保存しました：{x}", tried_back: "戻る", tried_picked: "{b}：{x}",
+    busy_try: "ディスクを試しています", ended_try_ok: "ディスクを試しました", ended_try_fail: "ディスクを試せませんでした", gd_try_disc: "書き込む前にディスクを試したい",
+    err_busy_try: "ディスクを試しているところです。", err_disc_faults: "ディスクに問題が {n} 件見つかりました。書き込みはしていません。イメージは残してあります。", err_try_failed: "ディスクを試せませんでした：{why}。書き込みはしていません。", err_not_a_disc: "{path} に DVD も Blu-ray もありません。", err_try_changed: "試しているあいだにディスクの中身が変わりました。もう一度試してください。",
     // 2.0 reopen
     // 2.0 encode
     bd_fit: "ディスクの容量を画質にいっぱい使う",
@@ -3202,8 +3246,13 @@ function renderTopbar() {
   st.className = "save-state" + (S.saveState === "error" ? " err" : "");
   renderSaveBanner();
   // the window title names the project, with * while it has unsaved changes
-  document.title = P() ? `${label}${saveShown() === "saved" ? "" : " *"} - oncemore` : "oncemore";
+  windowTitle();
 }
+// (S.titleNote: that nothing was burned, while the person is elsewhere)
+function windowTitle() {
+  document.title = (S.titleNote ? `${S.titleNote} - ` : "") + (P() ? `${P().disc?.label || ""}${saveShown() === "saved" ? "" : " *"} - oncemore` : "oncemore");
+}
+window.addEventListener("focus", () => { if (S.titleNote) { S.titleNote = null; windowTitle(); } });
 // The Tools panel under the menu bar: selection, text and zoom for the menu
 // viewer, new button / rectangle, a menu from a Photoshop file, Preview.
 function renderToolbar() {
@@ -3437,7 +3486,7 @@ function openModal(html, cls) {
   }
   modalGone();                 // (the dialog shown before is replaced)
   // (a dialog's heading is its command's name without the "…" that says a dialog comes)
-  $("#modal-body").innerHTML = html.replace(/^(\s*<h2>[^<]*?)…(?=<\/h2>)/, "$1"); $("#modal .modal-card").classList.remove("help-card", "fixed-buttons"); $("#modal").hidden = false;
+  $("#modal-body").innerHTML = html.replace(/^(\s*<h2>[^<]*?)…(?=<\/h2>)/, "$1"); $("#modal .modal-card").classList.remove("help-card", "fixed-buttons", "tried-card"); $("#modal").hidden = false;
   if (cls) $("#modal .modal-card").classList.add(cls);
   // (focus in the dialog, not left on the app behind it, which Tab reached
   // and changed while a dialog was waiting to put its result in; §155)
@@ -4666,7 +4715,7 @@ async function probe(path) {
   }
   return r;
 }
-const curTitle = () => (P().titles || []).find((x) => x.id === S.sel.id);
+const curTitle = () => (P()?.titles || []).find((x) => x.id === S.sel.id);
 // a title with nothing to build from yet (a slot of a project template, §184)
 const isSlot = (ti) => !!ti && !ti.source && !ti.clips && !ti.slideshow;
 function fillSlot(id, path) {
@@ -9458,7 +9507,7 @@ function renderBuild(m, jobOnly = false) {
   const logs = evs.filter((e) => e.event === "log").map(logLine);
   const d = P().disc, fmt = buildFormat(), kind = buildKind();
   const topHtml = `<button id="btn-check">${esc(t("check_project"))}</button><span class="spacer"></span>
-      <button class="primary build-go" id="start" ${job && !job.done ? "disabled" : ""}>${job && !job.done ? t("building") : t("build")}</button>
+      <button class="${triedStop(error) ? "" : "primary "}build-go" id="start" ${job && !job.done ? "disabled" : ""}>${job && !job.done ? t("building") : t("build")}</button>
       ${job && !job.done && (job.pausable || job.paused) && steps.at(-1)?.step !== "burn" ? `<button id="pause-job" ${job.cancelling ? "disabled" : ""}>${t(job.paused ? "resume_job" : "pause_job")}</button>` : ""}
       ${job && !job.done ? `<button id="cancel-job" ${job.cancelling ? "disabled" : ""}>${t(job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
       <button id="queue-add" title="${esc(t("queue_add_hint"))}" ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? "disabled" : ""}>${t("queue_add")}</button>`;
@@ -9469,11 +9518,12 @@ function renderBuild(m, jobOnly = false) {
       ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
       ${result.disc?.format === "avchd" ? `<p id="av-next">${esc(t(result.iso ? "av_done_disc" : "av_done_card"))}</p>` : ""}
       ${result.disc?.format === "uhd" ? `<p id="uhd-next">${esc(t("uhd_done"))}</p>` : ""}
+      ${triedLineHtml(result)}
       <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
       ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(warnText(w, S.check?.summary?.warning_codes || {}))}</li>`).join("")}</ul>` : ""}</div>` : ""}
-  ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2>${error.cancelled && errFields(error).message === "Stopped" ? "" : `<p id="build-error">${esc(jobError(error))}</p>`}
+  ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : triedStop(error) ? "try_stopped" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2>${error.cancelled && errFields(error).message === "Stopped" ? "" : `<p id="build-error">${esc(jobError(error))}</p>`}
       ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
-      ${error.image ? `<button id="burn-again" title="${esc(t("burn_again_hint"))}">${esc(t("burn_again"))}</button>` : ""}
+      ${triedStop(error) ? triedStopHtml(error) : error.image ? `<button id="burn-again" title="${esc(t("burn_again_hint"))}">${esc(t("burn_again"))}</button>` : ""}
       ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li>${pathHtml(i.path)} ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
       ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
   ${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
@@ -9507,6 +9557,7 @@ function renderBuild(m, jobOnly = false) {
     // (the image is made: only the writing is done again, with the dialog's drive; §477)
     const ba = $("#burn-again");
     if (ba) ba.onclick = () => api("/api/disc_image?" + new URLSearchParams({ path: error.image })).then((info) => burnImageRun(info)).catch((e) => alert(errText(e)));
+    triedBind($("#build-job"), result, error);
     const rv = $("#reveal");
     if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.avchd || result.bdmv) } }).catch((e) => alert(errText(e)));
   };
@@ -9560,6 +9611,7 @@ function renderBuild(m, jobOnly = false) {
       <div id="fit-box"></div>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="nocache" ${S.buildNoCache ? "checked" : ""}> ${t("no_cache")}</span></label>
       <div class="frow"><span class="fl"></span><span class="hint" id="fast-hint">${esc(t("fast_cache_hint"))}</span></div>
+      ${tryTickHtml(tryHere())}
       <label class="frow"><span class="fl">${t("start_at")}</span><input type="time" id="build-at" value="${esc(S.buildAt || "")}"></label>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("start_at_hint"))}</span></div></fieldset>
     <fieldset class="group"><legend>${t("disc_info")}</legend>
@@ -9600,6 +9652,7 @@ function renderBuild(m, jobOnly = false) {
   fitLineDraw();
   $("#fast").onchange = (e) => { S.buildFast = e.target.checked; fitLineDraw(); uhdTime(); };
   $("#nocache").onchange = (e) => { S.buildNoCache = e.target.checked; uhdTime(); };
+  tryTickBind();
   $("#build-at").onchange = (e) => (S.buildAt = e.target.value);     // (this start only, not saved: §233)
   bindQueue();
   bindJob();
@@ -9625,7 +9678,7 @@ async function startBuild() {
   try {
     // (built, and burned, from the project saved: a save that fails stops it)
     if (!(await savedOrSay())) return;
-    const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: buildKind(), fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined, at: S.buildAt || undefined } });
+    const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: buildKind(), fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined, at: S.buildAt || undefined, ...tryAsked() } });
     S.buildAt = "";
     S.job = { id: r.job, done: false, of: JSON.stringify(S.project) }; S.jobEvents = []; S.jobNext = 0;
     pollJob();
@@ -9715,7 +9768,7 @@ async function pollJob() {
     S.jobEvents.push(...r.events); S.jobNext = r.next; S.job.done = r.done; S.job.ok = r.ok;
     Object.assign(S.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling, paused: r.paused, pausable: r.pausable });
     S.job.misses = 0; S.job.lost = false;
-    if (r.done) jobEnded("build", r.ok, S.jobEvents.find((x) => x.event === "error")?.message);
+    if (r.done) jobEnded("build", r.ok, S.jobEvents.find((x) => x.event === "error")?.message, S.jobEvents.find((x) => x.event === "error"));
   } catch (e) {
     console.error(e);
     // (the job gone ends it; a server not answering is not a failed build:
@@ -9741,6 +9794,7 @@ async function queueAdd(path) {
   if (!path && !(await savedOrSay())) return;
   const body = path ? { path, kind } : { kind, format: fmt, fast: !!S.buildFast, no_cache: !!S.buildNoCache, joined: fmt === "mp4" && !!S.mp4Joined };
   if (path) Object.assign(body, { fast: !!S.buildFast, no_cache: !!S.buildNoCache });
+  Object.assign(body, tryAsked());
   const r = await api("/api/queue", { method: "POST", body });
   queueShow(r.queue);
 }
@@ -9774,7 +9828,7 @@ async function loadQueue() {
 function queueEnded(e) {
   syncBusy();
   const title = t(`ended_queue_${e.state === "done" ? "ok" : "fail"}`);
-  const body = e.state === "done" ? e.name : `${e.name}: ${String(e.code && I18N.en["err_" + e.code] ? errText(e) : e.error || "").slice(0, 200)}`;
+  const body = e.state === "done" ? (e.tried?.faults ? `${e.name}: ${saidIn(e.tried.line)}` : e.name) : `${e.name}: ${String(e.code && I18N.en["err_" + e.code] ? errText(e) : e.error || "").slice(0, 200)}`;
   const app = window.webkit?.messageHandlers?.oncemoreNotify;
   if (app) { app.postMessage(JSON.stringify({ title, body })); return; }
   if (!document.hidden && document.hasFocus()) return;
@@ -9801,7 +9855,7 @@ function queueHtml() {
     }
     const detail = e.state === "done" ? e.output || "" : ["failed", "cancelled"].includes(e.state) ? (e.code && I18N.en["err_" + e.code] ? errText(e) : e.error || "") : "";
     return `<li class="queue-item q-${e.state}" data-q="${esc(e.id)}"><div class="label"><span><b>${esc(e.name)}</b> <span class="muted">${esc(what(e))}</span></span><span class="row">${tools}</span></div>
-      <div class="hint mono" title="${esc(e.dir)}">${esc(e.dir)}</div><div class="hint q-status">${status}</div>${detail ? `<div class="hint mono q-detail">${esc(detail)}</div>` : ""}</li>`;
+      <div class="hint mono" title="${esc(e.dir)}">${esc(e.dir)}</div><div class="hint q-status">${status}</div>${detail ? `<div class="hint mono q-detail">${esc(detail)}</div>` : ""}${e.state === "done" && e.tried ? `<div class="hint q-tried ${e.tried.faults ? "warn" : ""}">${esc(saidIn(e.tried.line))}${e.tried.report ? ` <button class="linky" data-tried="${esc(e.tried.path)}">${esc(t(e.tried.faults ? "try_see_faults" : "try_see"))}</button>` : ""}</div>` : ""}</li>`;
   };
   return `<h3>${t("queue")}</h3>
     ${q.length ? `<ul class="steps queue-list">${q.map(row).join("")}</ul>` : `<p class="hint">${esc(t("queue_empty"))}</p>`}
@@ -9817,6 +9871,7 @@ function bindQueue() {
   box.querySelectorAll("[data-q-down]").forEach((b) => (b.onclick = () => post("move", { id: b.dataset.qDown, step: 1 })));
   box.querySelectorAll("[data-q-remove]").forEach((b) => (b.onclick = () => post("remove", { id: b.dataset.qRemove })));
   box.querySelectorAll("[data-q-cancel]").forEach((b) => (b.onclick = async () => { if (await jobAskStop(false)) post("cancel", { id: b.dataset.qCancel }); }));
+  box.querySelectorAll("[data-tried]").forEach((b) => (b.onclick = () => openTried(b.dataset.tried)));
   if ($("#queue-other")) $("#queue-other").onclick = () => folderBox("queue");
   if ($("#queue-clear")) $("#queue-clear").onclick = () => post("clear", {});
 }
@@ -9829,7 +9884,7 @@ const workspaceOf = (view) => (["flow", "sim", "build"].includes(view) ? view : 
 // user's config folder), as the Mac app's page has a new address each launch
 // and the browser's storage is kept per address; read from there at start,
 // written to both (DECISIONS §187)
-const PREF_KEYS = ["lang", "theme", "brightness", "skin", "left-w", "right-w", "timeline-h", "assistant"];
+const PREF_KEYS = ["lang", "theme", "brightness", "skin", "left-w", "right-w", "timeline-h", "assistant", "try_disc"];
 let PREFS = null;          // (the server's, once read)
 const store = { get(k, d) {
     if (PREFS && k in PREFS) return PREFS[k];
@@ -10207,16 +10262,10 @@ async function renderTimeline() {
   const box = $("#tl"), LABEL = 184;                                // (the tracks' names: .tl-label's width)
   const fit = Math.max(200, (box.clientWidth || 800) - LABEL - 16), zoomMax = Math.max(64, 100 * dur / fit);
   const zoom = S.tlZoom = Math.max(1, Math.min(zoomMax, S.tlZoom || 1));
-  $("#tl-head").innerHTML = `<span class="grip" aria-hidden="true"></span><div class="tabs"><button class="tab active" id="tl-pick" title="${esc(t("timelines"))}">${esc(ti.name || ti.id)}<span class="dd" aria-hidden="true">▾</span></button></div>
+  $("#tl-head").innerHTML = `${tlPickHtml(ti)}
     <span class="spacer"></span>
     <button class="tlz" id="tl-out" ${zoom <= 1 ? greyed("why_zoom_out") : `title="${esc(t("tl_zoom_hint"))}"`}>${ICONS.mtnS}</button><button class="tlz" id="tl-in" ${zoom >= zoomMax ? greyed("why_zoom_in") : `title="${esc(t("tl_zoom_hint"))}"`}>${ICONS.mtnL}</button>`;
-  // the tab's ▾: the other timelines (titles) to open
-  $("#tl-pick").onclick = (e) => {
-    e.stopPropagation();                 // (a click elsewhere closes popups)
-    const r = e.currentTarget.getBoundingClientRect();
-    openPopup(r.left, r.bottom, (P().titles || []).map((x) => ({ label: x.name || x.id, checkable: true,
-      checked: x.id === ti.id, run: () => select("title", x.id) })));
-  };
+  tlPickBind(ti);
   $("#tl-out").onclick = () => zoomTimeline(0.5);
   $("#tl-in").onclick = () => zoomTimeline(2);
   const width = fit * zoom;
@@ -12225,8 +12274,8 @@ function recClose(draw = true) {
   if (r.recorder?.state === "recording") { r.recorder.onstop = null; r.recorder.stop(); }
   recLetGo(r);
   recLock(false);
-  // (the voice just recorded plays on)
-  if (draw && P() && S.monPlays?.on()) recBar(); else if (draw && P()) { renderMain(); renderTimeline(); }
+  // (the voice just recorded plays on, or is about to: its Play is greyed while the picture is made ready)
+  if (draw && P() && (S.monPlays?.on() || sndPlay()?.disabled)) recBar(); else if (draw && P()) { renderMain(); renderTimeline(); }
 }
 const recError = (r, key) => { r.error = key; r.state = "ready"; recBar(); };
 async function recMic() {
@@ -12435,12 +12484,23 @@ function slidePlays(ti, video, msg) {
     if ($("#tl-tc")) $("#tl-tc").textContent = fmtTime(video.currentTime);
   };
 }
+// The timeline's tab, and its ▾: the other timelines (titles) to open
+const tlPickHtml = (ti) => `<span class="grip" aria-hidden="true"></span><div class="tabs"><button class="tab active" id="tl-pick" title="${esc(t("timelines"))}">${esc(ti.name || ti.id)}<span class="dd" aria-hidden="true">▾</span></button></div>`;
+function tlPickBind(ti) {
+  $("#tl-pick").onclick = (e) => {
+    e.stopPropagation();                 // (a click elsewhere closes popups)
+    const r = e.currentTarget.getBoundingClientRect();
+    openPopup(r.left, r.bottom, (P().titles || []).map((x) => ({ label: x.name || x.id, checkable: true,
+      checked: x.id === ti.id, run: () => select("title", x.id) })));
+  };
+}
 // A slideshow's timeline: a ruler, its music and its voices (its pictures are above, in the Monitor's place)
 function renderSlideTimeline(ti) {
   const box = $("#tl"), LABEL = 184, dur = sndLength(ti), width = Math.max(200, (box.clientWidth || 800) - LABEL - 16), pps = dur ? width / dur : 1;
   S.tl = { id: ti.id, x0: LABEL, pps, dur, zoom: 1, zoomMax: 1, at: LABEL, fps: 30 };
   const step = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((s) => s * pps >= 70) || 1200;
-  $("#tl-head").innerHTML = `<span class="grip" aria-hidden="true"></span><div class="tabs"><button class="tab active" id="tl-pick" disabled>${esc(ti.name || ti.id)}</button></div><span class="spacer"></span>`;
+  $("#tl-head").innerHTML = `${tlPickHtml(ti)}<span class="spacer"></span>`;
+  tlPickBind(ti);
   const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${way}><span class="tl-ico">${kind === "add" ? "＋" : ICONS.audio}</span><b>${esc(label)}</b></span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
   box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px"><div class="tl-row tl-top"><span class="tl-label tl-tcs"><span ${seen("time", "seen_time")}>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc">${fmtTime(S.playhead[ti.id] || 0)}</b></span><span ${seen("end", "seen_end")}>${esc(t("tc_source"))}:<br><b class="tc-amber" id="tl-len">${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px">${Array.from({ length: Math.floor(dur / step) + 1 }, (_, k) => `<span class="tick" style="left:${k * step * pps}px">${fmtTime(k * step, false).replace(/^00:/, "")}</span>`).join("")}</div></div>
     ${sndLanes(ti, lane, S.tl, box)}<div class="tl-playhead" id="tl-playhead"></div></div>`;
@@ -12933,6 +12993,287 @@ async function quickDesign(design) {
 // ---------------------------------------------------------------- 2.0: look
 
 // ---------------------------------------------------------------- 2.0: check
+// The disc is tried before it is burned (DECISIONS §496; the engine: rust/src/tried/). A build or a burn says it in its
+// result (`tried`) or its error (`disc_faults`, `try_failed`); the report is asked for by the disc's path.
+const tryOn = () => store.get("try_disc", true) !== false;
+const tryAsked = () => (is2() && !tryOn() ? { try: false } : {});
+const tryHere = () => is2() && ["dvd", "bluray"].includes(buildFormat());
+const tryKind = (info) => is2() && ["dvd", "bluray"].includes(info?.kind);
+const saidIn = (v) => (v ? v[LANG] ?? v.en ?? "" : "");
+const tryTickHtml = (here) => (here ? `<label class="frow"><span class="fl"></span><span><input type="checkbox" id="try-tick" ${tryOn() ? "checked" : ""}> ${esc(t("try_tick"))}</span></label>
+      <div class="frow"><span class="fl"></span><span class="hint">${esc(t("try_tick_hint"))}</span></div>` : "");
+const tryTickBind = (then) => { const c = $("#try-tick"); if (c) c.onchange = () => { store.set("try_disc", c.checked ? null : false); if (then) then(); }; };
+// what stopped a burn, in a few words, or null when it was something else
+function triedStop(e) {
+  if (e?.code === "try_failed") return t("try_ended_not");
+  if (e?.code !== "disc_faults") return null;
+  return e.count === 1 ? t("try_ended_1") : t("try_ended_n", { n: e.count ?? e.params?.n ?? "" });
+}
+// -- the build's card
+function triedLineHtml(result) {
+  const path = result.iso || result.video_ts || result.bdmv, r = result.tried;
+  if (!is2() || !path) return "";
+  return `<p id="tried-line" class="${r?.faults ? "warn" : ""}">${esc(r ? saidIn(r.line) : t("try_not"))}</p>${r?.first ? `<p class="hint" id="tried-first">${esc(t("try_first", { x: saidIn(r.first) }))}</p>` : ""}
+      <button id="tried-see">${esc(t(!r?.report ? "try_now" : r.faults ? "try_see_faults" : "try_see"))}</button>${result.burned && result.iso ? `
+      <button id="tried-burned">${esc(t("try_burned"))}</button>` : ""}`;
+}
+const triedStopHtml = (e) => `${e.first && LANG !== "en" ? `<p class="hint" id="tried-first">${esc(t("try_first", { x: saidIn(e.first) }))}</p>` : ""}<div class="row">
+      <button class="primary" id="tried-see">${esc(t(e.code === "disc_faults" ? "try_see_faults" : "try_again"))}</button><button id="burn-anyway">${esc(t("try_anyway"))}</button></div>`;
+function triedBind(box, result, error) {
+  const see = box?.querySelector("#tried-see"), on = box?.querySelector("#burn-anyway"), burned = box?.querySelector("#tried-burned");
+  const path = error?.image || result?.tried?.path || result?.iso || result?.video_ts || result?.bdmv, known = error ? error.code === "disc_faults" : !!result?.tried?.report;
+  if (see) see.onclick = () => (known ? openTried(path) : tryRun(path));
+  if (burned) burned.onclick = () => tryBurnedBox({ path: result.iso });
+  if (on) on.onclick = () => api("/api/disc_image?" + new URLSearchParams({ path: error.image }))
+    .then((info) => burnImageRun(info, 0, null, [], { accepted: error.report })).catch((e) => alert(errText(e)));
+}
+// -- the burn dialog: what is known of the image (B.tried: undefined while asked, null: not tried)
+const tryBlocks = (B) => tryKind(B.info) && tryOn() && !!B.tried?.faults && !B.accepted;
+function tryNoteAsk(B, render) {
+  if (!tryKind(B.info)) return;
+  api("/api/try?" + new URLSearchParams({ path: B.info.path })).then((got) => {
+    const r = got.report;
+    B.tried = r ? { faults: r.counts.faults, id: r.id } : null;
+    // (the answer given is for that report only)
+    if (r && B.accepted && B.accepted !== r.id && B.accepted !== "untried") B.accepted = null;
+    render();
+  }).catch(() => { B.tried = null; render(); });
+}
+function tryNoteHtml(B, busy) {
+  if (!tryKind(B.info) || B.tried === undefined) return "";
+  const n = B.tried?.faults || 0, failed = B.lanes.some((L) => L.events.some((e) => e.event === "error" && e.code === "try_failed"));
+  const line = !tryOn() ? t("try_not") : !B.tried ? t("try_note_none") : n ? t(n === 1 ? "try_note_1" : "try_note_n", { n }) : t("try_note_ok");
+  const off = busy ? "disabled" : "";
+  return `<div class="field" id="try-note"><span></span><span><span id="try-note-line" class="${n ? "warn" : "hint"}">${esc(line)}${B.accepted && tryOn() ? ` ${esc(t("try_anyway_on"))}` : ""}</span>
+      <span class="row">${B.tried ? `<button class="small" id="try-note-see" ${off}>${esc(t(n ? "try_see_faults" : "try_see"))}</button>` : ""}
+      ${tryOn() && !B.accepted && (n || failed) ? `<button class="small" id="burn-anyway" ${off}>${esc(t("try_anyway"))}</button>` : ""}</span></span></div>`;
+}
+function tryNoteBind(B, render) {
+  const see = $("#try-note-see"), on = $("#modal-body #burn-anyway"), burned = $("#bi-try-burned");
+  if (see) see.onclick = () => openTried(B.info.path, () => B.show());
+  if (on) on.onclick = () => { B.accepted = B.tried?.id || "untried"; render(); $("#bi-go")?.focus(); };
+  if (burned) burned.onclick = () => tryBurnedBox(B.info);
+  tryTickBind(render);
+}
+// -- trying a disc by itself: File > Try a disc…, "Try it now", the burned disc
+const tryBusy = () => !!S.trying && !S.trying.done;
+async function tryRun(path, more = {}) {
+  if (tryBusy()) { tryShow(); return; }
+  try {
+    const r = await api("/api/try", { method: "POST", body: { path, ...more } });
+    askToNotify();
+    tryFollow({ id: r.job, path, more });
+    tryShow();
+  } catch (e) { if ($("#fb-err")) $("#fb-err").textContent = errText(e); else alert(errText(e)); }
+}
+function tryFollow(job) {
+  if (S.trying?.id === job.id) return;
+  S.trying = { events: [], next: 0, misses: 0, done: false, more: {}, ...job };
+  syncBusy();
+  tryPoll(S.trying);
+}
+async function tryPoll(T) {
+  try {
+    const r = await api(`/api/jobs/${T.id}?since=${T.next}`);
+    T.events.push(...r.events); T.next = r.next; T.misses = 0; T.lost = false;
+    Object.assign(T, { done: r.done, ok: r.ok, elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling });
+  } catch (e) {
+    if (e.status === 404) { T.events.push({ event: "error", message: errText(e) }); T.done = true; T.ok = false; }
+    else if (++T.misses > JOB_MISSES) T.lost = true;
+  }
+  const shown = !!$("#try-running");
+  if (!T.done) { if (shown) tryShow(); setTimeout(() => tryPoll(T), T.lost ? JOB_LOST_POLL : T.misses ? 1000 : 400); return; }
+  const e = T.events.find((x) => x.event === "error"), r = T.events.find((x) => x.event === "result")?.tried;
+  if (!T.ok && e?.cancelled) { syncBusy(); if (shown) closeModal(); return; }
+  jobEnded("try", !!T.ok, e?.message);
+  if (T.ok && shown) openTried(r.path, null);
+  else if (T.ok) sayNote(saidIn(r.line));
+  else if (shown) tryShow();
+  else sayNote(errText(e));
+}
+function tryShow() {
+  const T = S.trying, e = T.done && T.events.find((x) => x.event === "error");
+  const f = T.events.filter((x) => x.event === "progress").at(-1)?.fraction || 0, pct = Math.round(f * 100);
+  const html = `<h2>${esc(t("cmd_try_disc").replace(/…$/, ""))}</h2><div id="try-running">
+    <div class="field"><span>${esc(t("disc"))}</span><span class="mono">${esc(T.path)}</span></div>
+    ${e ? `<div class="result-err" id="try-error"><p>${esc(jobError(e))}</p></div>`
+      : `${T.lost ? `<p class="hint warn">${esc(t("job_lost"))}</p>` : ""}<p>${esc(t("step_try"))} ${pct}%</p><div class="progress"><div style="width:${pct}%"></div></div><p class="hint">${esc(jobTimes(T))}</p><p class="hint">${esc(t("try_running"))}</p>`}
+    <div class="dlg-buttons"><span class="spacer"></span>${e ? `<button class="primary" id="try-other">${esc(t("ok"))}</button>`
+      : `<button id="try-cancel" ${T.cancelling ? "disabled" : ""}>${esc(t(T.cancelling ? "cancelling" : "cancel_job"))}</button><button class="primary" id="try-back">${esc(t("try_background"))}</button>`}</div></div>`;
+  // (drawn again in its place, the button in use kept)
+  const had = document.activeElement?.id;
+  if ($("#try-running")) $("#modal-body").innerHTML = html; else openModal(html);
+  if (had && $(`#modal-body #${had}`)) $(`#modal-body #${had}`).focus({ preventScroll: true });
+  if ($("#try-other")) $("#try-other").onclick = () => tryDiscBox();
+  if ($("#try-back")) $("#try-back").onclick = () => closeModal();
+  if ($("#try-cancel")) $("#try-cancel").onclick = async () => { if (await cancelJob(false, T.id)) { T.cancelling = true; if ($("#try-running")) tryShow(); } };
+}
+// the discs in the drives, in `box`; one pressed is given to `pick`
+function tryDrives(box, pick, only) {
+  const ask = () => api("/api/try_places").then((r) => {
+    if (!box.isConnected) return;
+    box.innerHTML = r.discs.length ? r.discs.map((d) => `<button class="fb-item" role="option" aria-selected="false" data-disc="${esc(d.path)}">${ICONS.disc} ${esc(d.name)} <span class="muted">${esc(t(d.kind === "bluray" ? "bi_bluray" : "bi_dvd"))}</span></button>`).join("")
+      : `<div class="hint">${esc(t("try_no_drive"))}</div>`;
+    box.querySelectorAll("[data-disc]").forEach((b) => (b.onclick = () => pick(b.dataset.disc, b)));
+    if (only && r.discs.length === 1) box.querySelector("[data-disc]").click();
+  }).catch((e) => { if (box.isConnected) box.innerHTML = `<div class="hint warn">${esc(errText(e))}</div>`; });
+  return ask();
+}
+const tryMark = (b) => $("#modal-body").querySelectorAll("[role=option]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+async function tryDiscBox() {
+  openModal(`<h2>${esc(t("cmd_try_disc"))}</h2><p class="hint">${esc(t("try_box_hint"))}</p>
+    <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}" aria-label="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
+    <div class="fb-list" id="td-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
+    <div class="field"><span>${esc(t("try_drives"))}</span><div class="row"><div id="td-drives" class="fb-list td-drives" role="listbox" aria-label="${esc(t("try_drives"))}"></div><button class="small shrink" id="td-look">${esc(t("try_look_again"))}</button></div></div>
+    <div class="hint" id="td-chosen" role="status"></div>
+    ${P() ? `<label class="field"><span></span><span><input type="checkbox" id="td-compare"> ${esc(t("try_compare"))}</span></label><div class="hint">${esc(t("try_compare_hint"))}</div>` : ""}
+    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="td-see" hidden></button><button id="fb-ok" class="primary" disabled data-why="${esc(t("why_try"))}">${esc(t("try_go"))}</button></div>`);
+  const list = $("#td-list"), gone = () => !list.isConnected;
+  let asked = 0, chosen = null, cur = null;
+  const go = () => { if (chosen) tryRun(chosen, { compare: $("#td-compare")?.checked || undefined }); };
+  const pick = async (path, b) => {
+    chosen = path; tryMark(b); $("#fb-ok").disabled = false; $("#fb-err").textContent = ""; $("#td-see").hidden = true;
+    $("#td-chosen").textContent = t("try_chosen", { x: path });
+    const got = await api("/api/try?" + new URLSearchParams({ path })).catch(() => null);
+    if (gone() || chosen !== path || !got?.report) return;
+    $("#td-chosen").textContent = t("try_chosen_known", { x: path });
+    Object.assign($("#td-see"), { hidden: false, textContent: t(got.report.counts.faults ? "try_see_faults" : "try_see"), onclick: () => triedView(got.report, got.changed, tryDiscBox) });
+  };
+  const show = async (path, fallback) => {
+    const mine = ++asked, typed = $("#fb-path").value;
+    try {
+      const r = await api("/api/dirs?" + new URLSearchParams({ path, files: "iso" }));
+      if (mine !== asked || gone()) return;
+      cur = r; if ($("#fb-path").value === typed) $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
+      const base = r.path.replace(/[\\/]$/, "") + "/", isDisc = (n) => ["VIDEO_TS", "BDMV"].includes(n.toUpperCase());
+      list.innerHTML = r.dirs.length || r.files.length
+        ? r.dirs.map((d) => (isDisc(d.name) ? `<button class="fb-item" role="option" aria-selected="false" data-pick="${esc(base + d.name)}">${ICONS.disc} ${esc(d.name)}</button>` : `<button class="fb-item" data-dir="${esc(d.name)}">▸ ${esc(d.name)}</button>`)).join("")
+          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-pick="${esc(base + f.name)}">${ICONS.disc} ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
+        : `<div class="hint">${esc(t("try_empty"))}</div>`;
+      list.querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => show(base + b.dataset.dir)));
+      list.querySelectorAll("[data-pick]").forEach((b) => { b.onclick = () => pick(b.dataset.pick, b); b.ondblclick = () => { pick(b.dataset.pick, b); go(); }; });
+    } catch (e) {
+      if (mine !== asked || gone()) return;
+      if (fallback) return show(fallback);
+      $("#fb-err").textContent = errText(e);
+    }
+  };
+  $("#fb-path").onchange = () => { const v = $("#fb-path").value.trim(); if (/\.iso$/i.test(v)) pick(v, null); else show(v); };
+  $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
+  $("#td-look").onclick = () => tryDrives($("#td-drives"), pick);
+  $("#fb-ok").onclick = go;
+  tryDrives($("#td-drives"), pick);
+  await show(outputDir(), S.dir);
+}
+// after a burn: the disc, put back in, beside the image it was burned from
+function tryBurnedBox(info) {
+  openModal(`<h2>${esc(t("try_burned"))}</h2><p>${esc(t("try_burned_hint"))}</p>
+    <div class="field"><span>${esc(t("file"))}</span><span class="mono">${esc(info.path)}</span></div>
+    <div class="field"><span>${esc(t("try_drives"))}</span><div class="row"><div id="td-drives" class="fb-list td-drives" role="listbox" aria-label="${esc(t("try_drives"))}"></div><button class="small shrink" id="td-look">${esc(t("try_look_again"))}</button></div></div>
+    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled data-why="${esc(t("why_dlg_disc_in"))}">${esc(t("try_burned_go"))}</button></div>`);
+  let chosen = null;
+  const pick = (path, b) => { chosen = path; tryMark(b); $("#fb-ok").disabled = false; };
+  $("#td-look").onclick = () => tryDrives($("#td-drives"), pick, true);
+  $("#fb-ok").onclick = () => chosen && tryRun(chosen, { image: info.path });
+  tryDrives($("#td-drives"), pick, true);
+}
+// -- the report
+async function openTried(path, back) {
+  try {
+    const got = await api("/api/try?" + new URLSearchParams({ path }));
+    if (got.report) triedView(got.report, got.changed, back);
+    else tryRun(path);             // (the disc is another one since: tried now)
+  } catch (e) { alert(errText(e)); }
+}
+// where in the project a fault or a button of the report is: what opens it there, or null
+function triedPlace(at) {
+  const p = P();
+  if (!p || !at) return null;
+  if (at.menu) {
+    const base = String(at.menu).replace(/[~#]\d+$/, ""), m = (p.menus || []).find((x) => x.id === at.menu) || (p.menus || []).find((x) => x.id === base);
+    if (!m) return generatedMenus().some((g) => g.id === at.menu) ? { word: "tried_open_menu", go: () => select("menu", at.menu) } : null;
+    const i = at.button ? (m.buttons || []).findIndex((b) => b.id === at.button) : -1;
+    return i >= 0 ? { word: "tried_open_button", go: () => gotoPath(`menu:${m.id}.buttons[${i}]`) } : { word: "tried_open_menu", go: () => select("menu", at.menu) };
+  }
+  const ti = at.title && (p.titles || []).find((x) => x.id === at.title);
+  if (!ti) return null;
+  const c = at.chapter > 1 ? chapterEntries(ti)[at.chapter - 1] : null;
+  return { word: c ? "tried_open_chapter" : "tried_open_title", go: () => { if (c) S.playhead[ti.id] = c.time; select("title", ti.id); } };
+}
+const TRIED_MARK = { right: "✓", wrong: "✕", unpressed: "–" };
+/** where what came is written on the menu's picture: beside the button as far as the next one, in it, or only its sign */
+function triedRoom(list, b) {
+  const end = b.x + b.w, row = list.filter((o) => o !== b && o.y < b.y + b.h + 2 && o.y + o.h > b.y - 2);
+  const right = Math.min(100, ...row.map((o) => o.x).filter((x) => x >= end - 1)) - end, left = b.x - Math.max(0, ...row.map((o) => o.x + o.w).filter((x) => x <= b.x + 1));
+  const room = right >= 25 ? right : left >= 25 ? left : 0;
+  return room ? [room === right ? "" : "left", `max-width:${Math.round((room / b.w) * 100)}%`] : [b.w >= 18 && b.h >= 16 ? "in" : "small", ""];
+}
+function triedView(r, changed, back) {
+  // (the disc of another project: nothing here to open)
+  const places = [], opener = (at) => {
+    const to = changed == null ? null : triedPlace(at);
+    return to ? `<button class="small" data-to="${places.push(to) - 1}">${esc(t(to.word))}</button>` : "";
+  };
+  // (a name of the project leads there, as everywhere)
+  const named = (name, at) => {
+    const to = changed == null ? null : triedPlace(at);
+    return to ? `<button class="linky" data-to="${places.push(to) - 1}" title="${esc(t(to.word))}">${esc(name)}</button>` : esc(name);
+  };
+  // (what starts first and the disc's name are set there)
+  const disc = () => (changed == null ? "" : `<button class="small" data-to="${places.push({ word: "tried_open_disc", go: () => select("disc") }) - 1}">${esc(t("tried_open_disc"))}</button>`);
+  const pic = (k, alt) => (k ? `<img alt="${esc(alt)}" loading="lazy" src="${esc(imgUrl("try_picture", { path: r.path, key: k, v: r.id }))}">` : "");
+  const says = (id, head, list) => (list.length ? `<section id="tr-${id}" class="tried-${id}"><h3>${esc(t(head))}</h3><ul>${list.map((x) => `<li><span>${esc(saidIn(x.say))}</span> ${opener(x.at)}</li>`).join("")}</ul></section>` : "");
+  const menu = (m, i) => {
+    const name = saidIn(m.name), state = (b) => t("tried_" + b.state), tip = (b) => `${b.label || b.id}: ${saidIn(b.came) || state(b)}`;
+    const rooms = m.buttons.map((b) => triedRoom(m.buttons, b));
+    return `<section id="tr-m${i}" class="tried-menu-part"><h3>${named(name, { menu: m.id })}</h3><div class="tried-menu"><div class="tried-picture">${pic(m.picture, name)}
+      ${m.buttons.map((b, j) => `<button class="tried-hot ${b.state} ${rooms[j][0]}" data-m="${i}" data-b="${j}" style="left:${b.x}%;top:${b.y}%;width:${b.w}%;height:${b.h}%" title="${esc(tip(b))}" aria-label="${esc(tip(b))}"><span aria-hidden="true" style="${rooms[j][1]}">${TRIED_MARK[b.state]}${rooms[j][0] === "small" ? "" : ` ${esc(saidIn(b.came))}`}</span></button>`).join("")}</div>
+      <table class="tried-table"><thead><tr><th>${esc(t("tried_button"))}</th><th>${esc(t("tried_came"))}</th><th></th><th></th></tr></thead><tbody>${m.buttons.map((b, j) => `<tr data-row="${i}-${j}"><td><button class="linky" data-m="${i}" data-b="${j}">${esc(b.label || b.id)}</button></td><td>${esc(saidIn(b.came))}</td><td class="tried-state ${b.state}">${TRIED_MARK[b.state]} ${esc(state(b))}</td><td>${opener({ menu: m.id, button: b.id })}</td></tr>`).join("")}</tbody></table></div></section>`;
+  };
+  const title = (ti, i) => {
+    const row = (k, v) => (v || v === 0 ? `<tr><th>${esc(t(k))}</th><td>${esc(v)}</td></tr>` : ""), all = (l) => l.map(saidIn).join(LANG === "ja" ? "、" : ", ");
+    const at = (n) => (changed == null ? null : triedPlace({ title: ti.id, chapter: n }));
+    const shot = (k, words, to) => (k ? (to ? `<button class="tried-shot" data-to="${places.push(to) - 1}" title="${esc(t(to.word))}">${pic(k, words)}<span>${esc(words)}</span></button>` : `<figure class="tried-shot">${pic(k, words)}<figcaption>${esc(words)}</figcaption></figure>`) : "");
+    return `<section id="tr-t${i}"><h3>${named(saidIn(ti.name), { title: ti.id })}</h3><table class="tried-table"><tbody>${row("tried_length", ti.length_text)}${row("tried_wanted", ti.wanted_text)}${row("tried_chapters", ti.chapters.length)}${row("tried_sound", all(ti.sounds))}${row("tried_subtitles", all(ti.subtitles))}${ti.angles > 1 ? row("tried_angles", ti.angles) : ""}${ti.busiest ? row("tried_busiest", t("tried_rate", { at: ti.busiest.at, r: ti.busiest.mbit.toFixed(1) })) : ""}</tbody></table>
+      <div class="tried-shots">${ti.chapters.map((c, k) => shot(c.picture, t("tried_chapter", { n: k + 1, t: c.text }), at(k + 1))).join("")}${shot(ti.last_picture, t("tried_last"), null)}</div></section>`;
+  };
+  const first = saidIn(r.first), n = r.faults.length, faults = says("faults", "tried_faults", r.faults), notes = says("notes", "tried_notes", r.notes);
+  const nav = [n && ["faults", `${t("tried_faults")} (${n})`], first && ["first", t("tried_starts")], ...r.menus.map((m, i) => [`m${i}`, saidIn(m.name)]), ...r.titles.map((x, i) => [`t${i}`, saidIn(x.name)]),
+    ["disc", t("tried_disc")], r.notes.length && ["notes", t("tried_notes")], ["unseen", t("tried_unseen")]].filter(Boolean);
+  openModal(`<div class="tried"><nav class="tried-nav" aria-label="${esc(t("tried_title"))}">${nav.map(([k, w]) => `<button data-go="${k}">${esc(w)}</button>`).join("")}</nav>
+    <div class="tried-body" tabindex="0" role="region" aria-label="${esc(t("tried_title"))}"><h2>${esc(t("tried_title"))}</h2><p class="mono hint">${esc(r.path)}</p>
+      <p id="tried-head" class="${n ? "warn" : ""}">${esc(saidIn(r.line))}</p><p>${esc(saidIn(r.end))}</p>
+      ${changed ? `<p class="warn" id="tried-changed">${esc(t("tried_changed"))}</p>` : ""}${faults}
+      ${first ? `<section id="tr-first"><h3>${esc(t("tried_starts"))} ${disc()}</h3><figure class="tried-shot tried-one">${pic(r.first_picture, first)}<figcaption>${esc(first.charAt(0).toUpperCase() + first.slice(1))}</figcaption></figure></section>` : ""}
+      ${r.menus.length ? `<p class="hint">${esc(t("tried_hint"))}</p>` : ""}${r.menus.map(menu).join("")}${r.titles.map(title).join("")}
+      <section id="tr-disc"><h3>${esc(t("tried_disc"))} ${disc()}</h3><table class="tried-table"><tbody>${r.disc.map((d) => `<tr><th>${esc(saidIn(d.name))}</th><td>${esc(saidIn(d.value))}</td></tr>`).join("")}</tbody></table></section>
+      ${notes}${says("unseen", "tried_unseen", r.unseen)}</div></div>
+    <div class="dlg-buttons">${back ? `<button id="tried-back">${esc(t("tried_back"))}</button>` : ""}${r.every_picture || r.image ? "" : `<button id="tried-every">${esc(t("tried_every"))}</button>`}<span class="hint" id="tried-saved" role="status"></span><span class="spacer"></span>
+      <button id="tried-save">${esc(t("tried_save"))}</button><button id="tried-ok" class="primary">${esc(t("ok"))}</button></div>`, "tried-card");
+  const box = $("#modal-body"), mark = (m, b) => {
+    box.querySelectorAll("[data-row].on, .tried-hot.on").forEach((x) => x.classList.remove("on"));
+    const row = box.querySelector(`[data-row="${m}-${b}"]`);
+    row.classList.add("on"); box.querySelector(`.tried-hot[data-m="${m}"][data-b="${b}"]`).classList.add("on");
+    row.scrollIntoView({ block: "nearest" });
+    return row;
+  };
+  box.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => box.querySelector(`#tr-${b.dataset.go}`).scrollIntoView({ block: "start" })));
+  // (a button of the picture leads to its row, where what opens it in the project is)
+  box.querySelectorAll(".tried-hot").forEach((b) => (b.onclick = () => { const row = mark(b.dataset.m, b.dataset.b); (row.querySelector("[data-to]") || row.querySelector("button")).focus({ preventScroll: true }); }));
+  box.querySelectorAll(".linky[data-m]").forEach((b) => (b.onclick = () => mark(b.dataset.m, b.dataset.b)));
+  box.querySelectorAll("[data-to]").forEach((b) => (b.onclick = () => { closeModal(); places[Number(b.dataset.to)].go(); }));
+  if (back) $("#tried-back").onclick = back;
+  if ($("#tried-every")) $("#tried-every").onclick = () => tryRun(r.path, { every: true });
+  $("#tried-ok").onclick = () => closeModal();
+  $("#tried-save").onclick = async () => {
+    const said = $("#tried-saved");
+    try {
+      const got = await api("/api/try_save", { method: "POST", body: { path: r.path, lang: LANG } });
+      said.innerHTML = `<span ${seen("reveal", "seen_reveal", `data-path="${esc(got.path)}"`)}>${esc(t("tried_saved", { x: got.path.split("/").pop() }))}</span>`;
+    } catch (e) { said.textContent = errText(e); }
+  };
+}
 
 // ---------------------------------------------------------------- 2.0: reopen
 
@@ -13213,6 +13554,7 @@ async function boot() {
 function resumeJob(job) {
   if (!job || job.queue) return;      // (the queue's builds: followed by loadQueue, §237)
   if (job.kind === "transcode" || job.kind === "slideshows") { if (!S.transcoding) followTranscode(job.id, job.kind); return; }
+  if (job.kind === "try_disc") { tryFollow({ id: job.id, path: job.path || "" }); return; }
   if (job.kind === "burn_image") {
     // (every writer burning: several at once are one dialog; §232)
     const all = (S.runningJobs || []).filter((j) => j.kind === "burn_image" && j.path === job.path);
@@ -13968,6 +14310,7 @@ const COMMANDS = {
   design_menus: { in2: true, run: designBox, when: () => hasProject() && canDesign(), why: () => "why_dz_title" },
   // 2.0 look
   // 2.0 check
+  try_disc: { in2: true, run: () => (tryBusy() ? tryShow() : tryDiscBox()), when: () => !!S.dir },
   // 2.0 reopen
   // 2.0 encode
   // 2.0 avchd
@@ -14022,6 +14365,7 @@ const MENU_2 = [
   ["new_menu", ["design_menus"]],
   // 2.0 look
   // 2.0 check
+  ["burn_image", ["try_disc"]],
   // 2.0 reopen
   // 2.0 encode
   // 2.0 avchd
@@ -14086,6 +14430,7 @@ function busyKind() {
   if (S.job && !S.job.done) return "build";
   if (S.transcoding && !S.transcoding.done) return S.transcoding.kind || "transcode";
   if (S.burnImage?.lanes?.some((L) => L.job && !L.job.done)) return "burn";
+  if (tryBusy()) return "try";
   if (queueBusy()) return "queue";
   return null;
 }
@@ -14113,9 +14458,11 @@ function askToNotify() {
 }
 // a long job is over: told when the person is elsewhere (the Mac app: a
 // notification and the Dock; the browser: a notification if allowed)
-function jobEnded(kind, ok, detail) {
+function jobEnded(kind, ok, detail, e) {
   syncBusy();
-  const title = t(`ended_${kind}_${ok ? "ok" : "fail"}`);
+  const stopped = triedStop(e), title = stopped || t(`ended_${kind}_${ok ? "ok" : "fail"}`);
+  // (in the window's title as well, until the person is back)
+  if (stopped && !document.hasFocus()) { S.titleNote = stopped; windowTitle(); }
   const body = ok ? (P()?.disc?.label || (S.dir || "").split("/").pop() || "") : String(detail || "").slice(0, 240);
   const app = window.webkit?.messageHandlers?.oncemoreNotify;
   if (app) { app.postMessage(JSON.stringify({ title, body })); return; }
@@ -14409,6 +14756,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
   if (!job && burnRunning()) { S.burnImage.show(); return; }
   const B = S.burnImage = { info, lanes: [burnLane(job?.device, copies, job, run), ...more.map((j) => burnLane(j.device, j.copies || 0, j, j))] };
   const kind = t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other");
+  B.accepted = run.accepted || null;
   // the hint for what went wrong, in the page's language (burn.py's PROBLEMS)
   const hint = (e) => (e.problem && I18N.en["bp_" + e.problem] ? t("bp_" + e.problem) : e.hint);
   const laneBusy = (L) => L.job && !L.job.done;
@@ -14423,16 +14771,16 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     const result = L.events.find((e) => e.event === "result");
     const step = L.events.filter((e) => e.event === "step").at(-1);
     // (the burner's own progress when its output says it, else none: §188)
-    const last = L.events.filter((e) => e.event === "progress" && e.step === "burn").at(-1);
-    const pct = step?.step === "burn" && last ? Math.round(last.fraction * 100) : null;
+    const last = L.events.filter((e) => e.event === "progress" && e.step === step?.step).at(-1);
+    const pct = ["burn", "try"].includes(step?.step) && last ? Math.round(last.fraction * 100) : null;
     const id = (x) => (solo ? `id="${x}"` : "");
-    const doing = step?.step === "wait" ? t("step_wait", { i: step.item }) : step?.step === "wait_disc" ? t("step_wait_disc")
+    const doing = step?.step === "try" ? t("step_try") : step?.step === "wait" ? t("step_wait", { i: step.item }) : step?.step === "wait_disc" ? t("step_wait_disc")
       : t(L.test ? "bi_testing" : "bi_burning");
     return `${busy && L.lost ? `<p class="hint warn" ${id("bi-lost")}>${esc(t("job_lost"))}</p>` : ""}${busy ? `<p ${id("bi-state")} class="bi-lane-state">${esc(doing)}${pct !== null ? ` ${pct}%` : ""}</p><div class="progress"><div style="width:${pct ?? 100}%"></div></div>${pct !== null && burnDetailText(last) ? `<p class="hint burn-detail" ${id("bi-detail")}>${esc(burnDetailText(last))}</p>` : ""}<p class="hint" ${id("job-times")}>${esc(jobTimes(L.job))}</p>` : ""}
       ${L.copies && !busy ? `<p ${id("bi-state")} class="bi-lane-state">✓ ${esc(t(L.copies === 1 ? "bi_done_1" : "bi_done_n", { n: L.copies }))}</p>` : ""}
       ${result && !busy && result.verified ? `<p ${id("bi-verified")} class="bi-verified">✓ ${esc(t("bi_verified"))}</p>` : ""}
       ${result && !busy && result.test ? `<p ${id("bi-tested")} class="bi-tested">✓ ${esc(t("bi_test_done"))}</p>` : ""}
-      ${error && !busy ? `<div class="result-err" ${id("bi-error")}><h3>✕ ${t(error.cancelled ? "build_cancelled" : "bi_failed")}</h3><p>${esc(jobError(error))}</p>${hint(error) ? `<p class="hint" ${id("bi-hint")}>${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}`;
+      ${error && !busy ? `<div class="result-err" ${id("bi-error")}><h3>✕ ${t(error.cancelled ? "build_cancelled" : triedStop(error) ? "try_stopped" : "bi_failed")}</h3><p>${esc(jobError(error))}</p>${hint(error) ? `<p class="hint" ${id("bi-hint")}>${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}`;
   };
   const render = () => {
     if (S.burnImage !== B || $("#modal").hidden) return;
@@ -14446,12 +14794,14 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     $("#modal-body").innerHTML = `<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
       <div class="field"><span>${t("file")}</span><span class="mono" id="bi-path">${esc(info.path)}</span></div>
       <div class="field"><span></span><span id="bi-kind">${esc(kind)}${info.bytes != null ? ` · ${fmtBytes(info.bytes)}` : ""}</span></div>
+      ${tryNoteHtml(B, busy)}
       <div class="field"><span>${t("recorder")}</span>${driveFieldHtml("bi-device", busy)}</div>
       ${others().length ? `<div class="field"><span>${t("bi_also")}</span><span id="bi-also">${others().map((d) => `<label class="row"><input type="checkbox" class="bi-also" value="${esc(d.device)}" ${also.includes(d.device) ? "checked" : ""} ${off}> ${esc(d.name)}</label>`).join("")}</span></div>` : ""}
       <label class="field"><span>${t("burn_speed")}</span>${selectHtml("speed", burnSpeedOptions(), String(S.burnSpeed ?? P()?.disc?.burn_speed ?? "__none__"), `id="bi-speed" ${off}`)}</label>
       <div class="hint">${esc(t("bi_hint"))} ${esc(t("burn_speed_hint"))}</div>
       <label class="field"><span></span><span><input type="checkbox" id="bi-test" ${S.burnTest ? "checked" : ""} ${off}> ${esc(t("bi_test"))}</span></label>
       ${S.burnTest ? `<div class="hint" id="bi-test-hint">${esc(t("bi_test_hint"))}</div>` : ""}
+      ${tryKind(info) ? `<label class="field"><span></span><span><input type="checkbox" id="try-tick" ${tryOn() ? "checked" : ""} ${off}> ${esc(t("try_tick"))}</span></label>` : ""}
       <label class="field"><span></span><span><input type="checkbox" id="bi-auto" ${S.burnAuto ? "checked" : ""} ${S.burnTest ? "disabled" : off} data-why="${esc(t(S.burnTest ? "why_bi_auto" : "why_dlg_burning"))}"> ${esc(t("bi_auto"))}</span></label>
       ${S.burnAuto && !S.burnTest ? `<label class="field"><span>${t("bi_copies")}</span><input type="number" id="bi-copies" min="1" step="1" style="width:90px" value="${S.burnCopies || 2}" title="${esc(t("copies_hint"))}" ${off}></label>` : ""}
       <label class="field"><span>${t("start_at")}</span><input type="time" id="bi-at" value="${esc(S.burnAt || "")}" ${off}></label>
@@ -14462,10 +14812,12 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
       ${busy ? `<p class="hint" id="bi-no-pause">${esc(t("burn_no_pause"))}</p>` : ""}
       <div class="dlg-buttons"><button id="bi-choose" ${off} data-why="${esc(t("why_dlg_burning"))}">${t("bi_choose")}</button><span class="spacer"></span>
         ${busy && solo ? `<button id="cancel-job" ${B.lanes[0].job.cancelling ? "disabled" : ""}>${t(B.lanes[0].job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
-        <button id="bi-go" class="primary" ${off} data-why="${esc(t("why_dlg_burning"))}">${t(anyError ? "bi_again" : anyCopies ? "bi_another" : "bi_go")}</button></div>`;
+        ${!busy && anyCopies && tryKind(info) ? `<button id="bi-try-burned">${esc(t("try_burned"))}</button>` : ""}
+        <button id="bi-go" class="primary" ${busy || tryBlocks(B) ? "disabled" : ""} data-why="${esc(t(busy ? "why_dlg_burning" : "try_blocked"))}">${t(anyError ? "bi_again" : anyCopies ? "bi_another" : "bi_go")}</button></div>`;
     bindDriveField("bi-device", render);
     $("#bi-speed").onchange = (e) => (S.burnSpeed = e.target.value);
     $("#bi-choose").onclick = () => burnImageBox();
+    tryNoteBind(B, render);
     $("#modal-body").querySelectorAll(".bi-also").forEach((c) => (c.onchange = () => {
       S.burnAlso = [...$("#modal-body").querySelectorAll(".bi-also:checked")].map((x) => x.value);
     }));
@@ -14499,7 +14851,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     const result = L.events.find((x) => x.event === "result");
     // (a test write is no copy)
     if (L.job.done && L.job.ok && !result?.test) L.copies += 1;
-    if (L.job.done) jobEnded("burn", L.job.ok, L.events.find((x) => x.event === "error")?.message);
+    if (L.job.done) { const e = L.events.find((x) => x.event === "error"); jobEnded("burn", L.job.ok, e?.message, e); tryNoteAsk(B, render); }
     // the next copy by itself: it waits for a blank disc in this writer (§233)
     if (L.job.done && L.job.ok && L.auto && !result?.test && L.copies < L.target) startLane(L, { wait_blank: true });
     render();
@@ -14508,7 +14860,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
   const startLane = async (L, extra = {}) => {
     try {
       const sp = S.burnSpeed ?? $("#bi-speed")?.value;
-      const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: L.device || undefined, speed: sp && sp !== "__none__" ? sp : undefined, test: L.test || undefined, copies: L.copies || undefined, target: L.auto ? L.target : undefined, ...extra } });
+      const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: L.device || undefined, speed: sp && sp !== "__none__" ? sp : undefined, test: L.test || undefined, copies: L.copies || undefined, target: L.auto ? L.target : undefined, ...tryAsked(), ...(B.accepted && tryOn() ? { accepted: B.accepted } : {}), ...extra } });
       L.job = { id: r.job, done: false }; L.events = []; L.next = 0; L.misses = 0;
       render(); poll(L);
     } catch (e) {
@@ -14541,6 +14893,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
   };
   B.show = () => { openModal(""); render(); };
   B.show();
+  tryNoteAsk(B, render);
   for (const L of B.lanes) if (L.job) poll(L);
 }
 function importAsMenu(path, popupFor) {
@@ -15872,6 +16225,7 @@ const GUIDE = [
   { id: "design_menus", in2: true, group: "menus", go: { cmd: "design_menus", at: "#dz-cards" } },
   // 2.0 look
   // 2.0 check
+  { id: "try_disc", group: "write", in2: true, go: { cmd: "try_disc", at: "#td-list" } },
   // 2.0 reopen
   // 2.0 encode
   { id: "as_it_is", group: "write", in2: true, go: { need: "recording", at: "#ti-enc", where: ["properties", "prop_title", "enc_how"] } },

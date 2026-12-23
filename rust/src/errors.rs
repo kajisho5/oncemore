@@ -39,6 +39,7 @@ pub fn exit_code(class: &str) -> Option<i64> {
         "ProjectError" => Some(2),
         "MissingToolsError" => Some(3),
         "ToolFailedError" => Some(4),
+        "DiscFaultsError" => Some(5),
         "Cancelled" => Some(130),
         _ => None,
     }

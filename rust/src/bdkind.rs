@@ -21,7 +21,7 @@ pub struct Kind {
     /// the most and the least the picture may take
     pub max_bps: i64,
     pub min_bps: i64,
-    /// the coded picture buffer
+    /// the coded picture buffer: no more than the stream brings in time
     pub buffer: i64,
     pub hevc: bool,
     pub rates: &'static [Rate],
@@ -41,7 +41,9 @@ pub const KINDS: [Kind; 4] = [
     },
     Kind {
         video: "1080p", width: 1920, height: 1080, level: 42, mux_bps: 28_000_000, max_bps: 25_200_000, min_bps: 4_000_000,
-        buffer: 25_000_000, hevc: false, rates: &[(FILM, (6, 1)), ((50, 1), (6, 6)), (NTSC2, (6, 7))],
+        // (with 25 Mbit the pictures of a busy first second came up to 59 ms after they were due: 28 Mbit/s bring less
+        // than that in the 0.7 s ffmpeg sends a picture ahead)
+        buffer: 18_000_000, hevc: false, rates: &[(FILM, (6, 1)), ((50, 1), (6, 6)), (NTSC2, (6, 7))],
     },
     Kind {
         video: "2160", width: 3840, height: 2160, level: 153, mux_bps: 63_450_000, max_bps: 50_000_000, min_bps: 4_000_000,

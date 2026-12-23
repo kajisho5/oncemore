@@ -27,6 +27,7 @@ pub mod sound;
 pub mod menus;
 // look
 // check
+pub mod check;
 // reopen
 // encode
 pub mod encode;
@@ -169,7 +170,7 @@ impl From<PyErr> for Fail {
                 code: g("code"),
                 params: g("params"),
             },
-            "OncemoreError" | "PsdError" | "MissingToolsError" | "ToolFailedError" | "Cancelled" => {
+            "OncemoreError" | "PsdError" | "MissingToolsError" | "ToolFailedError" | "DiscFaultsError" | "Cancelled" => {
                 let details = match g("details") {
                     Json::Obj(d) => d,
                     _ => vec![],
@@ -677,7 +678,7 @@ fn route(app: &Arc<App>, conn: &mut Conn, req: &Request) {
     if token.is_empty()
         && !ctx.query.is_empty()
         && (method == "GET" || method == "HEAD")
-        && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?", "/api/sound_preview?", "/api/title_frame?", "/api/still?", "/api/design_font?"]
+        && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?", "/api/sound_preview?", "/api/title_frame?", "/api/still?", "/api/design_font?", "/api/try_picture?"]
             .iter()
             .any(|p| req.path.starts_with(p))
     {

@@ -829,6 +829,7 @@ oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # one ver
 oncemore queue <project> <project> ... [--kind iso|folder] [--format dvd|bluray|avchd|uhd|web|mp4] [--fast] [--no-cache]   # several projects built one after another
 oncemore request request.json                  # check a build request (titles, chapters, menu texts, subtitles) and give its token
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
+oncemore try <disc.iso | folder> [--project P] [--every-picture] [--save FILE]   # try a finished disc: every button, chapter and title, as a player would; 5 when a fault was found (2.0)
 oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--copies N [--auto]] [--speed max|1-16] [--test] [--at HH:MM]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between; several writers at once; a test write
 oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast]   # the titles as MP4 to share, with chapters; --joined: the whole show in one file
 oncemore print-files <project> [--only jacket|label] [--case dvd|bluray] [--paper a4|letter] [-o DIR]   # a case insert and a disc label as PDF, in exports/
@@ -1125,7 +1126,8 @@ convert-chapter-menu`), `project_templates` and
 `import_from_template` (as `oncemore template list` / `import`), `build` with
 `build_status` (in the background: a DVD or Blu-ray image or folder, in 2.0 also
 `avchd` and `uhd`, in
-`<project>/output`), `doctor`. A project that would be invalid is never
+`<project>/output`), `try_disc` (a finished disc tried, with its report; 2.0),
+`doctor`. A project that would be invalid is never
 written; the issues go back to the assistant to correct. Only folders inside
 your home folder are touched (`--root DIR`, repeatable, to allow others or
 narrow it). Nothing leaves your computer except through the assistant you
@@ -2305,6 +2307,17 @@ By hand:
   while a burn runs shows the dialog with the writers burning, each one's
   count of copies and the copies still to come by themselves; an image it cannot read then is
   shown without a size, not as 0 B.
+* **The disc is tried before it is burned** — after a build, and before an image is burned, oncemore plays the
+  finished disc on paper: it reads the image itself (not what it meant to write), presses every button of every menu,
+  every chapter and the remote's keys, reads each title to its end, opens the first, the last and each chapter's
+  picture, and holds what came against the project. **A fault stops the burn**: nothing is burned, the image is kept,
+  and **Burn it anyway…** goes on. The result says how much was pressed, and **See what was tried** opens the report: the
+  menus as they are on the disc with what each button leads to, the titles, and what was *not* looked at. How it
+  sounds and how your own player behaves is always in that last list. `oncemore try disc.iso [--project DIR] [--every-picture]
+  [--save report.html]` does the same (exit code 5 when a fault was found), `burn` tries first (`--no-try`,
+  `--burn-anyway`), `build` and `iso` with `--try`. **File > Try a disc…** takes an image, a folder or a disc in the
+  drive, and **Try the burned disc…** compares a burned disc with its image. The tick *Try the disc before it is
+  burned* (Build) switches it off. Web and MP4 are not tried. (2.0)
 * **Start at** — `--at 22:30` on `burn`, `iso` and `build` (Build's and the
   burn dialog's *Start at*) waits until that time of day (tomorrow when it
   has gone by) before it starts. In the app the waiting job is the one job

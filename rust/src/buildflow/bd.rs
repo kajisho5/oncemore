@@ -872,6 +872,7 @@ impl<'e> Build<'e> {
             angles,
             tails,
         };
+        crate::tried::made::bluray(p, &parts);
         let disc = bluray::write_bdmv(p, &bd_titles(p), &parts, out_dir)?;
         if p.disc.uhd.as_ref().is_some_and(|u| u.aacs) {
             pyos::makedirs(&join(out_dir, "AACS"), true)?;

@@ -46,6 +46,7 @@ the install hint from the output.
 | Several projects built one after another, each into its own output folder (`disc.output_folder`, else `output/`) as the app's Build does | `oncemore queue <project> <project> ... [--kind iso\|folder] [--format dvd\|bluray\|avchd\|uhd\|web\|mp4] [--fast] [--no-cache] --json` |
 | A disc from a typed build request (titles, named chapters, menu texts, subtitle tracks; `schema/build-request.schema.json`): check it and get its token | `oncemore request request.json --json` |
 | Build that request once the user has confirmed what `request` showed | `oncemore iso --request request.json --confirm <token> -o disc.iso [--fast] --json` (or `build --request ... -o out/`) |
+| Try a finished disc before it is burned (2.0) | `oncemore try disc.iso [--project DIR] [--every-picture] [--save report.html] --json` (exit 5: a fault was found) |
 | Burn the image (only on request) | `oncemore burn disc.iso [--device DEV ...] [--layer-break auto\|none\|SECTOR] [--copies N [--auto]] [--speed max\|1-16] [--test] [--at HH:MM] --json` |
 | A case insert and a disc label as PDF, in `exports/` | `oncemore print-files <project> [--only jacket\|label] [--case dvd\|bluray] [--paper a4\|letter] [-o DIR] --json` |
 | A DVD's titles and chapters taken back as titles of a project | `oncemore import-disc <VIDEO_TS folder \| disc.iso> [<project>] [--title N] [--list] --json` |

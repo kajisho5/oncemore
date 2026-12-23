@@ -41,8 +41,10 @@ class Avchd(Case):
     def made(self, d, name="out", *more, command="build"):
         """The project built as AVCHD: {title: (its stream, its codes and rate)} and the last event"""
         out = os.path.join(d, name)
-        done = self.events(command, d, "--format", "avchd", "--fast", "-o", out, *more)[-1]
+        # (and the card or disc is tried: played by the app's own player, all of it read)
+        done = self.events(command, d, "--format", "avchd", "--fast", "-o", out, "--try", *more)[-1]
         self.assertNotIn("error", done, done)
+        self.assertEqual((done["tried"].get("faults"), done["tried"].get("first")), (0, None), done["tried"])
         return done
 
     @staticmethod

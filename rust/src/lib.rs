@@ -116,6 +116,7 @@ pub mod looks;
 pub mod stills;
 // look
 // check
+pub mod tried;
 // reopen
 // encode
 pub mod bdfit;

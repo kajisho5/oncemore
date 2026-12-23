@@ -94,7 +94,7 @@ struct Batch<'x> {
 impl batch::Host for Batch<'_> {
     fn build_iso(&self, p: &Project, image: &str, build_dir: &str, fast: bool, cache: bool) -> Result<Json> {
         let mut rep = self.rep.borrow_mut();
-        Make { cx: self.cx, rep: &mut rep }.any("iso", p, image, fast, true, cache, "builtin", Some(build_dir))
+        Make { cx: self.cx, rep: &mut rep, tries: false }.any("iso", p, image, fast, true, cache, "builtin", Some(build_dir))
     }
     fn remove_on_failure(&self, build_dir: &str, e: PyErr) -> PyErr {
         work::remove_on_failure(build_dir, e)
@@ -648,7 +648,7 @@ impl Run<'_> {
             _ => "dvd",
         };
         let build_dir = self.str("build_dir").filter(|d| !d.is_empty());
-        let mut res = Make { cx: &cx, rep: &mut self.rep }.any(what, &p, &out, fast, keep, cache, &iso_tool, build_dir.as_deref())?;
+        let mut res = Make { cx: &cx, rep: &mut self.rep, tries: false }.any(what, &p, &out, fast, keep, cache, &iso_tool, build_dir.as_deref())?;
         if let (Some(req), "iso") = (&req, what) {
             // _check_chapters(res, request, image, rep)
             let image = text_of(&at(&res, "iso"));
@@ -667,9 +667,12 @@ impl Run<'_> {
                 json::set(r, "verified", obj(vec![("chapters", got)]));
             }
         }
+        if self.flag("try") && !self.flag("no_try") {
+            crate::tried::job::after_build(&cx, &mut self.rep, &mut res)?;
+        }
         let g = |k: &str| text_of(&at(&res, k));
         let bytes = |k: &str| gib(at(&res, k).f());
-        let human = match what {
+        let mut human = match what {
             "avchd_iso" => format!("AVCHD image for a Blu-ray disc written to {} ({}, UDF 2.50)", g("iso"), bytes("iso_bytes")),
             "uhd_iso" => format!("4K Blu-ray image written to {} ({}, UDF 2.50); try one disc in your player before you make more", g("iso"), bytes("iso_bytes")),
             "bluray_iso" => format!("Blu-ray image written to {} ({}, UDF 2.50)", g("iso"), bytes("iso_bytes")),
@@ -694,7 +697,12 @@ impl Run<'_> {
             "bluray" | "uhd" => format!("BDMV written to {} ({})", g("bdmv"), bytes("bytes")),
             _ => format!("VIDEO_TS written to {} ({})", g("video_ts"), bytes("bytes")),
         };
-        self.result(res, human)
+        let tried = at(&res, "tried");
+        if tried.truthy() {
+            human += &format!("\n{}", crate::tried::report::said(tried.get("line"), "en"));
+        }
+        self.result(res, human)?;
+        Ok(if at(&tried, "faults").f() > 0.0 { 5 } else { 0 })
     }
 
     pub(super) fn export_mp4(&mut self) -> Result<i32> {
@@ -754,7 +762,7 @@ impl Run<'_> {
         let host = CliHost::new(self.env, &Json::Arr(words), "/");
         let l = buildqueue::Loader { schema: &schema, host: &host, v313: self.env.flavor.v313 };
         let home = self.env.home.clone();
-        let mut make = Make { cx: &cx, rep: &mut self.rep };
+        let mut make = Make { cx: &cx, rep: &mut self.rep, tries: false };
         let res = buildqueue::run(&projects, &mut make, &kind, fmt.as_deref(), fast, cache, &l, &home)?;
         let builds = list(&res, "builds");
         let failed = at(&res, "failed").f() as usize;
@@ -773,6 +781,34 @@ impl Run<'_> {
         let human = format!("{} of {} project(s) built\n{}", builds.len() - failed, builds.len(), lines.join("\n"));
         self.result(res, human)?;
         Ok(if failed > 0 { 1 } else { 0 })
+    }
+
+    /// try: a disc is tried (2.0). It ends with 5 when faults were found.
+    pub(super) fn try_disc(&mut self) -> Result<i32> {
+        use crate::tried::{job, report, run};
+        let path = run::disc_path(&self.str("path").unwrap_or_default());
+        let expect = match self.str("project").filter(|p| !p.is_empty()) {
+            Some(project) => {
+                let bluray = !crate::tried::files::Files::open(&path)?.discs().iter().any(|d| d.0 == crate::tried::files::Kind::Dvd);
+                let p = self.load(&project, true, Some(if bluray { "bluray" } else { "dvd" }))?;
+                let cx = self.cx();
+                let text = std::fs::read_to_string(&p.path).ok();
+                Some(job::from_project(&cx, &mut self.rep, p, bluray, text)?)
+            }
+            None => None,
+        };
+        let cx = self.cx();
+        let every = self.flag("every_picture");
+        let project = expect.as_ref().map(|e| e.project.base_dir.clone());
+        let r = job::try_disc(&cx, &mut self.rep, &path, expect, every, None)?;
+        if let Some(out) = self.str("save").filter(|f| !f.is_empty()) {
+            let folder = job::find(&path, project.as_deref())?.map_or(String::new(), |f| f.1);
+            std::fs::write(&out, report::html(&r, &folder, "en")).map_err(|e| pypath::os_error(&e, &out))?;
+        }
+        let faults = report::faults(&r);
+        let human = report::lines(&r, "en");
+        self.result(r, human)?;
+        Ok(if faults > 0 { 5 } else { 0 })
     }
 
     pub(super) fn burn(&mut self) -> Result<i32> {
@@ -809,8 +845,17 @@ impl Run<'_> {
             test,
             ..Default::default()
         };
-        work::wait_until(when.as_ref(), &mut self.rep)?;
         let (iso, cx) = (self.str("iso").unwrap_or_default(), self.cx());
+        if !self.flag("no_try") {
+            use crate::tried::job;
+            let anyway = self.flag("burn_anyway").then_some(job::ANYWAY);
+            let tried = job::before_burn(&cx, &mut self.rep, &iso, anyway, None)?;
+            if tried.truthy() {
+                let line = crate::tried::report::said(tried.get("line"), "en");
+                self.rep.step(&s("try"), &s(&line), &Json::Null);
+            }
+        }
+        work::wait_until(when.as_ref(), &mut self.rep)?;
         let mut res = Json::Null;
         for n in 1..=copies {
             if n > 1 && auto {

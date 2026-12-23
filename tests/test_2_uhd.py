@@ -47,8 +47,10 @@ class Disc(Case):
         return path
 
     def build(self, d, *more, command="build", out="out", fast=True):
-        done = self.events(command, d, "--format", "uhd", *(["--fast"] if fast else []), "-o", os.path.join(d, out), *more)
+        # (and the disc is tried: played by the app's own player, all of it read)
+        done = self.events(command, d, "--format", "uhd", *(["--fast"] if fast else []), "-o", os.path.join(d, out), "--try", *more)
         self.assertNotIn("error", done[-1], done[-1])
+        self.assertEqual((done[-1]["tried"].get("faults"), done[-1]["tried"].get("first")), (0, None), done[-1]["tried"])
         return done[-1], [e.get("message", "") for e in done]
 
     @staticmethod

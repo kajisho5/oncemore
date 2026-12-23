@@ -78,11 +78,12 @@ enum Stop {
     Internal(String, String),
 }
 
-const ONCEMORE: [&str; 8] = [
+const ONCEMORE: [&str; 9] = [
     "OncemoreError",
     "ProjectError",
     "MissingToolsError",
     "ToolFailedError",
+    "DiscFaultsError",
     "Cancelled",
     "PsdError",
     "SaveConflict",
@@ -745,7 +746,7 @@ impl<'a> Server<'a> {
                 let fmt = fmt.as_str().map(str::to_string);
                 let job = self
                     .app(&d)
-                    .start_build(&kind.to_str(), flag("fast"), true, Json::Null, fmt, false, &Json::Null)
+                    .start_build(&kind.to_str(), flag("fast"), true, Json::Null, fmt, false, &Json::Null, true)
                     .map_err(gui::run::py_of)?;
                 Ok(obj(vec![("job", s(&job.id)), ("folder", s(&d)), ("output", Json::Str(pypath_join(&d, "output")))]))
             }
@@ -768,6 +769,24 @@ impl<'a> Server<'a> {
                     items.retain(|(k, _)| k != "state");
                 }
                 Ok(res)
+            }
+            // check
+            "try_disc" => {
+                use crate::tried::{job, report, run};
+                let d = self.project_dir(args)?;
+                let disc = get("disc").to_str();
+                let disc = if self.expanduser(&disc).starts_with('/') { disc } else { pypath_join(&d, &disc) };
+                let disc = run::disc_path(&self.path(&Json::Str(disc), "disc")?);
+                if !std::path::Path::new(&disc).exists() {
+                    return tool(format!("disc: {disc} not found"));
+                }
+                if !flag("compare") && !flag("every_picture") {
+                    if let Some((r, _)) = job::find(&disc, Some(&d))? {
+                        return Ok(obj(vec![("tried", job::brief(&r)), ("report", Json::Str(report::lines(&r, "en")))]));
+                    }
+                }
+                let job = self.app(&d).start_try(&disc, None, flag("compare"), flag("every_picture")).map_err(gui::run::py_of)?;
+                Ok(obj(vec![("job", s(&job.id)), ("folder", s(&d)), ("disc", s(&disc))]))
             }
             "chapters_from_names" => self.chapters_from_names(args),
             "import_psd" => {
