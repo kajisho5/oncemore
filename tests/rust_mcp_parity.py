@@ -35,7 +35,7 @@ import tempfile
 import time
 import unittest
 
-from tests.rust_gui_parity import CARGO, build_rust, full_disk
+from tests.rust_gui_parity import CARGO, build_rust, full_disk, setUpModule, tearDownModule  # noqa: F401 (§491)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODERN = {"io.modelcontextprotocol/protocolVersion": "2026-07-28",

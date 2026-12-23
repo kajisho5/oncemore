@@ -4428,8 +4428,10 @@ async function probe(path) {
   let r = S.probes[path];
   if (!r) {
     const all = S.probes;
-    try { r = await api("/api/probe?" + new URLSearchParams({ path })); }
-    catch (e) { r = { error: errText(e) }; }
+    r = await once(`probe ${path}`, all, S.fileRev?.[path], async () => {
+      try { return await api("/api/probe?" + new URLSearchParams({ path })); }
+      catch (e) { return { error: errText(e) }; }
+    });
     all[path] = r;
   }
   return r;
@@ -5770,7 +5772,7 @@ async function renderFlow(m) {
   m.innerHTML = `<div class="card"><h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_link_hint"))} ${esc(t("flow_move_hint", { k: IS_MAC ? "⌥" : "Alt" }))}</div>
     <div class="row" style="margin:6px 0"><button class="small shrink" id="flow-reset" ${Object.keys(placed).length ? "" : greyed("why_not_moved")}>${t("flow_reset")}</button>${Object.keys(menuPages()).length ? `<label class="shrink"><input type="checkbox" id="flow-pages" ${S.flowPages ? "checked" : ""}> ${esc(t("flow_pages"))}</label>` : ""}</div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
   let r;
-  try { r = await api("/api/graph", { method: "POST", body: { project: S.project } }); }
+  try { r = await graphOf(S.project); }
   catch (e) { const f = $("#flow"); if (f) f.innerHTML = `<div class="hint">${esc(errText(e))}</div>`; return; }
   if (S.sel.view !== "flow") return;
   // a menu made in pages is one box, and links that go the same way are one
@@ -11168,6 +11170,29 @@ function bindAvchdTitle(el, ti) {
 // ---------------------------------------------------------------- 2.0: uhd
 
 // ---------------------------------------------------------------- 2.0: speed
+// An answer that two places want at the same moment is asked for once: while a question goes, the same
+// one (about the same `of` and `rev`) waits for its answer.
+const ONCE = new Map();
+function once(name, of, rev, ask) {
+  const had = ONCE.get(name);
+  if (had && had.of === of && had.rev === rev) return had.answer;
+  const one = { of, rev, answer: ask() }, over = () => { if (ONCE.get(name) === one) ONCE.delete(name); };
+  ONCE.set(name, one);
+  one.answer.then(over, over);
+  return one.answer;
+}
+// The ways through the disc, for the flowchart and the assistant: asked for again when the project or a
+// file of it has changed, not each time the flowchart is opened. (Each takes its own copy.)
+const GRAPH = { of: null, answer: null };
+async function graphOf(project) {
+  const of = JSON.stringify([S.dir, S.fileRev || null, project]);
+  if (GRAPH.of !== of) {
+    const answer = api("/api/graph", { method: "POST", body: { project } });
+    Object.assign(GRAPH, { of, answer });
+    answer.catch(() => { if (GRAPH.answer === answer) GRAPH.of = null; });
+  }
+  return structuredClone(await GRAPH.answer);
+}
 
 // ---------------------------------------------------------------- boot
 function applyState(r) {
@@ -13706,7 +13731,7 @@ function assistLook() {
   if (!(P().titles || []).length) { S.nav = { of: now, graph: null, notes: [] }; return; }
   S.navTimer = setTimeout(async () => {
     let r = null;
-    try { r = await api("/api/graph", { method: "POST", body: { project: JSON.parse(now) } }); } catch (e) { /* (said by the check; asked again at the next edit) */ }
+    try { r = await graphOf(JSON.parse(now)); } catch (e) { /* (said by the check; asked again at the next edit) */ }
     if (S.navAsked !== now || !P()) return;
     S.nav = { of: now, graph: r?.graph || null, notes: r?.notes || [] };
     renderAssist();

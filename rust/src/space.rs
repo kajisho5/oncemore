@@ -330,9 +330,9 @@ mod tests {
         // a DVD's files are written from the titles
         assert_eq!(sum(needs(&titles, 150, true, false, to)), at("cache", "out", "image", [110, 150, 150]));
         assert_eq!(sum(needs(&titles, 150, false, false, to)), at("cache", "out", "image", [110, 290, 150]));
-        // after a title: what is left
+        // after a title: what is left (and the menus, in the cache too when it cannot be linked)
         let after = [TitleRoom { done: true, ..t(100, false, 0, 1) }, t(40, false, 0, 0)];
-        assert_eq!(sum(needs(&after, 150, false, true, to)), at("cache", "out", "image", [40, 50, 150]));
+        assert_eq!(sum(needs(&after, 150, false, true, to)), at("cache", "out", "image", [50, 50, 150]));
         // subtitles are put in a copy; angles are files of their own
         assert_eq!(sum(needs(&[t(100, true, 1, 1)], 110, true, false, ("cache", Some("out"), None)))[..], [
             ("cache".to_string(), 110),

@@ -2120,6 +2120,11 @@ impl<'e> Build<'e> {
         if t.bd_headers {
             payload2.push(("headers".into(), int(1)));
         }
+        // (a title used as it is keeps the source's numbers, so it stays as it was)
+        let copied = !t.transcode.truthy() && (t.bd_copy || p.disc.format != s("bluray"));
+        if !copied && self.names_no_colours(info, t.clips.iter().map(|c| os_(&c.source))) {
+            payload2.push(("colours".into(), s("709")));
+        }
         if let Some(still) = info.get("still") {
             payload2.push(("still".into(), if still.truthy() { file_sig(still.as_str()) } else { s("black") }));
         }
@@ -2138,6 +2143,15 @@ impl<'e> Build<'e> {
             all.push((k.as_str(), v.clone()));
         }
         self.cache_key("title", all)
+    }
+
+    /// Whether an HD video among these does not say its colours: what was made of it before §500 is not used again
+    fn names_no_colours(&mut self, info: &Json, more: impl Iterator<Item = Json>) -> bool {
+        if crate::contract::as_1_6() {
+            return false;
+        }
+        let videos: Vec<Json> = more.filter(|x| x.truthy() && !x.as_str().is_some_and(crate::build::is_image)).collect();
+        truthy(info, "untagged_hd") || videos.iter().any(|x| self.probe_j(x).is_ok_and(|i| truthy(&i, "untagged_hd")))
     }
 
     /// menu_cache_key(project, menu, font)
@@ -2216,6 +2230,15 @@ impl<'e> Build<'e> {
         ];
         if p.disc.uhd.is_some() {
             kv.push(("uhd", s(crate::uhd::menu_range(&p.disc, m).name())));
+        }
+        let mut videos = vec![os_(&m.background), os_(&m.background_video)];
+        videos.extend(m.images.iter().map(|x| os_(&x.file)));
+        for t in m.buttons.iter().filter_map(|b| b.thumb.as_ref()).filter_map(|th| p.title(&th.title_id)) {
+            videos.push(os_(&t.source));
+            videos.extend(t.clips.iter().map(|c| os_(&c.source)));
+        }
+        if self.names_no_colours(&Json::Null, videos.into_iter()) {
+            kv.push(("colours", s("709")));
         }
         self.cache_key("menu", kv)
     }
@@ -3230,10 +3253,11 @@ impl<'e> Build<'e> {
         paths.dedup();
         for (k, path) in paths.iter().enumerate() {
             let out = join(&mbwork, &format!("transition{}.mpg", k + 1));
-            let key = self.cache_key(
-                "transition",
-                vec![("file", file_sig(Some(path))), ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)]))],
-            )?;
+            let mut kv = vec![("file", file_sig(Some(path))), ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)]))];
+            if self.names_no_colours(&Json::Null, [s(path)].into_iter()) {
+                kv.push(("colours", s("709")));
+            }
+            let key = self.cache_key("transition", kv)?;
             let name = basename(path);
             if self.cache_get(cache.as_deref(), &key, &out)? {
                 self.step("menu", format!("Transition '{name}' unchanged (cached)"), Some(&name))?;
@@ -3845,8 +3869,12 @@ fn menu_vob_fits(menu_files: &[(String, Json)], transitions: &[(String, Json)]) 
 
 /// picture_count(mpg): the pictures of an encoded title's program stream
 pub fn picture_count(mpg: &str) -> Result<i64> {
-    let data = std::fs::read(mpg).or_else(|e| crate::lpcmfix::os_error(e, mpg))?;
-    match vtskit::ps::scan(&data) {
+    // (mapped: a title is gigabytes, §505; what cannot be, as an empty file, is read)
+    let data = match vtskit::mapped::Buffer::map(mpg) {
+        Ok(m) => m,
+        Err(_) => vtskit::mapped::Buffer::Mem(std::fs::read(mpg).or_else(|e| crate::lpcmfix::os_error(e, mpg))?),
+    };
+    match vtskit::ps::scan(data.base()) {
         Ok(st) => Ok(st.pictures.len() as i64),
         Err(e) => raise("VtsError", format!("{e:?}")),
     }

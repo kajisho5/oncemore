@@ -799,6 +799,9 @@ impl printables::PrintHost for Prints<'_, '_, '_> {
     fn find_font(&mut self, explicit: Option<&str>, text: &str) -> Result<String> {
         self.cx.find_font(explicit, text)
     }
+    fn untagged(&mut self, path: &str) -> &'static str {
+        self.cx.probe(path).map_or("", |i| crate::encode::untagged(&i))
+    }
     fn isfile(&self, path: &str) -> bool {
         pyos::isfile(path)
     }

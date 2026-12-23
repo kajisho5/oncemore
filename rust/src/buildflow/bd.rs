@@ -29,10 +29,7 @@ fn ref_target(store: &str, r: &str) -> Option<String> {
 
 /// _digest(path): the file's SHA-256
 fn digest(path: &str) -> Result<String> {
-    let b = std::fs::read(path).or_else(|e| crate::lpcmfix::os_error(e, path))?;
-    let mut h = Sha256::new();
-    h.update(&b);
-    Ok(h.hex())
+    crate::sha256::file_hex(path).or_else(|e| crate::lpcmfix::os_error(e, path))
 }
 
 /// repr(cues): subtitles.Cue's dataclass repr
@@ -693,6 +690,9 @@ impl<'e> Build<'e> {
             kv.push(("fast", Json::Bool(fast)));
             if p.disc.uhd.is_some() {
                 kv.push(("range", s(crate::uhd::transition_range(p, path).name())));
+            }
+            if self.names_no_colours(&Json::Null, [s(path)].into_iter()) {
+                kv.push(("colours", s("709")));
             }
             let key = self.cache_key("bluray-transition", kv)?;
             if self.cache_get(cache.as_deref(), &key, &out)? {

@@ -486,6 +486,34 @@ impl Ctx<'_> {
         let _ = self.conn.respond(status, &h, body);
     }
 
+    /// A file as the answer, read and written in pieces, as `send` answers its bytes
+    pub fn send_file(&mut self, path: &str, ctype: &str) -> crate::errors::Result<()> {
+        let mut f = crate::pypath::open_rb(path)?;
+        let size = f.metadata().map_err(|e| crate::pypath::os_error(&e, path))?.len();
+        let head = [
+            ("Content-Type", ctype.to_string()),
+            ("Content-Length", size.to_string()),
+            ("Cache-Control", "no-store".to_string()),
+            ("X-Content-Type-Options", "nosniff".to_string()),
+        ];
+        if self.conn.respond_head(200, &head).is_ok() && self.method != "HEAD" {
+            self.pieces(&mut f, size);
+        }
+        Ok(())
+    }
+
+    /// The next `left` bytes of a file, 64 KB at a time (the page may leave them)
+    pub fn pieces(&mut self, f: &mut std::fs::File, mut left: u64) {
+        let mut buf = vec![0u8; 1 << 16];
+        while left > 0 {
+            let want = left.min(buf.len() as u64) as usize;
+            match std::io::Read::read(f, &mut buf[..want]) {
+                Ok(n) if n > 0 && self.conn.write_more(&buf[..n]).is_ok() => left -= n as u64,
+                _ => break,
+            }
+        }
+    }
+
     /// Handler.json
     pub fn json(&mut self, obj: &Json) {
         self.json_status(obj, 200);
