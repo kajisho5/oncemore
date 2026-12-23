@@ -1762,6 +1762,8 @@ pub struct Change {
     pub keep_colors: bool,
     pub pictures: Option<Vec<Picture>>,
     pub add: bool,
+    /// as a pop-up menu it shows all of itself (`popup_shows`), not its buttons alone
+    pub popup: bool,
 }
 
 /// change(...): the same words, buttons and pictures in another design
@@ -1876,13 +1878,28 @@ pub fn change(cx: &Cx, p: &Project, project: &Json, how: &Change, fonts: &Fonts)
         out.disc = Json::Obj(vec![]);
         out.titles.clear();
     }
-    // (a pop-up menu is seen over the film: dark words are for paper)
-    for made in &out.menus {
-        let id = text(made, "id");
-        let over = project.get("disc").is_some_and(|d| text(d, "format") == "bluray") && list(project, "titles").iter().any(|t| text(t, "remote_menu").trim_start_matches("menu:") == id);
-        if over && looks::light(looks::colour(&text(made, "text_color")).0) < 0.18 {
-            out.notes.push(obj(vec![("code", Json::str("design_popup_dark")), ("menu", Json::Str(id))]));
+    // (a pop-up menu is seen over the film, never with its background: dark words are for paper, so the paper comes
+    // with them where all of the menu is shown, and it is said where its buttons come alone)
+    let disc = project.get("disc").cloned().unwrap_or(Json::Null);
+    let lines = if text(&disc, "standard") == "PAL" { 576 } else { 480 };
+    for made in &mut out.menus {
+        let (id, paper) = (text(made, "id"), text(made, "background_color"));
+        let over = text(&disc, "format") == "bluray" && list(project, "titles").iter().any(|t| text(t, "remote_menu").trim_start_matches("menu:") == id);
+        if !over || looks::light(looks::colour(&text(made, "text_color")).0) >= 0.18 {
+            continue;
         }
+        let mut shapes = list(made, "shapes");
+        let Json::Obj(m) = made else { continue };
+        if how.popup {
+            json::set(m, "popup_shows", Json::str("all"));
+        }
+        if paper.len() < 7 || !m.iter().any(|(k, v)| k == "popup_shows" && v.as_str() == Some("all")) {
+            out.notes.push(obj(vec![("code", Json::str("design_popup_dark")), ("menu", Json::Str(id))]));
+            continue;
+        }
+        let place = [("x", 0), ("y", 0), ("w", 720), ("h", lines)].into_iter().map(|(k, v)| (k, Json::Int(v)));
+        shapes.insert(0, obj(place.chain([("color", Json::Str(format!("{}E6", &paper[..7]))), ("role", Json::str("panel"))]).collect()));
+        json::set(m, "shapes", Json::Arr(shapes));
     }
     out.gone = members.iter().map(|(_, m)| text(m, "id")).filter(|id| !out.menus.iter().any(|m| text(m, "id") == *id)).collect();
     Ok(out)
@@ -2022,15 +2039,39 @@ pub fn write(cx: &Cx, p: &Project, set: &mut Set) -> Result<()> {
             None => None,
         };
         if made.is_none() {
-            set.notes.push(obj(vec![("code", Json::str("no_still")), ("title", Json::Str(title))]));
-            for m in set.menus.iter_mut() {
-                without(m, &path);
-            }
-            without_background(&mut set.disc, "chapter_menu", &path);
-            set.titles.iter_mut().for_each(|(_, t)| without(t, &path));
+            no_still(set, title, &path);
         }
     }
     Ok(())
+}
+
+/// A picture that could not be taken: said, and left out wherever the set has it
+fn no_still(set: &mut Set, title: String, path: &str) {
+    set.notes.push(obj(vec![("code", Json::str("no_still")), ("title", Json::Str(title))]));
+    for m in set.menus.iter_mut() {
+        without(m, path);
+    }
+    without_background(&mut set.disc, "chapter_menu", path);
+    set.titles.iter_mut().for_each(|(_, t)| without(t, path));
+}
+
+/// The project as it would be with this set, to be looked at before it is made: nothing is written into it. The
+/// pictures are those kept of the search, the fonts the app's own.
+pub fn tried(cx: &Cx, p: &Project, project: &Json, set: &mut Set) -> Result<Json> {
+    let mut at: HashMap<String, String> = set.fonts.iter().map(|f| (format!("media/fonts/{f}.ttf"), join(&fonts_dir(), &format!("{f}.ttf")))).collect();
+    for f in set.files.clone() {
+        let (title, path) = (text(&f, "title"), text(&f, "path"));
+        let played = p.titles.iter().find(|t| t.id == title).and_then(|t| stills::played(cx, p, t));
+        match played.map_or(Ok(None), |t| stills::aside(cx, p, &t, num(&f, "time", 0.0)))? {
+            Some(file) => {
+                at.insert(path, file);
+            }
+            None => no_still(set, title, &path),
+        }
+    }
+    let mut out = put(project, set, true);
+    relink(&mut out, &|s: &str| at.get(s).cloned());
+    Ok(out)
 }
 
 fn without_background(v: &mut Json, key: &str, path: &str) {

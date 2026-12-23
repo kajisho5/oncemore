@@ -219,6 +219,37 @@ class Stage(Drawn):
                 self.assertLessEqual(abs(a[-1] - b[-1]), 2, f"{words[i]!r}: the last row is at {b[-1]} on the page, at {a[-1]} on the disc")
                 self.assertAlmostEqual(a[0], y, delta=1)
 
+    def test_the_line_under_the_chosen_button_is_where_the_disc_has_it(self):
+        words = {"b": "Play all", "c": "Chapters"}         # (a letter that goes below the line, and none)
+        for first in words:
+            d, server = self.opened({"background_color": "#500F14", "text_color": "#FFFFFF", "highlight_color": "#FFD27A", "highlight_style": "underline", "highlight_width": 1, "default_button": first,
+                                     "buttons": [{"id": i, "label": w, "x": x, "y": 200, "size": 30, "letter_spacing": 2, "font": "media/fonts/DejaVuSerif-Bold.ttf", "action": "title:t1"}
+                                                 for (i, w), x in zip(words.items(), (90, 400))]})
+            disc = self.picture(d, "top", "--button", first)[0]
+            with self.page(server) as pg:
+                self.stage(pg)
+                pg.evaluate("document.querySelectorAll('.stage .safe, .stage .uline').forEach((n) => n.remove())")
+                shot = os.path.join(d, "stage.png")
+                pg.locator("#stage").screenshot(path=shot)
+                w = self.probe(shot)["streams"][0]
+                raw = self.ffmpeg("-i", shot, "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1")
+
+                def page(x, y):
+                    k = (min(w["height"] - 1, round(y * w["height"] / 480)) * w["width"] + min(w["width"] - 1, round(x * w["width"] / 720))) * 3
+                    return tuple(raw[k:k + 3])
+                gold = lambda c: abs(c[0] - 255) < 40 and abs(c[1] - 210) < 40 and abs(c[2] - 122) < 40
+                x0 = 90 if first == "b" else 400
+
+                def line(px):
+                    rows = [r for r in range(202, 260) if sum(gold(px(c, r)) for c in range(x0, x0 + 220)) > 90]
+                    across = [c for c in range(x0 - 10, x0 + 260) if rows and gold(px(c, rows[-1]))]
+                    return (rows[0], rows[-1], across[0], across[-1]) if across else None
+                on_disc, on_page = line(disc), line(page)
+                self.assertTrue(on_disc, f"{words[first]}: the line has the button's colour on the disc's picture")
+                self.assertTrue(on_page, f"{words[first]}: the line is on the page")
+                for a, b in zip(on_disc, on_page):
+                    self.assertLessEqual(abs(a - b), 1.6, f"{words[first]}: {on_disc} on the disc, {on_page} on the page")
+
     def test_a_shape_fades_by_its_arrow_and_its_grip(self):
         d, server = self.opened({"shapes": [{"x": 100, "y": 100, "w": 400, "h": 200, "color": "#0000FF"}]})
         with self.page(server) as pg:

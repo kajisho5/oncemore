@@ -1,5 +1,6 @@
 """The designs: pictures found in the videos, and menus filled with them (DECISIONS §494)."""
 
+import base64
 import hashlib
 import itertools
 import json
@@ -40,6 +41,13 @@ class Designed(Case):
         inputs = [x for s, sec in scenes for x in ("-f", "lavfi", "-t", sec, "-i", f"{s},scale={size.replace('x', ':')},fps={rate},format=yuv420p,setsar=1")]
         n = len(scenes)
         self.ffmpeg(*inputs, "-filter_complex", "".join(f"[{i}:v]" for i in range(n)) + f"concat=n={n}:v=1:a=0", "-c:v", "libx264", "-g", rate, path)
+
+    def grey(self, data_url):
+        """The picture of an answer, a byte a pixel."""
+        path = os.path.join(self.folder(), "seen.png")
+        with open(path, "wb") as f:
+            f.write(base64.b64decode(data_url.split(",", 1)[1]))
+        return self.ffmpeg("-i", path, "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1")
 
     def set_of(self, d, menu="top"):
         return [m for m in self.read(d)["menus"] if m.get("design", {}).get("set") == menu]
@@ -260,6 +268,23 @@ class Filled(Designed):
         self.assertEqual([b["label"] for b in m["buttons"]], ["Play"])
         self.assertEqual(m["buttons"][0]["x"], m["texts"][0]["x"])
 
+    def test_a_look_at_a_menu_is_what_the_disc_has_and_writes_nothing(self):
+        d = self.made(titles(2, "Act {i}"))
+        s = self.serve(d)
+        before = sorted(os.path.join(b, f) for b, _, fs in os.walk(d) for f in fs if "cache" not in b)
+        p = self.read(d)
+        found = self.ask(s, "stills", {"project": p})["stills"]
+        body = {"project": p, "design": "vow", "pictures": [{k: x[k] for k in ("title", "time", "score")} for x in found], "words": {"heading": "Spring", "lang": "en"}}
+        seen = [self.grey(self.ask(s, "designs_look", {**body, "part": n})["image"]) for n in (0, 1)]
+        self.assertNotEqual(*seen, "the second menu of the set is another picture")
+        self.assertEqual(sorted(os.path.join(b, f) for b, _, fs in os.walk(d) for f in fs if "cache" not in b), before, "nothing is written into the project")
+        self.assertEqual(self.read(d), p)
+        made = self.ask(s, "designs_make", body)["project"]
+        for n in (0, 1):
+            as_made = self.grey(self.ask(s, "preview", {"project": made, "menu": made["menus"][n]["id"]})["image"])
+            self.assertEqual(len(seen[n]), len(as_made))
+            self.assertLess(max(abs(a - b) for a, b in zip(seen[n], as_made)), 3, "the look is the menu that is made")
+
     def test_a_row_stands_on_one_line(self):
         d = self.made([dict(titles(1)[0], id="t1", name="Play"), dict(titles(1)[0], id="t2", name="演目")])
         self.cli("design", "make", d, "--design", "curtain", "--heading", "A")
@@ -336,6 +361,24 @@ class Changed(Designed):
         for design, dark in (("vow", True), ("night", False)):
             r = self.ask(self.serve(d), "designs_change", {"project": p, "menu": "top", "design": design, "words": {"lang": "en"}})
             self.assertEqual("design_popup_dark" in [n["code"] for n in r["notes"]], dark, design)
+
+    def test_a_pop_up_menu_that_shows_all_of_itself_has_its_paper(self):
+        d = self.made(titles(1), {"format": "bluray"})
+        self.cli("design", "make", d, "--design", "vow", "--heading", "Spring")
+        p = self.read(d)
+        p["titles"][0]["remote_menu"] = "top"
+        s = self.serve(d)
+        r = self.ask(s, "designs_change", {"project": p, "menu": "top", "popup": True, "words": {"lang": "en"}})
+        self.assertNotIn("design_popup_dark", [n["code"] for n in r["notes"]])
+        m = r["menus"][0]
+        paper = m["shapes"][0]
+        self.assertEqual((m["popup_shows"], paper["x"], paper["y"], paper["w"], paper["h"], paper["color"], paper["role"]),
+                         ("all", 0, 0, 720, 480, m["background_color"][:7] + "E6", "panel"))
+        # (it is the design's: another design takes it away, and brings its own)
+        p["menus"] = r["menus"]
+        for design, papers in (("report", 1), ("night", 0)):
+            m = self.ask(s, "designs_change", {"project": p, "menu": "top", "design": design, "words": {"lang": "en"}})["menus"][0]
+            self.assertEqual(sum(x["w"] == 720 and x["h"] == 480 and x["color"].endswith("E6") for x in m.get("shapes", [])), papers, design)
 
     def test_a_template_leaves_the_scenes_out(self):
         d = self.made(titles(1))

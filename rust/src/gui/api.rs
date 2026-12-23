@@ -779,6 +779,7 @@ pub const NEW_IN_2: &[&str] = &[
     "post_stills",
     "get_still",
     "post_designs_fill",
+    "post_designs_look",
     "post_designs_make",
     "post_designs_change",
     "post_design_font_use",
