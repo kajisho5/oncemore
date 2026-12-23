@@ -332,7 +332,10 @@ class Shipped(unittest.TestCase):
     def test_the_mac_app_holds_them(self):
         with open(os.path.join(ROOT, "macos", "build_app.sh"), encoding="utf-8") as f:
             script = f.read()
-        self.assertIn("find oncemore -path oncemore/_vendor -prune -o -type f", script)
+        # (the package's data files are copied but for these: neither the fonts nor the designs are among them)
+        left_out = re.search(r"find oncemore (.+?) -prune -o -type f", script)
+        self.assertIsNotNone(left_out)
+        self.assertNotRegex(left_out[1], "font|design|ttf|json")
         with open(os.path.join(ROOT, "macos", "Credits.html"), encoding="utf-8") as f:
             self.assertIn("Open Font License", f.read())
 

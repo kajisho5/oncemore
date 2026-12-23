@@ -83,6 +83,8 @@ pub struct Spawn {
     /// Python starts it with subprocess.run, not tools.popen: a job's Stop
     /// and Pause leave it alone (it is waited for)
     pub alone: bool,
+    /// its output is taken as it comes (`each`), and not given again at the end: pictures, more than memory should hold
+    pub passing: bool,
 }
 
 impl Spawn {
@@ -99,6 +101,7 @@ impl Spawn {
             watch: None,
             stall: None,
             alone: false,
+            passing: false,
         }
     }
 }
@@ -128,6 +131,10 @@ pub trait Host: Env {
     fn bundled_dir(&self) -> String;
     /// (platform.system(), release(), machine(), the Python version)
     fn uname(&self) -> [String; 4];
+    /// Whether what its programs answer is kept (kept.rs, §505): the real ones' only
+    fn keeps(&self) -> bool {
+        false
+    }
     /// Run a program to its end. `each` is given its stdout (a pipe) as it
     /// comes. Err: an OSError starting it (FileNotFoundError: not there).
     fn spawn(&mut self, s: &Spawn, each: Option<&mut dyn FnMut(&[u8])>) -> Result<Ran>;
@@ -1025,6 +1032,7 @@ pub fn current_token() -> Option<Arc<CancelToken>> {
 
 /// cancellable(token): `f` run with `token` as the current CancelToken
 pub fn cancellable<T>(token: Option<Arc<CancelToken>>, f: impl FnOnce() -> T) -> T {
+    let _working = token.is_some().then(crate::children::Working::begin);
     let saved = TOKEN.with(|t| t.replace(token));
     struct Back(Option<Option<Arc<CancelToken>>>);
     impl Drop for Back {
@@ -1432,6 +1440,10 @@ fn mode_allows(p: &str, _bits: u32) -> bool {
 }
 
 impl Host for ProcessHost {
+    fn keeps(&self) -> bool {
+        true
+    }
+
     fn isfile(&self, p: &str) -> bool {
         crate::pyos::isfile(p)
     }
@@ -1473,6 +1485,8 @@ impl Host for ProcessHost {
         };
         let io = |x: &Io| -> Result<Stdio> {
             Ok(match x {
+                // (the app's lifeline is not theirs: §498)
+                Io::Inherit if crate::children::has_lifeline() => Stdio::null(),
                 Io::Inherit => Stdio::inherit(),
                 Io::Pipe | Io::Stdout => Stdio::piped(),
                 Io::DevNull => Stdio::null(),
@@ -1487,6 +1501,16 @@ impl Host for ProcessHost {
                 });
             }
         }
+        // (answered before, of files that have not changed: §505)
+        let asking = match crate::kept::asked(s) {
+            crate::kept::Asked::Kept(r) => {
+                if let Some(cb) = each {
+                    cb(&r.out);
+                }
+                return Ok(r);
+            }
+            crate::kept::Asked::Start(a) => a,
+        };
         let mut c = Command::new(&s.cmd[0]);
         c.args(&s.cmd[1..]);
         if let Some(d) = &s.cwd {
@@ -1504,8 +1528,11 @@ impl Host for ProcessHost {
             None => self.start.elapsed().as_secs_f64(),
         };
         let begun = clock();
-        let mut child = c.spawn().map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))?;
-        let watched = Registered::new(token.clone(), child.id());
+        let mut kid = match crate::children::spawn(&mut c) {
+            Err(_) if crate::children::closing() => return oncemore("Cancelled", "stopped", vec![]),
+            r => r.map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))?,
+        };
+        let watched = Registered::new(token.clone(), kid.child.id());
         let drain = |mut r: Box<dyn Read + Send>, tx: std::sync::mpsc::Sender<Vec<u8>>| {
             std::thread::spawn(move || {
                 let mut chunk = [0u8; 4096];
@@ -1518,12 +1545,12 @@ impl Host for ProcessHost {
         };
         let (otx, orx) = std::sync::mpsc::channel();
         let (etx, erx) = std::sync::mpsc::channel();
-        if let Some(o) = child.stdout.take() {
+        if let Some(o) = kid.child.stdout.take() {
             drain(Box::new(o), otx);
         } else {
             drop(otx);
         }
-        if let Some(e) = child.stderr.take() {
+        if let Some(e) = kid.child.stderr.take() {
             drain(Box::new(e), etx);
         } else {
             drop(etx);
@@ -1541,7 +1568,9 @@ impl Host for ProcessHost {
                         if let Some(cb) = each.as_deref_mut() {
                             cb(&chunk);
                         }
-                        out.extend_from_slice(&chunk);
+                        if !s.passing {
+                            out.extend_from_slice(&chunk);
+                        }
                     }
                     Err(std::sync::mpsc::RecvTimeoutError::Timeout) => break,
                     Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
@@ -1553,31 +1582,37 @@ impl Host for ProcessHost {
             while let Ok(chunk) = erx.try_recv() {
                 err.extend_from_slice(&chunk);
             }
-            if let Some(st) = child.try_wait().map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))? {
+            if let Some(st) = kid.try_wait().map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))? {
                 watched.over(st.code().map_or(-9, |c| c as i64));
                 for chunk in orx.iter() {
                     if let Some(cb) = each.as_deref_mut() {
                         cb(&chunk);
                     }
-                    out.extend_from_slice(&chunk);
+                    if !s.passing {
+                        out.extend_from_slice(&chunk);
+                    }
                 }
                 err.extend(erx.iter().flatten());
                 break Some(st.code().map_or(-9, |c| c as i64));
             }
             if s.stall.is_some_and(|l| clock() - heard > l) {
                 stalled = true;
-                let _ = child.kill();
-                let st = child.wait().map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))?;
+                let _ = kid.kill();
+                let st = kid.wait().map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))?;
                 break Some(st.code().map_or(-9, |c| c as i64));
             }
             if limit.is_some_and(|l| clock() - begun > l) {
-                let _ = child.kill();
-                let _ = child.wait();
+                let _ = kid.kill();
+                let _ = kid.wait();
                 break None;
             }
         };
         watched.over(rc.unwrap_or(-9));
-        Ok(Ran { rc, out, err, stalled })
+        let ran = Ran { rc, out, err, stalled };
+        if let Some(a) = asking {
+            a.answered(&ran);
+        }
+        Ok(ran)
     }
 
     fn monotonic(&self) -> f64 {

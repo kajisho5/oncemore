@@ -122,6 +122,10 @@ fn is_photo(path: &str) -> bool {
 /// colour made ordinary, and two fields made one picture. (`bwdif` as it comes gives two pictures for one.)
 pub fn pre(t: &mut tools::Tools, title: &Title, info: &Json) -> Result<String> {
     let mut v: Vec<String> = vec![];
+    // (an HD video that does not say its colours: as the disc takes it, §500)
+    if !encode::untagged(info).is_empty() {
+        v.push(encode::untagged(info).trim_end_matches(',').to_string());
+    }
     if info.get("hdr").is_some_and(Json::truthy) && title.tone_map != Json::Bool(false) {
         v.push(encode::tone_map_filter(t, info)?);
     }

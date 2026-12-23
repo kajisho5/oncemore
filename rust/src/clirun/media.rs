@@ -1187,40 +1187,19 @@ impl Run<'_> {
     }
 }
 
-/// main()'s Ctrl-C: the token of the run cancelled (its programs stopped,
-/// what is half written removed on the way out; DECISIONS §188). A second
-/// Ctrl-C ends the process at once.
-pub(super) fn on_interrupt<T>(f: impl FnOnce() -> T) -> (T, bool) {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    static HIT: AtomicBool = AtomicBool::new(false);
-    extern "C" {
-        fn signal(sig: i32, handler: usize) -> usize;
-        fn _exit(code: i32) -> !;
-    }
-    extern "C" fn hit(_: i32) {
-        if HIT.swap(true, Ordering::SeqCst) {
-            // SAFETY: _exit may be called in a signal handler.
-            unsafe { _exit(130) }
-        }
-    }
+/// main()'s Ctrl-C, and the same for SIGTERM and SIGHUP: every program ended and the run's token cancelled (what is
+/// half written is removed on the way out; DECISIONS §188, §498). A second one ends the process at once. The signal
+/// that came is given back.
+pub(super) fn on_interrupt<T>(f: impl FnOnce() -> T) -> (T, Option<i32>) {
+    use std::sync::atomic::{AtomicI32, Ordering};
+    static HIT: AtomicI32 = AtomicI32::new(0);
     let start = std::time::Instant::now();
     let token = std::sync::Arc::new(tools::CancelToken::new(false, Box::new(move || start.elapsed().as_secs_f64())));
-    // SAFETY: the handler only sets a flag (or ends the process).
-    unsafe { signal(2, hit as extern "C" fn(i32) as usize) };
-    let (watch, over) = (token.clone(), std::sync::Arc::new(AtomicBool::new(false)));
-    let end = over.clone();
-    let t = std::thread::spawn(move || {
-        while !end.load(Ordering::SeqCst) {
-            if HIT.load(Ordering::SeqCst) {
-                watch.cancel();
-                break;
-            }
-            std::thread::park_timeout(std::time::Duration::from_millis(50));
-        }
+    crate::children::job(&token);
+    crate::children::on_signals(|sig| {
+        HIT.store(sig, Ordering::SeqCst);
+        crate::children::end_all();
     });
     let r = tools::cancellable(Some(token), f);
-    over.store(true, Ordering::SeqCst);
-    t.thread().unpark();
-    let _ = t.join();
-    (r, HIT.load(Ordering::SeqCst))
+    (r, Some(HIT.load(Ordering::SeqCst)).filter(|s| *s != 0))
 }
