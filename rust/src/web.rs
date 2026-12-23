@@ -897,7 +897,12 @@ fn with_chapters(e: &mut Encoder, src: &str, meta: &str, out: &str, work: &str, 
         "-i", src, "-f", "ffmetadata", "-i", meta, "-map", "0", "-map_metadata", "1", "-map_chapters", "1", "-c", "copy",
         "-movflags", "+faststart", &tmp,
     ]);
-    e.run_ffmpeg(&args, 0.0, &join(&join(work, "logs"), &format!("{}-chapters.log", basename(out))), None, Some(work), what, None)?;
+    let r = e.run_ffmpeg(&args, 0.0, &join(&join(work, "logs"), &format!("{}-chapters.log", basename(out))), None, Some(work), what, None);
+    if r.is_err() && pyos::exists(&tmp) {
+        // (failed or stopped: no half of it beside the finished ones; §518)
+        pyos::remove(&tmp)?;
+    }
+    r?;
     pyos::replace(&tmp, out)
 }
 
@@ -935,9 +940,12 @@ pub fn export_mp4(
     let r = export_steps(e, p, &out, rep, ins, joined, &titles, fast, &work);
     let files = match r {
         Ok(f) => f,
-        Err(err) => {
+        Err(mut err) => {
             if err.kind == "Cancelled" {
                 pyos::rmtree(&work);
+            } else if !keep_work {
+                // (as a disc's: a full disk would stay full of what nobody sees; §514)
+                remove_on_failure(&mut |d| e.t.host.mkdtemp(d), &work, &mut err);
             }
             return Err(err);
         }

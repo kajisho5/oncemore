@@ -488,11 +488,17 @@ def title_chapters(title, duration, offset=0.0, joined=False):
 def _with_chapters(src, meta, out, work, what):
     """src with the chapters (and title) of the ffmetadata file `meta`."""
     tmp = out + ".part.mp4"
-    encode.run_ffmpeg(["-i", src, "-f", "ffmetadata", "-i", meta, "-map", "0",
-                       "-map_metadata", "1", "-map_chapters", "1", "-c", "copy",
-                       "-movflags", "+faststart", tmp], None,
-                      os.path.join(work, "logs", f"{os.path.basename(out)}-chapters.log"),
-                      cwd=work, what=what)
+    try:
+        encode.run_ffmpeg(["-i", src, "-f", "ffmetadata", "-i", meta, "-map", "0",
+                           "-map_metadata", "1", "-map_chapters", "1", "-c", "copy",
+                           "-movflags", "+faststart", tmp], None,
+                          os.path.join(work, "logs", f"{os.path.basename(out)}-chapters.log"),
+                          cwd=work, what=what)
+    except BaseException:
+        # (failed or stopped: no half of it beside the finished ones; §518)
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
     os.replace(tmp, out)
 
 
@@ -564,6 +570,11 @@ def export_mp4(project, out, reporter, joined=False, title_ids=None, fast=False,
             files.append(out)
     except (Cancelled, KeyboardInterrupt):
         shutil.rmtree(work, ignore_errors=True)
+        raise
+    except BaseException as e:
+        # (as a disc's: a full disk would stay full of what nobody sees; §514)
+        if not keep_work:
+            build._remove_on_failure(work, e)
         raise
     if not keep_work:
         shutil.rmtree(work, ignore_errors=True)
