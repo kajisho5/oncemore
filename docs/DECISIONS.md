@@ -15094,6 +15094,82 @@ now, since it compares with Python; the pipe has its own tests (`rust/src/pipe.r
 * The burn's dialog was drawn over whatever dialog was opened while a disc was burned, each time the burn said something. It
   is drawn only while it is the one shown; **Burn disc image** brings it back. (1.6 has this too.)
 
+## 510. How somebody begins: the start screen, files brought in, the Project panel
+
+People made discs with a real mouse and keyboard and wrote down what went wrong at the beginning. Each of the
+32 faults was done again before it was repaired, and with each the other places that had the same mistake.
+
+**Nothing is lost.**
+
+* *OK* before the folders have come (*Save as*, *New project*, *Open*): the place was still empty, and a copy
+  went to the top of the disk. It is the folder the dialog was opened for now, and is shown from the start.
+* **A file taken out of the project is a step of Undo.** It was none, so Undo took the edit before it: the
+  photo stayed away and a title went. The step is there once the question is answered, as Undo is pressed
+  while files are still being moved too. Undo asks the engine to move them back (`/api/media_restore`, from
+  `removed/` to `media/`, beside a file that has the name by now), Redo takes them out again. One that somebody
+  has deleted from `removed/` since is named, and the others come back all the same. §174 and §335
+  hold: one question, and nothing is deleted. A linked recording could not be taken out at all; its link is
+  moved, the recording stays.
+* **What the start screen shows is what is made.** Blu-ray ticked with a DVD preset below made a DVD. The
+  presets listed are those of the mode ticked, as in Quick disc. One of the person's own templates shows the
+  mode, standard and aspect it was made with, and what is changed then is made (`/api/new` takes the three
+  with `template`). Quick disc begins with what was chosen there and has a field for the name, which was lost.
+* **A new project with the name of one that is there** opened the old one as if it were new. It is said, with a
+  button to open that one. The Mac app's own panel did the same, after macOS had asked whether to replace it.
+* A project template, menu template, style or encode preset saved under a name there is asks whether it takes
+  its place: two of one name could not be told apart. The old one goes once the new one is kept.
+
+**A drop is for what lies under it.** The cover shown while files are dragged over the window took every drop,
+so the box of an empty title never got one. (The test sent its drop to the box itself and did not see it; the
+new ones go to what lies at the point.) The cover lets the pointer through. All of the Monitor is that box, and
+of several files the title takes the first video, else the first sound. A file of the list goes where it is
+dropped: a video becomes a title or opens the one it is, subtitles are the open title's, pictures a
+slideshow's; a double-click on a video is the same. What a place cannot take is said there.
+
+**A sound on the timeline is what its row says.** Three parts of 2.0 each had a rule of their own for it: another
+audio track, music (§493), or neither. Now the row of the title's own sound makes another track of it, the row of
+the voices a voice, and every other place music from there on; of several each begins as the one before ends. Music
+is what is dropped on a recital most often, and a second language is put beside the first. On the Monitor it is
+music from the playhead on. The note says which it became, with Undo. A picture let go on the Monitor is laid over
+the title, beside the picture as on it. Videos and pictures on a title's timeline are joined to it (§512).
+
+**A slideshow advanced by hand has no music or voice on its timeline either.** Its own music was refused, a song
+beside it was not: a picture held until *Next* has no time for it to go on in. The check says so, the buttons are
+greyed with the reason, and ticking *Advance by hand* names what goes.
+
+**Every file that arrived is in the list.** Each upload's answer lists the files as they were when it was
+written, and an older one could come last. The list is read again once all are in.
+
+**What is not taken is said once, for all files, with what to do.** A refusal a person can reach has a code of
+its own (`Refused`, `Fail::Refused`; HTTP 400 as before), for which the page has a sentence in both languages.
+The other `bad request` texts of the engine answer a program that asks wrongly, and stay as they are.
+
+**No "nothing to repair" beside a problem.** A video that cannot be read counts as one, in the status bar and the
+assistant, and Quick disc stops before it makes anything of the others. (A save is checked without opening the
+videos; the page adds what it was told when it read them.) A template's empty title comes before its chapters and
+before links that lead nowhere, and a project with nothing in it is told to bring videos in (while the Monitor
+has its own button for that, that one is the yellow one; §495).
+
+**The list.** Shift-click takes all between, *Select all* every file shown while the panel is in use, and never
+the words of the window. A chosen file is the only row that looks chosen; what is open keeps a mark at its side.
+The letters are the look's own on it (white on pale blue had 1.6 to 1). A search without a result says so.
+
+**The start screen** left the menu bar under it and had no way out: the menus open, and it has *Open project…*, the
+last projects and *Back* (Esc). It says that a project is being made, and presses nothing twice. It and the
+panels fit a window of 960 × 572.
+
+**Words.** The warnings, what a layered picture or a disc split in two leaves out, the kind of a file and what a
+template brings in are in the page's language, by the names the app uses. A blank menu is headed by the disc's name,
+as small as it must be to fit, as the templates' menus are. A disc split in two lists its titles by their names.
+
+A list beside something is as wide as its words, everywhere (`select.shrink`); it took the whole row, and the
+button beside it was outside the panel.
+
+Not changed: bringing files in is no step of Undo (the list's own *Remove from project* takes them out).
+
+Tests: `tests/test_early_start_510.py`; the start screen and Quick disc are pressed all over with the other views
+(`tests/press_all.py`).
+
 ## 511. What is seen on a menu can be taken hold of, and the menu shown is the disc's
 
 People used 1.6 with a real mouse and keyboard and wrote down what went wrong in the menu editor. 37 things

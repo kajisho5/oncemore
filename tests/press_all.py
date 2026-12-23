@@ -33,6 +33,8 @@ QUIET = {
     # (what is pressed there is the menu's buttons, the video and the remote's keys; two presses on the
     # picture open what is on the screen)
     "the television of the Simulator: its picture, the line over it, the body of the remote": ["#sim-screen > .base", "#sim-screen > .pop", "#sim-screen > .hl", "#sim-osd", "#remote"],
+    "the start screen and a dialog: the ground, the head, the words that explain": [
+        ".welcome", ".np-dialog", ".np-brand", ".np-brand > img", ".dlg-title", ".dlg-page", "#np-tx", ".np-info > span", ".modal-card", "#qd-unit"],
     # (.monitor-screen: the ground round the Monitor's picture, as .stage-wrap is round a menu's; it has a grey of its own since §495)
     "the empty part of a panel, a bar or a list": [
         "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-screen", ".monitor-bar",
@@ -156,6 +158,9 @@ VIEWS = {
     "menus": "select('menu','main');S.leftTab='menus';renderSidebar()", "timelines": "select('menu','main');S.lastTitle='t1';S.leftTab='timelines';renderSidebar()",
     "assistant": "select('menu','main');S.assistOpen=true;renderAssist()",
     "untitled": "S.lastTitle=null;select('playlist','best')",        # (no title opened yet: the empty timeline)
+    # (a disc begins: the start screen with a project left for it, and Quick disc with a recording; §510)
+    "start": "S.cameFrom='/x/Last year';S.recent=[{path:'/x/Wedding',exists:true}];S.sel={view:'disc'};S.project=null",
+    "quick": "S.sel={view:'disc'};S.project=null;renderAll();quickDiscBox([new File(['x'],'a.mp4')])",
     # (what only 2.0 has: for tests that run with the Rust engine; DECISIONS §491)
     # 2.0 picture
     "over": "select('title','t1');choosePiece('t1','overlays',0)", "overpic": "select('title','t1');choosePiece('t1','overlays',1)", "crop": "select('title','t2');cropPicture()",
@@ -183,10 +188,10 @@ THERE = {"assistant": "#as-panel .as-problems li", "simpop": "#sim-screen > .pop
 
 # the same in every view: pressed in these three, and left alone in the rest
 EVERYWHERE = "#topbar, #toolbar, #tools, #statusbar, #sidebar"
-WHOLE = ("disc", "t1", "main")
+WHOLE = ("disc", "t1", "main", "start")          # (the menu bar lies over the start screen; §510)
 
 # how many things a view shows at least, where they are fewer than in the others
-FEW = {"untitled": 8}
+FEW = {"untitled": 8, "start": 10, "quick": 8}
 # (the flowchart draws itself a second time when its panel has its size: an answer to nothing)
 REST = {"flow": 350, "build": 350}
 
@@ -226,9 +231,9 @@ SEEN = r"""([quiet, skip]) => {
     const [x, y] = pts[0], hit = document.elementFromPoint(x, y), says = getComputedStyle(hit).cursor;
     const key = [name(e.parentElement?.parentElement), name(e.parentElement), name(e)].filter(Boolean).join(" > ");
     if (out.has(key)) continue;
-    // (what is chosen already, and what is greyed, changes nothing when it is pressed again; the words of a
+    // (what is chosen already, the field the cursor is in, and what is greyed, changes nothing when it is pressed again; the words of a
     // box that cannot be ticked are greyed too, or they look as if they could be pressed)
-    const already = !!hit.closest(".active, .on, .selected, .sel, [aria-pressed=true], [aria-selected=true], [aria-checked=true]") && !hit.closest(".stage .el, .stage .thumb-pv"), of = hit.closest("label"), grey = !!hit.closest(":disabled, [aria-disabled=true]") || !!of?.control?.disabled && parseFloat(getComputedStyle(of).opacity) < 1;
+    const already = !!hit.closest(".active, .on, .selected, .sel, [aria-pressed=true], [aria-selected=true], [aria-checked=true]") && !hit.closest(".stage .el, .stage .thumb-pv") || hit === document.activeElement && hit.localName === "input", of = hit.closest("label"), grey = !!hit.closest(":disabled, [aria-disabled=true]") || !!of?.control?.disabled && parseFloat(getComputedStyle(of).opacity) < 1;
     out.set(key, { x, y, path: path.join(" > "), dx: x - r.x, dy: y - r.y, key, says, already, grey, words: own.replace(/\s+/g, " ").slice(0, 40), quiet: !/^(auto|default|text)$/.test(says) ? "" : e.localName === "td" && !own ? "the rule under a row of a table" : Object.keys(quiet).find((why) => e.matches(quiet[why].join(","))) || "" });
   }
   return [...out.values()];

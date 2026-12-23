@@ -135,6 +135,8 @@ class TestDialogs(unittest.TestCase):
     def ready(self, page):
         """An encode preset, a project template and an earlier version of the project, for the
         dialogs that list them."""
+        yes = lambda d: d.accept()          # (the second test here saves over what the first one saved: asked; §510)
+        page.on("dialog", yes)
         page.evaluate("saveProjectTemplateBox()")
         page.fill("#ptpl-name", "House")
         page.click("#ptpl-ok")
@@ -143,6 +145,7 @@ class TestDialogs(unittest.TestCase):
         page.fill("#ep-name", "Mine")
         page.click("#ep-save")
         page.locator(".ep-row").first.wait_for()
+        page.remove_listener("dialog", yes)
         page.evaluate("closeModal()")
         backups = os.path.join(self.dir, ".oncemore-backup")
         page.evaluate("commit((p) => { p.disc.label = 'MYDISC2'; }); saveNow()")
@@ -278,7 +281,7 @@ class TestDialogs(unittest.TestCase):
             shown = []
             page.route("**/api/reveal", lambda route: (shown.append(route.request.post_data_json["path"]), route.fulfill(json={"revealed": True})))
             self.show(page, *DIALOGS["exportFile"][0])
-            with page.expect_request("**/api/reveal"):
+            with page.expect_response("**/api/reveal"):         # (asked, and the answer given: the path is noted)
                 page.click("#modal p.mono [data-seen]")
             self.assertRegex(shown[0], r"^exports/MYDISC")
             # the name of a version is its Revert

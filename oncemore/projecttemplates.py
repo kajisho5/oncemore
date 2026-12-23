@@ -68,6 +68,17 @@ def _project(tid):
     return _read(os.path.join(_folder(tid), PROJECT_FILENAME), tid)
 
 
+def _made_for(tid):
+    """What the template's disc is: the start screen shows it when the template is chosen (§510)."""
+    try:
+        disc = _project(tid)["disc"]
+    except (OSError, OncemoreError, KeyError, TypeError):
+        disc = None
+    said = lambda k, other, usual: other if isinstance(disc, dict) and disc.get(k) == other else usual  # noqa: E731
+    return {"format": said("format", "bluray", "dvd"), "standard": said("standard", "PAL", "NTSC"),
+            "aspect": said("aspect", "4:3", "16:9")}
+
+
 def list_templates():
     root = library()
     out = []
@@ -81,7 +92,7 @@ def list_templates():
                 continue
             out.append({"id": tid, "name": m.get("name") or tid, "created": m.get("created"),
                         "oncemore": m.get("oncemore"), "titles": m.get("titles") or [],
-                        "menus": m.get("menus") or []})
+                        "menus": m.get("menus") or [], **_made_for(tid)})
     return out
 
 

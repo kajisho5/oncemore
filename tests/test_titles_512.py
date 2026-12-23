@@ -316,10 +316,11 @@ class TestATitleByHand(unittest.TestCase):
         # subtitles, a sound and a list of chapters on the timeline
         self.show("t1")
         until(page, f"{LANE}.length === 2")
-        spot = self.middle(".tl-lane.chapters")
+        # (a sound on the row of the title's own; beside it, in 2.0, it is music: §510)
+        spot, own, new = self.middle(".tl-lane.chapters"), self.middle("#tl .tl-row.lane-audio .tl-track"), page.evaluate("is2()")
         self.said.clear()
         page.evaluate(HEARD_LATE, 3)
-        self.assertEqual(self.let_go(spot, "字幕.srt", "voice.wav", "letters.ttf")[:2], [page.evaluate("t('drop_title', { t: '発表会' })"), "p-timeline"])
+        self.assertEqual(self.let_go(own, "字幕.srt", "voice.wav", "letters.ttf")[:2], [page.evaluate("t('drop_title', { t: '発表会' })"), "p-timeline"])
         until(page, "P().titles[0].subtitles.length === 2")
         self.until_said()
         self.assertEqual([x.get("lang") for x in self.title()["audio_tracks"]], ["ja", None])
@@ -344,8 +345,11 @@ class TestATitleByHand(unittest.TestCase):
         self.assertIn(page.evaluate("t('clip_drop_video')"), " ".join(self.said))
         self.said.clear()
         self.let_go(spot, "voice.wav")
-        self.until_said()
-        self.assertEqual(self.said, [page.evaluate("t('tracks_clips')")])
+        if new:
+            until(page, "P().titles[0].audio?.music?.length === 1")
+        else:
+            self.until_said()
+        self.assertEqual(self.said, [] if new else [page.evaluate("t('tracks_clips')")])
 
     def test_order_and_chapters_with_the_mouse(self):
         page = self.open("t1")

@@ -1015,7 +1015,13 @@ fn sim(ctx: &mut Ctx) -> Res<()> {
         let gone = ["title", "menu"].iter().any(|d| domain.as_str() == Some(d) && !there(d));
         match given {
             Json::Obj(ref o) if !gone => state = o.clone(),
-            _ => return bad("the player is on a title or menu that is no longer in the project; start the preview again"),
+            _ => {
+                return Err(Fail::refusal(
+                    "The title or menu shown is no longer in the project. Start the preview again.",
+                    "player_gone",
+                    Json::Null,
+                ))
+            }
         }
         let key = get(&body, "key");
         if key.truthy() {
@@ -1461,13 +1467,14 @@ fn update_reveal(ctx: &mut Ctx) -> Res<()> {
 
 /// Handler._image_arg
 pub(super) fn image_arg(app: &App, value: &Json) -> Res<String> {
+    let which = || Fail::refusal("Choose a disc image (a file that ends in .iso).", "image_path", Json::Null);
     let value = match value.as_str().map(crate::unicode::strip) {
         Some(v) if !v.is_empty() => v,
-        _ => return bad("missing disc image"),
+        _ => return Err(which()),
     };
     let full = if sys::expanduser(value).starts_with('/') { folder_arg(Some(value))? } else { resolve(app, Some(value))? };
     if crate::pypath::splitext(&full).1.to_lowercase() != ".iso" {
-        return bad("choose a disc image (.iso)");
+        return Err(which());
     }
     if !sys::isfile(&full) {
         return Err(Fail::NotFound(full));
@@ -1485,7 +1492,7 @@ fn drives(ctx: &mut Ctx) -> Res<()> {
 fn disc_arg(value: Option<&str>) -> Res<String> {
     let full = folder_arg(value)?;
     if sys::isfile(&full) && crate::pypath::splitext(&full).1.to_lowercase() != ".iso" {
-        return bad("choose a VIDEO_TS folder or a disc image (.iso)");
+        return Err(Fail::refusal("Choose a VIDEO_TS folder or a disc image (.iso).", "import_path", Json::Null));
     }
     if !sys::exists(&full) {
         return Err(Fail::NotFound(full));
@@ -1618,11 +1625,19 @@ fn save_as(ctx: &mut Ctx) -> Res<()> {
     not_busy(app)?;
     let src = app.dir();
     if dest == src || dest.starts_with(&format!("{src}/")) {
-        return bad("choose a folder outside this project");
+        return Err(Fail::refusal(
+            "This is the project's own folder, or one in it. Type another name, or choose a folder outside the project.",
+            "save_as_inside",
+            Json::Null,
+        ));
     }
     let empty = std::fs::read_dir(&dest).is_ok_and(|mut d| d.next().is_none());
     if sys::exists(&dest) && !(sys::isdir(&dest) && empty) {
-        return Err(Fail::oncemore(format!("{dest} already exists and is not empty"), "", Json::Null));
+        return Err(Fail::oncemore(
+            format!("There is something in {dest} already. Type another name, or choose an empty folder."),
+            "save_as_exists",
+            obj(vec![("path", s(&dest))]),
+        ));
     }
     let built = sys::realpath(&output_dir(app)?); // (disc.output_folder; §206)
     copy_tree(&src, &dest, &|d, n| {
@@ -1785,8 +1800,12 @@ pub fn new_from(app: &App, body: &Body, standard: &Json, aspect: &Json, fmt: &st
     let dir = app.dir();
     let edit = |f: &dyn Fn(&mut Vec<(String, Json)>)| -> Res<()> {
         let Some(Json::Obj(mut data)) = load(app)? else { return bad("'NoneType' object is not subscriptable") };
+        let was = data.clone();
         if let Some((_, Json::Obj(disc))) = data.iter_mut().find(|(k, _)| k == "disc") {
             f(disc);
+        }
+        if data == was {
+            return Ok(());
         }
         save(app, &Json::Obj(data), None, None, None, false).map(|_| ())
     };
@@ -1797,9 +1816,25 @@ pub fn new_from(app: &App, body: &Body, standard: &Json, aspect: &Json, fmt: &st
         // the name typed in the dialog is this disc's, not the template's
         let label = text_or(body, "label");
         let label = crate::unicode::strip(&label);
-        if !label.is_empty() {
-            edit(&|d| json::set(d, "label", s(label)))?;
-        }
+        // (and what is chosen above it: the template's own, unless changed there; §510)
+        let other = |d: &[(String, Json)], k: &str, usual: &str, v: &Json| {
+            has(body, k) && d.iter().find(|(x, _)| x == k).map_or(&s(usual), |(_, x)| x) != v
+        };
+        edit(&|d| {
+            if !label.is_empty() {
+                json::set(d, "label", s(label));
+            }
+            if other(d, "standard", "NTSC", standard) {
+                json::set(d, "standard", standard.clone());
+            }
+            if other(d, "aspect", "16:9", aspect) {
+                json::set(d, "aspect", aspect.clone());
+            }
+            if other(d, "format", "dvd", &s(fmt)) {
+                json::set(d, "format", s(fmt));
+                d.retain(|(k, v)| k != "format" || *v != s("dvd"));
+            }
+        })?;
     } else if get(body, "sample").as_str() == Some("testdisc") {
         // the player test disc (its checklist beside the project)
         let (st, asp) = (py_str(standard), py_str(aspect));

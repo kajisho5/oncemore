@@ -347,6 +347,21 @@ const I18N = {
     np_transcode_bd: "Codec: H.264; Dimensions: 1920 × 1080 (or 1280 × 720); Frame Rate: {f}; Audio: AC-3 / LPCM / DTS; Maximum Video Bitrate: 40 Mbps",
     authoring_mode_hint: "What the project is made for: Build, Check project and the disc settings follow it. The Build panel can still make the other.",
     np_info: "The disc's settings can be changed at any time in the Properties panel (select the disc in the Flowchart).",
+    // how somebody begins: the start screen, files brought in, the Project panel (§510)
+    fb_taken: "There is already a project named “{n}” here. Type another name.", fb_taken_open: "Open that project", np_back: "Back to “{n}”",
+    np_drop_media: "Make a project first, then drop pictures and sound on it. A video dropped here begins a Quick disc.",
+    qd_left: "Not taken, because it is not a video: {x}", qd_out: "Take it out",
+    up_refused: "Not added, because this kind of file cannot be used: {x}", up_refused_pic: "Save a picture or a page as JPEG or PNG, then add that.",
+    up_refused_iso: "A disc image (.iso) comes in with {menu} › {cmd}: choose it in the list there.", up_unread: "Could not be read: {x}", up_folder: "If it is a folder, drop the files that are in it.",
+    err_file_type: "This kind of file cannot be used: {file}", err_file_large: "This file is larger than 10 MB. Choose the list of names or chapters.",
+    err_player_gone: "The title or menu shown is no longer in the project. Start the preview again.", err_folder_path: "Choose a folder in the list, or type its whole path (it begins with /).",
+    err_image_path: "Choose a disc image (a file that ends in .iso).", err_import_path: "Choose a VIDEO_TS folder or a disc image (.iso).",
+    err_save_as_inside: "This is the project's own folder, or one in it. Type another name, or choose a folder outside the project.", err_save_as_exists: "There is something in {path} already. Type another name, or choose an empty folder.",
+    next_slot: "Next: put the video into “{t}”, which is still empty.", next_import: "First, bring in your videos.", bad_file: "“{f}” cannot be read: it may be damaged or cut short. Copy it again from where it came from, or use another file.", replace_ask: "There is already one named “{n}”. Replace it?",
+    search_none: "Nothing in the project matches “{q}”.", search_clear: "Clear the search",
+    drop_no_title: "Open a title first, then drop the sound or subtitles on it.", drop_manual: "This slideshow is advanced by hand, so it has no music or voice.", drop_image_title: "A picture goes on a menu or into a slideshow. Open one of these and drop it there.",
+    took_audio: "“{x}” is now a sound track of “{t}”.", took_music: "“{x}” is now the music of “{t}”.", took_voice: "“{x}” is now a voice in “{t}”.", took_subtitle: "“{x}” is now subtitles of “{t}”.", took_image: "“{x}” is now a slide of “{t}”.",
+    media_removed: "Removed from the project: {x}", restore_gone: "{x} cannot be put back: it is no longer in the \"removed\" folder of the project.", chg_files: "file “{n}”", remove_media_linked: "A linked recording itself stays where it is.",
     cmd_quick_disc: "Quick disc…", qd_hint: "Drop a recording (one or more video files) and choose DVD or Blu-ray: oncemore makes the project, a title of each file, chapters and a chapter menu, then builds the disc. The project is an ordinary one afterwards, to change as you like.",
     qd_drop: "Drop video files here", qd_choose: "Choose files…", qd_preset: "Preset", qd_basic_hint: "Basic: a title of each file, each with a chapter menu, and a top menu from the Classic template.", qd_preset_hint: "A built-in preset is listed when it has as many titles as there are files.",
     qd_every: "Every few minutes", qd_scenes: "At scene changes", qd_burn: "Burn a disc when it is built", qd_make: "Make the disc",
@@ -481,7 +496,7 @@ const I18N = {
     cmd_set_first_play: "Set as first play",
     remove_media: "Remove from project",
     remove_media_used: "{x} is used {n} time(s) in the project, so it cannot be removed. Point those uses at another file first with File > Replace asset…, then remove it.",
-    remove_media_confirm: "Remove {x} from the project?\n\nThe file is moved to the \"removed\" folder in the project folder; you can put it back from there.",
+    remove_media_confirm: "Remove {x} from the project?\n\nThe file goes to the \"removed\" folder in the project folder. Edit > Undo puts it back.",
     fp_stops: "{x} is played when the disc starts, but its \"When it ends\" is Stop, so the disc stops after it. To go to a menu next, set \"When it ends\" to a menu in its properties.",
     cmd_chapter_playlist: "New chapter playlist…", cmd_add_audio_track: "Add audio track…", cmd_compare_levels: "Compare how loud the titles are…", cmd_add_subtitle_track: "Add subtitle track…",
     cmd_import_subtitles: "Import subtitles…", cmd_export_subtitles: "SubRip…", cmd_export_subtitles_script: "Text script…", cmd_clear_chapters: "Clear all chapter points",
@@ -843,13 +858,13 @@ const I18N = {
     why_delete_key: "The Delete key does not delete a title, menu or playlist. Use Edit > Delete, the trash button or the right-click menu.",
     still_off_hint: "Not used while the menu holds its picture.",
     job_lost: "The app's server is not answering. The job may still be running; this keeps asking, and opening the page again picks the job up again.",
-    cmd_remove_unused: "Remove unused files…", remove_media_confirm_n: "Remove these {n} files from the project?\n\n{x}\n\nThey are moved to the \"removed\" folder in the project folder; you can put them back from there.",
+    cmd_remove_unused: "Remove unused files…", remove_media_confirm_n: "Remove these {n} files from the project?\n\n{x}\n\nThey go to the \"removed\" folder in the project folder. Edit > Undo puts them back.",
     remove_media_kept: "These are used in the project and stay: {x}", remove_media_all_used: "The {n} files chosen are all used in the project, so none is removed. Point their uses at other files first with File > Replace asset….",
     remove_unused_none: "Every file in the list is used in the project.",
     // 2.0 picture
     ov_text: "Text", ov_new_text: "Text", ov_head_text: "Text over the title", ov_head_picture: "Picture over the title", ov_back: "‹ The title's properties", ov_lane: "Text and pictures", seen_overs: "Choose the first of them",
     cmd_add_title_text: "Add text over the title", cmd_add_title_picture: "Add a picture over the title…", gd_picture_text: "Put text or a logo over the video",
-    ov_no_pictures: "The project has no picture yet. Put one in with File › Import as › Import files…, then add it here.", ov_only_pictures: "Only a picture can be laid over a title. This file is not one.",
+    ov_no_pictures: "The project has no picture yet. Put one in with File › Import as › Import files…, then add it here.",
     ov_size: "Size", ov_color: "Colour", ov_bold: "Bold", ov_italic: "Italic", ov_edge: "Edge", ov_outline: "Outline", ov_shadow: "Shadow", ov_turn: "Turn (degrees)",
     ov_when: "When it is shown", ov_from: "From", ov_to: "To", ov_now: "Playhead", ov_fade_in: "Fade in (s)", ov_fade_out: "Fade out (s)", ov_whole: "The whole title", ov_hidden: "Hide it (not on the disc)",
     ov_type: "Edit the text", ov_from_now: "Start at the playhead", ov_to_now: "End at the playhead", ov_duplicate: "Duplicate", ov_delete: "Delete", ov_hide: "Hide", ov_show: "Show",
@@ -1394,6 +1409,21 @@ const I18N = {
     np_transcode_bd: "コーデック：H.264、サイズ：1920 × 1080（または 1280 × 720）、フレームレート：{f}、音声：AC-3 / LPCM / DTS、映像の最大ビットレート：40 Mbps",
     authoring_mode_hint: "このプロジェクトで作るもの。ビルド、プロジェクトのチェック、ディスクの設定がこれに従います。ビルドパネルでもう一方を作ることもできます。",
     np_info: "ディスクの設定は、あとからいつでもプロパティパネルで変更できます（フローチャートでディスクを選択）。",
+    // 始め方：最初の画面、ファイルの読み込み、プロジェクトパネル（§510）
+    fb_taken: "「{n}」という名前のプロジェクトがもうあります。別の名前を入力してください。", fb_taken_open: "そのプロジェクトを開く", np_back: "「{n}」に戻る",
+    np_drop_media: "画像や音声は、先にプロジェクトを作ってからドロップしてください。動画は、ここにドロップするとクイックディスクを始められます。",
+    qd_left: "動画ではないため使いません：{x}", qd_out: "外す",
+    up_refused: "使えない種類のファイルなので、追加しませんでした：{x}", up_refused_pic: "写真や書類は、JPEG か PNG の画像として保存し直してから追加してください。",
+    up_refused_iso: "ディスクイメージ（.iso）は、{menu} › {cmd} の一覧から選んで読み込んでください。", up_unread: "読み込めませんでした：{x}", up_folder: "フォルダーの場合は、中のファイルをドロップしてください。",
+    err_file_type: "この種類のファイルは使えません：{file}", err_file_large: "10 MB より大きいファイルです。名前やチャプターの一覧のファイルを選んでください。",
+    err_player_gone: "表示していたタイトルかメニューが、プロジェクトからなくなっています。プレビューを始め直してください。", err_folder_path: "一覧からフォルダーを選ぶか、「/」で始まる場所をすべて入力してください。",
+    err_image_path: "ディスクイメージ（.iso で終わるファイル）を選んでください。", err_import_path: "VIDEO_TS フォルダーか、ディスクイメージ（.iso）を選んでください。",
+    err_save_as_inside: "このプロジェクト自身のフォルダーか、その中の場所です。別の名前を入力するか、プロジェクトの外のフォルダーを選んでください。", err_save_as_exists: "{path} にはもう何か入っています。別の名前を入力するか、空のフォルダーを選んでください。",
+    next_slot: "次は「{t}」に動画を入れます。まだ空です。", next_import: "まず、動画を読み込みます。", bad_file: "「{f}」を読み取れません。壊れているか、途中で切れている可能性があります。元の場所からコピーし直すか、別のファイルを使ってください。", replace_ask: "「{n}」はもうあります。置き換えますか？",
+    search_none: "「{q}」に合うものはありません。", search_clear: "検索をやめる",
+    drop_no_title: "先にタイトルを開いてから、音声や字幕をドロップしてください。", drop_manual: "このスライドショーは手動で送るため、音楽や声は入れられません。", drop_image_title: "画像は、メニューかスライドショーに入れます。どちらかを開いて、そこにドロップしてください。",
+    took_audio: "「{x}」を「{t}」の音声トラックに追加しました。", took_music: "「{x}」を「{t}」の音楽にしました。", took_voice: "「{x}」を「{t}」の声にしました。", took_subtitle: "「{x}」を「{t}」の字幕に追加しました。", took_image: "「{x}」を「{t}」のスライドに追加しました。",
+    media_removed: "プロジェクトから削除しました：{x}", restore_gone: "{x} は戻せません。プロジェクトの「removed」フォルダーに、もうありません。", chg_files: "ファイル「{n}」", remove_media_linked: "リンクした動画そのものは、元の場所に残ります。",
     cmd_quick_disc: "クイックディスク…", qd_hint: "録画（1 つまたは複数の動画ファイル）をドロップして DVD か Blu-ray を選ぶと、プロジェクト、ファイルごとのタイトル、チャプター、チャプターメニューを作り、そのままディスクをビルドします。できたプロジェクトは通常のものと同じで、あとから自由に変更できます。",
     qd_drop: "ここに動画ファイルをドロップ", qd_choose: "ファイルを選択…", qd_preset: "プリセット", qd_basic_hint: "基本：ファイルごとにタイトルを作り、それぞれにチャプターメニューを付け、トップメニューはクラシックのテンプレートで作ります。", qd_preset_hint: "組み込みのプリセットは、タイトルの数がファイルの数と同じものだけが表示されます。",
     qd_every: "数分ごと", qd_scenes: "シーンチェンジで", qd_burn: "ビルド後にディスクに書き込む", qd_make: "ディスクを作成",
@@ -1524,7 +1554,7 @@ const I18N = {
     cmd_set_first_play: "ディスク挿入時に再生",
     remove_media: "プロジェクトから削除",
     remove_media_used: "{x} はプロジェクト内で {n} か所で使われているため、削除できません。先に「ファイル」＞「アセットを置き換え…」で別のファイルに置き換えてから削除してください。",
-    remove_media_confirm: "{x} をプロジェクトから削除しますか？\n\nファイルはプロジェクトフォルダーの「removed」フォルダーに移動します。戻すときはそこから元の場所に移してください。",
+    remove_media_confirm: "{x} をプロジェクトから削除しますか？\n\nファイルはプロジェクトフォルダーの「removed」フォルダーに移動します。「編集」＞「取り消す」で戻せます。",
     fp_stops: "{x} はディスク挿入時に再生されますが、「再生終了後」が「停止」のため、再生後にディスクが止まります。続けてメニューを表示するには、プロパティの「再生終了後」でメニューを選んでください。",
     cmd_chapter_playlist: "新規チャプタープレイリスト…", cmd_add_audio_track: "音声トラックを追加…", cmd_compare_levels: "タイトルの音の大きさを比べる…", cmd_add_subtitle_track: "字幕トラックを追加…",
     cmd_import_subtitles: "字幕を読み込み…", cmd_export_subtitles: "SubRip…", cmd_export_subtitles_script: "テキストスクリプト…", cmd_clear_chapters: "すべてのチャプターポイントを消去",
@@ -1886,13 +1916,13 @@ const I18N = {
     why_delete_key: "Delete キーではタイトル・メニュー・プレイリストは削除しません。「編集」＞「削除」、ゴミ箱ボタン、または右クリックメニューを使ってください。",
     still_off_hint: "絵を止めて見せるメニューでは使いません。",
     job_lost: "アプリのサーバーが応答しません。処理は続いている可能性があります。このまま問い合わせを続けます。ページを開き直すと処理につなぎ直します。",
-    cmd_remove_unused: "未使用のファイルを削除…", remove_media_confirm_n: "次の {n} 個のファイルをプロジェクトから削除しますか？\n\n{x}\n\nファイルはプロジェクトフォルダーの「removed」フォルダーに移動します。戻すときはそこから元の場所に移してください。",
+    cmd_remove_unused: "未使用のファイルを削除…", remove_media_confirm_n: "次の {n} 個のファイルをプロジェクトから削除しますか？\n\n{x}\n\nファイルはプロジェクトフォルダーの「removed」フォルダーに移動します。「編集」＞「取り消す」で戻せます。",
     remove_media_kept: "次のファイルはプロジェクトで使われているため残します：{x}", remove_media_all_used: "選んだ {n} 個のファイルはすべてプロジェクトで使われているため、削除しません。先に「ファイル」＞「アセットを置き換え…」で別のファイルに置き換えてください。",
     remove_unused_none: "一覧のファイルはすべてプロジェクトで使われています。",
     // 2.0 picture
     ov_text: "文字", ov_new_text: "文字", ov_head_text: "映像の上の文字", ov_head_picture: "映像の上の画像", ov_back: "‹ タイトルのプロパティへ", ov_lane: "文字と画像", seen_overs: "最初の文字か画像を選ぶ",
     cmd_add_title_text: "映像の上に文字を追加", cmd_add_title_picture: "映像の上に画像を追加…", gd_picture_text: "映像の上に文字やロゴを出したい",
-    ov_no_pictures: "プロジェクトに画像がまだありません。「ファイル › 読み込み › ファイルを読み込む…」で入れてから、ここで追加してください。", ov_only_pictures: "映像の上に置けるのは画像だけです。このファイルは画像ではありません。",
+    ov_no_pictures: "プロジェクトに画像がまだありません。「ファイル › 読み込み › ファイルを読み込む…」で入れてから、ここで追加してください。",
     ov_size: "大きさ", ov_color: "色", ov_bold: "太字", ov_italic: "斜体", ov_edge: "ふち", ov_outline: "ふち取り", ov_shadow: "影", ov_turn: "回転（度）",
     ov_when: "表示する時間", ov_from: "開始", ov_to: "終了", ov_now: "再生位置", ov_fade_in: "フェードイン（秒）", ov_fade_out: "フェードアウト（秒）", ov_whole: "最初から最後まで", ov_hidden: "隠す（ディスクに入れない）",
     ov_type: "文字を書き直す", ov_from_now: "再生位置から表示する", ov_to_now: "再生位置で終わる", ov_duplicate: "複製", ov_delete: "削除", ov_hide: "隠す", ov_show: "表示する",
@@ -2376,6 +2406,21 @@ const SAID_JA = [
   [/^the frame is (\d+)x(\d+), not 3840x2160 with square pixels$/, (w, h) => `画面が ${w}×${h} です（3840×2160 の正方形ピクセルではありません）`],
   [/^(.+) is (.+): it needs a 100 GB blank \(BD-R XL\)$/, (n, g) => `${n} は ${g} あります。100 GB の空ディスク（BD-R XL）が必要です。`],
   // 2.0 speed
+  // (what comes in from a layered picture, and what a disc split in two leaves out; §510)
+  [/^no layer group is named "\(\+\) \.\.\."/, () => "名前が「(+)」で始まるレイヤーグループがないため、ボタンのない、絵だけのメニューになりました。"],
+  [/^highlight layer (.+) is not inside a "\(\+\)" button group and was left out$/, (x) => `ハイライトのレイヤー${saidQ(x)}は、「(+)」で始まるボタンのグループに入っていないため、入れませんでした。`],
+  [/^(\S+) pages: the background was rebuilt from the layers outside them/, (n) => `${n} ページのメニューです。背景は、ページの外のレイヤーから作り直しました（影などのレイヤー効果は入りません）。各ページの絵は、そのページの画像になります。`],
+  [/^highlight or thumbnail layers are visible in the file/, () => "ハイライトやサムネイルのレイヤーが表示されたままのため、背景をレイヤーから作り直しました（影などのレイヤー効果は入りません）。元の絵のままの背景にするには、それらのレイヤーを隠し、互換性を優先する設定で保存し直してください。"],
+  [/^the file has no flattened image; the background was rebuilt from the layers$/, () => "統合した画像がファイルに入っていないため、背景をレイヤーから作り直しました。"],
+  [/^blend modes (.+) were drawn as normal$/, (x) => `描画モード（${x}）は、通常の重ね方で描きました。`],
+  [/^adjustment layers are not applied$/, () => "調整レイヤーの効果は入りません。"],
+  [/^button group (.+) is empty or off the canvas and was left out$/, (x) => `ボタンのグループ${saidQ(x)}は、空か、絵の外にあるため、入れませんでした。`],
+  [/^button (.+) has no \(=1\) highlight layer; it lights up in the shape of its artwork$/, (b) => `ボタン${saidQ(b)}には「(=1)」のハイライトのレイヤーがないため、絵の形のまま光ります。`],
+  [/^the highlight of button (.+) is empty and was left out$/, (b) => `ボタン${saidQ(b)}は、ハイライトが空のため、入れませんでした。`],
+  [/^button ('[^']*'|"[^"]*"): (.+); it plays (\S+) for now$/, (b, why, x) => `ボタン${saidQ(b)}のリンク先は、名前からは決められませんでした。今は${x === "stop" ? "「停止」" : saidQ(titleName(x))}にしてあります。`],
+  [/^button (.+): the \(%\) thumbnail needs a title or chapter action$/, (b) => `ボタン${saidQ(b)}のサムネイル「(%)」を出すには、リンク先をタイトルかチャプターにしてください。`],
+  [/^disc\.first_play: (\S+) is on the other disc; this disc starts with (\S+)$/, (a, b) => `最初に再生する${saidQ(actionLabel(a))}はもう 1 枚のディスクに入ったため、このディスクは${saidQ(actionLabel(b))}から始まります。`],
+  [/^menu (.+), button (.+): its picture of (\S+) is left out/, (m, b, a) => `メニュー${saidQ(m)}のボタン${saidQ(b)}：${saidQ(actionLabel(a))}はもう 1 枚のディスクに入ったため、その画像は付けていません。`],
 ];
 const saidJa = (m) => saidBy(SAID_JA, m || "");
 // a line of a job's log
@@ -2493,6 +2538,7 @@ const SAID_PROBLEM = [
   [/^is for a slideshow advanced by hand/, () => "手動で送るスライドショー用の設定です。", () => "This is for a slideshow advanced by hand."],
   [/^a slideshow advanced by hand changes pictures with cuts$/, () => "手動で送るスライドショーでは、切り替えの効果は使えません。"],
   [/^a slideshow advanced by hand has no music$/, () => "手動で送るスライドショーには、音楽を付けられません。"],
+  [/^a slideshow advanced by hand has no music or voice$/, () => "手動で送るスライドショーには、音楽や声を付けられません。"],
   [/^('.+'|".+"): a title has at most 999 chapters$/, (x) => `${saidQ(x)}：1 つのタイトルのチャプターは 999 個までです。`],
   [/^('.+'|".+") is not <title>, <title>:<n> or <title>:<first>-<last>$/, (x) => `${saidQ(x)}は、タイトルでもチャプターでもありません。`, (x) => `${x} is neither a title nor a chapter.`],
   [/^title ('.+'|".+") has chapters 1-(\S+); (\S+) is not a range of them$/, (x, n, r) => `タイトル${saidQ(x)}のチャプターは 1〜${n} です。${r} はその中にありません。`],
@@ -2521,7 +2567,7 @@ const SAID_PROBLEM = [
   [/^(.+) is not a timecode \(hh;mm;ss;ff or hh:mm:ss:ff\)$/, (x) => `${saidQ(x)}はタイムコード（時:分:秒:フレーム）として読めません。`],
   [/^(.+): minutes and seconds go to 59$/, (x) => `${saidQ(x)}：分と秒は 59 までです。`],
   [/^(.+): frame (\S+) of (\S+)$/, (x, f, n) => `${saidQ(x)}：1 秒は ${n} フレームなので、フレームの ${f} はありません。`],
-  [/^(.+): (?:(?:line (\d+)|subtitle (\d+)|bad (?:SRT timing|ASS dialogue) line): .+|not a (?:WebVTT|Scenarist caption) file .+|no \[Events\] Format line: .+|no subtitles.*|cannot decode subtitle file)$/s,
+  [/^(.+): (?:(?:line (\d+)|subtitle (\d+)|bad (?:SRT timing|ASS dialogue) line): .+|not a (?:WebVTT|\S+ caption) file .+|no \[Events\] Format line: .+|no subtitles.*|cannot decode subtitle file)$/s,
     (x, n, c) => `「${x.split("/").pop()}」を字幕として読めません${n ? `（${n} 行目）` : c ? `（${c} 番目の字幕）` : ""}。字幕のファイルかどうかを確かめ、UTF-8 で保存し直してください。`],
   [/^the sound leaves (\S+) Mbit\/s for the picture \(AVCHD's/, (x) => `音声が大きく、映像に ${x} Mbit/s しか残りません（AVCHD は合わせて 24 Mbit/s まで）。音声の形式を AC-3 にするか、トラックを減らしてください。`],
   [/^the picture is used as it is at (\S+) Mbit\/s; AVCHD allows (\S+) with this sound$/, (a, b) => `そのまま入れる映像が ${a} Mbit/s あり、この音声と一緒に AVCHD に入る ${b} Mbit/s を超えています。${sayEncode(true)}。`,
@@ -3650,6 +3696,7 @@ function changedText(a, b) {
 function stepTo(from, to, said) {
   if (!from.length) return;
   if (from[from.length - 1][0] === "[") { stepCues(from, to, said); return; }
+  if (from[from.length - 1].files) return filesStep(from, to, said);
   const was = S.project;
   S.chOffer = null; to.push(JSON.stringify(was));
   S.project = JSON.parse(from.pop());
@@ -3664,6 +3711,36 @@ function stepCues(from, to, said) {
   to.push(step); postMenuSpec();
   sayNote(t(said, { what: t("chg_subs", { n: path.replace(/^media\//, "") }) }));
   writeCues(path, said === "undone" ? was : now).then(cuesWritten);
+}
+// Files taken out of the project are a step of their own among the edits (§510): the project as it
+// is, with where each file went. Undo has the engine move them back, Redo out again, one step after another.
+const filesMark = (files) => Object.assign(new String(JSON.stringify(S.project)), { files });
+const filesTurn = (work) => (S.filesWork = (S.filesWork || Promise.resolve()).catch(() => {}).then(work));
+const filesText = (list) => t("chg_files", { n: shortName(list[0].path.replace(/^media\//, ""), 24) }) + (list.length > 1 ? t("chg_more", { n: list.length - 1 }) : "");
+function filesStep(from, to, said) {
+  const was = from.pop(), step = filesMark([]), dir = S.dir, back = said === "undone";
+  to.push(step);
+  return filesTurn(async () => {
+    // (what is taken out again is checked against the project saved)
+    const go = S.dir === dir && (back || await savedOrSay()) ? was.files : [], failed = [];
+    for (const x of go) {
+      let r = null;
+      try { r = await api(back ? "/api/media_restore" : "/api/media_remove", { method: "POST", body: back ? { path: x.to, to: x.path } : { path: x.path } }); }
+      // (one that somebody has deleted since does not keep the others away)
+      catch (e) { failed.push(back && errFields(e).code === "not_found" ? t("restore_gone", { x: x.path.replace(/^media\//, "") }) : errText(e)); }
+      if (S.dir !== dir) return;
+      if (!r) continue;
+      S.media = r.media; delete S.probes[x.path];
+      step.files.push(back ? { path: r.to, to: x.to } : { path: x.path, to: r.to });
+    }
+    if (S.dir !== dir) return;
+    if (failed.length) alert(failed.join("\n"));
+    // (none could be moved, its folder emptied by hand: no step, so the one before is within reach)
+    if (!step.files.length && to.includes(step)) to.splice(to.indexOf(step), 1);
+    S.mediaSels = (S.mediaSels || []).filter((x) => S.media.some((m) => m.path === x));
+    renderAll();
+    if (step.files.length) sayNote(t(said, { what: filesText(step.files) }));
+  });
 }
 function undo() { stepTo(S.undo, S.redo, "undone"); }
 function redo() { stepTo(S.redo, S.undo, "redone"); }
@@ -3907,7 +3984,7 @@ async function followTranscode(id, kind = "transcode") {
 
 async function refreshMedia() {
   try { S.media = (await api("/api/state")).media; } catch (e) { console.error(e); }
-  renderSidebar();
+  renderTips();
 }
 
 // ---------------------------------------------------------------- rendering
@@ -4073,12 +4150,26 @@ function foundLately(issues) {
   if (!l || l.fmt !== buildFormat() || l.of !== JSON.stringify(S.project) || S.media.some((m) => l.media[m.path] !== m.bytes)) return issues;
   return [...issues, ...l.issues.filter((x) => !had.has(x.path))];
 }
+// what is wrong with the project, as far as it is known: what the engine says of each save and of the menus, and the
+// titles whose video or sound could not be read, which it does not open then (§510)
+function problemsNow() {
+  const list = [...(S.check?.issues || []), ...(S.menuCheck?.issues || [])], had = new Set(list.map((x) => x.path));
+  (P()?.titles || []).forEach((ti, i) => {
+    const files = [["source", ti.source], ...(ti.clips || []).map((x, j) => [`clips[${j}]`, x.source]), ...(ti.audio_tracks || []).map((x, j) => [`audio_tracks[${j}]`, x.source])];
+    for (const [k, f] of files) if (f && S.probes[f]?.error && !had.has(`titles[${i}].${k}`)) list.push({ path: `titles[${i}].${k}`, message: badFile(f) });
+  });
+  return list;
+}
+// a file that could not be read: its name, and what to do (§510)
+const badFile = (f) => (S.probes[f].code === "cannot_read" ? t("bad_file", { f: f.replace(/^media\//, "") }) : `${t("probe_failed", { f: f.replace(/^media\//, "") })} ${S.probes[f].error}`);
 function renderStatus() {
   const bar = $("#statusbar");
   const burn = burnSays() && `<button class="small" id="st-burn" data-seen="cmd" data-cmd="burn_image" title="${esc(t("st_burn_hint"))}">${esc(burnSays())}</button>`;
   if (!P()) { bar.textContent = S.dir; if (burn) bar.insertAdjacentHTML("afterbegin", burn); return; }
   const mc = S.menuCheck || {};
-  const issues = foundLately([...(S.check?.issues || []), ...(mc.issues || [])]);
+  const issues = foundLately(problemsNow());
+  // (the assistant never says "nothing to repair" beside a problem; §510)
+  if (!!issues.length !== S.hadProblems) { S.hadProblems = !!issues.length; if (document.activeElement?.id !== "as-q") renderAssist(); }
   // (a menu nothing leads to is one warning for all its pages, in the app's words, with a way to it; §451)
   const nav = S.check?.navigation || [], said = new Set(nav.map((n) => `${n.path}: ${n.message}`));
   const lost = assistProblems(nav).filter((x) => x.warn), rest = [...(S.check?.warnings || []).filter((w) => !said.has(w)), ...(mc.warnings || [])];
@@ -4162,6 +4253,7 @@ function showIssues(issues, title) {
   const alone = issues.filter((i) => ![...past.values()].some((l) => l.includes(i)));
   openModal(`<h2>${esc(title || t("issues", { n: issues.length }))}</h2><ul class="issues">${[...past].map(([id, l]) =>
     `<li><span ${seen("press", "seen_path")}>${esc(t("past_end_n", { n: l.length, t: titleName(id), end: l[0].params?.end }))}</span><div class="row"><button class="small shrink" data-past-open="${esc(id)}">${esc(t("past_end_open"))}</button><button class="small shrink" data-past-del="${esc(id)}">${esc(t("past_end_delete", { n: l.length }))}</button></div></li>`).join("")}${alone.map((i) =>
+    i.path === "titles" && P() && !P().titles?.length ? `<li>${esc(emptyHint())} <button class="small" data-seen="cmd" data-cmd="${COMMANDS.new_timeline.when() ? "new_timeline" : "import_files"}">${esc(t(COMMANDS.new_timeline.when() ? "cmd_new_timeline" : "cmd_import_files"))}</button></li>` :
     `<li>${i.path ? `${pathHtml(i.path)}<br>` : ""}${esc(errText(i))}</li>`).join("")}</ul>
     ${missing.length ? `<div class="dlg-buttons issues-replace"><span class="spacer"></span>${missing.map((r, i) => `<button data-replace="${i}" title="${esc(r)}">${esc(t("issues_replace", { file: r.replace(/^media\//, "") }))}</button>`).join("")}</div>` : ""}`);
   // (a button for each missing file, not the first alone; §327)
@@ -4278,7 +4370,7 @@ function renderSidebar() {
   const gen = generatedMenus().map((g) => row("menu", g.id, "menu", menuName(g.id), t("type_chapter_menu"), "", "", `title="${esc(g.id)}"`)).join("");
   const pls = (P().playlists || []).map((pl) => row("playlist", pl.id, "playlist", pl.name || pl.id, t("playlist"), t("n_items", { n: pl.items.length }))).join("");
   const chosen = mediaChoice();
-  const media = S.media.filter((m) => hit(m.path, t("kind_" + m.kind))).map((m) => `<div class="media-item prow ${chosen.includes(m.path) ? "selected" : ""}" data-media="${esc(m.path)}" draggable="true">
+  const media = S.media.filter((m) => hit(m.path, t("kind_" + m.kind))).map((m) => `<div class="media-item prow ${chosen.includes(m.path) ? "selected" : ""}" data-media="${esc(m.path)}" draggable="${m.kind !== "font"}">
       <span class="c-name"><span class="ico">${{ video: ICONS.video, audio: ICONS.audio, image: ICONS.image, subtitle: ICONS.subtitle, design: ICONS.psd, font: "Aa" }[m.kind] || "·"}</span><span class="name" title="${esc(m.linked ? `${m.path} → ${m.linked}` : m.path)}">${esc(m.path.replace(/^media\//, ""))}${m.linked ? ` <span class="muted" title="${esc(t("linked_hint"))}">⇢</span>` : ""}</span></span>
       <span class="c-type">${esc(t("kind_" + m.kind))}</span><span class="c-len">${len(m.kind === "video" || m.kind === "audio" ? m.path : null) || fmtBytes(m.bytes)}</span></div>`).join("");
   const ups = Object.entries(S.uploads).map(([n, pct]) => `<div class="media-item prow"><span class="c-name"><span class="name">${esc(n)}</span></span><span class="c-type">${t("importing")}</span><span class="c-len">${pct}%</span></div>`).join("");
@@ -4308,7 +4400,8 @@ function renderSidebar() {
       ${listHead("project", "col_name", "col_type", "col_duration")}
       ${titles || pls || menus || media ? row("settings", "", "disc", t("disc_settings_row"), t("disc"), "") : ""}
       ${sortRows("project", titles + pls + menus + gen + media)}${ups}
-      ${(P().titles || []).length ? "" : `<div class="hint" id="empty-hint" style="padding:8px">${esc(emptyHint())}</div>`}
+      ${q ? (titles || pls || menus || gen || media ? "" : `<div class="hint" id="search-none" style="padding:8px">${esc(t("search_none", { q: S.search.trim() }))} <button class="small" id="search-clear">${esc(t("search_clear"))}</button></div>`)
+        : (P().titles || []).length ? "" : `<div class="hint" id="empty-hint" style="padding:8px">${esc(emptyHint())}</div>`}
     </div>
     ${assistOn() ? "" : nextStepHtml()}
     <div class="panel-foot">
@@ -4326,11 +4419,16 @@ function renderSidebar() {
     el.onclick = (e) => {
       // Cmd/Ctrl-click: more files, in the order clicked (Join files into one title, §205)
       const path = el.dataset.media, more = e.metaKey || e.ctrlKey;
-      const had = mediaChoice();
-      S.mediaSels = more ? (had.includes(path) ? had.filter((x) => x !== path) : [...had, path]) : [path];
+      const had = mediaChoice(), shown = shownMedia(), from = shown.indexOf(S.mediaFrom), to = shown.indexOf(path);
+      // (Shift-click: all from the row pressed before to this one, as they are listed; §510)
+      if (e.shiftKey && had.length && from >= 0) S.mediaSels = shown.slice(Math.min(from, to), Math.max(from, to) + 1);
+      else { S.mediaSels = more ? (had.includes(path) ? had.filter((x) => x !== path) : [...had, path]) : [path]; S.mediaFrom = path; }
       S.selectedMedia = more ? S.mediaSels[S.mediaSels.length - 1] || null : path;
       S.element = null; renderSidebar(); renderInspector();
     };
+    el.onmousedown = (e) => { if (e.shiftKey) e.preventDefault(); };       // (the rows are chosen, their words not marked)
+    // (a video, twice: the title made of it, or one made now; §510)
+    el.ondblclick = () => { if (mediaOf("video").includes(el.dataset.media)) videoAsTitle(el.dataset.media); };
     // dragged onto a menu: a button for a video, a picture, the menu's music … (bindLinkDrop)
     el.ondragstart = (e) => { e.dataTransfer.setData(MEDIA_TYPE, el.dataset.media); e.dataTransfer.effectAllowed = "copyLink"; };
   });
@@ -4338,6 +4436,7 @@ function renderSidebar() {
   $("#add-playlist").onclick = addPlaylist;
   $("#add-slideshow").onclick = addSlideshow;
   $("#dropzone").onclick = pickFiles;
+  if ($("#search-clear")) $("#search-clear").onclick = () => { S.search = $("#search").value = ""; renderLeft(); $("#search").focus(); };
   $("#trash").onclick = () => runCommand("delete");
   bindNextStep(sb);
   // durations of titles and media fill in as they are probed
@@ -4362,7 +4461,7 @@ function rovingRows(sb, refocus) {
   const rows = [...sb.querySelectorAll(PROJECT_ROWS)], cur = chosenRow(rows) || rows[0];
   for (const r of rows) {
     r.tabIndex = r === cur ? 0 : -1;
-    if (r.closest(".proj-table")) { r.setAttribute("role", "option"); r.setAttribute("aria-selected", String(r === cur)); }
+    if (r.closest(".proj-table")) { r.setAttribute("role", "option"); r.setAttribute("aria-selected", String(r === cur || r.classList.contains("selected"))); }
   }
   if (refocus && cur) {
     // (drawn again under a hand that has gone on to another panel, a video's length having come in:
@@ -4397,7 +4496,10 @@ function nextStep() {
   if (!p) return null;
   const titles = p.titles || [];
   if (!titles.length) return mediaOf("video").length ? { id: "title", cmd: "new_timeline" } : null;
-  const plain = titles.find((x) => !x.slideshow && !isSlot(x) && chaptersOf(x).length <= 1);
+  // (a template's empty title waits for its video before anything else is of use; §510)
+  const slot = titles.find(isSlot);
+  if (slot) return { id: "slot:" + slot.id, title: slot.id };
+  const plain = titles.find((x) => !x.slideshow && !S.probes[x.source]?.error && chaptersOf(x).length <= 1);
   if (plain && !(S.nextSkipChapters || {})[plain.id]) return { id: "chapters:" + plain.id, title: plain.id };
   if (S.checkedProject === JSON.stringify(S.project)) return { id: "build", cmd: "ws_build" };
   return { id: "check", cmd: "check" };
@@ -4406,9 +4508,8 @@ function nextStepHtml() {
   const n = nextStep();
   if (!n || S.nextHidden === n.id) return "";
   const kind = n.id.split(":")[0];
-  const text = kind === "chapters" ? t("next_chapters", { t: shortName(titleName(n.title)) }) : t("next_" + kind);
-  const whole = kind === "chapters" ? t("next_chapters", { t: titleName(n.title) }) : text;
-  const buttons = kind === "chapters"
+  const text = t("next_" + kind, { t: shortName(titleName(n.title)) }), whole = t("next_" + kind, { t: titleName(n.title) });
+  const buttons = kind === "slot" ? (S.sel.view === "title" && S.sel.id === n.title ? "" : `<button class="small primary" data-next="slot">${esc(t("open"))}</button>`) : kind === "chapters"
     ? `<button class="small" data-next="chapters_list">${esc(t("cmd_chapters_list"))}</button><button class="small" data-next="chapters_interval">${esc(t("cmd_chapters_interval"))}</button><button class="small" data-next="skip">${esc(t("next_skip"))}</button>`
     : `<button class="small primary" data-next="${n.cmd}">${esc(t({ title: "cmd_new_timeline", check: "check", build: "build" }[kind]))}</button>`;
   return `<div class="next-step" id="next-step" role="note"><span class="next-text"${whole !== text ? ` title="${esc(whole)}"` : ""}>${esc(text)}</span>${buttons}<button class="small next-x" data-next="hide" title="${esc(t("next_hide"))}" aria-label="${esc(t("next_hide"))}">${ICONS.close}</button></div>`;
@@ -4420,7 +4521,7 @@ function runWhenReady(what, tries = 40) {
   if (tries && c?.when && !c.when()) { setTimeout(() => runWhenReady(what, tries - 1), 100); return; }
   setTimeout(() => runCommand(what), 0);
 }
-const renderTips = () => { renderSidebar(); renderAssist(); };
+const renderTips = () => { renderSidebar(); if (document.activeElement?.id !== "as-q") renderAssist(); };      // (never under a question being typed)
 function bindNextStep(root) {
   root.querySelectorAll("[data-next]").forEach((b) => (b.onclick = () => {
     const n = nextStep(), what = b.dataset.next;
@@ -4428,7 +4529,7 @@ function bindNextStep(root) {
     if (what === "hide") { S.nextHidden = n.id; renderTips(); return; }
     if (what === "skip") { S.nextSkipChapters = { ...S.nextSkipChapters, [n.title]: true }; renderTips(); return; }
     if (what === "check") return runCheck();
-    if (n.title) { select("title", n.title); runWhenReady(what); return; }
+    if (n.title) { select("title", n.title); if (what !== "slot") runWhenReady(what); return; }
     runCommand(what);
   }));
 }
@@ -5013,6 +5114,7 @@ function renderWelcome(m) {
     <div class="np-brand"><img src="brand-lockup.svg" alt="oncemore"></div>
     <div class="dlg-title">${esc(t("new_project"))}</div>
     <div class="dlg-body">
+      <div class="np-open" id="np-open"></div>
       <div class="dlg-page">
         <fieldset class="group"><legend>${t("name_location")}</legend>
           <label class="frow"><span class="fl">${t("name")}:</span><input id="np-label" value="MY_DISC"></label>
@@ -5031,52 +5133,85 @@ function renderWelcome(m) {
         </fieldset>
         <div class="np-info"><span class="i" aria-hidden="true">i</span><span>${esc(t("np_info"))}</span></div>
       </div>
+      <div class="hint" id="np-said" role="status"></div>
       <div class="dlg-buttons"><button id="np-quick" title="${esc(t("qd_hint"))}">${t("cmd_quick_disc")}</button><button id="np-sample">${t("sample_project")}</button><button id="np-test" title="${esc(t("testdisc_hint"))}">${t("testdisc_project")}</button><span class="spacer"></span><button id="np-empty" class="primary" title="${esc(t("np_empty_hint"))}">${t("empty_project")}</button></div>
     </div></div></div>`;
   $("#np-tx").textContent = tx();
   // (the dialog's first field takes focus, as a dialog's does, not the menu bar behind it; §210)
   if (!document.activeElement || document.activeElement === document.body) $("#np-label").focus({ preventScroll: true });
   $("#np-std").onchange = () => { $("#np-tx").textContent = tx(); };
-  for (const r of document.querySelectorAll("input[name=np-mode]")) r.onchange = () => { $("#np-tx").textContent = tx(); if ($("#np-uhd")) $("#np-uhd").hidden = mode() !== "uhd"; };
+  for (const r of document.querySelectorAll("input[name=np-mode]")) r.onchange = () => { $("#np-tx").textContent = tx(); fill(); if ($("#np-uhd")) $("#np-uhd").hidden = mode() !== "uhd"; };
   bindUhdNote(m);
+  npOpenRow(); loadRecent().then(npOpenRow);
+  // (the project made: said while it takes its time, the sample's films most, and nothing pressed twice; §510)
+  const make = async (body) => {
+    const held = [...m.querySelectorAll(".np-dialog button, .np-dialog input, .np-dialog select")].filter((x) => !x.disabled);
+    for (const x of held) x.disabled = true;
+    $("#np-said").textContent = t("qd_step_project");
+    try { return await api("/api/new", { method: "POST", body }); }
+    catch (e) { alert(errText(e)); for (const x of held) x.disabled = false; if ($("#np-said")) $("#np-said").textContent = ""; return null; }
+  };
   const go = async (sample) => {
-    let r;
-    try { r = await api("/api/new", { method: "POST", body: { sample, label: $("#np-label").value, standard: $("#np-std").value, aspect: $("#np-aspect").value, format: mode(), ...newFit() } }); }
-    catch (e) { alert(errText(e)); return; }
+    const r = await make({ sample, label: $("#np-label").value, standard: $("#np-std").value, aspect: $("#np-aspect").value, format: mode(), ...newFit() });
+    if (!r) return;
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (sample === "testdisc") alert(t("testdisc_done", { path: S.dir }));
   };
   // (a project template: its menus and settings, its titles empty slots; §184;
   // the built-in presets first, marked as such, then the person's own; §218)
-  let presets = [];
+  let presets = [], own = [];
   const loc = (x) => (x && typeof x === "object" ? x[LANG] || x.en : x) || "";
   const describe = () => {
     const v = $("#np-template")?.value || "", p = presets.find((x) => "preset:" + x.id === v);
     if ($("#np-tpl-desc")) $("#np-tpl-desc").textContent = p ? `${t("np_builtin")}: ${loc(p.description)}` : t("np_template_hint");
   };
-  api("/api/project_templates").then((r) => {
-    const sel = $("#np-template");
-    presets = r.presets || [];
-    if (!sel || !(r.templates.length || presets.length)) return;
-    sel.innerHTML = (presets.length ? `<optgroup label="${esc(t("np_presets"))}">${presets.map((x) => `<option value="preset:${esc(x.id)}">${esc(loc(x.name))}</option>`).join("")}</optgroup>` : "")
-      + (r.templates.length ? `<optgroup label="${esc(t("np_your_templates"))}">${r.templates.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</optgroup>` : "");
-    sel.onchange = describe;
+  // (the presets of the authoring mode chosen, as Quick disc lists them: a DVD is never made where
+  // Blu-ray is ticked, nor the other way round; the person's own follow the settings above; §510)
+  const fill = () => {
+    const sel = $("#np-template"), was = sel.value, fit = presets.filter((x) => x.format === mode());
+    sel.innerHTML = (fit.length ? `<optgroup label="${esc(t("np_presets"))}">${fit.map((x) => `<option value="preset:${esc(x.id)}">${esc(loc(x.name))}</option>`).join("")}</optgroup>` : "")
+      + (own.length ? `<optgroup label="${esc(t("np_your_templates"))}">${own.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</optgroup>` : "");
+    if ([...sel.options].some((o) => o.value === was)) sel.value = was;
     describe();
-    $("#np-tpl").hidden = false;
+    $("#np-tpl").hidden = !sel.options.length;
+  };
+  api("/api/project_templates").then((r) => {
+    if (!$("#np-template")) return;
+    presets = r.presets || []; own = r.templates;
+    // (one of the person's own: the settings above show what it was made with, and what they show is made; §510)
+    $("#np-template").onchange = () => {
+      const x = own.find((y) => y.id === $("#np-template").value);
+      if (x) {
+        $("#np-std").value = x.standard; $("#np-aspect").value = x.aspect;
+        document.querySelector(`input[name=np-mode][value=${x.format}]`).checked = true;
+        $("#np-tx").textContent = tx();
+      }
+      fill();
+    };
+    fill();
   }, () => {});
   $("#np-from-template").onclick = async () => {
-    let r;
     const v = $("#np-template").value, label = $("#np-label").value.trim() === "MY_DISC" ? "" : $("#np-label").value;
-    const body = v.startsWith("preset:") ? { preset: v.slice(7), label, standard: $("#np-std").value, aspect: $("#np-aspect").value, ...newFit() }
-      : { template: v, label };
-    try { r = await api("/api/new", { method: "POST", body }); }
-    catch (e) { alert(errText(e)); return; }
+    // (a Blu-ray kept as a template says itself how much of the disc it uses)
+    const kept = own.some((x) => x.id === v && x.format === mode());
+    const r = await make({ ...(v.startsWith("preset:") ? { preset: v.slice(7) } : { template: v }), label, standard: $("#np-std").value, aspect: $("#np-aspect").value, format: mode(), ...(kept ? {} : newFit()) });
+    if (!r) return;
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
   };
   $("#np-quick").onclick = () => quickDiscBox();
   $("#np-empty").onclick = () => go(false);
   $("#np-sample").onclick = () => go(true);
   $("#np-test").onclick = () => go("testdisc");
+}
+// The start screen's way to another project (§510): back to the one just left (Esc too), Open project, the last ones worked on
+function npOpenRow() {
+  const row = $("#np-open"), from = S.cameFrom && S.cameFrom !== S.dir ? S.cameFrom : null, name = (d) => d.split(/[\\/]/).pop();
+  if (!row) return;
+  const last = (S.recent || []).filter((r) => r.exists && r.path !== S.dir && r.path !== from).slice(0, 4);
+  row.innerHTML = `${from ? `<button id="np-back" title="${esc(from)}">← ${esc(t("np_back", { n: name(from) }))}</button>` : ""}<button id="np-open-other">${esc(t("cmd_open_project"))}</button>${last.map((r, i) => `<button data-np-recent="${i}" title="${esc(r.path)}">${esc(r.name)}</button>`).join("")}`;
+  if (from) $("#np-back").onclick = () => openRecent({ path: from });
+  $("#np-open-other").onclick = () => runCommand("open_project");
+  row.querySelectorAll("[data-np-recent]").forEach((b) => (b.onclick = () => openRecent(last[Number(b.dataset.npRecent)])));
 }
 
 // File > Quick disc (§301): a recording (one or more video files) made into
@@ -5089,12 +5224,15 @@ const QD_VIDEO = /\.(mp4|mov|m4v|mkv|avi|mpg|mpeg|mts|m2ts|ts|webm|wmv|dv|vob|mx
 function quickDiscBox(dropped) {
   // (a project is open: a new folder for the disc first, as File > New project)
   if (P()) return folderBox("new", () => quickDiscBox(dropped));
-  let files = [...(dropped || [])].filter((f) => QD_VIDEO.test(f.name)), presets = [];
-  const last = S.qdLast || { mode: "dvd", standard: "NTSC", aspect: "16:9", ch: "interval", n: 5, burn: false };
+  let files = [], presets = [];
+  // (what was chosen on the start screen behind it is what it begins with, its name too; §510)
+  const np = $("#np-label") && { mode: document.querySelector("input[name=np-mode]:checked").value, standard: $("#np-std").value, aspect: $("#np-aspect").value };
+  const last = { ...(S.qdLast || { mode: "dvd", standard: "NTSC", aspect: "16:9", ch: "interval", n: 5, burn: false }), ...(np && (np.mode !== "dvd" || np.standard !== "NTSC" || np.aspect !== "16:9") ? np : {}) };
   const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`;
   openModal(`<h2>${esc(t("cmd_quick_disc").replace(/…$/, ""))}</h2>
     <div class="hint">${esc(t("qd_hint"))}</div>
-    <div class="card empty-slot" id="qd-drop"><div id="qd-files"></div><div class="row" style="margin-top:8px"><button id="qd-choose">${esc(t("qd_choose"))}</button></div></div>
+    <div class="card empty-slot" id="qd-drop"><div id="qd-files"></div><div class="hint warn" id="qd-left" role="status"></div><div class="row" style="margin-top:8px"><button id="qd-choose">${esc(t("qd_choose"))}</button></div></div>
+    <label class="field"><span>${t("label")}</span><input id="qd-label" value="${esc($("#np-label")?.value || "MY_DISC")}"></label>
     <div class="field"><span>${t("authoring_mode")}</span><span class="np-modes">${["dvd", "bluray", ...(is2() ? ["uhd"] : [])].map((v) => `<label><input type="radio" name="qd-mode" value="${v}" ${last.mode === v ? "checked" : ""}> ${t("format_" + v)}</label>`).join("")}</span></div>
     ${is2() ? `<div class="hint warn" id="qd-uhd" role="note" hidden>${esc(t("uhd_note"))}<details><summary>${esc(t("uhd_who"))}</summary>${uhdWhoList()}</details></div>` : ""}
     <div class="field"><span>${t("standard")}</span><div class="row"><select id="qd-std" class="shrink">${opt("NTSC", "NTSC", last.standard)}${opt("PAL", "PAL", last.standard)}</select>
@@ -5115,7 +5253,8 @@ function quickDiscBox(dropped) {
   };
   const show = () => {
     if (!$("#qd-go")) return;
-    $("#qd-files").innerHTML = files.length ? `<span ${seen("press", "qd_choose", 'data-press="#qd-choose"')}>${esc(files.map((f) => f.name).join(", "))}</span>` : esc(t("qd_drop"));
+    $("#qd-files").innerHTML = files.length ? files.map((f, i) => `<div class="qd-file"><span ${seen("press", "qd_choose", 'data-press="#qd-choose"')}>${esc(f.name)}</span> <button class="small" data-qd-out="${i}" title="${esc(t("qd_out"))}" aria-label="${esc(`${t("qd_out")}: ${f.name}`)}">${ICONS.close}</button></div>`).join("") : esc(t("qd_drop"));
+    document.querySelectorAll("[data-qd-out]").forEach((b) => (b.onclick = () => { files = files.filter((_, i) => i !== Number(b.dataset.qdOut)); show(); }));
     const sel = $("#qd-preset"), was = sel.value;
     sel.innerHTML = opt("", t("new_project_basic"), was) + fits().map((x) => opt(x.id, loc(x.name), was)).join("");
     describe();
@@ -5123,9 +5262,15 @@ function quickDiscBox(dropped) {
     $("#qd-go").disabled = !files.length;
     if ($("#qd-uhd")) $("#qd-uhd").hidden = mode() !== "uhd";
   };
-  show();
   api("/api/project_templates").then((r) => { presets = r.presets || []; show(); }, () => {});
-  const take = (list) => { files = [...list].filter((f) => QD_VIDEO.test(f.name)); show(); };
+  // (added to the ones there, never in their place; what is no video is named; §510)
+  const take = (list) => {
+    const same = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified, left = [...list].filter((f) => !QD_VIDEO.test(f.name));
+    files = [...files, ...[...list].filter((f) => QD_VIDEO.test(f.name) && !files.some((x) => same(x, f)))];
+    $("#qd-left").textContent = left.length ? t("qd_left", { x: left.map((f) => f.name).join(t("nl_fx_sep")) }) + (left.some((f) => noEnding(f.name)) ? " " + t("up_folder") : "") : "";
+    show();
+  };
+  take(dropped || []); S.qdTake = take;
   $("#qd-choose").onclick = () => {
     const inp = document.createElement("input");
     inp.type = "file"; inp.multiple = true; inp.accept = "video/*,.mts,.m2ts,.vob,.m2v,.mkv,.mxf,.dv";
@@ -5145,7 +5290,8 @@ function quickDiscBox(dropped) {
   $("#qd-n").onchange = $("#qd-ch").oninput = () => { const n = $("#qd-n"), ok = $("#qd-ch").value !== "interval" || Number(n.value.normalize("NFKC")) > 0; n.dispatchEvent(new Event("input")); if (!ok) refuseField(n, t("qd_every_bad")); };
   for (const r of document.querySelectorAll("input[name=qd-mode]")) r.onchange = show;
   $("#qd-go").onclick = () => {
-    const o = { files, format: mode(), standard: $("#qd-std").value, aspect: $("#qd-aspect").value, preset: $("#qd-preset").value,
+    const name = $("#qd-label").value.trim();
+    const o = { files, label: name === "MY_DISC" ? "" : name, format: mode(), standard: $("#qd-std").value, aspect: $("#qd-aspect").value, preset: $("#qd-preset").value,
       ch: $("#qd-ch").value, n: Number($("#qd-n").value.normalize("NFKC")), burn: $("#qd-burn").checked, design: $("#qd-design")?.value || "plain" };
     if (!files.length || (o.ch === "interval" && !(o.n > 0))) return;
     S.qdLast = { mode: o.format, standard: o.standard, aspect: o.aspect, ch: o.ch, n: o.n, burn: o.burn, design: o.design };
@@ -5159,17 +5305,17 @@ async function quickDiscRun(o) {
   try {
     // 1. the project, as File > New project makes it (a preset's, or OK's)
     step("qd_step_project");
-    const r = await api("/api/new", { method: "POST", body: o.preset ? { preset: o.preset, standard: o.standard, aspect: o.aspect, ...newFit() }
-      : { standard: o.standard, aspect: o.aspect, format: o.format, ...newFit() } });
+    const r = await api("/api/new", { method: "POST", body: { ...(o.preset ? { preset: o.preset } : {}), label: o.label, standard: o.standard, aspect: o.aspect, format: o.format, ...newFit() } });
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (full("titles", o.files.length - 1)) return stop(limitText("titles"));
     // 2. the files, brought in as a drop brings them
     step("qd_step_upload");
     const paths = (await uploadFiles(o.files)).filter((x) => QD_VIDEO.test(x));
     if (!paths.length) return stop(t("qd_no_video"));
-    // (each upload's answer lists the media as they were when it ended, and
-    // the answers can come in another order: the list read again once all are in)
-    try { S.media = (await api("/api/state")).media || S.media; } catch (e) { /* (the next state brings it) */ }
+    // (a video that cannot be read is said now, not when the build fails; §510)
+    await Promise.all(paths.map(probe));
+    const bad = paths.filter((x) => S.probes[x]?.error);
+    if (bad.length) return stop(bad.map(badFile).join("\n"));
     // 3. a title of each: a preset's titles filled in order (as fillSlot),
     // else Add as title with the title's Chapter menu box ticked
     const slots = (P().titles || []).filter(isSlot).map((x) => x.id), ids = [];
@@ -5200,7 +5346,7 @@ async function quickDiscRun(o) {
     // preset brings its own)
     if (!o.preset) {
       step("qd_step_menu");
-      if (o.design !== "plain") await quickDesign(o.design);
+      if (o.design !== "plain") await quickDesign(o.design, o.label.replace(/_/g, " "));
       else {
       const id = uniqueId("classic", allMenuIds());
       const m = await api("/api/template", { method: "POST", body: { template: "classic", id, project: S.project, back: null } });
@@ -5480,9 +5626,10 @@ async function probe(path) {
     const all = S.probes;
     r = await once(`probe ${path}`, all, S.fileRev?.[path], async () => {
       try { return await api("/api/probe?" + new URLSearchParams({ path })); }
-      catch (e) { return { error: errText(e) }; }
+      catch (e) { return { error: errText(e), code: errFields(e).code }; }
     });
     all[path] = r;
+    if (r.error && all === S.probes) renderStatus();       // (a problem of the title that uses it; §510)
   }
   return r;
 }
@@ -5490,6 +5637,8 @@ const curTitle = () => (P()?.titles || []).find((x) => x.id === S.sel.id);
 // a title with nothing to build from yet (a slot of a project template, §184)
 const isSlot = (ti) => !!ti && !ti.source && !ti.clips && !ti.slideshow;
 function fillSlot(id, path) {
+  // (filled, deleted or left behind while the file was on its way: it stays in the list; §510)
+  if (!isSlot((P()?.titles || []).find((y) => y.id === id))) return;
   commit((p) => {
     const x = p.titles.find((y) => y.id === id);
     x.source = path;
@@ -5506,7 +5655,7 @@ function renderSlot(m, ti) {
     <div class="hint">${esc(t("slot_hint"))}</div>
     <div class="row" style="margin-top:10px">
       ${files.length ? `<select id="slot-file" class="shrink"><option value="">${esc(t("slot_none"))}</option>${files.map((f) => `<option value="${esc(f)}">${esc(f.replace(/^media\//, ""))}</option>`).join("")}</select>` : ""}
-      <button id="slot-choose" class="primary">${esc(t("slot_choose"))}</button>
+      <button id="slot-choose" class="primary shrink">${esc(t("slot_choose"))}</button>
     </div></div>`;
   const id = ti.id;
   if ($("#slot-file")) $("#slot-file").onchange = (e) => e.target.value && fillSlot(id, e.target.value);
@@ -6753,8 +6902,11 @@ async function encodePresetsBox(titleId) {
     $("#ep-save").onclick = async () => {
       const name = $("#ep-name").value.trim() || refuseField($("#ep-name"), t("name_empty"));
       if (!name) return;
-      const now = (P().titles || []).find((x) => x.id === titleId);
-      try { presets = (await api("/api/save_encode_preset", { method: "POST", body: { name, title: now } })).presets; draw(); } catch (e) { alert(errText(e)); }
+      const now = (P().titles || []).find((x) => x.id === titleId), same = sameNamed(presets, name);
+      if (!same) return;
+      try { presets = (await api("/api/save_encode_preset", { method: "POST", body: { name, title: now } })).presets;
+        for (const id of same) presets = (await api("/api/delete_encode_preset", { method: "POST", body: { preset: id } })).presets;
+        draw(); } catch (e) { alert(errText(e)); }
     };
     $("#ep-import").onclick = () => $("#ep-file").click();
     $("#ep-file").onchange = async (e) => {
@@ -6840,7 +6992,7 @@ function renderSlideshow(m, ti) {
       <label class="field"><span>${t("fit")}</span>${selectHtml("fit", [["fit", t("fit_fit")], ["fill", t("fit_fill")]], sh.fit || "fit", 'id="ss-fit"')}</label>
     </div>
     <div class="hint">${esc(t("slideshow_chapters"))}</div></div>`;
-  const edit = (fn) => { const moved = partsMove(sndTitle(ti.id) || ti); commit((p) => { fn(p.titles.find((x) => x.id === ti.id).slideshow); }); moved(); };
+  const edit = (fn, more) => { const moved = partsMove(sndTitle(ti.id) || ti); commit((p) => { const own = p.titles.find((x) => x.id === ti.id); fn(own.slideshow); more?.(own); }); moved(); };
   m.querySelectorAll("[data-slide]").forEach((card) => {
     const i = Number(card.dataset.slide);
     // (0.5 s or more, as the schema; 5, the default, leaves no key; §274, §317)
@@ -6882,7 +7034,7 @@ function renderSlideshow(m, ti) {
     // (what ticking it takes away is named first, a slide's own pan & zoom
     // too; Undo brings it back; §330, §384)
     if (e.target.checked) {
-      const gone = [sh.audio ? t("music") : "", sh.transition || slides.some((s) => s.transition) ? t("fx_transitions") : "",
+      const gone = [sh.audio || sndAudio(ti).music?.length ? t("music") : "", sndAudio(ti).voice?.length ? t("snd_voice") : "", sh.transition || slides.some((s) => s.transition) ? t("fx_transitions") : "",
         slides.some((s) => s.duration != null) ? t("fx_seconds") : "", sh.pan_zoom || slides.some((s) => s.pan_zoom != null) ? t("fx_pan_zoom") : ""].filter(Boolean);
       if (gone.length && !confirm(t("confirm_manual", { what: gone.join(t("nl_fx_sep")) }))) { e.target.checked = false; return; }
     }
@@ -6893,7 +7045,7 @@ function renderSlideshow(m, ti) {
     x.advance = "manual";
     for (const k of ["transition", "transition_duration", "audio", "fit_to_audio", "pan_zoom", "audio_fade"]) delete x[k];
     for (const s of x.slides) { delete s.duration; delete s.transition; delete s.pan_zoom; }
-  });
+  }, (own) => { if (e.target.checked) for (const k of ["music", "voice", "speech"]) if (own.audio) delete own.audio[k]; });
   // (how long each picture plays before it is held, 0.5 s or more; empty: 1; §165, §317)
   if ($("#ss-manual-s")) $("#ss-manual-s").onchange = (e) => edit((x) => {
     const v = Number(e.target.value.normalize("NFKC"));
@@ -8612,13 +8764,17 @@ async function importPsd(path, id) {
   S.preview = null;
   select("menu", id);
   openModal(`<h2>${t("import_psd")}</h2><p>${esc(t("imported_n", { n: r.menu.buttons.length }))}</p>
-    ${r.notes.length ? `<ul class="issues">${r.notes.map((x) => `<li class="${x.level}">${esc(x.message)}</li>`).join("")}</ul>` : ""}
+    ${r.notes.length ? `<ul class="issues">${r.notes.map((x) => `<li class="${x.level}">${esc(warnText(x.message))}</li>`).join("")}</ul>` : ""}
     <p class="hint">${esc(t("psd_actions_hint"))}</p>`);
 }
 function addBlankMenu(id) {
   const first = (P().titles || [])[0];
+  // (headed by the disc's name, as the templates' menus are, and as small as it must be to fit: templates.py's _heading; §510)
+  const name = (P().disc.label || "MY DISC").replace(/_/g, " "), wide = [...name].reduce((n, c) => n + (/[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff01-\uff60\uffe0-\uffe6]/.test(c) ? 1 : 0.62), 0);
+  let size = 48;
+  while (size > 20 && wide * size > 556 / (P().disc.aspect === "4:3" ? 4 / 3 : 1)) size -= 2;
   commit((p) => {
-    (p.menus = p.menus || []).push({ id, background_color: "#101820", texts: [{ text: "MY DISC", x: 80, y: 60, size: 48 }],
+    (p.menus = p.menus || []).push({ id, background_color: "#101820", texts: [{ text: name, x: 80, y: 60, size }],
       buttons: [{ id: "play", label: "PLAY", x: 80, y: 200, action: first ? `title:${first.id}` : "stop" }] });
   });
   select("menu", id);
@@ -10331,6 +10487,13 @@ function renderMenuInspector(el) {
 // ---------------------------------------------------------------- media inspector
 // the media chosen in the Project panel, in the order clicked (one unless
 // Cmd/Ctrl-clicked); joinChoice: those that are videos
+const shownMedia = () => [...$("#sidebar").querySelectorAll(".media-item[data-media]")].map((x) => x.dataset.media);
+// (Edit > Select all is the files' while the Project panel is in use and shows them, unless a menu opened from it is: §510)
+const filesInUse = () => S.activeFrame === "left" && (S.leftTab || "project") === "project" && (!!S.selectedMedia || !inMenu()) && shownMedia().length > 0;
+function selectAllMedia() {
+  S.mediaSels = shownMedia(); S.selectedMedia = S.mediaSels[S.mediaSels.length - 1] || null; S.element = null;
+  renderSidebar(); renderInspector();
+}
 function mediaChoice() {
   if (!S.selectedMedia) return [];
   const list = (S.mediaSels || []).filter((x) => S.media.some((m) => m.path === x));
@@ -10424,8 +10587,8 @@ async function renderMediaInspector(el) {
   if (item.kind === "design") actions.push(`<button class="primary" data-act="psd">${t("make_menu_from_psd")}</button><div class="hint">${esc(t("import_psd_hint"))}</div>`);
   if (item.kind === "subtitle" && (P().titles || []).length)
     actions.push(`<div class="hint">${t("add_sub_to")}</div>${(P().titles).map((x) => `<button data-act="sub" data-title="${esc(x.id)}">${esc(x.name || x.id)}</button>`).join(" ")}`);
-  el.innerHTML = `<h2 style="word-break:break-all">${esc(path)}</h2>${preview}<p class="hint">${esc(item.kind)} · ${fmtBytes(item.bytes)} ${info}</p>
-    <div style="display:flex;flex-direction:column;gap:8px">${actions.join("")}</div>`;
+  el.innerHTML = `<h2 class="file-name" title="${esc(path)}">${esc(path)}</h2><p class="hint">${esc(t("kind_" + item.kind))} · ${fmtBytes(item.bytes)} ${info}</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px">${actions.join("")}</div>${preview}`;
   el.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => mediaAction(b.dataset.act, path, b.dataset.title)));
 }
 // a title of a video or sound file (the project `p` being changed); returns its id
@@ -10492,9 +10655,10 @@ function pickFiles() {
   inp.onchange = () => uploadFiles([...inp.files]);
   inp.click();
 }
-// (resolves to the project paths of the files that arrived)
-function uploadFiles(files) {
-  return Promise.all(files.map((f) => new Promise((resolve) => {
+// (resolves to the project paths of the files that arrived; what did not is said once, for all of them; §510)
+async function uploadFiles(files) {
+  const refused = [], unread = [], turn = (S.upNo = (S.upNo || 0) + 1), alone = files.length < 2 && !Object.keys(S.uploads).length;
+  const paths = await Promise.all(files.map((f) => new Promise((resolve) => {
     S.uploads[f.name] = 0; renderSidebar();
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/upload?" + new URLSearchParams({ name: f.name }));
@@ -10515,17 +10679,26 @@ function uploadFiles(files) {
           if (S.psdAfterUpload?.delete(f.name)) mediaAction("psd", r.path);
           resolve(r.path);
         }
-        else { S.psdAfterUpload?.delete(f.name); alert(errText(r)); resolve(null); }
+        else { S.psdAfterUpload?.delete(f.name); if (r.code === "file_type") refused.push(f.name); else alert(errText(r)); resolve(null); }
       } catch (e) { S.psdAfterUpload?.delete(f.name); alert(xhr.statusText); resolve(null); }
-      renderSidebar(); renderInspector();
+      renderTips(); renderInspector();
     };
-    xhr.onerror = () => { delete S.uploads[f.name]; S.psdAfterUpload?.delete(f.name); renderSidebar(); resolve(null); };
+    xhr.onerror = () => { delete S.uploads[f.name]; S.psdAfterUpload?.delete(f.name); unread.push(f.name); renderSidebar(); resolve(null); };
     xhr.send(f);
-  }))).then(async (paths) => {
-    const came = paths.filter(Boolean), there = new Set(S.media.map((m) => m.path));
-    if (came.some((x) => !there.has(x))) await refreshMedia();      // (several at once: the last answer may have been made before the others were there; §512)
-    return came;
-  });
+  })));
+  // (each answer lists the files as they were when it was written, and an older one can come last: read again once all are in)
+  if (!alone || S.upNo !== turn) await refreshMedia();
+  if (refused.length || unread.length) alert(notTaken(refused, unread));
+  return paths.filter(Boolean);
+}
+// (a folder comes as a file that cannot be read, or one without an ending)
+const noEnding = (name) => !/\.[A-Za-z0-9]{2,5}$/.test(name);
+// the files a drop did not bring in, in one message with what helps for their kind (§510)
+function notTaken(refused, unread) {
+  const has = (re) => refused.some((n) => re.test(n)), names = (list) => list.join(t("nl_fx_sep"));
+  return [refused.length && t("up_refused", { x: names(refused) }), has(/\.(heic|heif|avif|pdf|svg|eps|ai|dng|cr[23]|nef|arw)$/i) && t("up_refused_pic"),
+    has(/\.iso$/i) && t("up_refused_iso", { menu: t("m_file"), cmd: t("cmd_import_disc").replace(/…$/, "") }),
+    unread.length && t("up_unread", { x: names(unread) }), (unread.length || refused.some(noEnding)) && t("up_folder")].filter(Boolean).join("\n");
 }
 // File > Import as …: choose files, bring them into the project, then use them
 function pickUpload(accept, multiple, then) {
@@ -10542,7 +10715,15 @@ function dropSpot(e) {
   const under = document.elementsFromPoint(e.clientX, e.clientY), on = (q) => under.find((n) => n.matches(q)), tl = on("#p-timeline"), open = S.sel.view === "title";
   const ti = (P().titles || []).find((x) => x.id === (open ? S.sel.id : tl && S.lastTitle));
   const el = ti && (tl || (open && on("#main") && (ti.slideshow || isSlot(ti)) ? $("#p-center") : null)), card = el && on("[data-slide]"), r = card?.getBoundingClientRect();
-  return el ? { el, id: ti.id, name: ti.name || ti.id, at: card ? Number(card.dataset.slide) + (e.clientX > r.left + r.width / 2 ? 1 : 0) : undefined } : null;
+  return el ? { el, id: ti.id, name: ti.name || ti.id, at: card ? Number(card.dataset.slide) + (e.clientX > r.left + r.width / 2 ? 1 : 0) : undefined, snd: tl ? sndSpot(ti, e, on) : undefined } : null;
+}
+// what a sound let go on the timeline is, by the row it lands on (§510): on the title's own sounds another track, as in
+// the classic apps; on the row of the voices a voice; anywhere else a song, from where it is let go. `row`: on a row of
+// songs or voices, where a video gives its sound too
+function sndSpot(ti, e, on) {
+  if (!is2() || S.tl?.id !== ti.id || !$("#tl-ruler")) return undefined;
+  const line = on(".tl-row"), row = line?.querySelector(".snd-lane:not(.add)"), own = !row && line?.matches(".lane-audio") && !ti.slideshow && !ti.clips && !isTrimmed(ti);
+  return { row: !!row, kind: row?.matches(".voice") ? "voice" : own ? "track" : "music", end: S.tl.dur, when: Math.max(0, Math.min(S.tl.dur, (e.clientX - $("#tl-ruler").getBoundingClientRect().left) / S.tl.pps)) };
 }
 // (the place that takes what is held is outlined, and the text over the window names the title)
 let dropLit = null;
@@ -10555,7 +10736,7 @@ function lightDrop(e) {
 // a subtitle script has lines with a start and an end, a list of chapters has one time and a name
 const SCRIPT_RE = /\d\d[:;]\d\d[:;]\d\d[:;.,]\d+[ \t,]+\d\d[:;]\d\d[:;]\d\d[:;.,]\d+/;
 const isChapterList = async (name, blob) => /\.(txt|xml|chapters)$/i.test(name) && !SCRIPT_RE.test((await blob.text()).replace(/\0/g, ""));
-async function filesOnTitle({ id, at, name }, files, paths = []) {
+async function filesOnTitle({ id, at, name, snd }, files, paths = []) {
   const find = (p) => p?.titles?.find((x) => x.id === id), names = (l) => l.map((x) => x.replace(/^media\//, "")).join(t("clip_list_sep"));
   // (a list of chapters is read, and is no file of the project's)
   const lists = [], seenTo = [], was = find(P());
@@ -10573,15 +10754,25 @@ async function filesOnTitle({ id, at, name }, files, paths = []) {
   if (script) seenTo.push(...paths.filter((x) => STILL_RE.test(x)));      // (its pictures)
   const last = S.undo[S.undo.length - 1], used = [], of = (...k) => paths.filter((x) => ![...used, ...seenTo].includes(x) && k.includes(S.media.find((m) => m.path === x)?.kind));
   const use = (l) => { used.push(...l); S.selectedMedia = null; };        // (Properties: the title's)
+  // (songs or voices: one after another, from where they were let go; §510)
+  const heard = async (l) => {
+    const why = sndWhy(find(P())), from = S.undo.length;
+    if (why) { alert(t(why)); seenTo.push(...l); return; }
+    let when = snd.when;
+    for (const f of l) { await sndAdd(id, snd.kind, f, when < snd.end - 0.5 ? when : null); when += S.probes[f]?.duration || 0; }
+    if (S.undo.length > from) use(l); else seenTo.push(...l);        // (one without a sound: said there)
+  };
+  const songs = snd && snd.kind !== "track";
   const end = (key) => {
     const rest = paths.filter((x) => ![...used, ...seenTo].includes(x) && !/\.ps[db]$/i.test(x));      // (a layered picture opens as a menu)
     const n = S.undo.lastIndexOf(last) + 1;
     S.undo.splice(n + 1);                // (files of several kinds let go at once: one step of Undo)
-    if (used.length) sayNote(t("dropped_title", { t: name, f: names(used) }), S.undo.length > n);
+    const as = songs ? used.filter((x) => ["audio", ...(snd.row ? ["video"] : [])].includes(S.media.find((m) => m.path === x)?.kind)) : [], other = used.filter((x) => !as.includes(x));
+    if (used.length) sayNote([as.length && t(snd.kind === "voice" ? "took_voice" : "took_music", { t: name, x: names(as) }), other.length && t("dropped_title", { t: name, f: names(other) })].filter(Boolean).join(" "), S.undo.length > n);
     if (rest.length) alert(t(key, { f: names(rest) }));
   };
   if (ti.slideshow) {
-    const hand = ti.slideshow.advance === "manual", pics = of("image"), sounds = of("audio"), music = hand ? [] : sounds;
+    const hand = ti.slideshow.advance === "manual", pics = of("image"), sounds = songs ? [] : of("audio"), music = hand ? [] : sounds;
     if (pics.length + music.length) {
       use([...pics, ...music]);
       commit((p) => {
@@ -10590,15 +10781,19 @@ async function filesOnTitle({ id, at, name }, files, paths = []) {
         if (music.length) x.audio = all.length === 1 ? all[0] : all;
       });
     }
+    if (songs && of("audio", ...(snd.row ? ["video"] : [])).length) await heard(of("audio", ...(snd.row ? ["video"] : [])));
     return end(hand && sounds.length ? "drop_show_hand" : "drop_show_no");
   }
   if (isSlot(ti)) {
     const [first] = [...of("video"), ...of("audio")];
     if (!first) return end("drop_slot_no");
     use([first]); fillSlot(id, first);
+    if (!soundOnly(first)) seenTo.push(...of("image"));      // (pictures beside a video stay in the list: they are not joined to it; §510)
   }
   // (a picture is what a title that is a sound shows; else videos and pictures are joined, as from its own list
   // of clips, which says what joined clips cannot keep)
+  const sung = songs ? of("audio", ...(snd.row ? ["video"] : [])) : [];
+  if (sung.length) await heard(sung);
   const sound = soundOnly(find(P()).source), [still] = sound ? of("image") : [], clips = sound ? [] : of("video", "image");
   if (still) { use([still]); commit((p) => { find(p).picture = still; }); }
   if (clips.length) {
@@ -10609,6 +10804,8 @@ async function filesOnTitle({ id, at, name }, files, paths = []) {
     if ((find(P()).clips || []).length > had) { use(clips); renderSidebar(); renderInspector(); } else seenTo.push(...clips);      // (or the person said no)
   }
   const now = find(P()), subs = of("subtitle").filter((x) => !/\.scc$/i.test(x)), sounds = of("audio"), no = (l) => seenTo.push(...l.splice(0));
+  const [cc] = isBD() || P().disc.standard === "PAL" ? [] : of("subtitle").filter((x) => /\.scc$/i.test(x));
+  if (cc) { use([cc]); commit((p) => { find(p).captions = cc; }); }
   if (sound && of("video").length) { alert(t("clip_sound_no")); no(of("video")); }
   if (subs.length && refuseAtLimit("subtitles", (now.subtitles || []).length + subs.length - 1)) no(subs);
   if (sounds.length && (now.clips || isTrimmed(now))) { alert(t(now.clips ? "tracks_clips" : "why_trimmed")); no(sounds); }
@@ -10627,15 +10824,22 @@ async function filesOnTitle({ id, at, name }, files, paths = []) {
 }
 let dragDepth = 0;
 window.addEventListener("dragenter", (e) => { if (P() && e.dataTransfer?.types?.includes("Files")) { dragDepth++; $("#drop-overlay").hidden = false; } });
-window.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("#drop-overlay").hidden = true; lightDrop(null); } });
+// (out of the window, whatever was drawn anew under the pointer meanwhile; §510)
+const dragGone = (e) => !e.relatedTarget && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= innerWidth || e.clientY >= innerHeight);
+window.addEventListener("dragleave", (e) => { if (--dragDepth <= 0 || dragGone(e)) { dragDepth = 0; $("#drop-overlay").hidden = true; lightDrop(null); } });
 window.addEventListener("dragover", (e) => { e.preventDefault(); lightDrop(e); });
 window.addEventListener("dragend", () => lightDrop(null));
 window.addEventListener("drop", (e) => {
   const spot = dropSpot(e), own = e.dataTransfer?.getData(MEDIA_TYPE);
   e.preventDefault(); dragDepth = 0; $("#drop-overlay").hidden = true; lightDrop(null);
-  if (spot && own) return void filesOnTitle(spot, [], mediaChoice().includes(own) ? mediaChoice() : [own]);
+  if (spot && own) return void filesOnTitle(spot, [], dragged(own));
+  // (dropped beside the box of Quick disc's dialog: in it all the same; §510)
+  if ($("#qd-drop") && !$("#modal").hidden && e.dataTransfer?.files?.length) return S.qdTake(e.dataTransfer.files);
   // (recordings dropped on the New project dialog: Quick disc with them; §301)
   if (!P() && S.dir && $("#modal").hidden && [...(e.dataTransfer?.files || [])].some((f) => QD_VIDEO.test(f.name))) return quickDiscBox(e.dataTransfer.files);
+  // (anything else begins nothing: said there, not passed over; §510)
+  if (!P() && e.dataTransfer?.files?.length && $("#np-said"))
+    $("#np-said").textContent = t("np_drop_media") + ([...e.dataTransfer.files].some((f) => noEnding(f.name)) ? " " + t("up_folder") : "");
   if (!P() || !e.dataTransfer?.files?.length) return;
   // (a disc image is no file of the project: it is burned, or its titles are brought in; §514)
   if ([...e.dataTransfer.files].some((f) => /\.iso$/i.test(f.name))) return droppedImage([...e.dataTransfer.files].find((f) => /\.iso$/i.test(f.name)));
@@ -10647,7 +10851,11 @@ window.addEventListener("drop", (e) => {
   // (dropped on a menu's picture: brought in, then used there as one of the
   // project's files dropped on it is; §471)
   const stage = S.sel.view === "menu" && document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.id === "stage"), at = S.sel.id;
+  // (sound or subtitles alone, dropped on a title's timeline: that title's; §510)
+  const on = !stage && $("#p-timeline").contains(document.elementFromPoint(e.clientX, e.clientY)) && seenTitle();
   uploadFiles(files).then((paths) => {
+    const ti = on && (P()?.titles || []).find((x) => x.id === on), of = (x) => S.media.find((m) => m.path === x)?.kind;
+    if (ti && paths.length && paths.every((x) => ["audio", "subtitle"].includes(of(x)))) return takeMedia(paths, ti);
     if (!stage || S.sel.view !== "menu" || S.sel.id !== at) return;
     const gen = generatedMenus().find((g) => g.id === at), kinds = new Set(), pics = [], from = S.undo.length;
     let left = 0, videos = 0;
@@ -10778,10 +10986,10 @@ async function splitDisc() {
     try {
       const r = await api("/api/split_disc", { method: "POST", body: { texts: { next: t("split_next"), prev: t("split_prev"), back: t("split_back") } } });
       const c = r.cut;
-      const where = c.kind === "title" ? t("split_where_title", { title: c.after }) : t("split_where_chapter", { title: c.title, time: fmtTime(c.at, false) });
+      const where = c.kind === "title" ? t("split_where_title", { title: titleName(c.after) }) : t("split_where_chapter", { title: titleName(c.title), time: fmtTime(c.at, false) });
       openModal(`<h2>✓ ${esc(t("split_done"))}</h2><p>${esc(where)}</p>
-        <ul class="split-discs">${r.discs.map((d, i) => `<li><b>${esc(t("split_disc_n", { n: i + 1 }))}</b> <span class="mono" ${seen("press", "seen_open_disc", `data-press='.split-open[data-i="${i}"]'`, d.folder)}>${esc(d.folder)}</span><br><span class="muted">${esc(d.titles.join(", "))} · ${fmtBytes(d.estimated_bytes)} ${t("of")} ${fmtBytes(d.capacity_bytes)} · ${(d.video_bps / 1e6).toFixed(2)} Mbit/s</span></li>`).join("")}</ul>
-        ${r.notes.length ? `<h3>${t("warnings")}</h3><ul class="issues">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+        <ul class="split-discs">${r.discs.map((d, i) => `<li><b>${esc(t("split_disc_n", { n: i + 1 }))}</b> <span class="mono" ${seen("press", "seen_open_disc", `data-press='.split-open[data-i="${i}"]'`, d.folder)}>${esc(d.folder)}</span><br><span class="muted">${esc(d.titles.map((x) => titleName(x)).join(", "))} · ${fmtBytes(d.estimated_bytes)} ${t("of")} ${fmtBytes(d.capacity_bytes)} · ${(d.video_bps / 1e6).toFixed(2)} Mbit/s</span></li>`).join("")}</ul>
+        ${r.notes.length ? `<h3>${t("warnings")}</h3><ul class="issues">${r.notes.map((n) => `<li>${esc(warnText(n))}</li>`).join("")}</ul>` : ""}
         <div class="dlg-buttons"><span class="spacer"></span>${r.discs.map((d, i) => `<button class="split-open" data-i="${i}">${esc(t("split_open", { n: i + 1 }))}</button>`).join("")}<button id="split-close" class="primary">${esc(t("ok"))}</button></div>`);
       $("#split-close").onclick = closeModal;
       for (const b of document.querySelectorAll(".split-open")) b.onclick = async () => {
@@ -11446,7 +11654,10 @@ async function renderLibrary() {
     const x = S.projectTemplates.find((y) => y.id === b.dataset.ptplRen);
     const name = x && prompt(t("ptpl_new_name", { x: x.name }), x.name);
     if (!name || !name.trim()) return;
-    try { S.projectTemplates = (await api("/api/rename_project_template", { method: "POST", body: { template: x.id, name } })).templates; } catch (err) { alert(errText(err)); }
+    const same = sameNamed(S.projectTemplates.filter((y) => y.id !== x.id), name);
+    if (!same) return;
+    try { S.projectTemplates = (await api("/api/rename_project_template", { method: "POST", body: { template: x.id, name } })).templates;
+      for (const id of same) S.projectTemplates = (await api("/api/delete_project_template", { method: "POST", body: { template: id } })).templates; } catch (err) { alert(errText(err)); }
     renderLibrary();
   }));
   el.querySelectorAll("[data-ptpl-del]").forEach((b) => (b.onclick = async () => {
@@ -11482,7 +11693,10 @@ async function renderLibrary() {
     const k = anyEl[0], it = menu[KIND_LIST[k.kind]][k.i];
     const name = prompt(t("ustyle_name"), it.label || it.text || t("ustyle_default_name"));
     if (!name) return;
-    try { S.userStyles = (await api("/api/save_style", { method: "POST", body: { name, props: it } })).styles; } catch (err) { alert(errText(err)); }
+    const same = sameNamed(S.userStyles, name);
+    if (!same) return;
+    try { S.userStyles = (await api("/api/save_style", { method: "POST", body: { name, props: it } })).styles;
+      for (const id of same) S.userStyles = (await api("/api/delete_style", { method: "POST", body: { style: id } })).styles; } catch (err) { alert(errText(err)); }
     renderLibrary();
   };
   el.querySelectorAll("[data-style]").forEach((b) => (b.onclick = () => {
@@ -12162,7 +12376,7 @@ function bindPicBar(m, ti) {
   m.querySelectorAll("[data-ov-add]").forEach((b) => (b.onclick = () => runCommand(b.dataset.ovAdd === "text" ? "add_title_text" : "add_title_picture", "button")));
   const viewer = m.querySelector(".viewer");
   bindMediaDrop(viewer, (path) => {
-    if (!mediaOf("image").includes(path)) return sayNote(t("ov_only_pictures"));
+    if (!mediaOf("image").includes(path)) return takeMedia(dragged(path), ti);      // (as beside the picture; §510)
     const g = overGrid(ti), b = viewer.getBoundingClientRect(), e = window.event;
     putTitlePicture(path, e?.clientX ? [((e.clientX - b.left) / b.width - g.ox) / g.kx, (e.clientY - b.top) / b.height / g.ky] : null);
   });
@@ -13132,7 +13346,7 @@ function sndRemove(ti, kind, i) {
 // why nothing can be mixed into the title's sound (null: it can)
 const whySound = (ti = curTitle()) => (!ti || S.sel.view !== "title" ? "why_no_timeline" : sndWhy(ti));
 // (the same on the timeline, which is there beside every other view too: what is pressed on it opens its title)
-const sndWhy = (ti) => (isSlot(ti) ? "why_no_recording" : sndCopied(ti) ? "why_snd_copied" : S.rec && S.rec.state !== "ready" ? "rec_wait" : null);
+const sndWhy = (ti) => (isSlot(ti) ? "why_no_recording" : ti.slideshow?.advance === "manual" ? "drop_manual" : sndCopied(ti) ? "why_snd_copied" : S.rec && S.rec.state !== "ready" ? "rec_wait" : null);
 const sndFull = (ti, kind) => (sndAudio(ti)[kind] || []).length >= 99;
 // A song, or a voice from a file, put on a title (at: where; null: after the last one, a voice at the playhead)
 async function sndAdd(id, kind, file, at = null) {
@@ -13402,22 +13616,6 @@ function sndBind(box, ti, tl) {
     };
     draw(f.fin, f.fout);
   }
-  // -- a file of the project, or of the Mac, dropped on the timeline: a song there (a voice: on its lane)
-  const isMedia = (e) => [...(e.dataTransfer?.types || [])].includes(MEDIA_TYPE), isFile = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
-  box.ondragover = (e) => { if (!isMedia(e) && !isFile(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; box.classList.add("drop-on"); };
-  box.ondragleave = (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove("drop-on"); };
-  box.ondrop = async (e) => {
-    if (!isMedia(e) && !isFile(e)) return;
-    e.preventDefault(); e.stopPropagation(); box.classList.remove("drop-on"); dragDepth = 0; $("#drop-overlay").hidden = true;
-    const why = sndWhy(ti), ruler = $("#tl-ruler").getBoundingClientRect(), when = Math.max(0, Math.min(dur, (e.clientX - ruler.left) / pps));
-    const kind = e.target.closest(".snd-lane.voice") ? "voice" : "music", files = [...(e.dataTransfer.files || [])], path = e.dataTransfer.getData(MEDIA_TYPE);
-    const paths = path ? [path] : await uploadFiles(files);
-    S.selectedMedia = null;
-    const file = paths.find((x) => ["audio", "video"].includes(S.media.find((m) => m.path === x)?.kind));
-    if (!file) { if (path) sayNote(t("snd_no_sound", { f: sndName({ file: path }) })); return; }
-    if (why) { sayNote(t(why)); return; }
-    sndAdd(ti.id, kind, file, when);
-  };
   if (S.sndLate !== ti.id) { S.sndLate = ti.id; for (const o of sndOwn(ti)) if (!S.probes[o.path]) probe(o.path).then(() => { if (S.tl?.id === ti.id) renderTimeline(); }); }
 }
 function sndSetFade(ti, change) {
@@ -14419,9 +14617,9 @@ async function picturesBox(menu) {
 // Quick disc: the design of its menus (its row, and the menus made)
 const quickDesignHtml = (last) => { designsInfo().then(() => { const s = $("#qd-design"); if (s && s.options.length < 3) s.insertAdjacentHTML("beforeend", S.designs.designs.map((d) => `<option value="${d.id}" ${d.id === last ? "selected" : ""}>${esc(designName(d.id))}</option>`).join("")); }, () => {});
   return `<label class="field"><span>${t("qd_design")}</span><select id="qd-design"><option value="any">${esc(t("dz_for_any"))}</option><option value="plain" ${last === "plain" ? "selected" : ""}>${esc(t("qd_plain"))}</option></select></label>`; };
-async function quickDesign(design) {
+async function quickDesign(design, name) {          // (name: the disc's, where one was typed: what its menu is headed by; §510)
   const found = await api("/api/stills", { method: "POST", body: { project: S.project } });
-  const body = { project: S.project, pictures: found.stills, words: { lang: LANG, chapters: true, ...(P().titles.length > 1 ? {} : { heading: P().titles[0].name || "" }) }, first: true };
+  const body = { project: S.project, pictures: found.stills, words: { lang: LANG, chapters: true, ...(name ? { heading: name } : P().titles.length > 1 ? {} : { heading: P().titles[0].name || "" }) }, first: true };
   let id = design;
   if (id === "any") { const r = await api("/api/designs_fill", { method: "POST", body }); id = r.designs.filter((x) => !x.set.error).sort((a, b) => b.set.score - a.set.score)[0].id; }
   const r = await api("/api/designs_make", { method: "POST", body: { ...body, design: id } });
@@ -15683,8 +15881,8 @@ function linkLabel(action) {
   return (id || actionLabel(action)).toUpperCase();
 }
 // a picture of the app's that takes a file of the project's dropped on it
-function bindMediaDrop(el, take) {
-  const isMedia = (e) => [...(e.dataTransfer?.types || [])].includes(MEDIA_TYPE);
+function bindMediaDrop(el, take, when = () => true) {
+  const isMedia = (e) => [...(e.dataTransfer?.types || [])].includes(MEDIA_TYPE) && when(e);
   el.addEventListener("dragover", (e) => { if (!isMedia(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; el.classList.add("drop-on"); });
   el.addEventListener("dragleave", (e) => { if (!el.contains(e.relatedTarget)) el.classList.remove("drop-on"); });
   el.addEventListener("drop", (e) => { if (!isMedia(e)) return; e.preventDefault(); e.stopPropagation(); el.classList.remove("drop-on"); take(e.dataTransfer.getData(MEDIA_TYPE)); });
@@ -15693,6 +15891,47 @@ function bindMediaDrop(el, take) {
 // highlight, each of them that button (§483, §511); and which of the menu's buttons it is
 const stageButton = (n) => n?.closest?.(".stage .el.button, .stage .thumb-pv, .stage .hl-area") || null;
 const stageButtonAt = (n) => Number(n.dataset.i ?? n.dataset.thumb ?? n.dataset.hl);
+// Files of the project's used by what they are: dropped on the Monitor (no menu open), or on the timeline while no title is open
+// (§510). A video is a title, or fills an empty one; sound and subtitles are that title's; pictures are a slideshow's.
+function takeMedia(list, ti) {
+  const of = (kind) => list.filter((x) => S.media.find((m) => m.path === x)?.kind === kind), sh = ti?.slideshow;
+  const film = of("video"), sound = of("audio"), pics = of("image"), script = of("subtitle").find((x) => /\.txt$/i.test(x)), subs = of("subtitle").filter((x) => x !== script);
+  if (of("design").length) return mediaAction("psd", of("design")[0]);
+  if (isSlot(ti) && (film[0] || sound[0])) { S.selectedMedia = null; return fillSlot(ti.id, film[0] || sound[0]); }
+  if (film.length === 1) return videoAsTitle(film[0]);
+  if (film.length) { S.mediaSels = film; S.selectedMedia = film[film.length - 1]; return addEachAsTitle(); }
+  if (!ti && (sound.length || subs.length || script)) return sayNote(t("drop_no_title"));
+  // (2.0: a picture is laid over the title, as one let go on the picture itself)
+  if (pics.length && canPicture(ti)) return void (async () => { for (const [k, x] of pics.entries()) await putTitlePicture(x, k ? [580 - 24 * k, discH() * 0.08 + 40 + 24 * k] : null); if (pics.length < list.length) takeMedia(list.filter((x) => !pics.includes(x)), ti); })();
+  if (pics.length && !sh) return sayNote(t("drop_image_title"));
+  // (2.0: as on the timeline, a sound is music, here from the playhead on; §510)
+  if (is2() && ti && !sh) return void filesOnTitle({ id: ti.id, name: titleName(ti.id), snd: { kind: "music", when: S.playhead[ti.id] || 0, end: S.tl?.id === ti.id ? S.tl.dur : Infinity } }, [], list);
+  if (sound.length && sh?.advance === "manual") return sayNote(t("drop_manual"));
+  if (sound.length && ti.clips) return sayNote(t("why_clips"));
+  if (sound.length && !sh && refuseAtLimit("audio_tracks", (ti.audio_tracks || [{}]).length + sound.length - 1)) return;
+  if (subs.length && refuseAtLimit("subtitles", (ti.subtitles || []).length + subs.length - 1)) return;
+  S.selectedMedia = null;
+  if (sound.length || subs.length || pics.length) commit((p) => {
+    const x = p.titles.find((y) => y.id === ti.id);
+    if (pics.length) x.slideshow.slides.push(...pics.map((image) => ({ image })));
+    if (sound.length && sh) { const all = [...[].concat(sh.audio || []), ...sound]; x.slideshow.audio = all.length === 1 ? all[0] : all; }
+    else if (sound.length) (x.audio_tracks = x.audio_tracks || [{}]).push(...sound.map((source) => ({ source })));
+    for (const file of subs) if (/\.scc$/i.test(file)) x.captions = file; else (x.subtitles = x.subtitles || []).push({ file });
+  });
+  const said = [["took_image", pics], [sh ? "took_music" : "took_audio", sound], ["took_subtitle", subs]].filter(([, l]) => l.length);
+  if (said.length) sayNote(said.map(([k, l]) => t(k, { x: l.map((x) => shortName(x.replace(/^media\//, ""), 24)).join(t("clip_list_sep")), t: titleName(ti.id) })).join(" "), true);
+  if (script) textScriptBox(ti.id, script);
+}
+// the title a video already is, else one made of it
+function videoAsTitle(path) {
+  const ti = (P().titles || []).find((x) => x.source === path);
+  if (ti) select("title", ti.id); else mediaAction("title", path);
+}
+// (a row of the list that is one of several chosen brings them all)
+const dragged = (path) => { const all = mediaChoice(); return all.includes(path) ? all : [path]; };
+// (where a title takes them itself, dropSpot: filesOnTitle; §512)
+bindMediaDrop($("#main"), (path) => takeMedia(dragged(path), S.sel.view === "title" ? curTitle() : null), (e) => !!P() && S.sel.view !== "menu" && !dropSpot(e));
+bindMediaDrop($("#p-timeline"), (path) => takeMedia(dragged(path), (P().titles || []).find((x) => x.id === seenTitle())), (e) => !!P() && !dropSpot(e));
 function bindLinkDrop(stage, menu, scale, sx) {
   const isMedia = (e) => [...(e.dataTransfer?.types || [])].includes(MEDIA_TYPE);
   const isLink = (e) => [...(e.dataTransfer?.types || [])].includes(LINK_TYPE) || isMedia(e);
@@ -15749,6 +15988,7 @@ function dropMedia(e, stage, menu, scale, sx) {
       else putLook(mm, lookPage(mm), { background: path });
     });
   }
+  if (item.kind === "subtitle") return sayNote(t("drop_no_title"));
   if (item.kind !== "video") return;
   if (e.altKey) return commit((p) => putLook(find(p), lookPage(menu), { background_video: path }));
   let id;
@@ -15988,7 +16228,7 @@ const COMMANDS = {
     when: () => mediaChosen() || hasElements() || editing() },
   duplicate: { key: "mod+d", run: () => (hasElements() ? duplicateElements(false) : duplicateItem(S.sel.view, S.sel.id)),
     when: () => hasElements() || editing() },
-  select_all: { key: "mod+a", run: selectAllElements, when: () => inMenu() && menuElements().length > 0 },
+  select_all: { key: "mod+a", run: () => (filesInUse() ? selectAllMedia() : selectAllElements()), when: () => filesInUse() || (inMenu() && menuElements().length > 0) },
   deselect_all: { key: "mod+shift+a", run: () => { S.element = null; S.sels = []; renderMain(); renderInspector(); }, when: hasElements },
   rename: { run: renameBox, when: () => !!curItem() },
   edit_original: { run: editOriginal, when: () => !!originalFile() },
@@ -16293,6 +16533,7 @@ async function loadRecent() {
 // after File > Open / New / Save as: another project folder, a fresh start
 function projectSwitched(r) {
   clearTimeout(S.saveTimer); S.saveTimer = null;     // (nothing of the project left behind is saved into this one)
+  if (P() && S.dir !== r.dir) S.cameFrom = S.dir;    // (the start screen's way back; §510)
   applyState(r);
   S.saveState = "saved"; S.saveProblem = null;
   S.undo = []; S.redo = []; S.probes = {}; S.preview = null; S.encStatus = null; S.encPlan = null; S.job = null; S.jobEvents = [];
@@ -16344,7 +16585,7 @@ async function folderBox(mode, then) {
   // (the dialog is named as its command is: New project, Open project, Save as)
   openModal(`<h2>${t({ new: then ? "cmd_quick_disc" : "cmd_new_project", open: "cmd_open_project" }[mode] || "cmd_" + mode).replace(/…$/, "")}</h2>
     ${named ? `<label class="field"><span>${t("name")}</span><input id="fb-name" value="${esc(mode === "save_as" ? `${S.dir.split(/[\\/]/).pop()} copy` : "My Disc")}"></label>` : ""}
-    <label class="field"><span>${t(named ? "location" : "folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
+    <label class="field"><span>${t(named ? "location" : "folder")}</span><div class="row"><input id="fb-path" class="mono" value="${esc(start)}"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
     <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
     <div class="hint">${esc(t("fb_hint_" + (then ? "quick" : mode)))}</div>
     <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary">${t(mode === "open" ? "open" : "ok")}</button></div>`);
@@ -16397,11 +16638,20 @@ async function folderBox(mode, then) {
       if (then) then();         // (File > Quick disc goes on in the new folder)
     } catch (e) { fail(e); }
   };
-  $("#fb-ok").onclick = () => {
-    const base = ($("#fb-path").value.trim() || cur?.path || "").replace(/[\\/]$/, "");
+  $("#fb-ok").onclick = async () => {
+    // (OK before the folders have come: the folder the dialog was opened for, never the top of the disk; §510)
+    const place = $("#fb-path").value.trim() || cur?.path || start, base = place.replace(/[\\/]$/, "");
     const name = named ? $("#fb-name").value.trim().replace(/[\\/]/g, "_") : "";
+    if (!place) { $("#fb-err").textContent = t("why_dlg_wait"); return; }
     if (named && !name) { $("#fb-err").textContent = t("name_empty"); $("#fb-name").focus(); return; }      // (§331)
-    go(named ? `${base}/${name}` : base);
+    if (mode !== "new") return go(named ? `${base}/${name}` : base || place);
+    // (a project of this name is there: said, not opened as if it were the new one; §510)
+    const there = await api("/api/dirs?" + new URLSearchParams({ path: `${base}/${name}` })).catch(() => null);
+    if (gone()) return;
+    if (!there?.project) return go(`${base}/${name}`);
+    $("#fb-err").innerHTML = `${esc(t("fb_taken", { n: name }))}${then ? "" : ` <button class="small" id="fb-taken">${esc(t("fb_taken_open"))}</button>`}`;
+    if ($("#fb-taken")) $("#fb-taken").onclick = () => go(there.path);
+    $("#fb-name").select();
   };
   await show(start);
 }
@@ -16556,7 +16806,7 @@ async function linkFilesBox(start) {
   const link = async (path) => {
     try {
       const r = await api("/api/link_media", { method: "POST", body: { path } });
-      S.media = r.media; S.selectedMedia = r.path; if (!gone()) closeModal(); renderSidebar(); renderInspector();
+      S.media = r.media; S.selectedMedia = r.path; if (!gone()) closeModal(); renderTips(); renderInspector();
     } catch (e) { if (gone()) alert(errText(e)); else $("#fb-err").textContent = errText(e); }
   };
   const show = async (path, fallback) => {
@@ -17257,7 +17507,7 @@ async function importDiscBox(dropped = null) {
     try { r = await api("/api/import_disc", { method: "POST", body: { path: disc.path, titles, project: S.project } }); }
     catch (e) { if (gone()) alert(errText(e)); else { $("#fb-err").textContent = errText(e); $("#fb-ok").disabled = false; } return; }
     if (!putAnswer(asked, r.project)) return;
-    S.media = r.media; renderSidebar();
+    S.media = r.media; renderTips();
     if (gone()) return sayNote(t("dk_done"));      // (another dialog is in use)
     openModal(`<h2>${t("dk_done")}</h2>${r.report.titles.map((x) => `<p><span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(x.id)}"`)}>${esc(`${x.id} (${x.source})`)}</span>${esc(`: ${x.encoded ? t("dk_encoded", { why: x.encoded.join("; ") }) : t("dk_as_is")}`)}</p>`).join("")}`);
   };
@@ -18109,14 +18359,15 @@ function renderAssist() {
   const nav = S.nav, problems = nav?.graph && (P().titles || []).length ? assistProblems(nav.notes) : [];
   S.assistProblems = problems;
   const n = nextStep(), bad = problems.filter((x) => x.warn);
-  // first a title to work on, then what is broken, then the next step
-  const first = bad.length && !(n && n.id === "title") ? bad[0] : null;
+  // first a title to work on (or the video an empty one waits for; §510), then what is broken, then the next step
+  const first = bad.length && !(n && /^(title$|slot:)/.test(n.id)) ? bad[0] : null;
   const said = S.assistSaid && S.assistSaid.of === JSON.stringify(S.project) ? S.assistSaid.text : "";
   const fixes = (pr, i) => pr.fixes.map((f, k) => `<button class="small${k ? "" : " primary"}" data-fix="${i}:${f}" title="${esc(t("as_tip_" + f, { m: homeMenu() || "", t: pr.title ? titleName(pr.title) : pr.kind === "title" ? titleName(pr.id) : "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.on || pr.names || "" }))}">${esc(t("as_fix_" + f, { m: homeMenu() || "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.on || "" }))}</button>`).join("");
   const tip = nextStepHtml();
   const line = S.assistBusy ? `<span class="as-text" role="status">${esc(S.assistBusy)}</span>` : said ? `<span class="as-text ok" role="status">✓ ${esc(said)}</span><button class="small" data-as="undo">${esc(t("cmd_undo"))}</button>`
     : first ? `<span class="as-text" ${seen("problem", "as_see", 'data-n="0"')}><b class="warn">⚠</b> ${esc(first.text)}</span>${fixes(first, 0)}${bad.length > 1 ? `<button class="linky" data-as="more">${esc(t("as_more_problems", { n: bad.length - 1 }))}</button>` : ""}`
-      : tip || `<span class="as-text">${esc(t("as_ready"))}</span>`;
+      : tip || (!problemsNow().length ? `<span class="as-text">${esc(t("as_ready"))}</span>` : (P().titles || []).length ? `<button class="small" data-as="issues">${esc(t("issues_show", { n: problemsNow().length }))}</button>`
+        : mediaOf("video").length ? `<span class="as-text">${esc(emptyHint())}</span>` : `<span class="as-text">${esc(t("next_import"))}</span><button class="small primary" data-seen="cmd" data-cmd="import_files">${esc(t("cmd_import_files"))}</button>`);
   const open = !!S.assistOpen;
   box.innerHTML = `<div class="as-line"><span class="as-name">${esc(t("as_name"))}</span>${line}<span class="spacer"></span>
       <button class="small" data-as="more" aria-expanded="${open}" aria-controls="as-panel">${esc(t(open ? "as_less" : "as_more"))} ${open ? "▴" : "▾"}</button>
@@ -18137,6 +18388,7 @@ function renderAssist() {
   box.querySelectorAll("[data-as]").forEach((b) => (b.onclick = async () => {
     const what = b.dataset.as;
     if (what === "undo") { S.assistSaid = null; undo(); return; }
+    if (what === "issues") { showIssues(problemsNow()); return; }
     if (what === "off") { store.set("assistant", false); renderAssist(); renderSidebar(); return; }
     if (what === "flow") { S.assistOpen = false; WS("flow")(); renderAssist(); return; }
     S.assistOpen = !S.assistOpen;
@@ -18528,6 +18780,13 @@ async function backupsBox() {
 }
 // Menu > Save menu as template: the menu and copies of its files go to the
 // template library (for every project); the Library lists them
+// something kept under a name that one of the list has: asked whether it takes that one's place (§510).
+// The ids to take away once the new one is kept, or null: nothing is kept
+function sameNamed(have, name) {
+  const n = name.trim().slice(0, 80), same = (have || []).filter((x) => x.name === n).map((x) => x.id);
+  return !same.length || confirm(t("replace_ask", { n })) ? same : null;
+}
+const enterIs = (inp, btn) => { $(inp).onkeydown = (ev) => { if (ev.key === "Enter" && !imeComposing(ev)) { ev.preventDefault(); $(btn).click(); } }; };
 function saveTemplateBox() {
   const menu = curMenu();
   if (!menu) return;
@@ -18535,10 +18794,13 @@ function saveTemplateBox() {
     <label class="field"><span>${t("name")}</span><input id="tpl-name" value="${esc(menu.id)}"></label>
     <div class="hint">${esc(t("utpl_hint"))}</div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="tpl-ok" class="primary">OK</button></div>`);
-  $("#tpl-name").select();
+  $("#tpl-name").select(); enterIs("#tpl-name", "#tpl-ok");
   $("#tpl-ok").onclick = async () => {
     try {
-      const r = await api("/api/save_template", { method: "POST", body: { menu, name: $("#tpl-name").value } });
+      const name = $("#tpl-name").value, same = sameNamed((await api("/api/user_templates")).templates, name || menu.id);
+      if (!same) return;
+      let r = await api("/api/save_template", { method: "POST", body: { menu, name } });
+      for (const id of same) r = await api("/api/delete_template", { method: "POST", body: { template: id } });
       S.userTemplates = r.templates;
       openModal(`<h2>${t("cmd_save_template")}</h2><p>${esc(t("utpl_saved", { n: $("#tpl-name")?.value || menu.id }))}</p>`);
       S.rightTab = "library"; renderLayers();
@@ -18552,11 +18814,14 @@ function saveProjectTemplateBox() {
     <label class="field"><span>${t("name")}</span><input id="ptpl-name" value="${esc(P().disc.label || "")}"></label>
     <div class="hint">${esc(t("ptpl_hint"))}</div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="ptpl-ok" class="primary">OK</button></div>`);
-  $("#ptpl-name").select();
+  $("#ptpl-name").select(); enterIs("#ptpl-name", "#ptpl-ok");
   $("#ptpl-ok").onclick = async () => {
     const name = $("#ptpl-name").value;
     try {
-      const r = await api("/api/save_project_template", { method: "POST", body: { name, project: S.project } });
+      const same = sameNamed((await api("/api/project_templates")).templates, name.trim() || P().disc.label || "project");
+      if (!same) return;
+      let r = await api("/api/save_project_template", { method: "POST", body: { name, project: S.project } });
+      for (const id of same) r = await api("/api/delete_project_template", { method: "POST", body: { template: id } });
       S.projectTemplates = r.templates;
       openModal(`<h2>${t("cmd_save_project_template").replace(/…$/, "")}</h2><p>${esc(t("ptpl_saved", { n: name.trim() || P().disc.label }))}</p>`);
       if ((S.rightTab || "layers") === "library") renderLibrary();
@@ -18592,12 +18857,14 @@ async function importTemplateBox() {
     catch (e) { if (mine === turn) what.textContent = errText(e); return; }
     if (mine !== turn || gone()) return;
     const rp = r.report, lines = [];
+    // (the settings and the titles by the names they have where they are set; §510)
+    const word = { font: "disc_font", thumbnail_offset: "thumb_offset", subtitle_style: "sub_style", audio: "disc_audio_codec", remote_menu: "menu_key" }, set = (k) => t(word[k] || k);
     if (rp.menus.length) lines.push(`<p><b>${esc(t("imp_added"))}</b>: ${rp.menus.map(esc).join(", ")}</p>`);
     for (const [a, b] of Object.entries(rp.renamed)) lines.push(`<p class="imp-renamed">${esc(t("imp_renamed", { a, b }))}</p>`);
-    if (rp.disc.length) lines.push(`<p><b>${esc(t("imp_disc_set"))}</b>: ${rp.disc.map(esc).join(", ")}</p>`);
-    if (rp.titles.length) lines.push(`<p><b>${esc(t("imp_titles_set"))}</b>: ${rp.titles.map(esc).join(", ")}</p>`);
+    if (rp.disc.length) lines.push(`<p><b>${esc(t("imp_disc_set"))}</b>: ${rp.disc.map((k) => esc(set(k))).join(", ")}</p>`);
+    if (rp.titles.length) lines.push(`<p><b>${esc(t("imp_titles_set"))}</b>: ${rp.titles.map((x) => esc(titleName(x))).join(", ")}</p>`);
     const skipped = rp.skipped.filter((x) => x.value !== undefined);
-    if (skipped.length) lines.push(`<p><b>${esc(t("imp_skipped"))}</b>: ${skipped.map((x) => esc(`${x.disc || x.title}${x.key ? "." + x.key : ""} → ${x.value}`)).join(", ")}</p>`);
+    if (skipped.length) lines.push(`<p><b>${esc(t("imp_skipped"))}</b>: ${skipped.map((x) => esc(`${x.title ? titleName(x.title) + ": " : ""}${set(x.disc || x.key)} → ${actionLabel(x.key === "remote_menu" ? `menu:${x.value}` : x.value)}`)).join(", ")}</p>`);
     const any = rp.menus.length || rp.disc.length || rp.titles.length;
     $("#imp-what").innerHTML = any ? lines.join("") : `<p class="hint">${esc(t("imp_nothing"))}</p>`;
     $("#imp-ok").disabled = !any; $("#imp-ok").dataset.why = t("why_dlg_tick");
@@ -19687,17 +19954,26 @@ async function removeMedia(paths, unusedOnly = false) {
   if (!go.length) { alert(t(unusedOnly ? "remove_unused_none" : "remove_media_all_used", { n: used.length })); return; }
   const ask = go.length === 1 && !used.length ? t("remove_media_confirm", { x: short(go[0]) })
     : t("remove_media_confirm_n", { n: go.length, x: go.map(short).join("\n") }) + (used.length ? "\n\n" + t("remove_media_kept", { x: used.map(short).join(t("nl_fx_sep")) }) : "");
-  if (!confirm(ask)) return;
-  if (!(await savedOrSay())) return;       // (the server checks the project saved)
-  for (const path of go) {
-    let r;
-    try { r = await api("/api/media_remove", { method: "POST", body: { path } }); }
-    catch (e) { alert(errText(e)); break; }
-    S.media = r.media; delete S.probes[path];
-    if (S.selectedMedia === path) S.selectedMedia = null;
-    S.mediaSels = (S.mediaSels || []).filter((x) => x !== path);
-  }
-  renderSidebar(); renderInspector();
+  if (!confirm(ask + (S.media.some((m) => m.linked && go.includes(m.path)) ? `\n${t("remove_media_linked")}` : ""))) return;
+  // (the last thing done, so what Undo takes back, pressed while the files are still being moved too; §510)
+  const gone = [], step = filesMark(gone), dir = S.dir;
+  S.undo.push(step); S.redo = [];
+  if (S.undo.length > 200) S.undo.shift();
+  return filesTurn(async () => {
+    for (const path of (await savedOrSay()) ? go : []) {       // (the server checks the project saved)
+      let r;
+      if (S.dir !== dir) return;
+      try { r = await api("/api/media_remove", { method: "POST", body: { path } }); }
+      catch (e) { alert(errText(e)); break; }
+      if (S.dir !== dir) return;
+      S.media = r.media; delete S.probes[path]; gone.push({ path, to: r.to });
+      if (S.selectedMedia === path) S.selectedMedia = null;
+      S.mediaSels = (S.mediaSels || []).filter((x) => x !== path);
+    }
+    renderTips(); renderInspector();
+    if (gone.length) return sayNote(t("media_removed", { x: filesText(gone) }), S.undo[S.undo.length - 1] === step);
+    if (S.undo.includes(step)) S.undo.splice(S.undo.indexOf(step), 1);
+  });
 }
 // the files in the project's list that nothing in the project uses
 const unusedMedia = () => { const refs = assetRefs(); return S.media.filter((m) => !refs.get(m.path)).map((m) => m.path); };
@@ -19911,7 +20187,11 @@ window.addEventListener("keydown", (e) => {
   if (imeComposing(e)) return;
   const inField = (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable)
     && !["undo", "redo"].some((id) => keyMatches(COMMANDS[id].key, e) && window.oncemoreIdle(id));
+  // (nothing open over the start screen: Esc is its way back; §510)
+  if (e.key === "Escape" && $("#modal").hidden && !document.querySelector(".popup")) $("#np-back")?.click();
   if (e.key === "Escape") { closeModal(); closePopups(); }
+  // (outside a field it is a command, never every word of the window marked; §510)
+  if (!inField && keyMatches("mod+a", e)) e.preventDefault();
   if (inField || !$("#modal").hidden && e.key !== "?") return;
   const at = document.activeElement;
   if (at?.closest?.("#sim-screen")) return;     // the simulator's remote keys

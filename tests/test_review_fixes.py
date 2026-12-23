@@ -239,7 +239,8 @@ class TestPage(unittest.TestCase):
     def test_failures_are_shown(self):
         js = self.js
         self.assertEqual(len(re.findall(r'try \{ r = await api\("/api/template"', js)), 2)
-        self.assertIn('try { r = await api("/api/new"', js)
+        # (the New project dialog has one caller for all it makes, and says why it failed; §510)
+        self.assertIn('try { return await api("/api/new", { method: "POST", body }); }\n    catch (e) { alert(errText(e));', js)
         # (a subtitle's time that cannot be: under its field, and only that field is looked at; §512)
         self.assertIn('t("cue_bad_time", { n: k + 1 })', js)
         self.assertIn("if (why) { c[f] = was; refuseField(inp, why); inp.focus(); return; }", js)

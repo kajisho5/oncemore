@@ -99,6 +99,16 @@ fn items_of(v: Json) -> Result<Vec<Json>> {
     iterate(&v)
 }
 
+/// _made_for(tid): what the template's disc is (§510)
+fn made_for(root: &str, tid: &str, v313: bool) -> [(String, Json); 3] {
+    let disc = project_of(root, &Json::Str(tid.into()), v313).ok().and_then(|p| p.get("disc").cloned());
+    let said = |k: &str, other: &str, usual: &str| {
+        let is = disc.as_ref().and_then(|d| d.get(k)).and_then(Json::as_str) == Some(other);
+        (k.to_string(), Json::str(if is { other } else { usual }))
+    };
+    [said("format", "bluray", "dvd"), said("standard", "PAL", "NTSC"), said("aspect", "4:3", "16:9")]
+}
+
 /// list_templates()
 pub fn list_templates(root: &str, v313: bool) -> Result<Json> {
     let mut out = vec![];
@@ -112,14 +122,16 @@ pub fn list_templates(root: &str, v313: bool) -> Result<Json> {
                 Err(e) if is_os(&e.kind) || e.kind == "OncemoreError" => continue,
                 Err(e) => return Err(e),
             };
-            out.push(Json::Obj(vec![
+            let mut item = vec![
                 ("id".into(), Json::Str(tid.clone())),
                 ("name".into(), or(get_or(&m, "name", Json::Null)?, Json::Str(tid.clone()))),
                 ("created".into(), get_or(&m, "created", Json::Null)?),
                 ("oncemore".into(), get_or(&m, "oncemore", Json::Null)?),
                 ("titles".into(), or(get_or(&m, "titles", Json::Null)?, Json::Arr(vec![]))),
                 ("menus".into(), or(get_or(&m, "menus", Json::Null)?, Json::Arr(vec![]))),
-            ]));
+            ];
+            item.extend(made_for(root, &tid, v313));
+            out.push(Json::Obj(item));
         }
     }
     Ok(Json::Arr(out))

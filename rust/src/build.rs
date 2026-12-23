@@ -1769,6 +1769,10 @@ impl Builder<'_> {
                 out.push(o);
             }
             if !out.is_empty() {
+                // (a picture held until Next has no time a song goes on in, as with the slideshow's own music; §510)
+                if t.get("slideshow").and_then(|s| s.get("advance")).and_then(Json::as_str) == Some("manual") {
+                    self.err(&format!("{at}.audio.{key}"), "a slideshow advanced by hand has no music or voice");
+                }
                 mix.push(kv(key, Json::Arr(out)));
             }
         }

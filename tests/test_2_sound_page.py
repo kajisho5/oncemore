@@ -203,6 +203,69 @@ class Music(Pages):
             page.wait_for_function("() => P().titles[0].audio.music?.length === 1")
             self.assertAlmostEqual(self.audio(page)["music"][0]["start"], 4, delta=0.1)
 
+    def test_where_it_is_dropped(self):
+        """The row says what a sound of the list becomes: with the title's own sound another track, with the voices a
+        voice, anywhere else music from there; of several each begins as the one before ends (§510)."""
+        songs = (("song.wav", 440, 3), ("next.wav", 550, 3), ("talk.wav", 660, 2))
+        with self.page(self.open(audio={"speech": [], "voice": [{"file": "media/talk.wav", "start": 1}]}, songs=songs)) as page:
+            self.title(page)
+            row = lambda name: page.locator(f'#sidebar .media-item[data-media="media/{name}"]')
+
+            def put(name, lane, second):
+                a, b = row(name).bounding_box(), page.locator(f"#tl {lane}").first.bounding_box()
+                x = page.evaluate("(s) => document.querySelector('#tl-ruler').getBoundingClientRect().left + s * S.tl.pps", second)
+                page.mouse.move(a["x"] + 40, a["y"] + a["height"] / 2)
+                page.mouse.down()
+                page.mouse.move(x - 30, b["y"] + b["height"] / 2, steps=6)
+                page.mouse.move(x, b["y"] + b["height"] / 2, steps=3)
+                page.mouse.move(x, b["y"] + b["height"] / 2)
+                page.mouse.up()
+
+            row("song.wav").click()
+            row("next.wav").click(modifiers=["ControlOrMeta"])
+            put("next.wav", ".tl-lane.chapters", 4)
+            page.wait_for_function("() => P().titles[0].audio.music?.length === 2")
+            first, then = self.audio(page)["music"]
+            self.assertAlmostEqual(first["start"], 4, delta=0.1)
+            self.assertAlmostEqual(then["start"] - first["start"], 3, delta=0.01)
+            said = page.evaluate("t('took_music', { x: 'song.wav, next.wav', t: 't1' })")
+            page.wait_for_function("(x) => document.querySelector('#statusbar').innerText.includes(x)", arg=said)
+            page.click("#st-undo")                 # (both at once)
+            page.wait_for_function("() => !P().titles[0].audio.music")
+            put("talk.wav", ".snd-lane.voice", 6)
+            page.wait_for_function("() => P().titles[0].audio.voice.length === 2")
+            self.assertAlmostEqual(self.audio(page)["voice"][1]["start"], 6, delta=0.1)
+            put("song.wav", ".tl-row.lane-audio .tl-track:not(.snd-lane)", 6)
+            page.wait_for_function("() => P().titles[0].audio_tracks?.length === 2")
+            self.assertEqual(page.evaluate("[P().titles[0].audio_tracks[1].source, P().titles[0].audio.music ?? null]"), ["media/song.wav", None])
+
+    def test_a_slideshow_by_hand_has_none(self):
+        """A picture held until Next has no time for a song: ticking the box names what goes, and nothing is put there after."""
+        d, p = self.show()
+        for n in (1, 2):
+            self.ffmpeg("-f", "lavfi", "-i", "color=red:s=320x180", "-frames:v", 1, os.path.join(d, "media", f"p{n}.png"))
+        for name in ("song.wav", "talk.wav"):
+            self.sine(os.path.join(d, "media", name), 440, 3)
+        sound = {"music": [{"file": "media/song.wav"}], "voice": [{"file": "media/talk.wav", "start": 1}], "own_db": -3}
+        p["titles"] = [{"id": "t1", "slideshow": {"slides": [{"image": f"media/p{n}.png"} for n in (1, 2)]}, "audio": sound}]
+        self.write(d, p)
+        with self.page(self.serve(d)) as page:
+            self.title(page)
+            asked = []
+            page.on("dialog", lambda x: asked.append(x.message))
+            page.check("#ss-manual")
+            page.wait_for_function("() => P().titles[0].slideshow.advance === 'manual'")
+            self.assertEqual(asked, [page.evaluate("t('confirm_manual', { what: [t('music'), t('snd_voice')].join(t('nl_fx_sep')) })")])
+            self.assertEqual(self.audio(page), {"own_db": -3})
+            page.wait_for_function("() => document.querySelectorAll('#tl .snd-lane.add button:not([disabled])').length === 0")
+            page.click("#st-undo")
+            page.wait_for_function("() => P().titles[0].audio.music?.length === 1 && P().titles[0].audio.voice?.length === 1")
+        p["titles"][0]["slideshow"]["advance"] = "manual"
+        self.write(d, p)
+        said = self.cli("validate", d, ok=False)
+        for key in ("music", "voice"):
+            self.assertIn(f"titles[0].audio.{key}: a slideshow advanced by hand has no music or voice", said.stdout + said.stderr)
+
     def test_own_sound_noise_and_fades(self):
         """The title's own: a line, mute, less noise; and its fades by the handles and the fields, for other titles too."""
         s = self.open(audio={}, more=2)

@@ -80,6 +80,15 @@ class TestMacWrapper(unittest.TestCase):
         self.assertIn("confirmLeave(quit: false)",
                       swift_func(s, "func application(_ application: NSApplication, open urls: [URL])"))
 
+    def test_a_new_project_of_a_name_that_is_there(self):
+        """The project of that name is not opened as if it were the new one (§510)."""
+        new = swift_func(self.swift, "func nameNewProject()")
+        self.assertLess(new.index('appendingPathComponent("project.oncemore.json")'), new.index("sayNameTaken(url)"))
+        self.assertLess(new.index("sayNameTaken(url)"), new.index("open(project: url)"))
+        said = swift_func(self.swift, "func sayNameTaken(_ url: URL)")
+        self.assertLess(said.index('"Another Name…"'), said.index('"Open That Project"'))      # (the first: Return)
+        self.assertIn("nameNewProject()", said)
+
     def test_the_mac_stays_awake_while_a_job_runs(self):
         busy = swift_func(self.swift, "func setBusy(_ text: String?)")
         self.assertIn("beginActivity(options: [.userInitiated, .idleSystemSleepDisabled]", busy)

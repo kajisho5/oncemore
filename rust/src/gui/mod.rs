@@ -72,6 +72,12 @@ pub enum Fail {
     /// ValueError, KeyError, JSONDecodeError, TypeError, AttributeError,
     /// IndexError: 400 "bad request: ...", code bad_request
     Bad(String),
+    /// Refused, a ValueError in a sentence for the person: 400 with its own code (§510)
+    Refused {
+        message: String,
+        code: &'static str,
+        params: Json,
+    },
     /// FileNotFoundError: 404 "not found: ...", code not_found
     NotFound(String),
     /// SaveConflict: 409
@@ -108,6 +114,10 @@ pub enum Fail {
 }
 
 impl Fail {
+    pub fn refusal(message: impl Into<String>, code: &'static str, params: Json) -> Fail {
+        Fail::Refused { message: message.into(), code, params }
+    }
+
     pub fn oncemore(message: impl Into<String>, code: &str, params: Json) -> Fail {
         Fail::Oncemore {
             message: message.into(),
@@ -559,6 +569,7 @@ impl Ctx<'_> {
                     ("params".into(), Json::Obj(detail(&m))),
                 ],
             ),
+            Fail::Refused { message, code, params } => self.fail(400, &message, coded(&Json::str(code), &params)),
             Fail::NotFound(file) => self.fail(
                 404,
                 &format!("not found: {file}"),

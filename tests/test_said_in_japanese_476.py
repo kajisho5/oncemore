@@ -168,7 +168,7 @@ def texts_of_2_0():
 def is_said(call):
     name = ast.unparse(call.func)
     return bool(call.args) and (
-        name.endswith(("warnings.append", ".warn", ".info")) or name in ("say", "warn", "info"))
+        name.endswith(("warnings.append", ".warn", ".info", "notes.append")) or name in ("say", "warn", "info"))
 
 
 def texts():
@@ -185,6 +185,12 @@ def texts():
             for n in own:
                 if isinstance(n, ast.Call) and is_said(n):
                     a, at = n.args[0], f"{base}:{n.lineno}"
+                    if isinstance(a, ast.Dict):
+                        # (a note with a code has its words by that; one without, by its message: §510)
+                        note = {k.value: v for k, v in zip(a.keys, a.values)}
+                        if "code" in note:
+                            continue
+                        a = note["message"]
                     found = variants(a, named)
                     if isinstance(a, ast.Name):
                         found = [t for n2 in own if isinstance(n2, ast.Assign)

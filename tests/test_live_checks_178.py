@@ -22,6 +22,7 @@ except ImportError:  # pragma: no cover
 EN300 = ("The Quick Brown Fox Jumps Over The Lazy Dog " * 8)[:300]
 JA300 = ("さくら幼稚園の発表会二〇二六年冬のお遊戯とうた" * 14)[:300]
 OFF = "is drawn partly off the picture"
+OFF_JA = "画面からはみ出しています"      # (the page says a warning in its own language; §510)
 
 
 class _Sample(unittest.TestCase):
@@ -94,7 +95,7 @@ class LongNamesInTheApp(_Sample):
         from .test_gui import TestGuiBrowser
         with sync_playwright() as p:
             browser = TestGuiBrowser.launch(self, p)
-            for name, locale in ((EN300, "en-US"), (JA300, "ja-JP")):
+            for name, locale, off in ((EN300, "en-US", OFF), (JA300, "ja-JP", OFF_JA)):
                 data = self.long_menu()
                 data["titles"][1]["name"] = name      # (t2 has no chapters: the hint names it)
                 self.put(data)
@@ -124,7 +125,7 @@ class LongNamesInTheApp(_Sample):
                         # the status bar: the menu text off the picture, said (in the page's language: §514)
                         page.wait_for_selector("#st-warnings", timeout=120000)
                         page.click("#st-warnings")
-                        page.wait_for_selector(f"#modal-body li:has-text('{OFF if locale == 'en-US' else '画面からはみ出しています'}')")
+                        page.wait_for_selector(f"#modal-body li:has-text('{off}')")
                         self.assertEqual(errors, [])
                         page.close()
             browser.close()

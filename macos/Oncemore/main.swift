@@ -458,7 +458,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         panel.nameFieldStringValue = L("My DVD", "マイ DVD")
         panel.canCreateDirectories = true
         panel.beginSheetModal(for: window) { [weak self] resp in
-            if resp == .OK, let url = panel.url { self?.open(project: url) }
+            guard resp == .OK, let url = panel.url else { return }
+            // (macOS has asked whether to replace that folder. A project in it never is, and opened now
+            // it would look like the new one: said, with both ways on, as in the page; §510)
+            if FileManager.default.fileExists(atPath: url.appendingPathComponent("project.oncemore.json").path) {
+                self?.sayNameTaken(url)
+            } else {
+                self?.open(project: url)
+            }
+        }
+    }
+
+    func sayNameTaken(_ url: URL) {
+        let alert = NSAlert()
+        alert.messageText = L("A project named “\(url.lastPathComponent)” is there already.",
+                              "「\(url.lastPathComponent)」という名前のプロジェクトがもうあります。")
+        alert.informativeText = L("Nothing was replaced. Give the new project another name, or open that one.",
+                                  "何も置き換えていません。別の名前を付けるか、そのプロジェクトを開いてください。")
+        alert.addButton(withTitle: L("Another Name…", "別の名前を付ける…"))     // the first: Return
+        alert.addButton(withTitle: L("Open That Project", "そのプロジェクトを開く"))
+        alert.beginSheetModal(for: window) { [weak self] resp in
+            if resp == .alertSecondButtonReturn { self?.open(project: url) } else { self?.nameNewProject() }
         }
     }
 

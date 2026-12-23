@@ -260,6 +260,14 @@ def requests(folder, outside):
         ("media remove, used", req("POST", "/api/media_remove", body={"path": "media/menu_bg.png"})),
         ("media remove, not media", req("POST", "/api/media_remove", body={"path": "project.oncemore.json"})),
         ("media remove, bad", req("POST", "/api/media_remove", body={"path": 3})),
+        # (put back by Undo, and a linked recording's link; DECISIONS §510)
+        ("media remove, a link", req("POST", "/api/media_remove", body={"path": "media/" + os.path.basename(outside)})),
+        ("media restore, the link", req("POST", "/api/media_restore", body={"path": "removed/" + os.path.basename(outside), "to": "media/" + os.path.basename(outside)})),
+        ("media restore, name taken", req("POST", "/api/media_restore", body={"path": "removed/new picture.png", "to": "media/menu_bg.png"})),
+        ("media restore, gone", req("POST", "/api/media_restore", body={"path": "removed/new picture.png", "to": "media/new picture.png"})),
+        ("media restore, not removed", req("POST", "/api/media_restore", body={"path": "project.oncemore.json", "to": "media/x.png"})),
+        ("media restore, out of media", req("POST", "/api/media_restore", body={"path": "removed/x.png", "to": "../x.png"})),
+        ("media restore, bad", req("POST", "/api/media_restore", body={"path": 3})),
         ("save", req("PUT", "/api/project", body={"project": dict(project, disc=dict(project["disc"],
                                                                                     label="SAVED"))})),
         ("save, conflict", req("PUT", "/api/project", body={"project": project, "rev": "0" * 20})),
@@ -556,6 +564,8 @@ class RustGuiParity(unittest.TestCase):
         # the answers are not all refusals
         ok = [name for name, a in py if a.startswith(b"HTTP/1.0 200")]
         self.assertGreater(len(ok), 75)
+        for name in ("media remove", "media remove, a link", "media restore, the link", "media restore, name taken"):
+            self.assertIn(name, ok)
 
     def test_a_folder_that_moved(self):
         """A save when the project's folder is not there any more (§459)."""
@@ -1207,6 +1217,8 @@ class RustGuiMedia(unittest.TestCase):
             post("new, test disc", "new", {"sample": "testdisc", "force": True}),
             post("save template", "save_project_template", {"name": "Mine"}),
             post("new, template", "new", {"template": "mine", "label": " This year ", "force": True}),
+            post("new, template for another disc", "new", {"template": "mine", "force": True, "standard": "NTSC", "aspect": "4:3", "format": "dvd"}),
+            post("new, template, bad standard", "new", {"template": "mine", "force": True, "standard": "SECAM"}),
             post("back", "switch", {"path": self.show}), ("recent", "GET", "recent", None),
             post("save as, inside", "save_as", {"path": self.show + "/x"}), post("save as, full", "save_as", {"path": new}),
             post("save as", "save_as", {"path": copy, "project": p}), ("recent after", "GET", "recent", None),
@@ -1218,7 +1230,7 @@ class RustGuiMedia(unittest.TestCase):
         ok = [n for n, a in out.items() if a.startswith(b"HTTP/1.0 200")]
         for name in ("frame", "menu", "subtitles, script", "chapters", "chapters, xml", "names", "jacket", "label",
                      "encode preset", "drives", "disc titles", "import a disc", "switch", "new, sample", "new, test disc",
-                     "new, template", "save as"):
+                     "new, template", "new, template for another disc", "save as"):
             self.assertIn(name, ok, out[name][:600])
         self.assertIn(b'"failed": true', out["check at start"])
         self.assertIn(b'"why": "launch"', out["check at start again"])
