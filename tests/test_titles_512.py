@@ -35,6 +35,15 @@ LET_GO = """([dt, x, y]) => { const send = (type) => document.elementFromPoint(x
   const seen = [$("#drop-overlay").innerText, [...document.querySelectorAll(".frame.drop-on")].map((e) => e.id).join(" "), getComputedStyle($("#drop-overlay")).color];
   send("drop"); return seen; }"""
 
+# Several files are sent one after the other, and the page hears of the first last: what it hears then was said
+# before the others were there, as it can be when they are sent together
+HEARD_LATE = """(n) => { const send = XMLHttpRequest.prototype.send, heard = []; let before = Promise.resolve();
+  XMLHttpRequest.prototype.send = function (body) {
+    const hear = this.onload, sent = before;
+    before = new Promise((there) => { this.onload = () => { heard.unshift(hear); there(); if (heard.length === n) { XMLHttpRequest.prototype.send = send; heard.forEach((f) => f()); } }; });
+    sent.then(() => send.call(this, body));
+  }; }"""
+
 
 def ffmpeg(*args):
     subprocess.run(["ffmpeg", "-v", "error", "-y", *args], check=True)
@@ -265,8 +274,10 @@ class TestATitleByHand(unittest.TestCase):
         until(page, f"{LANE}.length === 2")
         spot = self.middle(".tl-lane.chapters")
         self.said.clear()
+        page.evaluate(HEARD_LATE, 3)
         self.assertEqual(self.let_go(spot, "字幕.srt", "voice.wav", "letters.ttf")[:2], [page.evaluate("t('drop_title', { t: '発表会' })"), "p-timeline"])
         until(page, "P().titles[0].subtitles.length === 2")
+        self.until_said()
         self.assertEqual([x.get("lang") for x in self.title()["audio_tracks"]], ["ja", None])
         self.assertTrue(self.title()["audio_tracks"][1]["source"].startswith("media/voice"))
         self.assertEqual(self.said, [page.evaluate("t('drop_title_no', { f: 'letters.ttf' })")])

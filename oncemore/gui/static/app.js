@@ -1842,6 +1842,16 @@ async function api(path, { method = "GET", body, raw, keepalive } = {}) {
   if (!res.ok) { const e = new Error((data && data.error) || res.statusText); e.data = data; e.status = res.status; throw e; }
   return data;
 }
+// After a row was dragged by the browser's own drag, WebKit takes the mouse for held still: the next press comes
+// as a pointermove whose button went down, and no pointerdown is sent. It is made one here, or the first thing
+// pressed after a drag did nothing in the Mac app: no button chosen, no pick whip drawn (§507).
+window.addEventListener("pointermove", (ev) => {
+  if (ev.button !== 0 || ev.buttons !== 1) return;     // (no button went down, or another is held with it)
+  ev.stopImmediatePropagation();
+  if (ev.target.dispatchEvent(new PointerEvent("pointerdown", ev))) return;
+  // (what keeps a press from the browser keeps its mousedown too: no text chosen, no focus taken)
+  window.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, once: true });
+}, true);
 // The mouse is held down on something: it is being dragged, or half clicked. What an answer draws
 // anew would take it from under the mouse, and the drag or the click with it, so an answer that comes
 // in meanwhile waits until it is let go (§487). (Not on a field: its own list or caret takes the mouse,
@@ -5961,7 +5971,7 @@ async function renderFlow(m) {
     clear();
     const at = e.target.closest?.("[data-btn]") || e.target.closest?.("g.node[data-node]");
     if (!at) return;
-    e.preventDefault(); e.dataTransfer.dropEffect = "link";
+    e.preventDefault(); e.dataTransfer.dropEffect = "copy";
     at.classList.add("drop-target");
   };
   flow.ondragleave = (e) => { if (!flow.contains(e.relatedTarget)) clear(); };
@@ -8938,7 +8948,11 @@ function uploadFiles(files) {
     };
     xhr.onerror = () => { delete S.uploads[f.name]; S.psdAfterUpload?.delete(f.name); renderSidebar(); resolve(null); };
     xhr.send(f);
-  }))).then((paths) => paths.filter(Boolean));
+  }))).then(async (paths) => {
+    const came = paths.filter(Boolean), there = new Set(S.media.map((m) => m.path));
+    if (came.some((x) => !there.has(x))) await refreshMedia();      // (several at once: the last answer may have been made before the others were there; §512)
+    return came;
+  });
 }
 // File > Import as …: choose files, bring them into the project, then use them
 function pickUpload(accept, multiple, then) {
@@ -10397,17 +10411,6 @@ function noClick() {
   window.addEventListener("click", stop, true);
   for (const k of ["pointerup", "pointercancel"]) window.addEventListener(k, end, true);
 }
-// (to the Mac app's browser a mouse that has just dragged a row or a file is still down: the next press comes without
-// its pointerdown, and what waits for one, a chapter's mark or the ruler, did not move; §512)
-let pressKnown = false;
-window.addEventListener("pointerdown", (e) => { pressKnown = e.isTrusted; }, true);
-window.addEventListener("mousedown", (e) => {
-  const known = pressKnown, press = { pointerId: 1, pointerType: "mouse", isPrimary: true };
-  pressKnown = false;
-  if (known || !e.isTrusted || ![1, 2, 4].includes(e.buttons)) return;      // (a second button beside the first has none by rights)
-  for (const k of ["bubbles", "cancelable", "composed", "view", "clientX", "clientY", "screenX", "screenY", "button", "buttons", "ctrlKey", "shiftKey", "altKey", "metaKey"]) press[k] = e[k];
-  e.target.dispatchEvent(new PointerEvent("pointerdown", press));
-}, true);
 function dragReorder(rows, move) {
   const moveBy = (from, to) => { const l = rows.map((r) => r.at); return [l[from], l[to]]; };
   rows.forEach((r, k) => r.el.addEventListener("pointerdown", (ev) => {
@@ -10614,7 +10617,8 @@ async function drawRouting(stage, menu, scale, sx) {
   }));
 }
 // Drag a title, menu or playlist from the project panel onto a button to link
-// it, or onto an empty part of the menu to make a new button for it.
+// it, or onto an empty part of the menu to make a new button for it. (The drag
+// is a copy, not a link: the Mac app's web view gives no drop that says link; §507)
 const LINK_TYPE = "application/x-oncemore-link";
 const MEDIA_TYPE = "application/x-oncemore-media";      // an asset of the Project panel being dragged
 let rowHeld = null;      // the title, menu or playlist held: what a drag carries cannot be read before it is let go
@@ -10623,7 +10627,7 @@ function bindLinkSources(root) {
     const kind = el.dataset.view;
     if (!["title", "menu", "playlist"].includes(kind)) return;
     el.draggable = true;
-    el.ondragstart = (e) => { rowHeld = { kind, id: el.dataset.id }; e.dataTransfer.setData(LINK_TYPE, `${kind}:${el.dataset.id}`); e.dataTransfer.effectAllowed = "linkMove"; };
+    el.ondragstart = (e) => { rowHeld = { kind, id: el.dataset.id }; e.dataTransfer.setData(LINK_TYPE, `${kind}:${el.dataset.id}`); e.dataTransfer.effectAllowed = "copyMove"; };
     // (let go between the others of its kind it takes that place, as a slide or a clip does; a line shows where; §512)
     const unmark = () => el.classList.remove("drop-before", "drop-after");
     const place = (e) => {
@@ -10651,7 +10655,7 @@ function bindLinkSources(root) {
   // a chapter (Timelines panel): dropped on a button, the button plays from it
   root.querySelectorAll(".crow[data-link]").forEach((el) => {
     el.draggable = true;
-    el.ondragstart = (e) => { e.dataTransfer.setData(LINK_TYPE, el.dataset.link); e.dataTransfer.effectAllowed = "link"; };
+    el.ondragstart = (e) => { e.dataTransfer.setData(LINK_TYPE, el.dataset.link); e.dataTransfer.effectAllowed = "copy"; };
   });
 }
 function linkLabel(action) {
@@ -10677,7 +10681,7 @@ function bindLinkDrop(stage, menu, scale, sx) {
   const clear = () => stage.querySelectorAll(".drop-target").forEach((x) => x.classList.remove("drop-target"));
   stage.addEventListener("dragover", (e) => {
     if (!isLink(e)) return;
-    e.preventDefault(); e.dataTransfer.dropEffect = isMedia(e) ? "copy" : "link";
+    e.preventDefault(); e.dataTransfer.dropEffect = "copy";
     clear();
     e.target.closest?.(".el.button")?.classList.add("drop-target");
     stage.classList.add("drop-on");

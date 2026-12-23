@@ -14294,14 +14294,15 @@ again before anything was changed. This is what was wrong with titles.
   recording; the timeline of any other title takes subtitles, sounds, lists of chapters, and videos and pictures as
   clips. While files are held, the place is outlined and the text over the window names the title. What a title cannot
   use stays in the project, and that is said. Until now they went to the project's list alone (§471 did this for menus).
+  Files are sent together, and the answer heard last can have been given before the others were there: the page's list
+  lacked them, and so would the title. The list is asked for again then, for every place that takes several files.
 * **The rows of titles, menus and playlists are put in order by dragging them** (they could be held, for §98's
-  links). In a list sorted by a head there is no place between two rows: that is said.
+  links). In a list sorted by a head there is no place between two rows: that is said. Such a drag is a copy or a
+  move, never a link, which the Mac app's web view gives to nobody (§507).
 * **The chapter marks over the Monitor's slider** are dragged and have the menu that the timeline's have. A
   chapter's time in the list is a field.
 * **The playhead's line** goes with the mouse over sounds and subtitles too; a click there is still theirs.
 * **A subtitle in the timeline** leads to its words, with a double-click or from its menu.
-* **The first press after a drag did nothing in the Mac app**: its browser sends no `pointerdown` for it, as if the
-  button were still down. The page makes one from the `mousedown`.
 
 **What could not be read, or was not said**
 
