@@ -14433,7 +14433,9 @@ drawn in by its content (the folder has another name each time). So a file put
 in another's place under the same name, size and date is asked about again. Not
 kept: a file written less than two seconds ago (it may change again with nothing
 of that changing), a list that names other files, a pass or a filter that leaves
-a file, a program that failed. Two who ask the same at once wait for one answer.
+a file, a program that failed. Two who ask the same at once wait for one answer. A
+measurement that sends its (empty) output nowhere is kept like one that sends it to a
+pipe: the loudness of a title with its music was measured again at each question.
 At most 32 MB, what was used longest ago first; an answer over 4 MB is not kept.
 Pictures drawn for measuring are nearly all black and are kept as runs (a frame
 of 415 KB in about 3 KB).
@@ -14480,7 +14482,11 @@ time it was opened and the assistant once more (13 KB each).
 symbols stripped). Left out of the bundle: the web player's files, which are in
 the engine, and the style guide (28 KB). Link-time optimisation of the whole engine takes
 another 0.04 MB (0.4 %) and two thirds more processor time for each release build (276 s,
-not 167), so it is not used.
+not 167), so it is not used. On CI's Mac (Apple silicon) the zip of the app went from
+30,857,051 bytes (`9d99058`) to 30,247,454 (0.6 MB less, the app itself from 61 to
+60 MB, of which the two ffmpeg programs are 48), with the new look and the first
+part of the encoder in it as well. There the app starts, its page opens without
+the files left out, and it makes a DVD and a Blu-ray (§508).
 
 **Looked at and left.** Reading and checking the project at each request: 0.02 s
 of a debug build for 10 menus and 30 titles, less than keeping it would risk. The
@@ -14491,7 +14497,21 @@ answer kept on the disk would have to be trusted over versions of ffprobe.
 Functions nothing calls any more in `rust/` are taken out when all parts of 2.0
 are together.
 
-**Not known.** Nothing of this was measured on a Mac. There the time a file's
+Counted once more with the look and the first part of the encoder merged
+(`2a71975`): the same starts, and none again in the app.
+
+Each other part of 2.0 was tried merged with this one alone, before all are together: `encode`,
+`sound` (with `picture`), `menus`, `uhd`, `check` and `reopen`. The starts of the table are the same in each (`encode`:
+one ffprobe more for each title that is opened, once), and nothing is started again in the
+app. What is new in them was asked twice as well: a title's picture with its look, the black bars,
+a text over it, where somebody speaks, the designs, their pictures and previews, a disc opened again start nothing the
+second time. Started again: the sound that is played (it is made while it is heard), the loudness of a mix that steps back
+for a voice (the page remembers it while it is open), and ffprobe for the files a disc's titles are brought in as (new
+files each time). A build in the app after a build starts nothing; after a change of one
+title's sound, fade or text it starts 3 or 4 programs, not the 15 of the whole disc (3 titles, 2 menus). The builds of 4K and
+AVCHD, and the try of a disc on the command line, were not counted.
+
+**Not known.** The starts, the bytes and the memory were not measured on a Mac. There the time a file's
 attributes changed also moves when Finder or Spotlight writes one: the file is
 then asked about once more, which costs a start and no wrong answer.
 
