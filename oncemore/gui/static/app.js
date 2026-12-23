@@ -7068,7 +7068,8 @@ function renderTitleInspector(el) {
   $("#ti-presets").onclick = () => encodePresetsBox(ti.id);
   bindAngles(el, find);
   bindTitleButtons(el, find);
-  $("#add-sub").onclick = () => { if (!refuseAtLimit("subtitles", (find(P()).subtitles || []).length)) commit((p) => { const x = find(p); (x.subtitles = x.subtitles || []).push({ file: mediaOf("subtitle").find((f) => !/\.scc$/i.test(f)) }); }); };
+  $("#add-sub").onclick = () => { if (!refuseAtLimit("subtitles", (find(P()).subtitles || []).length)) commit((p) => { const x = find(p), all = mediaOf("subtitle").filter((f) => !/\.scc$/i.test(f)), had = (x.subtitles || []).map((y) => y.file);
+    (x.subtitles = x.subtitles || []).push({ file: all.find((f) => !had.includes(f)) || all[0] }); }); };      // (one it has not yet, as an angle's; §512)
   // closed captions: a file, or {file, offset}
   const ccSet = () => commit((p) => {
     const x = find(p), file = $("#cc-file").value, off = $("#cc-offset")?.value.trim();
@@ -10394,6 +10395,17 @@ function noClick() {
   window.addEventListener("click", stop, true);
   for (const k of ["pointerup", "pointercancel"]) window.addEventListener(k, end, true);
 }
+// (to the Mac app's browser a mouse that has just dragged a row or a file is still down: the next press comes without
+// its pointerdown, and what waits for one, a chapter's mark or the ruler, did not move; §512)
+let pressKnown = false;
+window.addEventListener("pointerdown", (e) => { pressKnown = e.isTrusted; }, true);
+window.addEventListener("mousedown", (e) => {
+  const known = pressKnown, press = { pointerId: 1, pointerType: "mouse", isPrimary: true };
+  pressKnown = false;
+  if (known || !e.isTrusted || ![1, 2, 4].includes(e.buttons)) return;      // (a second button beside the first has none by rights)
+  for (const k of ["bubbles", "cancelable", "composed", "view", "clientX", "clientY", "screenX", "screenY", "button", "buttons", "ctrlKey", "shiftKey", "altKey", "metaKey"]) press[k] = e[k];
+  e.target.dispatchEvent(new PointerEvent("pointerdown", press));
+}, true);
 function dragReorder(rows, move) {
   const moveBy = (from, to) => { const l = rows.map((r) => r.at); return [l[from], l[to]]; };
   rows.forEach((r, k) => r.el.addEventListener("pointerdown", (ev) => {
