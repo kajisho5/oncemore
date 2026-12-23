@@ -478,7 +478,7 @@ impl Env for ProdEnv<'_, '_> {
         // the Rust modules', so the two never share a cache entry)
         let mut h = crate::sha256::Sha256::new();
         for text in [include_str!("encode.rs"), include_str!("menu.rs"), include_str!("lpcmfix.rs"), include_str!("bluray.rs"),
-                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"), include_str!("pipe.rs"), include_str!("look.rs"), include_str!("titleoverlay.rs")] {
+                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"), include_str!("pipe.rs"), include_str!("look.rs"), include_str!("titleoverlay.rs"), include_str!("bdkind.rs")] {
             h.update(text.as_bytes());
         }
         h.hex()[..16].to_string()
@@ -847,7 +847,10 @@ impl ProdEnv<'_, '_> {
             "bluray.copy_compliance" => {
                 let fps = arg(a, "fps").as_arr().cloned().unwrap_or_default();
                 let fps = (fps.first().map_or(0, |x| x.f() as i64), fps.get(1).map_or(1, |x| x.f() as i64));
-                let video = video_of(self.p()?);
+                let video = match arg(a, "video") {
+                    Json::Str(v) => v.clone(),
+                    _ => video_of(self.p()?),
+                };
                 Ok(Json::Arr(bluray::copy_compliance(arg(a, "info"), fps, &video)?.into_iter().map(Json::Str).collect()))
             }
             "bluray.title_max_bps" => {
@@ -952,7 +955,10 @@ impl ProdEnv<'_, '_> {
                                                        Some(&mut prog))?))
             }
             "bluray.encode_black" => {
-                let d = self.bd_disc()?;
+                let mut d = self.bd_disc()?;
+                if let t @ Json::Obj(_) = arg(a, "title") {
+                    d = d.for_title(&self.state_title(t)?);
+                }
                 let fps = arg(a, "fps").as_arr().map_or(d.fps, |v| (v[0].f() as i64, v[1].f() as i64));
                 let work = self.work.clone().unwrap_or_default();
                 let cap = match arg(a, "cap") { Json::Null => None, v => Some(v.f() as i64) };
@@ -1129,6 +1135,7 @@ pub fn build_any(what: &str, p: &mut Project, out: &str, rep: &mut Reporter, fas
     match what {
         "bluray" => b.build_bluray(p, out, fast, keep_work, None, cache, None, false),
         "avchd" => b.build_avchd(p, out, fast, keep_work, cache),
+        "avchd_iso" => b.build_avchd_iso(p, out, fast, keep_work, build_dir, cache),
         "iso" => b.build_iso(p, out, fast, keep_work, iso_tool, build_dir, cache),
         "bluray_iso" => b.build_bluray_iso(p, out, fast, keep_work, build_dir, cache),
         _ => b.build(p, out, fast, keep_work, None, cache, None),

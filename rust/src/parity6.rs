@@ -971,6 +971,7 @@ fn plain_disc(standard: &str, aspect: &str) -> oncemore_core::model::Disc {
         output_folder: Json::Null,
         burn_speed: Json::Null,
         hd: None,
+        avchd_video: "usual".into(),
     }
 }
 

@@ -581,6 +581,7 @@ def cmd_export_mp4(args, rep):
 
 
 def cmd_iso(args, rep):
+    later_format(args, "avchd")
     when = later.parse_at(args.at)
     project, request = _project_of(args)
     later.wait_until(when, rep)
@@ -622,6 +623,7 @@ def cmd_batch(args, rep):
 
 def cmd_queue(args, rep):
     from . import buildqueue
+    later_format(args, "avchd")
     res = buildqueue.run(args.projects, rep, kind=args.kind, fmt=args.format, fast=args.fast,
                          cache=not args.no_cache)
     lines = [f"  {'ok    ' if b['ok'] else 'FAILED'}  {b['project']}  "
@@ -959,6 +961,12 @@ def needs_2_0(name):
     raise ProjectError(f"{name}: this needs oncemore 2.0; this is the 1.6 engine", code="needs_2_0")
 
 
+def later_format(args, *formats):
+    """A --format that 2.0 added to this command."""
+    if args.format in formats:
+        needs_2_0(f"--format {args.format}")
+
+
 def make_parser():
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", default=argparse.SUPPRESS,
@@ -1119,9 +1127,9 @@ def make_parser():
                    choices=["auto", "builtin", "hdiutil", "genisoimage", "mkisofs", "xorriso"],
                    help="auto = the built-in writer (UDF 1.02 + ISO 9660, nothing to install)")
     s.add_argument("--build-dir", help="where to author VIDEO_TS or BDMV (default: next to the ISO)")
-    s.add_argument("--format", choices=["dvd", "bluray"],
-                   help="dvd or bluray: a Blu-ray image (UDF 2.50, built-in writer). Default: "
-                        "the project's disc.format")
+    s.add_argument("--format", choices=["dvd", "bluray", "avchd"],
+                   help="dvd, bluray: a Blu-ray image (UDF 2.50, built-in writer), or avchd: AVCHD "
+                        "on a Blu-ray disc, in an image to burn. Default: the project's disc.format")
     build_opts(s)
     s.set_defaults(func=cmd_iso)
 
@@ -1145,7 +1153,7 @@ def make_parser():
     s.add_argument("projects", nargs="+", metavar="project", help=proj_help)
     s.add_argument("--kind", choices=["iso", "folder"], default="iso",
                    help="iso = a disc image (default); folder = VIDEO_TS or BDMV")
-    s.add_argument("--format", choices=["dvd", "bluray", "web", "mp4"],
+    s.add_argument("--format", choices=["dvd", "bluray", "avchd", "web", "mp4"],
                    help="the same for every project (default: each project's disc.format)")
     s.add_argument("--fast", action="store_true", help="quicker encoding, as build --fast")
     s.add_argument("--no-cache", action="store_true", help="encode everything again")

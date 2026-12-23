@@ -1243,8 +1243,15 @@ bd.iso --format bluray`、またはアプリのビルドパネルで「フォー
 （`INDEX.BDM`・`MOVIEOBJ.BDM`・`PLAYLIST/00001.MPL`・`CLIPINF/00001.CPI`・`STREAM/00001.MTS` と `BACKUP`）で入ります。
 `PRIVATE` フォルダーを SD カードか USB メモリのいちばん上にコピーしてください。多くのテレビや Blu-ray プレーヤーで再生できます。
 `validate --format avchd` でこの形式として確認できます。
-USB メモリの Blu-ray フォルダーを読むプレーヤーには、`--format bluray` の `BDMV` フォルダーをコピーします。
+USB メモリの Blu-ray フォルダーを読むプレーヤーには、`--format bluray` の `BDMV` フォルダーをコピーします。2.0 ではアプリの「ビルド」でもフォーマット「AVCHD」を選んで作れます。
 
+* 2.0：`disc` に `"avchd": {"video": "progressive"}` と書くと、1080 を毎秒 59.94 枚（PAL は 50 枚）のフルフレームで入れます。
+  AVCHD 2.0（AVCHD Progressive）の形式で、H.264 レベル 4.2、音声込みで最大 28 Mbit/s です。**実験的な機能です**：
+  AVCHD 2.0 対応の機器でだけ再生でき、実機ではまだ試していません。50p・60p・インターレースのタイトルが対象で
+  （フィールドは 1 枚ずつ画になります）、フィルムと 25／29.97p のタイトル、メニューは今までどおりです。
+  `titles[].avchd_video`（`usual` か `progressive`）でタイトルごとに決められます。
+* 2.0：`oncemore iso <project> --format avchd -o card.iso` は、同じタイトルを Blu-ray ディスク用のイメージにします。
+  ファイル名は Blu-ray のもので、`BDMV` がいちばん上に入ります（大きさは `bluray.target`）。
 * 映像のレートは、映像と音声の合計がメモリー媒体の AVCHD の上限 24 Mbit/s に収まるよう制限します
   （21.6 Mbit/s から最も大きいタイトルの音声を引いた値）。ディスクの容量は無いので、収める必要はありません。
 * 音声は AC-3 か LPCM です。DTS のタイトルと、上限を超える映像をそのまま使うタイトル（`transcode: false`）はメッセージを出して止まります。

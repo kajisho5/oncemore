@@ -28,6 +28,7 @@ use crate::pypath::{abspath, basename, dirname, join};
 use crate::sha256::Sha256;
 
 pub mod bd;
+mod pictures;
 pub use bd::FlowInspect;
 
 pub const DVD_DTS_MAX: i64 = 1_536_000;
@@ -272,7 +273,7 @@ pub fn etitle(t: &Title) -> ETitle {
 
 /// What the build has made of a title, as the drivers record it.
 pub fn title_state(t: &Title) -> Json {
-    obj(vec![
+    let v = obj(vec![
         ("id", s(&t.id)),
         ("source", os_(&t.source)),
         ("chapters", Json::Arr(t.chapters.iter().map(|c| Json::Float(*c)).collect())),
@@ -284,7 +285,8 @@ pub fn title_state(t: &Title) -> Json {
         ("audio_peak_bps", t.audio_peak_bps.clone()),
         ("bd_copy", Json::Bool(t.bd_copy)),
         ("bd_headers", Json::Bool(t.bd_headers)),
-    ])
+    ]);
+    crate::model::plus(v, t.settled())
 }
 
 fn title_fps(t: &Title, p: &Project) -> (i64, i64) {
@@ -913,6 +915,9 @@ impl<'e> Build<'e> {
                 }
             }
             json_set_pair(&mut infos, &p.titles[ti].id.clone(), info.clone());
+            if avchd {
+                self.avchd_picture(p, ti, &info, &mut warnings, &mut codes)?;
+            }
             let t = p.titles[ti].clone();
             for (w, c) in self.source_notes(&t, &info, &where_)? {
                 warnings.push(w.clone());
@@ -1578,7 +1583,11 @@ impl<'e> Build<'e> {
                     return media_check(refused.as_arr().cloned().unwrap());
                 }
             }
-            let folder = web || avchd;
+            if avchd {
+                self.avchd_players(p, &mut warnings, &mut codes)?;
+            }
+            // (an AVCHD for a disc has that disc's room; a card has as much as it has)
+            let folder = web || (avchd && capacity.is_none());
             let mut bd_parts = vec![];
             for m in &menus {
                 bd_parts.push(if crate::bdmenu::plays_still(m) { STILL_SECONDS } else { self.menu_seconds(m, longest)? });
@@ -1598,13 +1607,14 @@ impl<'e> Build<'e> {
                     Json::Arr(it)
                 })
                 .collect();
-            let max_bps = if avchd { crate::avchd::video_cap(p)? } else { Json::Null };
+            let max_bps = if avchd { crate::avchd::most(p)? } else { Json::Null };
             let target = p.disc.bluray_target.clone();
             plan = self.lpcm_fit_bd(p, &items, folder, bd_menus, rom, &target, &max_bps, &mut warnings, &mut codes, &infos, &copied)?;
             let max = get(&plan, "max_bps").clone();
             set(&mut plan, "video_bps", max.clone());
             let per: Vec<Json> =
-                p.titles.iter().map(|t| copied.iter().find(|(k, _)| k == &t.id).map_or(max.clone(), |(_, c)| c.clone())).collect();
+                p.titles.iter().map(|t| copied.iter().find(|(k, _)| k == &t.id).map_or_else(
+                    || t.bd_max_bps.filter(|m| (*m as f64) < max.f()).map_or(max.clone(), Json::Int), |(_, c)| c.clone())).collect();
             set(&mut plan, "per_title", Json::Arr(per));
             if folder {
                 let e = get(&plan, "estimated_bytes").clone();
@@ -3663,7 +3673,11 @@ impl<'e> Build<'e> {
             }
         }
         let whole = get(&src, "fields") == &Json::Bool(false) && !truthy(&src, "headers");
-        let why = self.call("bluray.copy_compliance", vec![("info", src), ("fps", fps)])?;
+        let mut args = vec![("info", src), ("fps", fps)];
+        if let Some(v) = &t.bd_video {
+            args.push(("video", s(v)));
+        }
+        let why = self.call("bluray.copy_compliance", args)?;
         let mut why: Vec<String> = why.as_arr().cloned().unwrap_or_default().iter().map(Json::to_str).collect();
         if !t.angles.is_empty() && angles {
             why.push("its angles need their key pictures in the same places".into());

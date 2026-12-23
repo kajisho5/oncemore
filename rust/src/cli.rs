@@ -238,8 +238,8 @@ pub fn make_parser() -> Parser {
             .help("auto = the built-in writer (UDF 1.02 + ISO 9660, nothing to install)"),
     );
     x.add(Action::arg(&["--build-dir"]).help("where to author VIDEO_TS or BDMV (default: next to the ISO)"));
-    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray"]).help(
-        "dvd or bluray: a Blu-ray image (UDF 2.50, built-in writer). Default: the project's disc.format",
+    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray", "avchd"]).help(
+        "dvd, bluray: a Blu-ray image (UDF 2.50, built-in writer), or avchd: AVCHD on a Blu-ray disc, in an image to burn. Default: the project's disc.format",
     ));
     build_opts(x);
     cmd(x, "iso");
@@ -270,7 +270,7 @@ pub fn make_parser() -> Parser {
     );
     x.add(
         Action::arg(&["--format"])
-            .choices(&["dvd", "bluray", "web", "mp4"])
+            .choices(&["dvd", "bluray", "avchd", "web", "mp4"])
             .help("the same for every project (default: each project's disc.format)"),
     );
     x.add(Action::arg(&["--fast"]).store_true().help("quicker encoding, as build --fast"));

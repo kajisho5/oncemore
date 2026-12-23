@@ -358,6 +358,19 @@
         }
           }
         },
+        "avchd": {
+          "type": "object",
+          "additionalProperties": false,
+          "since": "2.0",
+          "description": "Settings used when the project is built as AVCHD (--format avchd): on a memory card or a USB stick, or in an image for a Blu-ray disc.",
+          "properties": {
+            "video": {
+              "enum": ["usual", "progressive"],
+              "default": "usual",
+              "description": "usual: as a Blu-ray's, for every AVCHD player. progressive (experimental): a source of 50 or 59.94 pictures or fields a second is stored as as many full 1920x1080 pictures (AVCHD 2.0, level 4.2, at most 28 Mbit/s with its sound); only a player made for AVCHD 2.0 shows it. Film and 25 / 29.97 stay usual."
+            }
+          }
+        },
         "web": {
           "type": "object",
           "additionalProperties": false,
@@ -973,6 +986,7 @@
           "default": "auto",
           "description": "How the picture is stored. auto: interlaced sources at the disc's frame rate and 50p / 59.94p sources stay interlaced (every field kept), 23.976p film on NTSC gets soft 3:2 pulldown, everything else is progressive. progressive: deinterlace and convert the frame rate. interlaced / pulldown force that mode. ivtc: film that was telecined to 29.97i (NTSC); its film frames are recovered (inverse telecine) and stored with soft 3:2 pulldown."
         },
+        "avchd_video": {"enum": ["usual", "progressive"], "since": "2.0", "description": "This title on AVCHD, in place of disc.avchd.video. progressive: always, whatever its source has (25 and 29.97 are then shown twice; film stays film)."},
         "adjust": {"$ref": "#/$defs/look", "since": "2.0", "description": "The picture's crop and colours. A clip's own stand in place of these, one by one."},
         "rotate": {"type": "number", "minimum": -360, "maximum": 360, "since": "2.0", "description": "Degrees the recording is turned clockwise, after it is flipped: 0 (default), 90, 180 or 270."},
         "flip": {"enum": ["horizontal", "vertical", "both"], "since": "2.0", "description": "The recording mirrored left-right, top-bottom or both, before it is turned."},

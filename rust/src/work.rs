@@ -916,6 +916,9 @@ impl crate::buildqueue::Builds for Make<'_, '_> {
     fn build_bluray_iso(&mut self, p: &Project, out: &str, fast: bool, cache: bool) -> Result<Json> {
         self.any("bluray_iso", p, out, fast, false, cache, "auto", None)
     }
+    fn build_avchd(&mut self, p: &Project, out: &str, image: bool, fast: bool, cache: bool) -> Result<Json> {
+        self.any(if image { "avchd_iso" } else { "avchd" }, p, out, fast, false, cache, "auto", None)
+    }
     fn build_iso(&mut self, p: &Project, out: &str, fast: bool, cache: bool) -> Result<Json> {
         self.any("iso", p, out, fast, false, cache, "auto", None)
     }

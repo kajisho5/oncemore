@@ -902,6 +902,7 @@ impl Builder<'_> {
             hd: None,
             subtitle_style: Json::Null,
             layer_break: None,
+            avchd_video: dd.get("avchd").and_then(|a| a.get("video")).and_then(Json::as_str).unwrap_or("usual").to_string(),
         };
         self.theme = items(&match dd.get("theme") {
             Some(v) if v.truthy() => v.clone(),
@@ -2102,6 +2103,9 @@ impl Builder<'_> {
             lpcm_dither: None,
             look,
             overlays: self.overlays(&at, t)?,
+            avchd_video: opt_str(&getn(t, "avchd_video")),
+            bd_video: None,
+            bd_max_bps: None,
         };
         let changed: Vec<&str> = ["delay_ms", "gain_db", "loudness"]
             .into_iter()

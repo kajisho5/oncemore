@@ -22,7 +22,7 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
 
 - [x] Sound levels (§480)
 - [ ] The dark design with yellow (direction "B"), app and site
-- [ ] 1080 at 59.94p (and 50p), as AVCHD 2.0 ("AVCHD Progressive"): H.264 up to level 4.2, at most
+- [x] 1080 at 59.94p (and 50p), as AVCHD 2.0 ("AVCHD Progressive"): H.264 up to level 4.2, at most
       28 Mbit/s for the whole stream, on a card, a USB stick or a disc. A choice of its own, never the default,
       and it says that only a player made for AVCHD 2.0 shows it: a Blu-ray's own 1080 formats end at 59.94i
       and 23.976p. No player here to try it on, so it is called experimental until somebody has
@@ -84,7 +84,7 @@ READMEs, the manual in ten languages, and a DECISIONS entry.
       every menu, every chapter, each title to its last picture, Return and Top Menu, sound and subtitle choices. The report says
       what was pressed and what came, and a fault stops the burn unless the person says go on
 - [ ] * **4K discs, with menus** (below). Called experimental until somebody has seen one play on a player
-- [ ] **1080 at 59.94p**, as AVCHD 2.0 (above)
+- [x] **1080 at 59.94p**, as AVCHD 2.0 (above)
 - [ ] **The title's own picture**: crop, black bars taken off, a quarter turn and a mirror, brightness, contrast and
       saturation, seen in the preview as on the disc. Now only pictures on a menu have them (`adjust`)
 - [ ] **Text and pictures over a title**: place, size, opacity, from when to when, moved with the mouse on the picture
