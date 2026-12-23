@@ -786,6 +786,13 @@ const I18N = {
     // 2.0 menus
     // 2.0 look
     // 2.0 check
+    err_disc_damaged: "{file} is damaged: {what}.",
+    err_disc_not_known: "{file} uses something oncemore does not know: {what}.",
+    err_disc_no_file: "{file} is not on the disc.",
+    err_disc_unreadable: "{file} cannot be read at byte {at} ({why}).",
+    err_disc_no_file_system: "{file} is not a disc image: it has neither a UDF nor an ISO 9660 file system.",
+    err_disc_no_image: "A folder has no image.",
+    err_disc_protected: "This disc is copy-protected, so oncemore does not open it.",
     // 2.0 reopen
     // 2.0 encode
     // 2.0 avchd
@@ -1566,6 +1573,13 @@ const I18N = {
     // 2.0 menus
     // 2.0 look
     // 2.0 check
+    err_disc_damaged: "ディスクの {file} が壊れています（{what}）。",
+    err_disc_not_known: "ディスクの {file} に、oncemore の知らない書き方があります（{what}）。",
+    err_disc_no_file: "ディスクに {file} がありません。",
+    err_disc_unreadable: "{file} の {at} バイト目が読めません（{why}）。",
+    err_disc_no_file_system: "{file} はディスクイメージではありません（UDF も ISO 9660 もありません）。",
+    err_disc_no_image: "フォルダーにはイメージがありません。",
+    err_disc_protected: "コピー防止のかかったディスクなので、oncemore では開きません。",
     // 2.0 reopen
     // 2.0 encode
     // 2.0 avchd
