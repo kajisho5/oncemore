@@ -1762,6 +1762,14 @@ pub fn change(cx: &Cx, p: &Project, project: &Json, how: &Change, fonts: &Fonts)
         out.disc = Json::Obj(vec![]);
         out.titles.clear();
     }
+    // (a pop-up menu is seen over the film: dark words are for paper)
+    for made in &out.menus {
+        let id = text(made, "id");
+        let over = project.get("disc").is_some_and(|d| text(d, "format") == "bluray") && list(project, "titles").iter().any(|t| text(t, "remote_menu").trim_start_matches("menu:") == id);
+        if over && looks::light(looks::colour(&text(made, "text_color")).0) < 0.18 {
+            out.notes.push(obj(vec![("code", Json::str("design_popup_dark")), ("menu", Json::Str(id))]));
+        }
+    }
     out.gone = members.iter().map(|(_, m)| text(m, "id")).filter(|id| !out.menus.iter().any(|m| text(m, "id") == *id)).collect();
     Ok(out)
 }
@@ -1954,6 +1962,7 @@ pub fn note_en(n: &Json) -> String {
     match t("code").as_str() {
         "no_still" => format!("No picture could be taken from \"{}\"; the design's colour is used.", t("title")),
         "design_font_lacks" => format!("\"{}\" has {}, which the design's font lacks; another font is used for it.", t("text"), t("chars")),
+        "design_popup_dark" => format!("\"{}\" is a pop-up menu with dark words; over the film they may not be readable.", t("menu")),
         "design_name_cut" if t("n") == "1" => "1 name is too long for the menu and ends in \"…\".".into(),
         "design_name_cut" => format!("{} names are too long for the menu and end in \"…\".", t("n")),
         c => c.to_string(),

@@ -792,7 +792,8 @@ const I18N = {
     dz_place: "Drop another picture here", dz_no_pictures: "No picture was found in the videos. The designs use their own colours.", dz_looking: "Looking for pictures in the videos…",
     dz_chapters: "Make chapter pages too", dz_first: "Show this menu first", dz_make: "Make these menus", dz_making: "Making…", dz_page: "1 page", dz_pages: "{n} pages", dz_part_top: "Top",
     dz_part_index: "All titles", dz_part_chapters: "Chapters", dz_part_setup: "Audio and subtitles", dzn_no_still: "No picture could be taken from \"{title}\"; the design's colour is used.",
-    dzn_design_font_lacks: "\"{text}\" has {chars}, which the design's font lacks; another font is used for it.", dzn_design_name_cut: "Names too long for the menu end in \"…\" ({n}).",
+    dzn_design_font_lacks: "\"{text}\" has {chars}, which the design's font lacks; another font is used for it.", dzn_design_popup_dark: "\"{menu}\" is a pop-up menu with dark words; over the film they may not be readable.",
+    dzn_design_name_cut: "Names too long for the menu end in \"…\" ({n}).",
     db_design: "Design: {x}", db_change: "Change…", db_give: "Give this menu a design…", db_pictures: "Change picture…", db_colours: "Colours of the design", db_deep: "Background colour",
     db_ink: "Colour of the words", db_accent: "Colour of the chosen button", db_auto: "From the pictures", db_auto_hint: "Takes the three colours from the pictures again.",
     db_new_title: "1 title is not on this menu.", db_new_titles: "{n} titles are not on this menu.", db_add: "Put on the menu", db_leave: "Leave as it is", db_change_head: "Change the design",
@@ -1593,7 +1594,8 @@ const I18N = {
     dz_sub: "小さな文字", dz_sub_eg: "第24回　2026年12月20日", dz_pictures: "使う写真", dz_pictures_hint: "押した写真がメインになります。", dz_scene: "場面を選ぶ…", dz_use: "この写真を使う", dz_leave_out: "この写真を使わない",
     dz_place: "ここに別の写真をドロップできます", dz_no_pictures: "映像から写真が見つかりませんでした。デザインの色だけで作ります。", dz_looking: "映像から写真を探しています…", dz_chapters: "チャプターのページも作る", dz_first: "このメニューを最初に出す", dz_make: "このデザインで作る",
     dz_making: "作っています…", dz_page: "1 ページ", dz_pages: "{n} ページ", dz_part_top: "トップ", dz_part_index: "タイトル一覧", dz_part_chapters: "チャプター", dz_part_setup: "音声・字幕",
-    dzn_no_still: "「{title}」から写真を取り出せませんでした。デザインの色を使います。", dzn_design_font_lacks: "「{text}」の {chars} はこのデザインのフォントにないため、別のフォントで書きます。", dzn_design_name_cut: "長い名前が {n} 個あり、メニューでは「…」で終わります。",
+    dzn_no_still: "「{title}」から写真を取り出せませんでした。デザインの色を使います。", dzn_design_font_lacks: "「{text}」の {chars} はこのデザインのフォントにないため、別のフォントで書きます。", dzn_design_popup_dark: "「{menu}」はポップアップメニューですが文字が暗い色です。映像の上では読みにくいことがあります。",
+    dzn_design_name_cut: "長い名前が {n} 個あり、メニューでは「…」で終わります。",
     db_design: "デザイン：{x}", db_change: "変える…", db_give: "このメニューにデザインを付ける…", db_pictures: "写真を変える…", db_colours: "デザインの色", db_deep: "背景の色", db_ink: "文字の色", db_accent: "選んだボタンの色", db_auto: "写真に合わせる",
     db_auto_hint: "3 つの色を、写真からもう一度選びます。", db_new_title: "このメニューにないタイトルが 1 つあります。", db_new_titles: "このメニューにないタイトルが {n} つあります。", db_add: "メニューに入れる", db_leave: "このままにする", db_change_head: "デザインを変える",
     db_all: "このデザインのメニュー全部", db_only: "このメニューだけ", db_now: "今のデザイン", db_change_hint: "文字とボタン、自分で足したものはそのまま残ります。色・フォント・配置は新しいデザインのものになります。今のデザインを押すと、配置を整え直します。",
@@ -10244,7 +10246,7 @@ async function designBox() {
   try { await designsInfo(); } catch (e) { return alert(errText(e)); }
   if (late()) return;
   const dir = S.dir, stopId = `dz-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, open0 = curMenu();
-  const said0 = (role) => (open0?.design ? (open0.texts || []).find((x) => x.role === role)?.text : "") || "";
+  const said0 = (role) => (open0?.design ? open0.design.words?.[role] || (open0.texts || []).find((x) => x.role === role)?.text : "") || "";
   const D = { heading: said0("heading") || (P().titles.length === 1 && P().titles[0].name) || P().disc.name || (P().disc.label || "").replace(/_/g, " "), sub: said0("sub"), occasion: S.dzFor || "",
     stills: null, keys: {}, sets: [], id: null, part: 0, picked: false, chapters: true, first: true, ask: 0, touched: false };
   const many = P().titles.some((x) => chaptersOf(x).length > 1), have = (P().menus || []).length > 0;

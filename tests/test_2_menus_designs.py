@@ -6,6 +6,7 @@ import json
 import os
 import re
 import unittest
+from unittest import mock
 
 from oncemore import tools
 
@@ -271,6 +272,30 @@ class Changed(Designed):
         p["menus"] = [{"id": "m", "psd": "media/x.psd", "buttons": [{"id": "x", "label": "One", "x": 60, "y": 300, "size": 20, "action": "title:t1"}]}]
         r = self.ask(self.serve(d), "designs_change", {"project": p, "menu": "m", "design": "vow", "words": {"lang": "en"}, "only": True}, 422)
         self.assertEqual(r["error"]["code"] if isinstance(r.get("error"), dict) else r.get("code"), "design_psd")
+
+    def test_a_pop_up_menu_with_dark_words_is_said(self):
+        d = self.made(titles(1), {"format": "bluray"})
+        self.cli("design", "make", d, "--design", "programme", "--heading", "Spring")
+        p = self.read(d)
+        p["titles"][0]["remote_menu"] = "top"
+        for design, dark in (("vow", True), ("night", False)):
+            r = self.ask(self.serve(d), "designs_change", {"project": p, "menu": "top", "design": design, "words": {"lang": "en"}})
+            self.assertEqual("design_popup_dark" in [n["code"] for n in r["notes"]], dark, design)
+
+    def test_a_template_leaves_the_scenes_out(self):
+        d = self.made(titles(1))
+        self.cli("design", "make", d, "--design", "programme", "--heading", "Spring")
+        self.assertTrue(self.set_of(d)[0]["design"]["pictures"])
+        with mock.patch.dict(os.environ, ONCEMORE_TEMPLATES=os.path.join(self._home, "library", "templates")):
+            server = self.serve(d)
+        r = self.ask(server, "save_project_template", {"name": "Ours", "project": self.read(d)})
+        at = os.path.join(self._home, "library", "templates", "projects", r["id"])
+        kept = [os.path.join(b, f) for b, _, fs in os.walk(at) for f in fs if f.endswith(".json")]
+        menus = []
+        for k in kept:
+            with open(k, encoding="utf-8") as f:
+                menus += [m for m in json.load(f).get("menus") or [] if isinstance(m, dict) and "design" in m]
+        self.assertEqual([("pictures" in m["design"], m["design"]["id"]) for m in menus], [(False, "programme")], f"{r} {kept}")
 
     def test_an_added_title_is_put_in_and_colours_stay(self):
         d = self.made(titles(2, "Act {i}"))

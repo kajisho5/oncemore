@@ -384,7 +384,13 @@ pub fn structure(data: &Json) -> Result<Json> {
     let gone = names_menus(&d)?;
     let dead = |a: &Json| in_list(&menu_of(a), &gone);
     let mut menus = vec![];
-    for m in items_of(get_or(&d, "menus", Json::Null)?)? {
+    for mut m in items_of(get_or(&d, "menus", Json::Null)?)? {
+        // (the scenes of a design are this project's: the next one finds its own; §494)
+        if let Json::Obj(o) = &mut m {
+            if let Some((_, Json::Obj(design))) = o.iter_mut().find(|(k, _)| k == "design") {
+                design.retain(|(k, _)| k != "pictures");
+            }
+        }
         if !in_set(&get_or(&m, "id", Json::Null)?, &gone)? {
             menus.push(m);
         }
