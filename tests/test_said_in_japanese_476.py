@@ -137,7 +137,7 @@ def texts_of_2_0():
     found, named = set(), set()
     for path in glob.glob(os.path.join(HERE, "rust", "src", "**", "*.rs"), recursive=True):
         with open(path, encoding="utf-8") as f:
-            source = f.read()
+            source = re.sub(r"\\u\{([0-9a-f]+)\}", lambda m: chr(int(m[1], 16)), f.read())
         texts = [re.sub(r"\{[^{}]*\}", "7", text.replace('\\"', '"')) for text in
                  re.findall(r'"((?:[^"\\\n]|\\.)*)"', source) if " " in text]
         found.update(texts)

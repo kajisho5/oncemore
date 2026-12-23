@@ -1876,7 +1876,7 @@ const SAID_JA = [
   [/^This ffmpeg cannot make 4K disc video \(it has no libx265\)\. The app's own ffmpeg has it\.$/, () => "この ffmpeg では 4K ディスクの映像を作れません（libx265 がありません）。アプリに入っている ffmpeg なら作れます。"],
   [/^"(.+)" is to change between HDR and SDR, and this ffmpeg cannot do that \(it has no zscale\)\.$/, (n) => `「${n}」は HDR と SDR の変換が必要ですが、この ffmpeg では変換できません（zscale がありません）。`],
   [/^The encoder did not keep to the 4K disc rules, so the disc was not made\. Please report this with the log\.$/, () => "エンコーダーが 4K ディスクの決まりを守らなかったため、ディスクを作りませんでした。ログを付けて報告してください。"],
-  [/^"(.+)" gets (\S+) Mbit\/s, which is little for 4K\. A (\d+ GB) disc or a shorter show looks better\.$/, (n, x, d) => `「${n}」は ${x} Mbit/s になり、4K には少なめです。${d} のディスクにするか、短くするときれいになります。`],
+  [/^"(.+)" gets (\S+) Mbit\/s, which is little for 4K\. A (.+) disc or a shorter show looks better\.$/, (n, x, d) => `「${n}」は ${x} Mbit/s になり、4K には少なめです。${d} のディスクにするか、短くするときれいになります。`],
   [/^"(.+)" gets (\S+) Mbit\/s, which is little for 4K\. A shorter show looks better\.$/, (n, x) => `「${n}」は ${x} Mbit/s になり、4K には少なめです。短くするときれいになります。`],
   [/^People report that 100 GB discs are refused or stutter more often than 25 and 50 GB ones\.$/, () => "100 GB のディスクは、25・50 GB より「読めない」「途切れる」という報告が多くあります。"],
   [/^"(.+)" is 30p, which 4K discs do not have\. It goes on at 59\.94p with each picture shown twice; it looks the same\.$/, (n) => `「${n}」は 30p です。4K ディスクに 30p はないため、同じ画を 2 回ずつ見せる 59.94p で入れます。見た目は変わりません。`],
@@ -1896,7 +1896,7 @@ const SAID_JA = [
   [/^the HEVC level is (\S+) \(at most (\S+)\)$/, (x, y) => `HEVC のレベルが ${x} です（上限は ${y}）`],
   [/^the picture is HDR \(HLG\), and a 4K disc has HDR10$/, () => "HDR（HLG）の映像です。4K ディスクに入るのは HDR10 です"],
   [/^the frame is (\d+)x(\d+), not 3840x2160 with square pixels$/, (w, h) => `画面が ${w}×${h} です（3840×2160 の正方形ピクセルではありません）`],
-  [/^(.+) is (\S+ GB): it needs a 100 GB blank \(BD-R XL\)$/, (n, g) => `${n} は ${g} あります。100 GB の空ディスク（BD-R XL）が必要です。`],
+  [/^(.+) is (.+): it needs a 100 GB blank \(BD-R XL\)$/, (n, g) => `${n} は ${g} あります。100 GB の空ディスク（BD-R XL）が必要です。`],
   // 2.0 speed
 ];
 const saidJa = (m) => saidBy(SAID_JA, m || "");
