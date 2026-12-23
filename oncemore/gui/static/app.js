@@ -13865,16 +13865,19 @@ function titleSound(ti, video, { track = 0, say = () => {} } = {}) {
   for (const x of S.titleSounds) x.stop();
   if (!sndMade(ti) || S.asRecorded) { video.muted = false; return null; }
   const sound = new Audio();
-  let gone = false, first = 0, ask = 0, busy = null;
+  let gone = false, first = 0, ask = 0, busy = null, mine = null;
+  // (by its name: this may come after the next one has begun; §543)
+  const over = (id) => { if (id) api("/api/sound_preview_end", { method: "POST", body: { id } }).catch(() => {}); };
   video.muted = true; sound.preload = "auto";
   const project = JSON.stringify(S.project);
   const load = async (from, wait = false) => {
     const me = ++ask;
     const r = await api("/api/sound_preview", { method: "POST", body: { project: JSON.parse(project), title: ti.id, track, from, ...(wait ? { wait: true, stop_id: busy } : {}) } });
+    if (gone) over(r.id);
     if (gone || me !== ask) return null;
     return r;
   };
-  const use = (r) => { first = r.from; S.sndNow = r; sound.src = imgUrl("sound_preview", { id: r.id }); };
+  const use = (r) => { first = r.from; mine = r.id; S.sndNow = r; sound.src = imgUrl("sound_preview", { id: r.id }); };
   const begin = async (from) => {
     video.pause_ = true;
     try {
@@ -13925,7 +13928,7 @@ function titleSound(ti, video, { track = 0, say = () => {} } = {}) {
     video.removeEventListener("play", onplay); video.removeEventListener("pause", onpause); video.removeEventListener("seeked", onseeked);
     video.playbackRate = 1; S.titleSounds.delete(self);
     if (busy) api("/api/stop", { method: "POST", body: { stop_id: busy } }).catch(() => {});
-    if (!S.titleSounds.size) api("/api/sound_preview_end", { method: "POST", body: {} }).catch(() => {});
+    over(mine);
   }
   const self = { stop, sound, video };
   S.titleSounds.add(self);

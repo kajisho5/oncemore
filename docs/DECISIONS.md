@@ -15845,3 +15845,11 @@ stands where the transition is over. Slides after a cut, slideshows advanced
 by hand (which have no transitions) and chapters a person set stay where
 they were. A slideshow with transitions is encoded again once, because its key
 frames move.
+
+## 543. A sound that ends says which one
+
+A change to a title's sound while it plays ends the preview's sound and asks
+for a new one, in two requests. Where the first came to the engine after the
+second, it ended the new sound: the title went on silent, or stopped. The page
+now names the sound it is done with, and the engine ends that one only. A
+sound that was made after its player had gone is ended by its name too.
