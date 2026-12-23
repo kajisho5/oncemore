@@ -7,6 +7,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import time
 import unittest
@@ -318,13 +319,17 @@ class Repeats(Sounds):
 
 class Speech(Sounds):
     def say(self, path, words="The quick brown fox jumps over the lazy dog. She sells sea shells by the sea shore."):
-        self.ffmpeg("-f", "lavfi", "-i", f"flite=text='{words}':voice=slt", "-ar", HZ, "-ac", 1, path)
+        if b"flite" in self.ffmpeg("-filters"):
+            self.ffmpeg("-f", "lavfi", "-i", f"flite=text='{words}':voice=slt", "-ar", HZ, "-ac", 1, path)
+        elif shutil.which("say"):            # (a Mac's own voice, as loud as the other: Homebrew's ffmpeg has no flite)
+            subprocess.run(["say", "-o", path + ".aiff", words], check=True, timeout=120)
+            self.ffmpeg("-i", path + ".aiff", "-af", "loudnorm=I=-17", "-ar", HZ, "-ac", 1, path)
+        else:
+            self.skipTest("needs ffmpeg with flite, or a Mac's say")
         return path
 
     def test_found_and_music_steps_back(self):
         """Wind, a held chord at 4 to 7 s, two sentences at 10 s: the sentences are speech, the chord is not."""
-        if b"flite" not in self.ffmpeg("-filters"):
-            self.skipTest("needs ffmpeg with flite")
         d, p = self.show(18, None, audio={"music": [{"file": "media/song.wav", "volume_db": -12, "duck_db": 12}]})
         self.say(os.path.join(d, "said.wav"))
         self.ffmpeg("-i", os.path.join(d, "media", "film.mp4"), "-i", os.path.join(d, "said.wav"), "-f", "lavfi", "-i",
