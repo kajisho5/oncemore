@@ -4,6 +4,7 @@
 //! * `files PATH [udf|iso|folder]`: every file with its size, places and SHA-256
 //! * `dvd PATH`, `bluray PATH`: the navigation
 //! * `play PATH KEY,KEY,…`: the keys pressed (`dvdplay`, `bdplay`)
+//! * `film PATH FILE TITLE`: how many of an encoded file's noted packs are in that title's film (`made`)
 //! * `damage PATH SEED COUNT`: the navigation files (or an image's file system) read COUNT times with bytes changed or
 //!   cut off; how many could still be read. It must come back, and quickly.
 
@@ -404,6 +405,27 @@ fn damage(f: &Files, seed: u64, rounds: usize) -> Result<Json> {
     Ok(obj! {"good": int(good), "bad": int(bad + lost), "slowest_ms": int(slowest)})
 }
 
+fn film(f: &Files, file: &str, title: u8) -> Result<Json> {
+    use super::streams::{read, Ask, ClipAsk};
+    let mut ask = Ask::default();
+    let dvd = matches!(f.discs().first(), Some((Kind::Dvd, _)));
+    let Some(made) = (if dvd { super::made::of_dvd(file) } else { super::made::of_clip(file) }) else { return super::no_file(file) };
+    let asked = made.samples.len();
+    let clip = format!("{title:05}");
+    let mut area = dvdnav::Area::ManagerMenu;
+    if dvd {
+        let d = dvdnav::read(f)?;
+        let Some(at) = super::judge::title_at(&d, title.max(1) as usize - 1) else { return super::no_file("title") };
+        area = dvdnav::Area::Titles(at.set.number);
+        ask.dvd.insert(area, vec![(at.chain.cells.iter().map(|c| c.vob_id).collect(), made)]);
+    } else {
+        ask.clips.insert(clip.clone(), ClipAsk { video: 0x1011, entries: Default::default(), samples: Some(made) });
+    }
+    let facts = read(f, &ask, false, &mut |_| Ok(()))?;
+    let found: usize = if dvd { facts.areas.get(&area).map_or(0, |a| a.films.values().map(|f| f.found).sum()) } else { facts.clips.get(&clip).map_or(0, |c| c.film.found) };
+    Ok(obj! {"asked": int(asked), "found": int(found)})
+}
+
 /// `oncemore-core tried …`; its exit status.
 pub fn main(args: &[String]) -> i32 {
     let arg = |k: usize| args.get(k).map_or("", String::as_str);
@@ -419,8 +441,9 @@ pub fn main(args: &[String]) -> i32 {
         "bluray" => bluray(&f),
         "play" if matches!(f.discs().first(), Some((Kind::Dvd, _))) => play(&f, arg(2)),
         "play" => play_bluray(&f, arg(2)),
+        "film" => film(&f, arg(2), arg(3).parse().unwrap_or(1)),
         "damage" => damage(&f, arg(2).parse().unwrap_or(1), arg(3).parse().unwrap_or(100)),
-        k => crate::errors::value_error(format!("tried files|dvd|bluray|play|damage PATH, not {k:?}")),
+        k => crate::errors::value_error(format!("tried files|dvd|bluray|play|film|damage PATH, not {k:?}")),
     });
     let (text, status) = match &answer {
         Ok(v) => (dumps(v), 0),
