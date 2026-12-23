@@ -128,6 +128,7 @@ pub fn py_of(f: Fail) -> PyErr {
     match f {
         Fail::Permission(m) => e("PermissionError", m),
         Fail::Bad(m) => e("ValueError", m),
+        Fail::Refused { message, .. } => e("ValueError", message),
         Fail::NotFound(m) => e("FileNotFoundError", m),
         Fail::Project { message, issues, code, params } => {
             class("ProjectError", message, vec![("issues", issues), ("code", code), ("params", params)])

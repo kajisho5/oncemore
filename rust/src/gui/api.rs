@@ -667,7 +667,7 @@ pub fn recent_projects() -> Vec<Json> {
 pub const NOT_PORTED: [&str; 0] = [];
 
 /// The endpoints wired to the Rust ports (and jobs/<id>)
-pub const PORTED: [&str; 99] = [
+pub const PORTED: [&str; 100] = [
     "get_state",
     "put_project",
     "post_new",
@@ -690,6 +690,7 @@ pub const PORTED: [&str; 99] = [
     "post_queue_cancel",
     "post_queue_clear",
     "post_media_remove",
+    "post_media_restore",
     "get_backups",
     "get_backup",
     "get_stat",
@@ -820,6 +821,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
         "post_queue_cancel" => post_queue(ctx, "cancel"),
         "post_queue_clear" => post_queue(ctx, "clear"),
         "post_media_remove" => post_media_remove(ctx),
+        "post_media_restore" => post_media_restore(ctx),
         "get_backups" => get_backups(ctx),
         "get_backup" => get_backup(ctx),
         "get_stat" => get_stat(ctx),
@@ -1098,10 +1100,19 @@ fn post_script_check(ctx: &mut Ctx) -> Res<()> {
     Ok(())
 }
 
+/// a file no part of a disc is made of (§510)
+fn file_type(name: &str) -> Fail {
+    Fail::refusal(
+        format!("This kind of file cannot be used: {name}"),
+        "file_type",
+        obj(vec![("file", Json::str(name))]),
+    )
+}
+
 fn post_upload(ctx: &mut Ctx) -> Res<()> {
     let name = safe_name(ctx.q("name").unwrap_or("upload"));
     if media_kind(&name).is_none() {
-        return Err(Fail::Bad(format!("unsupported file type: {name}")));
+        return Err(file_type(&name));
     }
     let app = ctx.app;
     let target = resolve(app, Some("media"))?;
@@ -1164,10 +1175,7 @@ fn link_media(app: &App, path: &str) -> Res<String> {
         return Err(Fail::NotFound(path.to_string()));
     }
     if media_kind(&full).is_none() {
-        return Err(Fail::Bad(format!(
-            "unsupported file type: {}",
-            sys::basename(&full)
-        )));
+        return Err(file_type(&sys::basename(&full)));
     }
     let target = join(&app.dir(), "media");
     std::fs::create_dir_all(&target).map_err(|e| os_fail(&e, &target))?;
@@ -1223,6 +1231,13 @@ fn post_link_media(ctx: &mut Ctx) -> Res<()> {
 }
 
 const NAMES_MAX: i64 = 10 << 20;
+fn too_large() -> Fail {
+    Fail::refusal(
+        "This file is larger than 10 MB. Choose the list of names or chapters.",
+        "file_large",
+        Json::Null,
+    )
+}
 
 fn post_names(ctx: &mut Ctx) -> Res<()> {
     let shown = ctx.q("name").unwrap_or("").to_string();
@@ -1232,7 +1247,7 @@ fn post_names(ctx: &mut Ctx) -> Res<()> {
     }
     let n = ctx.content_length()?;
     if n > NAMES_MAX {
-        return Err(Fail::Bad("the file is larger than 10 MB".into()));
+        return Err(too_large());
     }
     let tmpdir = std::env::var("TMPDIR")
         .ok()
@@ -1675,7 +1690,11 @@ fn post_media_remove(ctx: &mut Ctx) -> Res<()> {
         return Err(Fail::Bad("path must be a string".into()));
     };
     let app = ctx.app;
-    let full = resolve(app, Some(&given))?;
+    let mut full = resolve(app, Some(&given))?;
+    let link = sys::normpath(&join(&app.dir(), &given));
+    if sys::islink(&link) {
+        full = link; // (a recording linked: the link goes, the file stays; §510)
+    }
     let r = rel(app, &full);
     let inside = full.starts_with(&format!("{}/", app.dir()));
     if !inside
@@ -1705,9 +1724,7 @@ fn post_media_remove(ctx: &mut Ctx) -> Res<()> {
         )));
     }
     if app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).running().is_some() {
-        return Err(Fail::Bad(
-            "a build or encode is running; remove it when it is done".into(),
-        ));
+        return Err(Fail::refusal("wait for the build or transcode to finish first", "wait_job", Json::Null));
     }
     let target = join(&app.dir(), REMOVED_DIR);
     std::fs::create_dir_all(&target).map_err(|e| os_fail(&e, &target))?;
@@ -1718,14 +1735,54 @@ fn post_media_remove(ctx: &mut Ctx) -> Res<()> {
         dest = join(&target, &format!("{stem} {n}{ext}"));
         n += 1;
     }
-    if std::fs::rename(&full, &dest).is_err() {
-        // (shutil.move across file systems: a copy, then the file removed)
-        std::fs::copy(&full, &dest).map_err(|e| os_fail(&e, &dest))?;
-        std::fs::remove_file(&full).map_err(|e| os_fail(&e, &full))?;
-    }
+    move_file(&full, &dest)?;
     let m = media(app)?;
     ctx.json(&obj(vec![
         ("removed", Json::Str(r)),
+        ("to", Json::Str(rel(app, &dest))),
+        ("media", m),
+    ]));
+    Ok(())
+}
+
+/// shutil.move(full, dest)
+fn move_file(full: &str, dest: &str) -> Res<()> {
+    if std::fs::rename(full, dest).is_err() {
+        // (across file systems: a copy, then the file removed)
+        std::fs::copy(full, dest).map_err(|e| os_fail(&e, dest))?;
+        std::fs::remove_file(full).map_err(|e| os_fail(&e, full))?;
+    }
+    Ok(())
+}
+
+/// Undo of a removal (§510): the file in removed/ moved back to where it was
+fn post_media_restore(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let (Json::Str(r), Json::Str(to)) = (get(&body, "path"), get(&body, "to")) else {
+        return Err(Fail::Bad("path and to must be strings".into()));
+    };
+    let app = ctx.app;
+    let (name, back) = (sys::basename(&r), sys::basename(&to));
+    let full = join(&join(&app.dir(), REMOVED_DIR), &name);
+    if r != format!("{REMOVED_DIR}/{name}") || media_kind(&name).is_none() || media_kind(&back).is_none() {
+        return Err(Fail::Permission("not a file taken out of the project".into()));
+    }
+    if !sys::lexists(&full) {
+        return Err(Fail::NotFound(full));
+    }
+    let place = sys::dirname(&to);
+    let target = resolve(app, Some(if place.is_empty() { "." } else { &place }))?;
+    std::fs::create_dir_all(&target).map_err(|e| os_fail(&e, &target))?;
+    let (stem, ext) = crate::pypath::splitext(&back);
+    let (mut dest, mut n) = (join(&target, &back), 2);
+    while sys::lexists(&dest) {
+        dest = join(&target, &format!("{stem}-{n}{ext}"));
+        n += 1;
+    }
+    move_file(&full, &dest)?;
+    let m = media(app)?;
+    ctx.json(&obj(vec![
+        ("restored", Json::Str(r)),
         ("to", Json::Str(rel(app, &dest))),
         ("media", m),
     ]));
@@ -1804,13 +1861,13 @@ fn get_stat(ctx: &mut Ctx) -> Res<()> {
 
 /// Handler._folder_arg(value)
 pub(super) fn folder_arg(value: Option<&str>) -> Res<String> {
-    let v = match value {
-        Some(v) if !crate::unicode::strip(v).is_empty() => crate::unicode::strip(v),
-        _ => return Err(Fail::Bad("missing folder".into())),
-    };
-    let path = sys::expanduser(v);
+    let path = sys::expanduser(crate::unicode::strip(value.unwrap_or("")));
     if !path.starts_with('/') {
-        return Err(Fail::Bad("give the folder's full path".into()));
+        return Err(Fail::refusal(
+            "Choose a folder in the list, or type its whole path (it begins with /).",
+            "folder_path",
+            Json::Null,
+        ));
     }
     Ok(sys::realpath(&path))
 }
@@ -2320,7 +2377,7 @@ pub(super) fn chapter_fps(app: &App, data: &Json, tid: &str) -> Res<Vec<Json>> {
 fn post_chapter_file(ctx: &mut Ctx) -> Res<()> {
     let n = ctx.content_length()?;
     if n > NAMES_MAX {
-        return Err(Fail::Bad("the file is larger than 10 MB".into()));
+        return Err(too_large());
     }
     let raw = ctx.read(n)?;
     let text = crate::chapterfile::decode(&raw)?;

@@ -35,6 +35,7 @@ API (all JSON unless noted):
                                      {id}, queue_clear: the finished ones off the list)
   POST /api/reveal                   show a file in Finder / the file manager
   POST /api/media_remove             move an unused media file to removed/ in the project
+  POST /api/media_restore            move it back from there (Undo)
   POST /api/clips                    a title made of clips: lengths + joined preview
   POST /api/routing                  a menu's computed remote-control routing
   POST /api/transcode                encode titles now (job), ahead of the build
@@ -329,6 +330,15 @@ class SaveConflict(OncemoreError):
     (another project, or a newer revision): answered 409, nothing written."""
 
 
+class Refused(ValueError):
+    """What a person gave that cannot be taken, in one sentence that says what to do: answered
+    400 with a code, by which the page says it in its language (§510)."""
+
+    def __init__(self, message, code, **params):
+        super().__init__(message)
+        self.code, self.params = code, params
+
+
 class App:
     """State shared by request handlers."""
 
@@ -456,7 +466,8 @@ class App:
         if not os.path.isfile(full):
             raise FileNotFoundError(path)
         if not media_kind(full):
-            raise ValueError(f"unsupported file type: {os.path.basename(full)}")
+            raise Refused(f"This kind of file cannot be used: {os.path.basename(full)}",
+                          "file_type", file=os.path.basename(full))
         target_dir = os.path.join(self.dir, "media")
         os.makedirs(target_dir, exist_ok=True)
         stem, ext = os.path.splitext(safe_name(os.path.basename(full)))
@@ -1279,6 +1290,8 @@ class Handler(BaseHTTPRequestHandler):
             fn(query)
         except PermissionError as e:
             self.fail(HTTPStatus.FORBIDDEN, str(e), code="forbidden", params={"detail": str(e)})
+        except Refused as e:
+            self.fail(HTTPStatus.BAD_REQUEST, str(e), **coded(e))
         except (ValueError, KeyError, json.JSONDecodeError) as e:
             self.fail(HTTPStatus.BAD_REQUEST, f"bad request: {e}", code="bad_request",
                       params={"detail": str(e)})
@@ -1476,11 +1489,23 @@ class Handler(BaseHTTPRequestHandler):
             # File > New project, from a project template (§184): its titles
             # are empty slots until their recordings are added
             projecttemplates.new(body["template"], self.app.dir, force=True)
+            data = self.app.load()
+            disc = data.get("disc") or {}
+            was = dict(disc)
             if str(body.get("label") or "").strip():
                 # the name typed in the dialog is this disc's, not the
                 # template's (the name of last year's show)
-                data = self.app.load()
-                data["disc"]["label"] = str(body["label"]).strip()
+                disc["label"] = str(body["label"]).strip()
+            # (and what is chosen above it: the template's own, unless changed there; §510)
+            if "standard" in body and standard != disc.get("standard", "NTSC"):
+                disc["standard"] = standard
+            if "aspect" in body and aspect != disc.get("aspect", "16:9"):
+                disc["aspect"] = aspect
+            if "format" in body and fmt != disc.get("format", "dvd"):
+                disc["format"] = fmt
+                if fmt == "dvd":
+                    del disc["format"]
+            if disc != was:
                 self.app.save(data)
         elif body.get("sample") == "testdisc":
             # the player test disc (its checklist beside the project)
@@ -1596,7 +1621,7 @@ class Handler(BaseHTTPRequestHandler):
     def api_post_upload(self, q):
         name = safe_name(q.get("name", "upload"))
         if not media_kind(name):
-            raise ValueError(f"unsupported file type: {name}")
+            raise Refused(f"This kind of file cannot be used: {name}", "file_type", file=name)
         target_dir = self.app.resolve("media")
         os.makedirs(target_dir, exist_ok=True)
         stem, ext = os.path.splitext(name)
@@ -1672,6 +1697,7 @@ class Handler(BaseHTTPRequestHandler):
         self.json(got)
 
     NAMES_MAX = 10 << 20
+    TOO_LARGE = "This file is larger than 10 MB. Choose the list of names or chapters."
 
     def api_post_names(self, q):
         """The names of an Excel workbook or CSV file sent as the body (it is
@@ -1681,7 +1707,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("a name list is an .xlsx or .csv file")
         n = int(self.headers.get("Content-Length") or 0)
         if n > self.NAMES_MAX:
-            raise ValueError("the file is larger than 10 MB")
+            raise Refused(self.TOO_LARGE, "file_large")
         fd, tmp = tempfile.mkstemp(suffix=ext, prefix="oncemore-names-")
         try:
             with os.fdopen(fd, "wb") as f:
@@ -1709,7 +1735,7 @@ class Handler(BaseHTTPRequestHandler):
         from .. import chapterfile
         n = int(self.headers.get("Content-Length") or 0)
         if n > self.NAMES_MAX:
-            raise ValueError("the file is larger than 10 MB")
+            raise Refused(self.TOO_LARGE, "file_large")
         text = chapterfile.decode(self.rfile.read(n))
         found, fmt = chapterfile.parse(text)
         fps = self._chapter_fps(None, q.get("title", ""))
@@ -2128,8 +2154,8 @@ class Handler(BaseHTTPRequestHandler):
         if state and (not isinstance(state, dict) or
                       (state.get("domain") == "title" and not project.title(state.get("title"))) or
                       (state.get("domain") == "menu" and not project.menu(state.get("menu")))):
-            raise ValueError("the player is on a title or menu that is no longer in the "
-                             "project; start the preview again")
+            raise Refused("The title or menu shown is no longer in the project. "
+                          "Start the preview again.", "player_gone")
         if not state:
             state = sim.start()
             if body.get("from_menu"):            # preview from the menu being edited
@@ -2568,6 +2594,9 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(rel, str):
             raise ValueError("path must be a string")
         full = self.app.resolve(rel)
+        link = os.path.normpath(os.path.join(self.app.dir, rel))
+        if os.path.islink(link):        # (a recording linked: the link goes, the file stays; §510)
+            full = link
         rel = self.app.rel(full)
         if not full.startswith(self.app.dir + os.sep) or \
                 rel not in {m["path"] for m in self.app.media()}:
@@ -2591,7 +2620,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError(f"{rel} is used {uses} time(s) in the project; "
                              "replace it first (File > Replace asset)")
         if self.app.busy():
-            raise ValueError("a build or encode is running; remove it when it is done")
+            raise Refused("wait for the build or transcode to finish first", "wait_job")
         target_dir = os.path.join(self.app.dir, REMOVED_DIR)
         os.makedirs(target_dir, exist_ok=True)
         name = os.path.basename(full)
@@ -2601,6 +2630,28 @@ class Handler(BaseHTTPRequestHandler):
             dest, n = os.path.join(target_dir, f"{stem} {n}{ext}"), n + 1
         shutil.move(full, dest)
         self.json({"removed": rel, "to": self.app.rel(dest), "media": self.app.media()})
+
+    def api_post_media_restore(self, q):
+        """Undo of that (§510): `path`, the file in removed/, moved back to `to`, where it was
+        (its name kept, "-2", "-3" ... when another file has taken it meanwhile)."""
+        body = self.body_json()
+        rel, to = body.get("path"), body.get("to")
+        if not isinstance(rel, str) or not isinstance(to, str):
+            raise ValueError("path and to must be strings")
+        name, back = os.path.basename(rel), os.path.basename(to)
+        full = os.path.join(self.app.dir, REMOVED_DIR, name)
+        if rel != f"{REMOVED_DIR}/{name}" or not media_kind(name) or not media_kind(back):
+            raise PermissionError("not a file taken out of the project")
+        if not os.path.lexists(full):
+            raise FileNotFoundError(full)
+        target_dir = self.app.resolve(os.path.dirname(to) or ".")
+        os.makedirs(target_dir, exist_ok=True)
+        stem, ext = os.path.splitext(back)
+        dest, n = os.path.join(target_dir, back), 2
+        while os.path.lexists(dest):
+            dest, n = os.path.join(target_dir, f"{stem}-{n}{ext}"), n + 1
+        shutil.move(full, dest)
+        self.json({"restored": rel, "to": self.app.rel(dest), "media": self.app.media()})
 
     # -- Help > Check for Updates: the network only when asked (DECISIONS §145)
     def api_post_update_check(self, q):
@@ -2745,11 +2796,10 @@ class Handler(BaseHTTPRequestHandler):
         self.json({"recent": recent_projects(), "current": self.app.dir})
 
     def _folder_arg(self, value):
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError("missing folder")
-        path = os.path.expanduser(value.strip())
+        path = os.path.expanduser(value.strip()) if isinstance(value, str) else ""
         if not os.path.isabs(path):
-            raise ValueError("give the folder's full path")
+            raise Refused("Choose a folder in the list, or type its whole path (it begins with /).",
+                          "folder_path")
         return os.path.realpath(path)
 
     def api_get_dirs(self, q):
@@ -2786,17 +2836,19 @@ class Handler(BaseHTTPRequestHandler):
         self.json(out)
 
     # -- File > Burn disc image ---------------------------------------------------
+    WHICH_IMAGE = "Choose a disc image (a file that ends in .iso)."
+
     def _image_arg(self, value):
         """A disc image to burn: a path in the project (output/NAME.iso), or a
         full path chosen in the page's chooser, as File > Open project takes
         a folder (_folder_arg). Only an .iso file that is there."""
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError("missing disc image")
-        value = value.strip()
+        value = value.strip() if isinstance(value, str) else ""
+        if not value:
+            raise Refused(self.WHICH_IMAGE, "image_path")
         full = self._folder_arg(value) if os.path.isabs(os.path.expanduser(value)) \
             else self.app.resolve(value)
         if os.path.splitext(full)[1].lower() != ".iso":
-            raise ValueError("choose a disc image (.iso)")
+            raise Refused(self.WHICH_IMAGE, "image_path")
         if not os.path.isfile(full):
             raise FileNotFoundError(full)
         return full
@@ -2812,7 +2864,7 @@ class Handler(BaseHTTPRequestHandler):
         it) or a .iso, as the page's chooser gives it."""
         full = self._folder_arg(value)
         if os.path.isfile(full) and os.path.splitext(full)[1].lower() != ".iso":
-            raise ValueError("choose a VIDEO_TS folder or a disc image (.iso)")
+            raise Refused("Choose a VIDEO_TS folder or a disc image (.iso).", "import_path")
         if not os.path.exists(full):
             raise FileNotFoundError(full)
         return full
@@ -2903,9 +2955,11 @@ class Handler(BaseHTTPRequestHandler):
             raise OncemoreError("wait for the build or transcode to finish first",
                                 code="wait_job")
         if dest == self.app.dir or dest.startswith(self.app.dir + os.sep):
-            raise ValueError("choose a folder outside this project")
+            raise Refused("This is the project's own folder, or one in it. Type another name, or "
+                          "choose a folder outside the project.", "save_as_inside")
         if os.path.exists(dest) and (not os.path.isdir(dest) or os.listdir(dest)):
-            raise OncemoreError(f"{dest} already exists and is not empty")
+            raise OncemoreError(f"There is something in {dest} already. Type another name, or "
+                                "choose an empty folder.", code="save_as_exists", params={"path": dest})
         src = self.app.dir
         built = os.path.realpath(self.app.output_dir())     # (disc.output_folder; §206)
         skip = lambda d, names: [n for n in names if d == src and n in SAVE_AS_SKIP  # noqa: E731
