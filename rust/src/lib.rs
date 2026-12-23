@@ -114,6 +114,7 @@ pub mod soundmix;
 // check
 // reopen
 // encode
+pub mod bdfit;
 pub mod children;
 pub mod pipe;
 // avchd

@@ -83,6 +83,8 @@ DIALOGS = {
     "changePicture": [("changePicture({ id: 't1', transcode: false }, () => {})", "#pic-encode")],
     "titlesPicker": [(T1 + "lookToOthers(curTitle(), null)", "#others-use[disabled]")],
     "addTitlePicture": [(T1 + "addTitlePicture()", "[data-pick]")],
+    # 2.0 encode
+    "encOthers": [(T1 + "encOthers(curTitle())", "#enc-use")],
     "newTitleFromMedia": [("newTitleFromMedia()", "#modal button.wide, #modal button")],
 }
 # what 2.0 has besides (DECISIONS §492, §493)

@@ -25,7 +25,7 @@ READY = bool(sync_playwright and shutil.which("ffmpeg"))
 QUIET = {
     "words that explain, name or count": [
         ".hint", "h2", "h3", "legend", ".seg-label", ".sub-head", ".layer-group", ".muted", ".fl", "label", "label > span", "div.field > span", ".empty",
-        ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",
+        ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", ".look-ends > span", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",
         ".align-tools", "#sim-status", "#sim-status > b", ".unused-label"],
     # (a pixel wide: whether a point of the grid lies on one is the window's size and the fonts' doing)
     "the edge of a window, and the line between two groups of buttons": [".float-window", ".sep"],
@@ -110,6 +110,9 @@ def more(d, fmt, media, ff):
     # 2.0 check
     # 2.0 reopen
     # 2.0 encode
+    d["titles"][0]["transcode"] = "auto"
+    if fmt == "bluray":
+        d["disc"].setdefault("bluray", {})["fit"] = "disc"
     # 2.0 avchd
     # 2.0 uhd
     # 2.0 speed

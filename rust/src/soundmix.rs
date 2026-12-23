@@ -434,30 +434,6 @@ fn used(path: &str) {
     }
 }
 
-/// Keep the folder under `limit` bytes: what was used longest ago goes first, nothing of the last ten minutes
-/// (a build may be reading it), and the part files of a program that was ended.
-pub fn prune(dir: &str, limit: f64) {
-    let Ok(names) = std::fs::read_dir(dir) else { return };
-    let now = std::time::SystemTime::now();
-    let mut all: Vec<(u64, u64, std::path::PathBuf)> = names
-        .flatten()
-        .filter_map(|e| {
-            let m = e.metadata().ok().filter(|m| m.is_file())?;
-            let age = now.duration_since(m.modified().ok()?).map_or(0, |d| d.as_secs());
-            Some((age, m.len(), e.path()))
-        })
-        .collect();
-    all.sort();
-    let mut total = 0.0;
-    for (age, size, path) in all {
-        total += size as f64;
-        let part = path.extension().is_some_and(|x| x == "part");
-        if age > 600 && (total > limit || (part && age > 86400)) && std::fs::remove_file(&path).is_ok() {
-            total -= size as f64;
-        }
-    }
-}
-
 /// 99 songs and 99 voices are as many open files, and macOS starts an app with 256: as many as 4096 where it may
 fn more_files() {
     static ONCE: std::sync::Once = std::sync::Once::new();

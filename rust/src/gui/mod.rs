@@ -28,6 +28,7 @@ pub mod sound;
 // check
 // reopen
 // encode
+pub mod encode;
 // avchd
 // uhd
 // speed
