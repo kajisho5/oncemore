@@ -5523,7 +5523,7 @@ function renderSlideshow(m, ti) {
       <div class="field"><span>${t("music")}</span><div>${music.map((x, i) => `<div class="row ss-music"><span class="mono" ${seen("media", "seen_media", `data-path="${esc(x)}"`)}>${esc(x.replace(/^media\//, ""))}</span><span class="spacer"></span><button class="small danger" data-rmmusic="${i}" aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>`).join("")}
         ${selectHtml("addmusic", [["", t("add_music")], ...mediaOf("audio").map((x) => [x, x.replace(/^media\//, "")])], "", 'id="ss-audio"')}
         <label><input type="checkbox" id="ss-fitaudio" ${sh.fit_to_audio ? "checked" : ""} ${music.length ? "" : greyed("why_no_music")}> ${t("fit_to_music")}</label>
-        <label class="row" title="${esc(t("audio_fade_hint"))}">${t("audio_fade")} <input type="number" id="ss-afade" min="0" step="0.5" style="width:70px" value="${sh.audio_fade ?? ""}" placeholder="2" ${music.length ? "" : "disabled"}> s</label></div></div>
+        <label class="row" title="${esc(t("audio_fade_hint"))}">${t("audio_fade")} <input type="number" id="ss-afade" min="0" step="0.5" style="width:70px" value="${sh.audio_fade ?? ""}" placeholder="2" ${music.length ? "" : greyed("why_no_music")}> s</label></div></div>
       <label class="field"><span></span><span><label><input type="checkbox" id="ss-pz" ${sh.pan_zoom ? "checked" : ""}> ${t("pan_zoom")}</label>
         ${sh.pan_zoom ? `<span class="row">${t("pz_amount")} <input type="number" id="ss-pza" min="0.1" max="900" step="1" style="width:60px" title="${esc(t("pz_amount_hint"))}" value="${typeof sh.pan_zoom === "object" && sh.pan_zoom.amount != null ? Math.round(sh.pan_zoom.amount * 1000) / 10 : ""}" placeholder="10"> % ${selectHtml("pzd", [["alternate", t("pz_alternate")], ["in", t("pz_in")], ["out", t("pz_out")]], (typeof sh.pan_zoom === "object" && sh.pan_zoom.direction) || "alternate", 'id="ss-pzd"')}</span>` : ""}</span></label>
       <label class="field"><span>${t("fit")}</span>${selectHtml("fit", [["fit", t("fit_fit")], ["fill", t("fit_fill")]], sh.fit || "fit", 'id="ss-fit"')}</label>
@@ -8409,7 +8409,7 @@ function renderMenuInspector(el) {
           `<label class="field"><span>${k === "w" ? t("width") : k === "h" ? t("height") : k.toUpperCase()}</span><input type="number" data-th="${k}" min="${k === "w" || k === "h" ? 1 : 0}" max="${k === "y" || k === "h" ? discH() : 720}" value="${it.thumbnail[k]}"></label>`).join("")}
           <label class="field"><span>${t("thumb_time")}</span><input type="number" data-th="time" min="0" step="0.1" value="${it.thumbnail.time ?? ""}" placeholder="${it.thumbnail.offset ?? P().disc?.thumbnail_offset ?? 1}"></label></div><div class="hint">${esc(t("thumb_size_hint"))}</div>
           ${thumbBars(it.thumbnail) ? `<div class="hint warn" id="th-bars">${esc(t("thumb_bars"))} <button class="small" id="th-fit">${esc(t("thumb_fit"))}</button></div>` : ""}
-          <label class="field"><span></span><label><input type="checkbox" id="th-anim" ${it.thumbnail.animated ? "checked" : ""} ${menuShown(menu).background_video ? "" : "disabled"}> ${t("thumb_anim")}</label></label>
+          <label class="field"><span></span><label><input type="checkbox" id="th-anim" ${it.thumbnail.animated ? "checked" : ""} ${menuShown(menu).background_video ? "" : greyed("why_needs_motion")}> ${t("thumb_anim")}</label></label>
           <label class="field"><span>${t("thumb_mask")}</span>${selectHtml("th-mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")], ...(it.thumbnail.animated || !mediaOf("image").length ? [] : [["picture", t("mask_picture")]])], it.thumbnail.mask_image ? "picture" : it.thumbnail.mask || "rectangle", 'id="th-mask"')}</label>
           ${it.thumbnail.mask_image !== undefined ? `<label class="field"><span>${t("thumb_mask_image")}</span>${selectHtml("th-mask-image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], it.thumbnail.mask_image || "__none__", 'id="th-mask-image"')}<div class="hint">${esc(t("thumb_mask_hint"))}</div></label>` : ""}` : ""}</div>` : ""}
       ${sel.kind === "button" ? highlightHtml(it) : ""}
@@ -10897,7 +10897,7 @@ const COMMANDS = {
   new_guide: { run: newGuideBox, when: inMenu },
   snap_guides: { key: "mod+shift+;", run: () => { S.snapGuides = S.snapGuides === false; renderMain(); }, when: inMenu, on: () => S.snapGuides !== false },
   view_normal: spCmd("normal"), view_selected: spCmd("highlight"), view_activated: spCmd("select"),
-  exact_preview: { run: () => $("#exact")?.click(), when: () => inMenu() && !!$("#exact"), on: () => !!S.preview && !S.spView && S.previewFor === pageId(curMenu()) },
+  exact_preview: { run: () => $("#exact")?.click(), when: () => inMenu() && !!$("#exact"), on: () => inMenu() && !!S.preview && !S.spView && S.previewFor === pageId(curMenu()) },
   // -- Window
   ws_author: { key: "alt+shift+1", run: WS("author"), when: hasProject },
   ws_flow: { key: "alt+shift+2", run: WS("flow"), when: hasProject },
@@ -11628,6 +11628,7 @@ async function romFilesBox() {
         $("#rom-list").value = [...lines().filter((x) => bare(x) !== bare(c.dataset.rom)), ...(c.checked ? [c.dataset.rom] : [])].join("\n");
       }));
       ticks();
+      if (r.named) [...box.querySelectorAll("[data-rom]")].find((c) => c.dataset.rom === at + r.named && !c.checked)?.click();      // (a file's own path, typed; §514)
     } catch (e) { if (mine === asked && !gone()) $("#fb-err").textContent = errText(e); }
   };
   $("#rom-list").oninput = ticks;
