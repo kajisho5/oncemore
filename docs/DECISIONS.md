@@ -15723,3 +15723,8 @@ Found by pressing the buttons of built discs with libbluray
   choose subtitles alone, which the film sets again when it starts. "Come back
   to the button used last" is not shown for a Blu-ray, which opens a menu on
   its first button.
+* On a DVD (`tests/test_2_dvd_keys.py`): a script of `if` and `else` after a
+  title or a menu that has buttons is written, with a stop behind it, where the
+  player comes to neither way; it was refused at the very end of the build. A
+  menu that does not remember its button says that it opens on the first one;
+  the player kept the number used in the menu before.

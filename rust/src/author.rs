@@ -952,7 +952,8 @@ pub fn button_pre(p: &Project, m: &Menu, clear: bool) -> Result<Vec<String>> {
             "if ({reg} != 0) {{ button = {reg}; }} else {{ button = {}; }}",
             default * 1024
         )]
-    } else if m.default_button.truthy() || m.remember_button.truthy() {
+    } else if m.default_button.truthy() || m.remember_button.truthy() || !crate::contract::as_1_6() {
+        // (always said: a player keeps the number of the button used in the menu before; §533)
         vec![format!("button = {};", default * 1024)]
     } else {
         vec![]
@@ -968,6 +969,17 @@ pub fn button_pre(p: &Project, m: &Menu, clear: bool) -> Result<Vec<String>> {
         }
     }
     Ok(cmds)
+}
+
+/// Commands after a title or a menu that may run to their end (a script's if and else): the player stops there, and does
+/// not run into the buttons' commands, which lie behind them (§533)
+fn ended(post: String) -> String {
+    let text = post.trim_end();
+    let last = text.strip_suffix(';').unwrap_or(text).rsplit([';', '}']).next().unwrap_or("").trim_start();
+    if !crate::contract::as_1_6() && (text.ends_with('}') || last.starts_with("else") || last.starts_with("if")) {
+        return format!("{text} exit;");
+    }
+    post
 }
 
 pub fn menu_post(p: &Project, m: &Menu) -> Result<String> {
@@ -1193,7 +1205,7 @@ pub fn build_xml(p: &Project, files: &dyn Files, dest: &str, py311: bool) -> Res
                 first
             };
             x.push(format!("        {}", menu_vob(m, &vob)?));
-            x.push(format!("        <post>{}</post>", menu_post(p, m)?));
+            x.push(format!("        <post>{}</post>", ended(menu_post(p, m)?)));
             x.push("      </pgc>".into());
         }
         for (key, _) in transition_pgcs(p) {
@@ -1203,7 +1215,7 @@ pub fn build_xml(p: &Project, files: &dyn Files, dest: &str, py311: bool) -> Res
                 "        <vob file={}/>",
                 quoteattr(&files.transition(&k[0])?)
             ));
-            x.push(format!("        <post>{}</post>", transition_post(p, &key)?));
+            x.push(format!("        <post>{}</post>", ended(transition_post(p, &key)?)));
             x.push("      </pgc>".into());
         }
         x.push("    </menus>".into());
@@ -1266,7 +1278,7 @@ pub fn build_xml(p: &Project, files: &dyn Files, dest: &str, py311: bool) -> Res
             }
             x.push(format!(
                 "        <post>{}</post>",
-                end_command(p, &t.end_action, Some(t))?
+                ended(end_command(p, &t.end_action, Some(t))?)
             ));
             x.push("      </pgc>".into());
         }
