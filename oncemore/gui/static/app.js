@@ -10268,6 +10268,7 @@ function bindCrop(m, ti) {
     const part = partBack(b, l), w = Math.round(part.w * info.width), h = Math.round(part.h * info.height);
     const shape = (b.w / b.h) * R.shape;
     $("#crop-fill").hidden = Math.abs(shape / dar - 1) < 0.01;
+    frame.classList.toggle("small", Math.min(frame.clientWidth, frame.clientHeight) < 70);
     const say2 = shape / dar > 1.01 ? t("crop_wider") : shape / dar < 0.99 ? t("crop_taller") : w < 320 || h < 240 ? t("crop_small", { w, h }) : "";
     $("#crop-say").textContent = [s.say, say2].filter(Boolean).join(" ") || t("crop_hint");
   };
@@ -10541,6 +10542,7 @@ function overAlpha(o, time, dur) {
   if (fi + fo > long) { const k = long / (fi + fo); fi *= k; fo *= k; }
   return Math.max(0, Math.min(1, fi ? (time - a) / fi : 1, fo ? (b - time) / fo : 1));
 }
+const OVER_LAST = new Map();        // title and number -> the picture shown last, until the next is drawn
 const OVER_DRAWN = new Map();       // url -> { src, box: [x, y, w, h] or null (outside the picture), err }
 function overUrl(ti, o) {
   const d = P().disc, look = { ...o };
@@ -10574,32 +10576,38 @@ function overLayer(ti, time, playing = false) {
   if (!overs(ti).length || S.crop?.id === ti.id || S.drop === ti.id) { layer?.remove(); return; }
   if (!layer) { viewer.insertAdjacentHTML("beforeend", `<div class="ov-layer" id="ov-layer"></div>`); layer = $("#ov-layer"); }
   if (layer.dataset.held) return;                       // (one is being moved: it is drawn when it is let go)
-  const dur = S.tl?.id === ti.id ? S.tl.dur : Infinity, keep = new Set();
+  const dur = S.tl?.id === ti.id ? S.tl.dur : Infinity, keep = new Set(), g = overGrid(ti);
+  const last = (o, i) => { const x = OVER_LAST.get(`${ti.id}\n${i}`); return x && x.text === o.text && x.file === o.file ? x : null; };
   overs(ti).forEach((o, i) => {
     const chosen = pieceOver(ti) === o, a = overAlpha(o, time, dur);
     if (!a && (!chosen || playing)) return;
     const e = overDrawn(ti, o);
-    if (!e.done) { e.wait.then(() => { if (curTitle()?.id === ti.id) overLayer(curTitle(), S.playhead[ti.id] || 0); }); if (!layer.querySelector(`[data-ov="${i}"]`)) return; }
+    if (!e.done) { e.wait.then(() => { if (curTitle()?.id === ti.id) overLayer(curTitle(), S.playhead[ti.id] || 0); }); if (!layer.querySelector(`[data-ov="${i}"]`) && !last(o, i)) return; }
     keep.add(String(i));
     let n = layer.querySelector(`[data-ov="${i}"]`);
     if (!n) {
       n = document.createElement("div"); n.className = "ov-box"; n.dataset.ov = i; n.tabIndex = 0;
       n.innerHTML = `<img alt="" draggable="false">${["nw", "ne", "se", "sw"].map((h) => `<i data-h="${h}"></i>`).join("")}`;
       n.onpointerdown = (ev) => overGrab(ev, ti.id, i);
-      n.onfocus = () => { if (S.piece?.i !== i || S.piece?.lane !== "overlays") choosePiece(ti.id, "overlays", i); };
+      n.onfocus = () => { if (S.piece?.i !== i || S.piece?.lane !== "overlays") choosePiece(ti.id, "overlays", i); S.piece.at = "monitor"; };
       n.ondblclick = () => overType(i);
     }
     if (n.style.zIndex !== String(i + 1)) n.style.zIndex = i + 1;
     if (!n.parentElement) layer.append(n);
     n.setAttribute("aria-label", overName(o));
-    if (!e.done) return;                                // (the picture before stays until the new one is drawn)
-    const g = overGrid(ti), b = e.box || [g.ox + o.x * g.kx, o.y * g.ky, 60 * g.kx, 30 * g.ky];
+    // (the picture before stays until the new one is drawn, where the new one will be)
+    const im = n.firstElementChild, was = !e.done && last(o, i);
+    if (!e.done && !was) return;
+    if (e.done) OVER_LAST.set(`${ti.id}\n${i}`, { text: o.text, file: o.file, x: o.x, y: o.y, e });
+    const b = was ? was.e.box && [was.e.box[0] + (o.x - was.x) * g.kx, was.e.box[1] + (o.y - was.y) * g.ky, was.e.box[2], was.e.box[3]] || [0, 0, 0, 0] : e.box || [g.ox + o.x * g.kx, o.y * g.ky, 60 * g.kx, 30 * g.ky];
     Object.assign(n.style, { left: b[0] * 100 + "%", top: b[1] * 100 + "%", width: b[2] * 100 + "%", height: b[3] * 100 + "%", transform: "" });
-    const im = n.firstElementChild;
-    if (e.src && im.getAttribute("src") !== e.src) im.src = e.src;
+    const src = (was ? was.e : e).src;
+    if (src && im.getAttribute("src") !== src) im.src = src;
     im.style.opacity = a || 0.25;
-    n.classList.toggle("on", chosen); n.classList.toggle("away", !a); n.classList.toggle("lost", !!e.err || !e.box);
+    n.classList.toggle("on", chosen); n.classList.toggle("away", !a); n.classList.toggle("lost", e.done && (!!e.err || !e.box));
     n.title = e.err || "";
+    // (drawn anew after a change: the arrow keys still move it)
+    if (chosen && !playing && S.piece.at === "monitor" && (document.activeElement || document.body) === document.body) n.focus({ preventScroll: true });
   });
   layer.querySelectorAll("[data-ov]").forEach((n) => { if (!keep.has(n.dataset.ov)) n.remove(); });
 }
@@ -10609,7 +10617,7 @@ function overPlaying(ti, video) {
   if (overs(ti).length) video.addEventListener("playing", go, { once: true });
 }
 function choosePiece(title, lane, i) {
-  S.piece = i == null ? null : { title, lane, i };
+  S.piece = i == null ? null : { title, lane, i, at: S.piece?.at || "monitor" };
   S.element = null; S.sels = [];
   overLayer(curTitle(), S.playhead[title] || 0);
   document.querySelectorAll(".tl-over").forEach((n) => n.classList.toggle("on", lane === "overlays" && n.dataset.tlov === String(i)));
@@ -10756,12 +10764,13 @@ function pieceKeys(e) {
   const i = S.piece.i, d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (e.key === "Escape") { e.preventDefault(); choosePiece(ti.id, null, null); return true; }
   if (e.key === "Backspace" && !e.altKey) { e.preventDefault(); OVER_DO.delete(ti, i); return true; }
-  const on = document.activeElement?.closest?.(".ov-box, .tl-over");
-  if (!d || !on) return false;
+  // (a change draws it anew: until it has the focus again the keys go to where it was moved last)
+  const on = document.activeElement?.closest?.(".ov-box, .tl-over"), free = (document.activeElement || document.body) === document.body;
+  if (!d || (!on && !free)) return false;
   e.preventDefault();
   const n = e.shiftKey ? 10 : 1;
-  if (on.matches(".tl-over")) { if (d[0]) overShift(ti, i, d[0] * n / (S.tl.fps || 25)); return true; }
-  overChange(ti, i, (x) => { x.x += d[0] * n; x.y += d[1] * n; }, () => $(`#ov-layer [data-ov="${i}"]`)?.focus({ preventScroll: true }));
+  if (on ? on.matches(".tl-over") : S.piece.at === "timeline") { if (d[0]) overShift(ti, i, d[0] * n / (S.tl.fps || 25)); return true; }
+  overChange(ti, i, (x) => { x.x += d[0] * n; x.y += d[1] * n; });
   return true;
 }
 const r3 = (v) => +Number(v).toFixed(3);
@@ -10864,7 +10873,7 @@ function bindOverLane(box, ti, dur, pps, fps, snaps) {
   box.querySelectorAll("[data-ov-add]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); if (S.sel.view !== "title" || S.sel.id !== ti.id) select("title", ti.id); runCommand(b.dataset.ovAdd === "text" ? "add_title_text" : "add_title_picture", "button"); }));
   box.querySelectorAll(".tl-over").forEach((n) => {
     const i = Number(n.dataset.tlov), o = ti.overlays[i], a0 = overStart(o), b0 = Math.max(a0, overEnd(o, dur)), frame = (v) => Math.round(v * fps) / fps;
-    const take = () => { if (S.sel.view !== "title" || S.sel.id !== ti.id) select("title", ti.id); if (S.piece?.i !== i || S.piece?.lane !== "overlays") choosePiece(ti.id, "overlays", i); };
+    const take = () => { if (S.sel.view !== "title" || S.sel.id !== ti.id) select("title", ti.id); if (S.piece?.i !== i || S.piece?.lane !== "overlays") choosePiece(ti.id, "overlays", i); S.piece.at = "timeline"; };
     n.onfocus = take;
     n.onpointerdown = (ev) => {
       ev.stopPropagation();

@@ -1093,6 +1093,9 @@ input.off { opacity: .45; }
 .crop-frame i::after { content: ""; position: absolute; inset: 5px; background: var(--c-bg-0); border: 2px solid var(--c-accent); border-radius: 2px; }
 .crop-frame [data-h*="n"] { top: 0; } .crop-frame [data-h*="s"] { top: 100%; } .crop-frame [data-h="e"], .crop-frame [data-h="w"] { top: 50%; }
 .crop-frame [data-h$="w"] { left: 0; } .crop-frame [data-h$="e"] { left: 100%; } .crop-frame [data-h="n"], .crop-frame [data-h="s"] { left: 50%; }
+/* (inside the frame, or the edge of the picture would cut them off; about its corners where the frame is small) */
+.crop-frame:not(.small) [data-h$="w"] { margin-left: -4px; } .crop-frame:not(.small) [data-h$="e"] { margin-left: -16px; }
+.crop-frame:not(.small) [data-h^="n"] { margin-top: -4px; } .crop-frame:not(.small) [data-h^="s"] { margin-top: -16px; }
 .crop-frame [data-h="nw"], .crop-frame [data-h="se"] { cursor: nwse-resize; } .crop-frame [data-h="ne"], .crop-frame [data-h="sw"] { cursor: nesw-resize; }
 .crop-frame [data-h="n"], .crop-frame [data-h="s"] { cursor: ns-resize; } .crop-frame [data-h="e"], .crop-frame [data-h="w"] { cursor: ew-resize; }
 .drop-layer { position: absolute; inset: 0; z-index: 4; cursor: crosshair; }
