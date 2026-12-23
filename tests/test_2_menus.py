@@ -229,10 +229,11 @@ class Stage(Drawn):
             with self.page(server, size=(2400, 1100)) as pg:         # (all of the stage is in its frame)
                 self.stage(pg)
                 # (half as large again as a line of the disc: a pixel of the page is less than one)
-                pg.evaluate("S.menuZoom = 1.5; renderMain(); document.querySelectorAll('.stage .safe, .stage .uline').forEach((n) => n.remove())")
+                pg.evaluate("document.styleSheets[0].insertRule('.stage .safe, .stage .uline { display: none !important; }'); S.menuZoom = 1.5; renderMain()")
                 self.assertEqual(pg.evaluate("document.querySelector('#stage').clientWidth"), 1281)
                 shot = os.path.join(d, "stage.png")
-                pg.locator("#stage").screenshot(path=shot)
+                # (by its place: a late answer draws the stage anew, the same)
+                pg.screenshot(path=shot, clip=pg.evaluate("(() => { const b = document.querySelector('#stage').getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height }; })()"))
                 w = self.probe(shot)["streams"][0]
                 raw = self.ffmpeg("-i", shot, "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1")
 

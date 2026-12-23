@@ -258,7 +258,7 @@ class Music(Pages):
             self.assertEqual(asked, [page.evaluate("t('confirm_manual', { what: [t('music'), t('snd_voice')].join(t('nl_fx_sep')) })")])
             self.assertEqual(self.audio(page), {"own_db": -3})
             page.wait_for_function("() => document.querySelectorAll('#tl .snd-lane.add button:not([disabled])').length === 0")
-            page.click("#st-undo")
+            page.evaluate("undo()")                # (the button beside the note goes with it, before a late answer)
             page.wait_for_function("() => P().titles[0].audio.music?.length === 1 && P().titles[0].audio.voice?.length === 1")
         p["titles"][0]["slideshow"]["advance"] = "manual"
         self.write(d, p)
