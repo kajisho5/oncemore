@@ -3893,6 +3893,13 @@ function gotoPath(path) {
   }
   if (to.view === "title") {
     if (key === "chapters" || key === "clips") { select("title", to.id); SEEN[key](); return; }
+    // (a song, a voice; what the title's own sound and its fades are)
+    const snd = is2() && /^\.audio\.(music|voice)\[(\d+)\]/.exec(to.rest);
+    if (snd) { S.activeFrame = "props"; sndChoose(P().titles.find((x) => x.id === to.id), snd[1], +snd[2]); return; }
+    if (is2() && /^\.(audio\.(own_db|denoise_db|speech|music|voice|mix_tracks)|fade)\b/.test(to.rest)) {
+      gotoTitleField(to.id, key === "fade" ? "#snd-fade-props" : "#snd-props"); return;
+    }
+    if (is2() && to.rest === ".audio") { gotoTitleField(to.id, '[data-k="audio.codec"]'); return; }   // (its sound is copied)
     if (key === "overlays" && i) { S.activeFrame = "props"; select("title", to.id); choosePiece(to.id, "overlays", +i); return; }
     gotoTitleField(to.id, ["adjust", "rotate", "flip", "angle_looks"].includes(key) && is2() ? "#ti-look" : key === "audio_tracks" && i ? `[data-track="${i}"]` : key === "subtitles" && i ? `[data-sub="${i}"]` : key === "angles" ? "#add-angle"
       : key === "auto_chapter_menu" ? "#cm-bg" : `[data-k="${key || "name"}"]`);

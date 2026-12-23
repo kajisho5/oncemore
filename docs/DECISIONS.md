@@ -14279,7 +14279,9 @@ point. New keys, all "since 2.0" and all from the Rust engine (`rust/src/soundmi
   long and as far from its sound as before, else the title is encoded. Not for film that a DVD player repeats pictures of,
   closed captions, and Blu-rays set to fill the disc (§501): there the picture is encoded again.
 * **The timeline's rows** for texts, music and voices are there once they hold something. Until then, and for more, one
-  low row has all the buttons that add (three empty rows pushed the sound out of the panel).
+  low row has all the buttons that add (three empty rows pushed the sound out of the panel). A slideshow has the same
+  rows, and plays in the Monitor with its music and voices. A line of the check about a song, a voice, the own sound or
+  a fade opens it.
 
 `tests/test_2_sound.py` (what is on the discs), `tests/test_2_sound_page.py` (the app, with a browser's false microphone).
 

@@ -147,6 +147,21 @@ class Music(Pages):
             self.assertNotIn("speech", self.audio(page))
             page.wait_for_function("() => !document.querySelector('[data-dip]')")          # (a tone is nobody)
 
+    def test_a_problem_leads_to_it(self):
+        """A line of the check about a song, a voice, the own sound or a fade opens it, from another view too."""
+        audio = {"own_db": -3, "music": [{"file": "media/song.wav"}, {"file": "media/none.wav", "start": 6}]}
+        with self.page(self.open(audio=audio, fade={"in": 1})) as page:
+            page.wait_for_function("() => P()?.titles.length")
+            page.evaluate("select('disc')")
+            page.evaluate("gotoPath('titles[0].audio.music[1].file')")
+            page.wait_for_selector('.snd[data-snd="music:1"].selected')
+            self.assertEqual(page.evaluate("[S.sel.id, S.piece.lane, S.piece.i]"), ["t1", "music", 1])
+            page.wait_for_selector("#snd-del")
+            for path, there in (("fade.in", "#snd-fade-props"), ("audio.speech[0]", "#snd-props"), ("audio", '[data-k="audio.codec"]')):
+                page.evaluate("(p) => gotoPath('titles[0].' + p)", path)
+                page.wait_for_selector(there + ".flash, .flash:has(" + there + ")")
+                self.assertIsNone(page.evaluate("S.piece"))
+
     def test_the_other_rows_keep_their_menus(self):
         with self.page(self.open(audio={"speech": []})) as page:
             self.title(page)
