@@ -406,7 +406,7 @@ oncemore gui my-disc          # ブラウザで http://127.0.0.1:…/ が開き�
 * **ヘルプ > やりたいことから探す**（Shift＋F1）は、作業を「やりたいこと」で並べた一覧です（名前のリストや曲が流れたところでの
   チャプター、サムネイルの位置、タイトルのチャプターメニューと 1 ページの個数、名前のメニューの見た目、ボタンのリンク、音声トラック、
   字幕、プレビュー、チェックなど）。それぞれにアプリの表示どおりの場所が書いてあり、押すとそのダイアログを開くか、プロパティのその設定を
-  表示して少しの間目立たせます。「ディスクの書き出し」タブはフローチャートで、DVD、Blu-ray、Web 版、MP4、AVCHD、手元のディスクイメージから、
+  表示して少しの間目立たせます。「ディスクの書き出し」タブはフローチャートで、DVD、Blu-ray、4K Blu-ray（2.0）、Web 版、MP4、AVCHD、手元のディスクイメージから、
   ディスクイメージ、フォルダー、今すぐ焼く、何枚も焼くを経て、フォーマットと出力先を選んだ状態のビルドパネルか、
   ファイル > ディスクイメージを書き込む… へ移ります（§318）。
 * 編集は `my-disc/project.oncemore.json` に自動保存され、⌘Z / Ctrl+Z で元に戻せます。
@@ -459,8 +459,8 @@ oncemore iso demo/project.oncemore.json -o demo.iso  # エンコード→オー�
 
 ```
 oncemore init <dir> [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]
-oncemore testdisc <dir> [--format dvd|bluray] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # 家庭用プレーヤーで試すディスク（チェックリスト付き）
-oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd]   # スキーマ＋参照＋素材＋容量見積もり
+oncemore testdisc <dir> [--format dvd|bluray|uhd] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # 家庭用プレーヤーで試すディスク（チェックリスト付き）
+oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd|uhd]   # スキーマ＋参照＋素材＋容量見積もり
 oncemore split-disc <project> [--into DIR] [--even-if-fits] [--next-text T] [--prev-text T] [--back-text T]   # 1 枚に入らない DVD を、隣に置く 2 つのプロジェクト（<フォルダ>-disc1、-disc2）に分ける
 oncemore build <project> -o out/               # out/VIDEO_TS（と out/AUDIO_TS）、Blu-ray 向けのプロジェクトなら out/BDMV を生成
 oncemore build <project> -o out/ --format bluray  # out/BDMV（Blu-ray、HD）を生成
@@ -475,7 +475,7 @@ oncemore convert-chapter-menu <project> --title ID   # タイトルのチャプ�
 oncemore gui [<dir>] [--port N] [--no-browser] # オーサリングアプリ
 oncemore transcode <project> [--title ID] [--fast] [--status]  # タイトルを書き出し前にエンコード（プロジェクトの形式に合わせて DVD か Blu-ray）
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # CSV の 1 行ごとに検証済みの DVD イメージ＋マニフェスト
-oncemore queue <project> <project> ... [--kind iso|folder] [--format dvd|bluray|web|mp4] [--fast] [--no-cache]   # 複数のプロジェクトを順にビルド
+oncemore queue <project> <project> ... [--kind iso|folder] [--format dvd|bluray|avchd|uhd|web|mp4] [--fast] [--no-cache]   # 複数のプロジェクトを順にビルド
 oncemore request request.json                  # ビルド依頼（タイトル・チャプター・メニューの文字・字幕）を確認し、確認トークンを出す
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # それを作る（build --request も可）
 oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--copies N [--auto]] [--speed max|1-16] [--test] [--at HH:MM]   # イメージを空の DVD／BD に書き込み（macOS は hdiutil、他は growisofs）。N 枚、1 枚ごとに空のディスクを待つ。複数のドライブに同時に。テスト書き込み
@@ -635,7 +635,7 @@ Claude Desktop（`claude_desktop_config.json`）などの MCP クライアント
 ツール：`project_format`（JSON Schema）、`create_project`（`preset` も）、`read_project`、`write_project`、
 `edit_project`（JSON Merge Patch）、`import_media`、`validate`、`preview_menu`（PNG）、`simulate`、
 `chapters_from_names`（`oncemore chapters` と同じ）、
-`import_psd`、`convert_chapter_menu`（`oncemore convert-chapter-menu` と同じ）、`project_templates` と `import_from_template`（`oncemore template list`／`import` と同じ）、`build` と `build_status`（バックグラウンドで実行。DVD／Blu-ray のイメージかフォルダーを
+`import_psd`、`convert_chapter_menu`（`oncemore convert-chapter-menu` と同じ）、`project_templates` と `import_from_template`（`oncemore template list`／`import` と同じ）、`build` と `build_status`（バックグラウンドで実行。DVD／Blu-ray のイメージかフォルダー、2.0 では AVCHD（`avchd`）と 4K Blu-ray（`uhd`）も
 `<project>/output` に作成）、`doctor`。不正になるプロジェクトは書き込まず、問題点をアシスタントに返して
 直してもらいます。触るのはホームフォルダーの中だけです（`--root DIR` を繰り返して広げたり絞ったりできます）。
 接続したアシスタントを通す以外に、データがパソコンの外に出ることはありません。プロトコルは
@@ -1266,7 +1266,9 @@ Ultra HD Blu-ray 対応のプレーヤーが必要です。まず 1 枚で試し
 * 10 ビットの素材は、色の調整や文字・画像を重ねても 10 ビットのまま入ります。HLG は HDR10 に変換し、Dolby Vision と HDR10+ 独自の情報は入りません。
   HDR10 のタイトルに入れた通常の映像は、見た目が変わりません（白は 203 nit）。
 * `transcode: false` で、条件に合う HEVC（Main 10、3840x2160、レベル 5.1 まで、1 秒ごとにキーフレーム）をそのまま入れます。合わないときは、チェックで理由を表示します。
-* x265 でのエンコードは、長い映像だと何時間もかかります。
+* x265 でのエンコードは、長い映像だと何時間もかかります。アプリの「ビルド」には、まだエンコードしていないタイトルにかかる時間が出ます。
+  このパソコンで前回 4K のタイトルを作ったときの速さから計算するので、1 本作るまでは表示できません。
+* ケースのジャケットは Blu-ray と同じ大きさです。4K のケースは、色が黒いだけで大きさは変わりません。
 
 ### AVCHD：SD カード・USB メモリ
 
@@ -1325,7 +1327,7 @@ USB メモリの Blu-ray フォルダーを読むプレーヤーには、`--form
 **印刷用のジャケットとレーベル。** `oncemore print-files <project>`（アプリでは「ファイル > 印刷用ファイル」）で、
 プロジェクトの `exports/` に実寸の PDF を 2 つ書き出します。OS から「実際のサイズ」（100 %、用紙に合わせない）で
 印刷してください。`<名前>-jacket-dvd.pdf` は DVD ケースのジャケット（273 × 183 mm：裏 129.5、背 14、表 129.5。
-`--case bluray` か Blu-ray のプロジェクトでは Blu-ray ケースの 269 × 148 mm、背 12）、`<名前>-label.pdf` は
+`--case bluray` か Blu-ray・4K のプロジェクトでは Blu-ray ケースの 269 × 148 mm、背 12）、`<名前>-label.pdf` は
 ディスクのレーベル（直径 120 mm。端まで、内側は 22 mm のハブから印刷し、切り取り用に外周と 15 mm の穴を線で描きます）です。
 表とディスクには最初のメニューの背景画像（動画ならその 1 コマ、なければ背景色）とディスクの名前を、
 裏にはタイトルと名前のあるチャプターを時刻付きで（長いときは 2 段に、さらに長ければ途中まで）、背には名前を載せます。

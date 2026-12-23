@@ -26,7 +26,7 @@ QUIET = {
     "words that explain, name or count": [
         ".hint", "h2", "h3", "legend", ".seg-label", ".sub-head", ".layer-group", ".muted", ".fl", "label", "label > span", "div.field > span", ".empty",
         ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",
-        ".align-tools", "#sim-status", "#sim-status > b", ".unused-label"],
+        ".align-tools", ".look-ends > span", "#sim-status", "#sim-status > b", ".unused-label"],
     # (a pixel wide: whether a point of the grid lies on one is the window's size and the fonts' doing)
     "the edge of a window, and the line between two groups of buttons": [".float-window", ".sep"],
     # (what is pressed there is the menu's buttons, the video and the remote's keys; two presses on the

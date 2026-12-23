@@ -3809,7 +3809,11 @@ const SEEN = {
   audio: (el) => { const id = seenTitle(), ti = P().titles.find((x) => x.id === id);
     gotoTitleField(id, ti?.audio_tracks?.length && !ti.clips ? `[data-track="${el.dataset.n}"]` : '[data-k="audio.codec"]'); },
   subs: (el) => gotoTitleField(seenTitle(), `[data-sub="${el.dataset.n}"]`),
-  over: () => gotoTitleField(seenTitle(), "[data-ov-add]"),
+  // (the first of them, with its settings; where there is none yet, the buttons that add one)
+  over: () => { const id = seenTitle();
+    if (S.sel.view !== "title" || S.sel.id !== id) select("title", id);
+    if (P().titles.find((x) => x.id === id)?.overlays?.length) choosePiece(id, "overlays", 0);
+    else $("#tl .lane-over [data-ov-add]")?.focus(); },
   angle: () => gotoTitleField(seenTitle(), "#add-angle"),
   chapters: () => { const go = () => { const l = $("#main .chapter-list"); l?.scrollIntoView({ block: "center" }); l?.querySelector("input")?.focus({ preventScroll: true }); };
     if ($("#main .chapter-list")) go(); else { select("title", seenTitle()); setTimeout(go, 300); } },

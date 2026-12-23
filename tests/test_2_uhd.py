@@ -30,7 +30,9 @@ def stream_of(clpi):
     return data[at + 4] >> 4, data[at + 4] & 15, data[at + 6] >> 4, data[at + 6] & 15
 
 
-class Uhd(Case):
+class Disc(Case):
+    """What the tests of a 4K disc share"""
+
     def project(self, titles, standard="NTSC", menus=(), uhd=None, **disc):
         return {"version": 1, "disc": {"label": "FOURK", "standard": standard, "aspect": "16:9", "format": "uhd",
                                        "first_play": "menu:m" if menus else f"title:{titles[0]['id']}",
@@ -66,6 +68,8 @@ class Uhd(Case):
     def coded(self, path):
         return self.probe(path)["streams"][0]
 
+
+class Uhd(Disc):
     def test_python_refuses(self):
         t = {"id": "a", "source": "a.mp4"}
         base = self.project([t])
