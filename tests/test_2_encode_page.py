@@ -230,6 +230,7 @@ class AsItIsPage(Case):
                 pg.evaluate("undo()")
                 self.saved(pg)
                 # the check says it in the page's language
+                pg.evaluate("select('build')")
                 pg.locator("#btn-check").click()
                 pg.locator("#modal-body .issues").wait_for()
                 self.assertTrue([x for x in pg.locator("#modal-body .issues li").all_inner_texts() if {"en-US": "up to a second from where they are set", "ja-JP": said}[lang] in x])
