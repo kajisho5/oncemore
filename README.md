@@ -88,6 +88,10 @@ oncemore doctor
 
 (`genisoimage` and `dvd+rw-tools` are optional: another ISO writer, and burning.)
 
+The package installed this way runs on the Python engine: it makes what oncemore
+1.6 made, and refuses what only 2.0 knows with a message that says so. What 2.0
+adds is in the Mac app, which runs on the Rust engine (DECISIONS §491).
+
 You can also run it from a checkout without installing: `python -m oncemore ...`.
 
 Tool locations can be overridden with `ONCEMORE_FFMPEG`, `ONCEMORE_FFPROBE`,
@@ -1306,7 +1310,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `target` | `DVD5` \| `DVD9` | `DVD5` |
 | `layer_break` | DVD9: where the second layer starts: `auto` \| `<title id>:<chapter>` | `auto` (the first chapter past the middle) |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`. A title or playlist played first (an opening video) whose `end_action` is `stop` leaves the disc stopped after it; on a disc with menus give it `"end_action": "menu:<id>"` to show the menu next (the check warns, and the app says so when *Play first when the disc starts* is chosen) | first menu, else first title |
-| `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
+| `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | the menu the disc starts with |
 | `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width, highlight_style}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 s or more; at most 1800 s on a DVD) is the loop of a still menu with no music or video; the app's menu editor shows it too; `font_size` is 2 to 576 (under 12 is hard to read on a TV); `highlight_width` (1 to 576 px) is how thick the highlight's frames and underlines are; `highlight_style` (`underline`, `shape` or `frame`) is the highlight of a button that chooses none (a picture button never gets an underline: it gets a frame) | none (the built-in colours, 32, 5 s, 3 px, underline for text and frame for a picture) |
 | `output_folder` | where the app's Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project or a full path (the command line writes where `-o` says). A folder in the project is not listed as its media and *Save as* does not copy it | `output` |
 | `burn_speed` | how fast the app burns a disc: `"max"` or a whole number from 1 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`; a writer goes no faster than it can, so there is no highest: §315). A lower speed is often more reliable on cheap blanks | the writer chooses |
@@ -2745,8 +2749,8 @@ Measurements are in `docs/measurements/`.
 
 ### The Rust port (for contributors)
 
-A Rust port of the core is in progress under `rust/`; it is not used yet.
-The Python package is the one that runs and ships. So far the port has:
+The Mac app runs on the Rust engine under `rust/` since 2.0; the package that
+`pip` installs runs on Python, which the Rust engine is compared with. It has:
 the project schema check (`schemalite`), navigation scripts (`navscript`),
 button navigation, the remote keys a title forbids, menu text wrapping,
 the error records, the time, frame, action and chapter-menu layout
