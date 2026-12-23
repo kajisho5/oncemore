@@ -46,6 +46,8 @@ const made = async (seconds) => {
   return card.querySelector(".mono").textContent;
 };
 try {
+  // (the project's rows, as it opens: the list is away when Build is in front)
+  said.rows = (await until("the project's rows", () => { const x = document.querySelectorAll(".nav-item"); return x.length > 4 && x; }, 60)).length;
   await press('[data-lt="build"]');
   await choose("#bformat", "dvd");
   await press('input[name=kind][value="iso"]');

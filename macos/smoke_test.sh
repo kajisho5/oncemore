@@ -109,7 +109,7 @@ assert not r.get("error"), r
 assert r.get("engine") == "rust", r
 assert re.fullmatch(r"http://127\.0\.0\.1:[0-9]+", r.get("page", "")), r
 assert r.get("disc") == "OUR SHOW", r
-assert r.get("navItems", 0) >= 5, r
+assert (r.get("script") or {}).get("rows", 0) >= 5, r
 # the menu bar is the page's (posted to the app): File … Help, in that order
 menus = r.get("menus", [])
 assert menus[1:] == ["File", "Edit", "Object", "Menu", "Timeline", "View", "Window", "Help"], menus

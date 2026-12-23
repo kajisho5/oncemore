@@ -38,6 +38,7 @@ class Tour(Case):
             page.wait_for_selector(".nav-item")
             said = json.loads(page.evaluate(RUN, read("macos", "app_tour.js")))
         self.assertNotIn("failed", said, said)
+        self.assertGreater(said["rows"], 4, said)
         self.assertIn("Stopped", said["stoppedWith"])
         self.assertLess(said["started"], said["stopped"])
         self.assertLess(said["stopped"], said["dvdMade"])
