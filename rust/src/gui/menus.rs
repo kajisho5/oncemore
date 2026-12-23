@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use super::api::{get, has, obj, project_or_saved};
-use super::media::{picture, qf, qi, stoppable};
+use super::media::{asked, picture, qf, qi, stoppable};
 use super::run::lock;
 use super::{App, Ctx, Fail, Res};
 use crate::build::join;
@@ -20,6 +20,7 @@ pub fn dispatch(ctx: &mut Ctx, key: &str) -> Option<Res<()>> {
         "post_stills" => find(ctx),
         "get_still" => still(ctx),
         "post_designs_fill" => fill(ctx),
+        "post_designs_look" => look(ctx),
         "post_designs_make" => make(ctx),
         "post_designs_change" => change(ctx),
         "post_design_font_use" => use_font(ctx),
@@ -219,6 +220,25 @@ fn fill(ctx: &mut Ctx) -> Res<()> {
     Ok(())
 }
 
+/// One menu of a design as the disc will have it, before anything of it is in the project: the answer of /api/preview
+fn look(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let app = ctx.app;
+    let data = project_or_saved(app, &body)?;
+    let seen = stoppable(app, &body, || {
+        let p = app.build(&designs::bare(&data), false, false, None)?;
+        let pictures = pictures(app, &p, &get(&body, "pictures"))?;
+        let d = designs::named(get(&body, "design").as_str().unwrap_or(""))?;
+        let mut set = designs::fill(&d, &data, &pictures, &words(&data, &body), &Fonts::new())?;
+        let project = designs::tried(&app.cx(), &p, &data, &mut set)?;
+        let part = get(&body, "part").f().max(0.0) as usize;
+        let menu = set.menus.get(part).or(set.menus.first()).and_then(|m| m.get("id").cloned()).unwrap_or(Json::Null);
+        Ok(app.render_preview(&project, &menu, &asked(&body))?)
+    })?;
+    ctx.json(&seen);
+    Ok(())
+}
+
 /// A set written, with the whole project it makes: the page puts that in its place as one change
 fn with_project(set: Json, project: Json) -> Json {
     let Json::Obj(mut o) = set else { return set };
@@ -262,6 +282,7 @@ fn change(ctx: &mut Ctx) -> Res<()> {
             keep_colors: !get(&body, "reset_colors").truthy(),
             pictures: given,
             add: get(&body, "add").truthy(),
+            popup: get(&body, "popup").truthy(),
         };
         let write = get(&body, "write").truthy();
         let fonts = Fonts::new();

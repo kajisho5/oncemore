@@ -45,6 +45,49 @@ class Sheet(Designed):
             self.saved(pg)
             self.assertEqual(self.read(d).get("menus"), [])
 
+    def test_the_large_view_is_the_discs_own_picture(self):
+        d = self.made(titles(2, "Act {i}"))
+        there = "() => { const i = document.querySelector('#dz-view .dz-stage > .dz-exact'); return !!i && i.complete && i.naturalWidth > 0; }"
+        with self.page(self.serve(d)) as pg:
+            self.opened(pg)
+            pg.wait_for_function(there)
+            view, img = (pg.locator(x).bounding_box() for x in ("#dz-view .dz-stage", "#dz-view .dz-exact"))
+            for k in view:
+                self.assertAlmostEqual(view[k], img[k], delta=1.5)
+            one = pg.locator("#dz-view .dz-exact").get_attribute("src")
+            # another design has its own, and never the one before it
+            other = next(x for x in DESIGNS if x != pg.evaluate("document.querySelector('#dz-cards .on').dataset.design"))
+            pg.locator(f"[data-design={other}]").click()
+            self.assertEqual(pg.locator("#dz-view .dz-exact").count(), 0)
+            pg.wait_for_function(there)
+            self.assertNotEqual(pg.locator("#dz-view .dz-exact").get_attribute("src"), one)
+
+    def test_the_cards_fill_the_row_at_any_width(self):
+        d = self.made(titles(1))
+        across = """() => { const box = document.querySelector('#dz-cards'), all = [...box.querySelectorAll('[data-design]')], r = all.map((x) => x.getBoundingClientRect()), b = box.getBoundingClientRect();
+            const row = r.filter((x) => Math.abs(x.top - r[0].top) < 2);
+            return { n: row.length, last: r.length % row.length, left: row[0].left - b.left, right: b.right - row[row.length - 1].right, wide: box.scrollWidth - box.clientWidth,
+              fits: all.every((x) => { const s = x.querySelector('.dz-stage').getBoundingClientRect(), y = x.getBoundingClientRect(); return s.left >= y.left && s.right <= y.right + 0.5; }) }; }"""
+        with self.page(self.serve(d), size=(1280, 800)) as pg:
+            self.opened(pg)
+            for width, n in ((1280, 4), (900, 3), (390, 2), (1280, 4)):
+                pg.set_viewport_size({"width": width, "height": 800})
+                pg.wait_for_function("(n) => document.querySelector('#dz-cards').style.getPropertyValue('--across') === String(n)", arg=n)
+                seen = pg.evaluate(across)
+                self.assertEqual((seen["n"], seen["last"], seen["wide"], seen["fits"]), (n, 0, 0, True), (width, seen))
+                self.assertLess(max(seen["left"], seen["right"]), 6, (width, seen))
+
+    def test_three_presses_from_the_empty_menus_panel(self):
+        d = self.made(titles(2, "Act {i}"))
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("select('disc')")
+            pg.locator("#mp-design").click()
+            self.drawn(pg)
+            pg.wait_for_function("() => !document.querySelector('#dz-go').disabled")
+            pg.locator("[data-design=letter]").click()
+            pg.locator("#dz-go").click()
+            pg.wait_for_function("() => document.querySelector('#modal').hidden && curMenu()?.design?.id === 'letter'")
+
     def test_a_picture_is_chosen_left_out_and_dragged_to_its_place(self):
         d = self.made(titles(2, "Act {i}"))
         with self.page(self.serve(d)) as pg:
@@ -121,6 +164,41 @@ class Sheet(Designed):
         # (the same line of the picture: 576 lines have it a fifth lower)
         self.assertAlmostEqual(now["buttons"][0]["y"], was["buttons"][0]["y"] * 1.2, delta=2)
         self.assertEqual([b["action"] for b in now["buttons"]], [b["action"] for b in was["buttons"]])
+
+    def test_a_menu_of_a_template_takes_pictures_of_these_videos(self):
+        d = self.made(titles(2, "Act {i}"))
+        self.cli("design", "make", d, "--design", "programme", "--heading", "Spring")
+        p = self.read(d)
+        had = [m.pop("background", None) for m in p["menus"]]
+        self.ffmpeg("-f", "lavfi", "-i", "color=red:size=640x360", "-frames:v", "1", os.path.join(d, "media", "last-year.png"))
+        for m in p["menus"]:
+            m["background"] = "media/last-year.png"
+            del m["design"]["pictures"]                      # (as a template leaves it)
+        self.write(d, p)
+        with self.page(self.serve(d)) as pg:
+            pg.locator(".nav-item[data-view=menu]").first.click()
+            pg.locator("#db-new").click()
+            pg.wait_for_function("() => curMenu().design.pictures?.length && !document.querySelector('#db-old')")
+            self.saved(pg)
+            now = self.read(d)["menus"]
+            self.assertEqual([m.get("background") for m in now][:1], had[:1])
+            self.assertNotIn("media/last-year.png", json.dumps(now))
+            pg.evaluate("undo()")
+            pg.locator("#db-new").wait_for()
+
+    def test_a_pop_up_menu_with_dark_words_gets_its_paper_with_one_press(self):
+        d = self.made(titles(1), {"format": "bluray"})
+        self.cli("design", "make", d, "--design", "vow", "--heading", "Spring")
+        p = self.read(d)
+        p["titles"][0]["remote_menu"] = "top"
+        self.write(d, p)
+        with self.page(self.serve(d)) as pg:
+            pg.locator(".nav-item[data-view=menu]").first.click()
+            pg.locator("#db-paper").click()
+            pg.wait_for_function("() => curMenu().popup_shows === 'all' && !document.querySelector('#db-dark')")
+            self.assertEqual(pg.evaluate("curMenu().shapes[0].color"), pg.evaluate("curMenu().background_color.slice(0, 7) + 'E6'"))
+            pg.evaluate("undo()")
+            pg.locator("#db-paper").wait_for()
 
     def test_a_scene_is_chosen_from_the_film(self):
         d = self.made(titles(1, "Film"))
