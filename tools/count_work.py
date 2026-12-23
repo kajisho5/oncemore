@@ -9,6 +9,8 @@ program. For each action it prints
 
     ffmpeg, ffprobe, other   programs started
     again                    those started before with the same words on the same files: done twice
+                             (a build's own menu folder is not looked into, so a menu drawn anew because its text
+                             changed counts here too; the actions below change none between their builds)
     read                     the bytes the engine and its programs read (/proc/<pid>/io: files and pipes)
     cpu                      processor seconds of the engine and its programs
     peak                     the most memory the engine itself held during the action (VmHWM)
