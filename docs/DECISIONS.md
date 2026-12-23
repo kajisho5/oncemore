@@ -14474,8 +14474,13 @@ a text over it, where somebody speaks, the designs, their pictures and previews,
 second time. Started again: the sound that is played (it is made while it is heard), the loudness of a mix that steps back
 for a voice (the page remembers it while it is open), and ffprobe for the files a disc's titles are brought in as (new
 files each time). A build in the app after a build starts nothing; after a change of one
-title's sound, fade or text it starts 3 or 4 programs, not the 15 of the whole disc (3 titles, 2 menus). The builds of 4K and
-AVCHD, and the try of a disc on the command line, were not counted.
+title's sound, fade or text it starts 3 or 4 programs, not the 15 of the whole disc (3 titles, 2 menus). A 4K and an
+AVCHD build starts 7 and 5 programs for one title, the same again 4 and 2 (all of them asked by
+the process before it).
+
+The most memory of what is new, for a title of 4 minutes (a DVD of 239 MB, a Blu-ray of 681 MB): the try of the disc
+33 MB, opened again and its titles brought in 39 MB, made into an image 32 MB; a 4K build of 20 seconds 28 MB and an AVCHD
+build of 2 minutes 26 MB. No disc is read whole.
 
 **Not known.** The starts, the bytes and the memory were not measured on a Mac. There the time a file's
 attributes changed also moves when Finder or Spotlight writes one: the file is
