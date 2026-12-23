@@ -194,6 +194,13 @@ class TestGraph(unittest.TestCase):
                 ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                  out], capture_output=True, text=True, check=True).stdout)
             self.assertAlmostEqual(seconds, 4.5, delta=0.1)
+            # (each chapter opens on its own picture, and on nothing of the one before; §542)
+            for at, most in zip(s.chapter_times(), (0, 1, 2)):
+                rgb = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{at:.3f}", "-i", out, "-frames:v", "1",
+                                      "-vf", "crop=2:2:426:240,format=rgb24", "-f", "rawvideo", "-"],
+                                     capture_output=True, check=True).stdout[:3]
+                self.assertGreater(rgb[most], 100, (at, list(rgb)))
+                self.assertLess(max(v for k, v in enumerate(rgb) if k != most), 12, (at, list(rgb)))
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
