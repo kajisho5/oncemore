@@ -1775,6 +1775,11 @@ python rust/tools/bench.py --pulldown 20        # 20分のストリームで pul
 python rust/tools/record_projects.py --each     # テストがビルドするプロジェクトを記録する
 ```
 
+## コントリビューター
+
+* **Nick** さん：oncemore で実際にディスクを焼いてテレビで再生し、おかしい所や分かりにくい所を知らせてくれています。
+  1.6.27 から 2.0 までの修正と使いやすさの改善の多くは、この報告から生まれました。
+
 ## oncemore を支援する
 
 oncemore は無料で、これからも無料です。役に立ったら [GitHub Sponsors](https://github.com/sponsors/kajisho5)（このリポジトリ上部の

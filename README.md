@@ -2862,6 +2862,11 @@ python rust/tools/bench.py --pulldown 20        # pulldown on 20-minute streams
 python rust/tools/record_projects.py --each     # record the projects the tests build
 ```
 
+## Contributors
+
+* **Nick**: burns real discs with oncemore, plays them on a television, and reports what is wrong or hard to
+  find. Much of what was repaired and made easier from 1.6.27 to 2.0 comes from these reports.
+
 ## Support oncemore
 
 oncemore is free and stays free. If it saves you time, you can support its

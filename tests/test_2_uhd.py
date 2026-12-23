@@ -41,7 +41,10 @@ class Disc(Case):
 
     def flat(self, path, level, codec, seconds=0.5, rate="24000/1001", size="320x180", sound=True):
         """A video of one grey, `level` of 1023"""
-        self.ffmpeg("-f", "lavfi", "-i", f"color=c=gray:s={size}:r={rate}:d={seconds},format=yuv420p10le,lutyuv=y={level}:u=512:v=512",
+        # (ffmpeg 9 writes the colours its pictures say, not the ones asked of the encoder)
+        p, t, m = (codec[codec.index(o) + 1] for o in ("-color_primaries", "-color_trc", "-colorspace"))
+        self.ffmpeg("-f", "lavfi", "-i", f"color=c=gray:s={size}:r={rate}:d={seconds},format=yuv420p10le,lutyuv=y={level}:u=512:v=512,"
+                    f"setparams=color_primaries={p}:color_trc={t}:colorspace={m}",
                     *(("-f", "lavfi", "-i", f"sine=d={seconds}", "-c:a", "ac3", "-ar", "48000", "-ac", "2") if sound else ()),
                     *codec, path)
         return path
