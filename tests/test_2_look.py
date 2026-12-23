@@ -84,8 +84,9 @@ class TestLook(Case):
             self.open(page, "S.assistOpen=false;renderAssist();" + press_all.VIEWS["build"])      # (open, it lies over the panel)
             page.wait_for_selector("button.build-go")
             page.wait_for_function("() => (%s)().length === 1" % YELLOWS)
-            # the assistant says Build too: the panel's own button is the one
-            page.evaluate("""() => { document.querySelector(".as-line").innerHTML = '<button class="primary" id="as-test" data-next="ws_build">Build</button>'; }""")
+            # the assistant says Build too: the panel's own button is the one (the line stays as it is put here: a
+            # late answer about the disc's links drew it anew)
+            page.evaluate("""() => { renderAssist = () => {}; document.querySelector(".as-line").innerHTML = '<button class="primary" id="as-test" data-next="ws_build">Build</button>'; }""")
             self.yellow(page, "start")
             # a question of a running job: its answer, and the page's own steps are quiet
             page.evaluate("() => { jobAsk('Stop it?', 'Stop', 'Go on'); }")
