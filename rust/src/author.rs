@@ -973,7 +973,7 @@ pub fn button_pre(p: &Project, m: &Menu, clear: bool) -> Result<Vec<String>> {
 
 /// Commands after a title or a menu that may run to their end (a script's if and else): the player stops there, and does
 /// not run into the buttons' commands, which lie behind them (§533)
-fn ended(post: String) -> String {
+pub(crate) fn ended(post: String) -> String {
     let text = post.trim_end();
     let last = text.strip_suffix(';').unwrap_or(text).rsplit([';', '}']).next().unwrap_or("").trim_start();
     if !crate::contract::as_1_6() && (text.ends_with('}') || last.starts_with("else") || last.starts_with("if")) {
