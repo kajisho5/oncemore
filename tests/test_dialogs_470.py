@@ -105,6 +105,8 @@ class TestDialogs(unittest.TestCase):
     def ready(self, page):
         """An encode preset, a project template and an earlier version of the project, for the
         dialogs that list them."""
+        yes = lambda d: d.accept()          # (the second test here saves over what the first one saved: asked; §510)
+        page.on("dialog", yes)
         page.evaluate("saveProjectTemplateBox()")
         page.fill("#ptpl-name", "House")
         page.click("#ptpl-ok")
@@ -113,6 +115,7 @@ class TestDialogs(unittest.TestCase):
         page.fill("#ep-name", "Mine")
         page.click("#ep-save")
         page.locator(".ep-row").first.wait_for()
+        page.remove_listener("dialog", yes)
         page.evaluate("closeModal()")
         backups = os.path.join(self.dir, ".oncemore-backup")
         page.evaluate("commit((p) => { p.disc.label = 'MYDISC2'; }); saveNow()")
