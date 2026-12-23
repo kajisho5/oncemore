@@ -47,6 +47,9 @@ label.field > span { display: block; color: var(--muted); font-size: max(11px, v
 .row { display: flex; gap: 8px; align-items: center; }
 .row > * { flex: 1; }
 .row > .shrink { flex: 0 0 auto; }
+/* (a list beside something is as wide as its words, and gives way to it; §510) */
+.row > select.shrink, .monitor-bar select.shrink { width: auto; max-width: 100%; }
+.row > select.shrink { flex-shrink: 1; min-width: 60px; }
 .muted { color: var(--muted); }
 .hint { color: var(--muted); font-size: max(12px, var(--fs-sm)); line-height: 1.5; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: max(12px, var(--fs-sm)); }
@@ -170,6 +173,10 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 #statusbar .ok { color: var(--ok); }
 #statusbar .err { color: var(--err); cursor: pointer; }
 #statusbar .warn { color: var(--warn); }
+/* (what was just done is on one line; the folder's path gives way to it: §510) */
+#st-paste, #statusbar > .spacer + .mono { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#statusbar > #st-paste { flex: 0 0 auto; max-width: 70%; }
+#statusbar > button, #statusbar > .ok { flex-shrink: 0; white-space: nowrap; }
 
 /* sidebar */
 .nav-group { margin-bottom: 12px; }
@@ -196,6 +203,7 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 #drop-overlay {
   position: fixed; inset: 0; background: rgba(10, 12, 16, .8); display: flex; align-items: center;
   justify-content: center; font-size: 20px; z-index: 50; border: 3px dashed var(--accent);
+  color: var(--c-text-on-ui); pointer-events: none;      /* (a drop is for what lies under it; §510) */
 }
 #drop-overlay[hidden] { display: none; }
 
@@ -393,7 +401,6 @@ table.clips td.act { white-space: nowrap; }
 @media (max-width: 1000px) {
   #layout { grid-template-columns: 190px 0 minmax(0, 1fr); grid-template-rows: 1fr auto; }
   #layout > .splitter { display: none; }
-  #p-right { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); max-height: 45vh; }
 }
 .stage .el.button img.area { outline: 1px dashed rgba(255,255,255,.5); }
 .stage .hl-area { position: absolute; box-sizing: border-box; border: 1px dashed rgba(255,255,255,.6); cursor: move; }
@@ -537,7 +544,8 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
 
 /* the menu bar (in the Mac app, the system menu bar) and the Tools panel */
 #topbar { display: block; padding: 0; background: var(--c-bg-0); border: 0; }
-.menurow { display: flex; align-items: center; height: 22px; padding: 0 var(--sp-2); background: var(--c-bg-2); border-bottom: 1px solid var(--c-bg-0); }
+.menurow { display: flex; align-items: center; height: 22px; padding: 0 var(--sp-2); background: var(--c-bg-2); border-bottom: 1px solid var(--c-bg-0);
+           position: relative; z-index: 41; }      /* (over the start screen: its menus open there too; §510) */
 .menurow:has(.menubar[hidden]) { height: 0; overflow: hidden; border: 0; }
 .menubar { margin: 0; }
 .menubar button { padding: 1px 8px; font-size: var(--fs-md); box-shadow: none; border: 0; background: none; border-radius: 0; }
@@ -644,8 +652,10 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
 .prow .ico.k-playlist { color: var(--c-kind-playlist); }
 .prow .ico.k-chapter { color: var(--c-kind-chapter); }
 .prow:hover { background: rgba(255, 255, 255, .05); }
-.prow.active, .prow.selected { background: var(--c-bg-3); color: var(--c-text-on-ui); }
-.prow.active .c-type, .prow.active .c-len, .prow.selected .c-type, .prow.selected .c-len, .prow.active .ico, .prow.selected .ico { color: var(--c-text-on-ui); }
+.prow.active, .prow.selected { background: var(--c-bg-3); color: var(--c-text); }
+.prow.active .c-type, .prow.active .c-len, .prow.selected .c-type, .prow.selected .c-len, .prow.active .ico, .prow.selected .ico { color: var(--c-text); }
+/* (a file chosen: it alone is the row chosen, what is open keeps a mark at its side; §510) */
+.proj-table:has(.media-item.selected) .prow.active { background: none; box-shadow: inset 3px 0 0 var(--accent); }
 .prow.phead { position: sticky; top: 0; z-index: 1; height: 19px; background: var(--raised); color: var(--c-text);
               font-size: var(--fs-sm); border-top: 1px solid var(--c-bg-0); border-bottom: 1px solid var(--c-bg-0); }
 .prow.phead > span + span { border-left: 1px solid var(--c-bg-0); }
@@ -793,7 +803,7 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 .frow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--sp-2); align-items: center; margin: 2px 0; }
 .frow.top { align-items: start; }
 .frow > .fl { text-align: right; color: var(--c-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.frow > select.shrink { width: auto; justify-self: start; min-width: 120px; }
+.frow > select.shrink { width: auto; justify-self: start; min-width: 120px; max-width: 100%; }
 #sidebar .card { background: none; border: 0; border-top: 1px solid var(--c-bg-0); border-radius: 0; margin: 0; padding: var(--sp-2) var(--sp-3); }
 
 /* dialogs: New Project, the Project Preview window */
@@ -803,6 +813,21 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 .dlg-body { padding: var(--sp-3) var(--sp-4) var(--sp-4); }
 .dlg-page { border: 1px solid var(--c-bg-0); padding: var(--sp-3); border-radius: 0 var(--r-md) var(--r-md) var(--r-md); }
 .np-dialog .frow { grid-template-columns: 150px minmax(0, 1fr); }
+/* the start screen in a small window: its page scrolls, its ways in and its buttons stay in view (§510) */
+.np-dialog { display: flex; flex-direction: column; width: min(660px, 94vw); max-height: calc(100vh - 60px); }
+.np-dialog > * { flex: none; }
+.np-dialog > .dlg-body { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+.np-dialog .dlg-body > * { flex: none; }
+.np-dialog .dlg-body > .dlg-page { flex: 0 1 auto; min-height: 60px; overflow: auto; }
+.np-dialog .dlg-buttons { flex-wrap: wrap; }
+.np-dialog .dlg-buttons .primary { margin-left: auto; }
+#qd-error { white-space: pre-line; }
+.np-dialog button { white-space: nowrap; }
+.np-open { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.np-open:not(:empty) { margin-bottom: var(--sp-3); }
+.np-open button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#np-said:empty, #qd-left:empty { display: none; }
+#np-said { margin-top: var(--sp-2); }
 .np-tx { font-size: var(--fs-sm); line-height: 1.4; }
 .np-modes { display: flex; gap: 18px; flex-wrap: nowrap; white-space: nowrap; }
 .np-info { display: flex; gap: var(--sp-3); align-items: center; margin-top: var(--sp-2); font-size: var(--fs-sm); }
@@ -945,9 +970,16 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 /* an empty slot of a project template (§184): obvious, and a place to drop the recording */
 .empty-slot { border: 2px dashed var(--c-warning); }
 .empty-slot.drop-on { outline: 2px dashed var(--c-kind-remote); outline-offset: 2px; }
+/* (in the Monitor all of it is that place, and looks it; §510) */
+#main > .empty-slot { box-sizing: border-box; min-height: 100%; margin: 0; padding: var(--sp-4); border: 2px dashed var(--c-warning); border-radius: var(--r-md); }
+#main > .empty-slot.drop-on { outline-offset: -2px; }
 .slot-tag { color: var(--c-warning); }
 select.slot-empty { border-color: var(--c-warning); }
 .imp-what p { margin: 4px 0; }
+/* a file's name in Properties: two lines of it, whole on hover (§510) */
+#inspector .file-name { word-break: break-all; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* what a file of the list is dropped on (§510) */
+#main.drop-on, #p-timeline.drop-on { outline: 2px dashed var(--c-kind-remote); outline-offset: -2px; }
 /* what to do next, under the project's list (§199): one quiet line */
 .next-step { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); background: var(--panel-2); }
 .next-step .next-text { flex: 1 1 100%; color: var(--muted); }
