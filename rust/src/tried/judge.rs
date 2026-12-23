@@ -95,7 +95,7 @@ pub fn mb(n: u64) -> String {
     format!("{:.1}", n as f64 / 1e6)
 }
 
-fn mbit(bits: u64) -> String {
+pub(super) fn mbit(bits: u64) -> String {
     format!("{:.2}", bits as f64 / 1e6)
 }
 
@@ -344,7 +344,7 @@ pub(super) fn wrong_film(name: &Say) -> Say {
 }
 
 /// Too fast, too late.
-fn pace(j: &mut Judged, film: &super::streams::Film, begin: u64, rules: &Rules, copied: bool, here: &Where, name: &Say) {
+pub(super) fn pace(j: &mut Judged, film: &super::streams::Film, begin: u64, rules: &Rules, copied: bool, here: &Where, name: &Say) {
     let when = |t: u64| clock(t.saturating_sub(begin) as f64 / 90000.0);
     if let Some((at, bits)) = film.fast {
         j.rule("try_rate", copied, here.clone(), name, say(

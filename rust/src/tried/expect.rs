@@ -100,7 +100,7 @@ fn hash_json(v: &Json, h: &mut Vec<u8>) {
     }
 }
 
-fn dead(d: Dead) -> Outcome {
+pub(super) fn dead(d: Dead) -> Outcome {
     match d {
         Dead::NoEnd => Outcome::NoEnd,
         Dead::NoSuchPlace(w) => Outcome::NoPlace(w),

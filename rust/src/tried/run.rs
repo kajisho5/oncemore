@@ -91,7 +91,7 @@ pub fn read(cache: &str, id: &str) -> Option<Json> {
     json::parse(&text).ok().filter(|r| r.get("version").is_some_and(|v| v.f() as i64 == report::VERSION))
 }
 
-fn part<'g>(from: f64, to: f64, go_on: &'g mut dyn FnMut(f64) -> Result<()>) -> impl FnMut(f64) -> Result<()> + 'g {
+pub(super) fn part<'g>(from: f64, to: f64, go_on: &'g mut dyn FnMut(f64) -> Result<()>) -> impl FnMut(f64) -> Result<()> + 'g {
     move |s| {
         crate::tools::check_cancelled()?;
         go_on(from + (to - from) * s.clamp(0.0, 1.0))
@@ -195,13 +195,13 @@ fn over_titles(files: &Files, nav: &dvdnav::Dvd, e: &Expect, pair: &mut DvdPair,
 pub fn check(t: &mut Tools, w: &Want, go_on: GoOn) -> Result<Json> {
     let path = disc_path(w.path);
     let files = Files::open(&path)?;
-    let Some((kind, _)) = files.discs().first().cloned() else { return not_a_disc(&path) };
+    let Some((kind, folder)) = files.discs().first().cloned() else { return not_a_disc(&path) };
     files.refuse_protected()?;
     let key = key_of(&path)?;
     let e = w.expect.as_ref();
     let mut tried = match kind {
         Kind::Dvd => dvd(&files, e, go_on)?,
-        _ => super::bdrun::bluray(&files, kind, e, go_on)?,
+        _ => super::bdrun::bluray(&files, kind, &folder, e, go_on)?,
     };
     judge::disc(&mut tried.judged, &files, &path, kind, tried.rules.as_ref())?;
     if e.is_none() {
