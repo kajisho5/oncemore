@@ -90,8 +90,11 @@ class FilesOfADisc(Read):
 
     def made(self, *more):
         iso = os.path.join(self.folder(), "x.iso")
-        # (Homebrew has it under the name it had first)
-        self.run_tool("genisoimage" if shutil.which("genisoimage") else "mkisofs", "-quiet", "-V", "VOLUME", *more, "-o", iso, self.src)
+        # (Homebrew has it under the name it had first, asks for the names' coding and has no limit to allow)
+        tool, coded = "genisoimage", []
+        if not shutil.which(tool):
+            tool, coded, more = "mkisofs", ["-input-charset", "utf-8"], [x for x in more if x != "-allow-limited-size"]
+        self.run_tool(tool, "-quiet", "-V", "VOLUME", *coded, *more, "-o", iso, self.src)
         return iso
 
     def same_as_libudfread(self, iso, got):
