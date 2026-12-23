@@ -94,7 +94,7 @@ struct Batch<'x> {
 impl batch::Host for Batch<'_> {
     fn build_iso(&self, p: &Project, image: &str, build_dir: &str, fast: bool, cache: bool) -> Result<Json> {
         let mut rep = self.rep.borrow_mut();
-        Make { cx: self.cx, rep: &mut rep }.any("iso", p, image, fast, true, cache, "builtin", Some(build_dir))
+        Make { cx: self.cx, rep: &mut rep, tries: false }.any("iso", p, image, fast, true, cache, "builtin", Some(build_dir))
     }
     fn remove_on_failure(&self, build_dir: &str, e: PyErr) -> PyErr {
         work::remove_on_failure(build_dir, e)
@@ -571,7 +571,7 @@ impl Run<'_> {
             _ => "dvd",
         };
         let build_dir = self.str("build_dir").filter(|d| !d.is_empty());
-        let mut res = Make { cx: &cx, rep: &mut self.rep }.any(what, &p, &out, fast, keep, cache, &iso_tool, build_dir.as_deref())?;
+        let mut res = Make { cx: &cx, rep: &mut self.rep, tries: false }.any(what, &p, &out, fast, keep, cache, &iso_tool, build_dir.as_deref())?;
         if let (Some(req), "iso") = (&req, what) {
             // _check_chapters(res, request, image, rep)
             let image = text_of(&at(&res, "iso"));
@@ -683,7 +683,7 @@ impl Run<'_> {
         let host = CliHost::new(self.env, &Json::Arr(words), "/");
         let l = buildqueue::Loader { schema: &schema, host: &host, v313: self.env.flavor.v313 };
         let home = self.env.home.clone();
-        let mut make = Make { cx: &cx, rep: &mut self.rep };
+        let mut make = Make { cx: &cx, rep: &mut self.rep, tries: false };
         let res = buildqueue::run(&projects, &mut make, &kind, fmt.as_deref(), fast, cache, &l, &home)?;
         let builds = list(&res, "builds");
         let failed = at(&res, "failed").f() as usize;
@@ -713,7 +713,8 @@ impl Run<'_> {
                 let bluray = !crate::tried::files::Files::open(&path)?.discs().iter().any(|d| d.0 == crate::tried::files::Kind::Dvd);
                 let p = self.load(&project, true, Some(if bluray { "bluray" } else { "dvd" }))?;
                 let cx = self.cx();
-                Some(job::from_project(&cx, &mut self.rep, p, bluray)?)
+                let text = std::fs::read_to_string(&p.path).ok();
+                Some(job::from_project(&cx, &mut self.rep, p, bluray, text)?)
             }
             None => None,
         };
@@ -765,6 +766,7 @@ impl Run<'_> {
             test,
             ..Default::default()
         };
+<<<<<<< HEAD
         work::wait_until(when.as_ref(), &mut self.rep)?;
         let (mut iso, cx) = (self.str("iso").unwrap_or_default(), self.cx());
         if pyos::isdir(&iso) {
@@ -776,6 +778,9 @@ impl Run<'_> {
         } else {
             crate::reopen::whole::may_burn(&iso)?;
         }
+=======
+        let (iso, cx) = (self.str("iso").unwrap_or_default(), self.cx());
+>>>>>>> claude/2-check
         if !self.flag("no_try") {
             use crate::tried::job;
             let anyway = self.flag("burn_anyway").then_some(job::ANYWAY);
@@ -785,6 +790,7 @@ impl Run<'_> {
                 self.rep.step(&s("try"), &s(&line), &Json::Null);
             }
         }
+        work::wait_until(when.as_ref(), &mut self.rep)?;
         let mut res = Json::Null;
         for n in 1..=copies {
             if n > 1 && auto {

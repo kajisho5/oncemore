@@ -776,6 +776,11 @@ pub const NEW_IN_2: &[&str] = &[
     // menus
     // look
     // check
+    "get_try",
+    "post_try",
+    "get_try_picture",
+    "post_try_save",
+    "get_try_places",
     // reopen
     "get_reopen_dirs",
     "get_reopen_disc",
@@ -875,6 +880,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
                 // menus
                 // look
                 // check
+                super::check::dispatch,
                 // reopen
                 super::reopen::dispatch,
                 // encode

@@ -877,6 +877,8 @@ impl crate::scaffold::Fonts for WorkFonts<'_> {
 pub struct Make<'x, 'r> {
     pub cx: &'x Cx,
     pub rep: &'r mut Reporter,
+    /// what is made is tried, and a disc with faults is not burned (2.0; the app)
+    pub tries: bool,
 }
 
 impl Make<'_, '_> {
@@ -927,6 +929,9 @@ impl crate::buildqueue::Builds for Make<'_, '_> {
             ..Default::default()
         };
         self.cx.burn(self.rep, &iso.to_str(), &o)
+    }
+    fn try_disc(&mut self, p: &Project, res: &mut Json, burn: bool) -> Result<()> {
+        if self.tries { crate::tried::job::in_build(self.cx, self.rep, res, burn, &p.base_dir) } else { Ok(()) }
     }
     fn step(&mut self, step: &str, message: &str, item: &str) {
         self.rep.step(&s(step), &s(message), &s(item));

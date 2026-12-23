@@ -24,6 +24,7 @@ pub mod sys;
 // menus
 // look
 // check
+pub mod check;
 // reopen
 pub mod reopen;
 // encode
@@ -674,7 +675,11 @@ fn route(app: &Arc<App>, conn: &mut Conn, req: &Request) {
     if token.is_empty()
         && !ctx.query.is_empty()
         && (method == "GET" || method == "HEAD")
+<<<<<<< HEAD
         && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?", "/api/reopen_picture?"]
+=======
+        && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?", "/api/try_picture?"]
+>>>>>>> claude/2-check
             .iter()
             .any(|p| req.path.starts_with(p))
     {

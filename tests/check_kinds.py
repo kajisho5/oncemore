@@ -224,7 +224,7 @@ PROJECTS = {
                         "height": 60,
                         "action": "chapter:t1:2"},
                     {"id": "k2", "start": 1, "end": 2.9, "x": 300, "y": 300, "width": 120, "height": 60, "action": "audio:1"},
-                    {"id": "l", "start": 4.6, "x": 100, "y": 300, "width": 120, "height": 60, "action": "title:t2"}]},
+                    {"id": "l", "start": 5.1, "x": 100, "y": 300, "width": 120, "height": 60, "action": "title:t2"}]},
             {"id": "t2", "source": "b.mp4", "end_action": "lastmenu"}],
         "menus": [
             {

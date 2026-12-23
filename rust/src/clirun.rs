@@ -510,8 +510,8 @@ struct Raised {
     extra: Vec<(String, Json)>,
 }
 
-const ONCEMORE_ERRORS: [&str; 6] =
-    ["OncemoreError", "ProjectError", "MissingToolsError", "ToolFailedError", "Cancelled", "PsdError"];
+const ONCEMORE_ERRORS: [&str; 7] =
+    ["OncemoreError", "ProjectError", "MissingToolsError", "ToolFailedError", "DiscFaultsError", "Cancelled", "PsdError"];
 
 fn taken_apart(e: &PyErr) -> Raised {
     let (message, extra) = if let Some((m, x)) = e.message.split_once("\0\0") {
@@ -660,7 +660,11 @@ fn failed(e: &PyErr, rep: &mut Reporter) -> i32 {
         vec![("issues".into(), issues.filter(Json::truthy).unwrap_or(Json::Arr(vec![])))]
     } else {
         match r.extra.iter().find(|(k, _)| k == "details") {
-            Some((_, Json::Obj(d))) => d.clone(),
+            Some((_, Json::Obj(d))) => {
+                // (what the check stops says its code; the errors of 1.6 are as they were)
+                let code = r.extra.iter().find(|(k, v)| k == "code" && matches!(v.as_str(), Some("disc_faults" | "try_failed")));
+                d.iter().chain(code).cloned().collect()
+            }
             _ => vec![],
         }
     };

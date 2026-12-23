@@ -81,3 +81,9 @@ The free-space check runs in Rust everywhere Python has it: the build flow
 MCP's `import_media` (`space::check_here`). `space::disk_usage` asks the
 system. `ONCEMORE_TEST_FREE_SPACE=<bytes>` makes the disk look that full, for
 the tests (`full_disk` in tests/rust_gui_parity.py does the same to Python).
+
+## 2.0: `rust/src/tried/` has no Python twin
+
+The disc is tried before it is burned (DECISIONS §496) in the Rust engine alone: `oncemore try` and its options answer
+`needs_2_0` in Python, and `ONCEMORE_AS_1_6=1` leaves the step out. Nothing there is compared with Python; it is held against
+libdvdnav, libbluray and discs with planted faults (`tests/test_2_check*.py`).

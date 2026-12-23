@@ -470,6 +470,7 @@ oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # CSV の
 oncemore queue <project> <project> ... [--kind iso|folder] [--format dvd|bluray|web|mp4] [--fast] [--no-cache]   # 複数のプロジェクトを順にビルド
 oncemore request request.json                  # ビルド依頼（タイトル・チャプター・メニューの文字・字幕）を確認し、確認トークンを出す
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # それを作る（build --request も可）
+oncemore try <disc.iso | フォルダー> [--project P] [--every-picture] [--save FILE]   # できあがったディスクを試す。全ボタン・全チャプター・全タイトルをプレーヤーのように確かめ、問題があれば 5 で終わる（2.0）
 oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--copies N [--auto]] [--speed max|1-16] [--test] [--at HH:MM]   # イメージを空の DVD／BD に書き込み（macOS は hdiutil、他は growisofs）。N 枚、1 枚ごとに空のディスクを待つ。複数のドライブに同時に。テスト書き込み
 oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast]   # 共有用にタイトルを MP4 に（チャプター付き）。--joined で公演全体を 1 本に
 oncemore print-files <project> [--only jacket|label] [--case dvd|bluray] [--paper a4|letter] [-o DIR]   # ケースのジャケットとディスクのレーベルを PDF で exports/ に
@@ -629,7 +630,7 @@ Claude Desktop（`claude_desktop_config.json`）などの MCP クライアント
 `edit_project`（JSON Merge Patch）、`import_media`、`validate`、`preview_menu`（PNG）、`simulate`、
 `chapters_from_names`（`oncemore chapters` と同じ）、
 `import_psd`、`convert_chapter_menu`（`oncemore convert-chapter-menu` と同じ）、`project_templates` と `import_from_template`（`oncemore template list`／`import` と同じ）、`build` と `build_status`（バックグラウンドで実行。DVD／Blu-ray のイメージかフォルダーを
-`<project>/output` に作成）、`doctor`。不正になるプロジェクトは書き込まず、問題点をアシスタントに返して
+`<project>/output` に作成）、`try_disc`（できあがったディスクを試して報告する。2.0）、`doctor`。不正になるプロジェクトは書き込まず、問題点をアシスタントに返して
 直してもらいます。触るのはホームフォルダーの中だけです（`--root DIR` を繰り返して広げたり絞ったりできます）。
 接続したアシスタントを通す以外に、データがパソコンの外に出ることはありません。プロトコルは
 2026-07-28 版と、`initialize` で始まるそれ以前の版の両方に対応します。
@@ -1422,6 +1423,16 @@ DVD ナビゲーションライブラリ）でメニューのボタンを実際�
   試します。指定しなければ、これまでどおり 1 枚ごとに Return（または OK）です。書き込み中にアプリのページを開き直す（再読み込みする）と、
   書き込み中のドライブ、ドライブごとの書き込んだ枚数、自動で続く残りの枚数を引き継いでダイアログを表示します。そのときイメージを読めなければ、
   大きさを 0 B とは表示せず、省きます。
+* **書き込む前にディスクを試す** — ビルドのあとと、イメージを書き込む前に、できあがったディスクを oncemore が自分で再生し
+  ます。書こうとした内容ではなくイメージそのものを読み、すべてのメニューのすべてのボタン、チャプター、リモコンのキーを押し、
+  タイトルを最後まで読み、最初と最後と各チャプターの映像を開いて、プロジェクトと照らし合わせます。**問題があれば書き込みません**。
+  イメージは残り、**このまま書き込む…** で続けられます。結果には押した数が出て、**試した結果を見る** で報告を開けます。ディスク
+  に入っているとおりのメニューと各ボタンの行き先、タイトル、そして「見ていないもの」が並びます。音がどう聞こえるかと、お使いの
+  プレーヤーでの動きは、いつも「見ていないもの」に入ります。コマンドは `oncemore try disc.iso [--project DIR] [--every-picture]
+  [--save report.html]` です（問題があると終了コード 5）。`burn` は先に試し（`--no-try`、`--burn-anyway`）、`build` と `iso` は
+  `--try` で試します。**ファイル > ディスクを試す…** ではイメージ、フォルダー、ドライブのディスクを選べ、**書き込んだディスクを
+  試す…** では書き込んだディスクをイメージと比べます。ビルドの「書き込む前にディスクを試す」でやめられます。ウェブ版と MP4 は
+  試しません。（2.0）
 * **開始時刻** — `burn`・`iso`・`build` の `--at 22:30`（ビルドと書き込みダイアログの「開始時刻」）は、その時刻
   （過ぎていれば明日）まで待ってから始めます。アプリでは待っている処理が動いている 1 つの処理になり、Mac はスリープ
   せず、キャンセルで止められます。アプリは開いたままにしてください。ビルドは、始めたときに保存されていたプロジェクトを

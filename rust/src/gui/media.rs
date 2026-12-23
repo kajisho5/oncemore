@@ -1135,6 +1135,11 @@ fn at_of(body: &Body) -> Res<Json> {
     Ok(opt(body, "at", "at must be a time, HH:MM")?.map_or(Json::Null, Json::Str))
 }
 
+/// false said of what is on otherwise
+fn off(body: &Body, key: &str) -> bool {
+    get(body, key) == Json::Bool(false)
+}
+
 fn job_answer(ctx: &mut Ctx, id: &str) -> Res<()> {
     ctx.json(&obj(vec![("job", s(id))]));
     Ok(())
@@ -1157,7 +1162,7 @@ fn build(ctx: &mut Ctx) -> Res<()> {
     let device = opt(&body, "device", "device must be a string")?.map_or(Json::Null, Json::Str);
     let at = at_of(&body)?;
     let on = |k: &str| get(&body, k).truthy();
-    let job = ctx.app.start_build(&kind, on("fast"), !on("no_cache"), device, fmt, on("joined"), &at)?;
+    let job = ctx.app.start_build(&kind, on("fast"), !on("no_cache"), device, fmt, on("joined"), &at, !off(&body, "try"))?;
     job_answer(ctx, &job.id)
 }
 
@@ -1225,7 +1230,7 @@ fn queue(ctx: &mut Ctx) -> Res<()> {
     };
     let on = |k: &str| get(&body, k).truthy();
     let kind = get_or(&body, "kind", s("iso"));
-    let id = app.queue_add(&folder, &kind, fmt.as_deref(), on("fast"), on("no_cache"), on("joined"))?;
+    let id = app.queue_add(&folder, &kind, fmt.as_deref(), on("fast"), on("no_cache"), on("joined"), !off(&body, "try"))?;
     let q = queue_state(app);
     ctx.json(&obj(vec![("entry", Json::Str(id)), ("queue", q)]));
     Ok(())
@@ -1400,7 +1405,7 @@ fn update_reveal(ctx: &mut Ctx) -> Res<()> {
 // -- discs ------------------------------------------------------------------------------------
 
 /// Handler._image_arg
-fn image_arg(app: &App, value: &Json) -> Res<String> {
+pub(super) fn image_arg(app: &App, value: &Json) -> Res<String> {
     let value = match value.as_str().map(crate::unicode::strip) {
         Some(v) if !v.is_empty() => v,
         _ => return bad("missing disc image"),
@@ -1485,7 +1490,9 @@ fn burn_image(ctx: &mut Ctx) -> Res<()> {
     if on("test") {
         kept.push(("test".into(), Json::Bool(true)));
     }
-    let job = ctx.app.start_burn(&iso, device, &get(&body, "speed"), on("test"), on("wait_blank"), &at, kept)?;
+    let accepted = opt(&body, "accepted", "accepted must be a string")?;
+    let tries = (!off(&body, "try")).then_some(accepted);
+    let job = ctx.app.start_burn(&iso, device, &get(&body, "speed"), on("test"), on("wait_blank"), &at, kept, tries)?;
     let Json::Obj(mut info) = burn::image_info(&iso)? else { return Err(Fail::Drop("image_info".into())) };
     json::set(&mut info, "job", s(&job.id));
     ctx.json(&Json::Obj(info));

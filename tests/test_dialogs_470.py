@@ -8,7 +8,7 @@ import shutil
 import tempfile
 import unittest
 
-from tests import test_gui, test_seen_469
+from tests import press_all, test_gui, test_seen_469
 from tests.test_assistant import until
 
 try:
@@ -82,6 +82,11 @@ DIALOGS = {
     # 2.0 encode
     "encOthers": [(T1 + "encOthers(curTitle())", "#enc-use")],
     "newTitleFromMedia": [("newTitleFromMedia()", "#modal button.wide, #modal button")],
+    # (2.0: the disc that is tried; §496)
+    "triedView": [(press_all.VIEWS["tried"], ".tried-hot")],
+    "tryDiscBox": [("tryDiscBox()", "#td-list")],
+    "tryBurnedBox": [("tryBurnedBox({ path: '/x/a.iso' })", "#td-look")],
+    "tryShow": [("S.trying = { id: 'x', path: '/x/a.iso', events: [], done: true }; tryShow()", "#try-running")],
 }
 # (these say one thing, or that they are at work, and hold no value of the project)
 SAY_ONLY = {"quickDiscRun": "the steps of making a disc", "addSlideshow": "there are no pictures", "importPsd": "reading, a refusal, or how many buttons came",

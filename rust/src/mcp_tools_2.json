@@ -1,5 +1,6 @@
 [
  {
+<<<<<<< HEAD
   "name": "import_disc",
   "title": "Import a disc's titles",
   "description": "Take titles off a finished DVD or Blu-ray (its folder, a disc image, a disc in the drive) into a project, with their chapters, sound tracks and subtitles. Their files are copied into the project's media folder as they are; on a Blu-ray project a Blu-ray's titles are used without encoding. The project is made when the folder has none. With list: true nothing is copied and the disc's titles are given. A copy-protected disc is refused.",
@@ -67,6 +68,35 @@
     }
    },
    "required": [
+=======
+  "name": "try_disc",
+  "title": "Try a finished disc",
+  "description": "Try a disc image (.iso) or a folder with VIDEO_TS or BDMV as a player would, before it is burned: every button and chapter is pressed, every title is read to its end, and what comes is compared with the project. Returns what was found when the disc was tried already and has not changed since (a build tries its disc by itself); else it starts trying in the background and returns a job id: follow it with build_status, then ask again. Say plainly what was not looked at; a disc with faults should not be burned.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "disc": {
+     "type": "string",
+     "description": "The image or folder (absolute path, or one under the project folder)."
+    },
+    "compare": {
+     "type": "boolean",
+     "default": false,
+     "description": "Compare it with this project as it is now (a disc this project built is compared with it anyway)."
+    },
+    "every_picture": {
+     "type": "boolean",
+     "default": false,
+     "description": "Decode every picture too (slow)."
+    }
+   },
+   "required": [
+    "folder",
+>>>>>>> claude/2-check
     "disc"
    ],
    "additionalProperties": false
