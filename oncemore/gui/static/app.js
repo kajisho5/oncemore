@@ -167,7 +167,6 @@ const I18N = {
     subpictures: "Highlights:", subpictures_hint: "Show every button as it looks when not selected, selected or activated (the exact disc picture)",
     sp_normal: "Normal", sp_selected: "Selected", sp_activated: "Activated", overlap_hint: "This button's area overlaps another button: the remote may not reach one of them",
     whip_hint: "Drag to a title, menu or playlist (project panel or flowchart) to link it", flow_link_hint: "Drag from an item to another to link it: first play, “When it ends”, a button of a menu.", flow_move_hint: "{k}-drag a box to move it; the project keeps where it goes.", flow_reset: "Reset layout",
-    pick_button: "Which button links there?", unused: "Not used",
     // (§513)
     flow_no_start: "No link starts here. Drag from the disc, a title, a playlist or one of a menu's buttons.",
     flow_first_page: "The disc's start and the Title key open the first page of a menu. Drag to that page.",
@@ -183,6 +182,7 @@ const I18N = {
     cm_edit_none: "Left empty, the menu says “{x}” here.", cm_edit_none_go: "Pictures without any names…",
     multi_btn_hint: "Changes the {n} buttons among them.",
     flow_rest: "{n} more", flow_fewer: "Fewer", flow_go: "Open where it is set", flow_auto: "Back to automatic", flow_cut: "Take the link away",
+    pick_button: "Which button links there?", unused: "Not used",
     type_clips: "Timeline (clips)", type_timeline: "Timeline", type_chapter_menu: "Chapter menu", n_buttons: "{n} buttons", n_items: "{n} items", kind_video: "Video", kind_audio: "Audio", kind_image: "Still image", kind_subtitle: "Subtitles", kind_design: "Photoshop design", kind_font: "Font", col_name: "Name", col_type: "Type", col_duration: "Duration", col_buttons: "Buttons", col_first: "First play", fp_mark: "Played when the disc starts", col_chapters: "Chapters", col_transcode: "Encoding", buttons_of: "Buttons of {m}", chapters_of: "Chapters of {t}", status_transcoded: "Encoded", status_untranscoded: "At build", add_menu_short: "+ Menu", add_playlist_short: "+ Playlist", panel_menu: "Panel menu", menu_viewer: "Menu Viewer", layers_hint: "Open a menu to see its layers.", layers_made: "The app makes this menu, so it has no layers. Converted to ordinary menus, each picture and button has one.", timelines: "Timelines", preferences: "Preferences", cmd_preferences: "Preferences…", appearance: "Appearance", brightness: "Brightness", brightness_hint: "Lighter or darker interface greys (the menu and video pictures are not changed).", darker: "Darker", lighter: "Lighter", default: "Default", welcome: "Welcome", new_project_basic: "Basic", authoring_mode: "Authoring mode",
     m_file: "File", m_edit: "Edit", m_disc: "Disc", m_help: "Help",
     cmd_import_files: "Import files…", cmd_import_psd: "Import Photoshop design…", cmd_check: "Check project",
@@ -985,7 +985,6 @@ const I18N = {
     subpictures: "ハイライト：", subpictures_hint: "全ボタンを通常・選択中・決定時の見え方で表示（ディスクと同じ画）",
     sp_normal: "通常", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
     whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、「再生終了後」、メニューのボタン。", flow_move_hint: "{k} を押しながら箱をドラッグすると動かせます。置いた場所はプロジェクトに保存されます。", flow_reset: "配置を自動に戻す",
-    pick_button: "どのボタンからリンクしますか？", unused: "未使用",
     // (§513)
     flow_no_start: "ここから始まるリンクはありません。ディスク、タイトル、プレイリスト、メニューのボタンからドラッグしてください。",
     flow_first_page: "ディスク挿入時とタイトルキーで開けるのは、メニューの 1 ページ目です。1 ページ目までドラッグしてください。",
@@ -1001,6 +1000,7 @@ const I18N = {
     cm_edit_none: "空欄にすると、メニューには「{x}」と表示されます。", cm_edit_none_go: "名前を付けず、画像だけにする…",
     multi_btn_hint: "選択中のボタン {n} 個をまとめて変更します。",
     flow_rest: "ほか {n} 個", flow_fewer: "折りたたむ", flow_go: "設定する場所を開く", flow_auto: "自動に戻す", flow_cut: "リンクを外す",
+    pick_button: "どのボタンからリンクしますか？", unused: "未使用",
     type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", fp_mark: "ディスク挿入時に再生", col_chapters: "チャプター", col_transcode: "変換", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "変換済み", status_untranscoded: "ビルド時に変換", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", layers_made: "アプリが自動で作るメニューなので、レイヤーはありません。通常のメニューに変換すると、画像やボタンごとのレイヤーが出ます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
     m_file: "ファイル", m_edit: "編集", m_disc: "ディスク", m_help: "ヘルプ",
     cmd_import_files: "ファイルを読み込む…", cmd_import_psd: "Photoshop デザインを読み込む…", cmd_check: "プロジェクトをチェック",
