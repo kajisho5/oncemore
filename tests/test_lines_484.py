@@ -212,15 +212,15 @@ class TestOnTheStage(unittest.TestCase):
         m.move(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
         m.down()
         m.move(r["x"] + r["width"] / 2 + 50 * k, r["y"] + r["height"] / 2, steps=5)
-        # its words and its shape go together, while it is dragged too
+        # the shape by itself, from the first drag on and while it is dragged too (§91, §511): its button is chosen
         moved = self.page.evaluate("[document.querySelector('.stage .hl-area').offsetLeft, document.querySelector('.stage .el.button[data-i=\"4\"]').offsetLeft]")
         m.up()
-        until(self.page, "S.project.menus[0].buttons[4].x !== 400")
+        until(self.page, "S.project.menus[0].buttons[4].highlight_area.x !== 560")
         b = self.page.evaluate("S.project.menus[0].buttons[4]")
-        self.assertAlmostEqual(b["x"], 450, delta=2)
-        self.assertEqual(b["highlight_area"]["x"] - 560, b["x"] - 400)
+        self.assertAlmostEqual(b["highlight_area"]["x"], 610, delta=2)
+        self.assertEqual(b["x"], 400)
         self.assertAlmostEqual(moved[0], 610 * k, delta=3)
-        self.assertAlmostEqual(moved[1], 450 * k, delta=3)
+        self.assertAlmostEqual(moved[1], 400 * k, delta=3)
         self.assertEqual(self.page.evaluate("S.element"), {"kind": "button", "i": 4})
 
     def test_the_disc_picture_starts_where_the_disc_does(self):
