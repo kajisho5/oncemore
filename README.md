@@ -588,7 +588,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   so the row with focus or under the pointer stays the same (§393); a dialog's Esc gives focus back to where it was. The rows of
   **Layers** are one Tab stop in the same way. A dialog begins in its first field, and Enter there does what its main button does
   (a disc is burned by its button alone); in a list of folders a click steps into one or chooses a project, a double-click opens
-  the project (§515). Shift+F10 or the
+  the project; Pause and Cancel of what is being built or burned keep the focus while its progress is drawn (§515). Shift+F10 or the
   ContextMenu key opens the right-click menu of the row with focus, the
   Project panel's chosen row or the menu's chosen object, under it, with
   ↑ / ↓, Home / End, Enter and Esc. Right-click a title, menu or

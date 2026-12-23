@@ -976,7 +976,8 @@ right-click menu of the row with focus, the Project panel's chosen row or
 the menu's chosen object, under it; ↑ / ↓, Home / End and Enter work in it
 and Esc closes it. Esc closes a dialog, and focus goes back to where it was
 before the dialog opened. The rows of **Layers** are one stop of Tab too: ↑ / ↓,
-Home / End choose an object of the menu, and Delete takes it out.
+Home / End choose an object of the menu, and Delete takes it out. **Pause** and
+**Cancel** of what is being built or burned are reached with Tab as well.
 
 ## Menu reference {#reference}
 

@@ -3020,6 +3020,7 @@ function renderStatus() {
   const lost = assistProblems(nav).filter((x) => x.warn), rest = [...(S.check?.warnings || []).filter((w) => !said.has(w)), ...(mc.warnings || [])];
   const warns = [...lost, ...rest];
   const tl = S.tools, miss = [];
+  const kept = focusKept(bar);
   if (!tl.ffmpeg) miss.push("ffmpeg"); else if (tl.drawtext === false) miss.push("drawtext");
   if (!tl.iso) miss.push("ISO");
   // (the issues are a button that opens them, not a coloured word; §327)
@@ -3046,6 +3047,7 @@ function renderStatus() {
   };
   const stop = $("#st-cancel");
   const ps = $("#st-pause");
+  kept();
   if (ps) ps.onclick = async () => { const r = await pauseJob(!S.transcoding.paused); if (r != null && S.transcoding) { S.transcoding.paused = r; renderStatus(); } };
   if (stop) stop.onclick = async () => { if (await cancelJob(false) && S.transcoding) { S.transcoding.cancelling = true; renderStatus(); } };
 }
@@ -9048,6 +9050,7 @@ function rateTimelineHtml(s) {
 function renderBuild(m, jobOnly = false) {
   const job = S.job;
   const evs = S.jobEvents;
+  const kept = focusKept(m);
   const steps = [], progress = {}, details = {};
   for (const e of evs) {
     if (e.event === "step") steps.push(e);
@@ -9107,7 +9110,7 @@ function renderBuild(m, jobOnly = false) {
     if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(errText(e)));
   };
   const top = m.querySelector(".build-top"), jobBox = m.querySelector("#build-job");
-  if (jobOnly && top && jobBox) { top.innerHTML = topHtml; jobBox.innerHTML = jobHtml; bindJob(); return; }
+  if (jobOnly && top && jobBox) { top.innerHTML = topHtml; jobBox.innerHTML = jobHtml; bindJob(); kept(); return; }
   m.innerHTML = `<div class="build-panel">
     <div class="build-top">${topHtml}</div>
     <div id="build-job">${jobHtml}</div>
@@ -9191,6 +9194,13 @@ function renderBuild(m, jobOnly = false) {
   $("#build-at").onchange = (e) => (S.buildAt = e.target.value);     // (this start only, not saved: §233)
   bindQueue();
   bindJob();
+  kept();
+}
+// what has the focus has it again when its part of the page was drawn anew: that of a running job is, every moment, and
+// its Cancel and Pause could not be reached with the keyboard (§515)
+function focusKept(box) {
+  const a = document.activeElement, mark = (x) => x.id || Object.entries(x.dataset).join() || (x.name ? `${x.name}=${x.value}` : ""), was = box.contains(a) ? mark(a) : "";
+  return () => { if (was) (a.isConnected ? a : [...box.querySelectorAll(a.tagName)].find((x) => mark(x) === was))?.focus({ preventScroll: true }); };
 }
 // where the builds go: the disc's output folder (relative to the project, or a full path; §200)
 function outputDir() {
@@ -9259,12 +9269,12 @@ function jobTimes(j) {
 // a second one answers the first with false)
 function jobAsk(text, yes, no) {
   document.querySelector(".job-ask")?.answer(false);
-  const box = document.createElement("div");
+  const box = document.createElement("div"), kept = focusKept(document.body);
   box.className = "job-ask"; box.setAttribute("role", "alertdialog"); box.setAttribute("aria-modal", "false");
   box.innerHTML = `<p class="job-ask-text">${esc(text)}</p><div class="dlg-buttons"><span class="spacer"></span>${no ? `<button id="job-ask-no">${esc(no)}</button>` : ""}<button class="primary" id="job-ask-yes">${esc(yes)}</button></div>`;
   document.body.append(box);
   return new Promise((done) => {
-    box.answer = (v) => { box.remove(); done(v); };
+    box.answer = (v) => { box.remove(); kept(); done(v); };
     box.querySelector("#job-ask-yes").onclick = () => box.answer(true);
     if (no) box.querySelector("#job-ask-no").onclick = () => box.answer(false);
     box.onkeydown = (e) => { if (e.key === "Escape") { e.stopPropagation(); box.answer(false); } };
@@ -9347,7 +9357,7 @@ function queueShow(q) {
   }
   S.queue = q;
   const box = $("#queue-box");
-  if (box && S.leftTab === "build") { box.innerHTML = queueHtml(); bindQueue(); }
+  if (box && S.leftTab === "build") { const kept = focusKept(box); box.innerHTML = queueHtml(); bindQueue(); kept(); }
   syncBusy();
   clearTimeout(S.queueTimer); S.queueTimer = null;
   if (queueBusy()) S.queueTimer = setTimeout(loadQueue, 1000);
@@ -11407,6 +11417,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     const anyCopies = B.lanes.some((L) => L.copies);
     const logs = B.lanes.flatMap((L) => L.events.filter((e) => e.event === "log").map(logLine));
     const off = busy ? "disabled" : "";
+    const kept = focusKept($("#modal-body"));
     const also = S.burnAlso || [];
     $("#modal-body").innerHTML = `<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
       <div class="field"><span>${t("file")}</span><span class="mono" id="bi-path">${esc(info.path)}</span></div>
@@ -11443,6 +11454,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     $("#modal-body").querySelectorAll(".bi-cancel").forEach((b) => (b.onclick = () => cancel(B.lanes[Number(b.dataset.lane)])));
     // (another copy, or a try again after a failure: with a new blank disc)
     $("#bi-go").onclick = () => { if (!(anyCopies || anyError) || confirm(t("bi_insert"))) startAll(); };
+    kept();
   };
   const poll = async (L) => {
     if (S.burnImage !== B || !L.job) return;

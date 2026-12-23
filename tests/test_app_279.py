@@ -304,6 +304,10 @@ class TestBurnReconnect(unittest.TestCase):
             page.reload()
             page.locator("#bi-path", has_text="MY_DISC.iso").wait_for(timeout=120000)
             self.assertIn("DVD-Video", page.inner_text("#bi-kind"))
+            # (its dialog is drawn anew every moment, and Cancel keeps the focus; §515)
+            page.evaluate("() => { const b = $('#cancel-job'); b.focus(); b.first = true; }")
+            page.wait_for_function("() => $('#cancel-job') && !$('#cancel-job').first")
+            self.assertEqual(page.evaluate("document.activeElement.id"), "cancel-job")
             self.burner.gates["/dev/sr1"].set()
             # the count goes on from 2, and the copy after it starts by itself
             page.locator("#bi-state", has_text="4 copies burned").wait_for(timeout=30000)
