@@ -96,23 +96,30 @@ class TestLook(Case):
             self.yellow_gone(page)
 
     def test_focus_is_seen(self):
-        """Every stop of the Tab key has a ring of 2 px in the focus colour."""
+        """Every stop of the Tab key has a ring of 2 px in the focus colour, once round the whole window. (The status
+        bar's come last: WebKit, which leaves the buttons out, was at them after 45 presses, Chromium was not; §507)"""
         with self.page(self.serve(self.dir)) as page:
             self.open(page, press_all.VIEWS["button"])
             page.wait_for_selector("#inspector input")
             seen, bad = set(), []
-            for _ in range(45):
+            for _ in range(600):
                 page.keyboard.press("Tab")
                 got = page.evaluate("""() => { const e = document.activeElement, s = getComputedStyle(e);
                   const ring = getComputedStyle(document.documentElement).getPropertyValue("--c-focus").trim();
                   const probe = document.createElement("i"); probe.style.color = ring; document.body.append(probe);
                   const want = getComputedStyle(probe).color; probe.remove();
-                  return e === document.body ? null : [e.id || e.className || e.tagName, s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2 && s.outlineColor === want]; }""")
+                  const been = (window.__been ||= new WeakSet()), again = been.has(e); been.add(e);
+                  return e === document.body ? null : [e.id || e.className || e.tagName, s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2 && s.outlineColor === want, again]; }""")
+                if got and got[2]:
+                    break
                 if got:
                     seen.add(got[0])
                     if not got[1]:
                         bad.append(got[0])
+            else:
+                self.fail("the Tab key did not come round")
             self.assertGreater(len(seen), 10)
+            self.assertIn("st-issues", seen)
             self.assertEqual(bad, [])
 
     def test_chosen_can_be_read(self):

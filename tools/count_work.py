@@ -92,6 +92,8 @@ class Counted:
                 os.chmod(os.path.join(shims, name), 0o755)
                 os.utime(os.path.join(shims, name), (1.7e9, 1.7e9))    # (a program installed long ago)
         e = {k: v for k, v in os.environ.items() if not re.fullmatch(r"ONCEMORE_(FF|XORR|GENI|MKIS).*", k)}
+        # (named as well: on a Mac the engine takes an ffmpeg of its own places before the one on PATH)
+        e.update({"ONCEMORE_" + n.upper(): os.path.join(shims, n) for n in ("ffmpeg", "ffprobe") if n in os.listdir(shims)})
         e.update({"PATH": shims + os.pathsep + e.get("PATH", ""), "HOME": self.home, "ONCEMORE_UPDATE_AT_START": "0",
                   "ONCEMORE_CONFIG": os.path.join(self.home, "config"), "ONCEMORE_CACHE": os.path.join(self.home, "cache"),
                   "ONCEMORE_TEMPLATES": os.path.join(self.home, "library", "templates"),

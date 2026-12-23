@@ -191,16 +191,24 @@ class TestInThePage(unittest.TestCase):
             self.assertEqual(self.errors, [])
             browser.close()
 
-    def test_the_timeline_s_times_have_room_for_the_mac_s_figures(self):
+    def test_the_times_have_room_for_the_mac_s_figures(self):
         with sync_playwright() as p:
             browser, page = self.open(p)
             page.evaluate("select('title', 't1')")
-            until(page, "document.querySelectorAll('.tl-tcs .tc-amber').length === 2")
+            until(page, "document.querySelectorAll('.tl-tcs .tc-amber').length === 2 && !!document.querySelector('#tc-input')")
+            page.click("#left-tabs [data-lt=timelines]")
+            page.locator(".crow").first.wait_for()
             # (San Francisco's figures of one width are 0.618 of their size wide; another machine's are narrower)
-            wide = page.evaluate("""() => { for (const b of document.querySelectorAll('.tl-tcs .tc-amber')) {
-                const w = b.getBoundingClientRect().width / b.textContent.length; b.style.letterSpacing = Math.max(0, 0.618 * parseFloat(getComputedStyle(b).fontSize) - w) + 'px'; }
-              const box = document.querySelector('.tl-tcs'); return [box.scrollWidth, box.clientWidth]; }""")
-            self.assertLessEqual(*wide)
+            page.add_style_tag(content=".mono, .tc-amber { letter-spacing: calc(0.618em - 1ch); }")
+            # of each: how much wider the text is than the place it is seen in
+            over = page.evaluate("""() => {
+              const cut = (el) => { let far = -Infinity; const r = document.createRange(); r.selectNodeContents(el); const t = r.getBoundingClientRect();
+                for (let x = el; x && x !== document.body; x = x.parentElement) if (getComputedStyle(x).overflowX !== "visible") far = Math.max(far, t.right - x.getBoundingClientRect().right); return far; };
+              const field = document.querySelector("#tc-input"), box = document.querySelector(".tl-tcs");
+              return { monitor: field.scrollWidth - field.clientWidth, timeline: box.scrollWidth - box.clientWidth,
+                chapters: Math.max(...[...document.querySelectorAll(".crow .c-type")].map(cut)) }; }""")
+            for what, n in over.items():
+                self.assertLessEqual(n, 0, over)
             self.assertEqual(self.errors, [])
             browser.close()
 
