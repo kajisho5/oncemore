@@ -5,6 +5,7 @@ import itertools
 import json
 import os
 import re
+import subprocess
 import unittest
 from unittest import mock
 
@@ -161,6 +162,19 @@ class Filled(Designed):
                     linked |= {b["action"] for b in m["buttons"]}
                 for i in range(1, n + 1):
                     self.assertTrue(n == 1 or f"title:t{i}" in linked, f"{where}: t{i} is on no menu")
+
+    def test_a_heading_is_broken_between_its_words(self):
+        # ("Winter fair" was "Winte" over "r fair": its lines are made as even as they can be, which went below the widest word)
+        d = self.made(titles(2))
+        server = self.serve(d)
+        for disc, heading in itertools.product(({"aspect": "16:9"}, {"aspect": "4:3"}), ("Winter fair", "Graduation day", "Above the clouds", "ピアノ発表会 Internationale Musiktage")):
+            project = dict(self.read(d), disc={"label": "T", "standard": "NTSC", **disc})
+            for x in self.filled(server, project, {"heading": heading, "sub": "2026", "lang": "ja" if heading[0] == "ピ" else "en"}):
+                for t in (t for m in x["set"]["menus"][:1] for t in m.get("texts", []) if t.get("role") == "heading" and not t.get("vertical")):
+                    said, whole = (re.findall("[A-Z]+", w.upper()) for w in (t["text"], heading))
+                    if t["text"].endswith("…"):
+                        said, whole = said[:-1], whole[:len(said) - 1]
+                    self.assertEqual(said, whole, f"{x['id']} {disc}: {t['text']!r}")
 
     def test_the_disc_takes_each_design_without_a_warning(self):
         for aspect, n in (("16:9", 3), ("4:3", 9)):
@@ -331,11 +345,9 @@ class Shipped(unittest.TestCase):
 
     def test_the_mac_app_holds_them(self):
         with open(os.path.join(ROOT, "macos", "build_app.sh"), encoding="utf-8") as f:
-            script = f.read()
-        # (the package's data files are copied but for these: neither the fonts nor the designs are among them)
-        left_out = re.search(r"find oncemore (.+?) -prune -o -type f", script)
-        self.assertIsNotNone(left_out)
-        self.assertNotRegex(left_out[1], "font|design|ttf|json")
+            find = re.search(r'cd "\$ROOT" && (find oncemore .*? -print)\)', f.read(), re.S).group(1)
+        held = subprocess.run(["bash", "-c", find], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\n")
+        self.assertLessEqual({f"oncemore/fonts/{x}" for x in os.listdir(FONTS)} | {"oncemore/designs.json"}, set(held))
         with open(os.path.join(ROOT, "macos", "Credits.html"), encoding="utf-8") as f:
             self.assertIn("Open Font License", f.read())
 
