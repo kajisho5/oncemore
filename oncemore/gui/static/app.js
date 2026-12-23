@@ -60,7 +60,7 @@ const I18N = {
     shape: "Rectangle", height: "Height", fill: "Fill", opacity: "Opacity",
     box_width: "Box width", box_height: "Column length", box_none: "none", vertical_text: "Vertical", underline: "Underline", strikethrough: "Strikethrough",
     box_hint: "With a box width (a column length when vertical), lines are broken to fit it, keeping stops, closing brackets and small kana off the start of a line.",
-    paragraph: "Paragraph", para_align: "Lines", para_left: "Left", para_center: "Centre", para_right: "Right", line_spacing: "Line spacing", paragraph_hint: "Each line of the text is a line on the menu (Return starts a new one); X is the paragraph's left edge.",
+    paragraph: "Paragraph", para_align: "Lines", para_left: "Left", para_center: "Centre", para_right: "Right", line_spacing: "Line spacing", paragraph_hint: "Each line of the text is a line on the menu (Return starts a new one); X is the paragraph's left edge. Lines sets the lines against each other; for a single line, give a box width.",
     text_style: "Text style", font: "Font", disc_font: "Disc font", disc_font_hint: "The font of the menus' texts and buttons (unless they have their own) and of text subtitles (unless the subtitle look has its own). Auto picks one that has every character.", outline: "Outline", shadow: "Shadow",
     font_hint: "Add .ttf / .otf files to the project (drop them on the window) to use them here.",
     bold: "Bold", italic: "Italic", letter_spacing: "Letter spacing", size_hint: "2 to 576. Under 12 is hard to read on a TV: check it in the preview.", thumb_size_hint: "A picture under about 40 pixels high is hard to make out on a TV.", style_hint: "Outline 1 to 150 px, shadow 0 to 720 px, letter spacing -720 to 720 px.", range_value: "A number", range_note: "{what}: {v} is outside {lo} to {hi}, so {n} is kept.", range_note_min: "{what}: {v} is under {lo}, so {n} is kept.", kerning: "Kerning",
@@ -773,6 +773,14 @@ const I18N = {
     np_empty_hint: "A project with nothing in it yet. To start from the template chosen above, press Create from template.",
     undone: "Undone: {what}", redone: "Redone: {what}", chg_titles: "title “{n}”", chg_menus: "menu “{n}”", chg_playlists: "playlist “{n}”", chg_disc: "the disc's settings", chg_order: "the order", chg_more: " and {n} more",
     why_last_button: "A menu keeps at least one button, so its last button is not deleted.", deleted_undo: "Deleted. Edit > Undo brings it back.",
+    // (what a thing on a menu cannot be or do, and what to do instead; §511)
+    text_needs_words: "A text needs words, so the old ones are back. To take the text away, choose it and press Delete.",
+    button_needs_look: "A button needs words or a picture to be seen, so it says “{w}”.",
+    label_one_line: "A button's words stand on one line on the disc; under a thumbnail they can stand on two.",
+    thumb_gone: "A thumbnail shows the title or chapter its button plays. This button plays none now, so its thumbnail is gone.",
+    thumb_no_turn: "A thumbnail always stands upright. Words, pictures and rectangles on the menu can be turned.",
+    stack_front: "It cannot come further forward. From the back: rectangles, pictures, thumbnails, words.",
+    stack_back: "It cannot go further back. From the back: rectangles, pictures, thumbnails, words.",
     page_deleted_undo: "Deleted page {p} and the {n} object(s) on it. Edit > Undo brings them back.",
     why_chapter_near: "Not added: there is a chapter point within half a second of the playhead.", name_empty: "Type a name first.",
     why_delete_key: "The Delete key does not delete a title, menu or playlist. Use Edit > Delete, the trash button or the right-click menu.",
@@ -848,7 +856,7 @@ const I18N = {
     shape: "長方形", height: "高さ", fill: "塗り", opacity: "不透明度",
     box_width: "ボックスの幅", box_height: "列の長さ", box_none: "なし", vertical_text: "縦書き", underline: "下線", strikethrough: "取り消し線",
     box_hint: "ボックスの幅（縦書きでは列の長さ）を入れると、その中に収まるように改行します。句読点・閉じ括弧・小書きの仮名は行頭に来ないようにします。",
-    paragraph: "段落", para_align: "行揃え", para_left: "左揃え", para_center: "中央揃え", para_right: "右揃え", line_spacing: "行間", paragraph_hint: "テキストの各行がメニューの 1 行になります（Return で改行）。X は段落の左端です。",
+    paragraph: "段落", para_align: "行揃え", para_left: "左揃え", para_center: "中央揃え", para_right: "右揃え", line_spacing: "行間", paragraph_hint: "テキストの各行がメニューの 1 行になります（Return で改行）。X は段落の左端です。行揃えは行どうしの揃えです。1 行だけのときは、ボックスの幅を入れると効きます。",
     text_style: "文字のスタイル", font: "フォント", disc_font: "ディスクのフォント", disc_font_hint: "メニューのテキストとボタン（個別のフォントが無いもの）と文字の字幕（字幕のフォントを指定していないとき）のフォント。自動なら全文字を描けるフォントを選びます。", outline: "縁取り", shadow: "影",
     font_hint: ".ttf / .otf ファイルをプロジェクトに読み込む（ウィンドウにドロップ）と、ここで選べます。",
     bold: "太字", italic: "斜体", letter_spacing: "文字間隔", size_hint: "2〜576。12 より小さいとテレビでは読みにくくなります。プレビューで確かめてください。", thumb_size_hint: "高さがおよそ 40 ピクセルより小さい絵は、テレビでは見分けにくくなります。", style_hint: "境界線は 1〜150 px、影は 0〜720 px、文字間隔は -720〜720 px。", range_value: "数値", range_note: "{what}：{v} は {lo}〜{hi} の範囲外なので、{n} にしました。", range_note_min: "{what}：{v} は {lo} より小さいので、{n} にしました。", kerning: "カーニング",
@@ -1553,6 +1561,14 @@ const I18N = {
     np_empty_hint: "何も入っていないプロジェクトを作ります。上で選んだテンプレートから作るときは「テンプレートから作成」を押してください。",
     undone: "取り消しました：{what}", redone: "やり直しました：{what}", chg_titles: "タイトル「{n}」", chg_menus: "メニュー「{n}」", chg_playlists: "プレイリスト「{n}」", chg_disc: "ディスクの設定", chg_order: "並び順", chg_more: " ほか {n} 件",
     why_last_button: "メニューにはボタンが 1 つ以上必要なので、最後のボタンは削除しません。", deleted_undo: "削除しました。「編集」＞「取り消す」で戻せます。",
+    // (§511)
+    text_needs_words: "文字を空にはできないので、元の文字に戻しました。文字をなくすときは、選んで Delete キーを押してください。",
+    button_needs_look: "ボタンには文字か画像が必要なので、文字を「{w}」にしました。",
+    label_one_line: "ディスクでは、ボタンの文字は 1 行になります。サムネイルの下の文字は 2 行にできます。",
+    thumb_gone: "サムネイルは、ボタンが再生するタイトルやチャプターの絵です。このボタンは再生しなくなったので、サムネイルを外しました。",
+    thumb_no_turn: "サムネイルは回せません。メニューに置いた文字・画像・長方形は回せます。",
+    stack_front: "これより前には出せません。奥から順に、長方形、画像、サムネイル、文字と重なります。",
+    stack_back: "これより後ろには下げられません。奥から順に、長方形、画像、サムネイル、文字と重なります。",
     page_deleted_undo: "ページ {p} とその上の {n} 個のオブジェクトを削除しました。「編集」＞「取り消す」で戻せます。",
     why_chapter_near: "追加しませんでした：再生位置から 0.5 秒以内にチャプターポイントがあります。", name_empty: "先に名前を入力してください。",
     why_delete_key: "Delete キーではタイトル・メニュー・プレイリストは削除しません。「編集」＞「削除」、ゴミ箱ボタン、または右クリックメニューを使ってください。",
@@ -2341,6 +2357,34 @@ function moveArea(o, x0, y0, alone = false) {
     a.x = Math.max(0, Math.min(Math.max(a.x, 720 - a.w), a.x + dx));
     a.y = Math.max(0, Math.min(Math.max(a.y, discH() - a.h), a.y + dy));
   }
+}
+// a button with no words, picture or thumbnail could not be seen, and the disc refuses it: it gets
+// words, its old ones (`words`) or what it plays, and that is said (after `why`; §511)
+function keepSeen(b, words = "", why = "", quiet = false) {
+  const old = !!String(words ?? "").trim();
+  if (!(String(b.label ?? "").trim() || b.image || b.highlight_image || b.thumbnail)) {
+    b.label = old ? words : /^(title|chapter|menu|playlist):./.test(b.action || "") ? linkLabel(b.action) : "BUTTON";
+    why = `${why} ${t("button_needs_look", { w: oneLine(b.label) })}`.trim();
+  }
+  if (why && !quiet) sayNote(why, !old);
+}
+// a button's words as they were typed, on the menu or in Properties (`was`: those before)
+function wordsTyped(b, was) {
+  if (!String(b.label ?? "").trim()) delete b.label;
+  keepSeen(b, was);
+  if (!b.thumbnail && !b.image && /[\r\n]/.test(String(b.label ?? "").trim())) sayNote(t("label_one_line"));
+}
+// a button plays something else, by whichever way it was linked (Properties, a drop, the pick whip, the
+// Flowchart): what the new link cannot have goes. `quiet`: the caller has said it (§511)
+function setLink(b, action, quiet = false) {
+  const title = (x) => String(x || "").split(":")[1], other = title(b.action) !== title(action);
+  b.action = action;
+  const gone = !!b.thumbnail && !/^(title|chapter):/.test(action);
+  if (gone) delete b.thumbnail; else if (b.thumbnail && other) delete b.thumbnail.time;     // (a scene of the other title)
+  if (!/^(title|chapter):/.test(action)) delete b.override;                             // need a title / chapter
+  if (/^(audio|subtitle):/.test(action)) { delete b.audio; delete b.subtitle; }         // already a switch
+  if (!TRANSITION_RE.test(action)) { delete b.transition; delete b.transition_effect; delete b.transition_duration; }   // nothing to lead into
+  keepSeen(b, "", gone ? t("thumb_gone") : "", quiet);
 }
 // how far of (dx, dy) an object can go; a button and its thumbnail stop at the
 // frame's edge together. part: "pic" or "words" alone, else both
@@ -3770,6 +3814,12 @@ function offsetMax(menu) {
 }
 function fieldName(inp) {
   return (inp?.closest?.("label.field")?.querySelector("span")?.textContent || "").trim();
+}
+// a place or a size typed for an object of a menu: brought onto its picture and said; emptied, the one
+// there was (`was`) stays, as an object cannot be without it (§511)
+function keepPlace(o, key, was, inp) {
+  const lim = { x: [0, 719], y: [0, discH() - 1], w: [1, 720], h: [1, discH()] }[key];
+  if (lim) o[key] = clampSay(o[key], ...lim, true, fieldName(inp)) ?? was[key];
 }
 function sayRange(what, v, lo, hi, n) {
   const note = t(hi == null ? "range_note_min" : "range_note", { what: what || t("range_value"), v, lo, hi, n });
@@ -5844,9 +5894,9 @@ function flowLink(src, action, ev, btn = null) {
   if (kind === "menu") {
     const menu = (P().menus || []).find((x) => x.id === id);
     if (!menu || action === `menu:${id}`) return;
-    if (btn != null) return commit((p) => { p.menus.find((x) => x.id === id).buttons[btn].action = action; });
+    if (btn != null) return commit((p) => { setLink(p.menus.find((x) => x.id === id).buttons[btn], action); });
     openPopup(ev.clientX, ev.clientY, [{ label: t("pick_button"), disabled: true, run: () => {} }, "-",
-      ...menu.buttons.map((b, i) => ({ label: `${i + 1}. ${buttonName(b)} → ${linkLabel(action)}`, run: () => commit((p) => { p.menus.find((x) => x.id === id).buttons[i].action = action; }) }))]);
+      ...menu.buttons.map((b, i) => ({ label: `${i + 1}. ${buttonName(b)} → ${linkLabel(action)}`, run: () => commit((p) => { setLink(p.menus.find((x) => x.id === id).buttons[i], action); }) }))]);
   }
 }
 
@@ -7324,10 +7374,12 @@ function renderMenu(m) {
     };
     node.onblur = () => {
       node.onblur = node.onkeydown = null; node.contentEditable = "false"; node.classList.remove("editing");
-      const v = node.innerText.replace(/\n+$/, "");
-      if (v === was || !v.trim()) { renderMain(); return; }
-      if (k.kind === "button") offerName(menu.buttons[k.i], v);
-      commit((p) => { const it = listOf(p.menus.find((x) => x.id === menu.id), k.kind)[k.i]; if (k.kind === "text") it.text = v; else it.label = v; });
+      const v = node.innerText.replace(/\n+$/, ""), b = k.kind === "button" ? menu.buttons[k.i] : null;
+      if (v === was) { renderMain(); return; }
+      // (emptied: the old words come back and it is said, as in Properties; a button with a thumbnail can be without)
+      if (!v.trim() && !b?.thumbnail) { sayNote(b ? t("button_needs_look", { w: oneLine(was) }) : t("text_needs_words")); renderMain(); return; }
+      if (b) offerName(b, v);
+      commit((p) => { const it = listOf(p.menus.find((x) => x.id === menu.id), k.kind)[k.i]; if (!b) it.text = v; else { it.label = v; wordsTyped(it, was); } });
     };
   };
   stage.addEventListener("dblclick", (ev) => {
@@ -8204,7 +8256,7 @@ function renderMenuInspector(el) {
     return;
   }
   if (sel && sel.kind === "image") {
-    const it = (menu.images || [])[sel.i];
+    const it = (menu.images || [])[sel.i], was = { ...it };
     if (!it) { S.element = null; return renderMenuInspector(el); }
     el.innerHTML = `<h2>${t("picture")}</h2><div class="hint">${esc(t("picture_hint"))}</div>
       <label class="field"><span>${t("file")}</span>${selectHtml("file", mediaOf("image").map((x) => [x, x.replace(/^media\//, "")]), it.file, 'data-k="file" data-mk="image"')}</label>
@@ -8220,14 +8272,16 @@ function renderMenuInspector(el) {
       ${animateHtml(it, "image")}
       ${pageHtml(menu, it)}${transformHtml(it, "image")}
       <button class="danger" id="del-el">${t("delete")}</button>`;
-    bindFields(el, (p) => find(p).images[sel.i], { numeric: ["x", "y"] });
+    bindFields(el, (p) => find(p).images[sel.i], { numeric: ["x", "y"], onAfter: (p, key) => keepPlace(find(p).images[sel.i], key, was, el.querySelector(`[data-k="${key}"]`)) });
     bindTransform(el, (p) => find(p).images[sel.i]);
     bindAnimate(el, (p) => find(p).images[sel.i]);
     bindAdjust(el, (p) => find(p).images[sel.i], "adjust");
     bindPage(el, (p) => find(p).images[sel.i]);
     const resize = (which) => commit((p) => {
-      const x = find(p).images[sel.i], ratio = x.h / x.w;
-      const v = Math.max(1, Math.round(Number($(which === "w" ? "#pic-w" : "#pic-h").value) || 1));
+      const x = find(p).images[sel.i], ratio = x.h / x.w, inp = $(which === "w" ? "#pic-w" : "#pic-h"), H = discH(), keep = $("#pic-ratio").checked;
+      // (no larger than the menu, the other side too when the proportions are kept; §511)
+      const most = Math.max(1, Math.floor(which === "w" ? Math.min(720, keep ? H / ratio : 720) : Math.min(H, keep ? 720 * ratio : H)));
+      const v = clampSay(inp.value === "" ? undefined : Number(inp.value), 1, most, true, fieldName(inp)) ?? x[which];
       if (which === "w") { x.w = Math.min(720, v); if ($("#pic-ratio").checked) x.h = Math.max(1, Math.min(discH(), Math.round(x.w * ratio))); }
       else { x.h = Math.min(discH(), v); if ($("#pic-ratio").checked) x.w = Math.max(1, Math.min(720, Math.round(x.h / ratio))); }
     });
@@ -8238,7 +8292,7 @@ function renderMenuInspector(el) {
     return;
   }
   if (sel && sel.kind === "shape") {
-    const it = (menu.shapes || [])[sel.i];
+    const it = (menu.shapes || [])[sel.i], was = { ...it };
     if (!it) { S.element = null; return renderMenuInspector(el); }
     const c = it.color || "#00000080";
     el.innerHTML = `<h2>${t("shape")}</h2>
@@ -8254,7 +8308,7 @@ function renderMenuInspector(el) {
       </div>
       ${pageHtml(menu, it)}${transformHtml(it, "shape")}
       <button class="danger" id="del-el">${t("delete")}</button>`;
-    bindFields(el, (p) => find(p).shapes[sel.i], { numeric: ["x", "y", "w", "h"] });
+    bindFields(el, (p) => find(p).shapes[sel.i], { numeric: ["x", "y", "w", "h"], onAfter: (p, key) => keepPlace(find(p).shapes[sel.i], key, was, el.querySelector(`[data-k="${key}"]`)) });
     bindTransform(el, (p) => find(p).shapes[sel.i]);
     bindPage(el, (p) => find(p).shapes[sel.i]);
     const setColor = () => commit((p) => {
@@ -8351,19 +8405,21 @@ function renderMenuInspector(el) {
       S.element = { kind: "button", i: to }; S.sels = [S.element];
       renderMain(); renderInspector();
     };
-    const at = { x: it.x, y: it.y }, wasBtn = sel.kind === "button" ? { ...it } : null;       // (where it was: a drawn highlight moves with it)
+    const at = { x: it.x, y: it.y }, was = { ...it }, wasBtn = sel.kind === "button" ? was : null;       // (where it was: a drawn highlight moves with it)
     bindNameOffer();
     bindFields(el, (p) => (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i], {
       numeric: ["x", "y", "size", "width", "height", "audio", "subtitle", "line_spacing", "transition_duration"],
       onAfter: (p, key) => {
         const o = (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i];
-        if (key === "label" && wasBtn) offerName(wasBtn, o.label);
+        if (key === "label" && wasBtn) { offerName(wasBtn, o.label); wordsTyped(o, wasBtn.label); }
+        if (key === "text" && !String(o.text ?? "").trim()) { o.text = was.text || "TEXT"; sayNote(t("text_needs_words")); }
         for (const k of ["vertical", "underline", "strikethrough"]) if (key === k && !o[k]) delete o[k];
         if (key === "vertical") { delete o.width; delete o.height; }   // (the box runs the other way)
         if (key === "align" && o.align === "left") delete o.align;
         // (what the project takes, said when brought into it: the frame's
         // place, a size 2 to 576, a box or a picture 1 px or more; §310)
-        const lim = { x: [0, 719], y: [0, 575], size: [2, 576], line_spacing: [-576, 576],
+        if (key === "x" || key === "y") keepPlace(o, key, was, el.querySelector(`[data-k="${key}"]`));
+        const lim = { size: [2, 576], line_spacing: [-576, 576],
           width: [1, 720], height: [1, 576] }[key];
         if (lim && o[key] !== undefined) o[key] = clampSay(o[key], ...lim, true, fieldName(el.querySelector(`[data-k="${key}"]`)));
         if (key === "line_spacing" && !o.line_spacing) delete o.line_spacing;
@@ -8371,10 +8427,9 @@ function renderMenuInspector(el) {
         if (key === "x" || key === "y") moveArea(o, at.x, at.y, !!thumbPart(o));
         if (key === "highlight") setHighlight(o, o.highlight, sel.i);
         if (key === "highlight_image" && o.highlight_image) { delete o.highlight_area; if (o.highlight === "drawn") delete o.highlight; }
+        if (key === "highlight_image") keepSeen(o);
         if (key === "auto_activate" && !o.auto_activate) delete o.auto_activate;
-        if (key === "action" && !/^(title|chapter):/.test(o.action)) { delete o.thumbnail; delete o.override; }   // need a title / chapter
-        if (key === "action" && /^(audio|subtitle):/.test(o.action)) { delete o.audio; delete o.subtitle; }      // already a switch
-        if (key === "action" && !TRANSITION_RE.test(o.action)) { delete o.transition; delete o.transition_effect; }   // nothing to lead into
+        if (key === "action") { const to = o.action; o.action = was.action; setLink(o, to); }
         if (key === "transition" && o.transition) delete o.transition_effect;                                    // a video instead
         if (!o.transition_effect || (key === "transition_duration" && o.transition_duration === 1)) delete o.transition_duration;
         if (key === "transition_duration" && Number.isFinite(o.transition_duration)) o.transition_duration = Math.min(isBD() ? Infinity : 1800, Math.max(0.2, o.transition_duration));   // (as a menu's length; §317)
@@ -8386,20 +8441,23 @@ function renderMenuInspector(el) {
       if (!a) return;
       if (k === "form") { if (inp.value === "ellipse") a.form = "ellipse"; else delete a.form; }
       else if (k === "filled") { if (inp.checked) delete a.filled; else a.filled = false; }
-      else if (inp.value !== "") a[k] = Math.max(k === "w" || k === "h" ? 4 : 0, Math.round(Number(inp.value)));
+      else {      // (inside the menu whole, as the disc takes it; said when brought there; §511)
+        const lim = { x: [0, 720 - a.w], y: [0, discH() - a.h], w: [4, 720 - a.x], h: [4, discH() - a.y] }[k];
+        a[k] = clampSay(inp.value === "" ? undefined : Number(inp.value), ...lim, true, fieldName(inp)) ?? a[k];
+      }
     })));
     const thSet = (fn) => commit((p) => { const o = find(p).buttons[sel.i]; fn(o); });
     if ($("#th-edit")) $("#th-edit").onclick = editThumbnail;
     if ($("#th-apart")) $("#th-apart").onchange = (e) => { S.thumbApart = e.target.checked; };
     if ($("#th-on")) $("#th-on").onchange = (e) => thSet((o) => {
-      if (!e.target.checked) { delete o.thumbnail; return; }
+      if (!e.target.checked) { delete o.thumbnail; keepSeen(o); return; }
       const w = 144, h = thumbHigh(w);
       o.thumbnail = { x: Math.min(o.x, 720 - w), y: Math.max(0, Math.min(o.y - h - 8, discH() - h)), w, h };
     });
     el.querySelectorAll("[data-th]").forEach((inp) => (inp.onchange = () => thSet((o) => {
       const k = inp.dataset.th, raw = inp.value === "" ? undefined : Number(inp.value);
       // (the rectangle the project takes, said when brought into it; §310)
-      const lim = { x: [0, 719], y: [0, 575], w: [1, 720], h: [1, 576] }[k];
+      const lim = { x: [0, 719], y: [0, discH() - 1], w: [1, 720], h: [1, discH()] }[k];
       const v = lim && raw !== undefined ? clampSay(raw, ...lim, true, fieldName(inp)) : raw === undefined || Number.isFinite(raw) ? raw : undefined;
       if (v === undefined && k === "time") delete o.thumbnail.time; else if (v !== undefined) o.thumbnail[k] = k === "time" ? Math.max(0, v) : v;
     })));
@@ -9592,7 +9650,7 @@ function renderLayers() {
   body.innerHTML = `<div class="layer-bulk"><button class="small" id="layers-show-all" ${anyHidden ? "" : greyed("why_none_hidden")}>${esc(t("layers_show_all"))}</button> <button class="small" id="layers-hide-others" ${picked && anyOther ? "" : greyed("why_choose_layer")}>${esc(t("layers_hide_others"))}</button></div>
     ${paged ? `<div class="layer-group">${esc(t("page_of", { n: curPage(menu), m: pagesOf(menu) }))}</div>` : ""}
     <div class="layer-group">${t("buttons")} (${count(bs)})</div>${rows(bs, (b, i) => row("button", i, b.image || (b.thumbnail && !b.label) ? "▣" : b.label ? "◉" : "⬚", buttonName(b) + every(b), linkName(b.action), bs.length))}
-    ${count(ts) ? `<div class="layer-group">${t("texts")} (${count(ts)})</div>${rows(ts, (x, i) => row("text", i, "T", x.text + every(x), "", ts.length))}` : ""}
+    ${count(ts) ? `<div class="layer-group">${t("texts")} (${count(ts)})</div>${rows(ts, (x, i) => row("text", i, "T", (oneLine(x.text ?? "") || t("text")) + every(x), "", ts.length))}` : ""}
     ${count(ims) ? `<div class="layer-group">${t("pictures")} (${count(ims)})</div>${rows(ims, (x, i) => row("image", i, "▨", x.file.replace(/^media\//, "") + every(x), "", ims.length))}` : ""}
     ${count(ss) ? `<div class="layer-group">${t("shapes")} (${count(ss)})</div>${rows(ss, (x, i) => row("shape", i, "■", `${t("rectangle")} ${i + 1}` + every(x), "", ss.length))}` : ""}
     <div class="layer-group">${t("background")}</div><div class="layer-row" ${seen("menuback", "ctx_background")}><span class="ico">▤</span><span class="nm">${esc(menuShown(menu).background_video || menuShown(menu).background || themed(menuShown(menu), "background_color", "#000000"))}</span></div>`;
@@ -10312,14 +10370,14 @@ async function drawRouting(stage, menu, scale, sx) {
     let over = null;
     const move = (e) => {
       line.setAttribute("x2", e.clientX - r.left); line.setAttribute("y2", e.clientY - r.top);
-      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".stage .el.button");
+      const el = document.elementsFromPoint(e.clientX, e.clientY).map(stageButton).find(Boolean) || null;      // (under the arrows too)
       if (el !== over) { over?.classList.remove("drop-target"); el?.classList.add("drop-target"); over = el; }
     };
     const up = (e) => {
       move(e);
       window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
       line.remove(); over?.classList.remove("drop-target");
-      const to = over && menu.buttons[Number(over.dataset.i)];
+      const to = over && menu.buttons[stageButtonAt(over)];
       if (!to || to.id === bid) return;
       commit((p) => { const b = p.menus.find((x) => x.id === menu.id).buttons.find((x) => x.id === bid); b.nav = { ...(b.nav || {}), [d]: to.id }; });
     };
@@ -10360,6 +10418,10 @@ function bindMediaDrop(el, take) {
   el.addEventListener("dragleave", (e) => { if (!el.contains(e.relatedTarget)) el.classList.remove("drop-on"); });
   el.addEventListener("drop", (e) => { if (!isMedia(e)) return; e.preventDefault(); e.stopPropagation(); el.classList.remove("drop-on"); take(e.dataTransfer.getData(MEDIA_TYPE)); });
 }
+// what of a button is under the pointer on the menu: its words or picture, its thumbnail or its drawn
+// highlight, each of them that button (§483, §511); and which of the menu's buttons it is
+const stageButton = (n) => n?.closest?.(".stage .el.button, .stage .thumb-pv, .stage .hl-area") || null;
+const stageButtonAt = (n) => Number(n.dataset.i ?? n.dataset.thumb ?? n.dataset.hl);
 function bindLinkDrop(stage, menu, scale, sx) {
   const isMedia = (e) => [...(e.dataTransfer?.types || [])].includes(MEDIA_TYPE);
   const isLink = (e) => [...(e.dataTransfer?.types || [])].includes(LINK_TYPE) || isMedia(e);
@@ -10368,7 +10430,7 @@ function bindLinkDrop(stage, menu, scale, sx) {
     if (!isLink(e)) return;
     e.preventDefault(); e.dataTransfer.dropEffect = isMedia(e) ? "copy" : "link";
     clear();
-    e.target.closest?.(".el.button")?.classList.add("drop-target");
+    stageButton(e.target)?.classList.add("drop-target");
     stage.classList.add("drop-on");
   });
   stage.addEventListener("dragleave", (e) => { if (!stage.contains(e.relatedTarget)) { clear(); stage.classList.remove("drop-on"); } });
@@ -10379,11 +10441,11 @@ function bindLinkDrop(stage, menu, scale, sx) {
     if (isMedia(e)) return dropMedia(e, stage, menu, scale, sx);
     const action = e.dataTransfer.getData(LINK_TYPE);
     if (action === `menu:${menu.id}`) return;                  // a menu does not link to itself
-    const btn = e.target.closest?.(".el.button");
+    const btn = stageButton(e.target);
     const rect = stage.getBoundingClientRect();
     commit((p) => {
       const mm = p.menus.find((x) => x.id === menu.id);
-      if (btn) { mm.buttons[Number(btn.dataset.i)].action = action; S.element = { kind: "button", i: Number(btn.dataset.i) }; return; }
+      if (btn) { setLink(mm.buttons[stageButtonAt(btn)], action); S.element = { kind: "button", i: stageButtonAt(btn) }; return; }
       const x = Math.max(0, Math.min(700, Math.round((e.clientX - rect.left) / (sx * scale))));
       const y = Math.max(0, Math.min(discH() - 20, Math.round((e.clientY - rect.top) / scale)));
       const id = uniqueId(action.split(":")[1].replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 30) + "_btn", mm.buttons.map((b) => b.id));
@@ -10402,7 +10464,7 @@ function bindLinkDrop(stage, menu, scale, sx) {
 function dropMedia(e, stage, menu, scale, sx) {
   const path = e.dataTransfer.getData(MEDIA_TYPE), item = S.media.find((m) => m.path === path);
   if (!item) return;
-  const btn = e.target.closest?.(".el.button"), r = stage.getBoundingClientRect();
+  const btn = stageButton(e.target), r = stage.getBoundingClientRect();
   const at = { x: Math.round((e.clientX - r.left) / (sx * scale)), y: Math.round((e.clientY - r.top) / scale) };
   const H = discH(), find = (p) => p.menus.find((x) => x.id === menu.id);
   S.selectedMedia = null;
@@ -10412,7 +10474,7 @@ function dropMedia(e, stage, menu, scale, sx) {
     if (!e.altKey) return placeMenuPicture(path, at);
     return commit((p) => {
       const mm = find(p);
-      if (btn && mm.buttons[Number(btn.dataset.i)].image) mm.buttons[Number(btn.dataset.i)].image = path;
+      if (btn && mm.buttons[stageButtonAt(btn)].image) mm.buttons[stageButtonAt(btn)].image = path;
       else putLook(mm, lookPage(mm), { background: path });
     });
   }
@@ -10422,7 +10484,7 @@ function dropMedia(e, stage, menu, scale, sx) {
   commit((p) => {
     id = addTitleFrom(p, path);
     const mm = find(p), action = `title:${id}`;
-    if (btn) { const i = Number(btn.dataset.i); mm.buttons[i].action = action; S.element = { kind: "button", i }; }
+    if (btn) { const i = stageButtonAt(btn); setLink(mm.buttons[i], action); S.element = { kind: "button", i }; }
     else {
       const bid = uniqueId(id + "_btn", mm.buttons.map((b) => b.id));
       mm.buttons.push({ id: bid, label: p.titles.find((x) => x.id === id).name.toUpperCase(),
@@ -10525,7 +10587,7 @@ function dropRefs(p, gone, titleId) {
   }
   for (const m of p.menus || []) {
     for (const b of m.buttons || []) {
-      if (dead(b.action)) { b.action = "stop"; delete b.override; delete b.transition; delete b.transition_effect; delete b.transition_duration; }
+      if (dead(b.action)) setLink(b, "stop", true);
       if (dead(b.override)) delete b.override;
     }
     if (dead(m.end_action)) m.end_action = "stop";
@@ -14213,7 +14275,7 @@ document.addEventListener("pointerdown", (ev) => {
     else if (key === "action" && view === "menu" && el?.kind === "button") {
       const mm = p.menus.find((x) => x.id === id);
       if (action === `menu:${mm.id}`) return;                     // not to itself
-      mm.buttons[el.i].action = action;
+      setLink(mm.buttons[el.i], action);
     }
   }), w);
 });
