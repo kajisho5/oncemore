@@ -14284,7 +14284,7 @@ People made discs with a real mouse and keyboard and wrote down what went wrong 
   mode, standard and aspect it was made with, and what is changed then is made (`/api/new` takes the three
   with `template`). Quick disc begins with what was chosen there and has a field for the name, which was lost.
 * **A new project with the name of one that is there** opened the old one as if it were new. It is said, with a
-  button to open that one.
+  button to open that one. The Mac app's own panel did the same, after macOS had asked whether to replace it.
 * A project template, menu template, style or encode preset saved under a name there is asks whether it takes
   its place: two of one name could not be told apart. The old one goes once the new one is kept.
 
@@ -14318,11 +14318,12 @@ panels fit a window of 960 × 572.
 
 **Words.** The warnings, what a layered picture or a disc split in two leaves out, the kind of a file and what a
 template brings in are in the page's language, by the names the app uses. A blank menu is headed by the disc's name,
-as small as it must be to fit, as the templates' menus are.
+as small as it must be to fit, as the templates' menus are. A disc split in two lists its titles by their names.
 
 A list beside something is as wide as its words, everywhere (`select.shrink`); it took the whole row, and the
 button beside it was outside the panel.
 
 Not changed: bringing files in is no step of Undo (the list's own *Remove from project* takes them out).
 
-Tests: `tests/test_early_start_510.py`.
+Tests: `tests/test_early_start_510.py`; the start screen and Quick disc are pressed all over with the other views
+(`tests/press_all.py`).
