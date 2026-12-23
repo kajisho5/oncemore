@@ -24,6 +24,8 @@ const SUBS: [&str; 30] = ["Good evening.", "Thank you for coming.", "Please find
     fn mel(&self, s: &mut Scene, l: &Loc, n: &str, q: V3, m: M3, h: V3, mt: Mat) { self.me(s, n, l.p(q), l.r.mm(&m), h * l.k, mt) }
     /// two columns at the foot of the picture: what Python needed, what Rust needed, and how far each has come
     fn times(&self, s: &mut Scene, py: &str, rs: &str, f: (f32, f32), a: f32) { for (k, (nm, tm, col, f)) in [("PYTHON", py, v(0.78, 0.78, 0.79), f.0), ("RUST", rs, YS, f.1)].iter().enumerate() { let x = MX + k as f32 * 500.; s.lab(MONOB, nm, x, 918., 31., 0.05, *col, a, -1); s.lab(ARX, tm, x, 987., 54., 0., *col, a, -1); s.rect(x, 1007., 452., 8., GREY * 0.30, a); s.rect(x, 1007., 452. * f, 8., *col, a) } }
+    /// a small label on a dark plate
+    fn tag(&self, s: &mut Scene, w: &str, x: f32, y: f32, z: f32, col: V3, a: f32, al: i8) { let wd = width(&self.font[MONOB], w, z, 0.03); let x0 = x - match al { -1 => 0., 0 => wd * 0.5, _ => wd }; s.rect(x0 - z * 0.42, y - z * 1.42, wd + z * 0.84, z * 1.84, v(0.012, 0.012, 0.014), a * 0.86); s.lab(MONOB, w, x, y, z, 0.03, col, a, al) }
     fn station(&self, i: usize, t: f32) -> Scene {
         let he = &self.hero[i]; let u = sat(t / BAR); let n = he.n; let left = i % 2 == 0;
         // where the camera is: to the side, over the stage, away; what it looks at; how it leans
@@ -35,7 +37,7 @@ const SUBS: [&str; 30] = ["Good evening.", "Thank you for coming.", "Please find
         let zf = nc.z - 0.11 * sc - w0 * sc * 0.5 * yaw.sin().abs() - 0.05; let zb = -2.7;
         let whip = if left { 1. } else { -1. } * (-4.2 * (-t * 14.).exp() + 4.4 * in_cubic((t - 1.40) / 0.20)); let j = jolt(t, 0.05, 0.045, 100 + i as u32) + jolt(t, 0.8, 0.012, 200 + i as u32); let w = V3::X * whip; let dr = v(if left { 0.42 } else { -0.38 }, 0.05, -0.46) * (t - 0.8);
         let mut s = base(cam(p + dr + w + j + hand(t) * 0.7, at + w + dr * 0.30 + j * 0.5, roll, 34., 0.013, (nc - p).len() + 0.45));
-        s.fog = (v(0.0042, 0.0044, 0.0050), 0.018); s.vol = 0.03; s.wind = v(i as f32 * 1.7 + t * 0.2, 0., 0.); s.look.vig = 0.40; s.look.streak = 0.05; s.look.bloom = 0.09; s.look.exp = 1.14; s.look.low = 0.88; s.look.lowr = 0.; s.look.lows = (0.755, 0.90); s.look.high = 0.62; s.look.flash = 0.10 * hit(t, 0.05, 15.);
+        s.fog = (v(0.0042, 0.0044, 0.0050), 0.018); s.vol = 0.03; s.wind = v(i as f32 * 1.7 + t * 0.2, 0., 0.); s.look.vig = 0.40; s.look.streak = 0.05; s.look.bloom = 0.09; s.look.exp = 1.14; s.look.low = 0.88; s.look.lowr = 0.; s.look.lows = (0.755, 0.90); s.look.high = if he.kind == "rail" { 0.93 } else { 0.62 }; s.look.flash = 0.10 * hit(t, 0.05, 15.);
         let d = t - 0.05; let y = if d < 0. { -d * 34. } else { 0.035 * (-d * 13.).exp() * (d * 36.).sin().abs() }; self.me(&mut s, &format!("n{i}"), nc + V3::Y * y, M3::ry(yaw).mm(&M3::rx(-LEAN)), v(sc, sc, sc), number().par(v(i as f32 * 3.1, 0., 0.)));
         for k in 0..110u32 { let a = hf2(k, 4) * TAU; let sp = 0.5 + 2.2 * hf2(k, 5); let z = 0.005 + 0.014 * hf2(k, 6).powi(3); let (q, m) = toss(k, v(nc.x + a.cos() * w0 * sc * 0.45, 0.02, nc.z + 0.14 + a.sin().abs() * 0.12), v(a.cos() * sp, 0.8 + 1.6 * hf2(k, 7), a.sin().abs() * sp), z, d); s.bx(if d < 0. { v(q.x, -1., q.z) } else { q }, m, v(z, z, z), if k % 6 == 0 { gloss().bev(0.003) } else { black() }) }
         // the stage, a line of light along its edge

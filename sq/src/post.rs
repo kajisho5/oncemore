@@ -83,8 +83,8 @@ fn rect(o: &mut Img, l: &Label, k: f32) { let (x0, y0, x1, y1) = (l.x * k, l.y *
 /// a print of a part of the program, on a plate twice as wide as it is high: how many times, and its name in one line or two
 pub fn print(fonts: (&Font, &Font), n: usize, times: &str, name: (&str, &str)) -> crate::rt::Print {
     let mut o = Img::new(n * 2, n); let k = n as f32; let mut put = |s: &str, f: &Font, size: f32, y: f32, z: f32, col: V3| label(&mut o, &Label { f: 0, s: s.into(), x: k, y: y * k, size: size * z * k, track: 0., col, a: 1., al: 0 }, f, 1.);
-    let two = !name.1.is_empty(); let z = (1.80 / width(fonts.0, times, 0.42, 0.)).min(1.); put(times, fonts.0, if two { 0.385 } else { 0.42 }, if two { 0.465 } else { 0.545 }, z, V3::X); let q = if two { 0.185 } else { 0.235 }; let z = (1.84 / width(fonts.1, name.0, q, 0.).max(width(fonts.1, name.1, q, 0.))).min(1.);
-    if two { put(name.0, fonts.1, q, 0.705, z, V3::Y); put(name.1, fonts.1, q, 0.935, z, V3::Y) } else { put(name.0, fonts.1, q, 0.865, z, V3::Y) }
+    let two = !name.1.is_empty(); let z = (1.80 / width(fonts.0, times, 0.42, 0.)).min(1.); put(times, fonts.0, if two { 0.37 } else { 0.42 }, if two { 0.445 } else { 0.545 }, z, V3::X); let q = if two { 0.200 } else { 0.235 }; let z = (1.84 / width(fonts.1, name.0, q, 0.).max(width(fonts.1, name.1, q, 0.))).min(1.);
+    if two { put(name.0, fonts.1, q, 0.700, z, V3::Y); put(name.1, fonts.1, q, 0.945, z, V3::Y) } else { put(name.0, fonts.1, q, 0.865, z, V3::Y) }
     crate::rt::Print::new(n, (0..n * n).map(|i| { let (x, y) = (i % n * 2, i / n); let (a, b) = (o.d[y * n * 2 + x], o.d[y * n * 2 + x + 1]); [(sat((a.x + b.x) * 0.5) * 255. + 0.5) as u8, (sat((a.y + b.y) * 0.5) * 255. + 0.5) as u8] }).collect())
 }
 /// the cap of a key: a word or two in the middle
