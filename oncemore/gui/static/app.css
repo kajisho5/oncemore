@@ -1419,6 +1419,42 @@ input.off { opacity: .45; }
   .spinner { animation: none; }
 }
 #outpath { min-width: 0; overflow-wrap: anywhere; }
+/* While a disc is made there is nothing to press next, and while anything else runs no build can start: only the answer
+   to a question is yellow then. Nor is Build when the project cannot be built (why stands under it) or was just built. */
+body.making :is(.as-line, .next-step, .open-list) button.primary:not(:disabled),
+body.at-work :is(button.build-go.primary, #check-build, :is(.as-line, .next-step) button.primary[data-next="ws_build"]):not(:disabled),
+.build-panel:is(:has(#build-why:not(:empty)), :has(.result-ok):not(:has(#result-older))) button.build-go.primary:not(:disabled) {
+  background: var(--raised-hi); border-color: var(--c-edge); color: var(--c-text); }
+#build-why:not(:empty) { margin: var(--sp-3) 0; }
+#build-why b { color: var(--err); }
+#build-why .issues { margin-bottom: var(--sp-3); }
+/* (a dialog that says "press Find first": Find is what to press, until its answer is) */
+.dlg-buttons:has(> button.primary:disabled) > :is(#sc-find, #nl-find):not(:disabled) { background: var(--primary-bg); border-color: var(--primary-line); color: var(--primary-text); }
+.dlg-buttons:has(> button.primary:disabled) > :is(#sc-find, #nl-find):hover:not(:disabled) { background: var(--primary-hover); }
+.dlg-buttons:has(> button.primary:disabled) > :is(#sc-find, #nl-find):active:not(:disabled) { background: var(--primary-press); }
+/* No dialog hides its buttons: what is over them scrolls behind them, and fades into them where it goes on (a list
+   that is the end of a dialog, with its answer under it) */
+.modal-card { --card-x: 20px; --card-y: 20px; scroll-padding-bottom: calc(var(--card-y) + 48px); }
+:root:not([data-skin="classic"]) .modal-card { --card-x: var(--sp-6); --card-y: var(--sp-6); }
+.modal-card:not(.fixed-buttons) > #modal-body > .dlg-buttons:last-child { position: sticky; bottom: calc(-1 * var(--card-y)); z-index: 2;
+  margin: 0 calc(-1 * var(--card-x)) calc(-1 * var(--card-y)); padding: var(--sp-4) var(--card-x) var(--card-y);
+  background: linear-gradient(transparent, var(--panel) var(--sp-4)); }
+/* No control lies outside its panel: a row goes on below where it does not fit (nothing in it is wider than the panel,
+   and a list to choose from keeps room for its word), and so do a chapter and a subtitle */
+#inspector .row { flex-wrap: wrap; }
+#inspector .row > .shrink { flex-shrink: 1; max-width: 100%; }
+#inspector .row > select:not(.shrink) { min-width: 96px; }
+.chapter-list li { flex-wrap: wrap; }
+#sub-editor { container-type: inline-size; }
+@container (max-width: 560px) {
+  table.cues, table.cues tbody { display: block; }
+  table.cues tr { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
+  table.cues td { border: 0; }
+}
+/* (a sign beside a button's words: SIGNS in app.js) */
+.sign { pointer-events: none; }
+button:has(> svg:only-child) { gap: 4px; }
+.sign > svg, [data-seen="sort"] > svg { width: 14px; height: 14px; vertical-align: -3px; }
 /* (the smallest window: New Project whole, its answer in sight) */
 @media (max-height: 660px) {
   .np-brand { padding: var(--sp-3) var(--sp-5); }

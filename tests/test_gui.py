@@ -861,7 +861,8 @@ class TestDesignSystem(unittest.TestCase):
     # it is not yellow: a control of a new part takes .primary in .dlg-buttons, .on, .active or .selected
     YELLOW = {
         "the next step": ["button.primary:not(:disabled)", "button.primary:hover:not(:disabled)", "button.primary:active:not(:disabled)",
-                          "button.build-go.primary:not(:disabled)", "button.build-go.primary:hover:not(:disabled)", "button.build-go.primary:active:not(:disabled)"],
+                          "button.build-go.primary:not(:disabled)", "button.build-go.primary:hover:not(:disabled)", "button.build-go.primary:active:not(:disabled)",
+                          ".dlg-buttons:has(> button.primary:disabled) > :is(#sc-find, #nl-find)"],
         "chosen, on, in front": [".tab.active", ".selected", ".nav-item.active", ".prow.active", ".on", '[aria-selected="true"]', '[aria-pressed="true"]',
                                  ".proj-preview.active .thumb", ".help-toc a.on", ".gd-node.gd-on"],
         "where what is dragged will go": ["#drop-overlay", ".reorder-to", ".drop-on", ".drop-before", ".drop-after"],
