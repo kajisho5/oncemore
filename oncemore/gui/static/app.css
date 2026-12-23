@@ -1179,8 +1179,10 @@ input.off { opacity: .45; }
 /* 2.0 sound */
 .snd-wrap { flex-wrap: wrap; }
 .snd-wrap > button { flex: 0 1 auto; white-space: nowrap; }
-.snd-lane { overflow: hidden; }
+.snd-lane { overflow: hidden; overflow: clip; }   /* (hidden alone would hold its buttons back from staying in view) */
 .tl-row .tl-lane.snd-lane { height: 44px; }
+.tl-row .tl-lane.snd-lane.add { height: 32px; }
+.snd-lane.add:has(#rec-grow) .snd-empty { visibility: hidden; }
 .snd-empty { position: sticky; left: 192px; display: inline-flex; gap: var(--sp-3); align-items: center; height: 100%; padding: 0 var(--sp-3); }
 .tl-clip.snd { top: 2px; bottom: 2px; padding: 0; overflow: visible; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .tl-clip.snd.voice { background: var(--c-kind-remote); color: var(--c-text-on-accent); }

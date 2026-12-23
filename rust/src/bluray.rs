@@ -1233,13 +1233,17 @@ pub fn encode_title(
         plain.audio_codec = "ac3".into();
     }
     let (mut inputs, mut maps, tracks);
-    if !t.clips.is_empty() {
-        for c in &t.clips {
-            let p = enc.probe(&c.source)?;
-            if !probes.iter().any(|(k, _)| *k == c.source) {
-                probes.push((c.source.clone(), p));
-            }
+    for c in &t.clips {
+        let p = enc.probe(&c.source)?;
+        if !probes.iter().any(|(k, _)| *k == c.source) {
+            probes.push((c.source.clone(), p));
         }
+    }
+    let made = enc.picture.take();
+    if let Some(made) = &made {
+        // (only its sound changed: the picture encoded before is used again, §493)
+        (inputs, maps, tracks) = enc.new_sound(&plain, &Json::Obj(probes), &hd, &mode, true, made)?;
+    } else if !t.clips.is_empty() {
         let (ins, graph, labels) = enc.clip_graph(&plain, &Json::Obj(probes), &hd, &mode, true, true, true)?;
         inputs = ins;
         maps = vec!["-filter_complex".to_string(), graph];
@@ -1329,14 +1333,16 @@ pub fn encode_title(
     if !o.sups.is_empty() || o.popup.as_ref().is_some_and(|p| !p.is_empty()) {
         acodec.extend(strs(&["-c:s", "copy"]));
     }
-    let mut video = if title.bd_copy {
+    let mut video = if made.is_some() {
+        strs(&["-c:v", "copy"])
+    } else if title.bd_copy {
         strs(&["-c:v", "copy", "-bsf:v", COPY_BSF])
     } else if hardware_for(enc.t, title, disc)? {
         hardware_video_args(title, disc, max_bps)?
     } else {
         video_args(title, disc, max_bps, o.fast)?
     };
-    if let Some(f) = o.frames.filter(|f| *f != 0) {
+    if let Some(f) = o.frames.filter(|f| *f != 0 && made.is_none()) {
         video.extend(["-frames:v".to_string(), f.to_string()]);
     }
     let mut args = inputs;

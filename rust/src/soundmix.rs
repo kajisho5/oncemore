@@ -194,8 +194,13 @@ pub fn files(title: &Json) -> Vec<String> {
 
 /// What the encoded title depends on besides the rest of its cache key: Null when there is none of it. (The
 /// places where somebody speaks follow from the files, which are in it.)
-pub fn cache_part(mix: &Json, fade: &Json) -> Vec<(&'static str, Json)> {
+/// `picture`: what its picture alone depends on.
+pub fn cache_part(mix: &Json, fade: &Json, picture: bool) -> Vec<(&'static str, Json)> {
     let mut out = vec![];
+    if picture {
+        let f = Fade::read(Some(fade));
+        return if f.of_picture() { vec![("fade", Json::Arr(vec![Json::Float(f.fin), Json::Float(f.fout)]))] } else { out };
+    }
     if Mix::read(Some(mix)).is_some() {
         let mut m = mix.clone();
         if let Json::Obj(items) = &mut m {
@@ -614,6 +619,41 @@ impl Encoder<'_, '_> {
         cmd.extend(["-filter_complex".to_string(), format!("{graph};{label}ebur128=peak=true:framelog=verbose[heard]")]);
         cmd.extend(["-map", "[heard]", "-f", "null", "-"].map(String::from));
         Ok(cmd)
+    }
+
+    /// A title whose sound alone changed: its new sound beside the picture of `made`, the file encoded before.
+    /// The program's inputs, `-map`s and graph (the picture first, as when it is encoded), and its sound tracks.
+    pub fn new_sound(&mut self, title: &ETitle, probes: &Json, disc: &encode::EDisc, mode: &str, bd: bool, made: &str) -> Result<(Vec<String>, Vec<String>, usize)> {
+        let (mut inputs, graph, labels) = if title.clips.is_empty() {
+            let (extra, graph, labels) = self.audio_graph(title, probes, bd)?;
+            let mut inputs = vec!["-i".to_string(), title.source.clone()];
+            inputs.extend(extra);
+            (inputs, graph, labels)
+        } else {
+            self.clip_graph(title, probes, disc, mode, false, true, bd)?
+        };
+        let n = inputs.iter().filter(|x| *x == "-i").count();
+        inputs.extend(["-i".to_string(), made.to_string()]);
+        let mut maps = vec!["-filter_complex".to_string(), graph, "-map".into(), format!("{n}:v:0")];
+        for l in &labels {
+            maps.extend(["-map".to_string(), l.clone()]);
+        }
+        Ok((inputs, maps, labels.len()))
+    }
+
+    /// Whether the picture of `out` is that of `made`: as far from the sound and as long
+    pub fn same_picture(&mut self, made: &str, out: &str) -> Result<bool> {
+        let mut starts = vec![];
+        for path in [made, out] {
+            let mut cmd = vec![encode::program(self.t, "ffprobe")?];
+            cmd.extend(["-v", "error", "-show_entries", "stream=codec_type,start_time", "-of", "csv=p=0", path].map(String::from));
+            let Some((0, text, _)) = encode::run_text(self.t, &cmd, 120)? else { return Ok(false) };
+            let of = |kind: &str| text.lines().find_map(|l| l.strip_prefix(kind)?.trim_matches(',').parse::<f64>().ok());
+            let (Some(v), Some(a)) = (of("video,"), of("audio,")) else { return Ok(false) };
+            starts.push(v - a);
+        }
+        let (Some(a), Some(b)) = (self.picture_length(made)?, self.picture_length(out)?) else { return Ok(false) };
+        Ok((starts[0] - starts[1]).abs() < 0.002 && (a - b).abs() < 0.002)
     }
 
     /// Where a loudness that was measured is kept: named by all that was asked and the ffmpeg that was

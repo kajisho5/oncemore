@@ -369,7 +369,7 @@ fn mod360(x: f64) -> f64 {
 
 /// (rc, stdout) of subprocess.run(cmd, capture_output=True, text=True,
 /// timeout=t); None when it timed out
-fn run_text(t: &mut Tools, cmd: &[String], timeout: i64) -> Result<Option<(i64, String, String)>> {
+pub(crate) fn run_text(t: &mut Tools, cmd: &[String], timeout: i64) -> Result<Option<(i64, String, String)>> {
     match tools::capture(t.host, cmd, true, Some(Json::Int(timeout))) {
         Ok((rc, out, err)) => Ok(Some((
             rc,
@@ -439,6 +439,8 @@ pub struct Encoder<'a, 'h> {
     pub drawn: Option<String>,
     pub over: Vec<EOverlay>,
     pub outside: Vec<String>,
+    /// 2.0 sound: the title encoded before, of which the sound alone changed (its picture is used again)
+    pub picture: Option<String>,
 }
 
 /// What ffmpeg's output passes through on its way to its file
@@ -577,7 +579,7 @@ pub fn chapters_of(info: &Json) -> Result<Json> {
 
 impl<'a, 'h> Encoder<'a, 'h> {
     pub fn new(t: &'a mut Tools<'h>, cc: &'a mut dyn Dvdcc, caches: &'a mut Caches) -> Self {
-        Encoder { t, cc, caches, drawn: None, over: vec![], outside: vec![] }
+        Encoder { t, cc, caches, drawn: None, over: vec![], outside: vec![], picture: None }
     }
 
     /// Before a title is encoded: what is laid over it, drawn for `disc`
@@ -2565,6 +2567,17 @@ impl<'a, 'h> Encoder<'a, 'h> {
                     probes.push((c.source.clone(), p));
                 }
             }
+        }
+        if let Some(made) = self.picture.take() {
+            let (mut args, maps, _) = self.new_sound(title, &Json::Obj(probes), disc, &mode, false, &made)?;
+            args.extend(maps);
+            args.extend(strs(&["-c:v", "copy"]));
+            args.extend(audio_args(&title.audio_codec, &title.audio_bitrate, false, title.audio_channels, title.lpcm_depth));
+            args.extend(strs(&["-f", "dvd", "-muxrate", "10080000", "-packetsize", "2048", "-t", &f3(duration)?, out_path]));
+            let log = pypath::join(&pypath::join(work, "logs"), &format!("title-{}.log", title.id));
+            return self.run_ffmpeg(&args, duration, &log, on_progress, Some(work), &format!("ffmpeg (title {}, its sound)", title.id), None);
+        }
+        if !title.clips.is_empty() {
             return self.encode_clips(title, disc, video_bps, out_path, work, two_pass, on_progress, &Json::Obj(probes), duration, target, &mode);
         }
         let probes = Json::Obj(probes);

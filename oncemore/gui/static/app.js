@@ -808,7 +808,7 @@ const I18N = {
     ctx_clip_adjust: "Adjust this clip's picture…", ctx_clip_crop: "Crop this clip…", ctx_clip_plain: "As the rest of the title", why_clip_same: "This clip has nothing of its own", why_copy_changed: "The picture is adjusted, or has text or pictures over it: it has to be encoded",
     adj_warmth: "Warmth %", adj_tint: "Tint %",
     // 2.0 sound
-    snd_both: "Music and voice", snd_music: "Music", snd_voice: "Voice", snd_add_music: "Add music…", snd_add_voice: "Import a voice…", rec_open: "Record your voice…",
+    snd_row_add: "Add", snd_both: "Music and voice", snd_music: "Music", snd_voice: "Voice", snd_add_music: "Add music…", snd_add_voice: "Import a voice…", rec_open: "Record your voice…",
     cmd_add_music: "Add music…", cmd_record_voice: "Record your voice…", gd_music: "Put music under a title", gd_voice: "Speak over a title", gd_fades: "Fade a title in and out", gd_noise: "Less hiss or hum in a recording",
     snd_add_music_hint: "A song under the title. It steps back by itself where somebody speaks. You can also drag a sound file onto the timeline.", snd_add_voice_hint: "A voice recorded elsewhere. The title's own sound steps back under it.",
     snd_in_project: "Files of this project", snd_from_mac: "Choose another file…", snd_put: "Add", snd_file: "File", snd_no_sound: "{f} has no sound.", snd_full: "A title takes 99 songs and 99 voices.",
@@ -1635,7 +1635,7 @@ const I18N = {
     ctx_clip_adjust: "このクリップの映像を調整…", ctx_clip_crop: "このクリップを切り抜く…", ctx_clip_plain: "タイトルのほかの部分と同じにする", why_clip_same: "このクリップだけの調整はありません", why_copy_changed: "映像の調整、または文字や画像があるので、作り直しが必要です",
     adj_warmth: "色の暖かさ %", adj_tint: "色合い %",
     // 2.0 sound
-    snd_both: "音楽と声", snd_music: "音楽", snd_voice: "声", snd_add_music: "音楽を付ける…", snd_add_voice: "声のファイルを読み込む…", rec_open: "声を録音…",
+    snd_row_add: "追加", snd_both: "音楽と声", snd_music: "音楽", snd_voice: "声", snd_add_music: "音楽を付ける…", snd_add_voice: "声のファイルを読み込む…", rec_open: "声を録音…",
     cmd_add_music: "音楽を付ける…", cmd_record_voice: "声を録音…", gd_music: "タイトルに音楽を付けたい", gd_voice: "タイトルに自分の声を入れたい", gd_fades: "タイトルの始めと終わりをフェードにしたい", gd_noise: "録画の雑音を減らしたい",
     snd_add_music_hint: "タイトルに重ねる曲です。だれかが話しているところでは、自動で小さくなります。音声ファイルをタイムラインにドラッグしても付けられます。", snd_add_voice_hint: "別の場所で録音した声です。声が流れるあいだ、タイトルの元の音が小さくなります。",
     snd_in_project: "このプロジェクトのファイル", snd_from_mac: "ほかのファイルを選ぶ…", snd_put: "付ける", snd_file: "ファイル", snd_no_sound: "{f} には音がありません。", snd_full: "1 つのタイトルに付けられるのは、音楽 99 個と声 99 個までです。",
@@ -9939,7 +9939,7 @@ async function renderTimeline() {
   // the sound drawn under its clip (the waveform is the length of the file)
   const wave = (path, stream, len) => `<img class="tl-wave" alt="" draggable="false" style="width:${len * pps}px" src="${imgUrl("waveform", { path, s: stream, w: Math.round(Math.min(4000, Math.max(64, len * pps))), h: 48 })}">`;
   const subs = ti.subtitles || [];
-  const LANE_ICON = { title: ICONS.video, audio: ICONS.audio, chapter: ICONS.addch, subtitle: ICONS.subtitle, over: ICONS.text || "T" };
+  const LANE_ICON = { title: ICONS.video, audio: ICONS.audio, chapter: ICONS.addch, subtitle: ICONS.subtitle, over: ICONS.text || "T", add: "＋" };
   const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${way}><span class="tl-ico">${LANE_ICON[kind] || ""}</span><b>${esc(label)}</b>${kind === "over" ? overAddHtml() : ""}</span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
   const over = canPicture(ti) ? overLane(ti, dur, pps) : null;
   box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px">
@@ -9947,7 +9947,7 @@ async function renderTimeline() {
     ${lane(t("video"), "video", `<span class="vname" title="${esc(join ? ti.name || ti.id : ti.source || "")}">${esc(join ? ti.name || ti.id : (ti.source || "").replace(/^media\//, ""))}</span>` + thumbs + trimShades(ti, dur, "px", pps), "title", ti.slideshow ? seen("open", "seen_edit", `data-view="title" data-id="${esc(ti.id)}"`) : join ? seen("clips", "seen_clips") : seen("source", "seen_source"))}
     ${angleLanes()}
     ${join ? lane(t("clips"), "clips", join.clips.map((c, k) => `<div class="tl-clip clip ${k % 2 ? "alt" : ""}" data-cstart="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px" title="${esc(c.source)}">${k + 1} ${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "title", seen("clips", "seen_clips")) : ""}
-    ${over ? lane(t("ov_lane"), "overs", over.html, "over") : ""}
+    ${over && overs(ti).length ? lane(t("ov_lane"), "overs", over.html, "over") : ""}
     ${lane(t("chapters"), "chapters", entries.map((c, i) => `<div class="tl-chapter ${i ? "" : "first"}" data-tlch="${i}" data-link="chapter:${esc(ti.id)}:${i + 1}" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}"><span title="${esc(`${fmtTime(c.time)} ${c.name}\n${t("tl_edit_name")}`)}">${i + 1}${c.name ? " " + esc(c.name) : ""}</span></div>`).join(""), "chapter", seen("chapters", "seen_chapters"))}
     ${join ? lane(t("audio"), "", wave(join.path, 0, dur) + join.clips.map((c) => `<div class="tl-clip audio" ${seen("audio", "seen_audio", 'data-n="0"', c.source)} style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px">${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "audio", seen("audio", "seen_audio", 'data-n="0"'))
       : tracks.map((a, k) => lane(`${t("audio")} ${k + 1}${a.lang ? " · " + a.lang : ""}`, "", wave(a.source || ti.source, a.stream || 0, dur) + `<div class="tl-clip audio" ${seen("audio", "seen_audio", `data-n="${k}"`, a.source || ti.source)} style="left:0;width:${dur * pps}px">${esc((a.source || ti.source).replace(/^media\//, ""))}${a.stream ? " #" + a.stream : ""}</div>`, "audio", seen("audio", "seen_audio", `data-n="${k}"`))).join("")}
@@ -11166,7 +11166,13 @@ function sndChoose(ti, kind, i, { focus = true } = {}) {
   S.piece = kind ? { title: ti.id, lane: kind, i } : null;
   document.querySelectorAll("#tl .snd").forEach((el) => el.classList.toggle("selected", !!kind && el.dataset.snd === `${kind}:${i}`));
   renderInspector();
-  if (kind && focus) document.querySelector(`#tl .snd[data-snd="${kind}:${i}"]`)?.focus({ preventScroll: true });
+  const el = kind && document.querySelector(`#tl .snd[data-snd="${kind}:${i}"]`);
+  if (el && focus) { el.focus({ preventScroll: true }); sndInView(el); }
+}
+// its whole row is seen (the timeline is moved up and down only: along it the person is where they want to be)
+function sndInView(el) {
+  const box = $("#tl"), r = el.closest(".tl-row").getBoundingClientRect(), b = box.getBoundingClientRect(), top = b.top + ($("#tl .tl-top")?.offsetHeight || 0);
+  if (r.bottom > b.top + box.clientHeight) box.scrollTop += r.bottom - b.top - box.clientHeight; else if (r.top < top) box.scrollTop -= top - r.top;
 }
 function sndRemove(ti, kind, i) {
   S.piece = null;
@@ -11280,10 +11286,10 @@ function sndLanes(ti, lane, tl, box) {
   const why = whySound(ti), view = S.sndView = sndView(ti, tl, box), pieces = sndPieces(ti), off = why ? greyed(why) : "";
   const add = (kind) => (kind === "music" ? `<button class="small" data-snd-add="music" ${off || `title="${esc(t("snd_add_music_hint"))}"`}>＋ ${esc(t("snd_add_music"))}</button>`
     : `<button class="small" data-snd-rec ${off || `title="${esc(t("rec_hint"))}"`}>● ${esc(t("rec_open"))}</button><button class="small" data-snd-add="voice" ${off || `title="${esc(t("snd_add_voice_hint"))}"`}>${esc(t("snd_add_voice"))}</button>`);
-  if (!pieces.length) return lane(t("snd_both"), "snd-lane", `<div class="snd-empty">${add("music")}${add("voice")}</div>`, "audio");
+  // a row for what is there, and one row, always there, with all that can be added (the title's texts too while there are none)
   const row = (kind) => { const list = pieces.filter((q) => q.kind === kind);
-    return lane(t(kind === "music" ? "snd_music" : "snd_voice"), `snd-lane ${kind}`, list.map((q) => sndPieceHtml(ti, q, tl, view)).join("") || `<div class="snd-empty">${add(kind)}</div>`, "audio"); };
-  return row("music") + row("voice");
+    return list.length ? lane(t(kind === "music" ? "snd_music" : "snd_voice"), `snd-lane ${kind}`, list.map((q) => sndPieceHtml(ti, q, tl, view)).join(""), "audio") : ""; };
+  return row("music") + row("voice") + lane(t("snd_row_add"), "snd-lane add", `<div class="snd-empty">${canPicture(ti) && !overs(ti).length ? overAddHtml() : ""}${add("music")}${add("voice")}</div>`, "add");
 }
 // the lines over the title's own sound and its fades, and all that can be dragged
 function sndBind(box, ti, tl) {
@@ -11873,7 +11879,7 @@ async function recStart() {
 }
 // the voice drawn growing in its lane
 function recGrow(ti, a, b) {
-  const tl = S.tl, track = $("#tl .snd-lane.voice") || $("#tl .snd-lane");
+  const tl = S.tl, track = $("#tl .snd-lane.voice") || $("#tl .snd-lane.add");
   if (!tl || tl.id !== ti.id || !track) return;
   let el = $("#rec-grow");
   if (!el) { el = document.createElement("div"); el.id = "rec-grow"; track.appendChild(el); }
@@ -11941,7 +11947,7 @@ function renderSlideTimeline(ti) {
   S.tl = { id: ti.id, x0: LABEL, pps, dur, zoom: 1, zoomMax: 1, at: LABEL, fps: 30 };
   const step = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((s) => s * pps >= 70) || 1200;
   $("#tl-head").innerHTML = `<span class="grip" aria-hidden="true"></span><div class="tabs"><button class="tab active" id="tl-pick" disabled>${esc(ti.name || ti.id)}</button></div><span class="spacer"></span>`;
-  const lane = (label, cls, inner, kind = "") => `<div class="tl-row lane-${kind}"><span class="tl-label"><span class="tl-ico">${ICONS.audio}</span><b>${esc(label)}</b></span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
+  const lane = (label, cls, inner, kind = "") => `<div class="tl-row lane-${kind}"><span class="tl-label"><span class="tl-ico">${kind === "add" ? "＋" : ICONS.audio}</span><b>${esc(label)}</b></span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
   box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px"><div class="tl-row tl-top"><span class="tl-label tl-tcs"><span>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc">${fmtTime(S.playhead[ti.id] || 0)}</b></span><span>${esc(t("tc_source"))}:<br><b class="tc-amber" id="tl-len">${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px">${Array.from({ length: Math.floor(dur / step) + 1 }, (_, k) => `<span class="tick" style="left:${k * step * pps}px">${fmtTime(k * step, false).replace(/^00:/, "")}</span>`).join("")}</div></div>
     ${sndLanes(ti, lane, S.tl, box)}<div class="tl-playhead" id="tl-playhead"></div></div>`;
   S.tl.x0 = $("#tl-ruler").offsetLeft;
