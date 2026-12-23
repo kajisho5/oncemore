@@ -33,7 +33,7 @@ def loaded(g, sel, n): g.wait_for_function("([s, n]) => { const a = [...document
 server = test_gui.GuiServer(P, BIN)
 with sync_playwright() as p:
     g = p.chromium.launch().new_page(viewport={"width": 1440, "height": 900}, locale="en-US", device_scale_factor=2); errors = []; g.on("pageerror", lambda e: errors.append(str(e))); g.on("dialog", lambda d: d.accept())
-    g.goto(server.base + "/"); g.wait_for_selector(".nav-item"); g.wait_for_timeout(1500)
+    g.goto(f"{server.base}/#token={server.app.token}"); g.wait_for_selector(".nav-item"); g.wait_for_timeout(1500)
     # (the path of a trial folder says nothing: it is left out of the picture)
     g.add_style_tag(content="#statusbar > .mono:last-child { visibility: hidden }")
     g.locator(".nav-item", has_text="Opening night").first.dblclick(); g.wait_for_selector(".tl-wave"); loaded(g, ".tl-wave", 2)
