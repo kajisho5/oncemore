@@ -115,6 +115,9 @@ pub mod stills;
 // check
 // reopen
 // encode
+pub mod children;
+pub mod pipe;
 // avchd
 // uhd
 // speed
+pub mod kept;
