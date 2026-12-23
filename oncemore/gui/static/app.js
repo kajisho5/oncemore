@@ -10134,7 +10134,7 @@ async function encSay(box, ti) {
   if (r?.copy && plan && ["room", "sound", "captions"].includes(plan.why)) r = plan;
   if (!box.isConnected) return;
   // (1080i's headers are written anew when the person says so: it can go on)
-  const copy = r && (r.copy || (ti.transcode === false && r.why === "headers")), n = ((r && r.bps) / 1e6).toFixed(1);
+  const copy = r && (r.copy || (ti.transcode !== "auto" && r.why === "headers")), n = ((r && r.bps) / 1e6).toFixed(1);
   box.classList.toggle("warn", !!r && !copy && ti.transcode === false);
   box.textContent = r === false ? t("copy_unknown") : !r ? "" : copy ? t({ auto: "enc_copy", true: "copy_can", false: "copy_will" }[encValue(ti)], { n })
     : ti.transcode === false && !isBD() ? t("enc_cannot", { why: encWhy(r) }) : encValue(ti) === "auto" ? t("enc_not", { why: encWhy(r) })
