@@ -20,11 +20,11 @@ NOTHING_NEW = {
     "shape": "flip hidden page rotate", "picture": "adjust animate flip hidden page rotate",
     "menu": "background_adjust background_color button_offset buttons_at_loop default_button even_frames fade_in fade_out font_size highlight_color highlight_style "
             "highlight_width loop loop_point normal_color page_looks popup_shows prohibit psd remember_button return_to select_color still text_color theme_colors",
-    "title": "aspect audio background_color button_colors captions fit picture prohibit scan tone_map transcode video_bitrate web_quality",
+    "title": "adjust angle_looks aspect audio background_color button_colors captions fade fit flip overlays picture prohibit rotate scan tone_map transcode video_bitrate web_quality",
     "playlist": "order", "slideshow": "advance audio_fade background_color fit fit_to_audio manual_seconds pan_zoom",
 }
 # (but for these in 2.0, where press_all.more puts them in the sample)
-IN_2 = {"transcode"}
+IN_2 = {"title": {"transcode", "adjust", "rotate", "flip", "overlays", "angle_looks", "fade"}}
 
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
@@ -49,7 +49,7 @@ class TestTheSample(unittest.TestCase):
         have = {"menu": d["menus"], "title": d["titles"], "playlist": d["playlists"], "slideshow": [t["slideshow"] for t in d["titles"] if "slideshow" in t],
                 "button": each(d["menus"], "buttons"), "text": each(d["menus"], "texts"), "shape": each(d["menus"], "shapes"), "picture": each(d["menus"], "images")}
         for kind, of in have.items():
-            shown, not_new = {k for o in of for k in o}, set(NOTHING_NEW.get(kind, "").split()) - (IN_2 if test_gui.ENGINE else set())
+            shown, not_new = {k for o in of for k in o}, set(NOTHING_NEW.get(kind, "").split()) - (IN_2.get(kind, set()) if test_gui.ENGINE else set())
             self.assertEqual(set(defs[kind]["properties"]) - shown - not_new, set(),
                              f"{kind}: put it in the sample (tests/press_all.py), or say in NOTHING_NEW that it shows nothing new to press")
             self.assertEqual(shown & not_new, set(), kind)

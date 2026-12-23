@@ -782,7 +782,7 @@ const I18N = {
     remove_media_kept: "These are used in the project and stay: {x}", remove_media_all_used: "The {n} files chosen are all used in the project, so none is removed. Point their uses at other files first with File > Replace asset….",
     remove_unused_none: "Every file in the list is used in the project.",
     // 2.0 picture
-    ov_text: "Text", ov_new_text: "Text", ov_head_text: "Text over the title", ov_head_picture: "Picture over the title", ov_back: "‹ The title's properties", ov_lane: "Text and pictures",
+    ov_text: "Text", ov_new_text: "Text", ov_head_text: "Text over the title", ov_head_picture: "Picture over the title", ov_back: "‹ The title's properties", ov_lane: "Text and pictures", seen_overs: "Choose the first of them",
     cmd_add_title_text: "Add text over the title", cmd_add_title_picture: "Add a picture over the title…", gd_picture_text: "Put text or a logo over the video",
     ov_no_pictures: "The project has no picture yet. Put one in with File › Import as › Import files…, then add it here.", ov_only_pictures: "Only a picture can be laid over a title. This file is not one.",
     ov_size: "Size", ov_color: "Colour", ov_bold: "Bold", ov_italic: "Italic", ov_edge: "Edge", ov_outline: "Outline", ov_shadow: "Shadow", ov_turn: "Turn (degrees)",
@@ -808,7 +808,7 @@ const I18N = {
     ctx_clip_adjust: "Adjust this clip's picture…", ctx_clip_crop: "Crop this clip…", ctx_clip_plain: "As the rest of the title", why_clip_same: "This clip has nothing of its own", au_changed: "it is adjusted, or has text or pictures over it", why_copy_changed: "The picture is adjusted, or has text or pictures over it: it has to be encoded",
     adj_warmth: "Warmth %", adj_tint: "Tint %",
     // 2.0 sound
-    au_fades: "its picture fades in or out", snd_row_add: "Add", seen_piece: "Show the first one in Properties", seen_addrow: "The sound and the fades of this title", snd_both: "Music and voice", snd_music: "Music", snd_voice: "Voice", snd_add_music: "Add music…", snd_add_voice: "Import a voice…", rec_open: "Record your voice…",
+    au_fades: "its picture fades in or out", snd_row_add: "Add", seen_piece: "Show the first one in Properties", seen_addrow: "What can be added to this title", snd_both: "Music and voice", snd_music: "Music", snd_voice: "Voice", snd_add_music: "Add music…", snd_add_voice: "Import a voice…", rec_open: "Record your voice…",
     cmd_add_music: "Add music…", cmd_record_voice: "Record your voice…", gd_music: "Put music under a title", gd_voice: "Speak over a title", gd_fades: "Fade a title in and out", gd_noise: "Less hiss or hum in a recording",
     snd_add_music_hint: "A song under the title. It steps back by itself where somebody speaks. You can also drag a sound file onto the timeline.", snd_add_voice_hint: "A voice recorded elsewhere. The title's own sound steps back under it.",
     snd_in_project: "Files of this project", snd_from_mac: "Choose another file…", snd_put: "Add", snd_file: "File", snd_no_sound: "{f} has no sound.", snd_full: "A title takes 99 songs and 99 voices.",
@@ -1627,7 +1627,7 @@ const I18N = {
     remove_media_kept: "次のファイルはプロジェクトで使われているため残します：{x}", remove_media_all_used: "選んだ {n} 個のファイルはすべてプロジェクトで使われているため、削除しません。先に「ファイル」＞「アセットを置き換え…」で別のファイルに置き換えてください。",
     remove_unused_none: "一覧のファイルはすべてプロジェクトで使われています。",
     // 2.0 picture
-    ov_text: "文字", ov_new_text: "文字", ov_head_text: "映像の上の文字", ov_head_picture: "映像の上の画像", ov_back: "‹ タイトルのプロパティへ", ov_lane: "文字と画像",
+    ov_text: "文字", ov_new_text: "文字", ov_head_text: "映像の上の文字", ov_head_picture: "映像の上の画像", ov_back: "‹ タイトルのプロパティへ", ov_lane: "文字と画像", seen_overs: "最初の文字か画像を選ぶ",
     cmd_add_title_text: "映像の上に文字を追加", cmd_add_title_picture: "映像の上に画像を追加…", gd_picture_text: "映像の上に文字やロゴを出したい",
     ov_no_pictures: "プロジェクトに画像がまだありません。「ファイル › 読み込み › ファイルを読み込む…」で入れてから、ここで追加してください。", ov_only_pictures: "映像の上に置けるのは画像だけです。このファイルは画像ではありません。",
     ov_size: "大きさ", ov_color: "色", ov_bold: "太字", ov_italic: "斜体", ov_edge: "ふち", ov_outline: "ふち取り", ov_shadow: "影", ov_turn: "回転（度）",
@@ -1653,7 +1653,7 @@ const I18N = {
     ctx_clip_adjust: "このクリップの映像を調整…", ctx_clip_crop: "このクリップを切り抜く…", ctx_clip_plain: "タイトルのほかの部分と同じにする", why_clip_same: "このクリップだけの調整はありません", au_changed: "映像の調整、または上に置いた文字や画像があります", why_copy_changed: "映像の調整、または文字や画像があるので、作り直しが必要です",
     adj_warmth: "色の暖かさ %", adj_tint: "色合い %",
     // 2.0 sound
-    au_fades: "映像にフェードがあります", snd_row_add: "追加", seen_piece: "最初の 1 つをプロパティに表示", seen_addrow: "このタイトルの音とフェードの設定", snd_both: "音楽と声", snd_music: "音楽", snd_voice: "声", snd_add_music: "音楽を付ける…", snd_add_voice: "声のファイルを読み込む…", rec_open: "声を録音…",
+    au_fades: "映像にフェードがあります", snd_row_add: "追加", seen_piece: "最初の 1 つをプロパティに表示", seen_addrow: "このタイトルに追加できるもの", snd_both: "音楽と声", snd_music: "音楽", snd_voice: "声", snd_add_music: "音楽を付ける…", snd_add_voice: "声のファイルを読み込む…", rec_open: "声を録音…",
     cmd_add_music: "音楽を付ける…", cmd_record_voice: "声を録音…", gd_music: "タイトルに音楽を付けたい", gd_voice: "タイトルに自分の声を入れたい", gd_fades: "タイトルの始めと終わりをフェードにしたい", gd_noise: "録画の雑音を減らしたい",
     snd_add_music_hint: "タイトルに重ねる曲です。だれかが話しているところでは、自動で小さくなります。音声ファイルをタイムラインにドラッグしても付けられます。", snd_add_voice_hint: "別の場所で録音した声です。声が流れるあいだ、タイトルの元の音が小さくなります。",
     snd_in_project: "このプロジェクトのファイル", snd_from_mac: "ほかのファイルを選ぶ…", snd_put: "付ける", snd_file: "ファイル", snd_no_sound: "{f} には音がありません。", snd_full: "1 つのタイトルに付けられるのは、音楽 99 個と声 99 個までです。",
@@ -3812,11 +3812,13 @@ const SEEN = {
   // (a sound of the title's own list, or the one sound it has)
   audio: (el) => { const id = seenTitle(), ti = P().titles.find((x) => x.id === id);
     gotoTitleField(id, ti?.audio_tracks?.length && !ti.clips ? `[data-track="${el.dataset.n}"]` : '[data-k="audio.codec"]'); },
-  // (2.0: the first text, song or voice of a row of the timeline; and where a title's sound is set)
+  // (2.0: the first song or voice of a row of the timeline; and all that can be added)
   piece: (el) => { const ti = sndTitle(seenTitle()); if (!ti) return;
     sndOpen(ti);
-    if (el.dataset.lane === "overlays") choosePiece(ti.id, "overlays", 0); else sndChoose(ti, el.dataset.lane, 0); },
-  addrow: () => gotoTitleField(seenTitle(), '#snd-props [data-sp="own_db"], #snd-props input, #snd-props button'),
+    sndChoose(ti, el.dataset.lane, 0); },
+  addrow: () => { const ti = sndTitle(seenTitle()); if (!ti) return;
+    sndOpen(ti);
+    const row = $("#tl .snd-lane.add .snd-empty"); row?.classList.remove("flash"); void row?.offsetWidth; row?.classList.add("flash"); row?.querySelector("button:not([disabled])")?.focus({ preventScroll: true }); },
   subs: (el) => gotoTitleField(seenTitle(), `[data-sub="${el.dataset.n}"]`),
   angle: () => gotoTitleField(seenTitle(), "#add-angle"),
   chapters: () => { const go = () => { const l = $("#main .chapter-list"); l?.scrollIntoView({ block: "center" }); l?.querySelector("input")?.focus({ preventScroll: true }); };
@@ -3828,6 +3830,10 @@ const SEEN = {
     if (c) S.playhead[ti.id] = c.time;
     select("title", ti.id); },
   simangle: () => $("#sim-angle")?.click(),
+  // (the timeline's row of texts and pictures over the title; with none, its buttons)
+  overs: (el) => { const id = el.dataset.id;
+    if (S.sel.view !== "title" || S.sel.id !== id) select("title", id);
+    choosePiece(id, "overlays", 0); },
   problem: (el) => gotoProblem(S.assistProblems[Number(el.dataset.n)]),
   // (a title's picture that goes on as it is: the choice; §502)
   encoding: (el) => gotoTitleField(el.dataset.id, "#ti-enc"),
@@ -10008,14 +10014,14 @@ async function renderTimeline() {
   const wave = (path, stream, len) => `<img class="tl-wave" alt="" draggable="false" style="width:${len * pps}px" src="${imgUrl("waveform", { path, s: stream, w: Math.round(Math.min(4000, Math.max(64, len * pps))), h: 48 })}">`;
   const subs = ti.subtitles || [];
   const LANE_ICON = { title: ICONS.video, audio: ICONS.audio, chapter: ICONS.addch, subtitle: ICONS.subtitle, over: ICONS.text || "T", add: "＋" };
-  const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${way}><span class="tl-ico">${LANE_ICON[kind] || ""}</span><b>${esc(label)}</b>${kind === "over" ? overAddHtml() : ""}</span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
+  const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${kind === "over" ? "" : way}>${kind === "over" ? `<span class="ov-words" ${way}>` : ""}<span class="tl-ico">${LANE_ICON[kind] || ""}</span><b>${esc(label)}</b>${kind === "over" ? `</span>${overAddHtml()}` : ""}</span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
   const over = canPicture(ti) ? overLane(ti, dur, pps) : null;
   box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px">
     <div class="tl-row tl-top"><span class="tl-label tl-tcs"><span ${seen("time", "seen_time")}>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc">${fmtTime(S.playhead[ti.id] || 0)}</b></span><span ${seen("end", "seen_end")}>${esc(t("tc_source"))}:<br><b class="tc-amber" id="tl-len">${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px"><span id="tl-ticks">${ticksAt(from)}</span>${names}</div></div>
     ${lane(t("video"), "video", `<span class="vname" title="${esc(join ? ti.name || ti.id : ti.source || "")}">${esc(join ? ti.name || ti.id : (ti.source || "").replace(/^media\//, ""))}</span>` + thumbs + trimShades(ti, dur, "px", pps), "title", ti.slideshow ? seen("open", "seen_edit", `data-view="title" data-id="${esc(ti.id)}"`) : join ? seen("clips", "seen_clips") : seen("source", "seen_source"))}
     ${angleLanes()}
     ${join ? lane(t("clips"), "clips", join.clips.map((c, k) => `<div class="tl-clip clip ${k % 2 ? "alt" : ""}" data-cstart="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px" title="${esc(c.source)}">${k + 1} ${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "title", seen("clips", "seen_clips")) : ""}
-    ${over && overs(ti).length ? lane(t("ov_lane"), "overs", over.html, "over", seen("piece", "seen_piece", 'data-lane="overlays"')) : ""}
+    ${over && overs(ti).length ? lane(t("ov_lane"), "overs", over.html, "over", seen("overs", "seen_overs", `data-id="${esc(ti.id)}"`)) : ""}
     ${lane(t("chapters"), "chapters", entries.map((c, i) => `<div class="tl-chapter ${i ? "" : "first"}" data-tlch="${i}" data-link="chapter:${esc(ti.id)}:${i + 1}" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}"><span title="${esc(`${fmtTime(c.time)} ${c.name}\n${t("tl_edit_name")}`)}">${i + 1}${c.name ? " " + esc(c.name) : ""}</span></div>`).join(""), "chapter", seen("chapters", "seen_chapters"))}
     ${join ? lane(t("audio"), "", wave(join.path, 0, dur) + join.clips.map((c) => `<div class="tl-clip audio" ${seen("audio", "seen_audio", 'data-n="0"', c.source)} style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px">${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "audio", seen("audio", "seen_audio", 'data-n="0"'))
       : tracks.map((a, k) => lane(`${t("audio")} ${k + 1}${a.lang ? " · " + a.lang : ""}`, "", wave(a.source || ti.source, a.stream || 0, dur) + `<div class="tl-clip audio" ${seen("audio", "seen_audio", `data-n="${k}"`, a.source || ti.source)} style="left:0;width:${dur * pps}px">${esc((a.source || ti.source).replace(/^media\//, ""))}${a.stream ? " #" + a.stream : ""}</div>`, "audio", seen("audio", "seen_audio", `data-n="${k}"`))).join("")}
