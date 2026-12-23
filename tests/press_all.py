@@ -146,10 +146,10 @@ THERE = {"assistant": "#as-panel .as-problems li"}
 
 # the same in every view: pressed in these three, and left alone in the rest
 EVERYWHERE = "#topbar, #toolbar, #tools, #statusbar, #sidebar"
-WHOLE = ("disc", "t1", "main")
+WHOLE = ("disc", "t1", "main", "start")          # (the menu bar lies over the start screen; §510)
 
 # how many things a view shows at least, where they are fewer than in the others
-FEW = {"untitled": 8}
+FEW = {"untitled": 8, "start": 10, "quick": 8}
 # (the flowchart draws itself a second time when its panel has its size: an answer to nothing)
 REST = {"flow": 350, "build": 350}
 
