@@ -250,10 +250,14 @@ pub fn check(t: &mut Tools, w: &Want, go_on: GoOn) -> Result<Json> {
         o.insert(1, ("id".into(), Json::str(&key)));
         let project = e.map(|e| &e.project.path);
         o.push(("project".into(), project.map_or(Json::Null, |p| Json::str(p))));
-        o.push(("project_sha".into(), project.and_then(|p| crate::sha256::file_hex(p).ok()).map_or(Json::Null, Json::Str)));
         o.push(("every_picture".into(), Json::Bool(w.every)));
     }
     crate::pyos::makedirs(&folder, true)?;
+    // (the project as it was: a second try is held against it, and the page says when it has changed since)
+    if let Some(t) = e.and_then(|e| e.text.as_ref()) {
+        let p = format!("{folder}/project.json");
+        std::fs::write(&p, t).map_err(|e| crate::pypath::os_error(&e, &p))?;
+    }
     let sums = Json::Arr(tried.facts.sums.iter().map(|(p, n, v)| Json::Obj(vec![
         ("name".into(), Json::str(p)), ("size".into(), Json::Int(*n as i64)),
         ("pieces".into(), Json::Arr(v.iter().map(|x| Json::Str(format!("{x:016x}"))).collect())),

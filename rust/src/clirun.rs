@@ -510,8 +510,8 @@ struct Raised {
     extra: Vec<(String, Json)>,
 }
 
-const ONCEMORE_ERRORS: [&str; 6] =
-    ["OncemoreError", "ProjectError", "MissingToolsError", "ToolFailedError", "Cancelled", "PsdError"];
+const ONCEMORE_ERRORS: [&str; 7] =
+    ["OncemoreError", "ProjectError", "MissingToolsError", "ToolFailedError", "DiscFaultsError", "Cancelled", "PsdError"];
 
 fn taken_apart(e: &PyErr) -> Raised {
     let (message, extra) = if let Some((m, x)) = e.message.split_once("\0\0") {

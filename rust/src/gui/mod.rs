@@ -24,6 +24,7 @@ pub mod sys;
 // menus
 // look
 // check
+pub mod check;
 // reopen
 // encode
 // avchd
