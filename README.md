@@ -287,7 +287,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Shift-click (or ⌘-click) or a box dragged around them selects several (on
   the menu or in the Layers panel; clicked again, one is taken out), with
   align / distribute buttons (under the picture, §464), snapping guides, arrow-key nudging and ⌘D to
-  duplicate. Shift-drag moves in a straight line, Alt (⌥)-drag leaves a copy,
+  duplicate. Properties sets for all of them what one has: size, colour, font, outline, shadow,
+  bold and the like, and how the buttons are shown when chosen (§513). Shift-drag moves in a straight line, Alt (⌥)-drag leaves a copy,
   and holding ⌘ / Ctrl while dragging turns snapping off. A selected
   rectangle or picture has handles to resize it (Shift: keep the
   proportions, Alt: from the centre); a text or button has corner handles
@@ -633,14 +634,17 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   menu, or after picking it — a menu's button); a title, menu or playlist
   dragged in from the project panel links by where it lands (the disc: first
   play; a title or playlist: its *When it ends*; a menu's button: that button; a
-  menu: a new button). Items nothing leads to sit in a "Not used" row at the
+  menu: a new button). The chart scrolls by itself while a drag is held at its edge, a page of a menu takes
+  a link like a menu does, and what cannot be linked is not lit and says why (§513). Items nothing leads to sit in a "Not used" row at the
   bottom. In the project panel, ↑ / ↓ go through the items. A tool key held
   down chooses the tool only while it is held.
 * **Try the disc (Project Preview)** (⇧Space) plays a title's video, picture and sound, by itself; ▶ or Space pauses it. It starts as the disc does when it goes in; *Start at* the menu you were
   editing is one press away. A title made of clips plays them all, chapters run on without a stop, and a menu with a number
   of plays goes on by itself. In it, 1–9 press that button, Home is the Title key, Insert the
   Menu key, End plays to the end, Space plays, ⌘← / ⌘→ previous / next
-  chapter. Keys pressed quickly one after another are taken in order.
+  chapter. Keys pressed quickly one after another are taken in order, wherever in its window was pressed last.
+  A slideshow not made yet is made the first time it plays, a title with a start and an end of its own
+  plays from the one to the other, and a Blu-ray's pop-up menu lies over the title's picture (§513).
   While it prepares (the disc read, a menu drawn, a picture fetched) the
   screen says what it does and the seconds gone by; its line under the
   picture names the menus, titles and buttons, in the app's language.
@@ -650,7 +654,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   are outlined in red; click a box to edit it. Alt-drag (⌥ on a Mac) a box
   to move it; the project keeps where it goes (one step of Undo), and
   **Reset layout** places every box automatically again (see
-  [Flowchart layout](#flowchart-layout)).
+  [Flowchart layout](#flowchart-layout)). A menu's box lists its buttons (*5 more* shows the rest), and a
+  right-click opens the menu of what it meets: a box, a button, or a line, whose link can be taken away there (§513).
 * **Simulator** plays the disc with an on-screen remote (arrows, OK, Menu,
   Title, ⏮ ⏭, play to the end, let a menu time out) before anything is
   encoded: menus are the exact previews with the real highlight, titles show
@@ -1345,7 +1350,7 @@ heading between the margins, each label under the middle of its picture),
 `"  ({p}/{pages})"`) and `thumbnail_mask` (`rectangle`, `rounded` or
 `ellipse`, as a button's `thumbnail.mask`). In the app, the title's
 Properties > Chapter menu has every one of these, the thumbnail offset and
-the menu's length too.
+the menu's length too; the colour of the words (`text_color`) is under the background colour (§513).
 
 `pages` gives one page something of its own, over the settings above: a list
 in the pages' order, `null` for a page with nothing of its own, else an object
@@ -1569,7 +1574,9 @@ end of its last chapter. Title, chapter and play-all buttons leave playlist mode
 `order` plays them shuffled (each once, in a random order) or at random (as many
 items as the playlist has, each picked at random, so one can come again) on a
 Blu-ray and in the web version; a DVD plays them as listed. In a project with
-no title (a file written by hand), the app's *+ Item* is greyed out.
+no title (a file written by hand), the app's *+ Item* is greyed out. In the app a title or a chapter is
+also dragged onto the playlist: onto an item (it goes before it), onto the empty place below, or onto the
+playlist's row in the Project panel (§513).
 
 ### Navigation scripts
 
@@ -1646,7 +1653,8 @@ somewhere else stays there, kept in the project:
 `[x, y]` in pixels from the chart's top left, by box: `fp` (the disc),
 `title_key`, `playall`, `stop`, `lastmenu`, `menu:<id>`, `title:<id>`,
 `playlist:<id>`. A box not named is placed as before, and a project without
-the key looks exactly as before. Renaming an item keeps its place (a
+the key looks exactly as before. With *Show each page of a menu*, a page after the
+first is `menu:<id>~<n>` (`menu:second~2`; §513). Renaming an item keeps its place (a
 title's chapter menus named after it too); **Reset layout** takes the key
 away. Nothing on the disc depends on it.
 

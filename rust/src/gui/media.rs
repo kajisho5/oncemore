@@ -956,6 +956,18 @@ fn sim(ctx: &mut Ctx) -> Res<()> {
         layouts.push((m.id.clone(), app.sim_menu(&p, m, false)?.geoms.clone()));
     }
     cx.apply_clips(&mut p)?;
+    for ti in 0..p.titles.len() {
+        // (one fitted to its music: its chapters and its render; music that is gone: said when that title plays; §513)
+        if p.titles[ti].slideshow.is_none() {
+            continue;
+        }
+        if let Err(e) = cx.fit_slideshow(&mut p, ti) {
+            match Fail::from(e) {
+                Fail::Oncemore { .. } | Fail::Project { .. } => {}
+                f => return Err(f),
+            }
+        }
+    }
     let mut sim = simulate::Simulator::new(&p, app.env().seed, cx.py311);
     sim.layouts = layouts;
     let given = get(&body, "state");
@@ -1004,8 +1016,11 @@ fn sim_title(app: &App, p: &Project, sim: &simulate::Simulator, state: &simulate
     // (where seek: put it; else half a second into the chapter)
     let now = get_or(state, "time", Json::Float(start));
     let near = (now.f() - start).abs() < 1e-6;
-    let (mut path, at) = crate::menu::source_at(t, if near { now.f() + 0.5 } else { now.f() });
+    let when = if near { now.f() + 0.5 } else { now.f() };
+    let slide = crate::menu::slide_at(t, when);
+    let (mut path, at) = slide.map_or_else(|| crate::menu::source_at(t, when), |x| (x.image.clone(), 0.0));
     let at = match &now {
+        _ if slide.is_some() => Json::Float(at),
         Json::Int(i) if !near && t.clips.is_empty() => Json::Int(*i),
         _ => Json::Float(py::round_to(at, 3)),
     };

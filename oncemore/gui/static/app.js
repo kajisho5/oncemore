@@ -99,7 +99,7 @@ const I18N = {
     seen_audio: "This sound's settings", seen_subs: "These subtitles' settings", seen_chapters: "The list of chapters", seen_angle: "The angles' settings", seen_out: "Change the output folder", seen_first: "Choose what plays when the disc starts",
     seen_path: "Go there", seen_reveal: "Show it in its folder", seen_cmd: "Do this now", seen_revert: "Revert to this version", seen_apply: "Apply", seen_frame: "The picture at this time",
     seen_media: "Only this file", seen_open_disc: "Open this project",
-    why_first: "It is the first.", why_last: "It is the last.", why_only_clip: "A title made of clips has one at least.", why_only_picture: "A slideshow has one picture at least.",
+    why_first: "It is the first.", why_last: "It is the last.", why_only_clip: "A title made of clips has one at least.", why_only_item: "A playlist has one item at least.", why_only_picture: "A slideshow has one picture at least.",
     why_no_video2: "Import another video first.", why_no_music: "Choose music first.", why_not_moved: "No box was moved by hand.", why_needs_motion: "Choose a motion background first.", why_none_hidden: "Nothing is hidden.",
     why_choose_layer: "Choose a layer first (and there must be another to hide).", why_bars: "Only with bars: choose another Fit.", why_tbtn_subs: "A title has either subtitles or buttons over its video.", why_tbtn_bd: "For a DVD only.",
     why_dlg_file: "Choose a file in the list first.", why_dlg_image: "Choose a disc image (.iso) first.", why_dlg_disc: "Open the folder or image of a disc and tick a title.",
@@ -167,6 +167,21 @@ const I18N = {
     subpictures: "Highlights:", subpictures_hint: "Show every button as it looks when not selected, selected or activated (the exact disc picture)",
     sp_normal: "Normal", sp_selected: "Selected", sp_activated: "Activated", overlap_hint: "This button's area overlaps another button: the remote may not reach one of them",
     whip_hint: "Drag to a title, menu or playlist (project panel or flowchart) to link it", flow_link_hint: "Drag from an item to another to link it: first play, “When it ends”, a button of a menu.", flow_move_hint: "{k}-drag a box to move it; the project keeps where it goes.", flow_reset: "Reset layout",
+    // (§513)
+    flow_no_start: "No link starts here. Drag from the disc, a title, a playlist or one of a menu's buttons.",
+    flow_first_page: "The disc's start and the Title key open the first page of a menu. Drag to that page.",
+    flow_first_what: "The disc's start and the Title key open a menu, a title or a playlist. Drag to one of those.",
+    flow_page_empty: "Page {n} of “{m}” has no button of its own to open it by. Add a button to that page first.",
+    flow_auto_menu: "Its buttons follow the title's chapters. Only BACK can lead somewhere else.",
+    flow_own_menu: "This button is on that menu itself. Drag to another place.",
+    flow_after_list: "When the playlist “{p}” ends, it goes to {a}. To put that in the list instead, drop it on the playlist in the Project panel.",
+    pl_takes: "A playlist takes titles and chapters. Drag one of those here.", pl_added: "“{x}” is number {n} of the playlist “{p}”.",
+    flow_box_stop: "The disc stops here. To change that, click a line that leads here.",
+    flow_box_lastmenu: "Back to the menu shown last. To change that, click a line that leads here.",
+    flow_box_playall: "Plays every title, in the order of the Project panel. Move the titles there to change it.",
+    cm_edit_none: "Left empty, the menu says “{x}” here.", cm_edit_none_go: "Pictures without any names…",
+    multi_btn_hint: "Changes the {n} buttons among them.",
+    flow_rest: "{n} more", flow_fewer: "Fewer", flow_go: "Open where it is set", flow_auto: "Back to automatic", flow_cut: "Take the link away",
     pick_button: "Which button links there?", unused: "Not used",
     type_clips: "Timeline (clips)", type_timeline: "Timeline", type_chapter_menu: "Chapter menu", n_buttons: "{n} buttons", n_items: "{n} items", kind_video: "Video", kind_audio: "Audio", kind_image: "Still image", kind_subtitle: "Subtitles", kind_design: "Photoshop design", kind_font: "Font", col_name: "Name", col_type: "Type", col_duration: "Duration", col_buttons: "Buttons", col_first: "First play", fp_mark: "Played when the disc starts", col_chapters: "Chapters", col_transcode: "Encoding", buttons_of: "Buttons of {m}", chapters_of: "Chapters of {t}", status_transcoded: "Encoded", status_untranscoded: "At build", add_menu_short: "+ Menu", add_playlist_short: "+ Playlist", panel_menu: "Panel menu", menu_viewer: "Menu Viewer", layers_hint: "Open a menu to see its layers.", layers_made: "The app makes this menu, so it has no layers. Converted to ordinary menus, each picture and button has one.", timelines: "Timelines", preferences: "Preferences", cmd_preferences: "Preferences…", appearance: "Appearance", brightness: "Brightness", brightness_hint: "Lighter or darker interface greys (the menu and video pictures are not changed).", darker: "Darker", lighter: "Lighter", default: "Default", welcome: "Welcome", new_project_basic: "Basic", authoring_mode: "Authoring mode",
     m_file: "File", m_edit: "Edit", m_disc: "Disc", m_help: "Help",
@@ -736,7 +751,7 @@ const I18N = {
     pic_step_second: "{n} s",
     pic_play_hint: "Play from here; press again to take the picture in view", pic_time_hint: "The picture's time in the title: type one, such as 1:23:45", pic_auto: "Automatic",
     sim_video: "Play the video",
-    sim_from_menu: "Start at “{m}”", sim_idle: "Left alone, in {s} s: {a}", sim_quiet: "Its moving background and music are not played here. They are on the disc.",
+    sim_from_menu: "Start at “{m}”", sim_idle: "Left alone, in {s} s: {a}", sim_quiet: "Its moving background and music are not played here. They are on the disc.", sim_pop: "On the disc the film goes on behind these buttons.",
     sim_no_sound: "The sound here is the video's own, not the audio track chosen for the disc.", sim_no_subs: "Subtitles are not shown here. They are on the disc.",
     sim_sound_only: "The sound is not played here. The preview goes on when it would end.", sim_held: "This picture is held until ▶ or ⏭, as on the disc.", sim_muted: "Playing without sound: press ▶ for sound.", sim_still: "A still of where the chapter starts: black when it starts in the dark. ▶ plays the video.",
     ch_offer_name: "Name chapter {n} and choose its thumbnail…",
@@ -745,6 +760,7 @@ const I18N = {
     cm_page_prev: "Previous page",
     cm_page_next: "Next page",
     as_lost_chapters: "No way to the chapter menu “{m}”: nothing on the disc opens it.", as_lost_menu: "No way to the menu “{m}”: nothing on the disc opens it.",
+    as_lost_page: "Nothing turns to page {n} of the menu “{m}”.", as_fix_turn: "Add a button to page {n}", as_tip_turn: "Puts a button on page {n} that turns to it; drag it where you like.",
     as_two_lists: "“{t}” has two menus for choosing a chapter: “{a}” (names) and “{b}” (pictures). One is enough.",
     as_fix_button: "Add a button to “{m}”", as_fix_menu_key: "Open it with the Menu key", as_fix_pictures: "Keep only the pictures", as_fix_names: "Keep only the names", as_fix_drop: "Do without it",
     as_tip_button: "Puts a button on “{m}” that opens it; drag it where you like.", as_tip_menu_key: "The remote's Menu key opens it while “{t}” plays.",
@@ -915,7 +931,7 @@ const I18N = {
     seen_audio: "この音声の設定", seen_subs: "この字幕の設定", seen_chapters: "チャプターの一覧", seen_angle: "アングルの設定", seen_out: "出力フォルダーを変える", seen_first: "ディスクを入れたときに再生するものを選ぶ",
     seen_path: "そこへ移動", seen_reveal: "フォルダーで表示", seen_cmd: "今すぐ実行", seen_revert: "この版に戻す", seen_apply: "適用", seen_frame: "この時刻の映像を見る",
     seen_media: "このファイルだけを選ぶ", seen_open_disc: "このプロジェクトを開く",
-    why_first: "いちばん上です。", why_last: "いちばん下です。", why_only_clip: "クリップは 1 つ以上必要です。", why_only_picture: "画像は 1 枚以上必要です。",
+    why_first: "いちばん上です。", why_last: "いちばん下です。", why_only_clip: "クリップは 1 つ以上必要です。", why_only_item: "プレイリストには 1 つ以上必要です。", why_only_picture: "画像は 1 枚以上必要です。",
     why_no_video2: "先に別の動画を読み込んでください。", why_no_music: "先に音楽を選んでください。", why_not_moved: "手で動かした箱はありません。", why_needs_motion: "先に背景の動画を選んでください。", why_none_hidden: "非表示のものはありません。",
     why_choose_layer: "先にレイヤーを 1 つ選んでください（ほかに隠すものが必要です）。", why_bars: "黒帯が出る合わせ方のときだけ使います。", why_tbtn_subs: "字幕と動画の上のボタンは、どちらか一方だけ使えます。", why_tbtn_bd: "DVD だけの機能です。",
     why_dlg_file: "先に、一覧からファイルを選んでください。", why_dlg_image: "先に、ディスクイメージ（.iso）を選んでください。", why_dlg_disc: "ディスクのフォルダーかイメージを開き、タイトルに印を付けてください。",
@@ -981,6 +997,21 @@ const I18N = {
     subpictures: "ハイライト：", subpictures_hint: "全ボタンを通常・選択中・決定時の見え方で表示（ディスクと同じ画）",
     sp_normal: "通常", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
     whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、「再生終了後」、メニューのボタン。", flow_move_hint: "{k} を押しながら箱をドラッグすると動かせます。置いた場所はプロジェクトに保存されます。", flow_reset: "配置を自動に戻す",
+    // (§513)
+    flow_no_start: "ここから始まるリンクはありません。ディスク、タイトル、プレイリスト、メニューのボタンからドラッグしてください。",
+    flow_first_page: "ディスク挿入時とタイトルキーで開けるのは、メニューの 1 ページ目です。1 ページ目までドラッグしてください。",
+    flow_first_what: "ディスク挿入時とタイトルキーで開けるのは、メニュー・タイトル・プレイリストです。そのどれかまでドラッグしてください。",
+    flow_page_empty: "「{m}」の {n} ページ目には、そのページだけのボタンがないため、リンクできません。先にそのページへボタンを追加してください。",
+    flow_auto_menu: "ボタンはタイトルのチャプターに合わせて作られます。行き先を選べるのは BACK だけです。",
+    flow_own_menu: "そこは、このボタンがあるメニュー自身です。別の場所までドラッグしてください。",
+    flow_after_list: "プレイリスト「{p}」の再生終了後は「{a}」に進みます。リストに入れるときは、プロジェクトパネルのプレイリストにドロップしてください。",
+    pl_takes: "プレイリストに入れられるのは、タイトルとチャプターです。", pl_added: "「{x}」をプレイリスト「{p}」の {n} 番目に入れました。",
+    flow_box_stop: "ここで再生が止まります。変えるときは、ここへつながる線をクリックしてください。",
+    flow_box_lastmenu: "最後に表示していたメニューに戻ります。変えるときは、ここへつながる線をクリックしてください。",
+    flow_box_playall: "すべてのタイトルを順に再生します。順番を変えるときは、プロジェクトパネルでタイトルを並べ替えてください。",
+    cm_edit_none: "空欄にすると、メニューには「{x}」と表示されます。", cm_edit_none_go: "名前を付けず、画像だけにする…",
+    multi_btn_hint: "選択中のボタン {n} 個をまとめて変更します。",
+    flow_rest: "ほか {n} 個", flow_fewer: "折りたたむ", flow_go: "設定する場所を開く", flow_auto: "自動に戻す", flow_cut: "リンクを外す",
     pick_button: "どのボタンからリンクしますか？", unused: "未使用",
     type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", fp_mark: "ディスク挿入時に再生", col_chapters: "チャプター", col_transcode: "変換", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "変換済み", status_untranscoded: "ビルド時に変換", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", layers_made: "アプリが自動で作るメニューなので、レイヤーはありません。通常のメニューに変換すると、画像やボタンごとのレイヤーが出ます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
     m_file: "ファイル", m_edit: "編集", m_disc: "ディスク", m_help: "ヘルプ",
@@ -1546,7 +1577,7 @@ const I18N = {
     pic_step_second: "{n} 秒動かす",
     pic_play_hint: "ここから再生。もう一度押すと、見えている場面をサムネイルにします", pic_time_hint: "サムネイルの時刻（タイトルの中の時刻）。1:23:45 のように入力できます", pic_auto: "自動に戻す",
     sim_video: "動画を再生",
-    sim_from_menu: "「{m}」から始める", sim_idle: "操作しないと、あと {s} 秒で「{a}」へ進みます", sim_quiet: "動く背景と音楽は、ここでは再生しません。ディスクには入ります。",
+    sim_from_menu: "「{m}」から始める", sim_idle: "操作しないと、あと {s} 秒で「{a}」へ進みます", sim_quiet: "動く背景と音楽は、ここでは再生しません。ディスクには入ります。", sim_pop: "ディスクでは、このボタンの後ろで映像の再生が続きます。",
     sim_no_sound: "ここで鳴るのは動画そのものの音です。ディスクでは、選んだ音声トラックが鳴ります。", sim_no_subs: "字幕はここでは表示しません。ディスクでは表示されます。",
     sim_sound_only: "音はここでは鳴りません。音が終わる時間になると次へ進みます。", sim_held: "ディスクと同じように、▶ か ⏭ を押すまでこの写真で止まります。", sim_muted: "音なしで再生中です。▶ を押すと音が出ます。", sim_still: "いまの画は、チャプターの始まりの静止画です。暗転から始まるチャプターは黒く見えます。▶ で動画を再生します。",
     ch_offer_name: "チャプター {n} の名前とサムネイルを決める…",
@@ -1555,6 +1586,7 @@ const I18N = {
     cm_page_prev: "前のページ",
     cm_page_next: "次のページ",
     as_lost_chapters: "チャプターメニュー「{m}」を開く方法がありません。どこからもつながっていません。", as_lost_menu: "メニュー「{m}」を開く方法がありません。どこからもつながっていません。",
+    as_lost_page: "メニュー「{m}」の {n} ページ目を開くボタンがありません。", as_fix_turn: "{n} ページ目にボタンを追加", as_tip_turn: "{n} ページ目に、そのページを開くボタンを置きます。好きな場所にドラッグできます。",
     as_two_lists: "「{t}」のチャプターを選ぶメニューが 2 つあります。「{a}」（名前）と「{b}」（画像付き）です。1 つで足ります。",
     as_fix_button: "「{m}」にボタンを追加", as_fix_menu_key: "メニューキーで開く", as_fix_pictures: "画像付きだけにする", as_fix_names: "名前だけにする", as_fix_drop: "使わない",
     as_tip_button: "「{m}」に、これを開くボタンを置きます。好きな場所にドラッグできます。", as_tip_menu_key: "「{t}」の再生中に、リモコンのメニューキーで開くようにします。",
@@ -1857,7 +1889,7 @@ function pathText(path) {
   if ((m = /^titles\[(\d+)\]/.exec(s))) { owner = p.titles?.[+m[1]]; parts.push(t("err_at_title", { x: owner?.name || owner?.id || +m[1] + 1 })); }
   else if ((m = /^title:(.+)$/.exec(s))) { const x = byId(p.titles, m[1]); parts.push(t("err_at_title", { x: x?.name || m[1] })); }
   else if ((m = /^menus\[(\d+)\]/.exec(s))) { owner = p.menus?.[+m[1]]; parts.push(t("err_at_menu", { x: owner?.id || +m[1] + 1 })); }
-  else if ((m = /^menu '([^']*)'/.exec(s)) || (m = /^menu:(.+)$/.exec(s))) { owner = byId(p.menus, m[1]); parts.push(t("err_at_menu", { x: m[1] })); }
+  else if ((m = /^menu '([^']*)'/.exec(s)) || (m = /^menu:(.+)$/.exec(s))) { owner = byId(p.menus, m[1]); parts.push(t("err_at_menu", { x: m[1].includes("~") ? menuName(m[1]) : m[1] })); }
   else if ((m = /^playlists\[(\d+)\]/.exec(s))) parts.push(t("err_at_playlist", { x: p.playlists?.[+m[1]]?.id || +m[1] + 1 }));
   else if ((m = /^playlist:(.+)$/.exec(s))) parts.push(t("err_at_playlist", { x: m[1] }));
   else if ((m = /^disc(?=\.|$)/.exec(s))) parts.push(t("err_at_disc"));
@@ -2228,7 +2260,8 @@ const allMenuIds = () => [...(P()?.menus || []).map((m) => m.id), ...generatedMe
 // its name. The id stays as a tooltip or in Properties.
 function menuName(id) {
   if ((P()?.menus || []).some((m) => m.id === id)) return id;
-  const all = generatedMenus(), g = all.find((x) => x.id === id);
+  const all = generatedMenus(), g = all.find((x) => x.id === id), page = pageAt(id);
+  if (page) return `${page.menu.id} ${page.n}/${pagesOf(page.menu)}`;
   if (!g) return id;
   const pages = all.filter((x) => x.title === g.title);
   return t("cm_menu_name", { t: titleName(g.title) }) + (pages.length > 1 ? ` ${pages.indexOf(g) + 1}/${pages.length}` : "");
@@ -2259,6 +2292,7 @@ function actionLabel(a) {
   let k = /^audio:(\d+)$/.exec(a); if (k) return t("audio_item", { n: k[1] });
   k = /^subtitle:(\d+)$/.exec(a); if (k) return t("subtitle_item", { n: k[1] });
   k = /^angle:(\d+)$/.exec(a); if (k) return t("angle_item", { n: k[1] });
+  k = /^page:(\w+)$/.exec(a); if (k) return pageName(k[1]);
   return a;
 }
 // what the disc starts with: chosen, or what project.py takes (the first menu, else the first title; §482)
@@ -2502,6 +2536,48 @@ function setHighlight(o, kind, i) {
   o.highlight_area = { x: x0, y: y0, w: Math.max(4, Math.min(720 - x0, Math.round(w + 16))), h: Math.max(4, Math.min(H - y0, Math.round(h + 12))) };
 }
 
+// Several chosen on a menu: the lettering of the texts and text buttons among them (`its`) and how the buttons
+// (`btns`) are shown when chosen, for all of them at once. A box half ticked: some have it (§513)
+function severalHtml(its, btns) {
+  const tick = (l, k, on = (o) => o[k]) => `<input type="checkbox" data-ms="${k}" ${l.every(on) ? "checked" : l.some(on) ? "data-some" : ""}>`, box = (l, k, tag = "span", on) => `<label>${tick(l, k, on)} <${tag}>${t(k)}</${tag}></label>`;
+  const row = (a) => `<label class="field"><span></span><span class="row">${a}</span></label>`, ls = its[0]?.letter_spacing || 0, one = its.every((o) => (o.letter_spacing || 0) === ls);
+  const edge = (k, n, d, lo, hi) => { const o = its.find((x) => x[k]) || {}; return `<label class="field"><span>${tick(its, k)} ${t(k)}</span><span class="row"><input type="color" data-ms-of="${k}" title="${esc(t(k))}" value="${esc((o[k] || "#000000").slice(0, 7))}"><input type="number" data-ms-of="${k}" title="${esc(t(k))}" min="${lo}" max="${hi}" value="${o[n] ?? d}" style="width:56px"></span></label>`; };
+  const styled = !!hlStyleSet(), kind = (b) => (styled && !b.highlight && !b.highlight_area ? "__none__" : highlightOf(b)), k0 = btns.length && btns.every((b) => kind(b) === kind(btns[0])) ? kind(btns[0]) : "";
+  const kinds = [...(k0 ? [] : [["", t("multi_mixed")]]), ...(styled ? [["__none__", t("hl_menu_default", { k: t("hl_" + hlDefault(btns[0] || {})) })]] : []), ...["underline", "shape", "frame", "drawn"].filter((k) => k !== "underline" || !btns.some((b) => b.image)).map((k) => [k, t("hl_" + k)])];
+  return `<div id="several" data-nobind>${its.length ? `<div class="grid2">${edge("outline", "outline_width", 2, 1, 150)}${edge("shadow", "shadow_offset", 3, 0, 720)}</div>
+      ${row(box(its, "bold", "b") + box(its, "italic", "i"))}
+      <label class="field"><span>${t("letter_spacing")}</span><input type="number" id="ms-tracking" min="-720" max="720" value="${one ? ls : ""}" placeholder="${one ? "" : esc(t("multi_mixed"))}"></label>
+      ${row(box(its, "underline", "u") + box(its, "strikethrough", "s"))}
+      ${row(box(its, "kerning", "span", (o) => o.kerning !== false))}` : ""}
+    ${btns.length ? `<h3>${t("buttons")}</h3><div class="hint">${esc(t("multi_btn_hint", { n: btns.length }))}</div>
+      <label class="field"><span>${t("highlight_style")}</span>${selectHtml("ms-highlight", kinds, k0, 'id="ms-highlight"')}</label>
+      ${row(box(btns, "auto_activate"))}` : ""}</div>`;
+}
+function bindSeveral(el, its, each, eachBtn) {
+  el.querySelectorAll("[data-ms]").forEach((b) => {
+    const k = b.dataset.ms;
+    b.indeterminate = "some" in b.dataset;
+    if (!/^(outline|shadow)$/.test(k)) b.onchange = () => (k === "auto_activate" ? eachBtn : each)((o) => { if (b.checked === (k === "kerning")) delete o[k]; else o[k] = b.checked; });
+  });
+  const ls = $("#ms-tracking"), hl = $("#ms-highlight");
+  if (ls) ls.onchange = () => { const v = clampSay(Number(ls.value) || 0, -720, 720, true, t("letter_spacing")); each((o) => { if (v) o.letter_spacing = v; else delete o.letter_spacing; }); };
+  if (hl) hl.onchange = () => { if (hl.value) eachBtn((o, i) => setHighlight(o, hl.value === "__none__" ? null : hl.value, i)); };
+  // (a face one of their fonts has not: as for one text)
+  if (ls) Promise.all([...new Set(its.map((o) => o.font))].map((f) => fontFaces(f))).then((all) => [["bold", "italic"], ["italic", "bold"]].forEach(([k, other]) => {
+    const b = el.querySelector(`[data-ms="${k}"]`), has = (f) => !f || (f.faces[k] && (!its.some((o) => o[other]) || f.faces.bold_italic));
+    if (b && !b.checked && !b.indeterminate && !all.every(has)) { b.disabled = true; b.parentElement.title = t("no_face"); }
+  }));
+  for (const [k, n, d, lo, hi] of [["outline", "outline_width", 2, 1, 150], ["shadow", "shadow_offset", 3, 0, 720]]) {
+    const on = el.querySelector(`[data-ms="${k}"]`), of = [...el.querySelectorAll(`[data-ms-of="${k}"]`)];
+    if (!on) return;
+    const set = () => {
+      const w = clampSay(of[1].value === "" ? d : Number(of[1].value), lo, hi, true, t(k)) ?? d;
+      each((o) => { delete o[k]; delete o[n]; if (!on.checked) return; o[k] = of[0].value.toUpperCase() + (k === "shadow" ? "B0" : ""); if (w !== d) o[n] = w; });
+    };
+    on.onchange = set;
+    of.forEach((x) => (x.onchange = () => { on.checked = true; set(); }));
+  }
+}
 // a chapter menu's page number: {p} and {pages} (with a format such as
 // {p:02d}), braces doubled to be kept, and no other {...} (project.py)
 const pageFormatOk = (v) => !/[{}]/.test(String(v).replace(/\{\{|\}\}/g, "").replace(/\{(p|pages)(:[^{}]*)?\}/g, ""));
@@ -2592,6 +2668,8 @@ function renameRefs(p, kind, oldId, newId) {
     const mv = (a, b) => { if (a in ps) { ps[b] = ps[a]; delete ps[a]; } };
     if (kind === "title") for (const [a, b] of menus) mv(`menu:${a}`, `menu:${b}`);
     mv(`${kind}:${oldId}`, `${kind}:${newId}`);
+    // (its pages, shown each for itself; §513)
+    if (kind === "menu") for (const k of Object.keys(ps)) if (k.startsWith(`menu:${oldId}~`)) mv(k, `menu:${newId}${k.slice(5 + oldId.length)}`);
   }
 }
 const mediaOf = (kind) => S.media.filter((m) => m.kind === kind).map((m) => m.path);
@@ -2804,7 +2882,11 @@ function dropLostButtonLinks(p, had) {
     p.scripts[k] = p.scripts[k].replace(/\bmenu:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+(?![A-Za-z0-9_:-])/g, (a) => (had.has(a) ? fix(a) : a));
   p.disc.first_play = fix(p.disc.first_play);
   if (p.disc.title_key) p.disc.title_key = fix(p.disc.title_key);
-  for (const ti of p.titles || []) if (ti.end_action) ti.end_action = fix(ti.end_action);
+  for (const ti of p.titles || []) {
+    if (ti.end_action) ti.end_action = fix(ti.end_action);
+    for (const b of ti.buttons || []) if (b.action) b.action = fix(b.action);
+    if (ti.auto_chapter_menu?.back) ti.auto_chapter_menu.back = fix(ti.auto_chapter_menu.back);
+  }
   for (const pl of p.playlists || []) if (pl.end_action) pl.end_action = fix(pl.end_action);
   for (const m of p.menus || []) {
     if (m.end_action) m.end_action = fix(m.end_action);
@@ -3408,7 +3490,7 @@ function renderSidebar() {
   const prev = S.selectedMedia ? S.media.find((m) => m.path === S.selectedMedia) : null;
   const selMenu = v.view === "menu" ? (P().menus || []).find((x) => x.id === v.id) : null;
   const thumbPath = prev ? (prev.kind === "image" ? imgUrl("file", { path: prev.path }) : prev.kind === "video" ? imgUrl("frame", { path: prev.path, t: 1, w: 160 }) : "")
-    : sel && sel.source && !sel.slideshow ? imgUrl("frame", { path: sel.source, t: 1, w: 160 })
+    : sel ? titlePic(sel)
     : selMenu && selMenu.background ? imgUrl("file", { path: selMenu.background })
     : selMenu && selMenu.background_video ? imgUrl("frame", { path: selMenu.background_video, t: 0, w: 160 }) : "";
   const name = prev ? prev.path.replace(/^media\//, "") : v.view === "disc" ? P().disc.label : sel ? sel.name || sel.id : (v.id || P().disc.label);
@@ -3637,6 +3719,17 @@ const pagesOf = (menu) => Math.max(1, Number(menu?.pages) || 1);
 const curPage = (menu) => Math.min(pagesOf(menu), (S.pages || {})[menu?.id] || 1);
 const onPage = (menu, x) => pagesOf(menu) === 1 || !x.page || x.page === curPage(menu);
 const pageId = (menu) => (curPage(menu) > 1 ? `${menu.id}~${curPage(menu)}` : menu.id);
+// "<id>~<n>" is the disc's name for a page, not the project's: its menu, and the page (§513)
+const pageAt = (id) => { const [m, n] = String(id).split("~"), menu = (P()?.menus || []).find((x) => x.id === m); return menu ? { menu, n: Number(n) || 1 } : null; };
+// a link to a page as the project holds it: page:<n> from a button of the menu itself (`from`), else the
+// menu, and for a later page one of the buttons of that page alone; null when it has none. Others stay
+function pageLink(action, from = null) {
+  const at = /^menu:[^:]+$/.test(action) ? pageAt(action.slice(5)) : null;
+  if (!at || pagesOf(at.menu) < 2) return action;
+  if (at.menu.id === from) return `page:${at.n}`;
+  const own = at.menu.buttons.filter((b) => b.page === at.n && !b.hidden), b = own.find((x) => x.id === at.menu.default_button) || own[0];
+  return at.n === 1 ? `menu:${at.menu.id}` : b ? `menu:${at.menu.id}:${b.id}` : null;
+}
 const newOnPage = (menu) => (pagesOf(menu) > 1 ? { page: curPage(menu) } : {});
 const pageName = (n) => (n === "next" ? t("page_next") : n === "prev" ? t("page_prev") : t("page_item", { n }));
 function showPage(menu, n) {
@@ -3730,7 +3823,7 @@ function select(view, id) {
     (S.pages = S.pages || {})[base] = Number(n);
     id = base;
   }
-  S.sel = { view, id }; S.element = null; S.selectedMedia = null; S.preview = null;
+  S.sel = { view, id }; S.element = null; S.selectedMedia = null; S.preview = null; S.tbox = null;
   if (workspaceOf(view) === "author") S.lastAuthor = { view, id };
   if (view === "title") S.lastTitle = id;
   if (view === "menu") S.lastMenu = id;
@@ -3941,7 +4034,8 @@ function gotoPath(path) {
   }
   if (to.view === "title") {
     if (key === "chapters" || key === "clips") { select("title", to.id); SEEN[key](); return; }
-    gotoTitleField(to.id, key === "audio_tracks" && i ? `[data-track="${i}"]` : key === "subtitles" && i ? `[data-sub="${i}"]` : key === "angles" ? "#add-angle"
+    if (key === "buttons" && i) S.playhead[to.id] = Number(P().titles.find((x) => x.id === to.id).buttons?.[i]?.start) || 0;
+    gotoTitleField(to.id, key === "buttons" && i ? `[data-tbtn="${i}"]` : key === "audio_tracks" && i ? `[data-track="${i}"]` : key === "subtitles" && i ? `[data-sub="${i}"]` : key === "angles" ? "#add-angle"
       : key === "auto_chapter_menu" ? "#cm-bg" : `[data-k="${key || "name"}"]`);
     return;
   }
@@ -4283,10 +4377,19 @@ function thumbAt(b) {
   const off = Number(b.thumbnail.offset ?? P().disc?.thumbnail_offset ?? 1), next = chs[k + 1] ?? start + 2 * Math.max(1, off);
   return start + Math.min(off, (next - start) / 2);
 }
+// the picture of a slideshow a thumbnail button shows: of the time set, else of its chapter (each is one; §513)
+function slideAt(ti, b) {
+  const sh = ti.slideshow, by = sh.advance === "manual" ? sh.manual_seconds || 1 : 0, n = (b.action || "").split(":")[2];
+  if (b.thumbnail.time == null) return sh.slides[(n || 1) - 1];
+  let end = 0;
+  return sh.slides.find((s) => (end += by || Number(s.duration) || 5) > parseTime(b.thumbnail.time)) || sh.slides[sh.slides.length - 1];
+}
 // a frame of what a thumbnail button plays (its title's source, else nothing)
 function thumbSrc(b) {
   const [kind, tid] = (b.action || "").split(":");
   const ti = (P().titles || []).find((x) => x.id === tid);
+  // (of a slideshow: the picture seen then; §513)
+  if (ti?.slideshow && /^(title|chapter)$/.test(kind)) { const s = slideAt(ti, b); return s?.image ? imgUrl("file", { path: s.image }) : ""; }
   if (!ti || ti.slideshow || !/^(title|chapter)$/.test(kind)) return "";
   const f = frameAt(ti, b.thumbnail.time != null ? parseTime(b.thumbnail.time) : thumbAt(b));
   return f ? imgUrl("frame", { path: f.path, t: f.t.toFixed(3), w: 240 }) : "";
@@ -4600,8 +4703,8 @@ function renderTitle(m) {
       <span class="tc" id="tc" ${seen("time", "seen_time")}>${fmtTime(ph)}</span><span class="proxy-msg" id="proxy-msg" hidden></span></div></div>
     <div class="timeline" id="timeline">
       ${chapters.map((c, i) => `<div class="marker" data-ch="${i}" title="${esc(t("chapter_at", { n: i + 1 }))} ${fmtTime(c)}" style="left:${dur ? (c / dur) * 100 : 0}%"></div>`).join("")}
-      ${dur ? (ti.buttons || []).map((b) => { const a = Math.min(dur, Number(b.start) || 0), e = b.end == null ? dur : Math.min(dur, Number(b.end));
-        return `<div class="tbtn-bar" data-tbar="${b.start}" title="${esc(b.id)} ${fmtTime(a)}–${fmtTime(e)}" style="left:${a / dur * 100}%;width:${Math.max(0, e - a) / dur * 100}%"></div>`; }).join("") : ""}
+      ${dur ? (ti.buttons || []).map((b, i) => { const a = Math.min(dur, Number(b.start) || 0), e = b.end == null ? dur : Math.min(dur, Number(b.end));
+        return `<div class="tbtn-bar" data-tbar="${b.start}" data-n="${i}" title="${esc(b.id)} ${fmtTime(a)}–${fmtTime(e)}" style="left:${a / dur * 100}%;width:${Math.max(0, e - a) / dur * 100}%"></div>`; }).join("") : ""}
       ${trimShades(ti, dur, "%")}
       <input type="range" id="scrub" min="0" max="${dur}" step="${(1 / fps).toFixed(5)}" value="${ph}">
     </div>
@@ -4707,7 +4810,7 @@ function renderTitle(m) {
   m.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => seek(Number(scrub.value) + Number(b.dataset.step))));
   m.querySelectorAll("[data-seek]").forEach((el) => (el.onclick = () => seek(Number(el.dataset.seek))));
   m.querySelectorAll(".marker").forEach((el) => (el.onclick = () => seek(chapters[Number(el.dataset.ch)])));
-  m.querySelectorAll("[data-tbar]").forEach((el) => (el.onclick = () => seek(Number(el.dataset.tbar))));
+  m.querySelectorAll("[data-tbar]").forEach((el) => (el.onclick = () => { seek(Number(el.dataset.tbar)); chooseTbox(Number(el.dataset.n)); }));
   $("#tc-input").onchange = (e) => seek(parseTime(e.target.value));
   // (typed and entered: the keys are the timeline's again, as ＊ for a chapter there; §470)
   $("#tc-input").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) e.target.blur(); };
@@ -5199,13 +5302,16 @@ function editChapterLabel(tid, i, spot, button = null) {
   const { auto, next } = chapterShot(ti, i, all, len);
   const at = c.poster ?? auto, pic = !ti.slideshow && !!frameAt(ti, at);
   const span = { from: Math.min(c.time, at), till: all[i + 1] || len > 0 ? Math.max(next - 1 / PIC_FPS(), at) : Infinity, auto, poster: c.poster };
+  // (left empty, the chapter menu has words of its own there: which, and how to have none, said here; §513)
+  const cm = { ...P().disc.chapter_menu, ...cmOf(ti) }, given = ti.auto_chapter_menu && cm.labels !== false && !button ? (cm.label_format || "Chapter {n}").replace(/\{n(?::0(\d+)d)?\}/g, (_, w) => String(i + 1).padStart(Number(w) || 0, "0")) : "";
   const box = document.createElement("div");
   box.id = "ch-edit"; box.className = "ch-edit"; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "ch-edit-head");
   box.innerHTML = `<div class="ch-edit-top"><button class="small shrink" data-ch-go="-1" title="${esc(t("prev_ch"))}" ${i ? "" : "disabled"}>◀</button>
       <label id="ch-edit-head" for="ch-edit-text">${esc(t("chapter_label", { n: i + 1 }))}</label>
       <button class="small shrink" data-ch-go="1" title="${esc(t("next_ch"))}" ${i + 1 < all.length ? "" : "disabled"}>▶</button></div>
-    <textarea id="ch-edit-text" rows="2" placeholder="${esc(t("cm_edit_empty"))}">${esc(c.broken || c.name)}</textarea>
+    <textarea id="ch-edit-text" rows="2" placeholder="${esc(given || t("cm_edit_empty"))}">${esc(c.broken || c.name)}</textarea>
     <div class="hint">${esc(t("cm_edit_hint"))}</div>
+    ${given ? `<div class="hint" id="ch-edit-none">${esc(t("cm_edit_none", { x: given }))} <button class="linky" id="ch-edit-labels">${esc(t("cm_edit_none_go"))}</button></div>` : ""}
     ${pic ? pictureHtml(span, ti.auto_chapter_menu ? `<button class="small shrink" id="ch-edit-all" title="${esc(t("pic_all_hint"))}">${esc(t("pic_all"))}</button>` : "") : ""}
     <label class="check" id="ch-edit-follow" hidden><input type="checkbox" id="ch-edit-numbers"> <span></span></label>
     <div class="row"><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
@@ -5255,6 +5361,10 @@ function editChapterLabel(tid, i, spot, button = null) {
   document.addEventListener("pointerdown", outside, true);
   $("#ch-edit-no").onclick = close; $("#ch-edit-ok").onclick = save;
   // (every thumbnail that is automatic, moved at once: the chapter menu's own setting; §455)
+  if ($("#ch-edit-labels")) $("#ch-edit-labels").onclick = async () => {
+    await save(); await chapterMenuSettings(tid);
+    $("#cm-labels")?.scrollIntoView({ block: "center" }); $("#cm-labels")?.focus();
+  };
   if ($("#ch-edit-all")) $("#ch-edit-all").onclick = async () => {
     await save(); await chapterMenuSettings(tid);
     const f = $("#inspector [data-cmf=thumbnail_offset]");
@@ -5800,17 +5910,8 @@ function renderSlideshow(m, ti) {
     const here = () => S.sel.view === "title" && S.sel.id === ti.id && document.body.contains(video);
     btn.disabled = true; msg.hidden = false; msg.textContent = btn.title = t("rendering");
     try {
-      await save();
-      // rendered as a job: its progress and Cancel in the status bar (§281);
-      // while another job runs, here as before
-      if (!busyKind()) {
-        const job = await api("/api/slideshows", { method: "POST", body: { titles: [ti.id] } });
-        const end = await followTranscode(job.job, "slideshows");
-        if (!here()) return;
-        if (!end.ok) { msg.textContent = end.error || t("build_cancelled"); return; }
-      }
-      const r = await api("/api/slideshow", { method: "POST", body: { title: ti.id, project: S.project } });
-      if (!here()) return;
+      const r = await slideshowReady(ti.id, here);
+      if (!r) return;
       // fitted to the music: the seconds each picture got
       if (sh.fit_to_audio) (r.durations || []).forEach((d, i) => {
         const el = m.querySelector(`[data-slide="${i}"] [data-fitted]`);
@@ -5842,12 +5943,24 @@ function flowFit(text, room) {
   for (const c of text) { sum += w(c); if (sum > room - 8 && out.length < text.length - 1) return out + "…"; out += c; }
   return out;
 }
+// a picture of a title for the panels: its recording, its first clip or the first picture of its slideshow (§513)
+// (`at`: what it shows then)
+function titlePic(ti, w = 160, at = null) {
+  const f = at != null && !ti.slideshow && frameAt(ti, at);
+  if (f) return imgUrl("frame", { path: f.path, t: f.t.toFixed(3), w });
+  const c = ti?.clips?.[0], path = c ? c.source : ti?.source, still = ti?.slideshow ? (at != null ? slideAt(ti, { thumbnail: { time: at } }) : ti.slideshow.slides?.[0])?.image : soundOnly(path) ? ti.picture : c && isStill(c) ? path : "";
+  if (still || !path || ti.slideshow || soundOnly(path)) return still ? imgUrl("file", { path: still }) : "";
+  const from = (c || ti).in;
+  return imgUrl("frame", { path, t: (from != null ? parseTime(from) : 0) + 1, w });
+}
 async function renderFlow(m) {
-  // (drawn again after an edit: the flowchart stays scrolled where it was)
-  const was = $("#flow"), scroll = was ? [was.scrollLeft, was.scrollTop] : null;
+  // (drawn again after an edit: the flowchart stays scrolled where it was, and the Monitor's panel, in which
+  // it is as high as it needs; §513)
+  const was = $("#flow"), scroll = was ? [was.scrollLeft, was.scrollTop, m.scrollTop] : null, high = was?.offsetHeight;
   const placed = P().flowchart?.positions || {};
   m.innerHTML = `<div class="card"><h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_link_hint"))} ${esc(t("flow_move_hint", { k: IS_MAC ? "⌥" : "Alt" }))}</div>
     <div class="row" style="margin:6px 0"><button class="small shrink" id="flow-reset" ${Object.keys(placed).length ? "" : greyed("why_not_moved")}>${t("flow_reset")}</button>${Object.keys(menuPages()).length ? `<label class="shrink"><input type="checkbox" id="flow-pages" ${S.flowPages ? "checked" : ""}> ${esc(t("flow_pages"))}</label>` : ""}</div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
+  if (scroll) { $("#flow").style.minHeight = `${high}px`; m.scrollTop = scroll[2]; }
   let r;
   try { r = await graphOf(S.project); }
   catch (e) { const f = $("#flow"); if (f) f.innerHTML = `<div class="hint">${esc(errText(e))}</div>`; return; }
@@ -5873,18 +5986,27 @@ async function renderFlow(m) {
   // its buttons under an orange band. First play is the disc itself.
   const W = 132, H = 74, CW = 200, RH = 150, PAD = 24;
   const pos = {};
+  // a menu's buttons under its box: of many the first seven, and a row that shows the rest. A box is as high
+  // as they need (they went on behind the box below; §513)
+  const buttonsOf = (n) => {
+    const at = n.kind === "menu" && pageAt(n.id.slice(5));
+    return !at ? [] : (at.menu.buttons || []).map((b, i) => ({ b, i })).filter((x) => !x.b.hidden && (!S.flowPages || !x.b.page || x.b.page === at.n)).map((x) => ({ label: buttonName(x.b), i: x.i }));
+  };
+  const listed = (n) => { const bs = buttonsOf(n); return bs.length > 8 && !S.flowOpen?.has(n.id) ? bs.slice(0, 7) : bs; };
+  const tall = (n) => { const k = buttonsOf(n).length; return Math.max(RH, k ? H + 22 + (listed(n).length + (k > 8 ? 1 : 0)) * 15 + 36 : 0); };
   // items nothing leads to go in their own row at the bottom, as unused
   const unused = new Set((r.unused || []).filter((id) => { const l = r.graph.nodes.filter((n) => rep(n.id) === rep(id)); return l.every((n) => r.unused.includes(n.id)); }).map(rep));
   const used = nodes.filter((n) => !unused.has(n.id));
-  used.forEach((n) => (pos[n.id] = { x: PAD + n.col * CW, y: PAD + n.row * RH }));
-  const usedRows = used.length ? Math.max(...used.map((n) => n.row)) + 1 : 0;
-  const spareY = PAD + usedRows * RH + (unused.size ? 40 : 0);
-  nodes.filter((n) => unused.has(n.id)).forEach((n, k) => (pos[n.id] = { x: PAD + k * CW, y: spareY }));
+  const down = {};
+  [...used].sort((a, b) => a.row - b.row).forEach((n) => { const y = down[n.col] ?? PAD; pos[n.id] = { x: PAD + n.col * CW, y }; down[n.col] = y + tall(n); });
+  const usedH = Math.max(PAD, ...Object.values(down)), spare = nodes.filter((n) => unused.has(n.id));
+  const spareY = usedH + (unused.size ? 40 : 0);
+  spare.forEach((n, k) => (pos[n.id] = { x: PAD + k * CW, y: spareY }));
   // a box moved by hand stays where it was put (flowchart.positions; §350)
   nodes.forEach((n) => { const at = placed[n.id]; if (Array.isArray(at)) pos[n.id] = { x: at[0], y: at[1] }; });
-  const far = (k) => Math.max(...nodes.filter((n) => Array.isArray(placed[n.id])).map((n) => pos[n.id][k]));
+  const far = (k) => Math.max(...nodes.filter((n) => Array.isArray(placed[n.id])).map((n) => pos[n.id][k] + (k === "y" ? tall(n) : 0)));
   const width = Math.max(PAD * 2 + Math.max(...used.map((n) => n.col + 1), unused.size, 1) * CW, far("x") + CW + PAD);
-  const height = Math.max((unused.size ? spareY + RH : PAD + usedRows * RH) + PAD, far("y") + RH + PAD);
+  const height = Math.max((unused.size ? spareY + Math.max(...spare.map(tall)) : usedH) + PAD, far("y") + PAD);
   const level = {};
   r.notes.forEach((x) => { const at = rep(x.path); if (x.level === "warning" || !level[at]) level[at] = x.level; });
   const label = (n) => ({ first_play: t("fp"), title_key: t("title_key_node"), stop: t("stop_node"), playall: t("play_all"), last_menu: t("last_menu") }[n.kind]
@@ -5902,7 +6024,7 @@ async function renderFlow(m) {
     if ((m = /^override \(([^/]+)\/(.+)\)$/.exec(x))) return t("edge_override", { m: menuName(m[1]), b: m[2] });
     if ((m = /^script (.+)$/.exec(x))) return t("simlog_script", { s: m[1] });
     if (e.kind === "button" && e.from.startsWith("menu:")) {
-      const b = (P().menus || []).find((y) => "menu:" + y.id === e.from)?.buttons?.find((y) => y.id === x);
+      const b = pageAt(e.from.slice(5))?.menu.buttons?.find((y) => y.id === x);
       if (b) return buttonName(b);
     }
     return x;
@@ -5911,33 +6033,29 @@ async function renderFlow(m) {
   const thumb = (n) => {
     const [kind, ...rest] = n.id.split(":"), id = rest.join(":");
     if (kind === "menu") {
-      const mm = (P().menus || []).find((x) => x.id === id);
+      const at = pageAt(id), mm = at && menuShown(at.menu, at.n);
       if (mm?.background) return imgUrl("file", { path: mm.background });
       if (mm?.background_video) return imgUrl("frame", { path: mm.background_video, t: 0, w: 160 });
       // a generated chapter menu: its title's picture
-      const g = !mm && generatedMenus().find((x) => x.id === id), gt = g && (P().titles || []).find((x) => x.id === g.title);
-      if (gt?.source && !gt.slideshow) return imgUrl("frame", { path: gt.source, t: 1, w: 160 });
+      const g = !mm && generatedMenus().find((x) => x.id === id);
+      return g ? titlePic((P().titles || []).find((x) => x.id === g.title)) : "";
     }
-    if (kind === "title") {
-      const ti = (P().titles || []).find((x) => x.id === id);
-      if (ti?.source && !ti.slideshow) return imgUrl("frame", { path: ti.source, t: 1, w: 160 });
-    }
-    return "";
+    return kind === "title" ? titlePic((P().titles || []).find((x) => x.id === id)) : "";
   };
-  const buttonsOf = (n) => n.kind !== "menu" ? [] : ((P().menus || []).find((x) => "menu:" + x.id === n.id)?.buttons || []).map((b, i) => ({ b, i })).filter((x) => !x.b.hidden).map((x) => ({ label: buttonName(x.b), i: x.i }));
   const card = (n) => {
     if (n.kind === "first_play") {
       return `<circle cx="${W / 2}" cy="${H / 2 - 2}" r="30" class="disc-ico"/><circle cx="${W / 2}" cy="${H / 2 - 2}" r="8" class="disc-hole"/>
         <rect class="lbl" y="${H}" width="${W}" height="18" rx="2"/><text x="6" y="${H + 13}" class="nl">${esc((P().disc.label || label(n)).slice(0, 20))}</text>`;
     }
-    const src = thumb(n), bs = buttonsOf(n);
+    const src = thumb(n), bs = listed(n), all = buttonsOf(n).length;
     const pic = src ? `<image href="${esc(src)}" x="3" y="3" width="${W - 6}" height="${H - 6}" preserveAspectRatio="xMidYMid slice"/>`
       : `<text x="${W / 2}" y="${H / 2 + 6}" text-anchor="middle" class="ph">${esc({ title_key: "TITLE", playall: "▶▶", stop: "■", playlist: "≡" }[n.kind] || "")}</text>`;
     const np = pagesIn(n).length;
     return `${np > 1 ? `<rect class="page-behind" x="8" y="-8" width="${W}" height="${H}" rx="2"/><rect class="page-behind" x="4" y="-4" width="${W}" height="${H}" rx="2"/>` : ""}<rect width="${W}" height="${H}" rx="2"/>${pic}${np > 1 ? `<rect class="page-n" x="${W - 58}" y="4" width="54" height="16" rx="8"/><text x="${W - 31}" y="16" text-anchor="middle" class="nb">${esc(t("flow_n_pages", { n: np }))}</text>` : ""}
       <rect class="lbl" y="${H}" width="${W}" height="18" rx="2"/><text x="6" y="${H + 13}" class="nl">${esc(flowFit(label(n), W - 12))}<title>${esc(label(n))}</title></text>
       ${n.kind === "title" || n.kind === "playlist" ? `<text x="6" y="${H + 30}" class="ns">${esc(sub(n))}</text>` : ""}
-      ${bs.length ? `<rect class="band" y="${H + 18}" width="${W}" height="4"/>${bs.slice(0, 4).map((b, k) => `<g class="bro" data-btn="${b.i}"><rect class="brow" y="${H + 22 + k * 15}" width="${W}" height="15"/><text x="8" y="${H + 33 + k * 15}" class="nb">${esc(String(b.label).slice(0, 20))}</text></g>`).join("")}${bs.length > 4 ? `<text x="8" y="${H + 33 + 4 * 15}" class="nb">…</text>` : ""}` : ""}`;
+      ${bs.length ? `<rect class="band" y="${H + 18}" width="${W}" height="4"/>${bs.map((b, k) => `<g class="bro" data-btn="${b.i}"><rect class="brow" y="${H + 22 + k * 15}" width="${W}" height="15"/><text x="8" y="${H + 33 + k * 15}" class="nb">${esc(flowFit(String(b.label), W - 4))}<title>${esc(b.label)}</title></text></g>`).join("")}${all > 8
+        ? `<g data-more><rect class="brow" y="${H + 22 + bs.length * 15}" width="${W}" height="15"/><text x="8" y="${H + 33 + bs.length * 15}" class="nb">${esc(all > bs.length ? `▾ ${t("flow_rest", { n: all - bs.length })}` : `▴ ${t("flow_fewer")}`)}</text></g>` : ""}` : ""}`;
   };
   const path = (e, k) => {
     const a = pos[e.from], b = pos[e.to];
@@ -5968,9 +6086,12 @@ async function renderFlow(m) {
       return `menus[${mi}].buttons[${P().menus[mi].buttons.findIndex((b) => b.id === bid)}]`;
     }
     if (mi >= 0) return `menus[${mi}].end_action`;
+    const ob = m?.[1] === "title" && e.kind === "button" ? (P().titles.find((x) => x.id === m[2])?.buttons || []).findIndex((b) => b.id === String(e.label || "").split(" · ")[0]) : -1;
+    if (ob >= 0) return `title:${m[2]}.buttons[${ob}]`;
     if (m?.[1] === "title") return `title:${m[2]}.${{ end: "end_action", menu_key: "remote_menu", playall: "end_action" }[e.kind] || "name"}`;
     return m?.[1] === "playlist" ? `playlist:${m[2]}` : null;
   };
+  const edgeName = (e) => `${nodeText(e.from)} → ${nodeText(e.to)}${e.label ? ` (${edgeText(e)})` : ""}`;
   const svg = `<svg class="flow-svg" width="${width}" height="${height + 40}" viewBox="0 0 ${width} ${height + 40}">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
     ${edges.map((e, k) => `<path class="edge-hit" d="${path(e, k)}" data-edge="${k}"/><path class="edge ${e.kind}${e.transition ? " via-transition" : ""}" d="${path(e, k)}" data-from="${esc(e.from)}" data-to="${esc(e.to)}" data-links="${e.all.length}" marker-end="url(#arr)"><title>${esc(nodeText(e.from))} → ${esc(nodeText(e.to))}${e.all.length > 1 ? " (" + esc(t("flow_n_links", { n: e.all.length }) + ": " + [...new Set(e.all.slice(0, 12).map(edgeText))].filter(Boolean).join(", ") + (e.all.length > 12 ? "…" : "")) + ")" : e.label ? " (" + esc(edgeText(e)) + ")" : ""}${e.transition ? ` · ${esc(t("transition"))}: ${esc(e.transition)}` : ""}</title></path>`).join("")}
@@ -5984,13 +6105,14 @@ async function renderFlow(m) {
     const light = (on) => { $("#flow")?.classList.toggle("lit", on); m.querySelectorAll("#flow path.edge").forEach((x) => x.classList.toggle("on", on && (x.dataset.from === g.dataset.node || x.dataset.to === g.dataset.node))); };
     g.onpointerenter = () => light(true); g.onpointerleave = () => light(false);
   });
-  if (scroll) [$("#flow").scrollLeft, $("#flow").scrollTop] = scroll;
+  if (scroll) { [$("#flow").scrollLeft, $("#flow").scrollTop] = scroll; m.scrollTop = scroll[2]; $("#flow").style.minHeight = ""; }
   const edgeEls = [...m.querySelectorAll("#flow path.edge")], hitEls = [...m.querySelectorAll("#flow path.edge-hit")];
   hitEls.forEach((el, k) => {
     const e = edges[k], to = edgePath(e.all[0]), gen = /^menu:/.test(e.from) && !to;
     if (!to && !gen) { el.classList.add("idle"); return; }
     el.innerHTML = `<title>${esc(nodeText(e.from))} → ${esc(nodeText(e.to))}\n${esc(t("flow_edge"))}</title>`;
     el.go = () => (gen ? select("menu", e.from.slice(5)) : gotoPath(to));
+    el.items = () => e.all.map((x) => ({ label: edgeName(x), sub: [{ label: t("flow_go"), run: () => { const at = edgePath(x); if (at) gotoPath(at); else el.go(); } }, ...cutLink(x, edgePath(x))] }));
     // (lines on top of each other: which one is asked)
     el.onclick = (ev) => {
       const here = document.elementsFromPoint(ev.clientX, ev.clientY).filter((x) => x.go);
@@ -6008,6 +6130,7 @@ async function renderFlow(m) {
     const [kind, ...rest] = node.split(":"), id = rest.join(":");
     if (kind === "menu" || kind === "title" || kind === "playlist") select(kind, id);
     else if (kind === "fp" || kind === "title_key") select("disc");
+    else sayNote(t("flow_box_" + kind));
   };
   // (the whole of a note, not its first words only; §487)
   m.querySelectorAll("#flow-notes [data-node]").forEach((g) => (g.onclick = () => open(g.dataset.node)));
@@ -6015,17 +6138,20 @@ async function renderFlow(m) {
   // pick whip works everywhere else, so moving takes the key (§350). Kept in the
   // project on release, one step of Undo; an Alt-click without moving opens it.
   const moveNode = (ev, g) => {
-    const id = g.dataset.node, p0 = { ...pos[id] }, x0 = ev.clientX, y0 = ev.clientY;
-    let moved = false;
-    const stop = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", cancel); g.classList.remove("moving"); };
+    const id = g.dataset.node, p0 = { ...pos[id] }, x0 = ev.clientX, y0 = ev.clientY, at0 = [$("#flow").scrollLeft, m.scrollTop];
+    let moved = false, last = ev;
+    const edge = edgeScroll("#flow", () => mv(last));
+    const stop = () => { edge.stop(); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", cancel); g.classList.remove("moving"); };
     const place = (x, y) => {
       pos[id] = { x, y };
       g.setAttribute("transform", `translate(${x},${y})`);
       edges.forEach((e, k) => { if ((e.from === id || e.to === id) && edgeEls[k]) for (const el of [edgeEls[k], hitEls[k]]) el.setAttribute("d", path(e, k)); });
     };
     const mv = (e) => {
-      const dx = e.clientX - x0, dy = e.clientY - y0;
+      const dx = e.clientX - x0 + $("#flow").scrollLeft - at0[0], dy = e.clientY - y0 + m.scrollTop - at0[1];
+      last = e;
       if (!moved && Math.hypot(dx, dy) < 4) return;
+      edge.at(e.clientX, e.clientY);
       moved = true; g.classList.add("moving");
       place(Math.max(0, Math.round(p0.x + dx)), Math.max(0, Math.round(p0.y + dy)));
     };
@@ -6036,8 +6162,8 @@ async function renderFlow(m) {
       commit((p) => {
         const ps = ((p.flowchart ||= {}).positions ||= {});
         ps[id] = at;
-        // (an item deleted since leaves no place behind)
-        for (const k of Object.keys(ps)) if (/^(menu|title|playlist):/.test(k) && !byId[k]) delete ps[k];
+        // (an item deleted since leaves no place behind; a page not shown for itself now keeps its own)
+        for (const k of Object.keys(ps)) if (/^(menu|title|playlist):/.test(k) && !r.graph.nodes.some((n) => n.id === k)) delete ps[k];
       });
     };
     const cancel = () => { stop(); if (moved) place(p0.x, p0.y); };
@@ -6053,15 +6179,15 @@ async function renderFlow(m) {
       if (secondaryClick(ev)) return;
       ev.preventDefault();                        // (no text selection while dragging)
       if (ev.altKey) return moveNode(ev, g);
-      const x0 = ev.clientX, y0 = ev.clientY, src = g.dataset.node, row = ev.target.closest("[data-btn]");
+      const x0 = ev.clientX, y0 = ev.clientY, src = g.dataset.node, row = ev.target.closest("[data-btn]"), more = ev.target.closest("[data-more]");
       const move = (e) => {
         if (Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
         window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-        startWhip(e, (action) => flowLink(src, action, e, row ? Number(row.dataset.btn) : null), row || g);
+        startWhip(e, (action, at) => flowLink(src, action, at, row ? Number(row.dataset.btn) : null), row || g, (action) => action === src || linkWhy(src, action));
       };
       const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-        const mi = row ? (P().menus || []).findIndex((x) => "menu:" + x.id === src) : -1;
-        if (mi >= 0) gotoPath(`menus[${mi}].buttons[${row.dataset.btn}]`); else open(src); };
+        if (more) { (S.flowOpen ||= new Set()).delete(src) || S.flowOpen.add(src); return renderFlow(m); }
+        if (row) gotoPath(`${menuPath(src)}.buttons[${row.dataset.btn}]`); else open(src); };
       window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
     };
   });
@@ -6083,34 +6209,91 @@ async function renderFlow(m) {
     if (!isLink(e)) return;
     e.preventDefault(); clear();
     const node = e.target.closest?.("g.node[data-node]"), row = e.target.closest?.("[data-btn]");
-    if (node) flowDrop(node.dataset.node, row ? Number(row.dataset.btn) : null, e.dataTransfer.getData(LINK_TYPE));
+    if (node) flowDrop(node.dataset.node, row ? Number(row.dataset.btn) : null, e.dataTransfer.getData(LINK_TYPE), e);
   };
 }
-function flowDrop(target, btn, action) {
-  const [kind, ...rest] = target.split(":"), id = rest.join(":");
+const menuPath = (node) => `menus[${(P().menus || []).indexOf(pageAt(node.slice(5))?.menu)}]`;
+function flowDrop(target, btn, action, ev) {
+  const [kind, ...rest] = target.split(":"), at = kind === "menu" && pageAt(rest.join(":")), menu = at?.menu;
   if (target === action) return;
-  if (kind !== "menu") return flowLink(target, action);
-  const menu = (P().menus || []).find((x) => x.id === id);
-  if (!menu || action === target) return;
-  if (btn != null) return flowLink(target, action, null, btn);
-  commit((p) => {                                 // a new button under the last one
-    const mm = p.menus.find((x) => x.id === id), last = mm.buttons[mm.buttons.length - 1];
+  if (btn != null || !menu) {
+    flowLink(target, action, ev, btn);
+    // (the two things it can mean, said: §98 has it follow the playlist)
+    if (kind === "playlist" && /^(title|chapter):/.test(action)) sayNote(t("flow_after_list", { a: actionLabel(action), p: P().playlists.find((x) => `playlist:${x.id}` === target)?.name || rest.join(":") }), true);
+    return;
+  }
+  if (action === `menu:${menu.id}` && (at.n === 1 || pagesOf(menu) < 2)) return;
+  const link = pageLink(action, menu.id);
+  commit((p) => {                                 // a new button under the last one, of the page it is dropped on
+    const mm = p.menus.find((x) => x.id === menu.id), page = S.flowPages && pagesOf(mm) > 1 ? at.n : null;
+    const on = mm.buttons.filter((b) => !page || !b.page || b.page === page), last = on[on.length - 1];
     const bid = uniqueId(action.split(":")[1].replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 30) + "_btn", mm.buttons.map((b) => b.id));
-    mm.buttons.push({ id: bid, label: linkLabel(action), x: last?.x ?? 120, y: Math.min(discH() - 40, (last?.y ?? 160) + 60), action, ...(last?.page != null ? { page: last.page } : {}) });
+    mm.buttons.push({ id: bid, label: linkLabel(action), ...freePlace({ buttons: on }), action: link, ...(page || last?.page != null ? { page: page || last.page } : {}) });
   });
+}
+// what takes a line of the flowchart away: the setting at `path` it comes from goes back to automatic, or its
+// link goes (§513)
+function cutLink(e, path) {
+  const at = pathPlace(path), [, key = "", i] = /^\.(\w+)(?:\[(\d+)\])?/.exec(at?.rest || "") || [];
+  if (!at || e.kind === "playall" || key === "name") return [];
+  const own = (p) => (at.view === "disc" ? p.disc : p[LISTS[at.view]].find((x) => x.id === at.id)), k = key || "end_action";
+  const n = e.kind === "item" ? parseInt(e.label, 10) - 1 : Number(i), x = own(P());
+  const set = e.kind === "item" ? x.items.length > 1 : key !== "buttons" ? x[k] != null : e.kind === "override" || x.buttons[n].action !== "stop";
+  return [{ label: t(/^(first_play|title_key|remote_menu)$/.test(k) || (at.view === "title" && k === "end_action") ? "flow_auto" : "flow_cut"), disabled: !set, run: () => commit((p) => {
+    const o = own(p), b = key === "buttons" && o.buttons[n], name = b && buttonName(b);
+    if (e.kind === "item") o.items.splice(n, 1);
+    else if (e.kind === "override") delete b.override;
+    else if (b) {
+      b.action = "stop"; for (const y of ["thumbnail", "override", "transition", "transition_effect", "transition_duration"]) delete b[y];
+      if (at.view === "menu" && !b.label && !b.image && !b.highlight_image) b.label = name;
+    } else delete o[k];
+  }) }];
+}
+// the flowchart's right-click menus: a box as its row in the Project panel has it, one of a menu's buttons, the
+// lines under the pointer, and the chart itself (§513)
+function flowItems(target, x, y) {
+  const row = target.closest("[data-btn]"), node = target.closest("g.node[data-node]")?.dataset.node, [kind, id = ""] = String(node).split(":");
+  if (row) {
+    const at = `${menuPath(node)}.buttons[${row.dataset.btn}]`;
+    return [{ label: t("open"), run: () => gotoPath(at) }, { label: t("choose_link"), run: () => { gotoPath(at); $("#inspector select[data-k=action]")?.focus(); } }, "-", ...cutLink({ kind: "button" }, at)];
+  }
+  if (kind === "fp" || kind === "title_key") {
+    const at = `disc.${kind === "fp" ? "first_play" : kind}`;
+    return [{ label: t("flow_go"), run: () => gotoPath(at) }, "-", ...cutLink({ kind }, at)];
+  }
+  if (LISTS[kind]) return itemMenu(kind, id.split("~")[0]);
+  if (node) return null;
+  const lines = document.elementsFromPoint(x, y).filter((el) => el.items).flatMap((el) => el.items());
+  if (lines.length) return lines.length === 1 ? [{ label: lines[0].label, disabled: true, run: () => {} }, "-", ...lines[0].sub] : lines;
+  const pages = $("#flow-pages"), reset = $("#flow-reset");
+  return [{ label: t("flow_reset"), disabled: reset.disabled, why: reset.title, run: () => reset.click() }, ...(pages ? [{ label: t("flow_pages"), run: () => pages.click() }] : [])];
+}
+// why no link goes from a box of the flowchart to `action`, with what to do instead ("": it can; §513)
+function linkWhy(src, action) {
+  const [kind, id] = src.split(":"), to = pageLink(action, kind === "menu" ? id.split("~")[0] : null), at = pageAt(action.slice(5));
+  if (!/^(fp|title_key|title|menu|playlist)$/.test(kind)) return t("flow_no_start");
+  if (/^(fp|title_key)$/.test(kind) && !/^(menu:[^:]+|(title|playlist):.+|playall)$/.test(to || "")) return t(at && action.startsWith("menu:") ? "flow_first_page" : "flow_first_what");
+  if (kind === "menu" && to === `menu:${id}`) return t("flow_own_menu");
+  return to ? "" : t("flow_page_empty", { m: at.menu.id, n: at.n });
 }
 
 // a link made in the flowchart: from first play, the Title key, a title's or
 // playlist's end, or a menu button (asked) to the dropped item
 function flowLink(src, action, ev, btn = null) {
-  const [kind, ...rest] = src.split(":"), id = rest.join(":");
+  const [kind, ...rest] = src.split(":"), id = rest.join(":").split("~")[0], why = src !== action && linkWhy(src, action);
   if (src === action) return;
+  if (why) return sayNote(why);
+  action = pageLink(action, kind === "menu" ? id : null);
   if (kind === "fp") return commit((p) => { p.disc.first_play = action; });
   if (kind === "title_key") return commit((p) => { p.disc.title_key = action; });
   if (kind === "title") return commit((p) => { p.titles.find((x) => x.id === id).end_action = action; });
   if (kind === "playlist") return commit((p) => { p.playlists.find((x) => x.id === id).end_action = action; });
   if (kind === "menu") {
-    const menu = (P().menus || []).find((x) => x.id === id);
+    const menu = (P().menus || []).find((x) => x.id === id), auto = !menu && generatedMenus().find((g) => g.id === id);
+    // (the app's own chapter menu follows the chapters: its BACK alone leads where one likes; §513)
+    if (auto) return openPopup(ev.clientX, ev.clientY, [{ label: t("flow_auto_menu"), disabled: true, run: () => {} }, "-",
+      { label: `${t("cm_back_to")}${t("as_colon")} ${actionLabel(action)}`, run: () => commit((p) => { const x = p.titles.find((y) => y.id === auto.title); x.auto_chapter_menu = { ...(x.auto_chapter_menu === true ? {} : x.auto_chapter_menu), back: action }; }) },
+      ...autoMenuActions(auto.title).slice(0, 2)]);
     if (!menu || action === `menu:${id}`) return;
     if (btn != null) return commit((p) => { setLink(p.menus.find((x) => x.id === id).buttons[btn], action); });
     openPopup(ev.clientX, ev.clientY, [{ label: t("pick_button"), disabled: true, run: () => {} }, "-",
@@ -6138,7 +6321,7 @@ function simHold() {
   clearTimeout(S.simIdle);
   const v = $("#sim-screen video"), st = S.sim?.state;
   if (!v || st?.domain !== "title" || v.dataset.over) return;
-  st.time = Math.round(v.currentTime * 1000) / 1000;
+  st.time = Math.round(Math.max(0, v.currentTime - Number(v.dataset.from || 0)) * 1000) / 1000;
   v.dataset.over = "1"; v.pause();
 }
 function simRestart() {
@@ -6161,7 +6344,12 @@ async function simSend(key, gen) {
   catch (e) { err = errText(e); }
   clearTimeout(slow);
   if (gen !== (S.simGen || 0)) return;        // (restarted meanwhile)
-  if (err === null) { S.sim = r; S.simError = null; } else S.simError = err;
+  if (err === null) {
+    // (a title's pop-up menu on a Blu-ray, for as long as it is up: its buttons over the film; §513)
+    const was = body.state, now = r.state, of = now.resume && (P().titles || []).find((x) => x.id === now.resume.title);
+    S.simPop = isBD() && now.domain === "menu" && of?.remote_menu === now.menu && (was?.domain === "title" ? key === "menu" : was?.menu === now.menu && !!S.simPop);
+    S.sim = r; S.simError = null;
+  } else S.simError = err;
   if (S.sel.view === "sim") renderSimScreen(); else simBusyEnd();
 }
 // The screen while the player prepares (the disc read, a menu drawn, a
@@ -6208,7 +6396,8 @@ async function renderSim(m) {
     <div class="sim-status" id="sim-status"></div></div>`;
   // (▶ in a title plays its video, or pauses it)
   const press = (key) => (key === "play" && S.sim?.state?.domain === "title" && $("#sim-video") ? simVideo(S.sim) : simCall(key));
-  m.querySelectorAll("[data-key]").forEach((b) => (b.onclick = () => press(b.dataset.key)));
+  // (pressed with the mouse, the keyboard is the remote's still: Enter too; §513)
+  m.querySelectorAll("[data-key]").forEach((b) => (b.onclick = (e) => { press(b.dataset.key); if (e.detail) $("#sim-screen").focus({ preventScroll: true }); }));
   // (the menus drawn are drawn again: one that failed is asked for once more; §265)
   $("#sim-restart").onclick = () => { simRestart(); };
   // (what is on the screen, opened to edit: the button, or two presses on its empty part; §471)
@@ -6266,8 +6455,8 @@ async function renderSimScreen() {
   if (s.domain !== "title") S.simPlay = true;
   if (s.domain === "menu") {
     let mm;
-    const nameOf = (id) => { const pb = (P().menus || []).find((x) => x.id === s.menu)?.buttons?.find((x) => x.id === id); return pb ? buttonName(pb) : id; };
-    const menuNow = `${t("menu")} ${lead("menu", s.menu, esc(menuName(s.menu)))}${menuName(s.menu) !== s.menu ? ` <span class="mono muted">${esc(s.menu)}</span>` : ""}`;
+    const nameOf = (id) => { const pb = pageAt(s.menu)?.menu.buttons?.find((x) => x.id === id); return pb ? buttonName(pb) : id; };
+    const menuNow = `${t("menu")} ${lead("menu", s.menu, esc(menuName(s.menu)))}${menuName(s.menu) !== s.menu && !pageAt(s.menu) ? ` <span class="mono muted">${esc(s.menu)}</span>` : ""}`;
     st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(flags)}${log}`;
     if (!scr.dataset.menu || scr.dataset.menu !== s.menu) { scr.innerHTML = ""; scr.dataset.menu = ""; simBusy(t("sim_drawing_menu", { m: menuName(s.menu) })); }
     try { mm = await simMenu(s.menu); } catch (e) { simBusyEnd(); scr.innerHTML = `<div class="sim-msg">${esc(errText(e))}</div>`; return; }
@@ -6276,13 +6465,15 @@ async function renderSimScreen() {
     const b = mm.buttons[s.button - 1];
     const [sw, sh] = mm.storage;
     scr.dataset.menu = s.menu;
-    scr.innerHTML = `<img class="base" src="${mm.image}" alt="">${b ? `<img class="hl" src="${mm.overlays[b.id]}" alt="">` : ""}
+    // (over the film, a pop-up menu is its buttons, or all but its background; §248, §513)
+    const film = S.simPop && mm.popup && (P().titles || []).find((x) => x.id === s.resume.title), rects = pageAt(s.menu)?.menu.popup_shows === "all" ? [[0, 0, sw, sh]] : mm.buttons.map((x) => x.rect);
+    scr.innerHTML = `${film ? `<img class="base film" src="${titlePic(film, 720, s.resume.time + simCut(film).a)}" alt=""><svg class="pop" viewBox="0 0 ${sw} ${sh}" preserveAspectRatio="none"><clipPath id="sim-pop">${rects.map(([x0, y0, x1, y1]) => `<rect x="${x0}" y="${y0}" width="${x1 - x0 + 1}" height="${y1 - y0 + 1}"/>`).join("")}</clipPath><image href="${mm.popup}" width="${sw}" height="${sh}" preserveAspectRatio="none" clip-path="url(#sim-pop)"/></svg>` : `<img class="base" src="${mm.image}" alt="">`}${b ? `<img class="hl" src="${mm.overlays[b.id]}" alt="">` : ""}
       ${mm.buttons.map((x, i) => `<div class="hit" data-hit="${i + 1}" style="left:${x.rect[0] / sw * 100}%;top:${x.rect[1] / sh * 100}%;width:${(x.rect[2] - x.rect[0]) / sw * 100}%;height:${(x.rect[3] - x.rect[1]) / sh * 100}%" title="${esc(nameOf(x.id))} → ${esc(actionLabel(x.action))}"></div>`).join("")}`;
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
     const [, mid, mpage] = /^(.*?)(?:~(\d+))?$/.exec(s.menu), base = (P().menus || []).find((x) => x.id === mid), own = base && menuShown(base, Number(mpage) || 1);
     // (what the picture here leaves out is said, not left to be wondered at; §458)
     const quiet = own && (own.background_video || own.audio || (own.buttons || []).some((x) => x.thumbnail?.animated)) || generatedMoves(s.menu);
-    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(b ? nameOf(b.id) : "—")} · ${esc(flags)}<div class="hint" id="sim-idle"></div>${quiet ? `<div class="hint" id="sim-quiet">${esc(t("sim_quiet"))}</div>` : ""}${log}`;
+    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(b ? nameOf(b.id) : "—")} · ${esc(flags)}<div class="hint" id="sim-idle"></div>${film || quiet ? `<div class="hint" id="sim-quiet">${esc(t(film ? "sim_pop" : "sim_quiet"))}</div>` : ""}${log}`;
     simWait(sim, own);
   } else if (s.domain === "title") {
     simBusyEnd();
@@ -6295,11 +6486,11 @@ async function renderSimScreen() {
     const angleNow = (way) => (ti.angles > 1 ? ` · <span class="sim-angle-now" ${way}>${esc(t("angle_of", { n: ti.angle, m: ti.angles }))}</span>` : "");
     const own = (P().titles || []).find((x) => x.id === ti.id) || {}, still = soundOnly(ti.source) ? own.picture : null;
     const shown = soundOnly(ti.source) ? (still ? imgUrl("file", { path: still }) : "") : imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 });
-    scr.innerHTML = `${shown ? `<img class="base" src="${shown}" alt="">` : ""}
+    scr.innerHTML = `${shown ? `<img class="base${mediaOf("image").includes(still || ti.frame.path) ? " photo" : ""}" src="${shown}" alt="">` : ""}
       ${simButtonsHtml(ti, sw, sh, s.button)}
       <div class="sim-osd" id="sim-osd">${esc(ti.name)} — ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${name ? " · " + esc(name) : ""}${angleNow(seen("simangle", "sim_angle_key"))}</div>`;
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
-    const end = ti.duration || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
+    const cut = simCut(own), end = ti.duration || Math.max(0, (cut.b ?? titleLength(own)) - cut.a) || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
     st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${lead("title", ti.id, esc(ti.name || ti.id))}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · <span id="sim-chapter" ${own.id ? seen("simchapter", "seen_edit", `data-id="${esc(ti.id)}"`) : ""}>${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}</span>${angleNow(seen("simangle", "sim_angle_key"))} · ${esc(flags)}
       ${ti.times ? `<div class="row sim-seek"><span class="shrink hint">${t("sim_time")}</span><input type="range" id="sim-seek" min="0" max="${end}" step="0.1" value="${ti.time}"><span class="shrink mono">${fmtTime(ti.time)}</span></div>` : ""}
       <div class="row sim-play"><button class="small primary shrink" id="sim-video">▶ ${esc(t("sim_video"))}</button><span class="hint" id="sim-still">${esc(t("sim_still"))}</span></div>
@@ -6311,7 +6502,12 @@ async function renderSimScreen() {
     const pic = scr.querySelector("img.base");
     if (pic && !pic.complete && !S.simPlay) { simBusy(t("sim_loading_picture")); pic.onload = pic.onerror = () => { if (S.sim === sim) simBusyEnd(); }; }
     const seekEl = $("#sim-seek");
-    if (seekEl) seekEl.onchange = () => simCall("seek:" + seekEl.value);
+    if (seekEl) {
+      seekEl.onchange = () => simCall("seek:" + seekEl.value);
+      // (it goes with the video, but while it is held; §513)
+      seekEl.oninput = () => { seekEl.nextElementSibling.textContent = fmtTime(Number(seekEl.value)); };
+      seekEl.onpointerdown = () => { seekEl.dataset.held = "1"; window.addEventListener("pointerup", () => { delete seekEl.dataset.held; }, { once: true }); };
+    }
   } else {
     simBusyEnd();
     scr.innerHTML = `<div class="sim-msg">■ ${esc(t("stopped"))}</div>`;
@@ -6358,6 +6554,20 @@ async function simWait(sim, menu) {
   };
   tick();
 }
+// A slideshow as a video, made first when it is not there: a job with its progress and Cancel in the status
+// bar (without, while another job runs or something else in the project is at fault: a job takes all of it;
+// §281). null when `here` says it is no longer wanted (§513)
+async function slideshowReady(id, here) {
+  await save();
+  if (!busyKind() && !S.check?.issues?.length) {
+    const job = await api("/api/slideshows", { method: "POST", body: { titles: [id] } });
+    const end = await followTranscode(job.job, "slideshows");
+    if (!here()) return null;
+    if (!end.ok) throw new Error(end.error || t("build_cancelled"));
+  }
+  const r = await api("/api/slideshow", { method: "POST", body: { title: id, project: S.project } });
+  return here() ? r : null;
+}
 // A recording's playable copy, made when there is none: its format, or null when
 // `here` says it is no longer wanted (§455)
 async function proxyReady(path, here, tell) {
@@ -6372,6 +6582,9 @@ async function proxyReady(path, here, tell) {
     if (!here()) return null;
   }
 }
+// A recording trimmed by its title's start and end: where in the file its preview begins and ends (the player's
+// times, as the disc's, count from its start; §513)
+const simCut = (ti) => (trimmable(ti) ? trimOf(ti) : { a: 0, b: null });
 // The title played in the preview, from where it stands (§453, §458): the small
 // copy the Monitor plays too (a title made of clips: the clips joined). It
 // plays on over the chapters; where the disc goes elsewhere (the title's end,
@@ -6398,6 +6611,12 @@ async function simVideo(sim, on = false) {
       path = (await clipJoin(own)).path;
       if (!here()) return;
     }
+    if (own.slideshow && path !== ti.source) {      // (not made yet: its picture stands there; §513)
+      note.textContent = t("rendering");
+      const r = await slideshowReady(own.id, here);
+      if (!r) return;
+      path = r.path;
+    }
     if (soundOnly(path)) {
       // (a sound with a picture: the picture for as long as the sound lasts)
       if (!S.probes[path]) await probe(path);
@@ -6409,16 +6628,16 @@ async function simVideo(sim, on = false) {
     const format = await proxyReady(path, here, (p) => { note.textContent = t("preparing", { p }); });
     if (!format) return;
     note.textContent = "";
-    const video = document.createElement("video");
+    const video = document.createElement("video"), cut = simCut(own);
     video.playsInline = true; video.src = imgUrl("proxy", { path, format });
-    video.currentTime = start;
+    video.currentTime = start + cut.a; video.dataset.from = cut.a;
     // the disc goes on: a playlist's item, a picture held, the title's end
     const ask = () => { if (!video.dataset.over && here()) { video.dataset.over = "1"; video.pause(); simCall("play", sim); } };
     const held = own.slideshow?.advance === "manual";
     let from = start, passed = 0;
     const on = () => {
       if (video.dataset.over || !here()) return;
-      const now = video.currentTime;
+      const now = Math.max(0, video.currentTime - cut.a);
       while (ti.chapter < n && now >= ti.chapters[ti.chapter] - 0.02) {
         if (s.playlist && s.item_end === ti.chapter) { ask(); return; }
         if (held && passed !== ti.chapter) { passed = ti.chapter; S.simPlay = false; video.pause(); note.textContent = t("sim_held"); return; }
@@ -6428,10 +6647,15 @@ async function simVideo(sim, on = false) {
         if (osd) osd.textContent = `${ti.name} — ${t("chapter_n", { n: ti.chapter, m: n })}${name ? " · " + oneLine(name) : ""}`;
         const line = $("#sim-chapter"); if (line) line.textContent = t("chapter_n", { n: ti.chapter, m: n });
       }
+      const bar = $("#sim-seek");
+      if (bar && !bar.dataset.held) { bar.value = now; bar.nextElementSibling.textContent = fmtTime(now); }
       simTitleButtons(sim, own, now);
+      if (cut.b != null && now >= cut.b - cut.a) end();
     };
+    const end = () => { if (video.dataset.over || !here()) return; if (held) { S.simPlay = false; note.textContent = t("sim_held"); label(false); return; } s.chapter = n; ask(); };
     video.ontimeupdate = on;
-    video.onended = () => { on(); if (video.dataset.over || !here()) return; if (held) { S.simPlay = false; note.textContent = t("sim_held"); label(false); return; } s.chapter = n; ask(); };
+    video.onloadedmetadata = () => { const bar = $("#sim-seek"), l = Math.min(cut.b ?? Infinity, video.duration) - cut.a; if (bar && l > 0 && l < Infinity) bar.max = l; };
+    video.onended = () => { on(); end(); };
     video.onplay = () => label(true); video.onpause = () => label(false);
     video.onerror = () => { if (here()) { S.simPlay = false; note.textContent = t("play_err"); video.remove(); label(false); } };
     scr.querySelector(".sim-msg")?.remove();
@@ -6450,7 +6674,7 @@ const simButtonsHtml = (ti, sw, sh, on) => (ti.buttons || []).map((x, i) => `<di
 function simTitleButtons(sim, own, now) {
   const ti = sim.title;
   if (!(own.buttons || []).length) return;
-  const up = own.buttons.filter((b) => (b.start != null ? parseTime(b.start) : 0) <= now && (b.end == null || now < parseTime(b.end)));
+  const { a } = simCut(own), up = own.buttons.filter((b) => (b.start != null ? parseTime(b.start) : 0) <= now + a && (b.end == null || now + a < parseTime(b.end)));
   if (String(up.map((b) => b.id)) === String((ti.buttons || []).map((b) => b.id))) return;
   sim.state.time = now;
   ti.buttons = up.map((b) => ({ id: b.id, action: b.action, rect: [b.x, b.y, b.x + b.width, b.y + b.height] }));
@@ -6545,7 +6769,7 @@ function titleButtonsHtml(ti) {
     <div class="hint">${esc(t("tbtn_hint"))}</div>
     ${subs ? `<div class="hint warn">${esc(t("tbtn_subs"))}</div>` : ""}
     ${isBD() ? `<div class="hint warn">${esc(t("tbtn_bd"))}</div>` : ""}
-    ${list.map((b, i) => `<div class="tbtn-row" data-tbtn="${i}" data-nobind>
+    ${list.map((b, i) => `<div class="tbtn-row${S.tbox === i ? " on" : ""}" data-tbtn="${i}" data-nobind>
       <div class="row"><input class="mono shrink" style="width:90px" data-k="id" value="${esc(b.id)}" title="${esc(t("id"))}">
         ${selectHtml("action", acts, b.action)}
         <button class="small danger shrink" data-del-tbtn="${i}" aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>
@@ -6595,10 +6819,8 @@ function bindTitleButtons(el, find) {
       x.buttons[i][h.dataset.here] = now;
     })));
   });
-  el.querySelectorAll("[data-del-tbtn]").forEach((b) => (b.onclick = () => commit((p) => {
-    const x = find(p); x.buttons.splice(Number(b.dataset.delTbtn), 1);
-    if (!x.buttons.length) { delete x.buttons; delete x.button_colors; }
-  })));
+  el.querySelectorAll("[data-del-tbtn]").forEach((b) => (b.onclick = () => deleteTbox(Number(b.dataset.delTbtn))));
+  el.querySelectorAll("[data-tbtn]").forEach((row) => row.addEventListener("focusin", () => chooseTbox(Number(row.dataset.tbtn), false)));
   el.querySelectorAll("[data-tbtn-color]").forEach((c) => (c.onchange = () => commit((p) => {
     const x = find(p); (x.button_colors = x.button_colors || {})[c.dataset.tbtnColor] = c.value.toUpperCase();
   })));
@@ -6613,6 +6835,23 @@ function bindTitleButtons(el, find) {
     list.push({ id: "b" + n, start, end: start + 5, x: (W - w) / 2, y: H - h - 60, width: w, height: h, action: first ? first[0] : "stop" });
   });
 }
+// The button chosen on the picture: its box and its row in Properties are lit, and Delete takes out that
+// one. (The whole title was asked for: the Project panel's row still had the keys; §513.) i null: none
+const chosenTbox = () => $("#tbtn-layer .tbtn-box.on");
+function chooseTbox(i, show = true) {
+  S.tbox = i;
+  if (i != null && S.selectedMedia) { S.selectedMedia = null; renderSidebar(); }
+  document.querySelectorAll("[data-tbox], [data-tbtn]").forEach((x) => x.classList.toggle("on", i != null && Number(x.dataset.tbox ?? x.dataset.tbtn) === i));
+  if (show && i != null) $(`#inspector [data-tbtn="${i}"]`)?.scrollIntoView({ block: "nearest" });
+}
+function deleteTbox(i) {
+  const tid = S.sel.id;
+  S.tbox = null;
+  commit((p) => {
+    const x = p.titles.find((y) => y.id === tid); x.buttons.splice(i, 1);
+    if (!x.buttons.length) { delete x.buttons; delete x.button_colors; }
+  });
+}
 // the buttons over a title shown at `time`, as boxes on the picture
 // (percentages of the disc's frame); drag to move, the corner to resize
 function titleButtonLayer(ti, time) {
@@ -6620,12 +6859,14 @@ function titleButtonLayer(ti, time) {
   if (!layer) return;
   const W = 720, H = P().disc.standard === "PAL" ? 576 : 480;
   const shown = (ti.buttons || []).map((b, i) => [b, i]).filter(([b]) => (Number(b.start) || 0) <= time + 1e-6 && (b.end == null || time < Number(b.end)));
-  layer.innerHTML = shown.map(([b, i]) => `<div class="tbtn-box" data-tbox="${i}" title="${esc(b.id)} → ${esc(b.action)}"
+  layer.innerHTML = shown.map(([b, i]) => `<div class="tbtn-box${S.tbox === i ? " on" : ""}" data-tbox="${i}" title="${esc(b.id)} → ${esc(actionLabel(b.action))}"
     style="left:${b.x / W * 100}%;top:${b.y / H * 100}%;width:${b.width / W * 100}%;height:${b.height / H * 100}%">
     <span class="tbtn-name">${esc(b.id)}</span><i class="tbtn-corner"></i></div>`).join("");
   layer.querySelectorAll("[data-tbox]").forEach((box) => (box.onpointerdown = (e) => {
     e.preventDefault();
     const i = Number(box.dataset.tbox), b = ti.buttons[i], rect = layer.getBoundingClientRect();
+    chooseTbox(i);
+    if (secondaryClick(e)) return;
     const corner = e.target.classList.contains("tbtn-corner");
     const x0 = e.clientX, y0 = e.clientY, sx = W / rect.width, sy = H / rect.height;
     const from = { x: b.x, y: b.y, width: b.width, height: b.height };
@@ -6814,7 +7055,7 @@ function cmSelectionHtml(cmo, dcm, labels) {
 // A chapter menu's background, music, heading and colours, for all its pages
 // or for one of them (auto_chapter_menu.pages; §471). `k`: the page, from 0;
 // null: all.
-const CM_LOOK_KEYS = ["background", "background_color", "background_video", "audio", "title", "highlight_color", "select_color", "normal_color"];
+const CM_LOOK_KEYS = ["background", "background_color", "text_color", "background_video", "audio", "title", "highlight_color", "select_color", "normal_color"];
 const cmOf = (ti) => (ti && typeof ti.auto_chapter_menu === "object" && ti.auto_chapter_menu) || {};
 const cmOwn = (ti, k) => (k == null ? null : cmOf(ti).pages?.[k]) || {};
 // what page `k` shows (project.py's page_spec)
@@ -6847,12 +7088,13 @@ function cmSetLook(tid, k, vals) {
   });
   if (others) sayNote(t("cm_pages_same"));
 }
-const cmLookHtml = (ti, k) => lookHtml(k != null, k != null ? cmOwn(ti, k) : cmOf(ti), cmShown(ti, null), cmShown(ti, k), P().disc.chapter_menu || {}, cmOf(ti).pages);
+const cmLookHtml = (ti, k) => lookHtml(k != null, k != null ? cmOwn(ti, k) : cmOf(ti), cmShown(ti, null), cmShown(ti, k), P().disc.chapter_menu || {}, cmOf(ti).pages, true);
 const bindCmLook = (root, tid, k) => bindLook(root, k != null, P().disc.chapter_menu || {}, (vals) => cmSetLook(tid, k, vals));
 // The background, its colour, its music and the video behind it, for a menu
 // made of pages (§471). `one`: for a page; `src`: what is set there; `all`:
-// what every page has; `now`: what is shown; `disc`: what the disc gives
-function lookHtml(one, src, all, now, disc, pages) {
+// what every page has; `now`: what is shown; `disc`: what the disc gives;
+// `words`: the menu has one colour for its words (a chapter menu; §513)
+function lookHtml(one, src, all, now, disc, pages, words = false) {
   const file = (key, label, kind, id) => {
     const nm = (v) => (v ? v.split("/").pop() : t("none"));
     const first = one ? [["__same__", t("cm_as_all", { x: nm(all[key]) })], ["__none__", t("none")]]
@@ -6865,6 +7107,7 @@ function lookHtml(one, src, all, now, disc, pages) {
   return `${file("background", "background", "image", "cm-bg")}
       <label class="field"><span>${t("background_color")}</span><span class="row"><input type="color" id="cm-bgc" value="${esc(colour)}">${given ? `<button type="button" class="small shrink" id="cm-bgc-same">${esc(t(one ? "cm_same_all" : "auto"))}</button>` : ""}</span>
       ${now.background || now.background_video ? `<div class="hint">${esc(t("cm_colour_under"))}</div>` : ""}</label>
+      ${words ? `<label class="field"><span>${t("text_color")}</span><span class="row"><input type="color" id="cm-ink" value="${esc(String(now.text_color ?? themed(null, "text_color", "#FFFFFF")).slice(0, 7))}">${"text_color" in src ? `<button type="button" class="small shrink" id="cm-ink-same">${esc(t(one ? "cm_same_all" : "auto"))}</button>` : ""}</span></label>` : ""}
       ${file("audio", "music", "audio", "cm-audio")}
       ${file("background_video", "motion_bg", "video", "cm-bgv")}`;
 }
@@ -6875,9 +7118,11 @@ function bindLook(root, one, disc, set) {
     // (None, where the disc's settings give one)
     if (sel) sel.onchange = () => set({ [key]: sel.value === "__none__" && disc[key] ? null : val(sel.value) });
   }
-  const c = root.querySelector("#cm-bgc"), same = root.querySelector("#cm-bgc-same");
-  if (c) c.onchange = () => set({ background_color: c.value.toUpperCase() });
-  if (same) same.onclick = (e) => { e.preventDefault(); set({ background_color: undefined }); };
+  for (const [id, key] of [["cm-bgc", "background_color"], ["cm-ink", "text_color"]]) {
+    const c = root.querySelector(`#${id}`), same = root.querySelector(`#${id}-same`);
+    if (c) c.onchange = () => set({ [key]: c.value.toUpperCase() });
+    if (same) same.onclick = (e) => { e.preventDefault(); set({ [key]: undefined }); };
+  }
 }
 // An ordinary menu's pages: what each has of its own (page_looks; §471)
 const LOOK_OF_PAGE = ["background", "background_color", "background_video", "audio"];
@@ -7362,9 +7607,9 @@ function renderPlaylist(m) {
         <label class="shrink">${t("to_chapter")} ${selectHtml("b", [["0", t("to_end")], ...chs], String(it.b && it.b < n ? it.b : 0), 'class="shrink"')}</label>
         <button class="small shrink" data-item-move="-1" ${i ? "" : greyed("why_first")} aria-label="${esc(t("move_up"))}">${ICONS.up}</button>
         <button class="small shrink" data-item-move="1" ${i + 1 < pl.items.length ? "" : greyed("why_last")} aria-label="${esc(t("move_down"))}">${ICONS.down}</button>
-        <button class="small danger shrink" data-item-del ${pl.items.length > 1 ? "" : "disabled"} aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>`;
+        <button class="small danger shrink" data-item-del ${pl.items.length > 1 ? "" : greyed("why_only_item")} aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>`;
     }).join("")}
-    <button class="small" id="add-item" ${titles.length ? "" : "disabled"}>${t("add_item")}</button>
+    <button class="small" id="add-item" ${pl.items.length >= PL_MOST ? `disabled title="${esc(t("limit_reached", { n: PL_MOST }))}"` : titles.length ? "" : "disabled"}>${t("add_item")}</button>
     <label class="field" style="margin-top:12px"><span>${t("playlist_order")}</span>${selectHtml("order", [["sequential", t("order_sequential")], ...["random", "shuffle"].map((o) => [o, isBD() ? t("order_" + o) : t("order_dvd", { o: t("order_" + o) })])], pl.order || "sequential")}<div class="hint">${esc(t("order_hint"))}</div></label>
     <label class="field"><span>${t("playlist_end")}</span>${selectHtml("end_action", ends, pl.end_action || "stop")}</label>
     <h3></h3><button class="danger" id="del-playlist">${t("delete")}</button></div>`;
@@ -7392,6 +7637,7 @@ function renderPlaylist(m) {
   });
   dragReorder([...m.querySelectorAll("[data-item]")].map((el) => ({ el, at: Number(el.dataset.item) })),
     (a, b) => commit((p) => spliceMove(find(p).items, a, b)));
+  bindPlaylistDrop(m.querySelector(".card"), pl.id);
   // (a project with no title left, written by hand: nothing to add; §275)
   $("#add-item").onclick = () => { if (titles.length) commit((p) => { find(p).items.push(titles[0].id); }); };
   $("#del-playlist").onclick = () => deleteItem("playlist", pl.id);
@@ -8235,10 +8481,10 @@ function bindColourSet(root, menu, set) {
   // (a colour or its opacity set turns it on: it was greyed until the box beside it was ticked; §470)
   const turnOn = (k) => { const on = root.querySelector(`[data-cs-on="${k}"]`); if (on) on.checked = true; root.querySelectorAll(`[data-cs="${k}"], [data-cs-a="${k}"]`).forEach((x) => x.classList.remove("off")); };
   // (a colour chosen for one that was off is seen whole: it started at the 40% of the empty box, and
-  // looked as if it did nothing; §484)
+  // looked as if it did nothing; §484. So is one chosen after the box was ticked: the 40% is nobody's; §513)
   root.querySelectorAll("[data-cs]").forEach((x) => (x.onchange = () => {
-    const k = x.dataset.cs, on = root.querySelector(`[data-cs-on="${k}"]`);
-    if (on && !on.checked) root.querySelector(`[data-cs-a="${k}"]`).value = 100;
+    const k = x.dataset.cs, on = root.querySelector(`[data-cs-on="${k}"]`), a = root.querySelector(`[data-cs-a="${k}"]`);
+    if (on && (!on.checked || (x.defaultValue === "#ffffff" && a.defaultValue === "40" && a.value === "40"))) a.value = 100;
     turnOn(k); write(k);
   }));
   root.querySelectorAll("[data-cs-a]").forEach((x) => {
@@ -8584,7 +8830,7 @@ function renderMenuInspector(el) {
         <label class="field"><span>${t("size")}</span><input type="number" id="ms-size" min="2" max="576" value="${size ?? ""}" placeholder="${size === undefined ? esc(t("multi_mixed")) : themed(menu, "font_size", 32)}"></label>
         <label class="field"><span>${t("color")}</span><input type="color" id="ms-color" value="${esc(String(color || themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>
       </div>
-      <label class="field" data-nobind><span>${t("font")}</span>${selectHtml("ms-font", font === undefined && its.some((it) => it.font) ? [["", t("multi_mixed")], ...fonts] : fonts, font === undefined && its.some((it) => it.font) ? "" : font || "__none__", 'id="ms-font"')}</label>` : ""}`;
+      <label class="field" data-nobind><span>${t("font")}</span>${selectHtml("ms-font", font === undefined && its.some((it) => it.font) ? [["", t("multi_mixed")], ...fonts] : fonts, font === undefined && its.some((it) => it.font) ? "" : font || "__none__", 'id="ms-font"')}</label>` : ""}${severalHtml(its, S.sels.filter((x) => x.kind === "button").map((x) => menu.buttons[x.i]).filter(Boolean))}`;
     const each = (fn) => commit((p) => { const mm = find(p); for (const x of lettered) fn(mm[KIND_LIST[x.kind]][x.i]); });
     if ($("#ms-size")) {
       $("#ms-size").onchange = (e) => {
@@ -8594,6 +8840,7 @@ function renderMenuInspector(el) {
       $("#ms-color").onchange = (e) => each((o) => { o.color = e.target.value.toUpperCase(); });
       $("#ms-font").onchange = (e) => { const v = e.target.value; if (v) each((o) => { if (v === "__none__") delete o.font; else o.font = v; }); };
     }
+    bindSeveral(el, its, each, (fn) => commit((p) => S.sels.forEach((x) => { const b = x.kind === "button" && find(p).buttons[x.i]; if (b) fn(b, x.i); })));
     return;
   }
   if (sel && sel.kind === "image") {
@@ -10704,7 +10951,27 @@ function dragReorder(rows, move) {
   }));
 }
 const spliceMove = (l, from, to) => { const [x] = l.splice(from, 1); l.splice(to, 0, x); };
-function startWhip(ev, apply, origin) {
+// Held at the edge of a panel, it scrolls on by itself: `within` names the panels, and what scrolls is the
+// nearest thing round the pointer that can go that way (the flowchart goes down in the Monitor's panel). (§513)
+function edgeScroll(within, moved) {
+  let x = -1, y = -1;
+  const timer = setInterval(() => {
+    const el = document.elementFromPoint(x, y)?.closest?.(within);
+    let did = false;
+    for (const [k, size, over] of el ? [["Left", "Width", "overflowX"], ["Top", "Height", "overflowY"]] : []) {
+      let s = el;
+      while (s && !(s[`scroll${size}`] > s[`client${size}`] + 1 && /auto|scroll/.test(getComputedStyle(s)[over]))) s = s.parentElement;
+      if (!s) continue;
+      const r = s.getBoundingClientRect(), at = k === "Left" ? x : y, was = s[`scroll${k}`];
+      if (at > (k === "Left" ? r.right : r.bottom) - 32) s[`scroll${k}`] += 14; else if (at < (k === "Left" ? r.left : r.top) + 32) s[`scroll${k}`] -= 14;
+      did ||= s[`scroll${k}`] !== was;
+    }
+    if (did) moved();
+  }, 30);
+  return { at: (a, b) => { x = a; y = b; }, stop: () => clearInterval(timer) };
+}
+// (`why`: what keeps it from being linked there, "" when nothing does: a place it cannot go is not lit; §513)
+function startWhip(ev, apply, origin, why = () => "") {
   ev.preventDefault();
   const from = origin.getBoundingClientRect();
   const x0 = from.left + from.width / 2, y0 = from.top + from.height / 2;
@@ -10727,28 +10994,36 @@ function startWhip(ev, apply, origin) {
     }
     return null;
   };
-  let cur = null;
+  let cur = null, last = ev;
+  // near the edge of the flowchart or the project panel: scroll it, the line's start with it
+  const edge = edgeScroll("#flow, #sidebar", () => {
+    const r = origin.getBoundingClientRect();
+    line.setAttribute("x1", r.left + r.width / 2); line.setAttribute("y1", r.top + r.height / 2);
+    move(last);
+  });
   const move = (e) => {
+    last = e;
     line.setAttribute("x2", e.clientX); line.setAttribute("y2", e.clientY);
     dot.setAttribute("cx", e.clientX); dot.setAttribute("cy", e.clientY);
-    // near the edge of the flowchart or the project panel: scroll it
-    const sc = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("#flow, #sidebar");
-    if (sc) {
-      const r = sc.getBoundingClientRect();
-      if (e.clientX > r.right - 24) sc.scrollLeft += 16; else if (e.clientX < r.left + 24) sc.scrollLeft -= 16;
-      if (e.clientY > r.bottom - 24) sc.scrollTop += 16; else if (e.clientY < r.top + 24) sc.scrollTop -= 16;
-    }
+    edge.at(e.clientX, e.clientY);
     const tg = targetAt(e.clientX, e.clientY);
-    if (cur?.el !== tg?.el) { cur?.el.classList.remove("whip-target"); tg?.el.classList.add("whip-target"); }
+    if (cur?.el !== tg?.el) { cur?.el.classList.remove("whip-target"); if (tg && !why(tg.action)) tg.el.classList.add("whip-target"); }
     cur = tg;
+  };
+  const end = () => {
+    edge.stop();
+    window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", end);
+    svg.remove(); cur?.el.classList.remove("whip-target");
   };
   const up = (e) => {
     move(e);                                // (where it is let go, whatever moves the browser left out)
-    window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-    svg.remove(); cur?.el.classList.remove("whip-target");
-    if (cur) apply(cur.action);
+    end();
+    // (the click that ends the drag is no press: it closed the question a menu's box asks as it opened; §513)
+    const still = (c) => c.stopPropagation();
+    window.addEventListener("click", still, true); setTimeout(() => window.removeEventListener("click", still, true));
+    if (cur) apply(cur.action, e);
   };
-  window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", end);
 }
 const whipHtml = (key) => `<span class="whip" data-whip="${key}" title="${esc(t("whip_hint"))}" role="button" tabindex="-1">${ICONS.whip}</span>`;
 // Object menu: stacking order and converting texts and buttons
@@ -10887,11 +11162,31 @@ function bindLinkSources(root) {
     if (!["title", "menu", "playlist"].includes(kind)) return;
     el.draggable = true;
     el.ondragstart = (e) => { e.dataTransfer.setData(LINK_TYPE, `${kind}:${el.dataset.id}`); e.dataTransfer.effectAllowed = "link"; };
+    if (kind === "playlist") bindPlaylistDrop(el, el.dataset.id);
   });
   // a chapter (Timelines panel): dropped on a button, the button plays from it
   root.querySelectorAll(".crow[data-link]").forEach((el) => {
     el.draggable = true;
     el.ondragstart = (e) => { e.dataTransfer.setData(LINK_TYPE, el.dataset.link); e.dataTransfer.effectAllowed = "link"; };
+  });
+}
+// a title or a chapter dropped into a playlist: before the row it is dropped on, else at the end; `el` is the
+// playlist's page or its row in the Project panel (§513)
+const PL_MOST = 99;            // (the items of a playlist, project.schema.json)
+function bindPlaylistDrop(el, id) {
+  // (what a row of the Project panel has taken already, for its own order, is not for the list)
+  const isLink = (e) => !e.defaultPrevented && [...(e.dataTransfer?.types || [])].includes(LINK_TYPE), rowAt = (e) => e.target.closest?.("[data-item]");
+  const clear = () => [el, ...el.querySelectorAll(".drop-on")].forEach((x) => x.classList.remove("drop-on"));
+  el.addEventListener("dragover", (e) => { if (!isLink(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "link"; clear(); (rowAt(e) || el).classList.add("drop-on"); });
+  el.addEventListener("dragleave", (e) => { if (!el.contains(e.relatedTarget)) clear(); });
+  el.addEventListener("drop", (e) => {
+    if (!isLink(e)) return;
+    e.preventDefault(); e.stopPropagation(); clear();
+    const action = e.dataTransfer.getData(LINK_TYPE), pl = P().playlists.find((x) => x.id === id), at = rowAt(e) ? Number(rowAt(e).dataset.item) : pl.items.length;
+    if (!/^(title|chapter):/.test(action)) return sayNote(t("pl_takes"));
+    if (pl.items.length >= PL_MOST) return sayNote(t("limit_reached", { n: PL_MOST }));
+    commit((p) => { p.playlists.find((x) => x.id === id).items.splice(at, 0, action.replace(/^\w+:/, "")); });
+    sayNote(t("pl_added", { x: actionLabel(action), p: pl.name || id, n: at + 1 }), true);
   });
 }
 function linkLabel(action) {
@@ -10902,7 +11197,8 @@ function linkLabel(action) {
   }
   if (kind === "title") { const x = P().titles.find((y) => y.id === id); return (x?.name || id).toUpperCase(); }
   if (kind === "playlist") { const x = (P().playlists || []).find((y) => y.id === id); return (x?.name || id).toUpperCase(); }
-  return id.toUpperCase();
+  if (kind === "page") return pageName(id).toUpperCase();
+  return (id || actionLabel(action)).toUpperCase();
 }
 // a picture of the app's that takes a file of the project's dropped on it
 function bindMediaDrop(el, take) {
@@ -11063,6 +11359,8 @@ function linkEffects(change, own = []) {
   return { links, playlists };
 }
 function dropRefs(p, gone, titleId) {
+  // (a playlist the title was all of goes with it, and what plays that playlist; §513)
+  gone = new Set([...gone, ...(titleId ? p.playlists || [] : []).filter((pl) => pl.items.every((it) => it.split(":")[0] === titleId)).map((pl) => `playlist:${pl.id}`)]);
   // (a link to a button of a menu that goes, menu:<id>:<button>, goes with it; §380)
   const dead = (a) => !!a && (gone.has(a) || gone.has(a.replace(/^(menu:[^:]+):.*$/, "$1")) || (titleId && a.startsWith(`chapter:${titleId}:`)));
   // (a script's play of what goes plays stop instead, as a button's link does; §380)
@@ -11222,7 +11520,7 @@ const COMMANDS = {
   copy: { key: "mod+c", run: copySelection, when: () => hasElements() || !!curItem() },
   paste: { key: "mod+v", run: pasteClipboard, when: () => (inMenu() && !!S.clip?.length) || (hasProject() && !!S.clipItem) },
   // (a file chosen in the Project panel's list: taken out of the project, the key too: §174)
-  delete: { key: "delete", run: (via) => (mediaChosen() ? removeMedia(mediaChoice()) : hasElements() ? deleteElements() : via !== "key" ? deleteItem(S.sel.view, S.sel.id) : sayNote(t("why_delete_key"))),
+  delete: { key: "delete", run: (via) => (mediaChosen() ? removeMedia(mediaChoice()) : hasElements() ? deleteElements() : chosenTbox() ? deleteTbox(S.tbox) : via !== "key" ? deleteItem(S.sel.view, S.sel.id) : sayNote(t("why_delete_key"))),
     when: () => mediaChosen() || hasElements() || editing() },
   duplicate: { key: "mod+d", run: () => (hasElements() ? duplicateElements(false) : duplicateItem(S.sel.view, S.sel.id)),
     when: () => hasElements() || (editing() && S.sel.view !== "playlist") },
@@ -12469,7 +12767,11 @@ function clearChapters() {
     for (const ti of p.titles || []) {
       if (ti.end_action) ti.end_action = fix(ti.end_action);
       if (ti.auto_chapter_menu && typeof ti.auto_chapter_menu === "object" && ti.auto_chapter_menu.back) ti.auto_chapter_menu.back = fix(ti.auto_chapter_menu.back);
+      for (const b of ti.buttons || []) b.action = fix(b.action);
     }
+    // (in a script too; a layer break at a chapter that is gone is the disc's to choose again; §513)
+    for (const k of Object.keys(p.scripts || {})) p.scripts[k] = p.scripts[k].replace(/\bchapter:([A-Za-z0-9_-]+):\d+/g, (a) => fix(a));
+    if (p.disc.layer_break?.startsWith(`${tid}:`)) delete p.disc.layer_break;
     for (const m of p.menus || []) {
       if (m.end_action) m.end_action = fix(m.end_action);
       for (const b of m.buttons || []) { b.action = fix(b.action); if (b.override) b.override = fix(b.override); }
@@ -12812,6 +13114,8 @@ function menuPages(p = P()) {
     const prev = (p.menus || []).find((y) => y.id === before);
     if (prev && (prev.buttons || []).some((b) => b.action === `menu:${m.id}`) && (n === 2 || out[before])) { out[x[1]] = x[1]; out[m.id] = x[1]; }
   }
+  // (a menu with pages, which the disc has as <id>~2, <id>~3…; §513)
+  for (const m of p?.menus || []) if (pagesOf(m) > 1) { out[m.id] ||= m.id; for (let n = 2; n <= pagesOf(m); n++) out[`${m.id}~${n}`] = out[m.id]; }
   return out;
 }
 const menuGroup = (id, p = P()) => { const g = menuPages(p), f = g[id] || id; const l = Object.keys(g).filter((k) => g[k] === f); return l.length ? l : [id]; };
@@ -12829,7 +13133,7 @@ function namesMenuOf(tid, p = P()) {
 // the disc's own menu, where a new button goes: the first a viewer meets that is not a list
 function homeMenu(p = P()) {
   const g = menuPages(p), names = new Set((p.titles || []).map((x) => namesMenuOf(x.id, p)).filter(Boolean));
-  const fits = (m) => m && !g[m.id] && !names.has(m.id);
+  const fits = (m) => m && (!g[m.id] || (pagesOf(m) > 1 && g[m.id] === m.id)) && !names.has(m.id);
   const fp = /^menu:([^:]+)/.exec(p.disc?.first_play || "");
   return [(p.menus || []).find((m) => m.id === fp?.[1]), ...(p.menus || [])].find(fits)?.id || null;
 }
@@ -12884,18 +13188,34 @@ const ASSIST_FIX = {
   },
   // a button on the disc's own menu that opens it
   button: (pr) => {
-    const home = homeMenu(), action = pr.action;
+    const home = homeMenu(), action = pageLink(pr.action);
     let i = 0;
     commit((p) => {
-      const mm = p.menus.find((x) => x.id === home), last = (mm.buttons ||= [])[mm.buttons.length - 1];
+      // (on a menu with pages: on the first, which the viewer meets and is shown here; §513)
+      const mm = p.menus.find((x) => x.id === home), on = (mm.buttons ||= []).filter((b) => pagesOf(mm) < 2 || !b.page || b.page === 1), last = on[on.length - 1];
       const bid = uniqueId("to_" + action.split(":")[1].replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 30), mm.buttons.map((b) => b.id));
-      mm.buttons.push({ id: bid, label: pr.kind === "chapters" ? t("as_btn_chapters") : linkLabel(action), ...freePlace(mm), action,
-        ...(last?.size != null ? { size: last.size } : {}), ...(last?.page != null ? { page: last.page } : {}) });
+      mm.buttons.push({ id: bid, label: pr.kind === "chapters" ? t("as_btn_chapters") : linkLabel(action), ...freePlace({ buttons: on }), action,
+        ...(last?.size != null ? { size: last.size } : {}), ...(pagesOf(mm) > 1 ? { page: 1 } : {}) });
       i = mm.buttons.length - 1;
     });
-    select("menu", home);
+    select("menu", `${home}~1`);
     S.element = { kind: "button", i }; S.sels = [S.element]; renderMain(); renderInspector();
     return t("as_did_button", { m: home });
+  },
+  // a page of a menu that nothing turns to: NEXT on the page before it (BACK on page 2, for the first), as
+  // Menu > Add New Page makes them (§513)
+  turn: (pr) => {
+    const { menu, n } = pageAt(pr.id), at = n > 1 ? n - 1 : 2, fwd = n > 1;
+    let i = 0;
+    commit((p) => {
+      const mm = p.menus.find((x) => x.id === menu.id), on = mm.buttons.filter((b) => !b.page || b.page === at);
+      mm.buttons.push({ id: uniqueId(fwd ? "next" : "back", mm.buttons.map((b) => b.id)), label: fwd ? "NEXT" : "BACK", ...freePlace({ buttons: on }), action: fwd ? "page:next" : "page:prev", page: at,
+        ...(on[0]?.size != null ? { size: on[0].size } : {}) });
+      i = mm.buttons.length - 1;
+    });
+    select("menu", `${menu.id}~${at}`);
+    S.element = { kind: "button", i }; S.sels = [S.element]; renderMain(); renderInspector();
+    return t("as_did_button", { m: menuName(`${menu.id}~${at}`) });
   },
   // the button that still needs its link: chosen, its list in Properties focused
   link: (pr) => {
@@ -12998,6 +13318,12 @@ function assistProblems(notes, p = P()) {
       if (lost) done.add(first);
       const auto = gen.find((x) => x.id === at), names = auto ? namesMenuOf(auto.title, p) : null;
       const pr = { kind: auto ? "chapters" : "menu", id: at, node: `menu:${at}`, action: `menu:${at}`, title: auto?.title, names, label: lost ? groupName(at) : menuName(at), warn: true };
+      const page = !lost && pageAt(at);                // (one page of a menu that is reached: turned to, not opened; §513)
+      if (page && pagesOf(page.menu) > 1) {
+        pr.on = page.n > 1 ? page.n - 1 : 2; pr.text = t("as_lost_page", { m: page.menu.id, n: page.n }); pr.fixes = ["turn"];
+        out.push(pr);
+        continue;
+      }
       pr.text = t(auto ? "as_lost_chapters" : "as_lost_menu", { m: pr.label, n: all.length });
       pr.fixes = [...(home && home !== at && !full("menu_buttons", (p.menus.find((m) => m.id === home).buttons || []).length) ? ["button"] : []), ...(auto ? ["menu_key"] : []), ...(names ? ["pictures"] : []), ...(lost ? ["drop"] : [])];
       out.push(pr);
@@ -13119,7 +13445,7 @@ function renderAssist() {
   // first a title to work on, then what is broken, then the next step
   const first = bad.length && !(n && n.id === "title") ? bad[0] : null;
   const said = S.assistSaid && S.assistSaid.of === JSON.stringify(S.project) ? S.assistSaid.text : "";
-  const fixes = (pr, i) => pr.fixes.map((f, k) => `<button class="small${k ? "" : " primary"}" data-fix="${i}:${f}" title="${esc(t("as_tip_" + f, { m: homeMenu() || "", t: pr.title ? titleName(pr.title) : pr.kind === "title" ? titleName(pr.id) : "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.names || "" }))}">${esc(t("as_fix_" + f, { m: homeMenu() || "", x: f === "after" ? titleName(mainTitle(pr.id)) : "" }))}</button>`).join("");
+  const fixes = (pr, i) => pr.fixes.map((f, k) => `<button class="small${k ? "" : " primary"}" data-fix="${i}:${f}" title="${esc(t("as_tip_" + f, { m: homeMenu() || "", t: pr.title ? titleName(pr.title) : pr.kind === "title" ? titleName(pr.id) : "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.on || pr.names || "" }))}">${esc(t("as_fix_" + f, { m: homeMenu() || "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.on || "" }))}</button>`).join("");
   const tip = nextStepHtml();
   const line = S.assistBusy ? `<span class="as-text" role="status">${esc(S.assistBusy)}</span>` : said ? `<span class="as-text ok" role="status">✓ ${esc(said)}</span><button class="small" data-as="undo">${esc(t("cmd_undo"))}</button>`
     : first ? `<span class="as-text" ${seen("problem", "as_see", 'data-n="0"')}><b class="warn">⚠</b> ${esc(first.text)}</span>${fixes(first, 0)}${bad.length > 1 ? `<button class="linky" data-as="more">${esc(t("as_more_problems", { n: bad.length - 1 }))}</button>` : ""}`
@@ -14695,9 +15021,17 @@ function stageMenu(el) {
   ];
 }
 // the right-click menu of a row of the panels, a file or an object of the menu
-function contextItems(target) {
-  const chapter = chapterAt(target);
+function contextItems(target, x = -1, y = -1) {
+  const chapter = chapterAt(target), tb = target.closest("[data-tbox]");
   if (chapter) return chapter;
+  if (target.closest("#flow")) return flowItems(target, x, y);
+  const item = target.closest("#main [data-item]");
+  if (item) return [["[data-item-move='-1']", "move_up"], ["[data-item-move='1']", "move_down"], ["[data-item-del]", "delete"]].map(([sel, k]) => {
+    const b = item.querySelector(sel);
+    return { label: t(k), disabled: b.disabled, why: b.title, danger: k === "delete", run: () => b.click() };
+  });
+  if (tb) return [{ label: t("choose_link"), run: () => $(`#inspector [data-tbtn="${tb.dataset.tbox}"] select[data-k=action]`)?.focus() }, "-",
+    { label: t("delete"), key: keyLabel("delete"), danger: true, run: () => deleteTbox(Number(tb.dataset.tbox)) }];
   const gen = target.closest(".stage.gen") && generatedMenus().find((g) => g.id === S.sel.id);
   if (gen) return [{ label: t("ctx_background"), run: chapterMenuBack }, ...autoMenuActions(gen.title)];
   const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), pic = target.closest(".stage .thumb-pv, .stage .hl-area"), el = pic ? { dataset: { kind: "button", i: pic.dataset.thumb ?? pic.dataset.hl } } : target.closest(".stage .el[data-kind]");
@@ -14729,7 +15063,9 @@ function contextKeys(e) {
 document.addEventListener("pointerdown", (ev) => {
   S.keyMenuAt = 0;
   // (a row of the Project panel no longer takes the keys: Delete is for what is chosen on the menu; §451)
-  if (ev.target.closest?.(".stage") && document.activeElement?.matches?.(PROJECT_ROWS)) document.activeElement.blur();
+  // (nor for what is pressed anywhere else: a button over the video, a line of the timeline, a box of the flowchart; §513)
+  if (!ev.target.closest?.("#sidebar, .popup, #menubar") && document.activeElement?.matches?.(PROJECT_ROWS)) document.activeElement.blur();
+  if (chosenTbox() && ev.target.closest?.(".monitor-screen") && !ev.target.closest(".tbtn-box")) chooseTbox(null);
   // (and one on the timeline leaves a field: its drags keep the focus where it was, so
   // Home, the arrows and Space went on into the field; §470)
   if (ev.target.closest?.("#tl") && !ev.target.closest(TYPED) && document.activeElement?.matches?.(TYPED)) document.activeElement.blur();
@@ -14755,7 +15091,7 @@ document.addEventListener("contextmenu", (ev) => {
       return;
     }
   }
-  const items = contextItems(ev.target);
+  const items = contextItems(ev.target, ev.clientX, ev.clientY);
   if (!items) {
     if (IN_APP) ev.preventDefault();      // (not the web view's Reload / Back menu in a Mac app)
     return;
@@ -14769,7 +15105,8 @@ document.addEventListener("pointerdown", (ev) => {
   const w = ev.target.closest?.("[data-whip]");
   if (!w || !P() || secondaryClick(ev)) return;
   const key = w.dataset.whip, view = S.sel.view, id = S.sel.id, el = S.element;
-  startWhip(ev, (action) => commit((p) => {
+  const from = key === "first_play" ? "fp" : `${view}:${id}`, why = (a) => linkWhy(from, a);
+  startWhip(ev, (to, at, action = pageLink(to, view === "menu" ? id : null)) => why(to) ? sayNote(why(to)) : commit((p) => {
     if (key === "first_play") p.disc.first_play = action;
     else if (key === "end_action" && view === "title") p.titles.find((x) => x.id === id).end_action = action;
     else if (key === "action" && view === "menu" && el?.kind === "button") {
@@ -14777,7 +15114,7 @@ document.addEventListener("pointerdown", (ev) => {
       if (action === `menu:${mm.id}`) return;                     // not to itself
       setLink(mm.buttons[el.i], action);
     }
-  }), w);
+  }), w, why);
 });
 window.addEventListener("blur", closePopups);
 // A file replaced while the person was in another app: what was read of it is
@@ -14836,7 +15173,13 @@ window.addEventListener("keydown", (e) => {
     && !["undo", "redo"].some((id) => keyMatches(COMMANDS[id].key, e) && window.oncemoreIdle(id));
   if (e.key === "Escape") { closeModal(); closePopups(); }
   if (inField || !$("#modal").hidden && e.key !== "?") return;
-  if (document.activeElement?.closest?.("#sim-screen")) return;     // the simulator's remote keys
+  const at = document.activeElement;
+  if (at?.closest?.("#sim-screen")) return;     // the simulator's remote keys
+  // (theirs wherever in its window was pressed last: an arrow went on to the Project panel, which closed it; §513)
+  if (S.sel.view === "sim" && $("#sim-screen") && (!at || at === document.body || at.closest("#pv-window")) && !(["Enter", " "].includes(e.key) && at?.matches?.("button, [role=button]"))) {
+    $("#sim-screen").onkeydown(e);
+    if (e.defaultPrevented) return;
+  }
   // (Esc puts a tool down, as its words on the stage say; §484)
   if (e.key === "Escape" && P() && S.sel.view === "menu" && (S.tool || "select") !== "select") { setTool("select"); return; }
   if (P() && contextKeys(e)) return;

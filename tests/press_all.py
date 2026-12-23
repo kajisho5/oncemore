@@ -31,7 +31,7 @@ QUIET = {
     "the edge of a window, and the line between two groups of buttons": [".float-window", ".sep"],
     # (what is pressed there is the menu's buttons, the video and the remote's keys; two presses on the
     # picture open what is on the screen)
-    "the television of the Simulator: its picture, the line over it, the body of the remote": ["#sim-screen > .base", "#sim-osd", "#remote"],
+    "the television of the Simulator: its picture, the line over it, the body of the remote": ["#sim-screen > .base", "#sim-screen > .pop", "#sim-screen > .hl", "#sim-osd", "#remote"],
     # (.monitor-screen: the ground round the Monitor's picture, as .stage-wrap is round a menu's; it has a grey of its own since §495)
     "the empty part of a panel, a bar or a list": [
         "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-screen", ".monitor-bar",
@@ -124,6 +124,7 @@ VIEWS = {
     "many": "select('menu','main');S.element={kind:'button',i:0};S.sels=[S.element,{kind:'button',i:1},{kind:'text',i:0}];renderAll()",
     "chmenu": "select('menu','chapters_t1')", "second": "select('menu','second')", "flow": "select('flow')", "build": "select('build')", "sim": "select('sim')",
     "library": "select('menu','main');document.querySelector('[data-tab=library],[data-ptab=library]')?.click()", "pop": "select('menu','pop')",
+    "simpop": "S.sim=S.simFrom=null;select('sim');setTimeout(()=>simCall('menu'))",      # (a Blu-ray's pop-up menu over the film, asked for when the disc is in; §513)
     "menus": "select('menu','main');S.leftTab='menus';renderSidebar()", "timelines": "select('menu','main');S.lastTitle='t1';S.leftTab='timelines';renderSidebar()",
     "assistant": "select('menu','main');S.assistOpen=true;renderAssist()",
     "untitled": "S.lastTitle=null;select('playlist','best')",        # (no title opened yet: the empty timeline)
@@ -141,7 +142,7 @@ VIEWS = {
 }
 
 # what a view has only when an answer of the app is in: waited for, or it would be looked at without it
-THERE = {"assistant": "#as-panel .as-problems li"}
+THERE = {"assistant": "#as-panel .as-problems li", "simpop": "#sim-screen > .pop"}
 
 # the same in every view: pressed in these three, and left alone in the rest
 EVERYWHERE = "#topbar, #toolbar, #tools, #statusbar, #sidebar"
@@ -208,7 +209,7 @@ FRESH = r"""(js) => {
   try { closeChapterEdit?.(); } catch (e) {}
   try { closeModal(); closePopups(); } catch (e) {}
   document.querySelectorAll(".ch-edit").forEach((x) => x.remove());
-  S.leftTab = "project"; S.rightTab = "layers"; S.assistOpen = false; S.tlZoom = 1; S.menuZoom = 0; S.showRouting = false; S.tool = "select"; S.preview = null; S.element = null; S.sels = []; S.playhead = {}; S.playing = false; S.lastTitle = "t1";
+  S.leftTab = "project"; S.rightTab = "layers"; S.assistOpen = false; S.tlZoom = 1; S.menuZoom = 0; S.showRouting = false; S.flowPages = false; S.flowOpen = null; S.tool = "select"; S.preview = null; S.element = null; S.sels = []; S.playhead = {}; S.playing = false; S.lastTitle = "t1";
   if (JSON.stringify(S.project) !== window.__orig) { S.project = JSON.parse(window.__orig); }
   // (what the app remembers of a press goes back too, the assistant put away, a panel's width: or every press after it meets another view)
   const kept = PREF_KEYS.filter((k) => k !== "lang" && store.get(k, null) !== null);
