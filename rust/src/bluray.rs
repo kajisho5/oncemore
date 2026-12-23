@@ -24,6 +24,7 @@ use crate::errors::{oncemore, raise, PyErr, Result};
 use crate::json::{self, Json};
 use crate::model::{self, Project};
 use crate::bdkind::{kind, known};
+use crate::uhd::{self, Made};
 use crate::py;
 use crate::pypath;
 use crate::tools::{self, Tools};
@@ -108,6 +109,9 @@ pub struct BdDisc {
     pub hardware: bool,
     /// disc.bluray_end_black: seconds of black after a title (§488)
     pub end_black: i64,
+    // 2.0 uhd
+    /// what this picture is written as on a 4K disc (for_title sets it)
+    pub made: Option<Made>,
 }
 
 impl BdDisc {
@@ -120,6 +124,7 @@ impl BdDisc {
             quality: v.get("bluray_quality").cloned().unwrap_or(Json::Int(CRF)),
             hardware: v.get("bluray_hardware").is_some_and(|x| x.truthy()),
             end_black: v.get("bluray_end_black").map_or(8, |x| x.f() as i64),
+            made: None,
         }
     }
 
@@ -131,13 +136,19 @@ impl BdDisc {
             quality: d.bluray_quality.clone(),
             hardware: d.bluray_hardware,
             end_black: d.bluray_end_black.f() as i64,
+            made: None,
         }
     }
 
     /// The disc as this title's picture sees it: its own kind (bdkind), if it
     /// has one
     pub fn for_title(&self, t: &BdTitle) -> BdDisc {
-        BdDisc { video: t.video.clone().unwrap_or_else(|| self.video.clone()), ..self.clone() }
+        let mut d = BdDisc { video: t.video.clone().unwrap_or_else(|| self.video.clone()), ..self.clone() };
+        if let Some(m) = &t.uhd {
+            d.fps = m.rate;
+            d.made = Some(m.clone());
+        }
+        d
     }
 }
 
@@ -163,6 +174,8 @@ pub struct BdTitle {
     /// its own kind of picture (bdkind), and the most its picture may take
     pub video: Option<String>,
     pub max_bps: Option<i64>,
+    // 2.0 uhd
+    pub uhd: Option<Made>,
 }
 
 impl BdTitle {
@@ -199,6 +212,7 @@ impl BdTitle {
                 Some(Json::Int(i)) => Some(*i),
                 _ => None,
             },
+            uhd: v.get("uhd").and_then(Made::from_json),
         }
     }
 
@@ -217,7 +231,8 @@ impl BdTitle {
     /// What its picture is besides its rate: titles alike in it share the
     /// black after them
     pub fn like(&self) -> String {
-        self.video.clone().unwrap_or_default()
+        let range = self.uhd.as_ref().map_or("", |m| m.range.name());
+        self.video.clone().unwrap_or_default() + range
     }
 
     /// title.audio_bps
@@ -260,6 +275,7 @@ pub fn interlaced_format(fps: (i64, i64), video: &str) -> Result<bool> {
 /// hd_frame(disc, fps): the HD picture as encode's disc
 pub fn hd_frame(disc: &BdDisc, fps: Option<(i64, i64)>) -> Result<EDisc> {
     let (w, h) = frame_size(&disc.video)?;
+    let range = known(&disc.video).hevc.then(|| disc.made.as_ref().map_or(uhd::Range::Sdr, |m| m.range));
     Ok(EDisc {
         standard: disc.standard.clone(),
         width: w,
@@ -267,7 +283,8 @@ pub fn hd_frame(disc: &BdDisc, fps: Option<(i64, i64)>) -> Result<EDisc> {
         fps: bd_fps(fps.unwrap_or(disc.fps), &disc.video),
         dar: 16.0 / 9.0,
         aspect: "16:9".into(),
-        matrix: Some("bt709".into()),
+        matrix: Some(range.map_or("bt709", |r| r.matrix()).into()),
+        range,
     })
 }
 
@@ -334,6 +351,20 @@ fn trunc(x: f64) -> Result<i64> {
 /// One title of the plan: (duration, audio bps, its own video bps)
 pub type PlanItem = (Json, Json, Option<Json>);
 
+/// What a plan keeps to besides the disc's room (2.0): the least and the
+/// most a picture may take
+#[derive(Clone, Copy, Debug)]
+pub struct PlanOpts {
+    pub min: i64,
+    pub max: i64,
+}
+
+impl PlanOpts {
+    pub fn of(video: &str) -> PlanOpts {
+        PlanOpts { min: known(video).min_bps, max: known(video).max_bps }
+    }
+}
+
 /// plan(items, capacity, menu_seconds, other_bytes, bigger, max_bps)
 pub fn plan(
     items: &[PlanItem],
@@ -342,6 +373,21 @@ pub fn plan(
     other_bytes: i64,
     bigger: Option<&str>,
     max_bps: Option<i64>,
+    compensated: bool,
+) -> Result<Json> {
+    plan_of(items, capacity, menu_seconds, other_bytes, bigger, max_bps, &PlanOpts { min: MIN_VIDEO_BPS, max: MAX_VIDEO_BPS }, compensated)
+}
+
+/// ... for a kind of picture
+#[allow(clippy::too_many_arguments)]
+pub fn plan_of(
+    items: &[PlanItem],
+    capacity: i64,
+    menu_seconds: &Json,
+    other_bytes: i64,
+    bigger: Option<&str>,
+    max_bps: Option<i64>,
+    o: &PlanOpts,
     compensated: bool,
 ) -> Result<Json> {
     let sum = |v: Vec<Json>| crate::slideshow::py_sum(v.into_iter(), compensated);
@@ -375,7 +421,7 @@ pub fn plan(
         }
     }
     let copied = sum(own)?.f() / 8.0;
-    if copied != 0.0 && (usable <= 0.0 || shared.truthy() && usable / shared.f() < MIN_VIDEO_BPS as f64) {
+    if copied != 0.0 && (usable <= 0.0 || shared.truthy() && usable / shared.f() < o.min as f64) {
         let (size, disc) = (py::fixed(copied / 1e9, 1), py::fixed(capacity as f64 / 1e9, 1));
         return oncemore(
             "ProjectError",
@@ -398,11 +444,11 @@ pub fn plan(
             vec![("code", Json::str("not_fit_full"))],
         );
     }
-    let fit = if shared.truthy() { N::F(usable / shared.f()) } else { N::I(MAX_VIDEO_BPS) };
-    if fit.f() < MIN_VIDEO_BPS as f64 {
+    let fit = if shared.truthy() { N::F(usable / shared.f()) } else { N::I(o.max) };
+    if fit.f() < o.min as f64 {
         let minutes = py::fixed(shared.f() / 60.0, 1);
         let rate = py::fixed(fit.f() / 1e6, 2);
-        let min = py::fixed(MIN_VIDEO_BPS as f64 / 1e6, 0);
+        let min = py::fixed(o.min as f64 / 1e6, 0);
         return oncemore(
             "ProjectError",
             format!("content does not fit: {minutes} min would need a video bitrate of {rate} Mbit/s (minimum {min}). {use_}"),
@@ -412,7 +458,7 @@ pub fn plan(
             ],
         );
     }
-    let cap = max_bps.filter(|m| *m != 0).unwrap_or(MAX_VIDEO_BPS);
+    let cap = max_bps.filter(|m| *m != 0).unwrap_or(o.max);
     // (min(cap, fit): fit only when it is less)
     let peak = match fit {
         N::F(x) if x < cap as f64 => trunc(x)?,
@@ -715,6 +761,9 @@ fn video_rate(info: &Json) -> Result<Json> {
 
 /// copy_compliance(info, fps, disc): why the picture cannot go on as it is
 pub fn copy_compliance(info: &Json, fps: (i64, i64), video: &str) -> Result<Vec<String>> {
+    if known(video).hevc {
+        return uhd::copy_problems(info, fps);
+    }
     let mut out = vec![];
     let codec = opt_get(info, "codec");
     if codec.as_str() != Some("h264") {
@@ -832,13 +881,17 @@ pub fn m2ts_args(out_path: &str) -> Vec<String> {
 
 /// ... for a kind of picture, at the rate its stream is read at
 pub fn m2ts_args_of(video: &str, out_path: &str) -> Vec<String> {
+    m2ts_args_at(known(video).mux_bps, out_path)
+}
+
+fn m2ts_args_at(mux_bps: i64, out_path: &str) -> Vec<String> {
     vec![
         "-f".into(),
         "mpegts".into(),
         "-mpegts_m2ts_mode".into(),
         "1".into(),
         "-muxrate".into(),
-        known(video).mux_bps.to_string(),
+        mux_bps.to_string(),
         "-mpegts_pmt_start_pid".into(),
         PMT_PID.to_string(),
         out_path.into(),
@@ -918,6 +971,11 @@ pub fn key_times(chapters: &[Json], fps: (i64, i64)) -> Result<Vec<f64>> {
 
 /// picture_mode(title, disc)
 pub fn picture_mode(title: &BdTitle, disc: &BdDisc) -> Result<String> {
+    if disc.made.is_some() {
+        // (each field a picture: 4K has no interlaced ones)
+        let fields = title.e.video_mode.as_deref() == Some("interlaced");
+        return Ok(if fields { "fields" } else { "progressive" }.into());
+    }
     if title.e.video_mode.as_deref() == Some("pulldown") {
         return Ok("pulldown".into());
     }
@@ -943,6 +1001,9 @@ pub fn stream_video_args(
     let interlaced = interlaced_format(fps, video)?;
     let k = known(video);
     let fps = bd_fps(fps, video);
+    if k.hevc {
+        return Ok(uhd::x265_args(&Made::plain(fps, uhd::Range::Sdr), max_bps, fast, keys, crf, filled));
+    }
     let gop = py::round_i(fps.0 as f64 / fps.1 as f64);
     let mut x264 = format!("bluray-compat=1:slices=4:aud=1:nal-hrd=vbr:keyint={gop}:min-keyint=1:force-cfr=1");
     if interlaced && fields {
@@ -998,6 +1059,9 @@ pub fn stream_video_args(
 
 /// title_fps(title, disc)
 pub fn title_fps(title: &BdTitle, disc: &BdDisc) -> (i64, i64) {
+    if let Some(m) = &title.uhd {
+        return m.rate;
+    }
     if title.e.video_mode.as_deref() == Some("pulldown") {
         crate::clips::FILM_FPS
     } else {
@@ -1014,6 +1078,9 @@ pub fn video_args(title: &BdTitle, disc: &BdDisc, max_bps: &Json, fast: bool) ->
     }
     let rate = bd_fps(fps, &disc.video);
     let keys = key_times(&title.e.chapters, rate)?;
+    if let Some(m) = &disc.made {
+        return Ok(uhd::x265_args(m, max_bps, fast, &keys, Some(&disc.quality), false));
+    }
     let fields = picture_mode(title, disc)? == "interlaced";
     stream_video_args(fps, max_bps, fast, &keys, &disc.video, Some(&disc.quality), fields, false)
 }
@@ -1030,6 +1097,9 @@ pub fn hardware_blocked(title: &BdTitle, disc: &BdDisc) -> Result<Option<&'stati
     if title.bd_copy {
         return Ok(Some("copy"));
     }
+    if let Some(m) = &disc.made {
+        return Ok((m.range == uhd::Range::Hdr10).then_some("hdr"));
+    }
     if interlaced_format(title_fps(title, disc), &disc.video)? {
         return Ok(Some("interlaced"));
     }
@@ -1038,7 +1108,13 @@ pub fn hardware_blocked(title: &BdTitle, disc: &BdDisc) -> Result<Option<&'stati
 
 /// hardware_for(title, disc)
 pub fn hardware_for(t: &mut Tools, title: &BdTitle, disc: &BdDisc) -> Result<bool> {
-    Ok(hardware_asked(disc) && hardware_blocked(title, disc)?.is_none() && t.has_encoder(HW_ENCODER, None))
+    if !hardware_asked(disc) || hardware_blocked(title, disc)?.is_some() {
+        return Ok(false);
+    }
+    if disc.for_title(title).made.is_some() {
+        return uhd::hardware_works(t);
+    }
+    Ok(t.has_encoder(HW_ENCODER, None))
 }
 
 /// int(max_bps * HW_AVERAGE)
@@ -1052,6 +1128,9 @@ pub fn hardware_video_args(title: &BdTitle, disc: &BdDisc, max_bps: &Json) -> Re
     let k = kind(&disc.video)?;
     let fps = title_fps(title, disc);
     let rate = bd_fps(fps, &disc.video);
+    if let Some(m) = &disc.made {
+        return Ok(uhd::hardware_args(m, max_bps, HW_AVERAGE, &key_times(&title.e.chapters, rate)?));
+    }
     let gop = py::round_i(rate.0 as f64 / rate.1 as f64);
     let mut args = vec![
         "-c:v".to_string(),
@@ -1149,18 +1228,28 @@ pub fn check_hardware_output(enc: &mut Encoder, title: &BdTitle, path: &str, dis
         Some(g) if !matches!(g, Json::Null) => g,
         _ => enc.longest_gop(path, &Json::Int(60))?.map_or(Json::Null, Json::Int),
     };
-    let bad = hardware_problems(&info, &gop, max_bps, title_fps(title, disc), &disc.video)?;
+    let bad = match &disc.made {
+        Some(m) => uhd::hardware_problems(&info, &gop, max_bps, m),
+        None => hardware_problems(&info, &gop, max_bps, title_fps(title, disc), &disc.video)?,
+    };
     if !bad.is_empty() {
         let why = bad.join("; ");
         return oncemore(
             "OncemoreError",
             format!("title {}: the hardware encoder's picture is not Blu-ray video: {why}", py::repr_str(&title.e.id)),
             vec![
-                ("hint", Json::str("Turn off the hardware encoder (disc.bluray.hardware_encoder) to encode it with x264.")),
+                ("hint", Json::str(if disc.made.is_some() {
+                    "Turn off the Mac's encoder (disc.uhd.hardware_encoder) to encode it with x265."
+                } else {
+                    "Turn off the hardware encoder (disc.bluray.hardware_encoder) to encode it with x264."
+                })),
                 ("code", Json::str("bd_hw_bad")),
                 ("params", obj(vec![("title", Json::str(&title.e.id)), ("why", Json::Str(why))])),
             ],
         );
+    }
+    if disc.made.is_some() {
+        return Ok(Json::Null);
     }
     match given.slices {
         Some(s) if !matches!(s, Json::Null) => Ok(s),
@@ -1342,9 +1431,10 @@ pub fn encode_title(
     if !o.sups.is_empty() || o.popup.as_ref().is_some_and(|p| !p.is_empty()) {
         acodec.extend(strs(&["-c:s", "copy"]));
     }
+    let hw = !title.bd_copy && hardware_for(enc.t, title, disc)?;
     let mut video = if title.bd_copy {
-        strs(&["-c:v", "copy", "-bsf:v", COPY_BSF])
-    } else if hardware_for(enc.t, title, disc)? {
+        strs(&["-c:v", "copy", "-bsf:v", if k.hevc { uhd::COPY_BSF } else { COPY_BSF }])
+    } else if hw {
         hardware_video_args(title, disc, max_bps)?
     } else {
         video_args(title, disc, max_bps, o.fast)?
@@ -1358,13 +1448,19 @@ pub fn encode_title(
     args.extend(acodec);
     args.extend(pids);
     args.extend(["-t".to_string(), f3(duration)?]);
-    args.extend(m2ts_args_of(&disc.video, out_path));
+    match disc.made.as_ref().filter(|m| m.quick) {
+        Some(m) => args.extend(m2ts_args_at(m.mux_bps(), out_path)),
+        None => args.extend(m2ts_args_of(&disc.video, out_path)),
+    }
     let log = pypath::join(&pypath::join(work, "logs"), &format!("title-{}-bd.log", t.id));
     let what = format!("ffmpeg (title {})", t.id);
     if !title.bd_headers {
         let mut through = through_nulls();
         let th: Through = &mut through;
         enc.run_ffmpeg(&args, duration, &log, o.on_progress, Some(work), &what, Some(th))?;
+        if k.hevc && !title.bd_copy && !hw {
+            uhd::rules_kept(&log)?;
+        }
         return Ok(out_path.into());
     }
     // a copied picture: its headers a Blu-ray's own (§478), said to be read
@@ -1424,7 +1520,10 @@ pub fn encode_transition(
     };
     let graph = format!("[0:v:0]{vf}[v];{sound}");
     let mut args = vec!["-i".to_string(), path.into(), "-filter_complex".into(), graph, "-map".into(), "[v]".into(), "-map".into(), "[a]".into()];
-    args.extend(stream_video_args(disc.fps, max_bps, fast, &[], &disc.video, None, false, false)?);
+    args.extend(match &disc.made {
+        Some(m) => uhd::x265_args(m, max_bps, fast, &[], None, false),
+        None => stream_video_args(disc.fps, max_bps, fast, &[], &disc.video, None, false, false)?,
+    });
     args.extend(strs(&["-c:a", "ac3", "-b:a", "192000", "-ar", "48000", "-ac", "2"]));
     args.extend(["-streamid".to_string(), format!("0:{VIDEO_PID}"), "-streamid".into(), format!("1:{AUDIO_PID}")]);
     args.extend(["-t".to_string(), f3(duration)?]);
@@ -1441,6 +1540,9 @@ pub fn encode_transition(
         &format!("ffmpeg (transition {})", pypath::basename(path)),
         Some(th),
     )?;
+    if disc.made.is_some() {
+        uhd::rules_kept(&log)?;
+    }
     Ok(out_path.into())
 }
 
@@ -1450,6 +1552,7 @@ pub fn encode_transition(
 
 /// The black after a title (§488): much data, little to see
 pub const BLACK_BPS: i64 = 36_000_000;
+const BLACK_4K_BPS: i64 = 48_000_000;
 
 /// {title id: (rate, languages)} of black_titles
 pub type BlackTitles = Vec<(String, (i64, i64), Vec<String>)>;
@@ -1478,6 +1581,11 @@ pub fn black_bps(tracks: i64, cap: Option<i64>) -> i64 {
     cap.map_or(BLACK_BPS, |c| BLACK_BPS.min(c - tracks * MENU_AUDIO_BPS).max(1_000_000))
 }
 
+/// ... for a kind of picture
+pub fn black_bps_of(video: &str, tracks: i64, cap: Option<i64>) -> i64 {
+    if known(video).hevc { BLACK_4K_BPS } else { black_bps(tracks, cap) }
+}
+
 /// black_bytes(project, cap): what the disc's black clips take at most
 pub fn black_bytes(project: &Project, titles: &[BdTitle], cap: Option<i64>) -> Result<i64> {
     let mut clips: Vec<(String, (i64, i64), Vec<String>)> = vec![];
@@ -1490,8 +1598,8 @@ pub fn black_bytes(project: &Project, titles: &[BdTitle], cap: Option<i64>) -> R
     let seconds = BdDisc::of(&project.disc).end_black;
     let bits: i64 = clips
         .iter()
-        .map(|(_, _, langs)| langs.len() as i64)
-        .map(|n| (black_bps(n, cap) + n * MENU_AUDIO_BPS) * seconds + VBV_BUFFER)
+        .map(|(kind, _, langs)| (if kind.starts_with("2160") { "2160" } else { "1080" }, langs.len() as i64))
+        .map(|(v, n)| (black_bps_of(v, n, cap) + n * MENU_AUDIO_BPS) * seconds + if v == "2160" { known(v).buffer } else { VBV_BUFFER })
         .sum();
     Ok((bits as f64 / 8.0 * (1.0 + 2.0 * DISC_SAFETY)) as i64)
 }
@@ -1514,9 +1622,13 @@ pub fn encode_black(
     let mut args = strs(&["-f", "lavfi", "-i"]);
     // (tagged: a newer ffmpeg converts a picture without tags to the colours
     // it is to be coded in, and the noise is gone)
+    let made = disc.made.as_ref().map(|m| Made::plain(rate, m.range));
+    let tags = match &made {
+        Some(m) => format!("format={},{}", uhd::PIX10, m.range.tags()),
+        None => "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709".into(),
+    };
     args.push(format!(
-        "color=c=black:s={w}x{h}:r={}/{},format=yuv420p,noise=c0_seed=1:c0_strength=2:c0_flags=t+u,\
-         setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709",
+        "color=c=black:s={w}x{h}:r={}/{},format=yuv420p,noise=c0_seed=1:c0_strength=2:c0_flags=t+u,{tags}",
         rate.0, rate.1
     ));
     args.extend(strs(&["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000", "-map", "0:v"]));
@@ -1524,7 +1636,11 @@ pub fn encode_black(
     for k in 0..tracks {
         args.extend(["-map".to_string(), "1:a".into(), "-streamid".into(), format!("{}:{}", k + 1, AUDIO_PID + k)]);
     }
-    args.extend(stream_video_args(fps, &Json::Int(black_bps(tracks, cap)), true, &[], &disc.video, None, false, true)?);
+    let bps = Json::Int(black_bps_of(&disc.video, tracks, cap));
+    args.extend(match &made {
+        Some(m) => uhd::x265_args(m, &bps, true, &[], None, true),
+        None => stream_video_args(fps, &bps, true, &[], &disc.video, None, false, true)?,
+    });
     args.extend(["-c:a".to_string(), "ac3".into(), "-b:a".into(), MENU_AUDIO_BPS.to_string()]);
     args.extend(strs(&["-ar", "48000", "-ac", "2"]));
     args.extend(["-t".to_string(), disc.end_black.to_string()]);
@@ -1541,6 +1657,9 @@ pub fn encode_black(
         "ffmpeg (the black after a title)",
         Some(th),
     )?;
+    if made.is_some() {
+        uhd::rules_kept(&log)?;
+    }
     Ok(out_path.into())
 }
 
@@ -1594,9 +1713,13 @@ pub fn title_max_bps(title: &BdTitle, max_bps: &Json) -> Result<Json> {
     if !peak.truthy() {
         return Ok(max_bps.clone());
     }
+    let streams = match &title.uhd {
+        Some(_) => known("2160").streams_bps(),
+        None => STREAMS_BPS,
+    };
     let room = match peak {
-        N::I(p) => N::I(STREAMS_BPS - p),
-        N::F(p) => N::F(STREAMS_BPS as f64 - p),
+        N::I(p) => N::I(streams - p),
+        N::F(p) => N::F(streams as f64 - p),
     };
     // (min(max_bps, room): room only when it is less)
     Ok(if room.f() < N::of(max_bps)?.f() { room.json() } else { max_bps.clone() })
@@ -1836,9 +1959,12 @@ pub fn program(project: &Project, titles: &[BdTitle], parts: &Parts) -> Result<P
             },
             tail: find(&parts.tails, &t.e.id).cloned(),
             video: t.video.clone(),
-            ts_rate: t.video.as_deref().map(|v| known(v).mux_bps / 8),
-            dynamic_range: "sdr".into(),
-            color_space: None,
+            ts_rate: match &t.uhd {
+                Some(m) => Some(m.mux_bps() / 8),
+                None => t.video.as_deref().map(|v| known(v).mux_bps / 8),
+            },
+            dynamic_range: t.uhd.as_ref().map_or("sdr", |m| m.range.on_disc().0).into(),
+            color_space: t.uhd.as_ref().and_then(|m| m.range.on_disc().1),
             ready: vec![],
         });
     }
@@ -1858,7 +1984,7 @@ pub fn program(project: &Project, titles: &[BdTitle], parts: &Parts) -> Result<P
             end: Some(m.end_action.clone()),
             music: info.get("audio").is_some_and(|x| x.truthy()),
             prohibit: m.prohibit.clone(),
-            dynamic_range: "sdr".into(),
+            dynamic_range: if project.disc.uhd.is_some() { uhd::menu_range(&project.disc, m).on_disc().0 } else { "sdr" }.into(),
         });
     }
     let playlists = project

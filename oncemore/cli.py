@@ -105,6 +105,7 @@ def cmd_new(args, rep):
 
 
 def cmd_testdisc(args, rep):
+    later_format(args, "uhd")
     res = testdisc.init(args.dir, fmt=args.format, standard=args.standard, aspect=args.aspect,
                         force=args.force, reporter=rep)
     rel = os.path.relpath(res["project"])
@@ -127,6 +128,7 @@ def _navigation(project, rep):
 
 
 def cmd_validate(args, rep):
+    later_format(args, "uhd")
     # (checked against the limits of the format asked for: §358)
     project = load_project(args.project, check_files=not args.no_media,
                            fmt=getattr(args, "format", None))
@@ -554,6 +556,7 @@ def cmd_build(args, rep):
         rep.result(res, f"Web version written to {res['web']} (open {res['index']}, "
                         f"{_gib(res['bytes'])})")
         return 0
+    later_format(args, "uhd")
     if args.format == "avchd":
         res = build.build_avchd(project, args.output, rep, fast=args.fast,
                                 keep_work=args.keep_work, cache=not args.no_cache)
@@ -581,7 +584,7 @@ def cmd_export_mp4(args, rep):
 
 
 def cmd_iso(args, rep):
-    later_format(args, "avchd")
+    later_format(args, "avchd", "uhd")
     when = later.parse_at(args.at)
     project, request = _project_of(args)
     later.wait_until(when, rep)
@@ -623,7 +626,7 @@ def cmd_batch(args, rep):
 
 def cmd_queue(args, rep):
     from . import buildqueue
-    later_format(args, "avchd")
+    later_format(args, "avchd", "uhd")
     res = buildqueue.run(args.projects, rep, kind=args.kind, fmt=args.format, fast=args.fast,
                          cache=not args.no_cache)
     lines = [f"  {'ok    ' if b['ok'] else 'FAILED'}  {b['project']}  "
@@ -1005,7 +1008,7 @@ def make_parser():
     s = sub.add_parser("testdisc", parents=[common],
                        help="create a disc project for testing a set-top player, with a checklist")
     s.add_argument("dir")
-    s.add_argument("--format", choices=["dvd", "bluray"], default="dvd")
+    s.add_argument("--format", choices=["dvd", "bluray", "uhd"], default="dvd")
     s.add_argument("--standard", choices=["NTSC", "PAL"], default="NTSC")
     s.add_argument("--aspect", choices=["16:9", "4:3"], default="16:9")
     s.add_argument("--force", action="store_true", help="overwrite an existing project file")
@@ -1015,9 +1018,9 @@ def make_parser():
     s = sub.add_parser("validate", parents=[common], help="check project, media and size")
     s.add_argument("project", help=proj_help)
     s.add_argument("--no-media", action="store_true", help="only check the JSON (no file checks, no ffprobe)")
-    s.add_argument("--format", choices=["dvd", "bluray", "web", "avchd"],
-                   help="check for a DVD, a Blu-ray, the web version or an AVCHD card "
-                        "(default: the project's disc.format)")
+    s.add_argument("--format", choices=["dvd", "bluray", "web", "avchd", "uhd"],
+                   help="check for a DVD, a Blu-ray, the web version, an AVCHD card or a "
+                        "4K Blu-ray (uhd) (default: the project's disc.format)")
     s.set_defaults(func=cmd_validate)
 
     s = sub.add_parser("split-disc", parents=[common],
@@ -1094,11 +1097,12 @@ def make_parser():
     s.add_argument("project", nargs="?", help=proj_help)
     request_opts(s)
     s.add_argument("-o", "--output", required=True, help="output directory")
-    s.add_argument("--format", choices=["dvd", "bluray", "web", "avchd"],
+    s.add_argument("--format", choices=["dvd", "bluray", "web", "avchd", "uhd"],
                    help="dvd = VIDEO_TS; bluray = BDMV in HD; web = a folder a browser plays "
                         "as the disc (index.html, MP4 titles, the menus); avchd = the Blu-ray "
-                        "as PRIVATE/AVCHD/BDMV for an SD card or USB stick. Default: the "
-                        "project's disc.format (dvd unless it says bluray)")
+                        "as PRIVATE/AVCHD/BDMV for an SD card or USB stick; uhd = a 4K "
+                        "Blu-ray's BDMV (experimental: not every player reads it). Default: "
+                        "the project's disc.format (dvd unless it says bluray)")
     build_opts(s)
     s.set_defaults(func=cmd_build)
 
@@ -1127,9 +1131,10 @@ def make_parser():
                    choices=["auto", "builtin", "hdiutil", "genisoimage", "mkisofs", "xorriso"],
                    help="auto = the built-in writer (UDF 1.02 + ISO 9660, nothing to install)")
     s.add_argument("--build-dir", help="where to author VIDEO_TS or BDMV (default: next to the ISO)")
-    s.add_argument("--format", choices=["dvd", "bluray", "avchd"],
-                   help="dvd, bluray: a Blu-ray image (UDF 2.50, built-in writer), or avchd: AVCHD "
-                        "on a Blu-ray disc, in an image to burn. Default: the project's disc.format")
+    s.add_argument("--format", choices=["dvd", "bluray", "avchd", "uhd"],
+                   help="dvd, bluray: a Blu-ray image (UDF 2.50, built-in writer), avchd: AVCHD "
+                        "on a Blu-ray disc, in an image to burn, or uhd: a 4K Blu-ray image "
+                        "(experimental). Default: the project's disc.format")
     build_opts(s)
     s.set_defaults(func=cmd_iso)
 
@@ -1153,7 +1158,7 @@ def make_parser():
     s.add_argument("projects", nargs="+", metavar="project", help=proj_help)
     s.add_argument("--kind", choices=["iso", "folder"], default="iso",
                    help="iso = a disc image (default); folder = VIDEO_TS or BDMV")
-    s.add_argument("--format", choices=["dvd", "bluray", "avchd", "web", "mp4"],
+    s.add_argument("--format", choices=["dvd", "bluray", "avchd", "uhd", "web", "mp4"],
                    help="the same for every project (default: each project's disc.format)")
     s.add_argument("--fast", action="store_true", help="quicker encoding, as build --fast")
     s.add_argument("--no-cache", action="store_true", help="encode everything again")

@@ -118,4 +118,5 @@ pub mod pipe;
 // avchd
 // uhd
 pub mod bdkind;
+pub mod uhd;
 // speed

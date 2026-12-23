@@ -134,12 +134,18 @@ def functions(tree):
 def texts_of_2_0():
     """The texts of the Rust engine, whose 2.0 parts Python does not have,
     with their values filled in."""
-    found = set()
+    found, named = set(), set()
     for path in glob.glob(os.path.join(HERE, "rust", "src", "**", "*.rs"), recursive=True):
         with open(path, encoding="utf-8") as f:
-            for text in re.findall(r'"((?:[^"\\\n]|\\.)*)"', f.read()):
-                if " " in text:
-                    found.add(re.sub(r"\{[^{}]*\}", "7", text.replace('\\"', '"')))
+            source = f.read()
+        texts = [re.sub(r"\{[^{}]*\}", "7", text.replace('\\"', '"')) for text in
+                 re.findall(r'"((?:[^"\\\n]|\\.)*)"', source) if " " in text]
+        found.update(texts)
+        # (a check's text is said with its place before it)
+        found.update("7: " + text for text in texts)
+        named.update(re.findall(r'const \w+: &str = "([^"\\\n]* [^"\\\n]*)";', source))
+    # (and a text may end with one that has a name)
+    found.update(text[:-1] + end for text in list(found) if text.endswith(": 7") for end in named)
     return sorted(found)
 
 

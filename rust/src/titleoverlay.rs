@@ -121,7 +121,7 @@ fn plain_disc(name: &str, w: i64, h: i64) -> Disc {
         bluray_target: Json::Null, bluray_video: Json::Null, bluray_quality: Json::Null, bluray_hardware: false,
         bluray_end_black: Json::Null, web_height: Json::Null, web_quality: Json::Null, web_audio_bitrate: Json::Null,
         subtitles_off: false, format: Json::str("dvd"), layer_break: None, thumbnail_offset: 0.0, output_folder: Json::Null,
-        burn_speed: Json::Null, hd: Some((w, h, 1.0, 1.0)), avchd_video: "usual".into(),
+        burn_speed: Json::Null, hd: Some((w, h, 1.0, 1.0)), avchd_video: "usual".into(), uhd: None,
     }
 }
 
@@ -496,6 +496,12 @@ pub fn ready(t: &mut Tools, overlays: &[TitleOverlay], d: &EDisc, work: &str, fo
 /// (2 while fields are still to be woven). The first of the list lies under
 /// the others.
 pub fn graph(list: &[EOverlay], from: &str, rate: (i64, i64), step: i64, length: f64, matrix: &str, pix: &str) -> String {
+    let own = format!("scale=out_color_matrix={matrix}:out_range=tv,format=yuva{}", &pix[3..]);
+    graph_in(list, from, rate, step, length, &own, pix)
+}
+
+/// ... `own`: the filters from an overlay's colours to the picture's
+pub fn graph_in(list: &[EOverlay], from: &str, rate: (i64, i64), step: i64, length: f64, own: &str, pix: &str) -> String {
     let (n, d) = rate;
     let at = |t: f64| py::round_i(t * n as f64 / d as f64 / step as f64) * step;
     let total = at(length).max(step);
@@ -515,7 +521,7 @@ pub fn graph(list: &[EOverlay], from: &str, rate: (i64, i64), step: i64, length:
     }
     for (k, (o, a, b)) in shown.iter().enumerate() {
         let (a, b) = (*a, *b);
-        let mut pic = format!("movie={},scale=out_color_matrix={matrix}:out_range=tv,format=yuva{}", o.file, &pix[3..]);
+        let mut pic = format!("movie={},{own}", o.file);
         let long = b - a;
         let frames = |s: f64| s.max(0.0) * n as f64 / d as f64;
         let (mut fi, mut fo) = (frames(o.fade_in), frames(o.fade_out));
@@ -561,7 +567,7 @@ mod tests {
     use super::*;
 
     fn frame(w: i64, h: i64, a: &str) -> EDisc {
-        EDisc { standard: "NTSC".into(), width: w, height: h, fps: (30000, 1001), dar: aspect(a), aspect: a.into(), matrix: None }
+        EDisc { standard: "NTSC".into(), width: w, height: h, fps: (30000, 1001), dar: aspect(a), aspect: a.into(), matrix: None, range: None }
     }
 
     #[test]

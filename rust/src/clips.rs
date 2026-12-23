@@ -92,7 +92,7 @@ pub fn retime_thumbs(p: &mut Project, ti: usize, end: Option<Num>) -> Result<()>
 /// apply(project, title, probe): resolve() and, unless the title gives its
 /// own, a chapter at every clip; the title's length.
 pub fn apply(p: &mut Project, ti: usize, mode: Option<&str>, probe: Probe) -> Result<f64> {
-    let fps = title_fps(mode, p);
+    let fps = p.titles[ti].uhd.as_ref().map_or_else(|| title_fps(mode, p), |m| m.rate);
     let total = resolve(&mut p.titles[ti], fps, probe)?;
     let t = &mut p.titles[ti];
     if t.clip_chapters {
