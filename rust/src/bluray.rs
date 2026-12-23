@@ -1231,18 +1231,22 @@ pub fn encode_title(
         probes.push((t.source.clone(), info.clone()));
     }
     enc.overlays(t, &hd, work)?;
-    let mut plain = t.clone();
+    let mut plain = t.of_length(duration);
     if t.audio_codec != "lpcm" {
         plain.audio_codec = "ac3".into();
     }
     let (mut inputs, mut maps, tracks);
-    if !t.clips.is_empty() {
-        for c in &t.clips {
-            let p = enc.probe(&c.source)?;
-            if !probes.iter().any(|(k, _)| *k == c.source) {
-                probes.push((c.source.clone(), p));
-            }
+    for c in &t.clips {
+        let p = enc.probe(&c.source)?;
+        if !probes.iter().any(|(k, _)| *k == c.source) {
+            probes.push((c.source.clone(), p));
         }
+    }
+    let made = enc.picture.take();
+    if let Some(made) = &made {
+        // (only its sound changed: the picture encoded before is used again, §493)
+        (inputs, maps, tracks) = enc.new_sound(&plain, &Json::Obj(probes), &hd, &mode, true, made)?;
+    } else if !t.clips.is_empty() {
         let (ins, graph, labels) = enc.clip_graph(&plain, &Json::Obj(probes), &hd, &mode, true, true, true)?;
         inputs = ins;
         maps = vec!["-filter_complex".to_string(), graph];
@@ -1272,6 +1276,8 @@ pub fn encode_title(
         if o.frames.is_some_and(|f| f != 0) {
             vf += ",tpad=stop_mode=clone:stop_duration=1";
         }
+        let shown = bd_fps(title_fps(title, disc), &disc.video);
+        vf += &crate::soundmix::picture_fade(&plain.fade, plain.length, shown, true);
         let mut vin = "0:v:0".to_string();
         if info.get("still").is_some() {
             inputs.extend(encode::still_input(info, hd.fps, duration, (hd.width, hd.height))?);
@@ -1330,7 +1336,9 @@ pub fn encode_title(
     if !o.sups.is_empty() || o.popup.as_ref().is_some_and(|p| !p.is_empty()) {
         acodec.extend(strs(&["-c:s", "copy"]));
     }
-    let mut video = if title.bd_copy {
+    let mut video = if made.is_some() {
+        strs(&["-c:v", "copy"])
+    } else if title.bd_copy {
         strs(&["-c:v", "copy", "-bsf:v", COPY_BSF])
     } else if hardware_for(enc.t, title, disc)? {
         hardware_video_args(title, disc, max_bps)?
@@ -1338,7 +1346,7 @@ pub fn encode_title(
         video_args(title, disc, max_bps, o.fast)?
     };
     bdfit::options(&mut video, &o.pass);
-    if let Some(f) = o.frames.filter(|f| *f != 0) {
+    if let Some(f) = o.frames.filter(|f| *f != 0 && made.is_none()) {
         video.extend(["-frames:v".to_string(), f.to_string()]);
     }
     let mut args = inputs;

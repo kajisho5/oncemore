@@ -267,6 +267,8 @@ pub fn etitle(t: &Title) -> ETitle {
         ("dither", t.dither.clone()),
         ("lpcm_depth", Json::Int(t.lpcm_depth)),
         ("lpcm_dither", os_(&t.lpcm_dither)),
+        ("mix", t.mix.clone()),
+        ("fade", t.fade.clone()),
     ])));
     e.overlays = t.overlays.clone();
     e
@@ -642,7 +644,7 @@ impl<'e> Build<'e> {
             any
         };
         let name = if t.name.truthy() { t.name.clone() } else { s(&t.id) };
-        if !sound {
+        if !sound && !["music", "voice"].iter().any(|k| t.mix.get(k).is_some_and(|v| v.truthy())) {
             let w = format!(
                 "{where_}.audio: the title has no sound, so {} {} nothing",
                 keys.join(", "),
@@ -665,6 +667,63 @@ impl<'e> Build<'e> {
             );
             codes.push((w.clone(), obj(vec![("code", s("sound_limited")), ("params", obj(vec![("title", name), ("gain", Json::Str(gain))]))])));
             out.push(w);
+        }
+        Ok(out)
+    }
+
+    /// What is to be said of the music, the voices and the fades of a title (2.0)
+    fn mix_notes(&mut self, t: &Title, where_: &str, codes: &mut Vec<(String, Json)>, issues: &mut Vec<Json>, length: &Json) -> Result<Vec<String>> {
+        let (mut out, long) = (vec![], length.f());
+        let name = if t.name.truthy() { t.name.clone() } else { s(&t.id) };
+        let title = name.to_str();
+        let mut say = |code: &str, text: String, more: Vec<(&str, Json)>| {
+            let mut params = vec![("title", name.clone())];
+            params.extend(more);
+            codes.push((text.clone(), obj(vec![("code", s(code)), ("params", obj(params))])));
+            out.push(text);
+        };
+        let fade = crate::soundmix::Fade::read(Some(&t.fade));
+        if long > 0.0 && fade.fin + fade.fout > long + 1e-6 {
+            say("fades_long", format!("Title \"{title}\": its fades are longer than it is, so they share its length."), vec![]);
+        }
+        let Some(mix) = crate::soundmix::Mix::read(Some(&t.mix)) else { return Ok(out) };
+        if std::iter::once(mix.denoise).chain(mix.voice.iter().map(|p| p.denoise)).any(|d| d > 30.0) {
+            say("denoise_strong", format!("Title \"{title}\": this much less noise makes voices sound hollow. 12 is usual."), vec![]);
+        }
+        for (key, pieces) in [("music", &mix.music), ("voice", &mix.voice)] {
+            for (j, x) in pieces.iter().enumerate() {
+                let (at, file) = (format!("{where_}.audio.{key}[{j}]"), basename(&x.file));
+                let info = self.probe(&x.file)?;
+                let f = |more: Vec<(&'static str, Json)>| [vec![("file", s(&file))], more].concat();
+                if get(&info, "audio_streams").f() <= x.stream as f64 {
+                    issues.push(coded(at, format!("{file} has no sound."), "piece_no_sound", vec![("file", s(&file))]));
+                    continue;
+                }
+                let have = get(&info, "duration").f();
+                if long <= 0.0 || have <= 0.0 {
+                    continue;
+                }
+                if x.start >= long {
+                    say("piece_outside", format!("Title \"{title}\": {file} starts after the end, so it is not heard."), f(vec![]));
+                    continue;
+                }
+                let span = x.to.unwrap_or(have).min(have) - x.from;
+                if span <= 0.0 {
+                    let clock = crate::chapterfile::clock(have, 1)?;
+                    issues.push(coded(at, format!("{file} is only {clock} long."), "piece_short", vec![("file", s(&file)), ("time", Json::Str(clock))]));
+                    continue;
+                }
+                // (a song that is longer than its title is no surprise; a voice cut off is)
+                let end = x.end.unwrap_or(if x.voice { x.start + span } else { 0.0 });
+                if end > long + 0.1 {
+                    say("piece_cut", format!("Title \"{title}\": {file} goes on past the end and is cut there."), f(vec![]));
+                }
+                if !x.repeat && x.end.is_some_and(|e| e.min(long) - x.start > span + 0.1) {
+                    let time = crate::chapterfile::clock(x.start + span, 1)?;
+                    let text = format!("Title \"{title}\": {file} ends at {time}, before the piece does. Tick Repeat, or shorten it.");
+                    say("song_short", text, f(vec![("time", Json::Str(time))]));
+                }
+            }
         }
         Ok(out)
     }
@@ -1215,6 +1274,8 @@ impl<'e> Build<'e> {
                     }
                 }
             }
+            let mn = self.mix_notes(&t, &where_, &mut codes, &mut issues, get(&info, "duration"))?;
+            warnings.extend(mn);
             let sn = self.sound_notes(&t, &where_, &mut codes, get(&info, "duration"))?;
             warnings.extend(sn);
             let mut sources: Vec<&Option<String>> = vec![];
@@ -1657,8 +1718,10 @@ impl<'e> Build<'e> {
             for why in reasons {
                 issues.push(plain_issue(format!("{where_}.transcode"), format!("cannot use the picture as it is: {why}")));
             }
-            for why in also {
-                issues.push(coded(format!("{where_}.transcode"), format!("cannot use the picture as it is: {why}"), "copy_changed", vec![]));
+            for (code, why) in also {
+                // (a fade can be the sound's alone: the page says so at the fade)
+                let (at, code) = if code == "fades" { ("fade", "fade_copied") } else { ("transcode", "copy_changed") };
+                issues.push(coded(format!("{where_}.{at}"), format!("cannot use the picture as it is: {why}"), code, vec![]));
             }
         }
         Ok(())
@@ -2056,6 +2119,11 @@ impl<'e> Build<'e> {
 
     /// title_cache_key(project, title, info, vbps, fast)
     pub fn title_cache_key(&mut self, p: &Project, t: &Title, info: &Json, vbps: &Json, fast: bool) -> Result<String> {
+        self.title_key_of(p, t, info, vbps, fast, false)
+    }
+
+    /// The same, or (`picture`) of its picture alone: without what changes nothing but its sound (§493)
+    pub(crate) fn title_key_of(&mut self, p: &Project, t: &Title, info: &Json, vbps: &Json, fast: bool, picture: bool) -> Result<String> {
         let d = disc_for(p, t);
         let mut payload: Vec<(&str, Json)> = vec![
             ("source", file_sig(t.source.as_deref())),
@@ -2102,12 +2170,13 @@ impl<'e> Build<'e> {
         if t.audio_codec == s("lpcm") && (t.lpcm_depth != 16 || t.lpcm_dither.as_deref().is_some_and(|x| !x.is_empty())) {
             payload2.push(("lpcm".into(), Json::Arr(vec![int(t.lpcm_depth), os_(&t.lpcm_dither)])));
         }
-        if t.audio_delay.truthy() || t.audio_gain != 0.0 || t.loudness.is_some() {
+        if !picture && (t.audio_delay.truthy() || t.audio_gain != 0.0 || t.loudness.is_some()) {
             payload2.push((
                 "sound".into(),
                 Json::Arr(vec![t.audio_delay.clone(), Json::Float(t.audio_gain), t.loudness.map_or(Json::Null, Json::Float)]),
             ));
         }
+        payload2.extend(crate::soundmix::cache_part(&t.mix, &t.fade, picture).into_iter().map(|(k, v)| (k.to_string(), v)));
         if truthy(info, "hdr") {
             let z = self.has_filter("zscale")?;
             payload2.push(("hdr".into(), Json::Arr(vec![get(info, "hdr").clone(), t.tone_map.clone(), Json::Bool(z)])));
@@ -2139,7 +2208,7 @@ impl<'e> Build<'e> {
         for (k, v) in &payload2 {
             all.push((k.as_str(), v.clone()));
         }
-        self.cache_key("title", all)
+        self.cache_key(if picture { "title-picture" } else { "title" }, all)
     }
 
     /// Whether an HD video among these does not say its colours: what was made of it before §500 is not used again
@@ -2283,6 +2352,58 @@ impl<'e> Build<'e> {
             pyos::remove(&tmp)?;
         }
         r
+    }
+
+    // -- a title whose sound alone changed (§493): the picture of the one encoded before is used again
+
+    /// What names the picture of a title on a DVD; None for one whose picture is not taken out of a finished file:
+    /// one used as it is, a film whose pictures are repeated by the player, closed captions written into the picture
+    fn picture_key(&mut self, p: &Project, t: &Title, info: &Json, vbps: &Json, fast: bool) -> Result<Option<String>> {
+        if t.video_mode.as_deref() == Some("pulldown") || !Self::picture_again(t) {
+            return Ok(None);
+        }
+        self.title_key_of(p, t, info, vbps, fast, true).map(Some)
+    }
+
+    fn picture_again(t: &Title) -> bool {
+        !crate::contract::as_1_6() && t.transcode.truthy() && !t.bd_copy && nonempty(&t.captions).is_none()
+    }
+
+    /// The title is encoded, or its new sound put beside the picture made before. What comes of that is looked at:
+    /// as long as before and as far from its sound; else, and when it fails, the title is encoded.
+    fn encode_or_mux(&mut self, how: &str, args: Vec<(&str, Json)>, cache: Option<&str>, picture: Option<&str>) -> Result<Json> {
+        let made = cache.zip(picture).and_then(|(c, k)| {
+            let name = std::fs::read_to_string(picture_note(c, k)).ok()?;
+            // (the size it had: a file that was cut short since is not the title. A Blu-ray's is the disc's own file too,
+            // and was filled up to a whole number of its 6144 bytes there)
+            let (name, size) = name.trim().split_once(' ')?;
+            Some(join(c, &format!("{}.mpg", basename(name)))).filter(|f| pyos::getsize(f).is_ok_and(|n| size.parse().is_ok_and(|was: i64| (was..was + 6144).contains(&n))))
+        });
+        if let Some(made) = made {
+            let mut again = args.clone();
+            again.push(("picture", s(&made)));
+            match self.call(how, again) {
+                Ok(r) => {
+                    let out = args.iter().find(|(k, _)| *k == "out").map_or(Json::Null, |(_, v)| v.clone());
+                    if self.call("encode.same_picture", vec![("made", s(&made)), ("out", out)])?.truthy() {
+                        self.job_use(&made);
+                        self.env.report("debug", vec![s("only the sound changed: the picture made before is used again")]);
+                        return Ok(r);
+                    }
+                }
+                Err(e) if e.kind == "ToolFailedError" => {}
+                Err(e) => return Err(e),
+            }
+        }
+        self.call(how, args)
+    }
+
+    fn note_picture(&self, store: &str, picture: Option<&str>, key: &str) {
+        if let Some(k) = picture {
+            // (what is only a hint: without it the title is encoded)
+            let Ok(size) = pyos::getsize(&join(store, &format!("{key}.mpg"))) else { return };
+            let _ = crate::soundmix::keep(&picture_note(store, k), format!("{key} {size}").as_bytes());
+        }
     }
 
     /// `with cache_job(store, reporter):` around `f`
@@ -2549,6 +2670,11 @@ fn others_running(store: &str, mine: Option<&str>, me: i64) -> bool {
         }
     }
     busy
+}
+
+/// Which finished title has the picture `key` (§493)
+fn picture_note(store: &str, key: &str) -> String {
+    join(&join(&dirname(store), "sound"), &format!("picture-{key}.txt"))
 }
 
 /// The folders beside the encoded titles that count to the cache too, and how many files each may hold at the most: under
@@ -3106,6 +3232,16 @@ impl<'e> Build<'e> {
             if notes > 0 {
                 needs.push((store.to_string(), int(notes), "the notes for a second pass".into()));
             }
+            if let Some(sound) = crate::soundmix::folder(&p.base_dir) {
+                let mixed: Vec<_> = todo.iter().map(|&i| &p.titles[i]).filter_map(|t| {
+                    let long = get(pair(infos, &t.id).unwrap_or(&Json::Null), "duration").f();
+                    crate::soundmix::Mix::read(Some(&t.mix)).map(|m| (m, long))
+                }).collect();
+                let loops = crate::soundmix::loops_room(&mixed, &sound, &mut |f| Ok(get(&self.probe(f)?, "duration").f()))?;
+                if loops > 0 {
+                    needs.push((sound, int(loops), "the songs that repeat".into()));
+                }
+            }
             self.space_check(needs)?;
             self.room = Some(room);
             return Ok(());
@@ -3355,7 +3491,8 @@ impl<'e> Build<'e> {
                         ),
                         Some(&t.id),
                     )?;
-                    self.call(
+                    let picture = self.picture_key(p, &v, &info, &bps, fast)?;
+                    self.encode_or_mux(
                         "encode.encode_title",
                         vec![
                             ("title", s(&v.id)),
@@ -3366,6 +3503,8 @@ impl<'e> Build<'e> {
                             ("two_pass", Json::Bool(!fast)),
                             ("frames", get(&info, "frames").clone()),
                         ],
+                        cache.as_deref(),
+                        picture.as_deref(),
                     )?;
                     if t.audio_codec == s("lpcm") {
                         let n = crate::lpcmfix::fix_file(&out, 2048 * 512)?;
@@ -3373,6 +3512,7 @@ impl<'e> Build<'e> {
                     }
                     self.check_end(&v, &info, &out)?;
                     self.cache_put(Some(&store), &key, &out)?;
+                    self.note_picture(&store, picture.as_deref(), &key);
                 }
                 if !t.subtitles.is_empty() {
                     let (o, pal) = self.add_subtitles(p, &v, &out, &plan, work, &t.id)?;
@@ -3728,7 +3868,8 @@ impl<'e> Build<'e> {
                     Some(&t.id),
                 )?;
                 let out = join(&work, &format!("{}.mpg", t.id));
-                self.call(
+                let picture = self.picture_key(p, &t, &info, &bps, fast)?;
+                self.encode_or_mux(
                     "encode.encode_title",
                     vec![
                         ("title", s(&t.id)),
@@ -3739,12 +3880,15 @@ impl<'e> Build<'e> {
                         ("two_pass", Json::Bool(!fast)),
                         ("frames", Json::Null),
                     ],
+                    Some(&cache),
+                    picture.as_deref(),
                 )?;
                 if t.audio_codec == s("lpcm") {
                     crate::lpcmfix::fix_file(&out, 2048 * 512)?;
                 }
                 self.check_end(&t, &info, &out)?;
                 self.cache_put(Some(&cache), &key, &out)?;
+                self.note_picture(&cache, picture.as_deref(), &key);
                 pyos::remove(&out)?;
                 json_set_pair(&mut done, &t.id, s("transcoded"));
             }
@@ -3777,7 +3921,7 @@ impl<'e> Build<'e> {
         if !t.angles.is_empty() && angles {
             why.push("its angles need their key pictures in the same places".into());
         }
-        why.extend(auto::also(t));
+        why.extend(auto::also(t).into_iter().map(|(_, said)| said.to_string()));
         Ok((why, whole))
     }
 

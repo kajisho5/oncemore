@@ -225,6 +225,7 @@ pub fn encode_title(
     plain.audio_codec = "aac".into();
     plain.audio_channels = 2;
     plain.audio_tracks.truncate(1);
+    let plain = plain.of_length(num(&duration));
     let (mut inputs, maps);
     if !title.clips.is_empty() {
         let (i, graph, labels) = e.clip_graph(&plain, &probes, &frame, mode, true, true, false)?;
@@ -257,12 +258,13 @@ pub fn encode_title(
             ..FitOpts::default()
         };
         let vf = encode::fit_filter(e.t, info, &frame, &opts)?;
+        let fade = crate::soundmix::picture_fade(&plain.fade, plain.length, frame.fps, true);
         let Some(first) = alabels.first() else {
             return raise("IndexError", "list index out of range");
         };
         maps = vec![
             "-filter_complex".into(),
-            format!("[{vin}]{vf},setsar=1,format=yuv420p[v];{agraph}"),
+            format!("[{vin}]{vf}{fade},setsar=1,format=yuv420p[v];{agraph}"),
             "-map".into(),
             "[v]".into(),
             "-map".into(),

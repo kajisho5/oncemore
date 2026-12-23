@@ -108,6 +108,7 @@ pub mod prodenv;
 pub mod look;
 pub mod titleoverlay;
 // sound
+pub mod soundmix;
 // menus
 // look
 // check

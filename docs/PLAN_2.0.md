@@ -88,7 +88,7 @@ READMEs, the manual in ten languages, and a DECISIONS entry.
 - [x] **The title's own picture** (§492): crop, black bars taken off, a quarter turn and a mirror, brightness, contrast and
       saturation, seen in the preview as on the disc. Now only pictures on a menu have them (`adjust`)
 - [x] **Text and pictures over a title** (§492): place, size, opacity, from when to when, moved with the mouse on the picture
-- [ ] **Sound**: music under a title that steps back where somebody speaks, a voice recorded over it, fades, less noise
+- [x] **Sound** (§493): music under a title that steps back where somebody speaks, a voice recorded over it, fades, less noise
 - [ ] **Discs opened again**: titles and chapters read back from a Blu-ray folder or image as from a DVD, without a second
       encode where the format allows it (discs without copy protection only), and a disc folder made elsewhere
       (VIDEO_TS, BDMV) burned as it is

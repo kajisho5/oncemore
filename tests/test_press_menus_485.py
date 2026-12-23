@@ -20,11 +20,11 @@ NOTHING_NEW = {
     "shape": "flip hidden page rotate", "picture": "adjust animate flip hidden page rotate",
     "menu": "background_adjust background_color button_offset buttons_at_loop default_button even_frames fade_in fade_out font_size highlight_color highlight_style "
             "highlight_width loop loop_point normal_color page_looks popup_shows prohibit psd remember_button return_to select_color still text_color theme_colors",
-    "title": "adjust angle_looks aspect audio background_color button_colors captions fit flip overlays picture prohibit rotate scan tone_map transcode video_bitrate web_quality",
+    "title": "adjust angle_looks aspect audio background_color button_colors captions fade fit flip overlays picture prohibit rotate scan tone_map transcode video_bitrate web_quality",
     "playlist": "order", "slideshow": "advance audio_fade background_color fit fit_to_audio manual_seconds pan_zoom",
 }
 # (but for these in 2.0, where press_all.more puts them in the sample)
-IN_2 = {"title": {"transcode", "adjust", "rotate", "flip", "overlays", "angle_looks"}}
+IN_2 = {"title": {"transcode", "adjust", "rotate", "flip", "overlays", "angle_looks", "audio", "fade"}}
 
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")

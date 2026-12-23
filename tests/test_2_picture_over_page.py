@@ -102,7 +102,8 @@ class Over(Pages):
             page.click('.lane-over [data-ov-add="text"]')          # (the button in the row is its own)
             page.wait_for_function("() => P().titles[0].overlays.length === 2")
             page.evaluate("select('title', 't2')")
-            page.click('.lane-over .ov-words[data-id="t2"]')
+            self.assertEqual(page.locator(".lane-over").count(), 0)   # (with none of them, the row that adds has their buttons)
+            page.click(".lane-add .tl-label")
             self.assertEqual(page.evaluate("[document.activeElement.dataset.ovAdd, (P().titles[1].overlays || []).length]"), ["text", 0])
 
     def test_the_corner_keeps_the_corner_opposite(self):

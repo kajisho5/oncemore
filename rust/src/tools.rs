@@ -83,7 +83,8 @@ pub struct Spawn {
     /// Python starts it with subprocess.run, not tools.popen: a job's Stop
     /// and Pause leave it alone (it is waited for)
     pub alone: bool,
-    /// its output is taken as it comes (`each`), and not given again at the end: pictures, more than memory should hold
+    /// its output is taken as it comes (`each`), and not given again at the end: pictures or sound, more than memory
+    /// should hold. The program waits while `each` does
     pub passing: bool,
 }
 
@@ -1533,17 +1534,25 @@ impl Host for ProcessHost {
             r => r.map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))?,
         };
         let watched = Registered::new(token.clone(), kid.child.id());
-        let drain = |mut r: Box<dyn Read + Send>, tx: std::sync::mpsc::Sender<Vec<u8>>| {
+        type Put = Box<dyn Fn(Vec<u8>) -> bool + Send>;
+        let drain = |mut r: Box<dyn Read + Send>, put: Put| {
             std::thread::spawn(move || {
                 let mut chunk = [0u8; 4096];
                 while let Ok(n) = r.read(&mut chunk) {
-                    if n == 0 || tx.send(chunk[..n].to_vec()).is_err() {
+                    if n == 0 || !put(chunk[..n].to_vec()) {
                         break;
                     }
                 }
             })
         };
-        let (otx, orx) = std::sync::mpsc::channel();
+        let (otx, orx): (Put, _) = if s.passing {
+            // (a megabyte: then its pipe fills, and it waits)
+            let (tx, rx) = std::sync::mpsc::sync_channel(256);
+            (Box::new(move |b| tx.send(b).is_ok()), rx)
+        } else {
+            let (tx, rx) = std::sync::mpsc::channel();
+            (Box::new(move |b| tx.send(b).is_ok()), rx)
+        };
         let (etx, erx) = std::sync::mpsc::channel();
         if let Some(o) = kid.child.stdout.take() {
             drain(Box::new(o), otx);
@@ -1551,7 +1560,7 @@ impl Host for ProcessHost {
             drop(otx);
         }
         if let Some(e) = kid.child.stderr.take() {
-            drain(Box::new(e), etx);
+            drain(Box::new(e), Box::new(move |b| etx.send(b).is_ok()));
         } else {
             drop(etx);
         }

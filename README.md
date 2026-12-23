@@ -247,6 +247,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   one sound track, encoded again: a title with more sound tracks, angles,
   its AC-3 copied or DTS sound is asked about first, naming what goes. An
   in or out that is not a time is refused, as a title's start and end are.
+  Music, voices, texts and pictures over the title keep their times when a clip
+  (or a slideshow's picture) is moved, shortened or taken out, and the page
+  asks you to check them; a trimmed title's all move with its start.
 * **The picture**: under a title's picture, *Adjust picture* (Timeline > Adjust picture) turns
   and mirrors it and changes its brightness, contrast, colour strength, warmth and tint, for the
   whole title, one clip of it or one angle. *Crop* takes its edges off; *Find black bars* finds the bars that
@@ -1776,6 +1779,42 @@ button's own `thumbnail.time` is a time of the kept part. A trimmed title
 has the recording's one sound track: `in` / `out` cannot go with
 `audio_tracks`, `angles`, `audio.passthrough` (or DTS), `picture` or
 `transcode: false` (`trim_not_with`). A title without them is as before.
+
+### Music, a voice and fades over a title
+
+(2.0; the Mac app's engine)
+
+```jsonc
+"titles": [{
+  "id": "show", "source": "media/recital.mp4",
+  "audio": {
+    "music": [{ "file": "media/song.mp3", "start": 0, "volume_db": -12, "duck_db": 12, "repeat": true, "fade_out": 3 }],
+    "voice": [{ "file": "media/voice-1.flac", "start": "00:00:12", "duck_db": 9 }],
+    "speech": [[14.2, 31], [40, 52.5, 20]],  // where the music steps back; absent: found by itself
+    "own_db": -3,                             // the title's own sound; null: not heard
+    "denoise_db": 12                          // less hiss and hum
+  },
+  "fade": { "in": 1.5, "out": 3 }             // to black and to silence
+}]
+```
+
+| Field | Meaning | Default |
+|---|---|---|
+| `audio.music[]` | songs under the title: `{file, stream, start, end, from, to, volume_db, duck_db, repeat, fade_in, fade_out}`. `start` and `end` are times of the title, `from` and `to` times of the song. `duck_db`: how far it steps back where somebody speaks and under every voice (0: not at all) | none |
+| `audio.voice[]` | voices over the title: `{file, stream, start, from, to, volume_db, duck_db, denoise_db}`. `duck_db`: how far the title's own sound goes down under it; `denoise_db`: less noise in the voice | none |
+| `audio.speech` | pairs of times where somebody speaks; a third number is how far the music goes down in that one place. Left out, the places are found in the title's own sound; `[]` is nobody | found |
+| `audio.own_db` | volume of the title's own sound; `null` for none of it | `0` |
+| `audio.denoise_db` | less steady noise, by at most so many dB (0 to 97; 6 a little, 12 normal, 20 strong) | off |
+| `audio.mix_tracks` | the sound tracks that get the music and the voices, from 1 | all |
+| `fade` | `{in, out, what}`: seconds at the title's start and end; `what` `both`, `picture` or `sound` | none |
+| `clips[].own_db`, `clips[].denoise_db` | the same for one joined clip | the title's |
+
+`start` and `end`, like a title's chapters, are times of the recording when the title has `in` and `out`.
+The volume moves down in a quarter of a second before the first word and comes back in 0.8 seconds after the
+last. `loudness` and `gain_db` work on the whole mix. A title whose sound is copied (`passthrough`, DTS) can have
+none of it; on a DVD a picture used as it is (`"transcode": false`) cannot fade, on a Blu-ray it is encoded for it.
+A title without these fields is made as before, to the byte. When only the sound of a title changed since the last
+build, its picture is used again and not encoded anew (not on a Blu-ray with `bluray.fit` `disc`).
 
 ### Audio tracks and subtitles
 

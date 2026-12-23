@@ -129,6 +129,22 @@ impl<'e> Build<'e> {
         Ok((vbps, key))
     }
 
+    /// What names its picture alone (§493): not its sound, nor its subtitles and pop-up menu, which lie beside it
+    fn bd_picture_key(&mut self, p: &Project, t: &Title, info: &Json, vbps: &Json, fast: bool) -> Result<Option<String>> {
+        if !Self::picture_again(t) {
+            return Ok(None);
+        }
+        let title = self.title_key_of(p, t, info, vbps, fast, true)?;
+        let hw = self.bd_hw(t)?;
+        let kv = vec![
+            ("title", Json::Str(title)),
+            ("frame", p.disc.bluray_video.clone()),
+            ("quality", p.disc.bluray_quality.clone()),
+            ("hardware", Json::Bool(hw)),
+        ];
+        self.cache_key("bluray-title-picture", kv).map(Some)
+    }
+
     /// bd_ref_key(project, t, info, plan, fast)
     pub fn bd_ref_key(&mut self, p: &Project, t: &Title, info: &Json, plan: &Plan, fast: bool) -> Result<Option<String>> {
         let rm = nonempty(&t.remote_menu).map(String::from);
@@ -371,7 +387,8 @@ impl<'e> Build<'e> {
                 ("copy", Json::Bool(copy)),
             ]
         };
-        match self.call("bluray.encode_title", args(&vbps, t.bd_copy)) {
+        let picture = self.bd_picture_key(p, t, info, &vbps, r.fast)?;
+        match self.encode_or_mux("bluray.encode_title", args(&vbps, t.bd_copy), r.cache, picture.as_deref()) {
             Err(e) if e.kind == "CannotCopy" => {
                 // (a picture somewhere in it is unlike the first, which inspect read:
                 // encoded, at no more than the room the copy was given on the disc)
@@ -396,6 +413,7 @@ impl<'e> Build<'e> {
         }
         self.check_end(t, info, out)?;
         self.cache_put(Some(r.store), &key, out)?;
+        self.note_picture(r.store, picture.as_deref(), &key);
         self.bd_note_ref(r.store, reference, &key);
         Ok("transcoded".into())
     }

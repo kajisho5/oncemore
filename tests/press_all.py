@@ -103,6 +103,8 @@ def more(d, fmt, media, ff):
                            "overlays": [{"text": "Opening", "x": 90, "y": 360, "size": 30, "outline": "#000000", "start": 1, "end": 6, "fade_in": 0.5, "fade_out": 0.5},
                                         {"file": "media/logo.png", "x": 560, "y": 40, "w": 80, "start": 0, "end": 4}]})
     # 2.0 sound
+    d["titles"][1].update(fade={"in": 1, "out": 2}, audio={"own_db": -3, "denoise_db": 6, "speech": [[4, 7]], "music": [{"file": "media/talk.wav", "end": 15, "volume_db": -12, "duck_db": 12, "fade_in": 1}],
+                                                           "voice": [{"file": "media/talk.wav", "start": 9, "to": 3, "duck_db": 9}]})
     # 2.0 menus
     # 2.0 look
     # 2.0 check
@@ -134,6 +136,8 @@ VIEWS = {
     # 2.0 picture
     "over": "select('title','t1');choosePiece('t1','overlays',0)", "overpic": "select('title','t1');choosePiece('t1','overlays',1)", "crop": "select('title','t2');cropPicture()",
     # 2.0 sound
+    "music": "select('title','t2');S.piece={title:'t2',lane:'music',i:0};renderAll()",
+    "voice": "select('title','t2');S.piece={title:'t2',lane:'voice',i:0};renderAll()",
     # 2.0 menus
     # 2.0 look
     # 2.0 check

@@ -33,6 +33,7 @@ const SETTINGS: &[Setting] = &[
     // 2.0 picture
     row("changed", Title::changed, "it is adjusted or has text or pictures over it"),
     // 2.0 sound
+    row("fades", |t| crate::soundmix::Fade::read(Some(&t.fade)).of_picture(), "it fades in or out"),
 ];
 
 /// Those of 1.6, which has its own answer to each beside `transcode: false`
@@ -52,9 +53,9 @@ pub fn needs_encoding(t: &Title) -> Option<&'static Setting> {
     SETTINGS.iter().chain(OLD).find(|x| (x.has)(t))
 }
 
-/// What of these a title set to `transcode: false` is told besides what 1.6 says
-pub fn also(t: &Title) -> Vec<String> {
-    SETTINGS.iter().filter(|x| (x.has)(t)).map(|x| x.said.to_string()).collect()
+/// What of these a title set to `transcode: false` is told besides what 1.6 says: (code, words)
+pub fn also(t: &Title) -> Vec<(&'static str, &'static str)> {
+    SETTINGS.iter().filter(|x| (x.has)(t)).map(|x| (x.code, x.said)).collect()
 }
 
 /// What else is on the disc: with less than this for each second of the titles that are encoded, one that could go on

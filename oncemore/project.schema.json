@@ -657,7 +657,9 @@
               "transition_duration": {"type": "number", "minimum": 0.1, "default": 0.5, "description": "A fade: seconds in all, half fading out and half fading in; a clip too short for its fades shares its length between them (DECISIONS §317)."},
               "adjust": {"$ref": "#/$defs/look", "since": "2.0", "description": "This clip's crop and colours; what is left out is the title's. A neutral value (brightness 0, contrast 1, a crop of all of it) switches the title's off."},
               "rotate": {"type": "number", "minimum": -360, "maximum": 360, "since": "2.0", "description": "Degrees the recording is turned clockwise, after it is flipped: 0 (default), 90, 180 or 270. Default: the title's."},
-              "flip": {"enum": ["horizontal", "vertical", "both", "none"], "since": "2.0", "description": "As the title's flip; none: not flipped, though the title is. Default: the title's."}
+              "flip": {"enum": ["horizontal", "vertical", "both", "none"], "since": "2.0", "description": "As the title's flip; none: not flipped, though the title is. Default: the title's."},
+              "own_db": {"since": "2.0", "type": ["number", "null"], "minimum": -144, "maximum": 144, "default": 0, "description": "Decibels this clip's own sound is raised or lowered, besides the title's; null: it is not heard. Not with sound that is copied (DECISIONS §493)."},
+              "denoise_db": {"since": "2.0", "type": "number", "minimum": 0, "maximum": 97, "description": "Less steady noise in this clip's own sound, in decibels, instead of the title's audio.denoise_db (0: none)."}
             }
           }
         },
@@ -752,7 +754,91 @@
               "minimum": -70,
               "maximum": -5,
               "description": "Bring the sound to this loudness in LUFS (EBU R128), -70 to -5 (what ffmpeg's loudnorm takes; DECISIONS §316): measured first, then corrected (ffmpeg loudnorm, two passes, true peak at most -1.5 dBTP). -23 is the broadcast level, -16 suits the web. null or none: as recorded. A limiter then keeps the peaks under -1 dBFS (DECISIONS §208). Not with sound that is copied (DECISIONS §200)."
+            },
+            "own_db": {
+              "since": "2.0",
+              "type": ["number", "null"],
+              "minimum": -144,
+              "maximum": 144,
+              "default": 0,
+              "description": "Decibels the title's own sound is raised or lowered under the music and the voices, before loudness; null: it is not heard. Not with sound that is copied (DECISIONS §493)."
+            },
+            "denoise_db": {
+              "since": "2.0",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 97,
+              "default": 0,
+              "description": "Less steady noise (hiss, a fan) in the title's own sound, by this many decibels (0: off; 6 a little, 12 usual, 20 strong; 97 is the most ffmpeg's afftdn takes). Wind gusts, coughs and echoes stay (DECISIONS §493)."
+            },
+            "speech": {
+              "since": "2.0",
+              "type": "array",
+              "description": "Where somebody speaks in the title: start and end, and if wanted a third number: by how many decibels every song that steps back does so there (default: each song's duck_db). Absent: found by oncemore. []: nobody speaks. Times of the recording, as the chapters' are.",
+              "items": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "$ref": "#/$defs/time" } }
+            },
+            "music": {
+              "since": "2.0",
+              "type": "array",
+              "maxItems": 99,
+              "description": "Songs under the title's sound, at most 99 (each is a file held open). They are mixed into the title's own sound track; its loudness is measured with them (DECISIONS \u00a7493).",
+              "items": {
+                "type": "object",
+                "required": ["file"],
+                "additionalProperties": false,
+                "properties": {
+                  "file": { "type": "string", "description": "A sound or video file, relative to the project file." },
+                  "stream": { "type": "integer", "minimum": 0, "default": 0, "description": "Which of the file's sound streams, counted from 0." },
+                  "start": { "$ref": "#/$defs/time", "description": "Where on the title it begins (default 0)." },
+                  "end": { "$ref": "#/$defs/time", "description": "Where on the title it ends (default: where the song ends; with repeat, the title's end)." },
+                  "from": { "$ref": "#/$defs/time", "description": "Where in the file it begins (default: its start)." },
+                  "to": { "$ref": "#/$defs/time", "description": "Where in the file it ends (default: its end)." },
+                  "repeat": { "type": "boolean", "default": false, "description": "Played again and again until end, joined without a gap." },
+                  "volume_db": { "type": "number", "minimum": -144, "maximum": 144, "default": 0, "description": "Decibels it is raised or lowered." },
+                  "duck_db": { "type": "number", "minimum": 0, "maximum": 144, "default": 0, "description": "How many decibels it steps back where somebody speaks, in the title (audio.speech) and in the voices: down a quarter of a second before, back in 0.8 s after. 0: it does not." },
+                  "fade_in": { "$ref": "#/$defs/time", "description": "Seconds it takes to come in." },
+                  "fade_out": { "$ref": "#/$defs/time", "description": "Seconds it takes to go out before it ends; longer than the piece, the two share its length." }
+                }
+              }
+            },
+            "voice": {
+              "since": "2.0",
+              "type": "array",
+              "maxItems": 99,
+              "description": "Voices over the title, recorded in the app or from a file, at most 99 (DECISIONS \u00a7493).",
+              "items": {
+                "type": "object",
+                "required": ["file"],
+                "additionalProperties": false,
+                "properties": {
+                  "file": { "type": "string", "description": "A sound or video file, relative to the project file." },
+                  "stream": { "type": "integer", "minimum": 0, "default": 0, "description": "Which of the file's sound streams, counted from 0." },
+                  "start": { "$ref": "#/$defs/time", "description": "Where on the title it begins (default 0)." },
+                  "from": { "$ref": "#/$defs/time", "description": "Where in the file it begins (default: its start)." },
+                  "to": { "$ref": "#/$defs/time", "description": "Where in the file it ends (default: its end)." },
+                  "volume_db": { "type": "number", "minimum": -144, "maximum": 144, "default": 0, "description": "Decibels it is raised or lowered." },
+                  "duck_db": { "type": "number", "minimum": 0, "maximum": 144, "default": 0, "description": "How many decibels the title's own sound steps back under it. 0: it does not." },
+                  "denoise_db": { "type": "number", "minimum": 0, "maximum": 97, "default": 0, "description": "Less noise in the voice, in decibels: as audio.denoise_db." }
+                }
+              }
+            },
+            "mix_tracks": {
+              "since": "2.0",
+              "type": "array",
+              "items": { "type": "integer", "minimum": 1 },
+              "description": "Which of the title's sound tracks get the music and the voices, counted from 1. Default: all."
             }
+          }
+        },
+        "fade": {
+          "since": "2.0",
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The title fades in from black and silence, and out to them. Both together longer than the title: they share its length. Not the picture of a title that is copied (transcode: false), nor sound that is copied (DECISIONS §493).",
+          "properties": {
+            "in": { "$ref": "#/$defs/time", "description": "Seconds the fade in takes (default 0: none)." },
+            "out": { "$ref": "#/$defs/time", "description": "Seconds the fade out takes (default 0: none)." },
+            "what": { "enum": ["both", "picture", "sound"], "default": "both", "description": "What fades." }
           }
         },
         "end_action": {

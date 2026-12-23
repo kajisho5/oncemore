@@ -194,6 +194,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         config.userContentController.add(self, name: "oncemoreProject")
         config.userContentController.add(self, name: "oncemoreBusy")
         config.userContentController.add(self, name: "oncemoreNotify")
+        config.userContentController.add(self, name: "oncemoreSettings")
         // and whether it is dark or light, for the title bar (§495)
         config.userContentController.add(self, name: "oncemoreLook")
         // the page hides its own menu bar inside the app (this one has a real one)
@@ -495,6 +496,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
            let data = text.data(using: .utf8),
            let spec = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] {
             buildMenu(from: spec)
+        } else if message.name == "oncemoreSettings", message.body as? String == "microphone" {
+            openMicrophoneSettings()
         } else if message.name == "oncemoreProject", let path = message.body as? String, path.hasPrefix("/") {
             noteProject(URL(fileURLWithPath: path))
         } else if message.name == "oncemoreLook", let look = message.body as? String {
@@ -629,6 +632,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         JSON.stringify({disc: document.querySelector('#disc-name') ? document.querySelector('#disc-name').textContent : null,
           navItems: document.querySelectorAll('.nav-item').length,
           stage: !!document.querySelector('.stage'),
+          recorder: [window.isSecureContext, !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+            typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/mp4')],
           status: document.querySelector('#statusbar') ? document.querySelector('#statusbar').textContent : null})
         """
         webView.evaluateJavaScript(js) { result, error in
@@ -673,6 +678,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         alert.addButton(withTitle: L("OK", "OK"))
         alert.addButton(withTitle: L("Cancel", "キャンセル"))
         alert.beginSheetModal(for: window) { resp in completionHandler(resp == .alertFirstButtonReturn) }
+    }
+
+    // MARK: the microphone (a voice recorded over a title; DECISIONS §493)
+
+    // WebKit asks this when the page calls getUserMedia. The app's own page gets the microphone without a second
+    // question: macOS asks the person itself, once, with NSMicrophoneUsageDescription. Never the camera.
+    @available(macOS 12.0, *)
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                 initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                 decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        decisionHandler(type == .microphone && origin.host == "127.0.0.1" ? .grant : .deny)
+    }
+
+    // System Settings, Privacy & Security, Microphone: a no is changed there
+    func openMicrophoneSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     // MARK: menu

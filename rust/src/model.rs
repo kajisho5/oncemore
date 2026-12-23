@@ -380,6 +380,9 @@ pub struct Title {
     pub lpcm_dither: Option<String>,
     // 2.0 (DECISIONS §492)
     pub look: Look,
+    // 2.0 sound (soundmix.rs): Null for a title without them
+    pub mix: Json,
+    pub fade: Json,
     /// that of each of `angles`, over the title's
     pub angle_looks: Vec<Look>,
     /// 2.0 picture: text and pictures over it (hidden ones left out)
@@ -469,7 +472,7 @@ impl Title {
                 ("action", s(&b.action)),
             ])
         });
-        with_look(&self.look, obj(vec![
+        let mut out = with_look(&self.look, obj(vec![
             ("id", s(&self.id)),
             ("name", self.name.clone()),
             ("source", os(&self.source)),
@@ -521,7 +524,11 @@ impl Title {
             ("dither", self.dither.clone()),
             ("lpcm_depth", Json::Int(self.lpcm_depth)),
             ("lpcm_dither", os(&self.lpcm_dither)),
-        ]))
+        ]));
+        if let Json::Obj(o) = &mut out {
+            o.extend([("mix", &self.mix), ("fade", &self.fade)].into_iter().filter(|(_, v)| v.truthy()).map(|(k, v)| (k.into(), v.clone())));
+        }
+        out
     }
 }
 

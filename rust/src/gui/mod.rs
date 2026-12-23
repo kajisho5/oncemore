@@ -22,6 +22,7 @@ pub mod sys;
 // picture
 pub mod picture;
 // sound
+pub mod sound;
 // menus
 // look
 // check
@@ -674,7 +675,7 @@ fn route(app: &Arc<App>, conn: &mut Conn, req: &Request) {
     if token.is_empty()
         && !ctx.query.is_empty()
         && (method == "GET" || method == "HEAD")
-        && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?", "/api/title_frame?"]
+        && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?", "/api/sound_preview?", "/api/title_frame?"]
             .iter()
             .any(|p| req.path.starts_with(p))
     {

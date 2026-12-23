@@ -776,6 +776,12 @@ pub const NEW_IN_2: &[&str] = &[
     "get_black_bars",
     "get_overlay",
     // sound
+    "post_speech",
+    "post_mix_levels",
+    "post_sound_preview",
+    "get_sound_preview",
+    "post_sound_preview_end",
+    "post_voice",
     // menus
     // look
     // check
@@ -869,6 +875,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
                 // picture
                 super::picture::dispatch,
                 // sound
+                super::sound::dispatch,
                 // menus
                 // look
                 // check

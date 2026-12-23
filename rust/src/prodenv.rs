@@ -229,6 +229,7 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
                 let rep = &mut *self.rep;
                 let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
                 e.drawn = drawn;
+                e.picture = str_of("picture");
                 let mut prog = |f: f64| {
                     // (the reporter's progress, as Python's on_progress)
                     rep.progress(now(), &s("encode"), f, &s(&tid), &Json::Null);
@@ -238,6 +239,10 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
                     self.rep.warn(&Json::Str(m));
                 }
                 r
+            }
+            "encode.same_picture" => {
+                let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
+                e.same_picture(&str_of("made").unwrap_or_default(), &str_of("out").unwrap_or_default()).map(Json::Bool)
             }
             "encode.check_end" => {
                 let t = self.title(&str_of("title").unwrap_or_default(), arg(a, "source"))?;
@@ -482,7 +487,7 @@ impl Env for ProdEnv<'_, '_> {
         let mut h = crate::sha256::Sha256::new();
         for text in [include_str!("encode.rs"), include_str!("menu.rs"), include_str!("lpcmfix.rs"), include_str!("bluray.rs"),
                      include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"), include_str!("pipe.rs"),
-                     include_str!("bdfit.rs"), include_str!("look.rs"), include_str!("titleoverlay.rs")] {
+                     include_str!("bdfit.rs"), include_str!("look.rs"), include_str!("titleoverlay.rs"), include_str!("soundmix.rs")] {
             h.update(text.as_bytes());
         }
         h.hex()[..16].to_string()
@@ -525,6 +530,9 @@ impl Env for ProdEnv<'_, '_> {
             self.hd = None;
         }
         self.project = Some(p.clone());
+        if !crate::contract::as_1_6() {
+            self.caches.sound = crate::soundmix::folder(&p.base_dir);
+        }
         if let Some(w) = work {
             self.work = Some(w.to_string());
         }
@@ -940,6 +948,7 @@ impl ProdEnv<'_, '_> {
                 };
                 let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
                 e.drawn = drawn;
+                e.picture = str_of("picture");
                 let r = bluray::encode_title(&mut e, &t, arg(a, "info"), &d, arg(a, "bps"), &str_of("out").unwrap_or_default(),
                                              &work, o)?;
                 said.append(&mut e.outside);

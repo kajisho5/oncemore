@@ -358,6 +358,31 @@ together, or a slideshow.
   default, Triangular high-passed, Shibata noise shaping, or None to round),
   never cut off; a 16-bit recording left as it is is written exactly.
 
+### Music and your voice {#music-voice}
+
+The timeline's last row, *Add*, has the buttons for music and voices. What you add gets a row of its own above it.
+A slideshow has them too.
+
+- **Music.** *Add music…*, or drag a sound file onto the timeline. Drag the song to move it, drag an
+  edge to shorten it, and drag the right edge past its end to repeat it. The line across it is its volume; the round
+  handles at its upper corners fade it in and out. *Match the speech* makes it as loud as the title's own sound.
+- **It steps back where somebody speaks.** oncemore finds those places by itself and shows them as dips in the line.
+  Drag an edge of a dip to change it, double-click it to take it away, or double-click the line to add one. *Step back*
+  in Properties says how far the song goes down; with Option held, a dip is dragged for that place alone.
+- **Your voice.** Put the playhead where you want to begin and press *Record your voice…*, then *Record*. The title
+  plays from there while you speak. Use headphones if you want to hear it, or its sound is recorded too. *Record
+  again* replaces what you just said. The first time, your Mac asks whether oncemore may use the microphone.
+  A voice recorded elsewhere comes in with *Import a voice…*.
+- **The title's own sound** has its volume, *Mute* and *Less noise* in Properties, under *Music and voice*. Less
+  noise is for steady noise such as hiss or a fan; wind, coughs and echoes stay. In a title made of clips, each clip
+  can have its own.
+- **Fades.** *Fade the title in and out* in Properties, or the round handles at both ends of the *Video* row. Choose there
+  whether the picture, the sound or both fade.
+
+*Use for other titles…* gives the noise setting, the volume and the fades to any titles you tick. The Monitor plays the title as it will be on the
+disc; *As recorded* lets you compare. Until the title's loudness is measured, the Monitor says so.
+Music and voices cannot be added to a title whose sound is copied as it is.
+
 ### Titles made of clips {#clips}
 
 Under a title's picture, *Add a clip…* joins more videos and still pictures
@@ -366,6 +391,10 @@ different sizes, frame rates and sound (or none). A picture is shown for the
 seconds you set, whole (*Fit*, with bars around) or filling the frame (*Fill*, the edges cropped). Every clip
 starts a chapter unless you set chapters yourself. Clips, like slides and
 playlist items, are put in another order by dragging them.
+
+Music, voices, texts and pictures over the title stay at their times when you
+move, shorten or take out a clip, and so they do in a slideshow. When something
+else is under them now, oncemore asks you to check where they are.
 
 ### Start and end, and files joined {#trim}
 

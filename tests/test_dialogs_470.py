@@ -87,6 +87,12 @@ DIALOGS = {
     "encOthers": [(T1 + "encOthers(curTitle())", "#enc-use")],
     "newTitleFromMedia": [("newTitleFromMedia()", "#modal button.wide, #modal button")],
 }
+# what 2.0 has besides (DECISIONS §492, §493)
+DIALOGS.update({
+    "sndAddBox": [(T1 + "sndAddBox('music')", "#snd-ok"), (T1 + "sndAddBox('voice')", "#snd-ok")],
+    "titlesPicker": [(T1 + "titlesPicker(curTitle(), 'Fades', [['fades', true], ['noise', false]], () => {}, { encode: false, can: () => true })", "#others-use")],
+    "changePicture": [(T1 + "changePicture({ ...curTitle(), transcode: false }, () => {})", "#pic-encode")],
+})
 # (these say one thing, or that they are at work, and hold no value of the project)
 SAY_ONLY = {"quickDiscRun": "the steps of making a disc", "addSlideshow": "there are no pictures", "importPsd": "reading, a refusal, or how many buttons came",
             "requestPreview": "why a preview could not be made"}
