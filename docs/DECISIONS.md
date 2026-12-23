@@ -14344,11 +14344,66 @@ Blu-ray, 180 33 35 on a DVD.
 
 ## 501. A long Blu-ray uses the whole disc
 
-(2.0, encode: being made)
+A Blu-ray's titles were encoded once, at a constant quality with one ceiling: 40 Mbit/s, or what the disc's length left when
+that was less. On a disc of three hours the ceiling was 16 Mbit/s. A calm scene took a tenth of it and left the rest of the
+disc empty, and the scene that needed more did not get it.
+
+* **`disc.bluray.fit`**: `"disc"` or `"peak"`. Left out it is `"peak"`, the disc of 1.6: no command, no name in the cache and
+  no byte is another. New Blu-ray projects of the app say `"disc"`; an older one is offered it where it would help, in the Build
+  panel, and the switch is in the disc's Properties.
+* **The first pass** has a ceiling of 40 Mbit/s for every scene (less only beside a sound that takes much) and writes what the second needs.
+  When everything fits, that is the disc: no second pass. A disc short enough for 40 Mbit/s throughout is made as with `"peak"`.
+* **The second pass** gives every title the same part of what it took: titles keep their weight against each other, and the
+  busiest scenes still get up to 40 Mbit/s. The parts are steps of 2 % (0.98^n), so a title added or a chapter moved
+  leaves the passes made before of use, and what is written is measured: more than the room, and it is a step less. 3 % of
+  the disc are kept free, as in 1.6. A picture used as it is and one of a title that is all black are taken out of the sum
+  first.
+* **Not kept beyond use.** A first pass that is sure not to fit stops writing its picture when it has passed the whole disc and goes on for its
+  numbers alone, so it never takes more than one disc. The numbers of a title are about 16 kB for each picture of
+  1080 lines and lie beside it in the cache. They are kept as long as the title is, so another length needs the second pass alone.
+* **The Mac's encoder** has no second pass. With `"disc"` it is given the average that fits, where it had the ceiling as its
+  aim; the key in the cache has `average`.
+* **Fast** builds are one pass, and the Build panel says so. AVCHD and 4K leave `fit` out.
+* **What it came to**: five seconds of noise on a disc of 16 MB: the first pass made 29.3 MB, the second 15.3 MB of
+  the 15.5 there are.
+* **The cache.** It also held sounds, stills, readers' notes and overlays that nothing ever took away. They count and go now,
+  oldest first, but for those used in the last ten minutes: a build under way may be about to read them.
+* **A fault of before**, put right for every project: a long Blu-ray's status in the list and Transcode now
+  worked with 40 Mbit/s and not with the plan's ceiling, so the build did not find what Transcode now had made and encoded it again.
+
+A test's disc is small: `ONCEMORE_TEST_BD_CAPACITY` is its size in bytes, and it is only for tests.
+
+Not known: how set-top players take 40 Mbit/s in a long scene from a burned BD-R (it is within the format, and 1.6 did it on
+short discs); how near the Mac's encoder comes to the average it is given.
 
 ## 502. A video that is already right goes on as it is
 
-(2.0, encode: being made)
+An editor's H.264 that keeps to a Blu-ray's rules, or a DVD's MPEG-2, was encoded again unless one knew the tick for it (§478).
+
+* **`transcode: "auto"`**, beside `true` and `false`. New titles of one video get it in the app. A project without it is as before.
+* **Settled in one place**, `buildflow/auto.rs`, while the project is looked at: every `"auto"` is true or false afterwards, in
+  memory and never in the file. So nothing else knows of it, the names in the cache are those of true and false, and one
+  project is settled for a DVD and for a Blu-ray each for itself. The titles left to
+  themselves are settled after the loop over all of them, when each is known; a title with `false` is asked inside it, in 1.6's order.
+* **As it is only when nothing is lost by it**: the disc's rules hold (the same that `false` asks), the disc is one that takes
+  such a file (not the web version, not 4K), and there is room. Room: from the lowest rate up, one is taken when the plan still holds and the titles
+  that are encoded keep 20 Mbit/s (720 lines: 10; a DVD: 6), or as much as they had without it.
+* **`needs_encoding(title)`** is the list of settings that only an encode of the picture can carry out: a cut or a join, a
+  slideshow, angles, a still, filling the frame, a chosen scan, a title's own bitrate (on a DVD). One line for each, and
+  the app has its sentence, `au_<code>`. A setting of the sound is not in it: the sound is made anew beside a copied picture.
+* **29.97p and 25p of whole frames** go on a Blu-ray as 1080i, and their headers are written anew to say so (§478). That stays the person's own
+  choice: "auto" encodes them, says why, and that `false` keeps the picture. At 23.976, and at 50 and 59.94 on a 720 disc, the headers
+  only get the clock that a Blu-ray has; without that nothing from an editor could ever be right.
+* **What is said**: the plan has `auto: {title: {copy, bps}}` or `{copy: false, why, said}`; the title's Properties say it under the choice, and
+  the list of titles says "Goes on as it is", which leads to the choice. `/api/copy_check` with `auto` answers for one title,
+  also on a DVD.
+* **Its price**: the chapters of a copied picture land on its own key frames, up to a second away on a Blu-ray and half a
+  second on a DVD. "Encode it" puts them where they were set.
+* The app writes the key only when the file is, or may be, H.264 or MPEG-2, so a project of other files is still one
+  that 1.6 opens.
+
+Not known: a file that keeps to every rule that is asked and is wrong further in. When its headers cannot be written the title is encoded, as with
+`false`; a picture inside it that is too big for a player is said, not mended.
 
 ## 503. 1080 at 59.94 pictures a second, on AVCHD
 
