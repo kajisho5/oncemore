@@ -44,7 +44,12 @@ pub fn dispatch(ctx: &mut Ctx, key: &str) -> Option<Res<()>> {
 /// GET reopen_dirs?path=: a folder's folders (which are discs) and images, and the discs in the drives
 fn dirs(ctx: &mut Ctx) -> Res<()> {
     let given = ctx.q("path").filter(|p| !p.is_empty()).map_or_else(|| sys::dirname(&ctx.app.dir()), String::from);
-    let path = folder_arg(Some(&given))?;
+    let mut path = folder_arg(Some(&given))?;
+    // (the path of a file: its folder, and which one it was; §514)
+    let named = sys::isfile(&path).then(|| sys::basename(&path));
+    if named.is_some() {
+        path = sys::dirname(&path);
+    }
     if !sys::isdir(&path) {
         return Err(Fail::NotFound(path));
     }
@@ -68,7 +73,7 @@ fn dirs(ctx: &mut Ctx) -> Res<()> {
         }
     }
     let parent = sys::dirname(&path);
-    ctx.json(&obj(vec![
+    let mut out = vec![
         ("path", s(&path)),
         ("parent", if parent != path { Json::Str(parent) } else { Json::Null }),
         ("home", Json::Str(sys::expanduser("~"))),
@@ -76,7 +81,11 @@ fn dirs(ctx: &mut Ctx) -> Res<()> {
         ("dirs", Json::Arr(dirs)),
         ("files", Json::Arr(files)),
         ("volumes", Json::Arr(reopen::volumes())),
-    ]));
+    ];
+    if let Some(n) = named {
+        out.push(("named", Json::Str(n)));
+    }
+    ctx.json(&obj(out));
     Ok(())
 }
 

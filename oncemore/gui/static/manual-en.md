@@ -870,7 +870,9 @@ The **Build** panel (next to Project) checks and builds the disc.
 
 * **File > Check project** estimates the size and lists problems before
   anything is encoded: missing files, links that lead nowhere, overlapping
-  buttons, characters the font does not have. The *bit budget* shows the
+  buttons, characters the font does not have. Press a line to go to the
+  place it is about. A picture so thin that it would break into blocks is
+  said first. The *bit budget* shows the
   whole disc and, for each title, its length, video and audio rates and the
   space it takes; under it, the planned rates over the show (each title as
   wide as it lasts and as high as its rate, chapters ticked).
@@ -902,6 +904,9 @@ The **Build** panel (next to Project) checks and builds the disc.
   first.
 * **Queue** (Build): **Add to queue** builds several projects one after another,
   as images or folders; **Add another project…** adds one that is not open.
+  A build that failed lists what was wrong: press a line to go to its place,
+  or **Open this project** when it is another one. **Try again** puts it in
+  the queue once more, as it was.
 * **Burn speed** (Build, when the output is a disc, and Burn a finished disc):
   *Automatic* leaves it to the writer; a lower speed such as 4× is often more
   reliable on cheap blanks.
@@ -1006,6 +1011,9 @@ between copies.
   matches the image*; a disc that does not match fails with *did not read
   back correctly* and should be thrown away. The writer does not say which
   part did not match.
+* **The dialog can be closed while a disc is written.** A button in the status
+  bar, at the bottom of the window, says how far the burn is, and then how it
+  ended. Press it to open the dialog again.
 * **Test write** (laser off): the whole burn rehearsed with this disc,
   writer and speed, nothing written; the disc is still blank after it and
   no copy is counted. DVD-R blanks allow it; DVD+R and BD-R blanks usually
@@ -1067,6 +1075,9 @@ A copy-protected disc cannot be used.
 a disc in the drive or a disc image, and burns it or makes a disc image of
 it. Nothing is encoded or changed. It says first when a file is missing, and
 tries the disc before it is burned, as it does after a build.
+
+A disc image dropped on the window is not brought in as a file: oncemore asks
+whether to burn it or to import its titles.
 
 ## Blu-ray {#bluray}
 
@@ -1593,6 +1604,11 @@ player has its own ways. Try the first disc in yours before you burn many.
 
 **Automatic** is fine for good blanks. If discs fail or stutter, choose a
 slower **Burn speed**, such as 4×. See [Checking and building](#build).
+
+**I closed the burn dialog. Is the disc still being written?**
+
+Yes. The button in the status bar, at the bottom of the window, says how far it
+is. Press it to see the dialog again, or to stop the burn there.
 
 **Is the burned disc checked?**
 

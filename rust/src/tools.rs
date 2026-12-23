@@ -595,6 +595,9 @@ pub fn command_line(cmd: &[String]) -> String {
 pub const ENOENT: i64 = 2;
 pub const EPERM: i64 = 1;
 pub const EACCES: i64 = 13;
+pub const ENOTDIR: i64 = 20;
+pub const EROFS: i64 = 30;
+pub const EEXIST: i64 = 17;
 pub const ENOSPC: i64 = 28;
 #[cfg(target_os = "macos")]
 pub const EDQUOT: i64 = 69;
@@ -639,7 +642,24 @@ pub fn os_failure(host: &dyn Host, errno: i64, filename: Option<&str>) -> Option
             ],
         ));
     }
-    if errno == EACCES || errno == EPERM {
+    if !path.is_empty() && (errno == ENOTDIR || errno == EEXIST && crate::pyos::isfile(path)) {
+        // (an image's own path typed as the output folder: the first part of it that is there; §514)
+        let mut wher = path.to_string();
+        while !crate::pyos::lexists(&wher) && crate::pypath::dirname(&wher) != wher {
+            wher = crate::pypath::dirname(&wher);
+        }
+        return Some(coded(
+            "OncemoreError",
+            format!("{wher} is a file, not a folder"),
+            vec![
+                ("hint", Json::str("Choose a folder, then try again.")),
+                ("code", Json::str("not_a_folder")),
+                ("params", obj(vec![("path", Json::Str(wher))])),
+            ],
+        ));
+    }
+    // (a disk that only reads, a DVD or a shared one, as a folder that may not be written: §514)
+    if errno == EACCES || errno == EPERM || errno == EROFS {
         let mut wher = path.to_string();
         while !wher.is_empty() && !crate::pyos::lexists(&wher) && crate::pypath::dirname(&wher) != wher {
             wher = crate::pypath::dirname(&wher);
@@ -1329,6 +1349,7 @@ extern "C" {
     fn getpriority(which: i32, who: u32) -> i32;
     fn setpriority(which: i32, who: u32, prio: i32) -> i32;
     fn dup2(old: i32, new: i32) -> i32;
+    fn access(path: *const std::ffi::c_char, mode: i32) -> i32;
 }
 
 impl Running {
@@ -1455,7 +1476,8 @@ impl Host for ProcessHost {
     }
 
     fn writable(&self, p: &str) -> bool {
-        mode_allows(p, 0o222)
+        // (asked of the system, as os.access is: a disk that only reads and another person's folder have the bits too; §514)
+        std::ffi::CString::new(p).is_ok_and(|c| unsafe { access(c.as_ptr(), 2) == 0 })
     }
 
     fn which(&self, name: &str) -> Option<String> {

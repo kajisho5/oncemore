@@ -174,7 +174,7 @@ const I18N = {
     sp_normal: "Normal", sp_selected: "Selected", sp_activated: "Activated", overlap_hint: "This button's area overlaps another button: the remote may not reach one of them",
     whip_hint: "Drag to a title, menu or playlist (project panel or flowchart) to link it", flow_link_hint: "Drag from an item to another to link it: first play, “When it ends”, a button of a menu.", flow_move_hint: "{k}-drag a box to move it; the project keeps where it goes.", flow_reset: "Reset layout",
     pick_button: "Which button links there?", unused: "Not used",
-    type_clips: "Timeline (clips)", type_timeline: "Timeline", type_chapter_menu: "Chapter menu", n_buttons: "{n} buttons", n_items: "{n} items", kind_video: "Video", kind_audio: "Audio", kind_image: "Still image", kind_subtitle: "Subtitles", kind_design: "Photoshop design", kind_font: "Font", col_name: "Name", col_type: "Type", col_duration: "Duration", col_buttons: "Buttons", col_first: "First play", fp_mark: "Played when the disc starts", col_chapters: "Chapters", col_transcode: "Encoding", buttons_of: "Buttons of {m}", chapters_of: "Chapters of {t}", status_transcoded: "Encoded", status_untranscoded: "At build", add_menu_short: "+ Menu", add_playlist_short: "+ Playlist", panel_menu: "Panel menu", menu_viewer: "Menu Viewer", layers_hint: "Open a menu to see its layers.", layers_made: "The app makes this menu, so it has no layers. Converted to ordinary menus, each picture and button has one.", timelines: "Timelines", preferences: "Preferences", cmd_preferences: "Preferences…", appearance: "Appearance", brightness: "Brightness", brightness_hint: "Lighter or darker interface greys (the menu and video pictures are not changed).", darker: "Darker", lighter: "Lighter", default: "Default", welcome: "Welcome", new_project_basic: "Basic", authoring_mode: "Authoring mode",
+    type_clips: "Timeline (clips)", type_timeline: "Timeline", type_chapter_menu: "Chapter menu", n_chapters: "{n} chapter(s)", n_buttons: "{n} buttons", n_items: "{n} items", kind_video: "Video", kind_audio: "Audio", kind_image: "Still image", kind_subtitle: "Subtitles", kind_design: "Photoshop design", kind_font: "Font", col_name: "Name", col_type: "Type", col_duration: "Duration", col_buttons: "Buttons", col_first: "First play", fp_mark: "Played when the disc starts", col_chapters: "Chapters", col_transcode: "Encoding", buttons_of: "Buttons of {m}", chapters_of: "Chapters of {t}", status_transcoded: "Encoded", status_untranscoded: "At build", add_menu_short: "+ Menu", add_playlist_short: "+ Playlist", panel_menu: "Panel menu", menu_viewer: "Menu Viewer", layers_hint: "Open a menu to see its layers.", layers_made: "The app makes this menu, so it has no layers. Converted to ordinary menus, each picture and button has one.", timelines: "Timelines", preferences: "Preferences", cmd_preferences: "Preferences…", appearance: "Appearance", brightness: "Brightness", brightness_hint: "Lighter or darker interface greys (the menu and video pictures are not changed).", darker: "Darker", lighter: "Lighter", default: "Default", welcome: "Welcome", new_project_basic: "Basic", authoring_mode: "Authoring mode",
     m_file: "File", m_edit: "Edit", m_disc: "Disc", m_help: "Help",
     cmd_import_files: "Import files…", cmd_import_psd: "Import Photoshop design…", cmd_check: "Check project",
     cmd_build: "Build disc…", cmd_reveal: "Show project folder", cmd_undo: "Undo", cmd_redo: "Redo",
@@ -259,6 +259,7 @@ const I18N = {
     reveal: "Show in Finder", reveal_other: "Open folder", output: "Output", warnings: "Warnings",
     step_probe: "Checking sources", step_menu: "Rendering menu “{i}”", step_encode: "Encoding title “{i}”",
     step_subtitles: "Subtitles for “{i}”", step_author: "Writing the disc's files", step_iso: "Writing the disc image",
+    step_title_buttons: "Making the buttons over “{i}”", step_transition: "Making the link transition “{i}”", step_slideshow: "Making the slideshow “{i}”", step_mux: "Writing the chapters",
     media_cache: "Media cache", cache_folder: "Folder", cache_in_project: "In the project folder (.oncemore-cache)", cache_use: "Use",
     cache_in_project_short: "In the project", cache_now: "This project's: {p}", cache_path_bad: "Type the folder's whole path: it begins with /.",
     cache_limit_bad: "Type a number from 1, or 0 to keep everything.", enc_threads_bad: "Type a number from 1, or 0 for all of them.",
@@ -441,7 +442,7 @@ const I18N = {
     theme_dark: "Dark", theme_light: "Light",
     theme_auto: "Auto (as the Mac or system)", busy_build: "Building the disc", busy_transcode: "Transcoding titles", busy_slideshows: "Rendering slideshows", busy_burn: "Burning a disc",
     ended_build_ok: "The build is done", ended_build_fail: "The build failed", ended_transcode_ok: "Transcoding is done", ended_transcode_fail: "Transcoding failed", ended_slideshows_ok: "The slideshows are rendered", ended_slideshows_fail: "Rendering the slideshows failed",
-    ended_burn_ok: "The disc is burned", ended_burn_fail: "Burning failed",
+    ended_burn_ok: "The disc is burned", ended_burn_fail: "Burning failed", ended_burn_test_ok: "The test write went well", ended_burn_test_fail: "The test write failed", st_burn_hint: "Show the burn",
     skin: "Skin", skin_modern: "Modern", skin_classic: "Classic", skin_hint: "Classic: the look of the classic disc authoring apps (mid-grey panels, light fields, amber timecode). The layout is the same.",
     // P48: the full menu bar
     m_open_recent: "Open recent project", m_import_as: "Import as", m_transcode: "Transcode", m_render: "Render", m_build: "Build", m_export_subs: "Export subtitles",
@@ -495,7 +496,10 @@ const I18N = {
     fb_hint_new: "The project gets a folder of its own here: the project file, and the media you bring in.",
     fb_hint_save_as: "The project and its media are copied to a new folder here, which you then work in (builds and caches are not copied).",
     cmd_burn_image: "Burn disc image…", fb_hint_burn: "Choose a disc image (.iso) made before. It is written as it is: nothing is built again.",
-    fb_empty_iso: "No folders or disc images in here.", bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "Disc image",
+    fb_empty_iso: "No folders or disc images in here.", fb_not_image: "“{file}” is not a disc image. Choose a file whose name ends in .iso.",
+    fb_image_else: "“{file}” is not in this folder. Open the folder it is in, and it is chosen.", fb_not_media: "“{file}” cannot be used in a project. Choose a video, a sound or a picture in the list.",
+    fb_image_what: "This is a disc image. What do you want to do with it?", fb_image_open: "“{file}” is a disc image. Close this window first, then drop it again.",
+    bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "Disc image",
     m_print: "Print files", cmd_print_jacket: "Case insert (PDF)", cmd_print_label: "Disc label (PDF)",
     cmd_import_disc: "Import from disc…", dk_hint: "Choose a VIDEO_TS folder, a disc's folder or a DVD image (.iso). The titles you tick are copied into media/ with their chapters; a picture a DVD takes as it is is used without encoding again.",
     dk_titles: "Titles on the disc", dk_none: "Not a DVD-Video folder or image.", dk_copying: "Copying the titles…", dk_ok: "Import",
@@ -530,8 +534,9 @@ const I18N = {
     enc_threads_hint: "At most this many threads for each ffmpeg that encodes (its decoding, filters and encoder), so that the Mac stays usable during a long build. Fewer threads take longer.",
     low_priority: "Lower priority", low_priority_hint: "Builds and transcodes run their programs at a lower priority, so that other work comes first. Turned on during a job, it applies at once; turned off, from the next program. A burn keeps its priority.",
     no_space: "Not enough free space: about {need} is needed on the disk of {folder}, and {free} is free.",
+    bp_no_space: "Make room on that disk (empty the Trash, delete old builds), or choose an output folder on another disk. The media cache can go to another disk too, in Preferences.",
     bp_too_big: "The image is bigger than any disc of its kind holds. Build the disc smaller (shorter titles or a lower bitrate).",
-    bp_other: "Try another blank disc, at a lower speed. The full log is in burn.log.",
+    bp_other: "Try another blank disc, at a lower speed. The full log is in the file named below.",
     bi_hint: "Insert a blank disc (DVD, or BD for a Blu-ray image) before you burn. After each disc you can burn another copy of the same image.",
     id_taken: "That id is empty or already used.", export: "Export", exported_to: "Saved in the project folder:",
     rendering_n: "Rendering {i} of {n}: {t}…", rendered_n: "{n} slideshows rendered.", this_title: "this title",
@@ -605,8 +610,10 @@ const I18N = {
     err_file_denied: "No permission to read or write {path}.",
     err_too_many_chapters: "This title has {n} chapters; a title on this disc has at most {max} (a Blu-ray title 999).", err_too_many_titles: "The project has {n} titles; this disc has at most {max} (a Blu-ray 999).",
     err_folder_read_only: "Cannot write in {path}: the folder is read-only.", err_folder_read_only_hint: "Choose an output folder you may write in (or change this folder's permissions), then build again.",
+    err_not_a_folder: "“{path}” is a file, not a folder.", err_not_a_folder_hint: "Choose a folder (Output folder, for a build), then try again.",
     err_library_failed: "Writing the disc failed in {library} ({detail}).",
-    err_burn_failed: "Burning the disc failed.",
+    err_burn_failed: "Burning the disc failed.", err_no_burner: "No disc writer was found.", err_no_burner_hint: "Connect the writer and switch it on, then try again.",
+    err_burn_too_big: "“{file}” is {size}, more than the largest disc of its kind ({disc}) holds ({capacity}).",
     err_not_fit_full: "It does not fit on the disc: the sound, the menus and the titles with their own bitrate already take all of it.",
     warn_low_rate: "the picture gets {rate} Mbit/s on average ({hours} hours of video on one disc). Below about {min} Mbit/s, fast movement can look blocky on a TV. For a clearer picture, split the show over two discs.",
     warn_low_rate_bigger: "the picture gets {rate} Mbit/s on average ({hours} hours of video on one disc). Below about {min} Mbit/s, fast movement can look blocky on a TV. For a clearer picture, use a {bigger} disc or split the show over two discs.",
@@ -642,7 +649,7 @@ const I18N = {
     err_no_sound: "There is no sound to measure in the file.",
     err_source_cut_off: "Title “{title}”: {file} is cut off, as when a copy or a download stopped, so its picture ends at {at} and not at {end}.", err_source_cut_off_hint: "Copy the file again, or set where the title ends before the missing part (Start and end).",
     err_title_cut_short: "Title “{title}” was encoded up to {at}, and its file goes on to {end}. The end would be missing on the disc, so the build stopped.", err_title_cut_short_hint: "Build it again. When it stops at the same place, the file cannot be read there: play that place, and export the file again.",
-    err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read.",
+    err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read. The copy or the recording may have stopped before its end: copy the file again, or use another one.",
     err_sound_copied: "The sound is copied as it is (AC-3 copied unchanged, or DTS), so it cannot be moved or made louder.", err_burn_speed: "A burn speed is Max or 1 to 16.", err_cannot_link: "The file cannot be linked here; import it instead (it is copied).", err_no_such_title: "There is no title \"{title}\" in the project.",
     audio_delay: "Sound delay (ms)", audio_gain: "Volume (dB)", loudness: "Loudness", loudness_off: "As recorded", loudness_23: "-23 LUFS (broadcast, discs)", loudness_16: "-16 LUFS (louder, for the web)",
     disc_audio_codec: "Titles' sound", disc_audio_loud: "Titles' loudness", disc_audio_hint: "For every title whose own audio settings leave it out. Sound copied as it is keeps its own; a 5.1 title stays AC-3.", disc_audio_codec_own: "The disc's ({c})", disc_audio_loud_own: "The disc's ({l} LUFS)",
@@ -668,10 +675,10 @@ const I18N = {
     err_image_off_menu: "The picture of button \"{button}\" in menu \"{menu}\" runs off the menu. Make it smaller or move it.",
     err_label_off_menu: "The label of button \"{button}\" in menu \"{menu}\" is empty or off the screen.",
     err_tools_missing: "Some programs oncemore needs are missing ({tools}).", err_tools_missing_hint: "Install them with {install}",
-    err_tool_cannot_run: "{tool} cannot be run.", err_tool_failed: "{tool} failed. The log below says why.",
+    err_tool_cannot_run: "{tool} cannot be run.", tool_at: "the work on {x}", err_tool_failed: "{tool} failed. The log below says why.",
     err_busy: "A build is already running.", err_busy_burn: "A burn is already running.", err_busy_transcode: "A transcode is already running.", err_busy_slideshows: "Slideshows are being rendered.", err_busy_build_burn: "A build and burn is already running.", err_wait_job: "Wait for the build or transcode to finish first.",
     queue: "Queue", queue_add: "Add to queue", queue_add_hint: "Builds in the queue run one after another, each from its project as saved when its turn comes. A burn cannot wait in it; build an image, then burn it.",
-    queue_other: "Add another project…", queue_clear: "Clear finished", queue_empty: "Nothing waits in the queue.", queue_up: "Earlier", queue_down: "Later", queue_remove: "Remove from the queue",
+    queue_other: "Add another project…", queue_clear: "Clear finished", queue_empty: "Nothing waits in the queue.", queue_up: "Earlier", queue_down: "Later", queue_remove: "Remove from the queue", queue_again: "Try again", queue_open: "Open this project",
     queue_waiting: "Waiting", queue_running: "Building", queue_done: "Done", queue_failed: "Failed", queue_cancelled: "Stopped", queue_iso: "image", queue_folder: "folder", queue_fast: "fast encoding",
     cmd_queue: "Add a project to the queue…", fb_hint_queue: "Choose a project's folder (◉). It is built in its own authoring mode into its own output folder, as an image or a folder as chosen in Build.",
     busy_queue: "Building the projects in the queue", ended_queue_ok: "A build in the queue is done", ended_queue_fail: "A build in the queue failed",
@@ -1170,7 +1177,7 @@ const I18N = {
     sp_normal: "通常", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
     whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、「再生終了後」、メニューのボタン。", flow_move_hint: "{k} を押しながら箱をドラッグすると動かせます。置いた場所はプロジェクトに保存されます。", flow_reset: "配置を自動に戻す",
     pick_button: "どのボタンからリンクしますか？", unused: "未使用",
-    type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", fp_mark: "ディスク挿入時に再生", col_chapters: "チャプター", col_transcode: "変換", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "変換済み", status_untranscoded: "ビルド時", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", layers_made: "アプリが自動で作るメニューなので、レイヤーはありません。通常のメニューに変換すると、画像やボタンごとのレイヤーが出ます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
+    type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_chapters: "{n} チャプター", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", fp_mark: "ディスク挿入時に再生", col_chapters: "チャプター", col_transcode: "変換", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "変換済み", status_untranscoded: "ビルド時", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", layers_made: "アプリが自動で作るメニューなので、レイヤーはありません。通常のメニューに変換すると、画像やボタンごとのレイヤーが出ます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
     m_file: "ファイル", m_edit: "編集", m_disc: "ディスク", m_help: "ヘルプ",
     cmd_import_files: "ファイルを読み込む…", cmd_import_psd: "Photoshop デザインを読み込む…", cmd_check: "プロジェクトをチェック",
     cmd_build: "ディスクをビルド…", cmd_reveal: "プロジェクトのフォルダーを表示", cmd_undo: "取り消す", cmd_redo: "やり直す",
@@ -1191,7 +1198,7 @@ const I18N = {
     join_same: "画面サイズとフレームレートはすべて同じです。", join_converted: "{file} は {size}・{fps} fps です。タイトルの {to_size}・{to_fps} fps に変換します。",
     join_silent: "{file} には音声がありません。その間は無音になります。", join_no_video: "{file} には映像がないため、つなげません。", n_files: "{n} 個のファイル",
     pasted_note: "別のプロジェクトから {n} 個をペーストしました。media/ にコピーしたファイル {f} 個、リンクした動画 {l} 個。",
-    err_trim_not_with: "元の動画の開始から終了までを使うタイトルには {key} を設定できません。", err_paste_nothing: "クリップボードに oncemore でペーストできるものがありません。",
+    err_trim_not_with: "元の動画の開始から終了までを使うタイトルには、{key}を設定できません。", err_paste_nothing: "クリップボードに oncemore でペーストできるものがありません。",
     err_paste_version: "クリップボードの内容は別のバージョンの oncemore でコピーされたものです。", err_paste_source_gone: "コピー元のプロジェクトが見つかりません。そのプロジェクトを開いてもう一度コピーしてください。",
     err_paste_no_menu: "ペースト先のメニューを先に開いてください。",
     clips: "クリップ", add_clip: "クリップを追加…", clip_in: "イン", clip_out: "アウト", clip_end: "最後",
@@ -1255,6 +1262,7 @@ const I18N = {
     reveal: "Finder で表示", reveal_other: "フォルダーを開く", output: "出力先", warnings: "警告",
     step_probe: "素材をチェック", step_menu: "メニュー「{i}」を作成", step_encode: "タイトル「{i}」をエンコード",
     step_subtitles: "「{i}」の字幕を作成", step_author: "ディスクのファイルを作成", step_iso: "ディスクイメージを作成",
+    step_title_buttons: "「{i}」の映像の上のボタンを作成", step_transition: "リンクトランジション「{i}」を作成", step_slideshow: "スライドショー「{i}」を作成", step_mux: "チャプターを書き込み",
     media_cache: "メディアキャッシュ", cache_folder: "フォルダー", cache_in_project: "プロジェクトフォルダー内（.oncemore-cache）", cache_use: "使う",
     cache_in_project_short: "プロジェクト内", cache_now: "このプロジェクトの場所：{p}", cache_path_bad: "フォルダーの場所を、「/」から始めて全部入力してください。",
     cache_limit_bad: "1 以上の数か、0（すべて残す）を入力してください。", enc_threads_bad: "1 以上の数か、0（すべて使う）を入力してください。",
@@ -1433,7 +1441,7 @@ const I18N = {
     theme_dark: "ダーク", theme_light: "ライト",
     theme_auto: "自動（Mac・システムに合わせる）", busy_build: "ディスクをビルド中", busy_transcode: "タイトルをトランスコード中", busy_slideshows: "スライドショーを書き出し中", busy_burn: "ディスクに書き込み中",
     ended_build_ok: "ビルドが終わりました", ended_build_fail: "ビルドに失敗しました", ended_transcode_ok: "トランスコードが終わりました", ended_transcode_fail: "トランスコードに失敗しました", ended_slideshows_ok: "スライドショーの書き出しが終わりました", ended_slideshows_fail: "スライドショーの書き出しに失敗しました",
-    ended_burn_ok: "ディスクに書き込みました", ended_burn_fail: "書き込みに失敗しました",
+    ended_burn_ok: "ディスクに書き込みました", ended_burn_fail: "書き込みに失敗しました", ended_burn_test_ok: "テスト書き込みができました", ended_burn_test_fail: "テスト書き込みに失敗しました", st_burn_hint: "書き込みの画面を開く",
     skin: "スキン", skin_modern: "モダン", skin_classic: "クラシック", skin_hint: "クラシック：昔ながらのディスクオーサリングアプリの見た目（中間グレーのパネル、明るい入力欄、琥珀色のタイムコード）。配置は同じです。",
     // P48: メニューバー
     m_open_recent: "最近使用したプロジェクトを開く", m_import_as: "読み込み", m_transcode: "トランスコード", m_render: "レンダリング", m_build: "ビルド", m_export_subs: "字幕を書き出し",
@@ -1487,7 +1495,10 @@ const I18N = {
     fb_hint_new: "ここにプロジェクト専用のフォルダーを作ります（プロジェクトファイルと、読み込んだ素材が入ります）。",
     fb_hint_save_as: "プロジェクトと素材をここの新しいフォルダーにコピーし、以後はそちらで作業します（ビルド結果とキャッシュはコピーしません）。",
     cmd_burn_image: "ディスクイメージを書き込む…", fb_hint_burn: "前に作ったディスクイメージ（.iso）を選びます。そのまま書き込むので、ビルドはやり直しません。",
-    fb_empty_iso: "フォルダーもディスクイメージもありません。", bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "ディスクイメージ",
+    fb_empty_iso: "フォルダーもディスクイメージもありません。", fb_not_image: "「{file}」はディスクイメージではありません。名前が .iso で終わるファイルを選んでください。",
+    fb_image_else: "「{file}」はこのフォルダーにありません。入っているフォルダーを開くと、選ばれます。", fb_not_media: "「{file}」はプロジェクトで使えません。一覧から映像・音声・画像を選んでください。",
+    fb_image_what: "ディスクイメージです。どうしますか？", fb_image_open: "「{file}」はディスクイメージです。このウインドウを閉じてから、もう一度ドロップしてください。",
+    bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "ディスクイメージ",
     m_print: "印刷用ファイル", cmd_print_jacket: "ケースのジャケット（PDF）", cmd_print_label: "ディスクのレーベル（PDF）",
     cmd_import_disc: "ディスクから読み込む…", dk_hint: "VIDEO_TS フォルダー、ディスクのフォルダー、または DVD イメージ（.iso）を選びます。チェックしたタイトルをチャプターごと media/ にコピーします。DVD にそのまま入る映像は、エンコードし直さずに使います。",
     dk_titles: "ディスクのタイトル", dk_none: "DVD-Video のフォルダーやイメージではありません。", dk_copying: "タイトルをコピーしています…", dk_ok: "読み込む",
@@ -1522,8 +1533,9 @@ const I18N = {
     enc_threads_hint: "エンコードする ffmpeg ごとに（デコード、フィルター、エンコーダーを合わせて）この数までのスレッドを使います。長いビルドの間も Mac を使いやすくするためのものです。少ないほど時間がかかります。",
     low_priority: "優先度を下げる", low_priority_hint: "ビルドとトランスコードのプログラムを低い優先度で動かし、ほかの作業を優先させます。ジョブの途中でオンにするとすぐに効き、オフにすると次のプログラムから元に戻ります。ディスクへの書き込みの優先度は変えません。",
     no_space: "空き容量が足りません。{folder} のあるディスクに約{need}必要ですが、空きは{free}です。",
+    bp_no_space: "そのディスクの空きを増やすか（ゴミ箱を空にする、古いビルドを消す）、別のディスクの出力フォルダーを選んでください。メディアキャッシュも、環境設定で別のディスクに置けます。",
     bp_too_big: "イメージがその種類のディスクに入る大きさを超えています。タイトルを短くするかビットレートを下げて、小さくビルドしてください。",
-    bp_other: "別の空のディスクで、速度を落として試してください。詳しい記録は burn.log にあります。",
+    bp_other: "別の空のディスクで、速度を落として試してください。詳しい記録は、下に書いてあるファイルにあります。",
     bi_hint: "書き込む前に空のディスク（Blu-ray のイメージなら BD）を入れてください。1 枚ごとに、同じイメージをもう 1 枚書き込めます。",
     id_taken: "ID が空か、すでに使われています。", export: "書き出し", exported_to: "プロジェクトのフォルダーに保存しました：",
     rendering_n: "{n} 件中 {i} 件目をレンダリング中：{t}…", rendered_n: "{n} 件のスライドショーをレンダリングしました。", this_title: "このタイトル",
@@ -1597,8 +1609,10 @@ const I18N = {
     err_file_denied: "{path} を読み書きする権限がありません。",
     err_too_many_chapters: "このタイトルのチャプターは {n} 個です。このディスクでは 1 タイトル {max} 個までです（Blu-ray は 999 個）。", err_too_many_titles: "プロジェクトのタイトルは {n} 個です。このディスクでは {max} 個までです（Blu-ray は 999 個）。",
     err_folder_read_only: "{path} に書き込めません。このフォルダは読み出し専用です。", err_folder_read_only_hint: "書き込めるフォルダを出力先に選ぶか、このフォルダのアクセス権を変えてから、もう一度ビルドしてください。",
+    err_not_a_folder: "「{path}」はフォルダーではなくファイルです。", err_not_a_folder_hint: "フォルダーを指定して（ビルドのときは「出力フォルダー」）、もう一度試してください。",
     err_library_failed: "ディスクの書き出しが {library} で失敗しました（{detail}）。",
-    err_burn_failed: "ディスクへの書き込みに失敗しました。",
+    err_burn_failed: "ディスクへの書き込みに失敗しました。", err_no_burner: "ドライブが見つかりません。", err_no_burner_hint: "ドライブをつないで電源を入れてから、もう一度試してください。",
+    err_burn_too_big: "「{file}」は {size} あり、同じ種類でいちばん大きいディスク（{disc}）に入る {capacity} を超えています。",
     err_not_fit_full: "ディスクに入りません。音声、メニュー、ビットレートを決めたタイトルだけでディスクがいっぱいです。タイトルを短くするか、容量の大きいディスクにしてください。",
     warn_low_rate: "映像の平均ビットレートは {rate} Mbit/s です（1 枚に {hours} 時間分の映像）。{min} Mbit/s を下回ると、動きの速い場面がテレビでブロック状に崩れて見えることがあります。きれいに残すには、2 枚のディスクに分けてください。",
     warn_low_rate_bigger: "映像の平均ビットレートは {rate} Mbit/s です（1 枚に {hours} 時間分の映像）。{min} Mbit/s を下回ると、動きの速い場面がテレビでブロック状に崩れて見えることがあります。きれいに残すには、{bigger} のディスクを使うか、2 枚のディスクに分けてください。",
@@ -1634,7 +1648,7 @@ const I18N = {
     err_no_sound: "ファイルに、測れる音声がありません。",
     err_source_cut_off: "タイトル「{title}」：{file} は途中で切れています（コピーやダウンロードが途中で止まったときなど）。映像は {end} までのはずですが、{at} で終わります。", err_source_cut_off_hint: "ファイルをコピーし直すか、「開始と終了」で、足りない部分より前をタイトルの終わりにしてください。",
     err_title_cut_short: "タイトル「{title}」は {at} までしかエンコードされませんでしたが、ファイルは {end} まであります。終わりの部分がディスクに入らないため、ビルドを止めました。", err_title_cut_short_hint: "もう一度ビルドしてください。同じ所で止まるなら、ファイルのその部分を読み取れません。そこを再生して確かめ、書き出し直してください。",
-    err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。",
+    err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。コピーや録画が途中で止まったファイルかもしれません。もう一度コピーするか、別のファイルを使ってください。",
     err_sound_copied: "音声をそのままコピーするので（「AC-3 をそのままコピー」または DTS）、ずらしたり音量を変えたりできません。", err_burn_speed: "書き込み速度は「最大」か 1〜16 です。", err_cannot_link: "このファイルはリンクできません。読み込んでください（コピーされます）。", err_no_such_title: "プロジェクトにタイトル「{title}」はありません。",
     audio_delay: "音声のずれ（ミリ秒）", audio_gain: "音量（dB）", loudness: "ラウドネス", loudness_off: "録音のまま", loudness_23: "-23 LUFS（放送・ディスク向け）", loudness_16: "-16 LUFS（大きめ、Web 向け）",
     disc_audio_codec: "タイトルの音声形式", disc_audio_loud: "タイトルのラウドネス", disc_audio_hint: "タイトル側で指定していないすべてのタイトルに使います。そのままコピーする音声は元のまま、5.1ch のタイトルは AC-3 のままです。", disc_audio_codec_own: "ディスクの設定（{c}）", disc_audio_loud_own: "ディスクの設定（{l} LUFS）",
@@ -1660,10 +1674,10 @@ const I18N = {
     err_image_off_menu: "メニュー「{menu}」のボタン「{button}」の画像が画面からはみ出しています。小さくするか動かしてください。",
     err_label_off_menu: "メニュー「{menu}」のボタン「{button}」の文字が空か、画面の外にあります。",
     err_tools_missing: "oncemore に必要なプログラムがありません（{tools}）。", err_tools_missing_hint: "次のコマンドでインストールしてください。{install}",
-    err_tool_cannot_run: "{tool} を実行できません。", err_tool_failed: "{tool} が失敗しました。理由は下のログにあります。",
+    err_tool_cannot_run: "{tool} を実行できません。", tool_at: "{x}の処理", err_tool_failed: "{tool} が失敗しました。理由は下のログにあります。",
     err_busy: "ビルドが動いています。", err_busy_burn: "ディスクへの書き込みが動いています。", err_busy_transcode: "トランスコードが動いています。", err_busy_slideshows: "スライドショーを書き出しています。", err_busy_build_burn: "ビルドとディスクへの書き込みが動いています。", err_wait_job: "ビルドか変換が終わるまで待ってください。",
     queue: "キュー", queue_add: "キューに追加", queue_add_hint: "キューのビルドは 1 つずつ順に動きます。どのビルドも、順番が来たときに保存されているプロジェクトから作ります。ディスクへの書き込みはキューに入れられません。イメージを作ってから書き込んでください。",
-    queue_other: "ほかのプロジェクトを追加…", queue_clear: "終わったものを消す", queue_empty: "キューで待っているビルドはありません。", queue_up: "前へ", queue_down: "後ろへ", queue_remove: "キューから外す",
+    queue_other: "ほかのプロジェクトを追加…", queue_clear: "終わったものを消す", queue_empty: "キューで待っているビルドはありません。", queue_up: "前へ", queue_down: "後ろへ", queue_remove: "キューから外す", queue_again: "もう一度", queue_open: "このプロジェクトを開く",
     queue_waiting: "待機中", queue_running: "ビルド中", queue_done: "完了", queue_failed: "失敗", queue_cancelled: "中止", queue_iso: "イメージ", queue_folder: "フォルダー", queue_fast: "高速エンコード",
     cmd_queue: "プロジェクトをキューに追加…", fb_hint_queue: "プロジェクトのフォルダー（◉）を選びます。そのプロジェクトのオーサリングモードで、その出力フォルダーに、ビルドで選んだとおりイメージかフォルダーとして作ります。",
     busy_queue: "キューのプロジェクトをビルド中", ended_queue_ok: "キューのビルドが 1 つ終わりました", ended_queue_fail: "キューのビルドが 1 つ失敗しました",
@@ -2013,20 +2027,45 @@ function t(key, vars) {
 function errParams(p) {
   const out = {};
   for (const [k, v] of Object.entries(p || {})) out[k] = v === null || v === undefined ? "" : LANG === "ja" ? String(v).replace(/^line (\d+)$/, "$1 行目") : String(v);
+  // (a title, a menu, a button and a setting by the name the person sees, not the engine's id; §514)
+  const own = (P()?.menus || []).find((x) => x.id === menuId(out.menu))?.buttons || [];
+  if (out.title) out.title = titleName(out.title);
+  if (out.menu) out.menu = menuName(out.menu);
+  for (const k of ["button", "a", "b"]) if (p?.menu && out[k]) { const b = own.find((x) => x.id === out[k]); if (b) out[k] = buttonName(b); }
+  for (const k of ["key", "keys"]) if (out[k]) out[k] = out[k].split(", ").map((x) => (x.endsWith("transcode") ? asItIs() : settingName(x.split(".").pop()))).join(LANG === "ja" ? "、" : ", ");
+  if (out.tool) out.tool = toolName(out.tool);
   return out;
 }
+const menuId = (id) => String(id ?? "").replace(/~\d+$/, "");
+// a program and what it was at work on: "ffmpeg (title t3 for the web)"
+function toolName(x) {
+  const m = /^\S+ \((title|menu) ([^ ,)]+)[^)]*\)$/.exec(x);
+  return m ? t("tool_at", { x: t("err_at_" + m[1], { x: m[1] === "title" ? titleName(m[2]) : menuName(m[2]) }) }) : x;
+}
+// what the engine says, with those names in the place of its ids
+function inNames(w) {
+  const h = /^menu(?: '([^']+)'|s\[(\d+)\])/.exec(w), q = (x) => (LANG === "en" && x.includes("'") ? `"${x}"` : `'${x}'`);
+  const own = (h && (h[2] !== undefined ? P()?.menus?.[+h[2]] : (P()?.menus || []).find((x) => x.id === menuId(h[1])))?.buttons) || [];
+  const named = (id) => { const b = own.find((x) => x.id === id); return q(b ? buttonName(b) : id); };
+  return w.replace(/\bbutton '([^']+)'/g, (all, id) => `button ${named(id)}`).replace(/\bbuttons '([^']+)' and '([^']+)'/g, (all, a, b) => `buttons ${named(a)} and ${named(b)}`)
+    .replace(/\bmenu '([^']+)'/g, (all, id) => `menu ${q(menuName(id))}`).replace(/\btitle '([^']+)'/g, (all, id) => `title ${q(titleName(id))}`)
+    .replace(/\b\w+ \((?:title|menu) [^ ,)]+[^)]*\)/g, toolName);
+}
+// (in English its own words, a place at their head by its name too)
+const saidEn = (w) => inNames(w).replace(/^(?:(?:titles|menus|playlists)\[\d+\]|menu (?:'[^']*'|"[^"]*")|disc(?=\.))(?:\.[a-z_]+(?:\[\d+\])?)*/, pathText);
 function errFields(e) {
   if (e === null || e === undefined) return { message: "" };
   if (typeof e !== "object") return { message: String(e) };
   const d = e.data && typeof e.data === "object" && !Array.isArray(e.data) ? e.data : e;
-  return { message: String((e instanceof Error ? e.message : d.message ?? d.error ?? e.message) ?? ""), code: d.code, params: d.params, hint: d.hint };
+  return { message: String((e instanceof Error ? e.message : d.message ?? d.error ?? e.message) ?? ""), code: d.code, params: d.params, hint: d.hint, path: e.path };
 }
 function errText(e) {
-  const f = errFields(e), first = e?.data?.issues?.[0];
+  const f = errFields(e), room = e?.data || e, first = e?.data?.issues?.[0];
   if (first) return `${I18N.en["err_" + f.code] ? t("err_" + f.code) : f.message} ${errText(first)}`;   // (a project refused: what is wrong with it; §512)
-  if (LANG === "en") return f.message;
+  if (room?.problem === "no_space" && room.needed != null) return t("no_space", { need: fmtBytes(room.needed), free: fmtBytes(room.free), folder: room.folder });
+  if (LANG === "en" && f.code !== "trim_not_with") return saidProblem(f.message) ?? saidEn(f.message);
   if (f.code && I18N.en["err_" + f.code]) return t("err_" + f.code, errParams(f.params));
-  return schemaText(f.message) ?? f.message;
+  return schemaText(f.message) ?? saidProblem(f.message) ?? (/^scripts\./.test(f.path || "") ? saidProblem(`the script does not compile: ${f.message}`) : f.message);
 }
 // a check's warning in the app's language: the server gives the code and
 // values of the ones it can (summary.warning_codes, DECISIONS §196)
@@ -2034,9 +2073,25 @@ const VERY_LOW_RE = /^average video bitrate is only (\S+) Mbit\/s/;
 function warnText(w, codes) {
   const c = codes && codes[w], low = VERY_LOW_RE.exec(w);
   if (low) return t("warn_very_low", { rate: low[1] });
-  if (LANG === "en") return w;
+  if (LANG === "en") return saidEn(w);
   if (c && I18N.en["warn_" + c.code]) return t("warn_" + c.code, errParams(c.params));
-  return saidJa(w) ?? w;
+  return saidJa(inNames(w)) ?? w;
+}
+// where a warning is about, as gotoPath takes it, from what it begins with (a page's own buttons and texts are
+// counted on it; §514)
+function warnPath(w) {
+  const m = /^menu '([^']+)'(?:(?:: |, )(?:button '([^']+)'|text (\d+)\b)|\.[a-z_.]+)?/.exec(w || "");
+  if (!m) { const x = /^title '([^']+)'/.exec(w || ""); return x ? `title:${x[1]}` : w; }
+  const own = (P()?.menus || []).find((x) => x.id === menuId(m[1]));
+  if (!own || !(m[2] || m[3])) return m[0].replace(/(?:: |, ).*$/, "");
+  const page = pagesOf(own) > 1 ? Number(/~(\d+)$/.exec(m[1])?.[1] || 1) : 0, key = m[2] ? "buttons" : "texts", list = own[key] || [];
+  const j = m[2] ? list.findIndex((x) => x.id === m[2]) : list.indexOf(list.filter((x) => !page || !x.page || x.page === page)[m[3] - 1]);
+  return `menu '${m[1]}'${j < 0 ? "" : `.${key}[${j}]`}`;
+}
+// a warning in a list: its sentence in the page's language, and a button to the place it is about (§514)
+function warnLi(w, codes) {
+  const path = warnPath(w);
+  return pathPlace(path) ? `<li><span ${seen("press", "seen_path")}>${esc(warnText(w, codes))}</span> <button class="small" data-seen="path" data-path="${esc(path)}">${esc(t("open"))}</button></li>` : `<li>${esc(warnText(w, codes))}</li>`;
 }
 // What the engine says in English while it checks and builds (its warnings,
 // and the lines of a build's log), in Japanese (§476): [what it says, the
@@ -2098,10 +2153,10 @@ const SAID_JA = [
   [/^(.+)\.subtitles\[(\d+)\]: (.+) has no cues$/, (p, j, x) => `${saidAt(p)}：字幕ファイル「${x}」に字幕がありません。`],
   [/^(.+)\.subtitles\[(\d+)\]: (\S+) cue\(s\) start after the end of the video and will not show$/, (p, j, n) => `${saidAt(p)}：字幕 ${+j + 1} の ${n} 個は、映像が終わったあとの時刻なので表示されません。`],
   [/^(.+)\.subtitles\[(\d+)\]: (\S+) cue\(s\) do not fit on the picture at size (\S+) \(the first at (.+)\); they are drawn smaller$/, (p, j, n, z, at) => `${saidAt(p)}：字幕 ${+j + 1} の ${n} 個は、サイズ ${z} では画面に収まらないので小さく描きます（最初は ${at}）。`],
-  [/^(.+)\.audio: the copied picture \((\S+) Mbit\/s\) and the DTS-HD sound \(up to (\S+)\) may be more than a player reads; set transcode to encode the picture at up to (\S+) Mbit\/s$/, (p, a, b, c) => `${saidAt(p)}：そのまま使う映像（${a} Mbit/s）と DTS-HD の音声（最大 ${b} Mbit/s）を合わせると、プレーヤーが読み切れないかもしれません。「再エンコードしない」を外すと、映像を ${c} Mbit/s までにエンコードします。`],
+  [/^(.+)\.audio: the copied picture \((\S+) Mbit\/s\) and the DTS-HD sound \(up to (\S+)\) may be more than a player reads; set transcode to encode the picture at up to (\S+) Mbit\/s$/, (p, a, b, c) => `${saidAt(p)}：そのまま使う映像（${a} Mbit/s）と DTS-HD の音声（最大 ${b} Mbit/s）を合わせると、プレーヤーが読み切れないかもしれません。${sayEncode()}、映像を ${c} Mbit/s までにエンコードします。`],
   [/^(.+)\.transcode: the picture is encoded for the Blu-ray anyway: (.+)$/, (p, why) => `${saidAt(p)}：そのままでは Blu-ray に入れられないので、映像をエンコードします。理由：${why.split("; ").map((x) => saidBy(SAID_COPY, x) ?? x).join("、")}。`],
   [/^title '(.+)': its picture cannot be used as it is \((.+)\); it is encoded$/, (x) => `タイトル${saidQ(x)}：映像の途中に、そのままでは入れられない部分があるので、エンコードします。`],
-  [/^title '(.+)': the copied picture has (\S+) picture\(s\) bigger than a player reads in time; one may stop for a moment there\. Set transcode to encode it$/, (x, n) => `タイトル${saidQ(x)}：データ量がプレーヤーの読み取りに間に合わないコマが ${n} 個あります。そこで一瞬止まるプレーヤーがあるかもしれません。心配なら「再エンコードしない」を外してください。`],
+  [/^title '(.+)': the copied picture has (\S+) picture\(s\) bigger than a player reads in time; one may stop for a moment there\. Set transcode to encode it$/, (x, n) => `タイトル${saidQ(x)}：データ量がプレーヤーの読み取りに間に合わないコマが ${n} 個あります。そこで一瞬止まるプレーヤーがあるかもしれません。心配なら${sayEncode(true)}。`],
   [/^(.+)\.buttons\[(\d+)\]: ends at (\S+)s, after the title \((\S+)s\); shown to its end$/, (p, j, a, b) => `${saidAt(p)}：映像の上のボタン ${+j + 1} の終わり（${a} 秒）がタイトルの長さ（${b} 秒）を過ぎているので、最後まで表示します。`],
   [/^(playlists\[\d+\])\.order: a DVD plays the items as listed/, (p) => `${saidAt(p)}：DVD では一覧の順に再生します（シャッフルなどの順番は、Blu-ray とウェブ版だけで効きます）。`],
   [/^(.+)\.slideshow: (\S+) pictures need at least (\S+)s; the music \((\S+)s\) ends before them$/, (p, n, a, b) => `${saidAt(p)}：写真 ${n} 枚には ${a} 秒以上かかるので、音楽（${b} 秒）が先に終わります。`],
@@ -2109,7 +2164,7 @@ const SAID_JA = [
   [/^menu (.+): (\S+) buttons, more than the (\S+) a 16:9 DVD menu has/, (m, n, x) => `メニュー${saidQ(m)}のボタンは ${n} 個で、16:9 の DVD メニューの ${x} 個を超えています。4:3 のテレビでは、ハイライトがボタンからずれて表示されます。`],
   [/^(.+): the title is (\S+) s long; it is over before it can be seen$/, (p, x) => `${saidAt(p)}：長さが ${x} 秒しかなく、見る前に終わります。`],
   [/^(.+): (.+) has surround sound \((\S+) channels\); it is mixed to stereo/, (p, x, n) => `${saidAt(p)}：「${x}」はサラウンド（${n} チャンネル）ですが、ステレオに変換します。5.1 のまま入れるには、「チャンネル」で 5.1 を選びます。`],
-  [/^(.+)\.audio: the title has no sound, so (.+) (?:does|do) nothing$/, (p, x) => `${saidAt(p)}：音声がないため、音声の設定（${x}）は効きません。`],
+  [/^(.+)\.audio: the title has no sound, so (.+) (?:does|do) nothing$/, (p, x) => `${saidAt(p)}：音声がないため、音声の設定（${x.split(/, | and /).map((k) => settingName(k.split(".").pop())).join("、")}）は効きません。`],
   [/^(.+)\.audio\.delay_ms: (\S+) ms moves the sound out of the title/, (p, x) => `${saidAt(p)}：${x} ミリ秒のずれで音がタイトルの外に出るため、音声がありません。`],
   [/^(.+)\.audio\.gain_db: (\S+) dB after the loudness takes the peaks past full scale/, (p, x) => `${saidAt(p)}：ラウドネスをそろえたあとに ${x} dB 上げると音が割れるので、-1 dBFS より下に抑えます。`],
   [/^(.+)\.audio: 24-bit LPCM would (not let the titles fit on the disc|leave the picture less than the DVD needs of its rate), so the sound is written at 16 bits/, (p, x) => `${saidAt(p)}：LPCM を 24 ビットにすると${x.startsWith("not") ? "ディスクに収まらない" : "映像に回せるレートが足りない"}ため、16 ビットで書き込みます。`],
@@ -2140,7 +2195,7 @@ const SAID_JA = [
   [/^(.+)\.audio\.bitrate is ignored for lpcm/, (p) => `${saidAt(p)}：LPCM のビットレートは決まっているので、音声のビットレートの設定は使いません。`],
   [/^(.+)\.audio\.bitrate is ignored for dts/, (p) => `${saidAt(p)}：DTS は元のビットレートのままなので、音声のビットレートの設定は使いません。`],
   [/^(.+)\.audio\.bitrate (\S+)k is low for 5\.1/, (p, x) => `${saidAt(p)}：音声の ${x}k は 5.1 には低めです（384k か 448k がおすすめです）。`],
-  [/^(.+)\.audio\.(\S+) is for lpcm; it is ignored for (\S+)$/, (p, k, x) => `${saidAt(p)}：音声の設定 ${k} は LPCM 用なので、${x} では使いません。`],
+  [/^(.+)\.audio\.(\S+) is for lpcm; it is ignored for (\S+)$/, (p, k, x) => `${saidAt(p)}：音声の設定${settingName(k)}は LPCM 用なので、${x} では使いません。`],
   [/^(.+)\.end_action is only used with a loop count$/, (p) => `${saidAt(p)}：「再生終了後」は、ループの回数を決めたときだけ使います。`],
   [/^(.+): it neither moves, grows nor fades in$/, (p) => `${saidAt(p)}：動き・拡大・フェードインのどれもない動きが付いています。`],
   [/^(.+): its key frames neither move nor fade it$/, (p) => `${saidAt(p)}：キーフレームがありますが、動きもフェードもありません。`],
@@ -2259,34 +2314,191 @@ function schemaText(m) {
   for (const [re, say] of shapes) { const h = re.exec(m || ""); if (h) return say(h); }
   return null;
 }
+// What a project is refused with and no code says (§189), in the page's own words, as SAID_JA has them for the
+// warnings (§514): [what the engine says, in Japanese, and in English where its own words call a setting as the
+// project file does]. tests/test_early_build_514.py finds every one in the engine and fails for one that is not here.
+// How a picture is encoded after all, as the page has it: 1.6's tick box taken away, or the choice of three (§502).
+// `asks`: the person is asked to; else what then happens follows
+const sayEncode = (asks) => (LANG === "ja" ? (is2() ? `「${t("enc_how")}」を「${t("enc_true")}」に${asks ? "してください" : "すると"}` : `${settingName("transcode")}を外${asks ? "してください" : "すと"}`)
+  : is2() ? `Set “${t("enc_how")}” to “${t("enc_true")}”` : `Untick ${settingName("transcode")}`);
+const asItIs = () => (is2() ? (LANG === "ja" ? `「${t("enc_false")}」` : `“${t("enc_false")}”`) : settingName("transcode"));
+const settingName = (k) => (FIELD_LABELS[k] ? (LANG === "ja" ? "「" : "“") + t(FIELD_LABELS[k]).replace(/\s*[（(].*$/, "") + (LANG === "ja" ? "」" : "”")
+  : ERR_FIELDS.includes(k) ? t("err_f_" + k, { n: "" }).trim() : k);
+const whyNot = (l) => l.split("; ").map((x) => saidBy(SAID_COPY_DVD, x) ?? saidBy(SAID_COPY, x) ?? x).join("、");
+const SAID_COPY_DVD = [
+  [/^the video is (.+), not MPEG-2$/, (x) => `映像が MPEG-2 ではなく ${x} です`],
+  [/^the frame is (\S+), not (\S+)$/, (a, b) => `画面の大きさが ${b} ではなく ${a} です`],
+  [/^the picture is (\S+):1, not (\S+)$/, (a, b) => `画面の形が ${b} ではなく ${a}:1 です`],
+  [/^a group of pictures is (.+) frames long \(at most (.+) on a DVD\)$/, (x, n) => `キーフレームの間隔が ${x} フレームあります（DVD は ${n} フレームまで）`],
+  [/^the video bitrate is (.+) Mbit\/s \(at most 9\.8\)$/, (x) => `映像のビットレートが ${x} Mbit/s です（9.8 まで）`],
+  [/^the video \((.+) Mbit\/s\) and the sound \((.+) Mbit\/s\) are more than the 10\.08 Mbit\/s a DVD reads$/, (a, b) => `映像（${a} Mbit/s）と音声（${b} Mbit/s）を合わせると、DVD の上限の 10.08 Mbit/s を超えます`],
+];
+const SAID_REGISTER = { "a resume button": "「再生再開」のボタン", "links to a menu button": "メニューのボタンを選んで開くリンク", "returning to the last menu": "「直前のメニューに戻る」", "end-action overrides": "「再生終了後（上書き）」" };
+const SAID_PROBLEM = [
+  [/^cannot use the picture as it is: (.+)$/, (x) => `そのままでは入れられません（${whyNot(x)}）。${sayEncode()}、ビルドのときにエンコードします。`,
+    (x) => `It cannot go on the disc as it is: ${x}. ${sayEncode()}, and the build encodes it.`],
+  [/^angles are encoded to line up; the picture cannot be used as it is/, () => `アングルのあるタイトルは、切り替えの位置をそろえるためにエンコードします。${sayEncode(true)}。`,
+    () => `A title with angles is encoded, so that they line up. ${sayEncode()}.`],
+  [/^the picture is not encoded \(transcode: false\)$/, () => `${asItIs()}にしたタイトルでは、この設定は使えません。`, () => (is2() ? `This setting is not for a title set to ${asItIs()}.` : `This setting is not for a title with ${asItIs()} ticked.`)],
+  [/^only a title from one video file can use its picture as it is$/, () => `${asItIs()}は、動画ファイル 1 つのタイトルで使えます。`],
+  [/^buttons over a title are for DVD; a Blu-ray title has none yet$/, () => "映像の上のボタンは DVD 用です。Blu-ray にするには、このタイトルのボタンを外してください。",
+    () => "Buttons over the picture are for DVD. For a Blu-ray, remove this title's buttons."],
+  [/^navigation scripts \(commands:\.\.\.\) are for DVD/, () => "ナビゲーションスクリプトは DVD 用で、Blu-ray とウェブ版では使えません。スクリプトを外すか、DVD にしてください。",
+    () => "Navigation scripts are for DVD; a Blu-ray and the web version have none yet."],
+  [/^the script does not compile: (.+)$/, (x) => `スクリプトに誤りがあります：${x}`],
+  [/^the scripts use (\S+) variables \((.+)\) and this disc leaves (\S+) player registers free/, (n, x, m) => `スクリプトの変数が ${n} 個あり（${x}）、このディスクで使えるのは ${m} 個です。変数を減らすか、「${t("remember_button")}」を外したメニューを増やしてください。`],
+  [/^(.+?) needs? one free player register, and this disc uses them all/, (x) => `プレーヤーの記憶場所が足りず、${SAID_REGISTER[x] || x}を使えません。「${t("remember_button")}」を外したメニューを増やしてください。`],
+  [/^the fade-out of (\S+)s starts before the loop point (\S+)s: the menu is (\S+)s long$/, (a, b, c) => `フェードアウト（${a} 秒）が、繰り返しの開始位置（${b} 秒）より前から始まります。メニューの長さは ${c} 秒です。`],
+  [/^(the fade-in ending at|loop point) (\S+)s must be at least 0\.5 s before the end of the menu \((\S+)s\)$/, (x, a, b) => `${x === "loop point" ? "繰り返しの開始位置" : "フェードインの終わり"}（${a} 秒）は、メニューの終わり（${b} 秒）より 0.5 秒以上前にしてください。`],
+  [/^(.+) is (\S+)s, shorter than the title \((\S+)s\); every angle plays as long as the source$/, (x, a, b) => `「${x}」は ${a} 秒で、タイトル（${b} 秒）より短いため、アングルに使えません。`],
+  [/^angles are for a title from one video file$/, () => "アングルを付けられるのは、動画ファイル 1 つのタイトルだけです。"],
+  [/^closed captions need 29\.97 fps video/, () => `クローズドキャプションは 29.97 fps の映像に付きます。このタイトルは映画の 24 コマなので、${settingName("scan")}で「${t("scan_interlaced")}」を選んでください。`,
+    () => `Closed captions need 29.97 fps video, and this title is film. Choose “${t("scan_interlaced")}” for ${settingName("scan")}.`],
+  [/^(.+): DTS at (\S+); a DVD takes DTS up to (\S+)$/, (x, a, b) => `「${x}」の DTS は ${a} です。DVD に入るのは ${b} までなので、音声の形式を AC-3 か LPCM にしてください。`],
+  [/^(.+): the DTS-HD stream's packets cannot be read$/, (x) => `「${x}」の DTS-HD の音声を読み取れません。音声の形式を AC-3 か LPCM にしてください。`],
+  [/^the (.+) source has (\S+) channel\(s\); set audio\.channels to (\S+) to copy it$/, (x, a, b) => `元の ${x} の音声は ${a} チャンネルです。そのままコピーするには、${settingName("channels")}で「${t(b === "2" ? "stereo" : "surround")}」を選んでください。`,
+    (x, a, b) => `The ${x} sound has ${a} channel(s). To copy it, choose “${t(b === "2" ? "stereo" : "surround")}” for ${settingName("channels")}.`],
+  [/^(.+) audio stream (\S+) is (.*); only 48 kHz (\S+) can be copied .*?(turn off audio\.passthrough)?\)$/, (x, n, a, k, off) => `「${x}」の音声（ストリーム ${n}）は ${a} です。そのままコピーできるのは 48 kHz の ${k} だけです。${off ? `${settingName("passthrough")}を外してください。` : "音声の形式を AC-3 か LPCM にしてください。"}`,
+    (x, n, a, k, off) => `The sound of ${x} (stream ${n}) is ${a}; only 48 kHz ${k} can be copied. ${off ? `Untick ${settingName("passthrough")}.` : "Choose AC-3 or LPCM to encode it."}`],
+  [/^(.+) audio stream (\S+) is DTS Express/, (x, n) => `「${x}」の音声（ストリーム ${n}）は DTS Express で、そのままコピーできません。音声の形式を AC-3 か LPCM にしてください。`],
+  [/^(.+) has no audio stream to copy \(turn off audio\.passthrough\)$/, (x) => `「${x}」には音声がありません。${settingName("passthrough")}を外してください。`, (x) => `${x} has no sound to copy. Untick ${settingName("passthrough")}.`],
+  [/^(.+) has (\S+) audio stream\(s\); stream (\S+) does not exist$/, (x, n, m) => `「${x}」の音声は ${n} 個で、ストリーム ${m} はありません（0 から数えます）。`],
+  [/^(\S+) audio tracks; an? (\S+) title has at most (\S+) \(a Blu-ray (\S+)\)$/, (n, x, m, b) => `音声トラックが ${n} 本あります。${x} の 1 タイトルに入るのは ${m} 本までです（Blu-ray は ${b} 本）。`],
+  [/^(\S+) (\S+) tracks need (\S+) Mbit\/s; DVD allows 9\.8 Mbit\/s in total/, (n, x, a) => `${x.toUpperCase()} の音声トラック ${n} 本で ${a} Mbit/s になり、映像の分が残りません（DVD は合わせて 9.8 Mbit/s まで）。トラックを減らすか、音声の形式を AC-3 にしてください。`],
+  [/^only AC-3 or DTS audio can be copied unchanged$/, () => "そのままコピーできる音声は、AC-3 と DTS だけです。"],
+  [/^DTS is copied from the sources; it cannot be encoded$/, () => "DTS は元の音声をそのままコピーするもので、新しく作ることはできません。"],
+  [/^must be ac3, lpcm or dts$/, () => "AC-3、LPCM、DTS のどれかにしてください。"],
+  [/^5\.1 needs AC-3; LPCM is stereo only$/, () => "5.1ch にできるのは AC-3 です。LPCM はステレオだけです。"],
+  [/^a title made of clips uses the clips' own sound/, () => "クリップをつなぐタイトルの音声はクリップのものです。音声トラックは追加できません。"],
+  [/^clips are joined, so their sound is encoded again/, () => `クリップをつなぐタイトルの音声は、作り直します。形式を AC-3 か LPCM にして、${settingName("passthrough")}は外してください。`],
+  [/^a picture is for a title from a sound file$/, () => "静止画を付けられるのは、音声ファイルのタイトルだけです。"],
+  [/^starts after the end of the file \((\S+)s\)$/, (x) => `開始が、動画の終わり（${x} 秒）より後ろにあります。`],
+  [/^no video stream$/, () => t("err_no_video")],
+  [/^a still picture has no in or out; give its duration$/, () => "静止画には開始と終了がありません。表示秒数を決めてください。"],
+  [/^duration and fit are for still pictures; a video is trimmed with in and out$/, () => "表示秒数と「拡大・縮小」は静止画用です。動画は開始と終了で決めます。", () => "Seconds and fit are for still pictures. A video is trimmed with its start and end."],
+  [/^must be 0\.5 s or more$/, () => "0.5 秒以上にしてください。"],
+  [/^the subtitles use (\S+) subpicture colours \(a DVD title has 16\)/, (n) => `字幕に ${n} 色使っています。DVD の 1 タイトルで使えるのは 16 色までなので、字幕の画像の色を減らしてください。`],
+  [/^a title with buttons over its picture cannot have subtitles yet/, () => "映像の上にボタンのあるタイトルには、字幕を付けられません。ボタンか字幕のどちらかを外してください。"],
+  [/^(\S+) buttons at (\S+) s \(at most 36 at a time\)$/, (n, at) => `${at} 秒のところでボタンが ${n} 個あります。同時に出せるのは 36 個までです。`],
+  [/^buttons appear or go at (\S+) s and (\S+) s, .+ leave at least (\S+) s between them/, (a, b, n) => `${a} 秒と ${b} 秒で、ボタンの出入りかチャプターが近すぎます。${n} 秒以上あけてください。`],
+  [/^the button \(.+\) is not inside the (.+) picture$/, () => "ボタンが画面からはみ出しています。画面の中に動かしてください。"],
+  [/^another button of the title is ('.+'|".+")$/, (x) => `このタイトルには、同じ ID のボタン${saidQ(x)}がもう 1 つあります。`],
+  [/^buttons (\S+)-(\S+): a remote's number keys go to 99$/, (a, b) => `ボタンの番号が ${a}〜${b} になります。リモコンの数字で選べるのは 99 番までです。`],
+  [/^needs a loop point \(or a fade-in\) to wait for$/, () => "繰り返しの開始位置か、フェードインを決めてください。"],
+  [/^button ('.+'|".+") is on page (\S+) only$/, (x, n) => `ボタン${saidQ(x)}があるのは ${n} ページ目だけです。`],
+  [/^the menu has (\S+) pages?$/, (n) => `このメニューは ${n} ページです。`],
+  [/^\(.+\) runs off the (.+) menu$/, () => "メニューの画面からはみ出しています。"],
+  [/^a button has a highlight picture or a drawn highlight, not both$/, () => "ハイライトは、画像か「描いた図形」のどちらか 1 つにしてください。"],
+  [/^only for a "drawn" highlight/, () => "範囲を決めるのは、ハイライトが「描いた図形」のときだけです。"],
+  [/^a "drawn" highlight needs its highlight_area/, () => "「描いた図形」のハイライトには、範囲が必要です。", () => "A highlight drawn as a shape needs its area."],
+  [/^"underline" is for text buttons/, () => "下線のハイライトは文字のボタン用です。画像のボタンでは、枠か形を選んでください。"],
+  [/^a picture mask is for a still thumbnail/, () => "画像のマスクは、動かないサムネイル用です。動くサムネイルでは、角丸か楕円を選んでください。"],
+  [/^a thumbnail needs a title:\.\.\. or chapter:\.\.\. action$/, () => "リンク先の絵を出すには、リンク先をタイトルかチャプターにしてください。", () => "To show its picture, link the button to a title or a chapter."],
+  [/^a text moves and fades in; only a picture grows$/, () => "文字に付けられるのは移動とフェードインです。大きさが変わるのは画像だけです。"],
+  [/^the crop goes past the picture's edge/, () => "切り抜きが、画像の端からはみ出しています。"],
+  [/^a slideshow advanced by hand has at most (\S+) pictures on a DVD \(this one has (\S+);/, (n, m) => `手動で送るスライドショーに入る写真は、DVD では ${n} 枚までです（いまは ${m} 枚。Blu-ray なら 999 枚まで）。`],
+  [/^a slideshow has its own fit and background_color$/, () => "スライドショーの「拡大・縮小」と「背景色」は、スライドショーの設定で決めます。", () => "A slideshow has a fit and a background colour of its own."],
+  [/^every slide must be longer than the cross-fade$/, () => "写真の表示秒数は、どれもクロスフェードより長くしてください。"],
+  [/^needs music \(audio\)$/, () => "先に音楽を選んでください。", () => "Choose music first."],
+  [/^is for a slideshow advanced by hand/, () => "手動で送るスライドショー用の設定です。", () => "This is for a slideshow advanced by hand."],
+  [/^a slideshow advanced by hand changes pictures with cuts$/, () => "手動で送るスライドショーでは、切り替えの効果は使えません。"],
+  [/^a slideshow advanced by hand has no music$/, () => "手動で送るスライドショーには、音楽を付けられません。"],
+  [/^('.+'|".+"): a title has at most 999 chapters$/, (x) => `${saidQ(x)}：1 つのタイトルのチャプターは 999 個までです。`],
+  [/^('.+'|".+") is not <title>, <title>:<n> or <title>:<first>-<last>$/, (x) => `${saidQ(x)}は、タイトルでもチャプターでもありません。`, (x) => `${x} is neither a title nor a chapter.`],
+  [/^title ('.+'|".+") has chapters 1-(\S+); (\S+) is not a range of them$/, (x, n, r) => `タイトル${saidQ(x)}のチャプターは 1〜${n} です。${r} はその中にありません。`],
+  [/^title ('.+'|".+") has (\S+) chapters$/, (x, n) => `タイトル${saidQ(x)}のチャプターは ${n} 個です。`],
+  [/^('.+'|".+") cannot be filled in for chapter (\S+): (.+)$/, (x, n) => `${saidQ(x)}という書き方は、${n} 番目のチャプターで使えません。`],
+  [/^takes \{p\} \(the page\) and \{pages\} \(how many\)/, () => "使えるのは、{p}（何ページ目か）と {pages}（全部で何ページか）だけです。"],
+  [/^(\S+) chapters a page do not fit with/, (n) => `1 ページに ${n} 個のチャプターは入りません。文字を小さくするか、1 ページの数を減らしてください。`],
+  [/^is a title's own/, () => "この設定は、タイトルごとのチャプターメニューで決めます。", () => "Set this in each title's own chapter menu."],
+  [/^(\S+) stream (\S+) is ('.+'|".+") in another title;/, (k, n, x) => `${n} 本目の${{ audio: "音声", subtitle: "字幕" }[k.toLowerCase()] || k}の言語が、ほかのタイトルでは${saidQ(x)}です。言語はディスクのすべてのタイトルで同じにしてください。`],
+  [/^on a disc with several titlesets, an end action that goes to a chapter needs a menu/, () => "「再生終了後」でチャプターへ進むには、ディスクにメニューが 1 つ必要です。", () => "To go on to a chapter after a title, the disc needs a menu."],
+  [/^a link transition is a video \(a still picture cannot play\)$/, () => "リンクトランジションに使えるのは動画です。静止画は使えません。"],
+  [/^a link transition needs a link to a menu, title, chapter, playlist or play all$/, () => "リンクトランジションが使えるのは、メニュー・タイトル・チャプター・プレイリストへのリンクと「すべて再生」です。"],
+  [/^an override needs a title:\.\.\. or chapter:\.\.\. action$/, () => `「${t("override")}」が使えるのは、タイトルかチャプターへのボタンです。`, () => `“${t("override")}” is for a button that links to a title or a chapter.`],
+  [/^already a stream button: use the action alone$/, () => "音声や字幕を切り替えるボタンに、別の切り替えを重ねることはできません。", () => "This button already switches the sound or the subtitles."],
+  [/^chapter actions are not allowed here$/, () => "ここではチャプターを選べません。", () => "A chapter cannot be chosen here."],
+  [/^lastmenu is only for the end of titles and playlists/, () => "「直前のメニューに戻る」を選べるのは、タイトルとプレイリストの「再生終了後」だけです。", () => "Back to the last menu is only for the end of a title or a playlist."],
+  [/^page:\.\.\. is for the buttons of a menu with pages$/, () => "ページへのリンクは、ページのあるメニューのボタンで使います。", () => "A link to a page is for the buttons of a menu with pages."],
+  [/^commands:\.\.\. runs on a menu's or a title's button/, () => "コマンドを動かせるのは、ボタン、メニューの時間切れ、タイトルとプレイリストの「再生終了後」です。", () => "Commands run on a button, a menu's time-out, or the end of a title or playlist."],
+  [/^('.+'|".+") is not a remote key oncemore can turn off/, (x) => `${saidQ(x)}は、使えなくできるリモコンのキーではありません。`],
+  [/^VIDEO_TS \/ AUDIO_TS are made by oncemore$/, () => "VIDEO_TS と AUDIO_TS は oncemore が作るので、追加できません。"],
+  [/^this needs oncemore (\S+?);/, (x) => `これには oncemore ${x} が必要です。`],
+  [/^invalid time (.+?)(?:: .+)?$/, (x) => `${saidQ(x)}は時刻として読めません。0:01:30 のように入れてください。`],
+  [/^time must not be negative$/, () => "時刻は 0 以上にしてください。"],
+  [/^time must be a number or string$/, () => "時刻を 0:01:30 のように入れてください。"],
+  [/^invalid bitrate(?: (.+?)(?:: .+)?)?$/, (x) => `ビットレートは、192k のように入れてください${x ? `（いまは${saidQ(x)}）` : ""}。`],
+  [/^(.+) is not a timecode \(hh;mm;ss;ff or hh:mm:ss:ff\)$/, (x) => `${saidQ(x)}はタイムコード（時:分:秒:フレーム）として読めません。`],
+  [/^(.+): minutes and seconds go to 59$/, (x) => `${saidQ(x)}：分と秒は 59 までです。`],
+  [/^(.+): frame (\S+) of (\S+)$/, (x, f, n) => `${saidQ(x)}：1 秒は ${n} フレームなので、フレームの ${f} はありません。`],
+  [/^(.+): (?:(?:line (\d+)|subtitle (\d+)|bad (?:SRT timing|ASS dialogue) line): .+|not a (?:WebVTT|Scenarist caption) file .+|no \[Events\] Format line: .+|no subtitles.*|cannot decode subtitle file)$/s,
+    (x, n, c) => `「${x.split("/").pop()}」を字幕として読めません${n ? `（${n} 行目）` : c ? `（${c} 番目の字幕）` : ""}。字幕のファイルかどうかを確かめ、UTF-8 で保存し直してください。`],
+  [/^the sound leaves (\S+) Mbit\/s for the picture \(AVCHD's/, (x) => `音声が大きく、映像に ${x} Mbit/s しか残りません（AVCHD は合わせて 24 Mbit/s まで）。音声の形式を AC-3 にするか、トラックを減らしてください。`],
+  [/^the picture is used as it is at (\S+) Mbit\/s; AVCHD allows (\S+) with this sound$/, (a, b) => `そのまま入れる映像が ${a} Mbit/s あり、この音声と一緒に AVCHD に入る ${b} Mbit/s を超えています。${sayEncode(true)}。`,
+    (a, b) => `The picture is ${a} Mbit/s, and AVCHD allows ${b} with this sound. ${sayEncode()}.`],
+  [/^AVCHD sound is AC-3 or LPCM, not DTS$/, () => "AVCHD の音声は AC-3 か LPCM です。DTS は使えません。"],
+];
+// (each reason why a picture cannot be used as it is is a problem of its own to the engine, and one to the person)
+function inOne(issues) {
+  const head = "cannot use the picture as it is: ", out = [];
+  for (const i of issues || []) {
+    const had = i.message?.startsWith(head) && out.find((x) => x.path === i.path && x.message?.startsWith(head));
+    if (had) had.message += "; " + i.message.slice(head.length); else out.push({ ...i });
+  }
+  return out;
+}
+function saidProblem(m) {
+  for (const [re, ja, en] of SAID_PROBLEM) { const h = re.exec(m || ""); if (h) return (LANG === "en" ? en : ja)?.(...h.slice(1)) ?? null; }
+  return null;
+}
 // A place in the project as people name it: titles[0].source is the video of
-// the title "show" (the path itself stays in the tooltip). English shows the
-// path as it is.
+// the title "show" (the path itself stays in the tooltip). In English too (§514).
 const ERR_FIELDS = ["source", "chapters", "buttons", "audio_tracks", "subtitles", "clips", "angles", "audio", "background",
   "background_video", "video_bitrate", "texts", "items", "font", "fade_in", "fade_out", "loop_point", "default_button",
   "end_action", "action", "layer_break", "first_play"];
+// (and a setting by the name it has in Properties)
+const FIELD_LABELS = { get transcode() { return is2() ? "enc_how" : "no_transcode"; }, captions: "captions", slideshow: "slideshow", in: "trim_start", out: "trim_end", start: "tbtn_from", end: "tbtn_to", scan: "scan",
+  fit: "fit", background_color: "background_color", picture: "picture", codec: "codec", bitrate: "bitrate", channels: "channels", passthrough: "passthrough", lpcm_bits: "lpcm_bits",
+  dither: "dither", loudness: "loudness", gain_db: "audio_gain", delay_ms: "audio_delay", lang: "language", stream: "stream", page: "pages", pages: "pages", nav: "nav", override: "override",
+  transition: "transition", transition_effect: "transition_effect", transition_duration: "transition_duration", highlight: "highlight_style", highlight_area: "highlight_style",
+  button_offset: "button_offset", buttons_at_loop: "buttons_at_loop", return_to: "return_to", remote_menu: "menu_key", chapter_menu: "chapter_menu", auto_chapter_menu: "chapter_menu", rom_files: "rom_files" };
+// a button the engine names by its menu, or by its transition's file, as the project lists it
+function asListed(path) {
+  const s = String(path || ""), at = /^menu '([^']*)' button '([^']*)'/.exec(s), file = /^transition '([^']*)'$/.exec(s);
+  if (at || file) for (const m of P()?.menus || []) for (const [j, b] of (m.buttons || []).entries()) {
+    if (at && m.id === menuId(at[1]) && b.id === at[2]) return `menu '${at[1]}'.buttons[${j}]${s.slice(at[0].length)}`;
+    if (file && b.transition?.split("/").pop() === file[1]) return `menu '${m.id}'.buttons[${j}].transition`;
+  }
+  return s;
+}
 function pathText(path) {
-  if (!path || LANG === "en") return path || "";
+  if (!path) return "";
   const p = P() || {}, parts = [];
   const byId = (list, id) => (list || []).find((x) => x.id === id);
-  let s = String(path), m, owner = null;
+  let s = asListed(path), m, owner = null;
   if ((m = /^titles\[(\d+)\]/.exec(s))) { owner = p.titles?.[+m[1]]; parts.push(t("err_at_title", { x: owner?.name || owner?.id || +m[1] + 1 })); }
   else if ((m = /^title:(.+)$/.exec(s))) { const x = byId(p.titles, m[1]); parts.push(t("err_at_title", { x: x?.name || m[1] })); }
   else if ((m = /^menus\[(\d+)\]/.exec(s))) { owner = p.menus?.[+m[1]]; parts.push(t("err_at_menu", { x: owner?.id || +m[1] + 1 })); }
-  else if ((m = /^menu '([^']*)'/.exec(s)) || (m = /^menu:(.+)$/.exec(s))) { owner = byId(p.menus, m[1]); parts.push(t("err_at_menu", { x: m[1] })); }
+  else if ((m = /^menu '([^']*)'/.exec(s)) || (m = /^menu "([^"]*)"/.exec(s)) || (m = /^menu:(.+)$/.exec(s))) { owner = byId(p.menus, menuId(m[1])); parts.push(t("err_at_menu", { x: menuName(m[1]) })); }
   else if ((m = /^playlists\[(\d+)\]/.exec(s))) parts.push(t("err_at_playlist", { x: p.playlists?.[+m[1]]?.id || +m[1] + 1 }));
   else if ((m = /^playlist:(.+)$/.exec(s))) parts.push(t("err_at_playlist", { x: m[1] }));
   else if ((m = /^disc(?=\.|$)/.exec(s))) parts.push(t("err_at_disc"));
+  else if ((m = /^scripts\.([\w-]+)/.exec(s))) parts.push(t("fx_script", { id: m[1] }));
   else return s;
   s = s.slice(m[0].length);
-  for (let f; (f = /^\.([a-z_]+)(?:\[(\d+)\])?/.exec(s)) && ERR_FIELDS.includes(f[1]); s = s.slice(f[0].length)) {
+  // (a title with a start and an end is a clip to the engine, and its video to the person; §514)
+  if (owner && !owner.clips) s = s.replace(/^\.clips\[0\]/, "");
+  for (let f; (f = /^\.([a-z_]+)(?:\[(\d+)\])?/.exec(s)) && (ERR_FIELDS.includes(f[1]) || FIELD_LABELS[f[1]]); s = s.slice(f[0].length)) {
     const j = f[2] === undefined ? null : +f[2];
+    if (!ERR_FIELDS.includes(f[1])) { parts.push(settingName(f[1])); if (f[1] === "slideshow") s = f[0]; owner = null; continue; }
     const b = f[1] === "buttons" && j !== null ? owner?.buttons?.[j] : null;
-    const n = b ? buttonName(b) : j === null ? "" : j + 1;
+    // (the first angle is the title's own video, and the list has the others)
+    const n = b ? buttonName(b) : j === null ? "" : f[1] === "angles" ? j + 2 : j + 1;
     parts.push(t("err_f_" + f[1], { n }).replace(/「」|""|\s+$/g, ""));
     owner = null;
   }
-  return parts.join(t("err_path_sep")) + (s ? ` (${s.replace(/^\./, "")})` : "");
+  if (s === ".file") s = "";                // (a track's or a picture's own file: that is the track, or the picture)
+  return parts.join(t("err_path_sep")).replace(/(\d)(の)/g, "$1 $2") + (s ? ` (${s.replace(/^\./, "")})` : "");
 }
 
 // ---------------------------------------------------------------- state
@@ -2642,6 +2854,9 @@ const allMenuIds = () => [...(P()?.menus || []).map((m) => m.id), ...generatedMe
 // its name. The id stays as a tooltip or in Properties.
 function menuName(id) {
   if ((P()?.menus || []).some((m) => m.id === id)) return id;
+  // (a page of a menu with pages, which the engine makes as a menu of its own: "second~2"; §514)
+  const pg = /^(.+)~(\d+)$/.exec(id), whole = pg && (P()?.menus || []).find((m) => m.id === pg[1]);
+  if (whole) return `${whole.id} ${pg[2]}/${pagesOf(whole)}`;
   const all = generatedMenus(), g = all.find((x) => x.id === id);
   if (!g) return id;
   const pages = all.filter((x) => x.title === g.title);
@@ -3350,8 +3565,8 @@ async function followTranscode(id, kind = "transcode") {
         if (ev.event === "step" && ev.item) { S.transcoding.i = (S.transcoding.i || 0) + 1; S.transcoding.item = ev.item; S.transcoding.text = ssText(); }
         if (ev.event === "progress" && ev.item) S.transcoding.text = `${ssText()} ${Math.round(ev.fraction * 100)}%`;
       } else {
-        if (ev.event === "step" && ev.item) S.transcoding.text = `${t("transcoding")} ${ev.item}`;
-        if (ev.event === "progress") S.transcoding.text = `${t("transcoding")} ${ev.item || ""} ${Math.round(ev.fraction * 100)}%`;
+        if (ev.event === "step" && ev.item) S.transcoding.text = `${t("transcoding")} ${titleName(ev.item)}`;
+        if (ev.event === "progress") S.transcoding.text = `${t("transcoding")} ${titleName(ev.item || "")} ${Math.round(ev.fraction * 100)}%`;
       }
       if (ev.event === "error" && ev.cancelled) cancelled = true;
       if (ev.event === "error" && !ev.cancelled) S.transcoding.error = jobError(ev);
@@ -3526,11 +3741,23 @@ function menuCheckLater() {
     } catch (e) { console.error(e); }
   }, 500);
 }
+// What the last check or build found (the check at each save reads no files), for the status bar: until one goes
+// well, or the project, the format to build or a file changes (§514)
+function keepFound(issues, of = JSON.stringify(S.project)) {
+  S.lastFound = issues?.length ? { of, fmt: buildFormat(), issues: inOne(issues), media: Object.fromEntries(S.media.map((m) => [m.path, m.bytes])) } : null;
+  renderStatus();
+}
+function foundLately(issues) {
+  const l = S.lastFound, had = new Set(issues.map((x) => x.path));
+  if (!l || l.fmt !== buildFormat() || l.of !== JSON.stringify(S.project) || S.media.some((m) => l.media[m.path] !== m.bytes)) return issues;
+  return [...issues, ...l.issues.filter((x) => !had.has(x.path))];
+}
 function renderStatus() {
   const bar = $("#statusbar");
-  if (!P()) { bar.textContent = S.dir; return; }
+  const burn = burnSays() && `<button class="small" id="st-burn" data-seen="cmd" data-cmd="burn_image" title="${esc(t("st_burn_hint"))}">${esc(burnSays())}</button>`;
+  if (!P()) { bar.textContent = S.dir; if (burn) bar.insertAdjacentHTML("afterbegin", burn); return; }
   const mc = S.menuCheck || {};
-  const issues = [...(S.check?.issues || []), ...(mc.issues || [])];
+  const issues = foundLately([...(S.check?.issues || []), ...(mc.issues || [])]);
   // (a menu nothing leads to is one warning for all its pages, in the app's words, with a way to it; §451)
   const nav = S.check?.navigation || [], said = new Set(nav.map((n) => `${n.path}: ${n.message}`));
   const lost = assistProblems(nav).filter((x) => x.warn), rest = [...(S.check?.warnings || []).filter((w) => !said.has(w)), ...(mc.warnings || [])];
@@ -3543,7 +3770,7 @@ function renderStatus() {
   bar.innerHTML = `${issues.length ? `<button class="small err" id="st-issues">⚠ ${esc(t("issues_show", { n: issues.length }))}</button>` : `<span class="ok" id="st-issues" role="button" tabindex="0" title="${esc(t("st_ok_hint"))}">✓ ${esc(t("no_issues"))}</span>`}
     ${warns.length ? `<span class="warn" id="st-warnings" role="button" tabindex="0">⚠ ${esc(t("n_warnings", { n: warns.length }))}</span>` : ""}
     ${miss.length ? `<span class="warn">${esc(t("tools_missing", { t: miss.join(", ") }))} — <span class="mono">${esc(tl.install || "")}</span></span>` : ""}
-    ${S.transcoding ? `<span class="busy" id="st-transcode">${esc(S.transcoding.text)}${S.transcoding.elapsed != null ? ` · ${esc(jobTimes(S.transcoding))}` : ""}</span>
+    ${burn}${S.transcoding ? `<span class="busy" id="st-transcode">${esc(S.transcoding.text)}${S.transcoding.elapsed != null ? ` · ${esc(jobTimes(S.transcoding))}` : ""}</span>
       ${S.transcoding.pausable || S.transcoding.paused ? `<button class="small" id="st-pause" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.paused ? "resume_job" : "pause_job")}</button>` : ""}
       <button class="small" id="st-cancel" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
     ${S.pasteNote ? `<span id="st-paste" title="${esc(S.pasteNote)}">${esc(S.pasteNote)}</span>${S.noteUndo && S.noteUndo === S.undo.length ? ` <button class="small" id="st-undo">${esc(t("cmd_undo"))}</button>` : ""}` : ""}
@@ -3556,7 +3783,7 @@ function renderStatus() {
   const sw = $("#st-warnings");
   if (sw) sw.onclick = sw.onkeydown = (ev) => {
     if (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ") return;
-    openModal(`<h2>${esc(t("warnings"))}</h2><ul class="issues">${lost.map((x, i) => `<li><span ${seen("press", "seen_path")}>${esc(x.text)}</span> <button class="small" data-warn-go="${i}">${esc(t("open"))}</button></li>`).join("")}${rest.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`);
+    openModal(`<h2>${esc(t("warnings"))}</h2><ul class="issues">${lost.map((x, i) => `<li><span ${seen("press", "seen_path")}>${esc(x.text)}</span> <button class="small" data-warn-go="${i}">${esc(t("open"))}</button></li>`).join("")}${rest.map((w) => warnLi(w, S.check?.summary?.warning_codes)).join("")}</ul>`);
     document.querySelectorAll("#modal-body [data-warn-go]").forEach((b) => (b.onclick = () => {
       closeModal(); gotoProblem(lost[Number(b.dataset.warnGo)]);
     }));
@@ -3600,7 +3827,9 @@ function idProblem(nid, current, taken) {
   return null;
 }
 function showIssues(issues, title) {
-  const have = new Set(S.media.map((m) => m.path)), missing = P() ? [...assetRefs().keys()].filter((r) => !have.has(r)) : [];
+  issues = inOne(issues);
+  const have = new Set(S.media.map((m) => m.path)), unread = issues.filter((i) => i.code === "cannot_read").map((i) => i.params?.file);
+  const missing = P() ? [...assetRefs().keys()].filter((r) => !have.has(r) || unread.includes(r.split("/").pop())) : [];
   // chapters after the end (a shorter video put in): one line a title, with
   // what to do about them (§459)
   const past = new Map();
@@ -4282,21 +4511,22 @@ const SEEN_STAYS = ["reveal", "press", "frame", "releases"];
 // Where a problem's path (titles[0].source, menus[1].buttons[2], disc.label) is
 // put right: pathPlace, what it is in, or null when it is nowhere in the project
 function pathPlace(path) {
-  const p = P(), s = String(path || ""), at = (list, m, k) => (m[1] !== undefined ? (list || [])[+m[1]] : (list || []).find((x) => x.id === m[k]));
+  const p = P(), s = asListed(path), at = (list, m, k) => (m[1] !== undefined ? (list || [])[+m[1]] : (list || []).find((x) => x.id === m[k]));
   let m, x;
   if (!p) return null;
   if ((m = /^titles\[(\d+)\]|^title:([\w-]+)/.exec(s)) && (x = at(p.titles, m, 2))) return { view: "title", id: x.id, rest: s.slice(m[0].length) };
   if ((m = /^menus\[(\d+)\]|^menu:([\w-]+)/.exec(s)) && (x = at(p.menus, m, 2))) return { view: "menu", id: x.id, rest: s.slice(m[0].length) };
-  if ((m = /^menu '([^']*)'/.exec(s)) && (x = (p.menus || []).find((y) => y.id === m[1]))) return { view: "menu", id: x.id, rest: s.slice(m[0].length) };
+  if ((m = /^menu '([^']*)'/.exec(s)) && [...(p.menus || []), ...generatedMenus(p)].some((y) => y.id === m[1] || (y.pages && y.id === menuId(m[1])))) return { view: "menu", id: m[1], rest: s.slice(m[0].length) };
   if ((m = /^playlists\[(\d+)\]|^playlist:([\w-]+)/.exec(s)) && (x = at(p.playlists, m, 2))) return { view: "playlist", id: x.id, rest: s.slice(m[0].length) };
   if ((m = /^disc(?=\.|$)/.exec(s))) return { view: "disc", rest: s.slice(4) };
+  if ((m = /^scripts\.([\w-]+)$/.exec(s)) && p.scripts?.[m[1]] !== undefined) return { view: "disc", rest: "", script: m[1] };
   return null;
 }
 function gotoPath(path) {
   const to = pathPlace(path);
   if (!to) return;
   const f = /^\.([a-z_]+)(?:\[(\d+)\])?/.exec(to.rest) || [], key = f[1], i = f[2];
-  if (to.view === "disc") { gotoDiscField(key || "label"); return; }
+  if (to.view === "disc") { gotoDiscField(to.script ? "" : key || "label"); if (to.script) $(`#scripts [data-script="${to.script}"]`)?.scrollIntoView({ block: "center" }); return; }
   // (what one page has of its own; §471)
   const page = /^\.(?:auto_chapter_menu\.pages|page_looks)\[(\d+)\]/.exec(to.rest);
   if (page) {
@@ -9757,6 +9987,8 @@ window.addEventListener("drop", (e) => {
   // (recordings dropped on the New project dialog: Quick disc with them; §301)
   if (!P() && S.dir && $("#modal").hidden && [...(e.dataTransfer?.files || [])].some((f) => QD_VIDEO.test(f.name))) return quickDiscBox(e.dataTransfer.files);
   if (!P() || !e.dataTransfer?.files?.length) return;
+  // (a disc image is no file of the project: it is burned, or its titles are brought in; §514)
+  if ([...e.dataTransfer.files].some((f) => /\.iso$/i.test(f.name))) return droppedImage([...e.dataTransfer.files].find((f) => /\.iso$/i.test(f.name)));
   // a layered Photoshop file dropped in becomes a menu, as in the classic apps; with Alt (⌥) it is just a picture
   const files = [...e.dataTransfer.files];
   // (added to those still on their way: a second drop keeps the first's; §275)
@@ -9837,14 +10069,20 @@ async function runCheck() {
     const s = r.summary;
     S.checkedProject = checked;           // (the next step is Build until the project changes: §199)
     S.check = { ...S.check, summary: s };   // (its plan, until the project is saved anew: a 4K title says its rate, and a build's warnings their language)
+    keepFound(null);
     if (S.leftTab !== "build") renderSidebar();
     renderAssist();
+    // (a picture that will break into blocks decides whether the disc is worth making: it is said first; §514)
+    const low = (w) => /^low_rate/.test(s.warning_codes?.[w]?.code) || VERY_LOW_RE.test(w), thin = s.warnings.filter(low);
+    const files = fmt === "web" || fmt === "mp4", rest = s.warnings.filter((w) => !low(w) && !(files && notOfFiles(w, fmt)));
+    const list = (ws) => `<ul class="issues">${ws.map((w) => warnLi(w, s.warning_codes)).join("")}</ul>`;
     openModal(`<h2>✓ ${t("check_ok")}</h2>
-      <p>${t("estimated")}: <b>${fmtBytes(s.estimated_bytes)}</b> ${t("of")} ${fmtBytes(s.capacity_bytes)}</p>
+      ${thin.length ? `<div id="check-thin">${list(thin)}${fmt === "dvd" ? `<p>${splitButtonHtml()}</p>` : ""}</div>` : ""}
+      ${files ? titlesHtml(s) : `<p>${t("estimated")}: <b>${fmtBytes(s.estimated_bytes)}</b> ${t("of")} ${fmtBytes(s.capacity_bytes)}</p>
       ${budgetHtml(s)}
-      <p>${t(fmt === "dvd" || s.title_peak ? "video_avg" : "video_peak")}: <b>${(s.video_bps / 1e6).toFixed(2)} Mbit/s</b></p>
-      ${s.warnings.length ? `<h3>${t("warnings")}</h3><ul class="issues">${s.warnings.map((w) => `<li>${esc(warnText(w, s.warning_codes))}</li>`).join("")}</ul>` : ""}
-      <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${fmt === "dvd" && (Object.values(s.warning_codes || {}).some((c) => /^low_rate/.test(c.code)) || (s.warnings || []).some((w) => VERY_LOW_RE.test(w))) ? splitButtonHtml() : ""}${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
+      <p>${t(fmt === "dvd" || s.title_peak ? "video_avg" : "video_peak")}: <b>${(s.video_bps / 1e6).toFixed(2)} Mbit/s</b></p>`}
+      ${rest.length ? `<h3>${t("warnings")}</h3>${list(rest)}` : ""}
+      <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
     const go = $("#check-build");
     if (go) go.onclick = () => { closeModal(); runCommand("ws_build"); };
     bindSplitButton();
@@ -9852,7 +10090,7 @@ async function runCheck() {
     S.onModalGone = null;
     // (a size that does not fit comes with an empty list of issues: its own
     // message is said, not "0 problems"; §305)
-    if (e.data?.issues?.length) showIssues(e.data.issues);
+    if (e.data?.issues?.length) { keepFound(e.data.issues); showIssues(e.data.issues); }
     else {
       // (a DVD too full for one disc: it can be made into two; §305)
       const full = fmt === "dvd" && ["not_fit", "not_fit_full", "estimate_too_big"].includes(errFields(e).code);
@@ -9893,6 +10131,13 @@ async function splitDisc() {
     }
   };
 }
+// a web version and MP4s fill no disc, and how big they get is not known before they are made: what they are made of,
+// and none of what a TV may cut off or, for MP4s, is said of menus and what runs them (§514)
+function titlesHtml(s) {
+  return `<table class="budget-table mono"><tr><th>${t("col_name")}</th><th>${t("col_length")}</th><th></th></tr>${s.titles.map((x) =>
+    `<tr><td><span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(x.id)}"`, x.name || x.id)}>${esc(x.name || x.id)}</span></td><td>${fmtTime(x.duration, false)}</td><td class="muted">${esc(t("n_chapters", { n: x.chapters.length }))}</td></tr>`).join("")}</table>`;
+}
+const notOfFiles = (w, fmt) => / title-safe area/.test(w) || (fmt === "mp4" && /^(menus?\b|playlists\[|scripts\.|disc\.title_key|titles\[\d+\]\.buttons)/.test(w));
 // the bit budget: a bar of the whole disc (each title, the menus, the disc's
 // own files, what is left) and each title's rates and size, before encoding
 function budgetHtml(s) {
@@ -9905,8 +10150,8 @@ function budgetHtml(s) {
     `<div class="seg ${x.cls}" style="width:${pct(x.bytes)}%" title="${esc(x.name)} · ${fmtBytes(x.bytes)}"></div>`).join("")}</div>
     ${rateTimelineHtml(s)}
     <table class="budget-table mono"><tr><th>${t("col_name")}</th><th>${t("col_length")}</th><th>${t("budget_video")}</th><th>${t("budget_audio")}</th><th>${t("budget_size")}</th><th>${t("budget_share")}</th><th></th></tr>
-      ${b.titles.map((x) => row(x.name || x.id, `${x.seconds.toFixed(1)}s`, `${(x.video_bps / 1e6).toFixed(2)}`, `${Math.round(x.audio_bps / 1000)}k`, x.bytes,
-        `<td class="muted">${info[x.id] ? `${info[x.id].chapters.length} ch · ${esc(info[x.id].audio)}` : ""}</td>`, x.id)).join("")}
+      ${b.titles.map((x) => row(x.name || x.id, fmtTime(x.seconds, false), `${(x.video_bps / 1e6).toFixed(2)}`, `${Math.round(x.audio_bps / 1000)}k`, x.bytes,
+        `<td class="muted">${info[x.id] ? `${esc(t("n_chapters", { n: info[x.id].chapters.length }))} · ${esc({ ac3: "AC-3", lpcm: "LPCM", dts: "DTS" }[info[x.id].audio] || info[x.id].audio)}` : ""}</td>`, x.id)).join("")}
       ${b.menus ? row(t("budget_menus"), "", "", "", b.menus) : ""}
       ${b.other ? row(t("budget_other"), "", "", "", b.other) : ""}
       ${row(t("budget_free"), "", "", "", b.free)}</table>`;
@@ -9933,9 +10178,26 @@ function rateTimelineHtml(s) {
       <line class="rt-avg" x1="0" x2="${W}" y1="${Y(s.video_bps).toFixed(1)}" y2="${Y(s.video_bps).toFixed(1)}"/>${peak ? `<line class="rt-peak" x1="0" x2="${W}" y1="${Y(peak).toFixed(1)}" y2="${Y(peak).toFixed(1)}"/>` : ""}</svg>
     <div class="rt-axis mono muted"><span>0:00:00</span><span>${esc(t("rt_scale", { m: (top / 1e6).toFixed(1) }))}</span><span>${fmtTime(total, false)}</span></div>${peak ? `<div class="muted">${esc(t("rt_peak", { m: (peak / 1e6).toFixed(0) }))}</div>` : ""}</div>`;
 }
+// what a build is doing: a title or a menu by its name, an angle by its number, the buttons over a title and a transition
+// as what they are (the engine's own words, with the ids, are the tooltip: §199; §514)
+function stepText(s) {
+  const m = String(s.message || ""), id = String(s.item ?? "");
+  if (s.step === "fit" && s.item == null) return fitStepText(s);
+  const k = (/-angle(\d+)$/.exec(id) || /'[^']*-angle(\d+)'|^Encoding angle (\d+) of/.exec(m) || []).slice(1).find(Boolean);
+  const title = () => titleName(id.replace(/-angle\d+$/, "")) + (k ? ` ${t("angle_n", { n: k })}` : "");
+  if (s.step === "subtitles" && m.startsWith("Adding the buttons over")) return t("step_title_buttons", { i: title() });
+  const own = s.step === "menu" && /^Making transition \S+ of menu '([^']*)' button '([^']*)'/.exec(m);
+  if (own) return t("step_transition", { i: buttonName((P()?.menus || []).find((x) => x.id === menuId(own[1]))?.buttons?.find((b) => b.id === own[2]) || { id: own[2] }) });
+  const film = s.step === "menu" && /^(?:Encoding t|T)ransition '?(.+?)'?(?: in HD| for the web| unchanged \(cached\))?$/.exec(m);
+  if (film) return t("step_transition", { i: film[1] });
+  const item = s.step === "menu" ? menuName(id) : ["encode", "fit", "subtitles", "slideshow"].includes(s.step) ? title() : id;
+  return I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : m;
+}
 // (jobOnly: a job's progress, from its polling: only the buttons at the top
 // and the job's cards are drawn again, so what is being typed or chosen in
 // the panel meanwhile stays; DECISIONS §260)
+// (what went wrong is said, with what to do: a program's own lines, or oncemore's, under it are of no use to anybody; §514)
+const SAID_CAUSES = ["disk_full", "file_missing", "file_denied", "folder_read_only", "not_a_folder", "cannot_read"];
 function renderBuild(m, jobOnly = false) {
   const job = S.job;
   const evs = S.jobEvents;
@@ -9962,12 +10224,13 @@ function renderBuild(m, jobOnly = false) {
       ${result.disc?.format === "uhd" ? `<p id="uhd-next">${esc(t("uhd_done"))}</p>` : ""}
       ${triedLineHtml(result)}
       <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
-      ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(warnText(w, S.check?.summary?.warning_codes || {}))}</li>`).join("")}</ul>` : ""}</div>` : ""}
+      ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => warnLi(w, S.check?.summary?.warning_codes)).join("")}</ul>` : ""}</div>` : ""}
   ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : triedStop(error) ? "try_stopped" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2>${error.cancelled && errFields(error).message === "Stopped" ? "" : `<p id="build-error">${esc(jobError(error))}</p>`}
       ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
+      ${error.log && error.code === "burn_failed" ? `<p class="hint mono" id="build-error-log">${esc(error.log)}</p>` : ""}
       ${triedStop(error) ? triedStopHtml(error) : error.image ? `<button id="burn-again" title="${esc(t("burn_again_hint"))}">${esc(t("burn_again"))}</button>` : ""}
-      ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li>${pathHtml(i.path)} ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
-      ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
+      ${error.issues ? `<ul class="issues">${inOne(error.issues).map((i) => `<li>${pathHtml(i.path)} ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
+      ${error.output && !SAID_CAUSES.includes(error.code) ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
   ${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
     const f = progress[`${s.step}:${s.item ?? ""}`];
     // (the step a job failed or was stopped in is not done: ✕ at its last progress; §266)
@@ -9976,9 +10239,7 @@ function renderBuild(m, jobOnly = false) {
     // (a burner that says nothing of its progress: "…" and the time gone by; §188)
     const unknown = !done && !failed && f === undefined && ["burn", "wait"].includes(s.step);
     const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
-    // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
-    const item = s.item == null ? "" : s.step === "encode" || s.step === "fit" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
-    const label = s.step === "fit" && s.item == null ? fitStepText(s) : I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
+    const label = stepText(s);
     // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
     const more = !done && !failed && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
     return `<li${failed ? ' class="step-failed"' : ""}><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${failed ? "✕" : done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
@@ -9998,7 +10259,7 @@ function renderBuild(m, jobOnly = false) {
     $("#btn-check").onclick = runCheck;
     // (the image is made: only the writing is done again, with the dialog's drive; §477)
     const ba = $("#burn-again");
-    if (ba) ba.onclick = () => api("/api/disc_image?" + new URLSearchParams({ path: error.image })).then((info) => burnImageRun(info)).catch((e) => alert(errText(e)));
+    if (ba) ba.onclick = () => api("/api/disc_image?" + new URLSearchParams({ path: error.image })).then((info) => burnImageRun({ ...info, again: error.image })).catch((e) => alert(errText(e)));
     triedBind($("#build-job"), result, error);
     const rv = $("#reveal");
     if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.avchd || result.bdmv) } }).catch((e) => alert(errText(e)));
@@ -10063,7 +10324,7 @@ function renderBuild(m, jobOnly = false) {
   </div>
   <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>`;
   m.querySelectorAll("input[name=kind]").forEach((r) => (r.onchange = () => { S.buildKind = r.value; renderSidebar(); }));
-  $("#bformat").onchange = (e) => { S.buildFormat = e.target.value; renderSidebar(); };
+  $("#bformat").onchange = (e) => { S.buildFormat = e.target.value; renderSidebar(); renderInspector(); renderStatus(); };
   // (each setting kept apart: BD25 and 1080 are the defaults and leave no key)
   const setBluray = (key, value, dflt) => commit(() => {
     const b = { ...(d.bluray || {}) };
@@ -10131,7 +10392,7 @@ async function startBuild() {
     S.buildAt = "";
     S.job = { id: r.job, done: false, of: JSON.stringify(S.project) }; S.jobEvents = []; S.jobNext = 0;
     pollJob();
-  } catch (e) { alert(errText(e)); }
+  } catch (e) { alert(errText(e)); if (burnRunning()) S.burnImage.show(); }
   finally { S.buildStarting = false; if (S.leftTab === "build") renderSidebar(); }
 }
 // a job the server cannot be reached about this many times in a row is said
@@ -10192,7 +10453,7 @@ async function cancelJob(burning, id) {
   if (!(await jobAskStop(burning))) return false;
   // (a burn among several names its job: §232)
   try { await api("/api/job/cancel", { method: "POST", body: id ? { job: id } : {} }); return true; }
-  catch (e) { jobSay(e.message); return false; }
+  catch (e) { jobSay(errText(e)); return false; }
 }
 // Pause / Resume (a build or a transcode; never a burn: §236)
 async function pauseJob(pause) {
@@ -10206,7 +10467,6 @@ function jobHint(e) {
 }
 // a job's error in the page's language where it has one
 function jobError(e) {
-  if (e.problem === "no_space") return t("no_space", { need: fmtBytes(e.needed), free: fmtBytes(e.free), folder: e.folder });
   if (e.problem === "burn_stopped") return t("bp_burn_stopped");
   return errText(e);
 }
@@ -10217,7 +10477,11 @@ async function pollJob() {
     S.jobEvents.push(...r.events); S.jobNext = r.next; S.job.done = r.done; S.job.ok = r.ok;
     Object.assign(S.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling, paused: r.paused, pausable: r.pausable });
     S.job.misses = 0; S.job.lost = false;
-    if (r.done) jobEnded("build", r.ok, S.jobEvents.find((x) => x.event === "error")?.message, S.jobEvents.find((x) => x.event === "error"));
+    if (r.done) {
+      const er = S.jobEvents.find((x) => x.event === "error");
+      jobEnded("build", r.ok, er && jobError(er), er);
+      if (r.ok || er?.issues?.length) keepFound(er?.issues, S.job.of);
+    }
   } catch (e) {
     console.error(e);
     // (the job gone ends it; a server not answering is not a failed build:
@@ -10225,7 +10489,7 @@ async function pollJob() {
     if (e.status === 404) {
       S.jobEvents.push({ event: "error", message: errText(e) });
       S.job.done = true; S.job.ok = false;
-      jobEnded("build", false, e.message);
+      jobEnded("build", false, errText(e));
     } else if ((S.job.misses = (S.job.misses || 0) + 1) > JOB_MISSES) S.job.lost = true;
   }
   if (S.leftTab === "build" && P()) renderBuild($("#sidebar"), true);
@@ -10246,6 +10510,20 @@ async function queueAdd(path) {
   Object.assign(body, tryAsked());
   const r = await api("/api/queue", { method: "POST", body });
   queueShow(r.queue);
+}
+// a build that failed or was stopped, put in the queue once more as it was; its old row goes (§514)
+async function queueAgain(e) {
+  if (e.dir === S.dir && !(await savedOrSay())) return;
+  await api("/api/queue", { method: "POST", body: { path: e.dir, kind: e.kind, format: e.format, fast: e.fast, no_cache: e.no_cache, joined: e.joined } });
+  queueShow((await api("/api/queue_remove", { method: "POST", body: { id: e.id } })).queue);
+}
+// what is said of a build in the queue: of another project's, without the names of the one open (what it is doing, by its
+// own titles' names; a place in it by the number, as the titles may have changed places since it was put there)
+function ofQueued(e, fn, step) {
+  if (e.dir === S.dir) return fn();
+  const own = S.project;
+  S.project = { disc: {}, titles: step ? Object.entries(e.titles || {}).map(([id, name]) => ({ id, name })) : [], menus: [], playlists: [] };
+  try { return fn(); } finally { S.project = own; }
 }
 function queueBusy() { return (S.queue || []).some((e) => e.state === "waiting" || e.state === "running"); }
 // the queue as the server has it: each build that has ended since it was
@@ -10277,7 +10555,7 @@ async function loadQueue() {
 function queueEnded(e) {
   syncBusy();
   const title = t(`ended_queue_${e.state === "done" ? "ok" : "fail"}`);
-  const body = e.state === "done" ? (e.tried?.faults ? `${e.name}: ${saidIn(e.tried.line)}` : e.name) : `${e.name}: ${String(e.code && I18N.en["err_" + e.code] ? errText(e) : e.error || "").slice(0, 200)}`;
+  const body = e.state === "done" ? (e.tried?.faults ? `${e.name}: ${saidIn(e.tried.line)}` : e.name) : `${e.name}: ${ofQueued(e, () => jobError(e)).slice(0, 200)}`;
   const app = window.webkit?.messageHandlers?.oncemoreNotify;
   if (app) { app.postMessage(JSON.stringify({ title, body })); return; }
   if (!document.hidden && document.hasFocus()) return;
@@ -10291,7 +10569,7 @@ function queueHtml() {
     const w = waiting.indexOf(e);
     let status = esc(t("queue_" + e.state)), tools = "";
     if (e.state === "running") {
-      const step = e.step ? (I18N.en["step_" + e.step.step] ? t("step_" + e.step.step, { i: e.step.item ?? "" }) : e.step.message) : "";
+      const step = e.step ? ofQueued(e, () => stepText(e.step), true) : "";
       status += ` · ${esc(step)}${e.fraction != null ? ` ${Math.round(e.fraction * 100)}%` : ""}${e.elapsed != null ? ` · ${esc(jobTimes(e))}` : ""}`;
       tools = `<button class="small" data-q-cancel="${esc(e.id)}" ${e.cancelling ? "disabled" : ""}>${t(e.cancelling ? "cancelling" : "cancel_job")}</button>`;
     } else if (e.state === "waiting") {
@@ -10300,11 +10578,14 @@ function queueHtml() {
         <button class="small" data-q-remove="${esc(e.id)}" title="${esc(t("queue_remove"))}" aria-label="${esc(t("queue_remove"))}">${ICONS.close}</button>`;
     } else {
       status = `${e.state === "done" ? "✓" : "✕"} ${status}`;
-      tools = `<button class="small" data-q-remove="${esc(e.id)}" title="${esc(t("queue_remove"))}" aria-label="${esc(t("queue_remove"))}">${ICONS.close}</button>`;
+      tools = `${e.state === "done" ? (e.output ? `<button class="small" data-q-reveal="${esc(e.id)}">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>` : "")
+        : `${e.dir === S.dir ? "" : `<button class="small" data-q-open="${esc(e.id)}">${t("queue_open")}</button>`}<button class="small" data-q-again="${esc(e.id)}">${t("queue_again")}</button>`}<button class="small" data-q-remove="${esc(e.id)}" title="${esc(t("queue_remove"))}" aria-label="${esc(t("queue_remove"))}">${ICONS.close}</button>`;
     }
-    const detail = e.state === "done" ? e.output || "" : ["failed", "cancelled"].includes(e.state) ? (e.code && I18N.en["err_" + e.code] ? errText(e) : e.error || "") : "";
+    const detail = e.state === "done" ? `<span ${seen("press", "seen_reveal", "", e.output)}>${esc(e.output || "")}</span>`
+      : ["failed", "cancelled"].includes(e.state) && e.error !== "Stopped" ? ofQueued(e, () => [jobError(e), jobHint(e)].filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")
+        + (e.issues ? `<ul class="issues">${inOne(e.issues).map((i) => `<li>${e.dir === S.dir ? pathHtml(i.path) : esc(pathText(i.path))} ${esc(errText(i))}</li>`).join("")}</ul>` : "")) : "";
     return `<li class="queue-item q-${e.state}" data-q="${esc(e.id)}"><div class="label"><span><b>${esc(e.name)}</b> <span class="muted">${esc(what(e))}</span></span><span class="row">${tools}</span></div>
-      <div class="hint mono" title="${esc(e.dir)}">${esc(e.dir)}</div><div class="hint q-status">${status}</div>${detail ? `<div class="hint mono q-detail">${esc(detail)}</div>` : ""}${e.state === "done" && e.tried ? `<div class="hint q-tried ${e.tried.faults ? "warn" : ""}">${esc(saidIn(e.tried.line))}${e.tried.report ? ` <button class="linky" data-tried="${esc(e.tried.path)}">${esc(t(e.tried.faults ? "try_see_faults" : "try_see"))}</button>` : ""}</div>` : ""}</li>`;
+      <div class="hint mono" title="${esc(e.dir)}">${esc(e.dir)}</div><div class="hint q-status">${status}</div>${detail ? `<div class="hint q-detail${e.state === "done" ? " mono" : ""}">${detail}</div>` : ""}${e.state === "done" && e.tried ? `<div class="hint q-tried ${e.tried.faults ? "warn" : ""}">${esc(saidIn(e.tried.line))}${e.tried.report ? ` <button class="linky" data-tried="${esc(e.tried.path)}">${esc(t(e.tried.faults ? "try_see_faults" : "try_see"))}</button>` : ""}</div>` : ""}</li>`;
   };
   return `<h3>${t("queue")}</h3>
     ${q.length ? `<ul class="steps queue-list">${q.map(row).join("")}</ul>` : `<p class="hint">${esc(t("queue_empty"))}</p>`}
@@ -10321,6 +10602,10 @@ function bindQueue() {
   box.querySelectorAll("[data-q-remove]").forEach((b) => (b.onclick = () => post("remove", { id: b.dataset.qRemove })));
   box.querySelectorAll("[data-q-cancel]").forEach((b) => (b.onclick = async () => { if (await jobAskStop(false)) post("cancel", { id: b.dataset.qCancel }); }));
   box.querySelectorAll("[data-tried]").forEach((b) => (b.onclick = () => openTried(b.dataset.tried)));
+  const entry = (id) => (S.queue || []).find((e) => e.id === id) || {};
+  box.querySelectorAll("[data-q-again]").forEach((b) => (b.onclick = () => { b.disabled = true; queueAgain(entry(b.dataset.qAgain)).catch((e) => { b.disabled = false; alert(errText(e)); }); }));
+  box.querySelectorAll("[data-q-open]").forEach((b) => (b.onclick = () => openRecent({ path: entry(b.dataset.qOpen).dir })));
+  box.querySelectorAll("[data-q-reveal]").forEach((b) => (b.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(entry(b.dataset.qReveal).output) } }).catch((e) => alert(errText(e)))));
   if ($("#queue-other")) $("#queue-other").onclick = () => folderBox("queue");
   if ($("#queue-clear")) $("#queue-clear").onclick = () => post("clear", {});
 }
@@ -13509,7 +13794,7 @@ function triedBind(box, result, error) {
   if (see) see.onclick = () => (known ? openTried(path) : tryRun(path));
   if (burned) burned.onclick = () => tryBurnedBox({ path: result.iso });
   if (on) on.onclick = () => api("/api/disc_image?" + new URLSearchParams({ path: error.image }))
-    .then((info) => burnImageRun(info, 0, null, [], { accepted: error.report })).catch((e) => alert(errText(e)));
+    .then((info) => burnImageRun({ ...info, again: error.image }, 0, null, [], { accepted: error.report })).catch((e) => alert(errText(e)));
 }
 // -- the burn dialog: what is known of the image (B.tried: undefined while asked, null: not tried)
 const tryBlocks = (B) => tryKind(B.info) && tryOn() && !!B.tried?.faults && !B.accepted;
@@ -13778,13 +14063,16 @@ const joinPath = (dir, name) => dir.replace(/[\\/]$/, "") + "/" + name;
 // disc says so) and images. `pick(path)`: a disc is chosen; `pick(null)`: a folder that is none.
 const discListHtml = () => `<label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
     <div class="fb-list ro-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>`;
-function discList(pick) {
+function discList(pick, dropped = null) {
   const list = $("#fb-list"), gone = () => !list.isConnected;
+  // (nothing is chosen from the moment another folder is asked for, or an image dropped on the window; §514)
+  const ask = () => { pick(null); mark(null); return ++asked; };
+  list.takes = (f) => { ask(); dropped = f; pickImage(list, f.name, f.size); };
   let cur = null, asked = 0;
   const kindOf = (k) => t(k === "dvd" ? "ro_is_dvd" : "ro_is_bluray");
   const mark = (path) => list.querySelectorAll("[role=option]").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.path === path)));
   const show = async (path, fallback) => {
-    const mine = ++asked, typed = $("#fb-path").value;
+    const mine = ask(), typed = $("#fb-path").value;
     try {
       const r = await api("/api/reopen_dirs?" + new URLSearchParams(path ? { path } : {}));
       if (mine !== asked || gone()) return;
@@ -13795,14 +14083,15 @@ function discList(pick) {
         + (r.dirs.length || r.files.length
           ? r.dirs.map((d) => (d.disc ? row(joinPath(r.path, d.name), "◎", d.name, d.disc === "dvd" ? "DVD" : "Blu-ray", `data-disc="${d.disc}" data-dir="${esc(d.name)}"`)
             : `<button class="fb-item" data-dir="${esc(d.name)}">▸ ${esc(d.name)}</button>`)).join("")
-            + r.files.map((f) => row(joinPath(r.path, f.name), "◎", f.name, fmtBytes(f.bytes), `data-iso="${esc(f.name)}"`)).join("")
+            + r.files.map((f) => row(joinPath(r.path, f.name), "◎", f.name, fmtBytes(f.bytes), `data-iso="${esc(f.name)}" data-bytes="${f.bytes}"`)).join("")
           : `<div class="hint">${esc(t("fb_empty_iso"))}</div>`);
       list.querySelectorAll(".fb-item").forEach((b) => {
         const p = b.dataset.path;
-        b.onclick = () => { if (!p) return show(joinPath(r.path, b.dataset.dir)); ++asked; mark(p); pick(p); };
+        b.onclick = () => { if (!p) return show(joinPath(r.path, b.dataset.dir)); ++asked; dropped = null; mark(p); pick(p); };
         if (b.dataset.disc) b.ondblclick = () => show(p);
       });
       pick(r.disc ? r.path : null, r.disc ? t("ro_this", { x: kindOf(r.disc) }) : "");
+      if (r.named || dropped) pickImage(list, r.named || dropped.name, r.named ? null : dropped.size);
     } catch (e) {
       if (mine !== asked || gone()) return;
       if (fallback) return show(fallback);
@@ -13816,7 +14105,7 @@ function discList(pick) {
   $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
   return { show, gone };
 }
-async function burnFinishedBox() {
+async function burnFinishedBox(dropped = null) {
   openModal(`<h2>${t("cmd_burn_finished")}</h2>
     ${discListHtml()}
     <div id="bi-info" class="ro-info" role="status"></div>
@@ -13842,7 +14131,7 @@ async function burnFinishedBox() {
     $("#ro-image").hidden = $("#ro-name-field").hidden = !r.folder;
     $("#ro-name").value = r.name;
   };
-  const list = discList(pick);
+  const list = discList(pick, dropped);
   const named = () => ({ ...chosen, label: $("#ro-name").value.trim() || chosen.name });
   $("#fb-ok").onclick = () => chosen && burnImageRun(chosen.folder ? named() : chosen);
   $("#fb-list").addEventListener("dblclick", (e) => { if (e.target.closest("[data-iso]") && chosen) burnImageRun(chosen); });
@@ -13905,7 +14194,7 @@ async function reopenJobBox(id, kind, more = {}) {
 }
 
 // File > Import from disc… with the engine of 2.0: a DVD's or a Blu-ray's titles, chosen with their tracks, copied by a job
-async function importTitlesBox() {
+async function importTitlesBox(dropped = null) {
   openModal(`<h2>${t("cmd_import_disc").replace(/…$/, "")}</h2>
     ${discListHtml()}
     <div class="field"><span>${t("ro_titles")}</span><div class="row shrink" id="ro-pick" hidden><button class="small" id="ro-all">${t("ro_all")}</button><button class="small" id="ro-none">${t("ro_none")}</button><button class="small" id="ro-langs" title="${esc(t("ro_same_langs_hint"))}">${t("ro_same_langs")}</button></div></div>
@@ -13949,7 +14238,7 @@ async function importTitlesBox() {
     box.onchange = count;
     count();
   };
-  const list = discList(pick);
+  const list = discList(pick, dropped);
   const all = (on) => { rows().forEach((r) => (r.querySelector("[data-n]").checked = on)); count(); };
   $("#ro-all").onclick = () => all(true);
   $("#ro-none").onclick = () => all(false);
@@ -14105,26 +14394,29 @@ const encFieldHtml = (ti, id) => (!encodable(ti) ? "" : `<div class="field"><spa
     ${selectHtml("transcode", ["auto", "true", "false"].map((v) => [v, t("enc_" + v)]), encValue(ti), `id="${id}" aria-label="${esc(t("enc_how"))}" aria-describedby="${id}-said"`)}
     <button class="small shrink" id="${id}-others">${esc(t("enc_others"))}</button></div>
     <div class="hint" id="${id}-said" role="status"></div>
-    <div class="hint">${esc(t("enc_hint"))}${isBD() ? ` <a href="#bd-copy" data-copy-how>${esc(t("copy_how"))}</a>` : ""}</div></div>`);
+    <div class="hint">${esc(t("enc_hint"))}${["bluray", "uhd"].includes(discToMake().format) ? ` <a href="#bd-copy" data-copy-how>${esc(t("copy_how"))}</a>` : ""}</div></div>`);
+// (for the disc Build makes: the format chosen there may be another than the project's, whose plan then says nothing of it; §514)
+const discToMake = () => (["web", "mp4", P().disc.format || "dvd"].includes(buildFormat()) ? P().disc : { ...P().disc, format: buildFormat() });
 const encWhy = (r) => (r.why === "video" ? r.said.map((x) => (LANG === "ja" ? saidBy(SAID_COPY, x) ?? x : x)).join(LANG === "ja" ? "、" : "; ") : t("au_" + r.why));
 async function encSay(box, ti) {
-  const key = JSON.stringify(["2", S.dir, S.media.find((m) => m.path === ti.source) || null, { ...ti, name: "", chapters: 0 }, P().disc]);
+  const disc = discToMake(), bd = ["bluray", "uhd"].includes(disc.format);
+  const key = JSON.stringify(["2", S.dir, S.media.find((m) => m.path === ti.source) || null, { ...ti, name: "", chapters: 0 }, disc]);
   let r = COPY_SAID.get(key);
   if (r === undefined) {
     box.textContent = t("copy_asking");
-    try { r = (await api("/api/copy_check", { method: "POST", body: { project: P(), title: ti.id, auto: true } })).check; COPY_SAID.set(key, r); } catch (e) { r = false; }
+    try { r = (await api("/api/copy_check", { method: "POST", body: { project: { ...P(), disc }, title: ti.id, auto: true } })).check; COPY_SAID.set(key, r); } catch (e) { r = false; }
   }
   // (a title of a disc's own clips, §497, whose files or settings say why it cannot go on so)
   const own = readySaid(ti, r);
   // (the file alone could: whether there is room with the other titles, the plan knows)
-  const plan = ti.transcode === "auto" && S.encPlan?.auto?.[ti.id];
+  const plan = ti.transcode === "auto" && disc === P().disc && S.encPlan?.auto?.[ti.id];
   if (r?.copy && plan && ["room", "sound", "captions"].includes(plan.why)) r = plan;
   if (!box.isConnected) return;
   // (1080i's headers are written anew when the person says so, and 4K goes on as it is only then: it can go on)
   const copy = r && (r.copy || (ti.transcode !== "auto" && ["headers", "uhd"].includes(r.why))), n = ((r && r.bps) / 1e6).toFixed(1);
   box.classList.toggle("warn", !!r && !copy && ti.transcode === false);
   box.textContent = plan?.why === "room" && r === plan ? t("enc_not", { why: encWhy(r) }) : own ?? (r === false ? t("copy_unknown") : !r ? "" : copy ? t({ auto: "enc_copy", true: "copy_can", false: "copy_will" }[encValue(ti)], { n }) + (encValue(ti) !== "true" && encMoves(ti) ? (LANG === "ja" ? "" : " ") + t("enc_moves") : "")
-    : ti.transcode === false && !isBD() ? t("enc_cannot", { why: encWhy(r) }) : encValue(ti) === "auto" ? t("enc_not", { why: encWhy(r) })
+    : ti.transcode === false && !bd ? t("enc_cannot", { why: encWhy(r) }) : encValue(ti) === "auto" ? t("enc_not", { why: encWhy(r) })
     : r.why === "video" ? t("copy_cannot", { why: encWhy(r) }) : "");
 }
 function encFieldBind(root, id, ti, again) {
@@ -14969,7 +15261,7 @@ const COMMANDS = {
   build_web: { run: () => buildAs("web", "folder"), when: hasProject },
   reveal: { run: revealProject, when: hasProject },
   // (while a burn runs: that burn's dialog again; §260)
-  burn_image: { run: () => (burnRunning() ? S.burnImage.show() : burnImageBox()), when: () => !!S.dir, label: () => burnImageName() },
+  burn_image: { run: () => (burnSays() ? S.burnImage.show() : burnImageBox()), when: () => !!S.dir, label: () => burnImageName() },
   // File > Print files: the case insert and the disc label as PDF files in exports/ (§239)
   print_jacket: { run: () => exportFile({ kind: "jacket", project: S.project, paper: paperSize() }), when: hasProject },
   print_label: { run: () => exportFile({ kind: "label", project: S.project, paper: paperSize() }), when: hasProject },
@@ -15404,9 +15696,10 @@ async function folderBox(mode, then) {
 }
 // File > Burn disc image: an image made before, burned again and again
 // (one copy after another) without building it again. The image is chosen
-// as File > Open chooses a folder; output/ first.
-async function burnImageBox() {
-  if (is2()) return burnFinishedBox();
+// as File > Open chooses a folder; output/ first. (dropped: an image dropped
+// on the window, chosen as soon as its folder is shown; droppedImage)
+async function burnImageBox(dropped = null) {
+  if (is2()) return burnFinishedBox(dropped);
   const out = `${S.dir}/output`;
   openModal(`<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
     <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
@@ -15418,17 +15711,28 @@ async function burnImageBox() {
   // (an answer that comes after the dialog was closed, or replaced, writes
   // into nothing: the dialog it was asked for is gone; §366)
   const list = $("#fb-list"), gone = () => !list.isConnected;
-  const choose = async (path) => {
+  list.takes = (f) => { ask(); dropped = f; pickImage(list, f.name, f.size); };
+  // (nothing is chosen from the moment another image or folder is asked for:
+  // OK burned the one chosen before it, which was no longer shown; and only
+  // the answer to what was asked for last counts; §514)
+  const ask = () => {
     chosen = null; $("#fb-ok").disabled = true;
+    $("#bi-info").textContent = $("#fb-err").textContent = "";
+    list.querySelectorAll("[data-iso]").forEach((x) => x.setAttribute("aria-selected", "false"));
+    return ++asked;
+  };
+  const choose = async (path) => {
+    const mine = ask();
+    dropped = null;
     try {
       const info = await api("/api/disc_image?" + new URLSearchParams({ path }));
-      if (gone()) return;
+      if (mine !== asked || gone()) return;
       chosen = info; $("#fb-ok").disabled = false;
       $("#bi-info").textContent = `${t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other")} · ${fmtBytes(info.bytes)}`;
-    } catch (e) { if (!gone()) $("#fb-err").textContent = errText(e); }
+    } catch (e) { if (mine === asked && !gone()) $("#fb-err").textContent = errText(e); }
   };
   const show = async (path, fallback) => {
-    const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
+    const mine = ask(), typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
     try {
       const r = await api("/api/dirs?" + new URLSearchParams({ path, files: "iso" }));
       if (mine !== asked || gone()) return;
@@ -15437,16 +15741,14 @@ async function burnImageBox() {
       const base = r.path.replace(/[\\/]$/, "") + "/";
       $("#fb-list").innerHTML = r.dirs.length || r.files.length
         ? r.dirs.map((d) => `<button class="fb-item" data-dir="${esc(d.name)}">▸ ${esc(d.name)}</button>`).join("")
-          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-iso="${esc(f.name)}">${ICONS.disc} ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
+          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-iso="${esc(f.name)}" data-bytes="${f.bytes}">${ICONS.disc} ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
         : `<div class="hint">${esc(t("fb_empty_iso"))}</div>`;
       $("#fb-list").querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => show(base + b.dataset.dir)));
       $("#fb-list").querySelectorAll("[data-iso]").forEach((b) => {
-        b.onclick = () => {
-          $("#fb-list").querySelectorAll("[data-iso]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-          choose(base + b.dataset.iso);
-        };
+        b.onclick = () => { choose(base + b.dataset.iso); b.setAttribute("aria-selected", "true"); };
         b.ondblclick = async () => { await choose(base + b.dataset.iso); if (chosen) burnImageRun(chosen); };
       });
+      if (r.named || dropped) pickImage(list, r.named || dropped.name, r.named ? null : dropped.size);
     } catch (e) {
       if (mine !== asked || gone()) return;
       if (fallback) return show(fallback);
@@ -15460,6 +15762,26 @@ async function burnImageBox() {
   $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
   $("#fb-ok").onclick = () => chosen && burnImageRun(chosen);
   await show(out, S.dir);
+}
+// An image named in one of the two choosers of images (burn, and import from
+// disc): its path typed, or the file dropped, of which a page is told the name
+// and the size but not where it is. Chosen when the folder shown has it, else
+// the dialog says what to do (§514).
+function pickImage(list, name, bytes = null) {
+  const b = [...list.querySelectorAll("[data-iso]")].find((x) => x.dataset.iso.normalize() === name.normalize() && (bytes === null || Number(x.dataset.bytes) === bytes));
+  if (b) { b.click(); b.scrollIntoView({ block: "nearest" }); }
+  else $("#fb-err").textContent = t(/\.iso$/i.test(name) ? "fb_image_else" : "fb_not_image", { file: name });
+}
+// A disc image dropped on the window: it goes to the chooser that is open, or
+// the person says what it is for. (It is no file to bring into the project.)
+function droppedImage(f) {
+  const open = !$("#modal").hidden, takes = open && $("#fb-list")?.takes;
+  if (takes) return takes(f);
+  if (open) return alert(t("fb_image_open", { file: f.name }));
+  openModal(`<h2>${esc(f.name)}</h2><p>${esc(t("fb_image_what"))}</p>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="di-import">${t("cmd_import_disc")}</button><button id="di-burn" class="primary">${burnImageName()}</button></div>`);
+  $("#di-import").onclick = () => importDiscBox(f);
+  $("#di-burn").onclick = () => (burnRunning() ? S.burnImage.show() : burnImageBox(f));
 }
 // The drive field (the Build panel's and the burn dialog's): the writers the
 // system reports (GET /api/drives; asked once, and again with ↻), the first
@@ -15528,10 +15850,13 @@ async function linkFilesBox(start) {
   };
   const show = async (path, fallback) => {
     const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
+    // (nothing is chosen from the moment another folder is asked for: §514)
+    chosen = null; $("#fb-ok").disabled = true;
+    list.querySelectorAll("[data-file]").forEach((x) => x.setAttribute("aria-selected", "false"));
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path, files: "media" } : { files: "media" }));
       if (mine !== asked || gone()) return;
-      cur = r; chosen = null; $("#fb-ok").disabled = true; if ($("#fb-path").value === typed) $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      cur = r; if ($("#fb-path").value === typed) $("#fb-path").value = r.path; $("#fb-err").textContent = "";
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
       const base = r.path.replace(/[\\/]$/, "") + "/";
       $("#fb-list").innerHTML = r.dirs.length || r.files.length
@@ -15542,10 +15867,13 @@ async function linkFilesBox(start) {
       $("#fb-list").querySelectorAll("[data-file]").forEach((b) => {
         b.onclick = () => {
           $("#fb-list").querySelectorAll("[data-file]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-          chosen = base + b.dataset.file; $("#fb-ok").disabled = false;
+          chosen = base + b.dataset.file; $("#fb-ok").disabled = false; $("#fb-err").textContent = "";
         };
         b.ondblclick = () => link(base + b.dataset.file);
       });
+      // (a file's own path typed: that file)
+      const named = r.named && [...list.querySelectorAll("[data-file]")].find((x) => x.dataset.file === r.named);
+      if (named) { named.click(); named.scrollIntoView({ block: "nearest" }); } else if (r.named) $("#fb-err").textContent = t("fb_not_media", { file: r.named });
     } catch (e) {
       if (mine !== asked || gone()) return;
       if (fallback) return show(fallback);
@@ -15571,6 +15899,15 @@ function burnLane(device, copies = 0, job = null, run = {}) {
   return L;
 }
 const burnRunning = () => !!S.burnImage?.lanes?.some((L) => L.job && !L.job.done);
+// a burn in the status bar, its dialog closed or not: what it is doing, and how it ended until that has been seen (§514)
+function burnSays() {
+  const B = S.burnImage, L = B?.lanes.find((x) => x.job && !x.job.done);
+  if (!L) return !B?.unseen ? "" : B.lanes.some((x) => x.events.some((e) => e.event === "error")) ? `✕ ${t(`ended_${burnKind(B.lanes[0])}_fail`)}` : `✓ ${t(`ended_${burnKind(B.lanes[0])}_ok`)}`;
+  const step = L.events.filter((e) => e.event === "step").at(-1), at = L.events.filter((e) => e.event === "progress" && e.step === "burn").at(-1);
+  return (step && step.step !== "burn" ? stepText(step) : t(L.test ? "bi_testing" : "busy_burn") + (at ? ` ${Math.round(at.fraction * 100)}%` : ""))
+    + (L.job.elapsed != null ? ` · ${jobTimes(L.job)}` : "");
+}
+const burnKind = (L) => (L.test ? "burn_test" : "burn");      // (a test write burns nothing)
 function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
   // (a burn running is shown again, never left behind for another image:
   // its progress, Cancel and end are this dialog's; §260)
@@ -15579,7 +15916,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
   const kind = t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other");
   B.accepted = run.accepted || null;
   // the hint for what went wrong, in the page's language (burn.py's PROBLEMS)
-  const hint = (e) => (e.problem && I18N.en["bp_" + e.problem] ? t("bp_" + e.problem) : e.hint);
+  const hint = jobHint;
   const laneBusy = (L) => L.job && !L.job.done;
   // the writer the drive field names (the first listed when none), and the other listed ones
   const mainDevice = () => S.recorder || (S.drives || [])[0]?.device || "";
@@ -15605,10 +15942,12 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
       ${result && !busy && result.test ? `<p ${id("bi-tested")} class="bi-tested">✓ ${esc(t("bi_test_done"))}</p>` : ""}
       ${error && !busy ? `<div class="result-err" ${id("bi-error")}><h3>✕ ${t(error.cancelled ? "build_cancelled" : triedStop(error) ? "try_stopped" : "bi_failed")}</h3><p>${esc(jobError(error))}</p>${hint(error) ? `<p class="hint" ${id("bi-hint")}>${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}`;
   };
-  // (another dialog opened while it burns stays: this one is drawn again when it is asked for)
+  // (its own dialog: not closed, and no other open in its place)
   let late = () => true;
+  const shown = () => S.burnImage === B && !$("#modal").hidden && !late();
   const render = () => {
-    if (S.burnImage !== B || late() || $("#modal").hidden) return;
+    if (S.burnImage === B) { const st = $("#st-burn"), says = burnSays(); if (st && says) st.textContent = says; else renderStatus(); }
+    if (!shown()) return;
     const busy = B.lanes.some(laneBusy);
     const solo = B.lanes.length === 1;
     const anyError = B.lanes.some((L) => L.events.some((e) => e.event === "error"));
@@ -15673,12 +16012,17 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
         if ((L.misses = (L.misses || 0) + 1) > JOB_MISSES && !L.lost) { L.lost = true; render(); }
         setTimeout(() => poll(L), L.lost ? JOB_LOST_POLL : 1000); return;
       }
-      L.events.push({ event: "error", message: e.message }); L.job.done = true; L.job.ok = false;
+      L.events.push({ event: "error", message: errText(e) }); L.job.done = true; L.job.ok = false;
     }
     const result = L.events.find((x) => x.event === "result");
     // (a test write is no copy)
     if (L.job.done && L.job.ok && !result?.test) L.copies += 1;
-    if (L.job.done) { const e = L.events.find((x) => x.event === "error"); jobEnded("burn", L.job.ok, e?.message, e); tryNoteAsk(B, render); }
+    const er = L.events.find((x) => x.event === "error");
+    if (L.job.done) { jobEnded(burnKind(L), L.job.ok, er && jobError(er), er); tryNoteAsk(B, render); }
+    if (L.job.done && !shown()) B.unseen = true;
+    // (the build that made this image and could not write it: it is written now)
+    const was = L.job.ok && !result?.test && S.jobEvents.find((x) => x.event === "error" && x.image && [info.path, info.again].includes(x.image));
+    if (was) { S.jobEvents[S.jobEvents.indexOf(was)] = { event: "result", ok: true, iso: was.image, bytes: info.bytes, burned: true }; S.job.ok = true; if (S.leftTab === "build" && P()) renderSidebar(); }
     // the next copy by itself: it waits for a blank disc in this writer (§233)
     if (L.job.done && L.job.ok && L.auto && !result?.test && L.copies < L.target) startLane(L, { wait_blank: true });
     render();
@@ -15691,7 +16035,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
       L.job = { id: r.job, done: false }; L.events = []; L.next = 0; L.misses = 0;
       render(); poll(L);
     } catch (e) {
-      L.job = null; L.events = [{ event: "error", message: e.message, hint: e.data?.hint, problem: e.data?.problem }]; render();
+      L.job = null; L.events = [{ event: "error", ...e.data, message: e.message }]; if (!shown()) B.unseen = true; render();
     }
   };
   const startAll = async () => {
@@ -15718,7 +16062,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     B.starting = false;
     render();
   };
-  B.show = () => { openModal(""); late = dialogLate(); render(); };
+  B.show = () => { openModal(""); late = dialogLate(); B.unseen = false; render(); };
   B.show();
   tryNoteAsk(B, render);
   for (const L of B.lanes) if (L.job) poll(L);
@@ -15740,18 +16084,21 @@ function newSlideshow(images) {
 const missingAssets = () => { const have = new Set(S.media.map((m) => m.path)); return [...assetRefs().keys()].filter((x) => !have.has(x)); };
 // under "don't encode again": what it does and, in a Blu-ray project, whether
 // this file can go on the disc so, and why not (§478)
-const copyHint = (id) => (isBD() ? `<div class="hint">${esc(t(uhdHere() ? "no_transcode_hint_uhd" : "no_transcode_hint_bd"))} <a href="#bd-copy" data-copy-how>${esc(t("copy_how"))}</a></div><div class="hint copy-said" id="${id}-said" role="status"></div>`
+// (for the disc Build makes: the format chosen there may be another than the project's; §514)
+const copiesBD = () => buildFormat() === "bluray" || (buildFormat() !== "dvd" && isBD());
+const copyHint = (id) => (copiesBD() ? `<div class="hint">${esc(t(uhdHere() ? "no_transcode_hint_uhd" : "no_transcode_hint_bd"))} <a href="#bd-copy" data-copy-how>${esc(t("copy_how"))}</a></div><div class="hint copy-said" id="${id}-said" role="status"></div>`
   : `<div class="hint">${esc(t("no_transcode_hint"))}</div>`);
 const COPY_SAID = new Map();
 async function copySaid(root, id, ti) {
   root.querySelectorAll("[data-copy-how]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); openHelp("bd-copy"); }));
   const box = root.querySelector(`#${id}-said`);
   if (!box || !ti.source && !discClips(ti) || mediaOf("audio").includes(ti.source)) return;
-  const key = JSON.stringify([S.dir, ti.source, S.media.find((m) => m.path === ti.source) || null, ti.scan || "", ti.angles || [], P().disc, is2() ? ti : 0]);
+  const disc = { ...P().disc, format: uhdHere() ? "uhd" : "bluray" };
+  const key = JSON.stringify([S.dir, ti.source, S.media.find((m) => m.path === ti.source) || null, ti.scan || "", ti.angles || [], disc, is2() ? ti : 0]);
   let r = COPY_SAID.get(key);
   if (r === undefined) {
     box.textContent = t("copy_asking");
-    try { r = (await api("/api/copy_check", { method: "POST", body: { project: P(), title: ti.id } })).check; COPY_SAID.set(key, r); } catch (e) { r = false; }
+    try { r = (await api("/api/copy_check", { method: "POST", body: { project: { ...P(), disc }, title: ti.id } })).check; COPY_SAID.set(key, r); } catch (e) { r = false; }
   }
   if (!box.isConnected) return;
   box.classList.toggle("warn", !!r && !r.copy && ti.transcode === false);
@@ -16098,8 +16445,8 @@ function paperSize() {
 }
 // File > Import from disc (§240): a DVD's titles (a VIDEO_TS folder or an
 // .iso) as titles of this project, with their chapters; one undo step
-async function importDiscBox() {
-  if (is2()) return importTitlesBox();
+async function importDiscBox(dropped = null) {
+  if (is2()) return importTitlesBox(dropped);
   openModal(`<h2>${t("cmd_import_disc").replace(/…$/, "")}</h2>
     <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
     <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
@@ -16108,9 +16455,16 @@ async function importDiscBox() {
     <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled data-why="${esc(t("why_dlg_disc"))}">${t("dk_ok")}</button></div>`);
   const list = $("#fb-list"), gone = () => !list.isConnected;      // (as folderBox)
   let cur = null, asked = 0, disc = null;
+  list.takes = (f) => { ask(); $("#dk-titles").textContent = t("dk_none"); dropped = f; pickImage(list, f.name, f.size); };
+  // (no disc is chosen from the moment another is asked for, and only the
+  // last one's answer counts, as in burnImageBox; §514)
+  const ask = () => {
+    disc = null; $("#fb-ok").disabled = true; $("#fb-err").textContent = "";
+    list.querySelectorAll("[data-iso]").forEach((x) => x.setAttribute("aria-selected", "false"));
+    return ++asked;
+  };
   const look = async (path) => {
-    const mine = asked;
-    disc = null; $("#fb-ok").disabled = true;
+    const mine = ask();
     let r;
     try { r = await api("/api/disc_titles?" + new URLSearchParams({ path })); } catch (e) { r = null; }
     if (mine !== asked || gone()) return;
@@ -16121,7 +16475,7 @@ async function importDiscBox() {
     $("#fb-ok").disabled = false;
   };
   const show = async (path, fallback) => {
-    const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
+    const mine = ask(), typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path, files: "iso" } : { files: "iso" }));
       if (mine !== asked || gone()) return;
@@ -16130,25 +16484,23 @@ async function importDiscBox() {
       const base = r.path.replace(/[\\/]$/, "") + "/";
       $("#fb-list").innerHTML = r.dirs.length || r.files.length
         ? r.dirs.map((d) => `<button class="fb-item" data-dir="${esc(d.name)}">▸ ${esc(d.name)}</button>`).join("")
-          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-iso="${esc(f.name)}">${ICONS.disc} ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
+          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-iso="${esc(f.name)}" data-bytes="${f.bytes}">${ICONS.disc} ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
         : `<div class="hint">${esc(t("fb_empty_iso"))}</div>`;
       $("#fb-list").querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => show(base + b.dataset.dir)));
       $("#fb-list").querySelectorAll("[data-iso]").forEach((b) => {
-        b.onclick = () => {
-          $("#fb-list").querySelectorAll("[data-iso]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-          look(base + b.dataset.iso);
-        };
+        b.onclick = () => { dropped = null; look(base + b.dataset.iso); b.setAttribute("aria-selected", "true"); };
       });
       look(r.path);
+      if (r.named || dropped) pickImage(list, r.named || dropped.name, r.named ? null : dropped.size);
     } catch (e) {
       if (mine !== asked || gone()) return;
       if (fallback) return show(fallback);
-      $("#fb-err").textContent = errText(e);
+      $("#dk-titles").textContent = t("dk_none"); $("#fb-err").textContent = errText(e);
     }
   };
   $("#fb-path").onchange = () => {
     const v = $("#fb-path").value.trim();
-    if (/\.iso$/i.test(v)) { ++asked; look(v); } else show(v);
+    if (/\.iso$/i.test(v)) look(v); else show(v);
   };
   $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
   $("#fb-ok").onclick = async () => {
@@ -16873,7 +17225,7 @@ function assistProblems(notes, p = P()) {
       out.push(pr);
     } else if (n.level === "warning") {
       const pr = { kind, id, node: n.path, action: n.path, label: pathText(n.path), warn: true, fixes: [],
-        text: errText({ ...n, params: { ...n.params, ...(n.params?.title ? { title: titleName(n.params.title) } : {}) } }) };
+        text: errText(n) };
       if ((n.code === "nav_title_unreached" || n.code === "nav_playlist_unreached") && home) pr.fixes.push("button");
       if (n.code === "nav_title_unreached") pr.fixes.push("first", ...(mainTitle(id, p) ? ["after"] : []));
       out.push(pr);

@@ -2293,9 +2293,11 @@ def space_cases(rng):
     """space.check on made-up disks: folders that are there or not yet
     (measured at the nearest one above), several on one disk added up, a
     disk that cannot be asked, too little space (refused) and a little
-    (warned); gb on amounts around each rounding."""
+    (warned), a hidden folder (the one it is in is named; §514); gb on
+    amounts around each rounding."""
     out = []
-    folders = ["/", "/work", "/work/out", "/work/out/disc", "/media/usb", "/media/usb/build", "/tmp"]
+    folders = ["/", "/work", "/work/out", "/work/out/disc", "/media/usb", "/media/usb/build", "/tmp",
+               "/work/.oncemore-cache", "/work/out/.DISC.oncemore-build/disc", "/.hidden"]
     for _ in range(800):
         disks = {}
         for f in rng.sample(folders, rng.randint(0, len(folders))):

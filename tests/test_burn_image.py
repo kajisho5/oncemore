@@ -375,7 +375,7 @@ class TestBurnImageStrings(unittest.TestCase):
             md = self.read(name)
             part = md[md.index(heading):md.index("\n## ", md.index(heading) + 1)]
             self.assertIn("hdiutil burn", part, name)
-            self.assertRegex(part, r"Burn disc image|ディスクイメージを書き込む", name)
+            self.assertRegex(part, r"Burn a finished disc|完成したディスクを書き込む", name)      # (its name since 2.0; §497)
 
 
 @unittest.skipUnless(PLAYWRIGHT, "needs playwright")

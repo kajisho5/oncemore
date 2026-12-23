@@ -15158,6 +15158,41 @@ same name and size are no proof that it is the same.
 `tests/test_titles_512.py`, `tests/test_subtitles.py`, `tests/test_confirms_330.py`; parity: `tests/rust_gui_parity.py`,
 `tests/rust_parity_cases7a.py`.
 
+## 514. Checks, builds and burns, as people tried them
+
+People used 1.6 with a real mouse and with things that go wrong: a recording that cannot be read, a folder that only
+reads, a full disk, a writer without a blank. What they were told was often English, or led nowhere.
+
+**What is found is said in the page's language, by the names a person gave, and leads to its place.** A refusal without a
+code has its own sentence in both languages. Titles, menus, buttons and settings are named as the page shows them, never
+as the project file calls them. A line of the check, of a build's end and of the status bar opens what it is about, and the
+status bar keeps what the last check or build found until something changes.
+
+**What decides comes first.** A picture so thin that it breaks into blocks was the last of ten warnings, below the dialog's
+edge. It stands first, with the button that splits the show into two discs. A web version and MP4s are not checked as a disc:
+no size of a disc, no share of it, no menus an MP4 does not have.
+
+**Every file is looked at before anything is said.** The first one that could not be read ended the check. All of them are
+named now, each at its place, where another file can be chosen; a subtitle file that is none is a problem of its track.
+
+**A folder that cannot be written is said to be that.** The Rust engine asks the system (`access`), as Python does: a disk that
+only reads has the bits of one that writes. A full disk names the folder a person knows, not oncemore's hidden one. The card of
+a failed build shows a program's own lines only when the cause is not known.
+
+**The image burned is the one shown as chosen.** Nothing is chosen from the moment another folder or file is asked for, and only
+the answer to what was asked for last counts. An image dropped on the window is no file of the project: it is burned, or its titles
+are imported (§497's two dialogs).
+
+**A burn goes on behind its closed dialog, and is seen.** The status bar says how far it is, then how it ended until that has been
+looked at. A build whose image could not be written says that it was burned once it was. An image that no disc holds is refused
+before it is tried (§496): a try takes time and changes nothing.
+
+**The queue says what went wrong and leads on**: the problems of a failed build, a way to each when it is the project open, else a
+button that opens the other one; and once more, as it was asked for.
+
+In 2.0 a sentence that told a person to untick "Don't encode again" names the choice of three that took its place (§502), and what
+that choice says of a title is said for the disc that Build makes, not for the project's own format.
+
 ## 515. Dialogs, the keyboard, the light look and small windows, as people tried them
 
 People used 1.6 with a real mouse and keyboard and wrote down what went wrong. This is the part of the dialogs, the
@@ -15221,6 +15256,17 @@ On the start screen the menu bar lies above it and the keys of the commands that
 *Left as it was.* In Classic, dark, the names of the tabs behind have 3.6:1, as in 1.6.
 
 `tests/test_early_dialogs_515.py`; `tests/test_gui.py` asks the contrasts of Classic in Light too.
+
+## 518. Builds and burns are asked of the Rust engine from outside
+
+The tests of 1.x for burning and for builds that break replace parts of the Python package, so on the Rust engine they are skipped.
+2.0 is the Rust engine. `tests/standins.py` puts programs of the test's own first on PATH (hdiutil on a Mac, growisofs on Linux, and
+an ffmpeg that fails or waits in the middle): they note how they were called, and say and do what the test lets them. The command
+line, the app's jobs and the dialogs are then asked as people have them: a build that fails, is stopped or was cut off, two builds of
+one image, the cache's limit, several copies, two writers, a burn for later.
+
+Found by it: MP4 files that failed left a hidden folder of half titles, and half of a file from their last step. What a writer said on
+its standard error was not heard, so a burn's log held only the command and the advice was always the same.
 
 ## 519. The buttons of a Blu-ray menu come again at each repeat
 

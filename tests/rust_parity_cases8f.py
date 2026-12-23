@@ -371,6 +371,33 @@ def dvdbuild_cases(rng, folder):
         add(lambda r: _project(side, r, n_titles=1, menus=False),
             lambda r, op=op: [{"op": op, **({"out_dir": os.path.join(r, "out")} if op == "build" else {"title_ids": None})}],
             answers={"encode.check_end": [{"raise": ["OncemoreError", "the end is missing", {"code": "title_cut_short"}]}]})
+    # files that cannot be read, each told at its place (chances of their own too; §514)
+    side = random.Random("files that cannot be read")
+
+    def unread(r):
+        m = lambda n: os.path.join(r, "media", n)  # noqa: E731
+        d = _project(side, r, n_titles=1, menus=True)
+        d["titles"] = [{"id": "t1", "source": m("bad.mkv"), "audio_tracks": [{}, {"source": m("bad.mkv")}, {"source": m("s.wav")}]},
+                       {"id": "t2", "clips": [{"source": m("a.mpg")}, {"source": m("bad.mkv"), "in": 1}]},
+                       {"id": "t3", "source": m("a.mpg"), "angles": [m("a.mpg"), m("bad.mkv")]},
+                       {"id": "t4", "slideshow": {"slides": [{"image": m("p.png")}], "audio": m("bad.mkv"), "fit_to_audio": side.random() < 0.7}}]
+        d["menus"] = [{"id": "main", "background_video": m("bad.mkv"), "pages": 2, "buttons": [
+            {"id": "a", "label": "A", "x": 100, "y": 100, "action": "title:t1", "transition": m("a.mpg")},
+            {"id": "b", "label": "B", "x": 100, "y": 200, "action": "title:t2", "transition": m("bad.mkv")}]},
+            {"id": "next", "background": m("p.png"), "audio": m("bad.mkv"), "buttons": [
+                {"id": "c", "label": "C", "x": 100, "y": 100, "action": "title:t1", "transition": m("bad.mkv")}]}]
+        return d
+
+    def words(r):
+        d = _project(side, r, n_titles=2, menus=False)
+        for t in d["titles"]:
+            t["subtitles"] = [{"file": os.path.join(r, "media", "a.srt"), "lang": x} for x in ("en", "ja")]
+        return d
+    for flags in ({}, {"prepare": False}, {"bd": True}, {"bd": True, "web": True}, {"bd": True, "avchd": True}):
+        add(unread, [dict({"op": "inspect"}, **flags)])
+        add(words, [dict({"op": "inspect"}, **flags)],
+            answers={"subtitles.load_subtitles": [{"raise": ["ProjectError", "a.srt: bad SRT timing line: 'x'", {}]}]})
+    add(unread, [{"op": "inspect"}], answers={"encode.probe": [{"raise": ["ToolFailedError", "ffprobe timed out on it", {}]}]})
     add(lambda r: _project(rng, r, n_titles=1, menus=False),
         lambda r: [{"op": "build", "out_dir": os.path.join(r, "out")}], env={"free": 1000})
     # the image's lock: held by a process that is there, or left by one gone

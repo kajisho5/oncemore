@@ -53,6 +53,10 @@ class TestCommand(Burning):
         self.dir = self.folder()
         self.dvd, self.bd = self.images(self.dir)
 
+    def cli(self, command, *args, **more):
+        """(These images are none that could be tried first: that has its own tests, §496.)"""
+        return super().cli(command, *args, *(["--no-try"] if command == "burn" else []), **more)
+
     def lines(self, *args, ok=True, **more):
         """`oncemore burn … --json`: (its lines, its last)."""
         out = [json.loads(x) for x in self.cli("burn", *args, "--json", ok=ok, **more).stdout.splitlines()]
@@ -131,6 +135,9 @@ class TestCommand(Burning):
         os.truncate(self.bd, BD["BD50"] + 10**9)
         _, e = self.lines(self.bd, "--device", DRIVES[0], ok=False)
         self.assertIn("51.1 GB, more than a dual-layer Blu-ray (BD50) holds (50.1 GB)", e["message"])
+        # (nor is it tried first: that takes time, and changes nothing; §496)
+        e = json.loads(super().cli("burn", self.bd, "--device", DRIVES[0], "--json", ok=False).stdout.splitlines()[-1])
+        self.assertEqual(e.get("problem"), "too_big", e)
         self.assertEqual(self.programs.calls(WRITER), [])
         for path, size, layers in ((self.bd, BD["BD25"], "(BD50)"), (self.dvd, DVD["DVD5"], "(DVD9)")):
             os.truncate(path, size + 2048)
@@ -143,7 +150,7 @@ class TestCommand(Burning):
         """`oncemore burn …` at a terminal, each question of it answered in turn: (its exit status, what it said)."""
         ours, its = pty.openpty()
         self.addCleanup(os.close, ours)
-        with subprocess.Popen([self.engine, "cli", "burn", *args], stdin=its, stdout=subprocess.PIPE,
+        with subprocess.Popen([self.engine, "cli", "burn", "--no-try", *args], stdin=its, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, env=dict(os.environ, **self.home())) as p:
             os.close(its)
             said = b""
@@ -211,7 +218,7 @@ class TestCommand(Burning):
         """--device twice: both burn at the same time; one that fails is named, and what the other did."""
         self.writes(f"hold('a' if device == {DRIVES[0]!r} else 'b')\n" + no_disc(f"device == {DRIVES[1]!r}") + "burned()")
         args = ["burn", self.dvd, "--device", DRIVES[0], "--device", DRIVES[1], "--json"]
-        with subprocess.Popen([self.engine, "cli", *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        with subprocess.Popen([self.engine, "cli", *args, "--no-try"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               env=dict(os.environ, **self.home()), text=True) as p:
             self.programs.at("a")
             self.programs.at("b")                       # (both are running)
@@ -233,7 +240,7 @@ class TestCommand(Burning):
     def test_ctrl_c(self):
         """Ctrl-C ends the writer's program too."""
         self.writes("progress(0.2)\nhold('burning')\nburned()")
-        with subprocess.Popen([self.engine, "cli", "burn", self.dvd, "--device", DRIVES[0]], stdin=subprocess.DEVNULL,
+        with subprocess.Popen([self.engine, "cli", "burn", "--no-try", self.dvd, "--device", DRIVES[0]], stdin=subprocess.DEVNULL,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, **self.home()), text=True) as p:
             self.programs.at("burning")
             p.send_signal(signal.SIGINT)

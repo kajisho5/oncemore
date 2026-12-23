@@ -1863,7 +1863,13 @@ fn get_dirs(ctx: &mut Ctx) -> Res<()> {
         .filter(|p| !p.is_empty())
         .map(String::from)
         .unwrap_or(parent_of_project);
-    let path = folder_arg(Some(&given))?;
+    let mut path = folder_arg(Some(&given))?;
+    // (a file's own path, typed or pasted: its folder, and which file it is; §514)
+    let mut named = None;
+    if sys::isfile(&path) {
+        named = Some(sys::basename(&path));
+        path = sys::dirname(&path);
+    }
     if !sys::isdir(&path) {
         return Err(Fail::NotFound(path));
     }
@@ -1927,6 +1933,9 @@ fn get_dirs(ctx: &mut Ctx) -> Res<()> {
     ];
     if want_files {
         out.push(("files".into(), Json::Arr(files)));
+    }
+    if let Some(n) = named {
+        out.push(("named".into(), Json::Str(n)));
     }
     ctx.json(&Json::Obj(out));
     Ok(())

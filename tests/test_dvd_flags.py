@@ -269,7 +269,7 @@ class TestLowRateWarning(unittest.TestCase):
         for key in ("warn_low_rate", "warn_low_rate_bigger"):
             self.assertIn(f"    {key}: \"", js[:ja])
             self.assertIn(f"    {key}: \"", js[ja:])
-        self.assertIn("warnText(w, s.warning_codes)", js)
+        self.assertIn("warnLi(w, s.warning_codes)", js)
 
     def test_summary_carries_the_codes(self):
         import inspect

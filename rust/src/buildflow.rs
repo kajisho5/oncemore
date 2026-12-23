@@ -875,6 +875,74 @@ impl<'e> Build<'e> {
 
     // -- inspect ------------------------------------------------------------------------------
 
+    /// unreadable(project, probe, angles): an issue for each file ffprobe cannot
+    /// read, at its place, all of them at once (DECISIONS §514)
+    fn unreadable(&mut self, p: &Project, angles: bool) -> Result<Vec<Json>> {
+        let mut places: Vec<(String, String)> = vec![];
+        for (i, t) in p.titles.iter().enumerate() {
+            let where_ = format!("titles[{i}]");
+            let source = t.source.clone().unwrap_or_default();
+            let mut have = vec![source.clone()];
+            if let Some(show) = &t.slideshow {
+                let show = crate::slideshow::Show::from_model(show);
+                for a in if t.slideshow.as_ref().unwrap().fit_to_audio { show.music()? } else { vec![] } {
+                    places.push((format!("{where_}.slideshow.audio"), a.to_str()));
+                    have.push(a.to_str());
+                }
+            } else if !t.clips.is_empty() {
+                for (j, c) in t.clips.iter().enumerate() {
+                    let file = c.source.clone().unwrap_or_default();
+                    places.push((format!("{where_}.clips[{j}].source"), file.clone()));
+                    have.push(file);
+                }
+            } else {
+                places.push((format!("{where_}.source"), source));
+            }
+            for (j, tr) in t.audio_tracks.iter().enumerate() {
+                let file = tr.source.clone().unwrap_or_default();
+                if !have.contains(&file) {
+                    places.push((format!("{where_}.audio_tracks[{j}].source"), file));
+                }
+            }
+            for (j, a) in t.angles.iter().enumerate().filter(|_| angles) {
+                places.push((format!("{where_}.angles[{j}]"), a.clone().unwrap_or_default()));
+            }
+        }
+        let mut told: Vec<(String, String)> = vec![];
+        for m in &p.menus {
+            // (the pages of a menu share its files, which are told once)
+            let id = m.id.split('~').next().unwrap_or("").to_string();
+            let mut files = vec![
+                (".background".to_string(), m.background.clone()),
+                (".audio".to_string(), m.audio.clone()),
+                (".background_video".to_string(), m.background_video.clone()),
+            ];
+            files.extend(m.buttons.iter().map(|b| (format!(" button {}.transition", py::repr_str(&b.id)), b.transition.clone())));
+            for (what, path) in files {
+                let Some(path) = nonempty(&path).map(str::to_string) else { continue };
+                if !told.contains(&(id.clone(), path.clone())) {
+                    told.push((id.clone(), path.clone()));
+                    places.push((format!("menu {}{what}", py::repr_str(&m.id)), path));
+                }
+            }
+        }
+        let mut out = vec![];
+        for (where_, path) in places {
+            let Err(e) = self.probe(&path) else { continue };
+            let (message, extra) = parts(&e);
+            if e.kind != "ToolFailedError" || get(&extra, "code") != &s("cannot_read") {
+                return Err(e);
+            }
+            let params = match extra.get("params") {
+                Some(Json::Obj(v)) => v.clone(),
+                _ => vec![],
+            };
+            let message = format!("{message} (a copy or a recording that was cut off? copy it again, or use another file)");
+            out.push(issue(Json::Str(where_), Json::Str(message), s("cannot_read"), params));
+        }
+        Ok(out)
+    }
+
     /// inspect(project, reporter, prepare, bd, web, avchd, capacity):
     /// (infos, plan); the titles are changed as Python changes them.
     #[allow(clippy::too_many_arguments)]
@@ -898,6 +966,11 @@ impl<'e> Build<'e> {
         let compensated = self.compensated();
         issues.extend(self.script_issues(p, bd)?);
         auto::begin(p);
+        let unread = self.unreadable(p, !(bd && !web && avchd))?;
+        if !unread.is_empty() {
+            issues.extend(unread);
+            return media_check(issues);
+        }
         if !bd {
             for (i, pl) in p.playlists.iter().enumerate() {
                 if pl.order != s("sequential") {
@@ -1331,7 +1404,15 @@ impl<'e> Build<'e> {
                     cues.push(((t.id.clone(), j), shifted(list.as_arr().cloned().unwrap_or_default(), sub.offset)));
                     continue;
                 }
-                let loaded = self.call("subtitles.load_subtitles", vec![("path", s(&file)), ("standard", s(&p.disc.standard))])?;
+                let loaded = match self.call("subtitles.load_subtitles", vec![("path", s(&file)), ("standard", s(&p.disc.standard))]) {
+                    Err(e) if e.kind == "ProjectError" => {
+                        // (not a subtitle file it can read; §514)
+                        issues.push(plain_issue(format!("{where_}.subtitles[{j}].file"), parts(&e).0));
+                        cues.push(((t.id.clone(), j), vec![]));
+                        continue;
+                    }
+                    r => r?,
+                };
                 let list = shifted(loaded.as_arr().cloned().unwrap_or_default(), sub.offset);
                 if list.is_empty() {
                     warnings.push(format!("{where_}.subtitles[{j}]: {} has no cues", basename(&file)));

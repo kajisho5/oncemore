@@ -110,6 +110,7 @@ class TestQueueApi(unittest.TestCase):
         self.assertEqual(self.add("b")[0], 200)
         self.assertEqual(self.add("c", kind="folder")[0], 200)
         self.assertEqual(self.states(), [("A", "running"), ("B", "waiting"), ("C", "waiting")])
+        self.until(lambda: self.queue()[0].get("step"), "A's first step")
         q = self.queue()
         self.assertEqual(q[0]["dir"], os.path.join(self.root, "a"))
         self.assertEqual((q[0]["kind"], q[0]["format"], q[0]["fast"]), ("iso", "dvd", True))

@@ -51,6 +51,7 @@ DIALOGS = {
     "burnImageBox": [("burnImageBox()", ".fb-item, #fb-list .hint")],
     "soundLevelsBox": [("soundLevelsBox()", "#lv-table tr:nth-child(2) td.mono:nth-child(3)")],
     "linkFilesBox": [("linkFilesBox()", ".fb-item, #fb-list .hint")],
+    "droppedImage": [("droppedImage(new File(['x'], 'keep.iso'))", "#di-burn")],
     "burnImageRun": [("S.burnTest = true; burnImageRun({ path: '/tmp/x.iso', kind: 'dvd', bytes: 1e9 })", "#bi-test-hint")],
     "titleFieldsBox": [(T1 + f"titleFieldsBox('{k}')", "#tf-ok") for k in ("interpret_footage", "transcode_settings")],
     "romFilesBox": [("romFilesBox()", "#modal textarea")],

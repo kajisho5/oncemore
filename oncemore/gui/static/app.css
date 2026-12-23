@@ -403,6 +403,7 @@ table.clips select { min-width: 92px; }
 .budget-table { width: 100%; border-collapse: collapse; }
 .budget-table th { text-align: left; font-weight: normal; color: var(--c-text-2); }
 .budget-table td, .budget-table th { padding: 2px 6px 2px 0; }
+.budget-table td:not(:first-child) { white-space: nowrap; }
 
 /* modal */
 #modal { position: fixed; inset: 0; background: var(--c-scrim); display: flex; align-items: center; justify-content: center; z-index: 60; }

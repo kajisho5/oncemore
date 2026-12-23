@@ -282,6 +282,10 @@ pub fn before_burn(cx: &Cx, rep: &mut Reporter, image: &str, accepted: Option<&s
     if crate::contract::as_1_6() || accepted == Some(UNTRIED) {
         return Ok(Json::Null);
     }
+    // (what no disc holds is refused before the time a try takes)
+    if crate::pyos::isfile(image) {
+        crate::burn::check_size(image, crate::burn::image_kind(image)?, None)?;
+    }
     // (several writers burning the same image: one tries it, the others wait and use its report)
     static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _one = loop {
