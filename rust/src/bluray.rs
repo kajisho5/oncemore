@@ -1824,6 +1824,11 @@ pub fn program(project: &Project, titles: &[BdTitle], parts: &Parts) -> Result<P
                 None => None,
             },
             tail: find(&parts.tails, &t.e.id).cloned(),
+            video: None,
+            ts_rate: None,
+            dynamic_range: "sdr".into(),
+            color_space: None,
+            ready: vec![],
         });
     }
     let mut menus = vec![];
@@ -1842,6 +1847,7 @@ pub fn program(project: &Project, titles: &[BdTitle], parts: &Parts) -> Result<P
             end: Some(m.end_action.clone()),
             music: info.get("audio").is_some_and(|x| x.truthy()),
             prohibit: m.prohibit.clone(),
+            dynamic_range: "sdr".into(),
         });
     }
     let playlists = project

@@ -230,10 +230,24 @@ class AsItIsPage(Case):
                 pg.evaluate("undo()")
                 self.saved(pg)
                 # the check says it in the page's language
+                pg.evaluate("select('build')")
                 pg.locator("#btn-check").click()
                 pg.locator("#modal-body .issues").wait_for()
                 self.assertTrue([x for x in pg.locator("#modal-body .issues li").all_inner_texts() if {"en-US": "up to a second from where they are set", "ja-JP": said}[lang] in x])
                 pg.keyboard.press("Escape")
+
+    def test_what_does_not_fit_is_said_in_words_this_page_has(self):
+        """Titles used as they are that are more than the disc: the way out is the choice, not the tick that 1.6 had."""
+        d = self.project(transcode=False)
+        for lang, way, tick in (("en-US", "to encode them", "Don't encode again"), ("ja-JP", "タイトルのプロパティで、エンコードするように", "「再エンコードしない」")):
+            with self.subTest(lang), unittest.mock.patch.dict(os.environ, {"ONCEMORE_TEST_BD_CAPACITY": "1000000"}), \
+                    self.page(self.serve(d), lang=lang) as pg:
+                pg.evaluate("select('build')")
+                pg.locator("#btn-check").click()
+                pg.wait_for_function("() => /GB/.test(document.querySelector('#modal-body')?.innerText)")
+                told = pg.locator("#modal-body").inner_text()
+                self.assertIn(way, told)
+                self.assertNotIn(tick, told + pg.evaluate("t('err_not_fit_copy')"))
 
     def test_several_titles_in_one_step(self):
         d = self.project(transcode="auto")

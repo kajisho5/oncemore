@@ -14414,6 +14414,7 @@ disc empty, and the scene that needed more did not get it.
 * **Not kept beyond use.** A first pass that is sure not to fit stops writing its picture when it has passed the whole disc and goes on for its
   numbers alone, so it never takes more than one disc. The numbers of a title are about 16 kB for each picture of
   1080 lines and lie beside it in the cache. They are kept as long as the title is, so another length needs the second pass alone.
+  The room asked for them goes by each title's own pictures: 23.976 a second for a film on a disc of 29.97.
 * **The Mac's encoder** has no second pass. With `"disc"` it is given the average that fits, where it had the ceiling as its
   aim; the key in the cache has `average`.
 * **Fast** builds are one pass, and the Build panel says so. AVCHD and 4K leave `fit` out.
@@ -14453,7 +14454,8 @@ An editor's H.264 that keeps to a Blu-ray's rules, or a DVD's MPEG-2, was encode
 * **What is said**: the plan has `auto: {title: {copy, bps}}` or `{copy: false, why, said}`; the title's Properties say it under the choice, and
   the list of titles says "As it is", which leads to the choice. The list goes by the plan, for `false` too (`as_it_is` beside the
   titles' status): a file that breaks the rules is encoded whatever is set, and is listed so. `/api/copy_check` with `auto` answers for one title,
-  also on a DVD.
+  also on a DVD. Titles that are used as they are and do not fit are said in words that hold for the tick of 1.6's page and for this
+  choice: they can be encoded, which is set in a title's Properties.
 * **Its price**: the chapters of a copied picture land on its own key frames, up to a second away on a Blu-ray and half a
   second on a DVD. "Encode it" puts them where they were set. It is said under the choice, over the title's chapters, and in a warning of
   the check and the build for titles left to themselves; one with `false` has been chosen, and gets no new warning.
