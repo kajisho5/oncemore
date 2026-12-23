@@ -74,6 +74,9 @@ pub struct Disc {
     /// bdmenu.HDDisc (step 10b, §436): the HD frame's (width, height) and
     /// the nav_scale (kx, ky) a menu drawn on it is laid out with
     pub hd: Option<(i64, i64, f64, f64)>,
+    // 2.0 avchd
+    /// disc.avchd.video: "usual" or "progressive" (1080 at 50 or 59.94p)
+    pub avchd_video: String,
 }
 
 impl Disc {
@@ -375,12 +378,32 @@ pub struct Title {
     pub look: Look,
     /// 2.0 picture: text and pictures over it (hidden ones left out)
     pub overlays: Vec<crate::titleoverlay::TitleOverlay>,
+    // 2.0 avchd
+    /// titles[].avchd_video: this title's own
+    pub avchd_video: Option<String>,
+    /// its kind of picture when it is not the disc's (bdkind), and the most
+    /// its picture may take; both set by build.inspect
+    pub bd_video: Option<String>,
+    pub bd_max_bps: Option<i64>,
 }
 
 impl Title {
     /// Its picture on the disc is not the recording's own (2.0, §492).
     pub fn changed(&self) -> bool {
         !self.look.plain() || !self.overlays.is_empty() || self.clips.iter().any(|c| !c.look.plain())
+    }
+
+    /// What 2.0 has settled about its picture, for the calls and the keys:
+    /// nothing of an old project
+    pub fn settled(&self) -> Vec<(String, Json)> {
+        let mut out = vec![];
+        if let Some(v) = &self.bd_video {
+            out.push(("bd_video".to_string(), s(v)));
+        }
+        if let Some(v) = self.bd_max_bps {
+            out.push(("bd_max_bps".to_string(), Json::Int(v)));
+        }
+        out
     }
 
     /// One track's bits a second (LPCM: 96000 x the depth, 16 until a build
@@ -452,7 +475,7 @@ impl Title {
                 ("action", s(&b.action)),
             ])
         });
-        with_look(&self.look, obj(vec![
+        let v = with_look(&self.look, obj(vec![
             ("id", s(&self.id)),
             ("name", self.name.clone()),
             ("source", os(&self.source)),
@@ -504,7 +527,19 @@ impl Title {
             ("dither", self.dither.clone()),
             ("lpcm_depth", Json::Int(self.lpcm_depth)),
             ("lpcm_dither", os(&self.lpcm_dither)),
-        ]))
+        ]));
+        plus(v, self.settled())
+    }
+}
+
+/// An object with more keys at its end
+pub fn plus(v: Json, more: Vec<(String, Json)>) -> Json {
+    match v {
+        Json::Obj(mut o) => {
+            o.extend(more);
+            Json::Obj(o)
+        }
+        v => v,
     }
 }
 

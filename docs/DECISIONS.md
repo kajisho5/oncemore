@@ -14307,7 +14307,23 @@ without it, both on the disk at once.
 
 ## 503. 1080 at 59.94 pictures a second, on AVCHD
 
-(2.0, avchd: being made)
+AVCHD was made by the command line only (§243). The Build panel has it now, and 1080 at 50 / 59.94 full pictures a
+second ("AVCHD Progressive") as a choice beside the usual picture.
+
+* **The kinds of picture of a Blu-ray's folders are one table** (`rust/src/bdkind.rs`): size, level, the stream's rate, the
+  picture's most and least, its buffer, its rates. `"1080p"` is a kind for a *title*, not for the disc: the menus, the
+  transitions and the usual titles stay 1080i / 1080p 23.976. A title settled so has it in every key of the cache.
+* **Which titles.** The disc's answer (`disc.avchd.video`) reaches only sources of more than 30.5 pictures a second or
+  with fields. Film and 25 / 29.97p gain nothing: each picture would be shown twice. A title's own answer
+  (`titles[].avchd_video`) is done as asked, with a warning (`avchd_repeats`); film marked for pull-down stays film (`avchd_film`).
+* **Rates.** 28 Mbit/s for the stream, less its packing and the title's own sound; 24 for the others. The clip file says 3,500,000
+  bytes a second and the frame rate codes 6 and 7. A recording copied as it is may reach level 4.2; one that is over the 28 with
+  its sound stops with both numbers (`avchd_copy_fast`).
+* **On a disc** `iso --format avchd` writes the BDMV folder with its long names through the Blu-ray image's writer. No DVD-R is
+  offered: AVCHD on a DVD has a lower rate, and nobody here can try one.
+* **It is called experimental** and says each time that only a player made for AVCHD 2.0 shows it. The text of AVCHD 2.0 is not
+  public to us: 28 Mbit/s and level 4.2 are from public descriptions. **Nobody has tried a card in a player.**
+* A project without the keys gives the bytes it gave. The Python engine names the keys and refuses them.
 
 ## 504. 4K Blu-ray, an experiment
 

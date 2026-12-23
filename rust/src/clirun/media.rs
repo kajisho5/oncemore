@@ -546,7 +546,7 @@ impl Run<'_> {
         let out = self.str("output").unwrap_or_default();
         let (fast, keep, cache) = (self.flag("fast"), self.flag("keep_work"), !self.flag("no_cache"));
         let iso_tool = self.str("iso_tool").unwrap_or_else(|| "auto".into());
-        if iso && fmt == "bluray" && iso_tool != "auto" && iso_tool != "builtin" {
+        if iso && fmt != "dvd" && iso_tool != "auto" && iso_tool != "builtin" {
             return oncemore_err(
                 "OncemoreError",
                 "Blu-ray images are written by the built-in UDF 2.50 writer",
@@ -565,6 +565,7 @@ impl Run<'_> {
         }
         let what = match (iso, fmt.as_str()) {
             (true, "bluray") => "bluray_iso",
+            (true, "avchd") => "avchd_iso",
             (true, _) => "iso",
             (false, "bluray") => "bluray",
             (false, "avchd") => "avchd",
@@ -593,6 +594,7 @@ impl Run<'_> {
         let g = |k: &str| text_of(&at(&res, k));
         let bytes = |k: &str| gib(at(&res, k).f());
         let human = match what {
+            "avchd_iso" => format!("AVCHD image for a Blu-ray disc written to {} ({}, UDF 2.50)", g("iso"), bytes("iso_bytes")),
             "bluray_iso" => format!("Blu-ray image written to {} ({}, UDF 2.50)", g("iso"), bytes("iso_bytes")),
             "iso" => {
                 let mut msg = format!("ISO written to {} ({}, {})", g("iso"), bytes("iso_bytes"), g("iso_tool"));

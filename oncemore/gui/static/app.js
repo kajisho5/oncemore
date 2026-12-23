@@ -814,6 +814,16 @@ const I18N = {
     // 2.0 reopen
     // 2.0 encode
     // 2.0 avchd
+    format_avchd: "AVCHD (memory card, USB stick)", cmd_build_avchd: "AVCHD (card, USB stick)…",
+    av_motion: "Motion", av_usual: "Usual (plays on the most players)", av_smooth: "Smoother: {fps} full pictures a second (experimental)",
+    av_smooth_note: "Only a player made for AVCHD 2.0 (AVCHD Progressive) shows it. Others may show nothing, or stop. Try it on yours first.",
+    av_to: "Put it on", av_card: "Card or USB stick (a folder)", av_disc: "Blu-ray disc (an image to burn)",
+    av_note: "A Blu-ray in the layout camcorders use: TVs and players that know AVCHD play it from a memory card or a USB stick.",
+    av_done_card: "Copy the folder PRIVATE to the card's top level.", av_done_disc: "Burn this image to a Blu-ray disc (File > Burn disc image).",
+    av_title: "Motion on AVCHD", av_as_disc: "As the disc", av_t_usual: "Usual", av_t_smooth: "Smoother ({fps} pictures a second)",
+    av_title_hint: "Fast movement in 50p, 60p and interlaced video becomes smoother. Only a player made for AVCHD 2.0 shows it.",
+    av_others: "Use for other titles…", why_av_format: "This is for AVCHD: choose AVCHD as the format in Build first", why_av_copied: "The recording goes on as it is, with its own motion", why_av_one: "There is no other title with a picture",
+    gd_avchd_card_now: "Watch it on a TV from an SD card or a USB stick",
     // 2.0 uhd
     // 2.0 speed
   },
@@ -1619,6 +1629,16 @@ const I18N = {
     // 2.0 reopen
     // 2.0 encode
     // 2.0 avchd
+    format_avchd: "AVCHD（メモリーカード・USB メモリー）", cmd_build_avchd: "AVCHD（カード・USB メモリー）…",
+    av_motion: "動きの滑らかさ", av_usual: "標準（対応機器が多い）", av_smooth: "なめらか：毎秒 {fps} 枚（実験的）",
+    av_smooth_note: "AVCHD 2.0（AVCHD Progressive）対応の機器でだけ再生できます。ほかの機器では映らないか、途中で止まることがあります。先にお手持ちの機器で試してください。",
+    av_to: "入れ先", av_card: "カード・USB メモリー（フォルダー）", av_disc: "Blu-ray ディスク（書き込み用イメージ）",
+    av_note: "ビデオカメラと同じ形式の Blu-ray です。メモリーカードや USB メモリーから、対応するテレビやプレーヤーで再生できます。",
+    av_done_card: "PRIVATE フォルダーを、カードの一番上の階層にコピーしてください。", av_done_disc: "このイメージを Blu-ray ディスクに書き込んでください（ファイル > ディスクイメージの書き込み）。",
+    av_title: "AVCHD での動き", av_as_disc: "ディスクの設定", av_t_usual: "標準", av_t_smooth: "なめらか（毎秒 {fps} 枚）",
+    av_title_hint: "動きの速い 50p・60p やインターレースの映像がなめらかになります。AVCHD 2.0 対応の機器でだけ再生できます。",
+    av_others: "ほかのタイトルにも使う…", why_av_format: "AVCHD で書き出すときの設定です。先に「ビルド」のフォーマットで AVCHD を選んでください", why_av_copied: "録画をそのまま入れるので、動きは録画のままです", why_av_one: "ほかに映像のタイトルがありません",
+    gd_avchd_card_now: "SD カードや USB メモリーに入れてテレビで見たい",
     // 2.0 uhd
     // 2.0 speed
   },
@@ -1803,6 +1823,10 @@ const SAID_JA = [
   // 2.0 reopen
   // 2.0 encode
   // 2.0 avchd
+  [/^(\d+) title\(s\) at (\S+) pictures a second: only a player made for AVCHD 2\.0 shows them$/, (n, f) => `${n} 本が毎秒 ${f} 枚です。AVCHD 2.0 対応の機器でだけ再生できます。`],
+  [/^title '(.+)' has (\S+) pictures a second; "Smoother" only shows each twice$/, (n, f) => `「${n}」は毎秒 ${f} 枚なので、「なめらか」でも動きは変わりません（同じ画を 2 回ずつ表示します）。`],
+  [/^title '(.+)' is film \((\S+) pictures a second\); "Smoother" does not change it$/, (n, f) => `「${n}」はフィルム（毎秒 ${f} 枚）なので、「なめらか」にしても変わりません。`],
+  [/^title '(.+)': as it is it takes (\S+) Mbit\/s with its sound; AVCHD allows 28$/, (n, r) => `「${n}」はそのままだと音声込みで ${r} Mbit/s です。AVCHD の上限は 28 Mbit/s です。エンコードするか、「標準」にしてください。`],
   // 2.0 uhd
   // 2.0 speed
 ];
@@ -6787,7 +6811,7 @@ function renderTitleInspector(el) {
     ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
     <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? greyed("why_bars") : ""}></label>
     <label class="field"><span></span><label><input type="checkbox" data-k="tone_map" id="ti-tonemap" ${ti.tone_map === false ? "" : "checked"}> ${t("tone_map")}</label><div class="hint">${esc(t("tone_map_hint"))}</div></label>`}
-    ${is2() ? picLookHtml(ti) : ""}
+    ${is2() ? avchdTitleHtml(ti) + picLookHtml(ti) : ""}
     <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t("menu_item", { m: menuName(id) })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
     <h3>${t("audio")}</h3>
     <div class="grid2">
@@ -6915,7 +6939,7 @@ function renderTitleInspector(el) {
     },
   });
   // the picture used as it is: nothing about its encoding applies
-  if (is2()) bindPicLook(el, ti);
+  if (is2()) { bindPicLook(el, ti); bindAvchdTitle(el, ti); }
   const copy = el.querySelector("#ti-copy");
   copySaid(el, "ti-copy", ti);
   levelsHere(el, ti);
@@ -9043,7 +9067,7 @@ function renderBuild(m, jobOnly = false) {
   }
   const result = evs.find((e) => e.event === "result"), error = evs.find((e) => e.event === "error");
   const logs = evs.filter((e) => e.event === "log").map(logLine);
-  const d = P().disc, fmt = buildFormat(), kind = S.buildKind || "iso";
+  const d = P().disc, fmt = buildFormat(), kind = buildKind();
   const topHtml = `<button id="btn-check">${esc(t("check_project"))}</button><span class="spacer"></span>
       <button class="primary build-go" id="start" ${job && !job.done ? "disabled" : ""}>${job && !job.done ? t("building") : t("build")}</button>
       ${job && !job.done && (job.pausable || job.paused) && steps.at(-1)?.step !== "burn" ? `<button id="pause-job" ${job.cancelling ? "disabled" : ""}>${t(job.paused ? "resume_job" : "pause_job")}</button>` : ""}
@@ -9052,8 +9076,9 @@ function renderBuild(m, jobOnly = false) {
   // (what came last is on top: a disc of many titles has more steps than the panel shows; §459)
   const jobHtml = `${job && !job.done && job.lost ? `<p class="hint warn" id="job-lost">${esc(t("job_lost"))}</p>` : ""}${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
       ${job?.of && job.of !== JSON.stringify(S.project) ? `<p class="hint warn" id="result-older">${esc(t("result_older"))}</p>` : ""}
-      <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
+      <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.avchd || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
       ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
+      ${result.disc?.format === "avchd" ? `<p id="av-next">${esc(t(result.iso ? "av_done_disc" : "av_done_card"))}</p>` : ""}
       <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
       ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(warnText(w, S.check?.summary?.warning_codes || {}))}</li>`).join("")}</ul>` : ""}</div>` : ""}
   ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2>${error.cancelled && errFields(error).message === "Stopped" ? "" : `<p id="build-error">${esc(jobError(error))}</p>`}
@@ -9092,7 +9117,7 @@ function renderBuild(m, jobOnly = false) {
     const ba = $("#burn-again");
     if (ba) ba.onclick = () => api("/api/disc_image?" + new URLSearchParams({ path: error.image })).then((info) => burnImageRun(info)).catch((e) => alert(errText(e)));
     const rv = $("#reveal");
-    if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(errText(e)));
+    if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.avchd || result.bdmv) } }).catch((e) => alert(errText(e)));
   };
   const top = m.querySelector(".build-top"), jobBox = m.querySelector("#build-job");
   if (jobOnly && top && jobBox) { top.innerHTML = topHtml; jobBox.innerHTML = jobHtml; bindJob(); return; }
@@ -9104,6 +9129,7 @@ function renderBuild(m, jobOnly = false) {
       <label class="frow"><span class="fl">${t("build_format")}</span><select id="bformat">
         <option value="dvd" ${fmt === "dvd" ? "selected" : ""}>${t("format_dvd")}</option>
         <option value="bluray" ${fmt === "bluray" ? "selected" : ""}>${t("format_bluray")}</option>
+        ${is2() ? `<option value="avchd" ${fmt === "avchd" ? "selected" : ""}>${t("format_avchd")}</option>` : ""}
         <option value="web" ${fmt === "web" ? "selected" : ""}>${t("format_web")}</option>
         <option value="mp4" ${fmt === "mp4" ? "selected" : ""}>${t("format_mp4")}</option></select></label>
       ${fmt === "mp4" ? `<div class="frow"><span class="fl"></span><span class="hint">${esc(t("mp4_note"))}</span></div>` : ""}
@@ -9114,6 +9140,7 @@ function renderBuild(m, jobOnly = false) {
       <label class="frow"><span class="fl">${t("web_audio")}</span><select id="webaudio">
         ${["96k", "128k", "160k", "192k", "256k", "320k"].map((v) => `<option ${(d.web?.audio_bitrate || "160k") === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_settings_hint"))}</span></div>` : ""}
+      ${fmt === "avchd" ? avchdBuildHtml() : ""}
       ${fmt === "dvd" ? `<label class="frow"><span class="fl">${t("target")}</span><select id="dvdsize">
         ${[["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]].map(([v, l]) => `<option value="${v}" ${(d.target || "DVD5") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
       ${fmt === "bluray" ? `<label class="frow"><span class="fl">${t("bd_size")}</span><select id="bdsize">
@@ -9124,7 +9151,7 @@ function renderBuild(m, jobOnly = false) {
     <fieldset class="group"><legend>${t("output")}</legend>
       ${fmt === "mp4" ? `<label class="frow"><span class="fl"></span><span><input type="radio" name="mp4kind" value="titles" ${S.mp4Joined ? "" : "checked"}> ${t("mp4_titles")}</span></label>
       <label class="frow"><span class="fl"></span><span><input type="radio" name="mp4kind" value="joined" ${S.mp4Joined ? "checked" : ""}> ${t("mp4_joined")}</span></label>`
-      : fmt === "web" ? `<div class="frow"><span class="fl"></span><span>${t("build_web_folder")}</span></div>` : `
+      : fmt === "web" ? `<div class="frow"><span class="fl"></span><span>${t("build_web_folder")}</span></div>` : fmt === "avchd" ? avchdToHtml() : `
       <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="iso" ${kind === "iso" ? "checked" : ""}> ${t("build_iso")}</span></label>
       <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="folder" ${kind === "folder" ? "checked" : ""}> ${t(fmt === "bluray" ? "build_bdmv" : "build_folder")}</span></label>
       <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="disc" ${kind === "disc" ? "checked" : ""}> ${t(fmt === "bluray" ? "build_bd_disc" : "build_disc")}</span></label>`}
@@ -9142,7 +9169,7 @@ function renderBuild(m, jobOnly = false) {
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("start_at_hint"))}</span></div></fieldset>
     <fieldset class="group"><legend>${t("disc_info")}</legend>
       <div class="frow"><span class="fl">${t("label")}</span><span ${seen("disc", "seen_disc", "", d.label)}>${esc(d.label)}</span></div>
-      <div class="frow"><span class="fl">${t("standard")}</span><span ${seen("std", "seen_std")}>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div>
+      <div class="frow"><span class="fl">${t("standard")}</span><span ${seen("std", "seen_std")}>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : fmt === "avchd" ? "AVCHD · 1920×1080" : d.target || "DVD5")}</span></div>
       ${fmt === "mp4" || !firstLink() ? "" : `<div class="frow"><span class="fl">${t("first_play")}</span><span id="build-first" ${seen("first", "seen_first", "", actionLabel(firstLink()))}>${esc(actionLabel(firstLink()))}</span></div>`}</fieldset>
   </div>
   <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>`;
@@ -9169,6 +9196,7 @@ function renderBuild(m, jobOnly = false) {
     setWeb("quality", e.target.value.trim() === "" || !Number.isFinite(v) ? undefined : Math.min(51, Math.max(1, Math.round(v))), 21);   // (1 to 51; §315)
   };
   if ($("#webaudio")) $("#webaudio").onchange = (e) => setWeb("audio_bitrate", e.target.value, "160k");
+  bindAvchdBuild(m);
   if ($("#recorder")) bindDriveField("recorder", () => { if (S.leftTab === "build") renderSidebar(); });
   // (the output folder and the burn speed are the disc's: saved with it; §200)
   $("#outfolder").onchange = (e) => commit(() => { const v = e.target.value.trim(); if (!v || v === "output") delete d.output_folder; else d.output_folder = v; });
@@ -9201,7 +9229,7 @@ async function startBuild() {
   try {
     // (built, and burned, from the project saved: a save that fails stops it)
     if (!(await savedOrSay())) return;
-    const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined, at: S.buildAt || undefined } });
+    const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: buildKind(), fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined, at: S.buildAt || undefined } });
     S.buildAt = "";
     S.job = { id: r.job, done: false, of: JSON.stringify(S.project) }; S.jobEvents = []; S.jobNext = 0;
     pollJob();
@@ -9313,7 +9341,7 @@ async function pollJob() {
 S.queue = []; S.queueShown = 0; S.queueSeen = null; S.queueTimer = null;
 async function queueAdd(path) {
   askToNotify();
-  const fmt = buildFormat(), kind = S.buildKind === "folder" ? "folder" : "iso";
+  const fmt = buildFormat(), kind = buildKind() === "folder" ? "folder" : "iso";
   if (!path && !(await savedOrSay())) return;
   const body = path ? { path, kind } : { kind, format: fmt, fast: !!S.buildFast, no_cache: !!S.buildNoCache, joined: fmt === "mp4" && !!S.mp4Joined };
   if (path) Object.assign(body, { fast: !!S.buildFast, no_cache: !!S.buildNoCache });
@@ -10447,13 +10475,14 @@ function bindPicLook(el, ti) {
   cmp.onkeyup = (e) => { if (e.key === " " || e.key === "Enter") show(false); };
 }
 // "Use for other titles…": which, and what of it
-function titlesPicker(ti, head, parts, use) {
+// (keep: what is used needs no encode of its own: a copied title stays one)
+function titlesPicker(ti, head, parts, use, keep = false) {
   const others = P().titles.filter((x) => x.id !== ti.id && canPicture(x));
   const shape = (x) => { const i = S.probes[x.source || x.clips?.[0]?.source]; return i?.width ? (i.width * sarOf(i)) / i.height : null; }, own = shape(ti);
   openModal(`<h2>${esc(head)}</h2>${parts.length ? `<div class="field"><span>${esc(t("others_what"))}</span>${parts.map(([k, on]) => `<label><input type="checkbox" data-part="${k}" ${on ? "checked" : ""}> ${esc(t("part_" + k))}</label>`).join("")}</div>` : ""}
     <div class="field"><span>${esc(t("others_which"))}</span><label><input type="checkbox" id="others-all"> ${esc(t("others_all"))}</label></div>
     <div class="others-list">${others.map((x) => { const s = shape(x);
-      return `<label><input type="checkbox" data-other="${esc(x.id)}"> ${esc(x.name || x.id)}${own && s && Math.abs(s / own - 1) > 0.02 ? ` <span class="muted" data-shape hidden>${esc(t("others_shape"))}</span>` : ""}${x.transcode === false ? ` <span class="muted">${esc(t("others_copied"))}</span>` : ""}</label>`; }).join("")}</div>
+      return `<label><input type="checkbox" data-other="${esc(x.id)}"> ${esc(x.name || x.id)}${own && s && Math.abs(s / own - 1) > 0.02 ? ` <span class="muted" data-shape hidden>${esc(t("others_shape"))}</span>` : ""}${x.transcode === false && !keep ? ` <span class="muted">${esc(t("others_copied"))}</span>` : ""}</label>`; }).join("")}</div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="others-use" class="primary" ${greyed("why_choose_title")}>${esc(t("others_use"))}</button></div>`);
   const body = $("#modal-body"), boxes = [...body.querySelectorAll("[data-other]")], part = (k) => body.querySelector(`[data-part="${k}"]`)?.checked;
   const sync = () => {
@@ -10466,7 +10495,7 @@ function titlesPicker(ti, head, parts, use) {
   $("#others-use").onclick = () => {
     const ids = boxes.filter((b) => b.checked).map((b) => b.dataset.other), what = Object.fromEntries(parts.map(([k]) => [k, part(k)]));
     closeModal();
-    commit((p) => { for (const x of p.titles) if (ids.includes(x.id)) { delete x.transcode; use(x, what); } });
+    commit((p) => { for (const x of p.titles) if (ids.includes(x.id)) { if (!keep) delete x.transcode; use(x, what); } });
     sayNote(t("others_done", { n: ids.length }), true);
   };
 }
@@ -10942,6 +10971,35 @@ function overStills(ti, time, dur, host) {
 // ---------------------------------------------------------------- 2.0: encode
 
 // ---------------------------------------------------------------- 2.0: avchd
+// AVCHD in the Build panel, and 1080 at 50 / 59.94 full pictures a second for the disc or one title
+const avFps = () => (P().disc.standard === "PAL" ? "50" : "59.94");
+// a card's folder or an image for a disc; every other format keeps what is chosen for it
+const buildKind = () => (buildFormat() === "avchd" ? S.avchdTo || "folder" : S.buildKind || "iso");
+function avchdBuildHtml() {
+  const on = P().disc.avchd?.video === "progressive";
+  return `<label class="frow"><span class="fl">${t("av_motion")}</span><select id="bavchd-motion">
+      <option value="usual" ${on ? "" : "selected"}>${esc(t("av_usual"))}</option>
+      <option value="progressive" ${on ? "selected" : ""}>${esc(t("av_smooth", { fps: avFps() }))}</option></select></label>
+    ${on ? `<div class="frow"><span class="fl"></span><span class="hint warn" role="note" id="bavchd-note">${esc(t("av_smooth_note"))}</span></div>` : ""}
+    <div class="frow"><span class="fl"></span><span class="hint">${esc(t("av_note"))}</span></div>`;
+}
+const avchdToHtml = () => [["folder", "av_card"], ["iso", "av_disc"]].map(([v, l]) => `<label class="frow"><span class="fl">${v === "folder" ? t("av_to") : ""}</span><span><input type="radio" name="avto" value="${v}" ${buildKind() === v ? "checked" : ""}> ${esc(t(l))}</span></label>`).join("");
+function bindAvchdBuild(m) {
+  const sel = m.querySelector("#bavchd-motion");
+  if (sel) sel.onchange = () => commit((p) => { if (sel.value === "progressive") p.disc.avchd = { video: "progressive" }; else delete p.disc.avchd; });
+  m.querySelectorAll("input[name=avto]").forEach((r) => (r.onchange = () => { S.avchdTo = r.value; renderSidebar(); }));
+}
+// one title's own answer
+function avchdTitleHtml(ti) {
+  if (!canPicture(ti)) return "";
+  const why = ti.transcode === false ? "why_av_copied" : buildFormat() !== "avchd" && !P().disc.avchd && !ti.avchd_video ? "why_av_format" : "";
+  return `<label class="field"><span>${t("av_title")}</span>${selectHtml("avchd_video", [["__none__", t("av_as_disc")], ["usual", t("av_t_usual")], ["progressive", t("av_t_smooth", { fps: avFps() })]], ti.avchd_video || "__none__", `id="ti-avchd" ${why ? greyed(why) : ""}`)}<div class="hint">${esc(t(why || "av_title_hint"))}</div></label>
+    ${why ? "" : `<div class="row" data-nobind><button class="small shrink" id="ti-avchd-others" ${P().titles.some((x) => x.id !== ti.id && canPicture(x)) ? "" : greyed("why_av_one")}>${esc(t("av_others"))}</button></div>`}`;
+}
+function bindAvchdTitle(el, ti) {
+  const b = el.querySelector("#ti-avchd-others");
+  if (b) b.onclick = () => titlesPicker(ti, t("av_title"), [], (x) => { if (ti.avchd_video) x.avchd_video = ti.avchd_video; else delete x.avchd_video; }, true);
+}
 
 // ---------------------------------------------------------------- 2.0: uhd
 
@@ -11731,6 +11789,7 @@ const COMMANDS = {
   // 2.0 reopen
   // 2.0 encode
   // 2.0 avchd
+  build_avchd: { in2: true, run: () => { S.buildFormat = "avchd"; select("build"); }, when: hasProject },
   // 2.0 uhd
   // 2.0 speed
 };
@@ -11780,6 +11839,7 @@ const MENU_2 = [
   // 2.0 reopen
   // 2.0 encode
   // 2.0 avchd
+  ["build_bd_disc", ["-", "build_avchd"]],
   // 2.0 uhd
   // 2.0 speed
 ];
@@ -12406,7 +12466,7 @@ async function romFilesBox() {
     commit((p) => { if (list.length) p.disc.rom_files = list; else delete p.disc.rom_files; });
   };
 }
-function buildAs(format, kind) { S.buildFormat = format; S.buildKind = kind; select("build"); }
+function buildAs(format, kind) { S.buildFormat = format; if (format === "avchd") S.avchdTo = kind; else S.buildKind = kind; select("build"); }
 
 // ---------------------------------------------------------------- Edit
 // Cut / Copy / Paste: the selected objects of a menu, else the title, menu or
@@ -13620,6 +13680,7 @@ const GUIDE = [
   // 2.0 reopen
   // 2.0 encode
   // 2.0 avchd
+  { id: "avchd_card_now", group: "write", in2: true, go: { cmd: "build_avchd", at: "#bavchd-motion" } },
   // 2.0 uhd
   // 2.0 speed
 ];
@@ -13640,7 +13701,7 @@ const GUIDE_CHART = { id: "out", label: "gd_out", kids: [
   { id: "mp4", label: "format_mp4", kids: [
     { id: "mp4_titles", label: "mp4_titles", kids: [{ id: "mp4_titles_go", go: { build: ["mp4", null], joined: false, at: "input[name=mp4kind][value=titles]", where: ["build", "format_mp4", "mp4_titles"] } }] },
     { id: "mp4_joined", label: "mp4_joined", kids: [{ id: "mp4_joined_go", go: { build: ["mp4", null], joined: true, at: "input[name=mp4kind][value=joined]", where: ["build", "format_mp4", "mp4_joined"] } }] }] },
-  { id: "avchd", label: "gd_avchd", kids: [{ id: "avchd_card", label: "gd_avchd_card", kids: [{ id: "avchd_go", go: { manual: "avchd" } }] }] },
+  { id: "avchd", label: "gd_avchd", kids: [{ id: "avchd_card", label: "gd_avchd_card", kids: [{ id: "avchd_go", go: { manual: "avchd" }, go2: { build: ["avchd", "folder"], at: "#bavchd-motion", where: ["build", "format_avchd", "av_card"] } }] }] },
   { id: "iso", label: "gd_have_iso", kids: [
     { id: "iso_one", label: "gd_one_disc", kids: [{ id: "iso_one_go", go: GUIDE_BURN(false) }] },
     { id: "iso_copies", label: "gd_copies", kids: [{ id: "iso_copies_go", go: GUIDE_BURN(true) }] }] }] };
@@ -13658,6 +13719,8 @@ function gdMenuPath(id, items = MENUBAR, path = []) {
   }
   return null;
 }
+// (go2: where 2.0 goes)
+const goOf = (n) => (is2() && n.go2) || n.go;
 function gdWhere(go) {
   if (go.chart) return t("gd_tab_chart");
   if (go.manual) return `${t("cmd_help")} › ${helpTitleOf(go.manual)}`;
@@ -13807,7 +13870,7 @@ function guideNodes(n, depth = 0, row = 1, out = []) {
 function gdNodeText(n) {
   if (!n.go) return esc(gdShort(n.label));
   const step = n.step ? `<span class="gd-step">${n.step}</span>` : "";
-  return `${step}${esc(gdWhere(n.go))}`;
+  return `${step}${esc(gdWhere(goOf(n)))}`;
 }
 function guideChartHtml() {
   const all = guideNodes(GUIDE_CHART), parent = {};
@@ -13846,7 +13909,7 @@ function bindGuideChart(root) {
   const find = (id, n = GUIDE_CHART) => (n.id === id ? n : (n.kids || []).map((k) => find(id, k)).find(Boolean));
   chart.querySelectorAll("[data-chart]").forEach((b) => (b.onclick = () => {
     const n = find(b.dataset.chart);
-    if (n.go) guideGo(n.id, n.go);
+    if (n.go) guideGo(n.id, goOf(n));
     else { picked = picked === n.id || !n.kids ? null : n.id; mark(); }
   }));
   const ro = new ResizeObserver(draw);

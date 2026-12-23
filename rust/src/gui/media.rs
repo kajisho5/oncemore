@@ -256,6 +256,7 @@ fn validate(ctx: &mut Ctx) -> Res<()> {
         x if !x.truthy() => None,
         Json::Str(x) if x == "mp4" => Some("web".to_string()), // (made as the web version's titles are; §200)
         Json::Str(x) if ["dvd", "bluray", "web"].contains(&x.as_str()) => Some(x),
+        Json::Str(x) if x == "avchd" && !crate::contract::as_1_6() => Some(x),
         _ => return bad("format must be dvd, bluray or web"),
     };
     let summary = stoppable(app, &body, || {
@@ -1153,8 +1154,8 @@ fn build(ctx: &mut Ctx) -> Res<()> {
     };
     let fmt = match get(&body, "format") {
         Json::Null => None, // (the project's disc.format)
-        Json::Str(f) if crate::buildqueue::FORMATS.contains(&f.as_str()) => Some(f),
-        _ => return bad("format must be dvd, bluray, web or mp4"),
+        Json::Str(f) if crate::buildqueue::formats().contains(&f.as_str()) => Some(f),
+        _ => return bad(super::run::format_words()),
     };
     if matches!(fmt.as_deref(), Some("web" | "mp4")) {
         kind = "folder".into();

@@ -950,10 +950,26 @@ alone.
 
 ### AVCHD: an SD card or a USB stick {#avchd}
 
-The Blu-ray for a memory card, in the layout camcorders use, is made in the
-Terminal: `oncemore build <project> -o card/ --format avchd` writes
-`card/PRIVATE/AVCHD/BDMV`; copy the `PRIVATE` folder to the card. `oncemore
-validate <project> --format avchd` checks the project for it first.
+The Blu-ray for a memory card, in the layout camcorders use. In **Build**
+choose **Format: AVCHD (memory card, USB stick)**, then **Build**. It makes a
+folder named `PRIVATE`: copy it to the card's top level. TVs and players that
+know AVCHD show the menus and titles from the card. **Put it on: Blu-ray disc**
+makes an image to burn instead.
+
+**Motion** is **Usual** at first, which plays on the most players.
+**Smoother** (experimental) gives 59.94 full pictures a second (50 on a PAL
+project) to recordings that have them: 50p, 60p and interlaced video. Only a
+player made for AVCHD 2.0, also called AVCHD Progressive, shows it. Others may
+show nothing, or stop, so try it on yours first. Film and 30p recordings stay
+as they are, for they would only show each picture twice.
+
+For one title, open it and set **Motion on AVCHD**; **Use for other titles…**
+gives the same answer to the ones you tick.
+
+In the Terminal: `oncemore build <project> -o card/ --format avchd` writes
+`card/PRIVATE/AVCHD/BDMV`, and `oncemore iso <project> --format avchd -o
+card.iso` the image. `oncemore validate <project> --format avchd` checks the
+project for it first.
 
 ## The web version {#web}
 
@@ -1049,11 +1065,18 @@ See [Checking and building](#build).
 **DVD, Blu-ray, AVCHD, web or MP4?**
 
 DVD, if you do not know what people will play it on. Blu-ray, if they have a
-Blu-ray player and you want HD. AVCHD is a Blu-ray for a memory card and is
-made in the Terminal. **Web (HTML5)** keeps the menus and plays in a browser.
+Blu-ray player and you want HD. AVCHD is a Blu-ray for a memory card or a
+USB stick. **Web (HTML5)** keeps the menus and plays in a browser.
 **MP4 to share** is plain video with no menus. One project can be built as
 each of them: choose the format in the Build panel. See [Blu-ray](#bluray),
 [AVCHD](#avchd) and [The web version](#web).
+
+**My 60p recording looks less smooth on the disc. Can it stay 60p?**
+
+Yes, in two ways. **Format: AVCHD** with **Motion: Smoother** keeps 1920 × 1080
+at 59.94 pictures a second, for a player made for AVCHD 2.0 only. **Blu-ray**
+with **Picture: 1280×720** keeps the pictures too and plays on every Blu-ray
+player. See [AVCHD](#avchd).
 
 **Should I copy a recording into the project or link it?**
 

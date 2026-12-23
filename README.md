@@ -1943,8 +1943,19 @@ with 8.3 names (`INDEX.BDM`, `MOVIEOBJ.BDM`, `PLAYLIST/00001.MPL`,
 `PRIVATE` to the root of an SD card or a USB stick; many televisions and
 Blu-ray players play it. `validate --format avchd` checks the project for it.
 For a player that reads a Blu-ray folder from a USB stick instead, copy the
-`BDMV` folder of `--format bluray`.
+`BDMV` folder of `--format bluray`. In 2.0 the app makes it too: Build,
+Format: AVCHD.
 
+* 2.0: `"avchd": {"video": "progressive"}` in `disc` gives 1080 at 59.94 (PAL:
+  50) full pictures a second, as AVCHD 2.0 ("AVCHD Progressive") has it:
+  H.264 at level 4.2, at most 28 Mbit/s with its sound. **Experimental**: only a
+  player made for AVCHD 2.0 shows it, and nobody here has tried one. It is given
+  to titles of 50p, 60p or fields (each field its own picture); film and
+  25/29.97p titles and the menus stay as they are. `titles[].avchd_video`
+  (`usual` or `progressive`) is one title's own answer.
+* 2.0: `oncemore iso <project> --format avchd -o card.iso` puts the same titles
+  in an image for a Blu-ray disc, with a Blu-ray's own file names and
+  `BDMV` at the top (`bluray.target` is its size).
 * The picture is capped so that picture and sound stay under AVCHD's
   24 Mbit/s on memory media (21.6 Mbit/s less the loudest title's sound);
   there is no disc size, so nothing has to fit.
