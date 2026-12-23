@@ -4241,8 +4241,12 @@ function gotoProblem(x) {
 // (undoable: what went, with Undo beside the words that name it, while it is the last step; §484)
 function sayNote(text, undoable = false) {
   if (S.mended) { text = `${text} ${S.mended}`.trim(); undoable = true; S.mended = null; }        // (what the edit took along: sayMended)
-  S.pasteNote = text; S.noteUndo = undoable ? S.undo.length : 0; renderStatus();
-  setTimeout(() => { if (S.pasteNote === text) { S.pasteNote = null; renderStatus(); } }, 10000);
+  S.pasteNote = text; S.noteUndo = undoable ? S.undo.length : 0; renderStatus(); noteEnds();
+}
+// (ten seconds from now, also where the same words were said a moment ago; §538)
+function noteEnds() {
+  clearTimeout(S.noteTimer);
+  S.noteTimer = setTimeout(() => { S.pasteNote = null; renderStatus(); }, 10000);
 }
 // a value a field refuses: the field shows `was` (or keeps what was typed
 // when `was` is undefined) and says why under it until it is typed in again (§332)
@@ -17249,9 +17253,9 @@ async function renderSlideshows() {
   catch (e) { alert(errText(e)); return; }
   const end = await followTranscode(r.job, "slideshows");
   if (!end.ok) return;
-  const note = S.pasteNote = t("rendered_n", { n: list.length });
+  S.pasteNote = t("rendered_n", { n: list.length });
   renderStatus();
-  setTimeout(() => { if (S.pasteNote === note) { S.pasteNote = null; renderStatus(); } }, 10000);
+  noteEnds();
 }
 // File > DVD-ROM content: folders and files put next to VIDEO_TS
 async function romFilesBox() {
@@ -17365,8 +17369,7 @@ async function pasteForeign(pl) {
     renderAll();
   } else select(pl.kind, rep.added[0]);
   renderStatus();
-  const note = S.pasteNote;
-  setTimeout(() => { if (S.pasteNote === note) { S.pasteNote = null; renderStatus(); } }, 10000);
+  noteEnds();
 }
 // a title's generated chapter menu written into menus[] by the server, laid
 // out by the build's own code (DECISIONS §368); the first page is selected

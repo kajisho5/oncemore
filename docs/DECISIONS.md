@@ -15793,3 +15793,11 @@ brings 9.0.2 and is not affected (tried with the released app on a Mac).
   refused it with a message for developers. Both now say that it cannot be
   read as an Excel workbook.
 * `rust-version` said 1.82, but `encode.rs` needs 1.86 (built with it).
+
+## 538. The same words said again stay their ten seconds
+
+What a paste, a cut or a key says in the bar at the foot stays ten seconds.
+Each time had a timer of its own, which looked whether its words still stood
+there: the same words said again went when the first time's ten seconds were
+over, at once if the second came nine seconds later. There is one timer now.
+Found by a test that failed once on a busy Mac.
