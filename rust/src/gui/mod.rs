@@ -32,6 +32,7 @@ pub mod menus;
 pub mod encode;
 // avchd
 // uhd
+pub mod uhd;
 // speed
 
 use std::cell::OnceCell;

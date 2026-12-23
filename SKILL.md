@@ -40,10 +40,10 @@ the install hint from the output.
 | Chapter suggestions | `oncemore scenes video.mp4 [--sensitivity low\|medium\|high] [--min-gap SECONDS] --json` |
 | Chapters at the pauses of a one-take stage recording, named from a list, with a menu of the names | `oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] --json` (shows them), then the same with `--write`; `--template teams.xlsx` writes the list to fill in; `--marker attack.wav [--match 0.6] [--marker-at start\|end]` cuts at each play of a recurring jingle instead of at silences, or `--marker-from 12:30 [--marker-length 8]` takes the jingle from the recording itself |
 | Encode titles ahead of the build | `oncemore transcode <project> [--title ID] [--fast] [--status] --json` |
-| Disc folder (VIDEO_TS, BDMV, or web) | `oncemore build <project> -o out/ [--format dvd\|bluray\|web] [--fast] [--keep-work] [--no-cache] --json` |
-| Disc image | `oncemore iso <project> -o disc.iso [--format dvd\|bluray] [--iso-tool auto\|builtin\|hdiutil\|genisoimage\|mkisofs\|xorriso] [--build-dir DIR] [--fast] [--keep-work] [--no-cache] --json` |
+| Disc folder (VIDEO_TS, BDMV, or web; `avchd` for a memory card; `uhd`, a 4K Blu-ray, is an experiment of 2.0 that not every player reads) | `oncemore build <project> -o out/ [--format dvd\|bluray\|web\|avchd\|uhd] [--fast] [--keep-work] [--no-cache] --json` |
+| Disc image | `oncemore iso <project> -o disc.iso [--format dvd\|bluray\|avchd\|uhd] [--iso-tool auto\|builtin\|hdiutil\|genisoimage\|mkisofs\|xorriso] [--build-dir DIR] [--fast] [--keep-work] [--no-cache] --json` |
 | One verified DVD image per CSV row (`{{column}}` in the template's texts), with `manifest.json` | `oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache] --json` |
-| Several projects built one after another, each into its own output folder (`disc.output_folder`, else `output/`) as the app's Build does | `oncemore queue <project> <project> ... [--kind iso\|folder] [--format dvd\|bluray\|web\|mp4] [--fast] [--no-cache] --json` |
+| Several projects built one after another, each into its own output folder (`disc.output_folder`, else `output/`) as the app's Build does | `oncemore queue <project> <project> ... [--kind iso\|folder] [--format dvd\|bluray\|avchd\|uhd\|web\|mp4] [--fast] [--no-cache] --json` |
 | A disc from a typed build request (titles, named chapters, menu texts, subtitle tracks; `schema/build-request.schema.json`): check it and get its token | `oncemore request request.json --json` |
 | Build that request once the user has confirmed what `request` showed | `oncemore iso --request request.json --confirm <token> -o disc.iso [--fast] --json` (or `build --request ... -o out/`) |
 | Burn the image (only on request) | `oncemore burn disc.iso [--device DEV ...] [--layer-break auto\|none\|SECTOR] [--copies N [--auto]] [--speed max\|1-16] [--test] [--at HH:MM] --json` |
@@ -55,6 +55,7 @@ the install hint from the output.
 | Delete the encode cache | `oncemore clean <project> --json` |
 | What the encode cache holds, its limit | `oncemore cache <project> [--limit GB] --json` |
 | The same disc again next year: keep a project's menus and settings without its recordings, start the next from it | `oncemore template save <project> <name> --json`, then `oncemore template new <id> <folder> --json` (its titles are empty slots: set each `source`, validation names the missing ones); `oncemore template list --json`; parts of one into a project: `oncemore template import <project> <id> --json` with `--menus` (default), `--disc`, `--titles` |
+| A 4K Blu-ray (2.0, experimental: not every Ultra HD Blu-ray player reads one; say so) | `oncemore iso <project> --format uhd -o film.iso`; `disc.uhd` has the size (`BD25`, `BD50`, `BD100`) and the colours (`dynamic_range`) |
 | A new project from a built-in preset (a recital, a wedding, a concert with LPCM sound on a Blu-ray or a DVD, home movies) | `oncemore new --list-presets --json`, then `oncemore new <folder> --preset <id> [--label NAME] [--standard PAL] [--aspect 4:3] --json` (its titles are empty slots: set each `source`) |
 | A DVD too full for one disc as two projects beside it (`<folder>-disc1`, `-disc2`), cut between titles or at a chapter | `oncemore split-disc <project> [--into DIR] [--even-if-fits] [--next-text T] [--prev-text T] [--back-text T] --json` |
 | What this skill declares | `oncemore contract --json` |
@@ -91,7 +92,7 @@ Every tool takes `folder`, an absolute path inside the server's roots
 | `convert_chapter_menu` | a title's generated chapter menu as ordinary menus (`oncemore convert-chapter-menu`) |
 | `project_templates` | the project templates (a project's menus, settings and title slots, saved without recordings), and the built-in `presets` |
 | `import_from_template` | a template's menus (default), disc settings or title settings into the project; an id it has becomes `<id>-2` |
-| `build` | starts a background build (`format: dvd\|bluray\|web`, `output: iso\|folder`, `fast`) into `<folder>/output`; returns a `job` |
+| `build` | starts a background build (`format: dvd\|bluray\|web`, in 2.0 also `avchd` and `uhd`, `output: iso\|folder`, `fast`) into `<folder>/output`; returns a `job` |
 | `build_status` | that job's steps, progress, and finally `result` or `error` |
 
 Typical flow: `create_project` (or `read_project`) -> `import_media` ->

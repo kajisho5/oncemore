@@ -22,7 +22,7 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
 
 - [x] Sound levels (§480)
 - [ ] The dark design with yellow (direction "B"), app and site
-- [ ] 1080 at 59.94p (and 50p), as AVCHD 2.0 ("AVCHD Progressive"): H.264 up to level 4.2, at most
+- [x] 1080 at 59.94p (and 50p), as AVCHD 2.0 ("AVCHD Progressive"): H.264 up to level 4.2, at most
       28 Mbit/s for the whole stream, on a card, a USB stick or a disc. A choice of its own, never the default,
       and it says that only a player made for AVCHD 2.0 shows it: a Blu-ray's own 1080 formats end at 59.94i
       and 23.976p. No player here to try it on, so it is called experimental until somebody has
@@ -83,8 +83,8 @@ READMEs, the manual in ten languages, and a DECISIONS entry.
 - [ ] * **The disc is tried before it is burned.** A player's rules are played through on the finished image: every button of
       every menu, every chapter, each title to its last picture, Return and Top Menu, sound and subtitle choices. The report says
       what was pressed and what came, and a fault stops the burn unless the person says go on
-- [ ] * **4K discs, with menus** (below). Called experimental until somebody has seen one play on a player
-- [ ] **1080 at 59.94p**, as AVCHD 2.0 (above)
+- [x] * **4K discs, with menus** (below, §504). Called experimental until somebody has seen one play on a player
+- [x] **1080 at 59.94p**, as AVCHD 2.0 (above)
 - [x] **The title's own picture** (§492): crop, black bars taken off, a quarter turn and a mirror, brightness, contrast and
       saturation, seen in the preview as on the disc. Now only pictures on a menu have them (`adjust`)
 - [x] **Text and pictures over a title** (§492): place, size, opacity, from when to when, moved with the mouse on the picture
@@ -105,14 +105,15 @@ files, which bdmvkit does not write yet.
       the pictures. It says nothing about a player under a TV; the fields for HDR in the playlist and the
       clip file are not written yet
 - [ ] What can be written from public descriptions (bdmvkit's rule); there is no public specification
-- [ ] Menus on it (HDMV at 1920x1080 over the 4K picture), tried in the same players
-- [ ] HDR10 beside SDR; the sources' 10 bits kept
-- [ ] The free space, the discs offered (25, 50, 100 GB) and the words that say who can play it.
+- [x] Menus on it (HDMV at 1920x1080 over the 4K picture); not yet tried in the same players
+- [x] HDR10 beside SDR; the sources' 10 bits kept
+- [x] The free space, the discs offered (25, 50, 100 GB) and the words that say who can play it.
       Reports of people who burned one differ by player and by disc size: nine players and recorders that
       played one, four recorders that did not, 100 GB discs more often refused or stuttering; one tester
       needed an (empty) AACS folder beside BDMV, and a key frame at 0 s. No maker promises it. No player here
-- [ ] The encoder in the app: its own ffmpeg (`macos/build_ffmpeg.sh`) has x264 but not x265 yet. x265 goes in
-      (GPL, as the app); the Mac's own HEVC encoder is the quick choice beside it
+- [x] The encoder in the app: x265 (GPL, as the app) is built into its own ffmpeg (`macos/build_ffmpeg.sh`), with
+      zimg for HDR, and the Mac's own encoders are switched on (§504). The Mac's own HEVC encoder is
+      the quick choice beside it; not tried on a Mac yet
 
 ## 3. The switch
 

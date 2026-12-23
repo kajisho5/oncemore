@@ -496,6 +496,7 @@ fn format_name(fmt: &str) -> Result<&'static str> {
     match fmt {
         "dvd" => Ok("a DVD"),
         "bluray" => Ok("a Blu-ray"),
+        "uhd" => Ok("a 4K Blu-ray"),
         "avchd" => Ok("an AVCHD"),
         other => raise("KeyError", repr(other)),
     }
@@ -505,6 +506,7 @@ fn disc_kind(fmt: &str) -> Result<&'static str> {
     match fmt {
         "dvd" => Ok("a DVD"),
         "bluray" => Ok("a Blu-ray"),
+        "uhd" => Ok("a 4K Blu-ray"),
         "avchd" => Ok("an AVCHD card"),
         other => raise("KeyError", repr(other)),
     }
@@ -743,7 +745,7 @@ impl Builder<'_> {
 
     fn built_as(&self) -> String {
         if let Some(f) = self.fmt.as_deref() {
-            if ["dvd", "bluray", "avchd"].contains(&f) {
+            if ["dvd", "bluray", "avchd", "uhd"].contains(&f) {
                 return f.to_string();
             }
         }
@@ -906,9 +908,14 @@ impl Builder<'_> {
             hd: None,
             subtitle_style: Json::Null,
             layer_break: None,
+            avchd_video: dd.get("avchd").and_then(|a| a.get("video")).and_then(Json::as_str).unwrap_or("usual").to_string(),
+            uhd: None,
             // 2.0 encode
             bluray_fit: bluray.get("fit").and_then(Json::as_str) == Some("disc"),
         };
+        if self.built_as() == "uhd" {
+            disc.as_uhd(&get_or(&dd, "uhd", Json::Obj(vec![])));
+        }
         self.theme = items(&match dd.get("theme") {
             Some(v) if v.truthy() => v.clone(),
             _ => Json::Obj(vec![]),
@@ -1007,7 +1014,7 @@ impl Builder<'_> {
         let built = self.built_as();
         let most = title_limit(&built);
         if titles_data.len() as i64 > most {
-            let extra = if built == "bluray" {
+            let extra = if built == "bluray" || built == "uhd" {
                 String::new()
             } else {
                 format!(" (a Blu-ray {BD_TITLES})")
@@ -1786,7 +1793,7 @@ impl Builder<'_> {
         let most = chapter_limit(&built);
         let chs = arr_of(t.get("chapters"));
         if chs.len() as i64 > most {
-            let extra = if built == "bluray" {
+            let extra = if built == "bluray" || built == "uhd" {
                 String::new()
             } else {
                 format!(" (a Blu-ray {BD_CHAPTERS})")
@@ -2117,7 +2124,7 @@ impl Builder<'_> {
             }
             let most = audio_track_limit(&built);
             if tracks.len() as i64 > most {
-                let extra = if built == "bluray" {
+                let extra = if built == "bluray" || built == "uhd" {
                     String::new()
                 } else {
                     format!(" (a Blu-ray {BD_AUDIO_TRACKS})")
@@ -2267,6 +2274,11 @@ impl Builder<'_> {
             fade: Json::Null,
             angle_looks: vec![],
             overlays: self.overlays(&at, t)?,
+            avchd_video: opt_str(&getn(t, "avchd_video")),
+            bd_video: None,
+            bd_max_bps: None,
+            dynamic_range: opt_str(&getn(t, "dynamic_range")),
+            uhd: None,
         };
         self.title_sound(&at, t, &audio, &mut title)?;
         let changed: Vec<&str> = ["delay_ms", "gain_db", "loudness"]
@@ -3475,6 +3487,7 @@ impl Builder<'_> {
             buttons,
             still,
             return_to: getn(&m, "return_to"),
+            dynamic_range: opt_str(&getn(&m, "dynamic_range")),
             popup_shows: get_or(&m, "popup_shows", s("buttons")),
             even_frames: truthy(&m, "even_frames"),
             generated: false,
@@ -4116,6 +4129,7 @@ impl Builder<'_> {
                 generated: true,
                 still,
                 return_to: getn(spec, "return_to"),
+                dynamic_range: opt_str(&getn(spec, "dynamic_range")),
                 even_frames: label_frame == s("even"),
                 number: 0,
                 background_adjust,

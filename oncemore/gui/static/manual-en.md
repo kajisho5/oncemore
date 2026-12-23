@@ -80,7 +80,7 @@ is used, else the last one opened, else the first that fits. The search
 field narrows the list.
 
 The **Writing out the disc** tab is a chart: from what you want to make
-(DVD, Blu-ray, the web version, MP4, AVCHD, or a disc image you already
+(DVD, Blu-ray, 4K Blu-ray, the web version, MP4, AVCHD, or a disc image you already
 have) to how (a disc image, a folder, a disc burned now, several copies).
 Press a box to follow its branch; a box at the end takes you there: the
 Build panel with the format and the output already chosen, or **File >
@@ -1039,12 +1039,64 @@ which a Blu-ray does not have at 1920 × 1080. A Blu-ray holds 29.97p as 1080i:
 oncemore writes what says so beside the picture and leaves the picture's data
 alone.
 
+### 4K Blu-ray (experimental) {#uhd}
+
+A disc in 4K for an **Ultra HD Blu-ray player**, with the same menus, chapters,
+sound and subtitles. In **Build** choose **Format: 4K Blu-ray (experimental)**.
+A new project can be one from the start, and any project can be built as one.
+
+**Not every 4K player reads a home-made 4K disc.** Some do, some refuse it, and
+no maker promises it. An ordinary Blu-ray plays in far more players. Make one
+disc and try it in your own player before you make several. **Help > Who can
+play a 4K disc?** says what is known. To try a player thoroughly, make the
+**Player test disc** (New project) as a 4K Blu-ray.
+
+* **Disc size**: 25, 50 or 100 GB. People report 100 GB discs to be refused or to
+  stutter more often. Beside each size stands what it has for the picture of
+  your project, or that the project is too long for it. 50 Mbit/s is the most;
+  under 15 the picture suffers.
+* **Colour**: **As each video is** keeps HDR video HDR (as HDR10) and ordinary
+  video ordinary. If a disc has both, the TV may go dark for a moment between
+  them; **All HDR10** avoids that and leaves ordinary video looking as before.
+  One title or one menu can have its own answer: **Colour on the disc** in its
+  properties. **Use for other titles…** gives it to the ones you tick.
+* **Use the Mac's own encoder (quick)** is for ordinary titles. Without it a long
+  film takes many hours.
+* **Time** says how long the titles still to be encoded will take, going by the
+  last 4K title made on this computer. Before the first one it cannot know. With
+  **Start at** the work can run at night.
+* **HDR10** or **SDR** under the Monitor says what the disc gets. The window itself
+  shows ordinary colours. How a player shows subtitles and buttons over HDR
+  differs; white and grey are safe.
+
+If your player refuses the disc: try a 25 or 50 GB disc of another maker, then
+**Put in an empty AACS folder** in the disc's settings, then make an ordinary
+Blu-ray.
+
+In the Terminal: `oncemore iso <project> --format uhd -o film.iso`.
+
 ### AVCHD: an SD card or a USB stick {#avchd}
 
-The Blu-ray for a memory card, in the layout camcorders use, is made in the
-Terminal: `oncemore build <project> -o card/ --format avchd` writes
-`card/PRIVATE/AVCHD/BDMV`; copy the `PRIVATE` folder to the card. `oncemore
-validate <project> --format avchd` checks the project for it first.
+The Blu-ray for a memory card, in the layout camcorders use. In **Build**
+choose **Format: AVCHD (memory card, USB stick)**, then **Build**. It makes a
+folder named `PRIVATE`: copy it to the card's top level. TVs and players that
+know AVCHD show the menus and titles from the card. **Put it on: Blu-ray disc**
+makes an image to burn instead.
+
+**Motion** is **Usual** at first, which plays on the most players.
+**Smoother** (experimental) gives 59.94 full pictures a second (50 on a PAL
+project) to recordings that have them: 50p, 60p and interlaced video. Only a
+player made for AVCHD 2.0, also called AVCHD Progressive, shows it. Others may
+show nothing, or stop, so try it on yours first. Film and 30p recordings stay
+as they are, for they would only show each picture twice.
+
+For one title, open it and set **Motion on AVCHD**; **Use for other titles…**
+gives the same answer to the ones you tick.
+
+In the Terminal: `oncemore build <project> -o card/ --format avchd` writes
+`card/PRIVATE/AVCHD/BDMV`, and `oncemore iso <project> --format avchd -o
+card.iso` the image. `oncemore validate <project> --format avchd` checks the
+project for it first.
 
 ## The web version {#web}
 
@@ -1140,11 +1192,24 @@ See [Checking and building](#build).
 **DVD, Blu-ray, AVCHD, web or MP4?**
 
 DVD, if you do not know what people will play it on. Blu-ray, if they have a
-Blu-ray player and you want HD. AVCHD is a Blu-ray for a memory card and is
-made in the Terminal. **Web (HTML5)** keeps the menus and plays in a browser.
+Blu-ray player and you want HD. AVCHD is a Blu-ray for a memory card or a
+USB stick. **Web (HTML5)** keeps the menus and plays in a browser.
 **MP4 to share** is plain video with no menus. One project can be built as
 each of them: choose the format in the Build panel. See [Blu-ray](#bluray),
 [AVCHD](#avchd) and [The web version](#web).
+
+**Can I make a 4K disc?**
+
+Yes, as an experiment. It needs an Ultra HD Blu-ray player, and not every one
+reads a home-made 4K disc. Try one disc before you make several, and make an
+ordinary Blu-ray as well to be safe. See [4K Blu-ray](#uhd).
+
+**My 60p recording looks less smooth on the disc. Can it stay 60p?**
+
+Yes, in two ways. **Format: AVCHD** with **Motion: Smoother** keeps 1920 × 1080
+at 59.94 pictures a second, for a player made for AVCHD 2.0 only. **Blu-ray**
+with **Picture: 1280×720** keeps the pictures too and plays on every Blu-ray
+player. See [AVCHD](#avchd).
 
 **Should I copy a recording into the project or link it?**
 

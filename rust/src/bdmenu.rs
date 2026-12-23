@@ -23,7 +23,8 @@ pub fn plays_still(m: &Menu) -> bool {
 /// bluray.frame_size(disc): (width, height) of the Blu-ray picture
 pub fn frame_size(d: &Disc) -> Result<(i64, i64)> {
     match d.bluray_video.as_str() {
-        Some("1080") => Ok((1920, 1080)),
+        // (a 4K disc's menus, buttons and subtitles are drawn at 1920x1080; its picture is made larger)
+        Some("1080" | "2160") => Ok((1920, 1080)),
         Some("720") => Ok((1280, 720)),
         _ if matches!(d.bluray_video, Json::Null) => Ok((1920, 1080)),
         _ => key_error(&d.bluray_video),
@@ -628,7 +629,11 @@ pub fn encode_menu(
     let held = still || menu.still;
     let dur = if still { STILL_SECONDS } else { mb.menu_duration(menu)? };
     let (num, den) = bluray::bd_fps(fps, &video);
-    let mut finish = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1".to_string();
+    let made = disc.uhd.as_ref().map(|_| crate::uhd::Made::plain((num, den), crate::uhd::menu_range(&disc, menu)));
+    let mut finish = match &made {
+        None => "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1".to_string(),
+        Some(m) => crate::uhd::menu_steps(m.range),
+    };
     if menu.fade_in != 0.0 && !still {
         finish = format!("fade=t=in:st=0:d={},", fixed(menu.fade_in)) + &finish;
     }
@@ -676,7 +681,10 @@ pub fn encode_menu(
     inputs.extend(["-f".into(), "sup".into(), "-i".into(), sup.clone()]);
     maps.extend(["-map".into(), format!("{n}:0")]);
     let keys: Vec<f64> = if menu.loop_point != 0.0 && !still { vec![menu.loop_point] } else { vec![] };
-    let vargs = bluray::stream_video_args(fps, max_bps, fast, &keys, &video, None, false, false)?;
+    let vargs = match &made {
+        Some(m) => crate::uhd::x265_args(m, max_bps, fast, &keys, None, false),
+        None => bluray::stream_video_args(fps, max_bps, fast, &keys, &video, None, false, false)?,
+    };
     let m2ts = join(&mb.work, &format!("{}.m2ts", menu.id));
     let ig_index = if music.is_some() { 2 } else { 1 };
     let mut args = inputs;
@@ -686,7 +694,7 @@ pub fn encode_menu(
     args.extend(audio);
     args.extend(["-c:s".into(), "copy".into(), "-streamid".into(), format!("0:{VIDEO_PID}"), "-streamid".into(),
                  format!("{ig_index}:{IG_PID}"), "-t".into(), fixed(dur)]);
-    args.extend(bluray::m2ts_args(&m2ts));
+    args.extend(bluray::m2ts_args_of(&video, &m2ts));
     let log = join(&join(work, "logs"), &format!("menu-{}-bd.log", menu.id));
     let cwd = mb.work.clone();
     let what = format!("ffmpeg (menu {})", menu.id);
@@ -695,6 +703,9 @@ pub fn encode_menu(
         let th: crate::encode::Through = &mut through;
         e.run_ffmpeg(&args, dur, &log, Some(on_progress), Some(&cwd), &what, Some(th))
     })?;
+    if made.is_some() {
+        crate::uhd::rules_kept(&log)?;
+    }
     bdmvkit::encode::patch_ig_stream_type(&m2ts).map_err(bluray::bd_error)?;
     let mut out = vec![
         ("m2ts".to_string(), Json::Str(m2ts)),

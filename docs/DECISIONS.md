@@ -14648,11 +14648,108 @@ Not known: a file that keeps to every rule that is asked and is wrong further in
 
 ## 503. 1080 at 59.94 pictures a second, on AVCHD
 
-(2.0, avchd: being made)
+AVCHD was made by the command line only (§243). The Build panel has it now, and 1080 at 50 / 59.94 full pictures a
+second ("AVCHD Progressive") as a choice beside the usual picture.
+
+* **The kinds of picture of a Blu-ray's folders are one table** (`rust/src/bdkind.rs`): size, level, the stream's rate, the
+  picture's most and least, its buffer, its rates. `"1080p"` is a kind for a *title*, not for the disc: the menus, the
+  transitions and the usual titles stay 1080i / 1080p 23.976. A title settled so has it in every key of the cache.
+* **Which titles.** The disc's answer (`disc.avchd.video`) reaches only sources of more than 30.5 pictures a second or
+  with fields. Film and 25 / 29.97p gain nothing: each picture would be shown twice. A title's own answer
+  (`titles[].avchd_video`) is done as asked, with a warning (`avchd_repeats`); film marked for pull-down stays film (`avchd_film`).
+* **Rates.** 28 Mbit/s for the stream, less its packing and the title's own sound; 24 for the others. The clip file says 3,500,000
+  bytes a second and the frame rate codes 6 and 7. A recording copied as it is may reach level 4.2; one that is over the 28 with
+  its sound stops with both numbers (`avchd_copy_fast`).
+* **On a disc** `iso --format avchd` writes the BDMV folder with its long names through the Blu-ray image's writer. No DVD-R is
+  offered: AVCHD on a DVD has a lower rate, and nobody here can try one.
+* **It is called experimental** and says each time that only a player made for AVCHD 2.0 shows it. The text of AVCHD 2.0 is not
+  public to us: 28 Mbit/s and level 4.2 are from public descriptions. **Nobody has tried a card in a player.**
+* A project without the keys gives the bytes it gave. The Python engine names the keys and refuses them.
 
 ## 504. 4K Blu-ray, an experiment
 
-(2.0, uhd: being made)
+(2.0, uhd.) It replaces what §238 says of UHD discs and HDR10. The reports by player are dated (December 2026) and promise nothing, so
+the word *experimental* is in the format's name wherever it is chosen.
+
+### The disc: `disc.format: "uhd"`, `disc.uhd`
+
+* **A format of its own, made by the Blu-ray's code.** `as_uhd` turns the project into a Blu-ray of 2160p when it is built as one; the
+  menus, pop-ups, subtitles and links are then the Blu-ray's. A DVD and a Blu-ray of the same project have the same commands
+  and cache names as before (a test builds both with and without `disc.uhd`).
+* **Four rates**: 23.976, 25, 50 and 59.94. 30p is shown twice at 59.94; fields become pictures. 29.97 is not in the clip
+  files' table for this kind.
+* **50 Mbit/s for the picture at most.** The format allows more; a burned disc read at its slowest does not. The room on the disc can lower it, and
+  under 15 Mbit/s the check says so and names the next size.
+* **HDR10, or ordinary.** HLG is changed to HDR10, SDR in an HDR10 title gets white at 203 nits (BT.2408), HDR in an SDR title is tone-mapped as
+  on a Blu-ray. What a recording says of its display and light goes to the disc once; where it says nothing, nothing is made up.
+* **Ten bits all the way.** With a look or text over it the filters work at ten bits; `lutyuv` takes the place of `eq`, which has eight.
+  A drawn overlay is changed to the title's colours before it is laid on.
+* **Buttons and subtitles are drawn at 1920x1080** and the player scales them, as every description found says. How bright a player shows them over
+  HDR is not known.
+* **x265's own rules** (`uhd-bd=1`): when it switches them off it says so in its log and goes on; the build stops then.
+* **HEVC as it is** (`transcode: false`), when it keeps to the rules; the check says why not. `"auto"` (§502) never does so by
+  itself here: hardly any HEVC is made for a disc, and what its encoder left out (the stream's own clock) is not written anew. The app says so, and that
+  *Use it as it is* puts it on unchanged. The check of a project does not read the file for it; the page's question about one title does.
+* **The Mac's encoder** (`hardware_encoder`) for SDR titles only: what it makes is read back. Written from Apple's and ffmpeg's descriptions; **not tried on a Mac**.
+  A test has an ffmpeg that lists that encoder and makes the stream with x265: it showed that the rate was read as a number where it is
+  a fraction, so that every stream would have been refused.
+* **An empty AACS folder** is offered and off. It is no protection.
+* **The names in the cache** have the text of the modules that make a picture in them, so that a fault put right in one does not leave its
+  old encodes behind. Besides this part's, ten that draw letters, read pictures or write into a stream were missing. `tests/test_2_uhd_cache.py`
+  holds every module that a listed one calls to be listed too, or named there with why it makes no picture.
+
+### In the app
+
+New Project, Quick disc, the disc's settings and Build offer it, with one box that says that not every player reads one and a
+dialog with what is known (Help > Who can play a 4K disc?). A title and a menu have *Colour on the disc*, a title gives it to
+others at once, and a button under the Monitor says HDR10 or SDR: that window shows ordinary colours, and says so.
+
+**How long it takes** is said in Build before it is begun. The speed of an encode here cannot be known before one was
+made, and a guess from the processor would be wrong by times; so the pictures a second of the last 4K title are kept
+beside the preferences (`uhd_speed.json`; x265, x265 at *fast* and the Mac's encoder each its own), and a title of under 240
+pictures counts only until there is a longer one. `GET /api/uhd_time` adds up the titles whose encode is not in the cache. It plans the
+project for all three sizes of disc on the way, so each size in the list says what it has for the picture, or that the project is too long for it. What *Check* found is kept with the
+project it checked: the page threw it away with the dialog, so a title never said its rate. Until
+the first title it says that it cannot say.
+
+The chart of *What do you want to do?* has a branch for 4K, and AVCHD's leads to Build. The assistants' tool `build` takes `uhd` and
+`avchd`. **The case insert is a Blu-ray's**: 4K cases have its size and are black.
+
+### Not tried
+
+No player under a TV, no burned disc, no HDR television; the Mac's encoder; an x265 build at full length. `oncemore testdisc
+--format uhd` makes a disc with a list to tick for whoever has a player.
+
+`tests/test_2_uhd.py`, `tests/test_2_uhd_more.py`, `tests/test_2_uhd_page.py`, the units of `rust/src/uhd.rs` and `burn.rs`.
+
+### The app's ffmpeg: x265, zimg and the Mac's own encoders
+
+`macos/build_ffmpeg.sh` (§130) builds two libraries more and switches on what was left out by mistake.
+
+* **x265 4.2, 10 bits only.** A 4K disc takes HEVC Main 10. x265 is built for one number of bits at a time; the
+  8- and 12-bit builds would make the programs bigger for nothing. It is GPL, as x264 is. On an Apple chip its code for SVE is
+  left out: x265 never asks a Mac for it.
+* **zimg 3.0.6** gives ffmpeg `zscale`. Without it the app showed the HDR video of a phone flat on every
+  disc, with a warning (§200), while the command line with Homebrew's ffmpeg turned it into ordinary colours.
+  The names of such titles in the cache already say whether there is a `zscale`, so they are encoded again by themselves.
+* **VideoToolbox**, the Mac's own encoders. `--disable-autodetect` leaves it out unless it is asked for, and nobody had
+  asked: the Blu-ray's *Encode with the Mac's hardware encoder* (§235) could only ever warn, in the app, that there is
+  no such encoder.
+* **What oncemore needs is looked for after each build**: the filters, encoders and bitstream filters in three lists of the
+  script. A filter the Rust engine names and the list lacks fails a test, so one cannot be forgotten. Then ten
+  pictures of 3840x2160 go through zimg to HDR10 and through x265 by the disc's rules (`uhd-bd=1`). x265 says
+  in its log that it has switched those rules off, and ends as if all were well; so the build reads the log.
+* The licences of both are in the app (`Resources/ffmpeg/licenses`), both source archives are attached to the release with
+  the other four, and *About oncemore* names all of them. CI's cache has the script's hash in its key, so the first run builds anew.
+
+**Tried** on Linux with the sources the script names: FFmpeg 9.0.2 configured, built and passed those looks (42 MB each for ffmpeg
+and ffprobe on x86-64). It showed that zimg's file for pkg-config has to name `libm` there. With 9.0.2: the mastering
+data given to x265 is in the stream once, also when the source has its own; `scale` keeps
+the place of the colour samples when told (`in_chroma_loc=3:out_chroma_loc=3`, numbers and not names).
+Of the filters for a picture's colours `eq` alone still goes down to 8 bits; `colorcorrect`, `lutyuv` and `hue` keep 10.
+**Not tried**: the build on a Mac, how long it takes there and how big it gets, and VideoToolbox itself. CI's Macs do the first.
+
+`tests/test_bundled_ffmpeg.py`.
 
 ## 505. Faster, smaller, nothing done twice
 

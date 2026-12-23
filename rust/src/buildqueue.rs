@@ -15,7 +15,12 @@ use crate::pyos;
 use crate::pypath::{dirname, expanduser, join};
 
 pub const KINDS: [&str; 2] = ["iso", "folder"];
-pub const FORMATS: [&str; 4] = ["dvd", "bluray", "web", "mp4"];
+pub const FORMATS: [&str; 6] = ["dvd", "bluray", "uhd", "avchd", "web", "mp4"];
+
+/// FORMATS as a refusal names them (1.6 had no AVCHD and no 4K here)
+pub fn formats() -> Vec<&'static str> {
+    FORMATS.into_iter().filter(|f| !(crate::contract::as_1_6() && matches!(*f, "avchd" | "uhd"))).collect()
+}
 
 /// The builds a queue runs and the reporter it speaks to.
 pub trait Builds {
@@ -23,6 +28,14 @@ pub trait Builds {
     fn build_web(&mut self, p: &Project, out: &str, fast: bool) -> Result<Json>;
     fn build_bluray(&mut self, p: &Project, out: &str, fast: bool, cache: bool) -> Result<Json>;
     fn build_bluray_iso(&mut self, p: &Project, out: &str, fast: bool, cache: bool) -> Result<Json>;
+    /// AVCHD (2.0): the folder for a card, or an image for a Blu-ray disc
+    fn build_avchd(&mut self, _p: &Project, _out: &str, _image: bool, _fast: bool, _cache: bool) -> Result<Json> {
+        crate::errors::raise("NotImplementedError", "AVCHD")
+    }
+    /// A 4K Blu-ray (2.0): its folder, or its image
+    fn build_uhd(&mut self, _p: &Project, _out: &str, _image: bool, _fast: bool, _cache: bool) -> Result<Json> {
+        crate::errors::raise("NotImplementedError", "4K")
+    }
     fn build_iso(&mut self, p: &Project, out: &str, fast: bool, cache: bool) -> Result<Json>;
     fn build(&mut self, p: &Project, out: &str, fast: bool, cache: bool) -> Result<Json>;
     /// burn.burn(iso, rep, device=, log=, layer_break=, **speed)
@@ -109,11 +122,23 @@ pub fn build_output(
     if fmt == "web" {
         return b.build_web(project, &join(&outdir, &format!("{name}_web")), fast);
     }
+    if fmt == "avchd" && kind == "folder" {
+        return b.build_avchd(project, &join(&outdir, &format!("{name}_AVCHD")), false, fast, cache);
+    }
+    if fmt == "uhd" && kind == "folder" {
+        return b.build_uhd(project, &join(&outdir, &format!("{name}_4K")), false, fast, cache);
+    }
     if fmt == "bluray" && kind == "folder" {
         return b.build_bluray(project, &join(&outdir, &format!("{name}_BD")), fast, cache);
     }
-    if fmt == "bluray" {
-        let mut res = b.build_bluray_iso(project, &join(&outdir, &format!("{name}_BD.iso")), fast, cache)?;
+    if fmt == "bluray" || fmt == "avchd" || fmt == "uhd" {
+        let mut res = if fmt == "uhd" {
+            b.build_uhd(project, &join(&outdir, &format!("{name}_4K.iso")), true, fast, cache)?
+        } else if fmt == "avchd" {
+            b.build_avchd(project, &join(&outdir, &format!("{name}_AVCHD.iso")), true, fast, cache)?
+        } else {
+            b.build_bluray_iso(project, &join(&outdir, &format!("{name}_BD.iso")), fast, cache)?
+        };
         if kind == "disc" {
             let iso = item(&res, "iso")?;
             let more = b.burn(&iso, device, &log, &Json::Null, speed)?;
@@ -206,8 +231,8 @@ pub fn run(
         return oncemore("OncemoreError", format!("kind must be one of {}", KINDS.join(", ")), vec![]);
     }
     if let Some(f) = fmt {
-        if !FORMATS.contains(&f) {
-            return oncemore("OncemoreError", format!("format must be one of {}", FORMATS.join(", ")), vec![]);
+        if !formats().contains(&f) {
+            return oncemore("OncemoreError", format!("format must be one of {}", formats().join(", ")), vec![]);
         }
     }
     if projects.is_empty() {

@@ -219,6 +219,13 @@ pub(super) fn no_picture<T>(message: &str, err: &str) -> Result<T> {
 
 const FF: [&str; 4] = ["-hide_banner", "-nostdin", "-v", "error"];
 
+/// "format must be dvd, bluray, ... or mp4"
+pub fn format_words() -> String {
+    let all = buildqueue::formats();
+    let (last, rest) = all.split_last().expect("there are formats");
+    format!("format must be {} or {last}", rest.join(", "))
+}
+
 impl App {
     /// What the ported modules are given of this computer
     pub fn cx(&self) -> Cx {
@@ -467,8 +474,8 @@ impl App {
         if !buildqueue::KINDS.contains(&kind.as_str()) {
             return Err(Fail::Bad("kind must be iso or folder".into()));
         }
-        if fmt.is_some_and(|f| !buildqueue::FORMATS.contains(&f)) {
-            return Err(Fail::Bad("format must be dvd, bluray, web or mp4".into()));
+        if fmt.is_some_and(|f| !buildqueue::formats().contains(&f)) {
+            return Err(Fail::Bad(format_words()));
         }
         if matches!(fmt, Some("web" | "mp4")) {
             kind = "folder".into();

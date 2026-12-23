@@ -89,7 +89,7 @@ oncemore doctor
 **Oncemore.app** は同じ編集画面を普通の Mac のウィンドウで開くアプリです。ダブルクリックで起動し、
 「File › New Project… / Open Project…」でプロジェクトを作成・オープン、次回は前回のプロジェクトを自動で開きます。
 ほかに入れるものはありません。Python と専用の ffmpeg・ffprobe をアプリに同梱しています
-（x264・FreeType・HarfBuzz 入りの FFmpeg 9。`macos/build_ffmpeg.sh` が固定したソースからビルドします。
+（x264・x265・zimg・FreeType・HarfBuzz と Mac 内蔵のエンコーダーに対応した FFmpeg 9。`macos/build_ffmpeg.sh` が固定したソースからビルドします。
 GPL なので、ソースを各リリースに添付しています）。コマンドライン版とブラウザ版は、これまでどおり自分で入れた ffmpeg を使います（下記）。
 
 ビルド・トランスコード・書き込みの最中は、操作がなくても Mac がスリープしないようにします。⌘Q・ウインドウを閉じる・別のプロジェクトを開くときは、
@@ -408,7 +408,7 @@ oncemore gui my-disc          # ブラウザで http://127.0.0.1:…/ が開き�
 * **ヘルプ > やりたいことから探す**（Shift＋F1）は、作業を「やりたいこと」で並べた一覧です（名前のリストや曲が流れたところでの
   チャプター、サムネイルの位置、タイトルのチャプターメニューと 1 ページの個数、名前のメニューの見た目、ボタンのリンク、音声トラック、
   字幕、プレビュー、チェックなど）。それぞれにアプリの表示どおりの場所が書いてあり、押すとそのダイアログを開くか、プロパティのその設定を
-  表示して少しの間目立たせます。「ディスクの書き出し」タブはフローチャートで、DVD、Blu-ray、Web 版、MP4、AVCHD、手元のディスクイメージから、
+  表示して少しの間目立たせます。「ディスクの書き出し」タブはフローチャートで、DVD、Blu-ray、4K Blu-ray（2.0）、Web 版、MP4、AVCHD、手元のディスクイメージから、
   ディスクイメージ、フォルダー、今すぐ焼く、何枚も焼くを経て、フォーマットと出力先を選んだ状態のビルドパネルか、
   ファイル > ディスクイメージを書き込む… へ移ります（§318）。
 * 編集は `my-disc/project.oncemore.json` に自動保存され、⌘Z / Ctrl+Z で元に戻せます。
@@ -461,8 +461,8 @@ oncemore iso demo/project.oncemore.json -o demo.iso  # エンコード→オー�
 
 ```
 oncemore init <dir> [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]
-oncemore testdisc <dir> [--format dvd|bluray] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # 家庭用プレーヤーで試すディスク（チェックリスト付き）
-oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd]   # スキーマ＋参照＋素材＋容量見積もり
+oncemore testdisc <dir> [--format dvd|bluray|uhd] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # 家庭用プレーヤーで試すディスク（チェックリスト付き）
+oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd|uhd]   # スキーマ＋参照＋素材＋容量見積もり
 oncemore split-disc <project> [--into DIR] [--even-if-fits] [--next-text T] [--prev-text T] [--back-text T]   # 1 枚に入らない DVD を、隣に置く 2 つのプロジェクト（<フォルダ>-disc1、-disc2）に分ける
 oncemore build <project> -o out/               # out/VIDEO_TS（と out/AUDIO_TS）、Blu-ray 向けのプロジェクトなら out/BDMV を生成
 oncemore build <project> -o out/ --format bluray  # out/BDMV（Blu-ray、HD）を生成
@@ -477,7 +477,7 @@ oncemore convert-chapter-menu <project> --title ID   # タイトルのチャプ�
 oncemore gui [<dir>] [--port N] [--no-browser] # オーサリングアプリ
 oncemore transcode <project> [--title ID] [--fast] [--status]  # タイトルを書き出し前にエンコード（プロジェクトの形式に合わせて DVD か Blu-ray）
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # CSV の 1 行ごとに検証済みの DVD イメージ＋マニフェスト
-oncemore queue <project> <project> ... [--kind iso|folder] [--format dvd|bluray|web|mp4] [--fast] [--no-cache]   # 複数のプロジェクトを順にビルド
+oncemore queue <project> <project> ... [--kind iso|folder] [--format dvd|bluray|avchd|uhd|web|mp4] [--fast] [--no-cache]   # 複数のプロジェクトを順にビルド
 oncemore request request.json                  # ビルド依頼（タイトル・チャプター・メニューの文字・字幕）を確認し、確認トークンを出す
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # それを作る（build --request も可）
 oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--copies N [--auto]] [--speed max|1-16] [--test] [--at HH:MM]   # イメージを空の DVD／BD に書き込み（macOS は hdiutil、他は growisofs）。N 枚、1 枚ごとに空のディスクを待つ。複数のドライブに同時に。テスト書き込み
@@ -637,7 +637,7 @@ Claude Desktop（`claude_desktop_config.json`）などの MCP クライアント
 ツール：`project_format`（JSON Schema）、`create_project`（`preset` も）、`read_project`、`write_project`、
 `edit_project`（JSON Merge Patch）、`import_media`、`validate`、`preview_menu`（PNG）、`simulate`、
 `chapters_from_names`（`oncemore chapters` と同じ）、
-`import_psd`、`convert_chapter_menu`（`oncemore convert-chapter-menu` と同じ）、`project_templates` と `import_from_template`（`oncemore template list`／`import` と同じ）、`build` と `build_status`（バックグラウンドで実行。DVD／Blu-ray のイメージかフォルダーを
+`import_psd`、`convert_chapter_menu`（`oncemore convert-chapter-menu` と同じ）、`project_templates` と `import_from_template`（`oncemore template list`／`import` と同じ）、`build` と `build_status`（バックグラウンドで実行。DVD／Blu-ray のイメージかフォルダー、2.0 では AVCHD（`avchd`）と 4K Blu-ray（`uhd`）も
 `<project>/output` に作成）、`doctor`。不正になるプロジェクトは書き込まず、問題点をアシスタントに返して
 直してもらいます。触るのはホームフォルダーの中だけです（`--root DIR` を繰り返して広げたり絞ったりできます）。
 接続したアシスタントを通す以外に、データがパソコンの外に出ることはありません。プロトコルは
@@ -742,7 +742,7 @@ oncemore は標準ライブラリだけ・オフラインのままです（「�
 | `bluray.quality` | 1〜51：Blu-ray のタイトルの画質（x264 の CRF。小さいほど高画質で容量が増えます。0 は可逆圧縮で、Blu-ray の映像の High プロファイルでは使えません。16 くらいより小さいと見た目はほとんど変わらずに容量が大きく増え、28 くらいより大きいとブロックが見えます。アプリは欄の下でそう伝えます。§315）。ディスク容量によるレートの上限はそのままなので、長い公演では指定より下がることがあります。高速ビルドは 24、メニューは 19 のまま | `19` |
 | `bluray.end_black` | 0 以上の整数（秒）：メニューへ進むタイトルや、そこで止まるタイトルの後ろに入れる黒い画面。8 Mbit/s の公演が、終わりの 17 秒前でメニューに戻ってしまう家庭用プレーヤーがありました。タイトルを終わりまで読むとすぐ次へ進み、まだ映していない部分を捨てるためと見ています。黒い画面があれば、捨てられるのは黒い画面です。Blu-ray で流せる上限に近い量のデータで、1 秒あたり約 5 MB、同じ形式のタイトルで共用します。`0` で入れません（§488） | `8` |
 | `bluray.fit` | `disc`：長いディスクの容量をいっぱいまで使います。動きの激しい場面には最大 40 Mbit/s を使い、全部入りきらないときは、どのタイトルも同じ割合に縮むように、もう一度エンコードします（時間は最大で約 2 倍）。全部入るときは 1 回で終わります。`peak`：1 回だけエンコードします。容量を超えないように、どの場面にも同じ上限を使います。アプリで作る新しい Blu-ray プロジェクトは `disc` です。AVCHD・4K・高速ビルドでは使いません（2.0。DECISIONS §501） | `peak` |
-| `bluray.hardware_encoder` | `true`：タイトルの映像を Mac のハードウェアエンコーダー（ffmpeg の `h264_videotoolbox`。使っている ffmpeg にあるとき。`ffmpeg -encoders` で確かめます）でエンコードし、速く済ませます。x264 の Blu-ray 用の設定は使えないため、High プロファイル・レベル 4.1、1 秒ごとと各チャプターのキーフレーム、B フレームなし、ピークの 3/4 の平均レート（上限はピーク。`quality` は使いません）を指定し、できたタイトルを読み直します。Blu-ray の映像になっていなければ（プロファイル、レベル、フレーム、キーフレーム、レート）ビルドを止め、1 画面のスライスが x264 の 4 より少なければ警告します。対象はプログレッシブの映像（1080p 23.976 のフィルム、720p）だけで、1080i のタイトル、そのまま使う映像、エンコーダーのない ffmpeg では警告を出して x264 を使います。メニューは常に x264 | `false` |
+| `bluray.hardware_encoder` | `true`：タイトルの映像を Mac のハードウェアエンコーダー（ffmpeg の `h264_videotoolbox`。使っている ffmpeg にあるとき。`ffmpeg -encoders` で確かめます。Mac アプリの ffmpeg には 2.0 から入っています）でエンコードし、速く済ませます。x264 の Blu-ray 用の設定は使えないため、High プロファイル・レベル 4.1、1 秒ごとと各チャプターのキーフレーム、B フレームなし、ピークの 3/4 の平均レート（上限はピーク。`quality` は使いません）を指定し、できたタイトルを読み直します。Blu-ray の映像になっていなければ（プロファイル、レベル、フレーム、キーフレーム、レート）ビルドを止め、1 画面のスライスが x264 の 4 より少なければ警告します。対象はプログレッシブの映像（1080p 23.976 のフィルム、720p）だけで、1080i のタイトル、そのまま使う映像、エンコーダーのない ffmpeg では警告を出して x264 を使います。メニューは常に x264 | `false` |
 | `web.height` | `480` \| `720` \| `1080`：Web 版のタイトルのライン数（幅は縦横比から）。`1080` は 1080 ライン以上の素材のときだけで、それより小さい素材は 720 | `720` |
 | `web.quality` | 1〜51：Web 版の画質（x264 の CRF。小さいほど高画質で容量が増えます。`bluray.quality` と同じ。§315）。高速ビルドは 26 | `21` |
 | `web.audio_bitrate` | 64k〜320k：Web 版の AAC 音声 | `160k` |
@@ -777,7 +777,7 @@ oncemore は標準ライブラリだけ・オフラインのままです（「�
 | `adjust`・`rotate`・`flip` | タイトルの映像の調整（2.0）：`adjust` は `{crop: {x, y, w, h}, brightness, contrast, saturation, warmth, tint}`（`crop` は元の映像の幅・高さに対する割合、`warmth` と `tint` は -1〜1）、`rotate` は 90 \| 180 \| 270、`flip` は `horizontal` \| `vertical` \| `both` \| `none`。`clips` のクリップごとにも指定でき、タイトルの指定より優先されます | なし |
 | `angle_looks[]` | アングルごとの映像の調整（2.0）：`angles` の順に `{adjust, rotate, flip}`（先頭がアングル 2）。書かなかったものはタイトルの指定になります | なし |
 | `overlays[]` | タイトルの上の文字と画像（2.0）。後ろのものほど手前：`{text か file, x, y, start, end, fade_in, fade_out, opacity, rotate, flip, hidden}`。文字にはメニューの文字のキー（`size`・`color`・`font`・`outline` など）、画像には `w`・`h`・`adjust`。位置はメニューと同じ 720 × 480（576）のます目、時刻はタイトルのもの。このタイトルはエンコードされます | なし |
-| `tone_map` | スマートフォンの HDR 録画（HLG・PQ、BT.2020）を SDR の BT.709 に変換（トーンマッピング）し、DVD・Blu-ray・Web 版・サムネイルで白っぽく色あせないようにします（ffmpeg の `zscale`（zimg）を使います。無い ffmpeg では色の変換だけ行い、警告します）。`false` でほかの映像と同じ変換。HDR でない映像には何もしません | `true` |
+| `tone_map` | スマートフォンの HDR 録画（HLG・PQ、BT.2020）を SDR の BT.709 に変換（トーンマッピング）し、DVD・Blu-ray・Web 版・サムネイルで白っぽく色あせないようにします（ffmpeg の `zscale`（zimg）を使います。Mac アプリの ffmpeg には 2.0 から入っています。無い ffmpeg では色の変換だけ行い、警告します）。`false` でほかの映像と同じ変換。HDR でない映像には何もしません | `true` |
 | `transcode` | `false`：素材がすでに DVD ビデオ（ディスクと同じフレームサイズ・フレームレート〈NTSC は 23.976 のフィルムも可〉・縦横比の MPEG-2、9.8 Mbit/s 以下）なら映像を再エンコードせずそのまま収録。音声はタイトルの設定で作り直し、チャプターは指定時刻ちょうどではなく素材のキーフレーム（GOP の先頭）から始まります。Blu-ray では同じ設定で、すでに Blu-ray ビデオになっている H.264（High または Main プロファイル・レベル 4.1 以下、4:2:0、1920x1080 の正方形ピクセルか AVCHD カメラの 1440x1080〈4:3 ピクセル〉、23.976 のプログレッシブ、または 1080i としての 25 / 29.97：フィールド符号化したものか、フレームのままのもの〈映像のデータは変えず、ヘッダーだけを 1080i 用に書き直します〉。`720` のディスクでは 1280x720 の 50 / 59.94、キーフレームが 1 秒以内ごと、40 Mbit/s 以下）を再エンコードせずに収録します。条件を満たさない映像は理由を警告に出してエンコードします。`"auto"`（2.0。DECISIONS §502）：ディスクの決まりに合うファイルで、映像を変える設定がなく、容量に余裕があるときだけそのまま収録し、ほかはエンコードします。アプリは新しいタイトルにこれを書き、どちらになるかを表示します | `true` |
 | `video_bitrate` | このタイトル専用の映像ビットレート（1〜8 Mbps。アプリでは 1〜8 を選べます）。残りを他のタイトルで分け合う | 共有 |
 | `web_quality` | 1〜51：Web 版と MP4 でのこのタイトルの画質（x264 の CRF）。アプリの「トランスコード設定」にあります | `disc.web.quality` |
@@ -1294,6 +1294,39 @@ bd.iso --format bluray`、またはアプリのビルドパネルで「フォー
 光り、各キーでどこへ行くか）まで確かめています。イメージは libudfread でファイルごとにも
 読み戻しています。
 
+### 4K Blu-ray（実験的）
+
+2.0 の機能です。アプリではビルドの「フォーマット」で「4K Blu-ray（実験的）」を選びます。コマンドラインでは
+`oncemore iso <project> --format uhd -o film.iso`（`BDMV` フォルダーなら `build --format uhd -o out/`）です。
+`disc` に `"format": "uhd"` と書くと、プロジェクトの初期値になります。映像は 3840x2160 の HEVC Main 10、
+索引・プレイリスト・クリップ情報はバージョン 0300 で、メニュー・ポップアップメニュー・字幕・音声は Blu-ray と同じです。
+
+**自作の 4K ディスクは、読めるプレーヤーと読めないプレーヤーがあります。** 動作を約束しているメーカーはなく、
+テレビにつないだプレーヤーでの再生は、こちらでもまだ確かめていません（libbluray・VLC・mpv では開けます）。
+Ultra HD Blu-ray 対応のプレーヤーが必要です。まず 1 枚で試してください。
+`oncemore testdisc <folder> --format uhd` で、実機テスト用のディスクを 4K で作れます。
+100 GB より 25・50 GB のディスクのほうが、よい報告が多くあります。
+
+設定は `disc.uhd` に書きます。同じプロジェクトの DVD と Blu-ray は、この設定では変わりません。
+
+| キー | |
+|---|---|
+| `target` | `BD25`（初期値）、`BD50`、`BD100`（BD-R XL） |
+| `dynamic_range` | `auto`（初期値）：HDR の映像があるタイトルは HDR10、ほかのタイトルとメニューは通常（SDR）。`hdr10`・`sdr`：すべてを同じにします。`titles[].dynamic_range` と `menus[].dynamic_range`（`hdr10`・`sdr`）で 1 つずつ決められます |
+| `quality` | x265 の CRF（1〜51、初期値 18）。上限は 50 Mbit/s で、ディスクに入りきらなければさらに下がります |
+| `hardware_encoder` | `true`：通常（SDR）のタイトルを Mac 内蔵の HEVC エンコーダーで作ります。ずっと速くなります。できた映像を読み直し、ディスクの決まりに合わなければ使いません。Mac での動作はまだ確かめていません |
+| `end_black` | メニューへ戻る、または止まるタイトルのあとに入れる黒い画面の秒数（8） |
+| `aacs_folder` | `true`：`BDMV` の横に空の `AACS` フォルダーを入れます。これを必要としたプレーヤーが 1 台報告されています。コピーを防ぐ働きはありません |
+
+* フレームレートは 23.976・25・50・59.94 です。30p は同じ画を 2 回ずつ見せる 59.94 で入り、インターレースの映像は 1 フィールドを 1 枚にします。
+* 10 ビットの素材は、色の調整や文字・画像を重ねても 10 ビットのまま入ります。HLG は HDR10 に変換し、Dolby Vision と HDR10+ 独自の情報は入りません。
+  HDR10 のタイトルに入れた通常の映像は、見た目が変わりません（白は 203 nit）。
+* `transcode: false` で、条件に合う HEVC（Main 10、3840x2160、レベル 5.1 まで、1 秒ごとにキーフレーム）をそのまま入れます。合わないときは、チェックで理由を表示します。
+  4K ディスクの `"auto"` は、いつもエンコードします。ディスク用に作られていない映像は読めないプレーヤーがあるため、そのまま入れるかどうかは自分で選びます。
+* x265 でのエンコードは、長い映像だと何時間もかかります。アプリの「ビルド」には、まだエンコードしていないタイトルにかかる時間が出ます。
+  このパソコンで前回 4K のタイトルを作ったときの速さから計算するので、1 本作るまでは表示できません。
+* ケースのジャケットは Blu-ray と同じ大きさです。4K のケースは、色が黒いだけで大きさは変わりません。
+
 ### AVCHD：SD カード・USB メモリ
 
 `oncemore build <project> -o card/ --format avchd` は、Blu-ray をメモリーカード向けに、
@@ -1301,8 +1334,15 @@ bd.iso --format bluray`、またはアプリのビルドパネルで「フォー
 （`INDEX.BDM`・`MOVIEOBJ.BDM`・`PLAYLIST/00001.MPL`・`CLIPINF/00001.CPI`・`STREAM/00001.MTS` と `BACKUP`）で入ります。
 `PRIVATE` フォルダーを SD カードか USB メモリのいちばん上にコピーしてください。多くのテレビや Blu-ray プレーヤーで再生できます。
 `validate --format avchd` でこの形式として確認できます。
-USB メモリの Blu-ray フォルダーを読むプレーヤーには、`--format bluray` の `BDMV` フォルダーをコピーします。
+USB メモリの Blu-ray フォルダーを読むプレーヤーには、`--format bluray` の `BDMV` フォルダーをコピーします。2.0 ではアプリの「ビルド」でもフォーマット「AVCHD」を選んで作れます。
 
+* 2.0：`disc` に `"avchd": {"video": "progressive"}` と書くと、1080 を毎秒 59.94 枚（PAL は 50 枚）のフルフレームで入れます。
+  AVCHD 2.0（AVCHD Progressive）の形式で、H.264 レベル 4.2、音声込みで最大 28 Mbit/s です。**実験的な機能です**：
+  AVCHD 2.0 対応の機器でだけ再生でき、実機ではまだ試していません。50p・60p・インターレースのタイトルが対象で
+  （フィールドは 1 枚ずつ画になります）、フィルムと 25／29.97p のタイトル、メニューは今までどおりです。
+  `titles[].avchd_video`（`usual` か `progressive`）でタイトルごとに決められます。
+* 2.0：`oncemore iso <project> --format avchd -o card.iso` は、同じタイトルを Blu-ray ディスク用のイメージにします。
+  ファイル名は Blu-ray のもので、`BDMV` がいちばん上に入ります（大きさは `bluray.target`）。
 * 映像のレートは、映像と音声の合計がメモリー媒体の AVCHD の上限 24 Mbit/s に収まるよう制限します
   （21.6 Mbit/s から最も大きいタイトルの音声を引いた値）。ディスクの容量は無いので、収める必要はありません。
 * 音声は AC-3 か LPCM です。DTS のタイトルと、上限を超える映像をそのまま使うタイトル（`transcode: false`）はメッセージを出して止まります。
@@ -1344,7 +1384,7 @@ USB メモリの Blu-ray フォルダーを読むプレーヤーには、`--form
 **印刷用のジャケットとレーベル。** `oncemore print-files <project>`（アプリでは「ファイル > 印刷用ファイル」）で、
 プロジェクトの `exports/` に実寸の PDF を 2 つ書き出します。OS から「実際のサイズ」（100 %、用紙に合わせない）で
 印刷してください。`<名前>-jacket-dvd.pdf` は DVD ケースのジャケット（273 × 183 mm：裏 129.5、背 14、表 129.5。
-`--case bluray` か Blu-ray のプロジェクトでは Blu-ray ケースの 269 × 148 mm、背 12）、`<名前>-label.pdf` は
+`--case bluray` か Blu-ray・4K のプロジェクトでは Blu-ray ケースの 269 × 148 mm、背 12）、`<名前>-label.pdf` は
 ディスクのレーベル（直径 120 mm。端まで、内側は 22 mm のハブから印刷し、切り取り用に外周と 15 mm の穴を線で描きます）です。
 表とディスクには最初のメニューの背景画像（動画ならその 1 コマ、なければ背景色）とディスクの名前を、
 裏にはタイトルと名前のあるチャプターを時刻付きで（長いときは 2 段に、さらに長ければ途中まで）、背には名前を載せます。
@@ -1587,8 +1627,8 @@ ID でも、今のプロセスが持っていないもの（クラッシュ後�
 * 色の種類が書かれていない HD の録画（画面収録や書き出した動画に多い）は、プレーヤーと同じく BT.709 として扱います。
   どのディスクでも、メニュー・Web 版・アプリの表示でも同じで、設定は要りません。1.6 までは SD の BT.601 として扱っていたため、
   赤や緑が少しずれていました。そのようなディスクをもう一度ビルドすると、前とは違う、正しい色になります（§500）。
-* 出力はすべて SDR です。UHD Blu-ray（2160p、HEVC）は作らず、HDR10・HLG・Dolby Vision はどのディスクにも Web 版にも書きません。
-  HDR の録画は SDR にトーンマッピングします（`tone_map`）。方針は [docs/ROADMAP.md](docs/ROADMAP.md) の *Not planned* にあります（§238）。
+* 4K Blu-ray（2.0、実験的）を HDR10 にできるほかは、出力はすべて SDR です。HLG・HDR10+・Dolby Vision はどこにも書きません。
+  DVD・Blu-ray・AVCHD・Web 版では、HDR の録画を SDR にトーンマッピングします（`tone_map`）。方針は [docs/ROADMAP.md](docs/ROADMAP.md) の *Not planned* にあります（§238、§504）。
 * Blu-ray ではアングルの切り替えに少し途切れがあります。DVD では途切れません。Blu-ray で途切れずに切り替えるには、アングルをインターリーブしたユニットに分けてディスク上に交互に並べる必要がありますが、公開されている形式の説明にはユニットの大きさやそろえ方が書かれていないため、oncemore は各アングルを別のクリップとして書きます（§251、§404）。アングルのある Blu-ray のタイトルにはポップアップメニューを付けられません。また Blu-ray のボタンではアングルを変えられません（bdmvkit 0.12.0 にそのナビゲーションコマンドがないため）。`angle:<n>` のボタンは何もせず、警告で知らせます。AVCHD カードではアングルを省き、Web 版では各アングルを別の MP4 として再生します。
 * ナビゲーションスクリプト（`commands:<id>`）は DVD のみで、Blu-ray と Web 版のビルドはメッセージを出して止まります。
 * タイトル上のボタンは DVD のみで、同じタイトルの字幕とはまだ併用できません（プレーヤーは表示中の字幕ストリームの上でボタンを光らせるため）。Web 版ではボタンなしで再生し、Blu-ray のビルドはメッセージを出して止まります。

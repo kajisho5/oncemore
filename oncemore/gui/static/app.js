@@ -884,7 +884,47 @@ const I18N = {
     warn_chapters_move_n: "{n} titles (“{title}” and others) go on the disc as they are, so their chapters may start up to a second from where they are set. “Encode it” under “How the picture goes on the disc” has them exactly there.",
     gd_as_it_is: "Put a finished Blu-ray or DVD video on the disc as it is",
     // 2.0 avchd
+    format_avchd: "AVCHD (memory card, USB stick)", cmd_build_avchd: "AVCHD (card, USB stick)…",
+    av_motion: "Motion", av_usual: "Usual (plays on the most players)", av_smooth: "Smoother: {fps} full pictures a second (experimental)",
+    av_smooth_note: "Only a player made for AVCHD 2.0 (AVCHD Progressive) shows it. Others may show nothing, or stop. Try it on yours first.",
+    av_to: "Put it on", av_card: "Card or USB stick (a folder)", av_disc: "Blu-ray disc (an image to burn)",
+    av_note: "A Blu-ray in the layout camcorders use: TVs and players that know AVCHD play it from a memory card or a USB stick.",
+    av_done_card: "Copy the folder PRIVATE to the card's top level.", av_done_disc: "Burn this image to a Blu-ray disc (File > Burn disc image).",
+    av_title: "Motion on AVCHD", av_as_disc: "As the disc", av_t_usual: "Usual", av_t_smooth: "Smoother ({fps} pictures a second)",
+    av_title_hint: "Fast movement in 50p, 60p and interlaced video becomes smoother. Only a player made for AVCHD 2.0 shows it.",
+    av_others: "Use for other titles…", why_av_format: "This is for AVCHD: choose AVCHD as the format in Build first", why_av_copied: "The recording goes on as it is, with its own motion", why_av_one: "There is no other title with a picture",
+    gd_avchd_card_now: "Watch it on a TV from an SD card or a USB stick",
     // 2.0 uhd
+    format_uhd: "4K Blu-ray (experimental)", cmd_build_uhd: "4K Blu-ray (experimental)…", cmd_uhd_who: "Who can play a 4K disc?…",
+    uhd_note: "Not every 4K player reads a home-made 4K disc. Some do, some refuse it, and no maker promises it. An ordinary Blu-ray plays in far more players. Try one disc in your own player before you make several.",
+    uhd_who: "Who can play it?", uhd_who_head: "Who can play a 4K disc?",
+    uhd_who_1: "It needs an Ultra HD Blu-ray player. An ordinary Blu-ray player, a DVD player and a games console without a 4K drive cannot play it.",
+    uhd_who_2: "The reports found by December 2026 name nine players and recorders that played a disc of this kind and four recorders that did not; one public site says no player reads one. None of this is a promise.",
+    uhd_who_3: "Discs of 25 and 50 GB do better in the reports; 100 GB ones are refused or stutter more often.",
+    uhd_who_4: "On a computer, VLC and mpv open the picture of each title; the menus work in a program that knows Blu-ray menus.",
+    uhd_who_5: "The safest choice is an ordinary Blu-ray of the same project beside it: in Build, only change the Format.",
+    uhd_who_6: "To try a player, make the player test disc (New project) as a 4K Blu-ray: it asks you one thing after the other while it plays.",
+    uhd_range: "Colour", uhd_auto: "As each video is (HDR stays HDR)", uhd_hdr10: "All HDR10", uhd_sdr: "All ordinary (SDR)",
+    uhd_quality: "Quality", uhd_quality_hint: "x265's CRF, 1 to 51: lower is better and bigger. 50 Mbit/s is the most.",
+    uhd_hw: "Use the Mac's own encoder (quick)", uhd_hw_hint: "For ordinary (SDR) titles only. Without it x265 does the work, and a long film takes many hours.",
+    uhd_aacs: "Put in an empty AACS folder", uhd_aacs_hint: "One player was reported to want it. It protects nothing. Try it only when a player refuses the disc.",
+    uhd_title: "Colour on the disc", uhd_as_disc: "As the disc is set", uhd_t_sdr: "Ordinary (SDR)",
+    uhd_title_hint: "For a 4K Blu-ray. Ordinary video made HDR10 looks as before; HDR video made ordinary is converted to SDR.",
+    uhd_menu_hint: "For a 4K Blu-ray. As the disc is set: ordinary (SDR), unless the disc is all HDR10.",
+    uhd_gets: "On the disc: 3840×2160, {r}", uhd_gets_rate: "On the disc: 3840×2160, {f}p, {r}, about {n} Mbit/s",
+    uhd_fits: "{d}: about {n} Mbit/s for the picture", uhd_fits_not: "{d}: too long for it",
+    uhd_badge_hint: "{r} on the disc. This window shows ordinary colours; on an HDR TV the bright parts are brighter. Click to choose the colour.",
+    uhd_done: "Play the disc in your player before you give it away. If it refuses the disc: Help > Who can play a 4K disc?",
+    no_transcode_hint_uhd: "HEVC (Main 10) of 3840×2160 goes on the disc as it is, with its own quality. If something does not fit, Check says what.", menu_px_uhd: "px (buttons scaled to 1920×1080; the TV shows them at 4K size)",
+    np_transcode_uhd: "Codec: HEVC (10 bits); Dimensions: 3840 × 2160; Frame Rate: {f}; Audio: AC-3 / LPCM / DTS; Maximum Video Bitrate: 50 Mbps",
+    gd_uhd_disc: "Make a 4K disc (experimental)",
+    uhd_time: "Time", uhd_time_asking: "Working out how long it takes…", uhd_time_min: "About {n} min, going by the last 4K title made on this computer.",
+    uhd_time_h: "About {n} hours, going by the last 4K title made on this computer. With “Start at” below it can run at night.",
+    uhd_time_new: "This is known after the first 4K title made on this computer. A two-hour film can take many hours; with “Start at” below it can run at night.",
+    uhd_time_long: "The project is too long for this disc. Choose a bigger one or shorten it.", uhd_time_check: "This is known when Check finds nothing wrong with the project.",
+    uhd_time_none: "Every title is encoded already: only the menus and the disc are still to be made.",
+    uhd_as_is: "As the recording is", why_uhd_copied: "The recording goes on as it is, with its own colours",
+    au_uhd: "a player may refuse a 4K video that was not made for a disc (Use it as it is puts it on unchanged all the same)",
     // 2.0 speed
   },
   ja: {
@@ -1754,7 +1794,47 @@ const I18N = {
     warn_chapters_move_n: "「{title}」など {n} 個のタイトルは映像をそのまま入れるため、チャプターの始まりが、設定した時刻から最大 1 秒ずれることがあります。ずらしたくないときは、「映像の入れ方」で「エンコードする」を選びます。",
     gd_as_it_is: "完成した Blu-ray・DVD 用の映像を、そのままディスクに入れる",
     // 2.0 avchd
+    format_avchd: "AVCHD（メモリーカード・USB メモリー）", cmd_build_avchd: "AVCHD（カード・USB メモリー）…",
+    av_motion: "動きの滑らかさ", av_usual: "標準（対応機器が多い）", av_smooth: "なめらか：毎秒 {fps} 枚（実験的）",
+    av_smooth_note: "AVCHD 2.0（AVCHD Progressive）対応の機器でだけ再生できます。ほかの機器では映らないか、途中で止まることがあります。先にお手持ちの機器で試してください。",
+    av_to: "入れ先", av_card: "カード・USB メモリー（フォルダー）", av_disc: "Blu-ray ディスク（書き込み用イメージ）",
+    av_note: "ビデオカメラと同じ形式の Blu-ray です。メモリーカードや USB メモリーから、対応するテレビやプレーヤーで再生できます。",
+    av_done_card: "PRIVATE フォルダーを、カードの一番上の階層にコピーしてください。", av_done_disc: "このイメージを Blu-ray ディスクに書き込んでください（ファイル > ディスクイメージの書き込み）。",
+    av_title: "AVCHD での動き", av_as_disc: "ディスクの設定", av_t_usual: "標準", av_t_smooth: "なめらか（毎秒 {fps} 枚）",
+    av_title_hint: "動きの速い 50p・60p やインターレースの映像がなめらかになります。AVCHD 2.0 対応の機器でだけ再生できます。",
+    av_others: "ほかのタイトルにも使う…", why_av_format: "AVCHD で書き出すときの設定です。先に「ビルド」のフォーマットで AVCHD を選んでください", why_av_copied: "録画をそのまま入れるので、動きは録画のままです", why_av_one: "ほかに映像のタイトルがありません",
+    gd_avchd_card_now: "SD カードや USB メモリーに入れてテレビで見たい",
     // 2.0 uhd
+    format_uhd: "4K Blu-ray（実験的）", cmd_build_uhd: "4K Blu-ray（実験的）…", cmd_uhd_who: "4K ディスクを再生できる機器…",
+    uhd_note: "自作の 4K ディスクは、読めるプレーヤーと読めないプレーヤーがあります。動作を約束しているメーカーはありません。ふつうの Blu-ray のほうが、ずっと多くの機器で再生できます。何枚も作る前に、1 枚を自分のプレーヤーで試してください。",
+    uhd_who: "再生できる機器について", uhd_who_head: "4K ディスクを再生できる機器",
+    uhd_who_1: "Ultra HD Blu-ray 対応のプレーヤーが必要です。ふつうの Blu-ray プレーヤーや DVD プレーヤー、4K ドライブのないゲーム機では再生できません。",
+    uhd_who_2: "2026 年 12 月までに見つかった報告では、この種類のディスクを再生できたプレーヤーとレコーダーが 9 機種、できなかったレコーダーが 4 機種です。「読めるプレーヤーはない」と書いているサイトもあります。どれも動作の保証ではありません。",
+    uhd_who_3: "25 GB と 50 GB のディスクのほうが報告はよく、100 GB は読めない・途切れるという報告が多めです。",
+    uhd_who_4: "パソコンでは、VLC や mpv で各タイトルの映像を開けます。メニューは、Blu-ray のメニューに対応したソフトで動きます。",
+    uhd_who_5: "いちばん確実なのは、同じプロジェクトからふつうの Blu-ray も 1 枚作っておくことです。ビルドで「フォーマット」を変えるだけで作れます。",
+    uhd_who_6: "プレーヤーの確認には、新規プロジェクトの「実機テスト用ディスク」を 4K Blu-ray で作ると、再生しながら 1 つずつ確かめられます。",
+    uhd_range: "色", uhd_auto: "動画ごとに元のまま（HDR は HDR）", uhd_hdr10: "すべて HDR10", uhd_sdr: "すべて通常（SDR）",
+    uhd_quality: "画質", uhd_quality_hint: "x265 の CRF（1〜51）。小さいほどきれいで、大きなファイルになります。上限は 50 Mbit/s です。",
+    uhd_hw: "Mac 内蔵のエンコーダーを使う（速い）", uhd_hw_hint: "通常（SDR）のタイトルだけに使います。オフのときは x265 を使い、長い映像は何時間もかかります。",
+    uhd_aacs: "空の AACS フォルダーを入れる", uhd_aacs_hint: "これがないと読まないプレーヤーがあったという報告があります。コピーを防ぐ働きはありません。ディスクを読まなかったときだけ試してください。",
+    uhd_title: "ディスクでの色", uhd_as_disc: "ディスクの設定に従う", uhd_t_sdr: "通常（SDR）",
+    uhd_title_hint: "4K Blu-ray にしたときの色です。通常の映像を HDR10 にしても、明るさや色は変わりません。HDR の映像を通常にすると、SDR に合わせて変換します。",
+    uhd_menu_hint: "4K Blu-ray にしたときの色です。「ディスクの設定に従う」で動画ごとの設定なら、メニューは通常（SDR）です。",
+    uhd_gets: "ディスクでは 3840×2160・{r}", uhd_gets_rate: "ディスクでは 3840×2160・{f}p・{r}・約 {n} Mbit/s",
+    uhd_fits: "{d}：映像に約 {n} Mbit/s", uhd_fits_not: "{d}：長くて入りません",
+    uhd_badge_hint: "ディスクでは {r} です。このウインドウは通常の色で表示しています。HDR 対応テレビでは、明るい部分がもっと明るく見えます。クリックすると色を選べます。",
+    uhd_done: "人に渡す前に、お使いのプレーヤーで再生してください。読み込まない場合はヘルプ＞「4K ディスクを再生できる機器」をご覧ください。",
+    no_transcode_hint_uhd: "3840×2160 の HEVC（Main 10）を、画質を変えずにそのまま入れます。合わないところがあれば、チェックでその理由を表示します。", menu_px_uhd: "ピクセル（ボタンは 1920×1080 に拡大、テレビでは 4K の大きさ）",
+    np_transcode_uhd: "コーデック：HEVC（10 ビット）、サイズ：3840 × 2160、フレームレート：{f}、音声：AC-3 / LPCM / DTS、映像の最大ビットレート：50 Mbps",
+    gd_uhd_disc: "4K のディスクを作りたい（実験的）",
+    uhd_time: "かかる時間", uhd_time_asking: "かかる時間を調べています…", uhd_time_min: "約 {n} 分です（このパソコンで前回 4K のタイトルを作ったときの速さから）。",
+    uhd_time_h: "約 {n} 時間です（このパソコンで前回 4K のタイトルを作ったときの速さから）。下の「開始時刻」で、夜のあいだに作ることもできます。",
+    uhd_time_new: "このパソコンで 4K のタイトルを 1 本作ると、わかるようになります。2 時間の映像では何時間もかかることがあります。下の「開始時刻」で、夜のあいだに作ることもできます。",
+    uhd_time_long: "このディスクには長くて入りません。大きいディスクを選ぶか、短くしてください。", uhd_time_check: "チェックで見つかる問題を直すと、わかるようになります。",
+    uhd_time_none: "タイトルはどれもエンコード済みです。残りはメニューとディスクの作成だけです。",
+    uhd_as_is: "録画のまま", why_uhd_copied: "録画をそのまま入れるので、色も録画のままです",
+    au_uhd: "ディスク用に作られていない 4K の映像は、読めないプレーヤーがあります（「そのまま入れる」を選ぶと、変えずに入れます）",
     // 2.0 speed
   },
 };
@@ -1964,7 +2044,36 @@ const SAID_JA = [
   [/^cannot use the picture as it is: (.+)$/, (why) => `映像をそのまま入れられません：${saidBy(SAID_COPY, why) ?? why}`],
   [/^\s*More than the disc holds: the build encodes the titles a second time, to fit$/, () => "ディスクに入る量を超えているので、ビルドのときに、入るようにもう一度エンコードします。"],
   // 2.0 avchd
+  [/^(\d+) title\(s\) at (\S+) pictures a second: only a player made for AVCHD 2\.0 shows them$/, (n, f) => `${n} 本が毎秒 ${f} 枚です。AVCHD 2.0 対応の機器でだけ再生できます。`],
+  [/^title '(.+)' has (\S+) pictures a second; "Smoother" only shows each twice$/, (n, f) => `「${n}」は毎秒 ${f} 枚なので、「なめらか」でも動きは変わりません（同じ画を 2 回ずつ表示します）。`],
+  [/^title '(.+)' is film \((\S+) pictures a second\); "Smoother" does not change it$/, (n, f) => `「${n}」はフィルム（毎秒 ${f} 枚）なので、「なめらか」にしても変わりません。`],
+  [/^title '(.+)': as it is it takes (\S+) Mbit\/s with its sound; AVCHD allows 28$/, (n, r) => `「${n}」はそのままだと音声込みで ${r} Mbit/s です。AVCHD の上限は 28 Mbit/s です。エンコードするか、「標準」にしてください。`],
   // 2.0 uhd
+  [/^A 4K disc is an experiment: some players read it, some do not\. Try one disc in your player first\.$/, () => "4K ディスクは実験的な機能です。読めるプレーヤーと読めないプレーヤーがあります。まず 1 枚をお使いのプレーヤーで試してください。"],
+  [/^This ffmpeg cannot make 4K disc video \(it has no libx265\)\. The app's own ffmpeg has it\.$/, () => "この ffmpeg では 4K ディスクの映像を作れません（libx265 がありません）。アプリに入っている ffmpeg なら作れます。"],
+  [/^"(.+)" is to change between HDR and SDR, and this ffmpeg cannot do that \(it has no zscale\)\.$/, (n) => `「${n}」は HDR と SDR の変換が必要ですが、この ffmpeg では変換できません（zscale がありません）。`],
+  [/^The encoder did not keep to the 4K disc rules, so the disc was not made\. Please report this with the log\.$/, () => "エンコーダーが 4K ディスクの決まりを守らなかったため、ディスクを作りませんでした。ログを付けて報告してください。"],
+  [/^"(.+)" gets (\S+) Mbit\/s, which is little for 4K\. A (.+) disc or a shorter show looks better\.$/, (n, x, d) => `「${n}」は ${x} Mbit/s になり、4K には少なめです。${d} のディスクにするか、短くするときれいになります。`],
+  [/^"(.+)" gets (\S+) Mbit\/s, which is little for 4K\. A shorter show looks better\.$/, (n, x) => `「${n}」は ${x} Mbit/s になり、4K には少なめです。短くするときれいになります。`],
+  [/^People report that 100 GB discs are refused or stutter more often than 25 and 50 GB ones\.$/, () => "100 GB のディスクは、25・50 GB より「読めない」「途切れる」という報告が多くあります。"],
+  [/^"(.+)" is 30p, which 4K discs do not have\. It goes on at 59\.94p with each picture shown twice; it looks the same\.$/, (n) => `「${n}」は 30p です。4K ディスクに 30p はないため、同じ画を 2 回ずつ見せる 59.94p で入れます。見た目は変わりません。`],
+  [/^The clips of "(.+)" have different frame rates; all become (\S+)\.$/, (n, x) => `「${n}」のクリップはフレームレートがそろっていません。すべて ${x} にします。`],
+  [/^"(.+)" is HLG; it is changed to HDR10 for the disc\.$/, (n) => `「${n}」は HLG です。ディスク用に HDR10 に変換します。`],
+  [/^The Dolby Vision part of "(.+)" is left out; it plays as HDR10\.$/, (n) => `「${n}」の Dolby Vision の情報は入りません。HDR10 として再生されます。`],
+  [/^"(.+)" is Dolby Vision without an ordinary HDR picture, and oncemore cannot read its colours\. Export it as HDR10 or SDR\.$/, (n) => `「${n}」は Dolby Vision 専用の映像で、色を正しく読めません。HDR10 か SDR で書き出してください。`],
+  [/^"(.+)" is (\d+)×(\d+)\. It is enlarged; an ordinary Blu-ray would look the same and play in more players\.$/, (n, w, h) => `「${n}」は ${w}×${h} です。拡大して入れますが、ふつうの Blu-ray でも見た目は同じで、再生できる機器も増えます。`],
+  [/^This disc mixes HDR and ordinary titles\. The TV may go dark for a moment between them\. "All HDR10" avoids it\.$/, () => "HDR と通常の映像が混ざっています。切り替わるときにテレビが一瞬暗くなることがあります。「すべて HDR10」にすると避けられます。"],
+  [/^"(.+)" is used as it is\. It was not made for discs, so a player may refuse it where an encoded one plays\.$/, (n) => `「${n}」はそのまま入れます。ディスク用に作られた映像ではないため、エンコードした場合より読めないプレーヤーが増えるかもしれません。`],
+  [/^"(.+)" is 8-bit HEVC\. It is used as it is; a player may expect 10-bit\.$/, (n) => `「${n}」は 8 ビットの HEVC です。そのまま入れますが、10 ビットしか受け付けないプレーヤーがあるかもしれません。`],
+  [/^"(.+)" reaches (\S+) Mbit\/s, more than a burned disc may be read at\. If it stutters, let oncemore encode it\.$/, (n, x) => `「${n}」は最大 ${x} Mbit/s あり、録画用ディスクでは読み込みが間に合わないことがあります。途切れる場合は再エンコードしてください。`],
+  [/^HDR titles are made with x265: the Mac's encoder does not write what an HDR10 disc needs\.$/, () => "HDR のタイトルは x265 で作ります。Mac 内蔵のエンコーダーは HDR10 ディスクに必要な情報を書き込みません。"],
+  [/^disc\.uhd\.hardware_encoder: this ffmpeg has no hardware HEVC encoder \(.+\), so the titles are encoded with x265$/, () => "この ffmpeg では Mac 内蔵の HEVC エンコーダーを使えないため、x265 でエンコードします。"],
+  [/^the video is (.+), not HEVC$/, (x) => `映像が HEVC ではなく ${x} です`],
+  [/^the HEVC profile is (.+), not Main 10$/, (x) => `HEVC のプロファイルが Main 10 ではなく ${x} です`],
+  [/^the HEVC level is (\S+) \(at most (\S+)\)$/, (x, y) => `HEVC のレベルが ${x} です（上限は ${y}）`],
+  [/^the picture is HDR \(HLG\), and a 4K disc has HDR10$/, () => "HDR（HLG）の映像です。4K ディスクに入るのは HDR10 です"],
+  [/^the frame is (\d+)x(\d+), not 3840x2160 with square pixels$/, (w, h) => `画面が ${w}×${h} です（3840×2160 の正方形ピクセルではありません）`],
+  [/^(.+) is (.+): it needs a 100 GB blank \(BD-R XL\)$/, (n, g) => `${n} は ${g} あります。100 GB の空ディスク（BD-R XL）が必要です。`],
   // 2.0 speed
 ];
 const saidJa = (m) => saidBy(SAID_JA, m || "");
@@ -4096,6 +4205,7 @@ function renderWelcome(m) {
   // File > New Project, over the empty workspace
   const tx = () => {
     const pal = $("#np-std")?.value === "PAL";
+    if (mode() === "uhd") return t("np_transcode_uhd", { f: pal ? "25 / 50" : "23.976 / 59.94" });
     if (mode() === "bluray") return t("np_transcode_bd", { f: pal ? "25" : "23.976 / 29.97" });
     return t("np_transcode", { d: pal ? "720 × 576" : "720 × 480", f: pal ? "25" : "29.97" });
   };
@@ -4110,7 +4220,8 @@ function renderWelcome(m) {
           <div class="frow"><span class="fl">${t("location")}:</span><input class="mono" readonly value="${esc(S.dir)}" title="${esc(S.dir)}"></div>
         </fieldset>
         <fieldset class="group"><legend>${t("project_settings")}</legend>
-          <div class="frow" title="${esc(t("authoring_mode_hint"))}"><span class="fl">${t("authoring_mode")}:</span><span class="np-modes"><label><input type="radio" name="np-mode" value="dvd" checked> ${t("format_dvd")}</label><label><input type="radio" name="np-mode" value="bluray"> ${t("format_bluray")}</label></span></div>
+          <div class="frow" title="${esc(t("authoring_mode_hint"))}"><span class="fl">${t("authoring_mode")}:</span><span class="np-modes"><label><input type="radio" name="np-mode" value="dvd" checked> ${t("format_dvd")}</label><label><input type="radio" name="np-mode" value="bluray"> ${t("format_bluray")}</label>${is2() ? `<label><input type="radio" name="np-mode" value="uhd"> ${t("format_uhd")}</label>` : ""}</span></div>
+          ${is2() ? `<div class="frow" id="np-uhd" hidden><span class="fl"></span>${uhdNote()}</div>` : ""}
           <label class="frow"><span class="fl">${t("standard")}:</span><select id="np-std" class="shrink"><option>NTSC</option><option>PAL</option></select></label>
           <label class="frow"><span class="fl">${t("aspect")}:</span><select id="np-aspect" class="shrink"><option>16:9</option><option>4:3</option></select></label>
           <div class="frow top"><span class="fl">${t("transcode_settings")}:</span><span class="np-tx" id="np-tx"></span></div>
@@ -4127,7 +4238,8 @@ function renderWelcome(m) {
   // (the dialog's first field takes focus, as a dialog's does, not the menu bar behind it; §210)
   if (!document.activeElement || document.activeElement === document.body) $("#np-label").focus({ preventScroll: true });
   $("#np-std").onchange = () => { $("#np-tx").textContent = tx(); };
-  for (const r of document.querySelectorAll("input[name=np-mode]")) r.onchange = () => { $("#np-tx").textContent = tx(); };
+  for (const r of document.querySelectorAll("input[name=np-mode]")) r.onchange = () => { $("#np-tx").textContent = tx(); if ($("#np-uhd")) $("#np-uhd").hidden = mode() !== "uhd"; };
+  bindUhdNote(m);
   const go = async (sample) => {
     let r;
     try { r = await api("/api/new", { method: "POST", body: { sample, label: $("#np-label").value, standard: $("#np-std").value, aspect: $("#np-aspect").value, format: mode(), ...newFit() } }); }
@@ -4184,7 +4296,8 @@ function quickDiscBox(dropped) {
   openModal(`<h2>${esc(t("cmd_quick_disc").replace(/…$/, ""))}</h2>
     <div class="hint">${esc(t("qd_hint"))}</div>
     <div class="card empty-slot" id="qd-drop"><div id="qd-files"></div><div class="row" style="margin-top:8px"><button id="qd-choose">${esc(t("qd_choose"))}</button></div></div>
-    <div class="field"><span>${t("authoring_mode")}</span><span class="np-modes">${["dvd", "bluray"].map((v) => `<label><input type="radio" name="qd-mode" value="${v}" ${last.mode === v ? "checked" : ""}> ${t("format_" + v)}</label>`).join("")}</span></div>
+    <div class="field"><span>${t("authoring_mode")}</span><span class="np-modes">${["dvd", "bluray", ...(is2() ? ["uhd"] : [])].map((v) => `<label><input type="radio" name="qd-mode" value="${v}" ${last.mode === v ? "checked" : ""}> ${t("format_" + v)}</label>`).join("")}</span></div>
+    ${is2() ? `<div class="hint warn" id="qd-uhd" role="note" hidden>${esc(t("uhd_note"))}<details><summary>${esc(t("uhd_who"))}</summary>${uhdWhoList()}</details></div>` : ""}
     <div class="field"><span>${t("standard")}</span><div class="row"><select id="qd-std" class="shrink">${opt("NTSC", "NTSC", last.standard)}${opt("PAL", "PAL", last.standard)}</select>
       <select id="qd-aspect" class="shrink" aria-label="${esc(t("aspect"))}">${opt("16:9", "16:9", last.aspect)}${opt("4:3", "4:3", last.aspect)}</select></div></div>
     <label class="field"><span>${t("qd_preset")}</span><select id="qd-preset"></select><div class="hint" id="qd-preset-desc"></div></label>
@@ -4209,6 +4322,7 @@ function quickDiscBox(dropped) {
     describe();
     $("#qd-n").hidden = $("#qd-unit").hidden = $("#qd-ch").value !== "interval";
     $("#qd-go").disabled = !files.length;
+    if ($("#qd-uhd")) $("#qd-uhd").hidden = mode() !== "uhd";
   };
   show();
   api("/api/project_templates").then((r) => { presets = r.presets || []; show(); }, () => {});
@@ -4325,15 +4439,16 @@ function thumbSrc(b) {
 }
 
 function renderDisc(m) {
-  const d = P().disc, label0 = d.label, ss = d.subtitle_style || {}, pal = d.standard === "PAL", bd = d.format === "bluray";
+  const d = P().disc, label0 = d.label, ss = d.subtitle_style || {}, pal = d.standard === "PAL", bd = isBD(), uhd = d.format === "uhd";
   const fp = actionOptions({ forButton: false, allowStop: false, includeChapters: false, allowPlayAll: true, allowScripts: false });
+  setTimeout(() => { if (m.isConnected) bindUhd(m); });
   m.innerHTML = `<h2>${t("prop_disc")}</h2><div class="card">
     <label class="field"><span>${t("label")}</span><input data-k="label" data-nobind value="${esc(d.label)}"></label>
     <div class="grid2">
       <label class="field"><span>${t("standard")}</span>${selectHtml("standard", bd ? [["NTSC", "NTSC (29.97, film 23.976)"], ["PAL", "PAL (25)"]] : [["NTSC", "NTSC (720×480, 29.97)"], ["PAL", "PAL (720×576, 25)"]], d.standard)}</label>
       <label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["16:9", "16:9"], ["4:3", "4:3"]], d.aspect)}</label>
-      <label class="field"><span>${t("authoring_mode")}</span>${selectHtml("format", [["dvd", t("format_dvd")], ["bluray", t("format_bluray")]], d.format || "dvd", `title="${esc(t("authoring_mode_hint"))}"`)}</label>
-      ${bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
+      <label class="field"><span>${t("authoring_mode")}</span>${selectHtml("format", [["dvd", t("format_dvd")], ["bluray", t("format_bluray")], ...(is2() ? [["uhd", t("format_uhd")]] : [])], d.format || "dvd", `title="${esc(t("authoring_mode_hint"))}"`)}</label>
+      ${uhd ? uhdFields("d", "field", true) : bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
       <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>
       <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="1" max="51" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>
       ${fitFieldHtml(d)}
@@ -4342,7 +4457,7 @@ function renderDisc(m) {
       `<label class="field"><span>${t("target")}</span>${selectHtml("target", [["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]], d.target || "DVD5")}</label>
       <label class="field"><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["auto", t("auto")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], d.video_bitrate || "auto")}</label>`}
     </div>
-    ${bd ? `<div class="hint">${esc(t("bd_note"))}</div>` : ""}
+    ${uhd ? uhdNote() : bd ? `<div class="hint">${esc(t("bd_note"))}</div>` : ""}
     ${!bd && d.target === "DVD9" ? `<label class="field"><span>${t("layer_break")}</span>${selectHtml("layer_break", [["__none__", t("auto")], ...(P().titles || []).flatMap((ti) => chaptersOf(ti).map((_, k) => [`${ti.id}:${k + 1}`, t("layer_break_at", { t: ti.name || ti.id, n: k + 1 })]))], d.layer_break || "__none__")}<div class="hint">${esc(t("layer_break_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("disc_font")}</span>${selectHtml("font", [["__none__", t("auto")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])], d.font || "__none__", 'data-mk="font"')}<div class="hint">${esc(t("disc_font_hint"))}</div></label>
     <label class="field"><span>${t("first_play")} ${whipHtml("first_play")}</span>${selectHtml("first_play", [["__none__", t("auto")], ...fp], d.first_play || "__none__")}</label>
@@ -4643,6 +4758,7 @@ function renderTitle(m) {
     <div class="monitor-bar transport">
       <select id="mon-zoom" class="shrink" title="${esc(t("zoom_hint"))}">${[["fit", t("zoom_fit")], ["0.5", "50%"], ["1", "100%"]].map(([v, l]) => `<option value="${v}" ${v === zoom ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
       <button class="micon ${S.showSafe ? "on" : ""}" id="mon-safe" title="${esc(t("toggle_safe"))}">${ICONS.safe}</button>
+      ${is2() && uhdHere() && canPicture(ti) ? `<button class="small shrink" id="mon-range" title="${esc(t("uhd_badge_hint", { r: uhdRange(ti) }))}">${uhdRange(ti)}</button>` : ""}
       <span class="sep"></span>
       <button class="micon" data-step="-1" title="−1s">−1s</button>
       <button class="micon" data-step="${-1 / fps}" title="${esc(t("step_back"))}">${ICONS.stepb}</button>
@@ -4759,6 +4875,7 @@ function renderTitle(m) {
   $("#mon-next").onclick = () => jumpChapter(1);
   if (is2()) { bindPicBar(m, ti); overLayer(ti, S.playhead[ti.id] || 0); sndAsBind(ti, () => S.monPlays?.id === ti.id && S.monPlays.on(), () => { toFrames(snap(video.currentTime)); playBtn.click(); }); }
   $("#mon-zoom").onchange = (e) => { S.monZoom = e.target.value; renderMain(); };
+  if ($("#mon-range")) $("#mon-range").onclick = () => { const x = $("#ti-range"); if (x) { x.scrollIntoView({ block: "center" }); x.focus(); } };
   $("#mon-safe").onclick = () => { S.showSafe = !S.showSafe; renderMain(); };
   if ($("#ch-import")) {
     $("#ch-import").onclick = () => runCommand("import_chapters", "button");
@@ -5614,7 +5731,7 @@ function addSlideshow() {
 // A title's encode settings kept under a name in the user's library, for any
 // title of any project, exported and imported as a file (DECISIONS §255;
 // encodepresets.py holds the keys and checks them).
-const EP_KEYS = ["video_bitrate", "scan", "fit", "tone_map"];
+const EP_KEYS = ["video_bitrate", "scan", "fit", "tone_map", "dynamic_range"];
 const EP_AUDIO_KEYS = ["codec", "bitrate", "channels", "passthrough", "lpcm_bits", "dither", "loudness"];
 // a preset given to a title: its settings replace the title's, the rest stays;
 // what cannot apply to the title is left out (a picture copied as it is has no
@@ -7052,8 +7169,9 @@ function renderTitleInspector(el) {
     ${ti.transcode === false ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`}
     ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
     <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? greyed("why_bars") : ""}></label>
-    <label class="field"><span></span><label><input type="checkbox" data-k="tone_map" id="ti-tonemap" ${ti.tone_map === false ? "" : "checked"}> ${t("tone_map")}</label><div class="hint">${esc(t("tone_map_hint"))}</div></label>`}
-    ${is2() ? picLookHtml(ti) : ""}
+    ${uhdHere() ? "" : `<label class="field"><span></span><label><input type="checkbox" data-k="tone_map" id="ti-tonemap" ${ti.tone_map === false ? "" : "checked"}> ${t("tone_map")}</label><div class="hint">${esc(t("tone_map_hint"))}</div></label>`}`}
+    ${is2() && uhdHere() ? uhdTitleHtml(ti) : ""}
+    ${is2() ? avchdTitleHtml(ti) + picLookHtml(ti) : ""}
     <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t("menu_item", { m: menuName(id) })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
     <h3>${t("audio")}</h3>
     <div class="grid2">
@@ -7182,7 +7300,7 @@ function renderTitleInspector(el) {
     },
   });
   // the picture used as it is: nothing about its encoding applies
-  if (is2()) bindPicLook(el, ti);
+  if (is2()) { bindPicLook(el, ti); bindAvchdTitle(el, ti); }
   const copy = el.querySelector("#ti-copy");
   copySaid(el, "ti-copy", ti);
   encFieldBind(el, "ti-enc", ti);
@@ -7617,7 +7735,7 @@ function renderMenu(m) {
       <span class="spacer"></span>
       <button id="exact" class="small ${S.preview && !S.spView || S.previewBusy ? "" : "primary"}">${esc(exactLabel())}</button>
     </div>
-    <div class="hint" style="margin-top:6px">${w}×${h} · 720×${H} ${esc(t(isBD() ? "menu_px_bd" : "menu_px"))} · ${esc(P().disc.aspect)} · ${esc(t("stage_keys"))}</div>
+    <div class="hint" style="margin-top:6px">${w}×${h} · 720×${H} ${esc(t(P().disc.format === "uhd" ? "menu_px_uhd" : isBD() ? "menu_px_bd" : "menu_px"))} · ${esc(P().disc.aspect)} · ${esc(t("stage_keys"))}</div>
     <div class="hint">${esc(t("link_hint"))}</div>
     </div></div>`;
   if (is2()) bindDesignBar(m, menu);
@@ -8876,6 +8994,7 @@ function renderMenuInspector(el) {
     ${menu.loop_point || menu.fade_in ? `<label class="field"><span></span><label><input type="checkbox" id="btn-at-loop" ${menu.buttons_at_loop ? "checked" : ""}> ${t("buttons_at_loop")}</label></label>` : ""}
     <label class="field"><span></span><label><input type="checkbox" data-k="still" ${menu.still ? "checked" : ""}> ${t("menu_still")}</label><div class="hint">${esc(t("menu_still_hint"))}</div>${stillClash.length ? `<div class="hint warn" id="still-clash">${esc(t("err_still_moving", { what: stillClash.join(t("nl_fx_sep")) }))}</div>` : ""}</label>
     ${(P().titles || []).some((ti) => ti.remote_menu === menu.id) ? `<label class="field"><span>${t("popup_shows")}</span>${selectHtml("popup_shows", [["__none__", t("popup_buttons")], ["all", t("popup_all")]], menu.popup_shows || "__none__")}<div class="hint">${esc(t("popup_shows_hint"))}</div></label>` : ""}
+    ${is2() && uhdHere() ? `<label class="field"><span>${t("uhd_title")}</span>${selectHtml("dynamic_range", [["__none__", t("uhd_as_disc")], ["hdr10", "HDR10"], ["sdr", t("uhd_t_sdr")]], menu.dynamic_range || "__none__", 'id="menu-range"')}<div class="hint">${esc(t("uhd_menu_hint"))}</div></label>` : ""}
     ${isBD() ? "" : `<label class="field"><span>${t("return_to")}</span>${selectHtml("return_to", [...none, ...allMenuIds().filter((id) => id !== menu.id).map((id) => [id, t("menu_item", { m: menuName(id) })])], menu.return_to || "__none__")}<div class="hint">${esc(t("return_to_hint"))}</div></label>`}
     ${menu.psd ? `<label class="field"><span>Photoshop</span><div class="row"><span class="mono shrink" style="overflow:hidden;text-overflow:ellipsis">${esc(menu.psd)}</span><button class="small shrink" id="psd-edit">${t("cmd_edit_psd")}</button><button class="small shrink" id="psd-again">${t("reimport")}</button></div><div class="hint">${esc(t("reimport_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("default_button")}</span>${selectHtml("default_button", [["__none__", t("auto")], ...(menu.buttons || []).map((b) => [b.id, `${b.id} (${buttonName(b)})`])], menu.default_button || "__none__")}</label>
@@ -9184,7 +9303,7 @@ function scanOptions(ti) {
     ...(P().disc.standard === "NTSC" ? [["pulldown", t("scan_pulldown")], ["ivtc", t("scan_ivtc")]] : [])];
 }
 // the project is made for a Blu-ray (its authoring mode): DVD-only settings say so
-function isBD() { return P()?.disc?.format === "bluray"; }
+function isBD() { return ["bluray", "uhd"].includes(P()?.disc?.format); }
 // The most of each a project may have (the schema's maxItems, from the
 // server: one number for the Add buttons and the check; §254): `full(k, n)`
 // is true once `n` reach it, and an Add button there is disabled and says
@@ -9227,6 +9346,7 @@ async function runCheck() {
     S.onModalGone = null;
     const s = r.summary;
     S.checkedProject = checked;           // (the next step is Build until the project changes: §199)
+    S.check = { ...S.check, summary: s };   // (its plan, until the project is saved anew: a 4K title says its rate, and a build's warnings their language)
     if (S.leftTab !== "build") renderSidebar();
     renderAssist();
     openModal(`<h2>✓ ${t("check_ok")}</h2>
@@ -9336,7 +9456,7 @@ function renderBuild(m, jobOnly = false) {
   }
   const result = evs.find((e) => e.event === "result"), error = evs.find((e) => e.event === "error");
   const logs = evs.filter((e) => e.event === "log").map(logLine);
-  const d = P().disc, fmt = buildFormat(), kind = S.buildKind || "iso";
+  const d = P().disc, fmt = buildFormat(), kind = buildKind();
   const topHtml = `<button id="btn-check">${esc(t("check_project"))}</button><span class="spacer"></span>
       <button class="primary build-go" id="start" ${job && !job.done ? "disabled" : ""}>${job && !job.done ? t("building") : t("build")}</button>
       ${job && !job.done && (job.pausable || job.paused) && steps.at(-1)?.step !== "burn" ? `<button id="pause-job" ${job.cancelling ? "disabled" : ""}>${t(job.paused ? "resume_job" : "pause_job")}</button>` : ""}
@@ -9345,8 +9465,10 @@ function renderBuild(m, jobOnly = false) {
   // (what came last is on top: a disc of many titles has more steps than the panel shows; §459)
   const jobHtml = `${job && !job.done && job.lost ? `<p class="hint warn" id="job-lost">${esc(t("job_lost"))}</p>` : ""}${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
       ${job?.of && job.of !== JSON.stringify(S.project) ? `<p class="hint warn" id="result-older">${esc(t("result_older"))}</p>` : ""}
-      <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
+      <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.avchd || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
       ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
+      ${result.disc?.format === "avchd" ? `<p id="av-next">${esc(t(result.iso ? "av_done_disc" : "av_done_card"))}</p>` : ""}
+      ${result.disc?.format === "uhd" ? `<p id="uhd-next">${esc(t("uhd_done"))}</p>` : ""}
       <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
       ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(warnText(w, S.check?.summary?.warning_codes || {}))}</li>`).join("")}</ul>` : ""}</div>` : ""}
   ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2>${error.cancelled && errFields(error).message === "Stopped" ? "" : `<p id="build-error">${esc(jobError(error))}</p>`}
@@ -9371,6 +9493,7 @@ function renderBuild(m, jobOnly = false) {
   }).reverse().join("")}</ul></div>` : ""}
   ${logs.length ? `<div class="card" style="max-width:720px"><div class="log">${esc(logs.join("\n"))}</div></div>` : ""}`;
   const bindJob = () => {
+    uhdTime();
     $("#start").onclick = startBuild;
     $("#queue-add").onclick = () => queueAdd(null).catch((e) => alert(errText(e)));
     if ($("#cancel-job")) $("#cancel-job").onclick = async () => {
@@ -9385,7 +9508,7 @@ function renderBuild(m, jobOnly = false) {
     const ba = $("#burn-again");
     if (ba) ba.onclick = () => api("/api/disc_image?" + new URLSearchParams({ path: error.image })).then((info) => burnImageRun(info)).catch((e) => alert(errText(e)));
     const rv = $("#reveal");
-    if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(errText(e)));
+    if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.avchd || result.bdmv) } }).catch((e) => alert(errText(e)));
   };
   const top = m.querySelector(".build-top"), jobBox = m.querySelector("#build-job");
   if (jobOnly && top && jobBox) { top.innerHTML = topHtml; jobBox.innerHTML = jobHtml; bindJob(); return; }
@@ -9397,6 +9520,8 @@ function renderBuild(m, jobOnly = false) {
       <label class="frow"><span class="fl">${t("build_format")}</span><select id="bformat">
         <option value="dvd" ${fmt === "dvd" ? "selected" : ""}>${t("format_dvd")}</option>
         <option value="bluray" ${fmt === "bluray" ? "selected" : ""}>${t("format_bluray")}</option>
+        ${is2() ? `<option value="avchd" ${fmt === "avchd" ? "selected" : ""}>${t("format_avchd")}</option>` : ""}
+        ${is2() ? `<option value="uhd" ${fmt === "uhd" ? "selected" : ""}>${t("format_uhd")}</option>` : ""}
         <option value="web" ${fmt === "web" ? "selected" : ""}>${t("format_web")}</option>
         <option value="mp4" ${fmt === "mp4" ? "selected" : ""}>${t("format_mp4")}</option></select></label>
       ${fmt === "mp4" ? `<div class="frow"><span class="fl"></span><span class="hint">${esc(t("mp4_note"))}</span></div>` : ""}
@@ -9407,6 +9532,9 @@ function renderBuild(m, jobOnly = false) {
       <label class="frow"><span class="fl">${t("web_audio")}</span><select id="webaudio">
         ${["96k", "128k", "160k", "192k", "256k", "320k"].map((v) => `<option ${(d.web?.audio_bitrate || "160k") === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_settings_hint"))}</span></div>` : ""}
+      ${fmt === "avchd" ? avchdBuildHtml() : ""}
+      ${fmt === "uhd" ? `${uhdFields("b", "frow", false)}<div class="frow"><span class="fl">${esc(t("uhd_time"))}</span><span class="hint" id="buhd-time" role="status">${esc(uhdTimeText())}</span></div>
+      <div class="frow"><span class="fl"></span>${uhdNote()}</div>` : ""}
       ${fmt === "dvd" ? `<label class="frow"><span class="fl">${t("target")}</span><select id="dvdsize">
         ${[["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]].map(([v, l]) => `<option value="${v}" ${(d.target || "DVD5") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
       ${fmt === "bluray" ? `<label class="frow"><span class="fl">${t("bd_size")}</span><select id="bdsize">
@@ -9417,10 +9545,10 @@ function renderBuild(m, jobOnly = false) {
     <fieldset class="group"><legend>${t("output")}</legend>
       ${fmt === "mp4" ? `<label class="frow"><span class="fl"></span><span><input type="radio" name="mp4kind" value="titles" ${S.mp4Joined ? "" : "checked"}> ${t("mp4_titles")}</span></label>
       <label class="frow"><span class="fl"></span><span><input type="radio" name="mp4kind" value="joined" ${S.mp4Joined ? "checked" : ""}> ${t("mp4_joined")}</span></label>`
-      : fmt === "web" ? `<div class="frow"><span class="fl"></span><span>${t("build_web_folder")}</span></div>` : `
+      : fmt === "web" ? `<div class="frow"><span class="fl"></span><span>${t("build_web_folder")}</span></div>` : fmt === "avchd" ? avchdToHtml() : `
       <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="iso" ${kind === "iso" ? "checked" : ""}> ${t("build_iso")}</span></label>
-      <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="folder" ${kind === "folder" ? "checked" : ""}> ${t(fmt === "bluray" ? "build_bdmv" : "build_folder")}</span></label>
-      <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="disc" ${kind === "disc" ? "checked" : ""}> ${t(fmt === "bluray" ? "build_bd_disc" : "build_disc")}</span></label>`}
+      <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="folder" ${kind === "folder" ? "checked" : ""}> ${t(fmt === "bluray" || fmt === "uhd" ? "build_bdmv" : "build_folder")}</span></label>
+      <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="disc" ${kind === "disc" ? "checked" : ""}> ${t(fmt === "bluray" || fmt === "uhd" ? "build_bd_disc" : "build_disc")}</span></label>`}
       ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<label class="frow"><span class="fl">${t("burn_speed")}</span>${selectHtml("burn_speed", burnSpeedOptions(), String(d.burn_speed ?? "__none__"), 'id="burnspeed"')}</label>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("burn_speed_hint"))}</span></div>` : ""}
       ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="frow"><span class="fl">${t("recorder")}</span>${driveFieldHtml("recorder", false)}</div>
@@ -9436,7 +9564,7 @@ function renderBuild(m, jobOnly = false) {
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("start_at_hint"))}</span></div></fieldset>
     <fieldset class="group"><legend>${t("disc_info")}</legend>
       <div class="frow"><span class="fl">${t("label")}</span><span ${seen("disc", "seen_disc", "", d.label)}>${esc(d.label)}</span></div>
-      <div class="frow"><span class="fl">${t("standard")}</span><span ${seen("std", "seen_std")}>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div>
+      <div class="frow"><span class="fl">${t("standard")}</span><span ${seen("std", "seen_std")}>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : fmt === "avchd" ? "AVCHD · 1920×1080" : fmt === "uhd" ? `${d.uhd?.target || "BD25"} · 3840×2160` : d.target || "DVD5")}</span></div>
       ${fmt === "mp4" || !firstLink() ? "" : `<div class="frow"><span class="fl">${t("first_play")}</span><span id="build-first" ${seen("first", "seen_first", "", actionLabel(firstLink()))}>${esc(actionLabel(firstLink()))}</span></div>`}</fieldset>
   </div>
   <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>`;
@@ -9463,14 +9591,15 @@ function renderBuild(m, jobOnly = false) {
     setWeb("quality", e.target.value.trim() === "" || !Number.isFinite(v) ? undefined : Math.min(51, Math.max(1, Math.round(v))), 21);   // (1 to 51; §315)
   };
   if ($("#webaudio")) $("#webaudio").onchange = (e) => setWeb("audio_bitrate", e.target.value, "160k");
+  bindAvchdBuild(m); bindUhd(m);
   if ($("#recorder")) bindDriveField("recorder", () => { if (S.leftTab === "build") renderSidebar(); });
   // (the output folder and the burn speed are the disc's: saved with it; §200)
   $("#outfolder").onchange = (e) => commit(() => { const v = e.target.value.trim(); if (!v || v === "output") delete d.output_folder; else d.output_folder = v; });
   if ($("#burnspeed")) $("#burnspeed").onchange = (e) => commit(() => { const v = e.target.value; if (v === "__none__") delete d.burn_speed; else d.burn_speed = v === "max" ? "max" : Number(v); });
   m.querySelectorAll("input[name=mp4kind]").forEach((r) => (r.onchange = () => { S.mp4Joined = r.value === "joined"; }));
   fitLineDraw();
-  $("#fast").onchange = (e) => { S.buildFast = e.target.checked; fitLineDraw(); };
-  $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);
+  $("#fast").onchange = (e) => { S.buildFast = e.target.checked; fitLineDraw(); uhdTime(); };
+  $("#nocache").onchange = (e) => { S.buildNoCache = e.target.checked; uhdTime(); };
   $("#build-at").onchange = (e) => (S.buildAt = e.target.value);     // (this start only, not saved: §233)
   bindQueue();
   bindJob();
@@ -9486,7 +9615,7 @@ async function startBuild() {
   // (a second click before the server has answered starts nothing; §263)
   if (S.buildStarting) return;
   // (said before hours of encoding, not after; §459)
-  if (S.buildKind === "disc" && ["dvd", "bluray"].includes(buildFormat()) && !S.recorder && S.drives && !S.drives.length) {
+  if (S.buildKind === "disc" && ["dvd", "bluray", "uhd"].includes(buildFormat()) && !S.recorder && S.drives && !S.drives.length) {
     if (!confirm(t("no_burner_ask"))) return;
     S.buildKind = "iso"; renderSidebar();
   }
@@ -9496,7 +9625,7 @@ async function startBuild() {
   try {
     // (built, and burned, from the project saved: a save that fails stops it)
     if (!(await savedOrSay())) return;
-    const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined, at: S.buildAt || undefined } });
+    const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: buildKind(), fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined, at: S.buildAt || undefined } });
     S.buildAt = "";
     S.job = { id: r.job, done: false, of: JSON.stringify(S.project) }; S.jobEvents = []; S.jobNext = 0;
     pollJob();
@@ -9608,7 +9737,7 @@ async function pollJob() {
 S.queue = []; S.queueShown = 0; S.queueSeen = null; S.queueTimer = null;
 async function queueAdd(path) {
   askToNotify();
-  const fmt = buildFormat(), kind = S.buildKind === "folder" ? "folder" : "iso";
+  const fmt = buildFormat(), kind = buildKind() === "folder" ? "folder" : "iso";
   if (!path && !(await savedOrSay())) return;
   const body = path ? { path, kind } : { kind, format: fmt, fast: !!S.buildFast, no_cache: !!S.buildNoCache, joined: fmt === "mp4" && !!S.mp4Joined };
   if (path) Object.assign(body, { fast: !!S.buildFast, no_cache: !!S.buildNoCache });
@@ -12875,8 +13004,8 @@ async function encSay(box, ti) {
   const plan = ti.transcode === "auto" && S.encPlan?.auto?.[ti.id];
   if (r?.copy && plan && ["room", "sound", "captions"].includes(plan.why)) r = plan;
   if (!box.isConnected) return;
-  // (1080i's headers are written anew when the person says so: it can go on)
-  const copy = r && (r.copy || (ti.transcode !== "auto" && r.why === "headers")), n = ((r && r.bps) / 1e6).toFixed(1);
+  // (1080i's headers are written anew when the person says so, and 4K goes on as it is only then: it can go on)
+  const copy = r && (r.copy || (ti.transcode !== "auto" && ["headers", "uhd"].includes(r.why))), n = ((r && r.bps) / 1e6).toFixed(1);
   box.classList.toggle("warn", !!r && !copy && ti.transcode === false);
   box.textContent = r === false ? t("copy_unknown") : !r ? "" : copy ? t({ auto: "enc_copy", true: "copy_can", false: "copy_will" }[encValue(ti)], { n }) + (encValue(ti) !== "true" && encMoves(ti) ? (LANG === "ja" ? "" : " ") + t("enc_moves") : "")
     : ti.transcode === false && !isBD() ? t("enc_cannot", { why: encWhy(r) }) : encValue(ti) === "auto" ? t("enc_not", { why: encWhy(r) })
@@ -12913,9 +13042,120 @@ function encDraw() {
   if (ti && moves) moves.innerHTML = encMovesHtml(ti);
 }
 
-// ---------------------------------------------------------------- 2.0: avchd
-
 // ---------------------------------------------------------------- 2.0: uhd
+// The project is a 4K Blu-ray, or the Build panel is about to make one of it
+const uhdHere = () => is2() && (P()?.disc?.format === "uhd" || buildFormat() === "uhd");
+// (auto: a title with HDR video in it is HDR10)
+function uhdRange(ti) {
+  const d = P().disc.uhd?.dynamic_range || "auto", files = ti.clips ? ti.clips.map((c) => c.source) : [ti.source];
+  const r = ti.dynamic_range || (d === "auto" ? (files.some((f) => ["pq", "hlg"].includes(S.probes[f]?.hdr)) ? "hdr10" : "sdr") : d);
+  return r === "hdr10" ? "HDR10" : "SDR";
+}
+const uhdNote = () => `<div class="hint warn uhd-note" role="note">${esc(t("uhd_note"))} <button class="small" data-uhd-who>${esc(t("uhd_who"))}</button></div>`;
+const bindUhdNote = (m) => m.querySelectorAll("[data-uhd-who]").forEach((b) => (b.onclick = uhdWho));
+const uhdWhoList = () => `<ul class="uhd-who">${[1, 2, 3, 4, 5, 6].map((n) => `<li>${esc(t("uhd_who_" + n))}</li>`).join("")}</ul>`;
+function uhdWho() {
+  openModal(`<h2>${esc(t("uhd_who_head"))}</h2>${uhdWhoList()}
+    <div class="dlg-buttons"><span class="spacer"></span><button id="uhd-who-close" class="primary">${esc(t("ok"))}</button></div>`);
+  $("#uhd-who-close").onclick = closeModal;
+}
+// Beside each size, in Build: what it has for the picture of this project, or that the project is too long for it
+const UHD_SIZES = { BD25: "BD-R 25 GB", BD50: "BD-R DL 50 GB", BD100: "BD-R XL 100 GB" };
+function uhdSize(v) {
+  const f = S.uhdTime?.r?.fits;
+  return !f ? UHD_SIZES[v] : f[v] == null ? t("uhd_fits_not", { d: UHD_SIZES[v] }) : t("uhd_fits", { d: UHD_SIZES[v], n: Math.round(f[v] / 1e6) });
+}
+// The 4K disc's settings: in the Build panel (`p` "b") and, all of them, in the disc's ("d")
+function uhdFields(p, cls, all) {
+  const u = P().disc.uhd || {}, lab = (k) => `<span${cls === "frow" ? ' class="fl"' : ""}>${esc(t(k))}</span>`;
+  const list = (k, head, opts, dflt) => `<label class="${cls}">${lab(head)}<select id="${p}uhd-${k}" data-uhd="${k}" data-dflt="${dflt}">${opts.map(([v, l]) => `<option value="${v}" ${(u[k] || dflt) === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+  const num = (k, head, hint, dflt, lo, hi) => `<label class="${cls}">${lab(head)}<input type="number" data-uhd="${k}" data-dflt="${dflt}" id="${p}uhd-${k}" min="${lo}" ${hi ? `max="${hi}"` : ""} step="1" style="width:90px" value="${u[k] ?? ""}" placeholder="${dflt}"><div class="hint">${esc(t(hint))}</div></label>`;
+  const tick = (k, head, hint) => `<label class="${cls}"><span${cls === "frow" ? ' class="fl"' : ""}></span><span><label><input type="checkbox" data-uhd="${k}" id="${p}uhd-${k}" ${u[k] ? "checked" : ""}> ${esc(t(head))}</label><div class="hint">${esc(t(hint))}</div></span></label>`;
+  return list("target", "bd_size", Object.keys(UHD_SIZES).map((v) => [v, p === "b" ? uhdSize(v) : UHD_SIZES[v]]), "BD25")
+    + list("dynamic_range", "uhd_range", [["auto", t("uhd_auto")], ["hdr10", t("uhd_hdr10")], ["sdr", t("uhd_sdr")]], "auto")
+    + (all ? num("quality", "uhd_quality", "uhd_quality_hint", 18, 1, 51) + num("end_black", "bd_end_black", "bd_end_black_hint", 8, 0) : "")
+    + tick("hardware_encoder", "uhd_hw", "uhd_hw_hint") + (all ? tick("aacs_folder", "uhd_aacs", "uhd_aacs_hint") : "");
+}
+function bindUhd(m) {
+  bindUhdNote(m);
+  // (a default leaves no key)
+  m.querySelectorAll("[data-uhd]").forEach((el) => (el.onchange = () => commit((p) => {
+    const k = el.dataset.uhd, u = { ...(p.disc.uhd || {}) };
+    let v = el.type === "checkbox" ? el.checked : el.value;
+    if (el.type === "number") v = v.trim() === "" || !Number.isFinite(Number(v)) ? undefined : Math.max(Number(el.min), Math.min(Number(el.max || Infinity), Math.round(Number(v))));
+    if (v === undefined || v === false || String(v) === el.dataset.dflt) delete u[k]; else u[k] = v;
+    if (Object.keys(u).length) p.disc.uhd = u; else delete p.disc.uhd;
+  })));
+}
+// How long the build will take: what is still to be encoded, as fast as this computer's last 4K title went. Asked for
+// the saved project once for each state of it; while a build runs, its own clock says more
+const uhdTimeKey = () => JSON.stringify([S.dir, S.rev, !!S.buildFast, !!S.buildNoCache, S.job?.id || null]);
+function uhdTimeText() {
+  const r = S.uhdTime?.r;
+  if (!S.uhdTime) return t("uhd_time_asking");
+  if (!r) return t("uhd_time_check");
+  if (r.titles == null) return t("uhd_time_long");
+  if (!r.titles) return t("uhd_time_none");
+  if (r.seconds == null) return t("uhd_time_new");
+  return r.seconds < 5400 ? t("uhd_time_min", { n: Math.max(1, Math.round(r.seconds / 60)) }) : t("uhd_time_h", { n: Math.round(r.seconds / 3600) });
+}
+async function uhdTime() {
+  if (!$("#buhd-time") || (S.job && !S.job.done) || S.uhdTimeAsks) return;
+  S.uhdTimeAsks = true;
+  try {
+    // (a change made meanwhile is asked about too)
+    while ($("#buhd-time") && (await flushSave()) && S.uhdTime?.key !== uhdTimeKey()) {
+      const key = uhdTimeKey();
+      let r = null;
+      try { r = await api("/api/uhd_time?" + new URLSearchParams({ fast: S.buildFast ? 1 : 0, anew: S.buildNoCache ? 1 : 0 })); } catch (e) { /* (what is wrong with the project, Check says) */ }
+      S.uhdTime = { key, r };
+      if ($("#buhd-time")) $("#buhd-time").textContent = uhdTimeText();
+      document.querySelectorAll("#buhd-target option").forEach((o) => (o.textContent = uhdSize(o.value)));
+    }
+  } finally { S.uhdTimeAsks = false; }
+}
+function uhdTitleHtml(ti) {
+  if (!canPicture(ti)) return "";
+  if (ti.transcode === false) return `<label class="field"><span>${t("uhd_title")}</span><select id="ti-range" ${greyed("why_uhd_copied")}><option>${esc(t("uhd_as_is"))}</option></select><div class="hint">${esc(t("why_uhd_copied"))}</div></label>`;
+  // (the plan of the last check, which was of a 4K disc)
+  const sm = S.check?.summary, b = Object.values(sm?.warning_codes || {}).some((c) => c.code === "uhd_experimental") ? sm.budget?.titles?.find((x) => x.id === ti.id) : null;
+  const n = b?.video_bps ? Math.round(b.video_bps / 1e6) : 0, r = uhdRange(ti), more = P().titles.some((x) => x.id !== ti.id && canPicture(x));
+  return `<label class="field"><span>${t("uhd_title")}</span>${selectHtml("dynamic_range", [["__none__", t("uhd_as_disc")], ["hdr10", "HDR10"], ["sdr", t("uhd_t_sdr")]], ti.dynamic_range || "__none__", 'id="ti-range"')}
+      <div class="hint" id="ti-range-gets">${esc(n && b.fps ? t("uhd_gets_rate", { r, n, f: b.fps }) : t("uhd_gets", { r }))}</div><div class="hint">${esc(t("uhd_title_hint"))}</div></label>
+    <div class="row" data-nobind><button class="small shrink" id="ti-range-others" ${more ? "" : greyed("why_av_one")}>${esc(t("av_others"))}</button></div>`;
+}
+// ---------------------------------------------------------------- 2.0: avchd
+// AVCHD in the Build panel, and 1080 at 50 / 59.94 full pictures a second for the disc or one title
+const avFps = () => (P().disc.standard === "PAL" ? "50" : "59.94");
+// a card's folder or an image for a disc; every other format keeps what is chosen for it
+const buildKind = () => (buildFormat() === "avchd" ? S.avchdTo || "folder" : S.buildKind || "iso");
+function avchdBuildHtml() {
+  const on = P().disc.avchd?.video === "progressive";
+  return `<label class="frow"><span class="fl">${t("av_motion")}</span><select id="bavchd-motion">
+      <option value="usual" ${on ? "" : "selected"}>${esc(t("av_usual"))}</option>
+      <option value="progressive" ${on ? "selected" : ""}>${esc(t("av_smooth", { fps: avFps() }))}</option></select></label>
+    ${on ? `<div class="frow"><span class="fl"></span><span class="hint warn" role="note" id="bavchd-note">${esc(t("av_smooth_note"))}</span></div>` : ""}
+    <div class="frow"><span class="fl"></span><span class="hint">${esc(t("av_note"))}</span></div>`;
+}
+const avchdToHtml = () => [["folder", "av_card"], ["iso", "av_disc"]].map(([v, l]) => `<label class="frow"><span class="fl">${v === "folder" ? t("av_to") : ""}</span><span><input type="radio" name="avto" value="${v}" ${buildKind() === v ? "checked" : ""}> ${esc(t(l))}</span></label>`).join("");
+function bindAvchdBuild(m) {
+  const sel = m.querySelector("#bavchd-motion");
+  if (sel) sel.onchange = () => commit((p) => { if (sel.value === "progressive") p.disc.avchd = { video: "progressive" }; else delete p.disc.avchd; });
+  m.querySelectorAll("input[name=avto]").forEach((r) => (r.onchange = () => { S.avchdTo = r.value; renderSidebar(); }));
+}
+// one title's own answer
+function avchdTitleHtml(ti) {
+  if (!canPicture(ti)) return "";
+  const why = ti.transcode === false ? "why_av_copied" : buildFormat() !== "avchd" && !P().disc.avchd && !ti.avchd_video ? "why_av_format" : "";
+  return `<label class="field"><span>${t("av_title")}</span>${selectHtml("avchd_video", [["__none__", t("av_as_disc")], ["usual", t("av_t_usual")], ["progressive", t("av_t_smooth", { fps: avFps() })]], ti.avchd_video || "__none__", `id="ti-avchd" ${why ? greyed(why) : ""}`)}<div class="hint">${esc(t(why || "av_title_hint"))}</div></label>
+    ${why ? "" : `<div class="row" data-nobind><button class="small shrink" id="ti-avchd-others" ${P().titles.some((x) => x.id !== ti.id && canPicture(x)) ? "" : greyed("why_av_one")}>${esc(t("av_others"))}</button></div>`}`;
+}
+function bindAvchdTitle(el, ti) {
+  const b = el.querySelector("#ti-avchd-others");
+  const c = el.querySelector("#ti-range-others");
+  if (c) c.onclick = () => titlesPicker(ti, t("uhd_title"), [], (x) => { if (ti.dynamic_range) x.dynamic_range = ti.dynamic_range; else delete x.dynamic_range; }, { encode: false });
+  if (b) b.onclick = () => titlesPicker(ti, t("av_title"), [], (x) => { if (ti.avchd_video) x.avchd_video = ti.avchd_video; else delete x.avchd_video; }, { encode: false });
+}
 
 // ---------------------------------------------------------------- 2.0: speed
 // An answer that two places want at the same moment is asked for once: while a question goes, the same
@@ -13731,7 +13971,10 @@ const COMMANDS = {
   // 2.0 reopen
   // 2.0 encode
   // 2.0 avchd
+  build_avchd: { in2: true, run: () => { S.buildFormat = "avchd"; select("build"); }, when: hasProject },
   // 2.0 uhd
+  build_uhd: { in2: true, run: () => { S.buildFormat = "uhd"; select("build"); }, when: hasProject },
+  uhd_who: { in2: true, run: uhdWho },
   // 2.0 speed
 };
 // The menu bar, in the order disc authoring people know: File, Edit, Object,
@@ -13782,7 +14025,10 @@ const MENU_2 = [
   // 2.0 reopen
   // 2.0 encode
   // 2.0 avchd
+  ["build_bd_disc", ["-", "build_avchd"]],
   // 2.0 uhd
+  ["build_avchd", ["build_uhd"]],
+  ["guide", ["uhd_who"]],
   // 2.0 speed
 ];
 for (const [after, items] of MENU_2) {
@@ -14314,7 +14560,7 @@ function newSlideshow(images) {
 const missingAssets = () => { const have = new Set(S.media.map((m) => m.path)); return [...assetRefs().keys()].filter((x) => !have.has(x)); };
 // under "don't encode again": what it does and, in a Blu-ray project, whether
 // this file can go on the disc so, and why not (§478)
-const copyHint = (id) => (isBD() ? `<div class="hint">${esc(t("no_transcode_hint_bd"))} <a href="#bd-copy" data-copy-how>${esc(t("copy_how"))}</a></div><div class="hint copy-said" id="${id}-said" role="status"></div>`
+const copyHint = (id) => (isBD() ? `<div class="hint">${esc(t(uhdHere() ? "no_transcode_hint_uhd" : "no_transcode_hint_bd"))} <a href="#bd-copy" data-copy-how>${esc(t("copy_how"))}</a></div><div class="hint copy-said" id="${id}-said" role="status"></div>`
   : `<div class="hint">${esc(t("no_transcode_hint"))}</div>`);
 const COPY_SAID = new Map();
 async function copySaid(root, id, ti) {
@@ -14410,7 +14656,7 @@ async function romFilesBox() {
     commit((p) => { if (list.length) p.disc.rom_files = list; else delete p.disc.rom_files; });
   };
 }
-function buildAs(format, kind) { S.buildFormat = format; S.buildKind = kind; select("build"); }
+function buildAs(format, kind) { S.buildFormat = format; if (format === "avchd") S.avchdTo = kind; else S.buildKind = kind; select("build"); }
 
 // ---------------------------------------------------------------- Edit
 // Cut / Copy / Paste: the selected objects of a menu, else the title, menu or
@@ -15630,27 +15876,31 @@ const GUIDE = [
   // 2.0 encode
   { id: "as_it_is", group: "write", in2: true, go: { need: "recording", at: "#ti-enc", where: ["properties", "prop_title", "enc_how"] } },
   // 2.0 avchd
+  { id: "avchd_card_now", group: "write", in2: true, go: { cmd: "build_avchd", at: "#bavchd-motion" } },
   // 2.0 uhd
+  { id: "uhd_disc", group: "write", in2: true, go: { cmd: "build_uhd", at: "#buhd-target" } },
   // 2.0 speed
 ];
 // The chart for writing out the disc: what to make, then how, then where the
 // app takes you (`go`: the Build panel with the format and output chosen, the
 // Burn disc image dialog, or the help). A leaf's words are the app's labels.
 const GUIDE_BUILD = (f, kind) => ({ build: [f, kind], at: kind ? `input[name=kind][value=${kind}]` : "#bformat",
-  where: ["build", f === "dvd" ? "format_dvd" : "format_bluray", kind === "iso" ? "build_iso" : kind === "disc" ? (f === "dvd" ? "build_disc" : "build_bd_disc") : f === "dvd" ? "build_folder" : "build_bdmv"] });
+  where: ["build", `format_${f}`, kind === "iso" ? "build_iso" : kind === "disc" ? (f === "dvd" ? "build_disc" : "build_bd_disc") : f === "dvd" ? "build_folder" : "build_bdmv"] });
 const GUIDE_BURN = (auto) => ({ cmd: "burn_image", burnAuto: auto, at: "#fb-list", where: auto ? ["bi_copies"] : [] });
-const GUIDE_DISC = (f) => ({ id: f, label: f === "dvd" ? "format_dvd" : "format_bluray", kids: [
+const GUIDE_DISC = (f, more) => ({ id: f, label: `format_${f}`, ...more, kids: [
   { id: `${f}_iso`, label: "build_iso", kids: [{ id: `${f}_iso_go`, go: GUIDE_BUILD(f, "iso") }] },
   { id: `${f}_folder`, label: f === "dvd" ? "build_folder" : "build_bdmv", kids: [{ id: `${f}_folder_go`, go: GUIDE_BUILD(f, "folder") }] },
   { id: `${f}_disc`, label: "gd_burn_now", kids: [{ id: `${f}_disc_go`, go: GUIDE_BUILD(f, "disc") }] },
   { id: `${f}_copies`, label: "gd_copies", kids: [{ id: `${f}_copies_go`, step: 1, go: GUIDE_BUILD(f, "iso"), kids: [{ id: `${f}_copies_burn`, step: 2, go: GUIDE_BURN(true) }] }] }] });
 const GUIDE_CHART = { id: "out", label: "gd_out", kids: [
-  GUIDE_DISC("dvd"), GUIDE_DISC("bluray"),
+  GUIDE_DISC("dvd"), GUIDE_DISC("bluray"), GUIDE_DISC("uhd", { in2: true }),
   { id: "web", label: "format_web", kids: [{ id: "web_folder", label: "gd_web_folder", kids: [{ id: "web_go", go: { build: ["web", null], at: "#bformat", where: ["build", "format_web"] } }] }] },
   { id: "mp4", label: "format_mp4", kids: [
     { id: "mp4_titles", label: "mp4_titles", kids: [{ id: "mp4_titles_go", go: { build: ["mp4", null], joined: false, at: "input[name=mp4kind][value=titles]", where: ["build", "format_mp4", "mp4_titles"] } }] },
     { id: "mp4_joined", label: "mp4_joined", kids: [{ id: "mp4_joined_go", go: { build: ["mp4", null], joined: true, at: "input[name=mp4kind][value=joined]", where: ["build", "format_mp4", "mp4_joined"] } }] }] },
-  { id: "avchd", label: "gd_avchd", kids: [{ id: "avchd_card", label: "gd_avchd_card", kids: [{ id: "avchd_go", go: { manual: "avchd" } }] }] },
+  { id: "avchd", label: "gd_avchd", in2: false, kids: [{ id: "avchd_card", label: "gd_avchd_card", kids: [{ id: "avchd_go", go: { manual: "avchd" } }] }] },
+  { id: "avchd", label: "format_avchd", in2: true, kids: [["card", "av_card", "folder"], ["disc", "av_disc", "iso"]].map(([k, label, kind]) => ({ id: `avchd_${k}`, label,
+    kids: [{ id: k === "card" ? "avchd_go" : "avchd_disc_go", go: { build: ["avchd", kind], at: `input[name=avto][value=${kind}]`, where: ["build", "format_avchd", label] } }] })) },
   { id: "iso", label: "gd_have_iso", kids: [
     { id: "iso_one", label: "gd_one_disc", kids: [{ id: "iso_one_go", go: GUIDE_BURN(false) }] },
     { id: "iso_copies", label: "gd_copies", kids: [{ id: "iso_copies_go", go: GUIDE_BURN(true) }] }] }] };
@@ -15668,6 +15918,8 @@ function gdMenuPath(id, items = MENUBAR, path = []) {
   }
   return null;
 }
+// (in2: true: only with the Rust engine, false: only without it)
+const gdKids = (n) => (n.kids || []).filter((k) => k.in2 === undefined || k.in2 === is2());
 function gdWhere(go) {
   if (go.chart) return t("gd_tab_chart");
   if (go.manual) return `${t("cmd_help")} › ${helpTitleOf(go.manual)}`;
@@ -15807,7 +16059,7 @@ async function guideBox(tab, said) {
 // the chart as a grid: a node in the column of its depth, across the rows of
 // its leaves; the arrows drawn over it in SVG once the boxes are placed
 function guideNodes(n, depth = 0, row = 1, out = []) {
-  const kids = n.kids || [];
+  const kids = gdKids(n);
   let span = 0;
   for (const k of kids) span += guideNodes(k, depth + 1, row + span, out).span;
   span = Math.max(1, span);
@@ -15821,7 +16073,7 @@ function gdNodeText(n) {
 }
 function guideChartHtml() {
   const all = guideNodes(GUIDE_CHART), parent = {};
-  const walk = (n) => (n.kids || []).forEach((k) => { parent[k.id] = n.id; walk(k); });
+  const walk = (n) => gdKids(n).forEach((k) => { parent[k.id] = n.id; walk(k); });
   walk(GUIDE_CHART);
   const cols = Math.max(...all.map((x) => x.depth)) + 1;
   return `<div class="gd-grid" style="grid-template-columns:repeat(${cols}, minmax(140px, 1fr))">${all.sort((a, b) => a.row - b.row || a.depth - b.depth).map(({ n, depth, row, span }) =>
@@ -15853,7 +16105,7 @@ function bindGuideChart(root) {
     chart.querySelectorAll("[data-chart]").forEach((b) => { b.classList.toggle("gd-off", !!on && !on.has(b.dataset.chart)); b.classList.toggle("gd-on", b.dataset.chart === picked); b.setAttribute("aria-pressed", String(b.dataset.chart === picked)); });
     svg.querySelectorAll(".gd-line").forEach((l) => l.classList.toggle("gd-off", !!on && !on.has(l.dataset.to)));
   };
-  const find = (id, n = GUIDE_CHART) => (n.id === id ? n : (n.kids || []).map((k) => find(id, k)).find(Boolean));
+  const find = (id, n = GUIDE_CHART) => (n.id === id ? n : gdKids(n).map((k) => find(id, k)).find(Boolean));
   chart.querySelectorAll("[data-chart]").forEach((b) => (b.onclick = () => {
     const n = find(b.dataset.chart);
     if (n.go) guideGo(n.id, n.go);

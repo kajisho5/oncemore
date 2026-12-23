@@ -279,10 +279,44 @@ pub struct Server<'a> {
     apps: HashMap<String, Arc<gui::App>>,
 }
 
+/// The formats the tool `build` takes
+fn build_formats() -> Vec<&'static str> {
+    if crate::contract::as_1_6() {
+        vec!["dvd", "bluray", "web"]
+    } else {
+        vec!["dvd", "bluray", "uhd", "avchd", "web"]
+    }
+}
+
+/// What `build` says of itself in 2.0
+const BUILD_2: &str = "Encode and author the disc in the background (minutes; a 4K disc: hours): a DVD, Blu-ray or 4K Blu-ray (uhd, \
+     experimental: not every player reads one) image (.iso) or folder (VIDEO_TS / BDMV) in <folder>/output; (format avchd) an image to burn on \
+     a Blu-ray disc, or with output folder the files for a memory card or USB stick; or (format web) a folder a browser plays as the disc. \
+     Returns a job id; follow it with build_status.";
+
+/// A tool's value at a path of keys, set
+fn set_at(tool: &mut Json, path: &[&str], v: Json) {
+    let (last, first) = path.split_last().expect("a path");
+    let mut node = tool;
+    for k in first {
+        let Json::Obj(items) = node else { return };
+        node = &mut items.iter_mut().find(|(x, _)| x == k).expect("the tool's schema").1;
+    }
+    if let Json::Obj(items) = node {
+        json::set(items, last, v);
+    }
+}
+
 /// The tool list, the presets' ids from the Rust presets
 pub fn tool_list() -> Json {
     let mut tools = json::parse(TOOLS).expect("mcp_tools.json");
     if let (Json::Arr(ts), Ok(Json::Arr(more)), false) = (&mut tools, json::parse(TOOLS_2), crate::contract::as_1_6()) {
+        // (2.0's formats: the list above is the Python server's own)
+        for t in ts.iter_mut().filter(|t| t.get("name").and_then(Json::as_str) == Some("build")) {
+            set_at(t, &["description"], s(BUILD_2));
+            set_at(t, &["inputSchema", "properties", "format", "enum"], Json::Arr(build_formats().into_iter().map(s).collect()));
+            set_at(t, &["inputSchema", "properties", "format", "description"], s("Default: the project's disc.format."));
+        }
         ts.extend(more);
     }
     let ids = Json::Arr(
@@ -299,15 +333,7 @@ pub fn tool_list() -> Json {
             if t.get("name").and_then(Json::as_str) != Some("create_project") {
                 continue;
             }
-            let props = [("inputSchema"), ("properties"), ("preset")];
-            let mut node = t;
-            for k in props {
-                let Json::Obj(items) = node else { break };
-                node = &mut items.iter_mut().find(|(x, _)| x == k).expect("the preset's schema").1;
-            }
-            if let Json::Obj(items) = node {
-                json::set(items, "enum", ids.clone());
-            }
+            set_at(t, &["inputSchema", "properties", "preset", "enum"], ids.clone());
         }
     }
     tools
@@ -712,9 +738,9 @@ impl<'a> Server<'a> {
             "build" => {
                 let d = self.project_dir(args)?;
                 let (fmt, kind) = (get("format"), args.get("output").cloned().unwrap_or_else(|| s("iso")));
-                let known = matches!(fmt, Json::Null) || ["dvd", "bluray", "web"].iter().any(|f| fmt == s(f));
+                let known = matches!(fmt, Json::Null) || build_formats().into_iter().any(|f| fmt == s(f));
                 if !known || (kind != s("iso") && kind != s("folder")) {
-                    return tool("format: dvd | bluray | web, output: iso | folder");
+                    return tool(format!("format: {}, output: iso | folder", build_formats().join(" | ")));
                 }
                 let fmt = fmt.as_str().map(str::to_string);
                 let job = self

@@ -955,7 +955,7 @@ impl discread::Host for DiscHost<'_> {
             fps: if ntsc { (30000, 1001) } else { (25, 1) },
             dar: if g("aspect") == "16:9" { 16.0 / 9.0 } else { 4.0 / 3.0 },
             aspect: g("aspect"),
-            matrix: None,
+            matrix: None, range: None,
         };
         Ok(Json::Arr(crate::encode::dvd_compliance(info, &d, 0)?.into_iter().map(Json::Str).collect()))
     }
@@ -1010,6 +1010,12 @@ impl crate::buildqueue::Builds for Make<'_, '_> {
     }
     fn build_bluray_iso(&mut self, p: &Project, out: &str, fast: bool, cache: bool) -> Result<Json> {
         self.any("bluray_iso", p, out, fast, false, cache, "auto", None)
+    }
+    fn build_avchd(&mut self, p: &Project, out: &str, image: bool, fast: bool, cache: bool) -> Result<Json> {
+        self.any(if image { "avchd_iso" } else { "avchd" }, p, out, fast, false, cache, "auto", None)
+    }
+    fn build_uhd(&mut self, p: &Project, out: &str, image: bool, fast: bool, cache: bool) -> Result<Json> {
+        self.any(if image { "uhd_iso" } else { "uhd" }, p, out, fast, false, cache, "auto", None)
     }
     fn build_iso(&mut self, p: &Project, out: &str, fast: bool, cache: bool) -> Result<Json> {
         self.any("iso", p, out, fast, false, cache, "auto", None)

@@ -136,7 +136,7 @@ pub fn frame_for(disc: &WebDisc, aspect: Option<&str>, height: &Json) -> Result<
         fps: disc.fps,
         dar: a as f64 / b as f64,
         aspect,
-        matrix: Some("bt709".into()),
+        matrix: Some("bt709".into()), range: None,
     })
 }
 

@@ -208,7 +208,12 @@ impl Look {
             out.push(format!("format={pix}"));
         }
         out.extend(balance(self.warmth, self.tint));
-        if self.levels() {
+        if self.levels() && pix != PIX {
+            // (eq keeps 8 bits: the same sums on 10)
+            let (b, c, s) = (py::fixed(self.brightness * 1020.0, 2), py::fixed(self.contrast, 3), py::fixed(self.saturation, 3));
+            let uv = format!("'clip({s}*(val-512)+512,0,1023)'");
+            out.push(format!("lutyuv=y='clip({c}*(val-510)+510+{b},0,1023)':u={uv}:v={uv}"));
+        } else if self.levels() {
             out.push(format!(
                 "eq=brightness={}:contrast={}:saturation={}",
                 py::fixed(self.brightness, 3),

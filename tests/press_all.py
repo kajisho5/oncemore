@@ -119,7 +119,10 @@ def more(d, fmt, media, ff):
     if fmt == "bluray":
         d["disc"].setdefault("bluray", {})["fit"] = "disc"
     # 2.0 avchd
+    d["titles"][1]["avchd_video"] = "progressive"
     # 2.0 uhd
+    d["disc"]["uhd"] = {"target": "BD50"}
+    d["titles"][2]["dynamic_range"] = "hdr10"
     # 2.0 speed
 
 
@@ -150,7 +153,9 @@ VIEWS = {
     # 2.0 reopen
     # 2.0 encode
     # 2.0 avchd
+    "avchd": "S.buildFormat='avchd';select('build')",
     # 2.0 uhd
+    "uhd": "S.buildFormat='uhd';select('build')", "uhdtitle": "S.buildFormat='uhd';select('title','t1')", "uhdmenu": "S.buildFormat='uhd';select('menu','main')",
     # 2.0 speed
 }
 

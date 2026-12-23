@@ -12,10 +12,11 @@ const FILL: f64 = 0.9;
 
 /// RATES[level]: bits a second a level is read at
 pub fn rate_of(level: u32) -> i64 {
-    if level == 40 {
-        24_000_000
-    } else {
-        40_000_000
+    match level {
+        40 => 24_000_000,
+        // (1080p at 50 or 59.94 on AVCHD: its whole stream's rate; 2.0)
+        42 => 28_000_000,
+        _ => 40_000_000,
     }
 }
 
@@ -276,7 +277,7 @@ fn sequence(nal: &[u8], fields: bool, tick: (i64, i64), level: u32) -> Result<(V
     let body = unescape(&nal[1..]);
     let (mut r, mut w, mut info) = (Bits::new(&body), Out::default(), Sequence::default());
     let (profile, flags, source) = (r.u(8)?, r.u(8)?, r.u(8)?);
-    if source > 41 {
+    if source > level.max(41) as u64 {
         return cannot(format!("level {}", py::fixed(source as f64 / 10.0, 1)));
     }
     w.u(profile, 8);

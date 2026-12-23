@@ -251,7 +251,13 @@ pub fn test_project(fmt: &str, standard: &str, aspect: &str, second: &str, versi
         ("title_key", st("menu:main")),
     ];
     if !dvd {
-        disc.push(("format", st("bluray")));
+        disc.push(("format", st(if fmt == "uhd" { fmt } else { "bluray" })));
+        if fmt == "uhd" {
+            // (one title of each kind of colour: how the TV changes over is to be seen)
+            if let Some(Json::Obj(t)) = titles.get_mut(1) {
+                t.push(("dynamic_range".into(), st("hdr10")));
+            }
+        }
     }
     o(vec![
         ("version", n(1)),
@@ -264,7 +270,11 @@ pub fn test_project(fmt: &str, standard: &str, aspect: &str, second: &str, versi
 /// checklist(fmt, standard): TEST-CHECKLIST.md
 pub fn checklist(fmt: &str, standard: &str) -> String {
     let dvd = fmt == "dvd";
-    let kind = if dvd { "DVD" } else { "Blu-ray" };
+    let kind = match fmt {
+        "dvd" => "DVD",
+        "uhd" => "4K Blu-ray",
+        _ => "Blu-ray",
+    };
     let ml = MOTION_LOOP;
     let over = !crate::contract::as_1_6();
     let buttons = 7 + dvd as usize + over as usize;
@@ -285,6 +295,10 @@ pub fn checklist(fmt: &str, standard: &str) -> String {
     if dvd {
         en.push(("Buttons over a title".into(), "BUTTONS ON VIDEO: from 0:05 to 0:25 two boxes are buttons; arrows highlight them, OK on the left one jumps to chapter 3 of the movie, on the right one to the main menu.".into()));
     }
+    if fmt == "uhd" {
+        en.push(("4K".into(), "While the movie plays, the TV's own information (or the player's) says 3840x2160 (2160p).".into()));
+        en.push(("HDR10".into(), "4:3 TITLE is HDR10: the TV says HDR when it begins, after a dark moment perhaps, and its white is not brighter than the menu's.".into()));
+    }
     if over {
         en.push(("Picture cut, text and logo".into(), "TEXT ON VIDEO: the picture fills a 16:9 screen, no black frame round it. The small letters at the top left are whole, legible and do not flicker. The round logo at the top right comes from 0:02 to 0:04 and goes from 0:08 to 0:10, evenly, with no box round it.".into()));
     }
@@ -304,6 +318,10 @@ pub fn checklist(fmt: &str, standard: &str) -> String {
     ];
     if dvd {
         ja.push(("タイトル上のボタン".into(), "BUTTONS ON VIDEO で 0:05〜0:25 の間、2 つの枠がボタンになる。矢印で選べ、左で本編の 3 章へ、右でメインメニューへ移る。".into()));
+    }
+    if fmt == "uhd" {
+        ja.push(("4K".into(), "本編の再生中に、テレビ（またはプレーヤー）の情報表示が 3840×2160（2160p）になっている。".into()));
+        ja.push(("HDR10".into(), "4:3 TITLE は HDR10。始まるときにテレビが HDR と表示し（一瞬暗くなることがあります）、白がメニューの白より明るくなりすぎない。".into()));
     }
     if over {
         ja.push(("切り抜いた映像、文字とロゴ".into(), "TEXT ON VIDEO で、16:9 の画面いっぱいに映像が出て、まわりに黒い枠がない。左上の小さな文字が欠けずに読め、ちらつかない。右上の丸いロゴは 0:02〜0:04 になめらかに現れ、0:08〜0:10 に消える。ロゴのまわりに四角い枠が見えない。".into()));
@@ -347,7 +365,7 @@ pub fn init(
     version: &str,
     mut reporter: Option<&mut dyn FnMut(&str, &str)>,
 ) -> Result<Json> {
-    if fmt != "dvd" && fmt != "bluray" {
+    if fmt != "dvd" && fmt != "bluray" && (fmt != "uhd" || crate::contract::as_1_6()) {
         return oncemore(
             "OncemoreError",
             format!("format must be dvd or bluray, not {}", crate::py::repr_str(fmt)),

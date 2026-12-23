@@ -844,7 +844,7 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 .np-dialog .dlg-buttons { flex-wrap: wrap; }
 .np-dialog .dlg-buttons button { flex: none; white-space: nowrap; }
 .np-tx { font-size: var(--fs-sm); line-height: 1.4; }
-.np-modes { display: flex; gap: 18px; flex-wrap: nowrap; white-space: nowrap; }
+.np-modes { display: flex; gap: 4px 18px; flex-wrap: wrap; white-space: nowrap; }
 .np-info { display: flex; gap: var(--sp-3); align-items: center; margin-top: var(--sp-2); font-size: var(--fs-sm); }
 .np-info .i { flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--c-bg-5); color: var(--c-text); display: flex; align-items: center; justify-content: center; font-weight: var(--fw-strong); }
 .dlg-buttons { display: flex; gap: var(--sp-2); margin-top: var(--sp-4); }
@@ -1354,4 +1354,7 @@ input.off { opacity: .45; }
 .rate-timeline .rt-peak { stroke: var(--c-kind-title); stroke-width: 1; vector-effect: non-scaling-stroke; }
 /* 2.0 avchd */
 /* 2.0 uhd */
+.uhd-who { padding-inline-start: 18px; }
+.uhd-who li { margin-block: 6px; }
+.uhd-note button { margin-inline-start: 6px; }
 /* 2.0 speed */

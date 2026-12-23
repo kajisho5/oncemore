@@ -435,6 +435,22 @@ fn gb(n: i64) -> String {
     format!("{} GB", py::fixed(n as f64 / 1e9, 1))
 }
 
+/// Whether an image is a 4K Blu-ray's: its index says so. The small files
+/// are at the image's beginning or its end.
+fn is_4k(iso: &str) -> bool {
+    use std::io::{Read, Seek, SeekFrom};
+    const PART: u64 = 32 << 20;
+    let look = |at: u64| -> std::io::Result<bool> {
+        let mut f = std::fs::File::open(iso)?;
+        f.seek(SeekFrom::Start(at))?;
+        let mut b = vec![];
+        f.take(PART).read_to_end(&mut b)?;
+        Ok(b.chunks(2048).any(|c| c.starts_with(b"INDX0300")))
+    };
+    let size = std::fs::metadata(iso).map_or(0, |m| m.len());
+    look(0).unwrap_or(false) || (size > PART && look((size - PART) / 2048 * 2048).unwrap_or(false))
+}
+
 /// check_size(iso, kind, rep)
 pub fn check_size(iso: &str, kind: Option<&str>, rep: Option<&dyn Rep>) -> Result<i64> {
     let size = pyos::getsize(iso)?;
@@ -446,6 +462,15 @@ pub fn check_size(iso: &str, kind: Option<&str>, rep: Option<&dyn Rep>) -> Resul
     };
     let disc = if names.1 == "DVD9" { "a dual-layer DVD (DVD9)" } else { "a dual-layer Blu-ray (BD50)" };
     let base = pypath::basename(iso);
+    // (a 4K disc has a third size)
+    let xl = kind == Some("bluray") && size > bd50 && !crate::contract::as_1_6() && is_4k(iso);
+    let (two, disc) = if xl { (crate::uhd::BD100, "a triple-layer Blu-ray (BD-R XL, BD100)") } else { (two, disc) };
+    if xl && size <= two {
+        if let Some(rep) = rep {
+            rep.warn(&format!("{base} is {}: it needs a 100 GB blank (BD-R XL)", gb(size)));
+        }
+        return Ok(size);
+    }
     if size > two {
         return oncemore(
             "OncemoreError",
@@ -1069,4 +1094,33 @@ pub fn in_threads(
             .map(|h| h.join().unwrap_or_else(|_| raise("RuntimeError", "a writer's thread failed")))
             .collect()
     })
+}
+
+#[cfg(test)]
+mod four_k {
+    use std::io::{Seek, SeekFrom, Write};
+
+    #[test]
+    fn a_4k_image_has_a_third_size() {
+        let path = std::env::temp_dir().join(format!("oncemore-4k-{}.iso", std::process::id()));
+        let iso = path.to_str().unwrap();
+        let size = |n: u64, sign: &[u8]| {
+            let mut f = std::fs::File::create(&path).unwrap();
+            f.seek(SeekFrom::Start(300 * 2048)).unwrap();
+            f.write_all(sign).unwrap();
+            f.set_len(n).unwrap();
+        };
+        size(60_000_000_000, b"INDX0300");
+        if crate::contract::as_1_6() {
+            // (as 1.6, which knows no 4K: the second size is the last)
+            assert!(super::check_size(iso, Some("bluray"), None).unwrap_err().message.contains("BD50"));
+        } else {
+            assert_eq!(super::check_size(iso, Some("bluray"), None).unwrap(), 60_000_000_000);
+            size(101_000_000_000, b"INDX0300");
+            assert!(super::check_size(iso, Some("bluray"), None).unwrap_err().message.contains("BD100"));
+        }
+        size(60_000_000_000, b"INDX0200");
+        assert!(super::check_size(iso, Some("bluray"), None).unwrap_err().message.contains("BD50"));
+        std::fs::remove_file(&path).unwrap();
+    }
 }

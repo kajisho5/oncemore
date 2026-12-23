@@ -277,6 +277,9 @@ pub fn py_sum(values: impl Iterator<Item = Json>, compensated: bool) -> Result<J
 
 /// canvas(disc): the square-pixel canvas
 pub fn canvas(d: &Disc) -> (i64, i64) {
+    if d.uhd.is_some() {
+        return (3840, 2160); // (a 4K disc's, from the photos' own size)
+    }
     (linkfx::display_width(d), d.height())
 }
 

@@ -123,5 +123,7 @@ pub mod children;
 pub mod pipe;
 // avchd
 // uhd
+pub mod bdkind;
+pub mod uhd;
 // speed
 pub mod kept;
