@@ -118,6 +118,7 @@ pub mod stills;
 // check
 pub mod tried;
 // reopen
+pub mod reopen;
 // encode
 pub mod bdfit;
 pub mod children;

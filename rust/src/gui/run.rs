@@ -395,6 +395,24 @@ impl App {
         })
     }
 
+    /// The log of a burn: each writer its own when several burn at once
+    pub(super) fn burn_log(device: Option<&str>) -> String {
+        match device {
+            None => "burn.log".to_string(),
+            Some(d) => {
+                let mut n = String::new();
+                for c in d.chars() {
+                    if crate::unicode::word(c) || c == '.' || c == '-' {
+                        n.push(c);
+                    } else if !n.ends_with('\u{1}') {
+                        n.push('\u{1}');
+                    }
+                }
+                format!("burn-{}.log", n.replace('\u{1}', "_").trim_matches(['_', '.']))
+            }
+        }
+    }
+
     /// App.start_burn: an image already made, written to a blank disc. `tries`: it is tried first (2.0), and burned with
     /// faults only when the report named in it has them
     pub fn start_burn(
@@ -412,21 +430,8 @@ impl App {
         burn::check_size(iso, kind, None)?; // (refused now, before a job: too big)
         let speed = burn::check_speed(speed)?;
         let when = work::parse_at(at)?;
-        // (each writer its own log when several burn at once)
-        let name = match &device {
-            None => "burn.log".to_string(),
-            Some(d) => {
-                let mut n = String::new();
-                for c in d.chars() {
-                    if crate::unicode::word(c) || c == '.' || c == '-' {
-                        n.push(c);
-                    } else if !n.ends_with('\u{1}') {
-                        n.push('\u{1}');
-                    }
-                }
-                format!("burn-{}.log", n.replace('\u{1}', "_").trim_matches(['_', '.']))
-            }
-        };
+        crate::reopen::whole::may_burn(iso)?;
+        let name = App::burn_log(device.as_deref());
         let (me, image, dev) = (self.clone(), iso.to_string(), device.clone());
         let opts = burn::BurnOpts {
             device: dev,

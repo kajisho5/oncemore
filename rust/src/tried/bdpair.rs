@@ -358,34 +358,56 @@ impl<'a> Asked<'a> {
     }
 }
 
-/// clip and time -> the title and its chapter
-fn title_of(disc: &Bluray, titles: usize, clip: &str, time: u32) -> Option<(usize, i64)> {
-    let n = clip.parse::<usize>().ok().filter(|n| (1..=titles).contains(n))?;
-    // (a title's own list has its number, and all its chapters)
-    let own = disc.playlists.iter().find(|p| p.0 as usize == n)?.1.as_ref().ok()?;
-    let at = own.marks.iter().filter(|m| m.kind == 1 && own.items.get(m.item as usize).is_some_and(|i| i.clip() == clip) && m.time <= time).count();
-    Some((n - 1, at as i64))
+/// The list with this number.
+pub(super) fn list(disc: &Bluray, n: u32) -> Option<&super::bdnav::Playlist> {
+    disc.playlists.iter().find(|p| p.0 == n)?.1.as_ref().ok()
+}
+
+/// The clips of each title of the project, in the order its own list plays them: one, or of a title made of a disc's own
+/// clips (2.0 reopen) as many as it has. Such a clip may be another title's too. What its list plays after them is the
+/// black of its end.
+pub(super) fn films(p: &Project, disc: &Bluray) -> Vec<Vec<String>> {
+    p.titles.iter().enumerate().map(|(k, t)| match list(disc, k as u32 + 1).filter(|_| !t.ready.is_empty()) {
+        Some(l) => l.items.iter().take(t.ready.len()).map(|i| i.clip().to_string()).collect(),
+        None => vec![format!("{:05}", k + 1)],
+    }).collect()
 }
 
 pub struct BdPair<'a> {
     p: &'a Project,
     disc: &'a Bluray,
+    films: Vec<Vec<String>>,
     pub player: Player<'a>,
     asked: Asked<'a>,
 }
 
 impl<'a> BdPair<'a> {
     pub fn new(files: &Files, disc: &'a Bluray, e: &'a Expect) -> crate::errors::Result<BdPair<'a>> {
-        Ok(BdPair { p: &e.project, disc, player: Player::new(files, disc)?, asked: Asked::new(&e.project) })
+        Ok(BdPair { p: &e.project, disc, films: films(&e.project, disc), player: Player::new(files, disc)?, asked: Asked::new(&e.project) })
     }
 
     pub fn aside(&self) -> &BTreeSet<(String, String, Aside)> {
         &self.asked.aside
     }
 
-    fn clip(&self) -> Option<(&'a str, u32)> {
+    fn clip(&self) -> Option<&'a str> {
         let p = self.player.state.playing?;
-        Some((self.player.list(p.playlist)?.items.get(p.item)?.clip(), p.time))
+        Some(self.player.list(p.playlist)?.items.get(p.item)?.clip())
+    }
+
+    /// what plays -> the title and its chapter
+    fn title(&self) -> Option<(usize, i64)> {
+        let (at, clip) = (self.player.state.playing?, self.clip()?);
+        let has = |k: &usize| self.films[*k].iter().any(|c| c == clip);
+        // (a clip of two titles: the one whose list plays, else the one the project is at)
+        let asked = match self.asked.w.show { Show::Title(t, _) => Some(t), _ => None };
+        let t = (at.playlist as usize).checked_sub(1).filter(|k| *k < self.films.len() && has(k))
+            .or_else(|| asked.filter(has)).or_else(|| (0..self.films.len()).find(has))?;
+        // (a title's own list has its number, and all its chapters)
+        let own = list(self.disc, t as u32 + 1)?;
+        let item = if at.playlist as usize == t + 1 { at.item } else { own.items.iter().rposition(|i| i.clip() == clip && i.start <= at.time).unwrap_or(0) };
+        let begun = |m: &&super::bdnav::Mark| m.kind == 1 && ((m.item as usize) < item || m.item as usize == item && m.time <= at.time);
+        Some((t, own.marks.iter().filter(begun).count() as i64))
     }
 
     /// a disc's button -> which of the menu's it is: its place in the page
@@ -399,10 +421,10 @@ impl<'a> BdPair<'a> {
     }
 
     fn came(&self, seen: &Seen) -> Spot {
-        let Some((clip, time)) = self.clip() else { return Spot::Stopped };
+        let Some(clip) = self.clip() else { return Spot::Stopped };
         let titles = self.p.titles.len();
         let lit = |m: &Menu| seen.lit.and_then(|b| m.buttons.get(self.button(b)?)).map(|b| b.id.clone());
-        if let Some((t, chapter)) = title_of(self.disc, titles, clip, time) {
+        if let Some((t, chapter)) = self.title() {
             let t = &self.p.titles[t];
             if seen.popup {
                 if let Some(m) = t.remote_menu.as_deref().and_then(|m| self.p.menu(m)) {
@@ -419,7 +441,7 @@ impl<'a> BdPair<'a> {
 
     /// a link's video plays by itself
     fn between(&self) -> bool {
-        self.clip().and_then(|c| c.0.parse::<usize>().ok()).is_some_and(|n| n > self.p.titles.len() + self.p.menus.len())
+        self.title().is_none() && self.clip().and_then(|c| c.parse::<usize>().ok()).is_some_and(|n| n > self.p.titles.len() + self.p.menus.len())
     }
 
     fn compare(&mut self, answer: Result<Seen, super::dvdplay::Dead>, asked: Said<()>) -> Outcome {

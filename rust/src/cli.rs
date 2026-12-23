@@ -305,7 +305,7 @@ pub fn make_parser() -> Parser {
     cmd(x, "try");
 
     let x = p.add_parser("burn", Some("write a disc image to a blank DVD or BD"), common());
-    x.add(Action::arg(&["iso"]).help("the .iso made by `oncemore iso`"));
+    x.add(Action::arg(&["iso"]).help("the .iso made by `oncemore iso`, or a finished disc's folder (VIDEO_TS or BDMV): its image is made first, beside it"));
     x.add(Action::arg(&["--device"]).append().help(
         "disc writer (macOS: as `hdiutil burn -list` names it; elsewhere e.g. /dev/sr0; default: the first one). Again for more writers: the image is burned on all of them at the same time",
     ));
@@ -338,6 +338,17 @@ pub fn make_parser() -> Parser {
     x.add(Action::arg(&["--no-try"]).store_true().help("burn without trying the image first"));
     x.add(Action::arg(&["--burn-anyway"]).store_true().help("burn even when faults are found (without it nothing is burned then, and it ends with 5)"));
     cmd(x, "burn");
+
+    let x = p.add_parser(
+        "disc-image",
+        Some("an image (.iso) of a finished disc's folder (VIDEO_TS or BDMV), every file as it is"),
+        common(),
+    );
+    x.add(Action::arg(&["disc"]).help("the folder with VIDEO_TS or BDMV in it, or one of these"));
+    x.add(Action::arg(&["-o", "--output"]).metavar("FILE").help("the image (default: beside the folder, under its name)"));
+    x.add(Action::arg(&["--label"]).metavar("NAME").help("the disc's name (default: the folder's)"));
+    x.add(Action::arg(&["--check"]).store_true().help("only say whether all of the disc is there and which blank disc it fits"));
+    cmd(x, "disc-image");
 
     let x = p.add_parser("clean", Some("delete the encode cache (<project>/.oncemore-cache)"), common());
     x.add(proj());
@@ -467,10 +478,10 @@ pub fn make_parser() -> Parser {
 
     let x = p.add_parser(
         "import-disc",
-        Some("a DVD's titles (a VIDEO_TS folder or an .iso) as titles of a project, with their chapters"),
+        Some("a DVD's or a Blu-ray's titles (its folder or an .iso) as titles of a project, with their chapters"),
         common(),
     );
-    x.add(Action::arg(&["disc"]).help("a VIDEO_TS folder, a folder holding one, or a DVD .iso"));
+    x.add(Action::arg(&["disc"]).help("a VIDEO_TS or BDMV folder, a folder holding one, or an .iso"));
     x.add(
         Action::arg(&["project"])
             .optional()
@@ -485,6 +496,7 @@ pub fn make_parser() -> Parser {
             .help("only this title, as players number them (repeat for several)"),
     );
     x.add(Action::arg(&["--list"]).store_true().help("only list the disc's titles"));
+    x.add(Action::arg(&["--menus"]).store_true().help("bring the disc's menus too, their buttons doing what they did (2.0)"));
     cmd(x, "import-disc");
 
     let x = p.add_parser(

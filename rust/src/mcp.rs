@@ -695,6 +695,20 @@ impl<'a> Server<'a> {
                 let media = args.get("media").is_none_or(Json::truthy);
                 self.run_cli("cmd_validate", vec![("project", s(&d)), ("no_media", Json::Bool(!media))])
             }
+            // (2.0 reopen)
+            "import_disc" => {
+                let (disc, list) = (self.path(&get("disc"), "disc")?, flag("list"));
+                let d = if list { ".".to_string() } else { self.path(&get("folder"), "folder")? };
+                let titles = if get("titles").truthy() { get("titles") } else { Json::Null };
+                self.run_cli("cmd_import_disc",
+                             vec![("disc", s(&disc)), ("project", s(&d)), ("title", titles), ("list", Json::Bool(list)), ("menus", Json::Bool(flag("menus")))])
+            }
+            "disc_image" => {
+                let disc = self.path(&get("disc"), "disc")?;
+                let output = if get("output").truthy() { s(&self.path(&get("output"), "output")?) } else { Json::Null };
+                self.run_cli("cmd_disc_image",
+                             vec![("disc", s(&disc)), ("output", output), ("label", get("label")), ("check", Json::Bool(flag("check")))])
+            }
             // (step 9c: as `oncemore template import`; DECISIONS §430)
             "import_from_template" => {
                 let d = self.project_dir(args)?;

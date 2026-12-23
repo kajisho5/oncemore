@@ -303,7 +303,7 @@ pub fn dvd(files: &Files, dvd: &Dvd, facts: &Facts, e: Option<&Expect>, names: &
             }
             for vob in units.iter().map(|v| v.vob).collect::<HashSet<_>>() {
                 let Some(film) = f.films.get(&vob) else { continue };
-                pace(&mut j, film, first.start as u64, &rules, copied, &here, &name);
+                pace(&mut j, film, first.start as u64, 0.0, &rules, copied, &here, &name);
             }
             if let Some(m) = t.and_then(|t| e?.made_of(&t.id, angle)).filter(|m| !m.samples.is_empty()) {
                 let found: usize = units.iter().map(|v| v.vob).collect::<HashSet<_>>().iter().filter_map(|v| f.films.get(v)).map(|f| f.found).sum();
@@ -347,9 +347,10 @@ pub(super) fn wrong_film(name: &Say) -> Say {
         format!("{}：ディスクの中身が、エンコードしたものと違います。", name.ja))
 }
 
-/// Too fast, too late.
-pub(super) fn pace(j: &mut Judged, film: &super::streams::Film, begin: u64, rules: &Rules, copied: bool, here: &Where, name: &Say) {
-    let when = |t: u64| clock(t.saturating_sub(begin) as f64 / 90000.0);
+/// Too fast, too late. `before`: the seconds of the title before this film of it.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn pace(j: &mut Judged, film: &super::streams::Film, begin: u64, before: f64, rules: &Rules, copied: bool, here: &Where, name: &Say) {
+    let when = |t: u64| clock(before + t.saturating_sub(begin) as f64 / 90000.0);
     if let Some((at, bits)) = film.fast {
         j.rule("try_rate", copied, here.clone(), name, say(
             format!("{} at {}: {} Mbit/s; the most a {} allows is {}.", name.en, when(at), mbit(bits), rules.name, mbit(rules.rate)),

@@ -182,7 +182,7 @@ class TestDocuments(unittest.TestCase):
         self.assertIn("Blu-ray", fast.help)                  # (two passes on a DVD only)
         for name in ("README.md", "README.ja.md"):
             text = self.read(name)
-            self.assertIn("[--format dvd|bluray|web|avchd]", text, name)   # (§243)
+            self.assertIn("[--format dvd|bluray|web|avchd|uhd]", text, name)   # (§243, §504)
             self.assertIn("playlist:<id>` |", text, name)
         self.assertNotIn("only chapter thumbnails\n  animate", self.read("README.md"))
         self.assertNotIn("Without it subtitles start off", self.read("README.md"))

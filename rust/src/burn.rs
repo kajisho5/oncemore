@@ -451,9 +451,27 @@ fn is_4k(iso: &str) -> bool {
     look(0).unwrap_or(false) || (size > PART && look((size - PART) / 2048 * 2048).unwrap_or(false))
 }
 
+/// The blank discs an image of this kind goes on: (name, bytes), the smallest first. `uhd`: a 4K Blu-ray's
+pub fn blanks(kind: Option<&str>, uhd: bool) -> Vec<(&'static str, i64)> {
+    let mut v: Vec<(&'static str, i64)> = match kind {
+        Some("dvd") => vec![("DVD5", DVD5), ("DVD9", DVD9)],
+        Some("bluray") => crate::bluray::CAPACITY.iter().map(|x| (x.0, x.1)).collect(),
+        _ => crate::bluray::CAPACITY.iter().skip(1).map(|x| (x.0, x.1)).collect(),
+    };
+    if uhd {
+        v.push(("BD100", crate::uhd::BD100));
+    }
+    v
+}
+
 /// check_size(iso, kind, rep)
 pub fn check_size(iso: &str, kind: Option<&str>, rep: Option<&dyn Rep>) -> Result<i64> {
-    let size = pyos::getsize(iso)?;
+    check_bytes(&pypath::basename(iso), pyos::getsize(iso)?, kind, &|| is_4k(iso), rep)
+}
+
+/// check_size for an image of `size` bytes named `base` (one that is not made yet has no file). `uhd`: whether it is a 4K
+/// Blu-ray's, asked only when that matters
+pub fn check_bytes(base: &str, size: i64, kind: Option<&str>, uhd: &dyn Fn() -> bool, rep: Option<&dyn Rep>) -> Result<i64> {
     let (bd25, bd50) = (crate::bluray::CAPACITY[0].1, crate::bluray::CAPACITY[1].1);
     let (one, two, names) = match kind {
         Some("bluray") => (bd25, bd50, ("BD25", "BD50")),
@@ -461,9 +479,8 @@ pub fn check_size(iso: &str, kind: Option<&str>, rep: Option<&dyn Rep>) -> Resul
         _ => (bd50, bd50, ("BD50", "BD50")),
     };
     let disc = if names.1 == "DVD9" { "a dual-layer DVD (DVD9)" } else { "a dual-layer Blu-ray (BD50)" };
-    let base = pypath::basename(iso);
     // (a 4K disc has a third size)
-    let xl = kind == Some("bluray") && size > bd50 && !crate::contract::as_1_6() && is_4k(iso);
+    let xl = kind == Some("bluray") && size > bd50 && !crate::contract::as_1_6() && uhd();
     let (two, disc) = if xl { (crate::uhd::BD100, "a triple-layer Blu-ray (BD-R XL, BD100)") } else { (two, disc) };
     if xl && size <= two {
         if let Some(rep) = rep {

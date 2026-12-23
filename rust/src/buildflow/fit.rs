@@ -103,7 +103,7 @@ impl<'e> Build<'e> {
         let mut other = rom_bytes(p);
         let mut bare = vec![];
         for t in &p.titles {
-            if t.bd_copy {
+            if t.bd_copy || !t.ready.is_empty() {
                 other += pair(&sizes, &t.id).map_or(0, |n| n.f() as i64);
                 continue;
             }
@@ -128,7 +128,7 @@ impl<'e> Build<'e> {
         let pictures: f64 = todo
             .iter()
             .map(|&i| &p.titles[i])
-            .filter(|t| !t.bd_copy)
+            .filter(|t| !t.bd_copy && t.ready.is_empty())
             .map(|t| {
                 let (n, d) = title_fps(t, p);
                 get(pair(infos, &t.id).unwrap_or(&Json::Null), "duration").f() * (1 + t.angles.len()) as f64 * n as f64 / d.max(1) as f64

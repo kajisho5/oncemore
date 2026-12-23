@@ -48,6 +48,13 @@ const OLD: &[Setting] = &[
     row("bitrate", |t| t.video_bitrate.truthy(), "it has a bitrate of its own"),
 ];
 
+/// Every setting of `t` that only an encode can carry out, where it is made of a disc's own clips (these are joined as
+/// they are, and a Blu-ray looks past a title's own bitrate): (code, words)
+pub fn of_a_clip(t: &Title) -> Vec<(&'static str, &'static str)> {
+    let own = |x: &&Setting| !matches!(x.code, "clips" | "angles" | "bitrate");
+    SETTINGS.iter().chain(OLD).filter(|x| (x.has)(t)).filter(own).map(|x| (x.code, x.said)).collect()
+}
+
 /// The first setting of `t` that only an encode can carry out
 pub fn needs_encoding(t: &Title) -> Option<&'static Setting> {
     SETTINGS.iter().chain(OLD).find(|x| (x.has)(t))
@@ -77,6 +84,7 @@ pub(super) fn begin(p: &mut Project) {
     for t in &mut p.titles {
         t.auto |= t.transcode == s("auto");
         if t.auto {
+            t.ready.clear();                // (2.0 reopen)
             t.transcode = s("auto");
             t.bd_copy = false;
             t.bd_headers = false;
@@ -86,6 +94,7 @@ pub(super) fn begin(p: &mut Project) {
 
 fn encode_it(t: &mut Title) {
     t.transcode = Json::Bool(true);
+    t.ready.clear();                    // (2.0 reopen)
     t.bd_copy = false;
     t.bd_headers = false;
 }
@@ -96,7 +105,11 @@ pub(super) fn told(p: &Project, infos: &[(String, Json)], whys: &[(String, Why)]
     for t in p.titles.iter().filter(|t| t.auto) {
         let mut v = vec![("copy", Json::Bool(!t.transcode.truthy()))];
         if !t.transcode.truthy() {
-            v.push(("bps", encode::source_video_bps(pair(infos, &t.id).unwrap_or(&Json::Null), t.bd_copy)?));
+            v.push(("bps", if t.ready.is_empty() {
+                encode::source_video_bps(pair(infos, &t.id).unwrap_or(&Json::Null), t.bd_copy)?
+            } else {
+                int(crate::reopen::ready::bps(&t.ready) as i64)
+            }));
         } else if let Some((_, w)) = whys.iter().find(|(k, _)| *k == t.id) {
             v.push(("why", s(w.code)));
             v.push(("said", strs(&w.said)));
@@ -131,6 +144,9 @@ impl<'e> Build<'e> {
         let mut whys = vec![];
         for i in 0..p.titles.len() {
             let t = p.titles[i].clone();
+            if !t.ready.is_empty() {
+                continue;                   // (2.0 reopen: a disc's own clip, asked before this)
+            }
             // (a title without its facts has an issue, and the project is refused for it)
             let Some(info) = pair(infos, &t.id).filter(|_| t.auto) else {
                 if t.auto {
@@ -290,6 +306,7 @@ impl<'e> Build<'e> {
             return Ok(());
         }
         open.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let own: Vec<_> = open.iter().map(|x| std::mem::take(&mut p.titles[x.1].ready)).collect();      // (2.0 reopen)
         open.iter().for_each(|(_, i, _)| encode_it(&mut p.titles[*i]));
         // the rate that the encoded titles have; None: it does not fit, or only with less for the sound
         let mut rate = |b: &mut Self, p: &Project| -> Result<Option<f64>> {
@@ -302,12 +319,13 @@ impl<'e> Build<'e> {
             }
         };
         let least = rate(self, p)?.unwrap_or(0.0).min(floor(p, bd));
-        for (_, i, headers) in open {
+        for ((_, i, headers), own) in open.into_iter().zip(own) {
             let t = &mut p.titles[i];
             t.transcode = Json::Bool(false);
-            t.bd_copy = bd;
+            t.bd_copy = bd && own.is_empty();
             t.bd_headers = headers;
-            let others = p.titles.iter().any(|t| t.transcode.truthy() || bd && !t.bd_copy);
+            t.ready = own;
+            let others = p.titles.iter().any(|t| t.transcode.truthy() || bd && !t.bd_copy && t.ready.is_empty());
             if !rate(self, p)?.is_some_and(|r| !others || r >= least) {
                 encode_it(&mut p.titles[i]);
                 whys.push((p.titles[i].id.clone(), Why { code: "room", said: vec![] }));

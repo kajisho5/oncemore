@@ -198,6 +198,12 @@ pub struct SubtitleTrack {
     pub offset: f64,
     pub forced: bool,
     pub style: Json,
+    // 2.0 reopen
+    /// the k-th picture subtitle (from 1) in `file`, and the 16 colours of a DVD's
+    pub stream: Option<i64>,
+    pub palette: Vec<String>,
+    /// its pictures moved in time or taken out: [{number, start, end, removed}]
+    pub pictures: Json,
 }
 
 /// An object with the look beside it, when there is one (none: as in 1.6).
@@ -437,6 +443,9 @@ pub struct Title {
     // 2.0 encode
     /// `transcode` is "auto" in the file: buildflow/auto.rs settles it (§502)
     pub auto: bool,
+    // 2.0 reopen
+    /// the clips of a disc this title is made of as they are (reopen::ready); empty: it is encoded or copied
+    pub ready: Vec<bdmvkit::program::ReadyPiece>,
 }
 
 impl Title {
@@ -500,7 +509,7 @@ impl Title {
             ])
         });
         let subtitles = arr(&self.subtitles, |x| {
-            obj(vec![
+            let mut v = obj(vec![
                 ("file", os(&x.file)),
                 ("lang", x.lang.clone()),
                 ("default", Json::Bool(x.default)),
@@ -509,7 +518,14 @@ impl Title {
                 ("offset", Json::Float(x.offset)),
                 ("forced", Json::Bool(x.forced)),
                 ("style", x.style.clone()),
-            ])
+            ]);
+            // 2.0 reopen
+            if let (Json::Obj(o), Some(n)) = (&mut v, x.stream) {
+                o.push(("stream".into(), Json::Int(n)));
+                o.push(("palette".into(), Json::Arr(x.palette.iter().map(|c| s(c)).collect())));
+                o.push(("pictures".into(), x.pictures.clone()));
+            }
+            v
         });
         let clips = arr(&self.clips, |c| {
             with_look(&c.look, obj(vec![

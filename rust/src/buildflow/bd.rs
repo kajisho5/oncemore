@@ -289,6 +289,17 @@ impl<'e> Build<'e> {
         Ok((out, how))
     }
 
+    /// 2.0 reopen: a title of a disc's own clips: copied, or cut to the part that plays
+    fn bd_ready(&mut self, t: &Title, work: &str) -> Result<Vec<bdmvkit::program::ReadyPiece>> {
+        self.step("encode", format!("Title '{}' is used as it is", t.id), Some(&t.id))?;
+        let id = t.id.clone();
+        crate::reopen::ready::put(&t.ready, &join(work, "titles"), &id, &mut |x| {
+            crate::tools::check_cancelled()?;
+            self.env.report("progress", vec![s("encode"), Json::Float(x), s(&id)]);
+            Ok(())
+        })
+    }
+
     /// _bd_angles(...): angles 2, 3 ... cut to the title's pictures
     #[allow(clippy::too_many_arguments)]
     fn bd_angles(
@@ -535,6 +546,10 @@ impl<'e> Build<'e> {
                 json_set_pair(&mut out, &t.id, Json::Bool(false));
                 continue;
             }
+            if !t.ready.is_empty() {
+                json_set_pair(&mut out, &t.id, Json::Bool(true));        // (2.0 reopen: nothing is to be encoded)
+                continue;
+            }
             let v = self.bd_entry(p, &t, &info, &plan, fast)?.is_some_and(|k| {
                 if fit::on(&plan) && !t.bd_copy {
                     fit::ahead(&store, &k)
@@ -774,7 +789,12 @@ impl<'e> Build<'e> {
         // (an AVCHD card leaves angles out)
         let with_angles = BD_ANGLES && !avchd;
         let run = TitleRun { work, fast, cache: cache.as_deref(), store: &store, ahead: false };
+        let mut ready: Vec<(String, Vec<bdmvkit::program::ReadyPiece>)> = vec![];
         for (i, t) in p.titles.clone().into_iter().enumerate() {
+            if !t.ready.is_empty() {
+                ready.push((t.id.clone(), self.bd_ready(&t, work)?));       // (2.0 reopen)
+                continue;
+            }
             let (out, _) = self.bd_title(p, &t, &infos, &plan, &run, &popups, if with_angles { Some(&mut angles) } else { None })?;
             clips.retain(|(k, _)| *k != t.id);
             clips.push((t.id.clone(), out));
@@ -850,6 +870,7 @@ impl<'e> Build<'e> {
             let mut others: Vec<&str> = menus.iter().filter_map(|(_, m)| get(m, "m2ts").as_str()).collect();
             others.extend(transitions.iter().chain(&tails).map(|(_, x)| x.as_str()));
             others.extend(clips.iter().filter(|(id, _)| p.titles.iter().any(|t| t.bd_copy && t.id == *id)).map(|(_, x)| x.as_str()));
+            others.extend(ready.iter().flat_map(|(_, v)| v).map(|x| x.clip.as_str()));      // (2.0 reopen)
             others.sort();
             others.dedup();
             let others: i64 = others.into_iter().map(fit::size_of).sum::<i64>() + rom_bytes(p);
@@ -871,6 +892,7 @@ impl<'e> Build<'e> {
             transitions,
             angles,
             tails,
+            ready,
         };
         crate::tried::made::bluray(p, &parts);
         let disc = bluray::write_bdmv(p, &bd_titles(p), &parts, out_dir)?;

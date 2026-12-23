@@ -742,7 +742,7 @@ fn get_mut<'j>(items: &'j mut Json, key: &str) -> &'j mut Json {
 }
 
 /// re.sub(r"[^\w.\- ()぀-ヿ一-鿿]", "_", s).strip(" ._") or "disc"
-fn stem_of(s: &str) -> String {
+pub(crate) fn stem_of(s: &str) -> String {
     let kept: String = s
         .chars()
         .map(|c| {

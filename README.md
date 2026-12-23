@@ -833,7 +833,8 @@ oncemore try <disc.iso | folder> [--project P] [--every-picture] [--save FILE]  
 oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--copies N [--auto]] [--speed max|1-16] [--test] [--at HH:MM]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between; several writers at once; a test write
 oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast]   # the titles as MP4 to share, with chapters; --joined: the whole show in one file
 oncemore print-files <project> [--only jacket|label] [--case dvd|bluray] [--paper a4|letter] [-o DIR]   # a case insert and a disc label as PDF, in exports/
-oncemore import-disc <VIDEO_TS folder | disc.iso> [<project>] [--title N] [--list]   # a DVD's titles, with their chapters, as titles of a project
+oncemore import-disc <disc folder | disc.iso> [<project>] [--title N] [--list] [--menus]   # a DVD's or (2.0) a Blu-ray's titles, with their chapters, as titles of a project; --menus (2.0): its menus too
+oncemore disc-image <disc folder> [-o disc.iso] [--label NAME] [--check]   # a finished VIDEO_TS or BDMV folder as a disc image, unchanged (2.0); `oncemore burn <disc folder>` burns one
 oncemore import-chapters <project> chapters.txt|chapters.xml [--title ID] [--format auto|text|ogm|xml]   # a title's chapters and names from a chapter file
 oncemore export-chapters <project> [--title ID] [--format text|ogm|xml] [-o FILE]   # ... and out to one (printed without -o)
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
@@ -2153,6 +2154,19 @@ false`) is used without encoding again and its AC-3 sound copied
 sound; another (another standard, say) is encoded, and the command says
 why. Not taken: the disc's menus, its subtitles (subpictures) and other
 angles than the first (DECISIONS §240).
+
+2.0 takes more (DECISIONS §497). A **Blu-ray** (its folder or an .iso) is
+read too, and in a Blu-ray project its titles are used without encoding:
+picture, sound and subtitles go on as they are, and a title that cannot is
+encoded with the reason said. **Picture subtitles** come with the titles of
+both; each picture can be moved in time or taken out, and on a disc of
+another size they are drawn again. With `--menus` (the tick **Bring the
+menus too**) the **menus** come as well: their picture or film, and buttons
+that do what they did. The words stay part of the picture, and of a menu
+with pages the first is taken; pop-up menus and BD-J menus are not. A
+finished folder can be made into an image (`oncemore disc-image`) or
+burned (`oncemore burn`, **File > Burn a finished disc**) as it is, after
+its image was tried. A copy-protected disc is refused.
 
 ## How it works
 

@@ -365,6 +365,17 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
                 let (issues, warnings) = menu_checks(&p, str_of("font").as_deref(), &self.candidates)?;
                 Ok(Json::Arr(vec![Json::Arr(issues), Json::Arr(warnings.into_iter().map(Json::Str).collect())]))
             }
+            "reopen.pictures" => {
+                let p = self.p()?.clone();
+                let id = str_of("title").unwrap_or_default();
+                let Some(t) = p.title(&id).cloned() else { return raise("KeyError", py::repr_str(&id)) };
+                let Some(sub) = t.subtitles.get(arg(a, "track").f() as usize) else { return raise("IndexError", "list index out of range") };
+                let cache = self.cache_dir(&p.base_dir);
+                // (3 colours a picture and 16 a title: shared by its tracks)
+                let few = (15 / t.subtitles.len().max(1)).clamp(3, 6);
+                let list = crate::reopen::pictures::cues(self.t, &cache, sub, &t.clips, arg(a, "bluray").truthy(), p.disc.height(), few)?;
+                Ok(Json::Arr(list))
+            }
             "subtitles.load_subtitles" => {
                 let cues = subtitles::load_subtitles(&str_of("path").unwrap_or_default(),
                                                      &str_of("standard").unwrap_or_else(|| "NTSC".into()))?;
@@ -1120,6 +1131,13 @@ pub fn bluray_subtitles(
             &Json::Str(format!("Rendering {} subtitle(s) for '{}' (stream {}{lang})", cues.len(), title.id, j + 1)),
             &s(&title.id),
         );
+        // (2.0 reopen: a disc's own pictures at their own size go on byte for byte)
+        if let Some(data) = crate::reopen::pictures::as_it_is(sub, &cues, &title.clips, (w, h))? {
+            let path = join(&subdir, &format!("track{j}.sup"));
+            pyos::write(&path, &data)?;
+            sups.push(path);
+            continue;
+        }
         let times = pgs::timeline(&cues.iter().map(|c| (Num::Float(c.start), Num::Float(c.end))).collect::<Vec<_>>());
         let st = crate::buildflow::track_style(p, &sub.style, k)?;
         r.style = st.clone();

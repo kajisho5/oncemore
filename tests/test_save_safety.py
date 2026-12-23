@@ -528,6 +528,20 @@ class TestSavingInThePage(Base):
             self.assertEqual(page.evaluate("() => S.saveState"), "saved")
             browser.close()
 
+    def test_two_that_wait_for_the_save_send_it_once(self):
+        """Build, and what is told beside it, both wait until all is saved: neither sends what the other has just sent
+        (they took turns at it, twenty times each, before the build began)."""
+        with sync_playwright() as p:
+            browser = self.launch(p)
+            page = self.open(browser)
+            sent = []
+            page.on("request", lambda r: sent.append(r.url) if r.method == "PUT" and r.url.endswith("/api/project") else None)
+            self.edit(page, "ONCE")
+            self.assertEqual(page.evaluate("() => Promise.all([flushSave(), flushSave(), flushSave()])"), [True] * 3)
+            self.assertEqual(len(sent), 1)
+            self.assertEqual(self.project()["disc"]["label"], "ONCE")
+            browser.close()
+
     def test_an_edit_during_a_save_is_not_called_saved(self):
         self.make_other()
         self.s.call("/api/switch", "POST", {"path": self.other})

@@ -29,6 +29,7 @@ pub mod menus;
 // check
 pub mod check;
 // reopen
+pub mod reopen;
 // encode
 pub mod encode;
 // avchd
@@ -678,7 +679,7 @@ fn route(app: &Arc<App>, conn: &mut Conn, req: &Request) {
     if token.is_empty()
         && !ctx.query.is_empty()
         && (method == "GET" || method == "HEAD")
-        && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?", "/api/sound_preview?", "/api/title_frame?", "/api/still?", "/api/design_font?", "/api/try_picture?"]
+        && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?", "/api/sound_preview?", "/api/title_frame?", "/api/still?", "/api/design_font?", "/api/try_picture?", "/api/reopen_picture?"]
             .iter()
             .any(|p| req.path.starts_with(p))
     {

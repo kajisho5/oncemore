@@ -348,7 +348,9 @@ class Uhd(Disc):
                     n += 1
                     p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": n, **call("build_status", job=begun["structuredContent"]["job"])}) + "\n")
                     p.stdin.flush()
-                    done = json.loads(p.stdout.readline())["result"]["structuredContent"]
+                    answer = json.loads(p.stdout.readline())
+                    self.assertIn("result", answer, answer)
+                    done = answer["result"]["structuredContent"]
                 self.assertTrue(done["ok"], done)
                 self.assertEqual(done["result"]["disc"]["format"], fmt)
                 self.assertTrue(os.path.isfile(done["result"]["iso"]))

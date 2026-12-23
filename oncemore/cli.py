@@ -653,6 +653,8 @@ def _copies_arg(v):
 
 def cmd_burn(args, rep):
     no_try(args)
+    if os.path.isdir(args.iso):
+        needs_2_0("burning a folder")
     lb = args.layer_break
     lb = None if lb == "none" else lb if lb == "auto" else int(lb)
     copies = args.copies
@@ -759,6 +761,10 @@ def cmd_import_disc(args, rep):
     a project, with their chapters (DECISIONS §240)."""
     from . import discread
     from .project import build_project, read_json
+    if os.path.isdir(os.path.join(args.disc, "BDMV")):
+        needs_2_0("reading a Blu-ray's titles")
+    if getattr(args, "menus", False):
+        needs_2_0("--menus")
     if args.list:
         found = discread.read_disc(args.disc)
         lines = [f"{t['number']:>3}  {t['duration'] / 60:6.1f} min  {len(t['chapters']):>3} "
@@ -955,7 +961,7 @@ def cmd_mcp(args, rep):
 
 def no_try(args):
     """The options of 2.0 that try a disc; --no-try is what 1.6 does anyway."""
-    if args.try_:
+    if getattr(args, "try"):
         needs_2_0("--try")
     if getattr(args, "burn_anyway", False):
         needs_2_0("--burn-anyway")
@@ -967,6 +973,7 @@ def in_2_0(name):
     one says what it needs."""
     def run(args, rep):
         needs_2_0(name)
+    run.__name__ = "cmd_" + name.replace("-", "_")      # (as every command's is called)
     return run
 
 
@@ -1114,7 +1121,7 @@ def make_parser():
         sp.add_argument("--at", metavar="HH:MM",
                         help="start at this time of day (24-hour; tomorrow when it has gone "
                              "by), after checking the project now")
-        sp.add_argument("--try", action="store_true", dest="try_",
+        sp.add_argument("--try", action="store_true",
                         help="try the disc when it is made (`oncemore try`); ends with 5 when faults are found")
         sp.add_argument("--no-try", action="store_true",
                         help="do not try it (as when --try is not given)")
@@ -1215,7 +1222,8 @@ def make_parser():
     s.set_defaults(func=in_2_0("try"))
 
     s = sub.add_parser("burn", parents=[common], help="write a disc image to a blank DVD or BD")
-    s.add_argument("iso", help="the .iso made by `oncemore iso`")
+    s.add_argument("iso", help="the .iso made by `oncemore iso`, or a finished disc's folder "
+                                "(VIDEO_TS or BDMV): its image is made first, beside it")
     s.add_argument("--device", action="append",
                    help="disc writer (macOS: as `hdiutil burn -list` names it; "
                         "elsewhere e.g. /dev/sr0; default: the first one). Again for more "
@@ -1240,7 +1248,7 @@ def make_parser():
     s.add_argument("--at", metavar="HH:MM",
                    help="start at this time of day (24-hour; tomorrow when it has gone by). "
                         "Keep the Mac awake until then, e.g. caffeinate -i oncemore burn ...")
-    s.add_argument("--try", action="store_true", dest="try_",
+    s.add_argument("--try", action="store_true",
                    help="try the image first (it is, unless --no-try is given; an image already tried is "
                         "not tried again)")
     s.add_argument("--no-try", action="store_true", help="burn without trying the image first")
@@ -1248,6 +1256,15 @@ def make_parser():
                    help="burn even when faults are found (without it nothing is burned then, and it "
                         "ends with 5)")
     s.set_defaults(func=cmd_burn)
+
+    s = sub.add_parser("disc-image", parents=[common],
+                       help="an image (.iso) of a finished disc's folder (VIDEO_TS or BDMV), every file as it is")
+    s.add_argument("disc", help="the folder with VIDEO_TS or BDMV in it, or one of these")
+    s.add_argument("-o", "--output", metavar="FILE", help="the image (default: beside the folder, under its name)")
+    s.add_argument("--label", metavar="NAME", help="the disc's name (default: the folder's)")
+    s.add_argument("--check", action="store_true",
+                   help="only say whether all of the disc is there and which blank disc it fits")
+    s.set_defaults(func=in_2_0("disc-image"))
 
     s = sub.add_parser("clean", parents=[common],
                        help="delete the encode cache (<project>/.oncemore-cache)")
@@ -1365,14 +1382,16 @@ def make_parser():
     s.set_defaults(func=cmd_print_files)
 
     s = sub.add_parser("import-disc", parents=[common],
-                       help="a DVD's titles (a VIDEO_TS folder or an .iso) as titles of a "
+                       help="a DVD's or a Blu-ray's titles (its folder or an .iso) as titles of a "
                             "project, with their chapters")
-    s.add_argument("disc", help="a VIDEO_TS folder, a folder holding one, or a DVD .iso")
+    s.add_argument("disc", help="a VIDEO_TS or BDMV folder, a folder holding one, or an .iso")
     s.add_argument("project", nargs="?", default=".",
                    help="the project (made when the folder has none; default: current folder)")
     s.add_argument("--title", type=int, action="append", metavar="N",
                    help="only this title, as players number them (repeat for several)")
     s.add_argument("--list", action="store_true", help="only list the disc's titles")
+    s.add_argument("--menus", action="store_true",
+                   help="bring the disc's menus too, their buttons doing what they did (2.0)")
     s.set_defaults(func=cmd_import_disc)
 
     s = sub.add_parser("import-chapters", parents=[common],

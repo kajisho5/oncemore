@@ -448,6 +448,39 @@ class TestBurnImageApp(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_another_dialog_stays_while_it_burns(self):
+        """A dialog opened while a disc is burned is not drawn over by the burn's, which comes back when it is asked for."""
+        from .test_gui import TestGuiBrowser
+        self.burner.gate = threading.Event()
+        self.addCleanup(self.burner.gate.set)
+        with sync_playwright() as p:
+            browser = TestGuiBrowser.launch(self, p)
+            page = browser.new_page(viewport={"width": 1400, "height": 900}, locale="en-US")
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"{self.s.base}/#token={self.s.app.token}")
+            page.locator(".nav-item[data-view=title][data-id=t1]").wait_for(timeout=120000)
+            page.evaluate("(path) => api('/api/disc_image?' + new URLSearchParams({ path })).then((i) => burnImageRun(i))",
+                          os.path.join(self.dir, "output", "MY_DISC.iso"))
+            page.click("#bi-go")
+            page.locator("#bi-state", has_text="Burning").wait_for()
+            page.keyboard.press("Escape")
+            page.wait_for_selector("#modal", state="hidden")
+            page.evaluate("runCommand('preferences')")
+            head = page.inner_text("#modal-body h2")
+            for _ in range(2):            # (what the burn says is asked for on and on)
+                with page.expect_response(lambda r: "/api/jobs/" in r.url):
+                    pass
+            page.evaluate("() => new Promise((done) => requestAnimationFrame(() => setTimeout(done)))")
+            self.assertEqual(page.inner_text("#modal-body h2"), head)
+            page.keyboard.press("Escape")
+            page.evaluate("runCommand('burn_image')")
+            page.locator("#bi-state", has_text="Burning").wait_for()
+            self.burner.gate.set()
+            page.locator("#bi-state", has_text="1 copy burned").wait_for()
+            self.assertEqual((errors, len(self.burner.calls)), ([], 1))
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

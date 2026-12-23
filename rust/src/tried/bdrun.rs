@@ -2,8 +2,8 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use super::bdnav::{self, Bluray, PlayItem, Playlist, StreamKind};
-use super::bdpair::{self, Aside, BdAlone, BdPair};
+use super::bdnav::{self, Bluray, PlayItem, StreamKind};
+use super::bdpair::{self, list, Aside, BdAlone, BdPair};
 use super::expect::{track_name, Expect};
 use super::files::{Files, Kind};
 use super::judge::{self, Judged, Shown};
@@ -27,15 +27,16 @@ fn film_of(e: &Expect, disc: &Bluray) -> Vec<(String, Where, Say, super::made::E
         let clip = if *angle == 0 { Some(format!("{:05}", t + 1)) } else { own.and_then(|i| i.angles.get(*angle)).map(|a| a.clip.clone()) };
         out.push((clip.unwrap_or_default(), Where::title(id), names.title(id), film.clone()));
     }
+    let films = bdpair::films(p, disc);
+    for (id, clips) in &m.ready {
+        let Some(t) = p.titles.iter().position(|t| t.id == *id) else { continue };
+        out.extend(films[t].iter().zip(clips).map(|(name, film)| (name.clone(), Where::title(id), names.title(id), film.clone())));
+    }
     for (id, film) in &m.menus {
         let Some(k) = p.menus.iter().position(|m| m.id == *id) else { continue };
         out.push((format!("{:05}", p.titles.len() + 1 + k), Where::menu(id), names.menu(id), film.clone()));
     }
     out
-}
-
-fn list(disc: &Bluray, n: u32) -> Option<&Playlist> {
-    disc.playlists.iter().find(|p| p.0 == n)?.1.as_ref().ok()
 }
 
 fn clip<'b>(disc: &'b Bluray, name: &str) -> Option<&'b bdnav::Clip> {
@@ -163,6 +164,7 @@ fn clips(files: &Files, disc: &Bluray, facts: &Facts, e: Option<&Expect>, names:
         Some(p) => crate::bluray::black_titles(p, &crate::prodenv::bd_titles(p))?.into_iter().map(|t| t.0).collect(),
         None => HashSet::new(),
     };
+    let films = project.map_or_else(Vec::new, |p| bdpair::films(p, disc));
     // the titles: the project's, or each list a title of the disc plays that is no menu
     let shown: Vec<(u32, Option<&crate::model::Title>)> = match project {
         Some(p) => p.titles.iter().enumerate().map(|(k, t)| (k as u32 + 1, Some(t))).collect(),
@@ -181,35 +183,49 @@ fn clips(files: &Files, disc: &Bluray, facts: &Facts, e: Option<&Expect>, names:
             continue;
         };
         let copied = t.is_none_or(|t| !t.transcode.truthy() || t.bd_copy);
-        let own = format!("{:05}", k + 1);
-        let mine = |i: &&PlayItem| t.is_none() || i.clip() == own;
-        let Some(head) = l.items.iter().find(mine) else {
+        let mine = |i: &PlayItem| t.is_none() || films[k].iter().any(|c| c == i.clip());
+        // its films, one after the other, by the items that play them: one, or as many as it is joined of
+        let mut runs: Vec<(usize, usize)> = vec![];
+        for (n, i) in l.items.iter().enumerate().filter(|x| mine(x.1)) {
+            match runs.last_mut() {
+                Some(r) if r.1 + 1 == n && l.items[r.0].clip() == i.clip() => r.1 = n,
+                _ => runs.push((n, n)),
+            }
+        }
+        if runs.is_empty() {
             j.add("try_wrong_film", Weight::Fault, here, judge::wrong_film(&name));
             continue;
-        };
-        let length: f64 = l.items.iter().filter(mine).map(seconds).sum();
-        let mut s = Shown { id: t.map(|t| t.id.clone()), name: name.clone(), number: k + 1, length, angles: head.angles.len(), ..Default::default() };
+        }
+        let long = |from: usize, to: usize| l.items[from..to].iter().map(seconds).sum::<f64>();
+        let length: f64 = runs.iter().map(|r| long(r.0, r.1 + 1)).sum();
+        let mut s = Shown { id: t.map(|t| t.id.clone()), name: name.clone(), number: k + 1, length, angles: l.items[runs[0].0].angles.len(), ..Default::default() };
         s.wanted = t.and_then(|t| e?.length(&t.id));
         if let Some(want) = s.wanted.filter(|w| (w - length).abs() > 0.5) {
             j.add("try_length", Weight::Fault, here.clone(), say(
                 format!("{} is {} long on the disc; it should be {}.", name.en, clock(length), clock(want)),
                 format!("{} の長さがディスクでは {} です。{} のはずです。", name.ja, clock(length), clock(want))));
         }
-        for (a, r) in head.angles.iter().enumerate() {
-            let (Some(c), Some(f), Some(path)) = (clip(disc, &r.clip), facts.clips.get(&r.clip), bdnav::stream_file(files, &disc.folder, &r.clip)?) else {
+        for (r, a, item) in runs.iter().enumerate().flat_map(|(r, x)| (0..l.items[x.0].angles.len()).map(move |a| (r, a, x.0))) {
+            let (head, to) = (&l.items[item], runs[r].1);
+            let angle = &head.angles[a];
+            let (Some(c), Some(f), Some(path)) = (clip(disc, &angle.clip), facts.clips.get(&angle.clip), bdnav::stream_file(files, &disc.folder, &angle.clip)?) else {
                 j.add("try_no_place", Weight::Fault, here.clone(), say(
-                    format!("{}: its film ({}) is not on the disc.", name.en, r.clip), format!("{}：映像（{}）がディスクにありません。", name.ja, r.clip)));
+                    format!("{}: its film ({}) is not on the disc.", name.en, angle.clip), format!("{}：映像（{}）がディスクにありません。", name.ja, angle.clip)));
                 continue;
             };
+            let before = long(0, item);
             let begin = head.start as u64 * 2;
-            let end = l.items.iter().rfind(mine).map_or(begin, |i| i.end as u64 * 2);
+            let end = l.items[to].end as u64 * 2;
+            // (a time of the clip as the title's)
+            let when = |t: u64| clock(before + t.saturating_sub(begin) as f64 / 90000.0);
             let film = &f.film;
             let video = film.last;
             let short = end.saturating_sub(video) as f64 / 90000.0;
             if short > 0.5 {
+                let at = clock(before + long(item, to + 1) - short);
                 j.rule("try_last_picture", copied, here.clone(), &name, say(
-                    format!("{}: the last picture is at {}, {short:.1} s before the end.", name.en, clock(length - short)),
-                    format!("{}：最後の映像が {} で終わり、終わりまで {short:.1} 秒足りません。", name.ja, clock(length - short))));
+                    format!("{}: the last picture is at {at}, {short:.1} s before the end.", name.en),
+                    format!("{}：最後の映像が {at} で終わり、終わりまで {short:.1} 秒足りません。", name.ja)));
             }
             let points = c.points();
             let seen = |pid: u16| f.seen.contains(&pid);
@@ -219,7 +235,7 @@ fn clips(files: &Files, disc: &Bluray, facts: &Facts, e: Option<&Expect>, names:
                     StreamKind::Audio => {
                         sounds += 1;
                         let track = track_name(("sound", "音声"), sounds, &x.lang);
-                        if a == 0 {
+                        if r == 0 && a == 0 {
                             s.sounds.push(track.clone());
                         }
                         match film.ends.get(&x.pid) {
@@ -236,11 +252,14 @@ fn clips(files: &Files, disc: &Bluray, facts: &Facts, e: Option<&Expect>, names:
                     StreamKind::Subtitle => {
                         subs += 1;
                         let track = track_name(("subtitles", "字幕"), subs, &x.lang);
-                        if a == 0 {
+                        if r == 0 && a == 0 {
                             s.subtitles.push(track.clone());
                         }
                         let cues = t.map_or(0, |t| e.map_or(0, |e| e.cues(&t.id, subs - 1)));
-                        if cues > 0 && !seen(x.pid) {
+                        // (of a title that is joined, one of the clips may have no text in it)
+                        let pid = x.pid;
+                        let other = |x: &(usize, usize)| facts.clips.get(l.items[x.0].clip()).is_some_and(|f| f.seen.contains(&pid));
+                        if cues > 0 && !seen(x.pid) && (runs.len() == 1 || r == 0 && !runs.iter().any(other)) {
                             missing(&mut j, &here, &name, &track);
                         }
                     }
@@ -250,8 +269,10 @@ fn clips(files: &Files, disc: &Bluray, facts: &Facts, e: Option<&Expect>, names:
                 }
             }
             if a == 0 {
-                if let Some(t) = t {
-                    let (want, has) = (t.audio_tracks.len().max(1), sounds);
+                if let Some(t) = t.filter(|_| r == 0) {
+                    // (of a disc's own clips joined, the project names no tracks: they are the clips' own)
+                    let want = t.ready.first().map_or(t.audio_tracks.len().max(1), |x| x.streams.iter().filter(|x| x.kind() == Some("audio")).count());
+                    let has = sounds;
                     if want != has {
                         j.add("try_missing_track", Weight::Fault, here.clone(), say(
                             format!("{}: the disc has {has} sound tracks; it should have {want}.", name.en),
@@ -259,9 +280,11 @@ fn clips(files: &Files, disc: &Bluray, facts: &Facts, e: Option<&Expect>, names:
                     }
                 }
                 for (m, mark) in l.marks.iter().filter(|m| m.kind == 1).enumerate() {
-                    let Some(item) = l.items.get(mark.item as usize).filter(mine) else { continue };
-                    let before: f64 = l.items[..mark.item as usize].iter().map(seconds).sum();
-                    s.chapters.push(before + mark.time.saturating_sub(item.start) as f64 / 45000.0);
+                    let n = mark.item as usize;
+                    if !(item..=to).contains(&n) {
+                        continue;
+                    }
+                    s.chapters.push(long(0, n) + mark.time.saturating_sub(l.items[n].start) as f64 / 45000.0);
                     let Some(i) = points.iter().position(|p| p.pts.abs_diff(mark.time as u64 * 2) <= COARSE) else {
                         let place = Where { chapter: Some(m as i64 + 1), ..here.clone() };
                         j.rule("try_key_frame", copied, place, &name, say(
@@ -271,31 +294,34 @@ fn clips(files: &Files, disc: &Bluray, facts: &Facts, e: Option<&Expect>, names:
                     };
                     j.shots.push(shot(format!("t{}-c{}", k + 1, s.chapters.len()), &path, c, i, false));
                 }
-                if let Some(i) = points.len().checked_sub(1) {
+                if let Some(i) = points.len().checked_sub(1).filter(|_| r + 1 == runs.len()) {
                     j.shots.push(shot(format!("t{}-last", k + 1), &path, c, i, true));
                 }
-                s.busiest = Some((f.busiest.0 as f64 / 90000.0, f.busiest.1 as f64 / 1e6));
+                let busy = (before + f.busiest.0 as f64 / 90000.0, f.busiest.1 as f64 / 1e6);
+                if s.busiest.is_none_or(|b| b.1 < busy.1) {
+                    s.busiest = Some(busy);
+                }
             }
             if let Some(p) = f.no_key.first() {
-                let when = points.iter().find(|x| x.packet == *p).map_or(0, |x| x.pts.saturating_sub(begin));
+                let at = when(points.iter().find(|x| x.packet == *p).map_or(begin, |x| x.pts));
                 j.rule("try_key_frame", copied, here.clone(), &name, say(
-                    format!("{} at {}: the disc promises a picture to jump to, and there is none.", name.en, clock(when as f64 / 90000.0)),
-                    format!("{} の {}：頭出しできるはずの映像がありません。", name.ja, clock(when as f64 / 90000.0))));
+                    format!("{} at {at}: the disc promises a picture to jump to, and there is none.", name.en),
+                    format!("{} の {at}：頭出しできるはずの映像がありません。", name.ja)));
             }
             let Some(rules) = rules else { continue };
             let gap = points.windows(2).map(|w| (w[0].pts, w[1].pts.saturating_sub(w[0].pts))).find(|g| g.1 as f64 / 90000.0 > rules.jump + 0.021);
             if let Some((at, long)) = gap {
-                let (when, long) = (clock(at.saturating_sub(begin) as f64 / 90000.0), long as f64 / 90000.0);
+                let (at, long) = (when(at), long as f64 / 90000.0);
                 j.rule("try_key_frame", copied, here.clone(), &name, say(
-                    format!("{} at {when}: a player finds no place to jump to for {long:.2} s; the most a {} allows is 1.", name.en, rules.name),
-                    format!("{} の {when}：頭出しできる映像が {long:.2} 秒間ありません。{} の上限は 1 秒です。", name.ja, rules.name)));
+                    format!("{} at {at}: a player finds no place to jump to for {long:.2} s; the most a {} allows is 1.", name.en, rules.name),
+                    format!("{} の {at}：頭出しできる映像が {long:.2} 秒間ありません。{} の上限は 1 秒です。", name.ja, rules.name)));
             }
             let mut film = film.clone();
             // (of the sound and the picture together, a second at a time: a disc gives them no faster)
             film.fast = (f.busiest.1 > rules.rate + rules.rate / 500).then_some((begin + f.busiest.0, f.busiest.1));
-            judge::pace(&mut j, &film, begin, rules, copied, &here, &name);
+            judge::pace(&mut j, &film, begin, before, rules, copied, &here, &name);
         }
-        if black.contains(&id) && l.items.last().is_some_and(|i| i.clip() == own) {
+        if black.contains(&id) && l.items.last().is_some_and(mine) {
             j.add("try_no_black", Weight::Fault, here.clone(), say(
                 format!("{}: the black after its end is missing.", name.en), format!("{}：最後のあとに入るはずの黒い画面がありません。", name.ja)));
         }

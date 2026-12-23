@@ -118,5 +118,83 @@
    "destructiveHint": false,
    "openWorldHint": false
   }
+ },
+ {
+  "name": "import_disc",
+  "title": "Import a disc's titles",
+  "description": "Take titles off a finished DVD or Blu-ray (its folder, a disc image, a disc in the drive) into a project, with their chapters, sound tracks and subtitles. Their files are copied into the project's media folder as they are; on a Blu-ray project a Blu-ray's titles are used without encoding. The project is made when the folder has none. With list: true nothing is copied and the disc's titles are given. A copy-protected disc is refused.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "disc": {
+     "type": "string",
+     "description": "The disc: a folder with VIDEO_TS or BDMV in it, or an .iso (absolute path; ~ is allowed)."
+    },
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed). Not needed with list."
+    },
+    "titles": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "description": "Only these titles, by the numbers list gives. Default: every title of a DVD; of a Blu-ray those that are not the same as others or shorter than 10 seconds."
+    },
+    "list": {
+     "type": "boolean",
+     "description": "Only say what is on the disc."
+    },
+    "menus": {
+     "type": "boolean",
+     "description": "Bring the disc's menus too: their pictures or films, and buttons that do what they did."
+    }
+   },
+   "required": [
+    "disc"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "disc_image",
+  "title": "Image of a finished disc",
+  "description": "Make a disc image (.iso) of a finished disc's folder, every file as it is, or with check: true only say whether all of the disc is there, how big it is and which blank disc it fits. Nothing is encoded. A copy-protected disc is refused.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "disc": {
+     "type": "string",
+     "description": "The folder with VIDEO_TS or BDMV in it (absolute path; ~ is allowed)."
+    },
+    "output": {
+     "type": "string",
+     "description": "The .iso to write. Default: beside the folder, under its name."
+    },
+    "label": {
+     "type": "string",
+     "description": "The disc's name. Default: the folder's."
+    },
+    "check": {
+     "type": "boolean",
+     "description": "Only look: nothing is written."
+    }
+   },
+   "required": [
+    "disc"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
  }
 ]

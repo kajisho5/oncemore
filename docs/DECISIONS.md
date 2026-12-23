@@ -14569,7 +14569,42 @@ menus and titles lead to them, as everywhere in the app.
 
 ## 497. Discs opened again
 
-(2.0, reopen: being made)
+A disc that is finished can be opened again (2.0): burned or made into an image as it is, its titles used in another
+disc without an encode, its picture subtitles and its menus taken along. The engine is `rust/src/reopen/`; what is on a
+disc is read by `rust/src/tried/` (§496). The 1.6 engine refuses all of it, but for a DVD's titles (§240).
+
+* **A copy-protected disc is refused, always**, before anything else is done with it, with one sentence that says why
+  (`tried/files.rs`, `refuse_protected`; a unit found scrambled while it is copied ends the job the same way). A folder for
+  keys without files in it is no protection. A file that cannot be read is said by itself, never with a guess at protection.
+* **A finished folder** (`whole.rs`): looked through first (files the disc names and has not, files that are shorter than it
+  says), then `disc-image` writes the image, `burn` takes the folder itself. The image is kept beside the folder with a note
+  of what it was made from, and made again only when the folder changed. It is tried before it is burned, as any image is
+  (§496). A 4K disc's goes on a BD-100 too: its index says that it is one.
+* **A Blu-ray's titles** (`titles.rs`) are its playlists that are no menu, in the order the disc's index starts them. A
+  title that only plays others one after another, the same one twice, or one shorter than 10 seconds is listed and not
+  ticked. The seconds of black that this program puts at a title's end are left out: a new disc gets its own.
+* **Used as they are** (`ready.rs`): the clip is copied with its .clpi and an .mpls of its own beside it, the part a title
+  plays is cut out of a longer one, and the new disc takes the packets and the stream numbers as they were
+  (bdmvkit 0.14, `Title.ready`). Whatever stands in the way is said by name (its sound is changed or has music over it, its
+  picture is adjusted, fades or is cut to fill the frame, a pop-up menu, another size), and then the title is encoded. A 4K
+  disc takes none of them.
+* **Picture subtitles** (`pictures.rs`): `subtitles[].stream` names the track in its file, `palette` a DVD's colours,
+  `pictures` the ones moved or taken out, by number. On a Blu-ray of the same size the stream goes on as it was; a DVD
+  gets them drawn at its size in its few colours, a pixel being there or not (what was half clear is no longer).
+* **Menus** (`menus.rs`, `import-disc --menus`): a button's commands are never compared with patterns. The players on
+  paper (§496) press every button of every menu that a button, the menu keys or the end of a title leads to, and where it
+  comes out is its action. Before a press the sound and subtitle are set to tracks no disc has, so a button that chooses
+  one shows. Two buttons to the first title of which one goes on to the next title and one back to a menu: the first plays
+  them all. What cannot be told, or leads to a title left on the disc, stops the disc, and is said for each button.
+  The picture is one frame, or the film when it moves; the words are in it. A button is its light (white, in the menu's
+  highlight colour; a light of several colours becomes one), cut to its pixels so that it is in the same place in the next
+  disc. Of a menu with pages the first is taken; pop-up menus and BD-J are not, and that is said.
+* An import is one step of Undo, and leaves nothing behind when it fails or is stopped.
+
+Not made: the project kept on the disc (`disc.keep_project`), picture subtitles out of an MKV from the app (a project file
+can name one), their picture over the preview (the rows and the timeline show them small), Return keys of a DVD's menus.
+
+`tests/test_2_reopen_folder.py`, `_import.py`, `_subtitles.py`, `_menus.py`, `_page.py`.
 
 ## 498. Nothing keeps running when the app is gone
 
@@ -15020,3 +15055,9 @@ now, since it compares with Python; the pipe has its own tests (`rust/src/pipe.r
 * Words of a button that the browser draws itself (upright text) had two lines under them when chosen: its own, and the one
   that 2.0 draws where the disc has it (§494).
 * The Rust engine had the list of commands twice, and `oncemore contract` printed the one that did not name `design`.
+* A title joined of a disc's own clips (§497) was tried (§496) by its first clip alone, and a good disc was said to have a
+  title too short. Each clip is looked at now, and a clip that two titles play is not taken for the wrong title.
+* Two that waited for the project to be saved (Build, and the time a 4K disc will take) took turns at sending the same
+  project, twenty times each: Quick disc stood at "Making the menu" for half a minute. The save under way is waited for first.
+* The burn's dialog was drawn over whatever dialog was opened while a disc was burned, each time the burn said something. It
+  is drawn only while it is the one shown; **Burn disc image** brings it back. (1.6 has this too.)

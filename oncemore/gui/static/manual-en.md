@@ -1002,13 +1002,31 @@ to page. The text uses the menus' font, so Japanese prints as it shows.
 ### A disc read back {#import-disc}
 
 When a disc's recordings are lost, **File > Import from disc…** takes its
-titles back: choose its VIDEO_TS folder, the disc's folder or a DVD image
-(.iso). The disc's titles are listed with their length and chapters; tick
+titles back: choose the folder of a DVD or a Blu-ray, a disc in the drive
+or a disc image (.iso). The disc's titles are listed with their length and chapters; tick
 the ones to take and press **Import**. Each is copied into
 `media/<disc>/` and added as a title with its chapters, in one step that
 Undo takes back. A picture the disc takes as it is is used without
 encoding again, so the disc made again looks and sounds the same. The
-disc's menus and subtitles are not taken.
+line under a title says whether it is used as it is, or why it is encoded.
+
+Under **Tracks** you choose which sounds and subtitles come along. A disc's
+subtitles are pictures: their words cannot be changed, but in the title's
+**Subtitle cues** each one can be shown at another time or taken out.
+
+Tick **Bring the menus too** for the menus. Their buttons do what they did
+on the disc, and can be moved or given another action; the words stay part
+of the menu's picture. A button whose title you leave on the disc stops the
+disc until you choose something else for it. Pop-up menus are not taken.
+
+A copy-protected disc cannot be used.
+
+### A finished disc, burned as it is {#burn-finished}
+
+**File > Burn a finished disc…** takes a folder with VIDEO_TS or BDMV in it,
+a disc in the drive or a disc image, and burns it or makes a disc image of
+it. Nothing is encoded or changed. It says first when a file is missing, and
+tries the disc before it is burned, as it does after a build.
 
 ## Blu-ray {#bluray}
 
@@ -1681,8 +1699,8 @@ See [Menus](#menus) and [Projects and saving](#projects).
 
 **I only have the disc, not the project. Can I still use it?**
 
-Yes, for a DVD: **File > Import from disc…** takes its titles and chapters
-back. The menus and subtitles do not come with them. See [A disc read
+Yes: **File > Import from disc…** takes the titles of a DVD or a Blu-ray
+back, with chapters and subtitles, and its menus when you tick them. See [A disc read
 back](#import-disc).
 
 **Where is the finished disc?**

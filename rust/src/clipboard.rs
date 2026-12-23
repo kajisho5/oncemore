@@ -116,6 +116,10 @@ fn recordings(titles: &[Json]) -> Result<Vec<String>> {
     let mut subs: Vec<String> = vec![];
     for t in titles {
         for s in items_of(get_or(t, "subtitles", Json::Null)?)? {
+            // (2.0: a picture subtitle inside a recording is linked with it)
+            if s.get("stream").is_some() {
+                continue;
+            }
             if let Json::Str(f) = get_or(&s, "file", Json::Null)? {
                 subs.push(build::normpath(&f));
             }

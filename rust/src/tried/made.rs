@@ -37,6 +37,8 @@ pub struct Made {
     pub layouts: Vec<(String, Vec<ButtonGeom>)>,
     /// (title, 0 for the title itself or the number of its angle, the file)
     pub titles: Vec<(String, usize, Encoded)>,
+    /// (title, the clips of a disc it is made of as they are: 2.0 reopen)
+    pub ready: Vec<(String, Vec<Encoded>)>,
     pub menus: Vec<(String, Encoded)>,
 }
 
@@ -147,7 +149,7 @@ pub fn dvd(p: &Project, layouts: &[(String, (Vec<ButtonGeom>, crate::png4::Canva
         list.extend(paths.iter().enumerate().filter_map(|(k, f)| Some((id.clone(), k + 1, of_dvd(f)?))));
     }
     let menus = files(menus).into_iter().filter_map(|(id, f)| Some((id, of_dvd(f.last()?)?))).collect();
-    keep(Made { project: p.clone(), layouts: layouts.iter().map(|(k, v)| (k.clone(), v.0.clone())).collect(), titles: list, menus });
+    keep(Made { project: p.clone(), layouts: layouts.iter().map(|(k, v)| (k.clone(), v.0.clone())).collect(), titles: list, ready: vec![], menus });
 }
 
 /// Before the BDMV folder is written (the clips are moved into it).
@@ -162,6 +164,7 @@ pub fn bluray(p: &Project, parts: &crate::bluray::Parts) {
     for (id, fs) in &parts.angles {
         list.extend(fs.iter().enumerate().filter_map(|(k, f)| Some((id.clone(), k + 1, of_clip(f)?))));
     }
+    let ready = parts.ready.iter().map(|(id, v)| (id.clone(), v.iter().filter_map(|x| of_clip(&x.clip)).collect())).collect();
     let menus = parts.menus.iter().filter_map(|(id, v)| Some((id.clone(), of_clip(v.get("m2ts")?.as_str()?)?))).collect();
-    keep(Made { project: p.clone(), layouts: vec![], titles: list, menus });
+    keep(Made { project: p.clone(), layouts: vec![], titles: list, ready, menus });
 }

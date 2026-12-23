@@ -1512,6 +1512,7 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         "cmd_batch" => r.batch(),
         "cmd_queue" => r.queue(),
         "cmd_burn" => r.burn(),
+        "cmd_disc_image" => r.disc_image(),
         "cmd_try" => r.try_disc(),
         "cmd_transcode" => r.transcode(),
         "cmd_preview" => r.preview(),
@@ -1560,6 +1561,8 @@ pub fn run_for_mcp(func: &str, args: Namespace, env: &Env) -> (String, Result<i3
         "cmd_simulate" => r.simulate(),
         "cmd_convert_chapter_menu" => r.convert_chapter_menu(),
         "cmd_design" => r.design(),
+        "cmd_import_disc" => r.import_disc(),
+        "cmd_disc_image" => r.disc_image(),
         "cmd_template" => r.template(),
         // -- step 10c: with real programs (DECISIONS §437)
         "cmd_doctor" => r.doctor(),

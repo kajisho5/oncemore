@@ -165,6 +165,8 @@ VIEWS = {
     # 2.0 check
     "tried": f"triedView({json.dumps(TRIED)}, false)", "try_a_disc": "tryDiscBox()",
     # 2.0 reopen
+    "burn_finished": "burnFinishedBox()",
+    "import_titles": "importDiscBox()",
     # 2.0 encode
     # 2.0 avchd
     "avchd": "S.buildFormat='avchd';select('build')",

@@ -690,6 +690,15 @@ impl Builder<'_> {
         }
     }
 
+    /// 2.0 reopen: a picture subtitle's own keys
+    fn picture_subtitle(&mut self, at: &str, sub: &Json) {
+        for key in ["palette", "pictures"] {
+            if has(sub, key) && !has(sub, "stream") {
+                self.code(&format!("{at}.{key}"), &format!("{key} is for a picture subtitle: give its stream too"), "palette_without_stream", vec![]);
+            }
+        }
+    }
+
     fn code(&mut self, at: &str, msg: &str, code: &str, params: Vec<(String, Json)>) {
         self.err_c(at, msg, Json::str(code), params);
     }
@@ -1564,7 +1573,7 @@ impl Builder<'_> {
                 let off = self.subtitle_offset(
                     &format!("{at}.subtitles[{j}].offset"),
                     &get_or(sv, "offset", Json::Int(0)),
-                ) + a;
+                ) + if has(sv, "stream") { 0.0 } else { a };        // (a picture subtitle's are cut with its film; 2.0)
                 let mut o = items(sv);
                 json::set(&mut o, "offset", Json::Float(off));
                 subs.push(Json::Obj(o));
@@ -2172,7 +2181,12 @@ impl Builder<'_> {
                 } else {
                     Json::Null
                 },
+                // 2.0 reopen
+                stream: sub.get("stream").filter(|n| matches!(n, Json::Int(_))).map(|n| n.f() as i64),
+                palette: arr_of(sub.get("palette")).iter().map(str_of).collect(),
+                pictures: getn(sub, "pictures"),
             });
+            self.picture_subtitle(&format!("{at}.subtitles[{j}]"), sub);
         }
         let frame_h = self.disc().height();
         for (j, sub) in subs.iter().enumerate() {
@@ -2279,6 +2293,8 @@ impl Builder<'_> {
             bd_max_bps: None,
             dynamic_range: opt_str(&getn(t, "dynamic_range")),
             uhd: None,
+            // 2.0 reopen
+            ready: vec![],
         };
         self.title_sound(&at, t, &audio, &mut title)?;
         let changed: Vec<&str> = ["delay_ms", "gain_db", "loudness"]
@@ -2375,7 +2391,11 @@ impl Builder<'_> {
             );
         }
         if !title.transcode.truthy() {
-            if !clips.is_empty() || show.is_some() {
+            // (2.0 reopen: joined parts of a disc's title are used as they are on a Blu-ray)
+            let parts = !clips.is_empty() && self.built_as() == "bluray" && clips.iter().all(|c| {
+                c.source.as_deref().is_some_and(|x| !crate::reopen::ready::companions(x).is_empty())
+            });
+            if (!clips.is_empty() && !parts) || show.is_some() {
                 self.err(
                     &format!("{at}.transcode"),
                     "only a title from one video file can use its picture as it is",
