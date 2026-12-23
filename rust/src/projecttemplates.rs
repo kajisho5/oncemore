@@ -20,7 +20,7 @@ use crate::usertemplates::{self as ut, get_or, iterate, no_attr, realpath, same,
 pub const FOLDER: &str = "projects";
 pub const PROJECT_FILENAME: &str = "project.oncemore.json";
 /// what a title keeps: everything but what comes from its recording
-pub const TITLE_DROP: [&str; 7] = ["source", "clips", "slideshow", "chapters", "subtitles", "captions", "angles"];
+pub const TITLE_DROP: [&str; 8] = ["source", "clips", "slideshow", "chapters", "subtitles", "captions", "angles", "angle_looks"];
 /// what the disc loses
 pub const DISC_DROP: [&str; 2] = ["rom_files", "layer_break"];
 /// Import from template: the disc settings it brings

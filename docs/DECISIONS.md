@@ -14185,7 +14185,7 @@ could not be put right in oncemore, and a caption or a logo needed another
 program.
 
 * **The look** of a title (`adjust`, `rotate`, `flip`; `$defs/look`) is not
-  the menus' `$defs/adjust`: the two grow apart. A clip has its own over the
+  the menus' `$defs/adjust`: the two grow apart. A clip or an angle has its own over the
   title's, key by key. `warmth` and `tint` were added to both.
 * **The order** is one list in `fit_filter`: cut, tone map, deinterlace, turn,
   scale, colours, bars, text and pictures, fields. A progressive picture is cut first (less
@@ -14211,8 +14211,20 @@ drawing than the menus', and no fade of an outline with its letters), and
 cutting by `cropdetect` alone (it takes a dark scene for bars; places all
 through the recording are looked at and only what is black in all of them goes).
 
+* **Angles**: `angles` stays a list of files, as 1.6 reads it; a look of
+  its own is in `angle_looks` beside it, in the same order. The texts are
+  over every angle: they belong to the title. While it plays, the Monitor
+  shows angle 1, the simulator the angle chosen.
+* **A copied title, a template and a replaced file** take the pictures and
+  fonts of its overlays along: these walks look at every file named in the
+  project, so nothing was added for them.
+* **The player test disc** has a title with all of it: a black frame cut off,
+  small thin letters and a logo that fades.
+
 Not known: how it plays on a Mac's WebKit (the filter over the playing
-video is checked in Chromium). An angle has the title's look, not its own.
+video is checked in Chromium), and how small letters look on a tube TV.
+A logo narrower than about 20 of 640 dots alone in a black bar is taken for
+part of the bar by *Find black bars*: the frame can be moved before it is used.
 
 ## 493. Music that steps back for a voice, a voice recorded in the app, less noise, fades
 

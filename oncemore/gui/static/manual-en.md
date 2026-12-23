@@ -389,7 +389,7 @@ Under a title's picture in the Monitor:
 * **Adjust picture** shows the title's *Adjust picture* settings: turn it by 90 degrees, mirror it, and
   make it brighter, stronger in contrast or colour, warmer or cooler. **Pick something white** takes a click on
   something that ought to be white or grey and takes the colour cast off. On a title made of clips you choose
-  the whole title or the clip at the playhead.
+  the whole title or the clip at the playhead; on a title with angles, all of them or one.
 * **Crop** puts a frame over the picture: drag its corners and edges, or press **Find black bars**,
   which looks through the recording for bars that were recorded with it. **Return** crops, **Esc** leaves it as it was.
 * **＋ Text** and **＋ Picture** put a text or a picture (a logo, a photo with see-through parts) over the
@@ -406,7 +406,8 @@ The Monitor shows what the disc gets. **Use for other titles…** gives the sett
 tick. Each change is one step of **Edit > Undo**. A chapter's thumbnail in a menu shows the adjusted picture, without the text over it.
 
 A title that goes on the disc as it was recorded has to be encoded for any of these; oncemore asks once, before the first
-change. A slideshow has no Monitor: its pictures are adjusted in the slideshow editor.
+change. None of this is for a slideshow (its commands are grey there).
+Texts and pictures are over every angle.
 
 ### Buttons over a title {#title-buttons}
 
