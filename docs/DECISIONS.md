@@ -14524,7 +14524,7 @@ Counted once more with the look and the first part of the encoder merged
 Each other part of 2.0 was tried merged with this one alone, before all are together: `encode`,
 `sound` (with `picture`), `menus`, `uhd`, `check` and `reopen`. The starts of the table are the same in each (`encode`:
 one ffprobe more for each title that is opened, once), and nothing is started again in the
-app. What is new in them was asked twice as well: a title's picture with its look, the black bars,
+app. With `encode` in the base (`0b4caf6`) before and after were counted once more, with the same result. What is new in them was asked twice as well: a title's picture with its look, the black bars,
 a text over it, where somebody speaks, the designs, their pictures and previews, a disc opened again start nothing the
 second time. Started again: the sound that is played (it is made while it is heard), the loudness of a mix that steps back
 for a voice (the page remembers it while it is open), and ffprobe for the files a disc's titles are brought in as (new
