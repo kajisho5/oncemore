@@ -284,8 +284,9 @@ impl<'e> Build<'e> {
         let frames = self.call("bluray.picture_count", vec![("path", s(title_out))])?;
         let mut outs = vec![];
         for (k, path) in t.angles.iter().enumerate() {
-            let k = k + 2;
             let mut v = t.clone();
+            v.look = t.angle_look(k);
+            let k = k + 2;
             v.id = format!("{}-angle{k}", t.id);
             v.source = path.clone();
             v.remote_menu = None;

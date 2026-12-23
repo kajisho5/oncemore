@@ -3159,6 +3159,7 @@ impl<'e> Build<'e> {
                 let mut v = t.clone();
                 v.id = format!("{}-angle{}", t.id, k + 2);
                 v.source = Some(path.clone());
+                v.look = t.angle_look(k);
                 let pr = plan.probes.iter().find(|(x, _)| *x == path).map(|(_, v)| v.clone()).filter(Json::truthy);
                 let mut info = match pr {
                     Some(v) => v,

@@ -1119,6 +1119,7 @@ input.off { opacity: .45; }
 .ov-box [data-h="nw"], .ov-box [data-h="se"] { cursor: nwse-resize; } .ov-box [data-h="ne"], .ov-box [data-h="sw"] { cursor: nesw-resize; }
 .ov-type { position: absolute; left: 0; top: 0; min-width: max(100%, 12em); min-height: max(100%, 2.4em); line-height: 1.25; padding: 2px 4px; resize: both; cursor: text; }
 .sim-screen img.ov-still { inset: auto; pointer-events: none; }
+.sim-screen .play-box { pointer-events: auto; }
 .ov-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--sp-2); max-height: 60vh; overflow: auto; }
 .ov-pick button { display: grid; gap: 4px; height: auto; padding: var(--sp-2); }
 .ov-pick img { width: 100%; height: 80px; object-fit: contain; background: var(--c-picture); }

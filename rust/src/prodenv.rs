@@ -143,6 +143,9 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
         if let Some(k) = id.rfind("-angle") {
             if let Some(t) = p.title(&id[..k]) {
                 let mut v = t.clone();
+                if let Some(n) = id[k + 6..].parse::<usize>().ok().filter(|n| *n > 1) {
+                    v.look = t.angle_look(n - 2);
+                }
                 v.id = id.to_string();
                 v.source = source.as_str().map(str::to_string);
                 return Ok(v);
