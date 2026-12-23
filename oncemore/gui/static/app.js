@@ -5286,11 +5286,13 @@ function trimClash(ti) {
     ti.audio?.codec === "dts" ? "dts_copy" : ti.audio?.passthrough && "passthrough", ti.picture && "sound_picture"].filter((k) => k && !ti.clips);
   return what.length ? t("trim_clash", { what: what.map((k) => t(k)).join(t("clip_list_sep")) }) : "";
 }
-// (DTS is copied as it is, which such a title cannot be: refused before it is taken)
-function noDtsCut(root, ti) {
+// Sound copied as it is: not of such a title, nor of joined clips, which are encoded. Why not, or null
+const noCopy = (ti) => (ti.clips ? "why_clips" : isTrimmed(ti) ? "why_trimmed" : null);
+// (DTS is copied always: refused before it is taken)
+function noDts(root, ti) {
   const codec = root.querySelector('[data-k="audio.codec"]'), was = codec?.value;
   codec?.addEventListener("change", (ev) => {
-    if (codec.value === "dts" && isTrimmed(ti)) { ev.stopImmediatePropagation(); refuseField(codec, t("why_trimmed"), was); }
+    if (codec.value === "dts" && noCopy(ti)) { ev.stopImmediatePropagation(); refuseField(codec, t(noCopy(ti)), was); }
   });
 }
 // chapters outside the kept part (the build drops them; the one playing at the start moves to it)
@@ -5562,6 +5564,7 @@ function applyEncodePreset(x, st) {
   const a = { ...(x.audio || {}) };
   for (const k of EP_AUDIO_KEYS) delete a[k];
   Object.assign(a, st.audio || {});
+  if (noCopy(x)) { if (a.codec === "dts") delete a.codec; delete a.passthrough; }      // (§512)
   if (a.codec === "dts" || a.passthrough) { delete a.delay_ms; delete a.gain_db; delete a.loudness; }
   if (Object.keys(a).length) x.audio = a; else delete x.audio;
 }
@@ -6973,7 +6976,7 @@ function renderTitleInspector(el) {
       <label class="field"><span>${t("bitrate")}</span>${selectHtml("audio.bitrate", [["128k", "128k"], ["192k", "192k"], ["224k", "224k"], ["256k", "256k"], ["384k", "384k"], ["448k", "448k"]], audio.bitrate || (audio.channels === 6 ? "448k" : "192k"), audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : "")}</label>
       <label class="field"><span>${t("channels")}</span>${selectHtml("audio.channels", [["2", t("stereo")], ["6", t("surround")]], String(audio.channels || (audio.codec === "dts" ? 6 : 2)), audio.codec === "lpcm" ? "disabled" : "")}</label>
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", ti.transcode === false ? "disabled" : "")}</label>
-      <label class="field"><span></span><label title="${esc(t("passthrough_hint"))}"><input type="checkbox" data-k="audio.passthrough" ${audio.passthrough || audio.codec === "dts" ? "checked" : ""} ${audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : isTrimmed(ti) && !own.passthrough ? greyed("why_trimmed") : ""}> ${t("passthrough")}</label></label>
+      <label class="field"><span></span><label title="${esc(t("passthrough_hint"))}"><input type="checkbox" data-k="audio.passthrough" ${audio.passthrough || audio.codec === "dts" ? "checked" : ""} ${audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : noCopy(ti) && !own.passthrough ? greyed(noCopy(ti)) : ""}> ${t("passthrough")}</label></label>
     </div>
     ${lpcmHtml(audio)}
     ${soundHtml(audio, own)}
@@ -7067,7 +7070,7 @@ function renderTitleInspector(el) {
   el.querySelector("#cm-thumb-disc").onclick = (e) => { e.preventDefault(); gotoDiscField("thumbnail_offset"); };
   const cmOpen = el.querySelector("#ti-cm-open");
   if (cmOpen) cmOpen.onclick = () => { const g = generatedMenus().find((x) => x.title === ti.id); if (g) select("menu", g.id); };
-  noDtsCut(el, ti);
+  noDts(el, ti);
   bindFields(el, find, {
     numeric: ["audio.channels", "audio.delay_ms", "audio.gain_db", "audio.lpcm_bits"],
     onAfter: (p, key, val) => {   // LPCM is stereo only; 2 (DTS: 6) is the default anyway
@@ -11940,7 +11943,7 @@ function titleFieldsBox(which) {
   openModal(`<h2>${t("cmd_" + which).replace(/…$/, "")}: ${esc(ti.name || ti.id)}</h2>${body}
     <div class="dlg-buttons"><span class="spacer"></span><button id="tf-ok" class="primary">OK</button></div>`);
   const root = $("#modal-body"), id = ti.id, find = (p) => p.titles.find((x) => x.id === id);
-  noDtsCut(root, ti);
+  noDts(root, ti);
   bindFields(root, find, {
     numeric: ["audio.channels"],
     onAfter: (p, key, val) => {

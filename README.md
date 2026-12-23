@@ -446,7 +446,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   scan, fit, HDR conversion, and the sound's codec, bitrate, channels,
   passthrough, LPCM bits and dither, loudness) and apply them to another
   title or to all the titles of any project; the sources, the sound's
-  language, delay and gain stay the title's own. *Export* writes a preset
+  language, delay and gain stay the title's own, and a title that is cut or
+  joined does not take copied sound. *Export* writes a preset
   to `exports/NAME.oncemore-preset.json`, *Import…* reads such a file back.
   The presets are kept for every project, in `encode-presets` beside My
   templates.

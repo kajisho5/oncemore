@@ -247,6 +247,15 @@ class TestATitleByHand(unittest.TestCase):
             self.assertTrue(page.is_disabled("[data-other='t1']"))
             page.click("#enc-use")
             self.assertIsNone(self.title().get("transcode"))
+        # joined clips are encoded: no sound copied there either, and an encode preset leaves it out for both
+        self.show("t2")
+        self.assertEqual(page.get_attribute("#inspector [data-k='audio.passthrough']", "title"), page.evaluate("t('why_clips')"))
+        self.assertTrue(page.is_disabled("#inspector [data-k='audio.passthrough']"))
+        page.select_option("#inspector [data-k='audio.codec']", "dts")
+        page.locator("#inspector .field-err", has_text=page.evaluate("t('why_clips')")).wait_for()
+        self.assertEqual(page.evaluate("""[["dts"], ["ac3", true]].map(([codec, passthrough]) => P().titles.slice(0, 2).map((x) => { x = JSON.parse(JSON.stringify(x));
+          applyEncodePreset(x, { audio: { codec, bitrate: "384k", ...(passthrough ? { passthrough } : {}) } }); return x.audio; }))"""),
+                         [[{"bitrate": "384k"}] * 2, [{"codec": "ac3", "bitrate": "384k"}] * 2])
         self.show("t1")
         self.assertEqual(self.said, [])
         # a second track of subtitles is the next file, not the same again

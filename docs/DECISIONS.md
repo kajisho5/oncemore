@@ -14606,7 +14606,8 @@ again before anything was changed. This is what was wrong with titles.
 * **A start or an end, and several sounds, angles, or sound and video copied as they are, exclude each other**
   (§205). Each is off beside the other, with the reason there; before, only the check at the foot of the window said it.
   So it is in Properties, in Transcode settings… and in 2.0's choice of how the picture goes on the disc (§502), which is not given to
-  a cut title with the others either.
+  a cut title with the others either. Joined clips are encoded, so sound copied as it is is off for them too, and an encode preset
+  (§255) leaves it out for both.
 * **A clip joined to a title takes everything away that joined clips cannot have**, and asks first (§260). A picture used as
   it is stayed set: the engine refused the title, and no field was left to change it. A title made from a sound takes no clips (the
   engine refuses one with no picture): its list of clips is off and says so.
