@@ -1457,6 +1457,10 @@
               "$ref": "#/$defs/menu_ref",
               "description": "The top menu of the menus made together."
             },
+            "shape": {
+              "enum": ["NTSC 16:9", "NTSC 4:3", "PAL 16:9", "PAL 4:3"],
+              "description": "The picture of the disc its places were worked out for; on a disc changed since, the design is fitted again."
+            },
             "part": {
               "enum": ["top", "index", "chapters", "setup"],
               "description": "Which menu of the set this is."

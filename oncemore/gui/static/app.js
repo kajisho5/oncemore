@@ -796,7 +796,7 @@ const I18N = {
     dzn_design_name_cut: "Names too long for the menu end in \"…\" ({n}).",
     db_design: "Design: {x}", db_change: "Change…", db_give: "Give this menu a design…", db_pictures: "Change picture…", db_colours: "Colours of the design", db_deep: "Background colour",
     db_ink: "Colour of the words", db_accent: "Colour of the chosen button", db_auto: "From the pictures", db_auto_hint: "Takes the three colours from the pictures again.",
-    db_new_title: "1 title is not on this menu.", db_new_titles: "{n} titles are not on this menu.", db_add: "Put on the menu", db_leave: "Leave as it is", db_change_head: "Change the design",
+    db_new_title: "1 title is not on this menu.", db_new_titles: "{n} titles are not on this menu.", db_add: "Put on the menu", db_shape: "The disc's picture has changed since this menu was made ({was}, now {now}).", db_fit: "Fit the design to it", db_leave: "Leave as it is", db_change_head: "Change the design",
     db_all: "All menus of this design", db_only: "This menu only", db_now: "Now",
     db_change_hint: "The words, the buttons and what you added stay. Colours, fonts and places become the new design's. Pressing the design it has now sets everything in its place again.",
     db_give_hint: "The largest text becomes the heading, and the buttons stay with their links. The shapes on the menu are switched off, not deleted.",
@@ -1597,7 +1597,7 @@ const I18N = {
     dzn_no_still: "「{title}」から写真を取り出せませんでした。デザインの色を使います。", dzn_design_font_lacks: "「{text}」の {chars} はこのデザインのフォントにないため、別のフォントで書きます。", dzn_design_popup_dark: "「{menu}」はポップアップメニューですが文字が暗い色です。映像の上では読みにくいことがあります。",
     dzn_design_name_cut: "長い名前が {n} 個あり、メニューでは「…」で終わります。",
     db_design: "デザイン：{x}", db_change: "変える…", db_give: "このメニューにデザインを付ける…", db_pictures: "写真を変える…", db_colours: "デザインの色", db_deep: "背景の色", db_ink: "文字の色", db_accent: "選んだボタンの色", db_auto: "写真に合わせる",
-    db_auto_hint: "3 つの色を、写真からもう一度選びます。", db_new_title: "このメニューにないタイトルが 1 つあります。", db_new_titles: "このメニューにないタイトルが {n} つあります。", db_add: "メニューに入れる", db_leave: "このままにする", db_change_head: "デザインを変える",
+    db_auto_hint: "3 つの色を、写真からもう一度選びます。", db_new_title: "このメニューにないタイトルが 1 つあります。", db_new_titles: "このメニューにないタイトルが {n} つあります。", db_add: "メニューに入れる", db_shape: "このメニューを作ったあとで、ディスクの画面の形が変わりました（{was} → {now}）。", db_fit: "デザインを合わせ直す", db_leave: "このままにする", db_change_head: "デザインを変える",
     db_all: "このデザインのメニュー全部", db_only: "このメニューだけ", db_now: "今のデザイン", db_change_hint: "文字とボタン、自分で足したものはそのまま残ります。色・フォント・配置は新しいデザインのものになります。今のデザインを押すと、配置を整え直します。",
     db_give_hint: "いちばん大きな文字が見出しになり、ボタンはリンク先を保ったまま並びます。メニューにある図形は、消さずに非表示にします。", db_pictures_hint: "押した写真がメインになります。色も写真に合わせて変わります。", qd_design: "メニューのデザイン", qd_plain: "シンプル",
     err_design_unknown: "このデザインはありません。", err_design_psd: "このメニューは Photoshop のファイルから作ったものです。デザインはそのファイルで変えてください。", err_too_many_menus: "メニューは 1 枚に 99 個までです。このデザインでは {n} 個になります。",
@@ -10325,7 +10325,7 @@ async function designBox() {
     return fits(b) - fits(a);
   });
   const strip = () => {
-    $("#dz-strip").innerHTML = D.stills ? D.stills.map((s, i) => `<span class="dz-pic"><button data-still="${i}" draggable="true" aria-pressed="${D.picked && !i}" title="${esc(`${P().titles.find((x) => x.id === s.title)?.name || s.title} ${fmtTime(s.time)}`)}"><img alt="" src="${stillUrl(s.key, s.time, null, 160)}"></button><button class="dz-out" data-still-out="${i}" title="${esc(t("dz_leave_out"))}" aria-label="${esc(t("dz_leave_out"))}">✕</button></span>`).join("") || `<span class="hint">${esc(t("dz_no_pictures"))}</span>`
+    $("#dz-strip").innerHTML = D.stills ? D.stills.map((s, i) => `<span class="dz-pic"><button data-still="${i}" draggable="true" aria-pressed="${D.picked && !i}" title="${esc(`${P().titles.find((x) => x.id === s.title)?.name || s.title} ${fmtTime(s.time)}`)}"><img alt="" src="${stillUrl(s.key, s.time, null, 160)}"></button><button class="dz-out" data-still-out="${i}" title="${esc(t("dz_leave_out"))}" aria-label="${esc(t("dz_leave_out"))}">${ICONS.close}</button></span>`).join("") || `<span class="hint">${esc(t("dz_no_pictures"))}</span>`
       : `<span class="hint">${esc(t("dz_looking"))}</span>`;
     $("#dz-strip").querySelectorAll("[data-still]").forEach((b) => {
       b.onclick = () => useStill(Number(b.dataset.still), 0);
@@ -10470,13 +10470,15 @@ function titlesLeftOut(menu) {
   if (there.has("playall") && P().titles.length === 1) return [];
   return P().titles.filter((x) => !there.has(`title:${x.id}`) && !(S.dzLeft?.[menu.design.set] || []).includes(x.id));
 }
+const discShape = () => `${P().disc.standard || "NTSC"} ${P().disc.aspect || "16:9"}`;
 function designBarHtml(menu) {
   if (!is2() || menu.psd) return "";
   if (!menu.design) return `<div class="design-bar"><button class="small" id="db-change">${esc(t("db_give"))}</button></div>`;
-  const c = menu.design.colors || {}, left = menu.design.part === "top" ? titlesLeftOut(menu) : [];
+  const c = menu.design.colors || {}, left = menu.design.part === "top" ? titlesLeftOut(menu) : [], now = discShape();
   return `<div class="design-bar"><span>${esc(t("db_design", { x: designName(menu.design.id) }))}</span><button class="small" id="db-change">${esc(t("db_change"))}</button>
     <button class="small" id="db-pictures">${esc(t("db_pictures"))}</button>
     <span class="db-colours" role="group" aria-label="${esc(t("db_colours"))}">${["deep", "ink", "accent"].filter((k) => c[k]).map((k) => `<label title="${esc(t("db_" + k))}"><input type="color" data-db="${k}" value="${esc(c[k].slice(0, 7).toLowerCase())}" aria-label="${esc(t("db_" + k))}"></label>`).join("")}<button class="small" id="db-auto" title="${esc(t("db_auto_hint"))}">${esc(t("db_auto"))}</button></span></div>
+    ${menu.design.shape && menu.design.shape !== now ? `<div class="notice" id="db-shape">${esc(t("db_shape", { was: menu.design.shape, now }))} <button class="small" id="db-fit">${esc(t("db_fit"))}</button></div>` : ""}
     ${left.length ? `<div class="notice" id="db-left">${esc(t(left.length === 1 ? "db_new_title" : "db_new_titles", { n: left.length }))} <button class="small" id="db-add">${esc(t("db_add"))}</button><button class="small" id="db-later">${esc(t("db_leave"))}</button></div>` : ""}`;
 }
 async function changeDesign(menu, body) {
@@ -10499,6 +10501,7 @@ function bindDesignBar(m, menu) {
   if ($("#db-pictures")) $("#db-pictures").onclick = () => picturesBox(menu);
   m.querySelectorAll("[data-db]").forEach((i) => (i.onchange = () => changeDesign(menu, { words: { lang: LANG, colors: { [i.dataset.db]: i.value.toUpperCase() } } })));
   if ($("#db-auto")) $("#db-auto").onclick = () => changeDesign(menu, { reset_colors: true });
+  if ($("#db-fit")) $("#db-fit").onclick = () => changeDesign(menu, {});
   if ($("#db-add")) $("#db-add").onclick = () => changeDesign(menu, { add: true });
   if ($("#db-later")) $("#db-later").onclick = () => { const k = menu.design.set; S.dzLeft = { ...S.dzLeft, [k]: [...(S.dzLeft?.[k] || []), ...titlesLeftOut(menu).map((x) => x.id)] }; renderMain(); };
 }

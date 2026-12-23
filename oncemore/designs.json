@@ -28,9 +28,9 @@
        {"id": "cloth", "calm": [0, 300, 720, 180], "background": 0, "over": [0, 0, 720, 300],
         "layers": [{"is": "panel", "at": [0, 300, 720, 180], "color": "deep", "alpha": 1},
                    {"is": "rule", "at": [0, 300, 720, 2], "color": "accent", "alpha": 1}, {"is": "rule", "at": [0, 306, 720, 1], "color": "accent", "alpha": 0.5}],
-        "heading": {"x": 84, "base": 366, "w": 552, "size": {"ja": [44, 26], "latin": [46, 26]}, "lines": 1, "space": {"ja": 5, "latin": 2}, "caps": true, "beside": true},
-        "sub": {"x": 636, "align": "right", "base": 366, "w": 260, "size": {"ja": [15, 13], "latin": [15, 13]}, "color": "soft", "space": {"ja": 1, "latin": 1}},
-        "items": {"flow": "row", "x": 84, "base": 414, "w": 552, "size": {"ja": [20, 17], "latin": [21, 17]}, "gap": [44, 24]}}]},
+        "heading": {"x": 84, "base": 362, "w": 552, "size": {"ja": [44, 26], "latin": [46, 26]}, "lines": 1, "space": {"ja": 5, "latin": 2}, "caps": true, "beside": true},
+        "sub": {"x": 636, "align": "right", "base": 362, "w": 260, "size": {"ja": [15, 13], "latin": [15, 13]}, "color": "soft", "space": {"ja": 1, "latin": 1}},
+        "items": {"flow": "row", "x": 84, "base": 418, "w": 552, "size": {"ja": [20, 17], "latin": [21, 17]}, "gap": [44, 24]}}]},
 
     {"id": "vow", "name": {"en": "Vow", "ja": "誓い"}, "for": ["wedding"], "paper": true,
      "colors": {"deep": {"own": "#F6F2EC", "from": "paper", "mix": 0.3}, "ink": {"own": "#2E2A26", "from": "dark", "mix": 0.3}, "accent": {"own": "#9A6430", "from": "accent_on_paper", "mix": 0.3}, "soft": {"own": "#6A5F54", "from": "dark", "mix": 0.2}},
@@ -149,7 +149,7 @@
      "views": [
        {"id": "low", "calm": [60, 240, 600, 200], "background": 0,
         "layers": [{"is": "veil", "at": [0, 150, 720, 330], "color": "deep", "alpha": 0.98, "to": "up", "hold": 0.35}],
-        "heading": {"x": 82, "base": 354, "w": 554, "size": {"ja": [74, 34], "latin": [84, 32]}, "lines": 2, "space": {"ja": 0, "latin": -1}, "pitch": {"ja": 1.12, "latin": 0.92}, "caps": true},
+        "heading": {"x": 82, "base": 354, "w": 554, "size": {"ja": [74, 34], "latin": [84, 32]}, "two": {"ja": 50, "latin": 54}, "lines": 2, "space": {"ja": 0, "latin": -1}, "pitch": {"ja": 1.12, "latin": 0.92}, "caps": true},
         "sub": {"x": 84, "above": 18, "w": 500, "size": {"ja": [17, 14], "latin": [16, 13]}, "color": "soft", "space": {"ja": 2, "latin": 3}, "caps": true},
         "items": {"flow": "row", "x": 84, "base": 412, "w": 552, "size": {"ja": [22, 17], "latin": [20, 16]}, "gap": [40, 24]}}]},
 

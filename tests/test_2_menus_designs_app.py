@@ -104,6 +104,24 @@ class Sheet(Designed):
             self.saved(pg)
             self.assertEqual(self.read(d)["menus"][0]["design"]["id"], "night")
 
+    def test_a_disc_of_another_shape_offers_to_fit_the_design(self):
+        d = self.made(titles(2, "Act {i}"))
+        self.cli("design", "make", d, "--design", "programme", "--heading", "Spring")
+        was = self.read(d)["menus"][0]
+        self.assertEqual(was["design"]["shape"], "NTSC 16:9")
+        p = self.read(d)
+        p["disc"].update(standard="PAL", aspect="4:3")
+        self.write(d, p)
+        with self.page(self.serve(d)) as pg:
+            pg.locator(".nav-item[data-view=menu]").first.click()
+            pg.locator("#db-fit").click()
+            pg.wait_for_function("() => curMenu().design.shape === 'PAL 4:3' && !document.querySelector('#db-shape')")
+            self.saved(pg)
+        now = self.read(d)["menus"][0]
+        # (the same line of the picture: 576 lines have it a fifth lower)
+        self.assertAlmostEqual(now["buttons"][0]["y"], was["buttons"][0]["y"] * 1.2, delta=2)
+        self.assertEqual([b["action"] for b in now["buttons"]], [b["action"] for b in was["buttons"]])
+
     def test_a_scene_is_chosen_from_the_film(self):
         d = self.made(titles(1, "Film"))
         with self.page(self.serve(d)) as pg:

@@ -97,12 +97,30 @@ pub fn colour(text: &str) -> ([f64; 3], f64) {
     ([v(1), v(3), v(5)], if text.len() >= 9 { v(7) / 255.0 } else { 1.0 })
 }
 
-/// A share of one colour and the rest of another, as the eye sees the way between them
+/// A share of one colour and the rest of another. The hue is turned the short way and the strength is kept: straight
+/// through the middle, brown and violet would make grey. Hues more than 90 degrees apart have no way between them that
+/// is either: the one with the greater share stays.
 pub fn mix(own: &str, other: &str, share: f64) -> String {
     let (a, b) = (oklab(colour(own).0), oklab(colour(other).0));
-    let c = [0, 1, 2].map(|i| a[i] * (1.0 - share) + b[i] * share);
-    let (chroma, hue) = ((c[1] * c[1] + c[2] * c[2]).sqrt(), c[2].atan2(c[1]).to_degrees());
-    hex(oklch(c[0], chroma, hue))
+    let of = |c: [f64; 3]| ((c[1] * c[1] + c[2] * c[2]).sqrt(), c[2].atan2(c[1]).to_degrees());
+    let ((ca, ha), (cb, hb)) = (of(a), of(b));
+    let turn = (hb - ha + 180.0).rem_euclid(360.0) - 180.0;
+    let hue = match (ca < 0.01, cb < 0.01) {
+        (true, false) => hb,
+        (_, true) => ha,
+        _ if turn.abs() > 90.0 => if share > 0.5 { hb } else { ha },
+        _ => ha + turn * share,
+    };
+    hex(oklch(a[0] * (1.0 - share) + b[0] * share, ca * (1.0 - share) + cb * share, hue))
+}
+
+/// The darkest and the lightest of a part, as light; a few odd points count for nothing
+pub fn light_range(img: &Img, part: [f64; 4]) -> (f64, f64) {
+    let (x0, y0, x1, y1) = img.part(part);
+    let mut all: Vec<f64> = (y0..y1).step_by(2).flat_map(|y| (x0..x1).step_by(2).map(move |x| (x, y))).map(|(x, y)| light(wide(img.px(x, y)))).collect();
+    all.sort_by(f64::total_cmp);
+    let at = |share: f64| all[((all.len() - 1) as f64 * share).round() as usize];
+    (at(0.02), at(0.98))
 }
 
 /// How different two colours look
@@ -119,8 +137,8 @@ pub fn is_skin(lab: [f64; 3]) -> bool {
 }
 
 /// The two hues of the pictures: the one there is most of, and another at least 60 degrees away with a share of
-/// its own. None: they have no colour.
-pub fn hues(pictures: &[(&Img, [f64; 4])]) -> (Option<f64>, Option<f64>) {
+/// its own. None: they have no colour. `below`: only what is darker than this counts.
+pub fn hues(pictures: &[(&Img, [f64; 4])], below: f64) -> (Option<f64>, Option<f64>) {
     let mut bins = [0f64; 24];
     let mut seen = 0usize;
     for (img, part) in pictures {
@@ -130,7 +148,7 @@ pub fn hues(pictures: &[(&Img, [f64; 4])]) -> (Option<f64>, Option<f64>) {
                 let lab = oklab(wide(img.px(x, y)));
                 let c = (lab[1] * lab[1] + lab[2] * lab[2]).sqrt();
                 seen += 1;
-                if c > 0.02 {
+                if c > 0.02 && lab[0] < below {
                     let hue = lab[2].atan2(lab[1]).to_degrees().rem_euclid(360.0);
                     bins[(hue / 15.0) as usize % 24] += c.powf(1.5);
                 }
@@ -154,21 +172,24 @@ pub fn hues(pictures: &[(&Img, [f64; 4])]) -> (Option<f64>, Option<f64>) {
 pub struct Palette {
     pub first: Option<f64>,
     pub second: Option<f64>,
+    /// the hue of the shadows: what is laid over a picture to darken it blends with them
+    pub dark: Option<f64>,
 }
 
 impl Palette {
     pub fn of(pictures: &[(&Img, [f64; 4])]) -> Palette {
-        let (first, second) = hues(pictures);
-        Palette { first, second }
+        let (first, second) = hues(pictures, 2.0);
+        Palette { first, second, dark: hues(pictures, 0.4).0.or(first) }
     }
     pub fn named(&self, name: &str) -> Option<String> {
         let (one, two) = (self.first?, self.second.or(self.first)?);
         Some(hex(match name {
-            "deep" => oklch(0.17, 0.05, one),
+            "deep" => oklch(0.17, 0.05, self.dark.unwrap_or(one)),
             "paper" => oklch(0.95, 0.012, one),
             "ink" => oklch(0.97, 0.015, one),
             "dark" => oklch(0.27, 0.02, one),
-            "cloth" => oklch(0.29, 0.095, one),
+            // (no stage has a brown or an olive curtain: wine red and bottle green are the nearest that are)
+            "cloth" => oklch(0.29, 0.095, if (35.0..75.0).contains(&one) { 25.0 } else if (75.0..120.0).contains(&one) { 155.0 } else { one }),
             "accent" => oklch(0.82, 0.15, two),
             "accent_on_paper" => oklch(0.50, 0.15, two),
             _ => return None,
@@ -271,6 +292,12 @@ mod tests {
         for c in ["#F0CF94", "#070B22", "#FFFFFF", "#000000", "#0057D9"] {
             assert_eq!(mix(c, "#FF0000", 0.0), c);
         }
+        // (brown and violet: a warm red as strong as both, not grey; brown and blue: brown)
+        let strong = |c: &str| { let v = oklab(colour(c).0); (v[1] * v[1] + v[2] * v[2]).sqrt() };
+        let violet = hex(oklch(0.5, 0.15, 330.0));
+        assert!(strong(&mix("#9A6430", &violet, 0.4)) > 0.1);
+        let hue = |c: &str| { let v = oklab(colour(c).0); v[2].atan2(v[1]).to_degrees() };
+        assert!((hue(&mix("#9A6430", &hex(oklch(0.5, 0.15, 260.0)), 0.4)) - hue("#9A6430")).abs() < 3.0);
         assert!(contrast(light([255.0; 3]), light([0.0; 3])) > 20.9);
         assert!(distance("#FFFFFF", "#FFFFFE") < 0.01);
     }
