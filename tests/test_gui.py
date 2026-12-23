@@ -864,7 +864,7 @@ class TestDesignSystem(unittest.TestCase):
                           "button.build-go.primary:not(:disabled)", "button.build-go.primary:hover:not(:disabled)", "button.build-go.primary:active:not(:disabled)"],
         "chosen, on, in front": [".tab.active", ".selected", ".nav-item.active", ".prow.active", ".on", '[aria-selected="true"]', '[aria-pressed="true"]',
                                  ".proj-preview.active .thumb", ".help-toc a.on", ".gd-node.gd-on"],
-        "where what is dragged will go": ["#drop-overlay", ".reorder-to", ".drop-on"],
+        "where what is dragged will go": ["#drop-overlay", ".reorder-to", ".drop-on", ".drop-before", ".drop-after"],
         "here: what a search or a task took you to": ["@keyframes flash", "@keyframes guide-flash", "@keyframes lit"],
         "drawn by hand on the picture (automatic: blue)": ["path.manual", "line.route-drag"],
         "the ends of the chart": [".gd-go:hover"],

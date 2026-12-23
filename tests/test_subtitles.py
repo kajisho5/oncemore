@@ -39,6 +39,16 @@ class TestSrt(unittest.TestCase):
         self.assertEqual([c.lines[0] for c in cues], ["early", "late"])
         self.assertEqual(cues[1].start, 3600.0)
 
+    def test_two_that_start_together_are_one_image(self):
+        """Two people speak at once: the lines of both, not the last cue alone (§512)."""
+        cues = subtitles.parse_srt("1\n00:00:01,000 --> 00:00:03,000\n{\\an8}<font color=\"#ff0000\">First</font>\n\n"
+                                   "2\n00:00:01,020 --> 00:00:02,000\n<font color=\"#ff0000\">Second</font>\nFirst\n\n"
+                                   "3\n00:00:02,500 --> 00:00:04,000\nThird\n")
+        self.assertEqual([(c.start, c.end, c.lines) for c in cues],
+                         [(1.0, 2.5, ["First", "Second"]), (2.5, 4.0, ["Third"])])        # (a later start still clips)
+        self.assertEqual((cues[0].position, cues[0].color), (None, "#FF0000"))            # (what they agree on)
+        self.assertEqual(subtitles.parse_srt(subtitles.to_srt(cues)), cues)
+
     def test_bad_timing(self):
         with self.assertRaises(ValueError):
             subtitles.parse_srt("1\n00:00:01 --> soon\ntext\n")

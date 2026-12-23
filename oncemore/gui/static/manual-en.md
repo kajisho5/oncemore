@@ -232,8 +232,20 @@ together, or a slideshow.
   **Timeline**: the picture, its chapters, its sound tracks with their
   waveforms and its subtitles.
 * **▶ Play** (Space) plays it; the first time a small preview copy is made.
-  Drag the playhead in the ruler, or use ← / → for a frame, Home / End, and
-  PgUp / PgDn for the previous and next chapter.
+  Drag the playhead in the ruler (or its line anywhere in the timeline), or use
+  ← / → for a frame, Home / End, and PgUp / PgDn for the previous and next
+  chapter. A time typed into the clock under the picture goes there.
+* **Files dropped on a title** go into it, from a folder or from the Project
+  panel. On a slideshow, pictures go in where you drop them, and a sound becomes
+  its music. A title without a recording takes the video. On any other title, drop
+  them on its **Timeline**: subtitles and sounds become tracks, a list of
+  chapters becomes its chapters, and videos and pictures are joined after its
+  own. The place that takes them is outlined while you hold them, and **Edit >
+  Undo** takes them out again.
+* **The order of the titles** is their order in the Project panel: drag a
+  title to another place there (menus and playlists too). A list sorted by one
+  of its heads has an arrow at that head: click it until the arrow is gone
+  first.
 * In **Properties**: the title's name, what happens when it ends (its *When it
   ends*: a menu, another title, the last menu, stop…), the menu the
   remote's Menu key opens, and the remote keys it turns off.
@@ -260,6 +272,9 @@ together, or a slideshow.
 
 * **◆ Add chapter here** (or `*`) puts a chapter at the playhead. A chapter
   already within half a second of it is kept as it is.
+* To move a chapter, drag its mark in the timeline or over the slider under the
+  picture, or type its time in the list of chapters below the picture. It
+  stays between the chapters beside it.
 * **Timeline > Add chapter points at intervals…**: a chapter every so many
   minutes or seconds, replacing the chapters or adding to them.
 * **Timeline > Add chapter points at scene changes…**: finds the cuts in the
@@ -317,13 +332,21 @@ together, or a slideshow.
 ### Sound and subtitles {#audio-subtitles}
 
 * **Timeline > Add audio track…** adds another sound track: another stream of
-  the same file, or another file. Each track has a language; track *n* has
+  the same file, or another file. **+ Track** in Properties takes the next sound
+  of the same file, with the language the file gives for it. Each track has a language; track *n* has
   the same language on every title.
 * **Timeline > Add subtitle track…** and **Import subtitles…** add subtitles
   from SubRip (`.srt`), WebVTT (`.vtt`), ASS / SSA or a text script (`.txt`,
   with timecodes, or with picture files for image subtitles).
-* Under the timeline, **Subtitles** edits the cues: start, end, text, top or
-  bottom. *+ Cue at the playhead* times a new one from where you are.
+* Under the title's picture, **Subtitle cues** edits the subtitles: start, end,
+  text, top or bottom. *+ Cue at the playhead* times a new one from where you
+  are. The subtitle at the playhead is shown over the picture (its letters may
+  look a little different on the disc). Double-click a subtitle in the timeline
+  to go to its words.
+* A change of a subtitle is written to its file at once, and **Edit > Undo**
+  takes it back. A disc shows one subtitle at a time: a second one cannot
+  start where one starts already, and two in a file you import that start
+  together are shown as one.
 * A subtitle track marked *default* is shown when the title starts; without
   one, a Blu-ray starts with subtitles off and a DVD leaves it to the player's
   language setting.
@@ -395,7 +418,9 @@ into the same title: parts of files (in and out points), in any order, of
 different sizes, frame rates and sound (or none). A picture is shown for the
 seconds you set, whole (*Fit*, with bars around) or filling the frame (*Fill*, the edges cropped). Every clip
 starts a chapter unless you set chapters yourself. Clips, like slides and
-playlist items, are put in another order by dragging them.
+playlist items, are put in another order by dragging them. Videos and pictures
+dropped on the title's timeline are added at the end. A title made from a sound
+takes no clips: a picture dropped on its timeline is what it shows.
 
 Music, voices, texts and pictures over the title stay at their times when you
 move, shorten or take out a clip, and so they do in a slideshow. When something
@@ -414,7 +439,10 @@ shaded on its timeline and in the Timeline panel. Chapters, buttons and
 subtitles keep the recording's times; the ones outside the kept part are
 named under the buttons and are dropped when the disc is built. Only the
 kept part is encoded. On a title made of clips the two buttons set the in or
-out point of the clip at the playhead.
+out point of the clip at the playhead. A title with more than one sound track,
+with angles, or with sound or video copied as it is cannot have a start or an
+end: they are grey then, and the words under them say what to take out
+first. In a title that has a start or an end, those are grey instead.
 
 A show recorded as several files (a camera that splits at 4 GB, a break)
 becomes one title with **Join files into one title**: ⌘-click (Ctrl-click)
@@ -483,6 +511,8 @@ colour* when it is pressed.
   between pictures (cross-fade, wipes, slides… or cuts), a slow zoom (*pan &
   zoom*), how pictures of another shape are shown (*Fit* or *Fill*) and the
   music.
+* To add pictures later, drop them on the slideshow, where they should go. A
+  sound dropped there becomes its music.
 * *Fit the pictures to the music* makes the slideshow last exactly as long as
   its music.
 * *Advance by hand* holds each picture until the viewer presses Next or Play.
@@ -1388,9 +1418,10 @@ shows how one menu will look. See [Project Preview](#preview).
 
 **Can I move a chapter?**
 
-Yes. Drag its mark on the Timeline. Its name and the buttons that play it go
-with it. The first chapter always stays at the start. See
-[Chapters](#chapters).
+Yes. Drag its mark on the Timeline or over the slider under the picture, or
+type its time in the list of chapters below the picture. Its name and the
+buttons that play it go with it. The first chapter always stays at the start.
+See [Chapters](#chapters).
 
 **Can I rename a chapter after I made the menu?**
 
@@ -1659,7 +1690,7 @@ goes abroad, think of NTSC or PAL instead. See [Known limits](#limits).
 Because the page has more than 18 buttons. On a 16:9 DVD, keep to 18 or fewer
 on a page and it stays on the buttons on a 4:3 TV too. See [Menus](#menus).
 
-### Sound {#faq-sound}
+### Sound and subtitles {#faq-sound}
 
 **One title is louder than the others. Can I even them out?**
 
@@ -1684,7 +1715,40 @@ length (s)**. See [Menus](#menus).
 Yes, with **Sound delay (ms)** in the title's properties. A positive number
 plays the sound later. See [Sound and subtitles](#audio-subtitles).
 
+**I changed or deleted a subtitle by mistake. Can I get it back?**
+
+Yes. **Edit > Undo** takes the changes of the subtitles back one at a time. The
+file as it was when you imported it is also kept beside it (`name.srt.bak`).
+See [Sound and subtitles](#audio-subtitles).
+
+**Can two subtitles be shown at the same time?**
+
+No, a disc shows one at a time. Write both lines into one subtitle. When two
+in a file you import start together, they are shown as one. See [Sound and
+subtitles](#audio-subtitles).
+
+**Why are the start and the end of a title grey?**
+
+The title has something that needs all of its recording: more than one sound
+track, another angle, or sound or video copied as it is. The words under the
+buttons say what to take out first. To add one of these to a title that has a
+start or an end, press **Keep all** under **Start and end** first. See [Start
+and end](#trim).
+
 ### Projects and files {#faq-project}
+
+**I dropped a file on the window, but it is not in my title. Why?**
+
+In most places a dropped file goes into the project only. To put it into a
+title, drop it on that title's **Timeline**. A slideshow, and a title that has no
+recording yet, take it anywhere in the Monitor too. The place that takes it is
+outlined while you hold the file. See [Titles](#titles).
+
+**How do I change the order of the titles?**
+
+Drag a title up or down in the Project panel. Menus and playlists move the same
+way. If the list is sorted by one of its heads, click that head until its arrow
+is gone first. See [Titles](#titles).
 
 **Do I have to save?**
 

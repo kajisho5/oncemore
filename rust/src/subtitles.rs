@@ -329,15 +329,36 @@ pub fn parse_srt(text: &str, vtt: bool) -> Result<Vec<Cue>> {
     Ok(tidy(cues))
 }
 
-/// _tidy(cues): sorted, overlaps clipped, the too short dropped
+/// _tidy(cues): sorted, those that start together joined to one image with
+/// the lines of both (§512), other overlaps clipped, the too short dropped
 fn tidy(mut cues: Vec<Cue>) -> Vec<Cue> {
     cues.sort_by(|a, b| a.start.partial_cmp(&b.start).unwrap_or(std::cmp::Ordering::Equal));
-    for k in 1..cues.len() {
-        if cues[k - 1].end > cues[k].start {
-            cues[k - 1].end = cues[k].start;
+    let mut out: Vec<Cue> = vec![];
+    for b in cues {
+        match out.last_mut() {
+            Some(a) if !a.lines.is_empty() && !b.lines.is_empty() && a.end > b.start && b.start - a.start < 0.04 => {
+                // (a script may write the same words twice, one over the other)
+                let more: Vec<String> = b.lines.into_iter().filter(|l| !a.lines.contains(l)).collect();
+                a.lines.extend(more);
+                a.end = if b.end > a.end { b.end } else { a.end };
+                // (what they agree on)
+                for (x, y) in
+                    [(&mut a.position, b.position), (&mut a.color, b.color), (&mut a.style_color, b.style_color)]
+                {
+                    if *x != y {
+                        *x = None;
+                    }
+                }
+            }
+            _ => out.push(b),
         }
     }
-    cues.into_iter().filter(|c| c.end - c.start >= 0.04).collect()
+    for k in 1..out.len() {
+        if out[k - 1].end > out[k].start {
+            out[k - 1].end = out[k].start;
+        }
+    }
+    out.into_iter().filter(|c| c.end - c.start >= 0.04).collect()
 }
 
 /// parse_vtt(text)

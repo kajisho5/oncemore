@@ -240,7 +240,9 @@ class TestPage(unittest.TestCase):
         js = self.js
         self.assertEqual(len(re.findall(r'try \{ r = await api\("/api/template"', js)), 2)
         self.assertIn('try { r = await api("/api/new"', js)
-        self.assertIn('alert(t("cue_bad_time", { n: bad + 1 }))', js)
+        # (a subtitle's time that cannot be: under its field, and only that field is looked at; §512)
+        self.assertIn('t("cue_bad_time", { n: k + 1 })', js)
+        self.assertIn("if (why) { c[f] = was; refuseField(inp, why); inp.focus(); return; }", js)
 
     def test_the_page_frame_is_translated(self):
         html = read("oncemore", "gui", "static", "index.html")
