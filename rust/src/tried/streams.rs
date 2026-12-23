@@ -572,4 +572,26 @@ mod tests {
         assert_eq!(times(&p), Some((Some(t), Some(t), 14)));
         assert_eq!(times(&p[..8]), None);
     }
+
+    #[test]
+    fn a_part_that_cannot_be_read_is_told_and_the_rest_is_read() {
+        let d = std::env::temp_dir().join(format!("oncemore-unread-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("VIDEO_TS")).unwrap();
+        let film = d.join("VIDEO_TS/VTS_01_1.VOB");
+        std::fs::write(&film, vec![0; 3 * PIECE]).unwrap();
+        std::fs::write(d.join("VIDEO_TS/VTS_02_1.VOB"), vec![1; PIECE]).unwrap();
+        let files = Files::open(d.to_str().unwrap()).unwrap();
+        // (while it is read the file ends too early: what a drive that cannot read on answers)
+        let mut cut = |_: f64| {
+            std::fs::OpenOptions::new().write(true).open(&film).unwrap().set_len(PIECE as u64 + 5).unwrap();
+            Ok(())
+        };
+        let got = read(&files, &Ask::default(), true, &mut cut).unwrap();
+        std::fs::remove_dir_all(&d).unwrap();
+        let unread: Vec<_> = got.bad.iter().filter(|b| b.what == Wrong::Unread).map(|b| (b.file.as_str(), b.at)).collect();
+        assert_eq!(unread, [("VIDEO_TS/VTS_01_1.VOB", PIECE as u64)]);
+        let pieces = |n: &str| &got.sums.iter().find(|s| s.0.ends_with(n)).unwrap().2;
+        assert_eq!(pieces("VTS_01_1.VOB")[1..], [0, 0]);
+        assert_ne!(pieces("VTS_02_1.VOB")[0], 0);
+    }
 }

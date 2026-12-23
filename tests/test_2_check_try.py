@@ -53,6 +53,51 @@ class Try(Case):
     def said(items):
         return [f"{i['code']}: {i['say']['en']}" for i in items]
 
+    # -- a disc changed on purpose
+    def changed(self, iso, change):
+        """A copy of the image that `change(bytes, {file: (place, size)})` broke."""
+        bad = os.path.join(self.folder(), "bad.iso")
+        with open(iso, "rb") as f:
+            data = bytearray(f.read())
+        change(data, {f["path"].split("/", 1)[1]: (f["places"][0][0], f["size"]) for f in self.tried("files", iso)["files"] if f["places"]})
+        with open(bad, "wb") as f:
+            f.write(data)
+        return bad
+
+    @staticmethod
+    def packs(data, place):
+        at, size = place
+        return range(at, at + size, 2048)
+
+    @staticmethod
+    def is_nav(p):
+        return p[14:18] == b"\0\0\1\xbb" and p[38:42] == b"\0\0\1\xbf"
+
+    def buttons(self, data, place, change):
+        """`change(k)` for the first of the buttons (18 bytes each, from k on) in every navigation pack that shows some."""
+        for p in self.packs(data, place):
+            if self.is_nav(data[p:p + 64]) and data[p + 45 + 96 + 17]:
+                change(p + 45 + 142)
+
+    # the clock of the pack at p, in 90 kHz: 32..30, 29..15, 14..0 with marker bits between
+    @staticmethod
+    def clock(data, p):
+        b = data[p + 4:p + 10]
+        return (b[0] >> 3 & 7) << 30 | (b[0] & 3) << 28 | b[1] << 20 | (b[2] >> 3) << 15 | (b[2] & 3) << 13 | b[3] << 5 | b[4] >> 3
+
+    @staticmethod
+    def set_clock(data, p, n):
+        data[p + 4:p + 9] = bytes([0x44 | (n >> 30 & 7) << 3 | n >> 28 & 3, n >> 20 & 255, (n >> 15 & 31) << 3 | 4 | n >> 13 & 3,
+                                   n >> 5 & 255, (n & 31) << 3 | data[p + 8] & 7])
+
+    def hurry(self, data, place, count=100):
+        """`count` packs of the first title's film come one right after another: more than a player holds (64)."""
+        packs = list(self.packs(data, place))
+        k = len(packs) // 4
+        end = self.clock(data, packs[k + count])
+        for i in range(count):
+            self.set_clock(data, packs[k + i], end - (count - i))
+
 
 class NoFalseAlarm(Try):
     def right(self, name, bluray):
@@ -181,39 +226,53 @@ class Broken(Try):
     def found(self, kind, change, *args):
         """The faults of a copy that `change(bytes, {file: (place, size)})` broke."""
         path, iso = self.made[kind]
-        bad = os.path.join(self.folder(), "bad.iso")
-        with open(iso, "rb") as f:
-            data = bytearray(f.read())
-        places = {f["path"].split("/", 1)[1]: (f["places"][0][0], f["size"]) for f in self.tried("files", iso)["files"] if f["places"]}
-        change(data, places)
-        with open(bad, "wb") as f:
-            f.write(data)
+        return self.faults(self.changed(iso, change), path, *args)
+
+    def faults(self, bad, path, *args):
         r = self.report(bad, path, *args)
         self.assertTrue(r["faults"], r["line"])
         return r, [(x["code"], x["at"]) for x in r["faults"]]
 
-    @staticmethod
-    def packs(data, place):
-        at, size = place
-        return range(at, at + size, 2048)
-
-    @staticmethod
-    def is_nav(p):
-        return p[14:18] == b"\0\0\1\xbb" and p[38:42] == b"\0\0\1\xbf"
-
     # -- the navigation
     def test_a_button_leads_to_another_title(self):
         def swap(data, at):
-            for p in self.packs(data, at["VTS_01_0.VOB"]):
-                if self.is_nav(data[p:p + 64]) and data[p + 45 + 96 + 17]:
-                    a, b = p + 45 + 142 + 10, p + 45 + 142 + 28            # (the commands of buttons 1 and 2)
-                    data[a:a + 8], data[b:b + 8] = data[b:b + 8], data[a:a + 8]
+            def two(k):
+                a, b = k + 10, k + 28                                       # (the commands of buttons 1 and 2)
+                data[a:a + 8], data[b:b + 8] = data[b:b + 8], data[a:a + 8]
+            self.buttons(data, at["VTS_01_0.VOB"], two)
         r, codes = self.found("dvd", swap)
         self.assertIn(("try_wrong_place", {"menu": "m", "button": "p"}), codes)
         self.assertEqual(r["faults"][0]["say"]["en"],
                          'Menu "m", button "P": pressed Enter. Should come: The first. Came: two.')
         self.assertIn("メニュー「m」", r["faults"][0]["say"]["ja"])
         self.assertEqual([b["state"] for b in r["menus"][0]["buttons"]], ["wrong", "wrong"])
+
+    def test_another_button_is_lit(self):
+        def stay(data, at):
+            self.buttons(data, at["VTS_01_0.VOB"], lambda k: data.__setitem__(k + 7, 1))      # (button 1: Down stays on it)
+        r, codes = self.found("dvd", stay)
+        self.assertIn(("try_wrong_light", {"menu": "m", "button": "p"}), codes)
+        self.assertIn('Menu "m", button "P": pressed the down arrow. Should come: menu "m", button "Q". Came: menu "m", button "P".',
+                      [x["say"]["en"] for x in r["faults"]])
+
+    def test_a_button_leads_to_nothing(self):
+        def nowhere(data, at):
+            self.buttons(data, at["VTS_01_0.VOB"],
+                         lambda k: data.__setitem__(slice(k + 10, k + 18), bytes.fromhex("3003000000630000")))     # (title 99 of the set)
+        r, codes = self.found("dvd", nowhere)
+        self.assertIn(("try_no_place", {"menu": "m", "button": "p"}), codes)
+        self.assertEqual({b["id"]: b["state"] for b in r["menus"][0]["buttons"]}, {"p": "wrong", "q": "right"})
+
+    def test_a_button_chooses_another_sound(self):
+        p, iso, _ = self.build(check_kinds.project("angles"), name="angles-other")
+
+        def first(data, at):
+            second, k = bytes.fromhex("5100008100000000"), at["VTS_01_0.VOB"][0]
+            while (k := data.find(second, k, sum(at["VTS_01_0.VOB"]))) >= 0:
+                data[k:k + 8] = bytes.fromhex("5100008000000000")
+        r, codes = self.faults(self.changed(iso, first), p)
+        self.assertIn(("try_wrong_stream", {"menu": "m", "button": "s"}), codes)
+        self.assertIn("Should be chosen: sound 2. The disc has sound 1.", " ".join(self.said(r["faults"])))
 
     def test_a_title_never_ends(self):
         def loop(data, at):
@@ -256,6 +315,47 @@ class Broken(Try):
         r, codes = self.found("dvd", lambda data, at: self.silence(data, at["VTS_01_1.VOB"], b""))
         self.assertIn("try_sound_end", [c for c, _ in codes])
 
+    def test_the_last_pictures_are_missing(self):
+        def cut(data, at):
+            packs = list(self.packs(data, at["VTS_01_1.VOB"]))
+            last = [k for k, p in enumerate(packs) if self.is_nav(data[p:p + 64])][-2]
+            for p in packs[last:]:
+                if data[p + 14:p + 18] == b"\0\0\1\xe0":
+                    data[p + 17] = 0xBE
+        _, codes = self.found("dvd", cut)
+        self.assertIn(("try_last_picture", {"title": "two"}), codes)
+
+    def test_a_sound_is_announced_and_not_there(self):
+        def dvd(data, at):
+            for p in self.packs(data, at["VTS_01_1.VOB"]):
+                k = p + 14 + 9 + data[p + 14 + 8]
+                if data[p + 14:p + 18] == b"\0\0\1\xbd" and data[k] == 0x80:
+                    data[k] = 0x87
+        _, codes = self.found("dvd", dvd)
+        self.assertIn(("try_missing_track", {"title": "one"}), codes)
+
+        def bluray(data, at):
+            place, size = at["STREAM/00001.m2ts"]
+            for k in range(place, place + size, 192):
+                if (data[k + 5] & 31, data[k + 6]) == (0x11, 0):
+                    data[k + 6] = 9
+        _, codes = self.found("bd", bluray)
+        self.assertIn(("try_missing_track", {"title": "one"}), codes)
+
+    def test_data_that_comes_too_fast(self):
+        r, codes = self.found("dvd", lambda data, at: self.hurry(data, at["VTS_01_1.VOB"]))
+        self.assertIn("try_rate", [c for c, _ in codes])
+        self.assertIn("the most a DVD allows is 10.08", " ".join(self.said(r["faults"])))
+
+    def test_more_than_a_disc_holds(self):
+        path, iso = self.made["dvd"]
+        big = os.path.join(self.folder(), "big.iso")
+        shutil.copy(iso, big)
+        os.truncate(big, 9_000_000_000)                                     # (nothing is written: the file has a hole)
+        r, codes = self.faults(big, path)
+        self.assertEqual(codes, [("try_too_big", {})])
+        self.assertIn("where the second layer begins", " ".join(self.said(r["unseen"])))
+
     def test_a_damaged_pack(self):
         def hurt(data, at):
             p = at["VTS_01_1.VOB"][0] + 2048 * 20
@@ -275,12 +375,7 @@ class Broken(Try):
         def late(data, at):
             packs = [p for p in self.packs(data, at["VTS_01_1.VOB"]) if data[p + 14:p + 18] == b"\0\0\1\xe0" and data[p + 21] & 0x80]
             p = packs[len(packs) // 2]
-            # the clock of the pack, 5 seconds on: base 32..30, 29..15, 14..0 with marker bits between
-            b = data[p + 4:p + 10]
-            n = (b[0] >> 3 & 7) << 30 | (b[0] & 3) << 28 | b[1] << 20 | (b[2] >> 3) << 15 | (b[2] & 3) << 13 | b[3] << 5 | b[4] >> 3
-            n += 5 * 90000
-            data[p + 4:p + 9] = bytes([0x44 | (n >> 30 & 7) << 3 | n >> 28 & 3, n >> 20 & 255, (n >> 15 & 31) << 3 | 4 | n >> 13 & 3,
-                                       n >> 5 & 255, (n & 31) << 3 | b[4] & 7])
+            self.set_clock(data, p, self.clock(data, p) + 5 * 90000)
         _, codes = self.found("dvd", late)
         self.assertIn("try_late", [c for c, _ in codes])
 
@@ -340,6 +435,46 @@ class Broken(Try):
         codes = [(x["code"], x["at"]) for x in r["faults"]]
         self.assertIn(("try_wrong_place", {"title": "one"}), codes)
         self.assertIn(("try_length", {"title": "two"}), codes)
+
+
+class NoFault(Try):
+    """What the project asks for, and what came with a copied title: said, and nothing is stopped by it."""
+
+    def test_what_the_project_asks_for(self):
+        for bluray in (False, True):
+            data = {"version": 1, "disc": check_kinds.disc(first_play="title:one", title_key="menu:m", format="bluray" if bluray else "dvd"),
+                    "titles": [{"id": "one", "source": "b.mp4", "end_action": "title:one"}, {"id": "two", "source": "c.mp4", "end_action": "stop"}],
+                    "menus": [{"id": "m", "background_color": "#203040",
+                               "buttons": [check_kinds.btn("s", "audio:1"), check_kinds.btn("o", "subtitle:off", 60, 120)]}]}
+            with self.subTest(bluray=bluray):
+                p, iso, end = self.build(data, name=f"asked-{bluray}")
+                self.assertEqual(end["tried"]["faults"], 0)
+                r = self.report(iso, p)
+                notes = {n["code"]: n for n in r["notes"]}
+                self.assertEqual({c: notes[c]["at"] for c in ("try_loops", "try_no_way_out", "try_unreached")},
+                                 {"try_loops": {"title": "one"}, "try_no_way_out": {"menu": "m"}, "try_unreached": {"title": "two"}})
+                self.assertEqual(notes["try_loops"]["say"]["en"], "One starts again by itself for ever, as the project asks.")
+                self.assertEqual(notes["try_no_way_out"]["say"]["ja"], "メニュー「m」：リモコンのメニューキーでしか出られません。")
+                # without the project nobody knows what it asked for
+                alone = self.report(iso)
+                said = " ".join(self.said(alone["notes"]))
+                self.assertIn("Not compared with a project", said)
+                self.assertIn("starts again by itself for ever.", said)
+                self.assertNotIn("as the project asks", said)
+
+    def test_a_menu_with_a_way_out_is_none_of_them(self):
+        p, iso, _ = self.build(check_kinds.project("pal"))
+        codes = [n["code"] for n in self.report(iso, p)["notes"]]
+        self.assertFalse({"try_loops", "try_no_way_out", "try_unreached"} & set(codes), codes)
+
+    def test_a_copied_title_that_breaks_a_rule(self):
+        p, iso, _ = self.build(check_kinds.project("copied"), name="copied-fast")
+        r = self.report(self.changed(iso, lambda data, at: self.hurry(data, at["VTS_01_1.VOB"])), p)
+        self.assertEqual(self.said(r["faults"]), [])
+        # (each rule it breaks, though all have the one code)
+        said = [n["say"]["en"] for n in r["notes"] if n["code"] == "try_copied"]
+        for what in (r"Mbit/s; the most a DVD allows is 10\.08\.", r"data comes after the moment it is needed\."):
+            self.assertRegex("\n".join(said), rf"t1 was copied as it is\. .*{what} Many players take it; some may not\.")
 
 
 class Report(Try):

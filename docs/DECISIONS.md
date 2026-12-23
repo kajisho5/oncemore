@@ -14297,7 +14297,8 @@ in for builds, burns, the queue, the command line and MCP.
   anyway…" costs no build. The answer names the report (`accepted`), so it holds for that image and all its copies, and for no other.
 * **A check that cannot run is no fault** (`try_failed`): it stops the burn once and offers the same two ways on.
 * **A false alarm is worse than no check.** Where a place could not be worked out it is "not looked at" (`unseen`), never a fault; what
-  is odd but plays is a note (`notes`), and neither stops a burn. Limits from descriptions were held against discs of many kinds
+  is odd but plays is a note (`notes`: a title that begins again for ever, a menu only the remote leads out of, a title nothing leads
+  to, a rule that a copied title breaks), and neither stops a burn. Limits from descriptions were held against discs of many kinds
   first: a clip's entry times stand in steps of 512 ticks, so a chapter may lie 514 off; packs of subtitles come one tick after the
   pack before, so the rate is a bucket that leaks and not a distance.
 * **Two keys at each place**, not every path: every key at every menu, button, title and chapter, and every key again after each of
@@ -14319,8 +14320,10 @@ for. The words are in `app.js`, "2.0: check".
 
 *Checked*: no fault on every example project and on DVDs and Blu-rays of many kinds built by the tests (`tests/check_kinds.py`: NTSC,
 PAL, pages, playlists, scripts, pop-up menus, angles, slideshows, copied titles, joined clips, 30 titles); each kind of fault planted
-in a finished disc is found; the Blu-ray player beside libbluray. **Not checked**: pressed discs, a disc in a Mac's drive (the
-tests stand a folder in for it), the time it takes on a Mac, a player under a TV.
+in a finished disc is found at its place; the Blu-ray player beside libbluray. Two cannot be planted from outside: another film in a
+title's place (`try_wrong_film`: what is counted for it is held against both titles' own files) and a part a drive cannot read
+(`try_unread`: a unit test cuts the file while it is read). **Not checked**: pressed discs, a disc in a Mac's drive (the tests stand
+a folder in for it), the time it takes on a Mac, a player under a TV.
 
 `tests/test_2_check_try.py`, `tests/test_2_check_jobs.py`, `tests/test_2_check_page.py`, `tests/test_2_check_read.py`; `cargo test tried::`.
 

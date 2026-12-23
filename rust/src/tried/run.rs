@@ -120,6 +120,7 @@ fn dvd(files: &Files, e: Option<&Expect>, go_on: GoOn) -> Result<Tried> {
             pair.start();
             let first = pair.spot();
             let mut w = walk(&mut pair, &names, &e.spots(), &mut part(0.0, 0.03, go_on))?;
+            w.noted(&names, true);
             over_titles(files, &nav, e, &mut pair, &names, &mut w)?;
             for m in &e.project.menus {
                 let chain = judge::menu_chain(&nav, 1, if m.buttons_at_loop { m.loop_pgc } else { m.number } as u16);
@@ -139,7 +140,9 @@ fn dvd(files: &Files, e: Option<&Expect>, go_on: GoOn) -> Result<Tried> {
             let mut pair = Alone::new(files, &nav);
             pair.start();
             let first = pair.spot();
-            (walk(&mut pair, &names, &Alone::spots(&nav), &mut part(0.0, 0.03, go_on))?, first)
+            let mut w = walk(&mut pair, &names, &Alone::spots(&nav), &mut part(0.0, 0.03, go_on))?;
+            w.noted(&names, false);
+            (w, first)
         }
     };
     let facts = streams::read(files, &judge::ask_dvd(&nav, e), false, &mut part(0.03, 0.95, go_on))?;

@@ -828,6 +828,9 @@ remote key as a player would, and reads each title to its end.
   there. **Save the report…** writes one file with the pictures inside.
   **Look at every picture (slow)** also looks for damage between the
   chapters.
+* **Notes** in the report stop nothing: a title that starts again for ever, a
+  menu that only the remote's keys lead out of, a title no button leads to.
+  If you meant it that way, all is well.
 * **Not looked at** is always in the report. A program cannot hear how the
   disc sounds and does not know your player: try the first disc in yours.
 * **File > Try a disc…** tries an image, a folder with VIDEO_TS or BDMV, or a

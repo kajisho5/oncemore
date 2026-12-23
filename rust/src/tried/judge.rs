@@ -75,9 +75,13 @@ impl Judged {
     /// a rule broken: a fault in what was made here, a note in what was copied as it is
     pub(super) fn rule(&mut self, code: &'static str, copied: bool, at: Where, name: &Say, s: Say) {
         if copied {
-            self.add("try_copied", Weight::Note, at, say(
+            let text = say(
                 format!("{} was copied as it is. {} Many players take it; some may not.", name.en, s.en),
-                format!("{} はそのままコピーしたものです。{}多くのプレーヤーで再生できますが、できないものもあります。", name.ja, s.ja)));
+                format!("{} はそのままコピーしたものです。{}多くのプレーヤーで再生できますが、できないものもあります。", name.ja, s.ja));
+            // (one code for every rule: each of them is told)
+            if !self.items.iter().any(|i| i.say == text) {
+                self.items.push(Item { code: "try_copied", weight: Weight::Note, at, say: text });
+            }
         } else {
             self.add(code, Weight::Fault, at, s);
         }
