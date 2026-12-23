@@ -182,6 +182,10 @@ pub fn command(t: &mut Tools, sys: &dyn BurnSys, iso: &str, device: Option<&str>
     let speed = check_speed(speed)?;
     if t.is_macos() {
         let mut cmd = vec![t.find("hdiutil").unwrap_or_else(|| "hdiutil".into()), "burn".into(), iso.into(), "-forceclose".into()];
+        if !crate::contract::as_1_6() {
+            // (how far it is, as PERCENT:N lines; without it a pipe is told nothing, §534)
+            cmd.push("-puppetstrings".into());
+        }
         if let Some(s) = &speed {
             cmd.extend(["-speed".to_string(), s.json().to_str()]);
         }

@@ -2073,7 +2073,7 @@ metadata file and its mirror):
   pictures, thumbnails, chapter menus, PSD artwork), with its buttons as a
   Blu-ray interactive menu: the same highlights in full colour, the same
   routing, links to titles, chapters, playlists, Play All and other menus,
-  stream changes, Resume, end-action overrides and the remote's Top Menu
+  stream changes, Resume (in a pop-up menu only), end-action overrides and the remote's Top Menu
   key. A title's Menu-key menu (`remote_menu`) is its pop-up menu: the
   remote's Pop-up key shows its buttons over the playing picture. Still
   menus hold their picture; menus with motion or music repeat
@@ -2442,7 +2442,7 @@ By hand:
   in, *about N min left*, from the encoding's progress (each title weighted
   by its length), smoothed so it does not jump. It ends with the encoding: the image and the
   burn after it are not in it, and a burn says how long one takes (§534). A burn's progress is read
-  from the writer's output when it gives a percentage; otherwise the app
+  from the writer's output when it gives a percentage (hdiutil is asked for one); otherwise the app
   shows *Burning…* with the time gone by. Under the bar the app shows what
   else the writer says (growisofs: the speed, the bytes written, and how
   full its buffer and the drive's buffer are) and the average rate since

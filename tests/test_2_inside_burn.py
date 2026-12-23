@@ -70,9 +70,9 @@ class TestCommand(Burning):
         asked = [a for a in self.programs.calls(WRITER) if "-list" not in a]
         if MAC:
             # (it reads the disc back unless it is told not to: -noverifyburn is not among them)
-            self.assertEqual(asked, [["burn", self.dvd, "-forceclose", "-device", DRIVES[1]],
-                                     ["burn", self.dvd, "-forceclose", "-speed", "4", "-device", DRIVES[1]],
-                                     ["burn", self.bd, "-forceclose", "-speed", "max", "-device", DRIVES[0]]])
+            self.assertEqual(asked, [["burn", self.dvd, "-forceclose", "-puppetstrings", "-device", DRIVES[1]],
+                                     ["burn", self.dvd, "-forceclose", "-puppetstrings", "-speed", "4", "-device", DRIVES[1]],
+                                     ["burn", self.bd, "-forceclose", "-puppetstrings", "-speed", "max", "-device", DRIVES[0]]])
         else:
             self.assertEqual(asked, [["-dvd-compat", "-Z", f"{DRIVES[1]}={self.dvd}"],
                                      ["-dvd-compat", "-speed=4", "-Z", f"{DRIVES[1]}={self.dvd}"],

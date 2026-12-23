@@ -11564,6 +11564,8 @@ function prefSave(k, v) {
   clearTimeout(S.prefTimer);
   S.prefTimer = setTimeout(prefFlush, 250);
 }
+// the server has these: sent, but for one changed since (an answer that comes late is not that one's)
+const prefTaken = (body) => prefUnsent([], Object.keys(body).filter((k) => JSON.stringify(PREFS?.[k] ?? null) === JSON.stringify(body[k] ?? null)));
 // what is waiting, sent now (the page going: in a request the browser
 // finishes after it, as the project's save is; §279)
 function prefFlush() {
@@ -11572,7 +11574,7 @@ function prefFlush() {
   for (const x of Object.keys(prefWaiting)) delete prefWaiting[x];
   if (!S.token || !Object.keys(body).length) return Promise.resolve();
   return api("/api/prefs", { method: "POST", body, keepalive: true })
-    .then(() => { prefUnsent([], Object.keys(body).filter((k) => !(k in prefWaiting))); })
+    .then(() => prefTaken(body))
     .catch(() => { /* an older engine, or not taken: the browser's storage keeps it */ });
 }
 window.addEventListener("pagehide", prefFlush);
@@ -11596,8 +11598,8 @@ async function loadPrefs() {
     else try { PREFS[k] = missing[k] = JSON.parse(v); } catch (e) { /* not ours */ }
     if (PREFS[k] === null) delete PREFS[k];      // (one put back to its default)
   }
-  if (Object.keys(missing).length) api("/api/prefs", { method: "POST", body: missing }).then(() => prefUnsent([], [...unsent, ...Object.keys(missing)])).catch(() => {});
-  else if (unsent.length) prefUnsent([], unsent);
+  if (Object.keys(missing).length) api("/api/prefs", { method: "POST", body: missing }).then(() => prefTaken(missing)).catch(() => {});
+  if (unsent.some((k) => !(k in missing))) prefUnsent([], unsent.filter((k) => !(k in missing)));
   if (typeof PREFS.lang === "string" && I18N[PREFS.lang]) LANG = PREFS.lang;
   applyTheme(); applyBrightness(); initSplitters();
 }

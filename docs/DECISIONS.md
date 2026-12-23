@@ -15747,3 +15747,8 @@ known" was drawn as one that is full.
 * The reading back is a step of its own, `burn_check` (`burn::At`): it begins
   when the writer says so after the writing or, where its words are in another
   language, when its count starts anew after the end.
+* A Mac's burn is asked with `-puppetstrings`: hdiutil then writes `PERCENT:N`
+  lines ("progress output that is easy for another program to parse", its
+  manual; −1 where it does not know). macOS takes the option for a burn, which
+  was seen on a CI Mac without a drive; what a drive then says was not seen, so
+  the pale bar stays for a burn that gives no number.
