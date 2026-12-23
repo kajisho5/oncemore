@@ -12,6 +12,7 @@ answers it). Needs ffmpeg (with libx264).
 """
 
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -54,6 +55,7 @@ def _bd_defaults(world, run, probes, bd):
         "bluray.check_hardware_output": {"ok": 4},
         "bluray.picture_count": {"ok": 30},
         "bluray.encode_transition": {"files": [["{arg:out}", m2ts]]},
+        "bluray.encode_black": {"files": [["{arg:out}", m2ts]]},
         "bluray.plan": {"ok": {"max_bps": 20000000, "estimated_bytes": 123456789, "capacity": 25025314816,
                                "total_seconds": 10.0, "warnings": ["bd plan note"]}},
         "bdmenu.encode_menu": {"files": [["{arg:work}/menus/{arg:menu}.m2ts", m2ts]],
@@ -98,6 +100,9 @@ def _bd_project(rng, run, n_titles=None, menus=None, good=False, avchd=False):
         if rng.random() < 0.25:
             bd["hardware_encoder"] = True
         data["disc"]["bluray"] = bd
+    side = random.Random(repr((run, data["titles"])))     # (chances of its own: the cases that were there stay as they are)
+    if side.random() < 0.5:
+        data["disc"].setdefault("bluray", {})["end_black"] = side.choice([0, 0, 1, 12])
     if avchd:
         data["disc"].pop("rom_files", None) if rng.random() < 0.5 else None
     if data.get("menus"):
@@ -191,6 +196,14 @@ def bdbuild_cases(rng, folder):
     add(lambda r: _bd_project(rng, r, n_titles=1, good=True, menus=True),
         lambda r: [{"op": "build_bluray", "out_dir": os.path.join(r, "out")}],
         answers={"bdmenu.encode_menu": [{"raise": ["OncemoreError", "the menu could not be drawn", {"code": "x"}]}]})
+    # a title that ends before its time; the black after it that ffmpeg did not make (chances of their own)
+    side = random.Random("a title cut short")
+    for name, op, wrong in (("encode.check_end", "build_bluray", ["OncemoreError", "the end is missing", {"code": "title_cut_short"}]),
+                            ("encode.check_end", "transcode", ["OncemoreError", "the end is missing", {"code": "source_cut_off"}]),
+                            ("bluray.encode_black", "build_bluray", ["ToolFailedError", "x264 said no", {}])):
+        add(lambda r: {**_bd_project(side, r, n_titles=1, good=True, menus=False), "playlists": []},
+            lambda r, op=op: [{"op": op, **({"out_dir": os.path.join(r, "out")} if op == "build_bluray" else {"title_ids": None})}],
+            answers={name: [{"raise": wrong}]})
     add(lambda r: _bd_project(rng, r, n_titles=1, good=True, menus=False),
         lambda r: [{"op": "build_bluray", "out_dir": os.path.join(r, "out")}],
         answers={"bluray.encode_title": [{"files": [["{arg:out}", os.path.join(world, "media", "log.txt")]]}]})

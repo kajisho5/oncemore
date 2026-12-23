@@ -203,7 +203,8 @@ class TestBuild(unittest.TestCase):
 
     def test_each_angle_a_clip(self):
         names = sorted(os.listdir(os.path.join(self.out, "BDMV", "STREAM")))
-        self.assertEqual(names, ["00001.m2ts", "00002.m2ts", "00003.m2ts"])
+        # (the last is the black after the title, which every angle goes on to: §488)
+        self.assertEqual(names, ["00001.m2ts", "00002.m2ts", "00003.m2ts", "00004.m2ts"])
         self.assertNotIn("left out", self.stdout + self.stderr)
         scans = [scan_m2ts(self.stream(n)) for n in ("00001", "00002", "00003")]
         # cut to the title's pictures: they start and end together

@@ -79,7 +79,8 @@ def _write_files(root, files):
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "wb") as f:
             if isinstance(data, dict):
-                f.truncate(data["size"])
+                f.write(bytes.fromhex(data.get("hex", "")))
+                f.truncate(data.get("size"))
             else:
                 f.write(data.encode("utf-8"))
         os.utime(p, ns=(MTIME_NS, MTIME_NS))
@@ -589,6 +590,12 @@ def _encode_call(name, w, args):
         "probe": lambda: encode.probe(*a),
         "hdr": lambda: encode._hdr(a[0], a[1]),
         "stream_length": lambda: encode._stream_length(a[0], a[1]),
+        "cut_off": lambda: encode.cut_off(os.path.join(w.root, a[0])),
+        "picture_length": lambda: encode.picture_length(a[0]),
+        "last_picture": lambda: encode._last_picture(a[0], a[1], a[2]),
+        "check_end": lambda: encode.check_end(T(dict(a[0], **{
+            k: os.path.join(w.root, a[0][k]) for k in ("source",) if k in a[0]}, clips=[
+                dict(c, source=os.path.join(w.root, c["source"])) for c in a[0].get("clips", [])])), I(a[1]), a[2]),
         "rotation": lambda: encode._rotation(a[0]),
         "chapters": lambda: encode._chapters(a[0]),
         "float": lambda: encode._float(a[0]),
@@ -771,7 +778,7 @@ def _sc_call(name, w, args, fonts):
 
 # -- the table ------------------------------------------------------------------------------
 
-ENCODE = ["probe", "hdr", "stream_length", "rotation", "chapters", "float", "ratio", "fit_geometry",
+ENCODE = ["probe", "hdr", "stream_length", "cut_off", "picture_length", "last_picture", "check_end", "rotation", "chapters", "float", "ratio", "fit_geometry",
           "video_mode", "is_ivtc", "fill_crop", "pad_color", "title_fit", "tone_map_filter", "fit_filter",
           "plan_bitrate", "peak_bitrate", "thread_args", "color_args", "stream_bits", "title_streams",
           "lpcm_reduces", "lpcm_plan", "lpcm_dither", "lpcm_filter", "copy_args", "audio_args", "limiter",

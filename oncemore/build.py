@@ -347,6 +347,13 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                                           f"than the title ({info['duration']:.2f}s); every angle "
                                           "plays as long as the source"})
         warnings += _sound_notes(t, where, probe, codes, info.get("duration"))
+        for path in dict.fromkeys([c.source for c in t.clips] if t.clips else [t.source]):
+            if path and encode.cut_off(path):
+                name = os.path.basename(path)
+                w = (f"{where}.source: {name} is cut off (a copy or a download that stopped): what "
+                     "it lacks will be missing on the disc. Copy the file again")
+                codes[w] = {"code": "source_cut_off", "params": {"title": t.name or t.id, "file": name}}
+                warnings.append(w)
         for j, sub in enumerate(t.subtitles):
             cues[(t.id, j)] = subtitles.shifted(
                 subtitles.load_subtitles(sub.file, project.disc.standard), sub.offset)
@@ -557,7 +564,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                                      else menu_seconds(m, probe, longest) for m in project.menus)
         plan = _bd_plan(project, infos, copied,
                         float("inf") if folder else bluray.CAPACITY[target],
-                        0 if folder else bd_menus, 0 if folder else rom,
+                        0 if folder else bd_menus, 0 if folder else rom + bluray.black_bytes(project),
                         None if target == "BD50" else "BD50", warnings, codes, probe,
                         max_bps=avchd_out.video_cap(project) if avchd else None)
         plan.update(video_bps=plan["max_bps"],
@@ -1424,6 +1431,7 @@ def _transcode(project, reporter, title_ids, fast):
                                 probes=plan["_probes"])
             if t.audio_codec == "lpcm":
                 lpcmfix.fix_file(out)
+            encode.check_end(t, infos[t.id], out)
             _cache_put(cache, key, out)
             os.remove(out)
             done[t.id] = "transcoded"
@@ -1726,6 +1734,7 @@ def _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir):
                 if t.audio_codec == "lpcm":
                     n = lpcmfix.fix_file(out)
                     reporter.debug(f"fixed {n} LPCM packet headers in {v.id}")
+                encode.check_end(v, info, out)
                 _cache_put(store, key, out)
             if t.subtitles:
                 out, palettes[t.id] = add_subtitles(project, v, out, plan, work, reporter, cues_id=t.id)
@@ -1857,6 +1866,8 @@ def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, imag
                                      on_progress=lambda f, n=name: reporter.progress("menu", f, n))
             _cache_put(store, key, out)
         transitions[path] = out
+    tails = _bd_black(project, work, reporter, cache, store,
+                      avchd_out.video_cap(project) if avchd else None)
     reporter.step("author", "Writing BDMV")
     for sub in ("BDMV", "CERTIFICATE"):
         p = os.path.join(out_dir, sub)
@@ -1864,7 +1875,7 @@ def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, imag
             shutil.rmtree(p)
     disc = bluray.write_bdmv(project, clips, out_dir, menus,
                              popups={t.id for t in project.titles if t.remote_menu},
-                             transitions=transitions, angles=angles)
+                             transitions=transitions, angles=angles, tails=tails)
     rom = 0 if avchd else copy_rom_files(project, out_dir)
     size = sum(os.path.getsize(os.path.join(r, f))
                for r, _, fs in os.walk(os.path.join(out_dir, "BDMV")) for f in fs) + rom
@@ -1885,6 +1896,27 @@ def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, imag
     else:
         shutil.rmtree(work, ignore_errors=True)
     return result
+
+
+def _bd_black(project, work, reporter, cache, store, cap=None):
+    """{title id: the .m2ts of the black after it} (bluray.encode_black): one
+    file for the titles with as many pictures a second and sound tracks."""
+    files, out = {}, {}
+    for tid, (rate, langs) in bluray.black_titles(project).items():
+        like = (rate, len(langs))
+        if like not in files:
+            path = files[like] = os.path.join(work, "titles", f"black{len(files) + 1}.m2ts")
+            key = _cache_key("bluray-black", {
+                "fps": rate, "tracks": len(langs), "frame": project.disc.bluray_video,
+                "seconds": project.disc.bluray_end_black, "bps": bluray.black_bps(len(langs), cap)})
+            if not _cache_get(cache, key, path):
+                reporter.step("author", "Making the black after the titles")
+                bluray.encode_black(title_fps(project.title(tid), project.disc), len(langs),
+                                    project.disc, path, work, cap,
+                                    lambda f: reporter.progress("author", f))
+                _cache_put(store, key, path)
+        out[tid] = files[like]
+    return out
 
 
 # -- a Blu-ray's titles, for the build and for Transcode now (DECISIONS §234) --
@@ -2085,6 +2117,7 @@ def _bd_encode(project, t, info, plan, work, reporter, fast, cache, store, sups,
             reporter.warn(f"title '{t.id}': the hardware encoder wrote {slices} slice(s) a "
                           "picture where x264's Blu-ray settings write 4; most players play it, "
                           "a strict one may not")
+    encode.check_end(t, info, out)
     _cache_put(store, key, out)
     _bd_note_ref(store, ref, key)
     return "transcoded"

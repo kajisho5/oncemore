@@ -281,7 +281,7 @@ class TestDisc(unittest.TestCase):
             self.assertEqual(len(film["chapters"]), 3)
             for want, got in zip((0, 1, 2), film["chapters"]):
                 self.assertLess(abs(got - want), 0.05)
-            self.assertAlmostEqual(film["duration"], 3, delta=0.1)
+            self.assertAlmostEqual(film["duration"], 3 + 8, delta=0.1)      # (8 s of black after it, §488)
             # 29.97: 1080i (format 4, rate 4)
             self.assertEqual(disc.playlist(2)["video"], [(bluray.CODING_H264, 4, 4)])
             self.assertEqual(disc.playlist(3)["video"], [(bluray.CODING_H264, 4, 4)])

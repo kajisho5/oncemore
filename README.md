@@ -245,7 +245,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Start and end**: under a title's picture, *Set start here* and *Set end
   here* (or Timeline > Set start / end at playhead, or typed times) keep only
   the part of the recording between them — the empty stage before and after
-  the show is left out. The preview still shows the whole recording, the part
+  the show is left out. *Start and end* in the title's Properties, and
+  Timeline > Start and End…, go to them. The preview still shows the whole recording, the part
   left out shaded on both timelines; chapters outside the kept part are said
   to be dropped. On a title made of clips the same buttons set the in or out
   of the clip at the playhead; a still picture has none (its seconds are its
@@ -546,7 +547,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   button (solid: set by you in Properties, dashed: automatic), exactly as the
   disc will have it; drag an arrow onto another button to send that key there.
   Double-click a text or a button's words to type them in place (Esc ends it;
-  a browser too old for plain-text editing still types there).
+  a browser too old for plain-text editing still types there). A button's
+  thumbnail is dragged on the menu with its words, resized by its corners, and
+  a double-click on it chooses the scene and the words; the buttons are shown
+  in the colours, lines and frames the disc gives them. The text tool (T) says
+  on the menu what a click does: a new text on an empty place, the words
+  themselves where there are some.
   Ctrl + right click (⌘-Control-click on a Mac) lists the objects under the
   pointer, to pick one that is covered.
 * **Menus and shortcuts**: the menu bar is laid out the way disc authoring
@@ -1208,6 +1214,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `bluray.target` | `BD25` \| `BD50`: the disc size when the project is built as a Blu-ray | `BD25` |
 | `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, the fields of an interlaced, 50p or 59.94p source kept; film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
 | `bluray.quality` | 1–51: the Blu-ray titles' quality (x264 CRF; lower is better and bigger; 0 is lossless, which the High profile of Blu-ray video does not take; under about 16 the titles grow a lot for little to see, over about 28 the picture shows blocks, and the app says so under the field: §315). The disc's size still caps the rate, so a long show may get less than it asks for; a fast build uses 24; menus keep 19 | `19` |
+| `bluray.end_black` | whole seconds from 0: black after each title that goes on to a menu or stops. A set-top player was seen to leave a show of 8 Mbit/s 17 s before its end, probably because it goes on when it has read the title to its end and drops what it has not shown yet; with the black there, it is the black that is dropped. It is nearly as much data as a Blu-ray lets pass, about 5 MB a second, once for all the titles alike. `0`: none (§488) | `8` |
 | `bluray.hardware_encoder` | `true`: the titles' picture is encoded by the Mac's hardware encoder (ffmpeg's `h264_videotoolbox`, when the ffmpeg in use has it: `ffmpeg -encoders`), which is faster. It has none of x264's Blu-ray settings, so oncemore asks it for High profile level 4.1, a key frame at least every second and at each chapter, no B-frames, an average of 3/4 of the peak rate with the peak as its limit (not `quality`), and reads each title back: one that is not Blu-ray video (profile, level, frame, key frames, rate) stops the build, and fewer than x264's 4 slices a picture is a warning. Only progressive pictures use it (1080p 23.976 film, 720p); a 1080i title, a copied picture and an ffmpeg without it use x264, with a warning. Menus always use x264 | `false` |
 | `web.height` | `480` \| `720` \| `1080`: the web version's titles, in lines (the width follows the aspect). `1080` only from a source of 1080 lines or more; a smaller one gets 720 | `720` |
 | `web.quality` | 1–51: the web version's quality (x264 CRF; lower is better and bigger; as `bluray.quality`, §315); a fast build uses 26 | `21` |
@@ -1428,7 +1435,8 @@ right, its characters one under the other (`x`, `y` is the block's top left);
 punctuation and brackets take their vertical forms where the font has them,
 and `height` breaks the columns the same way. `underline` and
 `strikethrough` draw a line under (beside, when vertical) or through each
-line.
+line, of a text and of a button's label (whose own underline then lights up in
+place of the line `highlight: underline` adds).
 A menu with `pages` (2 or more) shows its buttons, texts, rectangles and
 pictures with a `page` on that page only and the rest on every page; the
 actions `page:next`, `page:prev` and `page:<n>` turn the pages (next from the
@@ -1487,7 +1495,10 @@ cuts it to a shape: `rounded` (corners of 15 % of the shorter side) or
 `ellipse`; `mask_image` is a picture whose opaque pixels show it (a frame
 shape, a heart), stretched to the rectangle, for a still thumbnail. The rest
 shows the menu; the button's highlight is still drawn as the button says
-(a drawn ellipse area matches an ellipse).
+(a drawn ellipse area matches an ellipse). The frame drawn is the disc's whole
+picture, so a rectangle whose `h` is `w` × 480 / 720 (576 / 720 on a PAL disc)
+is filled by it, and another shape has black beside it; a button may be a
+thumbnail alone, with no `label`.
 **Image buttons**: `image` (a picture, transparent PNG works best) replaces the
 label (then optional), drawn with its top-left at `x`/`y`; `width` on the
 720-wide grid (default: the picture's own width; the height follows its

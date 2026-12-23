@@ -98,8 +98,9 @@ class TestBuild(unittest.TestCase):
         root = os.path.join("PRIVATE", "AVCHD", "BDMV")
         self.assertEqual(files, sorted(os.path.join(root, f) for f in (
             "INDEX.BDM", "MOVIEOBJ.BDM", "PLAYLIST/00001.MPL", "CLIPINF/00001.CPI", "STREAM/00001.MTS",
+            "CLIPINF/00002.CPI", "STREAM/00002.MTS",               # (the black after the title, §488)
             "BACKUP/INDEX.BDM", "BACKUP/MOVIEOBJ.BDM", "BACKUP/PLAYLIST/00001.MPL",
-            "BACKUP/CLIPINF/00001.CPI")))
+            "BACKUP/CLIPINF/00001.CPI", "BACKUP/CLIPINF/00002.CPI")))
         # no folders a Blu-ray has and AVCHD omits, nothing beside PRIVATE
         self.assertEqual(os.listdir(self.out), ["PRIVATE"])
         for omitted in ("JAR", "AUXDATA", "BDJO", "META"):

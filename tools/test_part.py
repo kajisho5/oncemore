@@ -7,9 +7,10 @@
 The first form runs whole test files, as many at a time as the machine has
 processors. CI's jobs run the parts at the same time. Every tests/test_*.py is
 in exactly one part, but for tests/test_rust_parity.py, which has jobs of its
-own where nothing may be skipped. `--mac` leaves out the files that only drive
-the app's page in a browser: they give the same on Linux, which runs them, and
-the nightly run has them on a Mac too.
+own where nothing may be skipped. `--mac` leaves out what only drives the app's
+page in a browser: it gives the same on Linux, which runs it, and the nightly
+run has it on a Mac too. Of a file with both, the classes that need no page are
+run (§490).
 
 The second form runs the tests of the modules one by one, several at a time,
 and fails when one is skipped.
@@ -29,6 +30,7 @@ Without CI, run the whole suite with
 `python -m unittest discover -s tests -t .`.
 """
 
+import ast
 import concurrent.futures
 import glob
 import os
@@ -46,7 +48,8 @@ SLOW_MS = 700
 # Started first, so that none of them is what everything waits for at the end
 SLOW = ["tests." + m for m in (
     "test_e2e", "test_gui", "test_bughunt_168", "test_silencechapters", "test_easy_451",
-    "test_mac_rust_engine", "test_testdisc", "test_hunt_179a", "test_menus_subs_197")]
+    "test_mac_rust_engine", "test_testdisc", "test_hunt_179a", "test_menus_subs_197", "test_press_menus_485",
+    "test_press_titles_485", "test_press_panels_485", "test_press_bluray_485")]
 SLOW_TESTS = ("test_ported_commands", "test_libs", "test_arguments", "test_build_dvd",
               "test_build8f", "test_startup_options", "test_simulator_and_names")
 
@@ -65,11 +68,38 @@ def browser_only(module):
     return "playwright" in text and not re.search(r"darwin|hdiutil|sys\.platform|platform\.system", text)
 
 
+PAGE = re.compile(r"playwright|chromium|new_page|TestGuiBrowser|press_all")
+
+
+def without_page(module):
+    """The test classes of a file that drives the page which do not: their
+    names, with a space between. A class drives it when its text names the
+    browser, or something of the file that does (a helper, a base class)."""
+    text = source(module)
+    lines, parts = text.splitlines(), {}
+    for node in ast.parse(text).body:
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.Assign)):
+            first = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])])
+            for name in ([t.id for t in node.targets if isinstance(t, ast.Name)] if isinstance(node, ast.Assign)
+                         else [node.name]):
+                parts[name] = (isinstance(node, ast.ClassDef), "\n".join(lines[first - 1:node.end_lineno]))
+    page = {k for k, (_, t) in parts.items() if PAGE.search(t)}
+    more = page
+    while more:
+        words = re.compile(r"\b(?:%s)\b" % "|".join(re.escape(k) for k in page))
+        more = {k for k, (_, t) in parts.items() if k not in page and words.search(t)}
+        page |= more
+    return " ".join(f"{module}.{k}" for k, (is_class, t) in parts.items()
+                    if is_class and k not in page and "def test_" in t)
+
+
 def part(n, of, mac=False):
-    """The modules of part `n` (1 to `of`): dealt out in turn, the slow ones first."""
+    """What part `n` (1 to `of`) runs: the modules dealt out in turn, the slow
+    ones first; on a Mac the classes without the page of those that drive it."""
     mods = [m for m in modules() if m != ALONE]
     mods = [m for m in SLOW if m in mods] + [m for m in mods if m not in SLOW]
-    return [m for m in mods[n - 1::of] if not (mac and browser_only(m))]
+    names = [without_page(m) if mac and browser_only(m) else m for m in mods]
+    return [x for x in names if x][n - 1::of]
 
 
 def tests_of(names):
@@ -152,7 +182,7 @@ def linked(top):
 def _run(names, no_skip, workers, env):
     def one(name):
         begun = time.monotonic()
-        r = subprocess.run([sys.executable, "-m", "unittest", "-v", name], cwd=ROOT, env=env,
+        r = subprocess.run([sys.executable, "-m", "unittest", "-v", *name.split()], cwd=ROOT, env=env,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         return name, r.returncode, r.stdout.decode("utf-8", "replace"), time.monotonic() - begun
 

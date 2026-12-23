@@ -138,14 +138,14 @@ class CiNeeds(unittest.TestCase):
     def test_the_full_suites_have_room(self):
         # step 7 (#289): macOS was cut with the suite unfinished (§426)
         jobs = ci_needs.ci_jobs(ci_text())
-        for job in ("ubuntu", "ubuntu-2", "ubuntu-rust", "macos", "macos-rust"):
+        for job in ("ubuntu", "ubuntu-2", "ubuntu-rust", "macos", "macos-app", "macos-rust"):
             m = re.search(r"timeout-minutes: (\d+)", jobs[job])
             self.assertGreaterEqual(int(m.group(1)), 90, job)
 
     def test_every_test_runs_once_in_the_parts(self):
         # §445: the parts together are every test file, each once; on a Mac all
-        # but those that only drive the page in a browser, which are there at
-        # night (§457)
+        # but the classes that drive the page in a browser, which are there at
+        # night (§457, §490)
         jobs = ci_needs.ci_jobs(ci_text())
         for system in ("ubuntu", "macos"):
             ran = []
@@ -158,11 +158,35 @@ class CiNeeds(unittest.TestCase):
                             self.assertIn("github.event_name != 'schedule' && '--mac'", rest)
                     if ci_needs.NO_SKIP.search(body):
                         ran.append(test_part.ALONE)
-            left = {m for m in test_part.modules() if system == "macos" and test_part.browser_only(m)}
-            self.assertEqual(sorted(ran), [m for m in test_part.modules() if m not in left], system)
+            want = [test_part.without_page(m) if system == "macos" and test_part.browser_only(m) else m
+                    for m in test_part.modules()]
+            self.assertEqual(sorted(ran), sorted(x for x in want if x), system)
         self.assertIn("schedule:", ci_text())
         self.assertFalse(test_part.browser_only("tests.test_e2e"))
         self.assertFalse(test_part.browser_only("tests.test_burn"))
+
+    def test_a_mac_runs_what_needs_no_page(self):
+        # §490: the black after a title was empty with a Mac's ffmpeg, and its
+        # tests were left out there for the one test of the page beside them
+        ran = " ".join(test_part.part(1, 1, True)).split()
+        self.assertIn("tests.test_title_end_488.TestTheDisc", ran)
+        self.assertNotIn("tests.test_title_end_488.TestTheSetting", ran)
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "t_mixed.py"), "w") as fh:
+                fh.write("import unittest\nfrom playwright.sync_api import sync_playwright\n"
+                         "needs = unittest.skipUnless(sync_playwright, 'x')\n"
+                         "def shown():\n    return sync_playwright()\n"
+                         "def drawn():\n    return shown()\n"
+                         "class Plain(unittest.TestCase):\n    def test_a(self):\n        pass\n"
+                         "class Helped(unittest.TestCase):\n    def test_a(self):\n        drawn()\n"
+                         "class Based(Helped):\n    def test_b(self):\n        pass\n"
+                         "@needs\nclass Marked(unittest.TestCase):\n    def test_a(self):\n        pass\n"
+                         "class Other(unittest.TestCase):\n    def test_a(self):\n        self.fail('no')\n")
+            with mock.patch.object(test_part, "ROOT", d), contextlib.redirect_stdout(io.StringIO()) as said:
+                names = test_part.without_page("t_mixed")
+                self.assertEqual(names, "t_mixed.Plain t_mixed.Other")
+                self.assertEqual(test_part.run([names]), [names])       # (run together, and one that fails is seen)
+            self.assertIn("Ran 2 tests", said.getvalue())
 
     def test_the_mac_jobs_fit_at_the_same_time(self):
         # GitHub runs five Mac jobs at a time on this plan (§457)

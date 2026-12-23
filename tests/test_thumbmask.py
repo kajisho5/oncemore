@@ -151,7 +151,7 @@ class TestApp(unittest.TestCase):
                 page.wait_for_timeout(100)
             self.assertEqual(self.thumb().get("mask"), "ellipse")
             page.wait_for_function(
-                "document.querySelector('.stage .thumb-pv').style.borderRadius === '50%'")
+                "document.querySelector('.stage .thumb-pv .thumb-in').style.borderRadius === '50%'")
             page.select_option("#th-mask", "picture")             # (the first picture)
             for _ in range(300):
                 if self.thumb().get("mask_image"):

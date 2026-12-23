@@ -134,7 +134,13 @@ class TestClassicDrag(unittest.TestCase):
             # the pick whip reaches chapters too
             page.locator(".stage .el.button[data-i='2']").click()
             whip = page.locator("#inspector .whip[data-whip=action]")
-            a, b = whip.bounding_box(), page.locator(".crow[data-link='chapter:t1:3']").bounding_box()
+            chapter = page.locator(".crow[data-link='chapter:t1:3']")
+            # (no box while the page is being drawn again: asked until both have one)
+            for _ in range(200):
+                a, b = whip.bounding_box(), chapter.bounding_box()
+                if a and b:
+                    break
+                page.wait_for_timeout(50)
             page.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2)
             page.mouse.down()
             page.mouse.move(b["x"] + 20, b["y"] + b["height"] / 2, steps=8)

@@ -134,6 +134,10 @@ class TestAnglesInTheApp(unittest.TestCase):
             self.assertIn("Angle 2", lane.locator(".tl-label").inner_text())
             self.assertIn("sample_c.mp4", lane.locator(".vname").inner_text())
             self.assertIn("sample_c.mp4", lane.locator("img").first.get_attribute("src"))
+            # a press on its picture puts the playhead there, as on the first angle's (§485)
+            b = lane.locator(".tl-lane.angle").bounding_box()
+            page.mouse.click(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+            page.wait_for_function("Math.abs(S.playhead.t2 - S.tl.dur / 2) < 0.2")
             # title A has none
             page.click(".nav-item[data-view=title][data-id=t1]")
             page.locator("#tl .tl-lane.video").first.wait_for()
@@ -189,6 +193,10 @@ class TestAnglesInTheApp(unittest.TestCase):
             self.assertIn("sample_c.mp4", page.locator("#sim-screen img.base").get_attribute("src"))
             page.click("#sim-angle")
             status.filter(has_text="Angle 1 of 2").wait_for(timeout=120000)
+            # and the words that say it, there and back (§485)
+            for n in (2, 1):
+                page.click("#sim-status .sim-angle-now")
+                status.filter(has_text=f"Angle {n} of 2").wait_for(timeout=120000)
             # the menu's CAMERA 2 button picks angle 2 and stays; title B plays it
             scr.press("Insert")
             status.filter(has_text="main").wait_for(timeout=120000)
@@ -205,6 +213,11 @@ class TestAnglesInTheApp(unittest.TestCase):
             self.assertEqual(page.locator("#sim-status .sim-angle-now").count(), 0)
             scr.press("a")
             page.locator("#sim-log", has_text="No angles here").wait_for(timeout=120000)
+            # the chapter that plays opens in its title, at its start (§485)
+            scr.press("n")
+            page.locator("#sim-chapter", has_text="2").wait_for(timeout=120000)
+            page.click("#sim-chapter")
+            page.wait_for_function("S.sel.view === 'title' && S.sel.id === 't1' && S.playhead.t1 === chapterEntries(curTitle())[1].time")
             browser.close()
         self.assertEqual(self.errors, [])
 
