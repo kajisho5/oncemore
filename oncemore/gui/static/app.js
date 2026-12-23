@@ -6307,7 +6307,7 @@ function placeBeside(box, r) {
 // stopped at while the title plays (a chapter's, and a button's thumbnail; §452, §455, §483).
 // span: {from, till, auto, poster}, seconds of the title; poster null: automatic; till Infinity:
 // the video's length is not known yet (a big file just opened), and comes while the window is open
-const PIC_FPS = () => (P().disc.standard === "PAL" ? 25 : 30000 / 1001);
+const PIC_FPS = () => ((S.project || { disc: {} }).disc.standard === "PAL" ? 25 : 30000 / 1001);      // (a picture may come after its project was closed)
 function pictureHtml({ from, till, auto, poster }, more = "") {
   const at = poster ?? auto, fps = PIC_FPS();
   return `<div id="ch-edit-pic"><span>${esc(t("cm_edit_pic"))}</span><div class="ch-edit-screen" id="ch-edit-screen"><img id="ch-edit-img" alt=""></div>
