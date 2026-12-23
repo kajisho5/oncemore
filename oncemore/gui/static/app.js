@@ -174,6 +174,7 @@ const I18N = {
     flow_first_what: "The disc's start and the Title key open a menu, a title or a playlist. Drag to one of those.",
     flow_page_empty: "Page {n} of “{m}” has no button of its own to open it by. Add a button to that page first.",
     flow_auto_menu: "Its buttons follow the title's chapters. Only BACK can lead somewhere else.",
+    flow_own_menu: "This button is on that menu itself. Drag to another place.",
     flow_after_list: "When the playlist “{p}” ends, it goes to {a}. To put that in the list instead, drop it on the playlist in the Project panel.",
     pl_takes: "A playlist takes titles and chapters. Drag one of those here.", pl_added: "“{x}” is number {n} of the playlist “{p}”.",
     flow_box_stop: "The disc stops here. To change that, click a line that leads here.",
@@ -973,6 +974,7 @@ const I18N = {
     flow_first_what: "ディスク挿入時とタイトルキーで開けるのは、メニュー・タイトル・プレイリストです。そのどれかまでドラッグしてください。",
     flow_page_empty: "「{m}」の {n} ページ目には、そのページだけのボタンがないため、リンクできません。先にそのページへボタンを追加してください。",
     flow_auto_menu: "ボタンはタイトルのチャプターに合わせて作られます。行き先を選べるのは BACK だけです。",
+    flow_own_menu: "そこは、このボタンがあるメニュー自身です。別の場所までドラッグしてください。",
     flow_after_list: "プレイリスト「{p}」の再生終了後は「{a}」に進みます。リストに入れるときは、プロジェクトパネルのプレイリストにドロップしてください。",
     pl_takes: "プレイリストに入れられるのは、タイトルとチャプターです。", pl_added: "「{x}」をプレイリスト「{p}」の {n} 番目に入れました。",
     flow_box_stop: "ここで再生が止まります。変えるときは、ここへつながる線をクリックしてください。",
@@ -5913,7 +5915,7 @@ async function renderFlow(m) {
       const move = (e) => {
         if (Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
         window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-        startWhip(e, (action, at) => flowLink(src, action, at, row ? Number(row.dataset.btn) : null), row || g, (action) => linkWhy(src, action));
+        startWhip(e, (action, at) => flowLink(src, action, at, row ? Number(row.dataset.btn) : null), row || g, (action) => action === src || linkWhy(src, action));
       };
       const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
         if (more) { (S.flowOpen ||= new Set()).delete(src) || S.flowOpen.add(src); return renderFlow(m); }
@@ -6003,6 +6005,7 @@ function linkWhy(src, action) {
   const [kind, id] = src.split(":"), to = pageLink(action, kind === "menu" ? id.split("~")[0] : null), at = pageAt(action.slice(5));
   if (!/^(fp|title_key|title|menu|playlist)$/.test(kind)) return t("flow_no_start");
   if (/^(fp|title_key)$/.test(kind) && !/^(menu:[^:]+|(title|playlist):.+|playall)$/.test(to || "")) return t(at && action.startsWith("menu:") ? "flow_first_page" : "flow_first_what");
+  if (kind === "menu" && to === `menu:${id}`) return t("flow_own_menu");
   return to ? "" : t("flow_page_empty", { m: at.menu.id, n: at.n });
 }
 
@@ -6284,10 +6287,11 @@ async function simWait(sim, menu) {
   tick();
 }
 // A slideshow as a video, made first when it is not there: a job with its progress and Cancel in the status
-// bar (while another job runs, without; §281). null when `here` says it is no longer wanted (§513)
+// bar (without, while another job runs or something else in the project is at fault: a job takes all of it;
+// §281). null when `here` says it is no longer wanted (§513)
 async function slideshowReady(id, here) {
   await save();
-  if (!busyKind()) {
+  if (!busyKind() && !S.check?.issues?.length) {
     const job = await api("/api/slideshows", { method: "POST", body: { titles: [id] } });
     const end = await followTranscode(job.job, "slideshows");
     if (!here()) return null;
@@ -10619,11 +10623,12 @@ function bindLinkSources(root) {
 // playlist's page or its row in the Project panel (§513)
 const PL_MOST = 99;            // (the items of a playlist, project.schema.json)
 function bindPlaylistDrop(el, id) {
-  const isLink = (e) => [...(e.dataTransfer?.types || [])].includes(LINK_TYPE), rowAt = (e) => e.target.closest?.("[data-item]");
+  // (what a row of the Project panel has taken already, for its own order, is not for the list)
+  const isLink = (e) => !e.defaultPrevented && [...(e.dataTransfer?.types || [])].includes(LINK_TYPE), rowAt = (e) => e.target.closest?.("[data-item]");
   const clear = () => [el, ...el.querySelectorAll(".drop-on")].forEach((x) => x.classList.remove("drop-on"));
-  el.ondragover = (e) => { if (!isLink(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "link"; clear(); (rowAt(e) || el).classList.add("drop-on"); };
-  el.ondragleave = (e) => { if (!el.contains(e.relatedTarget)) clear(); };
-  el.ondrop = (e) => {
+  el.addEventListener("dragover", (e) => { if (!isLink(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "link"; clear(); (rowAt(e) || el).classList.add("drop-on"); });
+  el.addEventListener("dragleave", (e) => { if (!el.contains(e.relatedTarget)) clear(); });
+  el.addEventListener("drop", (e) => {
     if (!isLink(e)) return;
     e.preventDefault(); e.stopPropagation(); clear();
     const action = e.dataTransfer.getData(LINK_TYPE), pl = P().playlists.find((x) => x.id === id), at = rowAt(e) ? Number(rowAt(e).dataset.item) : pl.items.length;
@@ -10631,7 +10636,7 @@ function bindPlaylistDrop(el, id) {
     if (pl.items.length >= PL_MOST) return sayNote(t("limit_reached", { n: PL_MOST }));
     commit((p) => { p.playlists.find((x) => x.id === id).items.splice(at, 0, action.replace(/^\w+:/, "")); });
     sayNote(t("pl_added", { x: actionLabel(action), p: pl.name || id, n: at + 1 }), true);
-  };
+  });
 }
 function linkLabel(action) {
   const [kind, id, n] = action.split(":");
