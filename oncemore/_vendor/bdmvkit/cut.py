@@ -146,7 +146,10 @@ def cut_clip(clip, clpi, first, end, out, progress=None):
 
     * the last program association and map tables before it are put in front;
     * packets that go on with something begun before the part are left out,
-      and a picture subtitle's until one begins with its composition;
+      and a picture subtitle's until one begins with its composition (so a
+      subtitle that began before that key frame is not in the part, though it
+      would still be on the screen: as when a player jumps to that key frame.
+      To have it, let the part start before the subtitle does);
     * what the end breaks off (a sound frame's PES packet, a subtitle's
       segment) becomes null packets;
     * null packets fill the last aligned unit.
@@ -158,6 +161,9 @@ def cut_clip(clip, clpi, first, end, out, progress=None):
     info = read_clpi(clpi)
     check_size(clip, info)
     check_sequences(clip, info)
+    if not 0x10 <= info.pmt_pid < NULL_PID:
+        raise BdmvError(f"{clip}: its clip information has the program map table at PID {info.pmt_pid:#06x}, where "
+                        "none can be (0x0010 to 0x1ffe)")
     if not info.start <= first < end <= info.end:
         raise BdmvError(f"{clip}: the part from {first} to {end} (45 kHz) is not within the clip, which "
                         f"goes from {info.start} to {info.end}")
