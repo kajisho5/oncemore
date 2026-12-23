@@ -15,7 +15,19 @@ Measured on 2026-12-23 on GitHub's Linux machines, Python 3.11.18, with
 | memory, after edits | 103 MB | 24 MB | |
 | the app's flow chart | 7.8 ms | 30.8 ms | **slower** |
 
-The parts that gained most: subtitle pictures 43.1×, pop-up menus 26.8×,
-printables 16.7×, menu rendering 11.9×. Least: project files 1.6×, image
-writing 1.3×, and the layer break, 0.7×, where most of the time went into
-reading the test's own data.
+The parts that gained most: subtitle pictures 43.1×, update check 42.2×, pop-up menus 26.8×, printables 16.7×, command texts 13.0×, menu rendering 11.9×.
+The least: PNG 1.5×, font check 1.5×, scene detection 1.4×, image writing 1.3×, layer break 0.7×
+(the last is slower in Rust).
+
+## An hour of sound or picture, passed through
+
+| | size | Python | Rust | |
+|---|---|---|---|---|
+| 24-bit 96 kHz stereo | 2113 MB | 12.33 s | 19.78 s | **slower** (0.6×) |
+| 24-bit 48 kHz stereo | 1056 MB | 1.62 s | 0.19 s | 8.5× |
+| 16-bit 48 kHz stereo | 704 MB | 0.91 s | 0.12 s | 7.6× |
+| film ES, patch_file | 2050 MB | 20.1 s | 2.09 s | 9.6× |
+| 29.97p PS, progressive | 2379 MB | 28.16 s | 4.71 s | 6.0× |
+
+The first line was 5.1× faster in Rust with a third as much sound (704 MB,
+1.79 s and 0.35 s); why the long one is slower is not known.
