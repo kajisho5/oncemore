@@ -44,6 +44,22 @@ thread_local! {
     static LAST: RefCell<Option<Made>> = const { RefCell::new(None) };
 }
 
+thread_local! {
+    static READ: RefCell<Option<(String, String)>> = const { RefCell::new(None) };
+}
+
+/// A job read this project file: its text is what the job builds, whatever is changed in the app meanwhile.
+pub fn began(path: &str) {
+    let text = std::fs::read_to_string(path).ok();
+    READ.with(|r| *r.borrow_mut() = text.map(|t| (path.to_string(), t)));
+}
+
+/// The text of a project file, as it was when this thread's job read it.
+pub fn text_of(path: &str) -> Option<String> {
+    let kept = READ.with(|r| r.borrow().as_ref().filter(|r| r.0 == path).map(|r| r.1.clone()));
+    kept.or_else(|| std::fs::read_to_string(path).ok())
+}
+
 /// The note of the build this thread made last; it is gone then.
 pub fn take() -> Option<Made> {
     LAST.with(|l| l.borrow_mut().take())
@@ -63,7 +79,7 @@ fn is_nav(pack: &[u8]) -> bool {
 }
 
 /// packs spread over a program stream: pictures' alone, for the others may be muxed again
-fn of_dvd(path: &str) -> Option<Encoded> {
+pub(super) fn of_dvd(path: &str) -> Option<Encoded> {
     let mut f = File::open(path).ok()?;
     let bytes = f.metadata().ok()?.len();
     let n = bytes / 2048;
@@ -87,7 +103,7 @@ fn of_dvd(path: &str) -> Option<Encoded> {
 }
 
 /// packets of the picture spread over a clip
-fn of_clip(path: &str) -> Option<Encoded> {
+pub(super) fn of_clip(path: &str) -> Option<Encoded> {
     let mut f = File::open(path).ok()?;
     let bytes = f.metadata().ok()?.len();
     let n = bytes / 192;
