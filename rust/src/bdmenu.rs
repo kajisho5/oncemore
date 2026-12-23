@@ -430,6 +430,8 @@ pub fn decoration_buttons(
 
 /// STILL_SECONDS: a still menu's clip; the playlist holds its last picture
 pub const STILL_SECONDS: f64 = 1.0;
+/// ACQUISITION_POINT: composition_state of the buttons repeated for a player that comes in there
+const ACQUISITION_POINT: u8 = 0x40;
 
 /// The commands a menu's button runs (bluray.Nav's `button`, or a pop-up's own).
 pub type Commands<'c> = &'c mut dyn FnMut(&crate::model::Button) -> Result<Vec<Vec<u8>>>;
@@ -451,8 +453,40 @@ fn shape_in(c: &Json, shape: &[u8]) -> Result<Option<Vec<u8>>> {
     Ok(Some(out))
 }
 
+/// again_at(sup, seconds): the buttons `sup` (igs.ig_stream) once more,
+/// `seconds` into the clip, as an acquisition point: all of them again for a
+/// player that comes in there, and nothing new for one that plays on
+fn again_at(sup: &[u8], seconds: f64) -> Vec<u8> {
+    let pts = (py::round_i(seconds * 90000.0) as u32).to_be_bytes();
+    let (mut out, mut i) = (Vec::with_capacity(sup.len()), 0);
+    while i < sup.len() {
+        // ("PG", its two times, its kind, its length)
+        let end = i + 13 + u16::from_be_bytes([sup[i + 11], sup[i + 12]]) as usize;
+        let mut segment = sup[i..end].to_vec();
+        segment[2..6].copy_from_slice(&pts);
+        if segment[10] == bdmvkit::igs::ICS {
+            segment[13 + 7] = ACQUISITION_POINT; // (after the frame's size and rate, and the composition's number)
+        }
+        out.extend(segment);
+        i = end;
+    }
+    out
+}
+
+/// loop_start(menu, rate): when the buttons of a menu that repeats from its
+/// loop point come (again): half a picture after its key frame, the first
+/// picture at or after the loop point (encode.key_frame_list). A repeat
+/// reads the clip from that key frame on, so what lies before it is not seen
+/// again (§519)
+fn loop_start(menu: &Menu, (num, den): (i64, i64)) -> f64 {
+    let at = crate::encode::key_frame_list(&[menu.loop_point]).parse::<f64>().unwrap_or(0.0);
+    let us = py::round_i(at * 1_000_000.0);
+    let picture = -((-us * num).div_euclid(den * 1_000_000));
+    (picture as f64 + 0.5) * den as f64 / num as f64
+}
+
 /// ig_stream(menu, geoms, canvas, commands, frame_rate, follow_selection,
-/// look): the menu's buttons as an IG stream (.sup layout), made by
+/// look, again): the menu's buttons as an IG stream (.sup layout), made by
 /// bdmvkit's igs.ig_stream from each button's state pictures
 #[allow(clippy::too_many_arguments)]
 pub fn ig_stream(
@@ -463,6 +497,7 @@ pub fn ig_stream(
     frame_rate: i64,
     follow_selection: bool,
     look: Option<&[u8]>,
+    again: Option<f64>,
 ) -> Result<Vec<u8>> {
     use bdmvkit::igs;
     let ids: Vec<&str> = geoms.iter().map(|g| g.id.as_str()).collect();
@@ -530,15 +565,24 @@ pub fn ig_stream(
             buttons.extend(decoration_buttons(l, &rects, canvas.width, canvas.height, &home)?);
         }
     }
-    let o = igs::Options {
-        frame_rate,
-        default: default.as_deref(),
-        popup: look.is_some(),
-        button_offset: menu.button_offset.f() as i64,
-        follow_selection,
-        size: (canvas.width, canvas.height),
+    let made = |follow_selection| {
+        let o = igs::Options {
+            frame_rate,
+            default: default.as_deref(),
+            popup: look.is_some(),
+            button_offset: menu.button_offset.f() as i64,
+            follow_selection,
+            size: (canvas.width, canvas.height),
+        };
+        igs::ig_stream(&buttons, &o)
     };
-    match igs::ig_stream(&buttons, &o) {
+    let both = made(follow_selection).and_then(|mut first| {
+        if let Some(t) = again {
+            first.extend(again_at(&made(true)?, t));
+        }
+        Ok(first)
+    });
+    match both {
         Ok(v) => Ok(v),
         Err(e) => {
             let e = crate::bluray::bd_error(e);
@@ -584,7 +628,7 @@ pub fn popup_stream(mb: &mut crate::menu::MenuBuilder, menu: &Menu, commands: Co
         );
     }
     let sup = join(&mb.work, &format!("{}.popup.sup", menu.id));
-    let data = ig_stream(menu, &geoms, &canvas, commands, frame_rate, false, Some(&look))?;
+    let data = ig_stream(menu, &geoms, &canvas, commands, frame_rate, false, Some(&look), None)?;
     crate::pyos::write(&sup, &data)?;
     Ok(sup)
 }
@@ -613,9 +657,15 @@ pub fn encode_menu(
     let fps = disc.fps();
     let video = disc.bluray_video.as_str().map_or_else(|| disc.bluray_video.to_str(), str::to_string);
     let (_, frame_rate) = bluray::bd_format(fps, &video)?;
+    let (num, den) = bluray::bd_fps(fps, &video);
+    let still = plays_still(menu);
+    let held = still || menu.still;
+    // a repeat from the loop point reads the clip from there: the buttons come
+    // there again, or there only (buttons_at_loop)
+    let again = (menu.loop_point != 0.0 && !held).then(|| loop_start(menu, (num, den)));
     let sup = join(&mb.work, &format!("{}.ig.sup", menu.id));
     let follow = mb.p.entry_buttons()?.iter().any(|(k, _)| *k == menu.id);
-    let data = ig_stream(menu, &geoms, &canvas, commands, frame_rate, follow, None)?;
+    let data = ig_stream(menu, &geoms, &canvas, commands, frame_rate, follow, None, again.filter(|_| !menu.buttons_at_loop))?;
     crate::pyos::write(&sup, &data)?;
     let some = |p: &Option<String>| p.as_deref().filter(|x| !x.is_empty()).map(str::to_string);
     let music = match some(&menu.audio) {
@@ -625,10 +675,7 @@ pub fn encode_menu(
             _ => None,
         },
     };
-    let still = plays_still(menu);
-    let held = still || menu.still;
     let dur = if still { STILL_SECONDS } else { mb.menu_duration(menu)? };
-    let (num, den) = bluray::bd_fps(fps, &video);
     let made = disc.uhd.as_ref().map(|_| crate::uhd::Made::plain((num, den), crate::uhd::menu_range(&disc, menu)));
     let mut finish = match &made {
         None => "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1".to_string(),
@@ -675,8 +722,8 @@ pub fn encode_menu(
         audio = vec!["-c:a".into(), "ac3".into(), "-b:a".into(), "192000".into(), "-ac".into(), "2".into(), "-streamid".into(),
                      format!("1:{AUDIO_PID}")];
     }
-    if menu.buttons_at_loop && !still {
-        inputs.extend(["-itsoffset".into(), fixed(menu.loop_point)]);
+    if let Some(t) = again.filter(|_| menu.buttons_at_loop) {
+        inputs.extend(["-itsoffset".into(), py::fixed(t, 4)]);
     }
     inputs.extend(["-f".into(), "sup".into(), "-i".into(), sup.clone()]);
     maps.extend(["-map".into(), format!("{n}:0")]);
