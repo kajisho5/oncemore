@@ -106,8 +106,8 @@ class TestProject(unittest.TestCase):
         self.assertEqual(texts[0], texts[1])
 
 
-def frame_of(b, stroke):
-    t, pic = b.thumb, min(4, stroke + 1)
+def frame_of(b, pic):
+    t = b.thumb
     return ("frame", (t.x - pic, t.y - pic, t.x + t.w + pic, t.y + t.h + pic))
 
 
@@ -117,13 +117,14 @@ class TestHighlights(unittest.TestCase):
         self.dir = tempfile.mkdtemp(prefix="oncemore-389-")
         self.addCleanup(shutil.rmtree, self.dir, True)
 
-    def check(self, p, menu_id="chapters"):
+    def check(self, p, menu_id="chapters", grown=1):
+        """grown: how much larger than a DVD's the frame is that the menu is drawn on."""
         m = p.menu(menu_id)
         geoms = menu_mod.MenuBuilder(p, self.dir).layout(m)
         for g, b in zip(geoms, m.buttons):
             if b.thumb:
                 # (the frame round the picture alone: no letters, no label frame)
-                self.assertEqual(g.shape, [frame_of(b, g.stroke)], b.id)
+                self.assertEqual((g.stroke, g.shape), (round(3 * grown), [frame_of(b, round(4 * grown))]), b.id)
                 f = g.shape[0][1]
                 self.assertTrue(g.rect[0] < f[0] and g.rect[1] < f[1]
                                 and g.rect[2] > f[2] and g.rect[3] > f[3], (g.rect, f))
@@ -136,7 +137,7 @@ class TestHighlights(unittest.TestCase):
 
     def test_blu_ray(self):
         p = bdmenu.hd_project(build(chaptered(labels=False), self.dir), lambda path: {})
-        m, geoms = self.check(p)
+        m, geoms = self.check(p, grown=1080 / 480)            # (§532)
         self.assertEqual(p.disc.width, 1920)
         self.assertGreater(pictures(m)[0].thumb.w, 400)
 
