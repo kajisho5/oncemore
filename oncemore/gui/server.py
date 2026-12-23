@@ -1213,7 +1213,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def body_json(self):
         n = int(self.headers.get("Content-Length") or 0)
-        body, long = schemalite.loads(self.rfile.read(n) or b"{}")
+        try:
+            body, long = schemalite.loads(self.rfile.read(n) or b"{}")
+        except RecursionError:
+            # (how deep Python reads hangs on how deep it is itself: a text nested 900 times is read or not)
+            raise ValueError("the request is nested too deep") from None
         if long:
             # (an integer of more digits than Python reads: named, as the
             # project's checks name a number too large; §397)

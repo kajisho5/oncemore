@@ -7,6 +7,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import unittest
 from unittest import mock
 
@@ -15,6 +16,9 @@ from oncemore import tools
 from .engine20 import Case
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import recipe  # noqa: E402
+
 FONTS = os.path.join(ROOT, "oncemore", "fonts")
 with open(os.path.join(ROOT, "oncemore", "designs.json"), encoding="utf-8") as f:
     DESIGNS = [d["id"] for d in json.load(f)["designs"]]
@@ -436,12 +440,10 @@ class Shipped(unittest.TestCase):
             self.assertIn("Open Font License", f.read())
 
     def test_a_change_of_what_draws_a_menu_makes_the_disc_anew(self):
-        """Every module `compose` draws with is part of the name a finished disc is kept under."""
-        with open(os.path.join(ROOT, "rust", "src", "prodenv.rs"), encoding="utf-8") as f:
-            signed = f.read()
+        """Every module `compose` draws with is one whose change asks for a look at what the cache keeps (§531)."""
         with open(os.path.join(ROOT, "rust", "src", "menu.rs"), encoding="utf-8") as f:
             self.assertIn("fades::", f.read())
-        self.assertIn('include_str!("fades.rs")', signed)
+        self.assertIn("fades", recipe.MODULES)
 
 
 if __name__ == "__main__":

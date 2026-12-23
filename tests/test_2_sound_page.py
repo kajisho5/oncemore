@@ -212,6 +212,8 @@ class Music(Pages):
             row = lambda name: page.locator(f'#sidebar .media-item[data-media="media/{name}"]')
 
             def put(name, lane, second):
+                row(name).wait_for()               # (the lists are drawn anew after an answer: seen first, then measured)
+                page.locator(f"#tl {lane}").first.wait_for()
                 a, b = row(name).bounding_box(), page.locator(f"#tl {lane}").first.bounding_box()
                 x = page.evaluate("(s) => document.querySelector('#tl-ruler').getBoundingClientRect().left + s * S.tl.pps", second)
                 page.mouse.move(a["x"] + 40, a["y"] + a["height"] / 2)

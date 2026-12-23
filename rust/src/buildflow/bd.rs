@@ -138,6 +138,8 @@ impl<'e> Build<'e> {
         popup: Option<&str>,
     ) -> Result<(Json, String)> {
         let vbps = self.max_bps(t)?;
+        // (1.6 names the title before it asks for the hardware: the parity tests compare the order of what is asked)
+        let first = if crate::contract::as_1_6() { Some(self.title_key_of(p, t, info, &vbps, fast, false)?) } else { None };
         let hardware = self.bd_hw(t)?;
         let mut kv = vec![("frame", frame_of(p, t))];
         if not_crf(&p.disc.bluray_quality) {
@@ -156,7 +158,10 @@ impl<'e> Build<'e> {
             kv.push(("average", int(fit::hardware_average(plan, &vbps))));
         }
         let key = self.kept_as(p, |b| {
-            let title = b.title_key_of(p, t, info, &vbps, fast, false)?;
+            let title = match &first {
+                Some(x) => x.clone(),
+                None => b.title_key_of(p, t, info, &vbps, fast, false)?,
+            };
             b.cache_key("bluray-title", [vec![("title", Json::Str(title))], kv.clone()].concat())
         })?;
         Ok((vbps, key))
