@@ -167,6 +167,16 @@ class WholeDisc(Case):
         self.build(d, disc=None, **env)
         self.assertEqual(self.passes(told()).count("2"), 0)
 
+    def test_the_room_for_the_notes_goes_by_the_titles_own_pictures(self):
+        """Film on a disc of 29.97 pictures a second has 23.976 to take notes of, not 29.97."""
+        def needed(fit):
+            d = self.project(fit=fit)
+            r = self.cli("build", d, "-o", os.path.join(d, "out"), "--format", "bluray", "--json", ok=False,
+                         ONCEMORE_TEST_BD_CAPACITY=str(DISC), ONCEMORE_TEST_FREE_SPACE="1000")
+            return next(e["needed"] for e in map(json.loads, r.stdout.splitlines()) if e.get("problem") == "no_space")
+        # (what one picture takes: bdfit::NOTES)
+        self.assertAlmostEqual((needed("disc") - needed(None)) / (2 * 120 * 68 + 200), 18 * 24000 / 1001, delta=2)
+
     # -- it fits
     def test_one_pass_when_it_fits(self):
         env, told = self.tools()
