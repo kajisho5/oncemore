@@ -226,7 +226,7 @@ pub fn test_project(fmt: &str, standard: &str, aspect: &str, second: &str, versi
         ("title_key", st("menu:main")),
     ];
     if !dvd {
-        disc.push(("format", st(fmt)));
+        disc.push(("format", st(if fmt == "uhd" { fmt } else { "bluray" })));
         if fmt == "uhd" {
             // (one title of each kind of colour: how the TV changes over is to be seen)
             if let Some(Json::Obj(t)) = titles.get_mut(1) {
