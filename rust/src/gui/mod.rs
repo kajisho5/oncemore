@@ -20,12 +20,15 @@ pub mod run;
 pub mod sys;
 // what 2.0 added (§491)
 // picture
+pub mod picture;
 // sound
+pub mod sound;
 // menus
 // look
 // check
 // reopen
 // encode
+pub mod encode;
 // avchd
 // uhd
 // speed
@@ -672,7 +675,7 @@ fn route(app: &Arc<App>, conn: &mut Conn, req: &Request) {
     if token.is_empty()
         && !ctx.query.is_empty()
         && (method == "GET" || method == "HEAD")
-        && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?"]
+        && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?", "/api/sound_preview?", "/api/title_frame?"]
             .iter()
             .any(|p| req.path.starts_with(p))
     {

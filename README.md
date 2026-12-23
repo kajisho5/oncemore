@@ -247,6 +247,15 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   one sound track, encoded again: a title with more sound tracks, angles,
   its AC-3 copied or DTS sound is asked about first, naming what goes. An
   in or out that is not a time is refused, as a title's start and end are.
+* **The picture**: under a title's picture, *Adjust picture* (Timeline > Adjust picture) turns
+  and mirrors it and changes its brightness, contrast, colour strength, warmth and tint, for the
+  whole title, one clip of it or one angle. *Crop* takes its edges off; *Find black bars* finds the bars that
+  were recorded with it. The Monitor shows the picture the disc gets, and *Use for other titles…*
+  gives it to the others.
+* **Text and pictures over a title**: *＋ Text* and *＋ Picture* under a title's picture put a
+  caption or a logo over the video. Move it, take a corner to make it larger, double-click a text
+  to type; the *Text and pictures* track of the timeline sets when it comes, goes and fades. A
+  title used as it was recorded asks once whether it may be encoded for this.
 * **Start and end**: under a title's picture, *Set start here* and *Set end
   here* (or Timeline > Set start / end at playhead, or typed times) keep only
   the part of the recording between them — the empty stage before and after
@@ -1222,6 +1231,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, the fields of an interlaced, 50p or 59.94p source kept; film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
 | `bluray.quality` | 1–51: the Blu-ray titles' quality (x264 CRF; lower is better and bigger; 0 is lossless, which the High profile of Blu-ray video does not take; under about 16 the titles grow a lot for little to see, over about 28 the picture shows blocks, and the app says so under the field: §315). The disc's size still caps the rate, so a long show may get less than it asks for; a fast build uses 24; menus keep 19 | `19` |
 | `bluray.end_black` | whole seconds from 0: black after each title that goes on to a menu or stops. A set-top player was seen to leave a show of 8 Mbit/s 17 s before its end, probably because it goes on when it has read the title to its end and drops what it has not shown yet; with the black there, it is the black that is dropped. It is nearly as much data as a Blu-ray lets pass, about 5 MB a second, once for all the titles alike. `0`: none (§488) | `8` |
+| `bluray.fit` | `disc`: a long disc is used whole. The busiest scenes get up to 40 Mbit/s, and when the titles do not all fit they are encoded a second time, each to the same part of what it took (up to about twice the time). A disc that all fits on is made in one pass. `peak`: one pass, with one ceiling for every scene so that the disc cannot run over. The app writes `disc` in new Blu-ray projects. Not for AVCHD, 4K or a fast build (2.0, DECISIONS §501) | `peak` |
 | `bluray.hardware_encoder` | `true`: the titles' picture is encoded by the Mac's hardware encoder (ffmpeg's `h264_videotoolbox`, when the ffmpeg in use has it: `ffmpeg -encoders`), which is faster. It has none of x264's Blu-ray settings, so oncemore asks it for High profile level 4.1, a key frame at least every second and at each chapter, no B-frames, an average of 3/4 of the peak rate with the peak as its limit (not `quality`), and reads each title back: one that is not Blu-ray video (profile, level, frame, key frames, rate) stops the build, and fewer than x264's 4 slices a picture is a warning. Only progressive pictures use it (1080p 23.976 film, 720p); a 1080i title, a copied picture and an ffmpeg without it use x264, with a warning. Menus always use x264 | `false` |
 | `web.height` | `480` \| `720` \| `1080`: the web version's titles, in lines (the width follows the aspect). `1080` only from a source of 1080 lines or more; a smaller one gets 720 | `720` |
 | `web.quality` | 1–51: the web version's quality (x264 CRF; lower is better and bigger; as `bluray.quality`, §315); a fast build uses 26 | `21` |
@@ -1256,8 +1266,11 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `picture` | a still shown for the whole title when its `source` is a sound file (music); without it the screen is black | none |
 | `fit` | `fit` \| `fill`: a picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). `fit` shows all of it with bars around; `fill` scales it up to fill the frame and crops the edges. DVD, Blu-ray, the web version and the menu thumbnails of the title; still pictures among its `clips` follow it unless they have their own `fit`. Not for a slideshow (it has its own) | `fit` |
 | `background_color` | `#RRGGBB`: the colour of the bars of `fit` | black |
+| `adjust`, `rotate`, `flip` | the title's own picture (2.0): `adjust` `{crop: {x, y, w, h}, brightness, contrast, saturation, warmth, tint}` (`crop` in fractions of the recording's picture; `warmth` and `tint` -1 to 1), `rotate` 90 \| 180 \| 270, `flip` `horizontal` \| `vertical` \| `both` \| `none`. A clip of `clips` can have its own over the title's | none |
+| `angle_looks[]` | an angle's own picture (2.0): `{adjust, rotate, flip}` for each of `angles`, the first being angle 2's; what one leaves out is the title's | none |
+| `overlays[]` | text and pictures over the title (2.0), the last in front: `{text or file, x, y, start, end, fade_in, fade_out, opacity, rotate, flip, hidden}` with the keys of a menu's text (`size`, `color`, `font`, `outline`, …) or, for a picture, `w`, `h`, `adjust`. Places are on the menus' grid (720 × 480 or 576), times the title's. The title is encoded for it | none |
 | `tone_map` | a phone's HDR recording (HLG or PQ, BT.2020) is tone-mapped to SDR BT.709 for the DVD, the Blu-ray, the web version and the thumbnails, so it does not look washed out (ffmpeg's `zscale`, from zimg; an ffmpeg without it only converts the colours, with a warning). `false`: converted as any other picture. Other video is not touched | `true` |
-| `transcode` | `false`: the source already is DVD video (MPEG-2 at the disc's frame size and rate or NTSC 23.976 film, the disc's aspect, at most 9.8 Mbit/s) and its picture goes on the disc as it is; the sound is still made to the title's settings, chapters start at key frames of the source (GOP starts), not exactly at their times. On a Blu-ray the same setting copies an H.264 picture that already is Blu-ray video (High or Main profile up to level 4.1, 4:2:0, 1920x1080 square pixels or 1440x1080 with 4:3 pixels as AVCHD cameras record, 23.976 progressive or 25 / 29.97 as 1080i: coded for fields, or whole frames, whose headers then say 1080i while the picture's data stays as it is; on a `720` disc 1280x720 at 50 / 59.94, a key frame at least every second, at most 40 Mbit/s); any other picture is encoded with a warning saying why | `true` |
+| `transcode` | `false`: the source already is DVD video (MPEG-2 at the disc's frame size and rate or NTSC 23.976 film, the disc's aspect, at most 9.8 Mbit/s) and its picture goes on the disc as it is; the sound is still made to the title's settings, chapters start at key frames of the source (GOP starts), not exactly at their times. On a Blu-ray the same setting copies an H.264 picture that already is Blu-ray video (High or Main profile up to level 4.1, 4:2:0, 1920x1080 square pixels or 1440x1080 with 4:3 pixels as AVCHD cameras record, 23.976 progressive or 25 / 29.97 as 1080i: coded for fields, or whole frames, whose headers then say 1080i while the picture's data stays as it is; on a `720` disc 1280x720 at 50 / 59.94, a key frame at least every second, at most 40 Mbit/s); any other picture is encoded with a warning saying why. `"auto"` (2.0, DECISIONS §502): the picture goes on as it is when that loses nothing (the file is right for the disc, no setting of the title changes the picture, and there is room), and is encoded otherwise; the app writes it for new titles and says which it is | `true` |
 | `audio.channels` | `2` (stereo, sources are down-mixed) \| `6` (5.1; with DTS, 5.1 or more). Left out, a surround source is warned about as it is mixed to stereo (§363) | `2` |
 | `end_action` | `menu:<id>` \| `title:<id>` \| `chapter:<title id>:<n>` \| `playlist:<id>` \| `playall` \| `lastmenu` (back to the menu shown last) \| `stop` | first-play menu, else `stop` |
 | `remote_menu` | menu the remote's Menu key opens during this title | first menu |
@@ -1764,6 +1777,41 @@ has the recording's one sound track: `in` / `out` cannot go with
 `audio_tracks`, `angles`, `audio.passthrough` (or DTS), `picture` or
 `transcode: false` (`trim_not_with`). A title without them is as before.
 
+### Music, a voice and fades over a title
+
+(2.0; the Mac app's engine)
+
+```jsonc
+"titles": [{
+  "id": "show", "source": "media/recital.mp4",
+  "audio": {
+    "music": [{ "file": "media/song.mp3", "start": 0, "volume_db": -12, "duck_db": 12, "repeat": true, "fade_out": 3 }],
+    "voice": [{ "file": "media/voice-1.flac", "start": "00:00:12", "duck_db": 9 }],
+    "speech": [[14.2, 31], [40, 52.5, 20]],  // where the music steps back; absent: found by itself
+    "own_db": -3,                             // the title's own sound; null: not heard
+    "denoise_db": 12                          // less hiss and hum
+  },
+  "fade": { "in": 1.5, "out": 3 }             // to black and to silence
+}]
+```
+
+| Field | Meaning | Default |
+|---|---|---|
+| `audio.music[]` | songs under the title: `{file, start, end, from, volume_db, duck_db, repeat, fade_in, fade_out}`. `start` and `end` are times of the title, `from` a time of the song. `duck_db`: how far it steps back where somebody speaks and under every voice (0: not at all) | none |
+| `audio.voice[]` | voices over the title: `{file, start, from, to, volume_db, duck_db, fade_in, fade_out}`. `duck_db`: how far the title's own sound goes down under it | none |
+| `audio.speech` | pairs of times where somebody speaks; a third number is how far the music goes down in that one place. Left out, the places are found in the title's own sound; `[]` is nobody | found |
+| `audio.own_db` | volume of the title's own sound; `null` for none of it | `0` |
+| `audio.denoise_db` | less steady noise, by at most so many dB (1 to 40; 6 a little, 12 normal, 20 strong) | off |
+| `audio.mix_tracks` | the sound tracks that get the music and the voices, from 1 | all |
+| `fade` | `{in, out, what}`: seconds at the title's start and end; `what` `both`, `picture` or `sound` | none |
+| `clips[].own_db`, `clips[].denoise_db` | the same for one joined clip | the title's |
+
+`start` and `end`, like a title's chapters, are times of the recording when the title has `in` and `out`.
+The volume moves down in a quarter of a second before the first word and comes back in 0.8 seconds after the
+last. `loudness` and `gain_db` work on the whole mix. A title whose sound is copied (`passthrough`, DTS) can have
+none of it; on a DVD a picture used as it is (`"transcode": false`) cannot fade, on a Blu-ray it is encoded for it.
+A title without these fields is made as before, to the byte.
+
 ### Audio tracks and subtitles
 
 ```jsonc
@@ -2108,8 +2156,9 @@ By hand:
   makes a disc that uses every feature a player has to get right: the menus
   and the remote's Menu and Title keys, chapters and a chapter menu, two
   sound tracks and two subtitle tracks, a 4:3 title, 5.1 sound that names
-  each speaker as it sounds, a motion menu with a loop point, and buttons
-  over a title (DVD) or a pop-up menu (Blu-ray). Every title says on screen
+  each speaker as it sounds, a motion menu with a loop point, buttons
+  over a title (DVD) or a pop-up menu (Blu-ray), and a title with its black
+  frame cut off, small letters and a logo that fades over it. Every title says on screen
   what you should see and hear. `TEST-CHECKLIST.md` beside the project lists
   what to press and what should happen (English and Japanese); build the
   image (`oncemore iso player-test -o player-test.iso`), burn it, follow the

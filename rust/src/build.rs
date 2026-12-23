@@ -13,6 +13,8 @@ use std::collections::HashSet;
 use crate::errors::{issue, raise, value_error, PyErr, Result};
 use crate::json::{self, py_eq, Json};
 use crate::labels::{Font, Measure};
+use crate::look::Look;
+use crate::titleoverlay::{TitleOverlay, What};
 use crate::model::*;
 use crate::navscript::{self, Stmt};
 use crate::project::{
@@ -900,6 +902,8 @@ impl Builder<'_> {
             hd: None,
             subtitle_style: Json::Null,
             layer_break: None,
+            // 2.0 encode
+            bluray_fit: bluray.get("fit").and_then(Json::as_str) == Some("disc"),
         };
         self.theme = items(&match dd.get("theme") {
             Some(v) if v.truthy() => v.clone(),
@@ -1514,6 +1518,32 @@ impl Builder<'_> {
             }
             json::set(&mut out, "buttons", Json::Arr(kept));
         }
+        if let Some(list) = t.get("overlays") {
+            // (one that begins before the kept part comes in part-way
+            // through; _at: where it stands in the project)
+            let mut kept = Vec::new();
+            for (j, ov) in arr_of(Some(list)).iter().enumerate() {
+                let mut o = items(ov);
+                // (0 is a time too: the beginning of the recording)
+                let time = |k: &str| (!matches!(getn(ov, k), Json::Null)).then(|| parse_time(&getn(ov, k))).transpose();
+                let (Ok(s), Ok(e)) = (time("start"), time("end")) else {
+                    kept.push(ov.clone());
+                    continue;
+                };
+                let s = s.unwrap_or(a);
+                if (b.is_some_and(|b| s >= b - eps) || e.is_some_and(|e| e <= a + eps && e > s)) && !truthy(ov, "hidden") {
+                    self.warnings.push(crate::titleoverlay::outside_time(&format!("{at}.overlays[{j}]")));
+                    continue;
+                }
+                json::set(&mut o, "start", Json::Float(py::round_to(s - a, 6)));
+                if let Some(e) = e {
+                    json::set(&mut o, "end", Json::Float(py::round_to(e - a, 6)));
+                }
+                json::set(&mut o, "_at", Json::Int(j as i64));
+                kept.push(Json::Obj(o));
+            }
+            json::set(&mut out, "overlays", Json::Arr(kept));
+        }
         if a != 0.0 && truthy(t, "subtitles") {
             let mut subs = Vec::new();
             for (j, sv) in arr_of(t.get("subtitles")).iter().enumerate() {
@@ -1542,6 +1572,7 @@ impl Builder<'_> {
             json::set(&mut o, "offset", Json::Float(off));
             json::set(&mut out, "captions", Json::Obj(o));
         }
+        self.sound_trimmed(&at.to_string(), &mut out, a, b);
         let source = out
             .iter()
             .find(|(k, _)| k == "source")
@@ -1554,6 +1585,156 @@ impl Builder<'_> {
         }
         json::set(&mut out, "clips", Json::Arr(vec![Json::Obj(clip)]));
         Ok(Json::Obj(out))
+    }
+
+    // -- 2.0 sound (soundmix.rs) ------------------------------------------------------------
+
+    /// The music, the voices and the places where somebody speaks of a title trimmed from `a` to `b`: their times
+    /// are the recording's, as the chapters' are; what begins before `a` begins before 0 (its start is skipped)
+    fn sound_trimmed(&mut self, at: &str, out: &mut Vec<(String, Json)>, a: f64, b: Option<f64>) {
+        let Some(Json::Obj(mut audio)) = out.iter().find(|(k, _)| k == "audio").map(|(_, v)| v.clone()) else { return };
+        let moved = |v: &Json| crate::soundmix::time_of(v).map_or(v.clone(), |x| Json::Float(py::round_to(x - a, 6)));
+        for key in ["music", "voice"] {
+            let Some(Json::Arr(pieces)) = audio.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone()) else { continue };
+            let mut kept = vec![];
+            for p in pieces {
+                let mut o = items(&p);
+                let (start, end) = (moved(&get_or(&p, "start", Json::Int(0))), p.get("end").map(moved));
+                if b.is_some_and(|b| start.f() >= b - a) || end.as_ref().is_some_and(|e| matches!(e, Json::Float(e) if *e <= 0.0)) {
+                    self.warnings.push(format!(
+                        "{at}.audio.{key}: {} is outside the kept part and is dropped",
+                        getn(&p, "file").to_str()
+                    ));
+                    continue;
+                }
+                json::set(&mut o, "start", start);
+                if let Some(e) = end {
+                    json::set(&mut o, "end", e);
+                }
+                kept.push(Json::Obj(o));
+            }
+            json::set(&mut audio, key, Json::Arr(kept));
+        }
+        if let Some(Json::Arr(places)) = audio.iter().find(|(k, _)| k == "speech").map(|(_, v)| v.clone()) {
+            // (the third is no time: how far the songs step back there)
+            let place = |p: &Json| arr_of(Some(p)).iter().enumerate().map(|(i, v)| if i < 2 { moved(v) } else { v.clone() }).collect();
+            let places = places.iter().map(|p| Json::Arr(place(p))).collect();
+            json::set(&mut audio, "speech", Json::Arr(places));
+        }
+        json::set(out, "audio", Json::Obj(audio));
+    }
+
+    /// The title's mix and its fades, checked: full paths, times in seconds (what soundmix::Mix and Fade read)
+    fn title_sound(&mut self, at: &str, t: &Json, audio: &Json, title: &mut Title) -> Result<()> {
+        let mut good = true;
+        let mut time = |b: &mut Self, w: &str, v: &Json| -> Result<Json> {
+            match crate::soundmix::time_of(v) {
+                Ok(x) => Ok(Json::Float(x)),
+                Err(e) if e.kind == "ValueError" => {
+                    b.err(w, &e.message);
+                    good = false;
+                    Ok(Json::Float(0.0))
+                }
+                Err(e) => Err(e),
+            }
+        };
+        let said = |id: &str| vec![kv("title", Json::str(id))];
+        let id = title.id.clone();
+        let mut mix: Vec<(String, Json)> = vec![];
+        for k in ["own_db", "denoise_db"] {
+            if let Some(v) = audio.get(k) {
+                mix.push(kv(k, v.clone()));
+            }
+        }
+        if let Some(Json::Arr(places)) = audio.get("speech") {
+            let mut out: Vec<Json> = vec![];
+            for (j, p) in places.iter().enumerate() {
+                let w = format!("{at}.audio.speech[{j}]");
+                let p = arr_of(Some(p));
+                let (a, b) = (time(self, &w, &p[0])?, time(self, &w, &p[1])?);
+                if b.f() <= a.f() {
+                    let text = format!("{w}: the end must be after the start.");
+                    self.code(&w, &text, "piece_order", vec![kv("where", Json::str(&w))]);
+                }
+                let mut place = vec![a, b];
+                if let Some(d) = p.get(2) {
+                    place.push(time(self, &w, d)?);
+                }
+                out.push(Json::Arr(place));
+            }
+            mix.push(kv("speech", Json::Arr(out)));
+        }
+        for key in ["music", "voice"] {
+            let mut out = vec![];
+            for (j, p) in arr_of(audio.get(key)).iter().enumerate() {
+                let w = format!("{at}.audio.{key}[{j}]");
+                let mut o = items(p);
+                let file = self.file(&format!("{w}.file"), &getn(p, "file"));
+                json::set(&mut o, "file", file.map_or(Json::Null, Json::Str));
+                for k in ["start", "end", "from", "to", "fade_in", "fade_out"] {
+                    if let Some(v) = p.get(k) {
+                        let v = time(self, &format!("{w}.{k}"), v)?;
+                        json::set(&mut o, k, v);
+                    }
+                }
+                let o = Json::Obj(o);
+                let n = |k: &str| o.get(k).map(Json::f);
+                for (first, last) in [("start", "end"), ("from", "to")] {
+                    if n(last).is_some_and(|e| e <= n(first).unwrap_or(0.0)) {
+                        let w = format!("{w}.{last}");
+                        self.code(&w, &format!("{w}: the end must be after the start."), "piece_order", vec![kv("where", Json::str(&w))]);
+                    }
+                }
+                out.push(o);
+            }
+            if !out.is_empty() {
+                mix.push(kv(key, Json::Arr(out)));
+            }
+        }
+        let clips = arr_of(t.get("clips"));
+        if clips.iter().any(|c| c.get("own_db").is_some() || c.get("denoise_db").is_some()) {
+            let own = |c: &Json| Json::Obj(items(c).into_iter().filter(|(k, _)| k == "own_db" || k == "denoise_db").collect());
+            mix.push(kv("clips", Json::Arr(clips.iter().map(own).collect())));
+        }
+        if let Some(Json::Arr(on)) = audio.get("mix_tracks") {
+            for (j, n) in on.iter().enumerate() {
+                if n.f() < 1.0 || n.f() > title.audio_tracks.len() as f64 {
+                    let more = [said(&id), vec![kv("n", n.clone())]].concat();
+                    let text = format!("Title \"{id}\" has no sound track {}.", n.to_str());
+                    self.code(&format!("{at}.audio.mix_tracks[{j}]"), &text, "mix_track_none", more);
+                }
+            }
+            mix.push(kv("mix_tracks", Json::Arr(on.clone())));
+        }
+        let mut fade: Vec<(String, Json)> = vec![];
+        if let Some(f) = t.get("fade") {
+            for k in ["in", "out"] {
+                if let Some(v) = f.get(k) {
+                    let v = time(self, &format!("{at}.fade.{k}"), v)?;
+                    if v.f() > 0.0 {
+                        fade.push(kv(k, v));
+                    }
+                }
+            }
+            if !fade.is_empty() {
+                fade.push(kv("what", get_or(f, "what", s("both"))));
+            }
+        }
+        if !good {
+            return Ok(());
+        }
+        let (mix, fade) = (Json::Obj(mix), Json::Obj(fade));
+        let mixes = crate::soundmix::Mix::read(Some(&mix)).is_some();
+        let f = crate::soundmix::Fade::read(Some(&fade));
+        if title.audio_passthrough && (mixes || f.of_sound()) {
+            let text = format!("Title \"{id}\": its sound is copied as it is, so nothing can be mixed into it. Choose AC-3 or LPCM without \"copy\".");
+            self.code(&format!("{at}.audio"), &text, "mix_copied", said(&id));
+        }
+        if mixes {
+            title.mix = mix;
+        }
+        title.fade = if f.fin + f.fout > 0.0 { fade } else { Json::Null };
+        Ok(())
     }
 
     fn title_audio(&self, t: &Json) -> Json {
@@ -1763,6 +1944,7 @@ impl Builder<'_> {
                 ));
             }
         }
+        let look = self.look(&at, t, &Look::default());
         let mut show: Option<Slideshow> = None;
         let mut clips: Vec<Clip> = Vec::new();
         let given = ["source", "slideshow", "clips"]
@@ -1812,6 +1994,7 @@ impl Builder<'_> {
                     fit: Json::Null,
                     transition: s("cut"),
                     transition_duration: 0.5,
+                    look: self.look(&cw, c, &look),
                 };
                 if is_image(&str_of(&src)) {
                     if has(c, "in") || has(c, "out") {
@@ -2044,6 +2227,7 @@ impl Builder<'_> {
             chapter_posters: posters,
             scan: get_or(t, "scan", s("auto")),
             transcode: get_or(t, "transcode", Json::Bool(true)),
+            auto: false,
             picture,
             clips: clips.clone(),
             clip_chapters: !clips.is_empty() && !has(t, "chapters"),
@@ -2071,7 +2255,13 @@ impl Builder<'_> {
             audio_peak_bps: Json::Int(0),
             lpcm_depth: 16,
             lpcm_dither: None,
+            look,
+            mix: Json::Null,
+            fade: Json::Null,
+            angle_looks: vec![],
+            overlays: self.overlays(&at, t)?,
         };
+        self.title_sound(&at, t, &audio, &mut title)?;
         let changed: Vec<&str> = ["delay_ms", "gain_db", "loudness"]
             .into_iter()
             .filter(|k| truthy(&audio, k))
@@ -2098,6 +2288,12 @@ impl Builder<'_> {
                 angles.push(self.file(&format!("{at}.angles[{j}]"), a));
             }
             title.angles = angles;
+            title.angle_looks = arr_of(t.get("angle_looks"))
+                .iter()
+                .take(title.angles.len())
+                .enumerate()
+                .map(|(j, l)| self.look(&format!("{at}.angle_looks[{j}]"), l, &title.look))
+                .collect();
             if !clips.is_empty() || show.is_some() {
                 self.err(
                     &format!("{at}.angles"),
@@ -2551,6 +2747,108 @@ impl Builder<'_> {
         }))
     }
 
+    /// A title's or a clip's own picture, over `under` (2.0, DECISIONS §492).
+    fn look(&mut self, at: &str, spec: &Json, under: &Look) -> Look {
+        self.adjust(&format!("{at}.adjust"), &getn(spec, "adjust"));
+        let look = under.over(spec);
+        if has(spec, "rotate") && getn(spec, "rotate").f() % 90.0 != 0.0 {
+            self.code(
+                &format!("{at}.rotate"),
+                "a title's picture turns by 90, 180 or 270 degrees",
+                "picture_turn",
+                vec![],
+            );
+        }
+        look
+    }
+
+    /// Text and pictures over a title (2.0, DECISIONS §492); hidden ones are
+    /// looked at and left out.
+    fn overlays(&mut self, title: &str, t: &Json) -> Result<Vec<TitleOverlay>> {
+        let mut out = vec![];
+        let (grid, wide, font) = (self.disc().height(), self.disc().aspect.clone(), self.disc().font.clone());
+        let aspect = opt_str(&getn(t, "aspect")).filter(|a| !a.is_empty()).unwrap_or(wide);
+        for (j, o) in arr_of(t.get("overlays")).iter().enumerate() {
+            let at = format!("{title}.overlays[{}]", o.get("_at").map_or(j as i64, |x| x.f() as i64));
+            if has(o, "text") == has(o, "file") {
+                self.code(&at, "give a text or a picture (text or file), one of the two", "overlay_what", vec![]);
+                continue;
+            }
+            let mut time = |k: &str| match o.get(k) {
+                None | Some(Json::Null) => None,
+                // (a trimmed title's are numbers, before 0 too)
+                Some(v @ (Json::Float(_) | Json::Int(_))) => Some(v.f()),
+                Some(v) => match parse_time(v) {
+                    Ok(x) => Some(x),
+                    Err(e) => {
+                        self.err(&format!("{at}.{k}"), &e.message);
+                        None
+                    }
+                },
+            };
+            let (start, end) = (time("start").unwrap_or(0.0), time("end"));
+            if end.is_some_and(|e| e <= start) {
+                self.code(&format!("{at}.end"), "it ends before it starts", "overlay_time", vec![]);
+            }
+            let (x, y) = (getn(o, "x"), getn(o, "y"));
+            let what = if has(o, "text") {
+                let style = self.style(&at, o)?;
+                What::Text(Text {
+                    text: getn(o, "text"),
+                    x,
+                    y,
+                    size: get_or(o, "size", Json::Int(30)),
+                    color: get_or(o, "color", s("#FFFFFF")),
+                    style,
+                    align: get_or(o, "align", s("left")),
+                    line_spacing: get_or(o, "line_spacing", Json::Int(0)),
+                    page: Json::Int(0),
+                    width: getn(o, "width"),
+                    height: getn(o, "height"),
+                    vertical: truthy(o, "vertical"),
+                    underline: truthy(o, "underline"),
+                    strikethrough: truthy(o, "strikethrough"),
+                    animate: None,
+                })
+            } else {
+                let (rotate, flip) = Self::transform(o)?;
+                if !has(o, "w") {
+                    self.code(&format!("{at}.w"), "a picture over a title needs its width", "overlay_width", vec![]);
+                }
+                What::Picture(Picture {
+                    file: self.file(&format!("{at}.file"), &getn(o, "file")),
+                    x,
+                    y,
+                    w: getn(o, "w"),
+                    h: getn(o, "h"),
+                    opacity: Json::Int(1),
+                    rotate,
+                    flip,
+                    page: Json::Int(0),
+                    adjust: self.adjust(&format!("{at}.adjust"), &getn(o, "adjust")),
+                    animate: None,
+                })
+            };
+            if truthy(o, "hidden") {
+                continue;
+            }
+            let num = |k: &str, d: f64| o.get(k).map_or(d, Json::f);
+            out.push(TitleOverlay {
+                what,
+                start,
+                end,
+                fade_in: num("fade_in", 0.0),
+                fade_out: num("fade_out", 0.0),
+                opacity: num("opacity", 1.0),
+                font: font.clone(),
+                grid,
+                aspect: aspect.clone(),
+                at,
+            });
+        }
+        Ok(out)
+    }
+
     fn adjust(&mut self, at: &str, spec: &Json) -> Option<Adjust> {
         if !spec.truthy() {
             return None;
@@ -2582,11 +2880,15 @@ impl Builder<'_> {
             brightness: get_or(spec, "brightness", Json::Float(0.0)),
             contrast: get_or(spec, "contrast", Json::Float(1.0)),
             saturation: get_or(spec, "saturation", Json::Float(1.0)),
+            warmth: get_or(spec, "warmth", Json::Float(0.0)).f(),
+            tint: get_or(spec, "tint", Json::Float(0.0)).f(),
         };
         let plain = a.crop.is_none()
             && py_eq(&a.brightness, &Json::Float(0.0))
             && py_eq(&a.contrast, &Json::Float(1.0))
-            && py_eq(&a.saturation, &Json::Float(1.0));
+            && py_eq(&a.saturation, &Json::Float(1.0))
+            && a.warmth == 0.0
+            && a.tint == 0.0;
         if plain {
             None
         } else {

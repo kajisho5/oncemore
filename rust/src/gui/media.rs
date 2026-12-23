@@ -41,7 +41,7 @@ fn get_or(body: &Body, key: &str, d: Json) -> Json {
 }
 
 /// str(body.get(key) or "")
-fn text_or(body: &Body, key: &str) -> String {
+pub(super) fn text_or(body: &Body, key: &str) -> String {
     py_str(&or(get(body, key), s("")))
 }
 
@@ -70,7 +70,7 @@ fn opt(body: &Body, key: &str, message: &str) -> Res<Option<String>> {
 }
 
 /// App.resolve of a request's value
-fn resolve_j(app: &App, v: &Json) -> Res<String> {
+pub(super) fn resolve_j(app: &App, v: &Json) -> Res<String> {
     match v {
         Json::Str(x) => resolve(app, Some(x)),
         x if !x.truthy() => resolve(app, None),
@@ -117,7 +117,7 @@ fn show(cmd: Vec<String>) {
 const MAC: bool = cfg!(target_os = "macos");
 
 /// Handler._stoppable: `f` with a token kept under the page's `stop_id`
-fn stoppable<T>(app: &App, body: &Body, f: impl FnOnce() -> Res<T>) -> Res<T> {
+pub(super) fn stoppable<T>(app: &App, body: &Body, f: impl FnOnce() -> Res<T>) -> Res<T> {
     let stop_id = text_or(body, "stop_id");
     let token = jobs::token(false);
     if !stop_id.is_empty() {
@@ -639,6 +639,9 @@ fn adjusted(ctx: &mut Ctx) -> Res<()> {
         brightness: within(qf(ctx, "b", 0.0)?, -1.0, 1.0),
         contrast: within(qf(ctx, "c", 1.0)?, -1000.0, 1000.0),
         saturation: within(qf(ctx, "s", 1.0)?, 0.0, 3.0),
+        // (2.0, §492)
+        warmth: within(qf(ctx, "wm", 0.0)?, -5.0, 5.0).f(),
+        tint: within(qf(ctx, "tn", 0.0)?, -5.0, 5.0).f(),
     };
     let data = app.adjusted(&full, qf(ctx, "t", 0.0)?, &a, width)?;
     picture(ctx, &data, "image/png")
@@ -675,7 +678,7 @@ fn post_proxy(ctx: &mut Ctx) -> Res<()> {
 
 /// The bytes a Range header asks of a file: (its first, its last), None for
 /// all of it (re.fullmatch(r"bytes=(\d*)-(\d*)"))
-fn range_of(header: &str, size: i64) -> Option<(i64, i64)> {
+pub(super) fn range_of(header: &str, size: i64) -> Option<(i64, i64)> {
     let (a, b) = crate::unicode::strip(header).strip_prefix("bytes=")?.split_once('-')?;
     let digits = |x: &str| x.bytes().all(|c| c.is_ascii_digit());
     if !digits(a) || !digits(b) || (a.is_empty() && b.is_empty()) {
@@ -1189,8 +1192,17 @@ fn encode_status(ctx: &mut Ctx) -> Res<()> {
     }
     let mut p = project_from(app, &body, true)?;
     let mut rep = Reporter::new(true, true, false);
-    let st = app.cx().flow(&mut rep, &mut p, |b, p| b.encode_status(p, get(&body, "fast").truthy()))?;
-    ctx.json(&obj(vec![("titles", st)]));
+    let mut told = Json::Null;
+    let st = app.cx().flow(&mut rep, &mut p, |b, p| {
+        let st = b.encode_status(p, get(&body, "fast").truthy())?;
+        told = b.told();
+        Ok(st)
+    })?;
+    let mut out = vec![("titles", st)];
+    if !crate::contract::as_1_6() {
+        out.push(("plan", told));
+    }
+    ctx.json(&obj(out));
     Ok(())
 }
 
@@ -1199,7 +1211,7 @@ fn copy_check(ctx: &mut Ctx) -> Res<()> {
     let app = ctx.app;
     let mut p = project_from(app, &body, true)?;
     let mut rep = Reporter::new(true, true, false);
-    let r = app.cx().flow(&mut rep, &mut p, |b, p| b.copy_check(p, &get(&body, "title")))?;
+    let r = app.cx().flow(&mut rep, &mut p, |b, p| b.copy_check(p, &get(&body, "title"), get(&body, "auto").truthy()))?;
     ctx.json(&obj(vec![("check", r)]));
     Ok(())
 }

@@ -782,12 +782,77 @@ const I18N = {
     remove_media_kept: "These are used in the project and stay: {x}", remove_media_all_used: "The {n} files chosen are all used in the project, so none is removed. Point their uses at other files first with File > Replace asset….",
     remove_unused_none: "Every file in the list is used in the project.",
     // 2.0 picture
+    ov_text: "Text", ov_new_text: "Text", ov_head_text: "Text over the title", ov_head_picture: "Picture over the title", ov_back: "‹ The title's properties", ov_lane: "Text and pictures",
+    cmd_add_title_text: "Add text over the title", cmd_add_title_picture: "Add a picture over the title…", gd_picture_text: "Put text or a logo over the video",
+    ov_no_pictures: "The project has no picture yet. Put one in with File › Import as › Import files…, then add it here.", ov_only_pictures: "Only a picture can be laid over a title. This file is not one.",
+    ov_size: "Size", ov_color: "Colour", ov_bold: "Bold", ov_italic: "Italic", ov_edge: "Edge", ov_outline: "Outline", ov_shadow: "Shadow", ov_turn: "Turn (degrees)",
+    ov_when: "When it is shown", ov_from: "From", ov_to: "To", ov_now: "Playhead", ov_fade_in: "Fade in (s)", ov_fade_out: "Fade out (s)", ov_whole: "The whole title", ov_hidden: "Hide it (not on the disc)",
+    ov_type: "Edit the text", ov_from_now: "Start at the playhead", ov_to_now: "End at the playhead", ov_duplicate: "Duplicate", ov_delete: "Delete", ov_hide: "Hide", ov_show: "Show",
+    why_ov_whole: "It is shown for the whole title already.", why_ov_front: "It is in front of the others already.", why_ov_back: "It is behind the others already.", why_over_many: "A title takes up to 999 texts and pictures.",
+    ov_outside: "It is outside the picture: nothing of it is seen. Give it another place.", ov_outside_time: "It starts after the title ends: it is never seen. Give it another time.",
+    ov_unsafe: "It reaches the edge of the picture. Some TVs cut the edges off.", ov_tiny: "Letters this small are hard to read on a TV.", ov_many: "{n} texts and pictures: encoding this title takes longer.", ov_subtitles: "Subtitles stand at the bottom too: they may cover it.",
+    gd_picture_bars: "Remove black bars, or cut the picture's edges", gd_picture_turn: "Turn a picture that lies on its side", gd_picture_bright: "Make a dark recording brighter, or change its colours",
+    pic_adjust: "Adjust picture", pic_crop: "Crop", pic_head: "Adjust picture", cmd_adjust_picture: "Adjust picture", cmd_crop_picture: "Crop picture",
+    pic_ask: "Encode this title again?", pic_ask_text: "This picture goes on the disc as it was recorded. To change it, it has to be encoded again: that takes time, a little quality is lost, and its size changes. The sound settings stay as they are.",
+    pic_ask_yes: "Encode it and change", pic_ask_no: "Leave it as it is", pic_scope: "What to adjust", pic_scope_title: "The whole title", pic_scope_clip: "This clip only ({n}: {f})", pic_all_angles: "All angles", pic_angle_only: "Angle {n} only ({f})", ctx_angle_adjust: "Adjust this angle's picture…", ctx_angle_crop: "Crop this angle…",
+    crop_keep: "Keep the screen's shape", crop_bars: "Find black bars", crop_fill: "Fill the screen", crop_reset: "Reset", crop_ok: "Crop", crop_hint: "Drag the frame, a corner or a side. Return crops, Esc cancels.",
+    crop_wider: "This picture is wider than the screen, so the disc has bars above and below it. To have none, its sides are cut: Fill the screen.", crop_taller: "This picture is narrower than the screen, so the disc has bars at its sides. To have none, its top and bottom are cut: Fill the screen.",
+    crop_small: "Only {w} × {h} of the recording is left: it will look soft.", bars_looking: "Looking for black bars…", bars_none: "No black bars found.", bars_found: "Black bars found: {x}. Drag the frame if it is not right.", list_sep: ", ",
+    side_top: "top", side_bottom: "bottom", side_left: "left", side_right: "right",
+    look_brightness: "Brightness %", look_contrast: "Contrast %", look_saturation: "Saturation %", look_warmth: "Warmth %", look_tint: "Tint %", look_warmth_ends: "Cooler|Warmer", look_tint_ends: "Greener|Pinker",
+    look_strong: "Over 100 % is a strong colour cast.", look_white: "Pick something white", look_compare: "Compare with the original (hold)", look_left: "Turn left", look_right: "Turn right", look_fx: "Flip horizontal", look_fy: "Flip vertical",
+    look_cropped: "Cropped.", look_turned: "Turned or mirrored: {x}.", look_reset: "Reset", look_others: "Use for other titles…", why_look_plain: "The picture is as it was recorded", why_look_alone: "There is no other title to use it for", look_angles: "While it plays, the Monitor shows angle 1. Texts and pictures are over every angle.",
+    drop_hint: "Click something in the picture that should be white or grey", drop_dark: "Pick a white spot that is a little brighter", drop_bright: "Pick a white spot that is a little darker",
+    others_what: "What to use", others_which: "For these titles", others_all: "Select all", others_use: "Use", others_shape: "(another shape)", others_copied: "(copied now: it will be encoded)", others_done: "Used for {n} titles.", why_choose_title: "Choose a title first",
+    part_colour: "Colour", part_crop: "Crop", part_turn: "Turn and flip",
+    ctx_clip_adjust: "Adjust this clip's picture…", ctx_clip_crop: "Crop this clip…", ctx_clip_plain: "As the rest of the title", why_clip_same: "This clip has nothing of its own", au_changed: "it is adjusted, or has text or pictures over it", why_copy_changed: "The picture is adjusted, or has text or pictures over it: it has to be encoded",
+    adj_warmth: "Warmth %", adj_tint: "Tint %",
     // 2.0 sound
+    au_fades: "its picture fades in or out", snd_row_add: "Add", seen_piece: "Show the first one in Properties", seen_addrow: "The sound and the fades of this title", snd_both: "Music and voice", snd_music: "Music", snd_voice: "Voice", snd_add_music: "Add music…", snd_add_voice: "Import a voice…", rec_open: "Record your voice…",
+    cmd_add_music: "Add music…", cmd_record_voice: "Record your voice…", gd_music: "Put music under a title", gd_voice: "Speak over a title", gd_fades: "Fade a title in and out", gd_noise: "Less hiss or hum in a recording",
+    snd_add_music_hint: "A song under the title. It steps back by itself where somebody speaks. You can also drag a sound file onto the timeline.", snd_add_voice_hint: "A voice recorded elsewhere. The title's own sound steps back under it.",
+    snd_in_project: "Files of this project", snd_from_mac: "Choose another file…", snd_put: "Add", snd_file: "File", snd_no_sound: "{f} has no sound.", snd_full: "A title takes 99 songs and 99 voices.",
+    snd_outside: "{f} begins after the title's end, so it is not heard. Move it to the left.", snd_starts: "Starts at", snd_ends: "Ends at", snd_from: "From (in the song)", snd_vfrom: "From (in the recording)", snd_to: "To (in the recording)",
+    snd_volume: "Volume (dB)", snd_fin: "Fade in (s)", snd_fout: "Fade out (s)", snd_repeat: "Repeat", snd_to_end: "To the title's end", snd_whole: "Whole song", snd_match: "Match the speech", snd_match_hint: "Measures the title's own sound and the song, and makes the song as loud. A long title takes a minute.",
+    snd_matching: "Measuring the title and the song…", snd_matched: "{f} is now as loud as the title's own sound ({n} dB).", snd_match_none: "This title has no sound of its own to match.", snd_match_silent: "{f} is silent.",
+    snd_duck: "Step back where somebody speaks (dB)", snd_duck_hint: "0: the music stays as loud as it is. Places are found by themselves; drag an edge to change one, double-click to take one away or to add one.",
+    snd_vduck: "Lower the title's sound (dB)", snd_vduck_hint: "How far the title's own sound goes down while this voice is heard.", snd_auto: "Find the speech again", snd_auto_is: "The places are the ones oncemore found.", snd_nobody: "Nobody speaks",
+    snd_looking: "Looking for speech…", snd_dip_hint: "Somebody speaks here: {n}. Drag its floor or an edge; double-click takes it away. With Option held, only this place goes up or down.", snd_dip_voice: "This place belongs to a voice: {n}. Move the voice to move it.",
+    snd_dip_here: "Only here: {n}", snd_dip_as_all: "As everywhere in the song", snd_dip_is: "This place already goes down as far as the others.", snd_dip_gone: "Do not step back here",
+    snd_piece_hint: "Drag to move, drag an edge to shorten it, drag the line for its volume.", snd_own: "The title's own sound (dB)", snd_own_hint: "Drag the line to make the title's own sound louder or quieter.", snd_own_reset: "As loud as recorded", snd_mute: "Mute", snd_muted: "The title's own sound is not heard.",
+    snd_of: "What to set", snd_of_all: "The whole title", less_noise: "Less noise", less_noise_hint: "For steady noise: hiss, a fan. Wind, coughs and echoes stay.", noise_off: "Off", noise_little: "A little", noise_normal: "Normal", noise_strong: "Strong",
+    snd_fades: "Fade the title in and out", snd_fade_in_title: "Fade in at the start", snd_fade_out_title: "Fade out at the end", snd_fade_what: "What fades", snd_fade_both: "Picture and sound", snd_fade_picture: "Picture only", snd_fade_sound: "Sound only",
+    snd_fade_copied: "This title's picture is used as it is, so only its sound can fade. To fade the picture, choose to encode it.", snd_others: "Use for other titles…", part_noise: "Less noise", part_own: "Volume of its own sound", part_fades: "Fades",
+    snd_tracks: "Heard on", snd_tracks_hint: "The sound tracks that get the music and the voice.", snd_go_hint: "Show it on the timeline and its settings here", snd_bad_time: "Write a time like 1:23 or 00:01:23.500.",
+    why_snd_copied: "This title's sound is copied as it is, so nothing can be mixed into it. Take away the tick at “Copy the sound as it is” in the title's properties.", why_no_recording: "Choose this title's recording first.",
+    snd_as: "As recorded", snd_as_hint: "Compare: hear the recording without its music, volume and loudness.", snd_measuring: "Not at its loudness yet (measuring)",
+    rec_hint: "Put the playhead where you want to begin. Your voice is recorded while the title plays.", rec_go: "Record", rec_stop: "Stop", rec_again: "Record again", rec_done: "Done", rec_mic: "Microphone", rec_level: "How loud the microphone is",
+    rec_hear: "Hear the title while recording (with headphones)", rec_asking: "Asking for the microphone…", rec_ready: "Your voice begins at {t}. Press Record.", rec_wait: "Recording. Press Stop or Space.", rec_keeping: "Keeping the recording…", rec_kept: "Your voice is on the timeline. Record again replaces it.",
+    rec_refused: "oncemore may not use the microphone. Allow it in System Settings, Privacy & Security, Microphone.", rec_settings: "Open System Settings", rec_retry: "Try again", rec_none: "No microphone was found.", rec_silent: "Nothing was heard. Is the right microphone chosen?",
+    rec_no_recorder: "This browser cannot record. Import a sound file instead.", busy_record: "Your voice is being recorded.",
     // 2.0 menus
     // 2.0 look
     // 2.0 check
     // 2.0 reopen
     // 2.0 encode
+    bd_fit: "Use the whole disc for picture quality",
+    bd_fit_hint: "For a long disc: the busiest scenes get up to 40 Mbit/s, and when the titles do not all fit they are encoded a second time to fit. That takes up to about twice as long. A short disc has the best rate throughout and is made in one go.",
+    fit_long: "The busiest scenes get up to 40 Mbit/s. If it does not all fit, the titles are encoded a second time to fit; that takes up to about twice as long.",
+    fit_offer: "This disc has room for a better picture.", fit_use: "Use the whole disc",
+    fit_fast: "A fast build is made in one go, so it does not use the whole disc.",
+    step_fit: "Second pass of “{i}”", fit_second: "Second pass: {a} GB made to fit {b} GB",
+    rt_peak: "The line at the top: the most the busiest scenes may use ({m} Mbit/s)",
+    enc_how: "How the picture goes on the disc", enc_auto: "Automatic", enc_true: "Encode it", enc_false: "Use it as it is",
+    enc_hint: "Automatic uses a file that is right for the disc as it is, when there is room and no setting of the title changes the picture. Everything else is encoded.",
+    enc_copy: "Goes on the disc as it is, with nothing lost ({n} Mbit/s).", enc_not: "Is encoded: {why}.", enc_cannot: "This file cannot go on the disc as it is: {why}. Choose Automatic or Encode it.",
+    enc_status: "Goes on as it is", enc_goto: "Choose how the picture goes on the disc",
+    enc_others: "Use for other titles…", enc_others_which: "Titles", enc_others_use: "Use", enc_others_done: "{n} title(s) changed.", enc_others_none: "There is no other title of one video.",
+    au_clips: "it is cut or joined from parts", au_slideshow: "it is a slideshow", au_angles: "its angles have to change at the same places", au_still: "its picture is a still",
+    au_fill: "it is cut to fill the frame", au_scan: "progressive or interlaced is chosen by hand", au_bitrate: "it has a bitrate of its own",
+    au_kind: "this kind of disc or file always has a picture of its own", au_hdr: "it is HDR, and the disc is not", au_rate: "how much data it has a second could not be read",
+    au_headers: "it goes on a Blu-ray as 1080i, which the file does not say (Use it as it is changes that, and leaves the picture)", au_sound: "with this sound it is more than a player reads",
+    au_captions: "a film's captions are written as it is encoded", au_room: "as it is, there would be too little room for the others",
+    gd_as_it_is: "Put a finished Blu-ray or DVD video on the disc as it is",
     // 2.0 avchd
     // 2.0 uhd
     // 2.0 speed
@@ -1562,12 +1627,77 @@ const I18N = {
     remove_media_kept: "次のファイルはプロジェクトで使われているため残します：{x}", remove_media_all_used: "選んだ {n} 個のファイルはすべてプロジェクトで使われているため、削除しません。先に「ファイル」＞「アセットを置き換え…」で別のファイルに置き換えてください。",
     remove_unused_none: "一覧のファイルはすべてプロジェクトで使われています。",
     // 2.0 picture
+    ov_text: "文字", ov_new_text: "文字", ov_head_text: "映像の上の文字", ov_head_picture: "映像の上の画像", ov_back: "‹ タイトルのプロパティへ", ov_lane: "文字と画像",
+    cmd_add_title_text: "映像の上に文字を追加", cmd_add_title_picture: "映像の上に画像を追加…", gd_picture_text: "映像の上に文字やロゴを出したい",
+    ov_no_pictures: "プロジェクトに画像がまだありません。「ファイル › 読み込み › ファイルを読み込む…」で入れてから、ここで追加してください。", ov_only_pictures: "映像の上に置けるのは画像だけです。このファイルは画像ではありません。",
+    ov_size: "大きさ", ov_color: "色", ov_bold: "太字", ov_italic: "斜体", ov_edge: "ふち", ov_outline: "ふち取り", ov_shadow: "影", ov_turn: "回転（度）",
+    ov_when: "表示する時間", ov_from: "開始", ov_to: "終了", ov_now: "再生位置", ov_fade_in: "フェードイン（秒）", ov_fade_out: "フェードアウト（秒）", ov_whole: "最初から最後まで", ov_hidden: "隠す（ディスクに入れない）",
+    ov_type: "文字を書き直す", ov_from_now: "再生位置から表示する", ov_to_now: "再生位置で終わる", ov_duplicate: "複製", ov_delete: "削除", ov_hide: "隠す", ov_show: "表示する",
+    why_ov_whole: "すでに最初から最後まで表示しています。", why_ov_front: "すでに一番手前にあります。", why_ov_back: "すでに一番奥にあります。", why_over_many: "1 つのタイトルに置ける文字と画像は 999 個までです。",
+    ov_outside: "映像の外にあるので、見えません。位置を変えてください。", ov_outside_time: "タイトルが終わったあとに始まるので、見えません。時間を変えてください。",
+    ov_unsafe: "映像の端まで届いています。テレビによっては端が切れます。", ov_tiny: "文字が小さいので、テレビでは読みにくくなります。", ov_many: "文字と画像が {n} 個あります。このタイトルのエンコードに時間がかかります。", ov_subtitles: "字幕も画面の下に出るので、重なることがあります。",
+    gd_picture_bars: "黒帯を消したい、映像の端を切りたい", gd_picture_turn: "横向きになった映像の向きを直したい", gd_picture_bright: "暗い録画を明るくしたい、色を直したい",
+    pic_adjust: "映像を調整", pic_crop: "切り抜き", pic_head: "映像の調整", cmd_adjust_picture: "映像を調整", cmd_crop_picture: "映像を切り抜く",
+    pic_ask: "このタイトルを作り直しますか？", pic_ask_text: "この映像は、いまは録画のままディスクに入ります。映像を変えるには作り直しが必要です。時間がかかり、画質が少し下がり、サイズが変わります。音声の設定は変わりません。",
+    pic_ask_yes: "作り直して変更する", pic_ask_no: "そのままにする", pic_scope: "調整する範囲", pic_scope_title: "タイトル全体", pic_scope_clip: "このクリップだけ（{n}：{f}）", pic_all_angles: "すべてのアングル", pic_angle_only: "アングル {n} だけ（{f}）", ctx_angle_adjust: "このアングルの映像を調整…", ctx_angle_crop: "このアングルを切り抜く…",
+    crop_keep: "画面の形を保つ", crop_bars: "黒帯を探す", crop_fill: "画面いっぱいにする", crop_reset: "元に戻す", crop_ok: "切り抜く", crop_hint: "枠の中・角・辺をドラッグします。Return で切り抜き、Esc でやめます。",
+    crop_wider: "この映像は画面より横長なので、ディスクでは上下に帯が付きます。帯なしにするには「画面いっぱいにする」で左右を切ります。", crop_taller: "この映像は画面より縦長なので、ディスクでは左右に帯が付きます。帯なしにするには「画面いっぱいにする」で上下を切ります。",
+    crop_small: "残るのは {w} × {h} です。ぼやけて見えます。", bars_looking: "黒帯を探しています…", bars_none: "黒帯は見つかりませんでした。", bars_found: "黒帯が見つかりました。{x}。違っていたら枠をドラッグしてください。", list_sep: "、",
+    side_top: "上", side_bottom: "下", side_left: "左", side_right: "右",
+    look_brightness: "明るさ %", look_contrast: "コントラスト %", look_saturation: "彩度 %", look_warmth: "色の暖かさ %", look_tint: "色合い %", look_warmth_ends: "青く|赤く", look_tint_ends: "緑|ピンク",
+    look_strong: "100 % を超えると、かなり強く色が付きます。", look_white: "白い所を指定", look_compare: "元の映像と比べる（押している間）", look_left: "左へ回す", look_right: "右へ回す", look_fx: "左右反転", look_fy: "上下反転",
+    look_cropped: "切り抜いています。", look_turned: "向きを変えています（{x}）。", look_reset: "リセット", look_others: "他のタイトルにも使う…", why_look_plain: "映像は録画のままです", why_look_alone: "ほかに使えるタイトルがありません", look_angles: "再生中のモニターにはアングル 1 が出ます。文字と画像は、すべてのアングルに入ります。",
+    drop_hint: "映像の中で、白か灰色のはずの所をクリックしてください", drop_dark: "もう少し明るい白い所を選んでください", drop_bright: "もう少し暗い白い所を選んでください",
+    others_what: "使うもの", others_which: "使うタイトル", others_all: "すべて選ぶ", others_use: "使う", others_shape: "（形が違います）", others_copied: "（いまは録画のまま。作り直しになります）", others_done: "{n} 個のタイトルに使いました。", why_choose_title: "先にタイトルを選んでください",
+    part_colour: "色", part_crop: "切り抜き", part_turn: "向き",
+    ctx_clip_adjust: "このクリップの映像を調整…", ctx_clip_crop: "このクリップを切り抜く…", ctx_clip_plain: "タイトルのほかの部分と同じにする", why_clip_same: "このクリップだけの調整はありません", au_changed: "映像の調整、または上に置いた文字や画像があります", why_copy_changed: "映像の調整、または文字や画像があるので、作り直しが必要です",
+    adj_warmth: "色の暖かさ %", adj_tint: "色合い %",
     // 2.0 sound
+    au_fades: "映像にフェードがあります", snd_row_add: "追加", seen_piece: "最初の 1 つをプロパティに表示", seen_addrow: "このタイトルの音とフェードの設定", snd_both: "音楽と声", snd_music: "音楽", snd_voice: "声", snd_add_music: "音楽を付ける…", snd_add_voice: "声のファイルを読み込む…", rec_open: "声を録音…",
+    cmd_add_music: "音楽を付ける…", cmd_record_voice: "声を録音…", gd_music: "タイトルに音楽を付けたい", gd_voice: "タイトルに自分の声を入れたい", gd_fades: "タイトルの始めと終わりをフェードにしたい", gd_noise: "録画の雑音を減らしたい",
+    snd_add_music_hint: "タイトルに重ねる曲です。だれかが話しているところでは、自動で小さくなります。音声ファイルをタイムラインにドラッグしても付けられます。", snd_add_voice_hint: "別の場所で録音した声です。声が流れるあいだ、タイトルの元の音が小さくなります。",
+    snd_in_project: "このプロジェクトのファイル", snd_from_mac: "ほかのファイルを選ぶ…", snd_put: "付ける", snd_file: "ファイル", snd_no_sound: "{f} には音がありません。", snd_full: "1 つのタイトルに付けられるのは、音楽 99 個と声 99 個までです。",
+    snd_outside: "{f} はタイトルが終わった後に始まるので、聞こえません。左へ動かしてください。", snd_starts: "始まり", snd_ends: "終わり", snd_from: "曲のどこから", snd_vfrom: "録音のどこから", snd_to: "録音のどこまで",
+    snd_volume: "音量（dB）", snd_fin: "フェードイン（秒）", snd_fout: "フェードアウト（秒）", snd_repeat: "くり返す", snd_to_end: "タイトルの終わりまで", snd_whole: "曲の終わりまで使う", snd_match: "話し声に合わせる", snd_match_hint: "タイトルの元の音と曲の大きさを測り、曲を同じ大きさにします。長いタイトルでは 1 分ほどかかります。",
+    snd_matching: "タイトルと曲の音の大きさを測っています…", snd_matched: "{f} をタイトルの元の音と同じ大きさにしました（{n} dB）。", snd_match_none: "このタイトルには、合わせる元の音がありません。", snd_match_silent: "{f} は無音です。",
+    snd_duck: "声のところで下げる（dB）", snd_duck_hint: "0 にすると下げません。話しているところは自動で見つけます。端をドラッグすると場所を直せます。ダブルクリックで消したり、足したりできます。",
+    snd_vduck: "タイトルの音を下げる（dB）", snd_vduck_hint: "この声が流れるあいだ、タイトルの元の音をどれだけ小さくするかです。", snd_auto: "話し声をもう一度自動で探す", snd_auto_is: "いまの場所は、自動で見つけたものです。", snd_nobody: "だれも話していない",
+    snd_looking: "話し声を探しています…", snd_dip_hint: "ここで話しています：{n}。底や端をドラッグして直せます。ダブルクリックで消えます。Option を押しながら動かすと、この場所だけが変わります。", snd_dip_voice: "この場所は声に付いています：{n}。声を動かすと一緒に動きます。",
+    snd_dip_here: "ここだけ {n} にする", snd_dip_as_all: "曲のほかの場所と同じにする", snd_dip_is: "この場所は、ほかの場所と同じだけ下がっています。", snd_dip_gone: "ここでは下げない",
+    snd_piece_hint: "ドラッグで移動、端のドラッグで短くします。線をドラッグすると音量が変わります。", snd_own: "元の音の大きさ（dB）", snd_own_hint: "線をドラッグすると、タイトルの元の音の大きさが変わります。", snd_own_reset: "録画したままの大きさにする", snd_mute: "消す", snd_muted: "タイトルの元の音は流れません。",
+    snd_of: "設定する範囲", snd_of_all: "タイトル全体", less_noise: "雑音を減らす", less_noise_hint: "「サー」という音や換気扇のような、ずっと続く雑音に使います。風の音、せき、響きは残ります。", noise_off: "なし", noise_little: "少し", noise_normal: "ふつう", noise_strong: "強く",
+    snd_fades: "タイトルの始めと終わりのフェード", snd_fade_in_title: "始めのフェード", snd_fade_out_title: "終わりのフェード", snd_fade_what: "フェードするもの", snd_fade_both: "映像と音", snd_fade_picture: "映像だけ", snd_fade_sound: "音だけ",
+    snd_fade_copied: "このタイトルは映像をそのまま使うので、フェードできるのは音だけです。映像もフェードするには、映像を変換する設定にしてください。", snd_others: "ほかのタイトルにも使う…", part_noise: "雑音を減らす", part_own: "元の音の大きさ", part_fades: "フェード",
+    snd_tracks: "重ねる音声", snd_tracks_hint: "音楽と声を重ねる音声トラックです。", snd_go_hint: "タイムラインの場所と設定を表示します", snd_bad_time: "1:23 や 00:01:23.500 のように時刻を書いてください。",
+    why_snd_copied: "このタイトルは音をそのままコピーする設定なので、何も重ねられません。タイトルのプロパティで「そのままコピー」のチェックを外してください。", why_no_recording: "先に、このタイトルの録画を選んでください。",
+    snd_as: "元の音", snd_as_hint: "聞き比べます。音楽、音量、大きさの調整なしで、録画のままの音を流します。", snd_measuring: "音量はまだそろえていません（測定中）",
+    rec_hint: "話し始めたい場所に再生ヘッドを置いてください。タイトルを再生しながら声を録音します。", rec_go: "録音", rec_stop: "止める", rec_again: "もう一度録音", rec_done: "閉じる", rec_mic: "マイク", rec_level: "マイクの音の大きさ",
+    rec_hear: "録音中もタイトルの音を聞く（ヘッドホンで）", rec_asking: "マイクの許可を待っています…", rec_ready: "声は {t} から始まります。「録音」を押してください。", rec_wait: "録音しています。「止める」かスペースキーで終わります。", rec_keeping: "録音を保存しています…", rec_kept: "声をタイムラインに入れました。「もう一度録音」で録り直せます。",
+    rec_refused: "マイクを使う許可がありません。システム設定の「プライバシーとセキュリティ」→「マイク」で許可してください。", rec_settings: "システム設定を開く", rec_retry: "もう一度試す", rec_none: "マイクが見つかりません。", rec_silent: "音が入っていません。マイクの選択を確かめてください。",
+    rec_no_recorder: "このブラウザでは録音できません。音声ファイルを読み込んでください。", busy_record: "声を録音しています。",
     // 2.0 menus
     // 2.0 look
     // 2.0 check
     // 2.0 reopen
     // 2.0 encode
+    bd_fit: "ディスクの容量を画質にいっぱい使う",
+    bd_fit_hint: "長いディスク向けです。動きの激しい場面には最大 40 Mbit/s を使い、全部入りきらないときは、入るようにもう一度エンコードします。そのときの時間は最大で約 2 倍です。短いディスクは、はじめから最高のレートで 1 回で作ります。",
+    fit_long: "動きの激しい場面には最大 40 Mbit/s を使います。全部入りきらないときは、入るようにもう一度エンコードします。そのときの時間は最大で約 2 倍です。",
+    fit_offer: "このディスクには、もっと高画質で入れる余裕があります。", fit_use: "ディスクをいっぱいまで使う",
+    fit_fast: "高速ビルドは 1 回で作るため、ディスクいっぱいまでは使いません。",
+    step_fit: "「{i}」の 2 回目のエンコード", fit_second: "2 回目：{a} GB を {b} GB に収めます",
+    rt_peak: "上の線は、動きの激しい場面が使える上限です（{m} Mbit/s）",
+    enc_how: "映像の入れ方", enc_auto: "自動", enc_true: "エンコードする", enc_false: "そのまま入れる",
+    enc_hint: "「自動」では、ディスクの決まりに合うファイルをそのまま入れます。容量に余裕があり、映像を変える設定がないときだけです。ほかはエンコードします。",
+    enc_copy: "画質を変えずに、そのまま入ります（{n} Mbit/s）。", enc_not: "エンコードします。理由：{why}。", enc_cannot: "このファイルはそのままでは入れられません。理由：{why}。「自動」か「エンコードする」を選んでください。",
+    enc_status: "そのまま入ります", enc_goto: "映像の入れ方を選ぶ",
+    enc_others: "ほかのタイトルにも使う…", enc_others_which: "タイトル", enc_others_use: "使う", enc_others_done: "{n} 個のタイトルを変更しました。", enc_others_none: "1 本の動画でできたタイトルが、ほかにありません。",
+    au_clips: "切り取りやつなぎ合わせがあります", au_slideshow: "スライドショーです", au_angles: "アングルの切り替え位置をそろえる必要があります", au_still: "映像が静止画です",
+    au_fill: "画面いっぱいに広げる設定があります", au_scan: "「走査方式」を手で選んでいます", au_bitrate: "このタイトルだけのビットレートがあります",
+    au_kind: "この種類のディスクやファイルでは、映像をいつも作り直します", au_hdr: "HDR の映像です（ディスクは SDR）", au_rate: "1 秒あたりのデータ量を読み取れません",
+    au_headers: "Blu-ray では 1080i として入れる映像ですが、ファイルの記録が違います（「そのまま入れる」を選ぶと、映像は変えずに記録だけ直します）", au_sound: "この音声と合わせると、プレーヤーが読み取れる量を超えます",
+    au_captions: "映画の字幕データは、エンコードしながら書き込みます", au_room: "そのまま入れると、ほかのタイトルの容量が足りなくなります",
+    gd_as_it_is: "完成した Blu-ray・DVD 用の映像を、そのままディスクに入れる",
     // 2.0 avchd
     // 2.0 uhd
     // 2.0 speed
@@ -1639,6 +1769,7 @@ const SAID_CAPTION = [
   [/^is written vertically/, () => "は縦書きですが、横書きで送ります。"],
 ];
 const SAID_COPY = [
+  [/^it is adjusted or has text or pictures over it$/, () => "映像の調整、または上に置いた文字や画像があります"],
   [/^the video is (.+), not H\.264$/, (x) => `映像が H.264 ではなく ${x} です`],
   [/^the H\.264 profile is (.+), not High or Main$/, (x) => `H.264 のプロファイルが High か Main ではなく ${x} です`],
   [/^the H\.264 level is (.+) \(at most 4\.1\)$/, (x) => `H.264 のレベルが ${x} です（4.1 まで）`],
@@ -1652,6 +1783,13 @@ const SAID_COPY = [
   [/^its key frames cannot be found$/, () => "キーフレームを見つけられません"],
   [/^a group of pictures is (.+) frames long \(a key frame at least every second\)$/, (x) => `キーフレームの間隔が ${x} フレームあります（1 秒以内にします）`],
   [/^the video bitrate is (.+) Mbit\/s \(at most 40\)$/, (x) => `映像のビットレートが ${x} Mbit/s です（40 まで）`],
+  // 2.0 encode (a DVD's; the rate of any disc)
+  [/^the video is (.+), not MPEG-2$/, (x) => `映像が MPEG-2 ではなく ${x} です`],
+  [/^the frame is (\S+), not (\S+)$/, (a, b) => `画面の大きさが ${b} ではなく ${a} です`],
+  [/^the picture is (.+):1, not (.+)$/, (a, b) => `画面の縦横比が ${b} ではなく ${a}:1 です`],
+  [/^a group of pictures is (.+) frames long \(at most (\d+) on a DVD\)$/, (x, n) => `キーフレームの間隔が ${x} フレームあります（DVD では ${n} まで）`],
+  [/^the video bitrate is (.+) Mbit\/s \(at most (.+)\)$/, (x, n) => `映像のビットレートが ${x} Mbit/s です（${n} まで）`],
+  [/^the video \((.+) Mbit\/s\) and the sound \((.+) Mbit\/s\) are more than the 10\.08 Mbit\/s a DVD reads$/, (a, b) => `映像（${a} Mbit/s）と音声（${b} Mbit/s）の合計が、DVD で読み取れる 10.08 Mbit/s を超えています`],
 ];
 const SAID_JA = [
   [/^(.+?): (.+) is outside the title-safe area \(x (.+) to (.+), y (.+) to (.+)\); a TV may cut it off$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}がセーフエリアの外にはみ出しています。テレビによっては端が切れます。`],
@@ -1736,12 +1874,36 @@ const SAID_JA = [
   [/^Encode cache: removed (\S+) entr(?:y|ies) used longest ago \((\S+) GB\) to keep it under (\S+) GB$/, (n, a, b) => `エンコード済みの古いファイルを ${n} 個（${a} GB）消して、${b} GB 以内にしました。`],
   [/^(.+)\.source: (.+) is cut off \(a copy or a download that stopped\): what it lacks will be missing on the disc\. Copy the file again$/, (p, x) => `${saidAt(p)}：「${x}」が途中で切れています（コピーやダウンロードが止まったなど）。足りない部分はディスクに入りません。ファイルをコピーし直してください。`],
   // 2.0 picture
+  [/^(.+): a title's picture turns by 90, 180 or 270 degrees$/, (p) => `${saidAt(p)}：タイトルの映像は 90・180・270 度で回せます。`],
+  [/^a title's picture turns by 90, 180 or 270 degrees$/, () => "タイトルの映像は 90・180・270 度で回せます。"],
+  [/^the recording could not be read$/, () => "録画を読めませんでした。"],
+  [/^(.+): give a text or a picture \(text or file\), one of the two$/, (p) => `${saidAt(p)}：文字か画像の、どちらか 1 つを入れてください。`],
+  [/^(.+): it ends before it starts$/, (p) => `${saidAt(p)}：終了が開始より前になっています。`],
+  [/^(.+): a picture over a title needs its width$/, (p) => `${saidAt(p)}：映像の上の画像には、幅が必要です。`],
+  [/^(.+): it is outside the part of the title that plays, so it is not shown$/, (p) => `${saidAt(p)}：タイトルの再生する部分の外にあるので、表示されません。`],
+  [/^(.+): it is outside the picture, so it is not seen$/, (p) => `${saidAt(p)}：映像の外にあるので、見えません。`],
+  [/^(.+): cannot read (.+) as a picture$/, (p, f) => `${saidAt(p)}：「${f}」を画像として読めません。`],
   // 2.0 sound
+  [/^Title "(.+)": its sound is copied as it is, so nothing can be mixed into it\. Choose AC-3 or LPCM without "copy"\.$/, (x) => `タイトル「${x}」は音をそのままコピーする設定なので、音楽や声を重ねられません。AC-3 か LPCM で作り直す設定にしてください。`],
+  [/^it fades in or out$/, () => "映像がフェードします"],
+  [/^cannot use the picture as it is: it fades in or out$/, () => "映像をそのまま使う設定なので、映像はフェードできません。映像を変換する設定にするか、「音だけ」のフェードにしてください。"],
+  [/^(.+): the end must be after the start\.$/, (p) => `${saidAt(p)}：終わりは始まりより後にしてください。`],
+  [/^Title "(.+)" has no sound track (.+)\.$/, (x, n) => `タイトル「${x}」に音声トラック ${n} はありません。`],
+  [/^(\S.*) has no sound\.$/, (x) => `${x} には音がありません。`],
+  [/^Title "(.+)": (.+) starts after the end, so it is not heard\.$/, (x, f) => `タイトル「${x}」：${f} はタイトルが終わった後に始まるので、聞こえません。`],
+  [/^Title "(.+)": (.+) goes on past the end and is cut there\.$/, (x, f) => `タイトル「${x}」：${f} はタイトルの終わりで切れます。`],
+  [/^Title "(.+)": (.+) ends at (.+), before the piece does\. Tick Repeat, or shorten it\.$/, (x, f, n) => `タイトル「${x}」：${f} は ${n} で終わります。続けたいときは「くり返す」にしてください。`],
+  [/^Title "(.+)": its fades are longer than it is, so they share its length\.$/, (x) => `タイトル「${x}」：フェードがタイトルより長いので、長さを分け合います。`],
+  [/^Title "(.+)": this much less noise makes voices sound hollow\. 12 is usual\.$/, (x) => `タイトル「${x}」：雑音をここまで減らすと、声がこもって聞こえます。ふつうは 12 です。`],
+  [/^(.+)\.audio\.(music|voice): (.+) is outside the kept part and is dropped$/, (p, k, f) => `${saidAt(p)}：${f} は残す範囲の外にあるので、使いません。`],
   // 2.0 menus
   // 2.0 look
   // 2.0 check
   // 2.0 reopen
   // 2.0 encode
+  [/^\s*Everything fits: no second pass$/, () => "全部入りました。2 回目のエンコードは不要です。"],
+  [/^cannot use the picture as it is: (.+)$/, (why) => `映像をそのまま入れられません：${saidBy(SAID_COPY, why) ?? why}`],
+  [/^\s*More than the disc holds: the build encodes the titles a second time, to fit$/, () => "ディスクに入る量を超えているので、ビルドのときに、入るようにもう一度エンコードします。"],
   // 2.0 avchd
   // 2.0 uhd
   // 2.0 speed
@@ -1851,7 +2013,7 @@ function adjustedUrl(path, a, w, video = false) {
   if (!a) return video ? imgUrl("frame", { path, t: 0, w }) : imgUrl("file", { path });
   const c = a.crop;
   return imgUrl("adjusted", { path, t: 0, w, crop: c ? [c.x, c.y, c.w, c.h].join(",") : "",
-    b: a.brightness ?? 0, c: a.contrast ?? 1, s: a.saturation ?? 1 });
+    b: a.brightness ?? 0, c: a.contrast ?? 1, s: a.saturation ?? 1, ...(a.warmth ? { wm: a.warmth } : {}), ...(a.tint ? { tn: a.tint } : {}) });
 }
 // the Adjust section of a picture's or a menu background's Properties
 function adjustHtml(a) {
@@ -1863,6 +2025,7 @@ function adjustHtml(a) {
     <label class="field"><span>${t("adj_brightness")}</span><input type="range" data-adj="brightness" min="-100" max="100" value="${pc(a.brightness ?? 0)}"></label>
     <label class="field"><span>${t("adj_contrast")}</span><input type="number" data-adj="contrast" min="-1000" max="1000" step="0.05" style="width:90px" value="${a.contrast ?? 1}"><div class="hint">${esc(t("adj_contrast_hint"))}</div></label>
     <label class="field"><span>${t("adj_saturation")}</span><input type="range" data-adj="saturation" min="0" max="300" value="${pc(a.saturation ?? 1)}"></label>
+    ${is2() ? ["warmth", "tint"].map((k) => `<label class="field"><span>${t("adj_" + k)}</span><input type="range" data-adj="${k}" min="${Math.min(-100, pc(a[k] || 0))}" max="${Math.max(100, pc(a[k] || 0))}" value="${pc(a[k] || 0)}"></label>`).join("") : ""}
     <button class="small" data-adj-reset>${t("adj_reset")}</button></div>`;
 }
 // its fields write `key` of the object find(p) returns (left out when it leaves the picture as it is)
@@ -1881,6 +2044,7 @@ function bindAdjust(el, find, key) {
     if (val("brightness")) a.brightness = val("brightness");
     if (val("contrast") !== 1) a.contrast = val("contrast");
     if (val("saturation") !== 1) a.saturation = val("saturation");
+    if (is2()) for (const k of ["warmth", "tint"]) if (val(k)) a[k] = val(k);
     if (Object.keys(a).length) o[key] = a; else delete o[key];
   });
   box.querySelectorAll("[data-adj]").forEach((i) => (i.onchange = save));
@@ -1986,7 +2150,7 @@ function bindClipEditor(m, ti, seek) {
     if (v) edit((x) => {
       if (!x.clips) {
         // the title's own video becomes the first clip; joined clips have one sound track
-        x.clips = [{ source: x.source }]; delete x.source; delete x.audio_tracks; delete x.angles;   // (angles need one video)
+        x.clips = [{ source: x.source }]; delete x.source; delete x.audio_tracks; delete x.angles; delete x.angle_looks;   // (angles need one video)
         // (DTS is copied from the source: joined clips are encoded again, as AC-3)
         if (x.audio?.codec === "dts") delete x.audio.codec;
         // a title's start and end become its first clip's in and out; its
@@ -2766,12 +2930,13 @@ function refreshEncodeStatus() {
   clearTimeout(S.encTimer);
   S.encTimer = setTimeout(async () => {
     // (a Blu-ray project's titles too: Transcode now makes them as its build does; §234)
-    if (!P() || S.check?.issues?.length) { S.encStatus = null; if (!P() || S.leftTab !== "build") renderSidebar(); return; }
+    if (!P() || S.check?.issues?.length) { S.encStatus = null; S.encPlan = null; if (!P() || S.leftTab !== "build") renderSidebar(); return; }
     // (the project as saved, when the page has nothing more: the server reads
     // its own file, not the whole project sent again after each save; §297)
     const saved = S.saveState === "saved" && !S.saving && !S.saveProblem;
-    try { S.encStatus = (await api("/api/encode_status", { method: "POST", body: saved ? { dir: S.dir } : { project: S.project } })).titles; }
-    catch (e) { S.encStatus = null; }
+    try { const r = await api("/api/encode_status", { method: "POST", body: saved ? { dir: S.dir } : { project: S.project } }); S.encStatus = r.titles; S.encPlan = r.plan; }
+    catch (e) { S.encStatus = null; S.encPlan = null; }
+    fitLineDraw(); encDraw();
     // (the Build panel shows none of it: left as it is, with what is typed there; §260)
     if (S.leftTab !== "build") renderSidebar();
   }, 800);
@@ -3176,7 +3341,7 @@ function renderSidebar() {
   const prev = S.selectedMedia ? S.media.find((m) => m.path === S.selectedMedia) : null;
   const selMenu = v.view === "menu" ? (P().menus || []).find((x) => x.id === v.id) : null;
   const thumbPath = prev ? (prev.kind === "image" ? imgUrl("file", { path: prev.path }) : prev.kind === "video" ? imgUrl("frame", { path: prev.path, t: 1, w: 160 }) : "")
-    : sel && sel.source && !sel.slideshow ? imgUrl("frame", { path: sel.source, t: 1, w: 160 })
+    : sel && sel.source && !sel.slideshow ? shotUrl(sel, { path: sel.source, t: 1 }, 160)
     : selMenu && selMenu.background ? imgUrl("file", { path: selMenu.background })
     : selMenu && selMenu.background_video ? imgUrl("frame", { path: selMenu.background_video, t: 0, w: 160 }) : "";
   const name = prev ? prev.path.replace(/^media\//, "") : v.view === "disc" ? P().disc.label : sel ? sel.name || sel.id : (v.id || P().disc.label);
@@ -3372,7 +3537,7 @@ function renderTimelinesPanel(sb) {
       ${listHead("timelines", "col_name", "col_chapters", "col_transcode")}
       ${sortRows("timelines", ts.map((ti) => `<div class="nav-item prow ${v.view === "title" && v.id === ti.id ? "active" : ""}" data-view="title" data-id="${esc(ti.id)}">
         <span class="c-name"><span class="ico k-title">${ICONS.timeline}</span>${esc(ti.name || ti.id)}</span><span class="c-type">${chaptersOf(ti).length}</span>
-        <span class="c-len">${isSlot(ti) ? `<span class="slot-tag">${esc(t("status_slot"))}</span>` : ti.transcode === false ? t("status_no_transcode") : S.encStatus && ti.id in S.encStatus ? t(S.encStatus[ti.id] ? "status_transcoded" : "status_untranscoded") : ""}</span></div>`).join(""))}
+        <span class="c-len">${isSlot(ti) ? `<span class="slot-tag">${esc(t("status_slot"))}</span>` : encSaid(ti) ?? (ti.transcode === false ? t("status_no_transcode") : S.encStatus && ti.id in S.encStatus ? t(S.encStatus[ti.id] ? "status_transcoded" : "status_untranscoded") : "")}</span></div>`).join(""))}
     </div>
     ${cur ? `<div class="sub-head" title="${esc(t("chapters_of", { t: cur.name || cur.id }))}">${esc(t("chapters_of", { t: cur.name || cur.id }))}</div><div class="proj-table">
       ${chapterEntries(cur).map((c, i) => `<div class="prow crow" data-ct="${c.time}" data-link="chapter:${esc(cur.id)}:${i + 1}"><span class="c-name"><span class="ico k-chapter">◆</span>${i + 1}${c.name ? " · " + esc(c.name) : ""}</span><span class="c-type mono">${fmtTime(c.time)}</span><span class="c-len"></span></div>`).join("")}</div>` : ""}
@@ -3577,11 +3742,17 @@ function renderInspector() {
   if (!el.dataset.tips) { el.dataset.tips = "1"; new MutationObserver(() => tipFieldLabels(el)).observe(el, { childList: true, subtree: true }); }
   if (!P()) { el.innerHTML = ""; return; }
   // (another item: its properties from the top, not where the last one's stood; §458)
-  const what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia]);
+  const what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia, S.piece && [S.piece.title, S.piece.lane, S.piece.i]]);
   if (el.dataset.what !== what) { el.dataset.what = what; el.scrollTop = 0; }
   if (S.selectedMedia) return renderMediaInspector(el);
   const v = S.sel.view;
-  if (v === "title") return renderTitleInspector(el);
+  if (v === "title") {
+    const q = sndChosen(curTitle());
+    if (q) return sndPieceInspector(el, curTitle(), q);
+    renderTitleInspector(el);
+    if (is2() && curTitle()) sndTitleBind(el, curTitle());
+    return;
+  }
   if (v === "menu") return renderMenuInspector(el);
   if (v === "playlist") { el.innerHTML = `<h2>${t("playlist")}</h2><div class="hint">${esc(t("playlist_hint"))}</div>`; return; }
   if (v === "flow") { el.innerHTML = `<h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_hint"))}</div>`; return; }
@@ -3641,6 +3812,11 @@ const SEEN = {
   // (a sound of the title's own list, or the one sound it has)
   audio: (el) => { const id = seenTitle(), ti = P().titles.find((x) => x.id === id);
     gotoTitleField(id, ti?.audio_tracks?.length && !ti.clips ? `[data-track="${el.dataset.n}"]` : '[data-k="audio.codec"]'); },
+  // (2.0: the first text, song or voice of a row of the timeline; and where a title's sound is set)
+  piece: (el) => { const ti = sndTitle(seenTitle()); if (!ti) return;
+    sndOpen(ti);
+    if (el.dataset.lane === "overlays") choosePiece(ti.id, "overlays", 0); else sndChoose(ti, el.dataset.lane, 0); },
+  addrow: () => gotoTitleField(seenTitle(), '#snd-props [data-sp="own_db"], #snd-props input, #snd-props button'),
   subs: (el) => gotoTitleField(seenTitle(), `[data-sub="${el.dataset.n}"]`),
   angle: () => gotoTitleField(seenTitle(), "#add-angle"),
   chapters: () => { const go = () => { const l = $("#main .chapter-list"); l?.scrollIntoView({ block: "center" }); l?.querySelector("input")?.focus({ preventScroll: true }); };
@@ -3653,6 +3829,8 @@ const SEEN = {
     select("title", ti.id); },
   simangle: () => $("#sim-angle")?.click(),
   problem: (el) => gotoProblem(S.assistProblems[Number(el.dataset.n)]),
+  // (a title's picture that goes on as it is: the choice; §502)
+  encoding: (el) => gotoTitleField(el.dataset.id, "#ti-enc"),
   // (in the dialogs; DECISIONS §470)
   path: (el) => gotoPath(el.dataset.path),
   cmd: (el) => runCommand(el.dataset.cmd),
@@ -3862,7 +4040,7 @@ function renderWelcome(m) {
   for (const r of document.querySelectorAll("input[name=np-mode]")) r.onchange = () => { $("#np-tx").textContent = tx(); };
   const go = async (sample) => {
     let r;
-    try { r = await api("/api/new", { method: "POST", body: { sample, label: $("#np-label").value, standard: $("#np-std").value, aspect: $("#np-aspect").value, format: mode() } }); }
+    try { r = await api("/api/new", { method: "POST", body: { sample, label: $("#np-label").value, standard: $("#np-std").value, aspect: $("#np-aspect").value, format: mode(), ...newFit() } }); }
     catch (e) { alert(errText(e)); return; }
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (sample === "testdisc") alert(t("testdisc_done", { path: S.dir }));
@@ -3888,7 +4066,7 @@ function renderWelcome(m) {
   $("#np-from-template").onclick = async () => {
     let r;
     const v = $("#np-template").value, label = $("#np-label").value.trim() === "MY_DISC" ? "" : $("#np-label").value;
-    const body = v.startsWith("preset:") ? { preset: v.slice(7), label, standard: $("#np-std").value, aspect: $("#np-aspect").value }
+    const body = v.startsWith("preset:") ? { preset: v.slice(7), label, standard: $("#np-std").value, aspect: $("#np-aspect").value, ...newFit() }
       : { template: v, label };
     try { r = await api("/api/new", { method: "POST", body }); }
     catch (e) { alert(errText(e)); return; }
@@ -3975,8 +4153,8 @@ async function quickDiscRun(o) {
   try {
     // 1. the project, as File > New project makes it (a preset's, or OK's)
     step("qd_step_project");
-    const r = await api("/api/new", { method: "POST", body: o.preset ? { preset: o.preset, standard: o.standard, aspect: o.aspect }
-      : { standard: o.standard, aspect: o.aspect, format: o.format } });
+    const r = await api("/api/new", { method: "POST", body: o.preset ? { preset: o.preset, standard: o.standard, aspect: o.aspect, ...newFit() }
+      : { standard: o.standard, aspect: o.aspect, format: o.format, ...newFit() } });
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (full("titles", o.files.length - 1)) return stop(limitText("titles"));
     // 2. the files, brought in as a drop brings them
@@ -3991,7 +4169,7 @@ async function quickDiscRun(o) {
     const slots = (P().titles || []).filter(isSlot).map((x) => x.id), ids = [];
     commit((p) => paths.forEach((path, i) => {
       const x = slots[i] && p.titles.find((y) => y.id === slots[i]);
-      if (x) { x.source = path; if (!x.chapters) x.chapters = ["00:00:00"]; ids.push(x.id); return; }
+      if (x) { x.source = path; if (!x.chapters) x.chapters = ["00:00:00"]; autoCopy(x); ids.push(x.id); return; }
       const id = addTitleFrom(p, path);
       p.titles.find((y) => y.id === id).auto_chapter_menu = true;
       ids.push(id);
@@ -4049,7 +4227,7 @@ function thumbSrc(b) {
   const ti = (P().titles || []).find((x) => x.id === tid);
   if (!ti || ti.slideshow || !/^(title|chapter)$/.test(kind)) return "";
   const f = frameAt(ti, b.thumbnail.time != null ? parseTime(b.thumbnail.time) : thumbAt(b));
-  return f ? imgUrl("frame", { path: f.path, t: f.t.toFixed(3), w: 240 }) : "";
+  return f ? shotUrl(ti, f, 240) : "";
 }
 
 function renderDisc(m) {
@@ -4064,6 +4242,7 @@ function renderDisc(m) {
       ${bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
       <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>
       <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="1" max="51" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>
+      ${fitFieldHtml(d)}
       <label class="field"><span>${t("bd_end_black")}</span><input type="number" data-k="bluray.end_black" min="0" step="1" style="width:90px" value="${d.bluray?.end_black ?? ""}" placeholder="8"><div class="hint">${esc(t("bd_end_black_hint"))}</div></label>
       <label class="field"><span></span><label><input type="checkbox" id="bd-hw" data-k="bluray.hardware_encoder" ${d.bluray?.hardware_encoder ? "checked" : ""}> ${t("bd_hw")}</label><div class="hint">${esc(t("bd_hw_hint"))}</div></label>` :
       `<label class="field"><span>${t("target")}</span>${selectHtml("target", [["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]], d.target || "DVD5")}</label>
@@ -4195,6 +4374,7 @@ function renderDisc(m) {
       if (p.disc.bluray && !Object.keys(p.disc.bluray).length) delete p.disc.bluray;
     },
   });
+  if ($("#bd-fit")) $("#bd-fit").onchange = (e) => setFit(e.target.checked);
   $("#disc-levels").onclick = soundLevelsBox;
   $("#rom-files").onchange = (e) => commit((p) => {
     const list = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -4285,6 +4465,7 @@ function fillSlot(id, path) {
     const x = p.titles.find((y) => y.id === id);
     x.source = path;
     if (!x.chapters) x.chapters = ["00:00:00"];
+    autoCopy(x);
   });
   takeSourceChapters(id);
 }
@@ -4347,14 +4528,17 @@ function renderTitle(m) {
   const dur = join ? join.duration : info.duration || 0;
   const ph = Math.min(S.playhead[ti.id] || 0, dur);
   const chapters = chaptersOf(ti);
-  const ar = ti.aspect || P().disc.aspect;
+  const ar = is2() ? frameAspect(ti) : ti.aspect || P().disc.aspect;
   const chNow = Math.max(1, chapters.filter((c) => c <= ph + 1e-6).length);
   const zoom = S.monZoom || "fit";
   m.innerHTML = `<div class="monitor">
-    <div class="monitor-screen ${zoom === "fit" ? "fit" : ""}"><div class="viewer" style="aspect-ratio:${ar.replace(":", " / ")};${zoom === "fit" ? "" : `width:${Math.round(720 * Number(zoom))}px`}"><img id="frame" alt=""><video id="player" playsinline preload="none" hidden></video>
+    <div class="monitor-screen ${zoom === "fit" ? "fit" : ""}"><div class="viewer" style="aspect-ratio:${ar.replace(":", " / ")};${zoom === "fit" ? "" : `width:${Math.round(720 * Number(zoom))}px`}"><img id="frame" alt="">${is2() ? `<div class="play-box">` : ""}<video id="player" playsinline preload="none" hidden></video>${is2() ? "</div>" : ""}
       ${S.showSafe ? `<div class="safe-guides"><i></i><b></b></div>` : ""}
       ${(ti.buttons || []).length ? `<div class="tbtn-layer" id="tbtn-layer"></div>` : ""}
+      ${is2() ? `<div class="snd-black" id="snd-black" style="opacity:0"></div><div class="rec-count" id="rec-count" hidden></div>` : ""}
       <span class="tc" id="tc" ${seen("time", "seen_time")}>${fmtTime(ph)}</span><span class="proxy-msg" id="proxy-msg" hidden></span></div></div>
+    ${is2() ? `<div class="rec-bar" id="rec-bar" hidden></div>` : ""}
+    ${is2() ? picBarHtml(ti) : ""}
     <div class="timeline" id="timeline">
       ${chapters.map((c, i) => `<div class="marker" data-ch="${i}" title="${esc(t("chapter_at", { n: i + 1 }))} ${fmtTime(c)}" style="left:${dur ? (c / dur) * 100 : 0}%"></div>`).join("")}
       ${dur ? (ti.buttons || []).map((b) => { const a = Math.min(dur, Number(b.start) || 0), e = b.end == null ? dur : Math.min(dur, Number(b.end));
@@ -4371,6 +4555,7 @@ function renderTitle(m) {
       <button id="play" class="micon play" title="${esc(t("play"))} (Space)">${ICONS.play}<span class="sr">${t("play")}</span></button>
       <button class="micon" data-step="${1 / fps}" title="${esc(t("step_fwd"))}">${ICONS.stepf}</button>
       <button class="micon" data-step="1" title="+1s">+1s</button>
+      ${sndAsHtml(ti)}
       <span class="sep"></span>
       <button class="micon" id="mon-prev" title="${esc(t("prev_ch"))} (PgUp)">${ICONS.prevch}</button>
       <span class="chnum mono" id="mon-ch" ${seen("chapter", "seen_ch")}>${String(chNow).padStart(2, "0")}</span>
@@ -4400,14 +4585,16 @@ function renderTitle(m) {
     tlPlayhead(time, follow);
     $("#tc").textContent = fmtTime(time); $("#tc-input").value = fmtTime(time);
     titleButtonLayer(ti, time);
+    if (is2()) overLayer(ti, time);
     const n = Math.max(1, chapters.filter((c) => c <= time + 1e-6).length), chEl = $("#mon-ch");
     if (chEl) chEl.textContent = String(n).padStart(2, "0");
     const tlTc = $("#tl-tc"); if (tlTc) tlTc.textContent = fmtTime(time);
+    if (is2()) sndDark(ti, time);
     clearTimeout(pending);
     pending = setTimeout(() => {
       if (Math.abs(time - last) < 1e-4) return;
       last = time;
-      img.src = imgUrl("frame", { path: src, t: time.toFixed(3), w: 960 });
+      img.src = is2() ? monitorUrl(ti, src, time) : imgUrl("frame", { path: src, t: time.toFixed(3), w: 960 });
     }, 90);
   };
   img.onerror = () => { img.alt = t("frame_err"); };
@@ -4417,9 +4604,9 @@ function renderTitle(m) {
   const video = $("#player"), msg = $("#proxy-msg"), playBtn = $("#play");
   const snap = (x) => Math.round(x * fps) / fps;
   const format = video.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') ? "mp4" : "webm";
-  let playing = false;
+  let playing = false, sound = null;
   const toFrames = (time) => {
-    playing = false; video.pause(); video.hidden = true; img.hidden = false;
+    playing = false; sound?.stop(); sound = null; if (S.monPlays?.id === ti.id) S.monPlays = null; video.pause(); video.hidden = true; img.hidden = false;
     playBtn.innerHTML = `${ICONS.play}<span class="sr">${t("play")}</span>`;
     if (time != null) seek(time);
   };
@@ -4435,6 +4622,7 @@ function renderTitle(m) {
     scrub.value = video.currentTime; S.playhead[ti.id] = video.currentTime; tlPlayhead(video.currentTime, "play");
     $("#tc").textContent = fmtTime(video.currentTime); $("#tc-input").value = fmtTime(video.currentTime);
     titleButtonLayer(ti, video.currentTime);
+    if (is2()) { picturePlays(ti, video, video.currentTime); overLayer(ti, video.currentTime, true); sndDark(ti, video.currentTime); }
   };
   video.onerror = () => { if (video.getAttribute("src")) { msg.hidden = false; msg.textContent = t("play_err"); toFrames(null); } };
   playBtn.onclick = async () => {
@@ -4457,8 +4645,13 @@ function renderTitle(m) {
     if (video.getAttribute("src") !== url) video.src = url;
     video.currentTime = Number(scrub.value) >= dur - 0.05 ? 0 : Number(scrub.value);
     playing = true; video.hidden = false; img.hidden = true;
+    if (is2()) { picturePlays(ti, video, video.currentTime); overLayer(ti, video.currentTime, true); overPlaying(ti, video); }
     tlPlayhead(video.currentTime, "jump");
     playBtn.innerHTML = `${ICONS.pause}<span class="sr">${t("pause")}</span>`;
+    if (is2()) {
+      sound = titleSound(ti, video, { say: (text) => { msg.hidden = !text; msg.textContent = text; } });
+      S.monPlays = { id: ti.id, get at() { return video.currentTime; }, on: () => playing && video.isConnected };
+    }
     video.play().catch((e) => { if (playing) { msg.hidden = false; msg.textContent = errText(e); toFrames(null); } });
   };
   m.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => seek(Number(scrub.value) + Number(b.dataset.step))));
@@ -4470,6 +4663,7 @@ function renderTitle(m) {
   $("#tc-input").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) e.target.blur(); };
   $("#mon-prev").onclick = () => jumpChapter(-1);
   $("#mon-next").onclick = () => jumpChapter(1);
+  if (is2()) { bindPicBar(m, ti); overLayer(ti, S.playhead[ti.id] || 0); sndAsBind(ti, () => S.monPlays?.id === ti.id && S.monPlays.on(), () => { toFrames(snap(video.currentTime)); playBtn.click(); }); }
   $("#mon-zoom").onchange = (e) => { S.monZoom = e.target.value; renderMain(); };
   $("#mon-safe").onclick = () => { S.showSafe = !S.showSafe; renderMain(); };
   if ($("#ch-import")) {
@@ -4513,6 +4707,7 @@ function renderTitle(m) {
   if (S.trimNext) { if (S.trimNext === ti.id) gotoTrim(); S.trimNext = null; }
   bindClipEditor(m, ti, seek);
   renderSubEditor(ti, () => Number(scrub.value), seek);
+  if (is2()) recShown(ti);
 }
 
 // The number a name starts with ("20. Act", "０３ Act"), in its own writing
@@ -4877,7 +5072,7 @@ function bindPicture(box, ti, { from, till, auto, poster }) {
     if (!Number.isFinite(till)) $("#ch-edit-at").max = Math.max(from, at);
     $("#ch-edit-at").value = at; $("#ch-edit-time").value = fmtTime(at); $("#ch-edit-auto").disabled = poster == null;
     clearTimeout(timer);
-    timer = setTimeout(() => { const f = frameAt(ti, at), img = $("#ch-edit-img"); if (img && f) img.src = imgUrl("frame", { path: f.path, t: f.t.toFixed(3), w: 320 }); }, wait);
+    timer = setTimeout(() => { const f = frameAt(ti, at), img = $("#ch-edit-img"); if (img && f) img.src = shotUrl(ti, f, 320); }, wait);
   };
   const go = (x) => { stopVideo(); at = Math.round(Math.max(from, Math.min(till, x)) * 1000) / 1000; poster = at; show(150); };
   // (the range was the first second of the video until then, and a time typed past it was lost; §487)
@@ -5449,9 +5644,10 @@ function renderSlideshow(m, ti) {
   m.innerHTML = `<div class="card">
     <div class="row"><h2 class="shrink">${esc(ti.name || ti.id)}</h2><span class="muted">${esc(t("slideshow"))} · ${slides.length} · ${total.toFixed(1)}s</span></div>
     <div class="viewer" id="ss-viewer" style="aspect-ratio:${(ti.aspect || P().disc.aspect).replace(":", " / ")}">
-      <video id="player" playsinline controls hidden></video><span class="proxy-msg" id="proxy-msg" hidden></span>
+      <video id="player" playsinline controls hidden></video>${is2() ? `<div class="snd-black" id="snd-black" style="opacity:0"></div><div class="rec-count" id="rec-count" hidden></div>` : ""}<span class="proxy-msg" id="proxy-msg" hidden></span>
       <span class="hint" id="ss-hint">${esc(t("slideshow_preview_hint"))}</span></div>
-    <div class="transport"><button id="ss-play" class="primary">▶ ${t("render_play")}</button></div>
+    ${is2() ? `<div class="rec-bar" id="rec-bar" hidden></div>` : ""}
+    <div class="transport"><button id="ss-play" class="primary">▶ ${t("render_play")}</button>${sndAsHtml(ti)}</div>
     <div class="slides">${slides.map((s, i) => `<div class="slide" data-slide="${i}">
         <img src="${imgUrl("file", { path: s.image })}" alt="">
         <div class="row" ${manual ? 'style="display:none"' : ""}><input type="number" min="0.5" step="0.5" data-f="duration" value="${s.duration || 5}" title="${esc(t("seconds"))} (${esc(t("slide_secs_hint"))})"> s${slides.length > 1 ? ` <button class="small" data-sdall title="${esc(t("slide_secs_all_hint"))}">${t("apply_all_short")}</button>` : ""} <span class="muted" data-fitted></span></div>
@@ -5673,11 +5869,11 @@ async function renderFlow(m) {
       if (mm?.background_video) return imgUrl("frame", { path: mm.background_video, t: 0, w: 160 });
       // a generated chapter menu: its title's picture
       const g = !mm && generatedMenus().find((x) => x.id === id), gt = g && (P().titles || []).find((x) => x.id === g.title);
-      if (gt?.source && !gt.slideshow) return imgUrl("frame", { path: gt.source, t: 1, w: 160 });
+      if (gt?.source && !gt.slideshow) return shotUrl(gt, { path: gt.source, t: 1 }, 160);
     }
     if (kind === "title") {
       const ti = (P().titles || []).find((x) => x.id === id);
-      if (ti?.source && !ti.slideshow) return imgUrl("frame", { path: ti.source, t: 1, w: 160 });
+      if (ti?.source && !ti.slideshow) return shotUrl(ti, { path: ti.source, t: 1 }, 160);
     }
     return "";
   };
@@ -6051,10 +6247,12 @@ async function renderSimScreen() {
     // (a title with angles: the one playing, of how many; the Angle key steps through them, §403)
     const angleNow = (way) => (ti.angles > 1 ? ` · <span class="sim-angle-now" ${way}>${esc(t("angle_of", { n: ti.angle, m: ti.angles }))}</span>` : "");
     const own = (P().titles || []).find((x) => x.id === ti.id) || {}, still = soundOnly(ti.source) ? own.picture : null;
-    const shown = soundOnly(ti.source) ? (still ? imgUrl("file", { path: still }) : "") : imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 });
+    const seenAt = canPicture(own) && framed(own) ? pictureAt(own, ti.time ?? start, ti.angle > 1 ? `a${ti.angle - 2}` : null) : null;
+    const shown = seenAt ? titleFrameUrl(own, seenAt, 720) : soundOnly(ti.source) ? (still ? imgUrl("file", { path: still }) : "") : imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 });
     scr.innerHTML = `${shown ? `<img class="base" src="${shown}" alt="">` : ""}
       ${simButtonsHtml(ti, sw, sh, s.button)}
       <div class="sim-osd" id="sim-osd">${esc(ti.name)} — ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${name ? " · " + esc(name) : ""}${angleNow(seen("simangle", "sim_angle_key"))}</div>`;
+    if (seenAt) overStills(own, ti.time ?? start, ti.duration || Infinity, scr);
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
     const end = ti.duration || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
     st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${lead("title", ti.id, esc(ti.name || ti.id))}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · <span id="sim-chapter" ${own.id ? seen("simchapter", "seen_edit", `data-id="${esc(ti.id)}"`) : ""}>${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}</span>${angleNow(seen("simangle", "sim_angle_key"))} · ${esc(flags)}
@@ -6140,7 +6338,7 @@ async function simVideo(sim, on = false) {
   const label = (playing) => { btn.textContent = playing ? `❚❚ ${t("pause")}` : `▶ ${t("sim_video")}`; };
   const old = scr.querySelector("video");
   if (old && !on) {
-    if (old.muted) { old.muted = false; note.textContent = ""; if (!old.paused) return; }
+    if (old.muted && !old.dataset.sound) { old.muted = false; note.textContent = ""; if (!old.paused) return; }
     if (old.paused) { S.simPlay = true; old.play().catch(() => {}); } else { S.simPlay = false; old.pause(); }
     return;
   }
@@ -6194,6 +6392,8 @@ async function simVideo(sim, on = false) {
     scr.querySelector(".sim-msg")?.remove();
     const pic = scr.querySelector("img.base");
     if (pic) pic.insertAdjacentElement("afterend", video); else scr.prepend(video);
+    simPicture(own, video, ti.angle, ti.duration || Infinity, scr);
+    if (is2() && !(ti.angle > 1)) sndTried(own, video, scr, (text) => { if (here()) note.textContent = text; });
     // (started by no press, where the browser wants one for sound: without sound)
     try { await video.play(); } catch (e) {
       if (e.name !== "NotAllowedError") throw e;
@@ -6278,9 +6478,10 @@ function bindAngles(el, find) {
   el.querySelectorAll("[data-angle-up]").forEach((b) => (b.onclick = () => commit((p) => {
     const a = find(p).angles, i = Number(b.dataset.angleUp);
     [a[i - 1], a[i]] = [a[i], a[i - 1]];
+    angleLooks(find(p), (l) => { [l[i - 1], l[i]] = [l[i], l[i - 1]]; });
   })));
   el.querySelectorAll("[data-del-angle]").forEach((b) => (b.onclick = () => commit((p) => {
-    const x = find(p); x.angles.splice(Number(b.dataset.delAngle), 1); if (!x.angles.length) delete x.angles;
+    const x = find(p); angleLooks(x, (l) => l.splice(Number(b.dataset.delAngle), 1)); x.angles.splice(Number(b.dataset.delAngle), 1); if (!x.angles.length) delete x.angles;
   })));
   const add = el.querySelector("#add-angle");
   if (add) add.onclick = () => commit((p) => {
@@ -6423,10 +6624,15 @@ function soundHtml(audio, own = audio) {
 // and kept while the page is open and the file the same (§480)
 const LEVELS = new Map();
 let levelJob = null;                    // what is being measured: { of, done, stop, gone }
-const levelKey = (x) => JSON.stringify([S.dir, x.path, x.stream, S.media.find((m) => m.path === x.path) || null]);
+const levelKey = (x) => JSON.stringify([S.dir, x.of || x.path, x.stream, S.media.find((m) => m.path === x.path) || null]);
 const levelOf = (x) => LEVELS.get(levelKey(x));
 // the sounds a title has: its clips', its tracks', or its video's
 function levelPlaces(ti) {
+  if (is2() && sndMixed(ti) && !levelCopied(ti) && !isSlot(ti)) {
+    // (what the disc's track holds: the title's own sound with all that lies on it; §493)
+    const a = ti.audio || {}, of = JSON.stringify([ti.source, ti.clips, ti.slideshow, ti.in, ti.out, ti.audio_tracks, a.music, a.voice, a.speech, a.own_db, a.denoise_db, a.mix_tracks, a.delay_ms]);
+    return (ti.clips || ti.slideshow || !ti.audio_tracks?.length ? [0] : ti.audio_tracks).map((x, k) => ({ path: ti.name || ti.id, stream: k, title: ti.id, of }));
+  }
   const list = ti.slideshow ? [] : ti.clips ? ti.clips.filter((c) => !isStill(c)).map((c) => ({ path: c.source, stream: 0 }))
     : (ti.audio_tracks?.length ? ti.audio_tracks : [{}]).map((a) => ({ path: a.source || ti.source, stream: a.stream || 0 }));
   return [...new Map(list.filter((x) => x.path).map((x) => [JSON.stringify(x), x])).values()];
@@ -6454,7 +6660,7 @@ async function measureLevels(places, tell) {
       job.stop = `lv-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
       tell();
       let r;
-      try { r = await api("/api/sound_levels", { method: "POST", body: { path: x.path, stream: x.stream, stop_id: job.stop } }); }
+      try { r = x.of ? await api("/api/mix_levels", { method: "POST", body: { project: S.project, title: x.title, track: x.stream, stop_id: job.stop } }) : await api("/api/sound_levels", { method: "POST", body: { path: x.path, stream: x.stream, stop_id: job.stop } }); }
       catch (e) { if (!job.gone && errFields(e).code !== "no_sound") throw e; r = { none: true }; }
       if (job.gone) return false;
       LEVELS.set(levelKey(x), r); job.done++;
@@ -6707,6 +6913,7 @@ function dropOnChapterMenu(gen, path) {
 function renderTitleInspector(el) {
   const ti = curTitle();
   if (!ti) { el.innerHTML = ""; return; }
+  if (is2() && pieceOver(ti)) return overInspector(el, ti, pieceOver(ti));
   const own = ti.audio || {}, audio = effAudio(ti), dA = P().disc.audio || {};
   const cm = ti.auto_chapter_menu;
   // (the chapter menu's settings, shown with the box unticked too, greyed
@@ -6737,11 +6944,12 @@ function renderTitleInspector(el) {
     ${canTrim(ti) ? `<div class="field"><span>${t("trim")}</span><div class="row" data-nobind><button class="small shrink" id="ti-trim-goto" title="${esc(t("trim_goto_hint"))}">${esc(trimSaid(ti))}</button></div></div>` : ""}
     ${mediaOf("audio").includes(ti.source) ? `<label class="field"><span>${t("sound_picture")}</span>${selectHtml("picture", [["__none__", t("black")], ...mediaOf("image").map((v) => [v, v.replace(/^media\//, "")])], ti.picture || "__none__")}<div class="hint">${esc(t("sound_picture_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>
-    ${ti.slideshow || ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("ti-copy")}</label>`}
+    ${ti.slideshow || ti.clips ? "" : is2() ? encFieldHtml(ti, "ti-enc") : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("ti-copy")}</label>`}
     ${ti.transcode === false ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`}
     ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
     <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? greyed("why_bars") : ""}></label>
     <label class="field"><span></span><label><input type="checkbox" data-k="tone_map" id="ti-tonemap" ${ti.tone_map === false ? "" : "checked"}> ${t("tone_map")}</label><div class="hint">${esc(t("tone_map_hint"))}</div></label>`}
+    ${is2() ? picLookHtml(ti) : ""}
     <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t("menu_item", { m: menuName(id) })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
     <h3>${t("audio")}</h3>
     <div class="grid2">
@@ -6754,6 +6962,7 @@ function renderTitleInspector(el) {
     ${lpcmHtml(audio)}
     ${soundHtml(audio, own)}
     <div id="ti-level" data-nobind></div>
+    ${sndTitleHtml(ti)}
     <div class="row" style="margin:6px 0" data-nobind><button class="small" id="ti-presets" title="${esc(t("ep_open_hint"))}">${t("ep_open")}</button></div>
     ${tracks.length ? "" : `<label class="field"><span>${t("language")}</span>${selectHtml("audio.lang", langs, audio.lang || "")}</label>`}
     <h3>${t("audio_tracks")}</h3>
@@ -6869,8 +7078,10 @@ function renderTitleInspector(el) {
     },
   });
   // the picture used as it is: nothing about its encoding applies
+  if (is2()) bindPicLook(el, ti);
   const copy = el.querySelector("#ti-copy");
   copySaid(el, "ti-copy", ti);
+  encFieldBind(el, "ti-enc", ti);
   levelsHere(el, ti);
   if (copy) copy.onchange = () => commit((p) => {
     const x = find(p);
@@ -8704,6 +8915,7 @@ async function renderMediaInspector(el) {
 function addTitleFrom(p, path) {
   const id = uniqueId("t", (p.titles || []).map((x) => x.id));
   (p.titles = p.titles || []).push({ id, name: path.split("/").pop().replace(/\.[^.]+$/, ""), source: path, chapters: ["00:00:00"] });
+  autoCopy(p.titles[p.titles.length - 1]);
   return id;
 }
 // chapter markers the file brings with it become the title's chapters
@@ -8968,7 +9180,8 @@ function budgetHtml(s) {
 function rateTimelineHtml(s) {
   const ts = s.budget.titles, total = ts.reduce((a, x) => Math.max(a, (x.start ?? 0) + x.seconds), 0);
   if (!(total > 0)) return "";
-  const W = 1000, H = 120, top = Math.max(...ts.map((x) => x.video_bps + x.audio_bps), s.video_bps) * 1.15;
+  const peak = s.title_peak || 0;       // (a scene may have more than the average: §501)
+  const W = 1000, H = 120, top = Math.max(...ts.map((x) => x.video_bps + x.audio_bps), s.video_bps, peak) * 1.15;
   const X = (sec) => (sec / total) * W, Y = (bps) => H - (bps / top) * H;
   const info = Object.fromEntries(s.titles.map((x) => [x.id, x]));
   const bars = ts.map((x, i) => {
@@ -8980,8 +9193,8 @@ function rateTimelineHtml(s) {
   }).join("");
   return `<div class="rate-timeline"><div class="muted">${esc(t("rt_heading"))}</div>
     <svg id="rate-timeline" viewBox="0 -2 ${W} ${H + 10}" preserveAspectRatio="none" role="img" aria-label="${esc(t("rt_heading"))}">${bars}
-      <line class="rt-avg" x1="0" x2="${W}" y1="${Y(s.video_bps).toFixed(1)}" y2="${Y(s.video_bps).toFixed(1)}"/></svg>
-    <div class="rt-axis mono muted"><span>0:00:00</span><span>${esc(t("rt_scale", { m: (top / 1e6).toFixed(1) }))}</span><span>${fmtTime(total, false)}</span></div></div>`;
+      <line class="rt-avg" x1="0" x2="${W}" y1="${Y(s.video_bps).toFixed(1)}" y2="${Y(s.video_bps).toFixed(1)}"/>${peak ? `<line class="rt-peak" x1="0" x2="${W}" y1="${Y(peak).toFixed(1)}" y2="${Y(peak).toFixed(1)}"/>` : ""}</svg>
+    <div class="rt-axis mono muted"><span>0:00:00</span><span>${esc(t("rt_scale", { m: (top / 1e6).toFixed(1) }))}</span><span>${fmtTime(total, false)}</span></div>${peak ? `<div class="muted">${esc(t("rt_peak", { m: (peak / 1e6).toFixed(0) }))}</div>` : ""}</div>`;
 }
 // (jobOnly: a job's progress, from its polling: only the buttons at the top
 // and the job's cards are drawn again, so what is being typed or chosen in
@@ -9023,8 +9236,8 @@ function renderBuild(m, jobOnly = false) {
     const unknown = !done && !failed && f === undefined && ["burn", "wait"].includes(s.step);
     const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
     // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
-    const item = s.item == null ? "" : s.step === "encode" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
-    const label = I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
+    const item = s.item == null ? "" : s.step === "encode" || s.step === "fit" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
+    const label = s.step === "fit" && s.item == null ? fitStepText(s) : I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
     // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
     const more = !done && !failed && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
     return `<li${failed ? ' class="step-failed"' : ""}><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${failed ? "✕" : done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
@@ -9089,6 +9302,7 @@ function renderBuild(m, jobOnly = false) {
       <div class="frow"><span class="fl"></span><span class="hint mono" id="outpath" ${seen("out", "seen_out", "", outputDir())}>${esc(outputDir())}</span></div></fieldset>
     <fieldset class="group"><legend>${t("settings")}</legend>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="fast" ${S.buildFast ? "checked" : ""}> ${t("fast")}</span></label>
+      <div id="fit-box"></div>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="nocache" ${S.buildNoCache ? "checked" : ""}> ${t("no_cache")}</span></label>
       <div class="frow"><span class="fl"></span><span class="hint" id="fast-hint">${esc(t("fast_cache_hint"))}</span></div>
       <label class="frow"><span class="fl">${t("start_at")}</span><input type="time" id="build-at" value="${esc(S.buildAt || "")}"></label>
@@ -9127,7 +9341,8 @@ function renderBuild(m, jobOnly = false) {
   $("#outfolder").onchange = (e) => commit(() => { const v = e.target.value.trim(); if (!v || v === "output") delete d.output_folder; else d.output_folder = v; });
   if ($("#burnspeed")) $("#burnspeed").onchange = (e) => commit(() => { const v = e.target.value; if (v === "__none__") delete d.burn_speed; else d.burn_speed = v === "max" ? "max" : Number(v); });
   m.querySelectorAll("input[name=mp4kind]").forEach((r) => (r.onchange = () => { S.mp4Joined = r.value === "joined"; }));
-  $("#fast").onchange = (e) => (S.buildFast = e.target.checked);
+  fitLineDraw();
+  $("#fast").onchange = (e) => { S.buildFast = e.target.checked; fitLineDraw(); };
   $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);
   $("#build-at").onchange = (e) => (S.buildAt = e.target.value);     // (this start only, not saved: §233)
   bindQueue();
@@ -9706,6 +9921,7 @@ async function renderTimeline() {
   const ti = tlOf();
   const show = !!(ti && (ti.source || ti.clips) && !ti.slideshow);
   panel.hidden = split.hidden = !P();
+  if (is2() && ti?.slideshow) return renderSlideTimeline(ti);
   if (!show) {
     // the Timeline panel stays in its place, empty, as long as no timeline is open
     S.tl = null;
@@ -9767,8 +9983,10 @@ async function renderTimeline() {
   // (asked for as they come into view, not all at once; §286)
   const thumbW = 78, nThumb = Math.ceil(width / thumbW);
   // (one more than the room takes: the first starts before it)
+  const angleAt = (path) => (join || !is2() ? -1 : (ti.angles || []).indexOf(path));
+  const stripUrl = (path, t) => (angleAt(path) >= 0 && !lookPlain(lookOf(ti, `a${angleAt(path)}`)) ? titleFrameUrl(ti, pictureAt(ti, t, `a${angleAt(path)}`), 160) : path === src && is2() && hasLook(ti) ? shotUrl(ti, pictureAt(ti, t), 160) : imgUrl("frame", { path, t: t.toFixed(2), w: 160 }));
   const thumbsAt = (from, path) => Array.from({ length: 201 }, (_, k) => Math.floor(from / thumbW) + k).filter((k) => k < nThumb)
-    .map((k) => `<img loading="lazy" src="${imgUrl("frame", { path, t: Math.min(dur - 0.05, (k + 0.5) * thumbW / pps).toFixed(2), w: 160 })}" style="width:${thumbW}px;left:${k * thumbW}px" alt="">`).join("");
+    .map((k) => `<img loading="lazy" src="${stripUrl(path, Math.min(dur - 0.05, (k + 0.5) * thumbW / pps))}" style="width:${thumbW}px;left:${k * thumbW}px" alt="">`).join("");
   const startAt = (x) => Math.max(0, Math.min(width - 200 * Math.min(thumbW, step * pps), x - 50 * Math.min(thumbW, step * pps)));
   let from = startAt(left);
   const thumbsOf = (path) => `<span class="tl-pics" data-path="${esc(path)}">${thumbsAt(from, path)}</span>`;
@@ -9786,16 +10004,19 @@ async function renderTimeline() {
   // the sound drawn under its clip (the waveform is the length of the file)
   const wave = (path, stream, len) => `<img class="tl-wave" alt="" draggable="false" style="width:${len * pps}px" src="${imgUrl("waveform", { path, s: stream, w: Math.round(Math.min(4000, Math.max(64, len * pps))), h: 48 })}">`;
   const subs = ti.subtitles || [];
-  const LANE_ICON = { title: ICONS.video, audio: ICONS.audio, chapter: ICONS.addch, subtitle: ICONS.subtitle };
-  const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${way}><span class="tl-ico">${LANE_ICON[kind] || ""}</span><b>${esc(label)}</b></span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
+  const LANE_ICON = { title: ICONS.video, audio: ICONS.audio, chapter: ICONS.addch, subtitle: ICONS.subtitle, over: ICONS.text || "T", add: "＋" };
+  const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${way}><span class="tl-ico">${LANE_ICON[kind] || ""}</span><b>${esc(label)}</b>${kind === "over" ? overAddHtml() : ""}</span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
+  const over = canPicture(ti) ? overLane(ti, dur, pps) : null;
   box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px">
     <div class="tl-row tl-top"><span class="tl-label tl-tcs"><span ${seen("time", "seen_time")}>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc">${fmtTime(S.playhead[ti.id] || 0)}</b></span><span ${seen("end", "seen_end")}>${esc(t("tc_source"))}:<br><b class="tc-amber" id="tl-len">${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px"><span id="tl-ticks">${ticksAt(from)}</span>${names}</div></div>
     ${lane(t("video"), "video", `<span class="vname" title="${esc(join ? ti.name || ti.id : ti.source || "")}">${esc(join ? ti.name || ti.id : (ti.source || "").replace(/^media\//, ""))}</span>` + thumbs + trimShades(ti, dur, "px", pps), "title", ti.slideshow ? seen("open", "seen_edit", `data-view="title" data-id="${esc(ti.id)}"`) : join ? seen("clips", "seen_clips") : seen("source", "seen_source"))}
     ${angleLanes()}
     ${join ? lane(t("clips"), "clips", join.clips.map((c, k) => `<div class="tl-clip clip ${k % 2 ? "alt" : ""}" data-cstart="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px" title="${esc(c.source)}">${k + 1} ${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "title", seen("clips", "seen_clips")) : ""}
+    ${over && overs(ti).length ? lane(t("ov_lane"), "overs", over.html, "over", seen("piece", "seen_piece", 'data-lane="overlays"')) : ""}
     ${lane(t("chapters"), "chapters", entries.map((c, i) => `<div class="tl-chapter ${i ? "" : "first"}" data-tlch="${i}" data-link="chapter:${esc(ti.id)}:${i + 1}" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}"><span title="${esc(`${fmtTime(c.time)} ${c.name}\n${t("tl_edit_name")}`)}">${i + 1}${c.name ? " " + esc(c.name) : ""}</span></div>`).join(""), "chapter", seen("chapters", "seen_chapters"))}
     ${join ? lane(t("audio"), "", wave(join.path, 0, dur) + join.clips.map((c) => `<div class="tl-clip audio" ${seen("audio", "seen_audio", 'data-n="0"', c.source)} style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px">${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "audio", seen("audio", "seen_audio", 'data-n="0"'))
       : tracks.map((a, k) => lane(`${t("audio")} ${k + 1}${a.lang ? " · " + a.lang : ""}`, "", wave(a.source || ti.source, a.stream || 0, dur) + `<div class="tl-clip audio" ${seen("audio", "seen_audio", `data-n="${k}"`, a.source || ti.source)} style="left:0;width:${dur * pps}px">${esc((a.source || ti.source).replace(/^media\//, ""))}${a.stream ? " #" + a.stream : ""}</div>`, "audio", seen("audio", "seen_audio", `data-n="${k}"`))).join("")}
+    ${sndLanes(ti, lane, S.tl, box)}
     ${subs.map((s, k) => lane(`${t("subtitles")} ${k + 1}${s.lang ? " · " + s.lang : ""}`, "", `<span class="hint" data-subk="${k}"></span>`, "subtitle", seen("subs", "seen_subs", `data-n="${k}"`))).join("")}
     <div class="tl-playhead" id="tl-playhead"></div></div>`;
   S.tl.x0 = $("#tl-ruler").offsetLeft;
@@ -9835,6 +10056,8 @@ async function renderTimeline() {
   // drag a chapter mark (not the first) to move it, frame-accurately
   const fps = (() => { const [a, b] = String(info.fps || "30").split(/[/:]/).map(Number); return b ? a / b : a || 30; })();
   S.tl.fps = fps;
+  if (over) bindOverLane(box, ti, dur, pps, fps, [0, dur, ...entries.map((c) => c.time)]);
+  sndBind(box, ti, S.tl);
   // the wheel scrolls the timeline; with ⌘ / Ctrl it moves the current-time indicator a frame
   box.onwheel = (ev) => {
     if (modKey(ev)) {
@@ -10031,8 +10254,1835 @@ function applyTheme() {
 }
 
 // ---------------------------------------------------------------- 2.0: picture
+// A title's own picture (§492): cut, turned, mirrored and coloured, for a title or for one
+// of its clips. `look` = its adjust + rotate + flip. The server draws the picture the disc
+// gets (/api/title_frame); while a slider moves an SVG filter shows it.
+const LOOK_NONE = { brightness: 0, contrast: 1, saturation: 1, warmth: 0, tint: 0 };
+const LOOK_KEYS = Object.keys(LOOK_NONE);
+const looked = (o, under) => {
+  const a = o?.adjust || {}, l = under ? { ...under } : { crop: null, turn: 0, fx: false, fy: false, ...LOOK_NONE };
+  if (a.crop) l.crop = a.crop.x || a.crop.y || a.crop.w < 1 || a.crop.h < 1 ? { ...a.crop } : null;
+  for (const k of LOOK_KEYS) if (a[k] != null) l[k] = a[k];
+  if (o?.rotate != null) l.turn = ((o.rotate % 360) + 360) % 360;
+  if (o?.flip) { l.fx = /horizontal|both/.test(o.flip); l.fy = /vertical|both/.test(o.flip); }
+  return l;
+};
+// (`i`: a clip's number, or "a0" for the title's angle 2, "a-1" for its angle 1 alone)
+const angleNo = (i) => (typeof i === "string" ? Number(i.slice(1)) : null);
+const angleFile = (ti, i) => (angleNo(i) != null && angleNo(i) >= 0 ? ti.angles?.[angleNo(i)] : null);
+const lookOf = (ti, i) => {
+  const own = looked(ti), k = angleNo(i), one = k != null ? ti.angle_looks?.[k] : i != null ? ti.clips?.[i] : null;
+  return one ? looked(one, own) : own;
+};
+const lookPlain = (l) => !l.crop && !l.turn && !l.fx && !l.fy && LOOK_KEYS.every((k) => l[k] === LOOK_NONE[k]);
+const hasLook = (ti) => !lookPlain(looked(ti)) || (ti.clips || []).some((c, i) => !lookPlain(lookOf(ti, i)));
+// it has something of its own over the recording: it cannot go on a disc as it was recorded
+const changedPicture = (ti) => hasLook(ti) || !!ti.overlays?.length;
+// `l` written to a title, or to a clip over what its title has (only what differs)
+function writeLook(o, l, under = null) {
+  const base = under || looked({}), a = {};
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y), r4 = (v) => +Number(v).toFixed(4);
+  if (!same(l.crop, base.crop)) a.crop = l.crop ? { x: r4(l.crop.x), y: r4(l.crop.y), w: r4(Math.min(l.crop.w, 1 - r4(l.crop.x))), h: r4(Math.min(l.crop.h, 1 - r4(l.crop.y))) } : { x: 0, y: 0, w: 1, h: 1 };
+  for (const k of LOOK_KEYS) if (l[k] !== base[k]) a[k] = l[k];
+  if (Object.keys(a).length) o.adjust = a; else delete o.adjust;
+  if (l.turn !== base.turn) o.rotate = l.turn; else delete o.rotate;
+  if (l.fx !== base.fx || l.fy !== base.fy) o.flip = l.fx && l.fy ? "both" : l.fx ? "horizontal" : l.fy ? "vertical" : "none"; else delete o.flip;
+}
+// what takes a look: a title with a picture on a timeline (not one waiting for its recording)
+const canPicture = (ti) => is2() && !!ti && !ti.slideshow && !isSlot(ti) && !(ti.source && soundOnly(ti.source) && !ti.picture);
+
+// -- which part of the title: all of it, or the clip at the playhead
+function clipIndexAt(ti, time) {
+  const join = ti.clips && clipJoinNow(ti);
+  if (!join) return null;
+  const i = join.clips.findIndex((c) => time < c.start + c.duration - 1e-6);
+  return i < 0 ? ti.clips.length - 1 : i;
+}
+const picScope = (ti) => (ti.clips ? (S.picClip === ti.id ? clipIndexAt(ti, S.playhead[ti.id] || 0) : null)
+  : S.picAngle?.id === ti.id && S.picAngle.k < (ti.angles || []).length && ti.angles?.length ? `a${S.picAngle.k}` : null);
+// the recording seen at a time of the title, and its place in it: { path, t, clip }
+function pictureAt(ti, time, scope = null) {
+  if (angleFile(ti, scope)) return { path: angleFile(ti, scope), t: time, clip: scope };
+  if (!ti.clips) return soundOnly(ti.source) ? (ti.picture ? { path: ti.picture, t: 0, clip: null } : null) : { path: ti.source, t: time, clip: null };
+  const i = clipIndexAt(ti, time);
+  if (i == null) return null;
+  const c = ti.clips[i], j = clipJoinNow(ti).clips[i];
+  return { path: c.source, clip: i, t: isStill(c) ? 0 : (c.in != null ? parseTime(c.in) : 0) + Math.max(0, time - j.start) };
+}
+// what the server is told of the frame and the look (`over`: values of the look put in their place)
+function frameSpec(ti, clip, over) {
+  const d = P().disc, c = clip != null && ti.clips ? ti.clips[clip] : null, l = { ...lookOf(ti, clip), ...over }, o = {};
+  writeLook(o, l);
+  return JSON.stringify({ format: isBD() ? "bluray" : "dvd", standard: d.standard, video: String(d.bluray_video || "1080"), aspect: ti.aspect || d.aspect,
+    fit: (c && isStill(c) && c.fit) || ti.fit, background_color: ti.background_color, tone_map: ti.tone_map, ...o });
+}
+const titleFrameUrl = (ti, at, w, over) => imgUrl("title_frame", { path: at.path, t: at.t.toFixed(3), w, spec: frameSpec(ti, at.clip, over) });
+// a picture of a title elsewhere in the app: as the disc has it when it is changed
+function shotUrl(ti, f, w, path = f?.path) {
+  if (!f || !canPicture(ti) || !hasLook(ti)) return imgUrl("frame", { path, t: (f?.t ?? 0).toFixed(3), w });
+  return titleFrameUrl(ti, { clip: null, ...f }, w);
+}
+// the frame's own shape: a Blu-ray's is always 16:9, a 4:3 title standing inside it
+const frameAspect = (ti) => (is2() && isBD() ? "16:9" : ti.aspect || P().disc.aspect);
+// what the Monitor shows at a time
+const framed = (ti) => (!ti.clips && picScope(ti) != null) || changedPicture(ti) || !!ti.fit || !!ti.background_color || S.crop?.id === ti.id || S.lookLive?.id === ti.id;
+function monitorUrl(ti, src, time) {
+  const at = canPicture(ti) && framed(ti) ? pictureAt(ti, time, picScope(ti)) : null;
+  if (!at) return imgUrl("frame", { path: src, t: time.toFixed(3), w: 960 });
+  if (S.crop?.id === ti.id) return titleFrameUrl(ti, at, 960, { crop: null });
+  if (S.lookLive?.id === ti.id) return titleFrameUrl(ti, at, 960, S.lookLive.plain ? looked({}) : LOOK_NONE);
+  return titleFrameUrl(ti, at, 960);
+}
+
+// -- where the picture stands in the frame (as encode.rs fits it), as fractions of it
+const sarOf = (info) => { const s = info?.sar; return (Array.isArray(s) ? s[0] / s[1] : typeof s === "string" && /[/:]/.test(s) ? s.split(/[/:]/).reduce((a, b) => a / b) : Number(s)) || 1; };
+function pictureBox(ti, info, l, fit = ti.fit) {
+  const c = l.crop || { x: 0, y: 0, w: 1, h: 1 }, dar = frameAspect(ti) === "4:3" ? 4 / 3 : 16 / 9;
+  let shape = (info.width * sarOf(info) * c.w) / (info.height * c.h);
+  if (l.turn % 180) shape = 1 / shape;
+  const k = shape / dar, w = (fit === "fill") === (k > 1) ? k : 1, h = w === k ? 1 : 1 / k;
+  return { x: (1 - w) / 2, y: (1 - h) / 2, w, h, shape };
+}
+// a part of the recording as it is seen, mirrored and turned; and back
+const partTurn = (c, n) => [c, { x: 1 - c.y - c.h, y: c.x, w: c.h, h: c.w }, { x: 1 - c.x - c.w, y: 1 - c.y - c.h, w: c.w, h: c.h }, { x: c.y, y: 1 - c.x - c.w, w: c.h, h: c.w }][((n % 4) + 4) % 4];
+const partFlip = (c, l) => ({ ...c, x: l.fx ? 1 - c.x - c.w : c.x, y: l.fy ? 1 - c.y - c.h : c.y });
+const partSeen = (c, l) => partTurn(partFlip(c, l), l.turn / 90);
+const partBack = (c, l) => partFlip(partTurn(c, -l.turn / 90), l);
+
+// -- the colours at once, while a slider moves or the recording plays: the engine's sums as a matrix
+function lookMatrix(l) {
+  const [kr, kb] = isBD() ? [0.2126, 0.0722] : [0.299, 0.114], kg = 1 - kr - kb, within = (v) => Math.max(-1, Math.min(1, v));
+  const Y = [kr, kg, kb], rh = within(0.2 * (l.tint + l.warmth)) * 1.0431, bh = within(0.2 * (l.tint - l.warmth)) * 1.0431;
+  const cb = [-kr / (2 - 2 * kb), -kg / (2 - 2 * kb), 0.5].map((v, i) => l.saturation * (v + bh * Y[i]));
+  const cr = [0.5, -kg / (2 - 2 * kr), -kb / (2 - 2 * kr)].map((v, i) => l.saturation * (v + rh * Y[i]));
+  const y0 = (111.5 * (1 - l.contrast) + 255 * l.brightness) / 219, row = (f) => [0, 1, 2].map((i) => f(i).toFixed(5)).concat(0, y0.toFixed(5)).join(" ");
+  const y = (i) => l.contrast * Y[i];
+  return [row((i) => y(i) + (2 - 2 * kr) * cr[i]), row((i) => y(i) - ((2 - 2 * kr) * kr * cr[i] + (2 - 2 * kb) * kb * cb[i]) / kg), row((i) => y(i) + (2 - 2 * kb) * cb[i]), "0 0 0 1 0"].join(" ");
+}
+function lookFilter(node, l) {
+  if (!node) return;
+  if (LOOK_KEYS.every((k) => l[k] === LOOK_NONE[k])) { node.style.filter = ""; return; }
+  let m = $("#look-live feColorMatrix");
+  if (!m) {
+    document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="look-live" color-interpolation-filters="sRGB"><feColorMatrix type="matrix"/></filter></svg>`);
+    m = $("#look-live feColorMatrix");
+  }
+  m.setAttribute("values", lookMatrix(l));
+  node.style.filter = "url(#look-live)";
+}
+
+// -- a change to a title's picture. One that goes on the disc as it was recorded asks first,
+// once: yes has it encoded and changes it in one step, no changes nothing.
+// (as it is again when what was changed is taken away, as "auto" sees for itself; §502)
+const toEncode = (x) => { if (x.transcode === false) x.transcode = "auto"; };
+function changePicture(ti, fn, after = () => {}) {
+  const put = () => { commit((p) => { const x = p.titles.find((y) => y.id === ti.id); toEncode(x); fn(x, p); }); after(true); };
+  if (ti.transcode !== false) return put();
+  openModal(`<h2>${esc(t("pic_ask"))}</h2><p>${esc(t("pic_ask_text"))}</p>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="pic-leave">${esc(t("pic_ask_no"))}</button><button id="pic-encode" class="primary">${esc(t("pic_ask_yes"))}</button></div>`);
+  let done = false;
+  S.onModalGone = () => { if (!done) { after(false); renderMain(); renderInspector(); } };
+  $("#pic-leave").onclick = closeModal;
+  $("#pic-encode").onclick = () => { done = true; closeModal(); put(); };
+}
+// the looks of a title's angles follow them when one is moved or taken out
+function angleLooks(x, fn) {
+  if (!x.angle_looks) return;
+  const l = x.angles.map((_, j) => x.angle_looks[j] || {});
+  fn(l);
+  if (l.some((o) => Object.keys(o).length)) x.angle_looks = l; else delete x.angle_looks;
+}
+function setLook(ti, clip, l, after) {
+  const k = angleNo(clip);
+  if (k == null) return changePicture(ti, (x) => writeLook(clip == null ? x : x.clips[clip], l, clip == null ? null : looked(x)), after);
+  // (angle 1 is the title's own picture: alone, the others keep the look they had)
+  const had = ti.angles.map((_, j) => lookOf(ti, `a${j}`));
+  changePicture(ti, (x) => {
+    if (k < 0) writeLook(x, l); else had[k] = l;
+    x.angle_looks = had.map((h) => { const o = {}; writeLook(o, h, looked(x)); return o; });
+    if (x.angle_looks.every((o) => !Object.keys(o).length)) delete x.angle_looks;
+  }, after);
+}
+
+// -- the Monitor: the row of buttons under the picture, the frame of the crop
+function picBarHtml(ti) {
+  if (!canPicture(ti)) return "";
+  if (S.crop && S.crop.id !== ti.id) S.crop = null;
+  if (S.crop) {
+    return `<div class="monitor-bar pic-bar" id="pic-bar"><label><input type="checkbox" id="crop-keep" ${S.crop.keep ? "checked" : ""}> ${esc(t("crop_keep"))}</label>
+      <button id="crop-bars" class="small">${esc(t("crop_bars"))}</button><button id="crop-fill" class="small" hidden>${esc(t("crop_fill"))}</button><button id="crop-reset" class="small">${esc(t("crop_reset"))}</button>
+      <span class="spacer"></span><button id="crop-cancel" class="small">${esc(t("cancel"))}</button><button id="crop-ok" class="small primary">${esc(t("crop_ok"))}</button></div>
+      <div class="hint pic-say" id="crop-say" role="status"></div>`;
+  }
+  return `<div class="monitor-bar pic-bar" id="pic-bar">${angleNo(picScope(ti)) != null ? `<span class="shrink hint" id="pic-angle-now">${esc(t("angle_n", { n: angleNo(picScope(ti)) + 2 }))}</span>` : ""}<button id="pic-adjust" class="small">${esc(t("pic_adjust"))}</button><button id="pic-crop" class="small">${esc(t("pic_crop"))}</button>${overAddHtml()}</div>`;
+}
+function bindPicBar(m, ti) {
+  if (!$("#pic-bar")) return;
+  if (S.crop) return bindCrop(m, ti);
+  $("#pic-adjust").onclick = () => runCommand("adjust_picture", "button");
+  $("#pic-crop").onclick = () => runCommand("crop_picture", "button");
+  m.querySelectorAll("[data-ov-add]").forEach((b) => (b.onclick = () => runCommand(b.dataset.ovAdd === "text" ? "add_title_text" : "add_title_picture", "button")));
+  const viewer = m.querySelector(".viewer");
+  bindMediaDrop(viewer, (path) => {
+    if (!mediaOf("image").includes(path)) return sayNote(t("ov_only_pictures"));
+    const g = overGrid(ti), b = viewer.getBoundingClientRect(), e = window.event;
+    putTitlePicture(path, e?.clientX ? [((e.clientX - b.left) / b.width - g.ox) / g.kx, (e.clientY - b.top) / b.height / g.ky] : null);
+  });
+  viewer.addEventListener("pointerdown", (e) => { if (S.piece && !e.target.closest(".ov-box") && !secondaryClick(e)) choosePiece(ti.id, null, null); });
+  if (S.drop === ti.id) dropper(ti);
+}
+function adjustPicture() {
+  const ti = curTitle();
+  S.element = null; if (S.piece) { S.piece = null; renderMain(); }
+  renderInspector();
+  const h = $("#ti-look");
+  if (!h) return;
+  h.scrollIntoView({ block: "start" }); h.classList.remove("flash"); void h.offsetWidth; h.classList.add("flash");
+  $("#inspector [data-look-range]")?.focus({ preventScroll: true });
+}
+function cropPicture() {
+  const ti = curTitle(), clip = picScope(ti), l = lookOf(ti, clip);
+  S.piece = null; S.drop = null; S.lookLive = null;
+  S.crop = { id: ti.id, clip, keep: true, box: partSeen(l.crop || { x: 0, y: 0, w: 1, h: 1 }, l), say: "", first: !l.crop };
+  renderMain(); renderInspector();
+  $("#crop-frame")?.focus({ preventScroll: true });
+}
+const cropEnd = () => { S.crop = null; renderMain(); renderInspector(); };
+function bindCrop(m, ti) {
+  const s = S.crop, viewer = m.querySelector(".viewer"), l = { ...lookOf(ti, s.clip), crop: null };
+  const clip = s.clip == null || !ti.clips ? null : ti.clips[s.clip], path = clip ? clip.source : angleFile(ti, s.clip) ? angleFile(ti, s.clip) : soundOnly(ti.source || "") ? ti.picture : ti.source || ti.clips[clipIndexAt(ti, S.playhead[ti.id] || 0)].source;
+  const info = S.probes[path];
+  if (!info) { probe(path).then(() => S.crop === s && renderMain()); return; }
+  // (the clip it is for is the one in front, wherever the playhead is put meanwhile)
+  const R = pictureBox(ti, info, l, "fit"), dar = frameAspect(ti) === "4:3" ? 4 / 3 : 16 / 9, ratio = dar / R.shape;   // (w / h of the frame, in fractions of the picture)
+  const say = (x, warn = false) => { s.say = x; const n = $("#crop-say"); if (n) { n.textContent = x; n.classList.toggle("warn", warn); } };
+  // the largest frame of the screen's shape in a part, about its middle
+  const shaped = (b) => { const w = Math.min(b.w, b.h * ratio), h = w / ratio; return { x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, w, h }; };
+  if (s.first) { s.first = false; s.whole = { ...s.box }; s.box = shaped(s.box); }
+  viewer.insertAdjacentHTML("beforeend", `<div class="crop-layer" style="left:${R.x * 100}%;top:${R.y * 100}%;width:${R.w * 100}%;height:${R.h * 100}%"><div class="crop-frame" id="crop-frame" tabindex="0" role="group" aria-label="${esc(t("pic_crop"))}">${
+    ["nw", "n", "ne", "e", "se", "s", "sw", "w"].map((h) => `<i data-h="${h}"></i>`).join("")}</div></div>`);
+  const layer = viewer.querySelector(".crop-layer"), frame = $("#crop-frame");
+  const draw = () => {
+    const b = s.box;
+    Object.assign(frame.style, { left: b.x * 100 + "%", top: b.y * 100 + "%", width: b.w * 100 + "%", height: b.h * 100 + "%" });
+    const part = partBack(b, l), w = Math.round(part.w * info.width), h = Math.round(part.h * info.height);
+    const shape = (b.w / b.h) * R.shape;
+    $("#crop-fill").hidden = Math.abs(shape / dar - 1) < 0.01;
+    frame.classList.toggle("small", Math.min(frame.clientWidth, frame.clientHeight) < 70);
+    const say2 = shape / dar > 1.01 ? t("crop_wider") : shape / dar < 0.99 ? t("crop_taller") : w < 320 || h < 240 ? t("crop_small", { w, h }) : "";
+    $("#crop-say").textContent = [s.say, say2].filter(Boolean).join(" ") || t("crop_hint");
+  };
+  const put = (b) => { s.box = b; draw(); };
+  const drag = (ev) => {
+    if (secondaryClick(ev)) return;
+    ev.preventDefault(); frame.focus({ preventScroll: true });
+    const hand = ev.target.dataset.h || (ev.target === frame ? "" : "se"), r = layer.getBoundingClientRect(), b0 = { ...s.box }, x0 = ev.clientX, y0 = ev.clientY;
+    frame.setPointerCapture(ev.pointerId);
+    frame.onpointermove = (e) => { s.say = ""; put(cropMoved(b0, hand, (e.clientX - x0) / r.width, (e.clientY - y0) / r.height, s.keep ? ratio : 0)); };
+    frame.onpointerup = frame.onpointercancel = () => { frame.onpointermove = frame.onpointerup = frame.onpointercancel = null; };
+  };
+  frame.onpointerdown = drag;
+  frame.onkeydown = (e) => {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!d || modKey(e)) return;
+    e.preventDefault(); e.stopPropagation();
+    const n = (e.shiftKey ? 10 : 1) / 400;
+    s.say = ""; put(cropMoved(s.box, e.altKey ? "se" : "", d[0] * n, d[1] * n, s.keep ? ratio : 0));
+  };
+  $("#crop-keep").onchange = (e) => { s.keep = e.target.checked; if (s.keep) put(shaped(s.box)); };
+  $("#crop-fill").onclick = () => { s.say = ""; put(shaped(s.box)); };
+  $("#crop-reset").onclick = () => { s.say = ""; put(s.keep ? shaped({ x: 0, y: 0, w: 1, h: 1 }) : { x: 0, y: 0, w: 1, h: 1 }); };
+  $("#crop-cancel").onclick = cropEnd;
+  $("#crop-ok").onclick = () => {
+    const b = partBack(s.box, l), all = b.x < 0.001 && b.y < 0.001 && b.w > 0.998 && b.h > 0.998;
+    const look = { ...lookOf(ti, s.clip), crop: all ? null : b };
+    S.crop = null;
+    setLook(ti, s.clip, look, (yes) => { if (!yes) S.crop = s; });
+  };
+  $("#crop-bars").onclick = async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true; say(t("bars_looking"));
+    try {
+      const part = clip || ti, q = { path };
+      if (!isStill({ source: path }) && part.in != null) q.in = parseTime(part.in);
+      if (!isStill({ source: path }) && part.out != null) q.out = parseTime(part.out);
+      const r = await api("/api/black_bars?" + new URLSearchParams(q));
+      if (S.crop !== s) return;
+      if (!r.found) { say(t("bars_none")); draw(); return; }
+      const c = r.crop, px = (v, of) => Math.round(v * of), sides = { top: px(c.y, info.height), bottom: px(1 - c.y - c.h, info.height), left: px(c.x, info.width), right: px(1 - c.x - c.w, info.width) };
+      say(t("bars_found", { x: Object.entries(sides).filter(([, v]) => v > 0).map(([k, v]) => `${t("side_" + k)} ${v}`).join(t("list_sep")) }));
+      // (the picture without its bars has a shape of its own)
+      s.keep = false; $("#crop-keep").checked = false;
+      put(partSeen(c, l));
+    } catch (err) { say(errText(err), true); }
+    finally { btn.disabled = false; }
+  };
+  draw();
+}
+// a frame moved (hand "") or taken by a handle, within the picture; ratio: its w / h is kept
+function cropMoved(b, hand, dx, dy, ratio) {
+  const min = 0.02, lim = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  if (!hand) return { ...b, x: lim(b.x + dx, 0, 1 - b.w), y: lim(b.y + dy, 0, 1 - b.h) };
+  let x1 = b.x, y1 = b.y, x2 = b.x + b.w, y2 = b.y + b.h;
+  if (hand.includes("w")) x1 = lim(x1 + dx, 0, x2 - min);
+  if (hand.includes("e")) x2 = lim(x2 + dx, x1 + min, 1);
+  if (hand.includes("n")) y1 = lim(y1 + dy, 0, y2 - min);
+  if (hand.includes("s")) y2 = lim(y2 + dy, y1 + min, 1);
+  if (!ratio) return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+  // (its shape kept: the opposite corner stays, or the middle of the side that was not taken)
+  let w = x2 - x1, h = y2 - y1;
+  if (hand === "n" || hand === "s") w = h * ratio; else if (hand === "e" || hand === "w") h = w / ratio; else if (w / ratio > h) h = w / ratio; else w = h * ratio;
+  const ax = hand.includes("w") ? 1 : hand.includes("e") ? 0 : 0.5, ay = hand.includes("n") ? 1 : hand.includes("s") ? 0 : 0.5;
+  const px = b.x + b.w * ax, py = b.y + b.h * ay;
+  const roomW = ax === 1 ? px : ax === 0 ? 1 - px : 2 * Math.min(px, 1 - px), roomH = ay === 1 ? py : ay === 0 ? 1 - py : 2 * Math.min(py, 1 - py);
+  const k = Math.min(1, roomW / w, roomH / h);
+  w *= k; h *= k;
+  return { x: px - w * ax, y: py - h * ay, w, h };
+}
+// Return crops and Esc leaves it, wherever the keys are; Esc puts the dropper down
+function pictureKeys(e) {
+  if (!inTitle() || !is2()) return false;
+  if (S.crop?.id === S.sel.id && (e.key === "Enter" || e.key === "Escape")) {
+    if (e.key === "Enter" && document.activeElement?.closest?.("#pic-bar button, #menurow")) return false;
+    e.preventDefault(); $(e.key === "Enter" ? "#crop-ok" : "#crop-cancel")?.click(); return true;
+  }
+  if (S.drop && e.key === "Escape") { e.preventDefault(); S.drop = null; renderMain(); renderInspector(); return true; }
+  return pieceKeys(e);
+}
+
+// -- the dropper: a click on something that should be white sets warmth and tint
+function dropper(ti) {
+  const viewer = $("#main .viewer"), time = S.playhead[ti.id] || 0, clip = picScope(ti), at = pictureAt(ti, time, clip);
+  if (!at) return;
+  viewer.insertAdjacentHTML("beforeend", `<div class="drop-layer" id="drop-layer"><span>${esc(t("drop_hint"))}</span></div>`);
+  const im = new Image();
+  im.src = titleFrameUrl(ti, at, 960, LOOK_NONE);
+  $("#drop-layer").onclick = async (e) => {
+    const r = e.currentTarget.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+    try { await im.decode(); } catch (err) { sayNote(t("frame_err")); return; }
+    const c = document.createElement("canvas"), n = 5; c.width = c.height = n;
+    const g = c.getContext("2d");
+    g.drawImage(im, Math.max(0, Math.min(im.naturalWidth - n, fx * im.naturalWidth - n / 2)), Math.max(0, Math.min(im.naturalHeight - n, fy * im.naturalHeight - n / 2)), n, n, 0, 0, n, n);
+    const px = g.getImageData(0, 0, n, n).data, sum = [0, 0, 0];
+    for (let i = 0; i < px.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += px[i + k] / 255 / (n * n);
+    const got = whiteAt(sum);
+    if (!got) { $("#drop-layer span").textContent = t(sum[0] + sum[1] + sum[2] < 1.5 ? "drop_dark" : "drop_bright"); return; }
+    S.drop = null;
+    setLook(ti, clip, { ...lookOf(ti, clip), ...got }, () => renderMain());
+  };
+}
+// warmth and tint that make a colour (r, g, b of 0..1) grey; null: too dark or blown out to say
+function whiteAt([r, g, b]) {
+  const [kr, kb] = isBD() ? [0.2126, 0.0722] : [0.299, 0.114], y = kr * r + (1 - kr - kb) * g + kb * b;
+  if (y < 0.2 || Math.max(r, g, b) > 0.985) return null;
+  const bh = -(b - y) / (2 - 2 * kb) / (1.0431 * y), rh = -(r - y) / (2 - 2 * kr) / (1.0431 * y), to = (v) => +Math.max(-5, Math.min(5, v / 0.4)).toFixed(2);
+  return { warmth: to(rh - bh), tint: to(rh + bh) };
+}
+
+// -- the panel, in the title's Properties: [name, slider from, to, number from, to] in %
+const LOOK_ROWS = [["brightness", -100, 100, -100, 100], ["contrast", 0, 200, -100000, 100000], ["saturation", 0, 300, 0, 300], ["warmth", -100, 100, -500, 500], ["tint", -100, 100, -500, 500]];
+function picLookHtml(ti) {
+  if (!canPicture(ti)) return "";
+  const i = picScope(ti), l = lookOf(ti, i), pc = (v) => Math.round(v * 100), k = clipIndexAt(ti, S.playhead[ti.id] || 0);
+  const turned = (l.turn ? ` ${l.turn}°` : "") + (l.fx ? " ⇋" : "") + (l.fy ? " ⇵" : "");
+  return `<h3 id="ti-look">${esc(t("pic_head"))}</h3><div data-nobind id="look-panel">
+    ${ti.clips ? `<div class="field"><span>${esc(t("pic_scope"))}</span><label><input type="radio" name="pic-scope" value="title" ${i == null ? "checked" : ""}> ${esc(t("pic_scope_title"))}</label>
+      <label><input type="radio" name="pic-scope" value="clip" ${i == null ? "" : "checked"}> ${esc(t("pic_scope_clip", { n: (k ?? 0) + 1, f: (ti.clips[k ?? 0]?.source || "").replace(/^.*\//, "") }))}</label></div>` : ""}
+    ${!ti.clips && ti.angles?.length ? `<label class="field"><span>${esc(t("pic_scope"))}</span><select id="pic-angle"><option value="">${esc(t("pic_all_angles"))}</option>${
+      [ti.source, ...ti.angles].map((a, j) => `<option value="${j - 1}" ${i === `a${j - 1}` ? "selected" : ""}>${esc(t("pic_angle_only", { n: j + 1, f: String(a).replace(/^.*\//, "") }))}</option>`).join("")}</select></label>` : ""}
+    ${LOOK_ROWS.map(([key, a, b, na, nb]) => `<div class="field look-row"><span>${esc(t("look_" + key))}</span><div class="look-line"><input type="range" data-look-range="${key}" min="${a}" max="${b}" value="${pc(l[key])}" aria-label="${esc(t("look_" + key))}">
+      <input type="number" data-look-num="${key}" min="${na}" max="${nb}" value="${pc(l[key])}" aria-label="${esc(t("look_" + key))} %"></div>${["warmth", "tint"].includes(key) ? `<div class="look-ends hint"><span>${esc(t("look_" + key + "_ends").split("|")[0])}</span><span>${esc(t("look_" + key + "_ends").split("|")[1])}</span></div>` : ""}</div>`).join("")}
+    ${Math.abs(l.warmth) > 1 || Math.abs(l.tint) > 1 ? `<div class="hint">${esc(t("look_strong"))}</div>` : ""}
+    <div class="row"><button class="small shrink" id="look-white" ${S.drop === ti.id ? 'aria-pressed="true"' : ""}>${esc(t("look_white"))}</button><button class="small shrink" id="look-compare">${esc(t("look_compare"))}</button></div>
+    <div class="row"><button class="small shrink" data-look-do="left">${esc(t("look_left"))}</button><button class="small shrink" data-look-do="right">${esc(t("look_right"))}</button><button class="small shrink" data-look-do="fx" aria-pressed="${l.fx}">${esc(t("look_fx"))}</button><button class="small shrink" data-look-do="fy" aria-pressed="${l.fy}">${esc(t("look_fy"))}</button></div>
+    <div class="hint" id="look-now">${esc([l.crop ? t("look_cropped") : "", turned ? t("look_turned", { x: turned.trim() }) : ""].filter(Boolean).join(" "))}</div>
+    <div class="row"><button class="small shrink" id="look-crop">${esc(t("pic_crop"))}</button><button class="small shrink" id="look-reset" ${lookPlain(l) ? greyed("why_look_plain") : ""}>${esc(t("look_reset"))}</button><button class="small shrink" id="look-others" ${P().titles.filter((x) => x.id !== ti.id && canPicture(x)).length ? "" : greyed("why_look_alone")}>${esc(t("look_others"))}</button></div>
+    ${ti.angles?.length ? `<div class="hint">${esc(t("look_angles"))}</div>` : ""}</div>`;
+}
+function bindPicLook(el, ti) {
+  const box = el.querySelector("#look-panel");
+  if (!box) return;
+  const clip = picScope(ti), now = lookOf(ti, clip), img = $("#frame"), time = S.playhead[ti.id] || 0;
+  // while a slider moves: the picture without its colours, with the filter over it
+  const live = (l) => {
+    const at = pictureAt(ti, S.playhead[ti.id] || 0, clip);
+    if (!at || !img?.isConnected || S.crop) return;
+    if (S.lookLive?.id !== ti.id || S.lookLive.plain) S.lookLive = { id: ti.id };
+    S.lookLive.look = l;
+    const url = titleFrameUrl(ti, at, 960, LOOK_NONE);
+    if (img.getAttribute("src") === url) { lookFilter(img, l); lookFilter($("#player"), l); return; }
+    const im = new Image();
+    im.onload = () => { if (S.lookLive?.look === l && img.isConnected) { img.src = url; lookFilter(img, l); } };
+    im.src = url;
+    lookFilter($("#player"), l);
+  };
+  const end = () => { S.lookLive = null; if (img?.isConnected) img.style.filter = ""; };
+  const save = (l) => { end(); setLook(ti, clip, l, (yes) => { if (!yes) S.titleSeek?.(S.playhead[ti.id] || 0); }); };
+  for (const [key, , , na, nb] of LOOK_ROWS) {
+    const r = box.querySelector(`[data-look-range="${key}"]`), n = box.querySelector(`[data-look-num="${key}"]`);
+    const val = (inp) => Math.max(na, Math.min(nb, Number(inp.value) || 0)) / 100;
+    r.oninput = () => { n.value = r.value; live({ ...now, [key]: val(r) }); };
+    r.onchange = () => save({ ...now, [key]: val(r) });
+    n.oninput = () => { r.value = n.value; live({ ...now, [key]: val(n) }); };
+    n.onchange = () => save({ ...now, [key]: n.value === "" ? LOOK_NONE[key] : val(n) });
+  }
+  box.querySelectorAll("[name=pic-scope]").forEach((x) => (x.onchange = () => { S.picClip = x.value === "clip" ? ti.id : null; renderInspector(); renderMain(); }));
+  const angle = box.querySelector("#pic-angle");
+  if (angle) angle.onchange = () => { S.picAngle = angle.value === "" ? null : { id: ti.id, k: Number(angle.value) }; renderMain(); renderInspector(); $("#pic-angle")?.focus({ preventScroll: true }); };
+  box.querySelectorAll("[data-look-do]").forEach((b) => (b.onclick = () => {
+    const k = b.dataset.lookDo, l = { ...now };
+    // (seen on the screen: a mirror after a quarter turn is the other one of the recording)
+    if (k === "left" || k === "right") l.turn = (l.turn + (k === "left" ? 270 : 90)) % 360;
+    else { const m = l.turn % 180 ? { fx: "fy", fy: "fx" }[k] : k; l[m] = !l[m]; }
+    save(l);
+  }));
+  box.querySelector("#look-reset").onclick = () => save(looked({}));
+  box.querySelector("#look-crop").onclick = () => runCommand("crop_picture", "button");
+  box.querySelector("#look-white").onclick = () => { S.drop = S.drop === ti.id ? null : ti.id; S.crop = null; renderMain(); renderInspector(); };
+  box.querySelector("#look-others").onclick = () => lookToOthers(ti, clip);
+  const cmp = box.querySelector("#look-compare"), show = (on) => {
+    if (!img?.isConnected || S.crop) return;
+    S.lookLive = on ? { id: ti.id, plain: true } : null;
+    img.src = monitorUrl(ti, ti.source || clipJoinNow(ti)?.path, S.playhead[ti.id] || time);
+    cmp.setAttribute("aria-pressed", on);
+  };
+  cmp.onpointerdown = (e) => { cmp.setPointerCapture(e.pointerId); show(true); };
+  cmp.onpointerup = cmp.onpointercancel = cmp.onlostpointercapture = cmp.onblur = () => S.lookLive?.plain && show(false);
+  cmp.onkeydown = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); show(true); } };
+  cmp.onkeyup = (e) => { if (e.key === " " || e.key === "Enter") show(false); };
+}
+// "Use for other titles…": which, and what of it
+// (encode false: nothing is asked of a picture that is copied; can: which titles take part)
+function titlesPicker(ti, head, parts, use, { encode = true, can = canPicture } = {}) {
+  const others = P().titles.filter((x) => x.id !== ti.id && can(x));
+  const shape = (x) => { const i = S.probes[x.source || x.clips?.[0]?.source]; return i?.width ? (i.width * sarOf(i)) / i.height : null; }, own = shape(ti);
+  openModal(`<h2>${esc(head)}</h2>${parts.length ? `<div class="field"><span>${esc(t("others_what"))}</span><div class="others-what">${parts.map(([k, on]) => `<label><input type="checkbox" data-part="${k}" ${on ? "checked" : ""}> ${esc(t("part_" + k))}</label>`).join("")}</div></div>` : ""}
+    <div class="field"><span>${esc(t("others_which"))}</span><label><input type="checkbox" id="others-all"> ${esc(t("others_all"))}</label></div>
+    <div class="others-list">${others.map((x) => { const s = shape(x);
+      return `<label><input type="checkbox" data-other="${esc(x.id)}"> ${esc(x.name || x.id)}${own && s && Math.abs(s / own - 1) > 0.02 ? ` <span class="muted" data-shape hidden>${esc(t("others_shape"))}</span>` : ""}${encode && x.transcode === false ? ` <span class="muted">${esc(t("others_copied"))}</span>` : ""}</label>`; }).join("")}</div>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="others-use" class="primary" ${greyed("why_choose_title")}>${esc(t("others_use"))}</button></div>`);
+  const body = $("#modal-body"), boxes = [...body.querySelectorAll("[data-other]")], part = (k) => body.querySelector(`[data-part="${k}"]`)?.checked;
+  const sync = () => {
+    const n = boxes.filter((b) => b.checked).length, ok = n && (!parts.length || parts.some(([k]) => part(k)));
+    $("#others-all").checked = n === boxes.length; $("#others-use").disabled = !ok; $("#others-use").title = ok ? "" : t("why_choose_title");
+    body.querySelectorAll("[data-shape]").forEach((s) => (s.hidden = !part("crop") && !part("turn")));
+  };
+  body.querySelectorAll("input").forEach((b) => (b.onchange = () => { if (b.id === "others-all") boxes.forEach((x) => (x.checked = b.checked)); sync(); }));
+  sync();
+  $("#others-use").onclick = () => {
+    const ids = boxes.filter((b) => b.checked).map((b) => b.dataset.other), what = Object.fromEntries(parts.map(([k]) => [k, part(k)]));
+    closeModal();
+    commit((p) => { for (const x of p.titles) if (ids.includes(x.id)) { if (encode) toEncode(x); use(x, what); } });
+    sayNote(t("others_done", { n: ids.length }), true);
+  };
+}
+function lookToOthers(ti, clip) {
+  const l = lookOf(ti, clip), colour = LOOK_KEYS.some((k) => l[k] !== LOOK_NONE[k]);
+  titlesPicker(ti, t("look_others"), [["colour", colour || (!l.crop && !l.turn && !l.fx && !l.fy)], ["crop", !colour && !!l.crop], ["turn", false]], (x, what) => {
+    const to = looked(x);
+    if (what.colour) for (const k of LOOK_KEYS) to[k] = l[k];
+    if (what.crop) to.crop = l.crop;
+    if (what.turn) Object.assign(to, { turn: l.turn, fx: l.fx, fy: l.fy });
+    writeLook(x, to);
+    // (what a clip or an angle said of its own gives way)
+    for (const c of [...(x.clips || []), ...(x.angle_looks || [])]) {
+      const own = looked(c, to);
+      if (what.colour) for (const k of LOOK_KEYS) own[k] = to[k];
+      if (what.crop) own.crop = to.crop;
+      if (what.turn) Object.assign(own, { turn: to.turn, fx: to.fx, fy: to.fy });
+      writeLook(c, own, to);
+    }
+  });
+}
+
+// -- playing: the recording as the disc places it, with its colours by the filter
+function picturePlays(ti, video, time, scope = null) {
+  const box = video.parentElement;
+  if (!box?.classList.contains("play-box")) return;
+  // (the Monitor plays angle 1)
+  const at = framed(ti) || scope ? pictureAt(ti, time, scope) : null, key = at ? `${at.clip}|${JSON.stringify(P().titles.find((x) => x.id === ti.id))}` : "";
+  if (box.dataset.for === key) return;
+  const info = at && S.probes[at.path];
+  if (at && !info) { probe(at.path); return; }
+  box.dataset.for = key;
+  if (!at || info.error) { box.removeAttribute("style"); video.removeAttribute("style"); return; }
+  const c = at.clip == null || !ti.clips ? null : ti.clips[at.clip], fit = (c && isStill(c) && c.fit) || ti.fit, l = lookOf(ti, at.clip), R = pictureBox(ti, info, l, fit);
+  // (a joined title plays as it was joined: each clip stands in its frame there)
+  const own = !c ? { x: 0, y: 0, w: 1, h: 1 } : pictureBox(ti, info, looked({}), fit), k = l.crop || { x: 0, y: 0, w: 1, h: 1 };
+  const part = { x: own.x + own.w * k.x, y: own.y + own.h * k.y, w: own.w * k.w, h: own.h * k.h }, turned = l.turn % 180;
+  Object.assign(box.style, { inset: "auto", left: R.x * 100 + "%", top: R.y * 100 + "%", width: R.w * 100 + "%", height: R.h * 100 + "%" });
+  Object.assign(video.style, { position: "absolute", left: "50%", top: "50%", maxWidth: "none", maxHeight: "none", objectFit: "fill", transformOrigin: "0 0",
+    width: `calc(100${turned ? "cqh" : "cqw"} / ${part.w})`, height: `calc(100${turned ? "cqw" : "cqh"} / ${part.h})`,
+    transform: `rotate(${l.turn}deg) scale(${l.fx ? -1 : 1}, ${l.fy ? -1 : 1}) translate(${-(part.x + part.w / 2) * 100}%, ${-(part.y + part.h / 2) * 100}%)` });
+  lookFilter(video, l);
+}
+// the shortcut menu of a clip on the timeline
+function pictureContext(target) {
+  const over = overContext(target);
+  if (over) return over;
+  const n = target.closest?.(".tl-clip.clip"), ti = curTitle(), lane = target.closest?.(".tl-lane.angle");
+  if (lane && inTitle() && ti?.angles) {
+    const k = [...lane.parentElement.parentElement.querySelectorAll(".tl-lane.angle")].indexOf(lane), to = (fn) => () => { S.picAngle = { id: ti.id, k }; renderMain(); fn(); };
+    return k < 0 ? null : [{ label: t("ctx_angle_adjust"), run: to(adjustPicture) }, { label: t("ctx_angle_crop"), run: to(cropPicture) }];
+  }
+  if (!n || !inTitle() || !ti?.clips) return null;
+  const i = [...n.parentElement.querySelectorAll(".tl-clip.clip")].indexOf(n);
+  const go = (fn) => () => { S.picClip = ti.id; S.titleSeek?.(Number(n.dataset.cstart)); fn(); };
+  return [{ label: t("ctx_clip_adjust"), run: go(adjustPicture) }, { label: t("ctx_clip_crop"), run: go(cropPicture) }, "-",
+    { label: t("ctx_clip_plain"), disabled: !["adjust", "rotate", "flip"].some((k) => ti.clips[i]?.[k] != null), why: t("why_clip_same"),
+      run: () => changePicture(ti, (x) => { for (const k of ["adjust", "rotate", "flip"]) delete x.clips[i][k]; }) }];
+}
+
+// -- text and pictures over a title (DECISIONS §492). ti.overlays: the last of the list lies in
+// front. Places are on the menus' grid (720 x 480 or 576 of the title's own shape), times the
+// title's own. What is drawn over the Monitor is the very PNG the disc gets (/api/overlay).
+// S.piece = { title, lane, i } is what is chosen on a title: asked first by the keys and commands.
+const overs = (ti) => (canPicture(ti) && ti.overlays) || [];
+const pieceOver = (ti = curTitle()) => (S.piece?.lane === "overlays" && S.piece.title === ti?.id && inTitle() ? overs(ti)[S.piece.i] || null : null);
+const overStart = (o) => (o.start == null ? 0 : parseTime(o.start) || 0);
+const overEnd = (o, dur = S.tl?.dur ?? Infinity) => (o.end == null ? dur : parseTime(o.end));
+const overName = (o) => (o.text != null ? String(o.text).split("\n")[0] : String(o.file || "").replace(/^.*\//, ""));
+// the grid as fractions of the frame: a 4:3 title stands between bars on a Blu-ray
+const overGrid = (ti) => { const n = isBD() && (ti.aspect || P().disc.aspect) === "4:3"; return { ox: n ? 0.125 : 0, kx: (n ? 0.75 : 1) / 720, ky: 1 / discH() }; };
+// how much of it is there at a time (0 to 1): its fades, shortened to fit as the engine does
+function overAlpha(o, time, dur) {
+  const a = overStart(o), b = Math.max(a, overEnd(o, dur)), long = b - a;
+  if (o.hidden || time < a - 1e-6 || time >= b - 1e-6) return 0;
+  let fi = Number(o.fade_in) || 0, fo = Number(o.fade_out) || 0;
+  if (fi + fo > long) { const k = long / (fi + fo); fi *= k; fo *= k; }
+  return Math.max(0, Math.min(1, fi ? (time - a) / fi : 1, fo ? (b - time) / fo : 1));
+}
+const OVER_LAST = new Map();        // title and number -> the picture shown last, until the next is drawn
+const OVER_DRAWN = new Map();       // url -> { src, box: [x, y, w, h] or null (outside the picture), err }
+function overUrl(ti, o) {
+  const d = P().disc, look = { ...o };
+  for (const k of ["start", "end", "fade_in", "fade_out", "hidden"]) delete look[k];
+  return imgUrl("overlay", { path: ti.source || ti.clips?.[0]?.source || "", spec: JSON.stringify({ format: isBD() ? "bluray" : "dvd", standard: d.standard, video: String(d.bluray_video || "1080"), aspect: ti.aspect || d.aspect, font: d.font, overlay: look }) });
+}
+function overDrawn(ti, o) {
+  const url = overUrl(ti, o);
+  let e = OVER_DRAWN.get(url);
+  if (e) return e;
+  if (OVER_DRAWN.size > 300) for (const [k, v] of [...OVER_DRAWN].slice(0, 100)) { if (v.src) URL.revokeObjectURL(v.src); OVER_DRAWN.delete(k); }
+  OVER_DRAWN.set(url, e = {});
+  e.wait = (async () => {
+    try {
+      const r = await fetch(url, { headers: { "X-Oncemore-Token": S.token } });
+      if (!r.ok) { const data = await r.json(); throw Object.assign(new Error(data.error), { data, status: r.status }); }
+      const at = r.headers.get("X-Box");
+      e.box = !at || at === "none" ? null : at.split(",").map(Number);
+      e.src = URL.createObjectURL(await r.blob());
+    } catch (err) { e.err = errText(err) || t("frame_err"); }
+    e.done = true;
+  })();
+  return e;
+}
+
+// -- the layer over the Monitor's picture
+function overLayer(ti, time, playing = false) {
+  const viewer = $("#main .viewer");
+  if (!viewer || !is2()) return;
+  let layer = $("#ov-layer");
+  if (!overs(ti).length || S.crop?.id === ti.id || S.drop === ti.id) { layer?.remove(); return; }
+  if (!layer) { viewer.insertAdjacentHTML("beforeend", `<div class="ov-layer" id="ov-layer"></div>`); layer = $("#ov-layer"); }
+  if (layer.dataset.held) return;                       // (one is being moved: it is drawn when it is let go)
+  const dur = S.tl?.id === ti.id ? S.tl.dur : Infinity, keep = new Set(), g = overGrid(ti);
+  const last = (o, i) => { const x = OVER_LAST.get(`${ti.id}\n${i}`); return x && x.text === o.text && x.file === o.file ? x : null; };
+  overs(ti).forEach((o, i) => {
+    const chosen = pieceOver(ti) === o, a = overAlpha(o, time, dur);
+    if (!a && (!chosen || playing)) return;
+    const e = overDrawn(ti, o);
+    if (!e.done) { e.wait.then(() => { if (curTitle()?.id === ti.id) overLayer(curTitle(), S.playhead[ti.id] || 0); }); if (!layer.querySelector(`[data-ov="${i}"]`) && !last(o, i)) return; }
+    keep.add(String(i));
+    let n = layer.querySelector(`[data-ov="${i}"]`);
+    if (!n) {
+      n = document.createElement("div"); n.className = "ov-box"; n.dataset.ov = i; n.tabIndex = 0;
+      n.innerHTML = `<img alt="" draggable="false">${["nw", "ne", "se", "sw"].map((h) => `<i data-h="${h}"></i>`).join("")}`;
+      n.onpointerdown = (ev) => overGrab(ev, ti.id, i);
+      n.onfocus = () => { if (S.piece?.i !== i || S.piece?.lane !== "overlays") choosePiece(ti.id, "overlays", i); S.piece.at = "monitor"; };
+      n.ondblclick = () => overType(i);
+    }
+    if (n.style.zIndex !== String(i + 1)) n.style.zIndex = i + 1;
+    if (!n.parentElement) layer.append(n);
+    n.setAttribute("aria-label", overName(o));
+    // (the picture before stays until the new one is drawn, where the new one will be)
+    const im = n.firstElementChild, was = !e.done && last(o, i);
+    if (!e.done && !was) return;
+    if (e.done) OVER_LAST.set(`${ti.id}\n${i}`, { text: o.text, file: o.file, x: o.x, y: o.y, e });
+    const b = was ? was.e.box && [was.e.box[0] + (o.x - was.x) * g.kx, was.e.box[1] + (o.y - was.y) * g.ky, was.e.box[2], was.e.box[3]] || [0, 0, 0, 0] : e.box || [g.ox + o.x * g.kx, o.y * g.ky, 60 * g.kx, 30 * g.ky];
+    Object.assign(n.style, { left: b[0] * 100 + "%", top: b[1] * 100 + "%", width: b[2] * 100 + "%", height: b[3] * 100 + "%", transform: "" });
+    const src = (was ? was.e : e).src;
+    if (src && im.getAttribute("src") !== src) im.src = src;
+    im.style.opacity = a || 0.25;
+    n.classList.toggle("on", chosen); n.classList.toggle("away", !a); n.classList.toggle("lost", e.done && (!!e.err || !e.box));
+    n.title = e.err || "";
+    // (drawn anew after a change: the arrow keys still move it)
+    if (chosen && !playing && S.piece.at === "monitor" && (document.activeElement || document.body) === document.body) n.focus({ preventScroll: true });
+  });
+  layer.querySelectorAll("[data-ov]").forEach((n) => { if (!keep.has(n.dataset.ov)) n.remove(); });
+}
+// while it plays the fades go on between the video's own reports of the time
+function overPlaying(ti, video) {
+  const go = () => { if (!video.isConnected || video.hidden || video.paused) return; overLayer(ti, video.currentTime, true); requestAnimationFrame(go); };
+  if (overs(ti).length) video.addEventListener("playing", go, { once: true });
+}
+function choosePiece(title, lane, i) {
+  S.piece = i == null ? null : { title, lane, i, at: S.piece?.at || "monitor" };
+  S.element = null; S.sels = [];
+  overLayer(curTitle(), S.playhead[title] || 0);
+  document.querySelectorAll(".tl-over").forEach((n) => n.classList.toggle("on", lane === "overlays" && n.dataset.tlov === String(i)));
+  renderInspector();
+}
+// every change to one overlay: one step of Undo
+const overChange = (ti, i, fn, after) => changePicture(ti, (x, p) => fn(x.overlays[i], x, p), after);
+// where it is taken to: the middle, the edges and the safe area of the picture, the others' edges
+function overSnap(ti, i, b) {
+  const g = overGrid(ti), W = 720 * g.kx, x0 = g.ox, near = 6 * g.kx, nearY = 6 * g.ky;
+  const xs = [x0, x0 + W, x0 + W / 2, x0 + W * 0.05, x0 + W * 0.95], ys = [0, 1, 0.5, 0.05, 0.95];
+  document.querySelectorAll("#ov-layer .ov-box").forEach((n) => { if (n.dataset.ov === String(i) || n.classList.contains("away")) return;
+    const [l, u, w, h] = ["left", "top", "width", "height"].map((k) => parseFloat(n.style[k]) / 100); xs.push(l, l + w, l + w / 2); ys.push(u, u + h, u + h / 2); });
+  const best = (at, to, lim) => { let d = 0, m = lim; for (const a of at) for (const v of to) if (Math.abs(v - a) < m) { m = Math.abs(v - a); d = v - a; } return d; };
+  return [best([b[0], b[0] + b[2], b[0] + b[2] / 2], xs, near), best([b[1], b[1] + b[3], b[1] + b[3] / 2], ys, nearY)];
+}
+function overGrab(ev, id, i) {
+  if (secondaryClick(ev)) { if (S.piece?.i !== i) choosePiece(id, "overlays", i); return; }
+  if (ev.target.closest("textarea")) return;
+  ev.preventDefault();
+  const n = ev.currentTarget, layer = n.parentElement, hand = ev.target.dataset.h;
+  if (S.piece?.i !== i || S.piece?.lane !== "overlays") choosePiece(id, "overlays", i);
+  n.focus({ preventScroll: true });
+  const ti = curTitle(), o = overs(ti)[i], r = layer.getBoundingClientRect(), g = overGrid(ti), b = ["left", "top", "width", "height"].map((k) => parseFloat(n.style[k]) / 100);
+  let dx = 0, dy = 0, k = 1;
+  try { n.setPointerCapture(ev.pointerId); } catch (e) { /* (a pointer already gone) */ }
+  n.onpointermove = (e) => {
+    dx = (e.clientX - ev.clientX) / r.width; dy = (e.clientY - ev.clientY) / r.height;
+    if (!layer.dataset.held && Math.hypot(e.clientX - ev.clientX, e.clientY - ev.clientY) < 3) { dx = dy = 0; return; }
+    layer.dataset.held = "1";
+    if (hand) {
+      const sx = hand.includes("e") ? 1 : -1, sy = hand.includes("s") ? 1 : -1;
+      k = Math.max(0.05, Math.max((b[2] + sx * dx) / b[2], (b[3] + sy * dy) / b[3]));
+      n.style.transformOrigin = `${sx > 0 ? 0 : 100}% ${sy > 0 ? 0 : 100}%`; n.style.transform = `scale(${k})`;
+      return;
+    }
+    if (e.shiftKey) { if (Math.abs(e.clientX - ev.clientX) > Math.abs(e.clientY - ev.clientY)) dy = 0; else dx = 0; }
+    if (!modKey(e)) { const s = overSnap(ti, i, [b[0] + dx, b[1] + dy, b[2], b[3]]); if (!e.shiftKey || dx) dx += s[0]; if (!e.shiftKey || dy) dy += s[1]; }
+    n.style.transform = `translate(${dx * r.width}px, ${dy * r.height}px)`;
+  };
+  const end = (put) => () => {
+    n.onpointermove = n.onpointerup = n.onpointercancel = null;
+    const held = layer.dataset.held; delete layer.dataset.held;
+    if (!put || !held) { if (held) n.style.transform = ""; return; }
+    const back = (yes) => { if (!yes) overLayer(curTitle(), S.playhead[id] || 0); };
+    if (!hand) return overChange(ti, i, (x) => { x.x += Math.round(dx / g.kx); x.y += Math.round(dy / g.ky); }, back);
+    // (the corner opposite the one taken stays where it is)
+    const ax = ((hand.includes("e") ? b[0] : b[0] + b[2]) - g.ox) / g.kx, ay = (hand.includes("s") ? b[1] : b[1] + b[3]) / g.ky;
+    overChange(ti, i, (x) => overScale(x, k, ax, ay), back);
+  };
+  n.onpointerup = end(true); n.onpointercancel = end(false);
+}
+// made k times as large about a point of the grid
+function overScale(x, k, ax, ay) {
+  const cap = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
+  if (x.text != null) {
+    const was = x.size || 30; x.size = cap(was * k, 2, 576); k = x.size / was;
+    for (const [n, lo] of [["outline_width", 1], ["shadow_offset", 0], ["line_spacing", -576], ["letter_spacing", -720], ["width", 1], ["height", 1]]) if (x[n] != null) x[n] = cap(x[n] * k, lo, 2000);
+  } else { const was = x.w; x.w = cap(was * k, 1, 4000); k = x.w / was; if (x.h != null) x.h = cap(x.h * k, 1, 4000); }
+  x.x = cap(ax - k * (ax - x.x), -2000, 2000); x.y = cap(ay - k * (ay - x.y), -2000, 2000);
+}
+// typed where it stands: Return for a new line, ⌘Return or a click elsewhere when it is done
+function overType(i) {
+  const ti = curTitle(), o = overs(ti)[i], n = $(`#ov-layer [data-ov="${i}"]`);
+  if (!o || o.text == null || !n || n.querySelector("textarea")) return;
+  const area = document.createElement("textarea");
+  area.className = "ov-type"; area.value = o.text; area.setAttribute("aria-label", t("ov_text"));
+  area.style.fontSize = `${Math.max(12, (o.size || 30) * n.parentElement.clientHeight / discH())}px`;
+  n.append(area); area.focus(); area.select();
+  let done = false;
+  const end = (put) => { if (done) return; done = true; const v = area.value.replace(/\s+$/, ""); area.remove(); n.focus({ preventScroll: true }); if (put && v && v !== o.text) overChange(ti, i, (x) => { x.text = v; }); };
+  area.onblur = () => end(true);
+  area.onpointerdown = (e) => e.stopPropagation();
+  area.ondblclick = (e) => e.stopPropagation();
+  area.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.isComposing) return;
+    if (e.key === "Escape") { e.preventDefault(); end(false); } else if (e.key === "Enter" && modKey(e)) { e.preventDefault(); end(true); }
+  };
+}
+
+// -- added, copied, taken away
+const overTimes = (now, dur) => { const long = Math.min(5, dur), a = Math.max(0, Math.min(now, dur - Math.min(1, dur))), r = (v) => +v.toFixed(3); return { start: r(a), end: r(Math.min(dur, a + long)), fade_in: 0.5, fade_out: 0.5 }; };
+function overAdd(o, after = () => {}) {
+  const ti = curTitle();
+  if (!ti) return;
+  if (overs(ti).length >= 999) { sayNote(t("why_over_many")); return; }
+  const i = overs(ti).length;
+  changePicture(ti, (x) => { (x.overlays = x.overlays || []).push(o); }, (yes) => { if (yes) { choosePiece(ti.id, "overlays", i); after(i); } });
+}
+async function addTitleText() {
+  const ti = curTitle(), H = discH();
+  if (S.crop) cropEnd();
+  const size = 36, e = { text: t("ov_new_text"), x: 90, y: Math.round(H * 0.78), size, color: "#FFFFFF", outline: "#000000", outline_width: 2, ...overTimes(S.playhead[ti.id] || 0, S.tl?.dur || 5) };
+  overAdd(e, async (i) => { const d = overDrawn(curTitle(), overs(curTitle())[i]); await d.wait; overLayer(curTitle(), S.playhead[ti.id] || 0); overType(i); });
+}
+function addTitlePicture() {
+  const imgs = mediaOf("image");
+  if (S.crop) cropEnd();
+  if (!imgs.length) { sayNote(t("ov_no_pictures")); return; }
+  openModal(`<h2>${esc(t("cmd_add_title_picture"))}</h2><div class="ov-pick">${imgs.map((f) => `<button data-pick="${esc(f)}"><img alt="" loading="lazy" src="${imgUrl("file", { path: f })}"><span>${esc(f.replace(/^media\//, ""))}</span></button>`).join("")}</div>`);
+  $("#modal-body").querySelectorAll("[data-pick]").forEach((b) => { b.firstElementChild.onerror = (e) => e.target.remove(); b.onclick = () => { closeModal(); putTitlePicture(b.dataset.pick); }; });
+}
+async function putTitlePicture(file, at = null) {
+  const ti = curTitle(), info = await probe(file).catch(() => null), H = discH();
+  if (curTitle()?.id !== ti.id) return;
+  const w = Math.max(1, Math.min(200, info?.width || 160));
+  overAdd({ file, x: at ? Math.round(at[0] - w / 2) : 500, y: at ? Math.round(at[1] - 40) : Math.round(H * 0.08), w, ...overTimes(S.playhead[ti.id] || 0, S.tl?.dur || 5) });
+}
+// what the commands of the Edit and Object menus do when an overlay is chosen
+const OVER_DO = {
+  delete: (ti, i) => changePicture(ti, (x) => { x.overlays.splice(i, 1); if (!x.overlays.length) delete x.overlays; }, (yes) => { if (yes) choosePiece(ti.id, null, null); }),
+  duplicate: (ti, i) => overAdd({ ...clone(overs(ti)[i]), x: overs(ti)[i].x + 12, y: overs(ti)[i].y + 12 }),
+  copy: (ti, i) => { S.overClip = clone(overs(ti)[i]); S.clip = null; S.clipItem = null; S.clipText = null; },
+  cut: (ti, i) => { OVER_DO.copy(ti, i); OVER_DO.delete(ti, i); },
+  bring_front: (ti, i) => overOrder(ti, i, overs(ti).length - 1), send_back: (ti, i) => overOrder(ti, i, 0),
+  bring_forward: (ti, i) => overOrder(ti, i, i + 1), send_backward: (ti, i) => overOrder(ti, i, i - 1),
+  rotate_cw: (ti, i) => overTurn(ti, i, 90), rotate_ccw: (ti, i) => overTurn(ti, i, -90), rotate_180: (ti, i) => overTurn(ti, i, 180),
+  flip_h: (ti, i) => overFlip(ti, i, "horizontal"), flip_v: (ti, i) => overFlip(ti, i, "vertical"),
+  deselect_all: (ti) => choosePiece(ti.id, null, null),
+};
+function overOrder(ti, i, to) {
+  if (to < 0 || to >= overs(ti).length || to === i) return;
+  changePicture(ti, (x) => { x.overlays.splice(to, 0, x.overlays.splice(i, 1)[0]); }, (yes) => yes && choosePiece(ti.id, "overlays", to));
+}
+const overTurn = (ti, i, by) => overChange(ti, i, (x) => { const r = (((x.rotate || 0) + by) % 360 + 360) % 360; if (r) x.rotate = r; else delete x.rotate; });
+const overFlip = (ti, i, way) => overChange(ti, i, (x) => {
+  const h = /horizontal|both/.test(x.flip || "") !== (way === "horizontal"), v = /vertical|both/.test(x.flip || "") !== (way === "vertical");
+  if (h || v) x.flip = h && v ? "both" : h ? "horizontal" : "vertical"; else delete x.flip;
+});
+// a command asked of what is chosen on a title: true when it was done there
+function pieceCommand(id) {
+  const ti = curTitle();
+  if (id === "paste" && inTitle() && canPicture(ti) && S.overClip && !S.clipItem) { overAdd(clone(S.overClip)); return true; }
+  if (!OVER_DO[id] || !pieceOver(ti)) return false;
+  OVER_DO[id](ti, S.piece.i);
+  return true;
+}
+const pieceCan = (id) => is2() && inTitle() && (id === "paste" ? !!S.overClip && !S.clipItem : !!OVER_DO[id] && !!pieceOver());
+// the arrow keys move it: its place with the Monitor in use, its time in the timeline
+function pieceKeys(e) {
+  const ti = curTitle(), o = is2() && pieceOver(ti);
+  if (!o || e.target.closest?.("input, select, textarea, [contenteditable]") || modKey(e)) return false;
+  const i = S.piece.i, d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (e.key === "Escape") { e.preventDefault(); choosePiece(ti.id, null, null); return true; }
+  if (e.key === "Backspace" && !e.altKey) { e.preventDefault(); OVER_DO.delete(ti, i); return true; }
+  // (a change draws it anew: until it has the focus again the keys go to where it was moved last)
+  const on = document.activeElement?.closest?.(".ov-box, .tl-over"), free = (document.activeElement || document.body) === document.body;
+  if (!d || (!on && !free)) return false;
+  e.preventDefault();
+  const n = e.shiftKey ? 10 : 1;
+  if (on ? on.matches(".tl-over") : S.piece.at === "timeline") { if (d[0]) overShift(ti, i, d[0] * n / (S.tl.fps || 25)); return true; }
+  overChange(ti, i, (x) => { x.x += d[0] * n; x.y += d[1] * n; });
+  return true;
+}
+const r3 = (v) => +Number(v).toFixed(3);
+function overShift(ti, i, by) {
+  const o = overs(ti)[i], dur = S.tl.dur, a = overStart(o), b = overEnd(o, dur), d = Math.max(-a, Math.min(dur - b, by));
+  overChange(ti, i, (x) => { x.start = r3(a + d); x.end = r3(b + d); }, () => $(`.tl-over[data-tlov="${i}"]`)?.focus({ preventScroll: true }));
+}
+
+// -- its Properties, in place of the title's while it is chosen
+function overInspector(el, ti, o) {
+  const i = S.piece.i, text = o.text != null, dur = S.tl?.id === ti.id ? S.tl.dur : null;
+  const num = (k, label, v, min, max, step = 1) => `<label class="field"><span>${esc(label)}</span><input type="number" data-over="${k}" min="${min}" max="${max}" step="${step}" value="${v ?? ""}"></label>`;
+  const time = (k, label, v) => `<label class="field"><span>${esc(label)}</span><span class="row"><input class="mono" data-over-time="${k}" value="${esc(fmtTime(v))}"><button class="small shrink" data-over-now="${k}">${esc(t("ov_now"))}</button></span></label>`;
+  const check = (k, label, on) => `<label><input type="checkbox" data-over-on="${k}" ${on ? "checked" : ""}> ${esc(label)}</label>`;
+  const color = (k, v) => `<input type="color" data-over-color="${k}" value="${esc(String(v || "#000000").slice(0, 7).toLowerCase())}">`;
+  const fonts = [["__none__", t("disc_font")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])];
+  const others = P().titles.filter((x) => x.id !== ti.id && canPicture(x)).length;
+  el.innerHTML = `<h2>${esc(t(text ? "ov_head_text" : "ov_head_picture"))}</h2><button class="small" id="ov-back">${esc(t("ov_back"))}</button>
+    <div data-nobind id="over-panel">
+    ${text ? `<label class="field"><span>${esc(t("ov_text"))}</span><textarea data-over-text rows="3">${esc(o.text)}</textarea></label>
+      <label class="field"><span>${esc(t("font"))}</span>${selectHtml("over-font", fonts, o.font || "__none__", 'data-over-font')}</label>
+      <div class="grid2">${num("size", t("ov_size"), o.size || 30, 2, 576)}<label class="field"><span>${esc(t("ov_color"))}</span>${color("color", o.color || "#ffffff")}</label></div>
+      <div class="field"><span></span><div class="row">${check("bold", t("ov_bold"), o.bold)}${check("italic", t("ov_italic"), o.italic)}</div></div>
+      <div class="field"><span>${esc(t("ov_edge"))}</span><div class="row">${check("outline", t("ov_outline"), o.outline)}${o.outline ? color("outline", o.outline) + `<input type="number" data-over="outline_width" min="1" max="150" value="${o.outline_width || 2}" aria-label="${esc(t("outline_width"))}">` : ""}</div>
+      <div class="row">${check("shadow", t("ov_shadow"), o.shadow)}</div></div>
+      <label class="field"><span>${esc(t("para_align"))}</span>${selectHtml("over-align", [["left", t("para_left")], ["center", t("para_center")], ["right", t("para_right")]], o.align || "left", 'data-over-pick="align"')}</label>`
+      : `<div class="field"><span>${esc(t("picture"))}</span><div class="hint">${esc(o.file)}</div></div>`}
+    <div class="grid2">${num("x", "X", o.x, -2000, 2000)}${num("y", "Y", o.y, -2000, 2000)}${text ? "" : num("w", t("width"), o.w, 1, 4000) + num("h", t("height"), o.h, 1, 4000)}</div>
+    <label class="field"><span>${esc(t("opacity"))}</span><input type="range" data-over-alpha min="0" max="100" value="${Math.round((o.opacity ?? 1) * 100)}"></label>
+    ${num("rotate", t("ov_turn"), o.rotate || 0, -360, 360)}
+    <h3>${esc(t("ov_when"))}</h3>
+    ${time("start", t("ov_from"), overStart(o))}${time("end", t("ov_to"), o.end == null ? dur ?? 0 : overEnd(o))}
+    <div class="grid2">${num("fade_in", t("ov_fade_in"), o.fade_in || 0, 0, 60, 0.1)}${num("fade_out", t("ov_fade_out"), o.fade_out || 0, 0, 60, 0.1)}</div>
+    <div class="field"><span></span><div class="row"><button class="small" id="ov-whole" ${o.start == null && o.end == null ? greyed("why_ov_whole") : ""}>${esc(t("ov_whole"))}</button>${check("hidden", t("ov_hidden"), o.hidden)}</div></div>
+    <div id="ov-hints"></div>
+    <div class="row"><button class="small" id="ov-others" ${others ? "" : greyed("why_look_alone")}>${esc(t("look_others"))}</button><button class="small danger" id="ov-del">${esc(t("ov_delete"))}</button></div></div>`;
+  const q = (s) => el.querySelectorAll(s), set = (fn) => overChange(ti, i, fn, () => renderInspector());
+  $("#ov-back").onclick = () => choosePiece(ti.id, null, null);
+  $("#ov-del").onclick = () => OVER_DO.delete(ti, i);
+  $("#ov-whole").onclick = () => set((x) => { delete x.start; delete x.end; });
+  $("#ov-others").onclick = () => titlesPicker(ti, t("look_others"), [], (x) => { (x.overlays = x.overlays || []).push(clone(o)); });
+  q("[data-over-text]").forEach((n) => (n.onchange = () => { const v = n.value.replace(/\s+$/, ""); if (v) set((x) => { x.text = v; }); else renderInspector(); }));
+  q("[data-over]").forEach((n) => (n.onchange = () => {
+    const k = n.dataset.over, v = Number(n.value), whole = !k.startsWith("fade");
+    if (n.value === "" && k !== "h" || !Number.isFinite(v)) return renderInspector();
+    const c = Math.max(Number(n.min), Math.min(Number(n.max), whole ? Math.round(v) : v));
+    set((x) => { if ((k === "h" && !v) || (["rotate", "fade_in", "fade_out"].includes(k) && !v)) delete x[k]; else x[k] = c; });
+  }));
+  q("[data-over-time]").forEach((n) => (n.onchange = () => overTime(ti, i, n.dataset.overTime, parseTime(n.value))));
+  q("[data-over-now]").forEach((n) => (n.onclick = () => overTime(ti, i, n.dataset.overNow, S.playhead[ti.id] || 0)));
+  q("[data-over-on]").forEach((n) => (n.onchange = () => set((x) => { const k = n.dataset.overOn; if (n.checked) x[k] = k === "outline" ? "#000000" : k === "shadow" ? "#000000AA" : true; else delete x[k]; })));
+  q("[data-over-color]").forEach((n) => (n.onchange = () => set((x) => { const k = n.dataset.overColor; x[k] = n.value.toUpperCase() + String(x[k] || "").slice(7); })));
+  q("[data-over-font]").forEach((n) => (n.onchange = () => set((x) => { if (n.value === "__none__") delete x.font; else x.font = n.value; })));
+  q("[data-over-pick]").forEach((n) => (n.onchange = () => set((x) => { x[n.dataset.overPick] = n.value; })));
+  const a = el.querySelector("[data-over-alpha]"), im = () => $(`#ov-layer [data-ov="${i}"] img`);
+  a.oninput = () => { if (im()) im().style.opacity = a.value / Math.max(1, (o.opacity ?? 1) * 100); };
+  a.onchange = () => set((x) => { if (a.value === "100") delete x.opacity; else x.opacity = a.value / 100; });
+  overHints(ti, o);
+}
+function overTime(ti, i, k, v) {
+  const o = overs(ti)[i], dur = S.tl?.dur ?? Infinity, one = 1 / (S.tl?.fps || 25);
+  if (!Number.isFinite(v)) return renderInspector();
+  const a = overStart(o), b = overEnd(o, dur);
+  overChange(ti, i, (x) => { if (k === "start") x.start = r3(Math.max(0, Math.min(v, b - one))); else x.end = r3(Math.max(a + one, Math.min(dur, v))); }, () => renderInspector());
+}
+// what may go wrong with it on a TV: said, never refused
+function overHints(ti, o) {
+  const e = overDrawn(ti, o), host = () => $("#ov-hints");
+  const show = () => {
+    if (!host() || pieceOver(ti) !== o) return;
+    const out = [], g = overGrid(ti), b = e.box, W = 720 * g.kx, dur = S.tl?.dur ?? Infinity;
+    if (e.err) out.push(e.err);
+    else if (e.done && !b) out.push(t("ov_outside"));
+    else if (b && (b[0] < g.ox + W * 0.05 - 0.002 || b[0] + b[2] > g.ox + W * 0.95 + 0.002 || b[1] < 0.048 || b[1] + b[3] > 0.952)) out.push(t("ov_unsafe"));
+    if (overStart(o) >= dur) out.push(t("ov_outside_time"));
+    if (o.text != null && (o.size || 30) < 12) out.push(t("ov_tiny"));
+    if (overs(ti).length >= 40) out.push(t("ov_many", { n: overs(ti).length }));
+    if (b && (ti.subtitles || []).length && b[1] + b[3] > 0.8) out.push(t("ov_subtitles"));
+    host().innerHTML = out.map((x) => `<div class="hint warn">${esc(x)}</div>`).join("");
+  };
+  show(); if (!e.done) e.wait.then(show);
+}
+
+// -- the lane of the timeline: a bar for each, its ends and its fades taken by the pointer
+function overLane(ti, dur, pps) {
+  const rows = [], bars = overs(ti).map((o, i) => {
+    const a = overStart(o), b = Math.max(a, overEnd(o, dur)), w = Math.max(4, (b - a) * pps);
+    let r = rows.findIndex((end) => end <= a * pps + 0.5);
+    if (r < 0) r = rows.push(0) - 1;
+    rows[r] = a * pps + w;
+    const fi = Math.min(b - a, Number(o.fade_in) || 0) * pps, fo = Math.min(b - a, Number(o.fade_out) || 0) * pps;
+    return `<div class="tl-over ${o.text != null ? "text" : "pic"} ${o.hidden ? "hid" : ""} ${pieceOver(ti) === o ? "on" : ""}" data-tlov="${i}" tabindex="0" style="left:${a * pps}px;width:${w}px;top:${r * 22 + 1}px" title="${esc(`${overName(o)}\n${fmtTime(a)}–${fmtTime(b)}`)}"><span>${esc(overName(o))}</span>
+      <svg aria-hidden="true" preserveAspectRatio="none">${fi ? `<polygon points="0,0 ${fi},0 0,20"/>` : ""}${fo ? `<polygon points="${w},0 ${w - fo},0 ${w},20"/>` : ""}</svg>
+      <i data-e="start"></i><i data-e="end"></i>${w >= 24 ? `<b data-e="fade_in" style="left:${Math.min(w - 12, fi)}px" title="${esc(t("ov_fade_in"))}"></b><b data-e="fade_out" style="right:${Math.min(w - 12, fo)}px" title="${esc(t("ov_fade_out"))}"></b>` : ""}</div>`;
+  }).join("");
+  return { html: `<span class="tl-ovs" style="height:${Math.max(1, rows.length) * 22}px">${bars}</span>`, high: Math.max(1, rows.length) * 22 };
+}
+const overAddHtml = () => `<span class="ov-add"><button class="small" data-ov-add="text" title="${esc(t("cmd_add_title_text"))}">＋ ${esc(t("ov_text"))}</button><button class="small" data-ov-add="picture" title="${esc(t("cmd_add_title_picture"))}">＋ ${esc(t("picture"))}</button></span>`;
+function bindOverLane(box, ti, dur, pps, fps, snaps) {
+  box.querySelectorAll("[data-ov-add]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); if (S.sel.view !== "title" || S.sel.id !== ti.id) select("title", ti.id); runCommand(b.dataset.ovAdd === "text" ? "add_title_text" : "add_title_picture", "button"); }));
+  box.querySelectorAll(".tl-over").forEach((n) => {
+    const i = Number(n.dataset.tlov), o = ti.overlays[i], a0 = overStart(o), b0 = Math.max(a0, overEnd(o, dur)), frame = (v) => Math.round(v * fps) / fps;
+    const take = () => { if (S.sel.view !== "title" || S.sel.id !== ti.id) select("title", ti.id); if (S.piece?.i !== i || S.piece?.lane !== "overlays") choosePiece(ti.id, "overlays", i); S.piece.at = "timeline"; };
+    n.onfocus = take;
+    n.onpointerdown = (ev) => {
+      ev.stopPropagation();
+      if (secondaryClick(ev)) return take();
+      ev.preventDefault();
+      const e0 = ev.target.dataset.e || "";
+      let moved = false, now = null;
+      try { n.setPointerCapture(ev.pointerId); } catch (e) { /* (a pointer already gone) */ }
+      n.onpointermove = (e) => {
+        if (!moved && Math.abs(e.clientX - ev.clientX) < 3) return;
+        moved = true;
+        const d = (e.clientX - ev.clientX) / pps, near = modKey(e) ? [] : [...snaps, S.playhead[ti.id] || 0];
+        const to = (v) => near.reduce((best, s) => (Math.abs(s - v) * pps < 7 && Math.abs(s - v) < Math.abs(best - v) + (best === v ? 1e9 : 0) ? s : best), v);
+        let a = a0, b = b0;
+        if (e0 === "start") a = Math.max(0, Math.min(b0 - 1 / fps, frame(to(a0 + d))));
+        else if (e0 === "end") b = Math.min(dur, Math.max(a0 + 1 / fps, frame(to(b0 + d))));
+        else if (e0 === "fade_in" || e0 === "fade_out") {
+          const other = Number(o[e0 === "fade_in" ? "fade_out" : "fade_in"]) || 0;
+          const v = Math.max(0, Math.min(b0 - a0 - Math.min(other, b0 - a0), (Number(o[e0]) || 0) + (e0 === "fade_in" ? d : -d)));
+          now = { [e0]: +v.toFixed(1) };
+          ev.target.style[e0 === "fade_in" ? "left" : "right"] = `${v * pps}px`; n.title = `${t(e0 === "fade_in" ? "ov_fade_in" : "ov_fade_out")} ${v.toFixed(1)} s`;
+          return;
+        } else {
+          let s = to(a0 + d); if (s === a0 + d) s = to(b0 + d) - (b0 - a0);
+          a = Math.max(0, Math.min(dur - (b0 - a0), frame(s))); b = a + b0 - a0;
+        }
+        now = { start: r3(a), end: r3(b) };
+        n.style.left = `${a * pps}px`; n.style.width = `${Math.max(4, (b - a) * pps)}px`;
+      };
+      const end = (put) => () => {
+        n.onpointermove = n.onpointerup = n.onpointercancel = null;
+        take();
+        if (!moved) { n.focus?.({ preventScroll: true }); if (put && S.titleSeek && ((S.playhead[ti.id] || 0) < a0 || (S.playhead[ti.id] || 0) >= b0)) S.titleSeek(Math.min(b0 - 1 / fps, a0 + (Number(o.fade_in) || 0))); return; }
+        if (!put || !now) return renderTimeline();
+        overChange(ti, i, (x) => { for (const [k, v] of Object.entries(now)) if (v || k === "start" || k === "end") x[k] = v; else delete x[k]; }, () => renderTimeline());
+      };
+      n.onpointerup = end(true); n.onpointercancel = end(false);
+    };
+    n.ondblclick = () => { take(); overType(i); };
+  });
+}
+function overContext(target) {
+  const n = target.closest?.(".ov-box, .tl-over"), ti = curTitle();
+  if (!n || !inTitle()) return null;
+  const i = Number(n.dataset.ov ?? n.dataset.tlov), o = overs(ti)[i];
+  if (!o) return null;
+  if (pieceOver(ti) !== o) choosePiece(ti.id, "overlays", i);
+  const cmd = (id, label) => ({ label: t(label), run: () => OVER_DO[id](ti, i) }), last = overs(ti).length - 1;
+  return [...(o.text != null ? [{ label: t("ov_type"), run: () => overType(i) }] : []), { label: t("ov_from_now"), run: () => overTime(ti, i, "start", S.playhead[ti.id] || 0) }, { label: t("ov_to_now"), run: () => overTime(ti, i, "end", S.playhead[ti.id] || 0) }, "-",
+    { ...cmd("bring_front", "cmd_bring_front"), disabled: i === last, why: t("why_ov_front") }, { ...cmd("send_back", "cmd_send_back"), disabled: !i, why: t("why_ov_back") }, "-",
+    cmd("duplicate", "ov_duplicate"), { label: t(o.hidden ? "ov_show" : "ov_hide"), run: () => overChange(ti, i, (x) => { if (x.hidden) delete x.hidden; else x.hidden = true; }) }, cmd("delete", "ov_delete")];
+}
+// the pictures of the moment over a still of the title, as the simulator shows it
+function overStills(ti, time, dur, host) {
+  let at = host.querySelector(".play-box") || host.querySelector("img.base, video");
+  overs(ti).forEach((o, i) => {
+    const a = overAlpha(o, time, dur);
+    let im = host.querySelector(`.ov-still[data-still="${i}"]`);
+    if (!a) return im?.remove();
+    if (!im) {
+      const e = overDrawn(ti, o);
+      im = document.createElement("img"); im.className = "ov-still"; im.dataset.still = i; im.alt = "";
+      // (over the picture and under the title's buttons, which the player draws)
+      if (at) at.after(im); else host.prepend(im);
+      const n = im;
+      e.wait.then(() => { if (!e.src || !e.box) { n.hidden = true; return; } n.src = e.src; ["left", "top", "width", "height"].forEach((k, j) => (n.style[k] = e.box[j] * 100 + "%")); });
+    }
+    im.style.opacity = a; at = im;
+  });
+}
+// the simulator plays a changed title as the Monitor does: its video as the disc has it, texts and pictures in their time
+function simPicture(ti, video, angle, dur, host) {
+  if (!canPicture(ti)) return;
+  const box = document.createElement("div"); box.className = "play-box";
+  video.replaceWith(box); box.append(video);
+  const go = () => {
+    if (!video.isConnected) return;
+    picturePlays(ti, video, video.currentTime, angle > 1 ? `a${angle - 2}` : null); overStills(ti, video.currentTime, dur, host);
+    if (!video.paused && !video.ended) requestAnimationFrame(go);
+  };
+  video.addEventListener("playing", go); video.addEventListener("seeked", go);
+}
 
 // ---------------------------------------------------------------- 2.0: sound
+// Music under a title, voices over it, less noise and fades (DECISIONS §493). Every gain that moves with time is one
+// rule, soundmix.rs::gain; the line over a piece is drawn by the same one here.
+const SND = { DOWN: 0.25, UP: 0.8, NEW_SONG_DB: -12, STEP_BACK_DB: 12, VOICE_OVER_DB: 9 };
+const sndTime = (v) => { const x = v == null ? 0 : parseTime(v); return Number.isFinite(x) ? x : 0; };
+const sndRound = (x, n = 1000) => Math.round(x * n) / n;
+const sndTitle = (id, p = P()) => (p?.titles || []).find((x) => x.id === id);
+const sndAudio = (ti) => ti?.audio || {};
+const sndPieces = (ti) => ["music", "voice"].flatMap((kind) => (sndAudio(ti)[kind] || []).map((x, i) => ({ kind, i, x })));
+const sndName = (x) => String(x.file || "").replace(/^media\//, "");
+const sndCopied = (ti) => { const a = effAudio(ti); return !!(a.passthrough || a.codec === "dts"); };
+// anything mixed into the title's sound, or done to it before its loudness is set
+const sndMixed = (ti) => { const a = sndAudio(ti); return !!(a.music?.length || a.voice?.length || a.own_db || a.own_db === null || a.denoise_db || (ti?.clips || []).some((c) => c.own_db || c.own_db === null || c.denoise_db != null)); };
+const sndFade = (ti) => { const f = ti?.fade || {}, what = f.what || "both"; return { fin: sndTime(f.in), fout: sndTime(f.out), what, picture: what !== "sound", sound: what !== "picture" }; };
+// two fades that are longer than what they are on share it
+const sndShare = (a, b, len) => (a + b > len && a + b > 0 ? [a * len / (a + b), b * len / (a + b)] : [a, b]);
+// is the sound of the title on the disc another than the recording's
+const sndMade = (ti) => { const a = effAudio(ti), f = sndFade(ti); return is2() && !sndCopied(ti) && !!(sndMixed(ti) || f.sound && (f.fin || f.fout) || a.delay_ms || a.gain_db || a.loudness != null); };
+// the title's length on the timeline (a trimmed title: the whole recording's), and the part that is kept
+function sndLength(ti) {
+  if (ti.slideshow) return S.slideLen?.[ti.id] || slideLengthOf(ti);
+  return titleLength(ti);
+}
+const slideLengthOf = (ti) => (ti.slideshow.slides || []).reduce((n, s) => n + (ti.slideshow.advance === "manual" ? ti.slideshow.manual_seconds || 1 : s.duration || 5), 0);
+const sndKept = (ti) => { const L = sndLength(ti), a = canTrim(ti) ? sndTime(ti.in) : 0, b = canTrim(ti) && ti.out != null ? Math.min(L || Infinity, sndTime(ti.out)) : L; return [a, b]; };
+// Where a piece is heard: { start, end, from, to, span }; null while its file's length is not known or when it is not heard
+function sndPlace(ti, { kind, x }) {
+  const have = S.probes[x.file]?.duration || 0, L = sndKept(ti)[1];
+  if (!have) return null;
+  const from = sndTime(x.from), to = Math.min(x.to == null ? have : sndTime(x.to), have), span = to - from, start = sndTime(x.start);
+  if (span < 0.001) return null;
+  const own = start + span, rep = kind === "music" && x.repeat;
+  const end = Math.min(L, x.end != null && kind === "music" ? (rep ? sndTime(x.end) : Math.min(sndTime(x.end), own)) : rep ? L : own);
+  return end - Math.max(0, start) >= 0.001 ? { start, end, from, to, span, have } : null;
+}
+// soundmix.rs::gain (tests/test_2_sound.py holds the two together): dips are [from, to, dB]
+function gainLine(at, start, end, fades, dips) {
+  let f = 1;
+  if (fades[0] > 0) f = Math.min(f, Math.max(0, (at - start) / fades[0]));
+  if (fades[1] > 0) f = Math.min(f, Math.max(0, (end - at) / fades[1]));
+  let down = 0;
+  for (const [a, b, db] of dips) {
+    const d = at < a - SND.DOWN || at > b + SND.UP ? 0 : at < a ? (at - a + SND.DOWN) / SND.DOWN : at <= b ? 1 : 1 - (at - b) / SND.UP;
+    down = Math.max(down, d * db);
+  }
+  return f * Math.pow(10, -down / 20);
+}
+// -- where somebody speaks: found by the engine once a file, kept while the page is open
+const SPEECH = new Map();
+const speechKey = (path, stream) => JSON.stringify([S.dir, path, stream, S.media.find((m) => m.path === path) || null]);
+function speechFound(path, stream = 0) {
+  const k = speechKey(path, stream);
+  let r = SPEECH.get(k);
+  if (!r) {
+    SPEECH.set(k, r = { busy: true });
+    api("/api/speech", { method: "POST", body: { path, stream } }).then((x) => Object.assign(r, { busy: false, places: x.places, floor: x.floor_db }),
+      (e) => Object.assign(r, { busy: false, places: [], error: errText(e) })).finally(() => { if (S.tl && P()) renderTimeline(); });
+  }
+  return r;
+}
+// the title's own sounds: which file, from where in it, where on the title, how long
+function sndOwn(ti) {
+  if (ti.slideshow || sndAudio(ti).own_db === null) return [];
+  const move = (effAudio(ti).delay_ms || 0) / 1000;
+  if (ti.clips) return (clipJoinNow(ti)?.clips || []).map((c, i) => ({ c: ti.clips[i], path: c.source, stream: 0, from: sndTime(ti.clips[i]?.in), at: c.start + move, len: c.duration })).filter((o) => o.c && !isStill(o.c) && o.c.own_db !== null);
+  const n = (sndAudio(ti).mix_tracks || [1])[0] - 1, a = ti.audio_tracks?.[n] || {};
+  return ti.source ? [{ path: a.source || ti.source, stream: a.stream || 0, from: 0, at: move, len: titleLength(ti) }] : [];
+}
+// { places, busy, own } own: written in the project, not found
+function sndSpeech(ti) {
+  const given = sndAudio(ti).speech;
+  if (given) return { places: given.map(([a, b, db]) => [sndTime(a), sndTime(b), db]), own: true, busy: false };
+  const out = [];
+  let busy = false;
+  for (const o of sndOwn(ti)) {
+    if (S.probes[o.path] && !S.probes[o.path].audio_streams) continue;
+    const r = speechFound(o.path, o.stream);
+    busy = busy || r.busy;
+    for (const [a, b] of r.places || []) if (b > o.from && a < o.from + o.len) out.push([Math.max(a, o.from) - o.from + o.at, Math.min(b, o.from + o.len) - o.from + o.at]);
+  }
+  return { places: out, busy, own: false };
+}
+// the places of the voices: where they speak, else all of them
+function sndVoices(ti) {
+  return sndPieces(ti).filter((q) => q.kind === "voice").flatMap((q) => {
+    const at = sndPlace(ti, q);
+    if (!at) return [];
+    const r = speechFound(q.x.file, q.x.stream || 0), out = [];
+    for (const [a, b] of r.places || []) if (b > at.from && a < at.from + at.end - at.start) out.push([Math.max(a, at.from) - at.from + at.start, Math.min(b - at.from + at.start, at.end), q.x.duck_db || 0, q.i]);
+    return out.length ? out : [[at.start, at.end, q.x.duck_db || 0, q.i]];
+  });
+}
+// -- changing a title's sound: one Undo each; what is empty leaves no key; a title that plays goes on playing
+function sndTidy(x) {
+  const a = x.audio;
+  if (a) {
+    for (const k of ["music", "voice"]) if (a[k] && !a[k].length) delete a[k];
+    for (const k of ["own_db", "denoise_db"]) if (a[k] === 0 || a[k] === undefined) delete a[k];
+    if (!Object.keys(a).length) delete x.audio;
+  }
+  if (x.fade && !(sndTime(x.fade.in) > 0 || sndTime(x.fade.out) > 0)) delete x.fade;
+}
+function sndEdit(id, fn) {
+  const was = S.monPlays?.id === id && S.monPlays.on();
+  commit((p) => { const x = sndTitle(id, p); if (!x) return; x.audio = x.audio || {}; fn(x.audio, x, p); sndTidy(x); });
+  if (was) { S.playhead[id] = was.at ?? S.playhead[id]; renderMain(); sndPlay()?.click(); }
+}
+function sndSet(id, kind, i, change, after) {
+  sndEdit(id, (a) => { const x = a[kind]?.[i]; if (!x) return; for (const [k, v] of Object.entries(change)) { if (v === undefined) delete x[k]; else x[k] = v; } });
+  after?.();
+}
+// (only a piece of the title shown is chosen; anything else chosen lets it go)
+const sndChosen = (ti) => { const s = S.piece; return is2() && s && ti && s.title === ti.id ? sndPieces(ti).find((q) => q.kind === s.lane && q.i === s.i) || null : null; };
+const sndOpen = (ti) => { if (S.sel.view !== "title" || S.sel.id !== ti.id) select("title", ti.id); };
+function sndChoose(ti, kind, i, { focus = true } = {}) {
+  sndOpen(ti);
+  S.piece = kind ? { title: ti.id, lane: kind, i } : null;
+  document.querySelectorAll("#tl .snd").forEach((el) => el.classList.toggle("selected", !!kind && el.dataset.snd === `${kind}:${i}`));
+  renderInspector();
+  const el = kind && document.querySelector(`#tl .snd[data-snd="${kind}:${i}"]`);
+  if (el && focus) { el.focus({ preventScroll: true }); sndInView(el); }
+}
+// its whole row is seen (the timeline is moved up and down only: along it the person is where they want to be)
+function sndInView(el) {
+  const box = $("#tl"), r = el.closest(".tl-row").getBoundingClientRect(), b = box.getBoundingClientRect(), top = b.top + ($("#tl .tl-top")?.offsetHeight || 0);
+  if (r.bottom > b.top + box.clientHeight) box.scrollTop += r.bottom - b.top - box.clientHeight; else if (r.top < top) box.scrollTop -= top - r.top;
+}
+function sndRemove(ti, kind, i) {
+  S.piece = null;
+  sndEdit(ti.id, (a) => { a[kind].splice(i, 1); });
+  sayNote(t("deleted_undo"), true);
+}
+// why nothing can be mixed into the title's sound (null: it can)
+const whySound = (ti = curTitle()) => (!ti || S.sel.view !== "title" ? "why_no_timeline" : sndWhy(ti));
+// (the same on the timeline, which is there beside every other view too: what is pressed on it opens its title)
+const sndWhy = (ti) => (isSlot(ti) ? "why_no_recording" : sndCopied(ti) ? "why_snd_copied" : S.rec && S.rec.state !== "ready" ? "rec_wait" : null);
+const sndFull = (ti, kind) => (sndAudio(ti)[kind] || []).length >= 99;
+// A song, or a voice from a file, put on a title (at: where; null: after the last one, a voice at the playhead)
+async function sndAdd(id, kind, file, at = null) {
+  await probe(file);
+  const ti = sndTitle(id), info = S.probes[file];
+  if (!ti) return;
+  if (info?.error || !info?.audio_streams) { alert(info?.error ? t("probe_failed", { f: sndName({ file }) }) + " " + info.error : t("snd_no_sound", { f: sndName({ file }) })); return; }
+  if (sndFull(ti, kind)) { sayNote(t("snd_full")); return; }
+  const src = ti.clips || ti.slideshow ? null : await probe(ti.source), own = ti.slideshow ? !!ti.slideshow.audio : ti.clips ? true : !!src?.audio_streams;
+  const list = sndPieces(ti).filter((q) => q.kind === kind).map((q) => sndPlace(ti, q)?.end || 0), L = sndKept(ti)[1];
+  let start = at ?? (kind === "voice" ? S.playhead[id] || 0 : Math.max(sndKept(ti)[0], ...list));
+  if (at == null && start >= L - 0.5) start = sndKept(ti)[0];
+  const x = { file, ...(start > 0 ? { start: sndRound(start) } : {}) };
+  if (kind === "music") Object.assign(x, own ? { volume_db: SND.NEW_SONG_DB } : {}, { duck_db: SND.STEP_BACK_DB });
+  else x.duck_db = SND.VOICE_OVER_DB;
+  const i = (sndAudio(ti)[kind] || []).length;
+  S.piece = { title: id, lane: kind, i };
+  sndEdit(id, (a) => { (a[kind] = a[kind] || []).push(x); });
+}
+const SND_FILES = "audio/*,video/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.ac3,.flac,.mkv,.m2ts,.mts,.vob,.ts,.dv,.mp2,.mpa,.wma";
+function sndAddBox(kind, ti = curTitle()) {
+  const why = whySound(ti);
+  if (why) { sayNote(t(why)); return; }
+  const files = [...mediaOf("audio"), ...mediaOf("video").filter((f) => f !== ti.source)];
+  const bring = () => pickUpload(SND_FILES, false, ([path]) => sndAdd(ti.id, kind, path));
+  if (!files.length) return bring();
+  openModal(`<h2>${esc(t(kind === "music" ? "snd_add_music" : "snd_add_voice").replace(/…$/, ""))}</h2>
+    <label class="field"><span>${t("snd_in_project")}</span><select id="snd-file" size="${Math.min(10, Math.max(3, files.length))}">${files.map((f, i) => `<option value="${esc(f)}" ${i ? "" : "selected"}>${esc(f.replace(/^media\//, ""))}</option>`).join("")}</select></label>
+    <div class="hint">${esc(t(kind === "music" ? "snd_add_music_hint" : "snd_add_voice_hint"))}</div>
+    <div class="dlg-buttons"><button id="snd-bring">${t("snd_from_mac")}</button><span class="spacer"></span><button id="snd-ok" class="primary">${t("snd_put")}</button></div>`);
+  const ok = () => { const f = $("#snd-file").value; if (!f) return; closeModal(); sndAdd(ti.id, kind, f); };
+  $("#snd-ok").onclick = ok; $("#snd-file").ondblclick = ok;
+  $("#snd-file").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); ok(); } };
+  $("#snd-bring").onclick = () => { closeModal(); bring(); };
+}
+// the song as loud as the title's own sound: both measured, to half a dB
+async function sndMatch(ti, i) {
+  const own = sndOwn(ti).slice(0, 1), song = { path: ti.audio.music[i].file, stream: ti.audio.music[i].stream || 0 };
+  const places = [...own.map((o) => ({ path: o.path, stream: o.stream })), song];
+  if (!own.length) { sayNote(t("snd_match_none")); return; }
+  sayNote(t("snd_matching"));
+  const job = measureLevels(places, () => { if (levelJob) sayNote(levelBusyText()); });
+  if (!(await job)) return;
+  const [a, b] = places.map((x) => levelOf(x)?.loudness), now = sndTitle(ti.id), x = now?.audio?.music?.[i];
+  if (!x || x.file !== song.path) return;
+  if (a == null || b == null) { sayNote(t(a == null ? "snd_match_none" : "snd_match_silent", { f: sndName(x) })); return; }
+  const db = Math.round((a + (now.audio.own_db || 0) - b) * 2) / 2;
+  sndSet(ti.id, "music", i, { volume_db: db || undefined });
+  sayNote(t("snd_matched", { f: sndName(x), n: db }));
+}
+// -- drawn on the timeline ------------------------------------------------------------------------
+// where a level is on a lane, in per cent from its top: 0 dB at 30, +12 at the top, -48 at the bottom
+const sndY = (db) => Math.max(3, Math.min(97, db >= 0 ? 30 - 27 * db / 12 : 30 - 67 * db / 48));
+const sndDb = (v) => (v == null ? "0" : (v > 0 ? "+" : "") + sndRound(v, 10)) + " dB";
+// the line of a piece: its corners, and the fades in steps
+function sndLine(at, fades, dips, volume, w, pps) {
+  const ts = new Set([at.start, at.end]);
+  for (let k = 0; k <= 10; k++) { if (fades[0]) ts.add(at.start + fades[0] * k / 10); if (fades[1]) ts.add(at.end - fades[1] * k / 10); }
+  for (const [a, b] of dips) for (const x of [a - SND.DOWN, a, b, b + SND.UP]) if (x > at.start && x < at.end) ts.add(x);
+  return [...ts].sort((a, b) => a - b).map((x) => {
+    const g = gainLine(x, at.start, at.end, fades, dips);
+    return `${sndRound((x - at.start) * pps, 10)},${sndRound(sndY(g > 0 ? volume + 20 * Math.log10(g) : -144), 10)}`;
+  }).join(" ");
+}
+const sndSvg = (w, points) => `<svg class="snd-line" viewBox="0 0 ${Math.max(1, sndRound(w, 10))} 100" preserveAspectRatio="none" aria-hidden="true"><polyline class="hit" points="${points}"/><polyline points="${points}"/></svg>`;
+function sndPieceHtml(ti, q, tl, view) {
+  const { x, kind, i } = q, at = sndPlace(ti, q), pps = tl.pps, key = `data-snd="${kind}:${i}"`, name = sndName(x);
+  const on = sndChosen(ti), cls = `tl-clip audio snd ${kind} ${on && on.kind === kind && on.i === i ? "selected" : ""}`;
+  if (!at) {
+    // (its length is being read, or it is not heard: shown where it begins all the same)
+    const p = S.probes[x.file], bad = p && (p.error || !p.audio_streams);
+    if (!p) probe(x.file).then(() => { if (S.tl?.id === ti.id) renderTimeline(); });
+    return `<div class="${cls} lost" ${key} tabindex="0" role="button" style="left:${Math.min(sndTime(x.start), tl.dur) * pps}px;width:90px" title="${esc(p ? t(bad ? "snd_no_sound" : "snd_outside", { f: name }) : name)}">${esc(name)}</div>`;
+  }
+  const shown = Math.max(0, at.start), w = Math.max(3, (at.end - shown) * pps), fades = sndShare(sndTime(x.fade_in), sndTime(x.fade_out), at.end - at.start);
+  const dips = kind === "music" && x.duck_db ? view.dips.map(([a, b, db], k) => [a, b, k < view.own ? db ?? x.duck_db : x.duck_db, k]) : [], small = w < 24;
+  // the waveform of the whole song, moved to where the piece begins; again for each round
+  const img = imgUrl("waveform", { path: x.file, s: x.stream || 0, w: Math.round(Math.min(4000, Math.max(64, at.have * pps))), h: 48 }), rounds = [];
+  for (let a = at.start, n = 0; a < at.end - 0.001 && n < 400; a += at.span, n++) {
+    if (a + at.span <= shown) continue;
+    const from = Math.max(a, shown), to = Math.min(at.end, a + at.span);
+    rounds.push(`<span class="snd-round" style="left:${(from - shown) * pps}px;width:${(to - from) * pps}px;background-image:url('${esc(img)}');background-size:${at.have * pps}px 100%;background-position:${-(at.from + from - a) * pps}px 0"></span>`);
+  }
+  const near = dips.filter(([a, b]) => b > Math.max(shown, view.from) && a < Math.min(at.end, view.to)).slice(0, 200);
+  const marks = small ? "" : near.map(([a, b, db, k]) => {
+    const voice = k >= view.own, l = Math.max(a, shown), r = Math.min(b, at.end);
+    return r <= l ? "" : `<b class="snd-dip ${voice ? "voice" : ""}" data-dip="${k}" style="left:${(l - shown) * pps}px;width:${(r - l) * pps}px;top:${sndY((x.volume_db || 0) - db)}%" title="${esc(t(voice ? "snd_dip_voice" : "snd_dip_hint", { n: sndDb(-db) }))}">${voice || (r - l) * pps < 14 ? "" : `<i data-side="0"></i><i data-side="1"></i>`}</b>`;
+  }).join("");
+  const line = sndSvg(w, sndLine({ start: shown, end: at.end }, at.start < shown ? [0, fades[1]] : fades, dips, x.volume_db || 0, w, pps));
+  return `<div class="${cls}" ${key} tabindex="0" role="button" aria-label="${esc(`${t(kind === "music" ? "snd_music" : "snd_voice")} ${name}`)}" style="left:${shown * pps}px;width:${w}px" title="${esc(`${name}\n${fmtTime(shown)} – ${fmtTime(at.end)}　${sndDb(x.volume_db)}\n${t("snd_piece_hint")}`)}">
+    ${rounds.join("")}<span class="snd-name">${esc(name)}${view.busy && kind === "music" && x.duck_db ? ` <em>${esc(t("snd_looking"))}</em>` : ""}</span>${line}${marks}
+    ${small ? "" : `<i class="snd-edge l" data-edge="l"></i><i class="snd-edge r" data-edge="r"></i>`}
+    ${small || kind === "voice" ? "" : `<i class="snd-fadeh" data-fade="in" title="${esc(t("snd_fin"))}" style="left:${Math.min(w - 12, fades[0] * pps)}px"></i><i class="snd-fadeh" data-fade="out" title="${esc(t("snd_fout"))}" style="left:${Math.max(0, w - 12 - fades[1] * pps)}px"></i>`}</div>`;
+}
+// what the lanes need to know: the places, those of the voices after the title's own
+function sndView(ti, tl, box) {
+  const says = (sndAudio(ti).music || []).some((x) => x.duck_db), found = says ? sndSpeech(ti) : { places: [], busy: false };
+  const from = (box?.scrollLeft || 0) / tl.pps;
+  return { dips: [...found.places, ...sndVoices(ti).map(([a, b, , i]) => [a, b, 0, i])], busy: found.busy, given: found.own, own: found.places.length, from: from - 5, to: from + (box?.clientWidth || 2000) / tl.pps + 5 };
+}
+function sndLanes(ti, lane, tl, box) {
+  if (!is2()) return "";
+  const why = sndWhy(ti), view = S.sndView = sndView(ti, tl, box), pieces = sndPieces(ti), off = why ? greyed(why) : "";
+  const add = (kind) => (kind === "music" ? `<button class="small" data-snd-add="music" ${off || `title="${esc(t("snd_add_music_hint"))}"`}>＋ ${esc(t("snd_add_music"))}</button>`
+    : `<button class="small" data-snd-rec ${off || `title="${esc(t("rec_hint"))}"`}>● ${esc(t("rec_open"))}</button><button class="small" data-snd-add="voice" ${off || `title="${esc(t("snd_add_voice_hint"))}"`}>${esc(t("snd_add_voice"))}</button>`);
+  // a row for what is there, and one row, always there, with all that can be added (the title's texts too while there are none)
+  const row = (kind) => { const list = pieces.filter((q) => q.kind === kind);
+    return list.length ? lane(t(kind === "music" ? "snd_music" : "snd_voice"), `snd-lane ${kind}`, list.map((q) => sndPieceHtml(ti, q, tl, view)).join(""), "audio", seen("piece", "seen_piece", `data-lane="${kind}"`)) : ""; };
+  return row("music") + row("voice") + lane(t("snd_row_add"), "snd-lane add", `<div class="snd-empty">${canPicture(ti) && !overs(ti).length ? overAddHtml() : ""}${add("music")}${add("voice")}</div>`, "add", seen("addrow", "seen_addrow"));
+}
+// the lines over the title's own sound and its fades, and all that can be dragged
+function sndBind(box, ti, tl) {
+  if (!is2()) return;
+  const { pps, dur, fps } = tl, at = (e, el) => (e.clientX - el.getBoundingClientRect().left) / pps;
+  const view = S.sndView, tip = (() => { let el; return (e, text) => { if (!text) { el?.remove(); el = null; return; } if (!el) { el = document.createElement("div"); el.className = "snd-tip"; document.body.appendChild(el); } el.textContent = text; el.style.left = `${e.clientX + 14}px`; el.style.top = `${e.clientY - 26}px`; }; })();
+  // what a drag holds to, within 6 pixels (⌘ or Ctrl: to nothing)
+  const others = (skip) => [0, dur, S.playhead[ti.id] || 0, ...chapterEntries(ti).map((c) => c.time), ...(ti.clips && clipJoinNow(ti)?.clips || []).map((c) => c.start),
+    ...sndPieces(ti).filter((q) => q !== skip && !(skip && q.kind === skip.kind && q.i === skip.i)).flatMap((q) => { const p = sndPlace(ti, q); return p ? [p.start, p.end] : []; })];
+  const hold = (e, times, list) => { if (modKey(e)) return 0; let best = 7 / pps, by = 0; for (const x of times) for (const y of list) if (Math.abs(y - x) < best) { best = Math.abs(y - x); by = y - x; } return best * pps <= 6 ? by : 0; };
+  // One drag: `move` draws, `done` writes; Esc, or a pointer the system takes, puts all back
+  const drag = (e, el, move, done) => {
+    if (secondaryClick(e)) return;
+    e.preventDefault(); e.stopPropagation();
+    const x0 = e.clientX, y0 = e.clientY;
+    let moved = false;
+    try { el.setPointerCapture(e.pointerId); } catch (err) { /* (a pointer already gone) */ }
+    const end = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; window.removeEventListener("keydown", esc_, true); tip(); document.body.classList.remove("snd-dragging"); };
+    const back = () => { end(); if (moved) renderTimeline(); };
+    const esc_ = (k) => { if (k.key === "Escape") { k.preventDefault(); k.stopPropagation(); back(); } };
+    window.addEventListener("keydown", esc_, true);
+    el.onpointermove = (m) => { if (!moved && Math.hypot(m.clientX - x0, m.clientY - y0) < 3) return; moved = true; document.body.classList.add("snd-dragging"); move(m, (m.clientX - x0) / pps, m.clientY - y0); };
+    el.onpointercancel = back;
+    el.onpointerup = (u) => { end(); done(moved, u); };
+  };
+  const level = (e, el, was, set, base = 0, pressed = renderTimeline) => { let v = was; drag(e, el, (m, dx, dy) => { v = Math.max(-144, Math.min(144, Math.round((was - dy * (m.shiftKey ? 0.1 : 0.5)) * 2) / 2)); if (m.shiftKey) v = sndRound(was - dy * 0.1, 10); tip(m, sndDb(v + base)); set(v, false); }, (moved) => { if (moved && v !== was) set(v, true); else { if (moved) renderTimeline(); if (!moved) pressed(); } }); };
+  box.querySelectorAll("[data-snd-add]").forEach((b) => (b.onclick = () => { sndOpen(ti); sndAddBox(b.dataset.sndAdd, ti); }));
+  box.querySelectorAll("[data-snd-rec]").forEach((b) => (b.onclick = () => { sndOpen(ti); recOpen(ti); }));
+  box.querySelectorAll(".tl-lane button").forEach((b) => (b.onpointerdown = (e) => e.stopPropagation()));
+  // -- the pieces
+  box.querySelectorAll(".snd[data-snd]").forEach((el) => {
+    const [kind, n] = el.dataset.snd.split(":"), i = Number(n), q = sndPieces(ti).find((y) => y.kind === kind && y.i === i), x = q.x, p = sndPlace(ti, q);
+    const choose = () => { if (!(S.piece?.title === ti.id && S.piece.lane === kind && S.piece.i === i)) sndChoose(ti, kind, i); else el.focus({ preventScroll: true }); };
+    const redraw = (change) => { const y = { ...q, x: { ...x, ...change } }, was = el.dataset.snd, tmp = document.createElement("div");
+      tmp.innerHTML = sndPieceHtml(ti, y, tl, view); const now = tmp.firstElementChild;
+      el.style.left = now.style.left; el.style.width = now.style.width; el.innerHTML = now.innerHTML; el.dataset.snd = was; };
+    const write = (change) => { S.piece = { title: ti.id, lane: kind, i }; sndSet(ti.id, kind, i, change); };
+    // (what a double-click is on: the pointer is held by the piece, so the event itself no longer says)
+    let under = null;
+    el.onpointerdown = (e) => {
+      under = e.target.closest("[data-dip]")?.dataset.dip ?? null;
+      if (secondaryClick(e)) return;
+      const edge = e.target.closest("[data-edge]"), fade = e.target.closest("[data-fade]"), dip = e.target.closest("[data-dip]"), side = e.target.closest("[data-side]");
+      if (sndWhy(ti) || !p) { e.stopPropagation(); choose(); return; }
+      if (edge) return sndEdge(e, edge.dataset.edge);
+      if (fade) {
+        const out = fade.dataset.fade === "out", was = sndTime(x[out ? "fade_out" : "fade_in"]);
+        let v = was;
+        return drag(e, el, (m, dx) => { v = sndRound(Math.max(0, Math.min(p.end - p.start, was + (out ? -dx : dx))), 100); if (v < 0.05) v = 0; tip(m, `${v.toFixed(1)} s`); redraw({ [out ? "fade_out" : "fade_in"]: v }); }, (moved) => { choose(); if (moved && v !== was) write({ [out ? "fade_out" : "fade_in"]: v || undefined }); });
+      }
+      if (dip && side && Number(dip.dataset.dip) < view.own) return sndDipEdge(e, Number(dip.dataset.dip), Number(side.dataset.side));
+      if (dip) {
+        // (its floor: how far every place goes down; one that has a depth of its own, or with ⌥ held: that one alone)
+        const k = Number(dip.dataset.dip), own = k < view.own && (e.altKey || view.dips[k][2] != null), was = own ? view.dips[k][2] ?? x.duck_db : x.duck_db || 0;
+        return level(e, el, -was, (v, ok) => {
+          const d = Math.max(0, Math.min(144, -v));
+          if (own) view.dips[k][2] = d;
+          if (!ok) redraw(own ? {} : { duck_db: d });
+          else if (own) { S.piece = { title: ti.id, lane: kind, i }; places(() => {}); } else { choose(); write({ duck_db: d }); }
+        }, 0, choose);
+      }
+      if (e.target.closest(".snd-line")) return level(e, el, x.volume_db || 0, (v, ok) => { if (ok) { choose(); write({ volume_db: v || undefined }); } else redraw({ volume_db: v }); }, 0, choose);
+      // the piece itself: moved
+      let start = p.start;
+      const len = p.end - p.start, list = others(q);
+      drag(e, el, (m, dx) => {
+        start = Math.max(Math.min(0, p.start), Math.min(dur - 0.05, p.start + dx));
+        start += hold(m, [start, start + len], list);
+        start = sndRound(Math.round(start * fps) / fps); tip(m, fmtTime(Math.max(0, start)));
+        el.style.left = `${Math.max(0, start) * pps}px`;
+      }, (moved) => { choose(); if (moved && start !== p.start) write({ start: start || undefined, ...(x.end != null ? { end: sndRound(sndTime(x.end) + start - p.start) } : {}) }); else if (!moved) renderInspector(); });
+    };
+    // its edges: the left one goes on in the song, the right one past the song's end makes it repeat
+    function sndEdge(e, side) {
+      const list = others(q);
+      let change = {};
+      drag(e, el, (m, dx) => {
+        let v = (side === "l" ? p.start : p.end) + dx;
+        v += hold(m, [v], list); v = Math.round(v * fps) / fps;
+        if (side === "l") {
+          v = Math.max(p.start - p.from, 0, Math.min(p.end - 0.1, v));
+          const d = v - p.start;
+          change = { start: sndRound(v) || undefined, from: sndRound(p.from + d) || undefined };
+          if (x.repeat && p.from + d >= p.to - 0.1) return;
+          if (x.repeat || x.end != null) change.end = x.end; 
+        } else {
+          v = Math.max(p.start + 0.1, Math.min(sndKept(ti)[1], v));
+          const own = p.start + p.span;
+          if (kind === "voice") { v = Math.min(v, p.start + p.have - p.from); change = { to: sndRound(p.from + v - p.start) }; if (change.to >= p.have - 0.001) change.to = undefined; }
+          else if (v <= p.start + p.have - p.from && !x.repeat && x.to != null && v > own) change = { to: sndRound(p.from + v - p.start), end: undefined };
+          else change = v > own + 0.5 / fps ? { repeat: true, end: sndRound(v) } : { end: Math.abs(v - own) < 0.5 / fps ? undefined : sndRound(v), repeat: x.repeat && v > own ? true : undefined };
+        }
+        tip(m, fmtTime(v) + (change.repeat ? ` ${t("snd_repeat")}` : ""));
+        redraw(change);
+      }, (moved) => { choose(); if (moved) write(change); });
+    }
+    // where somebody speaks: an edge moved, a place gone or added; what was found is then the project's own
+    const places = (fn) => sndEdit(ti.id, (a) => { const l = view.dips.slice(0, view.own).map(([s, u, db]) => [sndRound(s), sndRound(u), ...(db == null ? [] : [db])]); fn(l); a.speech = l.filter(([s, u]) => u - s > 0.02).sort((s, u) => s[0] - u[0]); });
+    function sndDipEdge(e, k, side) {
+      const was = view.dips[k][side], other = view.dips[k][1 - side];
+      let v = was;
+      drag(e, el, (m, dx) => { v = Math.max(0, Math.min(dur, was + dx)); v += hold(m, [v], [S.playhead[ti.id] || 0]); v = side ? Math.max(other + 0.05, v) : Math.min(other - 0.05, v); view.dips[k][side] = v; tip(m, fmtTime(v)); redraw({}); }, (moved) => { if (moved) { S.piece = { title: ti.id, lane: kind, i }; places(() => {}); } else choose(); });
+    }
+    el.ondblclick = (e) => {
+      if (kind !== "music" || sndWhy(ti) || !p) return;
+      e.preventDefault(); e.stopPropagation();
+      const now = at(e, el.parentElement);
+      S.piece = { title: ti.id, lane: kind, i };
+      if (under != null) { const k = Number(under); if (k < view.own) places((l) => { l.splice(k, 1); }); else sayNote(t("snd_dip_voice")); return; }
+      if (!x.duck_db) sndSet(ti.id, kind, i, { duck_db: SND.STEP_BACK_DB });
+      places((l) => { l.push([Math.max(0, now - 1.5), Math.min(dur, now + 1.5)]); });
+    };
+    el.onkeydown = (e) => {
+      const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
+      if (plain && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); e.stopPropagation(); if (!sndWhy(ti)) sndRemove(ti, kind, i); return; }
+      if (plain && (e.key === "ArrowLeft" || e.key === "ArrowRight") && p && !sndWhy(ti)) {
+        e.preventDefault(); e.stopPropagation();
+        const d = (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 1 : 1 / fps), start = sndRound(Math.max(Math.min(0, p.start), Math.min(dur - 0.05, p.start + d)));
+        if (start !== p.start) write({ start: start || undefined, ...(x.end != null ? { end: sndRound(sndTime(x.end) + start - p.start) } : {}) });
+        return;
+      }
+      if (plain && e.key === "Enter") { e.preventDefault(); e.stopPropagation(); choose(); $("#inspector [data-sp]")?.focus(); }
+    };
+    el.onfocus = () => { if (!(S.piece?.title === ti.id && S.piece.lane === kind && S.piece.i === i)) sndChoose(ti, kind, i, { focus: false }); };
+    if (S.piece?.title === ti.id && S.piece.lane === kind && S.piece.i === i && (document.activeElement === document.body || !document.activeElement)) el.focus({ preventScroll: true });
+  });
+  // -- the title's own sound: its line, and what steps back under a voice
+  if (!ti.slideshow) box.querySelectorAll(".tl-row.lane-audio .tl-track:not(.snd-lane)").forEach((track, k) => {
+    const on = !sndAudio(ti).mix_tracks || sndAudio(ti).mix_tracks.includes(k + 1), dips = on ? sndVoices(ti).filter((d) => d[2]).map(([a, b, d]) => [a, b, d]) : [];
+    const el = document.createElement("div"), muted = sndAudio(ti).own_db === null;
+    el.className = `snd-own ${muted ? "muted" : ""}`; el.style.width = `${dur * pps}px`;
+    const draw = (v) => { el.innerHTML = muted ? `<span class="snd-muted">${esc(t("snd_muted"))}</span>` : sndSvg(dur * pps, sndLine({ start: 0, end: dur }, [0, 0], dips, v, dur * pps, pps)); };
+    draw(sndAudio(ti).own_db || 0);
+    el.title = t(sndWhy(ti) || "snd_own_hint");
+    const field = () => gotoTitleField(ti.id, '#snd-props [data-sp="own_db"]');
+    el.onpointerdown = (e) => {
+      if (!e.target.closest(".snd-line .hit") || secondaryClick(e)) return;
+      if (sndWhy(ti)) { e.stopPropagation(); sayNote(t(sndWhy(ti))); return; }
+      level(e, el, sndAudio(ti).own_db || 0, (v, ok) => { if (ok) sndEdit(ti.id, (a) => { a.own_db = v; }); else draw(v); }, 0, field);
+    };
+    track.appendChild(el);
+  });
+  // -- the title's fades, at the top corners of its picture
+  const track = box.querySelector(".tl-lane.video:not(.angle)") || box.querySelector(".tl-ruler");
+  if (track && dur) {
+    const [a, b] = sndKept(ti), f = sndFade(ti), draw = (fin, fout) => {
+      track.querySelectorAll(".snd-tfade, .snd-tshade").forEach((x) => x.remove());
+      [fin, fout] = sndShare(fin, fout, b - a);
+      track.insertAdjacentHTML("beforeend", `${fin ? `<b class="snd-tshade in" style="left:${a * pps}px;width:${fin * pps}px"></b>` : ""}${fout ? `<b class="snd-tshade out" style="left:${(b - fout) * pps}px;width:${fout * pps}px"></b>` : ""}
+        <i class="snd-tfade" data-tfade="in" title="${esc(t("snd_fade_in_title"))}" style="left:${(a + fin) * pps}px"></i><i class="snd-tfade" data-tfade="out" title="${esc(t("snd_fade_out_title"))}" style="left:${Math.max(0, (b - fout) * pps - 12)}px"></i>`);
+      track.querySelectorAll(".snd-tfade").forEach((h) => (h.onpointerdown = (e) => {
+        const out = h.dataset.tfade === "out", was = out ? f.fout : f.fin;
+        let v = was;
+        if (S.rec && S.rec.state !== "ready") { e.stopPropagation(); return; }
+        drag(e, track, (m, dx) => { v = sndRound(Math.max(0, Math.min(b - a, was + (out ? -dx : dx))), 100); if (v < 0.05) v = 0; tip(m, `${t(out ? "snd_fade_out_title" : "snd_fade_in_title")} ${v.toFixed(1)} s`); draw(out ? f.fin : v, out ? v : f.fout); },
+          (moved) => { if (moved && v !== was) sndSetFade(ti, { [out ? "out" : "in"]: v }); else renderTimeline(); });
+      }));
+    };
+    draw(f.fin, f.fout);
+  }
+  // -- a file of the project, or of the Mac, dropped on the timeline: a song there (a voice: on its lane)
+  const isMedia = (e) => [...(e.dataTransfer?.types || [])].includes(MEDIA_TYPE), isFile = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+  box.ondragover = (e) => { if (!isMedia(e) && !isFile(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; box.classList.add("drop-on"); };
+  box.ondragleave = (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove("drop-on"); };
+  box.ondrop = async (e) => {
+    if (!isMedia(e) && !isFile(e)) return;
+    e.preventDefault(); e.stopPropagation(); box.classList.remove("drop-on"); dragDepth = 0; $("#drop-overlay").hidden = true;
+    const why = sndWhy(ti), ruler = $("#tl-ruler").getBoundingClientRect(), when = Math.max(0, Math.min(dur, (e.clientX - ruler.left) / pps));
+    const kind = e.target.closest(".snd-lane.voice") ? "voice" : "music", files = [...(e.dataTransfer.files || [])], path = e.dataTransfer.getData(MEDIA_TYPE);
+    const paths = path ? [path] : await uploadFiles(files);
+    S.selectedMedia = null;
+    const file = paths.find((x) => ["audio", "video"].includes(S.media.find((m) => m.path === x)?.kind));
+    if (!file) { if (path) sayNote(t("snd_no_sound", { f: sndName({ file: path }) })); return; }
+    if (why) { sayNote(t(why)); return; }
+    sndAdd(ti.id, kind, file, when);
+  };
+  if (S.sndLate !== ti.id) { S.sndLate = ti.id; for (const o of sndOwn(ti)) if (!S.probes[o.path]) probe(o.path).then(() => { if (S.tl?.id === ti.id) renderTimeline(); }); }
+}
+function sndSetFade(ti, change) {
+  sndEdit(ti.id, (a, x) => {
+    const f = x.fade = { ...(x.fade || {}) };
+    for (const [k, v] of Object.entries(change)) { if (!v || k === "what" && v === "both") delete f[k]; else f[k] = v; }
+    // (a picture that is copied cannot fade: its sound does)
+    if (x.transcode === false && !change.what) f.what = "sound";
+  });
+}
+// the right-click menu of a piece, of the line over the title's own sound, of the lanes
+function sndMenu(target) {
+  const ti = curTitle();
+  if (!is2() || !ti || !target.closest("#tl")) return null;
+  // (a clip's own menu, a chapter's and a subtitle's stay theirs)
+  if (!target.closest(".snd-lane, .lane-audio, .snd-tfade")) return null;
+  const el = target.closest(".snd[data-snd]"), why = sndWhy(ti), off = why ? { disabled: true, why: t(why) } : {};
+  if (el) {
+    const [kind, n] = el.dataset.snd.split(":"), i = Number(n), x = sndAudio(ti)[kind]?.[i];
+    if (!x) return null;
+    sndChoose(ti, kind, i);
+    const dip = target.closest("[data-dip]"), k = dip ? Number(dip.dataset.dip) : -1, view = S.sndView;
+    if (dip && k < view.own) {
+      const set = (fn) => sndEdit(ti.id, (a) => { a.speech = view.dips.slice(0, view.own).map(([s, u, db]) => [sndRound(s), sndRound(u), ...(db == null ? [] : [db])]); fn(a.speech); });
+      return [...[6, 12, 20].map((db) => ({ label: t("snd_dip_here", { n: sndDb(-db) }), checkable: true, checked: view.dips[k][2] === db, ...off, run: () => set((l) => { l[k] = [l[k][0], l[k][1], db]; }) })),
+        { label: t("snd_dip_as_all"), ...(view.dips[k][2] == null ? { disabled: true, why: t("snd_dip_is") } : off), run: () => set((l) => { l[k] = l[k].slice(0, 2); }) },
+        "-", { label: t("snd_dip_gone"), ...off, run: () => set((l) => { l.splice(k, 1); }) }, { label: t("snd_auto"), ...(sndAudio(ti).speech ? off : { disabled: true, why: t("snd_auto_is") }), run: () => sndEdit(ti.id, (a) => { delete a.speech; }) }];
+    }
+    return [...(kind === "music" ? [
+      { label: t("snd_repeat"), checkable: true, checked: !!x.repeat, ...off, run: () => sndRepeat(ti, i, !x.repeat) },
+      { label: t("snd_to_end"), ...off, run: () => sndSet(ti.id, "music", i, { repeat: true, end: undefined }) },
+      { label: t("snd_whole"), ...off, run: () => sndSet(ti.id, "music", i, { repeat: undefined, end: undefined, from: undefined, to: undefined }) },
+      { label: t("snd_match"), ...off, run: () => sndMatch(ti, i) },
+      { label: t("snd_auto"), ...(sndAudio(ti).speech ? off : { disabled: true, why: t("snd_auto_is") }), run: () => sndEdit(ti.id, (a) => { delete a.speech; }) },
+      { label: t("snd_nobody"), ...off, run: () => sndEdit(ti.id, (a) => { a.speech = []; }) }] : [
+      { label: t("rec_again"), ...off, run: () => recOpen(ti, { replace: i }) }]),
+      "-", { label: t("delete"), danger: true, ...off, run: () => sndRemove(ti, kind, i) }];
+  }
+  if (target.closest(".snd-own")) return [{ label: t("snd_mute"), checkable: true, checked: sndAudio(ti).own_db === null, ...off, run: () => sndEdit(ti.id, (a) => { if (a.own_db === null) delete a.own_db; else a.own_db = null; }) },
+    { label: t("snd_own_reset"), ...off, run: () => sndEdit(ti.id, (a) => { delete a.own_db; }) }];
+  if (target.closest(".snd-lane, .tl-lane.video, .tl-track")) return [{ label: t("snd_add_music"), ...off, run: () => sndAddBox("music", ti) }, { label: t("rec_open"), ...off, run: () => recOpen(ti) }, { label: t("snd_add_voice"), ...off, run: () => sndAddBox("voice", ti) }];
+  return null;
+}
+// what the Monitor's own parts need: the button that plays the recording as it is, the picture's fade, the bar
+const sndPlay = () => $("#play") || $("#ss-play");
+const sndAsHtml = (ti) => (is2() && (S.asRecorded || sndMade(ti)) && !sndCopied(ti) ? `<button class="small ${S.asRecorded ? "on" : ""}" id="snd-as" aria-pressed="${!!S.asRecorded}" title="${esc(t("snd_as_hint"))}">${esc(t("snd_as"))}</button>` : "");
+function sndAsBind(ti, playing, again) {
+  const b = $("#snd-as");
+  if (!b) return;
+  b.onclick = () => { S.asRecorded = !S.asRecorded; b.classList.toggle("on", S.asRecorded); b.setAttribute("aria-pressed", String(S.asRecorded)); if (playing()) again(); };
+}
+function sndDark(ti, time, el = $("#snd-black")) { if (el) el.style.opacity = S.asRecorded ? 0 : sndBlack(ti, time).toFixed(3); }
+// Try the disc: the title's sound and its fade
+function sndTried(own, video, scr, say) {
+  scr.querySelector(".snd-black")?.remove();
+  if (sndFade(own).picture && (sndFade(own).fin || sndFade(own).fout)) {
+    const el = document.createElement("div"); el.className = "snd-black"; (video.closest(".play-box") || video).insertAdjacentElement("afterend", el);
+    const draw = () => { if (!video.isConnected) return; el.style.opacity = sndBlack(own, video.currentTime).toFixed(3); requestAnimationFrame(draw); };
+    requestAnimationFrame(draw);
+  }
+  const was = S.asRecorded; S.asRecorded = false;
+  try { if (titleSound(own, video, { say })) video.dataset.sound = "1"; } finally { S.asRecorded = was; }
+}
+// the bar under the Monitor is drawn again with it; another title or view closes it
+function recShown(ti) { if (S.rec?.id === ti.id) recBar(); }
+setInterval(() => { if (S.rec && !recBusy() && (S.sel.view !== "title" || S.sel.id !== S.rec.id)) recClose(false); }, 400);
+// a piece is chosen on the timeline and nothing else since: Edit > Delete is for it
+const sndHeld = () => !mediaChosen() && !hasElements() && S.sel.view === "title" && !!sndChosen(curTitle()) && !sndWhy(curTitle());
+const sndRepeat = (ti, i, on) => sndSet(ti.id, "music", i, on ? { repeat: true } : { repeat: undefined, end: undefined });
+// -- in Properties ---------------------------------------------------------------------------------
+const sndField = (label, key, value, { min = "", max = "", step = 0.5, ph = "0", off = "", hint = "", unit = "" } = {}) =>
+  `<label class="field"><span>${esc(t(label))}</span><span class="row"><input type="number" data-sp="${key}" min="${min}" max="${max}" step="${step}" style="width:90px" value="${value ?? ""}" placeholder="${ph}" ${off}>${unit ? `<span class="shrink">${unit}</span>` : ""}</span>${hint ? `<div class="hint">${esc(t(hint))}</div>` : ""}</label>`;
+const sndClock = (label, key, value, ph, off = "") => `<label class="field"><span>${esc(t(label))}</span><input class="mono" data-st="${key}" value="${value == null ? "" : esc(fmtTime(sndTime(value)))}" placeholder="${esc(ph)}" ${off}></label>`;
+const NOISE = [["0", "noise_off"], ["6", "noise_little"], ["12", "noise_normal"], ["20", "noise_strong"]];
+const sndNoiseHtml = (v, key, off = "") => `<label class="field"><span>${esc(t("less_noise"))}</span><span class="row">${selectHtml(key, [...NOISE.map(([n, l]) => [n, t(l)]), ...(NOISE.some(([n]) => n === String(v || 0)) ? [] : [[String(v), `${v} dB`]])], String(v || 0), `data-noise="${key}" ${off}`)}<input type="number" data-sp="${key}" class="shrink" min="0" max="97" step="1" style="width:64px" value="${v || ""}" placeholder="0" aria-label="${esc(t("less_noise"))} (dB)" ${off}><span class="shrink">dB</span></span><div class="hint">${esc(t("less_noise_hint"))}</div></label>`;
+// fields of numbers and times: a value out of its range is brought into it, an empty one leaves no key
+function sndFields(el, set) {
+  el.querySelectorAll("[data-sp]").forEach((inp) => (inp.onchange = () => {
+    const text = inp.value.normalize("NFKC").trim(), v = Number(text), lo = inp.min === "" ? -Infinity : Number(inp.min), hi = inp.max === "" ? Infinity : Number(inp.max);
+    set(inp.dataset.sp, text === "" || !Number.isFinite(v) ? undefined : sndRound(Math.min(hi, Math.max(lo, v)), 100));
+  }));
+  el.querySelectorAll("[data-st]").forEach((inp) => (inp.onchange = () => {
+    const text = inp.value.normalize("NFKC").trim(), v = parseTime(text);
+    if (text && !(v >= 0)) { refuseField(inp, t("snd_bad_time")); return; }
+    set(inp.dataset.st, text ? sndRound(v) : undefined);
+  }));
+  el.querySelectorAll("[data-noise]").forEach((s) => (s.onchange = () => set(s.dataset.noise, Number(s.value) || undefined)));
+}
+function sndPieceInspector(el, ti, q) {
+  const { kind, i, x } = q, at = sndPlace(ti, q), why = whySound(ti), off = why ? "disabled" : "", song = kind === "music";
+  el.innerHTML = `<h2>${esc(t(song ? "snd_music" : "snd_voice"))}</h2>
+    <div class="row"><button class="small" id="snd-back">◀ ${esc(t("prop_title"))}</button></div>
+    ${why ? `<div class="hint warn">${esc(t(why))}</div>` : ""}
+    <div class="field"><span>${t("snd_file")}</span><div><span class="mono" ${seen("media", "seen_media", `data-path="${esc(x.file)}"`)}>${esc(sndName(x))}</span></div></div>
+    <div class="grid2">${sndClock("snd_starts", "start", x.start, "00:00:00.000", off)}
+      ${song ? sndClock("snd_ends", "end", x.end, at ? fmtTime(at.end) : "", off) : sndClock("snd_to", "to", x.to, at ? fmtTime(at.have) : "", off)}
+      ${sndClock(song ? "snd_from" : "snd_vfrom", "from", x.from, "00:00:00.000", off)}
+      ${sndField("snd_volume", "volume_db", x.volume_db, { min: -144, max: 144, off, unit: "dB" })}</div>
+    ${song ? `<label class="field"><span></span><label><input type="checkbox" id="snd-rep" ${x.repeat ? "checked" : ""} ${off}> ${t("snd_repeat")}</label></label>
+      <div class="row snd-wrap"><button class="small" id="snd-toend" ${off}>${t("snd_to_end")}</button><button class="small" id="snd-whole" ${off}>${t("snd_whole")}</button><button class="small" id="snd-match" title="${esc(t("snd_match_hint"))}" ${off}>${t("snd_match")}</button></div>
+      <div class="grid2">${sndField("fade_in", "snd_fin", x.fade_in && sndTime(x.fade_in), { min: 0, off, unit: "s" })}${sndField("fade_out", "snd_fout", x.fade_out && sndTime(x.fade_out), { min: 0, off, unit: "s" })}</div>
+      ${sndField("snd_duck", "duck_db", x.duck_db, { min: 0, max: 144, off, unit: "dB", hint: "snd_duck_hint" })}
+      <div class="row"><button class="small" id="snd-auto" ${sndAudio(ti).speech ? off : greyed("snd_auto_is")}>${t("snd_auto")}</button><button class="small" id="snd-nobody" ${off}>${t("snd_nobody")}</button></div>`
+    : `${sndField("snd_vduck", "duck_db", x.duck_db, { min: 0, max: 144, off, unit: "dB", hint: "snd_vduck_hint" })}${sndNoiseHtml(x.denoise_db, "denoise_db", off)}
+      <div class="row"><button class="small" id="snd-again" ${off}>● ${t("rec_again")}</button></div>`}
+    <h3></h3><button class="danger" id="snd-del" ${off}>${t("delete")}</button>`;
+  $("#snd-back").onclick = () => sndChoose(ti, null);
+  sndFields(el, (k, v) => sndSet(ti.id, kind, i, { [k]: v === 0 && k !== "end" && k !== "to" ? undefined : v }));
+  const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+  if ($("#snd-rep")) $("#snd-rep").onchange = (e) => sndRepeat(ti, i, e.target.checked);
+  on("#snd-toend", () => sndSet(ti.id, "music", i, { repeat: true, end: undefined }));
+  on("#snd-whole", () => sndSet(ti.id, "music", i, { repeat: undefined, end: undefined, from: undefined, to: undefined }));
+  on("#snd-match", () => sndMatch(ti, i));
+  on("#snd-auto", () => sndEdit(ti.id, (a) => { delete a.speech; }));
+  on("#snd-nobody", () => sndEdit(ti.id, (a) => { a.speech = []; }));
+  on("#snd-again", () => recOpen(ti, { replace: i }));
+  on("#snd-del", () => sndRemove(ti, kind, i));
+}
+// the clip whose own sound is set (-1: the whole title's)
+const sndClip = (ti) => (S.sndClip?.title === ti.id && ti.clips?.[S.sndClip.i] && !isStill(ti.clips[S.sndClip.i]) ? S.sndClip.i : -1);
+// under a title's sound settings: its own sound, its music and voices, its fades
+function sndTitleHtml(ti) {
+  if (!is2()) return "";
+  const a = sndAudio(ti), why = whySound(ti), off = why ? greyed(why) : "", f = ti.fade || {}, k = sndClip(ti), w = k < 0 ? a : ti.clips[k], n = ti.clips || ti.slideshow ? 1 : ti.audio_tracks?.length || 1, on = a.mix_tracks || Array.from({ length: n }, (_, k) => k + 1);
+  return `<h3 id="snd-head">${t("snd_both")}</h3><div id="snd-props" data-nobind>
+    ${why ? `<div class="hint">${esc(t(why))}</div>` : ""}
+    ${sndPieces(ti).map((q) => `<div class="row" style="margin:4px 0"><button class="small" data-snd-go="${q.kind}:${q.i}" title="${esc(t("snd_go_hint"))}">${q.kind === "music" ? "♪" : "●"} ${esc(sndName(q.x))}</button><span class="mono hint">${fmtTime(Math.max(0, sndTime(q.x.start)))}</span></div>`).join("")}
+    <div class="row snd-wrap"><button class="small" id="snd-add-music" ${off}>＋ ${t("snd_add_music")}</button><button class="small" id="snd-add-rec" ${off}>● ${t("rec_open")}</button><button class="small" id="snd-add-voice" ${off}>${t("snd_add_voice")}</button></div>
+    ${n > 1 && (a.music?.length || a.voice?.length) ? `<div class="field"><span>${t("snd_tracks")}</span><div>${Array.from({ length: n }, (_, k) => `<label class="shrink"><input type="checkbox" data-mixt="${k + 1}" ${on.includes(k + 1) ? "checked" : ""} ${off}> ${t("audio")} ${k + 1}${ti.audio_tracks[k].lang ? " · " + esc(ti.audio_tracks[k].lang) : ""}</label>`).join(" ")}<div class="hint">${esc(t("snd_tracks_hint"))}</div></div></div>` : ""}
+    ${ti.slideshow ? "" : `${ti.clips?.length > 1 ? `<label class="field"><span>${t("snd_of")}</span>${selectHtml("sndof", [["-1", t("snd_of_all")], ...ti.clips.map((c, i) => [String(i), `${i + 1} ${sndName({ file: c.source })}`]).filter(([i]) => !isStill(ti.clips[i]))], String(k), 'id="snd-of"')}</label>` : ""}
+    <div class="grid2">${sndField("snd_own", "own_db", w.own_db ?? undefined, { min: -144, max: 144, off: off || (w.own_db === null ? greyed("snd_muted") : ""), unit: "dB" })}
+      <label class="field"><span></span><label><input type="checkbox" id="snd-mute" ${w.own_db === null ? "checked" : ""} ${off}> ${t("snd_mute")}</label></label></div>
+    ${sndNoiseHtml(k < 0 ? a.denoise_db : w.denoise_db ?? a.denoise_db, "denoise_db", off)}`}
+    ${P().titles.length > 1 && !ti.slideshow ? `<div class="row"><button class="small" id="snd-noise-all" ${off}>${t("snd_others")}</button></div>` : ""}</div>
+    <h3 id="snd-fades">${t("snd_fades")}</h3><div id="snd-fade-props" data-nobind>
+    <div class="grid2">${sndField("snd_fade_in_title", "in", f.in && sndTime(f.in), { min: 0, unit: "s" })}${sndField("snd_fade_out_title", "out", f.out && sndTime(f.out), { min: 0, unit: "s" })}
+      <label class="field"><span>${t("snd_fade_what")}</span>${selectHtml("fadewhat", [["both", t("snd_fade_both")], ["picture", t("snd_fade_picture")], ["sound", t("snd_fade_sound")]], f.what || "both", 'id="snd-what"')}</label></div>
+    ${ti.transcode === false ? `<div class="hint">${esc(t("snd_fade_copied"))}</div>` : ""}
+    ${P().titles.length > 1 ? `<div class="row"><button class="small" id="snd-fade-all">${t("snd_others")}</button></div>` : ""}</div>`;
+}
+function sndTitleBind(el, ti) {
+  const box = el.querySelector("#snd-props"), fades = el.querySelector("#snd-fade-props");
+  if (!box) return;
+  const clip = sndClip(ti), own = (fn) => sndEdit(ti.id, (a, x) => {
+    const o = clip < 0 ? a : x.clips[clip]; fn(o);
+    if (clip >= 0) { if (o.own_db === 0) delete o.own_db; if (o.denoise_db != null && o.denoise_db === (a.denoise_db || 0)) delete o.denoise_db; }
+  });
+  sndFields(box, (k, v) => own((o) => { if (v === undefined && !(clip >= 0 && k === "denoise_db")) delete o[k]; else o[k] = v || 0; }));
+  if ($("#snd-of")) $("#snd-of").onchange = (e) => { S.sndClip = { title: ti.id, i: Number(e.target.value) }; renderInspector(); };
+  sndFields(fades, (k, v) => sndSetFade(ti, { [k]: v || 0 }));
+  $("#snd-what").onchange = (e) => {
+    const f = sndFade(ti);
+    // (with no seconds yet, a fade of one second at both ends: what it is for is then seen)
+    sndSetFade(ti, { what: e.target.value, ...(f.fin || f.fout ? {} : { in: 1, out: 1 }) });
+  };
+  if ($("#snd-mute")) $("#snd-mute").onchange = (e) => own((o) => { if (e.target.checked) o.own_db = null; else delete o.own_db; });
+  $("#snd-add-music").onclick = () => sndAddBox("music", ti);
+  $("#snd-add-voice").onclick = () => sndAddBox("voice", ti);
+  $("#snd-add-rec").onclick = () => recOpen(ti);
+  box.querySelectorAll("[data-snd-go]").forEach((b) => (b.onclick = () => { const [kind, i] = b.dataset.sndGo.split(":"); sndChoose(ti, kind, Number(i)); }));
+  box.querySelectorAll("[data-mixt]").forEach((c) => (c.onchange = () => {
+    const all = [...box.querySelectorAll("[data-mixt]")], on = all.filter((y) => y.checked).map((y) => Number(y.dataset.mixt));
+    sndEdit(ti.id, (a) => { if (on.length === all.length) delete a.mix_tracks; else a.mix_tracks = on; });
+  }));
+  const pick = (parts) => titlesPicker(ti, t("snd_others").replace(/…$/, ""), parts, (x, what) => {
+    x.audio = x.audio || {};
+    if (what.own && !x.slideshow && !sndCopied(x)) { if (a.own_db === undefined) delete x.audio.own_db; else x.audio.own_db = a.own_db; for (const c of x.clips || []) delete c.own_db; }
+    if (what.noise && !x.slideshow && !sndCopied(x)) { x.audio.denoise_db = a.denoise_db; for (const c of x.clips || []) delete c.denoise_db; }
+    if (what.fades) {
+      const f = { ...(ti.fade || {}) }, only = f.what || "both";
+      // (a picture that is copied keeps as it is, and so does such a sound)
+      if (x.transcode === false && sndCopied(x) || x.transcode === false && only === "picture" || sndCopied(x) && only === "sound") return sndTidy(x);
+      if (x.transcode === false) f.what = "sound"; else if (sndCopied(x)) f.what = "picture";
+      if (ti.fade) x.fade = f; else delete x.fade;
+    }
+    sndTidy(x);
+  }, { encode: false, can: (x) => is2() && !isSlot(x) }), a = sndAudio(ti);
+  if ($("#snd-noise-all")) $("#snd-noise-all").onclick = () => pick([["noise", true], ["own", false], ["fades", false]]);
+  if ($("#snd-fade-all")) $("#snd-fade-all").onclick = () => pick([["fades", true], ...(ti.slideshow ? [] : [["noise", false], ["own", false]])]);
+}
+// -- played as the disc will have it -----------------------------------------------------------------
+// how black the picture is at a time: 0 to 1
+function sndBlack(ti, time) {
+  const f = sndFade(ti), [a, b] = sndKept(ti);
+  if (!is2() || !f.picture || !(f.fin || f.fout) || !b) return 0;
+  const [fin, fout] = sndShare(f.fin, f.fout, b - a), x = time - a, L = b - a;
+  return Math.max(0, Math.min(1, Math.max(fin ? 1 - x / fin : 0, fout ? 1 - (L - x) / fout : 0)));
+}
+// The title's sound beside a video that plays: the engine makes it from the playhead on, the video follows it.
+// `say(text)`: a line under the picture. Returns { stop }; null when the recording's own sound is played.
+function titleSound(ti, video, { track = 0, say = () => {} } = {}) {
+  if (!sndMade(ti) || S.asRecorded) { video.muted = false; return null; }
+  const sound = new Audio();
+  let gone = false, first = 0, ask = 0, busy = null;
+  video.muted = true; sound.preload = "auto";
+  const project = JSON.stringify(S.project);
+  const load = async (from, wait = false) => {
+    const me = ++ask;
+    const r = await api("/api/sound_preview", { method: "POST", body: { project: JSON.parse(project), title: ti.id, track, from, ...(wait ? { wait: true, stop_id: busy } : {}) } });
+    if (gone || me !== ask) return null;
+    return r;
+  };
+  const use = (r) => { first = r.from; S.sndNow = r; sound.src = imgUrl("sound_preview", { id: r.id }); };
+  const begin = async (from) => {
+    video.pause_ = true;
+    try {
+      const r = await load(from);
+      if (!r) return;
+      use(r);
+      say(r.loudness === "measuring" ? t("snd_measuring") : "");
+      if (r.loudness === "measuring" && !busy) measure();
+      if (!video.paused) await sound.play();
+    } catch (e) { if (!gone && e.name !== "AbortError") { say(errText(e)); video.muted = false; stop(); } }
+    finally { video.pause_ = false; }
+  };
+  // (its loudness is not known yet: it plays without it, is measured, and changes over)
+  const measure = async () => {
+    busy = `sp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    try {
+      const done = await api("/api/sound_preview", { method: "POST", body: { project: JSON.parse(project), title: ti.id, track, from: video.currentTime, wait: true, measure: true, stop_id: busy } });
+      if (gone) return;
+      say(""); void done;
+      await begin(video.currentTime);
+    } catch (e) { if (!gone) say(errText(e)); }
+  };
+  const now = () => first + sound.currentTime;
+  const follow = () => {
+    if (gone) return;
+    if (!video.paused && !video.seeking) {
+      const waits = sound.readyState < 3 || sound.paused || video.pause_;
+      if (waits && !sound.ended) video.playbackRate = 0.0625;           // (the slowest every browser takes: it waits for the sound)
+      else if (sound.ended) { if (now() < video.duration - 0.5) begin(video.currentTime); else video.playbackRate = 1; }
+      else {
+        const off = video.currentTime - now();
+        if (Math.abs(off) > 0.5) { video.currentTime = now(); video.playbackRate = 1; }
+        else if (Math.abs(off) > 0.06) video.playbackRate = off > 0 ? 0.97 : 1.03;
+        else if (Math.abs(off) < 0.02 || video.playbackRate < 0.9) video.playbackRate = 1;
+      }
+      S.sndOff = video.currentTime - now();
+    }
+    timer = setTimeout(follow, 100);
+  };
+  let timer = null;
+  const onplay = () => { if (sound.src && Math.abs(video.currentTime - now()) < 0.5) sound.play().catch(() => {}); else if (!video.pause_) begin(video.currentTime); };
+  const onpause = () => sound.pause();
+  const onseeked = () => { if (!video.pause_ && Math.abs(video.currentTime - now()) > 0.7) begin(video.currentTime); };
+  video.addEventListener("play", onplay); video.addEventListener("pause", onpause); video.addEventListener("seeked", onseeked);
+  function stop() {
+    if (gone) return;
+    gone = true; clearTimeout(timer); sound.pause(); sound.removeAttribute("src"); sound.load();
+    video.removeEventListener("play", onplay); video.removeEventListener("pause", onpause); video.removeEventListener("seeked", onseeked);
+    video.playbackRate = 1; S.titleSounds.delete(self);
+    if (busy) api("/api/stop", { method: "POST", body: { stop_id: busy } }).catch(() => {});
+    if (!S.titleSounds.size) api("/api/sound_preview_end", { method: "POST", body: {} }).catch(() => {});
+  }
+  const self = { stop, sound, video };
+  for (const x of S.titleSounds) x.stop();
+  S.titleSounds.add(self);
+  follow();
+  return self;
+}
+S.titleSounds = new Set();
+// (another view, another title: nothing plays on behind it)
+const sndStopLeft = () => { for (const x of S.titleSounds) if (!x.video.isConnected) x.stop(); };
+setInterval(sndStopLeft, 500);
+// -- a voice, recorded in the app --------------------------------------------------------------------
+const recType = () => (typeof MediaRecorder === "undefined" ? null : ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((x) => MediaRecorder.isTypeSupported(x)) || null);
+const recBusy = () => !!S.rec && ["counting", "recording", "keeping"].includes(S.rec.state);
+// the bar under the Monitor; `replace`: the voice that is spoken again
+function recOpen(ti = curTitle(), { replace = null } = {}) {
+  const why = whySound(ti);
+  if (why) { sayNote(t(why)); return; }
+  if (replace == null && sndFull(ti, "voice")) { sayNote(t("snd_full")); return; }
+  recClose(false);
+  const x = replace == null ? null : sndAudio(ti).voice[replace], p = x && sndPlace(ti, { kind: "voice", x });
+  S.rec = { id: ti.id, at: p ? p.start : Math.min(S.playhead[ti.id] || 0, Math.max(0, sndLength(ti) - 0.5)), replace, state: "ready", hear: !!store.get("rec-hear", false), mic: store.get("rec-mic", "") };
+  if (ti.slideshow) S.playhead[ti.id] = S.rec.at; else putPlayhead(ti.id, S.rec.at);
+  renderMain();
+  recMic();
+}
+function recLetGo(r) { r.stream?.getTracks().forEach((x) => x.stop()); r.stream = null; cancelAnimationFrame(r.meter); r.ctx?.close?.().catch(() => {}); r.ctx = null; }
+function recClose(draw = true) {
+  const r = S.rec;
+  if (!r) return;
+  S.rec = null; r.gone = true;
+  if (r.recorder?.state === "recording") { r.recorder.onstop = null; r.recorder.stop(); }
+  recLetGo(r);
+  recLock(false);
+  if (draw && P()) { renderMain(); renderTimeline(); }
+}
+const recError = (r, key) => { r.error = key; r.state = "ready"; recBar(); };
+async function recMic() {
+  const r = S.rec;
+  if (!r) return;
+  recLetGo(r); r.error = null;
+  if (!navigator.mediaDevices?.getUserMedia || !recType()) return recError(r, "rec_no_recorder");
+  r.asking = true; recBar();
+  try {
+    const base = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { ...base, ...(r.mic ? { deviceId: { exact: r.mic } } : {}) } }); }
+    catch (e) { if (!r.mic || !["OverconstrainedError", "NotFoundError"].includes(e.name)) throw e; r.mic = ""; stream = await navigator.mediaDevices.getUserMedia({ audio: base }); }
+    r.asking = false;
+    if (S.rec !== r) { stream.getTracks().forEach((x) => x.stop()); return; }
+    r.stream = stream;
+    stream.getAudioTracks()[0].onended = () => { if (S.rec === r && r.stream) recMicGone(r); };
+    r.mics = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === "audioinput" && d.deviceId);
+    recMeter(r); recBar();
+  } catch (e) {
+    r.asking = false;
+    if (S.rec === r) recError(r, e.name === "NotAllowedError" || e.name === "SecurityError" ? "rec_refused" : "rec_none");
+  }
+}
+// (the microphone was pulled out: what was said until then is kept)
+function recMicGone(r) { if (r.state === "recording") recStop(); recLetGo(r); recError(r, "rec_none"); }
+// how loud the microphone is: seen, never heard (no Web Audio within half a second: no meter)
+function recMeter(r) {
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (!C) return;
+  try {
+    const ctx = r.ctx = new C(), an = ctx.createAnalyser(), buf = new Float32Array(1024);
+    an.fftSize = 1024; ctx.createMediaStreamSource(r.stream).connect(an); ctx.resume?.();
+    setTimeout(() => { if (ctx.state !== "running" && r.ctx === ctx) { r.noMeter = true; recBar(); } }, 500);
+    const draw = () => {
+      if (r.ctx !== ctx) return;
+      an.getFloatTimeDomainData(buf);
+      let top = 0; for (const v of buf) top = Math.max(top, Math.abs(v));
+      r.top = Math.max(top, (r.top || 0) * 0.92);
+      const el = $("#rec-level"); if (el) el.style.width = `${Math.max(0, Math.min(100, 100 + 100 * 20 * Math.log10(r.top + 1e-6) / 60))}%`;
+      r.meter = requestAnimationFrame(draw);
+    };
+    draw();
+  } catch (e) { r.noMeter = true; }
+}
+function recBar() {
+  const r = S.rec, box = $("#rec-bar");
+  if (!box) return;
+  box.hidden = !r;
+  if (!r) { box.innerHTML = ""; return; }
+  const live = r.state === "recording", wait = r.state === "counting" || r.state === "keeping", ti = sndTitle(r.id);
+  box.innerHTML = `<div class="row"><b class="shrink">${esc(t("snd_voice"))}</b>
+      ${r.mics?.length > 1 && !live && !wait ? `<label class="shrink">${esc(t("rec_mic"))} ${selectHtml("mic", r.mics.map((d, i) => [d.deviceId, d.label || `${t("rec_mic")} ${i + 1}`]), r.stream?.getAudioTracks()[0]?.getSettings?.().deviceId || r.mic, 'id="rec-mic"')}</label>` : r.stream ? `<span class="shrink hint">${esc(r.stream.getAudioTracks()[0]?.label || "")}</span>` : ""}
+      ${r.stream && !r.noMeter ? `<span class="rec-meter" title="${esc(t("rec_level"))}"><i id="rec-level"></i></span>` : ""}
+      ${live || wait ? `<button id="rec-stop" class="primary" ${wait && r.state === "keeping" ? "disabled" : ""}>■ ${esc(t("rec_stop"))}</button><span class="mono" id="rec-time"></span>`
+      : `<button id="rec-go" class="primary" ${r.stream ? "" : r.asking ? greyed("rec_asking") : "disabled"}>● ${esc(t(r.done || r.replace != null ? "rec_again" : "rec_go"))}</button>`}
+      <span class="spacer"></span>${live || wait ? "" : `<button class="small" id="rec-done">${esc(t("rec_done"))}</button>`}</div>
+    <div class="row"><label><input type="checkbox" id="rec-hear" ${r.hear ? "checked" : ""} ${live || wait ? "disabled" : ""}> ${esc(t("rec_hear"))}</label></div>
+    ${r.error ? `<div class="hint warn" id="rec-error">${esc(t(r.error))}</div>${r.error === "rec_refused" ? `<div class="row">${IN_APP ? `<button class="small" id="rec-settings">${esc(t("rec_settings"))}</button>` : ""}<button class="small" id="rec-retry">${esc(t("rec_retry"))}</button></div>` : r.error === "rec_none" ? `<div class="row"><button class="small" id="rec-retry">${esc(t("rec_retry"))}</button></div>` : r.error === "rec_no_recorder" ? `<div class="row"><button class="small" id="rec-import">${esc(t("snd_add_voice"))}</button></div>` : ""}`
+      : `<div class="hint" id="rec-say">${esc(live ? t("rec_wait") : r.state === "keeping" ? t("rec_keeping") : r.asking ? t("rec_asking") : r.done ? t("rec_kept") : t("rec_ready", { t: fmtTime(r.at) }))}</div>`}`;
+  const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+  on("#rec-go", () => recStart()); on("#rec-stop", () => recStop()); on("#rec-done", () => recClose()); on("#rec-retry", () => recMic());
+  on("#rec-settings", () => window.webkit?.messageHandlers?.oncemoreSettings?.postMessage("microphone"));
+  on("#rec-import", () => { recClose(); sndAddBox("voice", ti); });
+  $("#rec-hear").onchange = (e) => { r.hear = e.target.checked; store.set("rec-hear", r.hear); };
+  if ($("#rec-mic")) $("#rec-mic").onchange = (e) => { r.mic = e.target.value; store.set("rec-mic", r.mic); recMic(); };
+}
+// nothing else is changed while a voice is recorded; Space, Return and Esc stop it
+function recLock(on) {
+  for (const id of ["#p-left", "#p-right", "#p-timeline", "#menubar", "#toolbar"]) { const el = $(id); if (el) el.inert = on; }
+  document.body.classList.toggle("recording", on);
+}
+window.addEventListener("keydown", (e) => {
+  if (!recBusy()) return;
+  if (e.key === " " || e.key === "Escape" || e.key === "Enter") { if (S.rec.state !== "keeping") recStop(); }
+  else if (e.key === "Tab") return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+async function recStart() {
+  const r = S.rec, ti = sndTitle(r?.id), video = $("#player"), note = $("#proxy-msg");
+  if (!r?.stream || !ti || !video || r.state !== "ready") return;
+  const here = () => S.rec === r && !r.gone && video.isConnected && r.state === "counting", count = $("#rec-count");
+  r.state = "counting"; r.error = null; r.done = false; recLock(true); recBar();
+  const fail = (text) => { r.state = "ready"; recLock(false); if (count) count.hidden = true; recBar(); if (text && note) { note.hidden = false; note.textContent = text; } };
+  try {
+    let path = ti.source;
+    if (ti.slideshow) path = await slidePath(ti); else if (ti.clips) path = (await clipJoin(ti)).path;
+    const format = await proxyReady(path, here, (p) => { note.hidden = false; note.textContent = t("preparing", { p }); });
+    if (!format || !here()) { if (S.rec === r && r.state === "counting") fail(); return; }
+    note.hidden = true;
+    const url = imgUrl("proxy", { path, format });
+    video.controls = false; video.muted = !r.hear;
+    if (video.getAttribute("src") !== url) video.src = url;
+    // (a video that is not shown and not played is not read by every browser)
+    video.preload = "auto"; if (video.readyState < 1) video.load();
+    const at = r.at;
+    await new Promise((ok, no) => { video.onerror = () => no(new Error(t("play_err"))); if (video.readyState >= 1) ok(); else video.onloadedmetadata = ok; });
+    video.currentTime = at; video.hidden = false; if ($("#frame")) $("#frame").hidden = true; if ($("#ss-hint")) $("#ss-hint").hidden = true;
+    // the recorder runs before the count: what is said a breath early is kept, and where the picture began is known
+    const parts = [], rec = r.recorder = new MediaRecorder(r.stream, { mimeType: recType(), audioBitsPerSecond: 192000 });
+    rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+    const began = new Promise((ok) => (rec.onstart = () => ok(performance.now())));
+    rec.onstop = () => recKeep(r, new Blob(parts, { type: rec.mimeType }));
+    rec.start(1000);
+    r.t0 = await began;
+    for (const n of [3, 2, 1]) { if (count) { count.hidden = false; count.textContent = n; } await new Promise((ok) => setTimeout(ok, S.recCount ?? 700)); if (!here()) { if (count) count.hidden = true; return; } }
+    if (count) count.hidden = true;
+    r.t1 = null;
+    const shown = (time) => { if (r.t1 == null) { r.t1 = performance.now(); r.from = (r.t1 - r.t0) / 1000; r.start = time; } };
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback((_, m) => shown(m.mediaTime)); else video.addEventListener("playing", () => shown(video.currentTime), { once: true });
+    r.state = "recording"; recBar();
+    video.onpause = null; video.onended = () => recStop();
+    const [, last] = sndKept(ti);
+    const draw = () => {
+      if (S.rec !== r || r.state !== "recording") return;
+      const now = video.currentTime;
+      S.playhead[ti.id] = now; tlPlayhead(now, "play");
+      if ($("#scrub")) $("#scrub").value = now; if ($("#tc")) $("#tc").textContent = fmtTime(now);
+      const el = $("#rec-time"); if (el) el.textContent = fmtTime(Math.max(0, now - at)).slice(3, 10);
+      recGrow(ti, at, now);
+      if (last && now >= last - 0.03) return recStop();
+      requestAnimationFrame(draw);
+    };
+    await video.play();
+    draw();
+  } catch (e) { if (S.rec === r) { if (r.recorder?.state === "recording") { r.recorder.onstop = null; r.recorder.stop(); } fail(errText(e)); } }
+}
+// the voice drawn growing in its lane
+function recGrow(ti, a, b) {
+  const tl = S.tl, track = $("#tl .snd-lane.voice") || $("#tl .snd-lane.add");
+  if (!tl || tl.id !== ti.id || !track) return;
+  let el = $("#rec-grow");
+  if (!el) { el = document.createElement("div"); el.id = "rec-grow"; track.appendChild(el); }
+  el.style.left = `${a * tl.pps}px`; el.style.width = `${Math.max(2, (b - a) * tl.pps)}px`;
+}
+function recStop() {
+  const r = S.rec;
+  if (!r || !["counting", "recording"].includes(r.state)) return;
+  const video = $("#player"), was = r.state;
+  if (video) { video.onended = null; video.pause(); }
+  if (was === "counting" || r.t1 == null) {        // (stopped before it began: nothing is kept)
+    if (r.recorder?.state === "recording") { r.recorder.onstop = null; r.recorder.stop(); }
+    r.state = "ready"; recLock(false); if ($("#rec-count")) $("#rec-count").hidden = true; renderMain(); return;
+  }
+  r.state = "keeping"; recBar();
+  r.recorder.stop();
+}
+async function recKeep(r, blob) {
+  const id = r.id;
+  try {
+    const res = await fetch(`/api/voice?type=${encodeURIComponent(blob.type.split(";")[0])}`, { method: "POST", headers: { "X-Oncemore-Token": S.token, "Content-Type": "application/octet-stream" }, body: blob });
+    const got = await res.json();
+    if (!res.ok) throw Object.assign(new Error(got.error || res.statusText), { data: got });
+    recLock(false);
+    if (!(got.peak_db > -60)) { r.state = "ready"; r.error = "rec_silent"; if (S.rec === r) renderMain(); return; }
+    S.media = got.media || S.media;
+    await probe(got.path);
+    if (!sndTitle(id)) return;
+    let i = 0;
+    const x = { file: got.path, ...(r.start > 0.0005 ? { start: sndRound(r.start) } : {}), from: sndRound(r.from), duck_db: SND.VOICE_OVER_DB };
+    const len = (S.probes[got.path]?.duration || 0) - r.from;
+    r.state = "ready"; r.done = true;
+    sndEdit(id, (a) => {
+      const old = r.replace != null ? a.voice[r.replace] : null;
+      if (old) for (const k of ["volume_db", "duck_db", "denoise_db"]) { if (old[k] !== undefined) x[k] = old[k]; }
+      const list = (a.voice || []).filter((y) => y !== old);
+      a.voice = cutVoices(list, r.start, r.start + len); a.voice.push(x); i = a.voice.length - 1;
+    });
+    r.replace = i; S.piece = { title: id, lane: "voice", i };
+    S.playhead[id] = Math.max(0, r.start - 2);
+    if (S.sel.view === "title" && S.sel.id === id) { renderMain(); renderInspector(); await renderTimeline(); sndPlay()?.click(); }
+  } catch (e) { r.state = "ready"; recLock(false); if (S.rec === r) { renderMain(); const n = $("#proxy-msg"); if (n) { n.hidden = false; n.textContent = errText(e); } } else sayNote(errText(e)); }
+}
+// Voices over a part that is spoken anew: cut where the two meet, as on tape
+function cutVoices(list, a, b) {
+  return list.flatMap((x) => {
+    const have = S.probes[x.file]?.duration || 0, start = sndTime(x.start), from = sndTime(x.from), end = start + Math.min(x.to == null ? have : sndTime(x.to), have || Infinity) - from;
+    if (!Number.isFinite(end) || end <= start || end <= a || start >= b) return [x];
+    const out = [];
+    if (a - start > 0.05) out.push({ ...x, to: sndRound(from + a - start) });
+    if (end - b > 0.05) out.push({ ...x, start: sndRound(b), from: sndRound(from + b - start) });
+    return out;
+  });
+}
+// a slideshow's made video (rendered when it is not there yet)
+async function slidePath(ti) {
+  await save();
+  const r = await api("/api/slideshow", { method: "POST", body: { title: ti.id, project: S.project } });
+  (S.slideLen = S.slideLen || {})[ti.id] = (await probe(r.path))?.duration || 0;
+  return r.path;
+}
+// A slideshow's timeline: a ruler, its music and its voices (its pictures are above, in the Monitor's place)
+function renderSlideTimeline(ti) {
+  const box = $("#tl"), LABEL = 184, dur = sndLength(ti), width = Math.max(200, (box.clientWidth || 800) - LABEL - 16), pps = dur ? width / dur : 1;
+  S.tl = { id: ti.id, x0: LABEL, pps, dur, zoom: 1, zoomMax: 1, at: LABEL, fps: 30 };
+  const step = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((s) => s * pps >= 70) || 1200;
+  $("#tl-head").innerHTML = `<span class="grip" aria-hidden="true"></span><div class="tabs"><button class="tab active" id="tl-pick" disabled>${esc(ti.name || ti.id)}</button></div><span class="spacer"></span>`;
+  const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${way}><span class="tl-ico">${kind === "add" ? "＋" : ICONS.audio}</span><b>${esc(label)}</b></span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
+  box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px"><div class="tl-row tl-top"><span class="tl-label tl-tcs"><span ${seen("time", "seen_time")}>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc">${fmtTime(S.playhead[ti.id] || 0)}</b></span><span ${seen("end", "seen_end")}>${esc(t("tc_source"))}:<br><b class="tc-amber" id="tl-len">${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px">${Array.from({ length: Math.floor(dur / step) + 1 }, (_, k) => `<span class="tick" style="left:${k * step * pps}px">${fmtTime(k * step, false).replace(/^00:/, "")}</span>`).join("")}</div></div>
+    ${sndLanes(ti, lane, S.tl, box)}<div class="tl-playhead" id="tl-playhead"></div></div>`;
+  S.tl.x0 = $("#tl-ruler").offsetLeft;
+  const seek = (e, el) => { const at = Math.max(0, Math.min(dur, (e.clientX - el.getBoundingClientRect().left) / pps)); S.playhead[ti.id] = at; tlPlayhead(at); $("#tl-tc").textContent = fmtTime(at); const v = $("#player"); if (v && !v.hidden && v.readyState) v.currentTime = at; };
+  box.querySelectorAll(".tl-ruler, .tl-lane").forEach((el) => (el.onpointerdown = (e) => { if (e.target !== el && !e.target.matches(".tick, .snd-empty") || secondaryClick(e)) return; e.preventDefault(); seek(e, el); el.setPointerCapture(e.pointerId); el.onpointermove = (m) => seek(m, el); el.onpointerup = el.onpointercancel = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; }; }));
+  tlPlayhead(S.playhead[ti.id] || 0);
+  sndBind(box, ti, S.tl);
+}
 
 // ---------------------------------------------------------------- 2.0: menus
 
@@ -10043,6 +12093,103 @@ function applyTheme() {
 // ---------------------------------------------------------------- 2.0: reopen
 
 // ---------------------------------------------------------------- 2.0: encode
+
+// a long Blu-ray that uses the whole disc (disc.bluray.fit; DECISIONS §501): the Build panel's line, from the plan that
+// came with the titles' status (S.encPlan)
+function fitLineHtml() {
+  const plan = S.encPlan, b = P().disc.bluray || {};
+  if (!is2() || P().disc.format !== "bluray" || buildFormat() !== "bluray" || !plan || !(plan.video_bps < 40e6)) return "";
+  if (b.fit !== "disc") return `<p class="hint" id="fit-line">${esc(t("fit_offer"))} <button class="small" id="fit-use">${esc(t("fit_use"))}</button></p>`;
+  return `<p class="hint" id="fit-line">${esc(t(S.buildFast ? "fit_fast" : "fit_long"))}</p>`;
+}
+function fitLineDraw() {
+  const box = $("#fit-box");
+  if (!box) return;
+  box.innerHTML = fitLineHtml();
+  if ($("#fit-use")) $("#fit-use").onclick = () => setFit(true);
+}
+// (a new Blu-ray project uses the whole disc)
+const newFit = () => (is2() ? { bluray_fit: "disc" } : {});
+function setFit(on) {
+  commit((p) => {
+    const b = { ...(p.disc.bluray || {}) };
+    if (on) b.fit = "disc"; else delete b.fit;
+    if (Object.keys(b).length) p.disc.bluray = b; else delete p.disc.bluray;
+  });
+}
+// Disc settings: the switch
+const fitFieldHtml = (d) => !is2() ? "" : `<label class="field"><span></span><label><input type="checkbox" id="bd-fit" data-nobind ${d.bluray?.fit === "disc" ? "checked" : ""}> ${esc(t("bd_fit"))}</label><div class="hint">${esc(t("bd_fit_hint"))}</div></label>`;
+// a job's second pass (its step without a title says how much there is to save)
+const fitStepText = (s) => { const x = /([\d.]+) GB made to fit ([\d.]+)/.exec(s.message || ""); return x ? t("fit_second", { a: x[1], b: x[2] }) : s.message; };
+
+// A video that is right for the disc goes on as it is (`transcode: "auto"`; DECISIONS §502). A new title of one video is
+// left to it; a file known to be of neither kind of disc keeps the key away, and the project one that 1.6 opens.
+function autoCopy(x) {
+  const codec = S.probes[x.source]?.codec;
+  if (is2() && x.transcode === undefined && !mediaOf("audio").includes(x.source) && (!codec || ["h264", "mpeg2video"].includes(codec))) x.transcode = "auto";
+}
+const encodable = (ti) => !!ti.source && !ti.clips && !ti.slideshow && !mediaOf("audio").includes(ti.source);
+const encValue = (ti) => (ti.transcode === "auto" || ti.transcode === false ? String(ti.transcode) : "true");
+function encSet(x, v) {
+  if (v === "true") delete x.transcode; else x.transcode = v === "auto" ? "auto" : false;
+  if (v === "false") { delete x.scan; delete x.video_bitrate; }
+}
+// (the list of titles: one that goes on as it is; undefined: as before)
+const encSaid = (ti) => (is2() && (ti.transcode === false || (ti.transcode === "auto" && S.encPlan?.auto?.[ti.id]?.copy))
+  ? `<span ${seen("encoding", "enc_goto", `data-id="${esc(ti.id)}"`)}>${esc(t("enc_status"))}</span>` : undefined);
+const encFieldHtml = (ti, id) => (!encodable(ti) ? "" : `<div class="field"><span>${esc(t("enc_how"))}</span><div class="row" data-nobind>
+    ${selectHtml("transcode", ["auto", "true", "false"].map((v) => [v, t("enc_" + v)]), encValue(ti), `id="${id}" aria-label="${esc(t("enc_how"))}" aria-describedby="${id}-said"`)}
+    <button class="small shrink" id="${id}-others">${esc(t("enc_others"))}</button></div>
+    <div class="hint" id="${id}-said" role="status"></div>
+    <div class="hint">${esc(t("enc_hint"))}${isBD() ? ` <a href="#bd-copy" data-copy-how>${esc(t("copy_how"))}</a>` : ""}</div></div>`);
+const encWhy = (r) => (r.why === "video" ? r.said.map((x) => (LANG === "ja" ? saidBy(SAID_COPY, x) ?? x : x)).join(LANG === "ja" ? "、" : "; ") : t("au_" + r.why));
+async function encSay(box, ti) {
+  const key = JSON.stringify(["2", S.dir, S.media.find((m) => m.path === ti.source) || null, { ...ti, name: "", chapters: 0 }, P().disc]);
+  let r = COPY_SAID.get(key);
+  if (r === undefined) {
+    box.textContent = t("copy_asking");
+    try { r = (await api("/api/copy_check", { method: "POST", body: { project: P(), title: ti.id, auto: true } })).check; COPY_SAID.set(key, r); } catch (e) { r = false; }
+  }
+  // (the file alone could: whether there is room with the other titles, the plan knows)
+  const plan = ti.transcode === "auto" && S.encPlan?.auto?.[ti.id];
+  if (r?.copy && plan && ["room", "sound", "captions"].includes(plan.why)) r = plan;
+  if (!box.isConnected) return;
+  // (1080i's headers are written anew when the person says so: it can go on)
+  const copy = r && (r.copy || (ti.transcode !== "auto" && r.why === "headers")), n = ((r && r.bps) / 1e6).toFixed(1);
+  box.classList.toggle("warn", !!r && !copy && ti.transcode === false);
+  box.textContent = r === false ? t("copy_unknown") : !r ? "" : copy ? t({ auto: "enc_copy", true: "copy_can", false: "copy_will" }[encValue(ti)], { n })
+    : ti.transcode === false && !isBD() ? t("enc_cannot", { why: encWhy(r) }) : encValue(ti) === "auto" ? t("enc_not", { why: encWhy(r) })
+    : r.why === "video" ? t("copy_cannot", { why: encWhy(r) }) : "";
+}
+function encFieldBind(root, id, ti, again) {
+  const sel = root.querySelector("#" + id), box = root.querySelector(`#${id}-said`);
+  if (!sel) return;
+  root.querySelectorAll("[data-copy-how]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); openHelp("bd-copy"); }));
+  encSay(box, ti);
+  if (changedPicture(ti)) { const o = sel.querySelector('[value="false"]'); o.disabled = true; o.title = t("why_copy_changed"); }
+  sel.onchange = () => { commit((p) => encSet(p.titles.find((x) => x.id === ti.id), sel.value)); if (again) again(); };
+  root.querySelector(`#${id}-others`).onclick = () => encOthers(ti);
+}
+// the choice given to other titles, in one step
+function encOthers(ti) {
+  const others = P().titles.filter((x) => x.id !== ti.id && encodable(x)), v = encValue(ti);
+  openModal(`<h2>${esc(t("enc_how"))}: ${esc(t("enc_" + v))}</h2>
+    ${others.length ? `<div class="field"><span>${esc(t("enc_others_which"))}</span><div>${others.map((x) => `<label style="display:block"><input type="checkbox" data-other="${esc(x.id)}" checked> ${esc(x.name || x.id)}</label>`).join("")}</div></div>`
+    : `<p>${esc(t("enc_others_none"))}</p>`}
+    <div class="dlg-buttons"><span class="spacer"></span><button id="enc-use" class="primary">${others.length ? esc(t("enc_others_use")) : "OK"}</button></div>`);
+  $("#enc-use").onclick = () => {
+    const ids = [...document.querySelectorAll("#modal-body [data-other]:checked")].map((b) => b.dataset.other);
+    closeModal();
+    if (!ids.length) return;
+    commit((p) => { for (const x of p.titles) if (ids.includes(x.id)) encSet(x, v); });
+    sayNote(t("enc_others_done", { n: ids.length }), true);
+  };
+}
+// (the plan came: what Properties say of the title open, with the room known)
+function encDraw() {
+  const ti = S.sel.view === "title" && curTitle(), box = $("#ti-enc-said");
+  if (ti && box) encSay(box, ti);
+}
 
 // ---------------------------------------------------------------- 2.0: avchd
 
@@ -10718,7 +12865,7 @@ const COMMANDS = {
   copy: { key: "mod+c", run: copySelection, when: () => hasElements() || !!curItem() },
   paste: { key: "mod+v", run: pasteClipboard, when: () => (inMenu() && !!S.clip?.length) || (hasProject() && !!S.clipItem) },
   // (a file chosen in the Project panel's list: taken out of the project, the key too: §174)
-  delete: { key: "delete", run: (via) => (mediaChosen() ? removeMedia(mediaChoice()) : hasElements() ? deleteElements() : via !== "key" ? deleteItem(S.sel.view, S.sel.id) : sayNote(t("why_delete_key"))),
+  delete: { key: "delete", run: (via) => (sndHeld() ? sndRemove(curTitle(), S.piece.lane, S.piece.i) : mediaChosen() ? removeMedia(mediaChoice()) : hasElements() ? deleteElements() : via !== "key" ? deleteItem(S.sel.view, S.sel.id) : sayNote(t("why_delete_key"))),
     when: () => mediaChosen() || hasElements() || editing() },
   duplicate: { key: "mod+d", run: () => (hasElements() ? duplicateElements(false) : duplicateItem(S.sel.view, S.sel.id)),
     when: () => hasElements() || (editing() && S.sel.view !== "playlist") },
@@ -10846,7 +12993,13 @@ const COMMANDS = {
   about: { run: aboutBox },
   // -- 2.0 (DECISIONS §491): in2 leaves a command out of the menus, the keys and the lists without the Rust engine
   // 2.0 picture
+  adjust_picture: { in2: true, run: adjustPicture, when: () => inTitle() && canPicture(curTitle()) },
+  crop_picture: { in2: true, run: cropPicture, when: () => inTitle() && canPicture(curTitle()) },
+  add_title_text: { in2: true, run: addTitleText, when: () => inTitle() && canPicture(curTitle()) },
+  add_title_picture: { in2: true, run: addTitlePicture, when: () => inTitle() && canPicture(curTitle()) },
   // 2.0 sound
+  add_music: { in2: true, run: () => sndAddBox("music"), when: () => !whySound() },
+  record_voice: { in2: true, run: () => recOpen(), when: () => !whySound() },
   // 2.0 menus
   // 2.0 look
   // 2.0 check
@@ -10861,6 +13014,8 @@ const COMMANDS = {
 // "-", or [label, items] for a submenu. Commands marked app: true are only in
 // the Mac app's own menu bar (it does them itself).
 // (what 2.0 adds stands in MENU_2, after the item it follows)
+// (what is chosen on a title takes the Edit and Object commands first: §492)
+const cmdCan = (id) => !COMMANDS[id].when || pieceCan(id) || COMMANDS[id].when();
 const cmdHere = (id) => !COMMANDS[id].in2 || is2();
 const MENUBAR = [
   ["m_file", ["new_project", "quick_disc", "open_project", ["m_open_recent", "@recent"], "-", "save", "save_as", "revert_backup", "-", "save_project_template", "import_template", "-",
@@ -10892,7 +13047,9 @@ const MENUBAR = [
 // [the item it comes after, [items]], in the menu or submenu that has the item: a line for each part of 2.0
 const MENU_2 = [
   // 2.0 picture
+  ["trim_end", ["-", "adjust_picture", "crop_picture", "add_title_text", "add_title_picture"]],
   // 2.0 sound
+  ["compare_levels", ["-", "add_music", "record_voice"]],
   // 2.0 menus
   // 2.0 look
   // 2.0 check
@@ -10953,6 +13110,7 @@ function postMenuSpec() {
 // it quits, closes or opens another project, and keeps the Mac awake; the
 // browser asks before the page is left (DECISIONS §187)
 function busyKind() {
+  if (recBusy()) return "record";
   if (S.job && !S.job.done) return "build";
   if (S.transcoding && !S.transcoding.done) return S.transcoding.kind || "transcode";
   if (S.burnImage?.lanes?.some((L) => L.job && !L.job.done)) return "burn";
@@ -11003,7 +13161,7 @@ function projectSwitched(r) {
   clearTimeout(S.saveTimer); S.saveTimer = null;     // (nothing of the project left behind is saved into this one)
   applyState(r);
   S.saveState = "saved"; S.saveProblem = null;
-  S.undo = []; S.redo = []; S.probes = {}; S.preview = null; S.encStatus = null; S.job = null; S.jobEvents = [];
+  S.undo = []; S.redo = []; S.probes = {}; S.preview = null; S.encStatus = null; S.encPlan = null; S.job = null; S.jobEvents = [];
   S.buildFormat = null;      // (Build starts on the project's authoring mode)
   S.element = null; S.sels = []; S.clip = null; S.clipItem = null; S.psdWatch = null; S.routing = {};
   // (previews and places that belong to the project left behind)
@@ -11454,7 +13612,7 @@ function titleFieldsBox(which) {
   const scan = copy ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`;
   const body = which === "interpret_footage"
     ? `<label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>${scan}`
-    : `${ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("tf-copy")}</label>`}
+    : `${ti.clips ? "" : is2() ? encFieldHtml(ti, "tf-enc") : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("tf-copy")}</label>`}
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
       <label class="field"><span>${t("web_quality_title")}</span><input type="number" id="tf-webq" min="1" max="51" step="1" style="width:90px" value="${ti.web_quality ?? ""}" placeholder="${P().disc.web?.quality ?? 21}"><div class="hint">${esc(t("web_quality_title_hint"))}</div></label>
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [...(dA.codec ? [["__none__", t("disc_audio_codec_own", { c: dA.codec === "lpcm" ? "LPCM" : "AC-3" })]] : []), ["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], own.codec || (dA.codec ? "__none__" : "ac3"))}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
@@ -11482,6 +13640,7 @@ function titleFieldsBox(which) {
   });
   const cp = $("#tf-copy");
   copySaid(root, "tf-copy", ti);
+  encFieldBind(root, "tf-enc", ti, () => titleFieldsBox(which));
   if (cp) cp.onchange = () => { commit((p) => { const x = find(p); if (cp.checked) { x.transcode = false; delete x.scan; delete x.video_bitrate; } else delete x.transcode; }); titleFieldsBox(which); };
   root.querySelector("[data-k='audio.codec']")?.addEventListener("change", () => setTimeout(() => titleFieldsBox(which), 0));
   $("#tf-ok").onclick = closeModal;
@@ -11531,6 +13690,8 @@ function buildAs(format, kind) { S.buildFormat = format; S.buildKind = kind; sel
 // Cut / Copy / Paste: the selected objects of a menu, else the title, menu or
 // playlist selected in the project
 function copySelection(via) {
+  if (is2() && pieceCommand("copy")) return;
+  S.overClip = null;
   if (hasElements()) { copyElements(); S.clipItem = null; }
   else {
     const it = curItem();
@@ -11601,6 +13762,7 @@ async function convertChapterMenuNow(tid) {
   if (putAnswer(asked, r.project, { render: false })) select("menu", r.menus[0]);
 }
 function deleteSelection() {
+  if (is2() && pieceCommand("delete")) return;
   if (hasElements()) deleteElements();
   else if (curItem()) deleteItem(S.sel.view, S.sel.id);
 }
@@ -11612,6 +13774,7 @@ async function pasteClipboard(via) {
     const pl = foreignPayload(await navigator.clipboard.readText().catch(() => null));
     if (pl) return pasteForeign(pl);
   }
+  if (is2() && pieceCommand("paste")) return;
   if (inMenu() && S.clip?.length) { duplicateElements(true); return; }
   const c = S.clipItem;
   if (!c) return;
@@ -12044,7 +14207,7 @@ function frameAt(ti, now) {
   if (!join) return null;
   for (const [i, c] of ti.clips.entries()) {
     const j = join.clips[i];
-    if (now < j.start + j.duration || i === ti.clips.length - 1) return isStill(c) ? null : { path: c.source, t: (c.in != null ? parseTime(c.in) : 0) + Math.max(0, now - j.start) };
+    if (now < j.start + j.duration || i === ti.clips.length - 1) return isStill(c) ? null : { path: c.source, t: (c.in != null ? parseTime(c.in) : 0) + Math.max(0, now - j.start), clip: i };
   }
   return null;
 }
@@ -12724,12 +14887,21 @@ const GUIDE = [
   { id: "copies", group: "write", go: { cmd: "burn_image", burnAuto: true, at: "#fb-list", where: ["bi_copies"] } },
   // (in2: true: only with the Rust engine; §491)
   // 2.0 picture
+  { id: "picture_bars", group: "start", in2: true, go: { need: "recording", cmd: "crop_picture", at: "#crop-bars" } },
+  { id: "picture_turn", group: "start", in2: true, go: { need: "recording", cmd: "adjust_picture", at: "#look-panel" } },
+  { id: "picture_text", group: "start", in2: true, go: { need: "recording", cmd: "add_title_text", at: "#over-panel" } },
+  { id: "picture_bright", group: "start", in2: true, go: { need: "recording", cmd: "adjust_picture", at: "#look-panel" } },
   // 2.0 sound
+  { id: "music", group: "sound", in2: true, go: { need: "title", cmd: "add_music" } },
+  { id: "voice", group: "sound", in2: true, go: { need: "title", cmd: "record_voice" } },
+  { id: "noise", group: "sound", in2: true, go: { need: "title", at: "#snd-props [data-noise]", where: ["properties", "prop_title", "snd_both", "less_noise"] } },
+  { id: "fades", group: "sound", in2: true, go: { need: "title", at: "#snd-fades", where: ["properties", "prop_title", "snd_fades"] } },
   // 2.0 menus
   // 2.0 look
   // 2.0 check
   // 2.0 reopen
   // 2.0 encode
+  { id: "as_it_is", group: "write", in2: true, go: { need: "recording", at: "#ti-enc", where: ["properties", "prop_title", "enc_how"] } },
   // 2.0 avchd
   // 2.0 uhd
   // 2.0 speed
@@ -13927,8 +16099,9 @@ function runCommand(id, via = "menu") {
 // returned (a promise for one that asks the server before its dialog opens) }
 function startCommand(id, via = "menu") {
   const c = COMMANDS[id];
-  if (!c || !c.run || !cmdHere(id) || (c.when && !c.when())) return null;
+  if (!c || !c.run || !cmdHere(id) || !cmdCan(id)) return null;
   closePopups();
+  if (is2() && pieceCommand(id)) return { ran: undefined };
   return { ran: c.run(via) };
 }
 window.oncemoreCommand = (id) => runCommand(id, "menu");
@@ -13965,7 +16138,7 @@ function commandKeys(e) {
   for (const [id, c] of Object.entries(COMMANDS)) {
     if (!c.key || c.app || !cmdHere(id) || !keyMatches(c.key, e)) continue;
     if (CLIPBOARD_KEYS.includes(id)) return true;
-    if (c.when && !c.when()) return false;
+    if (!cmdCan(id)) return false;
     e.preventDefault();
     runCommand(id, "key");
     return true;
@@ -14048,7 +16221,7 @@ function popupFrom() {
 const cmdItem = (id) => {
   const c = COMMANDS[id];
   return { id, label: c.label ? c.label() : t("cmd_" + id), key: c.key ? keyLabel(c.key) : "", spec: c.key || "",
-    checkable: !!c.on, checked: c.on ? !!c.on() : undefined, disabled: c.app ? false : c.when ? !c.when() : false, run: () => runCommand(id) };
+    checkable: !!c.on, checked: c.on ? !!c.on() : undefined, disabled: c.app ? false : !cmdCan(id), run: () => runCommand(id) };
 };
 // (a greyed command that can say why does, in its tooltip; §193)
 const cmdWhy = (it) => { const c = COMMANDS[it.id], k = !it.disabled || !c ? null : (c.why && c.why()) || whyGrey(it.id, c); return k ? t(k) : ""; };
@@ -14074,7 +16247,7 @@ function whyGrey(id, c) {
     add_subtitle_track: () => (ti ? "why_no_sub_file" : "why_no_timeline"), compare_levels: () => "why_no_titles",
     export_subtitles: () => (ti ? "why_no_subs" : "why_no_timeline"), export_subtitles_script: () => (ti ? "why_no_subs" : "why_no_timeline"),
     // (a timeline's, by what it is made of)
-    ...Object.fromEntries(["interpret_footage", "transcode_settings", "add_audio_track", "trim", "trim_start", "trim_end", "save_frame", "transcode_title", "play"]
+    ...Object.fromEntries(["interpret_footage", "transcode_settings", "add_audio_track", "trim", "trim_start", "trim_end", "adjust_picture", "crop_picture", "add_title_text", "add_title_picture", "save_frame", "transcode_title", "play"]
       .map((k) => [k, () => (!ti ? "why_no_timeline" : ti.slideshow ? "why_not_slideshow" : isSlot(ti) ? "why_no_recording" : ti.clips ? "why_clips" : "why_no_recording")])),
   }[id];
   if (own) return own();
@@ -14187,11 +16360,15 @@ function stageMenu(el) {
 }
 // the right-click menu of a row of the panels, a file or an object of the menu
 function contextItems(target) {
+  const sound = sndMenu(target);
+  if (sound) return sound;
+  const pic = is2() && pictureContext(target);
+  if (pic) return pic;
   const chapter = chapterAt(target);
   if (chapter) return chapter;
   const gen = target.closest(".stage.gen") && generatedMenus().find((g) => g.id === S.sel.id);
   if (gen) return [{ label: t("ctx_background"), run: chapterMenuBack }, ...autoMenuActions(gen.title)];
-  const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), pic = target.closest(".stage .thumb-pv, .stage .hl-area"), el = pic ? { dataset: { kind: "button", i: pic.dataset.thumb ?? pic.dataset.hl } } : target.closest(".stage .el[data-kind]");
+  const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), thumb = target.closest(".stage .thumb-pv, .stage .hl-area"), el = thumb ? { dataset: { kind: "button", i: thumb.dataset.thumb ?? thumb.dataset.hl } } : target.closest(".stage .el[data-kind]");
   return nav && LISTS[nav.dataset.view] ? itemMenu(nav.dataset.view, nav.dataset.id) : media ? mediaMenu(media.dataset.media) : el ? stageMenu(el)
     : target.closest(".stage") && curMenu() ? [{ label: t("ctx_add_button"), run: addMenuButton }, { label: t("paste"), key: keyLabel("mod+v"), disabled: !S.clip?.length, run: () => duplicateElements(true) }] : null;
 }
@@ -14327,7 +16504,7 @@ window.addEventListener("keydown", (e) => {
   if (document.activeElement?.closest?.("#sim-screen")) return;     // the simulator's remote keys
   // (Esc puts a tool down, as its words on the stage say; §484)
   if (e.key === "Escape" && P() && S.sel.view === "menu" && (S.tool || "select") !== "select") { setTool("select"); return; }
-  if (P() && contextKeys(e)) return;
+  if (P() && (pictureKeys(e) || contextKeys(e))) return;
   if (P() && projectKeys(e)) return;
   const tool0 = S.tool || "select";
   if (P() && commandKeys(e)) {

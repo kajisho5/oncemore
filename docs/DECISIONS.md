@@ -14179,11 +14179,101 @@ pressed there opens that title's loudness (`tests/test_dialogs_470.py`).
 
 ## 492. A title's own picture: cut, turned, brighter; text and pictures over it
 
-(2.0, picture: being made)
+In 1.6 a title went on the disc as it was recorded, only fitted to the frame:
+a phone's video on its side, bars recorded with the picture or a dark hall
+could not be put right in oncemore, and a caption or a logo needed another
+program.
+
+* **The look** of a title (`adjust`, `rotate`, `flip`; `$defs/look`) is not
+  the menus' `$defs/adjust`: the two grow apart. A clip or an angle has its own over the
+  title's, key by key. `warmth` and `tint` were added to both.
+* **The order** is one list in `fit_filter`: cut, tone map, deinterlace, turn,
+  scale, colours, bars, text and pictures, fields. A progressive picture is cut first (less
+  to work on); an interlaced one after it is made whole, as cutting at an
+  odd line would swap its fields. Colours come before the bars, which keep theirs.
+* **Text and pictures** (`overlays`) are drawn once, on black and on white; how
+  much shows through is the difference of the two. So the menus' own
+  drawing is used, and a text over a title looks as on a menu. They are
+  drawn for the frame of the disc, kept in the cache's `overlays`, and laid
+  on by ffmpeg, over a clip join too. Interlaced titles take them before the fields
+  are made, at twice the rate, so that a fade is even.
+* **What is seen is what is made**: the Monitor asks the engine for the
+  picture (`/api/title_frame`) and for each text (`/api/overlay`). While a
+  slider moves or the title plays, the page does the same sums itself.
+* A title that is copied to the disc as recorded (`transcode: false`) cannot
+  have any of it. It is asked about once, and saying yes makes both changes in one step:
+  it is then `"auto"` (§502), so it is copied again when the changes are taken away.
+* A chapter's thumbnail shows the look and not the texts: a caption of one
+  scene would stand in its small picture as a mistake.
+* An old project gives the same commands and the same cache names as before.
+
+Tried and left: ffmpeg's `drawtext` straight in the title's filter (another
+drawing than the menus', and no fade of an outline with its letters), and
+cutting by `cropdetect` alone (it takes a dark scene for bars; places all
+through the recording are looked at and only what is black in all of them goes).
+
+* **Angles**: `angles` stays a list of files, as 1.6 reads it; a look of
+  its own is in `angle_looks` beside it, in the same order. The texts are
+  over every angle: they belong to the title. While it plays, the Monitor
+  shows angle 1, the simulator the angle chosen.
+* **A copied title, a template and a replaced file** take the pictures and
+  fonts of its overlays along: these walks look at every file named in the
+  project, so nothing was added for them.
+* **The player test disc** has a title with all of it: a black frame cut off,
+  small thin letters and a logo that fades.
+
+Not known: how it plays on a Mac's WebKit (the filter over the playing
+video is checked in Chromium), and how small letters look on a tube TV.
+A logo narrower than about 20 of 640 dots alone in a black bar is taken for
+part of the bar by *Find black bars*: the frame can be moved before it is used.
 
 ## 493. Music that steps back for a voice, a voice recorded in the app, less noise, fades
 
-(2.0, sound: being made)
+A recital film with an old song under it, a word said over it, less hiss, and a beginning and an end that are not
+cut off. None of it could be done here, and a program that could wanted the volume drawn by hand, key point by key
+point. New keys, all "since 2.0" and all from the Rust engine (`rust/src/soundmix.rs`): `audio.music[]`,
+`audio.voice[]`, `audio.speech`, `audio.own_db`, `audio.denoise_db`, `audio.mix_tracks`, `fade`, and `own_db` and
+`denoise_db` of one joined clip. A title without them makes the same commands, cache names and bytes as before.
+
+* **One graph for everything heard**: the DVD, the Blu-ray, the web version, the MP4, the loudness measured and the
+  Monitor. The order: the title's own sound (less noise, `delay_ms`, its volume, down under a voice), the songs
+  (volume, their fades, down where somebody speaks), the voices; then the sum, `loudness`, `gain_db`, the title's
+  fade, the limiter. Loudness comes after the sum, because what is as loud as the other titles is the title, and the
+  fade after the loudness, because a measured correction would lift it again. `delay_ms` moves the own sound alone:
+  it puts that in step with the picture, and a song has no lips.
+* **No `sidechaincompress`.** It lowers the music after the voice has begun, by as much as the voice happens to be
+  loud, and nobody can see or correct where. Here the places are a list of times, found once and kept, drawn as dips
+  and moved by hand; the volume is a curve of 100 values a second multiplied in (`amultiply`), down in the quarter of
+  a second BEFORE the first word and back in 0.8 seconds. The page draws the same curve (`gainLine`), and a test holds
+  the two to each other.
+* **Where somebody speaks** is read from levels of 20 ms: 9 dB over the noise of the half minute around, and going up
+  and down as syllables do in the second around. No model is carried for it. A song sung in the title may count as speech, a
+  steady tone or a fan does not. It is a proposal; the hand has the last word, and a list written once is never
+  overwritten by a later search.
+* **Less noise** is `afftdn` with the noise measured in the pauses. The filter gives the sound back late, by how much
+  depends on the ffmpeg, so the engine asks it once with a click, pads the end by as much and cuts the start: a title is not out of step
+  for having less hiss, and keeps its last word. Its own tracking of the noise was tried and took 2.5 dB where 12 were asked.
+* **A song that repeats** is cut at its loop and written once, in whole samples, to the project's `sound` folder in the
+  cache; a compressed file's padding would be heard as a gap at each round.
+* **Fades** of the picture come after the frame rate and before the encoder, with the first and the last picture all
+  black. On a DVD a picture used as it is cannot fade and Check says so; on a Blu-ray it is encoded, with the reason.
+  Copied sound can have nothing mixed in, on either.
+* **The Monitor** (ends §200's note that it plays the recording as it is): a title that has any of this, or a delay, a
+  volume or a loudness, is heard as on the disc. The engine makes the sound from the playhead on while it is played,
+  beside the muted picture, and the page keeps the two within 60 ms. While a loudness is not measured yet the
+  Monitor says so and plays without. *As recorded* is one press away.
+* **The microphone** is asked for at the first recording and never before. The page records (`getUserMedia`,
+  `MediaRecorder`); the engine writes 24-bit FLAC to the project's `media`. The recorder runs through the count of three, so the first
+  syllable is not lost, and `from` leaves the count out. Echo cancelling, noise reduction and automatic level of the
+  browser are off: they are made for calls and pump. A silent recording is not kept and says so. On the Mac the shell answers
+  WebKit for 127.0.0.1 and the microphone only (never a camera); macOS itself asks the person.
+* **A new song starts at -12 dB**, a place to begin from that leaves speech on top of a normally recorded song, and *Match the speech* measures both and
+  sets the difference. A new voice takes the title down by 9 dB.
+* **One selection** (`S.piece`) for what lies on these rows; Delete asks it first. Each drag is one Undo.
+
+Not done: when only the sound of a title changes, its picture is encoded again with it.
+
+`tests/test_2_sound.py` (what is on the discs), `tests/test_2_sound_page.py` (the app, with a browser's false microphone).
 
 ## 494. Menus made from the footage, in twelve designs
 
@@ -14344,11 +14434,66 @@ Blu-ray, 180 33 35 on a DVD.
 
 ## 501. A long Blu-ray uses the whole disc
 
-(2.0, encode: being made)
+A Blu-ray's titles were encoded once, at a constant quality with one ceiling: 40 Mbit/s, or what the disc's length left when
+that was less. On a disc of three hours the ceiling was 16 Mbit/s. A calm scene took a tenth of it and left the rest of the
+disc empty, and the scene that needed more did not get it.
+
+* **`disc.bluray.fit`**: `"disc"` or `"peak"`. Left out it is `"peak"`, the disc of 1.6: no command, no name in the cache and
+  no byte is another. New Blu-ray projects of the app say `"disc"`; an older one is offered it where it would help, in the Build
+  panel, and the switch is in the disc's Properties.
+* **The first pass** has a ceiling of 40 Mbit/s for every scene (less only beside a sound that takes much) and writes what the second needs.
+  When everything fits, that is the disc: no second pass. A disc short enough for 40 Mbit/s throughout is made as with `"peak"`.
+* **The second pass** gives every title the same part of what it took: titles keep their weight against each other, and the
+  busiest scenes still get up to 40 Mbit/s. The parts are steps of 2 % (0.98^n), so a title added or a chapter moved
+  leaves the passes made before of use, and what is written is measured: more than the room, and it is a step less. 3 % of
+  the disc are kept free, as in 1.6. A picture used as it is and one of a title that is all black are taken out of the sum
+  first.
+* **Not kept beyond use.** A first pass that is sure not to fit stops writing its picture when it has passed the whole disc and goes on for its
+  numbers alone, so it never takes more than one disc. The numbers of a title are about 16 kB for each picture of
+  1080 lines and lie beside it in the cache. They are kept as long as the title is, so another length needs the second pass alone.
+* **The Mac's encoder** has no second pass. With `"disc"` it is given the average that fits, where it had the ceiling as its
+  aim; the key in the cache has `average`.
+* **Fast** builds are one pass, and the Build panel says so. AVCHD and 4K leave `fit` out.
+* **What it came to**: five seconds of noise on a disc of 16 MB: the first pass made 29.3 MB, the second 15.3 MB of
+  the 15.5 there are.
+* **The cache.** It also held sounds, stills, readers' notes and overlays that nothing ever took away. They count and go now,
+  oldest first, but for those used in the last ten minutes: a build under way may be about to read them.
+* **A fault of before**, put right for every project: a long Blu-ray's status in the list and Transcode now
+  worked with 40 Mbit/s and not with the plan's ceiling, so the build did not find what Transcode now had made and encoded it again.
+
+A test's disc is small: `ONCEMORE_TEST_BD_CAPACITY` is its size in bytes, and it is only for tests.
+
+Not known: how set-top players take 40 Mbit/s in a long scene from a burned BD-R (it is within the format, and 1.6 did it on
+short discs); how near the Mac's encoder comes to the average it is given.
 
 ## 502. A video that is already right goes on as it is
 
-(2.0, encode: being made)
+An editor's H.264 that keeps to a Blu-ray's rules, or a DVD's MPEG-2, was encoded again unless one knew the tick for it (§478).
+
+* **`transcode: "auto"`**, beside `true` and `false`. New titles of one video get it in the app. A project without it is as before.
+* **Settled in one place**, `buildflow/auto.rs`, while the project is looked at: every `"auto"` is true or false afterwards, in
+  memory and never in the file. So nothing else knows of it, the names in the cache are those of true and false, and one
+  project is settled for a DVD and for a Blu-ray each for itself. It took a second loop over the titles: whether a picture is copied is decided
+  when all of them are known.
+* **As it is only when nothing is lost by it**: the disc's rules hold (the same that `false` asks), the disc is one that takes
+  such a file (not the web version, not 4K), and there is room. Room: from the lowest rate up, one is taken when the plan still holds and the titles
+  that are encoded keep 20 Mbit/s (720 lines: 10; a DVD: 6), or as much as they had without it.
+* **`needs_encoding(title)`** is the list of settings that only an encode of the picture can carry out: a cut or a join, a
+  slideshow, angles, a still, filling the frame, a chosen scan, a title's own bitrate (on a DVD). One line for each, and
+  the app has its sentence, `au_<code>`. A setting of the sound is not in it: the sound is made anew beside a copied picture.
+* **29.97p and 25p of whole frames** go on a Blu-ray as 1080i, and their headers are written anew to say so (§478). That stays the person's own
+  choice: "auto" encodes them, says why, and that `false` keeps the picture. At 23.976, and at 50 and 59.94 on a 720 disc, the headers
+  only get the clock that a Blu-ray has; without that nothing from an editor could ever be right.
+* **What is said**: the plan has `auto: {title: {copy, bps}}` or `{copy: false, why, said}`; the title's Properties say it under the choice, and
+  the list of titles says "Goes on as it is", which leads to the choice. `/api/copy_check` with `auto` answers for one title,
+  also on a DVD.
+* **Its price**: the chapters of a copied picture land on its own key frames, up to a second away on a Blu-ray and half a
+  second on a DVD. "Encode it" puts them where they were set.
+* The app writes the key only when the file is, or may be, H.264 or MPEG-2, so a project of other files is still one
+  that 1.6 opens.
+
+Not known: a file that keeps to every rule that is asked and is wrong further in. When its headers cannot be written the title is encoded, as with
+`false`; a picture inside it that is too big for a player is said, not mended.
 
 ## 503. 1080 at 59.94 pictures a second, on AVCHD
 

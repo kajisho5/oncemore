@@ -73,6 +73,20 @@ def reasons():
         list(given(body_of(build, "bd_copy_reasons"), "build.py", {}))
 
 
+def rust_says(shape):
+    """A sentence only the Rust engine says (2.0, DECISIONS §491): all its fixed words are in its source."""
+    src = []
+    for path in glob.glob(os.path.join(os.path.dirname(ENGINE), "rust", "src", "**", "*.rs"), recursive=True):
+        with open(path, encoding="utf-8") as f:
+            src.append(re.sub(r"\\\n\s*", "", f.read()).replace('\\"', '"'))
+    src = "\n".join(src)
+    words = [re.sub(r"\\(.)", r"\1", w) for w in re.split(r"\([^)]*\)[?*]?", shape.strip("/").strip("^$"))]
+    words = [w for w in words if len(w.strip(" :\"")) > 3]
+    # (a reason stands alone in the source, and after its beginning in the sentence)
+    parts = [p for w in words for p in w.split("as it is: ")]
+    return bool(words) and all(p.strip(" :") in src for p in parts)
+
+
 def variants(node, named=None):
     """The texts an expression can make, with its values filled in (`named`:
     the texts the names around it stand for); None when it is not a text."""
@@ -129,6 +143,24 @@ def functions(tree):
             own.append(n)
             stack.extend(ast.iter_child_nodes(n))
         yield f, own
+
+
+def texts_of_2_0():
+    """The texts of the Rust engine, whose 2.0 parts Python does not have,
+    with their values filled in."""
+    found, named = set(), set()
+    for path in glob.glob(os.path.join(HERE, "rust", "src", "**", "*.rs"), recursive=True):
+        with open(path, encoding="utf-8") as f:
+            source = re.sub(r"\\u\{([0-9a-f]+)\}", lambda m: chr(int(m[1], 16)), f.read())
+        texts = [re.sub(r"\{[^{}]*\}", "7", text.replace('\\"', '"')) for text in
+                 re.findall(r'"((?:[^"\\\n]|\\.)*)"', source) if " " in text]
+        found.update(texts)
+        # (a check's text is said with its place before it)
+        found.update("7: " + text for text in texts)
+        named.update(re.findall(r'const \w+: &str = "([^"\\\n]* [^"\\\n]*)";', source))
+    # (and a text may end with one that has a name)
+    found.update(text[:-1] + end for text in list(found) if text.endswith(": 7") for end in named)
+    return sorted(found)
 
 
 def is_said(call):
@@ -227,10 +259,11 @@ class TestSaidInJapanese(unittest.TestCase):
                 [f"{at}: {t} -> {ja}" for (t, at), ja in zip(said.items(), shown)
                  if not re.search("[ぁ-んァ-ヶ一-龠]", ja) or ENGLISH.search(ja)], [])
             # each shape is for a text there is, so that none is left behind
+            # (those of 2.0 are said by the Rust engine alone)
             unused = page.evaluate("""(l) => [...SAID_JA, ...SAID_COPY, ...SAID_CAPTION]
                 .filter(([re]) => !l.some((x) => re.test(x))).map(([re]) => String(re))""",
-                list(said) + reasons() + [re.sub(r"^cue \d+ at \S+: ", "", n) for n in noted])
-            self.assertEqual(unused, [])
+                list(said) + reasons() + [re.sub(r"^cue \d+ at \S+: ", "", n) for n in noted] + texts_of_2_0())
+            self.assertEqual([x for x in unused if not rust_says(x)], [])
             # and a build's log says the same
             line = page.evaluate("logLine({ level: 'warn', message: 'video bitrate limited to 7000k by the DVD rate limit' })")
             self.assertEqual(line, "⚠ DVD の上限に合わせて、映像のビットレートを 7000k にしました。")

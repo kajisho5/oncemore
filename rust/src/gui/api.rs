@@ -772,7 +772,16 @@ pub const PORTED: [&str; 99] = [
 /// The endpoints 2.0 added, which the Python server does not have (DECISIONS §491)
 pub const NEW_IN_2: &[&str] = &[
     // picture
+    "get_title_frame",
+    "get_black_bars",
+    "get_overlay",
     // sound
+    "post_speech",
+    "post_mix_levels",
+    "post_sound_preview",
+    "get_sound_preview",
+    "post_sound_preview_end",
+    "post_voice",
     // menus
     // look
     // check
@@ -864,7 +873,9 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
                 super::media::dispatch,
                 // what 2.0 added, each part's in a file of its own (§491)
                 // picture
+                super::picture::dispatch,
                 // sound
+                super::sound::dispatch,
                 // menus
                 // look
                 // check
@@ -1008,6 +1019,9 @@ fn post_new(ctx: &mut Ctx) -> Res<()> {
             ("menus", Json::Arr(vec![])),
         ]);
         save(app, &data, None, None, None, false)?;
+    }
+    if get(&body, "bluray_fit").as_str() == Some("disc") {
+        super::encode::whole_disc(app)?;
     }
     let s = state_of(app, app)?;
     ctx.json(&s);

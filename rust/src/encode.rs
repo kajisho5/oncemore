@@ -11,11 +11,14 @@ use crate::captions::{self, Dvdcc};
 use crate::clips::FILM_FPS;
 use crate::errors::{oncemore, raise, PyErr, Result};
 use crate::json::{self, Json};
+use crate::look::{Look, PIX};
 use crate::project::{self, Shown};
 use crate::py;
 use crate::pypath;
 use crate::pyos;
 use crate::settings;
+use crate::soundmix;
+use crate::titleoverlay::{self, EOverlay, TitleOverlay};
 use crate::tools::{self, Io, Spawn, Tools};
 use crate::unicode;
 
@@ -56,6 +59,8 @@ pub struct EClip {
     pub fit: Option<String>,
     pub transition: String,
     pub transition_duration: f64,
+    /// its own over its title's (2.0, §492)
+    pub look: Look,
 }
 
 impl EClip {
@@ -94,6 +99,20 @@ pub struct ETitle {
     pub dither: Option<String>,
     pub lpcm_depth: i64,
     pub lpcm_dither: Option<String>,
+    /// the look of a title of one recording (2.0, §492)
+    pub look: Look,
+    // what 2.0 added (soundmix.rs)
+    /// music, a voice, less noise: None for a title without them
+    pub mix: Option<soundmix::Mix>,
+    pub fade: soundmix::Fade,
+    /// the title's length, which the mix and the fades go by (set by what encodes)
+    pub length: f64,
+    /// what is made begins here (the preview; 0 for a disc)
+    pub from: f64,
+    /// its loudness is being measured: as it is before the loudness is set
+    pub measuring: bool,
+    /// text and pictures over it, drawn when it is encoded (2.0, §492)
+    pub overlays: Vec<TitleOverlay>,
 }
 
 fn opt_str(v: Option<&Json>) -> Option<String> {
@@ -138,6 +157,7 @@ impl ETitle {
                     fit: opt_str(c.get("fit")),
                     transition: opt_str(c.get("transition")).unwrap_or_else(|| "cut".into()),
                     transition_duration: c.get("transition_duration").map_or(0.5, |x| x.f()),
+                    look: Look::from_json(c.get("look")),
                 })
                 .collect(),
             video_mode: opt_str(v.get("video_mode")),
@@ -157,7 +177,24 @@ impl ETitle {
             dither: opt_str(v.get("dither")),
             lpcm_depth: v.get("lpcm_depth").map_or(16, |x| x.f() as i64),
             lpcm_dither: opt_str(v.get("lpcm_dither")),
+            look: Look::from_json(v.get("look")),
+            mix: soundmix::Mix::read(v.get("mix")),
+            fade: soundmix::Fade::read(v.get("fade")),
+            length: 0.0,
+            from: 0.0,
+            measuring: false,
+            overlays: vec![],
         }
+    }
+
+    /// The title, its length known (a file that says none: 0, which fades and mixes nothing)
+    pub fn of_length(&self, seconds: f64) -> ETitle {
+        ETitle { length: if seconds.is_finite() { seconds } else { 0.0 }, ..self.clone() }
+    }
+
+    /// Whether anything is mixed into it or done to its own sound before the loudness
+    pub fn mixes(&self) -> bool {
+        self.mix.as_ref().is_some_and(|m| m.wanted())
     }
 
     pub fn track_bps(&self) -> i64 {
@@ -332,7 +369,7 @@ fn mod360(x: f64) -> f64 {
 
 /// (rc, stdout) of subprocess.run(cmd, capture_output=True, text=True,
 /// timeout=t); None when it timed out
-fn run_text(t: &mut Tools, cmd: &[String], timeout: i64) -> Result<Option<(i64, String, String)>> {
+pub(crate) fn run_text(t: &mut Tools, cmd: &[String], timeout: i64) -> Result<Option<(i64, String, String)>> {
     match tools::capture(t.host, cmd, true, Some(Json::Int(timeout))) {
         Ok((rc, out, err)) => Ok(Some((
             rc,
@@ -344,7 +381,7 @@ fn run_text(t: &mut Tools, cmd: &[String], timeout: i64) -> Result<Option<(i64, 
     }
 }
 
-fn program(t: &mut Tools, name: &str) -> Result<String> {
+pub(crate) fn program(t: &mut Tools, name: &str) -> Result<String> {
     match t.find(name) {
         Some(p) => Ok(p),
         None => raise("TypeError", "expected str, bytes or os.PathLike object, not NoneType"),
@@ -382,6 +419,13 @@ fn attr_get<'a>(v: &'a Json, k: &str) -> Result<Option<&'a Json>> {
 pub struct Caches {
     loudness: Vec<(String, Option<Json>)>,
     rates: Vec<(String, Option<(i64, i64)>)>,
+    /// the folder where what is found of sounds is kept (soundmix.rs); None: not kept
+    pub sound: Option<String>,
+    /// the lengths of songs and voices
+    pub lengths: Vec<(String, f64)>,
+    /// a loudness that is not known yet is not measured now, only noted in `missed` (the preview)
+    pub only_known: bool,
+    pub missed: bool,
 }
 
 /// tools, dvdcc (for the captions) and encode's caches.
@@ -389,6 +433,14 @@ pub struct Encoder<'a, 'h> {
     pub t: &'a mut Tools<'h>,
     pub cc: &'a mut dyn Dvdcc,
     pub caches: &'a mut Caches,
+    /// 2.0 picture: where drawn texts and pictures are kept (None: only
+    /// for this encode), those of the title being encoded, and the ones no
+    /// part of which is on the disc's frame
+    pub drawn: Option<String>,
+    pub over: Vec<EOverlay>,
+    pub outside: Vec<String>,
+    /// 2.0 sound: the title encoded before, of which the sound alone changed (its picture is used again)
+    pub picture: Option<String>,
 }
 
 /// What ffmpeg's output passes through on its way to its file
@@ -527,7 +579,15 @@ pub fn chapters_of(info: &Json) -> Result<Json> {
 
 impl<'a, 'h> Encoder<'a, 'h> {
     pub fn new(t: &'a mut Tools<'h>, cc: &'a mut dyn Dvdcc, caches: &'a mut Caches) -> Self {
-        Encoder { t, cc, caches }
+        Encoder { t, cc, caches, drawn: None, over: vec![], outside: vec![], picture: None }
+    }
+
+    /// Before a title is encoded: what is laid over it, drawn for `disc`
+    pub fn overlays(&mut self, title: &ETitle, disc: &EDisc, work: &str) -> Result<()> {
+        let (over, outside) = titleoverlay::ready(self.t, &title.overlays, disc, work, self.drawn.as_deref())?;
+        self.over = over;
+        self.outside.extend(outside);
+        Ok(())
     }
 
     /// probe(path): the first video and audio stream of a file
@@ -1068,15 +1128,29 @@ pub struct FitOpts {
     pub ivtc: bool,
     pub fill: bool,
     pub tone_map: bool,
+    pub look: Look,
+    /// drawn over the picture, and how long that is (2.0, §492)
+    pub over: Vec<EOverlay>,
+    pub length: f64,
 }
 
 impl Default for FitOpts {
     fn default() -> FitOpts {
-        FitOpts { pad_color: "black".into(), fps: true, mode: "progressive".into(), ivtc: false, fill: false, tone_map: true }
+        FitOpts { pad_color: "black".into(), fps: true, mode: "progressive".into(), ivtc: false, fill: false, tone_map: true, look: Look::default(), over: vec![], length: 0.0 }
     }
 }
 
 impl FitOpts {
+    pub fn with_over(mut self, over: &[EOverlay], length: f64) -> FitOpts {
+        (self.over, self.length) = (over.to_vec(), length);
+        self
+    }
+
+    pub fn with_look(mut self, look: &Look) -> FitOpts {
+        self.look = look.clone();
+        self
+    }
+
     fn with_fit(mut self, f: &Fit) -> FitOpts {
         self.fill = f.fill;
         self.pad_color = f.pad_color.clone();
@@ -1087,8 +1161,34 @@ impl FitOpts {
 
 /// fit_filter(info, disc, ...): the -vf chain to the disc's format
 pub fn fit_filter(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Result<String> {
+    let (mut head, tail) = fit_parts(t, info, disc, o)?;
+    head.extend(overlay_part(disc, o, ""));
+    head.extend(tail);
+    Ok(head.join(","))
+}
+
+/// The overlays of a title over the picture as fit_parts' head leaves it:
+/// nothing without any (2.0, §492).
+fn overlay_part(disc: &EDisc, o: &FitOpts, from: &str) -> Option<String> {
+    if o.over.is_empty() {
+        return None;
+    }
+    let (n, d) = disc.fps;
+    let (rate, step) = match o.mode.as_str() {
+        "interlaced" => ((2 * n, d), 2),
+        "pulldown" => (FILM_FPS, 1),
+        _ if o.ivtc => (FILM_FPS, 1),
+        _ => ((n, d), 1),
+    };
+    Some(titleoverlay::graph(&o.over, from, rate, step, o.length, disc.matrix.as_deref().unwrap_or("bt601"), PIX))
+}
+
+/// fit_filter in two: up to the picture on the disc's frame, and what comes
+/// after all that is laid over it (its fields woven, its shape said).
+pub fn fit_parts(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Result<(Vec<String>, Vec<String>)> {
+    let look = o.look.steps(info, o.ivtc, PIX)?;
     let mut crop = String::new();
-    let mut info = info.clone();
+    let mut info = look.info;
     if o.fill {
         let (c, i2) = fill_crop(&info, disc.dar)?;
         crop = c;
@@ -1103,6 +1203,7 @@ pub fn fit_filter(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Resu
     if !untagged(&info).is_empty() {
         parts.push(untagged(&info).trim_end_matches(',').into());
     }
+    parts.extend(look.first);
     if o.tone_map && info.get("hdr").is_some_and(|x| x.truthy()) {
         parts.push(tone_map_filter(t, &info)?);
     }
@@ -1126,17 +1227,20 @@ pub fn fit_filter(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Resu
             parts.push(format!("fps={n}/{d}"));
         }
     }
+    parts.extend(look.turned);
     if !crop.is_empty() {
         parts.push(crop.trim_end_matches(',').to_string());
     }
     let matrix = disc.matrix.clone().unwrap_or_else(|| "bt601".into());
     parts.push(format!("scale={w}:{h}:flags=bicubic:out_color_matrix={matrix}:out_range=tv"));
+    parts.extend(look.colour);
     if (w, h) != (disc.width, disc.height) {
         parts.push(format!("pad={}:{}:{px}:{py_}:color={}", disc.width, disc.height, o.pad_color));
     }
+    let head = std::mem::take(&mut parts);
     if o.mode == "interlaced" {
         let same = json::py_eq(&iw, &Json::Int(w)) && json::py_eq(&ih, &Json::Int(h));
-        let lowpass = if !same { "complex" } else { "off" };
+        let lowpass = if !same || !o.over.is_empty() { "complex" } else { "off" };
         parts.push(format!("interlace=scan=tff:lowpass={lowpass},setfield=tff"));
     }
     let ab: Vec<&str> = disc.aspect.split(':').collect();
@@ -1144,7 +1248,7 @@ pub fn fit_filter(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Resu
         return raise("ValueError", format!("not enough values to unpack (expected 2, got {})", ab.len()));
     }
     parts.push(format!("setdar={}/{}", ab[0], ab[1]));
-    Ok(parts.join(","))
+    Ok((head, parts))
 }
 
 // -- bitrate planning -----------------------------------------------------------
@@ -1561,6 +1665,8 @@ pub fn lpcm_reduces(title: &ETitle, streams: &[Json], bits: i64) -> bool {
     let n = title.clips.len();
     let changed = title.audio_gain.truthy()
         || title.loudness.is_some()
+        || title.mixes()
+        || title.fade.of_sound()
         || title.clips[..n.saturating_sub(1)].iter().any(|c| c.transition == "fade");
     changed
         || streams.iter().any(|a| {
@@ -1708,7 +1814,11 @@ fn rfind(chars: &[char], c: char) -> i64 {
 /// sound_filters(title, measure)
 pub fn sound_filters(title: &ETitle, measure: Option<&mut dyn FnMut() -> Result<Option<Json>>>) -> Result<String> {
     let mut parts: Vec<String> = vec![];
-    if title.audio_delay.truthy() {
+    if title.measuring {
+        return Ok(String::new());
+    }
+    // (in a mix it is the title's own sound alone that is moved)
+    if title.audio_delay.truthy() && title.mix.is_none() {
         parts.push(shift_filter(&title.audio_delay)?);
     }
     let gain = title.gain();
@@ -1722,6 +1832,7 @@ pub fn sound_filters(title: &ETitle, measure: Option<&mut dyn FnMut() -> Result<
     if gain != 0.0 {
         parts.push(format!("volume={}dB", py::g_any(gain)));
     }
+    parts.extend(soundmix::sound_fade(title));
     if limited(title) {
         if rate != 192000 {
             parts.push("aresample=192000".into());
@@ -1734,7 +1845,7 @@ pub fn sound_filters(title: &ETitle, measure: Option<&mut dyn FnMut() -> Result<
 
 /// limited(title)
 pub fn limited(title: &ETitle) -> bool {
-    title.loudness.is_some() || title.gain() > 0.0
+    title.loudness.is_some() || title.gain() > 0.0 || title.mixes()
 }
 
 /// clip_fades(title)
@@ -2007,6 +2118,10 @@ impl<'a, 'h> Encoder<'a, 'h> {
             .iter()
             .filter(|x| pyos::isfile(x))
             .map(|x| {
+                // (a curve is named after what is in it: when it was written says nothing)
+                if self.caches.sound.as_deref().is_some_and(|d| pypath::dirname(x) == d) {
+                    return Json::Str(pypath::basename(x));
+                }
                 Json::Arr(vec![
                     Json::Str(pypath::abspath(x)),
                     Json::Int(pyos::getsize(x).unwrap_or(0)),
@@ -2023,6 +2138,16 @@ impl<'a, 'h> Encoder<'a, 'h> {
         ]));
         if let Some((_, v)) = self.caches.loudness.iter().find(|(k, _)| *k == key) {
             return Ok(v.clone());
+        }
+        let kept = self.loudness_file(&key);
+        if let Some(v) = kept.as_ref().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| json::parse(&t).ok()) {
+            let v = Some(v).filter(|v| v.truthy());
+            self.caches.loudness.push((key, v.clone()));
+            return Ok(v);
+        }
+        if self.caches.only_known {
+            self.caches.missed = true;
+            return Ok(None);
         }
         let fc = format!("{}{label}{}[lm]", if graph.is_empty() { String::new() } else { format!("{graph};") }, loudnorm(target, None)?);
         let mut cmd = vec![program(self.t, "ffmpeg")?, "-hide_banner".into(), "-nostdin".into()];
@@ -2066,12 +2191,19 @@ impl<'a, 'h> Encoder<'a, 'h> {
                 m = None;
             }
         }
+        if let Some(p) = kept {
+            // (kept for the next build and the preview; that it cannot be is no reason to stop)
+            let _ = soundmix::keep(&p, json::dumps(m.as_ref().unwrap_or(&Json::Null)).as_bytes());
+        }
         self.caches.loudness.push((key, m.clone()));
         Ok(m)
     }
 
     /// audio_graph(title, probes, bd)
     pub fn audio_graph(&mut self, title: &ETitle, probes: &Json, bd: bool) -> Result<Graph> {
+        if title.mix.is_some() && !title.audio_passthrough {
+            return self.mix_graph(title, probes, bd, None);
+        }
         let mut sources = vec![title.source.clone()];
         for (s, _) in &title.audio_tracks {
             if !sources.contains(s) {
@@ -2115,7 +2247,17 @@ impl<'a, 'h> Encoder<'a, 'h> {
         let fmt = format!("aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts={layout}");
         let (num, den) = title_fps(title, disc);
         let tf = title_fit(title);
-        let fades = clip_fades(title);
+        let whole = title.of_length(title.clips.iter().map(|c| c.duration.unwrap_or(0.0)).sum());
+        let (title, fades, lead, wait) = soundmix::clips_from(&whole);
+        let title = &title;
+        // (its own sound muted: not read)
+        let mixing = audio && title.mix.is_some();
+        let own = audio && !(mixing && title.mix.as_ref().is_some_and(|m| m.own_db.is_none()));
+        let audio_wanted = audio;
+        let audio = own;
+        // the joined picture is [cv]; what is laid over it gives [pv]; its fade is the last
+        let fading = video && title.fade.of_picture();
+        let mut after = None;
         for (k, c) in title.clips.iter().enumerate() {
             let info = need(probes, &c.source)?.clone();
             let Some(dur) = c.duration else {
@@ -2129,15 +2271,36 @@ impl<'a, 'h> Encoder<'a, 'h> {
                 inputs.extend(strs(&["-ss", &fx(c.start, 6), "-t", &fx(dur, 6), "-i", &c.source]));
             }
             if video {
-                let frames = py::round_i(dur * num as f64 / den as f64);
-                let fit = if c.still() {
+                let mut frames = py::round_i(dur * num as f64 / den as f64);
+                let fit = if c.still() && !c.look.plain() {
+                    // (a look of its own is cut and turned before it is filled)
+                    let fill = c.fit.clone().filter(|f| !f.is_empty()).unwrap_or_else(|| title.fit.clone()) == "fill";
+                    let o = FitOpts { mode: mode.into(), pad_color: tf.pad_color.clone(), fill, look: c.look.clone(), ..Default::default() };
+                    fit_filter(self.t, &info, disc, &o)?
+                } else if c.still() {
                     let fill = c.fit.clone().filter(|f| !f.is_empty()).unwrap_or_else(|| title.fit.clone()) == "fill";
                     let (crop, pic) = if fill { fill_crop(&info, disc.dar)? } else { (String::new(), info.clone()) };
                     let o = FitOpts { mode: mode.into(), pad_color: tf.pad_color.clone(), ..Default::default() };
                     crop + &fit_filter(self.t, &pic, disc, &o)?
                 } else {
-                    let o = FitOpts { mode: mode.into(), ivtc: is_ivtc(title), ..Default::default() }.with_fit(&tf);
+                    let o = FitOpts { mode: mode.into(), ivtc: is_ivtc(title), look: c.look.clone(), ..Default::default() }.with_fit(&tf);
                     fit_filter(self.t, &info, disc, &o)?
+                };
+                let fit = if self.over.is_empty() {
+                    fit
+                } else {
+                    // (woven once, after what is laid over the joined clips)
+                    let fill = c.still().then(|| c.fit.clone().filter(|f| !f.is_empty())).flatten().unwrap_or_else(|| title.fit.clone()) == "fill";
+                    let mut o = FitOpts { mode: mode.into(), ivtc: !c.still() && is_ivtc(title), look: c.look.clone(), ..Default::default() }.with_fit(&tf);
+                    (o.fill, o.tone_map) = (fill, o.tone_map || c.still());
+                    let whole = title.clips.iter().map(|c| c.duration.unwrap_or(0.0)).sum();
+                    let o = o.with_over(&self.over, whole);
+                    let (head, tail) = fit_parts(self.t, &info, disc, &o)?;
+                    after = overlay_part(disc, &o, "[cv]").map(|p| format!("{p},{}{}", tail.join(","), if fading { "[pv]" } else { "[v]" }));
+                    if mode == "interlaced" {
+                        frames *= 2;
+                    }
+                    head.join(",") + ",setsar=1"
                 };
                 let mut fade = String::new();
                 if fin != 0.0 {
@@ -2153,10 +2316,10 @@ impl<'a, 'h> Encoder<'a, 'h> {
                 pieces.push(format!("[v{k}]"));
             }
             if audio {
-                let chain = if gt(info.get("audio_streams").unwrap_or(&Json::Int(0)), 0) {
-                    format!("[{k}:a:0]aresample=48000,asetpts=PTS-STARTPTS,{fmt},apad")
-                } else {
-                    format!("anullsrc=channel_layout={layout}:sample_rate=48000,{fmt}")
+                let has = gt(info.get("audio_streams").unwrap_or(&Json::Int(0)), 0);
+                let chain = match if has { self.clip_sound(title, k)? } else { None } {
+                    Some(own) => format!("[{k}:a:0]aresample=48000,asetpts=PTS-STARTPTS,{fmt}{own},apad"),
+                    None => format!("anullsrc=channel_layout={layout}:sample_rate=48000,{fmt}"),
                 };
                 let mut afade = String::new();
                 if fin != 0.0 {
@@ -2171,25 +2334,42 @@ impl<'a, 'h> Encoder<'a, 'h> {
         }
         let mut outs = String::new();
         if video {
-            outs += "[v]";
+            outs += if after.is_some() || fading { "[cv]" } else { "[v]" };
         }
         if audio {
             outs += "[cat]";
         }
-        chains.push(format!(
-            "{}concat=n={}:v={}:a={}{outs}",
-            pieces.concat(),
-            title.clips.len(),
-            video as i64,
-            audio as i64
-        ));
+        // (a muted title's sound alone: nothing to join, the mix is all of it)
+        if video || audio || !mixing {
+            chains.push(format!(
+                "{}concat=n={}:v={}:a={}{outs}",
+                pieces.concat(),
+                title.clips.len(),
+                video as i64,
+                audio as i64
+            ));
+        }
+        let joined = if after.is_some() { "[pv]" } else { "[cv]" };
+        chains.extend(after);
+        if fading {
+            chains.push(format!("{joined}null{}[v]", soundmix::picture_fade(&title.fade, title.length, (num, den), false)));
+        }
         let mut labels = if video { vec!["[v]".to_string()] } else { vec![] };
-        if audio {
+        if audio_wanted {
+            let mut cat = "[cat]";
+            if mixing {
+                let first = inputs.iter().filter(|x| *x == "-i").count();
+                let bed = self.bed(title, probes, first, None)?;
+                inputs.extend(bed.inputs.iter().cloned());
+                chains.extend(bed.chains.iter().cloned());
+                chains.extend(self.mixed(title, probes, 0, own.then(|| format!("[cat]{lead}")), wait, &bed)?);
+                cat = "[mix0]";
+            }
             let tail = if title.audio_codec == "lpcm" { lpcm_filter(title, bd) } else { String::new() };
             let tail = if tail.is_empty() { tail } else { format!(",{tail}") };
-            let mut measure = || self.measure_clips(title, probes, disc, mode);
+            let mut measure = || self.measure_clips(&whole, probes, disc, mode);
             let fx_ = sound_filters(title, Some(&mut measure))?;
-            chains.push(format!("[cat]anull{fx_}{tail}[a0]"));
+            chains.push(format!("{cat}anull{fx_}{tail}[a0]"));
             labels.push("[a0]".into());
         }
         Ok((inputs, chains.join(";"), labels))
@@ -2199,7 +2379,14 @@ impl<'a, 'h> Encoder<'a, 'h> {
     pub fn measure_clips(&mut self, title: &ETitle, probes: &Json, disc: &EDisc, mode: &str) -> Result<Option<Json>> {
         let mut plain = title.clone();
         plain.audio_codec = "ac3".into();
-        plain.audio_delay = Json::Int(0);
+        plain.from = 0.0;
+        if title.mixes() {
+            plain.measuring = true;             // (where the own sound lies is part of the mix)
+        } else {
+            plain.audio_delay = Json::Int(0);
+            plain.mix = None;
+        }
+        plain.fade = soundmix::Fade::default();
         plain.audio_gain = Json::Float(0.0);
         plain.loudness = None;
         let (inputs, graph, _) = self.clip_graph(&plain, probes, disc, mode, false, true, false)?;
@@ -2314,6 +2501,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
         probes: Option<&Json>,
         frames: Option<i64>,
     ) -> Result<String> {
+        self.overlays(title, disc, work)?;
         self.encode_title_inner(title, info, disc, video_bps, out_path, work, two_pass, on_progress, probes, frames)?;
         if title.transcode {
             // (pulldown.rs raises the message alone, which its own parity
@@ -2361,6 +2549,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
             d => fl(d)?,
         };
         let target = if disc.standard == "NTSC" { "ntsc-dvd" } else { "pal-dvd" };
+        let title = &title.of_length(duration);
         let mut probes: Vec<(String, Json)> = match probes {
             Some(Json::Obj(o)) => o.clone(),
             _ => vec![],
@@ -2378,6 +2567,17 @@ impl<'a, 'h> Encoder<'a, 'h> {
                     probes.push((c.source.clone(), p));
                 }
             }
+        }
+        if let Some(made) = self.picture.take() {
+            let (mut args, maps, _) = self.new_sound(title, &Json::Obj(probes), disc, &mode, false, &made)?;
+            args.extend(maps);
+            args.extend(strs(&["-c:v", "copy"]));
+            args.extend(audio_args(&title.audio_codec, &title.audio_bitrate, false, title.audio_channels, title.lpcm_depth));
+            args.extend(strs(&["-f", "dvd", "-muxrate", "10080000", "-packetsize", "2048", "-t", &f3(duration)?, out_path]));
+            let log = pypath::join(&pypath::join(work, "logs"), &format!("title-{}.log", title.id));
+            return self.run_ffmpeg(&args, duration, &log, on_progress, Some(work), &format!("ffmpeg (title {}, its sound)", title.id), None);
+        }
+        if !title.clips.is_empty() {
             return self.encode_clips(title, disc, video_bps, out_path, work, two_pass, on_progress, &Json::Obj(probes), duration, target, &mode);
         }
         let probes = Json::Obj(probes);
@@ -2429,8 +2629,9 @@ impl<'a, 'h> Encoder<'a, 'h> {
             inputs.extend(still_input(info, disc.fps, duration, (disc.width, disc.height))?);
             vin = format!("{}:v:0", inputs.iter().filter(|a| *a == "-i").count() - 1);
         }
-        let o = FitOpts { mode: mode.clone(), ivtc: is_ivtc(title), ..Default::default() }.with_fit(&title_fit(title));
-        let mut video = vec!["-map".to_string(), vin, "-vf".into(), fit_filter(self.t, info, disc, &o)?];
+        let o = FitOpts { mode: mode.clone(), ivtc: is_ivtc(title), look: title.look.clone(), ..Default::default() }.with_fit(&title_fit(title)).with_over(&self.over, duration);
+        let fade = soundmix::picture_fade(&title.fade, title.length, title_fps(title, disc), true);
+        let mut video = vec!["-map".to_string(), vin, "-vf".into(), fit_filter(self.t, info, disc, &o)? + &fade];
         video.extend(self.video_args(title, disc, video_bps, target, &mode)?);
         if let Some(f) = frames.filter(|f| *f != 0) {
             video.push("-frames:v".into());
@@ -2653,6 +2854,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
         out_path: &str,
         log: &str,
         fit: Option<&Fit>,
+        look: &Look,
     ) -> Result<String> {
         let end = match info.get("duration").filter(|d| d.truthy()) {
             Some(d) => fl(d)?,
@@ -2660,7 +2862,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
         };
         let t = py::max2(0.0, py::min2(time, end - 0.2));
         let (w, h) = size;
-        let mut o = FitOpts { fps: false, ..Default::default() };
+        let mut o = FitOpts { fps: false, look: look.clone(), ..Default::default() };
         if let Some(f) = fit {
             o = o.with_fit(f);
         }

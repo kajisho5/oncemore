@@ -193,6 +193,8 @@ class Colours(Case):
         "web.rs": {"join_parts": "it joins what oncemore has encoded, which names its colours"},
         "work.rs": {"scale_png": DRAWN, "video": DRAWN},
         "gui/run.rs": {"sim_drawn": DRAWN},
+        "titleoverlay.rs": {"drawing": DRAWN, "graph": DRAWN},
+        "testdisc.rs": {"init": "it draws its videos itself"},
     }
 
     def test_every_video_chain_knows_colours(self):
@@ -201,7 +203,7 @@ class Colours(Case):
         silent = {f: sorted(k for k, asks in fns.items() if not asks) for f, fns in self.chains().items()}
         self.assertEqual({f: v for f, v in silent.items() if v}, {f: sorted(v) for f, v in self.NO_VIDEO.items()})
         asks = {f"{f}:{k}" for f, fns in self.chains().items() for k, v in fns.items() if v}
-        self.assertLessEqual({"encode.rs:fit_filter", "encode.rs:extract_thumbnail", "menu.rs:compose", "menu.rs:thumbnails",
+        self.assertLessEqual({"encode.rs:fit_parts", "encode.rs:extract_thumbnail", "menu.rs:compose", "menu.rs:thumbnails",
                               "printables.rs:background", "gui/run.rs:frame", "gui/run.rs:adjusted", "gui/run.rs:copy_filter",
                               "gui/media.rs:export"}, asks)
 

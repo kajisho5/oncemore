@@ -25,7 +25,7 @@ READY = bool(sync_playwright and shutil.which("ffmpeg"))
 QUIET = {
     "words that explain, name or count": [
         ".hint", "h2", "h3", "legend", ".seg-label", ".sub-head", ".layer-group", ".muted", ".fl", "label", "label > span", "div.field > span", ".empty",
-        ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",
+        ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", ".look-ends > span", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",
         ".align-tools", "#sim-status", "#sim-status > b", ".unused-label"],
     # (a pixel wide: whether a point of the grid lies on one is the window's size and the fonts' doing)
     "the edge of a window, and the line between two groups of buttons": [".float-window", ".sep"],
@@ -99,12 +99,20 @@ def make(folder, fmt="dvd"):
 def more(d, fmt, media, ff):
     """What 2.0 can show besides, put into the sample where the Rust engine runs (DECISIONS §491)."""
     # 2.0 picture
+    d["titles"][0].update({"rotate": 180, "adjust": {"brightness": 0.1, "crop": {"x": 0.1, "y": 0.1, "w": 0.8, "h": 0.8}},
+                           "overlays": [{"text": "Opening", "x": 90, "y": 360, "size": 30, "outline": "#000000", "start": 1, "end": 6, "fade_in": 0.5, "fade_out": 0.5},
+                                        {"file": "media/logo.png", "x": 560, "y": 40, "w": 80, "start": 0, "end": 4}]})
     # 2.0 sound
+    d["titles"][1].update(fade={"in": 1, "out": 2}, audio={"own_db": -3, "denoise_db": 6, "speech": [[4, 7]], "music": [{"file": "media/talk.wav", "end": 15, "volume_db": -12, "duck_db": 12, "fade_in": 1}],
+                                                           "voice": [{"file": "media/talk.wav", "start": 9, "to": 3, "duck_db": 9}]})
     # 2.0 menus
     # 2.0 look
     # 2.0 check
     # 2.0 reopen
     # 2.0 encode
+    d["titles"][0]["transcode"] = "auto"
+    if fmt == "bluray":
+        d["disc"].setdefault("bluray", {})["fit"] = "disc"
     # 2.0 avchd
     # 2.0 uhd
     # 2.0 speed
@@ -126,7 +134,10 @@ VIEWS = {
     "untitled": "S.lastTitle=null;select('playlist','best')",        # (no title opened yet: the empty timeline)
     # (what only 2.0 has: for tests that run with the Rust engine; DECISIONS §491)
     # 2.0 picture
+    "over": "select('title','t1');choosePiece('t1','overlays',0)", "overpic": "select('title','t1');choosePiece('t1','overlays',1)", "crop": "select('title','t2');cropPicture()",
     # 2.0 sound
+    "music": "select('title','t2');S.piece={title:'t2',lane:'music',i:0};renderAll()",
+    "voice": "select('title','t2');S.piece={title:'t2',lane:'voice',i:0};renderAll()",
     # 2.0 menus
     # 2.0 look
     # 2.0 check

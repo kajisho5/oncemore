@@ -358,6 +358,30 @@ together, or a slideshow.
   default, Triangular high-passed, Shibata noise shaping, or None to round),
   never cut off; a 16-bit recording left as it is is written exactly.
 
+### Music and your voice {#music-voice}
+
+The timeline has a row for music and a row for voices.
+
+- **Music.** *Add music…* in the row, or drag a sound file onto the timeline. Drag the song to move it, drag an
+  edge to shorten it, and drag the right edge past its end to repeat it. The line across it is its volume; the round
+  handles at its upper corners fade it in and out. *Match the speech* makes it as loud as the title's own sound.
+- **It steps back where somebody speaks.** oncemore finds those places by itself and shows them as dips in the line.
+  Drag an edge of a dip to change it, double-click it to take it away, or double-click the line to add one. *Step back*
+  in Properties says how far the song goes down; with Option held, a dip is dragged for that place alone.
+- **Your voice.** Put the playhead where you want to begin and press *Record your voice…*, then *Record*. The title
+  plays from there while you speak. Use headphones if you want to hear it, or its sound is recorded too. *Record
+  again* replaces what you just said. The first time, your Mac asks whether oncemore may use the microphone.
+  A voice recorded elsewhere comes in with *Import a voice…*.
+- **The title's own sound** has its volume, *Mute* and *Less noise* in Properties, under *Music and voice*. Less
+  noise is for steady noise such as hiss or a fan; wind, coughs and echoes stay. In a title made of clips, each clip
+  can have its own.
+- **Fades.** *Fade the title in and out* in Properties, or the round handles at both ends of the ruler. Choose there
+  whether the picture, the sound or both fade.
+
+*Use for other titles…* gives the noise setting, the volume and the fades to any titles you tick. The Monitor plays the title as it will be on the
+disc; *As recorded* lets you compare. Until the title's loudness is measured, the Monitor says so.
+Music and voices cannot be added to a title whose sound is copied as it is.
+
 ### Titles made of clips {#clips}
 
 Under a title's picture, *Add a clip…* joins more videos and still pictures
@@ -389,6 +413,33 @@ button in Properties (or **Timeline > Join files into one title**). Before
 OK it says which files have another picture size or frame rate (they are
 converted to the title's) or no sound; ▲ there moves a file earlier. Each
 file starts a chapter.
+
+### The picture of a title, and text over it {#title-picture}
+
+Under a title's picture in the Monitor:
+
+* **Adjust picture** shows the title's *Adjust picture* settings: turn it by 90 degrees, mirror it, and
+  make it brighter, stronger in contrast or colour, warmer or cooler. **Pick something white** takes a click on
+  something that ought to be white or grey and takes the colour cast off. On a title made of clips you choose
+  the whole title or the clip at the playhead; on a title with angles, all of them or one.
+* **Crop** puts a frame over the picture: drag its corners and edges, or press **Find black bars**,
+  which looks through the recording for bars that were recorded with it. **Return** crops, **Esc** leaves it as it was.
+* **＋ Text** and **＋ Picture** put a text or a picture (a logo, a photo with see-through parts) over the
+  video from the playhead on, for five seconds with a fade. Drag it to move it, drag a corner to
+  change its size, double-click a text to type. The arrow keys move it by a dot, with Shift by ten;
+  ⌘D copies it, ⌫ takes it away. Its font, colour, outline, times and fades are in Properties. A picture from the
+  Project panel can be dropped on the Monitor too.
+
+In the timeline, **Text and pictures** has a bar for each: drag the bar to move it in time, its ends to make it
+shorter or longer, and the round handles in its upper corners to make the fades. It keeps to the chapters
+and to the playhead (hold ⌘ to move it freely).
+
+The Monitor shows what the disc gets. **Use for other titles…** gives the settings, or the text, to the titles you
+tick. Each change is one step of **Edit > Undo**. A chapter's thumbnail in a menu shows the adjusted picture, without the text over it.
+
+A title that goes on the disc as it was recorded has to be encoded for any of these; oncemore asks once, before the first
+change. When you take the changes away, it goes on the disc as it was recorded again, if it is right for the disc. None of this is for a slideshow (its commands are grey there).
+Texts and pictures are over every angle.
 
 ### Buttons over a title {#title-buttons}
 
@@ -757,6 +808,12 @@ The **Build** panel (next to Project) checks and builds the disc.
   fast movement can look blocky: with stereo AC-3 sound that is after about 2
   hours on a DVD-5 (4.7 GB) and 3 and a half on a DVD-9 (8.5 GB). A DVD-9 needs
   a dual-layer blank. **Disc size** is in **Build** and in the disc's Properties.
+* **A long Blu-ray**: with **Use the whole disc for picture quality** (the disc's
+  Properties; on in a new Blu-ray project) the busiest scenes get up to
+  40 Mbit/s. When the titles do not all fit they are encoded a second time to
+  fit, which takes up to about twice as long; the progress says so. A short disc
+  has the best rate throughout and is made in one go. In an older project,
+  **Build** offers it where it helps.
 * **Split into two discs…** appears in the check when a DVD is too full or its
   picture would be too thin. It makes two new projects beside this one
   (`-disc1` and `-disc2`) and leaves this one as it is.
@@ -902,10 +959,21 @@ in a project made for a Blu-ray their settings say so.
 ### Without encoding again {#bd-copy}
 
 H.264 exported from an editor can go on the Blu-ray as it is, with nothing
-lost. Select the title and tick **Don't encode again (the picture goes on the
-disc as it is)** in its properties. The line below it says whether the file can
-go on so. When it cannot, the line says why, and that title is encoded. Without
-the tick, oncemore encodes any file.
+lost, and so can a DVD's MPEG-2 on a DVD. A new title does so by itself when
+the file is right for the disc, no setting changes its picture, and there is
+room. **How the picture goes on the disc** in the title's properties has the
+choice, and the line below it says what happens and why:
+
+* **Automatic**: as it is where that loses nothing; otherwise it is encoded.
+* **Encode it**: always encoded.
+* **Use it as it is**: also when there is less room for the other titles, or
+  when a 29.97p file has to be marked as 1080i.
+
+**Use for other titles…** beside it gives the choice to any others at once. In
+the list of titles, *Goes on as it is* leads to the same choice. The chapters
+of a picture used as it is start at its own key frames, up to a second from
+where they are set; **Encode it** puts them exactly there. A title from an older
+project is encoded until you choose.
 
 What to export (the names are DaVinci Resolve's):
 
@@ -1261,7 +1329,7 @@ things move, the disc is too full: see the question above. If you ticked
 
 **Can I put my editor's export on a Blu-ray without encoding it again?**
 
-Yes. Tick **Don't encode again (the picture goes on the disc as it is)** in the
+Yes, and a new title does so by itself. The choice is **How the picture goes on the disc** in the
 title's properties. The line below it says whether your file can go on so. For
 what to export, see [Without encoding again](#bd-copy).
 
