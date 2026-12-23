@@ -953,6 +953,37 @@ which a Blu-ray does not have at 1920 × 1080. A Blu-ray holds 29.97p as 1080i:
 oncemore writes what says so beside the picture and leaves the picture's data
 alone.
 
+### 4K Blu-ray (experimental) {#uhd}
+
+A disc in 4K for an **Ultra HD Blu-ray player**, with the same menus, chapters,
+sound and subtitles. In **Build** choose **Format: 4K Blu-ray (experimental)**.
+A new project can be one from the start, and any project can be built as one.
+
+**Not every 4K player reads a home-made 4K disc.** Some do, some refuse it, and
+no maker promises it. An ordinary Blu-ray plays in far more players. Make one
+disc and try it in your own player before you make several. **Help > Who can
+play a 4K disc?** says what is known. To try a player thoroughly, make the
+**Player test disc** (New project) as a 4K Blu-ray.
+
+* **Disc size**: 25, 50 or 100 GB. People report 100 GB discs to be refused or to
+  stutter more often.
+* **Colour**: **As each video is** keeps HDR video HDR (as HDR10) and ordinary
+  video ordinary. If a disc has both, the TV may go dark for a moment between
+  them; **All HDR10** avoids that and leaves ordinary video looking as before.
+  One title or one menu can have its own answer: **Colour on the disc** in its
+  properties. **Use for other titles…** gives it to the ones you tick.
+* **Use the Mac's own encoder (quick)** is for ordinary titles. Without it a long
+  film takes many hours.
+* **HDR10** or **SDR** under the Monitor says what the disc gets. The window itself
+  shows ordinary colours. How a player shows subtitles and buttons over HDR
+  differs; white and grey are safe.
+
+If your player refuses the disc: try a 25 or 50 GB disc of another maker, then
+**Put in an empty AACS folder** in the disc's settings, then make an ordinary
+Blu-ray.
+
+In the Terminal: `oncemore iso <project> --format uhd -o film.iso`.
+
 ### AVCHD: an SD card or a USB stick {#avchd}
 
 The Blu-ray for a memory card, in the layout camcorders use. In **Build**
@@ -1075,6 +1106,12 @@ USB stick. **Web (HTML5)** keeps the menus and plays in a browser.
 **MP4 to share** is plain video with no menus. One project can be built as
 each of them: choose the format in the Build panel. See [Blu-ray](#bluray),
 [AVCHD](#avchd) and [The web version](#web).
+
+**Can I make a 4K disc?**
+
+Yes, as an experiment. It needs an Ultra HD Blu-ray player, and not every one
+reads a home-made 4K disc. Try one disc before you make several, and make an
+ordinary Blu-ray as well to be safe. See [4K Blu-ray](#uhd).
 
 **My 60p recording looks less smooth on the disc. Can it stay 60p?**
 

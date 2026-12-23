@@ -54,6 +54,7 @@ the install hint from the output.
 | Delete the encode cache | `oncemore clean <project> --json` |
 | What the encode cache holds, its limit | `oncemore cache <project> [--limit GB] --json` |
 | The same disc again next year: keep a project's menus and settings without its recordings, start the next from it | `oncemore template save <project> <name> --json`, then `oncemore template new <id> <folder> --json` (its titles are empty slots: set each `source`, validation names the missing ones); `oncemore template list --json`; parts of one into a project: `oncemore template import <project> <id> --json` with `--menus` (default), `--disc`, `--titles` |
+| A 4K Blu-ray (2.0, experimental: not every Ultra HD Blu-ray player reads one; say so) | `oncemore iso <project> --format uhd -o film.iso`; `disc.uhd` has the size (`BD25`, `BD50`, `BD100`) and the colours (`dynamic_range`) |
 | A new project from a built-in preset (a recital, a wedding, a concert with LPCM sound on a Blu-ray or a DVD, home movies) | `oncemore new --list-presets --json`, then `oncemore new <folder> --preset <id> [--label NAME] [--standard PAL] [--aspect 4:3] --json` (its titles are empty slots: set each `source`) |
 | A DVD too full for one disc as two projects beside it (`<folder>-disc1`, `-disc2`), cut between titles or at a chapter | `oncemore split-disc <project> [--into DIR] [--even-if-fits] [--next-text T] [--prev-text T] [--back-text T] --json` |
 | What this skill declares | `oncemore contract --json` |

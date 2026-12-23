@@ -14383,7 +14383,41 @@ second ("AVCHD Progressive") as a choice beside the usual picture.
 
 ## 504. 4K Blu-ray, an experiment
 
-(2.0, uhd: being made)
+(2.0, uhd.) It replaces what §238 says of UHD discs and HDR10. The reports by player are dated (December 2026) and promise nothing, so
+the word *experimental* is in the format's name wherever it is chosen.
+
+### The disc: `disc.format: "uhd"`, `disc.uhd`
+
+* **A format of its own, made by the Blu-ray's code.** `as_uhd` turns the project into a Blu-ray of 2160p when it is built as one; the
+  menus, pop-ups, subtitles and links are then the Blu-ray's. A DVD and a Blu-ray of the same project have the same commands
+  and cache names as before (a test builds both with and without `disc.uhd`).
+* **Four rates**: 23.976, 25, 50 and 59.94. 30p is shown twice at 59.94; fields become pictures. 29.97 is not in the clip
+  files' table for this kind.
+* **50 Mbit/s for the picture at most.** The format allows more; a burned disc read at its slowest does not. The room on the disc can lower it, and
+  under 15 Mbit/s the check says so and names the next size.
+* **HDR10, or ordinary.** HLG is changed to HDR10, SDR in an HDR10 title gets white at 203 nits (BT.2408), HDR in an SDR title is tone-mapped as
+  on a Blu-ray. What a recording says of its display and light goes to the disc once; where it says nothing, nothing is made up.
+* **Ten bits all the way.** With a look or text over it the filters work at ten bits; `lutyuv` takes the place of `eq`, which has eight.
+  A drawn overlay is changed to the title's colours before it is laid on.
+* **Buttons and subtitles are drawn at 1920x1080** and the player scales them, as every description found says. How bright a player shows them over
+  HDR is not known.
+* **x265's own rules** (`uhd-bd=1`): when it switches them off it says so in its log and goes on; the build stops then.
+* **HEVC as it is** (`transcode: false`), when it keeps to the rules; the check says why not. "auto" of the colours never copies by itself.
+* **The Mac's encoder** (`hardware_encoder`) for SDR titles only: what it makes is read back. Written from Apple's and ffmpeg's descriptions; **not tried on a Mac**.
+* **An empty AACS folder** is offered and off. It is no protection.
+
+### In the app
+
+New Project, Quick disc, the disc's settings and Build offer it, with one box that says that not every player reads one and a
+dialog with what is known (Help > Who can play a 4K disc?). A title and a menu have *Colour on the disc*, a title gives it to
+others at once, and a button under the Monitor says HDR10 or SDR: that window shows ordinary colours, and says so.
+
+### Not tried
+
+No player under a TV, no burned disc, no HDR television; the Mac's encoder; an x265 build at full length. `oncemore testdisc
+--format uhd` makes a disc with a list to tick for whoever has a player.
+
+`tests/test_2_uhd.py`, `tests/test_2_uhd_page.py`, the units of `rust/src/uhd.rs` and `burn.rs`.
 
 ### The app's ffmpeg: x265, zimg and the Mac's own encoders
 

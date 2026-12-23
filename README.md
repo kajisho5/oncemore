@@ -808,7 +808,7 @@ sources — nothing large lives in this repository.
 ```
 oncemore init <dir> [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]
 oncemore testdisc <dir> [--format dvd|bluray] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # a disc for trying a set-top player, with a checklist
-oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd]   # schema + references + media + size estimate
+oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd|uhd]   # schema + references + media + size estimate
 oncemore split-disc <project> [--into DIR] [--even-if-fits] [--next-text T] [--prev-text T] [--back-text T]   # a DVD too full for one disc as two projects beside it (<folder>-disc1, -disc2)
 oncemore build <project> -o out/               # out/VIDEO_TS (and out/AUDIO_TS), or out/BDMV for a Blu-ray project
 oncemore build <project> -o out/ --format bluray  # writes out/BDMV (Blu-ray, HD)
@@ -1936,6 +1936,41 @@ through the title end actions, and menus driven with the remote's keys
 (which button lights up in which colour, where each key goes); images are
 also read file by file with libudfread.
 
+### 4K Blu-ray (experimental)
+
+2.0, in the app: Build, Format: 4K Blu-ray (experimental); on the command line
+`oncemore iso <project> --format uhd -o film.iso` (or `build --format uhd -o out/`
+for the `BDMV` folder). `"format": "uhd"` in `disc` makes it the project's own.
+It is HEVC Main 10 at 3840x2160 with the index, playlists and clip files of
+version 0300, and menus, pop-up menus, subtitles and sound as on a Blu-ray.
+
+**Not every 4K player reads a home-made 4K disc.** Some do, some refuse it, no
+maker promises it, and nobody here has seen one play under a TV: libbluray, VLC
+and mpv open it. It needs an Ultra HD Blu-ray player. Try one disc first:
+`oncemore testdisc <folder> --format uhd` makes the player test disc for it.
+People report 25 and 50 GB discs to do better than 100 GB ones.
+
+`disc.uhd` holds its settings; the DVD and the Blu-ray of the same project do
+not change by them:
+
+| Key | |
+|---|---|
+| `target` | `BD25` (default), `BD50` or `BD100` (BD-R XL) |
+| `dynamic_range` | `auto` (default): a title with HDR video is HDR10, any other ordinary (SDR), and so are the menus; `hdr10` or `sdr`: everything. `titles[].dynamic_range` and `menus[].dynamic_range` (`hdr10`, `sdr`) are one's own answer |
+| `quality` | x265's CRF, 1 to 51, 18 by default; at most 50 Mbit/s, and less where the disc's size asks for it |
+| `hardware_encoder` | `true`: the Mac's own HEVC encoder for ordinary titles, much faster; what it makes is read back and refused if it does not keep to the disc's rules. Not tried on a Mac yet |
+| `end_black` | seconds of black after a title that goes on to a menu or stops (8) |
+| `aacs_folder` | `true`: an empty `AACS` folder beside `BDMV`, which one player was reported to want. It protects nothing |
+
+* The rates are 23.976, 25, 50 and 59.94. 30p goes on at 59.94 with each picture
+  shown twice, and each field of interlaced video becomes a picture of its own.
+* Ten bits are kept from a ten-bit source, with a look, text and pictures over
+  it. HLG becomes HDR10; Dolby Vision's and HDR10+'s own data are left out.
+  Ordinary video in an HDR10 title keeps its look (white at 203 nits).
+* `transcode: false` puts HEVC on the disc as it is when it fits (Main 10,
+  3840x2160, level 5.1 at most, a key frame every second); the check says why not.
+* x265 at this size takes many hours for a long film.
+
 ### AVCHD: an SD card or a USB stick
 
 `oncemore build <project> -o card/ --format avchd` writes the Blu-ray for a
@@ -2368,10 +2403,11 @@ own folder in it, named after the project folder.
   of the player's graphics memory. 4:3 titles and menus are
   pillarboxed in the 16:9 HD frame. Burning a BD uses the same tools as a DVD; growisofs
   documents BD media, `hdiutil burn` with a BD writer has not been tried.
-* Every output is SDR: no UHD Blu-ray (2160p, HEVC) and no HDR10, HLG or
-  Dolby Vision on any disc or in the web version. An HDR recording is
-  tone-mapped to SDR (`tone_map`). The policy is in
-  [docs/ROADMAP.md](docs/ROADMAP.md) under *Not planned* (§238).
+* Every output is SDR but the 4K Blu-ray (2.0, experimental), which can be
+  HDR10; HLG, HDR10+ and Dolby Vision are written nowhere. On a DVD, a Blu-ray,
+  AVCHD and in the web version an HDR recording is tone-mapped to SDR
+  (`tone_map`). The policy is in
+  [docs/ROADMAP.md](docs/ROADMAP.md) under *Not planned* (§238, §504).
 * On a Blu-ray, changing angle has a short break; on a DVD it has none.
   A seamless Blu-ray angle change needs the angles cut into interleaved
   units laid on the disc in turn, and the public descriptions of the
