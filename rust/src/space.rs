@@ -200,6 +200,14 @@ fn existing(folder: &str, host: &dyn Host) -> String {
     folder
 }
 
+/// _known(place): the folder to name for it, the one a hidden folder of oncemore's own is in (§514)
+fn known(place: &str, host: &dyn Host) -> String {
+    match place.split_once("/.") {
+        Some((up, _)) if !up.is_empty() && host.device(up).is_some() && host.device(up) == host.device(place) => up.into(),
+        _ => place.into(),
+    }
+}
+
 /// check(needs, reporter): [{folder, needed, free}]; the reporter's
 /// warnings go to `warnings` (also those given before it refuses).
 pub fn check(needs: &[(String, Json, String)], host: &dyn Host, warnings: &mut Vec<String>) -> Result<Json> {
@@ -252,7 +260,7 @@ pub fn check(needs: &[(String, Json, String)], host: &dyn Host, warnings: &mut V
         let Some(free) = host.free_space(&d.folder) else {
             continue;
         };
-        let what = d.what.join(" and ");
+        let (what, known) = (d.what.join(" and "), known(&d.folder, host));
         let one = d.what.len() == 1 && !what.ends_with("titles") && !crate::contract::as_1_6();
         let need = if one { "needs" } else { "need" };
         if free < d.needed {
@@ -261,7 +269,7 @@ pub fn check(needs: &[(String, Json, String)], host: &dyn Host, warnings: &mut V
                 format!(
                     "not enough free space: {what} {need} about {} on the disk of {}, and {} is free",
                     gb(d.needed as f64),
-                    d.folder,
+                    known,
                     gb(free as f64)
                 ),
                 vec![
@@ -278,7 +286,7 @@ pub fn check(needs: &[(String, Json, String)], host: &dyn Host, warnings: &mut V
                             ("problem".into(), Json::str("no_space")),
                             ("needed".into(), Json::Int(d.needed)),
                             ("free".into(), Json::Int(free)),
-                            ("folder".into(), Json::str(&d.folder)),
+                            ("folder".into(), Json::str(&known)),
                         ]),
                     ),
                 ],
@@ -288,7 +296,7 @@ pub fn check(needs: &[(String, Json, String)], host: &dyn Host, warnings: &mut V
             warnings.push(format!(
                 "little free space: {what} {need} about {} on the disk of {}, and {} is free",
                 gb(d.needed as f64),
-                d.folder,
+                known,
                 gb(free as f64)
             ));
         }

@@ -520,6 +520,7 @@ const I18N = {
     enc_threads_hint: "At most this many threads for each ffmpeg that encodes (its decoding, filters and encoder), so that the Mac stays usable during a long build. Fewer threads take longer.",
     low_priority: "Lower priority", low_priority_hint: "Builds and transcodes run their programs at a lower priority, so that other work comes first. Turned on during a job, it applies at once; turned off, from the next program. A burn keeps its priority.",
     no_space: "Not enough free space: about {need} is needed on the disk of {folder}, and {free} is free.",
+    bp_no_space: "Make room on that disk (empty the Trash, delete old builds), or choose an output folder on another disk. The media cache can go to another disk too, in Preferences.",
     bp_too_big: "The image is bigger than any disc of its kind holds. Build the disc smaller (shorter titles or a lower bitrate).",
     bp_other: "Try another blank disc, at a lower speed. The full log is in the file named below.",
     bi_hint: "Insert a blank disc (DVD, or BD for a Blu-ray image) before you burn. After each disc you can burn another copy of the same image.",
@@ -1306,6 +1307,7 @@ const I18N = {
     enc_threads_hint: "エンコードする ffmpeg ごとに（デコード、フィルター、エンコーダーを合わせて）この数までのスレッドを使います。長いビルドの間も Mac を使いやすくするためのものです。少ないほど時間がかかります。",
     low_priority: "優先度を下げる", low_priority_hint: "ビルドとトランスコードのプログラムを低い優先度で動かし、ほかの作業を優先させます。ジョブの途中でオンにするとすぐに効き、オフにすると次のプログラムから元に戻ります。ディスクへの書き込みの優先度は変えません。",
     no_space: "空き容量が足りません。{folder} のあるディスクに約{need}必要ですが、空きは{free}です。",
+    bp_no_space: "そのディスクの空きを増やすか（ゴミ箱を空にする、古いビルドを消す）、別のディスクの出力フォルダーを選んでください。メディアキャッシュも、環境設定で別のディスクに置けます。",
     bp_too_big: "イメージがその種類のディスクに入る大きさを超えています。タイトルを短くするかビットレートを下げて、小さくビルドしてください。",
     bp_other: "別の空のディスクで、速度を落として試してください。詳しい記録は、下に書いてあるファイルにあります。",
     bi_hint: "書き込む前に空のディスク（Blu-ray のイメージなら BD）を入れてください。1 枚ごとに、同じイメージをもう 1 枚書き込めます。",
@@ -1639,7 +1641,8 @@ function errFields(e) {
   return { message: String((e instanceof Error ? e.message : d.message ?? d.error ?? e.message) ?? ""), code: d.code, params: d.params, hint: d.hint, path: e.path };
 }
 function errText(e) {
-  const f = errFields(e);
+  const f = errFields(e), room = e?.data || e;
+  if (room?.problem === "no_space" && room.needed != null) return t("no_space", { need: fmtBytes(room.needed), free: fmtBytes(room.free), folder: room.folder });
   if (LANG === "en" && f.code !== "trim_not_with") return saidProblem(f.message) ?? saidEn(f.message);
   if (f.code && I18N.en["err_" + f.code]) return t("err_" + f.code, errParams(f.params));
   return schemaText(f.message) ?? saidProblem(f.message) ?? (/^scripts\./.test(f.path || "") ? saidProblem(`the script does not compile: ${f.message}`) : f.message);
@@ -9473,7 +9476,6 @@ function jobHint(e) {
 }
 // a job's error in the page's language where it has one
 function jobError(e) {
-  if (e.problem === "no_space") return t("no_space", { need: fmtBytes(e.needed), free: fmtBytes(e.free), folder: e.folder });
   if (e.problem === "burn_stopped") return t("bp_burn_stopped");
   return errText(e);
 }

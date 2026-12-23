@@ -32,6 +32,16 @@ def _existing(folder):
     return folder
 
 
+def _known(place):
+    """The folder to name for `place`: the one a hidden folder of oncemore's own is in (.NAME.oncemore-build,
+    .oncemore-cache), which nobody chose, when it is on the same disk (DECISIONS §514)."""
+    up = place.partition(os.sep + ".")[0]
+    try:
+        return up if up and os.stat(up).st_dev == os.stat(place).st_dev else place
+    except OSError:
+        return place
+
+
 def check(needs, reporter=None):
     """`needs`: [(folder, bytes, what)]. Folders on the same disk are added
     up. Raises OncemoreError (details: problem "no_space", needed, free,
@@ -56,17 +66,17 @@ def check(needs, reporter=None):
             free = shutil.disk_usage(d["folder"]).free
         except OSError:
             continue
-        what = " and ".join(d["what"])
+        what, d["known"] = " and ".join(d["what"]), _known(d["folder"])
         if free < d["needed"]:
             raise OncemoreError(
                 f"not enough free space: {what} need about {gb(d['needed'])} on the disk of "
-                f"{d['folder']}, and {gb(free)} is free",
+                f"{d['known']}, and {gb(free)} is free",
                 hint="Make room on that disk (empty the Trash, remove old builds in output/), "
                      "or choose a media cache folder on another disk (Preferences).",
                 details={"problem": "no_space", "needed": d["needed"], "free": free,
-                         "folder": d["folder"]})
+                         "folder": d["known"]})
         if reporter is not None and free < d["needed"] * (1 + MARGIN):
             reporter.warn(f"little free space: {what} need about {gb(d['needed'])} on the disk "
-                          f"of {d['folder']}, and {gb(free)} is free")
+                          f"of {d['known']}, and {gb(free)} is free")
         out.append({"folder": d["folder"], "needed": d["needed"], "free": free})
     return out

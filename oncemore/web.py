@@ -565,6 +565,11 @@ def export_mp4(project, out, reporter, joined=False, title_ids=None, fast=False,
     except (Cancelled, KeyboardInterrupt):
         shutil.rmtree(work, ignore_errors=True)
         raise
+    except BaseException as e:
+        # (as a disc's: a full disk would stay full of what nobody sees; §514)
+        if not keep_work:
+            build._remove_on_failure(work, e)
+        raise
     if not keep_work:
         shutil.rmtree(work, ignore_errors=True)
     return {"mp4": out, "files": files, "titles": len(titles), "joined": joined,

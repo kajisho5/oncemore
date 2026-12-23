@@ -513,6 +513,13 @@ class TestSaid(Page):
             self.assertIn("タイトル「Quiz」の映像 " + reads, told)
             for inside in ("moov", "Invalid data", "0x"):
                 self.assertNotIn(inside, told)
+            # (an MP4 that failed leaves nothing hidden behind)
+            page.select_option("#bformat", "mp4")
+            page.evaluate("S.job = null; S.jobEvents = []; renderSidebar()")
+            page.click("#start")
+            page.locator(".result-err").wait_for(timeout=600_000)
+            self.assertIn("タイトル「Quiz」の映像 " + reads, page.inner_text(".result-err"))
+            self.assertEqual([d for d, _, _ in os.walk(os.path.join(self.dir, "output")) if d.endswith(".work")], [])
             # the subtitles, once the recordings are there
             page.evaluate("""commit((p) => { p.titles[1].clips[1].source = p.titles[3].source = 'media/two.mp4';
                 delete p.menus[1].background_video; delete p.menus[0].buttons[0].transition; })""")
@@ -682,6 +689,29 @@ class TestBuild(Page):
                         self.assertIn(says, told)
                         for inside in ("oncemore の中で", "Traceback", ".MYDISC"):
                             self.assertNotIn(inside, told)
+            self.assertEqual(self.errors, [])
+
+    def test_a_full_disk(self):
+        # (the Rust engine reads $ONCEMORE_TEST_FREE_SPACE; the Python one's question is answered here)
+        free, usage = 2_000_000, shutil._ntuple_diskusage
+        for patch in (unittest.mock.patch.dict(os.environ, ONCEMORE_TEST_FREE_SPACE=str(free)),
+                      *([] if test_gui.ENGINE else [unittest.mock.patch("shutil.disk_usage", lambda path: usage(0, 0, free))])):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.server = test_gui.GuiServer(self.dir)
+        self.addCleanup(self.server.close)
+        os.makedirs(os.path.join(self.dir, ".oncemore-cache"), exist_ok=True)
+        with sync_playwright() as p:
+            page = self.page(p)
+            page.click("[data-lt=build]")
+            told = self.start(page)
+            self.assertRegex(told, re.escape(f"空き容量が足りません。{self.dir}") + r"(/output)? のあるディスクに約[\d.]+ MiB必要ですが、空きは1.9 MiBです。")
+            self.assertIn("ゴミ箱を空にする", told)
+            self.assertNotRegex(told, r"/\.|Trash")
+            # a file brought in: the same sentence
+            page.evaluate("void uploadFiles([new File([new Uint8Array(3e6)], 'big.mp4')])")
+            until(page, "!Object.keys(S.uploads).length")
+            self.assertEqual(self.said, [f"空き容量が足りません。{self.dir}/media のあるディスクに約2.9 MiB必要ですが、空きは1.9 MiBです。"])
             self.assertEqual(self.errors, [])
 
 

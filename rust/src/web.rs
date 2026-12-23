@@ -926,9 +926,12 @@ pub fn export_mp4(
     let r = export_steps(e, p, &out, rep, ins, joined, &titles, fast, &work);
     let files = match r {
         Ok(f) => f,
-        Err(err) => {
+        Err(mut err) => {
             if err.kind == "Cancelled" {
                 pyos::rmtree(&work);
+            } else if !keep_work {
+                // (as a disc's: a full disk would stay full of what nobody sees; §514)
+                remove_on_failure(&mut |d| e.t.host.mkdtemp(d), &work, &mut err);
             }
             return Err(err);
         }
