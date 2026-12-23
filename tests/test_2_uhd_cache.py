@@ -1,8 +1,13 @@
-"""The names of the cache's entries (DECISIONS §504): an encode is kept under a name that has the text of the modules that made it in it, so
-that a fault put right in one of them does not leave its old pictures in people's caches."""
+"""The names of the cache's entries (DECISIONS §504, §531): an encode is kept under a name with the recipe's number in it, and the number is
+looked at when one of the modules that make it changed, so that a fault put right in one of them does not leave its old pictures in people's
+caches."""
 import os
 import re
+import sys
 import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import recipe  # noqa: E402
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rust", "src")
 
@@ -32,9 +37,7 @@ def calls(module):
 
 class Names(unittest.TestCase):
     def test_what_makes_a_picture_is_in_the_name(self):
-        with open(os.path.join(SRC, "prodenv.rs"), encoding="utf-8") as f:
-            body = re.search(r"fn code_signature\(.*?\n    }\n", f.read(), re.S)[0]
-        listed = re.findall(r'include_str!\("(\w+)\.rs"\)', body)
+        listed = recipe.MODULES
         self.assertEqual(len(listed), len(set(listed)))
         self.assertLessEqual({"encode", "menu", "bluray", "bdmenu", "uhd", "bdkind", "look", "titleoverlay"}, set(listed))
         for module in listed:
@@ -42,8 +45,8 @@ class Names(unittest.TestCase):
                 if name in listed or name in NO_PICTURE:
                     continue
                 with self.subTest(module=module, calls=name):
-                    self.assertIn(name, ONLY, f"{module}.rs uses {name}.rs ({', '.join(sorted(what))}), which code_signature in prodenv.rs does not list")
-                    self.assertLessEqual(what, ONLY[name], f"{module}.rs uses more of {name}.rs, which code_signature in prodenv.rs does not list")
+                    self.assertIn(name, ONLY, f"{module}.rs uses {name}.rs ({', '.join(sorted(what))}), which MODULES in tools/recipe.py does not list")
+                    self.assertLessEqual(what, ONLY[name], f"{module}.rs uses more of {name}.rs, which MODULES in tools/recipe.py does not list")
 
 
 if __name__ == "__main__":

@@ -469,6 +469,13 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
     }
 }
 
+/// What the cache keeps is named after this, not after the program: an update throws no encoded video away (§531).
+/// Raised when the same project gives other bytes, which `tools/recipe.py` finds out.
+pub const RECIPE: &str = "2.0";
+/// The versions before it that encoded titles the same way: what they kept is used again. (The signature 1.6.33,
+/// 1.6.34 and 1.6.35 have in common.) Emptied when RECIPE is raised.
+pub const SAME_ENCODES: [&str; 1] = ["902373393aaf704a"];
+
 impl Env for ProdEnv<'_, '_> {
     fn call(&mut self, name: &str, args: Json) -> Result<Json> {
         let r = self.dispatch(name, &args);
@@ -494,17 +501,7 @@ impl Env for ProdEnv<'_, '_> {
         }
     }
     fn code_signature(&mut self) -> String {
-        // (the encoding modules' own text, as build._code_signature: here
-        // the Rust modules', so the two never share a cache entry)
-        let mut h = crate::sha256::Sha256::new();
-        for text in [include_str!("encode.rs"), include_str!("menu.rs"), include_str!("lpcmfix.rs"), include_str!("bluray.rs"),
-                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"), include_str!("pipe.rs"),
-                     include_str!("bdfit.rs"), include_str!("uhd.rs"), include_str!("bdkind.rs"), include_str!("look.rs"), include_str!("titleoverlay.rs"),
-                     include_str!("captions.rs"), include_str!("h264disc.rs"), include_str!("psd.rs"), include_str!("png4.rs"), include_str!("typeset.rs"),
-                     include_str!("fontfaces.rs"), include_str!("kept.rs"), include_str!("symbols.rs"), include_str!("linkfx.rs"), include_str!("navigation.rs"), include_str!("soundmix.rs"), include_str!("fades.rs")] {
-            h.update(text.as_bytes());
-        }
-        h.hex()[..16].to_string()
+        RECIPE.to_string()
     }
     fn slideshow_code(&mut self) -> String {
         slideshow_code()
