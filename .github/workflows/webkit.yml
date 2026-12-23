@@ -39,6 +39,8 @@ jobs:
               var web: WKWebView!
               var said: [String] = []
               var loaded: (() -> Void)?
+              var pick: String?
+              var pickWait = 0.0
 
               func applicationDidFinishLaunching(_ n: Notification) {
                   let conf = WKWebViewConfiguration()
@@ -154,6 +156,9 @@ jobs:
                            "system": ProcessInfo.processInfo.operatingSystemVersionString]
                       }
                       out(a)
+                  case "pick":
+                      onMain { self.pick = c["file"] as? String; self.pickWait = self.num(c, "wait", 0) }
+                      out(true)
                   case "quit":
                       out(true)
                       exit(0)
@@ -174,7 +179,8 @@ jobs:
               }
               func webView(_ w: WKWebView, runOpenPanelWith p: WKOpenPanelParameters, initiatedByFrame f: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
                   said.append("open panel")
-                  completionHandler(nil)
+                  guard let f = pick, !f.isEmpty else { return completionHandler(nil) }
+                  DispatchQueue.main.asyncAfter(deadline: .now() + pickWait) { completionHandler([URL(fileURLWithPath: f)]) }
               }
           }
 
@@ -446,10 +452,65 @@ jobs:
               s.close()
 
 
+          @section
+          def effects_app(wk):
+              """Which drags may drop: every effectAllowed with every dropEffect, dragged with a real mouse."""
+              for allowed in (None, "link", "copy", "copyLink", "linkMove", "copyMove", "move", "all"):
+                  got = []
+                  for effect in (None, "link", "copy", "move"):
+                      wk(do="open", html=SMALL)
+                      wk.js("window.__d = []; a.ondragstart = (e) => { e.dataTransfer.setData('text/plain', 'x'); %s }; b.ondragover = (e) => { e.preventDefault(); %s }; b.ondrop = (e) => { e.preventDefault(); __d.push('drop ' + e.dataTransfer.getData('text/plain')); }; a.ondragend = (e) => __d.push('end ' + e.dataTransfer.dropEffect); 1"
+                            % (f"e.dataTransfer.effectAllowed = '{allowed}';" if allowed else "", f"e.dataTransfer.dropEffect = '{effect}';" if effect else ""))
+                      wk.drag((80, 50), (360, 50)); time.sleep(0.8); got.append(f"{effect}: {wk.js('JSON.stringify(__d)')}")
+                  say("effectAllowed", allowed, "|", " | ".join(got))
+
+
+          @section
+          def coords_playwright():
+              """Where a press at a fraction of a pixel arrives."""
+              with sync_playwright() as p:
+                  b = p.webkit.launch(); pg = b.new_page(viewport={"width": 1200, "height": 700}); pg.set_content(SMALL)
+                  pg.evaluate("window.__c = []; for (const t of ['pointerdown', 'mousedown', 'click']) window.addEventListener(t, (e) => __c.push(t + ' ' + e.clientX + ',' + e.clientY + ' ' + e.target.id), true)")
+                  for at in ((80.7, 230.9), (965.6964, 307.9129), (20.4, 200.2), (19.9, 199.9)):
+                      pg.mouse.click(*at); say(at, pg.evaluate("__c.splice(0)"), "elementFromPoint:", pg.evaluate("([x, y]) => document.elementFromPoint(x, y)?.id", list(at)))
+                  b.close()
+
+
+          @section
+          def drags_app(wk):
+              """The app's own drags with a real mouse, as they are and with copy in place of link."""
+              act = lambda: wk.js("JSON.stringify([S.project.menus[0].buttons.map((b) => b.action), S.project.disc.first_play, S.project.titles.map((x) => x.end_action || null)])")
+              mid = lambda q, dx=None: (lambda r: (r["x"] + (r["width"] / 2 if dx is None else dx), r["y"] + r["height"] / 2))(wk.js(f"JSON.stringify(document.querySelector({json.dumps(q)}).getBoundingClientRect())"))
+              for copy in (False, True):
+                  s = sample(); say("== link as the page says it" if not copy else "== copy in its place")
+                  wk(do="open", url=f"{s.base}/#token={s.app.token}"); say(wk.until("document.querySelector('.nav-item[data-view=title][data-id=t2]')"))
+                  if copy: wk.js("""(() => { for (const [k, v] of [["dropEffect", "copy"], ["effectAllowed", "copyLink"]]) { const d = Object.getOwnPropertyDescriptor(DataTransfer.prototype, k); Object.defineProperty(DataTransfer.prototype, k, { get: d.get, set(x) { d.set.call(this, x === "link" ? v : x); } }); } })();1""")
+                  wk.js("document.querySelector('.nav-item[data-view=menu][data-id=main]').click();1"); time.sleep(2); say("before", act())
+                  wk.drag(mid(".nav-item[data-view=title][data-id=t2]", 60), mid(".stage .el.button[data-i='0']"), steps=20); time.sleep(1.5); say("title row onto button 0:", act())
+                  wk.click(*mid(".stage .el.button[data-i='1']")); time.sleep(0.6); say("the first press after it, on button 1: chosen", wk.js("JSON.stringify(S.element)"))
+                  wk.click(*mid(".stage .el.button[data-i='1']")); time.sleep(0.6); say("the second: chosen", wk.js("JSON.stringify(S.element)"))
+                  r = wk.js("JSON.stringify(document.querySelector('.stage').getBoundingClientRect())")
+                  wk.drag(mid(".nav-item[data-view=title][data-id=t1]", 60), (r["x"] + r["width"] * 0.8, r["y"] + r["height"] * 0.12), steps=20); time.sleep(1.5); say("title row onto an empty part of the menu:", act())
+                  wk.click(5, 5); wk.js("select('flow');1"); time.sleep(2)
+                  wk.drag(mid(".nav-item[data-view=title][data-id=t2]", 60), mid("#flow g.node[data-node=fp]"), steps=20); time.sleep(1.5); say("title row onto First play in the flowchart:", act())
+                  wk.click(5, 5); wk.js("select('menu', 'main');1"); time.sleep(1.5)
+                  n = wk.js("S.project.titles.length"); wk.drag(mid(".media-item[data-media='media/sample_b.mp4']", 60), (r["x"] + r["width"] * 0.8, r["y"] + r["height"] * 0.3), steps=20); time.sleep(2); say("a video onto the menu: titles", n, "->", wk.js("S.project.titles.length"), act())
+                  say("shot", wk(do="shot", file=f"{OUT}/drags-{'copy' if copy else 'link'}.png")); s.close()
+
+
+          @section
+          def files_app(wk):
+              """A file field that is in no page, as the app's Import makes it: does it hear its file once memory has been tidied?"""
+              f = os.path.join(OUT, "a.txt"); open(f, "w").write("a"); wk(do="pick", file=f, wait=4)
+              wk(do="open", html=SMALL)
+              wk.js("btn.onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.onchange = () => { window.__got = [...i.files].map((x) => x.name); }; i.click(); let k = 0; window.__g = setInterval(() => { let z = []; for (let n = 0; n < 200; n++) z.push(new Array(20000).fill(n)); window.__junk = z.length; }, 50); }; 1")
+              wk.click(470, 310); time.sleep(7); say("said", wk(do="said"), "got", wk.js("JSON.stringify(window.__got || null)")); wk.js("clearInterval(window.__g);1"); wk(do="pick", file="", wait=0)
+
+
           if __name__ == "__main__":
               want = sys.argv[1:]
-              parts = {f.__name__: f for f in (small_playwright, times_playwright, flowline_playwright, whip_playwright, pressed_playwright)}
-              apps = {f.__name__: f for f in (small_app, times_app, whip_app)}
+              parts = {f.__name__: f for f in (small_playwright, times_playwright, flowline_playwright, whip_playwright, pressed_playwright, coords_playwright)}
+              apps = {f.__name__: f for f in (small_app, times_app, whip_app, effects_app, drags_app, files_app)}
               if WK and os.path.exists(WK) and (not want or any(w in apps for w in want)):
                   wk = Wk()
                   for n, f in apps.items():
@@ -460,7 +521,7 @@ jobs:
           PY
           swiftc -O "$D/wk.swift" -o "$D/wk" || true
           export WK="$D/wk" ASK_OUT="$D/out" ONCEMORE_TEST_ENGINE="$PWD/rust/target/debug/oncemore-core" ONCEMORE_TEST_BROWSER=webkit
-          python "$D/ask.py" 
+          python "$D/ask.py" effects_app drags_app files_app coords_playwright
       - uses: actions/upload-artifact@v6
         if: always()
         with:
