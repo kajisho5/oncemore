@@ -1,0 +1,29 @@
+name: try
+on: {push: {branches: ['claude/try-*']}}
+permissions: {contents: read}
+jobs:
+  try:
+    name: try ${{ matrix.i }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy: {fail-fast: false, matrix: {include: [{"i": 0, "c": "ZWNobyBJaUlpVjJoaGRDQjBhR1VnZEdocGJtZHpJR0Z5WlNCMGFHRjBJSFJvWlNCbWFYSnpkQ0JYWldKTGFYUWdjblZ1SUd4cGMzUmxaQ0FvZEdobGFYSWdkR0ZuY3lrc0lHRnVaQ0IzYUdWeVpTQjBhR1VnZEdsdFpTQnZaaUJoSUhacFpYY2daMjlsY3k0aUlpSUthVzF3YjNKMElHOXpMQ0J6ZVhNc0lIUnBiV1VLYzNsekxuQmhkR2d1YVc1elpYSjBLREFzSUc5ekxtZGxkR04zWkNncEtRcG1jbTl0SUhSbGMzUnpJR2x0Y0c5eWRDQndjbVZ6YzE5aGJHd0tabkp2YlNCd2JHRjVkM0pwWjJoMExuTjVibU5mWVhCcElHbHRjRzl5ZENCemVXNWpYM0JzWVhsM2NtbG5hSFFLWTJ4aGMzTWdWQ2h3Y21WemMxOWhiR3d1VUhKbGMzTmxaQ2s2Q2lBZ0lDQmtaV1lnWVdSa1EyeGxZVzUxY0NoelpXeG1MQ0FxWVNrNklIQmhjM01LVkM1elpYUlZjRU5zWVhOektDazdJSFFnUFNCVUtDa0tkMmwwYUNCemVXNWpYM0JzWVhsM2NtbG5hSFFvS1NCaGN5QndPZ29nSUNBZ1lpd2djU0E5SUhRdWNISmxjM05sY2lod0tUc2djR2NnUFNCeExuQmhaMlVLSUNBZ0lHWnZjaUIyYVdWM0lHbHVJQ2dpYldGcGJpSXNJQ0pwYldGblpTSXNJQ0p6WldOdmJtUWlMQ0FpWTJodFpXNTFJaXdnSW1KMWRIUnZiaUlwT2dvZ0lDQWdJQ0FnSUhFdVpuSmxjMmdvY0hKbGMzTmZZV3hzTGxaSlJWZFRXM1pwWlhkZExDQTFNREFzSUZSeWRXVXBDaUFnSUNBZ0lDQWdabTl5SUdrZ2FXNGdjR2N1WlhaaGJIVmhkR1VvY0hKbGMzTmZZV3hzTGxORlJVNHNJRnR3Y21WemMxOWhiR3d1VVZWSlJWUXNJQ0lpSUdsbUlIWnBaWGNnYVc0Z2NISmxjM05mWVd4c0xsZElUMHhGSUdWc2MyVWdjSEpsYzNOZllXeHNMa1ZXUlZKWlYwaEZVa1ZkS1RvS0lDQWdJQ0FnSUNBZ0lDQWdhV1lnYVZzaWEyVjVJbDB1Wlc1a2MzZHBkR2dvSW14aFltVnNMbVpwWld4a0lENGdhVzV3ZFhRaUtTQnZjaUFpWTNObGRDQStJR2x1Y0hWMElpQnBiaUJwV3lKclpYa2lYVG9LSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJSEJ5YVc1MEtIWnBaWGNzSUdsYkltdGxlU0pkTENCcFd5SjRJbDBzSUdsYklua2lYU3dnSW5Oc2FXUmxjaUlnYVdZZ2FWc2ljMnhwWkdWeUlsMGdaV3h6WlNBaUlpd2djR2N1WlhaaGJIVmhkR1VvSWloeEtTQTlQaUJrYjJOMWJXVnVkQzV4ZFdWeWVWTmxiR1ZqZEc5eUtIRXBMbTkxZEdWeVNGUk5UQzV6YkdsalpTZ3dMQ0F5TWpBcElpd2dhVnNpY0dGMGFDSmRLU3dnWm14MWMyZzlWSEoxWlNrS0lDQWdJSEJ5WlhOeklEMGdjUzV3Y21WemN6c2diaUE5SUhzaWNISmxjM05sWkNJNklEQXNJQ0poWjJGcGJpSTZJREFzSUNKdmNHVnVaV1FpT2lBd2ZUc2diM0JsYm1Wa0lEMGdjUzV2Y0dWdUNpQWdJQ0JrWldZZ1kyOTFiblJsWkNocExDQXFZU3dnS2lwcktUb0tJQ0FnSUNBZ0lDQnlJRDBnY0hKbGMzTW9hU3dnS21Fc0lDb3FheWs3SUc1YkluQnlaWE56WldRaVhTQXJQU0F4Q2lBZ0lDQWdJQ0FnYVdZZ2NpQnBjeUJHWVd4elpUb2dibHNpWVdkaGFXNGlYU0FyUFNBeE95QndjbWx1ZENnaUlDQWdibThnWVc1emQyVnlJR0YwSUdacGNuTjBPaUlzSUdsYkltdGxlU0pkTENCcFd5SjNiM0prY3lKZExDQm1iSFZ6YUQxVWNuVmxLUW9nSUNBZ0lDQWdJSEpsZEhWeWJpQnlDaUFnSUNCa1pXWWdjbVZ2Y0dWdVpXUW9LVG9nYmxzaWIzQmxibVZrSWwwZ0t6MGdNVHNnYjNCbGJtVmtLQ2tLSUNBZ0lIRXVjSEpsYzNNc0lIRXViM0JsYmlBOUlHTnZkVzUwWldRc0lISmxiM0JsYm1Wa0NpQWdJQ0JtYjNJZ2RtbGxkeUJwYmlBb0ltMWhhVzRpTENBaWMyVmpiMjVrSWl3Z0luUXhJaWs2Q2lBZ0lDQWdJQ0FnWm05eUlHc2dhVzRnYmpvZ2JsdHJYU0E5SURBS0lDQWdJQ0FnSUNCeklEMGdkR2x0WlM1MGFXMWxLQ2s3SUdadmRXNWtMQ0JrWldGa0lEMGdjUzVrWldGa0tIWnBaWGNwT3lCd2NtbHVkQ2gyYVdWM0xDQnNaVzRvWm05MWJtUXBMQ0FpZEdocGJtZHpJaXdnYml3Z2NtOTFibVFvZEdsdFpTNTBhVzFsS0NrZ0xTQnpLU3dnSW5NaUxDQm1iSFZ6YUQxVWNuVmxLUW9nSUNBZ2IzTXVYMlY0YVhRb01Da0sgfCBiYXNlNjQgLWQgPiAvdG1wL3doYXQyLnB5OyBPTkNFTU9SRV9URVNUX0VOR0lORT0kRSBweXRob24gL3RtcC93aGF0Mi5weSAyPiYx"}, {"i": 1, "c": "cHl0aG9uIHRvb2xzL3Rlc3RfcGFydC5weSAtLXNsb3cgLS1lbmdpbmUgJEUgdGVzdHMudGVzdF9jbGFzc2ljX2Zsb3cgdGVzdHMudGVzdF93ZWJraXRfNTA3IHRlc3RzLnRlc3RfZ3VpLlRlc3RHdWlCcm93c2VyLnRlc3RfbXlfc3R5bGVzIHRlc3RzLnRlc3RfcHJvamVjdF90ZW1wbGF0ZXM7IHB5dGhvbiB0b29scy90ZXN0X3BhcnQucHkgLS1zbG93IHRlc3RzLnRlc3RfY2xhc3NpY19mbG93IHRlc3RzLnRlc3Rfd2Via2l0XzUwNw=="}]}}
+    steps:
+      - uses: actions/checkout@v6
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.11"}
+      - name: ready
+        run: |
+          again() { for i in 1 2 3; do sudo timeout -k 10 300 "$@" && return; sudo dpkg --configure -a; done; return 1; }
+          python -m pip install -q playwright==1.56.0
+          (python -m playwright install chromium > /tmp/a 2>&1 || cat /tmp/a) & a=$!
+          (cd rust && CARGO_PROFILE_DEV_DEBUG=0 cargo build > /tmp/b 2>&1 || { tail -60 /tmp/b; exit 1; }) & b=$!
+          (again apt-get update && again apt-get install -y --no-install-recommends ffmpeg genisoimage xorriso dvdauthor libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk && python -m playwright install-deps chromium) > /tmp/c 2>&1 || { tail -30 /tmp/c; exit 1; }
+          wait $a; wait $b
+      - name: go
+        run: |
+          export E="$PWD/rust/target/debug/oncemore-core"; export ONCEMORE_RUST_BIN="$E"
+          echo "=====BEGIN"; code=0; bash -c "$(echo '${{ matrix.c }}' | base64 -d)" 2>&1 || code=$?; echo "=====END exit $code"; exit $code
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with: {name: "give-${{ matrix.i }}", path: /tmp/give, if-no-files-found: ignore}
