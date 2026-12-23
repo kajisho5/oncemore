@@ -788,6 +788,13 @@ const I18N = {
     // 2.0 check
     // 2.0 reopen
     // 2.0 encode
+    bd_fit: "Use the whole disc for picture quality",
+    bd_fit_hint: "For a long disc: the busiest scenes get up to 40 Mbit/s, and when the titles do not all fit they are encoded a second time to fit. That takes up to about twice as long. A short disc has the best rate throughout and is made in one go.",
+    fit_long: "The busiest scenes get up to 40 Mbit/s. If it does not all fit, the titles are encoded a second time to fit; that takes up to about twice as long.",
+    fit_offer: "This disc has room for a better picture.", fit_use: "Use the whole disc",
+    fit_fast: "A fast build is made in one go, so it does not use the whole disc.",
+    step_fit: "Second pass of “{i}”", fit_second: "Second pass: {a} GB made to fit {b} GB",
+    rt_peak: "The line at the top: the most the busiest scenes may use ({m} Mbit/s)",
     // 2.0 avchd
     // 2.0 uhd
     // 2.0 speed
@@ -1568,6 +1575,13 @@ const I18N = {
     // 2.0 check
     // 2.0 reopen
     // 2.0 encode
+    bd_fit: "ディスクの容量を画質にいっぱい使う",
+    bd_fit_hint: "長いディスク向けです。動きの激しい場面には最大 40 Mbit/s を使い、全部入りきらないときは、入るようにもう一度エンコードします。そのときの時間は最大で約 2 倍です。短いディスクは、はじめから最高のレートで 1 回で作ります。",
+    fit_long: "動きの激しい場面には最大 40 Mbit/s を使います。全部入りきらないときは、入るようにもう一度エンコードします。そのときの時間は最大で約 2 倍です。",
+    fit_offer: "このディスクには、もっと高画質で入れる余裕があります。", fit_use: "ディスクをいっぱいまで使う",
+    fit_fast: "高速ビルドは 1 回で作るため、ディスクいっぱいまでは使いません。",
+    step_fit: "「{i}」の 2 回目のエンコード", fit_second: "2 回目：{a} GB を {b} GB に収めます",
+    rt_peak: "上の線は、動きの激しい場面が使える上限です（{m} Mbit/s）",
     // 2.0 avchd
     // 2.0 uhd
     // 2.0 speed
@@ -1742,6 +1756,8 @@ const SAID_JA = [
   // 2.0 check
   // 2.0 reopen
   // 2.0 encode
+  [/^\s*Everything fits: no second pass$/, () => "全部入りました。2 回目のエンコードは不要です。"],
+  [/^\s*More than the disc holds: the build encodes the titles a second time, to fit$/, () => "ディスクに入る量を超えているので、ビルドのときに、入るようにもう一度エンコードします。"],
   // 2.0 avchd
   // 2.0 uhd
   // 2.0 speed
@@ -2766,12 +2782,13 @@ function refreshEncodeStatus() {
   clearTimeout(S.encTimer);
   S.encTimer = setTimeout(async () => {
     // (a Blu-ray project's titles too: Transcode now makes them as its build does; §234)
-    if (!P() || S.check?.issues?.length) { S.encStatus = null; if (!P() || S.leftTab !== "build") renderSidebar(); return; }
+    if (!P() || S.check?.issues?.length) { S.encStatus = null; S.encPlan = null; if (!P() || S.leftTab !== "build") renderSidebar(); return; }
     // (the project as saved, when the page has nothing more: the server reads
     // its own file, not the whole project sent again after each save; §297)
     const saved = S.saveState === "saved" && !S.saving && !S.saveProblem;
-    try { S.encStatus = (await api("/api/encode_status", { method: "POST", body: saved ? { dir: S.dir } : { project: S.project } })).titles; }
-    catch (e) { S.encStatus = null; }
+    try { const r = await api("/api/encode_status", { method: "POST", body: saved ? { dir: S.dir } : { project: S.project } }); S.encStatus = r.titles; S.encPlan = r.plan; }
+    catch (e) { S.encStatus = null; S.encPlan = null; }
+    fitLineDraw();
     // (the Build panel shows none of it: left as it is, with what is typed there; §260)
     if (S.leftTab !== "build") renderSidebar();
   }, 800);
@@ -3839,7 +3856,7 @@ function renderWelcome(m) {
   for (const r of document.querySelectorAll("input[name=np-mode]")) r.onchange = () => { $("#np-tx").textContent = tx(); };
   const go = async (sample) => {
     let r;
-    try { r = await api("/api/new", { method: "POST", body: { sample, label: $("#np-label").value, standard: $("#np-std").value, aspect: $("#np-aspect").value, format: mode() } }); }
+    try { r = await api("/api/new", { method: "POST", body: { sample, label: $("#np-label").value, standard: $("#np-std").value, aspect: $("#np-aspect").value, format: mode(), ...newFit() } }); }
     catch (e) { alert(errText(e)); return; }
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (sample === "testdisc") alert(t("testdisc_done", { path: S.dir }));
@@ -3865,7 +3882,7 @@ function renderWelcome(m) {
   $("#np-from-template").onclick = async () => {
     let r;
     const v = $("#np-template").value, label = $("#np-label").value.trim() === "MY_DISC" ? "" : $("#np-label").value;
-    const body = v.startsWith("preset:") ? { preset: v.slice(7), label, standard: $("#np-std").value, aspect: $("#np-aspect").value }
+    const body = v.startsWith("preset:") ? { preset: v.slice(7), label, standard: $("#np-std").value, aspect: $("#np-aspect").value, ...newFit() }
       : { template: v, label };
     try { r = await api("/api/new", { method: "POST", body }); }
     catch (e) { alert(errText(e)); return; }
@@ -3952,8 +3969,8 @@ async function quickDiscRun(o) {
   try {
     // 1. the project, as File > New project makes it (a preset's, or OK's)
     step("qd_step_project");
-    const r = await api("/api/new", { method: "POST", body: o.preset ? { preset: o.preset, standard: o.standard, aspect: o.aspect }
-      : { standard: o.standard, aspect: o.aspect, format: o.format } });
+    const r = await api("/api/new", { method: "POST", body: o.preset ? { preset: o.preset, standard: o.standard, aspect: o.aspect, ...newFit() }
+      : { standard: o.standard, aspect: o.aspect, format: o.format, ...newFit() } });
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (full("titles", o.files.length - 1)) return stop(limitText("titles"));
     // 2. the files, brought in as a drop brings them
@@ -4041,6 +4058,7 @@ function renderDisc(m) {
       ${bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
       <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>
       <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="1" max="51" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>
+      ${fitFieldHtml(d)}
       <label class="field"><span>${t("bd_end_black")}</span><input type="number" data-k="bluray.end_black" min="0" step="1" style="width:90px" value="${d.bluray?.end_black ?? ""}" placeholder="8"><div class="hint">${esc(t("bd_end_black_hint"))}</div></label>
       <label class="field"><span></span><label><input type="checkbox" id="bd-hw" data-k="bluray.hardware_encoder" ${d.bluray?.hardware_encoder ? "checked" : ""}> ${t("bd_hw")}</label><div class="hint">${esc(t("bd_hw_hint"))}</div></label>` :
       `<label class="field"><span>${t("target")}</span>${selectHtml("target", [["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]], d.target || "DVD5")}</label>
@@ -4172,6 +4190,7 @@ function renderDisc(m) {
       if (p.disc.bluray && !Object.keys(p.disc.bluray).length) delete p.disc.bluray;
     },
   });
+  if ($("#bd-fit")) $("#bd-fit").onchange = (e) => setFit(e.target.checked);
   $("#disc-levels").onclick = soundLevelsBox;
   $("#rom-files").onchange = (e) => commit((p) => {
     const list = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -8943,7 +8962,8 @@ function budgetHtml(s) {
 function rateTimelineHtml(s) {
   const ts = s.budget.titles, total = ts.reduce((a, x) => Math.max(a, (x.start ?? 0) + x.seconds), 0);
   if (!(total > 0)) return "";
-  const W = 1000, H = 120, top = Math.max(...ts.map((x) => x.video_bps + x.audio_bps), s.video_bps) * 1.15;
+  const peak = s.title_peak || 0;       // (a scene may have more than the average: §501)
+  const W = 1000, H = 120, top = Math.max(...ts.map((x) => x.video_bps + x.audio_bps), s.video_bps, peak) * 1.15;
   const X = (sec) => (sec / total) * W, Y = (bps) => H - (bps / top) * H;
   const info = Object.fromEntries(s.titles.map((x) => [x.id, x]));
   const bars = ts.map((x, i) => {
@@ -8955,8 +8975,8 @@ function rateTimelineHtml(s) {
   }).join("");
   return `<div class="rate-timeline"><div class="muted">${esc(t("rt_heading"))}</div>
     <svg id="rate-timeline" viewBox="0 -2 ${W} ${H + 10}" preserveAspectRatio="none" role="img" aria-label="${esc(t("rt_heading"))}">${bars}
-      <line class="rt-avg" x1="0" x2="${W}" y1="${Y(s.video_bps).toFixed(1)}" y2="${Y(s.video_bps).toFixed(1)}"/></svg>
-    <div class="rt-axis mono muted"><span>0:00:00</span><span>${esc(t("rt_scale", { m: (top / 1e6).toFixed(1) }))}</span><span>${fmtTime(total, false)}</span></div></div>`;
+      <line class="rt-avg" x1="0" x2="${W}" y1="${Y(s.video_bps).toFixed(1)}" y2="${Y(s.video_bps).toFixed(1)}"/>${peak ? `<line class="rt-peak" x1="0" x2="${W}" y1="${Y(peak).toFixed(1)}" y2="${Y(peak).toFixed(1)}"/>` : ""}</svg>
+    <div class="rt-axis mono muted"><span>0:00:00</span><span>${esc(t("rt_scale", { m: (top / 1e6).toFixed(1) }))}</span><span>${fmtTime(total, false)}</span></div>${peak ? `<div class="muted">${esc(t("rt_peak", { m: (peak / 1e6).toFixed(0) }))}</div>` : ""}</div>`;
 }
 // (jobOnly: a job's progress, from its polling: only the buttons at the top
 // and the job's cards are drawn again, so what is being typed or chosen in
@@ -8998,8 +9018,8 @@ function renderBuild(m, jobOnly = false) {
     const unknown = !done && !failed && f === undefined && ["burn", "wait"].includes(s.step);
     const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
     // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
-    const item = s.item == null ? "" : s.step === "encode" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
-    const label = I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
+    const item = s.item == null ? "" : s.step === "encode" || s.step === "fit" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
+    const label = s.step === "fit" && s.item == null ? fitStepText(s) : I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
     // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
     const more = !done && !failed && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
     return `<li${failed ? ' class="step-failed"' : ""}><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${failed ? "✕" : done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
@@ -9064,6 +9084,7 @@ function renderBuild(m, jobOnly = false) {
       <div class="frow"><span class="fl"></span><span class="hint mono" id="outpath" ${seen("out", "seen_out", "", outputDir())}>${esc(outputDir())}</span></div></fieldset>
     <fieldset class="group"><legend>${t("settings")}</legend>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="fast" ${S.buildFast ? "checked" : ""}> ${t("fast")}</span></label>
+      <div id="fit-box"></div>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="nocache" ${S.buildNoCache ? "checked" : ""}> ${t("no_cache")}</span></label>
       <div class="frow"><span class="fl"></span><span class="hint" id="fast-hint">${esc(t("fast_cache_hint"))}</span></div>
       <label class="frow"><span class="fl">${t("start_at")}</span><input type="time" id="build-at" value="${esc(S.buildAt || "")}"></label>
@@ -9102,7 +9123,8 @@ function renderBuild(m, jobOnly = false) {
   $("#outfolder").onchange = (e) => commit(() => { const v = e.target.value.trim(); if (!v || v === "output") delete d.output_folder; else d.output_folder = v; });
   if ($("#burnspeed")) $("#burnspeed").onchange = (e) => commit(() => { const v = e.target.value; if (v === "__none__") delete d.burn_speed; else d.burn_speed = v === "max" ? "max" : Number(v); });
   m.querySelectorAll("input[name=mp4kind]").forEach((r) => (r.onchange = () => { S.mp4Joined = r.value === "joined"; }));
-  $("#fast").onchange = (e) => (S.buildFast = e.target.checked);
+  fitLineDraw();
+  $("#fast").onchange = (e) => { S.buildFast = e.target.checked; fitLineDraw(); };
   $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);
   $("#build-at").onchange = (e) => (S.buildAt = e.target.value);     // (this start only, not saved: §233)
   bindQueue();
@@ -10015,6 +10037,34 @@ function applyTheme() {
 // ---------------------------------------------------------------- 2.0: reopen
 
 // ---------------------------------------------------------------- 2.0: encode
+
+// a long Blu-ray that uses the whole disc (disc.bluray.fit; DECISIONS §501): the Build panel's line, from the plan that
+// came with the titles' status (S.encPlan)
+function fitLineHtml() {
+  const plan = S.encPlan, b = P().disc.bluray || {};
+  if (!is2() || P().disc.format !== "bluray" || buildFormat() !== "bluray" || !plan || !(plan.video_bps < 40e6)) return "";
+  if (b.fit !== "disc") return `<p class="hint" id="fit-line">${esc(t("fit_offer"))} <button class="small" id="fit-use">${esc(t("fit_use"))}</button></p>`;
+  return `<p class="hint" id="fit-line">${esc(t(S.buildFast ? "fit_fast" : "fit_long"))}</p>`;
+}
+function fitLineDraw() {
+  const box = $("#fit-box");
+  if (!box) return;
+  box.innerHTML = fitLineHtml();
+  if ($("#fit-use")) $("#fit-use").onclick = () => setFit(true);
+}
+// (a new Blu-ray project uses the whole disc)
+const newFit = () => (is2() ? { bluray_fit: "disc" } : {});
+function setFit(on) {
+  commit((p) => {
+    const b = { ...(p.disc.bluray || {}) };
+    if (on) b.fit = "disc"; else delete b.fit;
+    if (Object.keys(b).length) p.disc.bluray = b; else delete p.disc.bluray;
+  });
+}
+// Disc settings: the switch
+const fitFieldHtml = (d) => !is2() ? "" : `<label class="field"><span></span><label><input type="checkbox" id="bd-fit" data-nobind ${d.bluray?.fit === "disc" ? "checked" : ""}> ${esc(t("bd_fit"))}</label><div class="hint">${esc(t("bd_fit_hint"))}</div></label>`;
+// a job's second pass (its step without a title says how much there is to save)
+const fitStepText = (s) => { const x = /([\d.]+) GB made to fit ([\d.]+)/.exec(s.message || ""); return x ? t("fit_second", { a: x[1], b: x[2] }) : s.message; };
 
 // ---------------------------------------------------------------- 2.0: avchd
 
@@ -10952,7 +11002,7 @@ function projectSwitched(r) {
   clearTimeout(S.saveTimer); S.saveTimer = null;     // (nothing of the project left behind is saved into this one)
   applyState(r);
   S.saveState = "saved"; S.saveProblem = null;
-  S.undo = []; S.redo = []; S.probes = {}; S.preview = null; S.encStatus = null; S.job = null; S.jobEvents = [];
+  S.undo = []; S.redo = []; S.probes = {}; S.preview = null; S.encStatus = null; S.encPlan = null; S.job = null; S.jobEvents = [];
   S.buildFormat = null;      // (Build starts on the project's authoring mode)
   S.element = null; S.sels = []; S.clip = null; S.clipItem = null; S.psdWatch = null; S.routing = {};
   // (previews and places that belong to the project left behind)
