@@ -254,10 +254,12 @@ class TestATitleByHand(unittest.TestCase):
         self.drag(self.middle("#sidebar .media-item[data-media='media/sea.png']"), self.middle(".slide.add"))
         until(page, "P().titles[2].slideshow.slides.length === 3")
         self.assertEqual(slides()[2], "media/sea.png")
-        # a title without a recording: the text over the window does not take it away
+        # a title without a recording: the text over the window does not take it away; its subtitles with it, and back
         self.show("t4")
-        self.let_go(self.middle("#slot-drop"), "more.mp4")
-        until(page, "P().titles[3].source?.startsWith('media/more') && S.tl?.id === 't4'")
+        self.let_go(self.middle("#slot-drop"), "more.mp4", "字幕.srt")
+        until(page, "P().titles[3].source?.startsWith('media/more') && P().titles[3].subtitles?.length === 1 && S.tl?.id === 't4'")
+        page.click("#st-undo")
+        until(page, "!P().titles[3].source && !P().titles[3].subtitles && $('#slot-drop')")
         # subtitles, a sound and a list of chapters on the timeline
         self.show("t1")
         until(page, f"{LANE}.length === 2")
