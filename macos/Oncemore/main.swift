@@ -155,6 +155,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         config.userContentController.add(self, name: "oncemoreProject")
         config.userContentController.add(self, name: "oncemoreBusy")
         config.userContentController.add(self, name: "oncemoreNotify")
+        // and whether it is dark or light, for the title bar (§495)
+        config.userContentController.add(self, name: "oncemoreLook")
         // the page hides its own menu bar inside the app (this one has a real one)
         config.applicationNameForUserAgent = "OncemoreApp"
         webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 1400, height: 880), configuration: config)
@@ -168,6 +170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         window.minSize = NSSize(width: 960, height: 600)
         window.delegate = self
         window.contentView = webView
+        setLook("dark")
         window.center()
         window.setFrameAutosaveName("OncemoreMain")
         window.makeKeyAndOrderFront(nil)
@@ -455,6 +458,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
             buildMenu(from: spec)
         } else if message.name == "oncemoreProject", let path = message.body as? String, path.hasPrefix("/") {
             noteProject(URL(fileURLWithPath: path))
+        } else if message.name == "oncemoreLook", let look = message.body as? String {
+            setLook(look)
         } else if message.name == "oncemoreBusy" || message.name == "oncemoreNotify",
                   let text = message.body as? String, let data = text.data(using: .utf8),
                   let info = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
@@ -470,15 +475,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         }
     }
 
+    /// The window in the page's look: its title bar and its dialogs would follow the system, and a dark
+    /// page on a light Mac had a white bar over it. "auto": the window has none of its own, so the page inside
+    /// is told the system's. The ground is the page's (tokens.css, --c-bg-0).
+    func setLook(_ look: String) {
+        window.appearance = look == "auto" ? nil : NSAppearance(named: look == "light" ? .aqua : .darkAqua)
+        window.backgroundColor = NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua
+                ? NSColor(srgbRed: 0xd3 / 255.0, green: 0xd3 / 255.0, blue: 0xd7 / 255.0, alpha: 1)
+                : NSColor(srgbRed: 0x08 / 255.0, green: 0x08 / 255.0, blue: 0x09 / 255.0, alpha: 1)
+        }
+    }
+
     // MARK: messages
 
     func showMessage(_ title: String, _ body: String) {
         let html = """
-        <html><body style="background:#15171c;color:#e6e8ee;font-family:-apple-system,sans-serif;
+        <html><body style="background:#0b0b0d;color:#ededf0;font-family:-apple-system,sans-serif;
         display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
         <div style="text-align:center"><div style="font-size:22px;font-weight:600">
-        <span style="color:#ffd400">◉</span> \(escape(title))</div>
-        <p style="color:#98a0b3">\(escape(body))</p></div></body></html>
+        \(escape(title))</div>
+        <p style="color:#a6a6ad">\(escape(body))</p></div></body></html>
         """
         webView.loadHTMLString(html, baseURL: nil)
     }
@@ -508,14 +525,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         <pre style="background:#000;padding:12px;border-radius:6px">brew install ffmpeg-full</pre>
         """) : ""
         let html = """
-        <html><body style="background:#15171c;color:#e6e8ee;font-family:-apple-system,sans-serif;padding:40px">
-        <h2 style="color:#ff5f6d">\(escape(message))</h2>
+        <html><body style="background:#0b0b0d;color:#ededf0;font-family:-apple-system,sans-serif;padding:40px">
+        <h2 style="color:#ff6b76">\(escape(message))</h2>
         <h3>\(L("What the engine said", "エンジンからのメッセージ"))</h3>
         <pre style="white-space:pre-wrap;background:#000;padding:12px;border-radius:6px" id="reason">\(escape(reason.isEmpty ? L("(nothing)", "（なし）") : reason))</pre>
         \(ffmpeg)
         <p>\(L("Then choose File › Open Project… again.", "そのあと、ファイル › プロジェクトを開く… をもう一度選んでください。"))</p>
         <details><summary>\(L("Full log", "ログ全体"))</summary>
-        <pre style="white-space:pre-wrap;color:#98a0b3;font-size:11px">\(escape(String(detail.suffix(4000))))</pre></details>
+        <pre style="white-space:pre-wrap;color:#a6a6ad;font-size:11px">\(escape(String(detail.suffix(4000))))</pre></details>
         </body></html>
         """
         webView.loadHTMLString(html, baseURL: nil)

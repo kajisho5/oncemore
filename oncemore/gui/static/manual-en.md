@@ -114,9 +114,14 @@ between the default layout, the flowchart, the Project Preview and the build
 layout (⌥⇧1 to ⌥⇧4); *Reset workspace* puts every panel back. The **Window**
 menu brings any panel to the front.
 
+**What is yellow.** A solid yellow button is the next step; there is one at a time,
+and it is grey until it can be pressed. A yellow line or a faint yellow ground is
+what you have chosen. A white ring is where the keyboard is.
+
 **Edit > Preferences…** sets the language (English or Japanese), the
-brightness, the light or dark theme, the skin (*Modern* or *Classic*: mid-grey
-panels and amber timecode) and where the media cache lives.
+brightness, the theme (*Dark*, *Light*, or *Auto*, as the Mac or system has it),
+the skin (*Modern* or *Classic*: mid-grey panels, amber timecode and lower rows)
+and where the media cache lives.
 
 ## Projects and saving {#projects}
 
@@ -1447,6 +1452,13 @@ templates are not inside it either. See [Projects and saving](#projects).
 **Which version do I have?**
 
 Choose **Help > About oncemore**. **Help > Check for Updates…** shows it too.
+
+**How do I get the light or the old look back?**
+
+In *Edit > Preferences…*. *Theme* has *Light*, and *Auto*, which goes with the
+Mac's own appearance. *Skin* has *Classic*, the mid-grey look with blue for what is
+chosen; its rows are lower, so a list shows more of them. Both are kept, and
+neither changes the disc.
 
 **What does the app ask the first time?**
 
