@@ -14263,3 +14263,64 @@ assistant put it away for good, and every press after it met an empty place and 
 too, and the whole panel is pressed.
 
 `python tools/test_part.py --webkit [--engine <oncemore-core>]`, `tests/test_ci_needs.py`.
+
+## 511. What is seen on a menu can be taken hold of, and the menu shown is the disc's
+
+People used 1.6 with a real mouse and keyboard and wrote down what went wrong in the menu editor. 37 things
+were done again by someone else, and each was seen once more before it was repaired.
+
+**The stage was moved, never the disc.** Where the two differed, the discs of projects that exist would have
+changed, and it was the stage that showed something else than it said:
+
+* *What is in front.* The disc draws rectangles, pictures, thumbnails, buttons with a picture, texts and
+  the words of buttons, in this order, and what is turned of the last two after them (`menu.py`). The stage had the
+  thumbnails at the back and every button in front, so a picture laid over a thumbnail, or a picture button
+  over a text, was in front here and behind there. It stacks as the disc does (`layerOf`).
+* *How far apart lines are.* The disc takes it from the font (§197), about 1.45 sizes with many fonts; the
+  stage had 1. A text of four lines that fitted ran out of the picture on the disc. The engine's answer about a font's
+  faces says its line too (`line` of `font_faces`), and the stage sets the lines by it. The words of a button
+  stand on one line on the disc, under a thumbnail on two: so they do on the stage, and Properties says so.
+
+**Bring to front goes as far as it can and says when it cannot.** The project keeps the order within one kind,
+and a new field for an order across the kinds would change how discs are drawn, in both engines: not in a repair.
+The command goes past the next of its own kind that is seen on this page. Where there is none it did nothing
+and said nothing; it says now what lies over what.
+
+**Nothing on a menu is left empty.** A text without words, a button without words, picture and thumbnail, a
+rectangle without a place: each made a project no disc can be made of, with nothing to see on the menu.
+What was there before comes back, and one sentence says so and how to take the thing away (`keepPlace`, `keepSeen`,
+`wordsTyped`). There are six ways to link a button (Properties, two kinds of drop, the pick whip, the
+Flowchart, a title deleted) and only the first took away what the new link cannot have: all go through
+`setLink` now. Places and sizes are kept on the menu's picture, typed or dragged (the disc's format, §310), and of a
+thing dragged into the corner 24 pixels stay in sight: before, a single one did, and it could not be found again.
+
+**A thing is what is drawn of it** (§483, §485), also for what is dropped, for the arrows of the remote, for the
+right-click menu and for the list of what lies under the pointer: a thumbnail or a drawn highlight is its
+button there too. A thumbnail does not turn on the disc; the turn tool says so, where it saved an angle nobody saw.
+A drawn highlight is dragged by itself, as §91 has it, from the first drag on. §484 let the first drag take the
+button along and the next only the shape: the same movement did two things.
+
+**A press right after typing counts.** The field left writes its value, that draws the page anew, and the thing just
+pressed was replaced under the mouse: its click, its drag, its list never came. This was so for everything in the
+window, not only on the menu, and with Tab the focus was lost with the field, so that the next keys went nowhere. The
+value is taken at once; the drawing waits until the press is over (`left`, `drawLeft`), as the answers of the engine
+do since §487. On the menu, where the press begins a drag, it is drawn first and the press goes on to the same thing
+as it is drawn now. The focus stays in the field gone to. ⌘Z there was the project's by accident before (no field had
+the focus); it still is until something is typed in that field, in the Mac app too (`oncemoreIdle`).
+
+**The magnifier keeps the place pressed under the pointer**, and a menu drawn anew stays where it was looked at. A
+zoomed menu wider than the window was squeezed, and its right side was cut off (`.stage { flex: none }`).
+
+**What is dropped is there.** Of several pictures dropped together one came; all are placed now, each a little
+beside the other, and several videos get a button each. Where a menu takes only one (a sound; with Alt, a background) that is said.
+A copy pasted again lies beside the first, and on the page it was pasted on.
+
+**A title of joined videos has its thumbnail at once.** It stayed black, and its small window had no picture, until the
+joined preview was made, which opening the title does. Where a clip starts can be told from the lengths of the files (`clipLayout`).
+
+*Left as it was.* The words stand two or three pixels higher on the disc than on the stage with some fonts. A button with a
+picture and no width is drawn 160 pixels wide here and in the picture's own size there. The Layers list has the kinds in
+groups, not in the order they are drawn in.
+
+`tests/test_menu_editor_511.py`; `tests/test_lines_484.py` and `tests/test_press_menus_485.py` expected the first drag of a
+drawn highlight to take the button along. `font_faces`' new field: `tests/test_textstyle.py`, `tests/rust_gui_parity.py`.

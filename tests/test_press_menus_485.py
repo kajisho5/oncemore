@@ -76,7 +76,8 @@ class TestMenusPressed(press_all.Pressed, unittest.TestCase):
                 q.fresh(press_all.VIEWS["main"], 60)
                 # (a picture on its way has no height: nothing is seen of it, and nothing is there to press)
                 page.wait_for_function("() => [...document.querySelectorAll('#stage img')].every((i) => i.complete && i.naturalHeight)")
-                at = "(o) => { const m = S.project.menus[0], e = { button: m.buttons, text: m.texts, shape: m.shapes, image: m.images }[o.kind][o.i]; return [e.x, e.y]; }"
+                # (a drawn highlight is dragged by itself: its own place; §511)
+                at = "(o) => { const m = S.project.menus[0], n = { button: m.buttons, text: m.texts, shape: m.shapes, image: m.images }[o.kind][o.i], e = o.sel.startsWith('.hl-area') ? n.highlight_area : n; return [e.x, e.y]; }"
                 b, was = page.locator("#stage " + o["sel"]).bounding_box(), page.evaluate(at, o)
                 x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
                 page.mouse.move(x, y)

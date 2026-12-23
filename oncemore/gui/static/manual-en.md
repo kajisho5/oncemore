@@ -527,10 +527,12 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
   handles that scale its type.
 * **Object > Align**, **Distribute** and **Arrange** line objects up, space
   them evenly and change which is in front (⌘[ / ⌘] / ⇧⌘[ / ⇧⌘]). One object
-  alone aligns to the safe area.
+  alone aligns to the safe area. From the back, a menu has its rectangles,
+  pictures, thumbnails and words, as on the disc; **Arrange** changes the
+  order among things of the same kind.
 * **Object > Rotate**, **Flip horizontal** and **Flip vertical** turn and
   mirror texts, buttons, rectangles and pictures; the R tool rotates by
-  dragging around the centre.
+  dragging around the centre. A thumbnail always stands upright.
 * A title or chapter button's **thumbnail** (its Properties > Thumbnail) is
   dragged on the menu, and the button's words go with it. Its corners resize
   it, and a double-click chooses the scene it shows and the button's words.
@@ -556,15 +558,18 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
 * For a new text, press **T** (Text) at the top, then click where the words
   go. A click on words that are there changes them. Esc puts the tool down.
 * Double-click a text or a button's words to type them in place (Esc ends
-  it). Ctrl + right click (⌘-Control-click on a Mac) lists the objects under
+  it). A text or a button left without words gets its old ones back: to take
+  it away, choose it and press Delete. Ctrl + right click (⌘-Control-click on a Mac) lists the objects under
   the pointer, to pick one that is covered.
 * The words of a text or a button: font, size, colour, outline, shadow, bold,
   italic, underline, strikethrough, letter spacing and kerning. A text also has
-  several lines aligned left, centred or right. **My styles**
+  several lines aligned left, centred or right (one line alone needs a **Box
+  width** for that). **My styles**
   in the Library saves a look under a name for any project.
 * **Layers**: the eye switches an object off; it stays in the project but is
   not on the disc.
-* **View**: zoom (+ / −, ⌘0 fits), the safe area, snapping, guides (⌘; shows
+* **View**: zoom (+ / −, ⌘0 fits; the Zoom tool, Z, enlarges the place you
+  click), the safe area, snapping, guides (⌘; shows
   them, *New guide…* adds one), and *Show button routing*.
 
 ### Button highlights and colours {#highlights}
@@ -575,7 +580,8 @@ shape that lights up.
 
 * A button's **Highlight** (Properties): its own pixels (the letters, or a
   picture's opaque pixels), a frame, a line under it, or a rectangle or
-  ellipse drawn on the menu. A highlight picture can replace it.
+  ellipse drawn on the menu. Drag that shape to move it without its button,
+  its corner to resize it. A highlight picture can replace it.
 * **Colour set** (a button's Properties, or **Menu > Edit menu colour set…**):
   the Normal colour (buttons while not selected, optional), the Selected and the
   Activated colour, each with its opacity. Every button of the menu has them,
@@ -622,7 +628,8 @@ where the disc goes next.
   the Project panel or the flowchart.
 * Drag a title, menu, playlist or chapter onto a button to link it, or onto
   an empty part of the menu to add a button for it. A video dropped onto a
-  menu makes a title and a button that plays it.
+  menu makes a title and a button that plays it, and each of several gets its
+  own. Pictures dropped together are all placed.
 * **Routing**: the remote's arrow keys move between buttons by themselves.
   *Show button routing* draws where each key goes (solid: set by you,
   dashed: automatic); drag an arrow onto another button to send that key
@@ -1205,6 +1212,31 @@ something goes wrong](#trouble).
 
 Yes. Double-click the thumbnail on the menu, leave **Words on the button**
 empty and press **OK**. See [Menus](#menus).
+
+**I emptied a text and its words came back. How do I take it away?**
+
+Click it once, so that it is chosen, and press Delete. A text or a button with
+nothing in it could not be seen on the disc, so its words come back. A button
+with a thumbnail can be without words. See [Menus](#menus).
+
+**A picture stays behind the words, even with Bring to front. Why?**
+
+The disc draws every menu in the same order, from the back: rectangles,
+pictures, thumbnails, words. **Arrange** changes the order among things of the
+same kind. Move the picture beside the words; words that should lie under a
+picture have to be part of a picture themselves. See [Menus](#menus).
+
+**I chose Right for a text and it did not move. Why?**
+
+**Lines** sets the lines of a text against each other. A single line needs a
+**Box width**, and then stands at the right of that box. To bring a text to the
+right of the menu, use **Object > Align**. See [Menus](#menus).
+
+**Since the update the lines of a text stand farther apart on the menu. Does my disc change?**
+
+No, the disc is as it was. The menu in the app now shows the lines where the disc
+has them. When they are too far apart, enter a number below 0 under **Line
+spacing** in the text's Properties. See [Menus](#menus).
 
 **Can a button's words always be yellow, with a line under them?**
 

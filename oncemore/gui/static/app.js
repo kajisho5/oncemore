@@ -14578,9 +14578,10 @@ function twinOf(n) {
   return () => { const now = all(); return now.length === was.length ? now[was.indexOf(e)] : null; };
 }
 window.addEventListener("pointerdown", (ev) => { pressed = ev.target; }, true);
-for (const what of ["pointerup", "pointermove", "dragend", "drop"]) {
+for (const what of ["pointerup", "pointermove", "pointercancel", "dragend", "drop"]) {
   window.addEventListener(what, (ev) => {
-    if (!pressed || (what === "pointermove" && ev.buttons)) return;
+    // (a press the mouse gave up became a drag, which ends with a drop; a finger's, the scrolling of the page)
+    if (!pressed || (what === "pointermove" && ev.buttons) || (what === "pointercancel" && ev.pointerType !== "touch")) return;
     const list = pressed.closest?.("select"), wait = left;
     pressed = null;
     if (left && !list) setTimeout(drawLeft, 0);

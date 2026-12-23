@@ -541,7 +541,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   menu to add a button for it. Assets drop onto a menu too: a video makes a
   title and a button that plays it (on a button: that button plays it; with
   Alt / ⌥: the motion background), a picture is placed where it lands (with
-  Alt: the background), a sound is the menu's music. A layered Photoshop file
+  Alt: the background), a sound is the menu's music. Of several dropped
+  together every picture is placed and every video gets a button (§511). A layered Photoshop file
   dropped into the window becomes a menu (with Alt: just a picture), each of
   several dropped one after another while the first still uploads. *Routing* draws where the remote's arrow keys go from each
   button (solid: set by you in Properties, dashed: automatic), exactly as the
@@ -614,7 +615,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   change the menus do not draw from (the label, a title's sound) does not
   start one (§374). Object > Rotate and Flip
   turn and mirror texts, buttons, rectangles and pictures (on the disc too,
-  highlights included).
+  highlights included). What is in front, and how far apart the lines of a
+  text are, is shown as the disc draws it: from the back, rectangles,
+  pictures, thumbnails, words; *Arrange* changes the order within one kind,
+  and says when it can do no more. A place or size outside the menu is
+  brought onto it and said, and a text or button emptied gets its words
+  back. A press, or Tab, right after typing in a field counts (§511).
 * **Pick whip**: drag the ◎ next to a button's link (or a title's *When it ends*,
   or the disc's first play) to a title, menu or playlist in the project panel
   or the flowchart: what you let go on is what it links to (§474). In the **flowchart**, drag from one item to another to link
