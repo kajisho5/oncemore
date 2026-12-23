@@ -309,30 +309,26 @@ impl Slideshow {
         out
     }
 
-    /// Slideshow.fade: the longest transition, 0 with only cuts. (A random
+    /// Slideshow.chapter_times: where each slide is all there, the transition into it over (§542)
+    pub fn chapter_times(&self) -> Vec<f64> {
+        let at = |(k, t): (usize, f64)| crate::py::round_to(t + if k > 0 { self.fade_after(k - 1) } else { 0.0 }, 3);
+        self.starts().into_iter().enumerate().map(at).collect()
+    }
+
+    /// Seconds of the transition from slide `k` to the next, 0 for a cut. (A random
     /// transition is always one of TRANSITIONS, so which does not matter.)
+    fn fade_after(&self, k: usize) -> f64 {
+        let own = &self.slides[k].transition;
+        match if own.truthy() { own } else { &self.transition } {
+            Json::Str(n) if n == "random" || TRANSITIONS.contains(&n.as_str()) => self.transition_duration,
+            _ => 0.0,
+        }
+    }
+
+    /// Slideshow.fade: the longest transition, 0 with only cuts.
     pub fn fade(&self) -> f64 {
-        if self.slides.is_empty() {
-            return 0.0;
-        }
-        let mut best = 0.0f64;
-        for sl in &self.slides[..self.slides.len() - 1] {
-            let name = if sl.transition.truthy() {
-                &sl.transition
-            } else {
-                &self.transition
-            };
-            let is = match name {
-                Json::Str(n) => n == "random" || TRANSITIONS.contains(&n.as_str()),
-                _ => false,
-            };
-            let f = if is { self.transition_duration } else { 0.0 };
-            // (max() of floats: the first of equal ones; NaN never wins)
-            if f > best {
-                best = f;
-            }
-        }
-        best
+        // (max() of floats: the first of equal ones; NaN never wins)
+        (0..self.slides.len().saturating_sub(1)).map(|k| self.fade_after(k)).fold(0.0, |best, f| if f > best { f } else { best })
     }
 
     pub fn to_json(&self) -> Json {

@@ -15835,3 +15835,13 @@ navigation packs, not 6, and its eight chapters are all there, each within
 
 What the cache keeps of such a title is made again once (`copy` is 2 in its
 key). Every other encoded video is used again as before, so `RECIPE` stays.
+
+## 542. A slide's chapter stands where the slide is all there
+
+A slide with a transition into it had its chapter at the transition's start:
+chosen in the menu, whose picture shows that slide, it opened on the slide
+before for about a third of a second and then dissolved. The chapter now
+stands where the transition is over. Slides after a cut, slideshows advanced
+by hand (which have no transitions) and chapters a person set stay where
+they were. A slideshow with transitions is encoded again once, because its key
+frames move.

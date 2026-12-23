@@ -31,6 +31,10 @@ class TestTiming(unittest.TestCase):
         s = show(4, 6, 2.5)
         self.assertEqual(s.duration, 12.5)
         self.assertEqual(s.starts(), [0.0, 4.0, 10.0])
+        # (a chapter opens on its own picture, not on the end of the one before; §542)
+        self.assertEqual(s.chapter_times(), [0.0, 5.0, 11.0])
+        s.slides[0].transition = "none"
+        self.assertEqual(s.chapter_times(), [0.0, 4.0, 11.0])
         self.assertEqual(s.fade, 1.0)
         self.assertEqual(show(4, 6, transition="none").fade, 0.0)
         self.assertEqual(show(4).fade, 0.0)          # nothing to fade into
@@ -117,7 +121,7 @@ class TestGraph(unittest.TestCase):
         S.apply(t, p.disc, {"/virtual/media/x.wav": {"duration": 9.0},
                             "/virtual/media/y.wav": {"duration": 5.0}}.__getitem__)
         self.assertEqual([x.duration for x in t.slideshow.slides], [4.0, 10.0])
-        self.assertEqual(t.chapters, [0.0, 4.0])
+        self.assertEqual(t.chapters, [0.0, 5.0])         # (4 s, and the cross-fade into it)
         self.assertNotEqual(t.source, before)
         self.assertTrue(t.source.startswith("/virtual/.oncemore-cache/slideshow/"))
         self.assertEqual(t.audio_tracks[0].source, t.source)
@@ -136,11 +140,11 @@ class TestGraph(unittest.TestCase):
         p = P.build_project(d, "/virtual/project.oncemore.json", check_files=False)
         t = p.titles[-1]
         thumb = p.menu("main").buttons[-1].thumb
-        self.assertEqual(thumb.time, 3.0)                     # 2 s in, before fitting
+        self.assertEqual(thumb.time, 4.0)                     # 2 s in and the cross-fade, before fitting
         S.apply(t, p.disc, {"/virtual/media/x.wav": {"duration": 28.0}}.__getitem__)
         P.retime_thumbs(p, t)
-        self.assertEqual(t.chapters, [0.0, 8.0])
-        self.assertEqual(thumb.time, 9.0)
+        self.assertEqual(t.chapters, [0.0, 9.0])
+        self.assertEqual(thumb.time, 10.0)
 
     def test_music_too_short(self):
         s = show(*[1] * 20, audio="/music/a.wav", fit_to_audio=True)      # 1 s fades
@@ -246,7 +250,7 @@ class TestProjectFields(unittest.TestCase):
         d["titles"][-1]["slideshow"]["slides"][1]["fit"] = "fit"
         s = self.build(d).titles[-1].slideshow
         self.assertEqual((s.fit, s.slides[1].fit), ("fill", "fit"))
-        self.assertEqual(t.chapters, [0.0, 3.0])            # a chapter per picture
+        self.assertEqual(t.chapters, [0.0, 4.0])            # a chapter per picture, the cross-fade over
         self.assertEqual(t.slideshow.duration, 8.0)
         self.assertEqual(t.slideshow.audio, "/virtual/media/song.wav")
         self.assertTrue(t.source.startswith("/virtual/.oncemore-cache/slideshow/"))

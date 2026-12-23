@@ -1827,7 +1827,8 @@ as Transcode does: the status bar names the slideshow being rendered and
 how far it is, with Pause and Cancel, and the app can be used meanwhile.
 **Render & play** renders its slideshow the same way (unless another job
 runs); leaving the title stops its waiting. Slide *k* starts at the sum of the
-earlier durations and is a chapter unless `chapters` is given. A slideshow
+earlier durations. Each has a chapter, where the transition into it is over,
+unless `chapters` is given. A slideshow
 can have up to 999 pictures; a DVD title has at most 99 chapters, so on a DVD
 the pictures after the 98th are part of chapter 99 (one advanced by hand has
 at most 99 pictures there), while a Blu-ray keeps a chapter for each. `fit` decides

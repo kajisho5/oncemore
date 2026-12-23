@@ -61,7 +61,7 @@ class Slideshow:
     fit: str = "fit"                  # "fit" (whole picture) | "fill" (cropped to the frame)
     fit_to_audio: bool = False        # durations scaled to the music's length
     advance: str = "auto"             # "manual": each picture held until Next / Play
-    auto_chapters: bool = True        # the title's chapters are the slides' starts
+    auto_chapters: bool = True        # a chapter for each slide (chapter_times)
     music_length: float = None        # (fitted to it: the music's length, once probed)
     extra: dict = field(default_factory=dict)
 
@@ -102,12 +102,18 @@ class Slideshow:
         return f"1+{a_s}*on/{frames}" if grow else f"{top}-{a_s}*on/{frames}"
 
     def starts(self):
-        """Start time of every slide (the chapter points)."""
+        """Start time of every slide."""
         out, t = [], 0.0
         for s in self.slides:
             out.append(round(t, 3))
             t += s.duration
         return out
+
+    def chapter_times(self):
+        """Where each slide's chapter stands: where the slide is all there, the
+        transition into it over, or the chapter would open on the one before (§542)."""
+        fades = self.fades()
+        return [round(t + (fades[k - 1] if k else 0.0), 3) for k, t in enumerate(self.starts())]
 
     def changes(self):
         """The xfade transition from each picture to the next (None: a cut);
@@ -333,7 +339,7 @@ def apply(title, disc, probe):
         if tr.source == old:
             tr.source = title.source
     if show.auto_chapters:
-        title.chapters = show.starts()
+        title.chapters = show.chapter_times()
         title.chapter_names = [None] * len(title.chapters)
         title.chapter_posters = [None] * len(title.chapters)
 

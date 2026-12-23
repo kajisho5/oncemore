@@ -2164,7 +2164,7 @@ class _Builder:
             source = slideshow.output_path(self.base, show, tdisc)
             show.auto_chapters = "chapters" not in t
             if "chapters" not in t:
-                chapters = show.starts()
+                chapters = show.chapter_times()
                 names, posters = [None] * len(chapters), [None] * len(chapters)
         elif "source" in t:
             source = self.file(f"{where}.source", t["source"])

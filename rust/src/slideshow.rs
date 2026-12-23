@@ -181,6 +181,13 @@ impl Show {
         Ok(out)
     }
 
+    /// chapter_times(): where each slide is all there, the transition into it over (§542)
+    pub fn chapter_times(&self) -> Result<Vec<f64>> {
+        let fades = self.fades();
+        let at = |(k, t): (usize, f64)| Ok(py::round_to(t + if k > 0 { num(&fades[k - 1])? } else { 0.0 }, 3));
+        self.starts()?.into_iter().enumerate().map(at).collect()
+    }
+
     /// changes(): each picture's xfade into the next (None: a cut)
     pub fn changes(&self) -> Vec<Json> {
         let n = self.slides.len();
@@ -738,7 +745,7 @@ pub fn apply(
     }
     t.source = Some(new);
     if show.auto_chapters.truthy() {
-        t.chapters = show.starts()?;
+        t.chapters = show.chapter_times()?;
         t.chapter_names = vec![Json::Null; t.chapters.len()];
         t.chapter_posters = vec![None; t.chapters.len()];
     }

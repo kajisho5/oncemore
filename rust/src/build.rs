@@ -2141,7 +2141,7 @@ impl Builder<'_> {
             source = Some(self.host.slideshow_path(&self.base, &sh, &tdisc));
             sh.auto_chapters = !has(t, "chapters");
             if !has(t, "chapters") {
-                chapters = sh.starts();
+                chapters = sh.chapter_times();
                 names = vec![Json::Null; chapters.len()];
                 posters = vec![None; chapters.len()];
             }
