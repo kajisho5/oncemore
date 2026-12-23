@@ -363,8 +363,8 @@ jobs:
           path: ${{ runner.temp }}/pictures
           if-no-files-found: warn
           retention-days: 14
-      # 1.6.31's own updater finds this app, which takes its place; and back (§508)
-      - name: Update test (from the released 1.6.31 to this app, and back)
+      # 1.6.33's own updater finds this app, which takes its place; and back (§508)
+      - name: Update test (from the released 1.6.33 to this app, and back)
         run: macos/update_test.sh dist/Oncemore.app
       - uses: actions/upload-artifact@v6
         with:
