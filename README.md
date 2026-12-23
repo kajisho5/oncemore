@@ -2864,7 +2864,7 @@ python rust/tools/record_projects.py --each     # record the projects the tests 
 
 ## Contributors
 
-* [**Nick Tsutomu**](https://x.com/tsuttonton): burns real discs with oncemore, plays them on a television, and reports what is wrong or hard to
+* [**Nick Tsutomu**](https://mgen.asia/rhythmic/): burns real discs with oncemore, plays them on a television, and reports what is wrong or hard to
   find. Much of what was repaired and made easier from 1.6.27 to 2.0 comes from these reports.
 
 ## Support oncemore
