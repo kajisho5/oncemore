@@ -1011,6 +1011,9 @@ fn post_new(ctx: &mut Ctx) -> Res<()> {
         ]);
         save(app, &data, None, None, None, false)?;
     }
+    if get(&body, "bluray_fit").as_str() == Some("disc") {
+        super::encode::whole_disc(app)?;
+    }
     let s = state_of(app, app)?;
     ctx.json(&s);
     Ok(())

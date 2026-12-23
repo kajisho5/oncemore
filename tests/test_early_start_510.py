@@ -151,6 +151,8 @@ class TestEarlyStart(unittest.TestCase):
             until(page, "S.project")
             disc = page.evaluate("S.project.disc")
             self.assertEqual([disc[k] for k in ("label", "format", "standard", "aspect")], ["THIS YEAR", "bluray", "PAL", "4:3"])
+            # (a new Blu-ray, so in 2.0 it uses the whole disc as every new one does: §501)
+            self.assertEqual(disc.get("bluray"), {"fit": "disc"} if page.evaluate("is2()") else None)
             # and a built-in one with Blu-ray ticked is no DVD
             s.call("/api/switch", "POST", {"path": self.folder("third"), "create": True})
             self.load(page)

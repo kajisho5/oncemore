@@ -79,6 +79,8 @@ DIALOGS = {
     "chaptersAtScenes": [(T1 + "until_drawn = chaptersAtScenes", "#sc-ok")],
     "chaptersFromList": [(T1 + "S.nlNames = { t1: 'Ann\\nBea' }; until_drawn = chaptersFromList", "#nl-ok")],
     "replaceAssetBox": [("replaceAssetBox('media/one.mp4')", "#ra-ok[disabled]")],
+    # 2.0 encode
+    "encOthers": [(T1 + "encOthers(curTitle())", "#enc-use")],
     "newTitleFromMedia": [("newTitleFromMedia()", "#modal button.wide, #modal button")],
 }
 # (these say one thing, or that they are at work, and hold no value of the project)
