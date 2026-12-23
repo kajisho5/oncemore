@@ -1175,6 +1175,47 @@ input.off { opacity: .45; }
   .np-dialog .dlg-buttons { margin-top: var(--sp-3); }
 }
 /* 2.0 check */
+.modal-card.tried-card { width: min(1280px, 96vw); height: 92vh; max-height: 92vh; overflow: hidden; display: flex; }
+.tried-card #modal-body { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.tried { flex: 1; min-height: 0; display: flex; gap: var(--sp-4); }
+.tried-nav { width: 200px; flex: none; overflow: auto; display: flex; flex-direction: column; gap: 1px; }
+.tried-nav button { background: none; border: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.tried-nav button:hover { background: var(--c-bg-2); }
+.tried-body { flex: 1; min-width: 0; overflow: auto; padding-right: var(--sp-3); overflow-wrap: anywhere; }
+.tried-body section { margin: var(--sp-5) 0; }
+.tried-body ul { margin: 0; padding-left: 18px; }
+.tried-body li { margin: var(--sp-2) 0; }
+.tried-faults { border-left: 3px solid var(--c-danger); padding-left: var(--sp-4); }
+.tried-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: var(--sp-4); align-items: start; }
+.tried-picture { position: relative; background: var(--c-bg-0); }
+.tried-picture:not(:has(img)) { aspect-ratio: 16 / 9; }
+.tried-picture img, .tried-shot img { display: block; width: 100%; height: auto; }
+.tried-hot { position: absolute; min-width: 0; min-height: 0; padding: 0; background: none; border: 2px solid var(--c-success); border-radius: 0; box-shadow: none; cursor: pointer; overflow: visible; }
+.tried-hot.wrong { border: 4px double var(--c-danger); }
+.tried-hot.unpressed { border: 2px dotted var(--c-text-2); }
+.tried-hot.on, .tried-hot:hover { background: var(--c-scrim); }
+/* (beside the button, so that its own words can be read) */
+.tried-hot span { position: absolute; left: 100%; top: 0; max-width: 160px; padding: 0 3px; background: var(--c-bg-0); color: var(--c-text); font-size: var(--fs-xs); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.tried-hot.left span { left: auto; right: 100%; }
+.tried-table { border-collapse: collapse; }
+.tried-table :is(th, td) { text-align: left; vertical-align: top; padding: 2px var(--sp-3) 2px 0; }
+.tried-table th { color: var(--c-text-2); font-weight: normal; }
+.tried-table tr.on { background: var(--c-bg-2); }
+.tried-state { white-space: nowrap; }
+.tried-state.wrong { color: var(--c-danger); }
+.tried-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-3); }
+.tried-shot { display: block; margin: 0; padding: 0; height: auto; min-width: 0; background: none; border: 0; text-align: left; font-size: var(--fs-xs); color: var(--c-text-2); }
+button.tried-shot { cursor: pointer; }
+button.tried-shot:hover { color: var(--c-text); }
+.tried-one { max-width: 360px; }
+:is(#tried-line, #tried-head, #tried-changed, #try-note-line, .q-tried).warn { color: var(--c-warning); }
+.td-drives { flex: 1; min-width: 0; height: 64px; }
+/* (one line, there from the start: the list must not move between the two clicks of a double click) */
+#td-chosen { height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#td-list { height: 180px; }
+#try-note .row { width: max-content; max-width: 100%; margin-top: var(--sp-1); }
+#try-note .row > button { flex: none; }
+@media (max-width: 760px) { .tried-nav { width: 130px; } }
 /* 2.0 reopen */
 /* 2.0 encode */
 /* 2.0 avchd */
