@@ -15683,3 +15683,6 @@ WebKit (§506) all ran on one of the five Macs, the others long done.
 * `tests/test_own_line_532.py` compares the stage with what the disc's drawing
   asks ffmpeg for, and a menu on the Blu-ray's frame with the same one on the
   DVD's.
+* The outline of a stage's words (`--edge`) has its first value in the style
+  too: the variables of the style are all defined there (`tests/test_gui.py`,
+  `test_variables_defined`). 1.6.35 went out without it; it looks the same.
