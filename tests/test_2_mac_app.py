@@ -49,7 +49,9 @@ class Tour(Case):
         self.assertRegex(self.cli("import-disc", "--list", said["dvd"]).stdout, r"^ +1 +0\.7 min +1 chapter\(s\) +NTSC 16:9 +ac3\n$")
 
     def test_the_tour_says_what_went_wrong(self):
-        folder = self.folder({"version": 1, "disc": {"label": "EMPTY"}, "titles": [], "menus": []})
+        # (with a title and a menu: the tour waits for the project's rows first)
+        folder = self.folder({"version": 1, "disc": {"label": "COVERED"}, "titles": [{"id": "show", "source": "media/show.mp4"}],
+                              "menus": [{"id": "main", "buttons": [{"id": "play", "label": "PLAY", "x": 120, "y": 220, "action": "title:show"}]}]})
         server = self.serve(folder)
         with self.page(server) as page:
             page.wait_for_function("() => !!P()")
