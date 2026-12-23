@@ -708,7 +708,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   look of the menu of names, linking a button, sound tracks, subtitles,
   preview, check…), each with where it is done in the app's own words;
   pressing one opens its dialog or shows its setting in Properties, lit for
-  a moment. Its *Writing out the disc* tab is a chart from DVD, Blu-ray, the
+  a moment. Its *Writing out the disc* tab is a chart from DVD, Blu-ray, 4K Blu-ray (2.0), the
   web version, MP4, AVCHD or an image you already have, through a disc
   image, a folder, a disc burned now or several copies, to the Build panel
   with the format and output chosen, or File > Burn disc image… (§318).
@@ -807,7 +807,7 @@ sources — nothing large lives in this repository.
 
 ```
 oncemore init <dir> [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]
-oncemore testdisc <dir> [--format dvd|bluray] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # a disc for trying a set-top player, with a checklist
+oncemore testdisc <dir> [--format dvd|bluray|uhd] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # a disc for trying a set-top player, with a checklist
 oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd|uhd]   # schema + references + media + size estimate
 oncemore split-disc <project> [--into DIR] [--even-if-fits] [--next-text T] [--prev-text T] [--back-text T]   # a DVD too full for one disc as two projects beside it (<folder>-disc1, -disc2)
 oncemore build <project> -o out/               # out/VIDEO_TS (and out/AUDIO_TS), or out/BDMV for a Blu-ray project
@@ -823,7 +823,7 @@ oncemore convert-chapter-menu <project> --title ID   # a title's chapter menu as
 oncemore gui [<dir>] [--port N] [--no-browser] # the authoring app
 oncemore transcode <project> [--title ID] [--fast] [--status]  # encode the titles ahead of the build (DVD or Blu-ray, the project's format)
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # one verified DVD image per CSV row, with a manifest
-oncemore queue <project> <project> ... [--kind iso|folder] [--format dvd|bluray|web|mp4] [--fast] [--no-cache]   # several projects built one after another
+oncemore queue <project> <project> ... [--kind iso|folder] [--format dvd|bluray|avchd|uhd|web|mp4] [--fast] [--no-cache]   # several projects built one after another
 oncemore request request.json                  # check a build request (titles, chapters, menu texts, subtitles) and give its token
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
 oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--copies N [--auto]] [--speed max|1-16] [--test] [--at HH:MM]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between; several writers at once; a test write
@@ -1120,7 +1120,8 @@ Tools: `project_format` (the JSON Schema), `create_project` (`preset` too), `rea
 `oncemore chapters`), `import_psd`, `convert_chapter_menu` (as `oncemore
 convert-chapter-menu`), `project_templates` and
 `import_from_template` (as `oncemore template list` / `import`), `build` with
-`build_status` (in the background: a DVD or Blu-ray image or folder in
+`build_status` (in the background: a DVD or Blu-ray image or folder, in 2.0 also
+`avchd` and `uhd`, in
 `<project>/output`), `doctor`. A project that would be invalid is never
 written; the issues go back to the assistant to correct. Only folders inside
 your home folder are touched (`--root DIR`, repeatable, to allow others or
@@ -1969,7 +1970,10 @@ not change by them:
   Ordinary video in an HDR10 title keeps its look (white at 203 nits).
 * `transcode: false` puts HEVC on the disc as it is when it fits (Main 10,
   3840x2160, level 5.1 at most, a key frame every second); the check says why not.
-* x265 at this size takes many hours for a long film.
+* x265 at this size takes many hours for a long film. Build in the app says how
+  long the titles still to be encoded will take, by the speed of the last 4K
+  title made on this computer (so not before the first).
+* The case insert is a Blu-ray's: 4K cases are as big, only black.
 
 ### AVCHD: an SD card or a USB stick
 
@@ -2053,7 +2057,7 @@ titles and their order.
 project's `exports/`, at their real sizes, for printing with the system at
 actual size (100 %, not fit to page): `<name>-jacket-dvd.pdf`, the insert of
 a DVD case (273 x 183 mm: back 129.5, spine 14, front 129.5; a Blu-ray
-case's 269 x 148 mm, spine 12, with `--case bluray` or a Blu-ray project),
+case's 269 x 148 mm, spine 12, with `--case bluray` or a Blu-ray or 4K project),
 and `<name>-label.pdf`, the disc (120 mm, printed to the edge and from the
 22 mm hub, with the edge and the 15 mm hole drawn to cut along). The front
 and the disc show the first menu's picture (or a frame of its video, or its

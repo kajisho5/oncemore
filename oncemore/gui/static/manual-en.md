@@ -80,7 +80,7 @@ is used, else the last one opened, else the first that fits. The search
 field narrows the list.
 
 The **Writing out the disc** tab is a chart: from what you want to make
-(DVD, Blu-ray, the web version, MP4, AVCHD, or a disc image you already
+(DVD, Blu-ray, 4K Blu-ray, the web version, MP4, AVCHD, or a disc image you already
 have) to how (a disc image, a folder, a disc burned now, several copies).
 Press a box to follow its branch; a box at the end takes you there: the
 Build panel with the format and the output already chosen, or **File >
@@ -977,6 +977,9 @@ play a 4K disc?** says what is known. To try a player thoroughly, make the
   properties. **Use for other titles…** gives it to the ones you tick.
 * **Use the Mac's own encoder (quick)** is for ordinary titles. Without it a long
   film takes many hours.
+* **Time** says how long the titles still to be encoded will take, going by the
+  last 4K title made on this computer. Before the first one it cannot know. With
+  **Start at** the work can run at night.
 * **HDR10** or **SDR** under the Monitor says what the disc gets. The window itself
   shows ordinary colours. How a player shows subtitles and buttons over HDR
   differs; white and grey are safe.

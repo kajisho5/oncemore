@@ -7,7 +7,7 @@ import sys
 
 from oncemore import tools
 from tests.engine20 import main
-from tests.test_2_uhd import HLG, PQ, SDR10, Uhd
+from tests.test_2_uhd import HLG, PQ, SDR10, Disc
 
 # An ffmpeg that has the Mac's encoder in its list, and makes what is asked of it with x265. FAULT: a key frame every ten
 # seconds, whatever is asked
@@ -28,7 +28,7 @@ os.execv(real, [real, *a])
 """
 
 
-class More(Uhd):
+class More(Disc):
     def segments(self, path, stream):
         """The segments (kind, bytes) of a stream of pictures over the video: subtitles (0x1200) or buttons (0x1400)"""
         with open(path, "rb") as f:
@@ -72,9 +72,10 @@ class More(Uhd):
         self.build(d)
         film = next(p for p in self.streams(d) if self.coded(p)["color_transfer"] == "smpte2084")
         self.assertAlmostEqual(self.grey(film), 300, delta=3)
-        for n, (stream, kind) in enumerate(((0x1200, 0x16), (0x1201, 0x16), (0x1400, 0x18))):
+        for stream, kind in ((0x1200, 0x16), (0x1201, 0x16), (0x1400, 0x18)):
             with self.subTest(hex(stream)):
                 got = self.segments(film, stream)
+                print(hex(stream), [(k, d[:40].hex()) for k, d in got])
                 sizes = {struct.unpack(">HH", s[:4]) for k, s in got if k == kind}
                 self.assertEqual(sizes, {(1920, 1080)})
                 self.assertGreaterEqual(self.brightest(got), 230)
@@ -125,7 +126,7 @@ class More(Uhd):
     def test_the_case(self):
         """A 4K disc's case insert has the size of a Blu-ray's: its cases are as big, only black"""
         d = self.folder()
-        self.write(d, {"version": 1, "disc": {"label": "C", "standard": "NTSC", "format": "uhd"}, "titles": [], "menus": []})
+        self.write(d, {"version": 1, "disc": {"label": "C", "standard": "NTSC", "aspect": "16:9", "format": "uhd"}, "titles": [{"id": "a"}], "menus": []})
         self.cli("print-files", d, "--only", "jacket", "-o", os.path.join(d, "p"))
         self.assertEqual(os.listdir(os.path.join(d, "p")), ["C-jacket-bluray.pdf"])
 

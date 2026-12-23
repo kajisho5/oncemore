@@ -14426,6 +14426,8 @@ the word *experimental* is in the format's name wherever it is chosen.
 * **x265's own rules** (`uhd-bd=1`): when it switches them off it says so in its log and goes on; the build stops then.
 * **HEVC as it is** (`transcode: false`), when it keeps to the rules; the check says why not. "auto" of the colours never copies by itself.
 * **The Mac's encoder** (`hardware_encoder`) for SDR titles only: what it makes is read back. Written from Apple's and ffmpeg's descriptions; **not tried on a Mac**.
+  A test has an ffmpeg that lists that encoder and makes the stream with x265: it showed that the rate was read as a number where it is
+  a fraction, so that every stream would have been refused.
 * **An empty AACS folder** is offered and off. It is no protection.
 
 ### In the app
@@ -14434,12 +14436,21 @@ New Project, Quick disc, the disc's settings and Build offer it, with one box th
 dialog with what is known (Help > Who can play a 4K disc?). A title and a menu have *Colour on the disc*, a title gives it to
 others at once, and a button under the Monitor says HDR10 or SDR: that window shows ordinary colours, and says so.
 
+**How long it takes** is said in Build before it is begun. The speed of an encode here cannot be known before one was
+made, and a guess from the processor would be wrong by times; so the pictures a second of the last 4K title are kept
+beside the preferences (`uhd_speed.json`; x265, x265 at *fast* and the Mac's encoder each its own), and a title of under 240
+pictures counts only until there is a longer one. `GET /api/uhd_time` adds up the titles whose encode is not in the cache. Until
+the first title it says that it cannot say.
+
+The chart of *What do you want to do?* has a branch for 4K, and AVCHD's leads to Build. The assistants' tool `build` takes `uhd` and
+`avchd`. **The case insert is a Blu-ray's**: 4K cases have its size and are black.
+
 ### Not tried
 
 No player under a TV, no burned disc, no HDR television; the Mac's encoder; an x265 build at full length. `oncemore testdisc
 --format uhd` makes a disc with a list to tick for whoever has a player.
 
-`tests/test_2_uhd.py`, `tests/test_2_uhd_page.py`, the units of `rust/src/uhd.rs` and `burn.rs`.
+`tests/test_2_uhd.py`, `tests/test_2_uhd_more.py`, `tests/test_2_uhd_page.py`, the units of `rust/src/uhd.rs` and `burn.rs`.
 
 ### The app's ffmpeg: x265, zimg and the Mac's own encoders
 
