@@ -130,6 +130,20 @@ class NothingLeftRunning(Case):
         left = until(lambda: not self.running(d), 5) or self.running(d)
         self.assertIs(left, True, left)
 
+    def test_a_sound_preview(self):
+        """A title is played and paused: its ffmpeg waits for a page that reads no more, and goes with the engine (§493)."""
+        d = self.long_project()
+        project = self.read(d)
+        project["titles"][0]["audio"] = {"delay_ms": 100}
+        self.write(d, project)
+        p, where = self.engine_on(d)
+        self.post(where, "/api/sound_preview", {"project": project, "title": "t1", "from": 0})
+        waits = lambda: [c for state, c in self.running(d).values() if state.startswith("S") and "s16le" in c]
+        self.assertTrue(until(lambda: all(waits() for _ in range(10)), 60), "nothing waits")
+        p.send_signal(signal.SIGTERM)
+        self.assertEqual(p.wait(10), 128 + signal.SIGTERM)
+        self.nothing_left(d)
+
     # what the Mac app does (main.swift): the engine's input is a pipe that it holds and never writes to
     APP = """import os, subprocess, sys, time
 engine, folder = sys.argv[1:]

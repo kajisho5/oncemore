@@ -3228,6 +3228,16 @@ impl<'e> Build<'e> {
             if notes > 0 {
                 needs.push((store.to_string(), int(notes), "the notes for a second pass".into()));
             }
+            if let Some(sound) = crate::soundmix::folder(&p.base_dir) {
+                let mixed: Vec<_> = todo.iter().map(|&i| &p.titles[i]).filter_map(|t| {
+                    let long = get(pair(infos, &t.id).unwrap_or(&Json::Null), "duration").f();
+                    crate::soundmix::Mix::read(Some(&t.mix)).map(|m| (m, long))
+                }).collect();
+                let loops = crate::soundmix::loops_room(&mixed, &sound, &mut |f| Ok(get(&self.probe(f)?, "duration").f()))?;
+                if loops > 0 {
+                    needs.push((sound, int(loops), "the songs that repeat".into()));
+                }
+            }
             self.space_check(needs)?;
             self.room = Some(room);
             return Ok(());

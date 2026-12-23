@@ -291,6 +291,13 @@ pub fn place(p: &Piece, have: f64, length: f64) -> Option<Placed> {
     (end - p.start.max(0.0) >= 0.001).then_some(Placed { start: p.start, end, from: p.from, to })
 }
 
+impl Placed {
+    /// Is more heard than its file has: a song that repeats, and comes round
+    fn rounds(&self) -> bool {
+        self.end - self.start > self.to - self.from + 1e-6
+    }
+}
+
 /// Where a level goes down, and by how many dB
 pub type Dip = (f64, f64, f64);
 
@@ -417,6 +424,28 @@ fn sha(text: &[u8]) -> String {
 fn file_key(path: &str, more: &str) -> String {
     let size = pyos::getsize(path).unwrap_or(0);
     sha(format!("{VERSION}\0{}\0{size}\0{}\0{more}", pypath::abspath(path), encode::mtime_ns(path)).as_bytes())
+}
+
+/// The name of the file that holds a round of a song that repeats (Encoder::loop_file)
+fn loop_name(p: &Piece, at: &Placed) -> String {
+    format!("loop-{}.wav", file_key(&p.file, &format!("{}\0{}\0{}", p.stream, sec(at.from), sec(at.to))))
+}
+
+/// The bytes a build writes for the songs that repeat: of each title its mix and how long it is; `sound`: the folder;
+/// `length`: of a file. One that is there already, or is under two titles, is written once (48 kHz, stereo, 24 bit)
+pub(crate) fn loops_room(titles: &[(Mix, f64)], sound: &str, length: &mut dyn FnMut(&str) -> Result<f64>) -> Result<i64> {
+    let (mut names, mut bytes) = (vec![], 0.0);
+    for (mix, long) in titles {
+        for p in mix.music.iter().filter(|p| p.repeat) {
+            let Some(at) = place(p, length(&p.file)?, *long).filter(Placed::rounds) else { continue };
+            let name = loop_name(p, &at);
+            if !names.contains(&name) && !pyos::isfile(&pypath::join(sound, &name)) {
+                bytes += (at.to - at.from) * 48_000.0 * 6.0;
+                names.push(name);
+            }
+        }
+    }
+    Ok(bytes as i64)
 }
 
 /// Written beside and moved in place: another build may read it at the same time
@@ -753,8 +782,7 @@ impl Encoder<'_, '_> {
 
     /// A song that repeats, decoded once: compressed files have a gap where they are joined to themselves
     fn loop_file(&mut self, p: &Piece, at: &Placed) -> Result<String> {
-        let what = format!("{}\0{}\0{}", p.stream, sec(at.from), sec(at.to));
-        let kept = self.sound_path(&format!("loop-{}.wav", file_key(&p.file, &what)));
+        let kept = self.sound_path(&loop_name(p, at));
         if pyos::isfile(&kept) {
             used(&kept);
             return Ok(kept);
@@ -933,7 +961,7 @@ impl Encoder<'_, '_> {
             }
             let k = count(&bed);
             let span = at.to - at.from;
-            let looped = p.repeat && skip + lasts > span + 1e-6 || p.repeat && skip >= span;
+            let looped = p.repeat && at.rounds();
             let cut = if looped {
                 let wav = self.loop_file(p, &at)?;
                 bed.inputs.extend(["-stream_loop".to_string(), "-1".into(), "-i".into(), wav]);

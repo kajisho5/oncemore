@@ -6,6 +6,7 @@ import glob
 import json
 import math
 import os
+import re
 import subprocess
 import time
 import unittest
@@ -16,7 +17,8 @@ from unittest import mock
 
 from oncemore import tools
 
-from .engine20 import Case, main
+from . import test_2_encode
+from .engine20 import ROOT, Case, main
 
 HZ = 48000
 WHITE = ("-vf", "lutyuv=y=235:u=128:v=128")
@@ -97,6 +99,18 @@ class Sounds(Case):
 
 
 class Keys(Sounds):
+    def test_the_readme_has_them(self):
+        """Its tables name the keys of a song and of a voice that the schema has, and no other."""
+        with open(os.path.join(ROOT, "oncemore", "project.schema.json"), encoding="utf-8") as f:
+            sound = json.load(f)["$defs"]["title"]["properties"]["audio"]["properties"]
+        for name in ("README.md", "README.ja.md"):
+            with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+                text = f.read()
+            for k in ("music", "voice"):
+                with self.subTest(name, k=k):
+                    row = next(x for x in text.splitlines() if x.startswith(f"| `audio.{k}[]` |"))
+                    self.assertEqual(set(re.search(r"`\{(.*?)\}`", row).group(1).split(", ")), set(sound[k]["items"]["properties"]))
+
     def test_python_refuses_each(self):
         keys = {"own_db": -3, "denoise_db": 12, "speech": [[1, 2]], "music": [{"file": "media/a.wav"}],
                 "voice": [{"file": "media/a.wav"}], "mix_tracks": [1]}
@@ -789,6 +803,32 @@ class Travels(Sounds):
         # and it is heard there
         x = self.hear(self.made(discs[1]["folder"], "--fast"))
         self.assertGreater(tone(x, 440, 0.5, 2.5), -20)
+
+
+class Room(Sounds):
+    def test_songs_that_repeat(self):
+        """The free space asked for has the round of each: once, however many titles it is under, and not when it is there."""
+        d, p = self.show(8, audio={"music": [{"file": "media/song.wav", "repeat": True}]})
+        self.sine(os.path.join(d, "media", "song.wav"), 440, 3)
+        p["titles"].append(dict(json.loads(json.dumps(p["titles"][0])), id="t2"))
+        songs = [t["audio"]["music"][0] for t in p["titles"]]
+        self.write(d, p)
+        asks = lambda: test_2_encode.Room.asks(self, d, "dvd")
+        needed, said = asks()
+        self.assertIn("the songs that repeat", said)
+        for x in songs:
+            x["repeat"] = False
+        self.write(d, p)
+        plain, said = asks()
+        self.assertNotIn("the songs that repeat", said)
+        self.assertEqual(needed - plain, 3 * HZ * 2 * 3)
+        songs[0]["repeat"] = True
+        self.write(d, p)
+        self.made(d, "--fast")
+        self.assertEqual([os.path.getsize(f) // 1000 for f in self.kept("loop-*.wav")], [(needed - plain) // 1000])
+        songs[0]["volume_db"] = -6
+        self.write(d, p)
+        self.assertNotIn("the songs that repeat", asks()[1])
 
 
 class Many(Sounds):

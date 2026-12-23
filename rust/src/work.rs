@@ -365,6 +365,7 @@ impl Cx {
         self.tools(|t| {
             let mut sp = tools::Spawn::new(command.to_vec());
             sp.stdin = tools::Io::DevNull;
+            sp.passing = true;
             tools::popen(t.host, &sp, Some(each)).map(|_| ())
         })
     }

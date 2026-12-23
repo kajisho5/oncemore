@@ -247,6 +247,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   one sound track, encoded again: a title with more sound tracks, angles,
   its AC-3 copied or DTS sound is asked about first, naming what goes. An
   in or out that is not a time is refused, as a title's start and end are.
+  Music, voices, texts and pictures over the title keep their times when a clip
+  (or a slideshow's picture) is moved, shortened or taken out, and the page
+  asks you to check them; a trimmed title's all move with its start.
 * **The picture**: under a title's picture, *Adjust picture* (Timeline > Adjust picture) turns
   and mirrors it and changes its brightness, contrast, colour strength, warmth and tint, for the
   whole title, one clip of it or one angle. *Crop* takes its edges off; *Find black bars* finds the bars that
@@ -1797,11 +1800,11 @@ has the recording's one sound track: `in` / `out` cannot go with
 
 | Field | Meaning | Default |
 |---|---|---|
-| `audio.music[]` | songs under the title: `{file, start, end, from, volume_db, duck_db, repeat, fade_in, fade_out}`. `start` and `end` are times of the title, `from` a time of the song. `duck_db`: how far it steps back where somebody speaks and under every voice (0: not at all) | none |
-| `audio.voice[]` | voices over the title: `{file, start, from, to, volume_db, duck_db, fade_in, fade_out}`. `duck_db`: how far the title's own sound goes down under it | none |
+| `audio.music[]` | songs under the title: `{file, stream, start, end, from, to, volume_db, duck_db, repeat, fade_in, fade_out}`. `start` and `end` are times of the title, `from` and `to` times of the song. `duck_db`: how far it steps back where somebody speaks and under every voice (0: not at all) | none |
+| `audio.voice[]` | voices over the title: `{file, stream, start, from, to, volume_db, duck_db, denoise_db}`. `duck_db`: how far the title's own sound goes down under it; `denoise_db`: less noise in the voice | none |
 | `audio.speech` | pairs of times where somebody speaks; a third number is how far the music goes down in that one place. Left out, the places are found in the title's own sound; `[]` is nobody | found |
 | `audio.own_db` | volume of the title's own sound; `null` for none of it | `0` |
-| `audio.denoise_db` | less steady noise, by at most so many dB (1 to 40; 6 a little, 12 normal, 20 strong) | off |
+| `audio.denoise_db` | less steady noise, by at most so many dB (0 to 97; 6 a little, 12 normal, 20 strong) | off |
 | `audio.mix_tracks` | the sound tracks that get the music and the voices, from 1 | all |
 | `fade` | `{in, out, what}`: seconds at the title's start and end; `what` `both`, `picture` or `sound` | none |
 | `clips[].own_db`, `clips[].denoise_db` | the same for one joined clip | the title's |

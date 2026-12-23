@@ -14286,6 +14286,18 @@ point. New keys, all "since 2.0" and all from the Rust engine (`rust/src/soundmi
   low row has all the buttons that add (three empty rows pushed the sound out of the panel). A slideshow has the same
   rows, and plays in the Monitor with its music and voices. A line of the check about a song, a voice, the own sound or
   a fade opens it.
+* **Clips that change under them.** A song, a voice, a text has the title's time, not a clip's. When a clip (or a
+  slideshow's picture) is moved, shortened or taken out they stay, and the page says to check them if something else
+  is under them now, with Undo beside it. To move them along would be a guess: a song may belong to the scene or to
+  the film. A song that plays to the title's end is over everything anyway, so it is not a reason to say it. A trimmed
+  title that gets a second clip is another case: its start is cut off for good, so everything goes back by that, as
+  its chapters did (songs, voices, places, texts, buttons, thumbnails, what is taken off its subtitles' times), and
+  what began before comes in part-way through, as on the disc. A clip that is left alone and whole is the title again,
+  with the volume, noise and picture set for it.
+* **The Monitor's sound is made five minutes ahead**, not to the end. The engine's program host took a program's
+  output into memory as fast as it came, so the wait was in vain: half an hour of film meant 350 MB and all of the
+  work at each press of Play. What is taken as it comes (`Spawn.passing`) now holds a megabyte, and the program waits.
+* **The free space** a build asks for has the songs that repeat: each round is kept once, 17 MB a minute.
 
 `tests/test_2_sound.py` (what is on the discs), `tests/test_2_sound_page.py` (the app, with a browser's false microphone).
 
