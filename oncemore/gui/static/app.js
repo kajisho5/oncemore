@@ -63,7 +63,7 @@ const I18N = {
     shape: "Rectangle", height: "Height", fill: "Fill", opacity: "Opacity",
     box_width: "Box width", box_height: "Column length", box_none: "none", vertical_text: "Vertical", underline: "Underline", strikethrough: "Strikethrough",
     box_hint: "With a box width (a column length when vertical), lines are broken to fit it, keeping stops, closing brackets and small kana off the start of a line.",
-    paragraph: "Paragraph", para_align: "Lines", para_left: "Left", para_center: "Centre", para_right: "Right", line_spacing: "Line spacing", paragraph_hint: "Each line of the text is a line on the menu (Return starts a new one); X is the paragraph's left edge.",
+    paragraph: "Paragraph", para_align: "Lines", para_left: "Left", para_center: "Centre", para_right: "Right", line_spacing: "Line spacing", paragraph_hint: "Each line of the text is a line on the menu (Return starts a new one); X is the paragraph's left edge. Lines sets the lines against each other; for a single line, give a box width.",
     text_style: "Text style", font: "Font", disc_font: "Disc font", disc_font_hint: "The font of the menus' texts and buttons (unless they have their own) and of text subtitles (unless the subtitle look has its own). Auto picks one that has every character.", outline: "Outline", shadow: "Shadow",
     font_hint: "Add .ttf / .otf files to the project (drop them on the window) to use them here.",
     bold: "Bold", italic: "Italic", letter_spacing: "Letter spacing", size_hint: "2 to 576. Under 12 is hard to read on a TV: check it in the preview.", thumb_size_hint: "A picture under about 40 pixels high is hard to make out on a TV.", style_hint: "Outline 1 to 150 px, shadow 0 to 720 px, letter spacing -720 to 720 px.", range_value: "A number", range_note: "{what}: {v} is outside {lo} to {hi}, so {n} is kept.", range_note_min: "{what}: {v} is under {lo}, so {n} is kept.", kerning: "Kerning",
@@ -102,7 +102,7 @@ const I18N = {
     seen_audio: "This sound's settings", seen_subs: "These subtitles' settings", seen_chapters: "The list of chapters", seen_angle: "The angles' settings", seen_out: "Change the output folder", seen_first: "Choose what plays when the disc starts",
     seen_path: "Go there", seen_reveal: "Show it in its folder", seen_cmd: "Do this now", seen_revert: "Revert to this version", seen_apply: "Apply", seen_frame: "The picture at this time",
     seen_media: "Only this file", seen_open_disc: "Open this project",
-    why_first: "It is the first.", why_last: "It is the last.", why_only_clip: "A title made of clips has one at least.", why_only_picture: "A slideshow has one picture at least.",
+    why_first: "It is the first.", why_last: "It is the last.", why_only_clip: "A title made of clips has one at least.", why_only_item: "A playlist has one item at least.", why_only_picture: "A slideshow has one picture at least.",
     why_no_video2: "Import another video first.", why_no_music: "Choose music first.", why_not_moved: "No box was moved by hand.", why_needs_motion: "Choose a motion background first.", why_none_hidden: "Nothing is hidden.",
     why_choose_layer: "Choose a layer first (and there must be another to hide).", why_bars: "Only with bars: choose another Fit.", why_tbtn_subs: "A title has either subtitles or buttons over its video.", why_tbtn_bd: "For a DVD only.",
     why_dlg_file: "Choose a file in the list first.", why_dlg_image: "Choose a disc image (.iso) first.", why_dlg_disc: "Open the folder or image of a disc and tick a title.",
@@ -173,6 +173,21 @@ const I18N = {
     subpictures: "Highlights:", subpictures_hint: "Show every button as it looks when not selected, selected or activated (the exact disc picture)",
     sp_normal: "Normal", sp_selected: "Selected", sp_activated: "Activated", overlap_hint: "This button's area overlaps another button: the remote may not reach one of them",
     whip_hint: "Drag to a title, menu or playlist (project panel or flowchart) to link it", flow_link_hint: "Drag from an item to another to link it: first play, “When it ends”, a button of a menu.", flow_move_hint: "{k}-drag a box to move it; the project keeps where it goes.", flow_reset: "Reset layout",
+    // (§513)
+    flow_no_start: "No link starts here. Drag from the disc, a title, a playlist or one of a menu's buttons.",
+    flow_first_page: "The disc's start and the Title key open the first page of a menu. Drag to that page.",
+    flow_first_what: "The disc's start and the Title key open a menu, a title or a playlist. Drag to one of those.",
+    flow_page_empty: "Page {n} of “{m}” has no button of its own to open it by. Add a button to that page first.",
+    flow_auto_menu: "Its buttons follow the title's chapters. Only BACK can lead somewhere else.",
+    flow_own_menu: "This button is on that menu itself. Drag to another place.",
+    flow_after_list: "When the playlist “{p}” ends, it goes to {a}. To put that in the list instead, drop it on the playlist in the Project panel.",
+    pl_takes: "A playlist takes titles and chapters. Drag one of those here.", pl_added: "“{x}” is number {n} of the playlist “{p}”.",
+    flow_box_stop: "The disc stops here. To change that, click a line that leads here.",
+    flow_box_lastmenu: "Back to the menu shown last. To change that, click a line that leads here.",
+    flow_box_playall: "Plays every title, in the order of the Project panel. Move the titles there to change it.",
+    cm_edit_none: "Left empty, the menu says “{x}” here.", cm_edit_none_go: "Pictures without any names…",
+    multi_btn_hint: "Changes the {n} buttons among them.",
+    flow_rest: "{n} more", flow_fewer: "Fewer", flow_go: "Open where it is set", flow_auto: "Back to automatic", flow_cut: "Take the link away",
     pick_button: "Which button links there?", unused: "Not used",
     type_clips: "Timeline (clips)", type_timeline: "Timeline", type_chapter_menu: "Chapter menu", n_chapters: "{n} chapter(s)", n_buttons: "{n} buttons", n_items: "{n} items", kind_video: "Video", kind_audio: "Audio", kind_image: "Still image", kind_subtitle: "Subtitles", kind_design: "Photoshop design", kind_font: "Font", col_name: "Name", col_type: "Type", col_duration: "Duration", col_buttons: "Buttons", col_first: "First play", fp_mark: "Played when the disc starts", col_chapters: "Chapters", col_transcode: "Encoding", buttons_of: "Buttons of {m}", chapters_of: "Chapters of {t}", status_transcoded: "Encoded", status_untranscoded: "At build", add_menu_short: "+ Menu", add_playlist_short: "+ Playlist", panel_menu: "Panel menu", menu_viewer: "Menu Viewer", layers_hint: "Open a menu to see its layers.", layers_made: "The app makes this menu, so it has no layers. Converted to ordinary menus, each picture and button has one.", timelines: "Timelines", preferences: "Preferences", cmd_preferences: "Preferences…", appearance: "Appearance", brightness: "Brightness", brightness_hint: "Lighter or darker interface greys (the menu and video pictures are not changed).", darker: "Darker", lighter: "Lighter", default: "Default", welcome: "Welcome", new_project_basic: "Basic", authoring_mode: "Authoring mode",
     m_file: "File", m_edit: "Edit", m_disc: "Disc", m_help: "Help",
@@ -366,6 +381,10 @@ const I18N = {
     nl_fewer_match: "For fewer parts, raise the match (e.g. 0.8). Or put the list right (a name for the part before the first play).",
     nl_has_chapters: "This title has {n} chapter(s) now. OK replaces them with the chapters found from the list: chapters and names you set by hand go; a thumbnail you chose stays with the chapter it falls in (Edit → Undo brings them back).",
     nl_fx_head: "OK also changes the following.", nl_fx_button: "button “{button}” of menu “{menu}”", nl_fx_playlist: "playlist “{id}”", nl_fx_sep: ", ", nl_fx_page: "“{id}”",
+    fx_auto: "These go back to automatic: {where}.", fx_playlists_less: "It is also taken out of these playlists: {where}.",
+    hidden_led: "While it is hidden, these open the menu itself: {where}.",
+    confirm_cut: "Cut “{x}”?", cut_back: "Paste it in this project, and what led to it leads to it again.", cut_pasted: "What led to it leads to it again.",
+    fx_title: "title “{x}”", fx_menu: "menu “{x}”", fx_of: "“{what}” of {x}", links_mended: "These led to something that is no longer there, and are changed too: {where}.",
     nl_fx_chapters_replaced: "The title's {count} chapter(s) now (and their names) are replaced; thumbnails you chose stay with the chapter they fall in.",
     nl_fx_first_play: "The disc will start on the menu of names “{menu}”, not on “{was}”. To keep “{was}”, set the disc's “When the disc starts” afterwards.",
     nl_fx_end_action: "When this title ends, the menu of names “{menu}” shows, not “{was}”.",
@@ -770,7 +789,7 @@ const I18N = {
     pic_step_second: "{n} s",
     pic_play_hint: "Play from here; press again to take the picture in view", pic_time_hint: "The picture's time in the title: type one, such as 1:23:45", pic_auto: "Automatic",
     sim_video: "Play the video",
-    sim_from_menu: "Start at “{m}”", sim_idle: "Left alone, in {s} s: {a}", sim_quiet: "Its moving background and music are not played here. They are on the disc.",
+    sim_from_menu: "Start at “{m}”", sim_idle: "Left alone, in {s} s: {a}", sim_quiet: "Its moving background and music are not played here. They are on the disc.", sim_pop: "On the disc the film goes on behind these buttons.",
     sim_no_sound: "The sound here is the video's own, not the audio track chosen for the disc.", sim_no_subs: "Subtitles are not shown here. They are on the disc.",
     sim_sound_only: "The sound is not played here. The preview goes on when it would end.", sim_held: "This picture is held until ▶ or ⏭, as on the disc.", sim_muted: "Playing without sound: press ▶ for sound.", sim_still: "A still of where the chapter starts: black when it starts in the dark. ▶ plays the video.",
     ch_offer_name: "Name chapter {n} and choose its thumbnail…",
@@ -779,6 +798,7 @@ const I18N = {
     cm_page_prev: "Previous page",
     cm_page_next: "Next page",
     as_lost_chapters: "No way to the chapter menu “{m}”: nothing on the disc opens it.", as_lost_menu: "No way to the menu “{m}”: nothing on the disc opens it.",
+    as_lost_page: "Nothing turns to page {n} of the menu “{m}”.", as_fix_turn: "Add a button to page {n}", as_tip_turn: "Puts a button on page {n} that turns to it; drag it where you like.",
     as_two_lists: "“{t}” has two menus for choosing a chapter: “{a}” (names) and “{b}” (pictures). One is enough.",
     as_fix_button: "Add a button to “{m}”", as_fix_menu_key: "Open it with the Menu key", as_fix_pictures: "Keep only the pictures", as_fix_names: "Keep only the names", as_fix_drop: "Do without it",
     as_tip_button: "Puts a button on “{m}” that opens it; drag it where you like.", as_tip_menu_key: "The remote's Menu key opens it while “{t}” plays.",
@@ -808,6 +828,16 @@ const I18N = {
     np_empty_hint: "A project with nothing in it yet. To start from the template chosen above, press Create from template.",
     undone: "Undone: {what}", redone: "Redone: {what}", chg_titles: "title “{n}”", chg_menus: "menu “{n}”", chg_playlists: "playlist “{n}”", chg_subs: "the subtitles “{n}”", chg_disc: "the disc's settings", chg_order: "the order", chg_more: " and {n} more",
     why_last_button: "A menu keeps at least one button, so its last button is not deleted.", deleted_undo: "Deleted. Edit > Undo brings it back.",
+    // (what a thing on a menu cannot be or do, and what to do instead; §511)
+    text_needs_words: "A text needs words, so the old ones are back. To take the text away, choose it and press Delete.",
+    button_needs_look: "A button needs words or a picture to be seen, so it says “{w}”.",
+    label_one_line: "A button's words stand on one line on the disc; under a thumbnail they can stand on two.",
+    thumb_gone: "Only a button that plays a title or a chapter has a thumbnail, so this one's is gone.",
+    thumb_gone_words: "Only a button that plays a title or a chapter has a thumbnail. This one says “{w}” now.",
+    thumb_no_turn: "A thumbnail always stands upright. Words, pictures and rectangles on the menu can be turned.",
+    stack_front: "It cannot come further forward. From the back: rectangles, pictures, thumbnails, words.",
+    stack_back: "It cannot go further back. From the back: rectangles, pictures, thumbnails, words.",
+    drop_one: "A menu takes one of these, so the first was used. The others are in the Project panel.",
     page_deleted_undo: "Deleted page {p} and the {n} object(s) on it. Edit > Undo brings them back.",
     why_chapter_near: "Not added: there is a chapter point within half a second of the playhead.", name_empty: "Type a name first.",
     why_delete_key: "The Delete key does not delete a title, menu or playlist. Use Edit > Delete, the trash button or the right-click menu.",
@@ -1084,7 +1114,7 @@ const I18N = {
     shape: "長方形", height: "高さ", fill: "塗り", opacity: "不透明度",
     box_width: "ボックスの幅", box_height: "列の長さ", box_none: "なし", vertical_text: "縦書き", underline: "下線", strikethrough: "取り消し線",
     box_hint: "ボックスの幅（縦書きでは列の長さ）を入れると、その中に収まるように改行します。句読点・閉じ括弧・小書きの仮名は行頭に来ないようにします。",
-    paragraph: "段落", para_align: "行揃え", para_left: "左揃え", para_center: "中央揃え", para_right: "右揃え", line_spacing: "行間", paragraph_hint: "テキストの各行がメニューの 1 行になります（Return で改行）。X は段落の左端です。",
+    paragraph: "段落", para_align: "行揃え", para_left: "左揃え", para_center: "中央揃え", para_right: "右揃え", line_spacing: "行間", paragraph_hint: "テキストの各行がメニューの 1 行になります（Return で改行）。X は段落の左端です。行揃えは行どうしの揃えです。1 行だけのときは、ボックスの幅を入れると効きます。",
     text_style: "文字のスタイル", font: "フォント", disc_font: "ディスクのフォント", disc_font_hint: "メニューのテキストとボタン（個別のフォントが無いもの）と文字の字幕（字幕のフォントを指定していないとき）のフォント。自動なら全文字を描けるフォントを選びます。", outline: "縁取り", shadow: "影",
     font_hint: ".ttf / .otf ファイルをプロジェクトに読み込む（ウィンドウにドロップ）と、ここで選べます。",
     bold: "太字", italic: "斜体", letter_spacing: "文字間隔", size_hint: "2〜576。12 より小さいとテレビでは読みにくくなります。プレビューで確かめてください。", thumb_size_hint: "高さがおよそ 40 ピクセルより小さい絵は、テレビでは見分けにくくなります。", style_hint: "境界線は 1〜150 px、影は 0〜720 px、文字間隔は -720〜720 px。", range_value: "数値", range_note: "{what}：{v} は {lo}〜{hi} の範囲外なので、{n} にしました。", range_note_min: "{what}：{v} は {lo} より小さいので、{n} にしました。", kerning: "カーニング",
@@ -1121,7 +1151,7 @@ const I18N = {
     seen_audio: "この音声の設定", seen_subs: "この字幕の設定", seen_chapters: "チャプターの一覧", seen_angle: "アングルの設定", seen_out: "出力フォルダーを変える", seen_first: "ディスクを入れたときに再生するものを選ぶ",
     seen_path: "そこへ移動", seen_reveal: "フォルダーで表示", seen_cmd: "今すぐ実行", seen_revert: "この版に戻す", seen_apply: "適用", seen_frame: "この時刻の映像を見る",
     seen_media: "このファイルだけを選ぶ", seen_open_disc: "このプロジェクトを開く",
-    why_first: "いちばん上です。", why_last: "いちばん下です。", why_only_clip: "クリップは 1 つ以上必要です。", why_only_picture: "画像は 1 枚以上必要です。",
+    why_first: "いちばん上です。", why_last: "いちばん下です。", why_only_clip: "クリップは 1 つ以上必要です。", why_only_item: "プレイリストには 1 つ以上必要です。", why_only_picture: "画像は 1 枚以上必要です。",
     why_no_video2: "先に別の動画を読み込んでください。", why_no_music: "先に音楽を選んでください。", why_not_moved: "手で動かした箱はありません。", why_needs_motion: "先に背景の動画を選んでください。", why_none_hidden: "非表示のものはありません。",
     why_choose_layer: "先にレイヤーを 1 つ選んでください（ほかに隠すものが必要です）。", why_bars: "黒帯が出る合わせ方のときだけ使います。", why_tbtn_subs: "字幕と動画の上のボタンは、どちらか一方だけ使えます。", why_tbtn_bd: "DVD だけの機能です。",
     why_dlg_file: "先に、一覧からファイルを選んでください。", why_dlg_image: "先に、ディスクイメージ（.iso）を選んでください。", why_dlg_disc: "ディスクのフォルダーかイメージを開き、タイトルに印を付けてください。",
@@ -1190,6 +1220,21 @@ const I18N = {
     subpictures: "ハイライト：", subpictures_hint: "全ボタンを通常・選択中・決定時の見え方で表示（ディスクと同じ画）",
     sp_normal: "通常", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
     whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、「再生終了後」、メニューのボタン。", flow_move_hint: "{k} を押しながら箱をドラッグすると動かせます。置いた場所はプロジェクトに保存されます。", flow_reset: "配置を自動に戻す",
+    // (§513)
+    flow_no_start: "ここから始まるリンクはありません。ディスク、タイトル、プレイリスト、メニューのボタンからドラッグしてください。",
+    flow_first_page: "ディスク挿入時とタイトルキーで開けるのは、メニューの 1 ページ目です。1 ページ目までドラッグしてください。",
+    flow_first_what: "ディスク挿入時とタイトルキーで開けるのは、メニュー・タイトル・プレイリストです。そのどれかまでドラッグしてください。",
+    flow_page_empty: "「{m}」の {n} ページ目には、そのページだけのボタンがないため、リンクできません。先にそのページへボタンを追加してください。",
+    flow_auto_menu: "ボタンはタイトルのチャプターに合わせて作られます。行き先を選べるのは BACK だけです。",
+    flow_own_menu: "そこは、このボタンがあるメニュー自身です。別の場所までドラッグしてください。",
+    flow_after_list: "プレイリスト「{p}」の再生終了後は「{a}」に進みます。リストに入れるときは、プロジェクトパネルのプレイリストにドロップしてください。",
+    pl_takes: "プレイリストに入れられるのは、タイトルとチャプターです。", pl_added: "「{x}」をプレイリスト「{p}」の {n} 番目に入れました。",
+    flow_box_stop: "ここで再生が止まります。変えるときは、ここへつながる線をクリックしてください。",
+    flow_box_lastmenu: "最後に表示していたメニューに戻ります。変えるときは、ここへつながる線をクリックしてください。",
+    flow_box_playall: "すべてのタイトルを順に再生します。順番を変えるときは、プロジェクトパネルでタイトルを並べ替えてください。",
+    cm_edit_none: "空欄にすると、メニューには「{x}」と表示されます。", cm_edit_none_go: "名前を付けず、画像だけにする…",
+    multi_btn_hint: "選択中のボタン {n} 個をまとめて変更します。",
+    flow_rest: "ほか {n} 個", flow_fewer: "折りたたむ", flow_go: "設定する場所を開く", flow_auto: "自動に戻す", flow_cut: "リンクを外す",
     pick_button: "どのボタンからリンクしますか？", unused: "未使用",
     type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_chapters: "{n} チャプター", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", fp_mark: "ディスク挿入時に再生", col_chapters: "チャプター", col_transcode: "変換", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "変換済み", status_untranscoded: "ビルド時", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", layers_made: "アプリが自動で作るメニューなので、レイヤーはありません。通常のメニューに変換すると、画像やボタンごとのレイヤーが出ます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
     m_file: "ファイル", m_edit: "編集", m_disc: "ディスク", m_help: "ヘルプ",
@@ -1379,6 +1424,10 @@ const I18N = {
     nl_fewer_match: "区切りを減らすには、一致度を上げてください（例：0.8）。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
     nl_has_chapters: "このタイトルには今チャプターが {n} 個あります。OK でリストから見つけたチャプターに置き換えるので、手で打ったチャプターと名前は消えます。選んだサムネイルは、その時刻を含むチャプターに残ります（編集 › 取り消す で戻せます）。",
     nl_fx_head: "OK で、ほかにも次のものが変わります：", nl_fx_button: "メニュー「{menu}」のボタン「{button}」", nl_fx_playlist: "プレイリスト「{id}」", nl_fx_sep: "、", nl_fx_page: "「{id}」",
+    fx_auto: "次のものは「自動」に戻ります：{where}。", fx_playlists_less: "次のプレイリストからも外れます：{where}。",
+    hidden_led: "非表示の間、次のリンクはこのボタンの代わりにメニューを開きます：{where}。",
+    confirm_cut: "「{x}」をカットしますか？", cut_back: "このプロジェクトにペーストすると、これらのリンクは元に戻ります。", cut_pasted: "ここへのリンクも元に戻しました。",
+    fx_title: "タイトル「{x}」", fx_menu: "メニュー「{x}」", fx_of: "{x}の「{what}」", links_mended: "行き先がなくなった次の設定も変わりました：{where}。",
     nl_fx_chapters_replaced: "今あるチャプター {count} 個（名前も）が置き換わります。選んだサムネイルは、その時刻を含むチャプターに残ります。",
     nl_fx_first_play: "ディスクは「{was}」ではなく、名前のメニュー「{menu}」から始まります。「{was}」から始めたいときは、OK のあとディスク設定の「ディスク挿入時」を設定してください。",
     nl_fx_end_action: "このタイトルが終わると、「{was}」ではなく名前のメニュー「{menu}」が出ます。",
@@ -1783,7 +1832,7 @@ const I18N = {
     pic_step_second: "{n} 秒動かす",
     pic_play_hint: "ここから再生。もう一度押すと、見えている場面をサムネイルにします", pic_time_hint: "サムネイルの時刻（タイトルの中の時刻）。1:23:45 のように入力できます", pic_auto: "自動に戻す",
     sim_video: "動画を再生",
-    sim_from_menu: "「{m}」から始める", sim_idle: "操作しないと、あと {s} 秒で「{a}」へ進みます", sim_quiet: "動く背景と音楽は、ここでは再生しません。ディスクには入ります。",
+    sim_from_menu: "「{m}」から始める", sim_idle: "操作しないと、あと {s} 秒で「{a}」へ進みます", sim_quiet: "動く背景と音楽は、ここでは再生しません。ディスクには入ります。", sim_pop: "ディスクでは、このボタンの後ろで映像の再生が続きます。",
     sim_no_sound: "ここで鳴るのは動画そのものの音です。ディスクでは、選んだ音声トラックが鳴ります。", sim_no_subs: "字幕はここでは表示しません。ディスクでは表示されます。",
     sim_sound_only: "音はここでは鳴りません。音が終わる時間になると次へ進みます。", sim_held: "ディスクと同じように、▶ か ⏭ を押すまでこの写真で止まります。", sim_muted: "音なしで再生中です。▶ を押すと音が出ます。", sim_still: "いまの画は、チャプターの始まりの静止画です。暗転から始まるチャプターは黒く見えます。▶ で動画を再生します。",
     ch_offer_name: "チャプター {n} の名前とサムネイルを決める…",
@@ -1792,6 +1841,7 @@ const I18N = {
     cm_page_prev: "前のページ",
     cm_page_next: "次のページ",
     as_lost_chapters: "チャプターメニュー「{m}」を開く方法がありません。どこからもつながっていません。", as_lost_menu: "メニュー「{m}」を開く方法がありません。どこからもつながっていません。",
+    as_lost_page: "メニュー「{m}」の {n} ページ目を開くボタンがありません。", as_fix_turn: "{n} ページ目にボタンを追加", as_tip_turn: "{n} ページ目に、そのページを開くボタンを置きます。好きな場所にドラッグできます。",
     as_two_lists: "「{t}」のチャプターを選ぶメニューが 2 つあります。「{a}」（名前）と「{b}」（画像付き）です。1 つで足ります。",
     as_fix_button: "「{m}」にボタンを追加", as_fix_menu_key: "メニューキーで開く", as_fix_pictures: "画像付きだけにする", as_fix_names: "名前だけにする", as_fix_drop: "使わない",
     as_tip_button: "「{m}」に、これを開くボタンを置きます。好きな場所にドラッグできます。", as_tip_menu_key: "「{t}」の再生中に、リモコンのメニューキーで開くようにします。",
@@ -1821,6 +1871,16 @@ const I18N = {
     np_empty_hint: "何も入っていないプロジェクトを作ります。上で選んだテンプレートから作るときは「テンプレートから作成」を押してください。",
     undone: "取り消しました：{what}", redone: "やり直しました：{what}", chg_titles: "タイトル「{n}」", chg_menus: "メニュー「{n}」", chg_playlists: "プレイリスト「{n}」", chg_subs: "字幕「{n}」", chg_disc: "ディスクの設定", chg_order: "並び順", chg_more: " ほか {n} 件",
     why_last_button: "メニューにはボタンが 1 つ以上必要なので、最後のボタンは削除しません。", deleted_undo: "削除しました。「編集」＞「取り消す」で戻せます。",
+    // (§511)
+    text_needs_words: "文字を空にはできないので、元の文字に戻しました。文字をなくすときは、選んで Delete キーを押してください。",
+    button_needs_look: "ボタンには文字か画像が必要なので、文字を「{w}」にしました。",
+    label_one_line: "ディスクでは、ボタンの文字は 1 行になります。サムネイルの下の文字は 2 行にできます。",
+    thumb_gone: "サムネイルが付くのは、タイトルかチャプターを再生するボタンだけです。このボタンからは外しました。",
+    thumb_gone_words: "サムネイルが付くのは、タイトルかチャプターを再生するボタンだけです。このボタンは文字「{w}」にしました。",
+    thumb_no_turn: "サムネイルは回せません。メニューに置いた文字・画像・長方形は回せます。",
+    stack_front: "これより前には出せません。奥から順に、長方形、画像、サムネイル、文字と重なります。",
+    stack_back: "これより後ろには下げられません。奥から順に、長方形、画像、サムネイル、文字と重なります。",
+    drop_one: "メニューに使えるのは 1 つなので、最初のものを使いました。ほかはプロジェクトパネルにあります。",
     page_deleted_undo: "ページ {p} とその上の {n} 個のオブジェクトを削除しました。「編集」＞「取り消す」で戻せます。",
     why_chapter_near: "追加しませんでした：再生位置から 0.5 秒以内にチャプターポイントがあります。", name_empty: "先に名前を入力してください。",
     why_delete_key: "Delete キーではタイトル・メニュー・プレイリストは削除しません。「編集」＞「削除」、ゴミ箱ボタン、または右クリックメニューを使ってください。",
@@ -2235,6 +2295,7 @@ const SAID_JA = [
   [/^disc\.layer_break is for a dual-layer disc/, () => "2 層の切り替え位置の設定は DVD-9 用なので、使いません。"],
   [/^disc\.title_key needs at least one menu; ignored$/, () => "タイトルキーの設定にはメニューが必要なので、使いません。"],
   [/^scripts\.(\S+) is not run by any button, time-out or end action$/, (x) => `スクリプト「${x}」は、どのボタン・時間切れ・再生終了後からも使われていません。`],
+  [/^(.+): button '(.+)' of menu '(.+)' is hidden, so this opens the menu$/, (p, b, m) => `${saidAt(p)}：行き先のメニュー「${m}」のボタン「${b}」は非表示なので、代わりにメニュー「${m}」が開きます。`],
   [/^(.+): no title has (\S+) angles \(the most is (\S+)\); a title with fewer plays its first angle$/, (p, a, b) => `${saidAt(p)}：アングルが ${a} 個あるタイトルはありません（いちばん多くて ${b} 個）。足りないタイトルでは 1 つ目のアングルを再生します。`],
   [/^menu (.+): return_to is for a DVD; a Blu-ray remote's Return key/, (m) => `メニュー${saidQ(m)}：「戻る」キーの行き先は DVD 用です。Blu-ray ではリモコンの「戻る」キーに割り当てられないので、メニューに戻るボタンを付けてください。`],
   [/^menu (.+), button (.+): (\S+) picks an angle, which a Blu-ray button cannot do/, (m, b) => `メニュー${saidQ(m)}のボタン${saidQ(b)}：Blu-ray ではボタンでアングルを選べないので、このボタンは何もしません（リモコンのアングルキーを使います）。`],
@@ -2659,7 +2720,7 @@ function chapterEntries(title) {
   let e = (title.chapters || []).map((c) => (typeof c === "object" && c !== null
     ? { time: parseTime(c.time), name: oneLine(c.name || ""), ...(/[\r\n]/.test(c.name || "") ? { broken: c.name } : {}), poster: c.poster == null ? null : parseTime(c.poster) }
     : { time: parseTime(c), name: "", poster: null })).sort((a, b) => a.time - b.time);
-  const join = !title.chapters && title.clips ? clipJoinNow(title) : null;
+  const join = !title.chapters && title.clips ? clipLayout(title) : null;
   if (join) e = join.starts.map((time) => ({ time, name: "", poster: null }));
   if (!e.length || e[0].time > 0) e.unshift({ time: 0, name: "", poster: null });
   return e;
@@ -2684,6 +2745,32 @@ function clipJoin(ti) {
 function clipJoinNow(ti) {
   const r = S.clipJoins && S.clipJoins[clipKey(ti)];
   return r && !(r instanceof Promise) ? r : null;
+}
+// where each clip of a title starts and how long it is, as the joined preview says it once that is made: until
+// then from the lengths of its files (clips.py), which are read if they are not known, and the menu is
+// drawn again. (A thumbnail of such a title stayed black, and its small window had no picture; §511)
+const clipsAsked = new Set();
+const clipsRead = (ti) => Promise.all(ti.clips.filter((c) => !isStill(c)).map((c) => probe(c.source))).then(() => clipLayout(ti));
+function clipLayout(ti) {
+  const join = clipJoinNow(ti);
+  if (join) return join;
+  const missing = ti.clips.filter((c) => !isStill(c) && !S.probes[c.source]).map((c) => c.source).join("\n");
+  if (missing) {
+    if (!clipsAsked.has(missing)) {
+      clipsAsked.add(missing);
+      clipsRead(ti).then(() => letGo()).then(() => { clipsAsked.delete(missing); if (S.sel.view === "menu" && !$("#stage .editing")) renderMain(); });
+    }
+    return null;
+  }
+  const fps = ti.scan === "pulldown" ? 24000 / 1001 : PIC_FPS(), clips = [];
+  let start = 0;
+  for (const c of ti.clips) {
+    const from = c.in != null ? parseTime(c.in) : 0, len = S.probes[c.source]?.duration || 0;
+    const secs = isStill(c) ? (c.duration != null ? parseTime(c.duration) : 5) : Math.max(0, (c.out != null ? Math.min(parseTime(c.out), len) : len) - from);
+    const duration = Math.ceil(secs * fps - 1e-6) / fps;
+    clips.push({ start, duration }); start += duration;
+  }
+  return { duration: start, starts: clips.map((c) => c.start), clips };
 }
 const STILL_RE = /\.(png|jpe?g|bmp|tiff?|webp|gif|tga)$/i;
 const isStill = (c) => STILL_RE.test(c.source || "");
@@ -2917,6 +3004,7 @@ function actionLabel(a) {
   let k = /^audio:(\d+)$/.exec(a); if (k) return t("audio_item", { n: k[1] });
   k = /^subtitle:(\d+)$/.exec(a); if (k) return t("subtitle_item", { n: k[1] });
   k = /^angle:(\d+)$/.exec(a); if (k) return t("angle_item", { n: k[1] });
+  k = /^page:(\w+)$/.exec(a); if (k) return pageName(k[1]);
   return a;
 }
 // what the disc starts with: chosen, or what project.py takes (the first menu, else the first title; §482)
@@ -3096,14 +3184,43 @@ function moveArea(o, x0, y0, alone = false) {
     a.y = Math.max(0, Math.min(Math.max(a.y, discH() - a.h), a.y + dy));
   }
 }
-// how far of (dx, dy) an object can go; a button and its thumbnail stop at the
-// frame's edge together. part: "pic" or "words" alone, else both
-function withinFrame(o, dx, dy, part = "") {
-  const H = discH(), th = part === "words" ? null : o.thumbnail, own = part !== "pic";
-  const lim = (d, at, end) => Math.max(-Math.min(...at), Math.min(...end.map((x) => Math.max(0, x)), d));
-  return [lim(dx, [...(own ? [o.x] : []), ...(th ? [th.x] : [])], [...(own ? [719 - o.x] : []), ...(th ? [720 - th.w - th.x] : [])]),
-    lim(dy, [...(own ? [o.y] : []), ...(th ? [th.y] : [])], [...(own ? [H - 1 - o.y] : []), ...(th ? [H - th.h - th.y] : [])])];
+// a button with no words, picture or thumbnail could not be seen, and the disc refuses it: it gets
+// words, its old ones (`words`) or what it plays, and that is said (`gone`: its thumbnail went; §511)
+function keepSeen(b, words = "", gone = false, quiet = false) {
+  const old = !!String(words ?? "").trim(), empty = !(String(b.label ?? "").trim() || b.image || b.highlight_image || b.thumbnail);
+  if (empty) b.label = old ? words : /^(title|chapter|menu|playlist):./.test(b.action || "") ? linkLabel(b.action) : "BUTTON";
+  if ((empty || gone) && !quiet) sayNote(t(!gone ? "button_needs_look" : empty ? "thumb_gone_words" : "thumb_gone", { w: oneLine(b.label ?? "") }), !old);
 }
+// a button's words as they were typed, on the menu or in Properties (`was`: those before)
+function wordsTyped(b, was) {
+  if (!String(b.label ?? "").trim()) delete b.label;
+  keepSeen(b, was);
+  if (!b.thumbnail && !b.image && /[\r\n]/.test(String(b.label ?? "").trim())) sayNote(t("label_one_line"));
+}
+// a button plays something else, by whichever way it was linked (Properties, a drop, the pick whip, the
+// Flowchart): what the new link cannot have goes. `quiet`: the caller has said it (§511)
+function setLink(b, action, quiet = false) {
+  const title = (x) => String(x || "").split(":")[1], other = title(b.action) !== title(action);
+  b.action = action;
+  const gone = !!b.thumbnail && !/^(title|chapter):/.test(action);
+  if (gone) delete b.thumbnail; else if (b.thumbnail && other) delete b.thumbnail.time;     // (a scene of the other title)
+  if (!/^(title|chapter):/.test(action)) delete b.override;                             // need a title / chapter
+  if (/^(audio|subtitle):/.test(action)) { delete b.audio; delete b.subtitle; }         // already a switch
+  if (!TRANSITION_RE.test(action)) { delete b.transition; delete b.transition_effect; delete b.transition_duration; }   // nothing to lead into
+  keepSeen(b, "", gone, quiet);
+}
+// how far of (dx, dy) an object can go; a button and its thumbnail stop at the
+// frame's edge together. part: "pic" or "words" alone, else both. b: its box as it is drawn, of which
+// enough to see and take hold of stays on the menu; a button's picture whole, as the disc wants it (§511)
+function withinFrame(o, dx, dy, part = "", b = { w: 24, h: 24 }) {
+  const H = discH(), th = part === "words" ? null : o.thumbnail, own = part !== "pic";
+  const keep = (size) => Math.max(1, b.whole ? size : Math.min(size, Math.max(24, 0.6 * (b.size || 0))));
+  const lim = (d, at, end) => Math.max(-Math.min(...at), Math.min(...end.map((x) => Math.max(0, x)), d));
+  return [lim(dx, [...(own ? [o.x] : []), ...(th ? [th.x] : [])], [...(own ? [Math.floor(720 - keep(b.w)) - o.x] : []), ...(th ? [720 - th.w - th.x] : [])]),
+    lim(dy, [...(own ? [o.y] : []), ...(th ? [th.y] : [])], [...(own ? [Math.floor(H - keep(b.h)) - o.y] : []), ...(th ? [H - th.h - th.y] : [])])];
+}
+// how high a picture `w` wide on the menu is, to the pixel of the disc (menu.py image_box)
+const picHigh = (im, w) => { const d = Math.max(2, Math.round(w * displayW() / 720)); return im?.naturalWidth ? Math.max(2, Math.round(d * im.naturalHeight / im.naturalWidth)) : 0; };
 // the part of a button that moves: its thumbnail or its words (the one pressed)
 // when they are moved separately, else "" for both (§483)
 const thumbPart = (o) => (S.thumbApart && S.sels.length === 1 && o?.thumbnail ? S.thumbPressed || "words" : "");
@@ -3120,7 +3237,7 @@ function setHighlight(o, kind, i) {
   delete o.highlight;
   delete o.highlight_image;
   if (o.highlight_area) return;
-  const H = discH(), stage = $("#stage"), node = stage?.querySelector(`.el[data-kind="button"][data-i="${i}"]`);
+  const H = discH(), stage = $("#stage"), node = stage?.querySelector(`.el[data-kind="button"][data-i="${i}"]:not(.bare), .thumb-pv[data-thumb="${i}"]`);
   let x = o.x, y = o.y, w = 160, h = 40;
   if (stage && node) {
     const s = stage.getBoundingClientRect(), r = node.getBoundingClientRect();
@@ -3131,6 +3248,48 @@ function setHighlight(o, kind, i) {
   o.highlight_area = { x: x0, y: y0, w: Math.max(4, Math.min(720 - x0, Math.round(w + 16))), h: Math.max(4, Math.min(H - y0, Math.round(h + 12))) };
 }
 
+// Several chosen on a menu: the lettering of the texts and text buttons among them (`its`) and how the buttons
+// (`btns`) are shown when chosen, for all of them at once. A box half ticked: some have it (§513)
+function severalHtml(its, btns) {
+  const tick = (l, k, on = (o) => o[k]) => `<input type="checkbox" data-ms="${k}" ${l.every(on) ? "checked" : l.some(on) ? "data-some" : ""}>`, box = (l, k, tag = "span", on) => `<label>${tick(l, k, on)} <${tag}>${t(k)}</${tag}></label>`;
+  const row = (a) => `<label class="field"><span></span><span class="row">${a}</span></label>`, ls = its[0]?.letter_spacing || 0, one = its.every((o) => (o.letter_spacing || 0) === ls);
+  const edge = (k, n, d, lo, hi) => { const o = its.find((x) => x[k]) || {}; return `<label class="field"><span>${tick(its, k)} ${t(k)}</span><span class="row"><input type="color" data-ms-of="${k}" title="${esc(t(k))}" value="${esc((o[k] || "#000000").slice(0, 7))}"><input type="number" data-ms-of="${k}" title="${esc(t(k))}" min="${lo}" max="${hi}" value="${o[n] ?? d}" style="width:56px"></span></label>`; };
+  const styled = !!hlStyleSet(), kind = (b) => (styled && !b.highlight && !b.highlight_area ? "__none__" : highlightOf(b)), k0 = btns.length && btns.every((b) => kind(b) === kind(btns[0])) ? kind(btns[0]) : "";
+  const kinds = [...(k0 ? [] : [["", t("multi_mixed")]]), ...(styled ? [["__none__", t("hl_menu_default", { k: t("hl_" + hlDefault(btns[0] || {})) })]] : []), ...["underline", "shape", "frame", "drawn"].filter((k) => k !== "underline" || !btns.some((b) => b.image)).map((k) => [k, t("hl_" + k)])];
+  return `<div id="several" data-nobind>${its.length ? `<div class="grid2">${edge("outline", "outline_width", 2, 1, 150)}${edge("shadow", "shadow_offset", 3, 0, 720)}</div>
+      ${row(box(its, "bold", "b") + box(its, "italic", "i"))}
+      <label class="field"><span>${t("letter_spacing")}</span><input type="number" id="ms-tracking" min="-720" max="720" value="${one ? ls : ""}" placeholder="${one ? "" : esc(t("multi_mixed"))}"></label>
+      ${row(box(its, "underline", "u") + box(its, "strikethrough", "s"))}
+      ${row(box(its, "kerning", "span", (o) => o.kerning !== false))}` : ""}
+    ${btns.length ? `<h3>${t("buttons")}</h3><div class="hint">${esc(t("multi_btn_hint", { n: btns.length }))}</div>
+      <label class="field"><span>${t("highlight_style")}</span>${selectHtml("ms-highlight", kinds, k0, 'id="ms-highlight"')}</label>
+      ${row(box(btns, "auto_activate"))}` : ""}</div>`;
+}
+function bindSeveral(el, its, each, eachBtn) {
+  el.querySelectorAll("[data-ms]").forEach((b) => {
+    const k = b.dataset.ms;
+    b.indeterminate = "some" in b.dataset;
+    if (!/^(outline|shadow)$/.test(k)) b.onchange = () => (k === "auto_activate" ? eachBtn : each)((o) => { if (b.checked === (k === "kerning")) delete o[k]; else o[k] = b.checked; });
+  });
+  const ls = $("#ms-tracking"), hl = $("#ms-highlight");
+  if (ls) ls.onchange = () => { const v = clampSay(Number(ls.value) || 0, -720, 720, true, t("letter_spacing")); each((o) => { if (v) o.letter_spacing = v; else delete o.letter_spacing; }); };
+  if (hl) hl.onchange = () => { if (hl.value) eachBtn((o, i) => setHighlight(o, hl.value === "__none__" ? null : hl.value, i)); };
+  // (a face one of their fonts has not: as for one text)
+  if (ls) Promise.all([...new Set(its.map((o) => o.font))].map((f) => fontFaces(f))).then((all) => [["bold", "italic"], ["italic", "bold"]].forEach(([k, other]) => {
+    const b = el.querySelector(`[data-ms="${k}"]`), has = (f) => !f || (f.faces[k] && (!its.some((o) => o[other]) || f.faces.bold_italic));
+    if (b && !b.checked && !b.indeterminate && !all.every(has)) { b.disabled = true; b.parentElement.title = t("no_face"); }
+  }));
+  for (const [k, n, d, lo, hi] of [["outline", "outline_width", 2, 1, 150], ["shadow", "shadow_offset", 3, 0, 720]]) {
+    const on = el.querySelector(`[data-ms="${k}"]`), of = [...el.querySelectorAll(`[data-ms-of="${k}"]`)];
+    if (!on) return;
+    const set = () => {
+      const w = clampSay(of[1].value === "" ? d : Number(of[1].value), lo, hi, true, t(k)) ?? d;
+      each((o) => { delete o[k]; delete o[n]; if (!on.checked) return; o[k] = of[0].value.toUpperCase() + (k === "shadow" ? "B0" : ""); if (w !== d) o[n] = w; });
+    };
+    on.onchange = set;
+    of.forEach((x) => (x.onchange = () => { on.checked = true; set(); }));
+  }
+}
 // a chapter menu's page number: {p} and {pages} (with a format such as
 // {p:02d}), braces doubled to be kept, and no other {...} (project.py)
 const pageFormatOk = (v) => !/[{}]/.test(String(v).replace(/\{\{|\}\}/g, "").replace(/\{(p|pages)(:[^{}]*)?\}/g, ""));
@@ -3221,6 +3380,8 @@ function renameRefs(p, kind, oldId, newId) {
     const mv = (a, b) => { if (a in ps) { ps[b] = ps[a]; delete ps[a]; } };
     if (kind === "title") for (const [a, b] of menus) mv(`menu:${a}`, `menu:${b}`);
     mv(`${kind}:${oldId}`, `${kind}:${newId}`);
+    // (its pages, shown each for itself; §513)
+    if (kind === "menu") for (const k of Object.keys(ps)) if (k.startsWith(`menu:${oldId}~`)) mv(k, `menu:${newId}${k.slice(5 + oldId.length)}`);
   }
 }
 const mediaOf = (kind) => {
@@ -3241,7 +3402,7 @@ function bindOrder(el, listName, id) {
 }
 
 // ---------------------------------------------------------------- edits, undo, save
-function commit(fn, { render = true } = {}) {
+function commit(fn, { render = true, asked = false } = {}) {
   S.undo.push(JSON.stringify(S.project));
   if (S.undo.length > 200) S.undo.shift();
   S.redo = []; S.chOffer = null;
@@ -3250,6 +3411,9 @@ function commit(fn, { render = true } = {}) {
   thumbsFollow(S.project, pics);
   pagesFollow(S.project, gen);
   dropLostButtonLinks(S.project, had);
+  const mended = mendLinks(S.project, S.undo[S.undo.length - 1]);
+  if (!asked) sayMended(mended);
+  streamsBack(S.project, mended);
   S.preview = null;
   scheduleSave();
   if (render) renderAll();
@@ -3267,20 +3431,20 @@ function putAnswer(asked, answer, opts) {
   commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, next); }, opts);
   return true;
 }
-function bothChanges(was, now, answer) {
+function bothChanges(was, now, answer, clash = () => { throw new Error("both changed"); }) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   if (same(answer, was) || same(answer, now)) return now;
   if (same(now, was)) return answer;
   const list = (x) => Array.isArray(x) && x.every((y) => y?.id), plain = (x) => x && typeof x === "object" && !Array.isArray(x);
   if (list(was || []) && list(now || []) && list(answer || [])) {
     const by = (l, id) => (l || []).find((x) => x.id === id), out = [];
-    for (const x of now || []) { const y = bothChanges(by(was, x.id), x, by(answer, x.id)); if (y !== undefined) out.push(y); }
-    for (const x of answer || []) if (!by(now, x.id) && bothChanges(by(was, x.id), undefined, x) !== undefined) out.push(x);
+    for (const x of now || []) { const y = bothChanges(by(was, x.id), x, by(answer, x.id), clash); if (y !== undefined) out.push(y); }
+    for (const x of answer || []) if (!by(now, x.id) && bothChanges(by(was, x.id), undefined, x, clash) !== undefined) out.push(x);
     return out;
   }
-  if (!plain(was) || !plain(now) || !plain(answer)) throw new Error("both changed");
+  if (!plain(was) || !plain(now) || !plain(answer)) return clash(now);
   const out = {};
-  for (const k of new Set([...Object.keys(now), ...Object.keys(answer)])) { const y = bothChanges(was[k], now[k], answer[k]); if (y !== undefined) out[k] = y; }
+  for (const k of new Set([...Object.keys(now), ...Object.keys(answer)])) { const y = bothChanges(was[k], now[k], answer[k], clash); if (y !== undefined) out[k] = y; }
   return out;
 }
 // A chapter's thumbnail chosen (or automatic again), on every menu button that
@@ -3316,6 +3480,130 @@ function pagesFollow(p, before) {
   }
   if (moved) sayNote(t("pages_followed"));
 }
+// Every place of the project that leads to something, in one list (§516): what deletes, hides, cuts, pastes, moves or
+// changes the kind of a thing asks it what led there. `at` is the place, the same before and after an edit, and `own`
+// the thing it belongs to; `to` where it leads, as an action; `put` writes another one (undefined: none); `none` what it
+// says when it leads nowhere; `name` what the person knows it by. (A new kind of link: here and in renameRefs.)
+function everyLink(p) {
+  if (!p.disc) return [];
+  const out = [], nm = (x) => x.name || x.id, end = (x) => () => t("fx_end_of", { x: `“${nm(x)}”` });
+  const add = (own, o, k, name, { none, pre = "", ...more } = {}) => {
+    if (o[k]) out.push({ own, at: `${own}|${k}`, to: pre + o[k], none, name, put: (a) => { if (a === undefined) delete o[k]; else o[k] = a.slice(pre.length); }, ...more });
+  };
+  const title = (x, k) => () => t("fx_of", { x: t("fx_title", { x: nm(x) }), what: t(k) }), menu = (x, k) => () => t("fx_of", { x: t("fx_menu", { x: nm(x) }), what: t(k) });
+  add("disc", p.disc, "first_play", () => t("first_play"));
+  add("disc", p.disc, "title_key", () => t("title_key"));
+  if (p.disc.layer_break !== "auto") add("disc", p.disc, "layer_break", () => t("layer_break"), { pre: "chapter:" });
+  for (const x of p.titles || []) {
+    const own = `title:${x.id}`, cm = x.auto_chapter_menu;
+    add(own, x, "end_action", end(x), { none: "stop" });
+    add(own, x, "remote_menu", title(x, "menu_key"), { pre: "menu:" });
+    if (cm && cm !== true) { add(own, cm, "back", title(x, "cm_back_to"), { cm }); add(own, cm, "return_to", title(x, "return_to"), { pre: "menu:", cm }); }
+    for (const b of x.buttons || []) add(`${own}|${b.id}`, b, "action", () => t("fx_title_button", { title: nm(x), button: b.id }), { none: "stop" });
+  }
+  for (const m of p.menus || []) {
+    const own = `menu:${m.id}`, here = `${own}:`;
+    add(own, m, "end_action", end(m), { none: "stop" });
+    add(own, m, "return_to", menu(m, "return_to"), { pre: "menu:" });
+    add(own, m, "default_button", menu(m, "default_button"), { pre: here, inside: true });
+    for (const b of m.buttons || []) {
+      const me = `${own}|${b.id}`, it = () => t("nl_fx_button", { menu: nm(m), button: buttonName(b) }), its = (k) => () => t("fx_of", { x: it(), what: t(k) });
+      add(me, b, "action", it, { none: "stop", m, put: (a) => setLink(b, a, true) });
+      add(me, b, "override", its("override"));
+      add(me, b, "audio", its("set_audio"), { pre: "audio:" });
+      add(me, b, "subtitle", its("set_subtitle"), { pre: "subtitle:" });
+      for (const d of Object.keys(b.nav || {})) add(me, b.nav, d, its("nav"), { pre: here, inside: true, from: b });
+    }
+  }
+  for (const pl of p.playlists || []) {
+    const own = `playlist:${pl.id}`;
+    add(own, pl, "end_action", end(pl), { none: "stop" });
+    for (const it of pl.items || []) {
+      const [id, n] = it.split(":");
+      out.push({ own, at: `${own}|${it}`, to: n ? `chapter:${id}:${n.split("-").pop()}` : `title:${id}`, name: () => t("nl_fx_playlist", { id: nm(pl) }), item: true,
+        put: (a) => { pl.items = pl.items.flatMap((x) => (x !== it ? [x] : a === undefined ? [] : [a.replace(/^title:/, "")])); } });
+    }
+  }
+  for (const [id, text] of Object.entries(p.scripts || {})) for (const to of new Set(text.match(LINK_IN_TEXT)))
+    out.push({ own: `script:${id}`, at: `script:${id}|${to}`, to, none: "stop", name: () => t("fx_script", { id }), typed: true,
+      put: (a) => { p.scripts[id] = p.scripts[id].replace(LINK_IN_TEXT, (x) => (x === to ? a : x)); } });
+  return out;
+}
+const LINK_IN_TEXT = /\b(?:menu|title|chapter|playlist):[A-Za-z0-9_:-]+/g;
+// whether where a link leads is there. (A chapter of joined clips or pictures, or a page of their chapter menu, may be
+// one the page does not know yet: it counts as there.)
+function linkLeads(p) {
+  const by = (l) => new Map((l || []).map((x) => [x.id, x])), titles = by(p.titles), menus = by(p.menus), lists = by(p.playlists), made = generatedMenus(p), counts = new Map();
+  const open = (ti) => !ti.chapters && !!(ti.clips || ti.slideshow), most = (k, n) => Math.max(n, ...(p.titles || []).map((x) => (x[k] || []).length));
+  const chapters = (ti) => { if (!counts.has(ti)) counts.set(ti, chapterEntries(ti).length); return counts.get(ti); };
+  const pages = new Set(made.map((g) => g.id)), loose = made.filter((g) => open(titles.get(g.title))).map((g) => g.id), streams = { audio: most("audio_tracks", 1), subtitle: most("subtitles", 0) };
+  return ({ to, m, from, inside }) => {
+    const [kind, id, n] = to.split(":");
+    if (kind === "menu" && menus.has(id)) {
+      const b = n && (menus.get(id).buttons || []).find((x) => x.id === n);
+      return !n || (!!b && (!inside || !from || !b.page || b.page === from.page));        // (an arrow key stays on its page)
+    }
+    if (kind === "menu") return pages.has(id) || loose.some((x) => id.startsWith(`${x}_`));
+    if (kind === "title") return titles.has(id);
+    if (kind === "chapter") return titles.has(id) && (open(titles.get(id)) || Number(n) <= chapters(titles.get(id)));
+    if (kind === "playlist") return lists.has(id);
+    if (kind === "commands") return id in (p.scripts || {});
+    if (kind === "page") return !m || (pagesOf(m) > 1 && !(Number(id) > pagesOf(m)));
+    if (kind === "lastmenu") return menus.size + pages.size > 0;
+    return !(kind in streams) || id === "off" || Number(id) <= streams[kind];
+  };
+}
+// After an edit nothing leads to what is not there: a link that did lead somewhere before it (`was`, the project as
+// text), or is new, goes to what is left of its target (the menu of a button, the title of a chapter), else says stop
+// or nothing. Returns the links it changed. (§516)
+function mendLinks(p, was) {
+  const done = [];
+  let old;
+  for (;;) {
+    const leads = linkLeads(p), lost = everyLink(p).filter((l) => !leads(l));
+    if (!lost.length) return done;
+    if (!old) { const b = JSON.parse(was), ok = linkLeads(b); old = new Map(everyLink(b).map((l) => [l.at, l.to + (ok(l) ? "" : " ")])); }
+    // (one that led nowhere before, and the words of a script, are the person's own)
+    const mine = lost.filter((l) => old.get(l.at) !== `${l.to} ` && (!l.typed || old.has(l.at)));
+    if (!mine.length) return done;
+    for (const l of mine) {
+      const [kind, id, n] = l.to.split(":"), there = { menu: p.menus, chapter: p.titles }[kind]?.some((x) => x.id === id);
+      done.push(l);
+      l.put(there && n && !l.inside && l.at !== "disc|layer_break" ? `${kind === "menu" ? kind : "title"}:${id}` : kind === "page" && pagesOf(l.m) > 1 ? `page:${pagesOf(l.m)}` : l.none);
+    }
+    for (const m of p.menus || []) for (const b of m.buttons || []) if (b.nav && !Object.keys(b.nav).length) delete b.nav;
+    if (mine.some((l) => l.item)) p.playlists = p.playlists.filter((x) => x.items.length);        // (one left with nothing to play)
+    if (p.playlists && !p.playlists.length) delete p.playlists;
+  }
+}
+// A button for the second sound or subtitles, when no title has them any more: they are known by their number, so
+// it is one for them again as soon as a title has them again (a track taken out for another one; §516)
+function streamsBack(p, mended) {
+  const lost = (S.streamsLost = S.streamsLost || new Map());
+  for (const l of mended) if (/^(audio|subtitle):/.test(l.to)) lost.set(l.at, l.to);
+  if (!lost.size) return;
+  const leads = linkLeads(p);
+  for (const [at, to] of lost) {
+    const [, menu, button, key] = at.split(/[:|]/), b = p.menus?.find((x) => x.id === menu)?.buttons?.find((x) => x.id === button);
+    if (!b || (key === "action" ? b.action !== "stop" : b[key])) lost.delete(at);        // (gone, or it does something else)
+    else if (leads({ to })) { lost.delete(at); if (key === "action") b.action = to; else b[key] = Number(to.split(":")[1]); }
+  }
+}
+// (said with what is said of the edit, and with the way back beside it; alone when nothing else is)
+function sayMended(links) {
+  if (!links.length) return;
+  S.mended = t("links_mended", { where: linkNames(links) });
+  setTimeout(() => { if (S.mended) sayNote(""); }, 0);
+}
+function linkNames(links) {
+  const names = [...new Set(links.map((l) => l.name()))];
+  return names.slice(0, 4).join(t("nl_fx_sep")) + (names.length > 4 ? t("chg_more", { n: names.length - 4 }) : "");
+}
+// (buttons switched off in Layers: what leads to one opens its menu meanwhile, on the disc too; §45, §516)
+function sayHidden(menu, ids) {
+  const to = new Set(ids.map((i) => `menu:${menu}:${i}`)), from = everyLink(P()).filter((l) => !l.inside && to.has(l.to));
+  if (from.length) sayNote(t("hidden_led", { where: linkNames(from) }), true);
+}
 // "menu:<menu>:<button>" of each button the project has
 const menuButtonLinks = (p) => new Set((p?.menus || []).flatMap((m) => (m.buttons || []).map((b) => `menu:${m.id}:${b.id}`)));
 // a link to a button that is gone (deleted, made text) opens its menu as usual;
@@ -3332,7 +3620,11 @@ function dropLostButtonLinks(p, had) {
     p.scripts[k] = p.scripts[k].replace(/\bmenu:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+(?![A-Za-z0-9_:-])/g, (a) => (had.has(a) ? fix(a) : a));
   p.disc.first_play = fix(p.disc.first_play);
   if (p.disc.title_key) p.disc.title_key = fix(p.disc.title_key);
-  for (const ti of p.titles || []) if (ti.end_action) ti.end_action = fix(ti.end_action);
+  for (const ti of p.titles || []) {
+    if (ti.end_action) ti.end_action = fix(ti.end_action);
+    for (const b of ti.buttons || []) if (b.action) b.action = fix(b.action);
+    if (ti.auto_chapter_menu?.back) ti.auto_chapter_menu.back = fix(ti.auto_chapter_menu.back);
+  }
   for (const pl of p.playlists || []) if (pl.end_action) pl.end_action = fix(pl.end_action);
   for (const m of p.menus || []) {
     if (m.end_action) m.end_action = fix(m.end_action);
@@ -3833,6 +4125,7 @@ function gotoProblem(x) {
 }
 // (undoable: what went, with Undo beside the words that name it, while it is the last step; §484)
 function sayNote(text, undoable = false) {
+  if (S.mended) { text = `${text} ${S.mended}`.trim(); undoable = true; S.mended = null; }        // (what the edit took along: sayMended)
   S.pasteNote = text; S.noteUndo = undoable ? S.undo.length : 0; renderStatus();
   setTimeout(() => { if (S.pasteNote === text) { S.pasteNote = null; renderStatus(); } }, 10000);
 }
@@ -3992,10 +4285,8 @@ function renderSidebar() {
   const sel = (P().titles || []).find((x) => v.view === "title" && x.id === v.id);
   const prev = S.selectedMedia ? S.media.find((m) => m.path === S.selectedMedia) : null;
   const selMenu = v.view === "menu" ? (P().menus || []).find((x) => x.id === v.id) : null;
-  // (a title's first picture or clip, and what it has itself, not all that is in the project; §512)
-  const face = sel && (sel.slideshow ? sel.slideshow.slides?.[0]?.image : sel.clips ? sel.clips[0]?.source : sel.picture || sel.source);
   const thumbPath = prev ? (prev.kind === "image" ? imgUrl("file", { path: prev.path }) : prev.kind === "video" ? imgUrl("frame", { path: prev.path, t: 1, w: 160 }) : "")
-    : face ? (STILL_RE.test(face) ? imgUrl("file", { path: face }) : shotUrl(sel, { path: face, t: 1 }, 160))
+    : sel ? titlePic(sel)
     : selMenu && selMenu.background ? imgUrl("file", { path: selMenu.background })
     : selMenu && selMenu.background_video ? imgUrl("frame", { path: selMenu.background_video, t: 0, w: 160 }) : "";
   const name = prev ? prev.path.replace(/^media\//, "") : v.view === "disc" ? P().disc.label : sel ? sel.name || sel.id : (v.id || P().disc.label);
@@ -4227,6 +4518,17 @@ const pagesOf = (menu) => Math.max(1, Number(menu?.pages) || 1);
 const curPage = (menu) => Math.min(pagesOf(menu), (S.pages || {})[menu?.id] || 1);
 const onPage = (menu, x) => pagesOf(menu) === 1 || !x.page || x.page === curPage(menu);
 const pageId = (menu) => (curPage(menu) > 1 ? `${menu.id}~${curPage(menu)}` : menu.id);
+// "<id>~<n>" is the disc's name for a page, not the project's: its menu, and the page (§513)
+const pageAt = (id) => { const [m, n] = String(id).split("~"), menu = (P()?.menus || []).find((x) => x.id === m); return menu ? { menu, n: Number(n) || 1 } : null; };
+// a link to a page as the project holds it: page:<n> from a button of the menu itself (`from`), else the
+// menu, and for a later page one of the buttons of that page alone; null when it has none. Others stay
+function pageLink(action, from = null) {
+  const at = /^menu:[^:]+$/.test(action) ? pageAt(action.slice(5)) : null;
+  if (!at || pagesOf(at.menu) < 2) return action;
+  if (at.menu.id === from) return `page:${at.n}`;
+  const own = at.menu.buttons.filter((b) => b.page === at.n && !b.hidden), b = own.find((x) => x.id === at.menu.default_button) || own[0];
+  return at.n === 1 ? `menu:${at.menu.id}` : b ? `menu:${at.menu.id}:${b.id}` : null;
+}
 const newOnPage = (menu) => (pagesOf(menu) > 1 ? { page: curPage(menu) } : {});
 const pageName = (n) => (n === "next" ? t("page_next") : n === "prev" ? t("page_prev") : t("page_item", { n }));
 function showPage(menu, n) {
@@ -4287,9 +4589,6 @@ function deletePage() {
       if (rest.length) mm.buttons = rest; else for (const b of mm.buttons) b.action = "stop";
     } else mm.pages = n;
     if (!mm.buttons.length) mm.buttons.push({ id: "button1", label: "BUTTON", x: 80, y: 200, action: "stop" });
-    if (mm.default_button && !mm.buttons.some((b) => b.id === mm.default_button)) delete mm.default_button;
-    for (const b of mm.buttons) if (b.nav) for (const [d, v] of Object.entries(b.nav)) if (!mm.buttons.some((x) => x.id === v)) delete b.nav[d];
-    dropLostButtonLinks(p);
   });
   showPage(curMenu(), Math.max(1, Math.min(pg, n)));
   sayNote(t("page_deleted_undo", { p: pg, n: on }), true);      // (what went, and the way back; §331)
@@ -4320,7 +4619,7 @@ function select(view, id) {
     (S.pages = S.pages || {})[base] = Number(n);
     id = base;
   }
-  S.sel = { view, id }; S.element = null; S.selectedMedia = null; S.preview = null;
+  S.sel = { view, id }; S.element = null; S.selectedMedia = null; S.preview = null; S.tbox = null;
   if (workspaceOf(view) === "author") S.lastAuthor = { view, id };
   if (view === "title") S.lastTitle = id;
   if (view === "menu") S.lastMenu = id;
@@ -4577,7 +4876,8 @@ function gotoPath(path) {
     }
     if (is2() && to.rest === ".audio") { gotoTitleField(to.id, '[data-k="audio.codec"]'); return; }   // (its sound is copied)
     if (key === "overlays" && i) { S.activeFrame = "props"; select("title", to.id); choosePiece(to.id, "overlays", +i); return; }
-    gotoTitleField(to.id, ["adjust", "rotate", "flip", "angle_looks"].includes(key) && is2() ? "#ti-look" : key === "audio_tracks" && i ? `[data-track="${i}"]` : key === "subtitles" && i ? `[data-sub="${i}"]` : key === "angles" ? "#add-angle"
+    if (key === "buttons" && i) S.playhead[to.id] = Number(P().titles.find((x) => x.id === to.id).buttons?.[i]?.start) || 0;
+    gotoTitleField(to.id, key === "buttons" && i ? `[data-tbtn="${i}"]` : ["adjust", "rotate", "flip", "angle_looks"].includes(key) && is2() ? "#ti-look" : key === "audio_tracks" && i ? `[data-track="${i}"]` : key === "subtitles" && i ? `[data-sub="${i}"]` : key === "angles" ? "#add-angle"
       : key === "auto_chapter_menu" ? "#cm-bg" : `[data-k="${key || "name"}"]`);
     return;
   }
@@ -4663,6 +4963,12 @@ function offsetMax(menu) {
 }
 function fieldName(inp) {
   return (inp?.closest?.("label.field")?.querySelector("span")?.textContent || "").trim();
+}
+// a place or a size typed for an object of a menu: brought onto its picture and said; emptied, the one
+// there was (`was`) stays, as an object cannot be without it (§511)
+function keepPlace(o, key, was, inp) {
+  const lim = { x: [0, 719], y: [0, discH() - 1], w: [1, 720], h: [1, discH()] }[key];
+  if (lim) o[key] = clampSay(o[key], ...lim, true, fieldName(inp)) ?? was[key];
 }
 function sayRange(what, v, lo, hi, n) {
   const note = t(hi == null ? "range_note_min" : "range_note", { what: what || t("range_value"), v, lo, hi, n });
@@ -4924,10 +5230,19 @@ function thumbAt(b) {
   const off = Number(b.thumbnail.offset ?? P().disc?.thumbnail_offset ?? 1), next = chs[k + 1] ?? start + 2 * Math.max(1, off);
   return start + Math.min(off, (next - start) / 2);
 }
+// the picture of a slideshow a thumbnail button shows: of the time set, else of its chapter (each is one; §513)
+function slideAt(ti, b) {
+  const sh = ti.slideshow, by = sh.advance === "manual" ? sh.manual_seconds || 1 : 0, n = (b.action || "").split(":")[2];
+  if (b.thumbnail.time == null) return sh.slides[(n || 1) - 1];
+  let end = 0;
+  return sh.slides.find((s) => (end += by || Number(s.duration) || 5) > parseTime(b.thumbnail.time)) || sh.slides[sh.slides.length - 1];
+}
 // a frame of what a thumbnail button plays (its title's source, else nothing)
 function thumbSrc(b) {
   const [kind, tid] = (b.action || "").split(":");
   const ti = (P().titles || []).find((x) => x.id === tid);
+  // (of a slideshow: the picture seen then; §513)
+  if (ti?.slideshow && /^(title|chapter)$/.test(kind)) { const s = slideAt(ti, b); return s?.image ? imgUrl("file", { path: s.image }) : ""; }
   if (!ti || ti.slideshow || !/^(title|chapter)$/.test(kind)) return "";
   const f = frameAt(ti, b.thumbnail.time != null ? parseTime(b.thumbnail.time) : thumbAt(b));
   return f ? shotUrl(ti, f, 240) : "";
@@ -5244,8 +5559,8 @@ function renderTitle(m) {
     ${is2() ? picBarHtml(ti) : ""}
     <div class="timeline" id="timeline">
       ${chapters.map((c, i) => `<div class="marker" data-ch="${i}" title="${esc(t("chapter_at", { n: i + 1 }))} ${fmtTime(c)}" style="left:${dur ? (c / dur) * 100 : 0}%"></div>`).join("")}
-      ${dur ? (ti.buttons || []).map((b) => { const a = Math.min(dur, Number(b.start) || 0), e = b.end == null ? dur : Math.min(dur, Number(b.end));
-        return `<div class="tbtn-bar" data-tbar="${b.start}" title="${esc(b.id)} ${fmtTime(a)}–${fmtTime(e)}" style="left:${a / dur * 100}%;width:${Math.max(0, e - a) / dur * 100}%"></div>`; }).join("") : ""}
+      ${dur ? (ti.buttons || []).map((b, i) => { const a = Math.min(dur, Number(b.start) || 0), e = b.end == null ? dur : Math.min(dur, Number(b.end));
+        return `<div class="tbtn-bar" data-tbar="${b.start}" data-n="${i}" title="${esc(b.id)} ${fmtTime(a)}–${fmtTime(e)}" style="left:${a / dur * 100}%;width:${Math.max(0, e - a) / dur * 100}%"></div>`; }).join("") : ""}
       ${trimShades(ti, dur, "%")}
       <input type="range" id="scrub" min="0" max="${dur}" step="${(1 / fps).toFixed(5)}" value="${ph}">
     </div>
@@ -5404,7 +5719,7 @@ function renderTitle(m) {
       inp.value = fmtTime(chapters[i]);
     };
   });
-  m.querySelectorAll("[data-tbar]").forEach((el) => (el.onclick = () => seek(Number(el.dataset.tbar))));
+  m.querySelectorAll("[data-tbar]").forEach((el) => (el.onclick = () => { seek(Number(el.dataset.tbar)); chooseTbox(Number(el.dataset.n)); }));
   // (what is no time is said, and the time stays; emptied, it comes back; §512)
   $("#tc-input").onchange = (e) => {
     const x = parseTime(e.target.value);
@@ -5830,7 +6145,7 @@ function bindPicture(box, ti, { from, till, auto, poster }) {
   };
   const go = (x) => { stopVideo(); at = Math.round(Math.max(from, Math.min(till, x)) * 1000) / 1000; poster = at; show(150); };
   // (the range was the first second of the video until then, and a time typed past it was lost; §487)
-  const known = Number.isFinite(till) ? null : Promise.resolve(ti.clips ? clipJoin(ti) : probe(ti.source)).then((r) => {
+  const known = Number.isFinite(till) ? null : Promise.resolve(ti.clips ? clipsRead(ti) : probe(ti.source)).then((r) => {
     if (!box.isConnected || !(r?.duration > 0)) return;
     till = Math.max(from, r.duration - 1 / PIC_FPS());
     $("#ch-edit-at").max = Math.max(till, at);
@@ -5865,7 +6180,7 @@ function bindPicture(box, ti, { from, till, auto, poster }) {
   btn.onclick = async () => {
     if (video) { const x = where(); go(x); return; }
     const mine = ++asked, f = frameAt(ti, at >= till - 0.05 ? from : at), start = at >= till - 0.05 ? from : at;
-    if (!f) return;
+    if (!f || f.still) return;
     btn.disabled = true;
     try {
       const format = await proxyReady(f.path, () => box.isConnected && asked === mine, (p) => { btn.textContent = `${p}%`; });
@@ -5905,13 +6220,16 @@ function editChapterLabel(tid, i, spot, button = null) {
   const { auto, next } = chapterShot(ti, i, all, len);
   const at = c.poster ?? auto, pic = !ti.slideshow && !!frameAt(ti, at);
   const span = { from: Math.min(c.time, at), till: all[i + 1] || len > 0 ? Math.max(next - 1 / PIC_FPS(), at) : Infinity, auto, poster: c.poster };
+  // (left empty, the chapter menu has words of its own there: which, and how to have none, said here; §513)
+  const cm = { ...P().disc.chapter_menu, ...cmOf(ti) }, given = ti.auto_chapter_menu && cm.labels !== false && !button ? (cm.label_format || "Chapter {n}").replace(/\{n(?::0(\d+)d)?\}/g, (_, w) => String(i + 1).padStart(Number(w) || 0, "0")) : "";
   const box = document.createElement("div");
   box.id = "ch-edit"; box.className = "ch-edit"; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "ch-edit-head");
   box.innerHTML = `<div class="ch-edit-top"><button class="small shrink" data-ch-go="-1" title="${esc(t("prev_ch"))}" ${i ? "" : "disabled"}>◀</button>
       <label id="ch-edit-head" for="ch-edit-text">${esc(t("chapter_label", { n: i + 1 }))}</label>
       <button class="small shrink" data-ch-go="1" title="${esc(t("next_ch"))}" ${i + 1 < all.length ? "" : "disabled"}>▶</button></div>
-    <textarea id="ch-edit-text" rows="2" placeholder="${esc(t("cm_edit_empty"))}">${esc(c.broken || c.name)}</textarea>
+    <textarea id="ch-edit-text" rows="2" placeholder="${esc(given || t("cm_edit_empty"))}">${esc(c.broken || c.name)}</textarea>
     <div class="hint">${esc(t("cm_edit_hint"))}</div>
+    ${given ? `<div class="hint" id="ch-edit-none">${esc(t("cm_edit_none", { x: given }))} <button class="linky" id="ch-edit-labels">${esc(t("cm_edit_none_go"))}</button></div>` : ""}
     ${pic ? pictureHtml(span, ti.auto_chapter_menu ? `<button class="small shrink" id="ch-edit-all" title="${esc(t("pic_all_hint"))}">${esc(t("pic_all"))}</button>` : "") : ""}
     <label class="check" id="ch-edit-follow" hidden><input type="checkbox" id="ch-edit-numbers"> <span></span></label>
     <div class="row"><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
@@ -5961,6 +6279,10 @@ function editChapterLabel(tid, i, spot, button = null) {
   document.addEventListener("pointerdown", outside, true);
   $("#ch-edit-no").onclick = close; $("#ch-edit-ok").onclick = save;
   // (every thumbnail that is automatic, moved at once: the chapter menu's own setting; §455)
+  if ($("#ch-edit-labels")) $("#ch-edit-labels").onclick = async () => {
+    await save(); await chapterMenuSettings(tid);
+    $("#cm-labels")?.scrollIntoView({ block: "center" }); $("#cm-labels")?.focus();
+  };
   if ($("#ch-edit-all")) $("#ch-edit-all").onclick = async () => {
     await save(); await chapterMenuSettings(tid);
     const f = $("#inspector [data-cmf=thumbnail_offset]");
@@ -6263,7 +6585,7 @@ async function renderSubEditor(ti, playhead, seek) {
   if (!box.isConnected || S.subTurn !== turn) return;
   // (what is being typed is not taken away: drawn once that field is left; a field only gone to stays in use; §512)
   const a = document.activeElement, on = a?.dataset.f && box.contains(a) ? a : null;
-  if (on && !untyped(on)) { on.addEventListener("blur", () => setTimeout(() => S.subRedraw?.(), 0), { once: true }); return; }
+  if (on && !untouched(on)) { on.addEventListener("blur", () => setTimeout(() => S.subRedraw?.(), 0), { once: true }); return; }
   const onCue = on && box.cues?.[Number(on.closest("tr").dataset.cue)], caret = on && [on.selectionStart, on.selectionEnd];
   if (failed) { S.cuesNow = null; box.innerHTML = head + `<div class="hint">${esc(errText(failed))}</div>`; bindNew(); return; }
   const cues = data.cues, shown = box.cues = [...cues];        // (shown: the rows as they are drawn; one deleted stays there until the next drawing)
@@ -6603,17 +6925,8 @@ function renderSlideshow(m, ti) {
     const here = () => S.sel.view === "title" && S.sel.id === ti.id && document.body.contains(video);
     btn.disabled = true; msg.hidden = false; msg.textContent = btn.title = t("rendering");
     try {
-      await save();
-      // rendered as a job: its progress and Cancel in the status bar (§281);
-      // while another job runs, or another title is at fault (§512), here as before
-      if (!busyKind() && !S.check?.issues?.length) {
-        const job = await api("/api/slideshows", { method: "POST", body: { titles: [ti.id] } });
-        const end = await followTranscode(job.job, "slideshows");
-        if (!here()) return;
-        if (!end.ok) { msg.textContent = end.error || t("build_cancelled"); return; }
-      }
-      const r = await api("/api/slideshow", { method: "POST", body: { title: ti.id, project: S.project } });
-      if (!here()) return;
+      const r = await slideshowReady(ti.id, here);
+      if (!r) return;
       // fitted to the music: the seconds each picture got
       if (sh.fit_to_audio) (r.durations || []).forEach((d, i) => {
         const el = m.querySelector(`[data-slide="${i}"] [data-fitted]`);
@@ -6646,12 +6959,24 @@ function flowFit(text, room) {
   for (const c of text) { sum += w(c); if (sum > room - 8 && out.length < text.length - 1) return out + "…"; out += c; }
   return out;
 }
+// a picture of a title for the panels: its recording, its first clip or the first picture of its slideshow (§513)
+// (`at`: what it shows then)
+function titlePic(ti, w = 160, at = null) {
+  const f = at != null && !ti.slideshow && frameAt(ti, at);
+  if (f) return shotUrl(ti, f, w);
+  const c = ti?.clips?.[0], path = c ? c.source : ti?.source, still = ti?.slideshow ? (at != null ? slideAt(ti, { thumbnail: { time: at } }) : ti.slideshow.slides?.[0])?.image : soundOnly(path) ? ti.picture : c && isStill(c) ? path : "";
+  if (still || !path || ti.slideshow || soundOnly(path)) return still ? imgUrl("file", { path: still }) : "";
+  const from = (c || ti).in;
+  return shotUrl(ti, { path, t: (from != null ? parseTime(from) : 0) + 1, ...(c ? { clip: 0 } : {}) }, w);
+}
 async function renderFlow(m) {
-  // (drawn again after an edit: the flowchart stays scrolled where it was)
-  const was = $("#flow"), scroll = was ? [was.scrollLeft, was.scrollTop] : null;
+  // (drawn again after an edit: the flowchart stays scrolled where it was, and the Monitor's panel, in which
+  // it is as high as it needs; §513)
+  const was = $("#flow"), scroll = was ? [was.scrollLeft, was.scrollTop, m.scrollTop] : null, high = was?.offsetHeight;
   const placed = P().flowchart?.positions || {};
   m.innerHTML = `<div class="card"><h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_link_hint"))} ${esc(t("flow_move_hint", { k: IS_MAC ? "⌥" : "Alt" }))}</div>
     <div class="row" style="margin:6px 0"><button class="small shrink" id="flow-reset" ${Object.keys(placed).length ? "" : greyed("why_not_moved")}>${t("flow_reset")}</button>${Object.keys(menuPages()).length ? `<label class="shrink"><input type="checkbox" id="flow-pages" ${S.flowPages ? "checked" : ""}> ${esc(t("flow_pages"))}</label>` : ""}</div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
+  if (scroll) { $("#flow").style.minHeight = `${high}px`; m.scrollTop = scroll[2]; }
   let r;
   try { r = await graphOf(S.project); }
   catch (e) { const f = $("#flow"); if (f) f.innerHTML = `<div class="hint">${esc(errText(e))}</div>`; return; }
@@ -6677,18 +7002,27 @@ async function renderFlow(m) {
   // its buttons under an orange band. First play is the disc itself.
   const W = 132, H = 74, CW = 200, RH = 150, PAD = 24;
   const pos = {};
+  // a menu's buttons under its box: of many the first seven, and a row that shows the rest. A box is as high
+  // as they need (they went on behind the box below; §513)
+  const buttonsOf = (n) => {
+    const at = n.kind === "menu" && pageAt(n.id.slice(5));
+    return !at ? [] : (at.menu.buttons || []).map((b, i) => ({ b, i })).filter((x) => !x.b.hidden && (!S.flowPages || !x.b.page || x.b.page === at.n)).map((x) => ({ label: buttonName(x.b), i: x.i }));
+  };
+  const listed = (n) => { const bs = buttonsOf(n); return bs.length > 8 && !S.flowOpen?.has(n.id) ? bs.slice(0, 7) : bs; };
+  const tall = (n) => { const k = buttonsOf(n).length; return Math.max(RH, k ? H + 22 + (listed(n).length + (k > 8 ? 1 : 0)) * 15 + 36 : 0); };
   // items nothing leads to go in their own row at the bottom, as unused
   const unused = new Set((r.unused || []).filter((id) => { const l = r.graph.nodes.filter((n) => rep(n.id) === rep(id)); return l.every((n) => r.unused.includes(n.id)); }).map(rep));
   const used = nodes.filter((n) => !unused.has(n.id));
-  used.forEach((n) => (pos[n.id] = { x: PAD + n.col * CW, y: PAD + n.row * RH }));
-  const usedRows = used.length ? Math.max(...used.map((n) => n.row)) + 1 : 0;
-  const spareY = PAD + usedRows * RH + (unused.size ? 40 : 0);
-  nodes.filter((n) => unused.has(n.id)).forEach((n, k) => (pos[n.id] = { x: PAD + k * CW, y: spareY }));
+  const down = {};
+  [...used].sort((a, b) => a.row - b.row).forEach((n) => { const y = down[n.col] ?? PAD; pos[n.id] = { x: PAD + n.col * CW, y }; down[n.col] = y + tall(n); });
+  const usedH = Math.max(PAD, ...Object.values(down)), spare = nodes.filter((n) => unused.has(n.id));
+  const spareY = usedH + (unused.size ? 40 : 0);
+  spare.forEach((n, k) => (pos[n.id] = { x: PAD + k * CW, y: spareY }));
   // a box moved by hand stays where it was put (flowchart.positions; §350)
   nodes.forEach((n) => { const at = placed[n.id]; if (Array.isArray(at)) pos[n.id] = { x: at[0], y: at[1] }; });
-  const far = (k) => Math.max(...nodes.filter((n) => Array.isArray(placed[n.id])).map((n) => pos[n.id][k]));
+  const far = (k) => Math.max(...nodes.filter((n) => Array.isArray(placed[n.id])).map((n) => pos[n.id][k] + (k === "y" ? tall(n) : 0)));
   const width = Math.max(PAD * 2 + Math.max(...used.map((n) => n.col + 1), unused.size, 1) * CW, far("x") + CW + PAD);
-  const height = Math.max((unused.size ? spareY + RH : PAD + usedRows * RH) + PAD, far("y") + RH + PAD);
+  const height = Math.max((unused.size ? spareY + Math.max(...spare.map(tall)) : usedH) + PAD, far("y") + PAD);
   const level = {};
   r.notes.forEach((x) => { const at = rep(x.path); if (x.level === "warning" || !level[at]) level[at] = x.level; });
   const label = (n) => ({ first_play: t("fp"), title_key: t("title_key_node"), stop: t("stop_node"), playall: t("play_all"), last_menu: t("last_menu") }[n.kind]
@@ -6706,7 +7040,7 @@ async function renderFlow(m) {
     if ((m = /^override \(([^/]+)\/(.+)\)$/.exec(x))) return t("edge_override", { m: menuName(m[1]), b: m[2] });
     if ((m = /^script (.+)$/.exec(x))) return t("simlog_script", { s: m[1] });
     if (e.kind === "button" && e.from.startsWith("menu:")) {
-      const b = (P().menus || []).find((y) => "menu:" + y.id === e.from)?.buttons?.find((y) => y.id === x);
+      const b = pageAt(e.from.slice(5))?.menu.buttons?.find((y) => y.id === x);
       if (b) return buttonName(b);
     }
     return x;
@@ -6715,33 +7049,29 @@ async function renderFlow(m) {
   const thumb = (n) => {
     const [kind, ...rest] = n.id.split(":"), id = rest.join(":");
     if (kind === "menu") {
-      const mm = (P().menus || []).find((x) => x.id === id);
+      const at = pageAt(id), mm = at && menuShown(at.menu, at.n);
       if (mm?.background) return imgUrl("file", { path: mm.background });
       if (mm?.background_video) return imgUrl("frame", { path: mm.background_video, t: 0, w: 160 });
       // a generated chapter menu: its title's picture
-      const g = !mm && generatedMenus().find((x) => x.id === id), gt = g && (P().titles || []).find((x) => x.id === g.title);
-      if (gt?.source && !gt.slideshow) return shotUrl(gt, { path: gt.source, t: 1 }, 160);
+      const g = !mm && generatedMenus().find((x) => x.id === id);
+      return g ? titlePic((P().titles || []).find((x) => x.id === g.title)) : "";
     }
-    if (kind === "title") {
-      const ti = (P().titles || []).find((x) => x.id === id);
-      if (ti?.source && !ti.slideshow) return shotUrl(ti, { path: ti.source, t: 1 }, 160);
-    }
-    return "";
+    return kind === "title" ? titlePic((P().titles || []).find((x) => x.id === id)) : "";
   };
-  const buttonsOf = (n) => n.kind !== "menu" ? [] : ((P().menus || []).find((x) => "menu:" + x.id === n.id)?.buttons || []).map((b, i) => ({ b, i })).filter((x) => !x.b.hidden).map((x) => ({ label: buttonName(x.b), i: x.i }));
   const card = (n) => {
     if (n.kind === "first_play") {
       return `<circle cx="${W / 2}" cy="${H / 2 - 2}" r="30" class="disc-ico"/><circle cx="${W / 2}" cy="${H / 2 - 2}" r="8" class="disc-hole"/>
         <rect class="lbl" y="${H}" width="${W}" height="18" rx="2"/><text x="6" y="${H + 13}" class="nl">${esc((P().disc.label || label(n)).slice(0, 20))}</text>`;
     }
-    const src = thumb(n), bs = buttonsOf(n);
+    const src = thumb(n), bs = listed(n), all = buttonsOf(n).length;
     const pic = src ? `<image href="${esc(src)}" x="3" y="3" width="${W - 6}" height="${H - 6}" preserveAspectRatio="xMidYMid slice"/>`
       : `<text x="${W / 2}" y="${H / 2 + 6}" text-anchor="middle" class="ph">${esc({ title_key: "TITLE", playall: "▶▶", stop: "■", playlist: "≡" }[n.kind] || "")}</text>`;
     const np = pagesIn(n).length;
     return `${np > 1 ? `<rect class="page-behind" x="8" y="-8" width="${W}" height="${H}" rx="2"/><rect class="page-behind" x="4" y="-4" width="${W}" height="${H}" rx="2"/>` : ""}<rect width="${W}" height="${H}" rx="2"/>${pic}${np > 1 ? `<rect class="page-n" x="${W - 58}" y="4" width="54" height="16" rx="8"/><text x="${W - 31}" y="16" text-anchor="middle" class="nb">${esc(t("flow_n_pages", { n: np }))}</text>` : ""}
       <rect class="lbl" y="${H}" width="${W}" height="18" rx="2"/><text x="6" y="${H + 13}" class="nl">${esc(flowFit(label(n), W - 12))}<title>${esc(label(n))}</title></text>
       ${n.kind === "title" || n.kind === "playlist" ? `<text x="6" y="${H + 30}" class="ns">${esc(sub(n))}</text>` : ""}
-      ${bs.length ? `<rect class="band" y="${H + 18}" width="${W}" height="4"/>${bs.slice(0, 4).map((b, k) => `<g class="bro" data-btn="${b.i}"><rect class="brow" y="${H + 22 + k * 15}" width="${W}" height="15"/><text x="8" y="${H + 33 + k * 15}" class="nb">${esc(String(b.label).slice(0, 20))}</text></g>`).join("")}${bs.length > 4 ? `<text x="8" y="${H + 33 + 4 * 15}" class="nb">…</text>` : ""}` : ""}`;
+      ${bs.length ? `<rect class="band" y="${H + 18}" width="${W}" height="4"/>${bs.map((b, k) => `<g class="bro" data-btn="${b.i}"><rect class="brow" y="${H + 22 + k * 15}" width="${W}" height="15"/><text x="8" y="${H + 33 + k * 15}" class="nb">${esc(flowFit(String(b.label), W - 4))}<title>${esc(b.label)}</title></text></g>`).join("")}${all > 8
+        ? `<g data-more><rect class="brow" y="${H + 22 + bs.length * 15}" width="${W}" height="15"/><text x="8" y="${H + 33 + bs.length * 15}" class="nb">${esc(all > bs.length ? `▾ ${t("flow_rest", { n: all - bs.length })}` : `▴ ${t("flow_fewer")}`)}</text></g>` : ""}` : ""}`;
   };
   const path = (e, k) => {
     const a = pos[e.from], b = pos[e.to];
@@ -6772,9 +7102,12 @@ async function renderFlow(m) {
       return `menus[${mi}].buttons[${P().menus[mi].buttons.findIndex((b) => b.id === bid)}]`;
     }
     if (mi >= 0) return `menus[${mi}].end_action`;
+    const ob = m?.[1] === "title" && e.kind === "button" ? (P().titles.find((x) => x.id === m[2])?.buttons || []).findIndex((b) => b.id === String(e.label || "").split(" · ")[0]) : -1;
+    if (ob >= 0) return `title:${m[2]}.buttons[${ob}]`;
     if (m?.[1] === "title") return `title:${m[2]}.${{ end: "end_action", menu_key: "remote_menu", playall: "end_action" }[e.kind] || "name"}`;
     return m?.[1] === "playlist" ? `playlist:${m[2]}` : null;
   };
+  const edgeName = (e) => `${nodeText(e.from)} → ${nodeText(e.to)}${e.label ? ` (${edgeText(e)})` : ""}`;
   const svg = `<svg class="flow-svg" width="${width}" height="${height + 40}" viewBox="0 0 ${width} ${height + 40}">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
     ${edges.map((e, k) => `<path class="edge-hit" d="${path(e, k)}" data-edge="${k}"/><path class="edge ${e.kind}${e.transition ? " via-transition" : ""}" d="${path(e, k)}" data-from="${esc(e.from)}" data-to="${esc(e.to)}" data-links="${e.all.length}" marker-end="url(#arr)"><title>${esc(nodeText(e.from))} → ${esc(nodeText(e.to))}${e.all.length > 1 ? " (" + esc(t("flow_n_links", { n: e.all.length }) + ": " + [...new Set(e.all.slice(0, 12).map(edgeText))].filter(Boolean).join(", ") + (e.all.length > 12 ? "…" : "")) + ")" : e.label ? " (" + esc(edgeText(e)) + ")" : ""}${e.transition ? ` · ${esc(t("transition"))}: ${esc(e.transition)}` : ""}</title></path>`).join("")}
@@ -6788,13 +7121,14 @@ async function renderFlow(m) {
     const light = (on) => { $("#flow")?.classList.toggle("lit", on); m.querySelectorAll("#flow path.edge").forEach((x) => x.classList.toggle("on", on && (x.dataset.from === g.dataset.node || x.dataset.to === g.dataset.node))); };
     g.onpointerenter = () => light(true); g.onpointerleave = () => light(false);
   });
-  if (scroll) [$("#flow").scrollLeft, $("#flow").scrollTop] = scroll;
+  if (scroll) { [$("#flow").scrollLeft, $("#flow").scrollTop] = scroll; m.scrollTop = scroll[2]; $("#flow").style.minHeight = ""; }
   const edgeEls = [...m.querySelectorAll("#flow path.edge")], hitEls = [...m.querySelectorAll("#flow path.edge-hit")];
   hitEls.forEach((el, k) => {
     const e = edges[k], to = edgePath(e.all[0]), gen = /^menu:/.test(e.from) && !to;
     if (!to && !gen) { el.classList.add("idle"); return; }
     el.innerHTML = `<title>${esc(nodeText(e.from))} → ${esc(nodeText(e.to))}\n${esc(t("flow_edge"))}</title>`;
     el.go = () => (gen ? select("menu", e.from.slice(5)) : gotoPath(to));
+    el.items = () => e.all.map((x) => ({ label: edgeName(x), sub: [{ label: t("flow_go"), run: () => { const at = edgePath(x); if (at) gotoPath(at); else el.go(); } }, ...cutLink(x, edgePath(x))] }));
     // (lines on top of each other: which one is asked)
     el.onclick = (ev) => {
       const here = document.elementsFromPoint(ev.clientX, ev.clientY).filter((x) => x.go);
@@ -6812,6 +7146,7 @@ async function renderFlow(m) {
     const [kind, ...rest] = node.split(":"), id = rest.join(":");
     if (kind === "menu" || kind === "title" || kind === "playlist") select(kind, id);
     else if (kind === "fp" || kind === "title_key") select("disc");
+    else sayNote(t("flow_box_" + kind));
   };
   // (the whole of a note, not its first words only; §487)
   m.querySelectorAll("#flow-notes [data-node]").forEach((g) => (g.onclick = () => open(g.dataset.node)));
@@ -6819,17 +7154,20 @@ async function renderFlow(m) {
   // pick whip works everywhere else, so moving takes the key (§350). Kept in the
   // project on release, one step of Undo; an Alt-click without moving opens it.
   const moveNode = (ev, g) => {
-    const id = g.dataset.node, p0 = { ...pos[id] }, x0 = ev.clientX, y0 = ev.clientY;
-    let moved = false;
-    const stop = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", cancel); g.classList.remove("moving"); };
+    const id = g.dataset.node, p0 = { ...pos[id] }, x0 = ev.clientX, y0 = ev.clientY, at0 = [$("#flow").scrollLeft, m.scrollTop];
+    let moved = false, last = ev;
+    const edge = edgeScroll("#flow", () => mv(last));
+    const stop = () => { edge.stop(); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", cancel); g.classList.remove("moving"); };
     const place = (x, y) => {
       pos[id] = { x, y };
       g.setAttribute("transform", `translate(${x},${y})`);
       edges.forEach((e, k) => { if ((e.from === id || e.to === id) && edgeEls[k]) for (const el of [edgeEls[k], hitEls[k]]) el.setAttribute("d", path(e, k)); });
     };
     const mv = (e) => {
-      const dx = e.clientX - x0, dy = e.clientY - y0;
+      const dx = e.clientX - x0 + $("#flow").scrollLeft - at0[0], dy = e.clientY - y0 + m.scrollTop - at0[1];
+      last = e;
       if (!moved && Math.hypot(dx, dy) < 4) return;
+      edge.at(e.clientX, e.clientY);
       moved = true; g.classList.add("moving");
       place(Math.max(0, Math.round(p0.x + dx)), Math.max(0, Math.round(p0.y + dy)));
     };
@@ -6840,8 +7178,8 @@ async function renderFlow(m) {
       commit((p) => {
         const ps = ((p.flowchart ||= {}).positions ||= {});
         ps[id] = at;
-        // (an item deleted since leaves no place behind)
-        for (const k of Object.keys(ps)) if (/^(menu|title|playlist):/.test(k) && !byId[k]) delete ps[k];
+        // (an item deleted since leaves no place behind; a page not shown for itself now keeps its own)
+        for (const k of Object.keys(ps)) if (/^(menu|title|playlist):/.test(k) && !r.graph.nodes.some((n) => n.id === k)) delete ps[k];
       });
     };
     const cancel = () => { stop(); if (moved) place(p0.x, p0.y); };
@@ -6857,15 +7195,15 @@ async function renderFlow(m) {
       if (secondaryClick(ev)) return;
       ev.preventDefault();                        // (no text selection while dragging)
       if (ev.altKey) return moveNode(ev, g);
-      const x0 = ev.clientX, y0 = ev.clientY, src = g.dataset.node, row = ev.target.closest("[data-btn]");
+      const x0 = ev.clientX, y0 = ev.clientY, src = g.dataset.node, row = ev.target.closest("[data-btn]"), more = ev.target.closest("[data-more]");
       const move = (e) => {
         if (Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
         window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-        startWhip(e, (action) => flowLink(src, action, e, row ? Number(row.dataset.btn) : null), row || g);
+        startWhip(e, (action, at) => flowLink(src, action, at, row ? Number(row.dataset.btn) : null), row || g, (action) => action === src || linkWhy(src, action));
       };
       const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-        const mi = row ? (P().menus || []).findIndex((x) => "menu:" + x.id === src) : -1;
-        if (mi >= 0) gotoPath(`menus[${mi}].buttons[${row.dataset.btn}]`); else open(src); };
+        if (more) { (S.flowOpen ||= new Set()).delete(src) || S.flowOpen.add(src); return renderFlow(m); }
+        if (row) gotoPath(`${menuPath(src)}.buttons[${row.dataset.btn}]`); else open(src); };
       window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
     };
   });
@@ -6887,38 +7225,95 @@ async function renderFlow(m) {
     if (!isLink(e)) return;
     e.preventDefault(); clear();
     const node = e.target.closest?.("g.node[data-node]"), row = e.target.closest?.("[data-btn]");
-    if (node) flowDrop(node.dataset.node, row ? Number(row.dataset.btn) : null, e.dataTransfer.getData(LINK_TYPE));
+    if (node) flowDrop(node.dataset.node, row ? Number(row.dataset.btn) : null, e.dataTransfer.getData(LINK_TYPE), e);
   };
 }
-function flowDrop(target, btn, action) {
-  const [kind, ...rest] = target.split(":"), id = rest.join(":");
+const menuPath = (node) => `menus[${(P().menus || []).indexOf(pageAt(node.slice(5))?.menu)}]`;
+function flowDrop(target, btn, action, ev) {
+  const [kind, ...rest] = target.split(":"), at = kind === "menu" && pageAt(rest.join(":")), menu = at?.menu;
   if (target === action) return;
-  if (kind !== "menu") return flowLink(target, action);
-  const menu = (P().menus || []).find((x) => x.id === id);
-  if (!menu || action === target) return;
-  if (btn != null) return flowLink(target, action, null, btn);
-  commit((p) => {                                 // a new button under the last one
-    const mm = p.menus.find((x) => x.id === id), last = mm.buttons[mm.buttons.length - 1];
+  if (btn != null || !menu) {
+    flowLink(target, action, ev, btn);
+    // (the two things it can mean, said: §98 has it follow the playlist)
+    if (kind === "playlist" && /^(title|chapter):/.test(action)) sayNote(t("flow_after_list", { a: actionLabel(action), p: P().playlists.find((x) => `playlist:${x.id}` === target)?.name || rest.join(":") }), true);
+    return;
+  }
+  if (action === `menu:${menu.id}` && (at.n === 1 || pagesOf(menu) < 2)) return;
+  const link = pageLink(action, menu.id);
+  commit((p) => {                                 // a new button under the last one, of the page it is dropped on
+    const mm = p.menus.find((x) => x.id === menu.id), page = S.flowPages && pagesOf(mm) > 1 ? at.n : null;
+    const on = mm.buttons.filter((b) => !page || !b.page || b.page === page), last = on[on.length - 1];
     const bid = uniqueId(action.split(":")[1].replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 30) + "_btn", mm.buttons.map((b) => b.id));
-    mm.buttons.push({ id: bid, label: linkLabel(action), x: last?.x ?? 120, y: Math.min(discH() - 40, (last?.y ?? 160) + 60), action, ...(last?.page != null ? { page: last.page } : {}) });
+    mm.buttons.push({ id: bid, label: linkLabel(action), ...freePlace({ buttons: on }), action: link, ...(page || last?.page != null ? { page: page || last.page } : {}) });
   });
+}
+// what takes a line of the flowchart away: the setting at `path` it comes from goes back to automatic, or its
+// link goes (§513)
+function cutLink(e, path) {
+  const at = pathPlace(path), [, key = "", i] = /^\.(\w+)(?:\[(\d+)\])?/.exec(at?.rest || "") || [];
+  if (!at || e.kind === "playall" || key === "name") return [];
+  const own = (p) => (at.view === "disc" ? p.disc : p[LISTS[at.view]].find((x) => x.id === at.id)), k = key || "end_action";
+  const n = e.kind === "item" ? parseInt(e.label, 10) - 1 : Number(i), x = own(P());
+  const set = e.kind === "item" ? x.items.length > 1 : key !== "buttons" ? x[k] != null : e.kind === "override" || x.buttons[n].action !== "stop";
+  return [{ label: t(/^(first_play|title_key|remote_menu)$/.test(k) || (at.view === "title" && k === "end_action") ? "flow_auto" : "flow_cut"), disabled: !set, run: () => commit((p) => {
+    const o = own(p), b = key === "buttons" && o.buttons[n], name = b && buttonName(b);
+    if (e.kind === "item") o.items.splice(n, 1);
+    else if (e.kind === "override") delete b.override;
+    else if (b) {
+      b.action = "stop"; for (const y of ["thumbnail", "override", "transition", "transition_effect", "transition_duration"]) delete b[y];
+      if (at.view === "menu" && !b.label && !b.image && !b.highlight_image) b.label = name;
+    } else delete o[k];
+  }) }];
+}
+// the flowchart's right-click menus: a box as its row in the Project panel has it, one of a menu's buttons, the
+// lines under the pointer, and the chart itself (§513)
+function flowItems(target, x, y) {
+  const row = target.closest("[data-btn]"), node = target.closest("g.node[data-node]")?.dataset.node, [kind, id = ""] = String(node).split(":");
+  if (row) {
+    const at = `${menuPath(node)}.buttons[${row.dataset.btn}]`;
+    return [{ label: t("open"), run: () => gotoPath(at) }, { label: t("choose_link"), run: () => { gotoPath(at); $("#inspector select[data-k=action]")?.focus(); } }, "-", ...cutLink({ kind: "button" }, at)];
+  }
+  if (kind === "fp" || kind === "title_key") {
+    const at = `disc.${kind === "fp" ? "first_play" : kind}`;
+    return [{ label: t("flow_go"), run: () => gotoPath(at) }, "-", ...cutLink({ kind }, at)];
+  }
+  if (LISTS[kind]) return itemMenu(kind, id.split("~")[0]);
+  if (node) return null;
+  const lines = document.elementsFromPoint(x, y).filter((el) => el.items).flatMap((el) => el.items());
+  if (lines.length) return lines.length === 1 ? [{ label: lines[0].label, disabled: true, run: () => {} }, "-", ...lines[0].sub] : lines;
+  const pages = $("#flow-pages"), reset = $("#flow-reset");
+  return [{ label: t("flow_reset"), disabled: reset.disabled, why: reset.title, run: () => reset.click() }, ...(pages ? [{ label: t("flow_pages"), run: () => pages.click() }] : [])];
+}
+// why no link goes from a box of the flowchart to `action`, with what to do instead ("": it can; §513)
+function linkWhy(src, action) {
+  const [kind, id] = src.split(":"), to = pageLink(action, kind === "menu" ? id.split("~")[0] : null), at = pageAt(action.slice(5));
+  if (!/^(fp|title_key|title|menu|playlist)$/.test(kind)) return t("flow_no_start");
+  if (/^(fp|title_key)$/.test(kind) && !/^(menu:[^:]+|(title|playlist):.+|playall)$/.test(to || "")) return t(at && action.startsWith("menu:") ? "flow_first_page" : "flow_first_what");
+  if (kind === "menu" && to === `menu:${id}`) return t("flow_own_menu");
+  return to ? "" : t("flow_page_empty", { m: at.menu.id, n: at.n });
 }
 
 // a link made in the flowchart: from first play, the Title key, a title's or
 // playlist's end, or a menu button (asked) to the dropped item
 function flowLink(src, action, ev, btn = null) {
-  const [kind, ...rest] = src.split(":"), id = rest.join(":");
+  const [kind, ...rest] = src.split(":"), id = rest.join(":").split("~")[0], why = src !== action && linkWhy(src, action);
   if (src === action) return;
+  if (why) return sayNote(why);
+  action = pageLink(action, kind === "menu" ? id : null);
   if (kind === "fp") return commit((p) => { p.disc.first_play = action; });
   if (kind === "title_key") return commit((p) => { p.disc.title_key = action; });
   if (kind === "title") return commit((p) => { p.titles.find((x) => x.id === id).end_action = action; });
   if (kind === "playlist") return commit((p) => { p.playlists.find((x) => x.id === id).end_action = action; });
   if (kind === "menu") {
-    const menu = (P().menus || []).find((x) => x.id === id);
+    const menu = (P().menus || []).find((x) => x.id === id), auto = !menu && generatedMenus().find((g) => g.id === id);
+    // (the app's own chapter menu follows the chapters: its BACK alone leads where one likes; §513)
+    if (auto) return openPopup(ev.clientX, ev.clientY, [{ label: t("flow_auto_menu"), disabled: true, run: () => {} }, "-",
+      { label: `${t("cm_back_to")}${t("as_colon")} ${actionLabel(action)}`, run: () => commit((p) => { const x = p.titles.find((y) => y.id === auto.title); x.auto_chapter_menu = { ...(x.auto_chapter_menu === true ? {} : x.auto_chapter_menu), back: action }; }) },
+      ...autoMenuActions(auto.title).slice(0, 2)]);
     if (!menu || action === `menu:${id}`) return;
-    if (btn != null) return commit((p) => { p.menus.find((x) => x.id === id).buttons[btn].action = action; });
+    if (btn != null) return commit((p) => { setLink(p.menus.find((x) => x.id === id).buttons[btn], action); });
     openPopup(ev.clientX, ev.clientY, [{ label: t("pick_button"), disabled: true, run: () => {} }, "-",
-      ...menu.buttons.map((b, i) => ({ label: `${i + 1}. ${buttonName(b)} → ${linkLabel(action)}`, run: () => commit((p) => { p.menus.find((x) => x.id === id).buttons[i].action = action; }) }))]);
+      ...menu.buttons.map((b, i) => ({ label: `${i + 1}. ${buttonName(b)} → ${linkLabel(action)}`, run: () => commit((p) => { setLink(p.menus.find((x) => x.id === id).buttons[i], action); }) }))]);
   }
 }
 
@@ -6942,7 +7337,7 @@ function simHold() {
   clearTimeout(S.simIdle);
   const v = $("#sim-screen video"), st = S.sim?.state;
   if (!v || st?.domain !== "title" || v.dataset.over) return;
-  st.time = Math.round(v.currentTime * 1000) / 1000;
+  st.time = Math.round(Math.max(0, v.currentTime - Number(v.dataset.from || 0)) * 1000) / 1000;
   v.dataset.over = "1"; v.pause();
 }
 function simRestart() {
@@ -6965,7 +7360,12 @@ async function simSend(key, gen) {
   catch (e) { err = errText(e); }
   clearTimeout(slow);
   if (gen !== (S.simGen || 0)) return;        // (restarted meanwhile)
-  if (err === null) { S.sim = r; S.simError = null; } else S.simError = err;
+  if (err === null) {
+    // (a title's pop-up menu on a Blu-ray, for as long as it is up: its buttons over the film; §513)
+    const was = body.state, now = r.state, of = now.resume && (P().titles || []).find((x) => x.id === now.resume.title);
+    S.simPop = isBD() && now.domain === "menu" && of?.remote_menu === now.menu && (was?.domain === "title" ? key === "menu" : was?.menu === now.menu && !!S.simPop);
+    S.sim = r; S.simError = null;
+  } else S.simError = err;
   if (S.sel.view === "sim") renderSimScreen(); else simBusyEnd();
 }
 // The screen while the player prepares (the disc read, a menu drawn, a
@@ -7012,7 +7412,8 @@ async function renderSim(m) {
     <div class="sim-status" id="sim-status"></div></div>`;
   // (▶ in a title plays its video, or pauses it)
   const press = (key) => (key === "play" && S.sim?.state?.domain === "title" && $("#sim-video") ? simVideo(S.sim) : simCall(key));
-  m.querySelectorAll("[data-key]").forEach((b) => (b.onclick = () => press(b.dataset.key)));
+  // (pressed with the mouse, the keyboard is the remote's still: Enter too; §513)
+  m.querySelectorAll("[data-key]").forEach((b) => (b.onclick = (e) => { press(b.dataset.key); if (e.detail) $("#sim-screen").focus({ preventScroll: true }); }));
   // (the menus drawn are drawn again: one that failed is asked for once more; §265)
   $("#sim-restart").onclick = () => { simRestart(); };
   // (what is on the screen, opened to edit: the button, or two presses on its empty part; §471)
@@ -7070,8 +7471,8 @@ async function renderSimScreen() {
   if (s.domain !== "title") S.simPlay = true;
   if (s.domain === "menu") {
     let mm;
-    const nameOf = (id) => { const pb = (P().menus || []).find((x) => x.id === s.menu)?.buttons?.find((x) => x.id === id); return pb ? buttonName(pb) : id; };
-    const menuNow = `${t("menu")} ${lead("menu", s.menu, esc(menuName(s.menu)))}${menuName(s.menu) !== s.menu ? ` <span class="mono muted">${esc(s.menu)}</span>` : ""}`;
+    const nameOf = (id) => { const pb = pageAt(s.menu)?.menu.buttons?.find((x) => x.id === id); return pb ? buttonName(pb) : id; };
+    const menuNow = `${t("menu")} ${lead("menu", s.menu, esc(menuName(s.menu)))}${menuName(s.menu) !== s.menu && !pageAt(s.menu) ? ` <span class="mono muted">${esc(s.menu)}</span>` : ""}`;
     st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(flags)}${log}`;
     if (!scr.dataset.menu || scr.dataset.menu !== s.menu) { scr.innerHTML = ""; scr.dataset.menu = ""; simBusy(t("sim_drawing_menu", { m: menuName(s.menu) })); }
     try { mm = await simMenu(s.menu); } catch (e) { simBusyEnd(); scr.innerHTML = `<div class="sim-msg">${esc(errText(e))}</div>`; return; }
@@ -7080,13 +7481,15 @@ async function renderSimScreen() {
     const b = mm.buttons[s.button - 1];
     const [sw, sh] = mm.storage;
     scr.dataset.menu = s.menu;
-    scr.innerHTML = `<img class="base" src="${mm.image}" alt="">${b ? `<img class="hl" src="${mm.overlays[b.id]}" alt="">` : ""}
+    // (over the film, a pop-up menu is its buttons, or all but its background; §248, §513)
+    const film = S.simPop && mm.popup && (P().titles || []).find((x) => x.id === s.resume.title), rects = pageAt(s.menu)?.menu.popup_shows === "all" ? [[0, 0, sw, sh]] : mm.buttons.map((x) => x.rect);
+    scr.innerHTML = `${film ? `<img class="base film" src="${titlePic(film, 720, s.resume.time + simCut(film).a)}" alt=""><svg class="pop" viewBox="0 0 ${sw} ${sh}" preserveAspectRatio="none"><clipPath id="sim-pop">${rects.map(([x0, y0, x1, y1]) => `<rect x="${x0}" y="${y0}" width="${x1 - x0 + 1}" height="${y1 - y0 + 1}"/>`).join("")}</clipPath><image href="${mm.popup}" width="${sw}" height="${sh}" preserveAspectRatio="none" clip-path="url(#sim-pop)"/></svg>` : `<img class="base" src="${mm.image}" alt="">`}${b ? `<img class="hl" src="${mm.overlays[b.id]}" alt="">` : ""}
       ${mm.buttons.map((x, i) => `<div class="hit" data-hit="${i + 1}" style="left:${x.rect[0] / sw * 100}%;top:${x.rect[1] / sh * 100}%;width:${(x.rect[2] - x.rect[0]) / sw * 100}%;height:${(x.rect[3] - x.rect[1]) / sh * 100}%" title="${esc(nameOf(x.id))} → ${esc(actionLabel(x.action))}"></div>`).join("")}`;
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
     const [, mid, mpage] = /^(.*?)(?:~(\d+))?$/.exec(s.menu), base = (P().menus || []).find((x) => x.id === mid), own = base && menuShown(base, Number(mpage) || 1);
     // (what the picture here leaves out is said, not left to be wondered at; §458)
     const quiet = own && (own.background_video || own.audio || (own.buttons || []).some((x) => x.thumbnail?.animated)) || generatedMoves(s.menu);
-    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(b ? nameOf(b.id) : "—")} · ${esc(flags)}<div class="hint" id="sim-idle"></div>${quiet ? `<div class="hint" id="sim-quiet">${esc(t("sim_quiet"))}</div>` : ""}${log}`;
+    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(b ? nameOf(b.id) : "—")} · ${esc(flags)}<div class="hint" id="sim-idle"></div>${film || quiet ? `<div class="hint" id="sim-quiet">${esc(t(film ? "sim_pop" : "sim_quiet"))}</div>` : ""}${log}`;
     simWait(sim, own);
   } else if (s.domain === "title") {
     simBusyEnd();
@@ -7100,12 +7503,12 @@ async function renderSimScreen() {
     const own = (P().titles || []).find((x) => x.id === ti.id) || {}, still = soundOnly(ti.source) ? own.picture : null;
     const seenAt = canPicture(own) && framed(own) ? pictureAt(own, ti.time ?? start, ti.angle > 1 ? `a${ti.angle - 2}` : null) : null;
     const shown = seenAt ? titleFrameUrl(own, seenAt, 720) : soundOnly(ti.source) ? (still ? imgUrl("file", { path: still }) : "") : imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 });
-    scr.innerHTML = `${shown ? `<img class="base" src="${shown}" alt="">` : ""}
+    scr.innerHTML = `${shown ? `<img class="base${!seenAt && mediaOf("image").includes(still || ti.frame.path) ? " photo" : ""}" src="${shown}" alt="">` : ""}
       ${simButtonsHtml(ti, sw, sh, s.button)}
       <div class="sim-osd" id="sim-osd">${esc(ti.name)} — ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${name ? " · " + esc(name) : ""}${angleNow(seen("simangle", "sim_angle_key"))}</div>`;
     if (seenAt) overStills(own, ti.time ?? start, ti.duration || Infinity, scr);
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
-    const end = ti.duration || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
+    const cut = simCut(own), end = ti.duration || Math.max(0, (cut.b ?? titleLength(own)) - cut.a) || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
     st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${lead("title", ti.id, esc(ti.name || ti.id))}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · <span id="sim-chapter" ${own.id ? seen("simchapter", "seen_edit", `data-id="${esc(ti.id)}"`) : ""}>${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}</span>${angleNow(seen("simangle", "sim_angle_key"))} · ${esc(flags)}
       ${ti.times ? `<div class="row sim-seek"><span class="shrink hint">${t("sim_time")}</span><input type="range" id="sim-seek" min="0" max="${end}" step="0.1" value="${ti.time}"><span class="shrink mono">${fmtTime(ti.time)}</span></div>` : ""}
       <div class="row sim-play"><button class="small primary shrink" id="sim-video">▶ ${esc(t("sim_video"))}</button><span class="hint" id="sim-still">${esc(t("sim_still"))}</span></div>
@@ -7117,7 +7520,12 @@ async function renderSimScreen() {
     const pic = scr.querySelector("img.base");
     if (pic && !pic.complete && !S.simPlay) { simBusy(t("sim_loading_picture")); pic.onload = pic.onerror = () => { if (S.sim === sim) simBusyEnd(); }; }
     const seekEl = $("#sim-seek");
-    if (seekEl) seekEl.onchange = () => simCall("seek:" + seekEl.value);
+    if (seekEl) {
+      seekEl.onchange = () => simCall("seek:" + seekEl.value);
+      // (it goes with the video, but while it is held; §513)
+      seekEl.oninput = () => { seekEl.nextElementSibling.textContent = fmtTime(Number(seekEl.value)); };
+      seekEl.onpointerdown = () => { seekEl.dataset.held = "1"; window.addEventListener("pointerup", () => { delete seekEl.dataset.held; }, { once: true }); };
+    }
   } else {
     simBusyEnd();
     scr.innerHTML = `<div class="sim-msg">■ ${esc(t("stopped"))}</div>`;
@@ -7164,6 +7572,20 @@ async function simWait(sim, menu) {
   };
   tick();
 }
+// A slideshow as a video, made first when it is not there: a job with its progress and Cancel in the status
+// bar (without, while another job runs or something else in the project is at fault: a job takes all of it;
+// §281). null when `here` says it is no longer wanted (§513)
+async function slideshowReady(id, here) {
+  await save();
+  if (!busyKind() && !S.check?.issues?.length) {
+    const job = await api("/api/slideshows", { method: "POST", body: { titles: [id] } });
+    const end = await followTranscode(job.job, "slideshows");
+    if (!here()) return null;
+    if (!end.ok) throw new Error(end.error || t("build_cancelled"));
+  }
+  const r = await api("/api/slideshow", { method: "POST", body: { title: id, project: S.project } });
+  return here() ? r : null;
+}
 // A recording's playable copy, made when there is none: its format, or null when
 // `here` says it is no longer wanted (§455)
 async function proxyReady(path, here, tell) {
@@ -7178,6 +7600,9 @@ async function proxyReady(path, here, tell) {
     if (!here()) return null;
   }
 }
+// A recording trimmed by its title's start and end: where in the file its preview begins and ends (the player's
+// times, as the disc's, count from its start; §513)
+const simCut = (ti) => (trimmable(ti) ? trimOf(ti) : { a: 0, b: null });
 // The title played in the preview, from where it stands (§453, §458): the small
 // copy the Monitor plays too (a title made of clips: the clips joined). It
 // plays on over the chapters; where the disc goes elsewhere (the title's end,
@@ -7204,6 +7629,12 @@ async function simVideo(sim, on = false) {
       path = (await clipJoin(own)).path;
       if (!here()) return;
     }
+    if (own.slideshow && path !== ti.source) {      // (not made yet: its picture stands there; §513)
+      note.textContent = t("rendering");
+      const r = await slideshowReady(own.id, here);
+      if (!r) return;
+      path = r.path;
+    }
     if (soundOnly(path)) {
       // (a sound with a picture: the picture for as long as the sound lasts)
       if (!S.probes[path]) await probe(path);
@@ -7215,16 +7646,16 @@ async function simVideo(sim, on = false) {
     const format = await proxyReady(path, here, (p) => { note.textContent = t("preparing", { p }); });
     if (!format) return;
     note.textContent = "";
-    const video = document.createElement("video");
+    const video = document.createElement("video"), cut = simCut(own);
     video.playsInline = true; video.src = imgUrl("proxy", { path, format });
-    video.currentTime = start;
+    video.currentTime = start + cut.a; video.dataset.from = cut.a;
     // the disc goes on: a playlist's item, a picture held, the title's end
     const ask = () => { if (!video.dataset.over && here()) { video.dataset.over = "1"; video.pause(); simCall("play", sim); } };
     const held = own.slideshow?.advance === "manual";
     let from = start, passed = 0;
     const on = () => {
       if (video.dataset.over || !here()) return;
-      const now = video.currentTime;
+      const now = Math.max(0, video.currentTime - cut.a);
       while (ti.chapter < n && now >= ti.chapters[ti.chapter] - 0.02) {
         if (s.playlist && s.item_end === ti.chapter) { ask(); return; }
         if (held && passed !== ti.chapter) { passed = ti.chapter; S.simPlay = false; video.pause(); note.textContent = t("sim_held"); return; }
@@ -7234,10 +7665,15 @@ async function simVideo(sim, on = false) {
         if (osd) osd.textContent = `${ti.name} — ${t("chapter_n", { n: ti.chapter, m: n })}${name ? " · " + oneLine(name) : ""}`;
         const line = $("#sim-chapter"); if (line) line.textContent = t("chapter_n", { n: ti.chapter, m: n });
       }
+      const bar = $("#sim-seek");
+      if (bar && !bar.dataset.held) { bar.value = now; bar.nextElementSibling.textContent = fmtTime(now); }
       simTitleButtons(sim, own, now);
+      if (cut.b != null && now >= cut.b - cut.a) end();
     };
+    const end = () => { if (video.dataset.over || !here()) return; if (held) { S.simPlay = false; note.textContent = t("sim_held"); label(false); return; } s.chapter = n; ask(); };
     video.ontimeupdate = on;
-    video.onended = () => { on(); if (video.dataset.over || !here()) return; if (held) { S.simPlay = false; note.textContent = t("sim_held"); label(false); return; } s.chapter = n; ask(); };
+    video.onloadedmetadata = () => { const bar = $("#sim-seek"), l = Math.min(cut.b ?? Infinity, video.duration) - cut.a; if (bar && l > 0 && l < Infinity) bar.max = l; };
+    video.onended = () => { on(); end(); };
     video.onplay = () => label(true); video.onpause = () => label(false);
     video.onerror = () => { if (here()) { S.simPlay = false; note.textContent = t("play_err"); video.remove(); label(false); } };
     scr.querySelector(".sim-msg")?.remove();
@@ -7258,7 +7694,7 @@ const simButtonsHtml = (ti, sw, sh, on) => (ti.buttons || []).map((x, i) => `<di
 function simTitleButtons(sim, own, now) {
   const ti = sim.title;
   if (!(own.buttons || []).length) return;
-  const up = own.buttons.filter((b) => (b.start != null ? parseTime(b.start) : 0) <= now && (b.end == null || now < parseTime(b.end)));
+  const { a } = simCut(own), up = own.buttons.filter((b) => (b.start != null ? parseTime(b.start) : 0) <= now + a && (b.end == null || now + a < parseTime(b.end)));
   if (String(up.map((b) => b.id)) === String((ti.buttons || []).map((b) => b.id))) return;
   sim.state.time = now;
   ti.buttons = up.map((b) => ({ id: b.id, action: b.action, rect: [b.x, b.y, b.x + b.width, b.y + b.height] }));
@@ -7354,7 +7790,7 @@ function titleButtonsHtml(ti) {
     <div class="hint">${esc(t("tbtn_hint"))}</div>
     ${subs ? `<div class="hint warn">${esc(t("tbtn_subs"))}</div>` : ""}
     ${isBD() ? `<div class="hint warn">${esc(t("tbtn_bd"))}</div>` : ""}
-    ${list.map((b, i) => `<div class="tbtn-row" data-tbtn="${i}" data-nobind>
+    ${list.map((b, i) => `<div class="tbtn-row${S.tbox === i ? " on" : ""}" data-tbtn="${i}" data-nobind>
       <div class="row"><input class="mono shrink" style="width:90px" data-k="id" value="${esc(b.id)}" title="${esc(t("id"))}">
         ${selectHtml("action", acts, b.action)}
         <button class="small danger shrink" data-del-tbtn="${i}" aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>
@@ -7393,7 +7829,10 @@ function bindTitleButtons(el, find) {
         else if (k === "end") { if (inp.value.trim()) b.end = parseTime(inp.value); else delete b.end; }
         else if (k === "id") b.id = inp.value.trim();
         else if (k === "action") b.action = inp.value;
-        else b[k] = Math.max(k === "width" || k === "height" ? 2 : 0, Math.round(Number(inp.value) || 0));
+        else {      // (inside the picture whole, as the disc takes it and the drag keeps it; said when brought there; §511)
+          const lim = { x: [0, 720 - b.width], y: [0, discH() - b.height], width: [2, 720 - b.x], height: [2, discH() - b.y] }[k];
+          b[k] = clampSay(inp.value === "" ? undefined : Number(inp.value), lim[0], Math.max(...lim), true, { x: "X", y: "Y" }[k] || t(k)) ?? b[k];
+        }
       });
     }));
     row.querySelectorAll("[data-here]").forEach((h) => (h.onclick = () => commit((p) => {
@@ -7401,10 +7840,8 @@ function bindTitleButtons(el, find) {
       x.buttons[i][h.dataset.here] = now;
     })));
   });
-  el.querySelectorAll("[data-del-tbtn]").forEach((b) => (b.onclick = () => commit((p) => {
-    const x = find(p); x.buttons.splice(Number(b.dataset.delTbtn), 1);
-    if (!x.buttons.length) { delete x.buttons; delete x.button_colors; }
-  })));
+  el.querySelectorAll("[data-del-tbtn]").forEach((b) => (b.onclick = () => deleteTbox(Number(b.dataset.delTbtn))));
+  el.querySelectorAll("[data-tbtn]").forEach((row) => row.addEventListener("focusin", () => chooseTbox(Number(row.dataset.tbtn), false)));
   el.querySelectorAll("[data-tbtn-color]").forEach((c) => (c.onchange = () => commit((p) => {
     const x = find(p); (x.button_colors = x.button_colors || {})[c.dataset.tbtnColor] = c.value.toUpperCase();
   })));
@@ -7419,6 +7856,23 @@ function bindTitleButtons(el, find) {
     list.push({ id: "b" + n, start, end: start + 5, x: (W - w) / 2, y: H - h - 60, width: w, height: h, action: first ? first[0] : "stop" });
   });
 }
+// The button chosen on the picture: its box and its row in Properties are lit, and Delete takes out that
+// one. (The whole title was asked for: the Project panel's row still had the keys; §513.) i null: none
+const chosenTbox = () => $("#tbtn-layer .tbtn-box.on");
+function chooseTbox(i, show = true) {
+  S.tbox = i;
+  if (i != null && S.selectedMedia) { S.selectedMedia = null; renderSidebar(); }
+  document.querySelectorAll("[data-tbox], [data-tbtn]").forEach((x) => x.classList.toggle("on", i != null && Number(x.dataset.tbox ?? x.dataset.tbtn) === i));
+  if (show && i != null) $(`#inspector [data-tbtn="${i}"]`)?.scrollIntoView({ block: "nearest" });
+}
+function deleteTbox(i) {
+  const tid = S.sel.id;
+  S.tbox = null;
+  commit((p) => {
+    const x = p.titles.find((y) => y.id === tid); x.buttons.splice(i, 1);
+    if (!x.buttons.length) { delete x.buttons; delete x.button_colors; }
+  });
+}
 // the buttons over a title shown at `time`, as boxes on the picture
 // (percentages of the disc's frame); drag to move, the corner to resize
 function titleButtonLayer(ti, time) {
@@ -7426,12 +7880,14 @@ function titleButtonLayer(ti, time) {
   if (!layer) return;
   const W = 720, H = P().disc.standard === "PAL" ? 576 : 480;
   const shown = (ti.buttons || []).map((b, i) => [b, i]).filter(([b]) => (Number(b.start) || 0) <= time + 1e-6 && (b.end == null || time < Number(b.end)));
-  layer.innerHTML = shown.map(([b, i]) => `<div class="tbtn-box" data-tbox="${i}" title="${esc(b.id)} → ${esc(b.action)}"
+  layer.innerHTML = shown.map(([b, i]) => `<div class="tbtn-box${S.tbox === i ? " on" : ""}" data-tbox="${i}" title="${esc(b.id)} → ${esc(actionLabel(b.action))}"
     style="left:${b.x / W * 100}%;top:${b.y / H * 100}%;width:${b.width / W * 100}%;height:${b.height / H * 100}%">
     <span class="tbtn-name">${esc(b.id)}</span><i class="tbtn-corner"></i></div>`).join("");
   layer.querySelectorAll("[data-tbox]").forEach((box) => (box.onpointerdown = (e) => {
     e.preventDefault();
     const i = Number(box.dataset.tbox), b = ti.buttons[i], rect = layer.getBoundingClientRect();
+    chooseTbox(i);
+    if (secondaryClick(e)) return;
     const corner = e.target.classList.contains("tbtn-corner");
     const x0 = e.clientX, y0 = e.clientY, sx = W / rect.width, sy = H / rect.height;
     const from = { x: b.x, y: b.y, width: b.width, height: b.height };
@@ -7625,7 +8081,7 @@ function cmSelectionHtml(cmo, dcm, labels) {
 // A chapter menu's background, music, heading and colours, for all its pages
 // or for one of them (auto_chapter_menu.pages; §471). `k`: the page, from 0;
 // null: all.
-const CM_LOOK_KEYS = ["background", "background_color", "background_video", "audio", "title", "highlight_color", "select_color", "normal_color"];
+const CM_LOOK_KEYS = ["background", "background_color", "text_color", "background_video", "audio", "title", "highlight_color", "select_color", "normal_color"];
 const cmOf = (ti) => (ti && typeof ti.auto_chapter_menu === "object" && ti.auto_chapter_menu) || {};
 const cmOwn = (ti, k) => (k == null ? null : cmOf(ti).pages?.[k]) || {};
 // what page `k` shows (project.py's page_spec)
@@ -7664,8 +8120,9 @@ const bindCmLook = (root, tid, k) => bindLook(root, k != null, P().disc.chapter_
   !!(k != null ? cmShown(P().titles.find((x) => x.id === tid), null) : P().disc.chapter_menu || {}).background_adjust);
 // The background, its colour, its music and the video behind it, for a menu
 // made of pages (§471). `one`: for a page; `src`: what is set there; `all`:
-// what every page has; `now`: what is shown; `disc`: what the disc gives
-function lookHtml(one, src, all, now, disc, pages, fonts = false) {
+// what every page has; `now`: what is shown; `disc`: what the disc gives;
+// `words`: a chapter menu, whose words have one colour (§513) and its fonts (2.0)
+function lookHtml(one, src, all, now, disc, pages, words = false) {
   const file = (key, label, kind, id) => {
     const nm = (v) => (v ? v.split("/").pop() : t("none"));
     const first = one ? [["__same__", t("cm_as_all", { x: nm(all[key]) })], ["__none__", t("none")]]
@@ -7679,8 +8136,9 @@ function lookHtml(one, src, all, now, disc, pages, fonts = false) {
       ${is2() && (now.background || now.background_video) ? `<details class="cm-adjust" ${S.lookAdjust ? "open" : ""}><summary>${esc(t("adjust"))}</summary>${adjustHtml(now.background_adjust)}</details>` : ""}
       <label class="field"><span>${t("background_color")}</span><span class="row"><input type="color" id="cm-bgc" value="${esc(colour)}">${given ? `<button type="button" class="small shrink" id="cm-bgc-same">${esc(t(one ? "cm_same_all" : "auto"))}</button>` : ""}</span>
       ${now.background || now.background_video ? `<div class="hint">${esc(t("cm_colour_under"))}</div>` : ""}</label>
+      ${words ? `<label class="field"><span>${t("text_color")}</span><span class="row"><input type="color" id="cm-ink" value="${esc(String(now.text_color ?? themed(null, "text_color", "#FFFFFF")).slice(0, 7))}">${"text_color" in src ? `<button type="button" class="small shrink" id="cm-ink-same">${esc(t(one ? "cm_same_all" : "auto"))}</button>` : ""}</span></label>` : ""}
       ${file("audio", "music", "audio", "cm-audio")}
-      ${file("background_video", "motion_bg", "video", "cm-bgv")}${is2() && fonts ? file("font", "cm_font", "font", "cm-font") + file("heading_font", "cm_heading_font", "font", "cm-hfont") : ""}`;
+      ${file("background_video", "motion_bg", "video", "cm-bgv")}${is2() && words ? file("font", "cm_font", "font", "cm-font") + file("heading_font", "cm_heading_font", "font", "cm-hfont") : ""}`;
 }
 function bindLook(root, one, disc, set, adjusted = false) {
   const val = (x) => (x === "__same__" ? undefined : x !== "__none__" ? x : one ? null : undefined);
@@ -7689,9 +8147,11 @@ function bindLook(root, one, disc, set, adjusted = false) {
     // (None, where the disc's settings give one)
     if (sel) sel.onchange = () => set({ [key]: sel.value === "__none__" && disc[key] ? null : val(sel.value) });
   }
-  const c = root.querySelector("#cm-bgc"), same = root.querySelector("#cm-bgc-same");
-  if (c) c.onchange = () => set({ background_color: c.value.toUpperCase() });
-  if (same) same.onclick = (e) => { e.preventDefault(); set({ background_color: undefined }); };
+  for (const [id, key] of [["cm-bgc", "background_color"], ["cm-ink", "text_color"]]) {
+    const c = root.querySelector(`#${id}`), same = root.querySelector(`#${id}-same`);
+    if (c) c.onchange = () => set({ [key]: c.value.toUpperCase() });
+    if (same) same.onclick = (e) => { e.preventDefault(); set({ [key]: undefined }); };
+  }
   const more = root.querySelector(".cm-adjust");
   if (more) more.ontoggle = () => { S.lookAdjust = more.open; };
   // (none, where the pages or the disc have some: {} leaves the picture as it is)
@@ -8016,7 +8476,7 @@ function renderTitleInspector(el) {
   });
   $("#cc-file").onchange = ccSet;
   if ($("#cc-offset")) $("#cc-offset").onchange = ccSet;
-  $("#cm-on").onchange = (e) => commit((p) => { const x = find(p); if (e.target.checked) x.auto_chapter_menu = true; else delete x.auto_chapter_menu; });
+  $("#cm-on").onchange = (e) => { if (e.target.checked) startChapterMenu(ti.id); else if (!stopChapterMenu(ti.id)) e.target.checked = true; };
   const cmSet = (key, val) => CM_LOOK_KEYS.includes(key) ? cmSetLook(ti.id, null, { [key]: val }) : commit((p) => {
     const x = find(p), spec = x.auto_chapter_menu === true ? {} : x.auto_chapter_menu;
     for (const [k, v] of typeof key === "object" ? Object.entries(key) : [[key, val]])
@@ -8200,9 +8660,9 @@ function renderPlaylist(m) {
         <label class="shrink">${t("to_chapter")} ${selectHtml("b", [["0", t("to_end")], ...chs], String(it.b && it.b < n ? it.b : 0), 'class="shrink"')}</label>
         <button class="small shrink" data-item-move="-1" ${i ? "" : greyed("why_first")} aria-label="${esc(t("move_up"))}">${ICONS.up}</button>
         <button class="small shrink" data-item-move="1" ${i + 1 < pl.items.length ? "" : greyed("why_last")} aria-label="${esc(t("move_down"))}">${ICONS.down}</button>
-        <button class="small danger shrink" data-item-del ${pl.items.length > 1 ? "" : "disabled"} aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>`;
+        <button class="small danger shrink" data-item-del ${pl.items.length > 1 ? "" : greyed("why_only_item")} aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>`;
     }).join("")}
-    <button class="small" id="add-item" ${titles.length ? "" : "disabled"}>${t("add_item")}</button>
+    <button class="small" id="add-item" ${pl.items.length >= PL_MOST ? `disabled title="${esc(t("limit_reached", { n: PL_MOST }))}"` : titles.length ? "" : "disabled"}>${t("add_item")}</button>
     <label class="field" style="margin-top:12px"><span>${t("playlist_order")}</span>${selectHtml("order", [["sequential", t("order_sequential")], ...["random", "shuffle"].map((o) => [o, isBD() ? t("order_" + o) : t("order_dvd", { o: t("order_" + o) })])], pl.order || "sequential")}<div class="hint">${esc(t("order_hint"))}</div></label>
     <label class="field"><span>${t("playlist_end")}</span>${selectHtml("end_action", ends, pl.end_action || "stop")}</label>
     <h3></h3><button class="danger" id="del-playlist">${t("delete")}</button></div>`;
@@ -8230,6 +8690,7 @@ function renderPlaylist(m) {
   });
   dragReorder([...m.querySelectorAll("[data-item]")].map((el) => ({ el, at: Number(el.dataset.item) })),
     (a, b) => commit((p) => spliceMove(find(p).items, a, b)));
+  bindPlaylistDrop(m.querySelector(".card"), pl.id);
   // (a project with no title left, written by hand: nothing to add; §275)
   $("#add-item").onclick = () => { if (titles.length) commit((p) => { find(p).items.push(titles[0].id); }); };
   $("#del-playlist").onclick = () => deleteItem("playlist", pl.id);
@@ -8249,6 +8710,12 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     ...(menu.buttons || []).map((b, i) => ({ kind: "button", i, x: b.x, y: b.y, size: b.size || defSize, color: b.color || defColor, label: b.label || "", image: b.image, width: b.width, hl: !b.label && !b.image ? b.highlight_image : null,
       under: !!b.underline, strike: !!b.strikethrough, bare: !!b.thumbnail && !b.label && !b.image, ...styleOf(b), ...turnOf(b) })),
   ].filter((e) => !menu[KIND_LIST[e.kind]][e.i].hidden && onPage(menu, menu[KIND_LIST[e.kind]][e.i]));   // (switched off in Layers; another page)
+  // the words as the disc sets them: a button's on one line, under a thumbnail on two at most (project.py; §511)
+  for (const e of els) {
+    const two = e.kind === "button" && menu.buttons[e.i].thumbnail ? String(e.label).split(/[\r\n]+/).map(oneLine).filter(Boolean) : null;
+    e.words = e.kind === "text" ? String(e.label ?? "") : two ? [two[0], two.slice(1).join(" ")].filter(Boolean).join("\n") : oneLine(e.label ?? "");
+    if (e.bold || e.italic) e.face = faceFile(e.font, e.bold, e.italic);
+  }
   const shownBtns = (menu.buttons || []).map((b, i) => i).filter((i) => onPage(menu, menu.buttons[i]));
   const defBtn = (menu.buttons || []).findIndex((b) => b.id === menu.default_button);
   const firstBtn = shownBtns.includes(defBtn) ? defBtn : (shownBtns[0] ?? 0);
@@ -8267,8 +8734,7 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     if (e.kind === "shape") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;background:${cssColor(e.color)};${fadeCss(e.fade)}`;
     if (e.kind === "image") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;opacity:${e.opacity};${edgeCss(e.adjust)}`;
     st += `font-size:${e.size * scale}px;color:${esc(look.letters ? paintOver(e.color, look.letters) : e.color)};`;
-    const faced = (e.bold || e.italic) ? faceFile(e.font, e.bold, e.italic) : null;
-    if (faced) { loadFont(faced); st += `font-family:${fontFamily(faced)},sans-serif;`; }
+    if (e.face) { loadFont(e.face); st += `font-family:${fontFamily(e.face)},sans-serif;`; }
     else {
       if (e.font) st += `font-family:${fontFamily(e.font)},sans-serif;`;
       if (e.bold) st += "font-weight:bold;";
@@ -8277,9 +8743,8 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     if (e.tracking) st += `letter-spacing:${e.tracking * scale}px;`;
     if (!e.kerning) st += "font-kerning:none;";
     if (e.align) st += `text-align:${e.align};`;
-    if (e.ls) st += `line-height:calc(1em + ${e.ls * scale}px);`;
     const ink = inked(e);
-    if (ink) st += inkCss(e, scale, faced || e.font);
+    if (ink) st += inkCss(e, scale);
     if (ink && look.line) st += inkLine(e, scale, hw, look.line);
     // (laid out as the disc draws it, DECISIONS §103: columns right to left,
     // lines broken in a box with the strict Japanese rules)
@@ -8300,17 +8765,24 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     if (sh.length && ruled(e)) st += `--edge-up:${sh.map(([x, y, c]) => `${x}px calc(${y}px - var(--ink-t)) 0 ${cssColor(c)}`).join(",")};`;
     return st;
   };
+  // (words the page's own way: their lines as far apart as the disc's, the first where one alone would stand; §511)
+  const linesOf = (e) => { const L = pitchOf(e) * scale; return { L, up: (e.size * scale - L) / 2 }; };
+  const wordsHtml = (e) => {
+    if (inked(e) || !/[\r\n]/.test(e.words) && !(e.vertical ? e.boxH : e.boxW)) return esc(e.words);
+    const { L, up } = linesOf(e);
+    return `<span class="set" ${ruled(e) ? `data-words="${esc(e.words)}"` : ""} style="display:block;line-height:${L}px;margin-block:${up}px">${esc(e.words)}</span>`;
+  };
   const inner = (e) => (e.kind === "shape" ? "" : e.kind === "image"
     ? `<img src="${pics[e.file]?.(e.adjust, 720, e.w * sx) || adjustedUrl(e.file, e.adjust, 720, false, e.w * sx)}" alt="" draggable="false" style="display:block;width:100%;height:100%">`
     : e.hl
     ? `<img class="area" src="${imgUrl("file", { path: e.hl })}" alt="" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px;opacity:${lookOf(e.i).mask ? 0 : 0.35}">${lookOf(e.i).mask ? `<span class="lit-px" style="${pixels(e.hl, lookOf(e.i).mask)}"></span>` : ""}`
     : e.image
     ? `<img src="${imgUrl("file", { path: e.image })}" alt="${esc(e.label)}" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px">${((c, own) => (c ? `<span class="lit-px" style="${pixels(own || e.image, c)}"></span>` : ""))(lookOf(e.i).shape || lookOf(e.i).mask, menu.buttons[e.i].highlight_image)}`
-    : esc(e.label));
+    : wordsHtml(e));
   // the classes and the copy its words' line asks for
   const lined = (e) => (e.kind === "button" && inked(e) && lookOf(e.i).line ? "lined" : "") + (ruled(e) ? " ruled" : "");
-  const wordsOf = (e) => (e.label && ruled(e) ? `data-words="${esc(e.label)}"` : "");
-  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, wordsOf };
+  const wordsOf = (e) => (e.words && ruled(e) ? `data-words="${esc(e.words)}"` : "");
+  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, wordsOf, linesOf };
 }
 function renderMenu(m) {
   const menu = curMenu();
@@ -8337,11 +8809,12 @@ function renderMenu(m) {
     requestPreview(gen.id, null, true);
     return;
   }
-  const shown = menuShown(menu);
+  const shown = menuShown(menu), look = S.menuZoom ? menuLook(menu.id, S.zoomAt) : null;
+  S.zoomAt = null;
   let bg = "";
   if (shown.background_video) bg = `<img class="bg" src="${adjustedUrl(shown.background_video, shown.background_adjust, 960, true, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
   else if (shown.background) bg = `<img class="bg" src="${adjustedUrl(shown.background, shown.background_adjust, 960, false, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
-  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, wordsOf } = menuParts(menu, shown, scale, sx);
+  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, wordsOf, linesOf } = menuParts(menu, shown, scale, sx);
   // selection: S.sels (all selected), S.element (the one the inspector shows)
   if (!S.element) S.sels = [];
   else if (!(S.sels || []).some((x) => x.kind === S.element.kind && x.i === S.element.i)) S.sels = [S.element];
@@ -8403,11 +8876,23 @@ function renderMenu(m) {
   m.querySelectorAll("[data-page]").forEach((b) => (b.onclick = () => showPage(menu, Number(b.dataset.page))));
   $("#add-page").onclick = addPage;
   const stage = $("#stage");
-  // the selected button's drawn highlight: drag it to move it, its corner to resize it
-  stage.querySelectorAll(".hl-area.on").forEach((node) => node.addEventListener("pointerdown", (ev) => {
-    if (secondaryClick(ev)) return;
-    ev.preventDefault(); ev.stopPropagation();
-    const i = Number(node.dataset.hl), a0 = { ...menu.buttons[i].highlight_area };
+  if (look) lookAgain(look);
+  // stacked as the disc draws them: what is in front there is in front here, and is what a press takes (§511)
+  const layer = ({ dataset: d }) => (d.thumb !== undefined ? 2 : d.hl !== undefined ? 3 : layerOf(d.kind, menu[KIND_LIST[d.kind]][d.i]));
+  [...stage.querySelectorAll(".el, .thumb-pv, .hl-area")].sort((a, b) => layer(a) - layer(b)).forEach((n) => stage.insertBefore(n, stage.querySelector(".guide")));
+  // a button's drawn highlight: drag it to move it alone, its corner to resize it; the button is chosen as
+  // it is pressed (the first drag moved the button too, the next only the shape; §91, §511). With a key
+  // held, another tool, or as one of several chosen it is pressed as its button is
+  stage.querySelectorAll(".hl-area").forEach((node) => node.addEventListener("pointerdown", (ev) => {
+    const i = Number(node.dataset.hl), on = node.classList.contains("on");
+    if (secondaryClick(ev) || tool !== "select" || (!on && (ev.altKey || addsToSelection(ev) || isSel({ kind: "button", i })))) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    if (!on) {
+      S.element = { kind: "button", i }; S.sels = [S.element]; S.thumbPressed = "words";
+      if (S.selectedMedia) { S.selectedMedia = null; renderSidebar(); }
+      stage.focus({ preventScroll: true }); renderInspector();
+    }
+    const a0 = { ...menu.buttons[i].highlight_area };
     const grip = ev.target.classList.contains("hl-grip"), x0 = ev.clientX, y0 = ev.clientY;
     let a = a0;
     node.setPointerCapture(ev.pointerId);
@@ -8420,6 +8905,7 @@ function renderMenu(m) {
     const up = () => {
       node.removeEventListener("pointermove", move); node.removeEventListener("pointerup", up);
       if (a !== a0) commit((p) => Object.assign(p.menus.find((x) => x.id === menu.id).buttons[i].highlight_area, { x: a.x, y: a.y, w: a.w, h: a.h }));
+      else if (!on) renderMain();
     };
     node.addEventListener("pointermove", move); node.addEventListener("pointerup", up);
   }));
@@ -8430,10 +8916,11 @@ function renderMenu(m) {
   // element boxes on the 720-wide grid (texts measured from the page)
   const box = (k) => {
     const n = nodeOf(k), e = els.find((x) => x.kind === k.kind && x.i === k.i);
-    const sized = e.kind === "shape" || e.kind === "image";
+    if (!e) return undefined;             // (hidden in Layers, or on another page)
+    const sized = e.kind === "shape" || e.kind === "image", im = e.image || e.hl ? n.querySelector("img") : null;
     const ink = (v) => parseFloat(n.style.getPropertyValue(v)) || 0;      // (what of the line is above and below the letters)
-    const bw = sized ? e.w : n.offsetWidth / scale / sx, bh = sized ? e.h : (n.offsetHeight - ink("--ink-t") - ink("--ink-b")) / scale;
-    return { x: e.x, y: e.y, w: bw, h: bh };
+    const bw = sized ? e.w : im ? e.width || 160 : n.offsetWidth / scale / sx, bh = sized ? e.h : im && picHigh(im, bw) || (n.offsetHeight - ink("--ink-t") - ink("--ink-b")) / scale;
+    return { x: e.x, y: e.y, w: bw, h: bh, size: e.size, whole: !!im };
   };
   const listOf = elementList;
   // double-click a text or a button's words to type them in place; Esc (or a click elsewhere)
@@ -8446,6 +8933,10 @@ function renderMenu(m) {
     // (an engine without "plaintext-only" refuses it with an error: plain
     // "true" then, the words still read back as text; §273)
     try { node.contentEditable = "plaintext-only"; } catch (e2) { node.contentEditable = "true"; }
+    const { L, up } = linesOf(e);
+    node.textContent = was;
+    if (inked(e)) node.style.cssText += inkCss({ ...e, words: was }, scale, true);
+    else { node.style.lineHeight = `${L}px`; node.style[e.vertical ? "marginLeft" : "marginTop"] = `${up}px`; }
     node.classList.add("editing"); node.focus();
     getSelection().selectAllChildren(node);
     node.onkeydown = (e2) => {
@@ -8458,10 +8949,12 @@ function renderMenu(m) {
     };
     node.onblur = () => {
       node.onblur = node.onkeydown = null; node.contentEditable = "false"; node.classList.remove("editing");
-      const v = node.innerText.replace(/\n+$/, "");
-      if (v === was || !v.trim()) { renderMain(); return; }
-      if (k.kind === "button") offerName(menu.buttons[k.i], v);
-      commit((p) => { const it = listOf(p.menus.find((x) => x.id === menu.id), k.kind)[k.i]; if (k.kind === "text") it.text = v; else it.label = v; });
+      const v = node.innerText.replace(/\n+$/, ""), b = k.kind === "button" ? menu.buttons[k.i] : null;
+      if (v === was) { renderMain(); return; }
+      // (emptied: the old words come back and it is said, as in Properties; a button with a thumbnail can be without)
+      if (!v.trim() && !b?.thumbnail) { sayNote(b ? t("button_needs_look", { w: oneLine(was) }) : t("text_needs_words")); renderMain(); return; }
+      if (b) offerName(b, v);
+      commit((p) => { const it = listOf(p.menus.find((x) => x.id === menu.id), k.kind)[k.i]; if (!b) it.text = v; else { it.label = v; wordsTyped(it, was); } });
     };
   };
   stage.addEventListener("dblclick", (ev) => {
@@ -8472,11 +8965,11 @@ function renderMenu(m) {
     ev.preventDefault();
     typeWords({ kind: node.dataset.kind, i: Number(node.dataset.i) });
   });
-  stage.querySelectorAll(".el, .thumb-pv, .hl-area:not(.on)").forEach((node) => {
+  stage.querySelectorAll(".el, .thumb-pv, .hl-area").forEach((node) => {
     node.addEventListener("pointerdown", (ev) => {
       if (node.isContentEditable) return;      // (typing in it: the caret, not a drag)
       ev.preventDefault();
-      stage.focus();
+      stage.focus({ preventScroll: true });      // (zoomed in, it was scrolled away under the pointer; §511)
       // (a thumbnail and a drawn highlight are their button's: pressing either chooses the button; §483)
       const onPic = node.dataset.thumb !== undefined, own = node.dataset.thumb ?? node.dataset.hl;
       const k = own !== undefined ? { kind: "button", i: Number(own) } : { kind: node.dataset.kind, i: Number(node.dataset.i) };
@@ -8494,12 +8987,16 @@ function renderMenu(m) {
       const add = addsToSelection(ev), unpick = add && isSel(k);
       const changedSel = !isSel(k);          // (the align bar and the resize handles follow the selection)
       if (!isSel(k)) S.sels = add ? [...S.sels, k] : [k];
+      S.sels = S.sels.filter((x) => els.some((e) => e.kind === x.kind && e.i === x.i));     // (what is hidden in Layers stays where it is; §511)
       S.element = k;
       if (S.selectedMedia) { S.selectedMedia = null; renderSidebar(); }   // (Delete is for the element now)
       stage.querySelectorAll(".el.selected").forEach((n) => n.classList.remove("selected"));
       S.sels.forEach((x) => nodeOf(x)?.classList.add("selected"));
       renderInspector();
-      if (tool === "rotate") return rotateDrag(ev, nodeOf(k), menu, S.sels.map((x) => ({ k: x, node: nodeOf(x) })));
+      if (tool === "rotate") {
+        if (onPic) { sayNote(t("thumb_no_turn")); return renderMain(); }       // (nothing turned, and an angle was saved; §511)
+        return rotateDrag(ev, nodeOf(k), menu, S.sels.filter((x) => canTurn(menu, x)).map((x) => ({ k: x, node: nodeOf(x) })));
+      }
       // drag every selected element, a button with its thumbnail (or the part of it pressed,
       // when they move separately); snap the grabbed one to the others' edges / centres
       const group = S.sels.map((x) => ({ k: x, b: box(x), node: nodeOf(x), pic: picOf(x), area: areaOf(x), part: thumbPart(listOf(menu, x.kind)[x.i]) }));
@@ -8539,7 +9036,7 @@ function renderMenu(m) {
           if (syp) { dy += Math.round(syp.d); gy.hidden = false; gy.style.top = syp.l * scale + "px"; }
         }
         for (const g of group) {
-          const [gx2, gy2] = withinFrame(listOf(menu, g.k.kind)[g.k.i], dx, dy, g.part);
+          const [gx2, gy2] = withinFrame(listOf(menu, g.k.kind)[g.k.i], dx, dy, g.part, g.b);
           const inside = (at, size, end) => Math.max(0, Math.min(Math.max(0, end - size), at));
           for (const [n, b] of [[g.part === "pic" ? null : g.node, g.b], [g.part === "words" ? null : g.pic?.node, g.pic]])
             if (n) { n.style.left = (b.x + gx2) * sx * scale + "px"; n.style.top = (b.y + gy2) * scale + "px"; }
@@ -8554,7 +9051,7 @@ function renderMenu(m) {
           const mm = p.menus.find((x) => x.id === menu.id), added = [];
           for (const g of group) {
             const list = listOf(mm, g.k.kind), it = list[g.k.i], c = JSON.parse(JSON.stringify(it));
-            const [gx2, gy2] = withinFrame(it, dx, dy);
+            const [gx2, gy2] = withinFrame(it, dx, dy, "", g.b);
             c.x = Math.round(g.b.x + gx2); c.y = Math.round(g.b.y + gy2);
             moveArea(c, it.x, it.y);
             if (g.k.kind === "button") { c.id = uniqueId(c.id.replace(/\d+$/, "") || "button", mm.buttons.map((b) => b.id)); delete c.nav; }
@@ -8571,7 +9068,7 @@ function renderMenu(m) {
         if (dx || dy) commit((p) => {
           const mm = p.menus.find((x) => x.id === menu.id);
           for (const g of group) {
-            const it = listOf(mm, g.k.kind)[g.k.i], [gx2, gy2] = withinFrame(it, dx, dy, g.part);
+            const it = listOf(mm, g.k.kind)[g.k.i], [gx2, gy2] = withinFrame(it, dx, dy, g.part, g.b);
             const ox = it.x, oy = it.y;
             if (g.part === "pic") { it.thumbnail.x += gx2; it.thumbnail.y += gy2; continue; }
             it.x = Math.round(g.b.x + gx2); it.y = Math.round(g.b.y + gy2);
@@ -8598,20 +9095,22 @@ function renderMenu(m) {
       ev.preventDefault(); ev.stopPropagation();
       const h = hd.dataset.h, b0 = { ...bx }, x0 = ev.clientX, y0 = ev.clientY;
       const sxDir = h.includes("w") ? -1 : h.includes("e") ? 1 : 0, syDir = h.includes("n") ? -1 : h.includes("s") ? 1 : 0;
-      let b = b0;
+      let b = b0, midX = false, midY = false;
+      // the opposite side stays put, or with Alt the centre; as large as the menu has room (§511)
+      const room = (at, size, end, dir, mid) => Math.max(size, mid ? 2 * Math.min(at + size / 2, end - at - size / 2) : dir < 0 ? at + size : end - at);
+      const put = (at, size, dir, mid, now) => Math.max(0, Math.round(mid ? at + (size - now) / 2 : dir < 0 ? at + size - now : at));
       hd.setPointerCapture(ev.pointerId);
       hd.onpointermove = (e2) => {
         const dx = (e2.clientX - x0) / scale / sx, dy = (e2.clientY - y0) / scale, k = e2.altKey ? 2 : 1;
-        let w = b0.w + sxDir * dx * k, hh = b0.h + syDir * dy * k;
+        midX = e2.altKey || (!sxDir && e2.shiftKey); midY = e2.altKey || (!syDir && e2.shiftKey);
+        const mw = room(b0.x, b0.w, 720, sxDir, midX), mh = room(b0.y, b0.h, H, syDir, midY);
+        let w = Math.min(mw, b0.w + sxDir * dx * k), hh = Math.min(mh, b0.h + syDir * dy * k);
         if (e2.shiftKey || !sized) {          // keep the proportions (from the side dragged most)
-          const f = !sxDir ? hh / b0.h : !syDir ? w / b0.w : Math.max(w / b0.w, hh / b0.h);
+          const f = Math.min(mw / b0.w, mh / b0.h, sized || bx.whole ? Infinity : 576 / one.size, !sxDir ? hh / b0.h : !syDir ? w / b0.w : Math.max(w / b0.w, hh / b0.h));
           w = b0.w * f; hh = b0.h * f;
         }
         w = Math.max(2, Math.round(w)); hh = Math.max(2, Math.round(hh));
-        // the opposite side stays put, or with Alt the centre
-        const x = e2.altKey || (!sxDir && e2.shiftKey) ? b0.x + (b0.w - w) / 2 : sxDir < 0 ? b0.x + b0.w - w : b0.x;
-        const y = e2.altKey || (!syDir && e2.shiftKey) ? b0.y + (b0.h - hh) / 2 : syDir < 0 ? b0.y + b0.h - hh : b0.y;
-        b = { x: Math.round(x), y: Math.round(y), w, h: hh };
+        b = { x: put(b0.x, b0.w, sxDir, midX, w), y: put(b0.y, b0.h, syDir, midY, hh), w, h: hh };
         Object.assign(rz.style, { left: b.x * sx * scale + "px", top: b.y * scale + "px", width: b.w * sx * scale + "px", height: b.h * scale + "px" });
         if (sized) Object.assign(node.style, { left: b.x * sx * scale + "px", top: b.y * scale + "px", width: b.w * sx * scale + "px", height: b.h * scale + "px" });
         else Object.assign(node.style, { left: b.x * sx * scale + "px", top: b.y * scale + "px", transformOrigin: "0 0", transform: `scale(${b.w / b0.w})` });
@@ -8622,10 +9121,15 @@ function renderMenu(m) {
         commit((p) => {
           const it = listOf(p.menus.find((x) => x.id === menu.id), one.kind)[one.i];
           if (sized) return Object.assign(it, b);
-          const f = b.w / b0.w;
-          it.x = b.x; it.y = b.y;
-          if (one.kind === "button" && (one.image || one.hl)) it.width = Math.max(8, Math.round((one.width || 160) * f));
-          else it.size = Math.max(8, Math.round(one.size * f));
+          // (the width or type size it gets, and the place that goes with it: the opposite corner stays)
+          const now = one.kind === "button" && (one.image || one.hl) ? one.width || 160 : one.size;
+          let v = Math.max(8, Math.round(now * b.w / b0.w)), w, hh;
+          const im = bx.whole && node.querySelector("img"), fit = () => { w = b0.w * v / now; hh = im && picHigh(im, v) || b0.h * v / now; it.x = put(b0.x, b0.w, sxDir, midX, w); it.y = put(b0.y, b0.h, syDir, midY, hh); };
+          for (fit(); v > now && (it.x + w > 720 || it.y + hh > H); fit()) v--;
+          if (bx.whole) { it.width = v; return; }
+          it.size = Math.min(576, v);
+          const side = one.vertical ? "height" : "width";      // (its box as wide as it was pulled: the lines break where they did)
+          if (one.kind === "text" && it[side]) it[side] = Math.max(1, Math.min(one.vertical ? H : 720, Math.ceil(it[side] * it.size / one.size)));
         });
       };
     }));
@@ -8670,6 +9174,7 @@ function renderMenu(m) {
     if ((S.tool || "select") === "zoom") {
       const steps = [0.5, 1, 1.5, 2, 3], cur = S.menuZoom || scale;
       S.menuZoom = ev.altKey ? (steps.filter((z) => z < cur - 0.01).pop() || 0.5) : (steps.find((z) => z > cur + 0.01) || 3);
+      S.zoomAt = ev;                        // (the place pressed stays under the pointer; §511)
       renderMain();
       return;
     }
@@ -8717,13 +9222,14 @@ function renderMenu(m) {
     return { x, y, w: Math.max(b.x + b.w, p.x + p.w) - x, h: Math.max(b.y + b.h, p.y + p.h) - y };
   };
   // align / distribute the selection (also Object > Align and Distribute)
-  const arrange = (fn) => commit((p) => {
+  const seen = () => S.sels.filter((k) => box(k));
+  const arrange = (fn) => seen().length && commit((p) => {
     const mm = p.menus.find((x) => x.id === menu.id);
     // (a button with a thumbnail counts as all that is seen of it, its picture and its words; §483)
-    const items = S.sels.map((k) => { const b = wholeBox(k); return { k, b, it: { x: b.x, y: b.y }, o: listOf(mm, k.kind)[k.i] }; });
+    const items = seen().map((k) => { const b = wholeBox(k); return { k, b, it: { x: b.x, y: b.y }, o: listOf(mm, k.kind)[k.i] }; });
     fn(items);
-    for (const { b, it, o } of items) {
-      const [dx, dy] = withinFrame(o, Math.round(it.x - b.x), Math.round(it.y - b.y)), was = [o.x, o.y];
+    for (const { k, b, it, o } of items) {
+      const [dx, dy] = withinFrame(o, Math.round(it.x - b.x), Math.round(it.y - b.y), "", box(k)), was = [o.x, o.y];
       o.x += dx; o.y += dy; moveArea(o, ...was);
     }
   });
@@ -8731,7 +9237,7 @@ function renderMenu(m) {
     menu: menu.id,
     align: (a) => arrange((items) => alignItems(items, a, H)),
     distribute: (d) => arrange((items) => distributeItems(items, d === "h")),
-    type: typeWords,
+    type: typeWords, box,
   };
   m.querySelectorAll("[data-align]").forEach((b) => (b.onclick = () => S.stageOps.align(b.dataset.align)));
   m.querySelectorAll("[data-distribute]").forEach((b) => (b.onclick = () => S.stageOps.distribute(b.dataset.distribute)));
@@ -8757,6 +9263,41 @@ function renderMenu(m) {
   stage.classList.toggle("tool-rotate", tool === "rotate");
   checkOverlaps(stage, menu, scale, sx);
 }
+// The place of a zoomed menu that is looked at (the one pressed with the zoom tool, else the middle of what
+// is seen): where on the screen it is and what part of the menu, so that it is there again when the menu is
+// drawn anew (it went back to the upper left corner each time; §511)
+function menuLook(id, ev) {
+  const st = $("#main #stage");
+  if (!st || S.stageOps?.menu !== id) return null;
+  const r = st.getBoundingClientRect(), v = st.parentElement.getBoundingClientRect(), m = $("#main").getBoundingClientRect();
+  const x = ev ? ev.clientX : (Math.max(v.left, m.left) + Math.min(v.right, m.right)) / 2, y = ev ? ev.clientY : (Math.max(v.top, m.top) + Math.min(v.bottom, m.bottom)) / 2;
+  return { x, y, fx: (x - r.left) / r.width, fy: (y - r.top) / r.height };
+}
+function lookAgain({ x, y, fx, fy }) {
+  const st = $("#stage");
+  for (let p = st.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p), r = st.getBoundingClientRect();
+    if (/auto|scroll/.test(o.overflowX)) p.scrollLeft += r.left + fx * r.width - x;
+    if (/auto|scroll/.test(o.overflowY)) p.scrollTop += r.top + fy * r.height - y;
+  }
+}
+// what is seen of an object on the stage: a button that is only a thumbnail, by that
+const stageNode = (k) => document.querySelector(`#stage .el[data-kind="${k.kind}"][data-i="${k.i}"]:not(.bare)`) || (k.kind === "button" ? document.querySelector(`#stage .thumb-pv[data-thumb="${k.i}"]`) : null);
+// Something on the menu pressed while a field, or words on the menu, are being typed: they end first, and
+// as what was typed draws the menu anew, the press goes on to the same thing as it is drawn now (the drag
+// did nothing the first time, a pulled size was lost, and a guide left the words open; §511)
+$("#main").addEventListener("pointerdown", (ev) => {
+  const n = ev.target, a = document.activeElement;
+  if (!n.closest?.("#stage:not(.gen)")) return;      // (a made chapter menu is clicked, not dragged)
+  if (n.isConnected && a && !a.contains(n) && (a.isContentEditable || a.matches(TYPED))) a.blur();
+  drawLeft();
+  if (n.isConnected) return;
+  ev.stopPropagation(); ev.preventDefault();
+  const name = (x) => "." + [...x.classList].filter((c) => /^(el|thumb-pv|hl-area|hl-grip|rz|thumb|rz-h|uguide|routing)$/.test(c)).join(".") + Object.entries(x.dataset).map(([k, v]) => `[data-${k}="${v}"]`).join("");
+  const part = n.closest(".rz-h, .hl-grip, .el, .thumb-pv, .hl-area, .uguide, .routing"), of = part?.matches(".rz-h, .hl-grip") ? part.parentElement : null;
+  const now = part ? [...document.querySelectorAll(`#stage ${of ? name(of) + " " : ""}${name(part)}`)].find((x) => !of || x.parentElement.classList.contains("thumb") === of.classList.contains("thumb")) : $("#stage");
+  now?.dispatchEvent(new PointerEvent("pointerdown", ev));
+}, true);
 // -- rotate and flip --------------------------------------------------------------
 // An object's rotation (degrees clockwise about its centre) and flip (made
 // first) as the project keeps them; the stage shows them with a CSS
@@ -8774,10 +9315,17 @@ function setTurn(o, rot, flip) {
   if (r) o.rotate = r; else delete o.rotate;
   if (flip) o.flip = flip; else delete o.flip;
 }
+// (a thumbnail stands upright: a button that is only one has nothing to turn, and an angle was saved; §511)
+const canTurn = (menu, k) => { const o = elementList(menu, k.kind)[k.i]; return !!o && !(k.kind === "button" && o.thumbnail && !o.label && !o.image); };
+function turnable() {
+  const ks = selElements().filter((k) => canTurn(curMenu(), k));
+  if (!ks.length) sayNote(t("thumb_no_turn"));
+  return ks;
+}
 // Object > Rotate: turn every selected object by `deg`
 function turnElements(deg) {
-  const ks = selElements(), id = S.sel.id;
-  commit((p) => {
+  const ks = turnable(), id = S.sel.id;
+  if (ks.length) commit((p) => {
     const mm = p.menus.find((x) => x.id === id);
     for (const k of ks) { const o = elementList(mm, k.kind)[k.i]; setTurn(o, (Number(o.rotate) || 0) + deg, o.flip); }
   });
@@ -8785,8 +9333,8 @@ function turnElements(deg) {
 // Object > Flip: mirrored on the screen's axis; as the flip is made before
 // the turn, a turned object flipped this way also turns the other way
 function flipElements(axis) {
-  const ks = selElements(), id = S.sel.id;
-  commit((p) => {
+  const ks = turnable(), id = S.sel.id;
+  if (ks.length) commit((p) => {
     const mm = p.menus.find((x) => x.id === id);
     for (const k of ks) {
       const o = elementList(mm, k.kind)[k.i], b = flipBits(o.flip);
@@ -8886,6 +9434,8 @@ function bindAnimate(el, find) {
   })));
 }
 function transformHtml(it, kind) {
+  // (only a thumbnail: nothing of it turns. An angle an older version left there can still be taken away; §511)
+  if (kind === "button" && it.thumbnail && !it.label && !it.image && !it.rotate && !it.flip) return `<h3>${t("transform")}</h3><div class="hint">${esc(t("thumb_no_turn"))}</div>`;
   return `<h3>${t("transform")}</h3><div class="grid2" data-nobind>
     <label class="field"><span>${t("rotation")}</span><input type="number" id="tf-rot" min="-360" max="360" step="1" value="${Number(it.rotate) || 0}"></label>
     <label class="field"><span>${t("flip")}</span>${selectHtml("tf-flip", [["__none__", t("flip_none")], ["horizontal", t("flip_horizontal")], ["vertical", t("flip_vertical")], ["both", t("flip_both")]], it.flip || "__none__", 'id="tf-flip"')}</label>
@@ -9010,10 +9560,10 @@ function bindColourSet(root, menu, set) {
   // (a colour or its opacity set turns it on: it was greyed until the box beside it was ticked; §470)
   const turnOn = (k) => { const on = root.querySelector(`[data-cs-on="${k}"]`); if (on) on.checked = true; root.querySelectorAll(`[data-cs="${k}"], [data-cs-a="${k}"]`).forEach((x) => x.classList.remove("off")); };
   // (a colour chosen for one that was off is seen whole: it started at the 40% of the empty box, and
-  // looked as if it did nothing; §484)
+  // looked as if it did nothing; §484. So is one chosen after the box was ticked: the 40% is nobody's; §513)
   root.querySelectorAll("[data-cs]").forEach((x) => (x.onchange = () => {
-    const k = x.dataset.cs, on = root.querySelector(`[data-cs-on="${k}"]`);
-    if (on && !on.checked) root.querySelector(`[data-cs-a="${k}"]`).value = 100;
+    const k = x.dataset.cs, on = root.querySelector(`[data-cs-on="${k}"]`), a = root.querySelector(`[data-cs-a="${k}"]`);
+    if (on && (!on.checked || (x.defaultValue === "#ffffff" && a.defaultValue === "40" && a.value === "40"))) a.value = 100;
     turnOn(k); write(k);
   }));
   root.querySelectorAll("[data-cs-a]").forEach((x) => {
@@ -9076,23 +9626,32 @@ function pickMenuPicture() {
     <div class="lib-grid">${imgs.map((x) => `<button class="lib-item" data-pic="${esc(x)}"><img src="${imgUrl("file", { path: x })}" alt=""><span>${esc(x.replace(/^media\//, ""))}</span></button>`).join("")}</div>`);
   document.querySelectorAll("[data-pic]").forEach((b) => (b.onclick = () => { closeModal(); placeMenuPicture(b.dataset.pic); }));
 }
-function placeMenuPicture(path, at) {      // (at: {x, y} on the 720-wide grid, else centred)
+function placeMenuPicture(path, at) { placeMenuPictures([{ path, at }]); }      // (at: {x, y} on the 720-wide grid, else centred)
+// (several dropped together: all of them, and chosen together; one Undo; §511)
+function placeMenuPictures(list) {
   const menu = curMenu();
   if (!menu) return;
-  const H = discH(), sx = displayW() / 720, im = new Image();
-  im.onload = () => {
-    let w = im.naturalWidth / sx, h = im.naturalHeight;
-    const k = Math.min(1, 360 / w, (H / 2) / h);
-    w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k));
-    commit((p) => {
-      const mm = p.menus.find((x) => x.id === menu.id);
+  const H = discH(), sx = displayW() / 720;
+  Promise.all(list.map(({ path, at }) => new Promise((done) => {
+    const im = new Image();
+    im.onload = () => {
+      let w = im.naturalWidth / sx, h = im.naturalHeight;
+      const k = Math.min(1, 360 / w, (H / 2) / h);
+      w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k));
       const x = at ? Math.max(0, Math.min(720 - w, Math.round(at.x - w / 2))) : Math.round((720 - w) / 2);
       const y = at ? Math.max(0, Math.min(H - h, Math.round(at.y - h / 2))) : Math.round((H - h) / 2);
-      (mm.images = mm.images || []).push({ file: path, x, y, w, h, ...newOnPage(menu) });
-      S.element = { kind: "image", i: mm.images.length - 1 }; S.sels = [S.element];
+      done({ file: path, x, y, w, h, ...newOnPage(menu) });
+    };
+    im.onerror = () => done(null);
+    im.src = imgUrl("file", { path });
+  }))).then((all) => {
+    const got = all.filter(Boolean);
+    if (got.length) commit((p) => {
+      const mm = p.menus.find((x) => x.id === menu.id);
+      S.sels = got.map((x) => ({ kind: "image", i: (mm.images = mm.images || []).push(x) - 1 }));
+      S.element = S.sels[S.sels.length - 1];
     });
-  };
-  im.src = imgUrl("file", { path });
+  });
 }
 // keyboard editing on the menu stage: arrows nudge (Shift: 10 px), Delete,
 // Cmd/Ctrl+D duplicate, Cmd/Ctrl+C / V copy and paste
@@ -9109,7 +9668,7 @@ function stageKeys(ev) {
     commit((p) => {
       const mm = p.menus.find((x) => x.id === menu.id);
       for (const k of S.sels) {
-        const it = elementList(mm, k.kind)[k.i], ox = it.x, oy = it.y, part = thumbPart(it), [dx, dy] = withinFrame(it, ax * n, ay * n, part);
+        const it = elementList(mm, k.kind)[k.i], ox = it.x, oy = it.y, part = thumbPart(it), [dx, dy] = withinFrame(it, ax * n, ay * n, part, S.stageOps?.box(k));
         if (part === "pic") { it.thumbnail.x += dx; it.thumbnail.y += dy; continue; }
         it.x += dx; it.y += dy;
         moveArea(it, ox, oy, part === "words");
@@ -9127,6 +9686,15 @@ function stageKeys(ev) {
 // the selected elements of the menu being edited (stage, layers, menu bar)
 const KIND_LIST = { button: "buttons", text: "texts", shape: "shapes", image: "images" };
 const elementList = (mm, kind) => (mm[KIND_LIST[kind]] = mm[KIND_LIST[kind]] || []);
+// where the disc draws a thing of a menu, from the back (menu.py compose; §511): rectangles, pictures,
+// (2 thumbnails, 3 drawn highlights,) buttons with a picture, texts, buttons' words; then the words turned,
+// the texts first, and the texts that come in
+const layerOf = (kind, o) => {
+  if (kind === "shape") return 0;
+  if (kind === "image") return 1;
+  if (kind === "button" && o.image) return 4;
+  return kind === "text" && o.animate ? 9 : (kind === "text" ? 5 : 6) + (o.rotate || o.flip ? 2 : 0);
+};
 const hasElements = () => S.sel.view === "menu" && !!curMenu() && !!(S.sels?.length || S.element);
 function deleteElements() {
   const menu = curMenu();
@@ -9152,6 +9720,7 @@ function copyElements() {
   if (!menu || !hasElements()) return false;
   const sels = S.sels?.length ? S.sels : [S.element];
   S.clip = sels.map((k) => ({ kind: k.kind, it: JSON.parse(JSON.stringify(elementList(menu, k.kind)[k.i])) }));
+  S.clip.paged = pagesOf(menu) > 1; S.clip.boxes = sels.map((k) => S.stageOps?.box(k)); S.clip.pasted = {};
   return true;
 }
 function duplicateElements(fromClipboard) {
@@ -9160,21 +9729,31 @@ function duplicateElements(fromClipboard) {
   const sels = S.sels?.length ? S.sels : S.element ? [S.element] : [];
   const src = fromClipboard ? S.clip : sels.map((k) => ({ kind: k.kind, it: elementList(menu, k.kind)[k.i] }));
   if (!src?.length) return false;
-  const H = discH();
+  // (a little beside what was copied, pasted again a little further on, as Duplicate does: the second lay
+  // exactly on the first; what is seen of it stays on the menu; §511)
+  // (what was cut lies where it lay)
+  const cut = fromClipboard && S.clip.cut, again = pageId(menu), n = 12 * (fromClipboard ? (S.clip.pasted[again] = (S.clip.pasted[again] ?? (cut ? -1 : 0)) + 1) : 1);
   commit((p) => {
-    const mm = p.menus.find((x) => x.id === menu.id), added = [];
-    for (const { kind, it } of src) {
-      const c = JSON.parse(JSON.stringify(it));
-      const ox = c.x, oy = c.y;
-      c.x = Math.min(719, c.x + 12); c.y = Math.min(H - 1, c.y + 12);
+    const mm = p.menus.find((x) => x.id === menu.id), added = [], ids = [];
+    for (const [j, { kind, it }] of src.entries()) {
+      const c = JSON.parse(JSON.stringify(it)), b = fromClipboard ? S.clip.boxes[j] : S.stageOps?.box(sels[j]);
+      const ox = c.x, oy = c.y, on = withinFrame(c, n, n, "", b), [dx, dy] = on[0] || on[1] ? on : withinFrame(c, -n, -n, "", b);
+      c.x += dx; c.y += dy;
       moveArea(c, ox, oy);
-      if (kind === "button") { c.id = uniqueId(c.id.replace(/\d+$/, "") || "button", mm.buttons.map((b) => b.id)); delete c.nav; }
-      if (pagesOf(mm) < 2) delete c.page; else if (c.page) c.page = curPage(menu);   // (pasted on the page shown)
+      if (kind === "button") {
+        const back = cut && !mm.buttons.some((b) => b.id === c.id);
+        if (!back) c.id = uniqueId(c.id.replace(/\d+$/, "") || "button", mm.buttons.map((b) => b.id));
+        if (!back || cut.menu !== mm.id) delete c.nav;
+        ids.push([it.id, c.id]);
+      }
+      // (pasted on the page shown, from a menu of one page too; what was on every page stays so; §84, §511)
+      if (pagesOf(mm) < 2) delete c.page; else if (c.page || (fromClipboard && !S.clip.paged)) c.page = curPage(menu);
       const l = elementList(mm, kind); l.push(c); added.push({ kind, i: l.length - 1 });
     }
+    if (cut && ids.length) takeBack(p, cut, { menu: mm.id, ids });
     S.sels = added; S.element = added[added.length - 1];
   });
-  if (src.length === 1 && src[0].kind === "button") sayNote(t("copy_same_link"));
+  if (!cut && src.length === 1 && src[0].kind === "button") sayNote(t("copy_same_link"));
   return true;
 }
 // menu fonts in the editor: load the element's font file so the stage looks right
@@ -9191,6 +9770,17 @@ function fontFaces(path) {
       .catch(() => { fontFaceCache.set(key, null); return null; }));
   }
   return Promise.resolve(fontFaceCache.get(key));
+}
+// how far apart the disc sets two lines of words of `size` (menu.py _line_metrics): as the font says it,
+// asked once a font, and the menu is drawn again when it is known (§511)
+const pitchAsked = new Set();
+function linePitch(path, size) {
+  const key = path || P().disc.font || "", f = fontFaceCache.get(key);
+  if (!f?.line && !pitchAsked.has(key)) {
+    pitchAsked.add(key);
+    fontFaces(key).then((got) => letGo().then(() => { if (got?.line && S.sel.view === "menu" && !$("#stage .editing")) renderMain(); }));
+  }
+  return Math.round(size * (f?.line || 1.45));
 }
 // the project file of a bold / italic face, once known (null: the browser makes one up);
 // the stage is drawn again when it turns out there is one
@@ -9297,14 +9887,24 @@ function autoMenuActions(tid) {
   return [
     { label: t("cm_open_settings"), run: () => chapterMenuSettings(tid) },
     { label: t("cm_convert"), run: () => convertChapterMenu(tid) },
-    { label: t("cm_stop_making"), danger: true, run: () => {
-      const gone = new Set(generatedMenus().filter((g) => g.title === tid).map((g) => `menu:${g.id}`));
-      const change = (p) => { delete p.titles.find((x) => x.id === tid).auto_chapter_menu; dropRefs(p, gone, null); };
-      const fx = linkEffects(change);
-      if (!confirm(t("cm_stop_ask", { t: titleName(tid) }) + (fx.links.length ? "\n\n" + t("fx_stop", { where: fx.links.join(t("nl_fx_sep")) }) : ""))) return;
-      commit(change); select("title", tid);
-    } },
+    { label: t("cm_stop_making"), danger: true, run: () => { if (stopChapterMenu(tid, true)) select("title", tid); } },
   ];
+}
+// a title's chapter menu no more: what led to it stops, and is named in the question (`always`: one is asked in any
+// case). Made again, it has what was set for it, and those links lead to it again (§516)
+function stopChapterMenu(tid, always = false) {
+  const gone = new Set(generatedMenus().filter((g) => g.title === tid).map((g) => `menu:${g.id}`));
+  const change = (p) => { delete p.titles.find((x) => x.id === tid).auto_chapter_menu; dropRefs(p, gone, null); };
+  const fx = effectsText(linkEffects(change));
+  if ((always || fx) && !confirm(t("cm_stop_ask", { t: titleName(tid) }) + (fx && `\n\n${fx}`))) return false;
+  const was = clone(S.project);
+  commit(change, { asked: true });
+  (S.cmStopped = S.cmStopped || {})[tid] = { was, left: clone(S.project) };
+  return true;
+}
+function startChapterMenu(tid) {
+  const old = S.cmStopped?.[tid];
+  commit((p) => { if (old) takeBack(p, old); const x = p.titles.find((y) => y.id === tid); if (!x.auto_chapter_menu) x.auto_chapter_menu = true; });
 }
 // (a moment later, the title's properties drawn by then: await it before going on there)
 async function chapterMenuSettings(tid) { S.activeFrame = "props"; select("title", tid); await null; $("#ti-cm-goto")?.click(); }
@@ -9321,7 +9921,7 @@ function renderMenuInspector(el) {
     // the lettering of every text and text button selected, in one step (#232, §338)
     const lettered = S.sels.filter((x) => { const it = (menu[KIND_LIST[x.kind]] || [])[x.i]; return it && (x.kind === "text" || (x.kind === "button" && !it.image)); });
     const its = lettered.map((x) => menu[KIND_LIST[x.kind]][x.i]);
-    const same = (k) => (its.every((it) => (it[k] ?? null) === (its[0][k] ?? null)) ? its[0][k] : undefined);
+    const same = (k) => (its.length && its.every((it) => (it[k] ?? null) === (its[0][k] ?? null)) ? its[0][k] : undefined);
     const fonts = [["__none__", t("disc_font")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])];
     const size = same("size"), color = same("color"), font = same("font");
     el.innerHTML = `<h2>${esc(t("n_selected", { n: S.sels.length }))}</h2><div class="hint">${esc(t("multi_hint"))}</div>
@@ -9330,7 +9930,7 @@ function renderMenuInspector(el) {
         <label class="field"><span>${t("size")}</span><input type="number" id="ms-size" min="2" max="576" value="${size ?? ""}" placeholder="${size === undefined ? esc(t("multi_mixed")) : themed(menu, "font_size", 32)}"></label>
         <label class="field"><span>${t("color")}</span><input type="color" id="ms-color" value="${esc(String(color || themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>
       </div>
-      <label class="field" data-nobind><span>${t("font")}</span>${selectHtml("ms-font", font === undefined && its.some((it) => it.font) ? [["", t("multi_mixed")], ...fonts] : fonts, font === undefined && its.some((it) => it.font) ? "" : font || "__none__", 'id="ms-font"')}</label>` : ""}`;
+      <label class="field" data-nobind><span>${t("font")}</span>${selectHtml("ms-font", font === undefined && its.some((it) => it.font) ? [["", t("multi_mixed")], ...fonts] : fonts, font === undefined && its.some((it) => it.font) ? "" : font || "__none__", 'id="ms-font"')}</label>` : ""}${severalHtml(its, S.sels.filter((x) => x.kind === "button").map((x) => menu.buttons[x.i]).filter(Boolean))}`;
     const each = (fn) => commit((p) => { const mm = find(p); for (const x of lettered) fn(mm[KIND_LIST[x.kind]][x.i]); });
     if ($("#ms-size")) {
       $("#ms-size").onchange = (e) => {
@@ -9340,10 +9940,11 @@ function renderMenuInspector(el) {
       $("#ms-color").onchange = (e) => each((o) => { o.color = e.target.value.toUpperCase(); });
       $("#ms-font").onchange = (e) => { const v = e.target.value; if (v) each((o) => { if (v === "__none__") delete o.font; else o.font = v; }); };
     }
+    bindSeveral(el, its, each, (fn) => commit((p) => S.sels.forEach((x) => { const b = x.kind === "button" && find(p).buttons[x.i]; if (b) fn(b, x.i); })));
     return;
   }
   if (sel && sel.kind === "image") {
-    const it = (menu.images || [])[sel.i];
+    const it = (menu.images || [])[sel.i], was = { ...it };
     if (!it) { S.element = null; return renderMenuInspector(el); }
     el.innerHTML = `<h2>${t("picture")}</h2><div class="hint">${esc(t("picture_hint"))}</div>
       <label class="field"><span>${t("file")}</span>${selectHtml("file", mediaOf("image").map((x) => [x, x.replace(/^media\//, "")]), it.file, 'data-k="file" data-mk="image"')}</label>
@@ -9359,14 +9960,16 @@ function renderMenuInspector(el) {
       ${animateHtml(it, "image")}
       ${pageHtml(menu, it)}${transformHtml(it, "image")}
       <button class="danger" id="del-el">${t("delete")}</button>`;
-    bindFields(el, (p) => find(p).images[sel.i], { numeric: ["x", "y"] });
+    bindFields(el, (p) => find(p).images[sel.i], { numeric: ["x", "y"], onAfter: (p, key) => keepPlace(find(p).images[sel.i], key, was, el.querySelector(`[data-k="${key}"]`)) });
     bindTransform(el, (p) => find(p).images[sel.i]);
     bindAnimate(el, (p) => find(p).images[sel.i]);
     bindAdjust(el, (p) => find(p).images[sel.i], "adjust");
     bindPage(el, (p) => find(p).images[sel.i]);
     const resize = (which) => commit((p) => {
-      const x = find(p).images[sel.i], ratio = x.h / x.w;
-      const v = Math.max(1, Math.round(Number($(which === "w" ? "#pic-w" : "#pic-h").value) || 1));
+      const x = find(p).images[sel.i], ratio = x.h / x.w, inp = $(which === "w" ? "#pic-w" : "#pic-h"), H = discH(), keep = $("#pic-ratio").checked;
+      // (no larger than the menu, the other side too when the proportions are kept; §511)
+      const most = Math.max(1, Math.floor(which === "w" ? Math.min(720, keep ? H / ratio : 720) : Math.min(H, keep ? 720 * ratio : H)));
+      const v = clampSay(inp.value === "" ? undefined : Number(inp.value), 1, most, true, fieldName(inp)) ?? x[which];
       if (which === "w") { x.w = Math.min(720, v); if ($("#pic-ratio").checked) x.h = Math.max(1, Math.min(discH(), Math.round(x.w * ratio))); }
       else { x.h = Math.min(discH(), v); if ($("#pic-ratio").checked) x.w = Math.max(1, Math.min(720, Math.round(x.h / ratio))); }
     });
@@ -9377,7 +9980,7 @@ function renderMenuInspector(el) {
     return;
   }
   if (sel && sel.kind === "shape") {
-    const it = (menu.shapes || [])[sel.i];
+    const it = (menu.shapes || [])[sel.i], was = { ...it };
     if (!it) { S.element = null; return renderMenuInspector(el); }
     const c = it.color || "#00000080";
     el.innerHTML = `<h2>${t("shape")}</h2>
@@ -9394,7 +9997,7 @@ function renderMenuInspector(el) {
       ${is2() ? fadeHtml(it) : ""}
       ${pageHtml(menu, it)}${transformHtml(it, "shape")}
       <button class="danger" id="del-el">${t("delete")}</button>`;
-    bindFields(el, (p) => find(p).shapes[sel.i], { numeric: ["x", "y", "w", "h"] });
+    bindFields(el, (p) => find(p).shapes[sel.i], { numeric: ["x", "y", "w", "h"], onAfter: (p, key) => keepPlace(find(p).shapes[sel.i], key, was, el.querySelector(`[data-k="${key}"]`)) });
     bindTransform(el, (p) => find(p).shapes[sel.i]);
     bindPage(el, (p) => find(p).shapes[sel.i]);
     const setColor = () => commit((p) => {
@@ -9416,7 +10019,7 @@ function renderMenuInspector(el) {
     const numbered = menu.buttons.map((b, i) => [b, i]).filter(([b]) => onPage(menu, b));
     const isImage = sel.kind === "button" && it.image;
     el.innerHTML = `<h2>${sel.kind === "button" ? t("button") : t("text")}</h2>
-      ${sel.kind === "button" ? `<label class="field"><span>${t("text")}</span><textarea data-k="label" id="label-body" rows="${Math.min(4, Math.max(1, String(it.label ?? "").split("\n").length))}" title="${esc(t("label_lines"))}">${esc(it.label ?? "")}</textarea></label>
+      ${sel.kind === "button" ? `<label class="field"><span>${t("text")}</span><textarea data-k="label" id="label-body" rows="${Math.min(4, Math.max(1, String(it.label ?? "").split("\n").length))}" title="${esc(t(it.thumbnail ? "label_lines" : "label_one_line"))}">${esc(it.label ?? "")}</textarea></label>
         ${nameOfferHtml(menu, it)}
         <label class="field"><span>${t("action")} ${whipHtml("action")}</span>${selectHtml("action", actionOptions(), it.action)}${it.action === "stop" ? `<div class="hint warn" id="link-none">${esc(t("link_none"))}</div>` : ""}</label>
         ${/^(title|chapter):/.test(it.action || "") ? `<label class="field"><span>${t("override")}</span>${selectHtml("override", [["__none__", t("override_none")], ...actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true, allowScripts: false })], it.override || "__none__")}<div class="hint">${esc(t("override_hint"))}</div></label>` : ""}
@@ -9492,19 +10095,21 @@ function renderMenuInspector(el) {
       S.element = { kind: "button", i: to }; S.sels = [S.element];
       renderMain(); renderInspector();
     };
-    const at = { x: it.x, y: it.y }, wasBtn = sel.kind === "button" ? { ...it } : null;       // (where it was: a drawn highlight moves with it)
+    const at = { x: it.x, y: it.y }, was = { ...it }, wasBtn = sel.kind === "button" ? was : null;       // (where it was: a drawn highlight moves with it)
     bindNameOffer();
     bindFields(el, (p) => (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i], {
       numeric: ["x", "y", "size", "width", "height", "audio", "subtitle", "line_spacing", "transition_duration"],
       onAfter: (p, key) => {
         const o = (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i];
-        if (key === "label" && wasBtn) offerName(wasBtn, o.label);
+        if (key === "label" && wasBtn) { offerName(wasBtn, o.label); wordsTyped(o, wasBtn.label); }
+        if (key === "text" && !String(o.text ?? "").trim()) { o.text = was.text || "TEXT"; sayNote(t("text_needs_words")); }
         for (const k of ["vertical", "underline", "strikethrough"]) if (key === k && !o[k]) delete o[k];
         if (key === "vertical") { delete o.width; delete o.height; }   // (the box runs the other way)
         if (key === "align" && o.align === "left") delete o.align;
         // (what the project takes, said when brought into it: the frame's
         // place, a size 2 to 576, a box or a picture 1 px or more; §310)
-        const lim = { x: [0, 719], y: [0, 575], size: [2, 576], line_spacing: [-576, 576],
+        if (key === "x" || key === "y") keepPlace(o, key, was, el.querySelector(`[data-k="${key}"]`));
+        const lim = { size: [2, 576], line_spacing: [-576, 576],
           width: [1, 720], height: [1, 576] }[key];
         if (lim && o[key] !== undefined) o[key] = clampSay(o[key], ...lim, true, fieldName(el.querySelector(`[data-k="${key}"]`)));
         if (key === "line_spacing" && !o.line_spacing) delete o.line_spacing;
@@ -9512,10 +10117,9 @@ function renderMenuInspector(el) {
         if (key === "x" || key === "y") moveArea(o, at.x, at.y, !!thumbPart(o));
         if (key === "highlight") setHighlight(o, o.highlight, sel.i);
         if (key === "highlight_image" && o.highlight_image) { delete o.highlight_area; if (o.highlight === "drawn") delete o.highlight; }
+        if (key === "highlight_image") keepSeen(o);
         if (key === "auto_activate" && !o.auto_activate) delete o.auto_activate;
-        if (key === "action" && !/^(title|chapter):/.test(o.action)) { delete o.thumbnail; delete o.override; }   // need a title / chapter
-        if (key === "action" && /^(audio|subtitle):/.test(o.action)) { delete o.audio; delete o.subtitle; }      // already a switch
-        if (key === "action" && !TRANSITION_RE.test(o.action)) { delete o.transition; delete o.transition_effect; }   // nothing to lead into
+        if (key === "action") { const to = o.action; o.action = was.action; setLink(o, to); }
         if (key === "transition" && o.transition) delete o.transition_effect;                                    // a video instead
         if (!o.transition_effect || (key === "transition_duration" && o.transition_duration === 1)) delete o.transition_duration;
         if (key === "transition_duration" && Number.isFinite(o.transition_duration)) o.transition_duration = Math.min(isBD() ? Infinity : 1800, Math.max(0.2, o.transition_duration));   // (as a menu's length; §317)
@@ -9527,20 +10131,23 @@ function renderMenuInspector(el) {
       if (!a) return;
       if (k === "form") { if (inp.value === "ellipse") a.form = "ellipse"; else delete a.form; }
       else if (k === "filled") { if (inp.checked) delete a.filled; else a.filled = false; }
-      else if (inp.value !== "") a[k] = Math.max(k === "w" || k === "h" ? 4 : 0, Math.round(Number(inp.value)));
+      else {      // (inside the menu whole, as the disc takes it; said when brought there; §511)
+        const lim = { x: [0, 720 - a.w], y: [0, discH() - a.h], w: [4, 720 - a.x], h: [4, discH() - a.y] }[k];
+        a[k] = clampSay(inp.value === "" ? undefined : Number(inp.value), ...lim, true, fieldName(inp)) ?? a[k];
+      }
     })));
     const thSet = (fn) => commit((p) => { const o = find(p).buttons[sel.i]; fn(o); });
     if ($("#th-edit")) $("#th-edit").onclick = editThumbnail;
     if ($("#th-apart")) $("#th-apart").onchange = (e) => { S.thumbApart = e.target.checked; };
     if ($("#th-on")) $("#th-on").onchange = (e) => thSet((o) => {
-      if (!e.target.checked) { delete o.thumbnail; return; }
+      if (!e.target.checked) { delete o.thumbnail; keepSeen(o); return; }
       const w = 144, h = thumbHigh(w);
       o.thumbnail = { x: Math.min(o.x, 720 - w), y: Math.max(0, Math.min(o.y - h - 8, discH() - h)), w, h };
     });
     el.querySelectorAll("[data-th]").forEach((inp) => (inp.onchange = () => thSet((o) => {
       const k = inp.dataset.th, raw = inp.value === "" ? undefined : Number(inp.value);
       // (the rectangle the project takes, said when brought into it; §310)
-      const lim = { x: [0, 719], y: [0, 575], w: [1, 720], h: [1, 576] }[k];
+      const lim = { x: [0, 719], y: [0, discH() - 1], w: [1, 720], h: [1, discH()] }[k];
       const v = lim && raw !== undefined ? clampSay(raw, ...lim, true, fieldName(inp)) : raw === undefined || Number.isFinite(raw) ? raw : undefined;
       if (v === undefined && k === "time") delete o.thumbnail.time; else if (v !== undefined) o.thumbnail[k] = k === "time" ? Math.max(0, v) : v;
     })));
@@ -9576,7 +10183,11 @@ function renderMenuInspector(el) {
         } else { delete o[k]; delete o[nk]; }
       }
     });
-    el.querySelectorAll("#st-outline, #st-outline-c, #st-outline-w, #st-shadow, #st-shadow-c, #st-shadow-o").forEach((x) => (x.onchange = style));
+    // (a colour or a size chosen turns it on, as with a button's colours: it went back unsaid; §470, §511)
+    el.querySelectorAll("#st-outline, #st-outline-c, #st-outline-w, #st-shadow, #st-shadow-c, #st-shadow-o").forEach((x) => (x.onchange = () => {
+      if (/-[cwo]$/.test(x.id) && x.value !== "") $("#" + x.id.slice(0, -2)).checked = true;
+      style();
+    }));
     // bold / italic (the faces the family has), letter spacing, kerning
     const face = () => commit((p) => {
       const o = (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i];
@@ -10038,18 +10649,30 @@ window.addEventListener("drop", (e) => {
   const stage = S.sel.view === "menu" && document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.id === "stage"), at = S.sel.id;
   uploadFiles(files).then((paths) => {
     if (!stage || S.sel.view !== "menu" || S.sel.id !== at) return;
-    const gen = generatedMenus().find((g) => g.id === at), kinds = new Set();
+    const gen = generatedMenus().find((g) => g.id === at), kinds = new Set(), pics = [], from = S.undo.length;
+    let left = 0, videos = 0;
     for (const path of paths) {
       const kind = S.media.find((m) => m.path === path)?.kind;
-      if (kinds.has(kind) || !["image", "audio", "video"].includes(kind)) continue;      // (one of each)
+      if (!["image", "audio", "video"].includes(kind)) continue;
+      // (a menu has one sound and, with Alt, one background, and so has a chapter menu the app makes: the
+      // first is used and that is said. Of pictures and videos put on a menu each is used; §511)
+      if (kinds.has(kind) && (gen || e.altKey || kind === "audio")) { left++; continue; }
+      const first = !kinds.has(kind), st = $("#stage"), r = st?.getBoundingClientRect(), H = discH();
       kinds.add(kind);
       if (gen) dropOnChapterMenu(gen, path);
-      else if ($("#stage")) {
+      else if (kind === "image" && !e.altKey && r) pics.push({ path, at: { x: Math.round((e.clientX - r.left) * 720 / r.width) + 24 * pics.length, y: Math.round((e.clientY - r.top) * H / r.height) + 24 * pics.length } });
+      else if (r) {
         const give = new DataTransfer(); give.setData(MEDIA_TYPE, path);
-        const under = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.closest?.("#stage")) || $("#stage");
-        under.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: give, clientX: e.clientX, clientY: e.clientY, altKey: e.altKey }));
+        // (the buttons of several videos one under another, in the next column when the menu is full; the
+        // first links the button it is dropped on)
+        const y = (e.clientY - r.top) * H / r.height + 40 * (first ? 0 : kind === "video" ? ++videos : 0), col = first ? 0 : Math.floor(y / (H - 40));
+        const under = first && document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.closest?.("#stage")) || st;
+        under.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: give, clientX: e.clientX + 200 * col * r.width / 720, clientY: first ? e.clientY : r.top + (y - col * (H - 40)) * r.height / H, altKey: e.altKey }));
       }
     }
+    if (S.undo.length > from + 1) S.undo.length = from + 1;      // (one drop, one Undo)
+    if (pics.length) placeMenuPictures(pics);
+    if (left) sayNote(t("drop_one"));
   });
 });
 
@@ -10936,7 +11559,7 @@ function renderLayers() {
   body.innerHTML = `<div class="layer-bulk"><button class="small" id="layers-show-all" ${anyHidden ? "" : greyed("why_none_hidden")}>${esc(t("layers_show_all"))}</button> <button class="small" id="layers-hide-others" ${picked && anyOther ? "" : greyed("why_choose_layer")}>${esc(t("layers_hide_others"))}</button></div>
     ${paged ? `<div class="layer-group">${esc(t("page_of", { n: curPage(menu), m: pagesOf(menu) }))}</div>` : ""}
     <div class="layer-group">${t("buttons")} (${count(bs)})</div>${rows(bs, (b, i) => row("button", i, b.image || (b.thumbnail && !b.label) ? ICONS.image : b.label ? ICONS.button : ICONS.area, buttonName(b) + every(b), linkName(b.action), bs.length))}
-    ${count(ts) ? `<div class="layer-group">${t("texts")} (${count(ts)})</div>${rows(ts, (x, i) => row("text", i, ICONS.text, x.text + every(x), "", ts.length))}` : ""}
+    ${count(ts) ? `<div class="layer-group">${t("texts")} (${count(ts)})</div>${rows(ts, (x, i) => row("text", i, ICONS.text, (oneLine(x.text ?? "") || t("text")) + every(x), "", ts.length))}` : ""}
     ${count(ims) ? `<div class="layer-group">${t("pictures")} (${count(ims)})</div>${rows(ims, (x, i) => row("image", i, ICONS.picture, x.file.replace(/^media\//, "") + every(x), "", ims.length))}` : ""}
     ${count(ss) ? `<div class="layer-group">${t("shapes")} (${count(ss)})</div>${rows(ss, (x, i) => row("shape", i, ICONS.rect, `${t("rectangle")} ${i + 1}` + every(x), "", ss.length))}` : ""}
     <div class="layer-group">${t("background")}</div><div class="layer-row" ${seen("menuback", "ctx_background")}><span class="ico">${ICONS.back}</span><span class="nm">${esc(menuShown(menu).background_video || menuShown(menu).background || themed(menuShown(menu), "background_color", "#000000"))}</span></div>`;
@@ -10953,6 +11576,7 @@ function renderLayers() {
     });
     if (!hide) { S.element = null; S.sels = []; }
     S.preview = null; renderMain(); renderInspector();
+    if (hide) sayHidden(menu.id, onThis.filter(([k, i]) => k === "button" && !sel(k, i)).map(([, i]) => menu.buttons[i].id));
   };
   $("#layers-show-all").onclick = () => bulkEye(false);
   $("#layers-hide-others").onclick = () => bulkEye(true);
@@ -10974,6 +11598,7 @@ function renderLayers() {
       S.sels = !addsToSelection(e) ? [key] : out ? others : [...others, key];
       S.element = out ? S.sels.at(-1) || null : key; S.selectedMedia = null;
       renderMain(); renderInspector();
+      if (!out) stageNode(key)?.scrollIntoView({ block: "nearest", inline: "nearest" });      // (the menu zoomed in: brought into view; §511)
     };
     r.querySelectorAll("[data-lmove]").forEach((b) => (b.onclick = () => {
       const j = step(k, i, Number(b.dataset.lmove));
@@ -10985,6 +11610,7 @@ function renderLayers() {
       ev.stopPropagation();
       commit((p) => { const it = list(p.menus.find((x) => x.id === menu.id), k)[i]; if (it.hidden) delete it.hidden; else it.hidden = true; });
       S.element = null; S.sels = []; S.preview = null; renderMain(); renderInspector();
+      if (k === "button" && curMenu().buttons[i].hidden) sayHidden(menu.id, [menu.buttons[i].id]);
     };
     // (as Delete: a menu keeps one button, which is said; what goes is said
     // with the way back, Undo; §331)
@@ -13324,20 +13950,24 @@ function renderSlideTimeline(ti) {
 // selection and the box that is aligned go round the letters.
 const inkPen = document.createElement("canvas").getContext("2d");
 // (words of the stage that are drawn so, and the line under a chosen one by itself; else the browser underlines them)
-const inked = (e) => is2() && !e.image && !e.hl && !e.vertical && !!String(e.label).trim();
-function inkCss(e, scale, font) {
-  const px = e.size * scale, lines = String(e.label).split("\n"), own = font && loadedFonts.has(font) && document.fonts.check(`20px ${fontFamily(font)}`);
+const inked = (e) => is2() && !e.image && !e.hl && !e.vertical && !!e.words?.trim();
+// (how far apart their lines are, in pixels of the menu)
+const pitchOf = (e) => Math.max(0, linePitch(e.face || e.font, e.size) + (e.ls || 0));
+function inkCss(e, scale, typed = false) {
+  const font = e.face || e.font, px = e.size * scale, lines = e.words.split("\n"), own = font && loadedFonts.has(font) && document.fonts.check(`20px ${fontFamily(font)}`);
   const family = own ? fontFamily(font) : `"Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif`;
   const weight = font && !e.bold ? 400 : 700;
   inkPen.font = `${e.italic ? "italic " : ""}${weight} ${px}px ${family}`;
   const first = inkPen.measureText(lines[0].trim() ? lines[0] : "H"), last = inkPen.measureText(lines[lines.length - 1].trim() ? lines[lines.length - 1] : "H");
-  const up = first.fontBoundingBoxAscent, down = first.fontBoundingBoxDescent, ls = (e.ls || 0) * scale;
-  const above = ls / 2 + up - first.actualBoundingBoxAscent, below = ls / 2 + down - last.actualBoundingBoxDescent;
-  return `font-weight:${weight};line-height:${up + down + ls}px;margin-top:${-above}px;--ink-t:${above}px;--ink-b:${below}px;`;
+  const up = first.fontBoundingBoxAscent, down = first.fontBoundingBoxDescent;
+  // (one line is as high as the font's own box; several are as far apart as the disc's, §511)
+  const L = typed || lines.length > 1 || e.boxW ? pitchOf(e) * scale : up + down, lead = (L - up - down) / 2;
+  const above = lead + up - first.actualBoundingBoxAscent, below = lead + down - last.actualBoundingBoxDescent;
+  return `font-weight:${weight};line-height:${L}px;margin-top:${-above}px;--ink-t:${above}px;--ink-b:${below}px;`;
 }
 // The line under a chosen button, as the disc has it: under the lowest letter, from the first ink to the last
 function inkLine(e, scale, hw, color) {
-  const track = (e.tracking || 0) * scale, of = String(e.label).split("\n").filter((l) => l.trim()).map((l) => { const m = inkPen.measureText(l); return { m, w: m.width + track * [...l].length }; });
+  const track = (e.tracking || 0) * scale, of = e.words.split("\n").filter((l) => l.trim()).map((l) => { const m = inkPen.measureText(l); return { m, w: m.width + track * [...l].length }; });
   const wide = Math.max(...of.map((x) => x.w)), at = (x) => (e.align === "center" ? (wide - x.w) / 2 : e.align === "right" ? wide - x.w : 0);
   const from = Math.min(...of.map((x) => at(x) - x.m.actualBoundingBoxLeft)), to = Math.max(...of.map((x) => at(x) + x.w - track - (x.m.width - x.m.actualBoundingBoxRight)));
   return `--ul-l:${from}px;--ul-r:${wide - to}px;--ul-t:${3 * scale}px;--ul-h:${Math.max(1, hw * scale)}px;--ul-c:${cssColor(color)};`;
@@ -14777,7 +15407,27 @@ function dragReorder(rows, move) {
   }));
 }
 const spliceMove = (l, from, to) => { const [x] = l.splice(from, 1); l.splice(to, 0, x); };
-function startWhip(ev, apply, origin) {
+// Held at the edge of a panel, it scrolls on by itself: `within` names the panels, and what scrolls is the
+// nearest thing round the pointer that can go that way (the flowchart goes down in the Monitor's panel). (§513)
+function edgeScroll(within, moved) {
+  let x = -1, y = -1;
+  const timer = setInterval(() => {
+    const el = document.elementFromPoint(x, y)?.closest?.(within);
+    let did = false;
+    for (const [k, size, over] of el ? [["Left", "Width", "overflowX"], ["Top", "Height", "overflowY"]] : []) {
+      let s = el;
+      while (s && !(s[`scroll${size}`] > s[`client${size}`] + 1 && /auto|scroll/.test(getComputedStyle(s)[over]))) s = s.parentElement;
+      if (!s) continue;
+      const r = s.getBoundingClientRect(), at = k === "Left" ? x : y, was = s[`scroll${k}`];
+      if (at > (k === "Left" ? r.right : r.bottom) - 32) s[`scroll${k}`] += 14; else if (at < (k === "Left" ? r.left : r.top) + 32) s[`scroll${k}`] -= 14;
+      did ||= s[`scroll${k}`] !== was;
+    }
+    if (did) moved();
+  }, 30);
+  return { at: (a, b) => { x = a; y = b; }, stop: () => clearInterval(timer) };
+}
+// (`why`: what keeps it from being linked there, "" when nothing does: a place it cannot go is not lit; §513)
+function startWhip(ev, apply, origin, why = () => "") {
   ev.preventDefault();
   const from = origin.getBoundingClientRect();
   const x0 = from.left + from.width / 2, y0 = from.top + from.height / 2;
@@ -14800,39 +15450,50 @@ function startWhip(ev, apply, origin) {
     }
     return null;
   };
-  let cur = null;
+  let cur = null, last = ev;
+  // near the edge of the flowchart or the project panel: scroll it, the line's start with it
+  const edge = edgeScroll("#flow, #sidebar", () => {
+    const r = origin.getBoundingClientRect();
+    line.setAttribute("x1", r.left + r.width / 2); line.setAttribute("y1", r.top + r.height / 2);
+    move(last);
+  });
   const move = (e) => {
+    last = e;
     line.setAttribute("x2", e.clientX); line.setAttribute("y2", e.clientY);
     dot.setAttribute("cx", e.clientX); dot.setAttribute("cy", e.clientY);
-    // near the edge of the flowchart or the project panel: scroll it
-    const sc = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("#flow, #sidebar");
-    if (sc) {
-      const r = sc.getBoundingClientRect();
-      if (e.clientX > r.right - 24) sc.scrollLeft += 16; else if (e.clientX < r.left + 24) sc.scrollLeft -= 16;
-      if (e.clientY > r.bottom - 24) sc.scrollTop += 16; else if (e.clientY < r.top + 24) sc.scrollTop -= 16;
-    }
+    edge.at(e.clientX, e.clientY);
     const tg = targetAt(e.clientX, e.clientY);
-    if (cur?.el !== tg?.el) { cur?.el.classList.remove("whip-target"); tg?.el.classList.add("whip-target"); }
+    if (cur?.el !== tg?.el) { cur?.el.classList.remove("whip-target"); if (tg && !why(tg.action)) tg.el.classList.add("whip-target"); }
     cur = tg;
+  };
+  const end = () => {
+    edge.stop();
+    window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", end);
+    svg.remove(); cur?.el.classList.remove("whip-target");
   };
   const up = (e) => {
     move(e);                                // (where it is let go, whatever moves the browser left out)
-    window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-    svg.remove(); cur?.el.classList.remove("whip-target");
-    if (cur) apply(cur.action);
+    end();
+    // (the click that ends the drag is no press: it closed the question a menu's box asks as it opened; §513)
+    const still = (c) => c.stopPropagation();
+    window.addEventListener("click", still, true); setTimeout(() => window.removeEventListener("click", still, true));
+    if (cur) apply(cur.action, e);
   };
-  window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", end);
 }
 const whipHtml = (key) => `<span class="whip" data-whip="${key}" title="${esc(t("whip_hint"))}" role="button" tabindex="-1">${ICONS.whip}</span>`;
 // Object menu: stacking order and converting texts and buttons
 function arrangeElement(where) {
   const menu = curMenu(), k = S.element;
   if (!menu || !k) return;
+  // (one kind of object stacks over another, as the disc draws them: layerOf. It goes past the next of its
+  // own kind that is seen on this page, and where there is none that is said; §511)
+  const l = elementList(menu, k.kind), it = l[k.i], up = where === "front" || where === "forward";
+  const next = l.map((x, i) => i).filter((i) => (up ? i > k.i : i < k.i) && !l[i].hidden && onPage(menu, l[i]) && layerOf(k.kind, l[i]) === layerOf(k.kind, it));
+  if (!next.length) return sayNote(t(up ? "stack_front" : "stack_back"));
+  const to = where === "front" || where === "backward" ? next[next.length - 1] : next[0];
   commit((p) => {
-    const mm = p.menus.find((x) => x.id === menu.id), l = elementList(mm, k.kind), [it] = l.splice(k.i, 1);
-    // (one kind of object stacks over another: pictures over shapes, texts over pictures, buttons on top)
-    const to = { front: l.length, back: 0, forward: Math.min(l.length, k.i + 1), backward: Math.max(0, k.i - 1) }[where];
-    l.splice(to, 0, it);
+    spliceMove(elementList(p.menus.find((x) => x.id === menu.id), k.kind), k.i, to);
     S.element = { kind: k.kind, i: to }; S.sels = [S.element];
   });
 }
@@ -14933,14 +15594,14 @@ async function drawRouting(stage, menu, scale, sx) {
     let over = null;
     const move = (e) => {
       line.setAttribute("x2", e.clientX - r.left); line.setAttribute("y2", e.clientY - r.top);
-      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".stage .el.button");
+      const el = document.elementsFromPoint(e.clientX, e.clientY).map(stageButton).find(Boolean) || null;      // (under the arrows too)
       if (el !== over) { over?.classList.remove("drop-target"); el?.classList.add("drop-target"); over = el; }
     };
     const up = (e) => {
       move(e);
       window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
       line.remove(); over?.classList.remove("drop-target");
-      const to = over && menu.buttons[Number(over.dataset.i)];
+      const to = over && menu.buttons[stageButtonAt(over)];
       if (!to || to.id === bid) return;
       commit((p) => { const b = p.menus.find((x) => x.id === menu.id).buttons.find((x) => x.id === bid); b.nav = { ...(b.nav || {}), [d]: to.id }; });
     };
@@ -14958,7 +15619,7 @@ function bindLinkSources(root) {
     const kind = el.dataset.view;
     if (!["title", "menu", "playlist"].includes(kind)) return;
     el.draggable = true;
-    el.ondragstart = (e) => { rowHeld = { kind, id: el.dataset.id }; e.dataTransfer.setData(LINK_TYPE, `${kind}:${el.dataset.id}`); e.dataTransfer.effectAllowed = "copyMove"; };
+    el.ondragstart = (e) => { rowHeld = { kind, id: el.dataset.id }; e.dataTransfer.setData(LINK_TYPE, `${kind}:${el.dataset.id}`); e.dataTransfer.effectAllowed = "all"; };
     // (let go between the others of its kind it takes that place, as a slide or a clip does; a line shows where; §512)
     const unmark = () => el.classList.remove("drop-before", "drop-after");
     const place = (e) => {
@@ -14982,11 +15643,32 @@ function bindLinkSources(root) {
       e.preventDefault(); e.stopPropagation();
       if (sorted()) alert(t("order_sorted")); else if (w.to !== w.from) commit((p) => spliceMove(p[LISTS[kind]], w.from, w.to));
     };
+    // (a title or a chapter of another list goes into it; §513)
+    if (kind === "playlist") bindPlaylistDrop(el, el.dataset.id);
   });
   // a chapter (Timelines panel): dropped on a button, the button plays from it
   root.querySelectorAll(".crow[data-link]").forEach((el) => {
     el.draggable = true;
     el.ondragstart = (e) => { e.dataTransfer.setData(LINK_TYPE, el.dataset.link); e.dataTransfer.effectAllowed = "copy"; };
+  });
+}
+// a title or a chapter dropped into a playlist: before the row it is dropped on, else at the end; `el` is the
+// playlist's page or its row in the Project panel (§513)
+const PL_MOST = 99;            // (the items of a playlist, project.schema.json)
+function bindPlaylistDrop(el, id) {
+  // (what a row of the Project panel has taken already, for its own order, is not for the list)
+  const isLink = (e) => !e.defaultPrevented && [...(e.dataTransfer?.types || [])].includes(LINK_TYPE), rowAt = (e) => e.target.closest?.("[data-item]");
+  const clear = () => [el, ...el.querySelectorAll(".drop-on")].forEach((x) => x.classList.remove("drop-on"));
+  el.addEventListener("dragover", (e) => { if (!isLink(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "link"; clear(); (rowAt(e) || el).classList.add("drop-on"); });
+  el.addEventListener("dragleave", (e) => { if (!el.contains(e.relatedTarget)) clear(); });
+  el.addEventListener("drop", (e) => {
+    if (!isLink(e)) return;
+    e.preventDefault(); e.stopPropagation(); clear();
+    const action = e.dataTransfer.getData(LINK_TYPE), pl = P().playlists.find((x) => x.id === id), at = rowAt(e) ? Number(rowAt(e).dataset.item) : pl.items.length;
+    if (!/^(title|chapter):/.test(action)) return sayNote(t("pl_takes"));
+    if (pl.items.length >= PL_MOST) return sayNote(t("limit_reached", { n: PL_MOST }));
+    commit((p) => { p.playlists.find((x) => x.id === id).items.splice(at, 0, action.replace(/^\w+:/, "")); });
+    sayNote(t("pl_added", { x: actionLabel(action), p: pl.name || id, n: at + 1 }), true);
   });
 }
 function linkLabel(action) {
@@ -14997,7 +15679,8 @@ function linkLabel(action) {
   }
   if (kind === "title") { const x = P().titles.find((y) => y.id === id); return (x?.name || id).toUpperCase(); }
   if (kind === "playlist") { const x = (P().playlists || []).find((y) => y.id === id); return (x?.name || id).toUpperCase(); }
-  return id.toUpperCase();
+  if (kind === "page") return pageName(id).toUpperCase();
+  return (id || actionLabel(action)).toUpperCase();
 }
 // a picture of the app's that takes a file of the project's dropped on it
 function bindMediaDrop(el, take) {
@@ -15006,6 +15689,10 @@ function bindMediaDrop(el, take) {
   el.addEventListener("dragleave", (e) => { if (!el.contains(e.relatedTarget)) el.classList.remove("drop-on"); });
   el.addEventListener("drop", (e) => { if (!isMedia(e)) return; e.preventDefault(); e.stopPropagation(); el.classList.remove("drop-on"); take(e.dataTransfer.getData(MEDIA_TYPE)); });
 }
+// what of a button is under the pointer on the menu: its words or picture, its thumbnail or its drawn
+// highlight, each of them that button (§483, §511); and which of the menu's buttons it is
+const stageButton = (n) => n?.closest?.(".stage .el.button, .stage .thumb-pv, .stage .hl-area") || null;
+const stageButtonAt = (n) => Number(n.dataset.i ?? n.dataset.thumb ?? n.dataset.hl);
 function bindLinkDrop(stage, menu, scale, sx) {
   const isMedia = (e) => [...(e.dataTransfer?.types || [])].includes(MEDIA_TYPE);
   const isLink = (e) => [...(e.dataTransfer?.types || [])].includes(LINK_TYPE) || isMedia(e);
@@ -15014,7 +15701,7 @@ function bindLinkDrop(stage, menu, scale, sx) {
     if (!isLink(e)) return;
     e.preventDefault(); e.dataTransfer.dropEffect = "copy";
     clear();
-    e.target.closest?.(".el.button")?.classList.add("drop-target");
+    stageButton(e.target)?.classList.add("drop-target");
     stage.classList.add("drop-on");
   });
   stage.addEventListener("dragleave", (e) => { if (!stage.contains(e.relatedTarget)) { clear(); stage.classList.remove("drop-on"); } });
@@ -15025,11 +15712,11 @@ function bindLinkDrop(stage, menu, scale, sx) {
     if (isMedia(e)) return dropMedia(e, stage, menu, scale, sx);
     const action = e.dataTransfer.getData(LINK_TYPE);
     if (action === `menu:${menu.id}`) return;                  // a menu does not link to itself
-    const btn = e.target.closest?.(".el.button");
+    const btn = stageButton(e.target);
     const rect = stage.getBoundingClientRect();
     commit((p) => {
       const mm = p.menus.find((x) => x.id === menu.id);
-      if (btn) { mm.buttons[Number(btn.dataset.i)].action = action; S.element = { kind: "button", i: Number(btn.dataset.i) }; return; }
+      if (btn) { setLink(mm.buttons[stageButtonAt(btn)], action); S.element = { kind: "button", i: stageButtonAt(btn) }; return; }
       const x = Math.max(0, Math.min(700, Math.round((e.clientX - rect.left) / (sx * scale))));
       const y = Math.max(0, Math.min(discH() - 20, Math.round((e.clientY - rect.top) / scale)));
       const id = uniqueId(action.split(":")[1].replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 30) + "_btn", mm.buttons.map((b) => b.id));
@@ -15048,7 +15735,7 @@ function bindLinkDrop(stage, menu, scale, sx) {
 function dropMedia(e, stage, menu, scale, sx) {
   const path = e.dataTransfer.getData(MEDIA_TYPE), item = S.media.find((m) => m.path === path);
   if (!item) return;
-  const btn = e.target.closest?.(".el.button"), r = stage.getBoundingClientRect();
+  const btn = stageButton(e.target), r = stage.getBoundingClientRect();
   const at = { x: Math.round((e.clientX - r.left) / (sx * scale)), y: Math.round((e.clientY - r.top) / scale) };
   const H = discH(), find = (p) => p.menus.find((x) => x.id === menu.id);
   S.selectedMedia = null;
@@ -15058,7 +15745,7 @@ function dropMedia(e, stage, menu, scale, sx) {
     if (!e.altKey) return placeMenuPicture(path, at);
     return commit((p) => {
       const mm = find(p);
-      if (btn && mm.buttons[Number(btn.dataset.i)].image) mm.buttons[Number(btn.dataset.i)].image = path;
+      if (btn && mm.buttons[stageButtonAt(btn)].image) mm.buttons[stageButtonAt(btn)].image = path;
       else putLook(mm, lookPage(mm), { background: path });
     });
   }
@@ -15068,7 +15755,7 @@ function dropMedia(e, stage, menu, scale, sx) {
   commit((p) => {
     id = addTitleFrom(p, path);
     const mm = find(p), action = `title:${id}`;
-    if (btn) { const i = Number(btn.dataset.i); mm.buttons[i].action = action; S.element = { kind: "button", i }; }
+    if (btn) { const i = stageButtonAt(btn); setLink(mm.buttons[i], action); S.element = { kind: "button", i }; }
     else {
       const bid = uniqueId(id + "_btn", mm.buttons.map((b) => b.id));
       mm.buttons.push({ id: bid, label: p.titles.find((x) => x.id === id).name.toUpperCase(),
@@ -15109,51 +15796,35 @@ function deleteItem(kind, id) {
     dropRefs(p, gone, kind === "title" ? id : null);
   };
   // (what else the delete changes is said in the question; §330)
-  const fx = linkEffects(change, [kind === "playlist" ? id : null]);
-  const more = [fx.links.length ? t("fx_stop", { where: fx.links.join(t("nl_fx_sep")) }) : "",
-    fx.playlists.length ? t("fx_playlists_gone", { where: fx.playlists.join(t("nl_fx_sep")) }) : ""].filter(Boolean);
-  if (!confirm(t("confirm_delete", { x: x.name || x.id }) + (more.length ? "\n\n" + more.join("\n") : ""))) return;
-  commit(change);
+  const fx = effectsText(linkEffects(change, [kind === "playlist" ? id : null]));
+  if (!confirm(t(S.cutting ? "confirm_cut" : "confirm_delete", { x: x.name || x.id }) + (fx && `\n\n${fx}${S.cutting ? `\n\n${t("cut_back")}` : ""}`))) return;
+  commit(change, { asked: true });
   select("disc");
 }
-// What a change does to the rest of the project's links, worked out on a
-// copy before it is made (§330): the links that now play something else or
-// stop (buttons, end actions, the disc's start and title key), and the
-// playlists it leaves out (but those in `own`, the one being deleted)
+// What a change does to the rest of the project's links, worked out on a copy before it is made (§330), each by what
+// the person knows it as: `links` lead somewhere else or stop, `auto` are the disc's or the menu's own choice again,
+// `playlists` go as a whole (but those in `own`, the one being deleted), `less` lose what they played (§516)
 function linkEffects(change, own = []) {
-  const before = P(), after = JSON.parse(JSON.stringify(before));
+  const before = P(), after = clone(before);
   change(after);
-  const links = [], q = (x) => `“${x}”`;
-  if ((before.disc.first_play || null) !== (after.disc.first_play || null)) links.push(t("first_play"));
-  if ((before.disc.title_key || null) !== (after.disc.title_key || null)) links.push(t("title_key"));
-  for (const m of after.menus || []) {
-    const was = (before.menus || []).find((y) => y.id === m.id);
-    if (!was) continue;
-    for (const b of m.buttons || []) {
-      const o = (was.buttons || []).find((y) => y.id === b.id);
-      if (o && (o.action !== b.action || (o.override || null) !== (b.override || null))) links.push(t("nl_fx_button", { menu: m.name || m.id, button: buttonName(b) }));
-    }
-    if ((was.end_action || null) !== (m.end_action || null)) links.push(t("fx_end_of", { x: q(m.name || m.id) }));
-  }
-  for (const k of ["titles", "playlists"]) for (const y of after[k] || []) {
-    const was = (before[k] || []).find((z) => z.id === y.id);
-    if (was && (was.end_action || null) !== (y.end_action || null)) links.push(t("fx_end_of", { x: q(y.name || y.id) }));
-  }
-  // (the buttons over a title and the scripts, said as a menu's buttons are; §380)
-  for (const y of after.titles || []) {
-    const was = (before.titles || []).find((z) => z.id === y.id);
-    for (const b of (was && y.buttons) || []) {
-      const o = (was.buttons || []).find((z) => z.id === b.id);
-      if (o && o.action !== b.action) links.push(t("fx_title_button", { title: y.name || y.id, button: b.id }));
-    }
-  }
-  for (const [k, v] of Object.entries(after.scripts || {}))
-    if ((before.scripts || {})[k] !== undefined && before.scripts[k] !== v) links.push(t("fx_script", { id: k }));
-  const kept = new Set((after.playlists || []).map((y) => y.id));
-  const playlists = (before.playlists || []).filter((y) => !kept.has(y.id) && !own.includes(y.id)).map((y) => t("nl_fx_playlist", { id: y.name || y.id }));
-  return { links, playlists };
+  mendLinks(after, JSON.stringify(before));
+  const now = new Map(everyLink(after).map((l) => [l.at, l.to])), names = (list) => [...new Set(list.map((l) => l.name()))];
+  // (what belongs to a thing that goes itself is not said)
+  const here = (l) => {
+    const [kind, id, part] = l.own.split(/[:|]/), x = kind === "disc" || kind === "script" ? after : (after[LISTS[kind]] || []).find((y) => y.id === id);
+    return !!x && (!l.cm || !!x.auto_chapter_menu) && (!part || (x.buttons || []).some((y) => y.id === part));
+  };
+  const other = everyLink(before).filter((l) => !l.item && now.get(l.at) !== l.to && here(l)), links = other.filter((l) => now.has(l.at) || l.typed);
+  const auto = other.filter((l) => !links.includes(l) && !links.some((y) => y.own === l.own && y.own.includes("|")));
+  const count = new Map((after.playlists || []).map((y) => [y.id, y.items.length])), lists = (before.playlists || []).filter((y) => !own.includes(y.id));
+  const said = (list) => list.map((y) => t("nl_fx_playlist", { id: y.name || y.id }));
+  return { links: names(links), auto: names(auto), playlists: said(lists.filter((y) => !count.has(y.id))), less: said(lists.filter((y) => count.get(y.id) < y.items.length)) };
 }
+const effectsText = (fx, links = "fx_stop") => [[links, fx.links], ["fx_auto", fx.auto], ["fx_playlists_less", fx.less], ["fx_playlists_gone", fx.playlists]]
+  .filter(([, l]) => l.length).map(([k, l]) => t(k, { where: l.join(t("nl_fx_sep")) })).join("\n");
 function dropRefs(p, gone, titleId) {
+  // (a playlist the title was all of goes with it, and what plays that playlist; §513)
+  gone = new Set([...gone, ...(titleId ? p.playlists || [] : []).filter((pl) => pl.items.every((it) => it.split(":")[0] === titleId)).map((pl) => `playlist:${pl.id}`)]);
   // (a link to a button of a menu that goes, menu:<id>:<button>, goes with it; §380)
   const dead = (a) => !!a && (gone.has(a) || gone.has(a.replace(/^(menu:[^:]+):.*$/, "$1")) || (titleId && a.startsWith(`chapter:${titleId}:`)));
   // (a script's play of what goes plays stop instead, as a button's link does; §380)
@@ -15171,7 +15842,7 @@ function dropRefs(p, gone, titleId) {
   }
   for (const m of p.menus || []) {
     for (const b of m.buttons || []) {
-      if (dead(b.action)) { b.action = "stop"; delete b.override; delete b.transition; delete b.transition_effect; delete b.transition_duration; }
+      if (dead(b.action)) setLink(b, "stop", true);
       if (dead(b.override)) delete b.override;
     }
     if (dead(m.end_action)) m.end_action = "stop";
@@ -15195,7 +15866,7 @@ function duplicateItem(kind, id) {
     const c = JSON.parse(JSON.stringify(p[LISTS[kind]][i]));
     c.id = nid;
     if (c.name) c.name = t("copy_of", { x: c.name });
-    if (kind === "title") delete c.auto_chapter_menu;      // its chapter menus would clash
+    if (kind === "title") delete c.auto_chapter_menu?.id;      // (its chapter menu is its own, under its own id; §516)
     p[LISTS[kind]].splice(i + 1, 0, c);
   });
   select(kind, nid);
@@ -15309,11 +15980,11 @@ const COMMANDS = {
   // -- Edit
   undo: { key: "mod+z", run: undo, when: () => S.undo.length > 0 },
   redo: { key: "mod+shift+z", run: redo, when: () => S.redo.length > 0 },
-  cut: { key: "mod+x", run: (via) => { copySelection(via); deleteSelection(); }, when: () => hasElements() || !!curItem() },
+  cut: { key: "mod+x", run: (via) => cutSelection(via), when: () => hasElements() || !!curItem() },
   copy: { key: "mod+c", run: copySelection, when: () => hasElements() || !!curItem() },
   paste: { key: "mod+v", run: pasteClipboard, when: () => (inMenu() && !!S.clip?.length) || (hasProject() && !!S.clipItem) },
   // (a file chosen in the Project panel's list: taken out of the project, the key too: §174)
-  delete: { key: "delete", run: (via) => (sndHeld() ? sndRemove(curTitle(), S.piece.lane, S.piece.i) : mediaChosen() ? removeMedia(mediaChoice()) : hasElements() ? deleteElements() : via !== "key" ? deleteItem(S.sel.view, S.sel.id) : sayNote(t("why_delete_key"))),
+  delete: { key: "delete", run: (via) => (sndHeld() ? sndRemove(curTitle(), S.piece.lane, S.piece.i) : mediaChosen() ? removeMedia(mediaChoice()) : hasElements() ? deleteElements() : chosenTbox() ? deleteTbox(S.tbox) : via !== "key" ? deleteItem(S.sel.view, S.sel.id) : sayNote(t("why_delete_key"))),
     when: () => mediaChosen() || hasElements() || editing() },
   duplicate: { key: "mod+d", run: () => (hasElements() ? duplicateElements(false) : duplicateItem(S.sel.view, S.sel.id)),
     when: () => hasElements() || editing() },
@@ -15627,6 +16298,7 @@ function projectSwitched(r) {
   S.undo = []; S.redo = []; S.probes = {}; S.preview = null; S.encStatus = null; S.encPlan = null; S.job = null; S.jobEvents = [];
   S.buildFormat = null;      // (Build starts on the project's authoring mode)
   S.element = null; S.sels = []; S.clip = null; S.clipItem = null; S.psdWatch = null; S.routing = {};
+  S.cmStopped = null; S.streamsLost = null;
   // (previews and places that belong to the project left behind)
   S.clipJoins = {}; S.simMenus = {}; S.sim = null; S.pages = {}; S.playhead = {}; S.chapterNames = {};
   S.lastAuthor = S.lastTitle = S.lastMenu = S.lastPlaylist = null; S.titleSeek = null;
@@ -16329,6 +17001,30 @@ async function convertChapterMenuNow(tid) {
   } catch (e) { alert(errText(e)); return; }
   if (putAnswer(asked, r.project, { render: false })) select("menu", r.menus[0]);
 }
+// Cut: how the project was is remembered with what is cut, so that pasted in this project what led to it leads to it again (§516)
+function cutSelection(via) {
+  const old = S.clipItem || S.clip, was = clone(S.project), menu = hasElements() ? S.sel.id : null;
+  copySelection(via);
+  const clip = S.clipItem || S.clip;
+  S.cutting = true;
+  try { deleteSelection(); } finally { S.cutting = false; }
+  if (clip && clip !== old && JSON.stringify(S.project) !== JSON.stringify(was)) clip.cut = { was, left: clone(S.project), menu };
+}
+// what an edit changed (`was` before it, `left` after it) as it was, wherever it still is as the edit left it. With
+// `to`, what was cut is buttons and pasted in menu `to.menu`, `to.ids` each with its id there: what led to one follows it
+function takeBack(p, { was, left, menu }, to) {
+  const old = clone(was);
+  if (to) {
+    const mm = old.menus.find((x) => x.id === menu), rest = left.menus.find((x) => x.id === menu);
+    for (const k of Object.values(KIND_LIST)) if (mm[k]) mm[k] = k === "buttons" ? mm[k].filter((b) => rest[k].some((x) => x.id === b.id)) : clone(rest[k] || []);
+    const ids = new Map(to.ids.map(([a, b]) => [`menu:${menu}:${a}`, `menu:${to.menu}:${b}`]));
+    for (const l of everyLink(old)) if (ids.has(l.to)) l.put(l.inside && menu !== to.menu ? undefined : ids.get(l.to));
+  }
+  const now = clone(p), next = clone(bothChanges(left, p, old, (x) => x)), at = new Map(everyLink(now).map((l) => [l.at, l.to]));
+  for (const k of Object.keys(p)) delete p[k];
+  Object.assign(p, next);
+  if (everyLink(p).some((l) => at.get(l.at) !== l.to)) sayNote(t("cut_pasted"));
+}
 function deleteSelection() {
   if (is2() && pieceCommand("delete")) return;
   if (hasElements()) deleteElements();
@@ -16351,8 +17047,10 @@ async function pasteClipboard(via) {
   commit((p) => {
     const x = clone(c.data);
     x.id = nid;
-    if (c.kind === "title" && nid !== c.data.id) delete x.auto_chapter_menu;
+    // (beside the first: a name of its own, and its own chapter menu; §516)
+    if (nid !== c.data.id) { if (x.name) x.name = t("copy_of", { x: x.name }); delete x.auto_chapter_menu?.id; }
     (p[LISTS[c.kind]] = p[LISTS[c.kind]] || []).push(x);
+    if (c.cut && nid === c.data.id) takeBack(p, c.cut);
   });
   select(c.kind, nid);
 }
@@ -16379,6 +17077,12 @@ function renameState(kind, id, nid) {
   if (S.lastAuthor?.view === kind && S.lastAuthor.id === id) S.lastAuthor = { view: kind, id: nid };
   for (const k of ["pages", "playhead", "chapterNames"]) {
     if (S[k] && id in S[k]) { S[k][nid] = S[k][id]; delete S[k][id]; }
+  }
+  // (what a cut or a tick taken away remembers knows it by its new id too; §516)
+  if (kind === "title" && S.cmStopped?.[id]) { S.cmStopped[nid] = S.cmStopped[id]; delete S.cmStopped[id]; }
+  for (const x of [S.clipItem?.cut, S.clip?.cut, ...Object.values(S.cmStopped || {})]) if (x) {
+    for (const p of [x.was, x.left]) { const o = (p[LISTS[kind]] || []).find((y) => y.id === id); if (o) o.id = nid; renameRefs(p, kind, id, nid); }
+    if (kind === "menu" && x.menu === id) x.menu = nid;
   }
 }
 function renameBox() {
@@ -16435,6 +17139,8 @@ function dropShadowBox() {
     ${row("shadow", "#000000", "shadow_offset", 3, "shadow_offset")}${row("outline", "#000000", "outline_width", 2, "outline_width")}
     <div class="hint">${esc(t("style_hint"))}</div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="ds-ok" class="primary">OK</button></div>`);
+  for (const [k, w] of [["shadow", "shadow_offset"], ["outline", "outline_width"]])
+    for (const x of [$(`#ds-${k}`), $(`#ds-${w}`)]) x.onchange = () => { if (x.value !== "") $(`#ds-${k}-on`).checked = true; };      // (as in Properties; §511)
   $("#ds-ok").onclick = () => {
     const v = (id) => $(id).value, on = (id) => $(id).checked;
     closeModal();
@@ -16715,7 +17421,11 @@ function clearChapters() {
     for (const ti of p.titles || []) {
       if (ti.end_action) ti.end_action = fix(ti.end_action);
       if (ti.auto_chapter_menu && typeof ti.auto_chapter_menu === "object" && ti.auto_chapter_menu.back) ti.auto_chapter_menu.back = fix(ti.auto_chapter_menu.back);
+      for (const b of ti.buttons || []) b.action = fix(b.action);
     }
+    // (in a script too; a layer break at a chapter that is gone is the disc's to choose again; §513)
+    for (const k of Object.keys(p.scripts || {})) p.scripts[k] = p.scripts[k].replace(/\bchapter:([A-Za-z0-9_-]+):\d+/g, (a) => fix(a));
+    if (p.disc.layer_break?.startsWith(`${tid}:`)) delete p.disc.layer_break;
     for (const m of p.menus || []) {
       if (m.end_action) m.end_action = fix(m.end_action);
       for (const b of m.buttons || []) { b.action = fix(b.action); if (b.override) b.override = fix(b.override); }
@@ -16726,9 +17436,9 @@ function clearChapters() {
     }
   };
   // (the links to its chapters that will play the title from its start are said in the question; §330)
-  const fx = linkEffects(change);
-  if (!confirm(t("confirm_clear_chapters") + (fx.links.length ? "\n\n" + t("fx_from_start", { where: fx.links.join(t("nl_fx_sep")) }) : ""))) return;
-  commit(change);
+  const fx = effectsText(linkEffects(change), "fx_from_start");
+  if (!confirm(t("confirm_clear_chapters") + (fx && `\n\n${fx}`))) return;
+  commit(change, { asked: true });
 }
 // a chapter taken out, wherever it was asked for: its button on a menu goes, the links follow
 function deleteChapter(tid, i) {
@@ -16747,9 +17457,6 @@ function deleteChapter(tid, i) {
       if (!out.size) continue;
       gone += out.size;
       mm.buttons = mm.buttons.filter((b) => !own(b));
-      if (out.has(mm.default_button)) delete mm.default_button;
-      for (const b of mm.buttons) for (const d of Object.keys(b.nav || {})) if (out.has(b.nav[d])) delete b.nav[d];
-      dropRefs(p, new Set([...out].map((x) => `menu:${mm.id}:${x}`)), null);
     }
     relinkChapters(p, ti.id, (n) => (n >= k ? Math.max(1, n - 1) : n));
   });
@@ -16804,16 +17511,17 @@ function setPosterFrame() {
 // the file and time inside it shown at the playhead (for clips: the clip there)
 function frameSource() {
   const ti = curTitle();
-  return ti ? frameAt(ti, S.playhead[ti.id] || 0) : null;
+  const f = ti ? frameAt(ti, S.playhead[ti.id] || 0) : null;
+  return f?.still ? null : f;             // (a still picture among the clips is a file already)
 }
 // the file, and the time inside it, that a title shows at `now`
 function frameAt(ti, now) {
   if (!ti.clips) return ti.source && mediaOf("video").includes(ti.source) ? { path: ti.source, t: now } : null;
-  const join = clipJoinNow(ti);
+  const join = clipLayout(ti);
   if (!join) return null;
   for (const [i, c] of ti.clips.entries()) {
     const j = join.clips[i];
-    if (now < j.start + j.duration || i === ti.clips.length - 1) return isStill(c) ? null : { path: c.source, t: (c.in != null ? parseTime(c.in) : 0) + Math.max(0, now - j.start), clip: i };
+    if (now < j.start + j.duration || i === ti.clips.length - 1) return isStill(c) ? { path: c.source, t: 0, still: true, clip: i } : { path: c.source, t: (c.in != null ? parseTime(c.in) : 0) + Math.max(0, now - j.start), clip: i };
   }
   return null;
 }
@@ -17073,6 +17781,8 @@ function menuPages(p = P()) {
     const prev = (p.menus || []).find((y) => y.id === before);
     if (prev && (prev.buttons || []).some((b) => b.action === `menu:${m.id}`) && (n === 2 || out[before])) { out[x[1]] = x[1]; out[m.id] = x[1]; }
   }
+  // (a menu with pages, which the disc has as <id>~2, <id>~3…; §513)
+  for (const m of p?.menus || []) if (pagesOf(m) > 1) { out[m.id] ||= m.id; for (let n = 2; n <= pagesOf(m); n++) out[`${m.id}~${n}`] = out[m.id]; }
   return out;
 }
 const menuGroup = (id, p = P()) => { const g = menuPages(p), f = g[id] || id; const l = Object.keys(g).filter((k) => g[k] === f); return l.length ? l : [id]; };
@@ -17090,7 +17800,7 @@ function namesMenuOf(tid, p = P()) {
 // the disc's own menu, where a new button goes: the first a viewer meets that is not a list
 function homeMenu(p = P()) {
   const g = menuPages(p), names = new Set((p.titles || []).map((x) => namesMenuOf(x.id, p)).filter(Boolean));
-  const fits = (m) => m && !g[m.id] && !names.has(m.id);
+  const fits = (m) => m && (!g[m.id] || (pagesOf(m) > 1 && g[m.id] === m.id)) && !names.has(m.id);
   const fp = /^menu:([^:]+)/.exec(p.disc?.first_play || "");
   return [(p.menus || []).find((m) => m.id === fp?.[1]), ...(p.menus || [])].find(fits)?.id || null;
 }
@@ -17145,18 +17855,34 @@ const ASSIST_FIX = {
   },
   // a button on the disc's own menu that opens it
   button: (pr) => {
-    const home = homeMenu(), action = pr.action;
+    const home = homeMenu(), action = pageLink(pr.action);
     let i = 0;
     commit((p) => {
-      const mm = p.menus.find((x) => x.id === home), last = (mm.buttons ||= [])[mm.buttons.length - 1];
+      // (on a menu with pages: on the first, which the viewer meets and is shown here; §513)
+      const mm = p.menus.find((x) => x.id === home), on = (mm.buttons ||= []).filter((b) => pagesOf(mm) < 2 || !b.page || b.page === 1), last = on[on.length - 1];
       const bid = uniqueId("to_" + action.split(":")[1].replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 30), mm.buttons.map((b) => b.id));
-      mm.buttons.push({ id: bid, label: pr.kind === "chapters" ? t("as_btn_chapters") : linkLabel(action), ...freePlace(mm), action,
-        ...(last?.size != null ? { size: last.size } : {}), ...(last?.page != null ? { page: last.page } : {}) });
+      mm.buttons.push({ id: bid, label: pr.kind === "chapters" ? t("as_btn_chapters") : linkLabel(action), ...freePlace({ buttons: on }), action,
+        ...(last?.size != null ? { size: last.size } : {}), ...(pagesOf(mm) > 1 ? { page: 1 } : {}) });
       i = mm.buttons.length - 1;
     });
-    select("menu", home);
+    select("menu", `${home}~1`);
     S.element = { kind: "button", i }; S.sels = [S.element]; renderMain(); renderInspector();
     return t("as_did_button", { m: home });
+  },
+  // a page of a menu that nothing turns to: NEXT on the page before it (BACK on page 2, for the first), as
+  // Menu > Add New Page makes them (§513)
+  turn: (pr) => {
+    const { menu, n } = pageAt(pr.id), at = n > 1 ? n - 1 : 2, fwd = n > 1;
+    let i = 0;
+    commit((p) => {
+      const mm = p.menus.find((x) => x.id === menu.id), on = mm.buttons.filter((b) => !b.page || b.page === at);
+      mm.buttons.push({ id: uniqueId(fwd ? "next" : "back", mm.buttons.map((b) => b.id)), label: fwd ? "NEXT" : "BACK", ...freePlace({ buttons: on }), action: fwd ? "page:next" : "page:prev", page: at,
+        ...(on[0]?.size != null ? { size: on[0].size } : {}) });
+      i = mm.buttons.length - 1;
+    });
+    select("menu", `${menu.id}~${at}`);
+    S.element = { kind: "button", i }; S.sels = [S.element]; renderMain(); renderInspector();
+    return t("as_did_button", { m: menuName(`${menu.id}~${at}`) });
   },
   // the button that still needs its link: chosen, its list in Properties focused
   link: (pr) => {
@@ -17259,6 +17985,12 @@ function assistProblems(notes, p = P()) {
       if (lost) done.add(first);
       const auto = gen.find((x) => x.id === at), names = auto ? namesMenuOf(auto.title, p) : null;
       const pr = { kind: auto ? "chapters" : "menu", id: at, node: `menu:${at}`, action: `menu:${at}`, title: auto?.title, names, label: lost ? groupName(at) : menuName(at), warn: true };
+      const page = !lost && pageAt(at);                // (one page of a menu that is reached: turned to, not opened; §513)
+      if (page && pagesOf(page.menu) > 1) {
+        pr.on = page.n > 1 ? page.n - 1 : 2; pr.text = t("as_lost_page", { m: page.menu.id, n: page.n }); pr.fixes = ["turn"];
+        out.push(pr);
+        continue;
+      }
       pr.text = t(auto ? "as_lost_chapters" : "as_lost_menu", { m: pr.label, n: all.length });
       pr.fixes = [...(home && home !== at && !full("menu_buttons", (p.menus.find((m) => m.id === home).buttons || []).length) ? ["button"] : []), ...(auto ? ["menu_key"] : []), ...(names ? ["pictures"] : []), ...(lost ? ["drop"] : [])];
       out.push(pr);
@@ -17380,7 +18112,7 @@ function renderAssist() {
   // first a title to work on, then what is broken, then the next step
   const first = bad.length && !(n && n.id === "title") ? bad[0] : null;
   const said = S.assistSaid && S.assistSaid.of === JSON.stringify(S.project) ? S.assistSaid.text : "";
-  const fixes = (pr, i) => pr.fixes.map((f, k) => `<button class="small${k ? "" : " primary"}" data-fix="${i}:${f}" title="${esc(t("as_tip_" + f, { m: homeMenu() || "", t: pr.title ? titleName(pr.title) : pr.kind === "title" ? titleName(pr.id) : "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.names || "" }))}">${esc(t("as_fix_" + f, { m: homeMenu() || "", x: f === "after" ? titleName(mainTitle(pr.id)) : "" }))}</button>`).join("");
+  const fixes = (pr, i) => pr.fixes.map((f, k) => `<button class="small${k ? "" : " primary"}" data-fix="${i}:${f}" title="${esc(t("as_tip_" + f, { m: homeMenu() || "", t: pr.title ? titleName(pr.title) : pr.kind === "title" ? titleName(pr.id) : "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.on || pr.names || "" }))}">${esc(t("as_fix_" + f, { m: homeMenu() || "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.on || "" }))}</button>`).join("");
   const tip = nextStepHtml();
   const line = S.assistBusy ? `<span class="as-text" role="status">${esc(S.assistBusy)}</span>` : said ? `<span class="as-text ok" role="status">✓ ${esc(said)}</span><button class="small" data-as="undo">${esc(t("cmd_undo"))}</button>`
     : first ? `<span class="as-text" ${seen("problem", "as_see", 'data-n="0"')}><b class="warn">⚠</b> ${esc(first.text)}</span>${fixes(first, 0)}${bad.length > 1 ? `<button class="linky" data-as="more">${esc(t("as_more_problems", { n: bad.length - 1 }))}</button>` : ""}`
@@ -17913,7 +18645,7 @@ function showRight(tab) { S.rightTab = tab; S.activeFrame = "layers"; renderLaye
 // the length of a title as the app knows it (joined clips or the probed file)
 function titleLength(ti) {
   if (!ti) return 0;
-  if (ti.clips) { const j = clipJoinNow(ti); return j ? j.duration : 0; }
+  if (ti.clips) return clipLayout(ti)?.duration || 0;
   return S.probes[ti.source]?.duration || 0;
 }
 // the chapter markers in a title's source file(s), on the title's timeline
@@ -18983,15 +19715,23 @@ function stageMenu(el) {
   ];
 }
 // the right-click menu of a row of the panels, a file or an object of the menu
-function contextItems(target) {
+function contextItems(target, x = -1, y = -1) {
   const sound = sndMenu(target);
   if (sound) return sound;
   const pic = is2() && pictureContext(target);
   if (pic) return pic;
-  const chapter = chapterAt(target);
+  const chapter = chapterAt(target), tb = target.closest("[data-tbox]");
   if (chapter) return chapter;
   const cue = target.closest(".tl-clip.sub");
   if (cue) return [{ label: t("cue_edit"), run: () => openCue(seenTitle(), Number(cue.dataset.cuetrack), Number(cue.dataset.cue)) }];
+  if (target.closest("#flow")) return flowItems(target, x, y);
+  const item = target.closest("#main [data-item]");
+  if (item) return [["[data-item-move='-1']", "move_up"], ["[data-item-move='1']", "move_down"], ["[data-item-del]", "delete"]].map(([sel, k]) => {
+    const b = item.querySelector(sel);
+    return { label: t(k), disabled: b.disabled, why: b.title, danger: k === "delete", run: () => b.click() };
+  });
+  if (tb) return [{ label: t("choose_link"), run: () => $(`#inspector [data-tbtn="${tb.dataset.tbox}"] select[data-k=action]`)?.focus() }, "-",
+    { label: t("delete"), key: keyLabel("delete"), danger: true, run: () => deleteTbox(Number(tb.dataset.tbox)) }];
   const gen = target.closest(".stage.gen") && generatedMenus().find((g) => g.id === S.sel.id);
   const lay = target.closest(LAYER_ROWS);       // (an object's row in Layers has the menu it has on the stage; §515)
   if (lay) return stageMenu({ dataset: { kind: lay.dataset.lk, i: lay.dataset.li } });
@@ -19010,7 +19750,7 @@ function contextKeys(e) {
   if (a?.closest?.(".popup")) return false;
   let target = a?.closest?.(PROJECT_ROWS) || a?.closest?.(`[data-spot], .chapter-list li, ${LAYER_ROWS}`) || null;
   if (!target && S.activeFrame === "left") target = chosenRow([...$("#sidebar").querySelectorAll(PROJECT_ROWS)]);
-  if (!target && S.sel.view === "menu" && S.element) target = document.querySelector(`.stage .el[data-kind="${S.element.kind}"][data-i="${S.element.i}"]`);
+  if (!target && S.sel.view === "menu" && S.element) target = stageNode(S.element);
   const items = target && contextItems(target);
   e.preventDefault();             // (Shift+F10 is the browser's own context menu otherwise)
   if (!items) return true;
@@ -19025,7 +19765,9 @@ function contextKeys(e) {
 document.addEventListener("pointerdown", (ev) => {
   S.keyMenuAt = 0;
   // (a row of the Project panel no longer takes the keys: Delete is for what is chosen on the menu; §451)
-  if (ev.target.closest?.(".stage") && document.activeElement?.matches?.(PROJECT_ROWS)) document.activeElement.blur();
+  // (nor for what is pressed anywhere else: a button over the video, a line of the timeline, a box of the flowchart; §513)
+  if (!ev.target.closest?.("#sidebar, .popup, #menubar") && document.activeElement?.matches?.(PROJECT_ROWS)) document.activeElement.blur();
+  if (chosenTbox() && ev.target.closest?.(".monitor-screen") && !ev.target.closest(".tbtn-box")) chooseTbox(null);
   // (and one on the timeline leaves a field: its drags keep the focus where it was, so
   // Home, the arrows and Space went on into the field; §470)
   if (ev.target.closest?.("#tl") && !ev.target.closest(TYPED) && document.activeElement?.matches?.(TYPED)) document.activeElement.blur();
@@ -19037,19 +19779,21 @@ document.addEventListener("contextmenu", (ev) => {
   // ⌘-Control-click on a Mac, Ctrl + right click elsewhere: the objects under the pointer, to
   // pick one that is covered (the classic apps' "Show menu layers")
   if ((IS_MAC ? ev.metaKey && ev.ctrlKey : ev.ctrlKey) && ev.target.closest?.(".stage")) {
-    const under = document.elementsFromPoint(ev.clientX, ev.clientY).filter((n) => n.matches?.(".stage .el[data-kind]"));
+    // (a thumbnail and a drawn highlight are their button, listed once; §511)
+    const under = [...new Map(document.elementsFromPoint(ev.clientX, ev.clientY).map((n) => n.closest?.(".stage .el[data-kind], .stage .thumb-pv, .stage .hl-area")).filter(Boolean)
+      .map((n) => ({ kind: n.dataset.kind || "button", i: Number(n.dataset.i ?? n.dataset.thumb ?? n.dataset.hl) })).map((k) => [k.kind + k.i, k])).values()];
     const mm = curMenu();
     if (under.length && mm) {
       ev.preventDefault();
       const name = (k, it) => ({ button: k.kind === "button" ? buttonName(it) : "", text: it.text, image: (it.file || "").replace(/^media\//, ""), shape: `${t("rectangle")} ${k.i + 1}` }[k.kind]);
-      openPopup(ev.clientX, ev.clientY, under.map((n) => {
-        const k = { kind: n.dataset.kind, i: Number(n.dataset.i) }, it = elementList(mm, k.kind)[k.i];
+      openPopup(ev.clientX, ev.clientY, under.map((k) => {
+        const it = elementList(mm, k.kind)[k.i];
         return { label: name(k, it), run: () => { S.element = k; S.sels = [k]; renderMain(); renderInspector(); } };
       }));
       return;
     }
   }
-  const items = contextItems(ev.target);
+  const items = contextItems(ev.target, ev.clientX, ev.clientY);
   if (!items) {
     if (IN_APP) ev.preventDefault();      // (not the web view's Reload / Back menu in a Mac app)
     return;
@@ -19063,15 +19807,16 @@ document.addEventListener("pointerdown", (ev) => {
   const w = ev.target.closest?.("[data-whip]");
   if (!w || !P() || secondaryClick(ev)) return;
   const key = w.dataset.whip, view = S.sel.view, id = S.sel.id, el = S.element;
-  startWhip(ev, (action) => commit((p) => {
+  const from = key === "first_play" ? "fp" : `${view}:${id}`, why = (a) => linkWhy(from, a);
+  startWhip(ev, (to, at, action = pageLink(to, view === "menu" ? id : null)) => why(to) ? sayNote(why(to)) : commit((p) => {
     if (key === "first_play") p.disc.first_play = action;
     else if (key === "end_action" && view === "title") p.titles.find((x) => x.id === id).end_action = action;
     else if (key === "action" && view === "menu" && el?.kind === "button") {
       const mm = p.menus.find((x) => x.id === id);
       if (action === `menu:${mm.id}`) return;                     // not to itself
-      mm.buttons[el.i].action = action;
+      setLink(mm.buttons[el.i], action);
     }
-  }), w);
+  }), w, why);
 });
 window.addEventListener("blur", closePopups);
 // A file replaced while the person was in another app: what was read of it is
@@ -19161,16 +19906,20 @@ $("#modal").addEventListener("keydown", (e) => {
   if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
   else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
 });
-// a field with nothing typed into it (or a slider, a tick, a list) has nothing of its own to take
-// back: Undo there is the project's last step, as beside it (the Mac app's Edit > Undo asks too; §512)
-const untyped = window.oncemoreUntyped = (a) => a?.tagName === "SELECT" || (/^(INPUT|TEXTAREA)$/.test(a?.tagName) && (/^(range|checkbox|radio|color)$/.test(a.type) || a.value === a.defaultValue));
 window.addEventListener("keydown", (e) => {
   // (Enter or Esc while an input method composes: the composition's, not the app's)
   if (imeComposing(e)) return;
-  const inField = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+  const inField = (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable)
+    && !["undo", "redo"].some((id) => keyMatches(COMMANDS[id].key, e) && window.oncemoreIdle(id));
   if (e.key === "Escape") { closeModal(); closePopups(); }
-  if (inField && !(modKey(e) && e.key.toLowerCase() === "z" && untyped(document.activeElement)) || !$("#modal").hidden && e.key !== "?") return;
-  if (document.activeElement?.closest?.("#sim-screen")) return;     // the simulator's remote keys
+  if (inField || !$("#modal").hidden && e.key !== "?") return;
+  const at = document.activeElement;
+  if (at?.closest?.("#sim-screen")) return;     // the simulator's remote keys
+  // (theirs wherever in its window was pressed last: an arrow went on to the Project panel, which closed it; §513)
+  if (S.sel.view === "sim" && $("#sim-screen") && (!at || at === document.body || at.closest("#pv-window")) && !(["Enter", " "].includes(e.key) && at?.matches?.("button, [role=button]"))) {
+    $("#sim-screen").onkeydown(e);
+    if (e.defaultPrevented) return;
+  }
   // (Esc puts a tool down, as its words on the stage say; §484)
   if (e.key === "Escape" && P() && S.sel.view === "menu" && (S.tool || "select") !== "select") { setTool("select"); return; }
   if (P() && (pictureKeys(e) || contextKeys(e))) return;
@@ -19198,15 +19947,75 @@ window.addEventListener("resize", () => { if (S.sel.view === "menu") renderMain(
 // which then fails ("the node to be removed is no longer a child"). A render
 // asked for by such an event is therefore run just after the current one.
 let renderDepth = 0, eventInRender = false;
+// A field left for something else, by a press or with Tab: what was typed is in the project at once, and the page
+// is drawn when the press is over. Drawn right then, the thing gone to was replaced under the mouse and the keys:
+// its click did nothing, and what was typed next went nowhere (§511). left: the draws that wait
+let left = null, pressed = null;
 for (const type of ["change", "blur", "focusout"]) {
-  document.addEventListener(type, () => {
-    if (renderDepth && !eventInRender) { eventInRender = true; queueMicrotask(() => { eventInRender = false; }); }
+  document.addEventListener(type, (ev) => {
+    if (renderDepth) { if (!eventInRender) { eventInRender = true; queueMicrotask(() => { eventInRender = false; }); } return; }
+    const n = ev.target, typed = type === "change" ? ev.isTrusted && document.activeElement !== n && n.matches?.(TYPED) : type === "blur" && n.isContentEditable;
+    if (typed && !n.closest("#modal")) left = left || new Map();
+    if (left && !pressed) setTimeout(drawLeft, 0);
   }, true);
 }
-const outsideRender = (fn) => function (...args) {
+const outsideRender = (fn) => function me(...args) {
+  if (left && !renderDepth) { left.set(me, args); return undefined; }
   if (renderDepth && eventInRender) { queueMicrotask(() => outsideRender(fn)(...args)); return undefined; }
   renderDepth++;
   try { return fn.apply(this, args); } finally { renderDepth--; }
+};
+function drawLeft() {
+  if (!left) return;
+  const todo = left, a = document.activeElement, twin = a && a !== document.body ? twinOf(a) : null;
+  const caret = a?.matches?.(TYPED) ? [a.selectionStart, a.selectionEnd] : null;
+  left = null;
+  if (todo.has(renderAll)) renderAll(); else todo.forEach((args, draw) => draw(...args));
+  const now = twin && !a.isConnected ? twin() : null;
+  now?.focus({ preventScroll: true });
+  if (now && caret) { if (caret[0] === null) now.select(); else now.setSelectionRange(...caret); }     // (a number's caret is not told: all of it)
+}
+// what stands for a thing of the page once it is drawn again: the same one of those that are like it
+function twinOf(n) {
+  const named = (x) => Object.keys(x.dataset || {}).length;
+  let e = n;
+  while (e && !e.id && !named(e) && !e.matches("button, a, label, summary, input, select, textarea")) e = e.parentElement;
+  if (!e || e.id) return () => (e ? document.getElementById(e.id) : null);
+  const like = e.tagName + Object.entries(e.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}="${CSS.escape(v)}"]`).join("");
+  const all = () => [...document.querySelectorAll(like)].filter((x) => named(e) || x.textContent === e.textContent), was = all();
+  return () => { const now = all(); return now.length === was.length ? now[was.indexOf(e)] : null; };
+}
+window.addEventListener("pointerdown", (ev) => { pressed = ev.target; }, true);
+for (const what of ["pointerup", "pointermove", "pointercancel", "dragend", "drop"]) {
+  window.addEventListener(what, (ev) => {
+    // (a press the mouse gave up became a drag, which ends with a drop; a finger's, the scrolling of the page)
+    if (!pressed || (what === "pointermove" && ev.buttons) || (what === "pointercancel" && ev.pointerType !== "touch")) return;
+    const list = pressed.closest?.("select"), wait = left;
+    pressed = null;
+    if (left && !list) setTimeout(drawLeft, 0);
+    // (a list that is open would close: its panel waits until something is chosen in it, or it is left)
+    else if (left && !list.closest("#main")) { left = null; renderMain(); left = wait; }
+  }, true);
+}
+window.addEventListener("click", (ev) => {
+  const n = ev.target;
+  if (!left || n.closest?.("select")) return;
+  const twin = twinOf(n);
+  drawLeft();
+  if (n.isConnected) return;
+  ev.stopImmediatePropagation(); ev.preventDefault();
+  twin()?.dispatchEvent(new MouseEvent("click", ev));
+}, true);
+// A field nothing was typed in since it got the focus has nothing of its own to take back: Undo is the project's
+// then, as it was when the focus was lost on the way to it. (The Mac app asks as well: main.swift)
+let typedIn = null;
+const untouched = (a) => a !== typedIn && !a.isContentEditable && (!a.matches(TYPED) || a.value === a.defaultValue);
+// (a slider, a tick, a list, a colour: nothing is typed there; §512)
+document.addEventListener("input", (ev) => { typedIn = ev.target.isContentEditable || ev.target.matches?.(TYPED) && ev.target.type !== "color" ? ev.target : null; }, true);
+document.addEventListener("focusin", () => { typedIn = null; }, true);
+window.oncemoreIdle = (id) => {
+  const a = document.activeElement;
+  return /^(undo|redo)$/.test(id) && !!a && untouched(a) && !a.closest("#modal");
 };
 renderAll = outsideRender(renderAll);
 renderMain = outsideRender(renderMain);
@@ -19214,4 +20023,12 @@ renderInspector = outsideRender(renderInspector);
 renderSidebar = outsideRender(renderSidebar);
 renderLeft = outsideRender(renderLeft);
 renderLayers = outsideRender(renderLayers);
+renderMenubar = outsideRender(renderMenubar);
+renderTopbar = outsideRender(renderTopbar);
+renderToolbar = outsideRender(renderToolbar);
+renderWorkspaces = outsideRender(renderWorkspaces);
+renderCenterHead = outsideRender(renderCenterHead);
+renderTimeline = outsideRender(renderTimeline);
+renderStatus = outsideRender(renderStatus);
+renderAssist = outsideRender(renderAssist);
 boot();

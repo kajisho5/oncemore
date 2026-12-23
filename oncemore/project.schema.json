@@ -64,7 +64,7 @@
           "type": "object",
           "maxProperties": 1000,
           "propertyNames": {
-            "pattern": "^(fp|title_key|playall|stop|lastmenu|menu:[A-Za-z0-9_-]{1,113}|(title|playlist):[A-Za-z0-9_-]{1,100})$"
+            "pattern": "^(fp|title_key|playall|stop|lastmenu|menu:[A-Za-z0-9_-]{1,113}(~[1-9][0-9]?)?|(title|playlist):[A-Za-z0-9_-]{1,100})$"
           },
           "additionalProperties": {
             "type": "array",

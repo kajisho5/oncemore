@@ -26,7 +26,7 @@ from xml.sax.saxutils import quoteattr
 
 from . import clips, encode, fontcheck, fontfaces, navigation, png4, pulldown, tools, typeset
 from .errors import OncemoreError, ProjectError, ToolFailedError
-from .project import source_at
+from .project import slide_at, source_at
 
 # Font search order. Japanese-capable fonts first so labels can be Japanese.
 _MAC_FONT_DIRS = ("/System/Library/Fonts", "/Library/Fonts",
@@ -1277,7 +1277,11 @@ class MenuBuilder:
             if any(c.duration is None for c in title.clips):    # (no build resolved them)
                 clips.resolve(title, self.project.disc_for(title), self._probe)
             # a title made of clips: the file and moment playing at that time
-            source, at = source_at(title, t.time)
+            slide, fit = slide_at(title, t.time), encode.title_fit(title)
+            source, at = (slide.image, 0.0) if slide else source_at(title, t.time)
+            if slide:
+                fit.update(fill=(slide.fit or title.slideshow.fit) == "fill",
+                           pad_color=encode.pad_color(title.slideshow.background_color))
             info = self._probe(source)
             size = (int(round(t.w * self.sx / 2)) * 2, t.h)
             path = os.path.join(self.work, f"{menu.id}.{b.id}.thumb.png")
@@ -1288,7 +1292,7 @@ class MenuBuilder:
                     encode.extract_thumbnail(title.picture, pic, self.project.disc_for(title),
                                              0.0, size, path,
                                              os.path.join(self.logs, f"thumb-{menu.id}-{b.id}.log"),
-                                             fit=encode.title_fit(title))
+                                             fit=fit)
                 else:
                     png4.write_indexed_png(path, png4.Canvas(*size), [(0, 0, 0, 255)])
                 out.append(self._masked(menu, b, path, size))
@@ -1301,8 +1305,7 @@ class MenuBuilder:
                 dur = self.menu_duration(menu)
                 # every input finite: the clip is read for the menu's length only
                 # and held on its last frame if the chapter is shorter
-                vf = (encode.fit_filter(info, self.project.disc_for(title), fps=False,
-                                        **encode.title_fit(title))
+                vf = (encode.fit_filter(info, self.project.disc_for(title), fps=False, **fit)
                       + f",scale=iw*sar:ih,setsar=1,scale={w}:{h}:force_original_aspect_ratio="
                         f"decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={num}/{den},"
                         f"tpad=stop_mode=clone:stop_duration={dur:.3f}")
@@ -1314,7 +1317,7 @@ class MenuBuilder:
             encode.extract_thumbnail(source, info, self.project.disc_for(title), at,
                                      size, path,
                                      os.path.join(self.logs, f"thumb-{menu.id}-{b.id}.log"),
-                                     fit=encode.title_fit(title))
+                                     fit=fit)
             out.append(self._masked(menu, b, path, size))
         return out
 

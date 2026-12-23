@@ -272,7 +272,7 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .stage .el .lit-px { position: absolute; inset: 0; }
 /* the outline and shadow of words are the letters' alone, as on the disc: words with a line under or through them carry
    them on a copy behind, which the line does not reach (it is out of the flow); while they are typed, on themselves */
-.stage .el.words { text-shadow: var(--edge, none); }
+.stage .el.words { --edge: none; --edge-up: none; text-shadow: var(--edge); }
 .stage .el.words.ruled:not(.editing) { text-shadow: none; isolation: isolate; }
 .stage .el.bare { display: none; }
 .stage .el.shape { outline-offset: -1px; }
@@ -361,6 +361,7 @@ table.clips select { min-width: 92px; }
 .sim-screen img, .sim-screen video { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sim-screen video { cursor: pointer; }
 .sim-screen img.hl { image-rendering: auto; }
+.sim-screen svg.pop { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sim-screen .hit { position: absolute; cursor: pointer; }
 .sim-screen .hit:hover { outline: 1px dashed rgba(255,255,255,.35); }
 .sim-osd { position: absolute; left: 12px; top: 10px; background: rgba(0,0,0,.6); color: var(--c-on-picture); padding: 4px 10px; border-radius: var(--r-sm); font-size: var(--fs-md); }
@@ -465,8 +466,10 @@ table.shortcuts td.mono { font-family: var(--font-mono); text-align: right; whit
 .stage svg.routing .bnum circle { fill: var(--c-kind-remote); }
 .stage svg.routing .bnum text { fill: var(--c-picture); font: 600 11px var(--font-ui); }
 .stage svg.routing marker path { fill: var(--c-kind-remote); stroke: none; }
+.nav-item.drop-on, .card.drop-on { outline: 2px dashed var(--c-kind-remote); outline-offset: -2px; }
+.row.drop-on { box-shadow: 0 -2px 0 var(--c-kind-remote); }
 .stage.drop-on { outline: 2px dashed var(--c-kind-remote); outline-offset: 2px; }
-.stage .el.drop-target { outline: 2px solid var(--c-kind-remote); background: var(--c-scrim); }
+.stage .el.drop-target, .stage .thumb-pv.drop-target, .stage .hl-area.drop-target { outline: 2px solid var(--c-kind-remote); background: var(--c-scrim); }
 .nav-item[draggable="true"] { cursor: grab; }
 
 /* transcode status in the project panel; waveforms on the timeline */
@@ -1013,6 +1016,8 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 /* buttons over a title: boxes on the picture (drag to move, the corner to resize) and bars on the timeline */
 .tbtn-layer { position: absolute; inset: 0; pointer-events: none; }
 .tbtn-box { position: absolute; border: 1px solid var(--c-select-line); border-radius: 2px; pointer-events: auto; cursor: move; box-sizing: border-box; box-shadow: 0 0 0 1px var(--c-select-edge); }
+.tbtn-box.on { border-color: var(--c-accent); box-shadow: 0 0 0 1px var(--c-accent), 0 0 0 2px var(--c-select-edge); }
+.tbtn-row.on { background: var(--c-bg-3); box-shadow: -4px 0 0 var(--c-accent); }
 .tbtn-box .tbtn-name { position: absolute; left: 2px; top: 1px; font-size: var(--fs-sm); color: var(--c-on-picture); text-shadow: 0 0 2px var(--c-picture); }
 .tbtn-box .tbtn-corner { position: absolute; right: -5px; bottom: -5px; width: 10px; height: 10px; background: var(--c-handle); cursor: nwse-resize; }
 .tbtn-bar { position: absolute; bottom: 0; height: 4px; background: var(--c-kind-menu); opacity: .7; cursor: pointer; }
@@ -1141,7 +1146,7 @@ input.off { opacity: .45; }
 #ch-edit-time { flex: 1; min-width: 0; text-align: center; font-size: var(--fs-sm, 11px); }
 .ch-edit-screen { position: relative; }
 .ch-edit-screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--c-picture); }
-.sim-screen video { object-fit: contain; background: var(--c-picture); }
+.sim-screen video, .sim-screen img.photo { object-fit: contain; background: var(--c-picture); }
 .sim-play { margin: 6px 0; align-items: center; }
 .ch-edit input#ch-edit-text { width: 100%; box-sizing: border-box; }
 .ch-edit-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
@@ -1319,7 +1324,11 @@ input.off { opacity: .45; }
 .stage .el.words { --ink-t: 0px; --ink-b: 0px; --ul-l: 0px; --ul-r: 0px; --ul-t: 3px; --ul-h: 1px; --ul-c: currentColor; }
 .stage .el.words::before { content: ""; position: absolute; inset: var(--ink-t) 0 var(--ink-b); pointer-events: none; }
 /* (that box begins at the letters, --ink-t below the words' own: --edge-up is their outline that much higher; §532) */
-.stage .el.words.ruled:not(.editing)::before { content: attr(data-words); z-index: -1; color: transparent; text-shadow: var(--edge-up, none); }
+.stage .el.words.ruled:not(.editing)::before { content: attr(data-words); z-index: -1; color: transparent; text-shadow: var(--edge-up); }
+/* (words set in lines the page's own way have the copy where their lines are) */
+.stage .el.words.ruled:not(.editing):has(> .set)::before { content: ""; }
+.stage .el.words.ruled:not(.editing) > .set { position: relative; }
+.stage .el.words.ruled:not(.editing) > .set::before { content: attr(data-words); position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: var(--edge); pointer-events: none; }
 .stage .el.words, .stage .el.words:hover, .stage .el.words.selected, .stage .el.words.editing { outline-color: transparent; }
 .stage .el.words.lined::after { content: ""; position: absolute; left: var(--ul-l); right: var(--ul-r); top: calc(100% - var(--ink-b) + var(--ul-t)); height: var(--ul-h); background: var(--ul-c); pointer-events: none; }
 .stage .el.words::before { outline: 1px dashed transparent; }

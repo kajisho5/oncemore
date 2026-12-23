@@ -277,6 +277,8 @@ class TestEditor(unittest.TestCase):
         self.assertEqual(r["faces"]["bold"], {"path": f"media/Fam-Bold{self.ext}"})
         self.assertEqual(r["faces"]["regular"], {"path": f"media/Fam-Regular{self.ext}"})
         self.assertNotIn("italic", r["faces"])
+        # (how far apart the disc sets its lines: the menu's stage sets them so too; §511)
+        self.assertEqual(r["line"], fontfaces.font(BASE).line_height())
         self.assertEqual(self.s.call("/api/font_faces?path=../x.ttf")[0], 403)
 
     @unittest.skipUnless(PLAYWRIGHT, "needs playwright")

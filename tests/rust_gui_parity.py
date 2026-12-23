@@ -920,6 +920,14 @@ class RustGuiMedia(unittest.TestCase):
         broken["titles"][0].update({"in": 1, "audio_tracks": [{}]})
         for t in broken["titles"][-3:-1]:
             t.update(end_action="title:gone", subtitles=[{"file": "media/none.srt"}])
+        # a slideshow nobody rendered yet as a button's picture, and a title's pop-up menu on a Blu-ray (§513)
+        slides = dict(p, menus=p["menus"] + [{"id": "pics", "buttons": [
+            {"id": f"s{i}", "label": "X", "x": 60 + 200 * i, "y": 300, "action": "title:slides",
+             "thumbnail": {"x": 60 + 200 * i, "y": 60, "w": 160, "h": 90, **t}}
+            for i, t in enumerate(({}, {"time": 1.8, "mask": "rounded"}, {"time": 99}))]}])
+        bluray = json.loads(json.dumps(p))
+        bluray["disc"]["format"], bluray["titles"][0]["remote_menu"] = "bluray", menu
+        bluray["titles"][-1].pop("buttons")
         asked = [
             get("state", "state"),
             get("probe", f"probe?path={src}"), get("probe again", f"probe?path={src}"),
@@ -978,6 +986,9 @@ class RustGuiMedia(unittest.TestCase):
             post("routing", "routing", {"menu": menu}), post("routing, no menu", "routing", {"menu": "nope"}),
             post("simulator's menu", "sim_menu", {"menu": menu}),
             post("simulator's menu again", "sim_menu", {"menu": menu, "project": p}),
+            post("simulator's menu, a slideshow", "sim_menu", {"menu": "pics", "project": slides}),
+            post("preview, a slideshow", "preview", {"menu": "pics", "project": slides}),
+            post("simulator's menu, a pop-up", "sim_menu", {"menu": menu, "project": bluray}),
             post("graph with clips", "graph", {"project": p}),
             post("clips", "clips", {"project": p, "title": "cut"}), post("clips, not", "clips", {"project": p, "title": "talk"}),
             post("clips, no title", "clips", {"project": p}),
@@ -1005,6 +1016,7 @@ class RustGuiMedia(unittest.TestCase):
         ok = [n for n, a in out.items() if a.startswith(b"HTTP/1.0 200")]
         for name in ("probe", "frame", "frame, past the end", "adjusted", "waveform", "TIFF as PNG", "faces", "subtitles",
                      "write subtitles", "menu check", "validate", "scenes", "preview", "routing", "simulator's menu",
+                     "simulator's menu, a slideshow", "preview, a slideshow", "simulator's menu, a pop-up",
                      "graph with clips", "clips", "clips, faults elsewhere", "slideshow", "slideshow, faults elsewhere",
                      "subtitles, together", "join", "import a design", "encode status"):
             self.assertIn(name, ok, out[name][:600])
@@ -1027,6 +1039,14 @@ class RustGuiMedia(unittest.TestCase):
             for t in (0, 2, 12.5):
                 note(f"sim, buttons at {t}", self.said(server, self.ask(server, "POST", "sim",
                                                                        {"project": p, "state": dict(on, time=t)})))
+            on["title"] = "slides"          # (not rendered: picture by picture; fitted to its sound; §513)
+            for name, more in (("", {}), (", fitted", {"audio": "media/talk.mpg", "fit_to_audio": True}),
+                               (", its sound gone", {"audio": "media/none.wav", "fit_to_audio": True})):
+                shown = copy.deepcopy(p)
+                next(t for t in shown["titles"] if t["id"] == "slides")["slideshow"].update(more)
+                for t in (0, 1.6, 9):
+                    note(f"sim, slides at {t}{name}", self.said(server, self.ask(server, "POST", "sim",
+                                                                                {"project": shown, "state": dict(on, time=t)})))
             for bad in (dict(on, title="gone"), [1], {"x": 1}):
                 note(f"sim, {bad}"[:40], self.said(server, self.ask(server, "POST", "sim", {"state": bad})))
             names = {"project": p, "title": "talk", "names": ["One", " Two ", "Three", ""], "silence": 2}

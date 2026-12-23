@@ -967,7 +967,7 @@ impl App {
     /// Handler._sim_menu: a menu's layout (and with `images`, its picture
     /// without highlights and one overlay a button), kept by its definition
     pub fn sim_menu(&self, p: &Project, m: &Menu, images: bool) -> Result<Arc<SimMenu>> {
-        let mut key = format!("{m:?}\0{:?}", (&p.disc.standard, &p.disc.aspect));
+        let mut key = format!("{m:?}\0{:?}", (&p.disc.standard, &p.disc.aspect, sim_popup(p, m)));
         for t in &p.titles {
             let clips: Vec<_> = t.clips.iter().map(|c| (&c.source, c.start, c.end)).collect();
             key += &format!("\0{:?}", (&t.id, &t.source, &t.chapters, &t.aspect, clips));
@@ -1096,6 +1096,12 @@ pub fn base64(data: &[u8]) -> String {
     out
 }
 
+/// a title's pop-up menu on a Blu-ray: drawn over nothing too, for the title's
+/// picture (§513)
+fn sim_popup(p: &Project, m: &Menu) -> bool {
+    p.disc.format.as_str() != Some("dvd") && p.titles.iter().any(|t| t.remote_menu.as_deref() == Some(m.id.as_str()))
+}
+
 fn sim_drawn(mb: &mut MenuBuilder, p: &Project, m: &Menu, images: bool, work: &str) -> Result<SimMenu> {
     let mut overlaps = vec![];
     let geoms = mb.layout(m, Some(&mut overlaps))?;
@@ -1130,6 +1136,19 @@ fn sim_drawn(mb: &mut MenuBuilder, p: &Project, m: &Menu, images: bool, work: &s
             tools::run(mb.t, &cmd, tools::RunOpts { what, ..Default::default() })?;
         }
         json::set(&mut out, "image", data_url(&read(&png)?));
+        if sim_popup(p, m) && !geoms.is_empty() {
+            let (inputs, drawn) = mb.compose(m, true, false)?;
+            let over = join(work, "popup.png");
+            let mut cmd = vec![mb.ff()];
+            cmd.extend(strs(&["-hide_banner", "-nostdin", "-y"]));
+            cmd.extend(inputs);
+            cmd.push("-filter_complex".into());
+            cmd.push(format!("{drawn};[out]unpremultiply=inplace=1,scale={}:{h},setsar=1,format=rgba[over]", mb.dw));
+            cmd.extend(strs(&["-map", "[over]", "-frames:v", "1", &over]));
+            let (cwd, what) = (Some(mb.work.clone()), Some("ffmpeg (preview)".to_string()));
+            mb.run(&cmd, tools::RunOpts { cwd, what, timeout: Some(Json::Int(600)), ..Default::default() })?;
+            json::set(&mut out, "popup", data_url(&read(&over)?));
+        }
         // one picture per selected button: that button highlighted, the
         // others in the menu's normal colour (if it has one)
         let palette: Vec<Vec<i64>> = mb.state_palette(m, &m.highlight_color)?.iter().map(|c| c.to_vec()).collect();

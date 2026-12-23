@@ -475,7 +475,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         webView?.evaluateJavaScript("window.oncemoreCommand && window.oncemoreCommand('\(id)')", completionHandler: nil)
     }
 
-    // Undo / Redo: text editing inside a field in which something was typed, otherwise the project's history
+    // Undo / Redo: text editing inside a field something was typed in, otherwise the project's history
     @objc func webUndo(_ sender: Any?) { webEdit("undo", "undo") }
     @objc func webRedo(_ sender: Any?) { webEdit("redo", "redo") }
     // Select All: the text in a field, otherwise every object of the menu being edited
@@ -483,9 +483,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     func webEdit(_ what: String, _ command: String) {
         let js = """
         (function () { var a = document.activeElement;
-          var own = a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable);
-          if (own && '\(what)' !== 'selectAll' && window.oncemoreUntyped && window.oncemoreUntyped(a)) own = false;
-          if (own) document.execCommand('\(what)');
+          if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable) && !(window.oncemoreIdle && window.oncemoreIdle('\(command)'))) document.execCommand('\(what)');
           else if (window.oncemoreCommand) window.oncemoreCommand('\(command)'); })()
         """
         webView?.evaluateJavaScript(js, completionHandler: nil)
