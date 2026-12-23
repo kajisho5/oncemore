@@ -61,7 +61,7 @@ API (all JSON unless noted):
   POST /api/names_menu_remake        the menu of names made again from the title's chapters
   POST /api/names_menu_preview       the first page of that menu of names, rendered
   GET  /api/recent                   recently opened project folders
-  GET  /api/dirs?path=ABS            the folders in a folder (folder chooser);
+  GET  /api/dirs?path=ABS            the folders in a folder (folder chooser), with &files=any its files;
                                      &files=iso: and the disc images in it
   GET  /api/disc_image?path=P        a disc image's size and kind (DVD or Blu-ray)
   GET  /api/drives                   the disc writers the system reports
@@ -2754,12 +2754,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_get_dirs(self, q):
         """The folders in a folder (the page's folder chooser); with
-        files=iso, also the disc images in it (File > Burn disc image)."""
+        files=iso, also the disc images in it (File > Burn disc image),
+        files=any every file in it (File > DVD-ROM content; §515)."""
         path = self._folder_arg(q.get("path") or os.path.dirname(self.app.dir))
         if not os.path.isdir(path):
             raise FileNotFoundError(path)
-        if q.get("files") not in (None, "", "iso", "media"):
-            raise ValueError("files is iso or media")
+        if q.get("files") not in (None, "", "iso", "media", "any"):
+            raise ValueError("files is iso, media or any")
         dirs, files = [], []
         try:
             names = sorted(os.listdir(path), key=str.lower)
@@ -2767,8 +2768,7 @@ class Handler(BaseHTTPRequestHandler):
             names = []
         for n in names:
             full = os.path.join(path, n)
-            want = (lambda x: x.lower().endswith(".iso")) if q.get("files") == "iso" \
-                else media_kind
+            want = {"iso": lambda x: x.lower().endswith(".iso"), "any": bool}.get(q.get("files"), media_kind)
             if q.get("files") and not n.startswith(".") and want(n) \
                     and os.path.isfile(full) and len(files) < 500:
                 files.append({"name": n, "bytes": os.path.getsize(full)})

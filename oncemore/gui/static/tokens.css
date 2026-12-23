@@ -11,7 +11,8 @@
    Two skins share the layout: Modern (the default, here) and Classic
    (Edit > Preferences > Skin, :root[data-skin=classic] below), which keeps the
    values it had in 1.6. The greys around a picture are neutral, so pictures
-   read true. --ui-b is the Brightness preference, added to every grey. */
+   read true. --ui-b is the Brightness preference, added to every grey (in Light
+   as --ui-l). */
 :root {
   --ui-b: 0%;
   /* -- surfaces */
@@ -250,23 +251,26 @@
   --splitter: 3px;
 }
 
+/* Light: the greys are near white already, so Brightness lifts them by less than it lowers them (--ui-l), and what
+   tells a panel from its ground is still there at its end */
 :root[data-theme="light"] {
-  --c-bg-0: #d3d3d7;
-  --c-bg-1: #f3f3f5;
-  --c-bg-2: #e8e8eb;
-  --c-bg-3: #fbe99a;
-  --c-bg-4: #ffffff;
-  --c-bg-5: #e2e2e6;
-  --c-hover: #e9e9ed;
-  --c-surround: #c4c4c4;
-  --c-field: #ffffff;
+  --ui-l: min(var(--ui-b), calc(var(--ui-b) * .3));
+  --c-bg-0: hsl(240 5% calc(83.5% + var(--ui-l)));
+  --c-bg-1: hsl(240 9% calc(95.7% + var(--ui-l)));
+  --c-bg-2: hsl(240 7% calc(91.6% + var(--ui-l)));
+  --c-bg-3: hsl(48.9 92.4% calc(79.4% + var(--ui-l)));
+  --c-bg-4: hsl(0 0% calc(100% + var(--ui-l)));
+  --c-bg-5: hsl(240 7.4% calc(89.4% + var(--ui-l)));
+  --c-hover: hsl(240 10% calc(92.2% + var(--ui-l)));
+  --c-surround: hsl(0 0% calc(76.9% + var(--ui-l)));
+  --c-field: hsl(0 0% calc(100% + var(--ui-l)));
   --c-text-field: #111111;
-  --c-field-border: #808087;
-  --c-line: #d4d4d9;
-  --c-edge: #c2c2c8;
+  --c-field-border: hsl(240 2.8% calc(51.6% + var(--ui-l)));
+  --c-line: hsl(240 6.2% calc(84.1% + var(--ui-l)));
+  --c-edge: hsl(240 5.2% calc(77.3% + var(--ui-l)));
   --c-etch: transparent;
-  --c-line-strong: #92929a;
-  --c-active-panel: #808087;
+  --c-line-strong: hsl(240 3.8% calc(58.8% + var(--ui-l)));
+  --c-active-panel: hsl(240 2.8% calc(51.6% + var(--ui-l)));
   --c-timecode: #1a1a1c;
   --c-clip: #bfe3d0;
   --c-clip-head: #97cfb3;
@@ -310,4 +314,53 @@
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .12);
   --shadow-2: 0 16px 48px rgba(0, 0, 0, .22);
   color-scheme: light;
+}
+
+/* Classic in Light: the greys and marks it had in 1.6; the timecode in amber, as in Dark, and every word dark enough
+   to read on the ground under the panels too */
+:root[data-skin="classic"][data-theme="light"] {
+  --ui-l: var(--ui-b);
+  --c-bg-0: hsl(0 0% calc(66.3% + var(--ui-l)));
+  --c-bg-1: hsl(0 0% calc(83.9% + var(--ui-l)));
+  --c-bg-2: hsl(0 0% calc(78.4% + var(--ui-l)));
+  --c-bg-3: hsl(212.5 52.2% calc(82% + var(--ui-l)));
+  --c-bg-4: hsl(0 0% calc(74.1% + var(--ui-l)));
+  --c-bg-5: hsl(0 0% calc(69% + var(--ui-l)));
+  --c-hover: hsl(0 0% calc(79% + var(--ui-l)));
+  --c-surround: var(--c-bg-1);
+  --c-field: hsl(0 0% calc(96.5% + var(--ui-l)));
+  --c-field-border: hsl(0 0% calc(47.1% + var(--ui-l)));
+  --c-line: hsl(0 0% calc(61.2% + var(--ui-l)));
+  --c-edge: var(--c-bg-0);
+  --c-etch: var(--c-bg-4);
+  --c-line-strong: hsl(0 0% calc(49% + var(--ui-l)));
+  --c-active-panel: #2a6fc4;
+  --c-timecode: #695100;
+  --c-clip: #9dbde2;
+  --c-clip-head: #7aa3d2;
+  --c-clip-audio: #94c9b4;
+  --c-text-2: #3d3d3d;
+  --c-accent: #c79a00;
+  --c-accent-text: #695100;
+  --c-ui: #2a6fc4;
+  --c-ui-soft: #b9cfe9;
+  --c-check: #2a6fc4;
+  --c-focus: #2f6fdb;
+  --c-select-line: #6bacf3;
+  --c-select-edge: transparent;
+  --c-handle: #6bacf3;
+  --primary-bg: var(--raised-hi);
+  --primary-hover: var(--raised-hi);
+  --primary-press: var(--c-bg-2);
+  --primary-line: var(--c-bg-0);
+  --primary-text: var(--c-text);
+  --on-bg: var(--c-bg-0);
+  --c-success: #08442a;
+  --c-warning: #553803;
+  --c-danger: #7c121c;
+  --c-kind-menu: #957300;
+  --c-kind-title: #208857;
+  --c-kind-audio: #1d7f9f;
+  --c-kind-chapter: #c45918;
+  --shadow-2: 0 8px 28px rgba(0, 0, 0, .18);
 }

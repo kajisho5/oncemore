@@ -764,6 +764,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
             sub.forEach { menu.addItem(menuItem($0)) }
             item.submenu = menu
             item.isEnabled = !disabled
+            if disabled, let why = d["why"] as? String, !why.isEmpty { item.toolTip = why }
             return item
         }
         let (key, mods) = keyEquivalent(d["key"] as? String ?? "")

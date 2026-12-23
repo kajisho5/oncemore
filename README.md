@@ -597,12 +597,15 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   stop, its chosen row taking focus: ↑ / ↓ / Home / End choose (also from
   the panel's tabs), Enter opens, Delete or Backspace deletes (asking
   first); when the durations come in, the rows are updated where they are,
-  so the row with focus or under the pointer stays the same (§393); a dialog's Esc gives focus back to where it was. Shift+F10 or the
+  so the row with focus or under the pointer stays the same (§393); a dialog's Esc gives focus back to where it was. The rows of
+  **Layers** are one Tab stop in the same way. A dialog begins in its first field, and Enter there does what its main button does
+  (a disc is burned by its button alone); in a list of folders a click steps into one or chooses a project, a double-click opens
+  the project; Pause and Cancel of what is being built or burned keep the focus while its progress is drawn (§515). Shift+F10 or the
   ContextMenu key opens the right-click menu of the row with focus, the
   Project panel's chosen row or the menu's chosen object, under it, with
   ↑ / ↓, Home / End, Enter and Esc. Right-click a title, menu or
-  playlist (open, duplicate, move, play first, transcode, delete), a file in
-  the project or an element on the menu. Shortcuts: ⌘N / ⌘O / ⌘S / ⇧⌘S new,
+  playlist (open, duplicate, rename, move, play first, transcode, delete), a file in
+  the project or an element on the menu or its row in Layers. Shortcuts: ⌘N / ⌘O / ⌘S / ⇧⌘S new,
   open, save, save as, ⌘I import, ⌘B build, ⌘X / ⌘C / ⌘V / ⌘D cut, copy,
   paste, duplicate, ⌘A select all, ⌘Z / ⇧⌘Z undo / redo, ⌘[ / ⌘] / ⇧⌘[ /
   ⇧⌘] stacking order, ⌘0 fit, ⌘L link of the selected button, V / R / T / Z
@@ -661,7 +664,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Title, ⏮ ⏭, play to the end, let a menu time out) before anything is
   encoded: menus are the exact previews with the real highlight, titles show
   the chapter's first frame. It follows the same navigation rules as the
-  built disc (checked against libdvdnav in the tests).
+  built disc (checked against libdvdnav in the tests). Its window is moved by its title, sized at its lower right corner
+  and closed with ✕ or Esc (§515).
 * The **Build** panel (next to Project): **Check Project…** estimates the size
   and finds problems, with the bit budget: a bar of the whole disc and, for
   each title, its length, video and audio rates and the space it takes (and
@@ -783,7 +787,7 @@ is the one next step, a yellow line or wash is what is chosen; the keyboard's pl
 Two skins (Edit > Preferences): **Modern**, the
 default, near-black, and **Classic** — mid-grey panels, light text fields, an amber outline
 on the panel you are working in, amber timecode, lower rows; both use the Mac's own
-typeface (§463). What you change while a disc or a template is imported stays
+typeface (§463). Brightness moves the greys of both, in Dark and in Light (§515). What you change while a disc or a template is imported stays
 (§462). Panels are resized by dragging their edges. The design rules are in [docs/DESIGN.md](docs/DESIGN.md) and the
 app shows them at `/styleguide.html`.
 
@@ -1233,7 +1237,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
 | `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s; the app's menu offers 1 to 8 Mbit/s (a long show, such as 3 hours on a DVD-5, needs about 3M or less) | `auto` |
-| `rom_files` | files / folders put next to VIDEO_TS (DVD-ROM content for computers) | none |
+| `rom_files` | files / folders put next to VIDEO_TS (DVD-ROM content for computers; *File > DVD-ROM content…* ticks them in a list, from any folder, and names one that is not there: §515) | none |
 | `bluray.target` | `BD25` \| `BD50`: the disc size when the project is built as a Blu-ray | `BD25` |
 | `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, the fields of an interlaced, 50p or 59.94p source kept; film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
 | `bluray.quality` | 1–51: the Blu-ray titles' quality (x264 CRF; lower is better and bigger; 0 is lossless, which the High profile of Blu-ray video does not take; under about 16 the titles grow a lot for little to see, over about 28 the picture shows blocks, and the app says so under the field: §315). The disc's size still caps the rate, so a long show may get less than it asks for; a fast build uses 24; menus keep 19 | `19` |
@@ -2428,7 +2432,7 @@ all made again by the next build).
 The encode cache holds at most **50 GB per project** (10^9 bytes; set it
 in Preferences > Media cache, with `oncemore cache --limit GB`, or
 `ONCEMORE_CACHE_LIMIT=GB`; 1 GB or more, with no highest (§316); 0 keeps everything; a value that is not a limit,
-such as `abc` or `0.5`, is not used, and `oncemore cache` says so). When a build or a transcode
+such as `abc` or `0.5`, is not used, and `oncemore cache` says so, as Preferences does under the field). When a build or a transcode
 ends and no other job is using the cache, the encoded titles and menus used
 longest ago are removed until it is under the limit. What that job used
 always stays, so one disc bigger than the limit is not encoded again from
