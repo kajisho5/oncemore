@@ -1,0 +1,193 @@
+//! A disc opened again, for the page (2.0, DECISIONS §491): the folders and mounted discs to choose from, what a finished
+//! disc is, its image and its burn, and its titles brought into the project.
+
+use std::sync::{Arc, Mutex};
+
+use super::api::*;
+use super::jobs::Job;
+use super::run::Start;
+use super::sys::{self, join};
+use super::{App, Ctx, Fail, Res, PROJECT_FILENAME};
+use crate::json::{self, Json};
+use crate::reopen::{self, whole};
+use crate::{burn, discimage, tools, work};
+
+fn s(x: &str) -> Json {
+    Json::str(x)
+}
+
+fn obj(pairs: Vec<(&str, Json)>) -> Json {
+    Json::Obj(pairs.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
+}
+
+fn text(body: &[(String, Json)], key: &str) -> Res<Option<String>> {
+    match get(body, key) {
+        Json::Null => Ok(None),
+        Json::Str(x) => Ok(Some(x).filter(|x| !x.trim().is_empty())),
+        _ => Err(Fail::Bad(format!("{key} must be a string"))),
+    }
+}
+
+pub fn dispatch(ctx: &mut Ctx, key: &str) -> Option<Res<()>> {
+    Some(match key {
+        "get_reopen_dirs" => dirs(ctx),
+        "get_reopen_disc" => disc(ctx),
+        "post_reopen_disc" => make_or_burn(ctx),
+        _ => return None,
+    })
+}
+
+/// GET reopen_dirs?path=: a folder's folders (which are discs) and images, and the discs in the drives
+fn dirs(ctx: &mut Ctx) -> Res<()> {
+    let given = ctx.q("path").filter(|p| !p.is_empty()).map_or_else(|| sys::dirname(&ctx.app.dir()), String::from);
+    let path = folder_arg(Some(&given))?;
+    if !sys::isdir(&path) {
+        return Err(Fail::NotFound(path));
+    }
+    let mut names: Vec<String> = match std::fs::read_dir(&path) {
+        Ok(r) => r.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| !n.starts_with('.')).collect(),
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => vec![],
+        Err(e) => return Err(Fail::Io(e.to_string())),
+    };
+    names.sort_by_key(|n| n.to_lowercase());
+    let (mut dirs, mut files) = (vec![], vec![]);
+    for n in names {
+        let full = join(&path, &n);
+        if sys::isdir(&full) {
+            if dirs.len() < 500 {
+                let disc = reopen::quick(&full).map_or(Json::Null, s);
+                dirs.push(obj(vec![("name", s(&n)), ("disc", disc), ("project", Json::Bool(sys::isfile(&join(&full, PROJECT_FILENAME))))]));
+            }
+        } else if n.to_lowercase().ends_with(".iso") && files.len() < 500 {
+            let size = std::fs::metadata(&full).map_or(0, |m| m.len() as i64);
+            files.push(obj(vec![("name", s(&n)), ("bytes", Json::Int(size))]));
+        }
+    }
+    let parent = sys::dirname(&path);
+    ctx.json(&obj(vec![
+        ("path", s(&path)),
+        ("parent", if parent != path { Json::Str(parent) } else { Json::Null }),
+        ("home", Json::Str(sys::expanduser("~"))),
+        ("disc", reopen::quick(&path).map_or(Json::Null, s)),
+        ("dirs", Json::Arr(dirs)),
+        ("files", Json::Arr(files)),
+        ("volumes", Json::Arr(reopen::volumes())),
+    ]));
+    Ok(())
+}
+
+/// a folder, or a disc image
+pub(super) fn disc_path(value: Option<&str>) -> Res<String> {
+    let full = folder_arg(value)?;
+    if sys::isfile(&full) && crate::pypath::splitext(&full).1.to_lowercase() != ".iso" {
+        return Err(Fail::Bad("choose a disc's folder or a disc image (.iso)".into()));
+    }
+    if !sys::exists(&full) {
+        return Err(Fail::NotFound(full));
+    }
+    Ok(full)
+}
+
+/// GET reopen_disc?path=: what the finished disc is, whether all of it is there and which blank disc it fits
+fn disc(ctx: &mut Ctx) -> Res<()> {
+    let path = disc_path(ctx.q("path"))?;
+    let r = whole::report(&reopen::open(&path)?)?;
+    ctx.json(&r);
+    Ok(())
+}
+
+/// Several writers burn the image of one folder: the first makes it, the others wait for it and use it.
+static MAKING: Mutex<()> = Mutex::new(());
+
+fn image_of(app: &App, path: &str, label: Option<&str>, rep: &mut crate::report::Reporter) -> crate::errors::Result<Json> {
+    let _one = loop {
+        tools::check_cancelled()?;
+        match MAKING.try_lock() {
+            Ok(g) => break g,
+            Err(std::sync::TryLockError::Poisoned(p)) => break p.into_inner(),
+            Err(_) => std::thread::sleep(std::time::Duration::from_millis(200)),
+        }
+    };
+    let out = output_dir(app).map_err(super::run::py_of)?;
+    whole::make_image(&discimage::Crate, &reopen::open(path)?, &out, None, label, rep)
+}
+
+/// POST reopen_disc {path, label, burn, device, speed, test, wait_blank, at, copies, target}: the image of a finished folder
+/// in the project's output folder, and burned when `burn` says so, in one job
+fn make_or_burn(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let path = disc_path(get(&body, "path").as_str())?;
+    let label = text(&body, "label")?;
+    let found = whole::refuse_incomplete(&reopen::open(&path)?)?; // (refused now, before a job)
+    let app = ctx.app;
+    let on = |k: &str| get(&body, k).truthy();
+    let job = if on("burn") {
+        burn_folder(app, &path, label, &body)?
+    } else {
+        let (me, from) = (app.clone(), path.clone());
+        app.start_job(Start {
+            kind: "disc_image".into(),
+            work: Box::new(move |_, _, rep| image_of(&me, &from, label.as_deref(), rep)),
+            project: None,
+            path: Some(path.clone()),
+            device: None,
+            entry: None,
+            fmt: None,
+        })?
+    };
+    let Json::Obj(mut out) = found else { return Err(Fail::Drop("report".into())) };
+    json::set(&mut out, "job", s(&job.id));
+    ctx.json(&Json::Obj(out));
+    Ok(())
+}
+
+fn burn_folder(app: &Arc<App>, path: &str, label: Option<String>, body: &[(String, Json)]) -> Res<Arc<Job>> {
+    let device = text(body, "device")?;
+    let on = |k: &str| get(body, k).truthy();
+    let speed = burn::check_speed(&get(body, "speed"))?;
+    let when = work::parse_at(&text(body, "at")?.map_or(Json::Null, Json::Str))?;
+    let dvd = reopen::open(path)?.kind_name() == "dvd";
+    let mut kept: Vec<(String, Json)> = vec![("folder".into(), s(path))];
+    for key in ["copies", "target"] {
+        match get(body, key) {
+            Json::Null => {}
+            Json::Int(v) if (0..1_000_000).contains(&v) => kept.push((key.into(), Json::Int(v))),
+            _ => return Err(Fail::Bad(format!("{key} must be a whole number from 0"))),
+        }
+    }
+    if on("test") {
+        kept.push(("test".into(), Json::Bool(true)));
+    }
+    let opts = burn::BurnOpts {
+        device: device.clone(),
+        layer_break: if dvd { s("auto") } else { Json::Null },
+        speed: speed.map_or(Json::Null, |x| x.json()),
+        test: on("test"),
+        wait_blank: if on("wait_blank") { Json::Float(burn::WAIT_BLANK) } else { Json::Null },
+        ..Default::default()
+    };
+    let (me, from, name) = (app.clone(), path.to_string(), App::burn_log(device.as_deref()));
+    let job = app.start_job(Start {
+        // (a burn like that of an image: one a writer at a time, and no pause)
+        kind: "burn_image".into(),
+        work: Box::new(move |cx, _, rep| {
+            let made = image_of(&me, &from, label.as_deref(), rep)?;
+            let iso = made.get("iso").map(Json::to_str).unwrap_or_default();
+            work::wait_until(when.as_ref(), rep)?;
+            let log = join(&output_dir(&me).map_err(super::run::py_of)?, &name);
+            let mut r = cx.burn(rep, &iso, &burn::BurnOpts { log: Some(log), ..opts })?;
+            if let Json::Obj(o) = &mut r {
+                json::set(o, "image", s(&iso));
+                json::set(o, "image_bytes", made.get("bytes").cloned().unwrap_or(Json::Null));
+            }
+            Ok(r)
+        }),
+        project: None,
+        path: Some(path.into()),
+        device,
+        entry: None,
+        fmt: None,
+    })?;
+    *job.run.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = kept;
+    Ok(job)
+}

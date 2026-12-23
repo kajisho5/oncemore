@@ -3301,20 +3301,8 @@ impl<'e> Build<'e> {
         if tool.as_arr().and_then(|a| a.first()).map(Json::to_str).as_deref() != Some("builtin") {
             return Ok(0);
         }
-        let plan = discimage::plan_dvd(self.env.udf(), disc_dir)?;
-        let total = get(&plan, "total").f() as i64;
-        if !crate::layerbreak::needed(total) {
-            return Ok(0);
-        }
-        let found = crate::layerbreak::chapters(&crate::layerbreak::read_folder(&join(disc_dir, "VIDEO_TS"))?)?;
-        let base = get(&plan, "video_ts").f() as i64;
-        let list: Vec<Vec<Json>> = found.iter().map(|[v, t, c, sec]| vec![int(*v), int(*t), int(*c), int(base + sec)]).collect();
         let want = layer_break_want(p)?;
-        match crate::layerbreak::pick(&list, total, want.as_deref(), true) {
-            Ok((_, _, shift)) => Ok(shift),
-            Err(e) if e.message.contains("\0\0") => Ok(0),
-            Err(e) => Err(e),
-        }
+        layer_break_shift_of(self.env.udf(), disc_dir, want.as_deref())
     }
 
     /// layer_break(project, image, reporter, warnings)
@@ -3748,4 +3736,22 @@ fn image_lock(path: &str, me: i64) -> Result<bool> {
         }
     }
     Ok(false)
+}
+
+/// How many sectors a dual-layer DVD's files start later, so that the layer break falls on the start of a chapter
+/// (`want`: the one asked for, else the best): 0 for a single-layer disc or when no chapter can be one.
+pub fn layer_break_shift_of(udf: &dyn discimage::Udf, disc_dir: &str, want: Option<&[Json]>) -> Result<i64> {
+    let plan = discimage::plan_dvd(udf, disc_dir)?;
+    let total = get(&plan, "total").f() as i64;
+    if !crate::layerbreak::needed(total) {
+        return Ok(0);
+    }
+    let found = crate::layerbreak::chapters(&crate::layerbreak::read_folder(&join(disc_dir, "VIDEO_TS"))?)?;
+    let base = get(&plan, "video_ts").f() as i64;
+    let list: Vec<Vec<Json>> = found.iter().map(|[v, t, c, sec]| vec![int(*v), int(*t), int(*c), int(base + sec)]).collect();
+    match crate::layerbreak::pick(&list, total, want, true) {
+        Ok((_, _, shift)) => Ok(shift),
+        Err(e) if e.message.contains("\0\0") => Ok(0),
+        Err(e) => Err(e),
+    }
 }

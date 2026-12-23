@@ -111,6 +111,7 @@ pub mod prodenv;
 // check
 pub mod tried;
 // reopen
+pub mod reopen;
 // encode
 // avchd
 // uhd

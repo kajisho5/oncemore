@@ -25,6 +25,7 @@ pub mod sys;
 // look
 // check
 // reopen
+pub mod reopen;
 // encode
 // avchd
 // uhd

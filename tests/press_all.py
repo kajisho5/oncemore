@@ -130,6 +130,7 @@ VIEWS = {
     # 2.0 look
     # 2.0 check
     # 2.0 reopen
+    "burn_finished": "burnFinishedBox()",
     # 2.0 encode
     # 2.0 avchd
     # 2.0 uhd

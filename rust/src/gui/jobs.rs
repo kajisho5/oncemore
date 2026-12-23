@@ -229,6 +229,8 @@ pub fn busy(kind: &str) -> (String, String) {
         "transcode" => ("a transcode is already running", "busy_transcode"),
         "slideshows" => ("slideshows are being rendered", "busy_slideshows"),
         "burn_image" => ("a burn is already running", "busy_burn"),
+        "disc_image" => ("an image of a disc is being made", "busy_disc_image"),
+        "import_disc" => ("a disc is being read", "busy_import_disc"),
         "disc" => ("a build and burn is already running", "busy_build_burn"),
         _ => ("a build is already running", "busy"),
     };

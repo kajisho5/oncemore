@@ -1598,6 +1598,7 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         "cmd_batch" => r.batch(),
         "cmd_queue" => r.queue(),
         "cmd_burn" => r.burn(),
+        "cmd_disc_image" => r.disc_image(),
         "cmd_transcode" => r.transcode(),
         "cmd_preview" => r.preview(),
         "cmd_print_files" => r.print_files(),

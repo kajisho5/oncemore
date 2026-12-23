@@ -731,7 +731,16 @@ impl Run<'_> {
             ..Default::default()
         };
         work::wait_until(when.as_ref(), &mut self.rep)?;
-        let (iso, cx) = (self.str("iso").unwrap_or_default(), self.cx());
+        let (mut iso, cx) = (self.str("iso").unwrap_or_default(), self.cx());
+        if pyos::isdir(&iso) {
+            // (a finished folder: burned from its image; 2.0)
+            let disc = crate::reopen::open(&iso)?;
+            let out = crate::reopen::whole::beside(&disc);
+            let made = crate::reopen::whole::make_image(&crate::discimage::Crate, &disc, &out, None, None, &mut self.rep)?;
+            iso = text_of(&at(&made, "iso"));
+        } else {
+            crate::reopen::whole::may_burn(&iso)?;
+        }
         let mut res = Json::Null;
         for n in 1..=copies {
             if n > 1 && auto {
@@ -866,6 +875,29 @@ impl Run<'_> {
             obj(vec![("files", files)]),
             format!("{}\n\nPrint at actual size (100 %), not fit to page.", lines.join("\n")),
         )
+    }
+
+    /// `oncemore disc-image <folder>` (2.0)
+    pub(super) fn disc_image(&mut self) -> Result<i32> {
+        use crate::reopen::whole;
+        let disc = crate::reopen::open(&self.str("disc").unwrap_or_default())?;
+        if self.flag("check") {
+            let r = whole::report(&disc)?;
+            let mut lines = vec![match at(&r, "fits") {
+                Json::Str(d) => format!("{}, {} ({}): fits a {d}", text_of(&at(&r, "name")), text_of(&at(&r, "kind")), whole::gb(at(&r, "bytes").f() as i64)),
+                _ => text_of(&at(&r, "name")),
+            }];
+            lines.extend(list(&r, "bad").iter().chain(&list(&r, "notes")).map(|x| text_of(&at(x, "message"))));
+            let whole = at(&r, "complete").truthy();
+            self.result(r, lines.join("\n"))?;
+            return Ok(if whole { 0 } else { 1 });
+        }
+        let out = self.str("output").map(|o| pypath::abspath(&o));
+        let dir = out.as_deref().map_or_else(|| whole::beside(&disc), pypath::dirname);
+        let label = self.str("label");
+        let r = whole::make_image(&crate::discimage::Crate, &disc, &dir, out.as_deref(), label.as_deref(), &mut self.rep)?;
+        let line = format!("{} ({})", text_of(&at(&r, "iso")), whole::gb(at(&r, "bytes").f() as i64));
+        self.result(r, line)
     }
 
     pub(super) fn import_disc(&mut self) -> Result<i32> {

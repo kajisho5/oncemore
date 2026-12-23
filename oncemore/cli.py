@@ -645,6 +645,8 @@ def _copies_arg(v):
 
 
 def cmd_burn(args, rep):
+    if os.path.isdir(args.iso):
+        needs_2_0("burning a folder")
     lb = args.layer_break
     lb = None if lb == "none" else lb if lb == "auto" else int(lb)
     copies = args.copies
@@ -1152,7 +1154,8 @@ def make_parser():
     s.set_defaults(func=cmd_queue)
 
     s = sub.add_parser("burn", parents=[common], help="write a disc image to a blank DVD or BD")
-    s.add_argument("iso", help="the .iso made by `oncemore iso`")
+    s.add_argument("iso", help="the .iso made by `oncemore iso`, or a finished disc's folder "
+                                "(VIDEO_TS or BDMV): its image is made first, beside it")
     s.add_argument("--device", action="append",
                    help="disc writer (macOS: as `hdiutil burn -list` names it; "
                         "elsewhere e.g. /dev/sr0; default: the first one). Again for more "
@@ -1178,6 +1181,15 @@ def make_parser():
                    help="start at this time of day (24-hour; tomorrow when it has gone by). "
                         "Keep the Mac awake until then, e.g. caffeinate -i oncemore burn ...")
     s.set_defaults(func=cmd_burn)
+
+    s = sub.add_parser("disc-image", parents=[common],
+                       help="an image (.iso) of a finished disc's folder (VIDEO_TS or BDMV), every file as it is")
+    s.add_argument("disc", help="the folder with VIDEO_TS or BDMV in it, or one of these")
+    s.add_argument("-o", "--output", metavar="FILE", help="the image (default: beside the folder, under its name)")
+    s.add_argument("--label", metavar="NAME", help="the disc's name (default: the folder's)")
+    s.add_argument("--check", action="store_true",
+                   help="only say whether all of the disc is there and which blank disc it fits")
+    s.set_defaults(func=in_2_0("disc-image"))
 
     s = sub.add_parser("clean", parents=[common],
                        help="delete the encode cache (<project>/.oncemore-cache)")

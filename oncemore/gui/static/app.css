@@ -1087,6 +1087,10 @@ input.off { opacity: .45; }
 /* 2.0 look */
 /* 2.0 check */
 /* 2.0 reopen */
+.ro-list hr { margin: var(--sp-1) 0; }
+.ro-info p { margin: var(--sp-2) 0; }
+.ro-ok { color: var(--text); }
+.ro-bad { margin: 0 0 var(--sp-2) var(--sp-4); font-size: var(--fs-sm); }
 /* 2.0 encode */
 /* 2.0 avchd */
 /* 2.0 uhd */

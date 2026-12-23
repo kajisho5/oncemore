@@ -777,6 +777,9 @@ pub const NEW_IN_2: &[&str] = &[
     // look
     // check
     // reopen
+    "get_reopen_dirs",
+    "get_reopen_disc",
+    "post_reopen_disc",
     // encode
     // avchd
     // uhd
@@ -869,6 +872,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
                 // look
                 // check
                 // reopen
+                super::reopen::dispatch,
                 // encode
                 // avchd
                 // uhd
