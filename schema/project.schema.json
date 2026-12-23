@@ -937,6 +937,39 @@
                 },
                 "since": "2.0",
                 "description": "With `stream`: the 16 colours a DVD's picture subtitle names by number (they are in the disc's IFO, not in its film). (2.0)"
+              },
+              "pictures": {
+                "type": "array",
+                "maxItems": 9999,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "number"
+                  ],
+                  "properties": {
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "The picture, counted from the start of `file`."
+                    },
+                    "start": {
+                      "$ref": "#/$defs/time",
+                      "description": "Shown from here on, in the file's own time (default: as the disc has it)."
+                    },
+                    "end": {
+                      "$ref": "#/$defs/time",
+                      "description": "Shown until here."
+                    },
+                    "removed": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "Not shown at all."
+                    }
+                  }
+                },
+                "since": "2.0",
+                "description": "With `stream`: single pictures shown at another time or not at all. (2.0)"
               }
             }
           }

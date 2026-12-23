@@ -684,8 +684,10 @@ impl Builder<'_> {
 
     /// 2.0 reopen: a picture subtitle's own keys
     fn picture_subtitle(&mut self, at: &str, sub: &Json) {
-        if has(sub, "palette") && !has(sub, "stream") {
-            self.code(&format!("{at}.palette"), "palette is for a picture subtitle: give its stream too", "palette_without_stream", vec![]);
+        for key in ["palette", "pictures"] {
+            if has(sub, key) && !has(sub, "stream") {
+                self.code(&format!("{at}.{key}"), &format!("{key} is for a picture subtitle: give its stream too"), "palette_without_stream", vec![]);
+            }
         }
     }
 
@@ -1527,7 +1529,7 @@ impl Builder<'_> {
                 let off = self.subtitle_offset(
                     &format!("{at}.subtitles[{j}].offset"),
                     &get_or(sv, "offset", Json::Int(0)),
-                ) + a;
+                ) + if has(sv, "stream") { 0.0 } else { a };        // (a picture subtitle's are cut with its film; 2.0)
                 let mut o = items(sv);
                 json::set(&mut o, "offset", Json::Float(off));
                 subs.push(Json::Obj(o));
@@ -1985,6 +1987,7 @@ impl Builder<'_> {
                 // 2.0 reopen
                 stream: sub.get("stream").filter(|n| matches!(n, Json::Int(_))).map(|n| n.f() as i64),
                 palette: arr_of(sub.get("palette")).iter().map(str_of).collect(),
+                pictures: getn(sub, "pictures"),
             });
             self.picture_subtitle(&format!("{at}.subtitles[{j}]"), sub);
         }

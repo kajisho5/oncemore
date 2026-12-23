@@ -159,6 +159,8 @@ pub struct SubtitleTrack {
     /// the k-th picture subtitle (from 1) in `file`, and the 16 colours of a DVD's
     pub stream: Option<i64>,
     pub palette: Vec<String>,
+    /// its pictures moved in time or taken out: [{number, start, end, removed}]
+    pub pictures: Json,
 }
 
 #[derive(Clone, Debug)]
@@ -418,6 +420,7 @@ impl Title {
             if let (Json::Obj(o), Some(n)) = (&mut v, x.stream) {
                 o.push(("stream".into(), Json::Int(n)));
                 o.push(("palette".into(), Json::Arr(x.palette.iter().map(|c| s(c)).collect())));
+                o.push(("pictures".into(), x.pictures.clone()));
             }
             v
         });
