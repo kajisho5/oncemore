@@ -2,6 +2,7 @@
 
 import os
 import shutil
+import sys
 import unittest
 
 from oncemore import tools
@@ -227,7 +228,8 @@ class Stage(Drawn):
             for i, (x, y) in enumerate(at):
                 rows = lambda px: [r for r in range(y - 20, min(480, y + 150)) if max(px(c, r) for c in range(x, min(720, x + 300))) > 110]
                 a, b = rows(lambda c, r: disc(c, r)[0]), rows(page)
-                self.assertLessEqual(abs(a[0] - b[0]), 1, f"{words[i]!r}: the top is at {b[0]} on the page, at {a[0]} on the disc")
+                # (a pixel of this stage is 1.35 of the disc's, and WebKit puts a font's ascent on whole ones)
+                self.assertLessEqual(abs(a[0] - b[0]), 2 if sys.platform == "darwin" else 1, f"{words[i]!r}: the top is at {b[0]} on the page, at {a[0]} on the disc")
                 self.assertLessEqual(abs(a[-1] - b[-1]), 2, f"{words[i]!r}: the last row is at {b[-1]} on the page, at {a[-1]} on the disc")
                 self.assertAlmostEqual(a[0], y, delta=1)
 
@@ -325,7 +327,7 @@ class Stage(Drawn):
             self.assertEqual(self.read(d)["titles"][0]["auto_chapter_menu"], {"background": "media/half.png", "font": "media/fonts/DejaVuSansMono.ttf",
                              "heading_font": "media/fonts/DejaVuSerif-Bold.ttf", "background_adjust": {"blur": 9}, "pages": [{"background_adjust": {}}]})
         self.near(self.picture(d, "chapters_t1")[0](350, 20), (0,) * 3)
-        self.assertGreater(self.picture(d, "chapters_t1_2")[0](350, 20)[0], 20)
+        self.assertGreater(self.picture(d, "chapters_t1_2")[0](350, 20)[0], 15)     # (blurred, so not black; 19 with ffmpeg 9)
 
 
 if __name__ == "__main__":
