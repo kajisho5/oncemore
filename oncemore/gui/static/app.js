@@ -7040,11 +7040,14 @@ function renderMenu(m) {
     if (e.vertical ? e.boxH : e.boxW) st += (e.vertical ? `height:${e.boxH * scale}px;` : `width:${e.boxW * sx * scale}px;`) + "white-space:pre-wrap;line-break:strict;overflow-wrap:anywhere;";
     if (e.under || e.strike || look.line) st += `text-decoration-line:${[e.under || look.line ? "underline" : "", e.strike ? "line-through" : ""].join(" ").trim()};text-underline-position:right;`;
     if (look.line) st += `text-underline-offset:${3 * scale}px;text-decoration-thickness:${hw * scale}px;text-decoration-color:${cssColor(look.line)};`;
+    // (the words' own line where the disc draws it, not where the browser would: too near the letters, whose outline
+    // then covers it; oncemore/menu.py _lines, §532)
+    else if (e.under || e.strike) st += `text-underline-offset:${Math.max(1, Math.round(e.size * 0.08)) * scale}px;text-decoration-thickness:${Math.max(1, Math.round(e.size / 15)) * scale}px;`;
     if (look.frame) st += lineCss(look.frame, e.image ? Math.min(4, hw + 1) : hw + 1);
     const sh = [];
     if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push(`${dx}px ${dy}px 0 ${cssColor(e.outline)}`); }
     if (e.shadow) sh.push(`${e.shadow_offset * scale}px ${e.shadow_offset * scale}px 0 ${cssColor(e.shadow)}`);
-    if (sh.length) st += `text-shadow:${sh.join(",")};`;
+    if (sh.length) st += `--edge:${sh.join(",")};`;   // (app.css puts it on the letters, never on a line under them; §532)
     return st;
   };
   const tool = S.tool || "select";
@@ -7072,8 +7075,8 @@ function renderMenu(m) {
         return `<div class="hl-area ${a.form === "ellipse" ? "ellipse" : ""} ${on ? "on" : ""}" data-hl="${e.i}" title="${esc(t("hl_drawn"))}"
           style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
       }).join("")}
-      ${els.map((e) => `<div class="el ${e.kind} ${e.kind === "text" || (e.kind === "button" && !e.image && !e.hl) ? "words" : ""} ${isSel(e) ? "selected" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).frame ? "framed" : ""} ${e.bare ? "bare" : ""}"
-          data-kind="${e.kind}" data-i="${e.i}" style="${css(e)}">${e.kind === "shape" ? "" : e.kind === "image"
+      ${els.map((e) => `<div class="el ${e.kind} ${e.kind === "text" || (e.kind === "button" && !e.image && !e.hl) ? "words" : ""} ${isSel(e) ? "selected" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).frame ? "framed" : ""} ${e.bare ? "bare" : ""} ${e.under || e.strike || (e.kind === "button" && lookOf(e.i).line) ? "lined" : ""}"
+          data-kind="${e.kind}" data-i="${e.i}" ${e.label ? `data-words="${esc(e.label)}"` : ""} style="${css(e)}">${e.kind === "shape" ? "" : e.kind === "image"
             ? `<img src="${adjustedUrl(e.file, e.adjust, 720)}" alt="" draggable="false" style="display:block;width:100%;height:100%">`
             : e.hl
             ? `<img class="area" src="${imgUrl("file", { path: e.hl })}" alt="" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px;opacity:${lookOf(e.i).mask ? 0 : 0.35}">${lookOf(e.i).mask ? `<span class="lit-px" style="${pixels(e.hl, lookOf(e.i).mask)}"></span>` : ""}`

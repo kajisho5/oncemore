@@ -369,7 +369,7 @@ class ButtonGeom:
     action: str
     nav: dict = field(default_factory=dict)
     auto: bool = False     # auto-activate: runs as soon as it is selected
-    stroke: int = 3        # pixels: how thick its frames are (menu.highlight_width)
+    stroke: int = 3        # pixels of the frame: how thick its lines are (menu.highlight_width)
 
 
 @dataclass
@@ -979,8 +979,13 @@ class MenuBuilder:
         # DECISIONS §181): a frame round letters a pixel clear of them, so a
         # thicker one reaches further out; a frame round a picture at most 4
         # out, as before, so a thicker one goes over the picture's edge and
-        # the button's area stays where it was (none comes to overlap another)
-        out, pic = hw + 1, min(4, hw + 1)
+        # the button's area stays where it was (none comes to overlap another).
+        # The numbers are the DVD menu's: on a Blu-ray's larger frame they grow
+        # as its letters do, and so does the room between letters and line
+        # (§532; the room round a button's area does not, so none grows into
+        # the next)
+        kx, ky = getattr(self.disc, "nav_scale", (1, 1))
+        hw, out, pic, gap = (max(1, round(n * ky)) for n in (hw, hw + 1, min(4, hw + 1), 3))
         # (a chapter menu's label frames as high as the page's tallest label,
         # at the same place under each picture: from the letters' tops and
         # bottoms of every label, measured from each button's y; §229)
@@ -1077,7 +1082,7 @@ class MenuBuilder:
                 x1, y1 = max(x1, frame[2]), max(y1, frame[3])
             elif b.highlight == "underline" and not getattr(b, "underline", False):
                 # (one with a line of its own lights that one, no second line; §484)
-                ul = (x0, y1 + 3, x1, y1 + 3 + hw)
+                ul = (x0, y1 + gap, x1, y1 + gap + hw)
                 shapes.append(("fill", ul))
                 y1 = ul[3]
             x0, y0 = max(0, x0 - 6), max(0, y0 - 4)
@@ -1092,7 +1097,7 @@ class MenuBuilder:
             # (a drawn one stays as drawn; a picture with no label keeps its
             # frame where the picture is, which does not turn)
             if self.turned(b) and b.highlight != "drawn" and (b.label or not b.thumb):
-                self._turn_geom(menu, g, b)
+                self._turn_geom(menu, g, b, pic)
         for i, a in enumerate(geoms):
             for b in geoms[i + 1:]:
                 if a.rect[0] < b.rect[2] and b.rect[0] < a.rect[2] and \
@@ -1104,7 +1109,6 @@ class MenuBuilder:
                         f"menu {menu.id!r}: buttons {a.id!r} and {b.id!r} overlap "
                         f"({a.rect} vs {b.rect}); move them apart", code="buttons_overlap",
                         params={"menu": menu.id, "a": a.id, "b": b.id})
-        kx, ky = getattr(self.disc, "nav_scale", (1, 1))
         nav = navigation.compute([(g.id, (g.rect[0] / kx, g.rect[1] / ky, g.rect[2] / kx,
                                           g.rect[3] / ky), b.nav)
                                   for g, b in zip(geoms, menu.buttons)])
@@ -1140,12 +1144,11 @@ class MenuBuilder:
                 runs += [(y, outer[0], inner[0]), (y, inner[1], outer[1])]
         return png4.Mask(a.x + a.w, a.y + a.h, [r for r in runs if r[2] > r[1]])
 
-    def _turn_geom(self, menu, g, b):
+    def _turn_geom(self, menu, g, b, pic):
         """A turned button: its highlight turned with it (not its thumbnail's
-        frame, which stays where the thumbnail is)."""
+        frame, `pic` pixels round the thumbnail, which stays where that is)."""
         W, H = self.disc.width, self.disc.height
         frame = None
-        pic = min(4, g.stroke + 1)
         if b.thumb:
             t = b.thumb
             frame = ("frame", (t.x - pic, t.y - pic, t.x + t.w + pic, t.y + t.h + pic))
