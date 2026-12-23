@@ -153,9 +153,16 @@ pub fn same(a: &str, b: &str) -> Result<bool> {
     if pyos::getsize(a)? != pyos::getsize(b)? {
         return Ok(false);
     }
-    let x = std::fs::read(a).map_err(|e| crate::pypath::os_error(&e, a))?;
-    let y = std::fs::read(b).map_err(|e| crate::pypath::os_error(&e, b))?;
-    Ok(x == y)
+    // (a piece at a time: a menu's background may be a recording, §505)
+    let (mut x, mut y) = (crate::pypath::open_rb(a)?, crate::pypath::open_rb(b)?);
+    let mut at = 0;
+    loop {
+        let (p, q) = (crate::pypath::read_at(&mut x, at, 1 << 20)?, crate::pypath::read_at(&mut y, at, 1 << 20)?);
+        if p != q || p.is_empty() {
+            return Ok(p == q);
+        }
+        at += p.len() as u64;
+    }
 }
 
 /// open(path, encoding="utf-8") and json.load: the value, or the class of
