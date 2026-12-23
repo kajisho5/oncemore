@@ -244,7 +244,7 @@ class TestDialogs(unittest.TestCase):
             for row in (".budget-table [data-id=t2]", ".rt-title[data-id=t2] rect >> nth=0"):
                 page.evaluate("select('disc')")
                 self.show(page, "runCheck()", ".budget-table")
-                page.locator("#modal " + row).click()
+                page.locator("#modal " + row).first.click()  # (its name; the length beside it leads there too)
                 until(page, "S.sel.view === 'title' && S.sel.id === 't2'")
                 closed()
             # how loud the titles are: the loudness of the one pressed (its name, or one of its files)
