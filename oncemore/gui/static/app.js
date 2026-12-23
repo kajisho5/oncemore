@@ -777,10 +777,12 @@ const I18N = {
     text_needs_words: "A text needs words, so the old ones are back. To take the text away, choose it and press Delete.",
     button_needs_look: "A button needs words or a picture to be seen, so it says “{w}”.",
     label_one_line: "A button's words stand on one line on the disc; under a thumbnail they can stand on two.",
-    thumb_gone: "A thumbnail shows the title or chapter its button plays. This button plays none now, so its thumbnail is gone.",
+    thumb_gone: "Only a button that plays a title or a chapter has a thumbnail, so this one's is gone.",
+    thumb_gone_words: "Only a button that plays a title or a chapter has a thumbnail. This one says “{w}” now.",
     thumb_no_turn: "A thumbnail always stands upright. Words, pictures and rectangles on the menu can be turned.",
     stack_front: "It cannot come further forward. From the back: rectangles, pictures, thumbnails, words.",
     stack_back: "It cannot go further back. From the back: rectangles, pictures, thumbnails, words.",
+    drop_one: "A menu takes one of these, so the first was used. The others are in the Project panel.",
     page_deleted_undo: "Deleted page {p} and the {n} object(s) on it. Edit > Undo brings them back.",
     why_chapter_near: "Not added: there is a chapter point within half a second of the playhead.", name_empty: "Type a name first.",
     why_delete_key: "The Delete key does not delete a title, menu or playlist. Use Edit > Delete, the trash button or the right-click menu.",
@@ -1565,10 +1567,12 @@ const I18N = {
     text_needs_words: "文字を空にはできないので、元の文字に戻しました。文字をなくすときは、選んで Delete キーを押してください。",
     button_needs_look: "ボタンには文字か画像が必要なので、文字を「{w}」にしました。",
     label_one_line: "ディスクでは、ボタンの文字は 1 行になります。サムネイルの下の文字は 2 行にできます。",
-    thumb_gone: "サムネイルは、ボタンが再生するタイトルやチャプターの絵です。このボタンは再生しなくなったので、サムネイルを外しました。",
+    thumb_gone: "サムネイルが付くのは、タイトルかチャプターを再生するボタンだけです。このボタンからは外しました。",
+    thumb_gone_words: "サムネイルが付くのは、タイトルかチャプターを再生するボタンだけです。このボタンは文字「{w}」にしました。",
     thumb_no_turn: "サムネイルは回せません。メニューに置いた文字・画像・長方形は回せます。",
     stack_front: "これより前には出せません。奥から順に、長方形、画像、サムネイル、文字と重なります。",
     stack_back: "これより後ろには下げられません。奥から順に、長方形、画像、サムネイル、文字と重なります。",
+    drop_one: "メニューに使えるのは 1 つなので、最初のものを使いました。ほかはプロジェクトパネルにあります。",
     page_deleted_undo: "ページ {p} とその上の {n} 個のオブジェクトを削除しました。「編集」＞「取り消す」で戻せます。",
     why_chapter_near: "追加しませんでした：再生位置から 0.5 秒以内にチャプターポイントがあります。", name_empty: "先に名前を入力してください。",
     why_delete_key: "Delete キーではタイトル・メニュー・プレイリストは削除しません。「編集」＞「削除」、ゴミ箱ボタン、または右クリックメニューを使ってください。",
@@ -1931,7 +1935,7 @@ function chapterEntries(title) {
   let e = (title.chapters || []).map((c) => (typeof c === "object" && c !== null
     ? { time: parseTime(c.time), name: oneLine(c.name || ""), ...(/[\r\n]/.test(c.name || "") ? { broken: c.name } : {}), poster: c.poster == null ? null : parseTime(c.poster) }
     : { time: parseTime(c), name: "", poster: null })).sort((a, b) => a.time - b.time);
-  const join = !title.chapters && title.clips ? clipJoinNow(title) : null;
+  const join = !title.chapters && title.clips ? clipLayout(title) : null;
   if (join) e = join.starts.map((time) => ({ time, name: "", poster: null }));
   if (!e.length || e[0].time > 0) e.unshift({ time: 0, name: "", poster: null });
   return e;
@@ -1956,6 +1960,32 @@ function clipJoin(ti) {
 function clipJoinNow(ti) {
   const r = S.clipJoins && S.clipJoins[clipKey(ti)];
   return r && !(r instanceof Promise) ? r : null;
+}
+// where each clip of a title starts and how long it is, as the joined preview says it once that is made: until
+// then from the lengths of its files (clips.py), which are read if they are not known, and the menu is
+// drawn again. (A thumbnail of such a title stayed black, and its small window had no picture; §511)
+const clipsAsked = new Set();
+const clipsRead = (ti) => Promise.all(ti.clips.filter((c) => !isStill(c)).map((c) => probe(c.source))).then(() => clipLayout(ti));
+function clipLayout(ti) {
+  const join = clipJoinNow(ti);
+  if (join) return join;
+  const missing = ti.clips.filter((c) => !isStill(c) && !S.probes[c.source]).map((c) => c.source).join("\n");
+  if (missing) {
+    if (!clipsAsked.has(missing)) {
+      clipsAsked.add(missing);
+      clipsRead(ti).then(() => letGo()).then(() => { clipsAsked.delete(missing); if (S.sel.view === "menu" && !$("#stage .editing")) renderMain(); });
+    }
+    return null;
+  }
+  const fps = ti.scan === "pulldown" ? 24000 / 1001 : PIC_FPS(), clips = [];
+  let start = 0;
+  for (const c of ti.clips) {
+    const from = c.in != null ? parseTime(c.in) : 0, len = S.probes[c.source]?.duration || 0;
+    const secs = isStill(c) ? (c.duration != null ? parseTime(c.duration) : 5) : Math.max(0, (c.out != null ? Math.min(parseTime(c.out), len) : len) - from);
+    const duration = Math.ceil(secs * fps - 1e-6) / fps;
+    clips.push({ start, duration }); start += duration;
+  }
+  return { duration: start, starts: clips.map((c) => c.start), clips };
 }
 const STILL_RE = /\.(png|jpe?g|bmp|tiff?|webp|gif|tga)$/i;
 const isStill = (c) => STILL_RE.test(c.source || "");
@@ -2359,14 +2389,11 @@ function moveArea(o, x0, y0, alone = false) {
   }
 }
 // a button with no words, picture or thumbnail could not be seen, and the disc refuses it: it gets
-// words, its old ones (`words`) or what it plays, and that is said (after `why`; §511)
-function keepSeen(b, words = "", why = "", quiet = false) {
-  const old = !!String(words ?? "").trim();
-  if (!(String(b.label ?? "").trim() || b.image || b.highlight_image || b.thumbnail)) {
-    b.label = old ? words : /^(title|chapter|menu|playlist):./.test(b.action || "") ? linkLabel(b.action) : "BUTTON";
-    why = `${why} ${t("button_needs_look", { w: oneLine(b.label) })}`.trim();
-  }
-  if (why && !quiet) sayNote(why, !old);
+// words, its old ones (`words`) or what it plays, and that is said (`gone`: its thumbnail went; §511)
+function keepSeen(b, words = "", gone = false, quiet = false) {
+  const old = !!String(words ?? "").trim(), empty = !(String(b.label ?? "").trim() || b.image || b.highlight_image || b.thumbnail);
+  if (empty) b.label = old ? words : /^(title|chapter|menu|playlist):./.test(b.action || "") ? linkLabel(b.action) : "BUTTON";
+  if ((empty || gone) && !quiet) sayNote(t(!gone ? "button_needs_look" : empty ? "thumb_gone_words" : "thumb_gone", { w: oneLine(b.label ?? "") }), !old);
 }
 // a button's words as they were typed, on the menu or in Properties (`was`: those before)
 function wordsTyped(b, was) {
@@ -2384,7 +2411,7 @@ function setLink(b, action, quiet = false) {
   if (!/^(title|chapter):/.test(action)) delete b.override;                             // need a title / chapter
   if (/^(audio|subtitle):/.test(action)) { delete b.audio; delete b.subtitle; }         // already a switch
   if (!TRANSITION_RE.test(action)) { delete b.transition; delete b.transition_effect; delete b.transition_duration; }   // nothing to lead into
-  keepSeen(b, "", gone ? t("thumb_gone") : "", quiet);
+  keepSeen(b, "", gone, quiet);
 }
 // how far of (dx, dy) an object can go; a button and its thumbnail stop at the
 // frame's edge together. part: "pic" or "words" alone, else both. b: its box as it is drawn, of which
@@ -4910,7 +4937,7 @@ function bindPicture(box, ti, { from, till, auto, poster }) {
   };
   const go = (x) => { stopVideo(); at = Math.round(Math.max(from, Math.min(till, x)) * 1000) / 1000; poster = at; show(150); };
   // (the range was the first second of the video until then, and a time typed past it was lost; §487)
-  const known = Number.isFinite(till) ? null : Promise.resolve(ti.clips ? clipJoin(ti) : probe(ti.source)).then((r) => {
+  const known = Number.isFinite(till) ? null : Promise.resolve(ti.clips ? clipsRead(ti) : probe(ti.source)).then((r) => {
     if (!box.isConnected || !(r?.duration > 0)) return;
     till = Math.max(from, r.duration - 1 / PIC_FPS());
     $("#ch-edit-at").max = Math.max(till, at);
@@ -4945,7 +4972,7 @@ function bindPicture(box, ti, { from, till, auto, poster }) {
   btn.onclick = async () => {
     if (video) { const x = where(); go(x); return; }
     const mine = ++asked, f = frameAt(ti, at >= till - 0.05 ? from : at), start = at >= till - 0.05 ? from : at;
-    if (!f) return;
+    if (!f || f.still) return;
     btn.disabled = true;
     try {
       const format = await proxyReady(f.path, () => box.isConnected && asked === mine, (p) => { btn.textContent = `${p}%`; });
@@ -7204,7 +7231,8 @@ function renderMenu(m) {
     requestPreview(gen.id, null, true);
     return;
   }
-  const shown = menuShown(menu);
+  const shown = menuShown(menu), look = S.menuZoom ? menuLook(menu.id, S.zoomAt) : null;
+  S.zoomAt = null;
   let bg = "";
   if (shown.background_video) bg = `<img class="bg" src="${adjustedUrl(shown.background_video, shown.background_adjust, 960, true)}" alt="">`;
   else if (shown.background) bg = `<img class="bg" src="${adjustedUrl(shown.background, shown.background_adjust, 960)}" alt="">`;
@@ -7336,6 +7364,7 @@ function renderMenu(m) {
   m.querySelectorAll("[data-page]").forEach((b) => (b.onclick = () => showPage(menu, Number(b.dataset.page))));
   $("#add-page").onclick = addPage;
   const stage = $("#stage");
+  if (look) lookAgain(look);
   // stacked as the disc draws them: what is in front there is in front here, and is what a press takes (§511)
   const layer = ({ dataset: d }) => (d.thumb !== undefined ? 2 : d.hl !== undefined ? 3 : layerOf(d.kind, menu[KIND_LIST[d.kind]][d.i]));
   [...stage.querySelectorAll(".el, .thumb-pv, .hl-area")].sort((a, b) => layer(a) - layer(b)).forEach((n) => stage.insertBefore(n, stage.querySelector(".guide")));
@@ -7349,7 +7378,7 @@ function renderMenu(m) {
     if (!on) {
       S.element = { kind: "button", i }; S.sels = [S.element]; S.thumbPressed = "words";
       if (S.selectedMedia) { S.selectedMedia = null; renderSidebar(); }
-      stage.focus(); renderInspector();
+      stage.focus({ preventScroll: true }); renderInspector();
     }
     const a0 = { ...menu.buttons[i].highlight_area };
     const grip = ev.target.classList.contains("hl-grip"), x0 = ev.clientX, y0 = ev.clientY;
@@ -7377,7 +7406,7 @@ function renderMenu(m) {
     const n = nodeOf(k), e = els.find((x) => x.kind === k.kind && x.i === k.i);
     if (!e) return undefined;             // (hidden in Layers, or on another page)
     const sized = e.kind === "shape" || e.kind === "image", im = e.image || e.hl ? n.querySelector("img") : null;
-    const bw = sized ? e.w : n.offsetWidth / scale / sx, bh = sized ? e.h : im && picHigh(im, bw) || n.offsetHeight / scale;
+    const bw = sized ? e.w : im ? e.width || 160 : n.offsetWidth / scale / sx, bh = sized ? e.h : im && picHigh(im, bw) || n.offsetHeight / scale;
     return { x: e.x, y: e.y, w: bw, h: bh, size: e.size, whole: !!im };
   };
   const listOf = elementList;
@@ -7425,7 +7454,7 @@ function renderMenu(m) {
     node.addEventListener("pointerdown", (ev) => {
       if (node.isContentEditable) return;      // (typing in it: the caret, not a drag)
       ev.preventDefault();
-      stage.focus();
+      stage.focus({ preventScroll: true });      // (zoomed in, it was scrolled away under the pointer; §511)
       // (a thumbnail and a drawn highlight are their button's: pressing either chooses the button; §483)
       const onPic = node.dataset.thumb !== undefined, own = node.dataset.thumb ?? node.dataset.hl;
       const k = own !== undefined ? { kind: "button", i: Number(own) } : { kind: node.dataset.kind, i: Number(node.dataset.i) };
@@ -7580,8 +7609,8 @@ function renderMenu(m) {
           // (the width or type size it gets, and the place that goes with it: the opposite corner stays)
           const now = one.kind === "button" && (one.image || one.hl) ? one.width || 160 : one.size;
           let v = Math.max(8, Math.round(now * b.w / b0.w)), w, hh;
-          const im = bx.whole && node.querySelector("img"), box = () => { w = b0.w * v / now; hh = im && picHigh(im, v) || b0.h * v / now; it.x = put(b0.x, b0.w, sxDir, midX, w); it.y = put(b0.y, b0.h, syDir, midY, hh); };
-          for (box(); v > now && (it.x + w > 720 || it.y + hh > H); box()) v--;
+          const im = bx.whole && node.querySelector("img"), fit = () => { w = b0.w * v / now; hh = im && picHigh(im, v) || b0.h * v / now; it.x = put(b0.x, b0.w, sxDir, midX, w); it.y = put(b0.y, b0.h, syDir, midY, hh); };
+          for (fit(); v > now && (it.x + w > 720 || it.y + hh > H); fit()) v--;
           if (bx.whole) { it.width = v; return; }
           it.size = Math.min(576, v);
           const side = one.vertical ? "height" : "width";      // (its box as wide as it was pulled: the lines break where they did)
@@ -7629,6 +7658,7 @@ function renderMenu(m) {
     if ((S.tool || "select") === "zoom") {
       const steps = [0.5, 1, 1.5, 2, 3], cur = S.menuZoom || scale;
       S.menuZoom = ev.altKey ? (steps.filter((z) => z < cur - 0.01).pop() || 0.5) : (steps.find((z) => z > cur + 0.01) || 3);
+      S.zoomAt = ev;                        // (the place pressed stays under the pointer; §511)
       renderMain();
       return;
     }
@@ -7717,6 +7747,40 @@ function renderMenu(m) {
   stage.classList.toggle("tool-rotate", tool === "rotate");
   checkOverlaps(stage, menu, scale, sx);
 }
+// The place of a zoomed menu that is looked at (the one pressed with the zoom tool, else the middle of what
+// is seen): where on the screen it is and what part of the menu, so that it is there again when the menu is
+// drawn anew (it went back to the upper left corner each time; §511)
+function menuLook(id, ev) {
+  const st = $("#main #stage");
+  if (!st || S.stageOps?.menu !== id) return null;
+  const r = st.getBoundingClientRect(), v = st.parentElement.getBoundingClientRect(), m = $("#main").getBoundingClientRect();
+  const x = ev ? ev.clientX : (Math.max(v.left, m.left) + Math.min(v.right, m.right)) / 2, y = ev ? ev.clientY : (Math.max(v.top, m.top) + Math.min(v.bottom, m.bottom)) / 2;
+  return { x, y, fx: (x - r.left) / r.width, fy: (y - r.top) / r.height };
+}
+function lookAgain({ x, y, fx, fy }) {
+  const st = $("#stage");
+  for (let p = st.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p), r = st.getBoundingClientRect();
+    if (/auto|scroll/.test(o.overflowX)) p.scrollLeft += r.left + fx * r.width - x;
+    if (/auto|scroll/.test(o.overflowY)) p.scrollTop += r.top + fy * r.height - y;
+  }
+}
+// what is seen of an object on the stage: a button that is only a thumbnail, by that
+const stageNode = (k) => document.querySelector(`#stage .el[data-kind="${k.kind}"][data-i="${k.i}"]:not(.bare)`) || (k.kind === "button" ? document.querySelector(`#stage .thumb-pv[data-thumb="${k.i}"]`) : null);
+// Something on the menu pressed while a field, or words on the menu, are being typed: they end first, and
+// as what was typed draws the menu anew, the press goes on to the same thing as it is drawn now (the drag
+// did nothing the first time, a pulled size was lost, and a guide left the words open; §511)
+$("#main").addEventListener("pointerdown", (ev) => {
+  const n = ev.target, a = document.activeElement;
+  if (!n.closest?.("#stage")) return;
+  if (n.isConnected && a && !a.contains(n) && (a.isContentEditable || a.matches(TYPED))) a.blur();
+  if (n.isConnected) return;
+  ev.stopPropagation(); ev.preventDefault();
+  const name = (x) => "." + [...x.classList].filter((c) => /^(el|thumb-pv|hl-area|hl-grip|rz|thumb|rz-h|uguide|routing)$/.test(c)).join(".") + Object.entries(x.dataset).map(([k, v]) => `[data-${k}="${v}"]`).join("");
+  const part = n.closest(".rz-h, .hl-grip, .el, .thumb-pv, .hl-area, .uguide, .routing"), of = part?.matches(".rz-h, .hl-grip") ? part.parentElement : null;
+  const now = part ? [...document.querySelectorAll(`#stage ${of ? name(of) + " " : ""}${name(part)}`)].find((x) => !of || x.parentElement.classList.contains("thumb") === of.classList.contains("thumb")) : $("#stage");
+  now?.dispatchEvent(new PointerEvent("pointerdown", ev));
+}, true);
 // -- rotate and flip --------------------------------------------------------------
 // An object's rotation (degrees clockwise about its centre) and flip (made
 // first) as the project keeps them; the stage shows them with a CSS
@@ -7853,6 +7917,8 @@ function bindAnimate(el, find) {
   })));
 }
 function transformHtml(it, kind) {
+  // (only a thumbnail: nothing of it turns. An angle an older version left there can still be taken away; §511)
+  if (kind === "button" && it.thumbnail && !it.label && !it.image && !it.rotate && !it.flip) return `<h3>${t("transform")}</h3><div class="hint">${esc(t("thumb_no_turn"))}</div>`;
   return `<h3>${t("transform")}</h3><div class="grid2" data-nobind>
     <label class="field"><span>${t("rotation")}</span><input type="number" id="tf-rot" min="-360" max="360" step="1" value="${Number(it.rotate) || 0}"></label>
     <label class="field"><span>${t("flip")}</span>${selectHtml("tf-flip", [["__none__", t("flip_none")], ["horizontal", t("flip_horizontal")], ["vertical", t("flip_vertical")], ["both", t("flip_both")]], it.flip || "__none__", 'id="tf-flip"')}</label>
@@ -8043,23 +8109,32 @@ function pickMenuPicture() {
     <div class="lib-grid">${imgs.map((x) => `<button class="lib-item" data-pic="${esc(x)}"><img src="${imgUrl("file", { path: x })}" alt=""><span>${esc(x.replace(/^media\//, ""))}</span></button>`).join("")}</div>`);
   document.querySelectorAll("[data-pic]").forEach((b) => (b.onclick = () => { closeModal(); placeMenuPicture(b.dataset.pic); }));
 }
-function placeMenuPicture(path, at) {      // (at: {x, y} on the 720-wide grid, else centred)
+function placeMenuPicture(path, at) { placeMenuPictures([{ path, at }]); }      // (at: {x, y} on the 720-wide grid, else centred)
+// (several dropped together: all of them, and chosen together; one Undo; §511)
+function placeMenuPictures(list) {
   const menu = curMenu();
   if (!menu) return;
-  const H = discH(), sx = displayW() / 720, im = new Image();
-  im.onload = () => {
-    let w = im.naturalWidth / sx, h = im.naturalHeight;
-    const k = Math.min(1, 360 / w, (H / 2) / h);
-    w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k));
-    commit((p) => {
-      const mm = p.menus.find((x) => x.id === menu.id);
+  const H = discH(), sx = displayW() / 720;
+  Promise.all(list.map(({ path, at }) => new Promise((done) => {
+    const im = new Image();
+    im.onload = () => {
+      let w = im.naturalWidth / sx, h = im.naturalHeight;
+      const k = Math.min(1, 360 / w, (H / 2) / h);
+      w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k));
       const x = at ? Math.max(0, Math.min(720 - w, Math.round(at.x - w / 2))) : Math.round((720 - w) / 2);
       const y = at ? Math.max(0, Math.min(H - h, Math.round(at.y - h / 2))) : Math.round((H - h) / 2);
-      (mm.images = mm.images || []).push({ file: path, x, y, w, h, ...newOnPage(menu) });
-      S.element = { kind: "image", i: mm.images.length - 1 }; S.sels = [S.element];
+      done({ file: path, x, y, w, h, ...newOnPage(menu) });
+    };
+    im.onerror = () => done(null);
+    im.src = imgUrl("file", { path });
+  }))).then((all) => {
+    const got = all.filter(Boolean);
+    if (got.length) commit((p) => {
+      const mm = p.menus.find((x) => x.id === menu.id);
+      S.sels = got.map((x) => ({ kind: "image", i: (mm.images = mm.images || []).push(x) - 1 }));
+      S.element = S.sels[S.sels.length - 1];
     });
-  };
-  im.src = imgUrl("file", { path });
+  });
 }
 // keyboard editing on the menu stage: arrows nudge (Shift: 10 px), Delete,
 // Cmd/Ctrl+D duplicate, Cmd/Ctrl+C / V copy and paste
@@ -8128,6 +8203,7 @@ function copyElements() {
   if (!menu || !hasElements()) return false;
   const sels = S.sels?.length ? S.sels : [S.element];
   S.clip = sels.map((k) => ({ kind: k.kind, it: JSON.parse(JSON.stringify(elementList(menu, k.kind)[k.i])) }));
+  S.clip.paged = pagesOf(menu) > 1; S.clip.boxes = sels.map((k) => S.stageOps?.box(k)); S.clip.pasted = {};
   return true;
 }
 function duplicateElements(fromClipboard) {
@@ -8136,16 +8212,19 @@ function duplicateElements(fromClipboard) {
   const sels = S.sels?.length ? S.sels : S.element ? [S.element] : [];
   const src = fromClipboard ? S.clip : sels.map((k) => ({ kind: k.kind, it: elementList(menu, k.kind)[k.i] }));
   if (!src?.length) return false;
-  const H = discH();
+  // (a little beside what was copied, pasted again a little further on, as Duplicate does: the second lay
+  // exactly on the first; what is seen of it stays on the menu; §511)
+  const again = pageId(menu), n = 12 * (fromClipboard ? (S.clip.pasted[again] = (S.clip.pasted[again] || 0) + 1) : 1);
   commit((p) => {
     const mm = p.menus.find((x) => x.id === menu.id), added = [];
-    for (const { kind, it } of src) {
-      const c = JSON.parse(JSON.stringify(it));
-      const ox = c.x, oy = c.y;
-      c.x = Math.min(719, c.x + 12); c.y = Math.min(H - 1, c.y + 12);
+    for (const [j, { kind, it }] of src.entries()) {
+      const c = JSON.parse(JSON.stringify(it)), b = fromClipboard ? S.clip.boxes[j] : S.stageOps?.box(sels[j]);
+      const ox = c.x, oy = c.y, on = withinFrame(c, n, n, "", b), [dx, dy] = on[0] || on[1] ? on : withinFrame(c, -n, -n, "", b);
+      c.x += dx; c.y += dy;
       moveArea(c, ox, oy);
       if (kind === "button") { c.id = uniqueId(c.id.replace(/\d+$/, "") || "button", mm.buttons.map((b) => b.id)); delete c.nav; }
-      if (pagesOf(mm) < 2) delete c.page; else if (c.page) c.page = curPage(menu);   // (pasted on the page shown)
+      // (pasted on the page shown, from a menu of one page too; what was on every page stays so; §84, §511)
+      if (pagesOf(mm) < 2) delete c.page; else if (c.page || (fromClipboard && !S.clip.paged)) c.page = curPage(menu);
       const l = elementList(mm, kind); l.push(c); added.push({ kind, i: l.length - 1 });
     }
     S.sels = added; S.element = added[added.length - 1];
@@ -8304,7 +8383,7 @@ function renderMenuInspector(el) {
     // the lettering of every text and text button selected, in one step (#232, §338)
     const lettered = S.sels.filter((x) => { const it = (menu[KIND_LIST[x.kind]] || [])[x.i]; return it && (x.kind === "text" || (x.kind === "button" && !it.image)); });
     const its = lettered.map((x) => menu[KIND_LIST[x.kind]][x.i]);
-    const same = (k) => (its.every((it) => (it[k] ?? null) === (its[0][k] ?? null)) ? its[0][k] : undefined);
+    const same = (k) => (its.length && its.every((it) => (it[k] ?? null) === (its[0][k] ?? null)) ? its[0][k] : undefined);
     const fonts = [["__none__", t("disc_font")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])];
     const size = same("size"), color = same("color"), font = same("font");
     el.innerHTML = `<h2>${esc(t("n_selected", { n: S.sels.length }))}</h2><div class="hint">${esc(t("multi_hint"))}</div>
@@ -8399,7 +8478,7 @@ function renderMenuInspector(el) {
     const numbered = menu.buttons.map((b, i) => [b, i]).filter(([b]) => onPage(menu, b));
     const isImage = sel.kind === "button" && it.image;
     el.innerHTML = `<h2>${sel.kind === "button" ? t("button") : t("text")}</h2>
-      ${sel.kind === "button" ? `<label class="field"><span>${t("text")}</span><textarea data-k="label" id="label-body" rows="${Math.min(4, Math.max(1, String(it.label ?? "").split("\n").length))}" title="${esc(t("label_lines"))}">${esc(it.label ?? "")}</textarea></label>
+      ${sel.kind === "button" ? `<label class="field"><span>${t("text")}</span><textarea data-k="label" id="label-body" rows="${Math.min(4, Math.max(1, String(it.label ?? "").split("\n").length))}" title="${esc(t(it.thumbnail ? "label_lines" : "label_one_line"))}">${esc(it.label ?? "")}</textarea></label>
         ${nameOfferHtml(menu, it)}
         <label class="field"><span>${t("action")} ${whipHtml("action")}</span>${selectHtml("action", actionOptions(), it.action)}${it.action === "stop" ? `<div class="hint warn" id="link-none">${esc(t("link_none"))}</div>` : ""}</label>
         ${/^(title|chapter):/.test(it.action || "") ? `<label class="field"><span>${t("override")}</span>${selectHtml("override", [["__none__", t("override_none")], ...actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true, allowScripts: false })], it.override || "__none__")}<div class="hint">${esc(t("override_hint"))}</div></label>` : ""}
@@ -8563,7 +8642,11 @@ function renderMenuInspector(el) {
         } else { delete o[k]; delete o[nk]; }
       }
     });
-    el.querySelectorAll("#st-outline, #st-outline-c, #st-outline-w, #st-shadow, #st-shadow-c, #st-shadow-o").forEach((x) => (x.onchange = style));
+    // (a colour or a size chosen turns it on, as with a button's colours: it went back unsaid; §470, §511)
+    el.querySelectorAll("#st-outline, #st-outline-c, #st-outline-w, #st-shadow, #st-shadow-c, #st-shadow-o").forEach((x) => (x.onchange = () => {
+      if (/-[cwo]$/.test(x.id) && x.value !== "") $("#" + x.id.slice(0, -2)).checked = true;
+      style();
+    }));
     // bold / italic (the faces the family has), letter spacing, kerning
     const face = () => commit((p) => {
       const o = (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i];
@@ -8922,18 +9005,30 @@ window.addEventListener("drop", (e) => {
   const stage = S.sel.view === "menu" && document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.id === "stage"), at = S.sel.id;
   uploadFiles(files).then((paths) => {
     if (!stage || S.sel.view !== "menu" || S.sel.id !== at) return;
-    const gen = generatedMenus().find((g) => g.id === at), kinds = new Set();
+    const gen = generatedMenus().find((g) => g.id === at), kinds = new Set(), pics = [], from = S.undo.length;
+    let left = 0, videos = 0;
     for (const path of paths) {
       const kind = S.media.find((m) => m.path === path)?.kind;
-      if (kinds.has(kind) || !["image", "audio", "video"].includes(kind)) continue;      // (one of each)
+      if (!["image", "audio", "video"].includes(kind)) continue;
+      // (a menu has one sound and, with Alt, one background, and so has a chapter menu the app makes: the
+      // first is used and that is said. Of pictures and videos put on a menu each is used; §511)
+      if (kinds.has(kind) && (gen || e.altKey || kind === "audio")) { left++; continue; }
+      const first = !kinds.has(kind), st = $("#stage"), r = st?.getBoundingClientRect(), H = discH();
       kinds.add(kind);
       if (gen) dropOnChapterMenu(gen, path);
-      else if ($("#stage")) {
+      else if (kind === "image" && !e.altKey && r) pics.push({ path, at: { x: Math.round((e.clientX - r.left) * 720 / r.width) + 24 * pics.length, y: Math.round((e.clientY - r.top) * H / r.height) + 24 * pics.length } });
+      else if (r) {
         const give = new DataTransfer(); give.setData(MEDIA_TYPE, path);
-        const under = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.closest?.("#stage")) || $("#stage");
-        under.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: give, clientX: e.clientX, clientY: e.clientY, altKey: e.altKey }));
+        // (the buttons of several videos one under another, in the next column when the menu is full; the
+        // first links the button it is dropped on)
+        const y = (e.clientY - r.top) * H / r.height + 40 * (first ? 0 : kind === "video" ? ++videos : 0), col = first ? 0 : Math.floor(y / (H - 40));
+        const under = first && document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.closest?.("#stage")) || st;
+        under.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: give, clientX: e.clientX + 200 * col * r.width / 720, clientY: first ? e.clientY : r.top + (y - col * (H - 40)) * r.height / H, altKey: e.altKey }));
       }
     }
+    if (S.undo.length > from + 1) S.undo.length = from + 1;      // (one drop, one Undo)
+    if (pics.length) placeMenuPictures(pics);
+    if (left) sayNote(t("drop_one"));
   });
 });
 
@@ -9757,6 +9852,7 @@ function renderLayers() {
       S.sels = !addsToSelection(e) ? [key] : out ? others : [...others, key];
       S.element = out ? S.sels.at(-1) || null : key; S.selectedMedia = null;
       renderMain(); renderInspector();
+      if (!out) stageNode(key)?.scrollIntoView({ block: "nearest", inline: "nearest" });      // (the menu zoomed in: brought into view; §511)
     };
     r.querySelectorAll("[data-lmove]").forEach((b) => (b.onclick = () => {
       const j = step(k, i, Number(b.dataset.lmove));
@@ -10620,7 +10716,7 @@ function linkEffects(change, own = []) {
     if (!was) continue;
     for (const b of m.buttons || []) {
       const o = (was.buttons || []).find((y) => y.id === b.id);
-      if (o && (o.action !== b.action || (o.override || null) !== (b.override || null))) links.push(t("nl_fx_button", { menu: m.name || m.id, button: buttonName(b) }));
+      if (o && (o.action !== b.action || (o.override || null) !== (b.override || null))) links.push(t("nl_fx_button", { menu: m.name || m.id, button: buttonName(o) }));
     }
     if ((was.end_action || null) !== (m.end_action || null)) links.push(t("fx_end_of", { x: q(m.name || m.id) }));
   }
@@ -11788,6 +11884,8 @@ function dropShadowBox() {
     ${row("shadow", "#000000", "shadow_offset", 3, "shadow_offset")}${row("outline", "#000000", "outline_width", 2, "outline_width")}
     <div class="hint">${esc(t("style_hint"))}</div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="ds-ok" class="primary">OK</button></div>`);
+  for (const [k, w] of [["shadow", "shadow_offset"], ["outline", "outline_width"]])
+    for (const x of [$(`#ds-${k}`), $(`#ds-${w}`)]) x.onchange = () => { if (x.value !== "") $(`#ds-${k}-on`).checked = true; };      // (as in Properties; §511)
   $("#ds-ok").onclick = () => {
     const v = (id) => $(id).value, on = (id) => $(id).checked;
     closeModal();
@@ -12119,16 +12217,17 @@ function setPosterFrame() {
 // the file and time inside it shown at the playhead (for clips: the clip there)
 function frameSource() {
   const ti = curTitle();
-  return ti ? frameAt(ti, S.playhead[ti.id] || 0) : null;
+  const f = ti ? frameAt(ti, S.playhead[ti.id] || 0) : null;
+  return f?.still ? null : f;             // (a still picture among the clips is a file already)
 }
 // the file, and the time inside it, that a title shows at `now`
 function frameAt(ti, now) {
   if (!ti.clips) return ti.source && mediaOf("video").includes(ti.source) ? { path: ti.source, t: now } : null;
-  const join = clipJoinNow(ti);
+  const join = clipLayout(ti);
   if (!join) return null;
   for (const [i, c] of ti.clips.entries()) {
     const j = join.clips[i];
-    if (now < j.start + j.duration || i === ti.clips.length - 1) return isStill(c) ? null : { path: c.source, t: (c.in != null ? parseTime(c.in) : 0) + Math.max(0, now - j.start) };
+    if (now < j.start + j.duration || i === ti.clips.length - 1) return isStill(c) ? { path: c.source, t: 0, still: true } : { path: c.source, t: (c.in != null ? parseTime(c.in) : 0) + Math.max(0, now - j.start) };
   }
   return null;
 }
@@ -13209,7 +13308,7 @@ function showRight(tab) { S.rightTab = tab; S.activeFrame = "layers"; renderLaye
 // the length of a title as the app knows it (joined clips or the probed file)
 function titleLength(ti) {
   if (!ti) return 0;
-  if (ti.clips) { const j = clipJoinNow(ti); return j ? j.duration : 0; }
+  if (ti.clips) return clipLayout(ti)?.duration || 0;
   return S.probes[ti.source]?.duration || 0;
 }
 // the chapter markers in a title's source file(s), on the title's timeline
@@ -14289,7 +14388,7 @@ function contextKeys(e) {
   if (a?.closest?.(".popup")) return false;
   let target = a?.closest?.(PROJECT_ROWS) || a?.closest?.("[data-spot], .chapter-list li") || null;
   if (!target && S.activeFrame === "left") target = chosenRow([...$("#sidebar").querySelectorAll(PROJECT_ROWS)]);
-  if (!target && S.sel.view === "menu" && S.element) target = document.querySelector(`.stage .el[data-kind="${S.element.kind}"][data-i="${S.element.i}"]`);
+  if (!target && S.sel.view === "menu" && S.element) target = stageNode(S.element);
   const items = target && contextItems(target);
   e.preventDefault();             // (Shift+F10 is the browser's own context menu otherwise)
   if (!items) return true;
@@ -14316,13 +14415,15 @@ document.addEventListener("contextmenu", (ev) => {
   // ⌘-Control-click on a Mac, Ctrl + right click elsewhere: the objects under the pointer, to
   // pick one that is covered (the classic apps' "Show menu layers")
   if ((IS_MAC ? ev.metaKey && ev.ctrlKey : ev.ctrlKey) && ev.target.closest?.(".stage")) {
-    const under = document.elementsFromPoint(ev.clientX, ev.clientY).filter((n) => n.matches?.(".stage .el[data-kind]"));
+    // (a thumbnail and a drawn highlight are their button, listed once; §511)
+    const under = [...new Map(document.elementsFromPoint(ev.clientX, ev.clientY).map((n) => n.closest?.(".stage .el[data-kind], .stage .thumb-pv, .stage .hl-area")).filter(Boolean)
+      .map((n) => ({ kind: n.dataset.kind || "button", i: Number(n.dataset.i ?? n.dataset.thumb ?? n.dataset.hl) })).map((k) => [k.kind + k.i, k])).values()];
     const mm = curMenu();
     if (under.length && mm) {
       ev.preventDefault();
       const name = (k, it) => ({ button: k.kind === "button" ? buttonName(it) : "", text: it.text, image: (it.file || "").replace(/^media\//, ""), shape: `${t("rectangle")} ${k.i + 1}` }[k.kind]);
-      openPopup(ev.clientX, ev.clientY, under.map((n) => {
-        const k = { kind: n.dataset.kind, i: Number(n.dataset.i) }, it = elementList(mm, k.kind)[k.i];
+      openPopup(ev.clientX, ev.clientY, under.map((k) => {
+        const it = elementList(mm, k.kind)[k.i];
         return { label: name(k, it), run: () => { S.element = k; S.sels = [k]; renderMain(); renderInspector(); } };
       }));
       return;
