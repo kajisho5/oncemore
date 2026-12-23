@@ -121,10 +121,10 @@ class LongNamesInTheApp(_Sample):
                         self.assertEqual(m["metaTitle"].split("\n")[0], name)
                         # (and so is every text that can be pressed and is cut; §470)
                         self.assertEqual(page.evaluate(CUT), [])
-                        # the status bar: the menu text off the picture, said
+                        # the status bar: the menu text off the picture, said (in the page's language: §514)
                         page.wait_for_selector("#st-warnings", timeout=120000)
                         page.click("#st-warnings")
-                        page.wait_for_selector(f"#modal-body li:has-text('{OFF}')")
+                        page.wait_for_selector(f"#modal-body li:has-text('{OFF if locale == 'en-US' else '画面からはみ出しています'}')")
                         self.assertEqual(errors, [])
                         page.close()
             browser.close()

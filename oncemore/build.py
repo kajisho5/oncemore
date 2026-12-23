@@ -19,7 +19,7 @@ from ._vendor.vtskit import VtsError
 from ._vendor.vtskit.titleset import VOB_FILE_SECTORS
 from ._vendor.vtskit import __version__ as vtskit_version
 from ._vendor.vtskit import ps as vtskit_ps
-from .errors import Cancelled, OncemoreError, ProjectError, issue
+from .errors import Cancelled, OncemoreError, ProjectError, ToolFailedError, issue
 from .project import (BD_ANGLES, BD_AUDIO_TRACKS, angle_limit, audio_track_limit, button_times,
                       parse_action, retime_thumbs, title_fps)
 from .menu import (MenuBuilder, check_element_fonts, display_width, find_font, link_font,
@@ -105,6 +105,43 @@ def source_notes(t, info, probe, where):
     return out
 
 
+def unreadable(project, probe, angles=True):
+    """An issue for each recording, sound and picture of the project that
+    ffprobe cannot read, at its place: all of them at once, before anything
+    else is said of the media (DECISIONS §514)."""
+    places, told, out = [], set(), []
+    for i, t in enumerate(project.titles):
+        where = f"titles[{i}]"
+        if t.slideshow:
+            own = [(f"{where}.slideshow.audio", a)
+                   for a in t.slideshow.music if t.slideshow.fit_to_audio]
+        elif t.clips:
+            own = [(f"{where}.clips[{j}].source", c.source) for j, c in enumerate(t.clips)]
+        else:
+            own = [(f"{where}.source", t.source)]
+        have = {path for _, path in own} | {t.source}
+        places += own + [(f"{where}.audio_tracks[{j}].source", tr.source)
+                         for j, tr in enumerate(t.audio_tracks) if tr.source not in have]
+        places += [(f"{where}.angles[{j}]", a) for j, a in enumerate(t.angles if angles else [])]
+    for m in project.menus:
+        # (the pages of a menu share its files, which are told once)
+        for what, path in [(".background", m.background), (".audio", m.audio),
+                           (".background_video", m.background_video)] \
+                + [(f" button {b.id!r}.transition", b.transition) for b in m.buttons]:
+            if path and (m.id.partition("~")[0], path) not in told:
+                told.add((m.id.partition("~")[0], path))
+                places.append((f"menu {m.id!r}{what}", path))
+    for where, path in places:
+        try:
+            probe(path)
+        except ToolFailedError as e:
+            if e.code != "cannot_read":
+                raise
+            out.append(issue(where, f"{e.message} (a copy or a recording that was cut off? copy "
+                                    "it again, or use another file)", code=e.code, **e.params))
+    return out
+
+
 def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=False,
             capacity=None):
     """Probe every source and plan the bitrate. Used by validate and build.
@@ -132,6 +169,9 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
         return probes[path]
 
     issues += script_issues(project, bd)
+    unread = unreadable(project, probe, not (bd and not web and (avchd or not BD_ANGLES)))
+    if unread:
+        raise ProjectError("media check failed", issues + unread, code="media_check")
     if not bd:
         for i, pl in enumerate(project.playlists):
             if pl.order != "sequential":
@@ -355,8 +395,13 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                             "params": {"title": t.name or t.id, "file": os.path.basename(path)}}
                 warnings.append(w)
         for j, sub in enumerate(t.subtitles):
-            cues[(t.id, j)] = subtitles.shifted(
-                subtitles.load_subtitles(sub.file, project.disc.standard), sub.offset)
+            cues[(t.id, j)] = []
+            try:
+                cues[(t.id, j)] = subtitles.shifted(
+                    subtitles.load_subtitles(sub.file, project.disc.standard), sub.offset)
+            except ProjectError as e:                    # (not a subtitle file it can read; §514)
+                issues.append({"path": f"{where}.subtitles[{j}].file", "message": e.message})
+                continue
             if not cues[(t.id, j)]:
                 warnings.append(f"{where}.subtitles[{j}]: {os.path.basename(sub.file)} has no cues")
         if t.subtitles and not bd:

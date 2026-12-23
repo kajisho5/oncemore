@@ -632,7 +632,7 @@ const I18N = {
     err_no_sound: "There is no sound to measure in the file.",
     err_source_cut_off: "Title “{title}”: {file} is cut off, as when a copy or a download stopped, so its picture ends at {at} and not at {end}.", err_source_cut_off_hint: "Copy the file again, or set where the title ends before the missing part (Start and end).",
     err_title_cut_short: "Title “{title}” was encoded up to {at}, and its file goes on to {end}. The end would be missing on the disc, so the build stopped.", err_title_cut_short_hint: "Build it again. When it stops at the same place, the file cannot be read there: play that place, and export the file again.",
-    err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read.",
+    err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read. The copy or the recording may have stopped before its end: copy the file again, or use another one.",
     err_sound_copied: "The sound is copied as it is (AC-3 copied unchanged, or DTS), so it cannot be moved or made louder.", err_burn_speed: "A burn speed is Max or 1 to 16.", err_cannot_link: "The file cannot be linked here; import it instead (it is copied).", err_no_such_title: "There is no title \"{title}\" in the project.",
     audio_delay: "Sound delay (ms)", audio_gain: "Volume (dB)", loudness: "Loudness", loudness_off: "As recorded", loudness_23: "-23 LUFS (broadcast, discs)", loudness_16: "-16 LUFS (louder, for the web)",
     disc_audio_codec: "Titles' sound", disc_audio_loud: "Titles' loudness", disc_audio_hint: "For every title whose own audio settings leave it out. Sound copied as it is keeps its own; a 5.1 title stays AC-3.", disc_audio_codec_own: "The disc's ({c})", disc_audio_loud_own: "The disc's ({l} LUFS)",
@@ -1417,7 +1417,7 @@ const I18N = {
     err_no_sound: "ファイルに、測れる音声がありません。",
     err_source_cut_off: "タイトル「{title}」：{file} は途中で切れています（コピーやダウンロードが途中で止まったときなど）。映像は {end} までのはずですが、{at} で終わります。", err_source_cut_off_hint: "ファイルをコピーし直すか、「開始と終了」で、足りない部分より前をタイトルの終わりにしてください。",
     err_title_cut_short: "タイトル「{title}」は {at} までしかエンコードされませんでしたが、ファイルは {end} まであります。終わりの部分がディスクに入らないため、ビルドを止めました。", err_title_cut_short_hint: "もう一度ビルドしてください。同じ所で止まるなら、ファイルのその部分を読み取れません。そこを再生して確かめ、書き出し直してください。",
-    err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。",
+    err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。コピーや録画が途中で止まったファイルかもしれません。もう一度コピーするか、別のファイルを使ってください。",
     err_sound_copied: "音声をそのままコピーするので（「AC-3 をそのままコピー」または DTS）、ずらしたり音量を変えたりできません。", err_burn_speed: "書き込み速度は「最大」か 1〜16 です。", err_cannot_link: "このファイルはリンクできません。読み込んでください（コピーされます）。", err_no_such_title: "プロジェクトにタイトル「{title}」はありません。",
     audio_delay: "音声のずれ（ミリ秒）", audio_gain: "音量（dB）", loudness: "ラウドネス", loudness_off: "録音のまま", loudness_23: "-23 LUFS（放送・ディスク向け）", loudness_16: "-16 LUFS（大きめ、Web 向け）",
     disc_audio_codec: "タイトルの音声形式", disc_audio_loud: "タイトルのラウドネス", disc_audio_hint: "タイトル側で指定していないすべてのタイトルに使います。そのままコピーする音声は元のまま、5.1ch のタイトルは AC-3 のままです。", disc_audio_codec_own: "ディスクの設定（{c}）", disc_audio_loud_own: "ディスクの設定（{l} LUFS）",
@@ -1966,11 +1966,20 @@ const FIELD_LABELS = { transcode: "no_transcode", captions: "captions", slidesho
   dither: "dither", loudness: "loudness", gain_db: "audio_gain", delay_ms: "audio_delay", lang: "language", stream: "stream", page: "pages", pages: "pages", nav: "nav", override: "override",
   transition: "transition", transition_effect: "transition_effect", transition_duration: "transition_duration", highlight: "highlight_style", highlight_area: "highlight_style",
   button_offset: "button_offset", buttons_at_loop: "buttons_at_loop", return_to: "return_to", remote_menu: "menu_key", chapter_menu: "chapter_menu", auto_chapter_menu: "chapter_menu", rom_files: "rom_files" };
+// a button the engine names by its menu, or by its transition's file, as the project lists it
+function asListed(path) {
+  const s = String(path || ""), at = /^menu '([^']*)' button '([^']*)'/.exec(s), file = /^transition '([^']*)'$/.exec(s);
+  if (at || file) for (const m of P()?.menus || []) for (const [j, b] of (m.buttons || []).entries()) {
+    if (at && m.id === menuId(at[1]) && b.id === at[2]) return `menu '${at[1]}'.buttons[${j}]${s.slice(at[0].length)}`;
+    if (file && b.transition?.split("/").pop() === file[1]) return `menu '${m.id}'.buttons[${j}].transition`;
+  }
+  return s;
+}
 function pathText(path) {
   if (!path) return "";
   const p = P() || {}, parts = [];
   const byId = (list, id) => (list || []).find((x) => x.id === id);
-  let s = String(path), m, owner = null;
+  let s = asListed(path), m, owner = null;
   if ((m = /^titles\[(\d+)\]/.exec(s))) { owner = p.titles?.[+m[1]]; parts.push(t("err_at_title", { x: owner?.name || owner?.id || +m[1] + 1 })); }
   else if ((m = /^title:(.+)$/.exec(s))) { const x = byId(p.titles, m[1]); parts.push(t("err_at_title", { x: x?.name || m[1] })); }
   else if ((m = /^menus\[(\d+)\]/.exec(s))) { owner = p.menus?.[+m[1]]; parts.push(t("err_at_menu", { x: owner?.id || +m[1] + 1 })); }
@@ -3263,7 +3272,8 @@ function idProblem(nid, current, taken) {
 }
 function showIssues(issues, title) {
   issues = inOne(issues);
-  const have = new Set(S.media.map((m) => m.path)), missing = P() ? [...assetRefs().keys()].filter((r) => !have.has(r)) : [];
+  const have = new Set(S.media.map((m) => m.path)), unread = issues.filter((i) => i.code === "cannot_read").map((i) => i.params?.file);
+  const missing = P() ? [...assetRefs().keys()].filter((r) => !have.has(r) || unread.includes(r.split("/").pop())) : [];
   // chapters after the end (a shorter video put in): one line a title, with
   // what to do about them (§459)
   const past = new Map();
@@ -3886,7 +3896,7 @@ const SEEN_STAYS = ["reveal", "press", "frame", "releases"];
 // Where a problem's path (titles[0].source, menus[1].buttons[2], disc.label) is
 // put right: pathPlace, what it is in, or null when it is nowhere in the project
 function pathPlace(path) {
-  const p = P(), s = String(path || ""), at = (list, m, k) => (m[1] !== undefined ? (list || [])[+m[1]] : (list || []).find((x) => x.id === m[k]));
+  const p = P(), s = asListed(path), at = (list, m, k) => (m[1] !== undefined ? (list || [])[+m[1]] : (list || []).find((x) => x.id === m[k]));
   let m, x;
   if (!p) return null;
   if ((m = /^titles\[(\d+)\]|^title:([\w-]+)/.exec(s)) && (x = at(p.titles, m, 2))) return { view: "title", id: x.id, rest: s.slice(m[0].length) };

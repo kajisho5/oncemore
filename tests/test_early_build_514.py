@@ -269,8 +269,8 @@ class TestBurn(Page):
             page.fill("#bi-copies", "2")
             page.keyboard.press("Tab")
             page.click("#bi-go")
-            until(page, "document.querySelector('.bi-lane-state').innerText.includes('空のディスクを待っています')")
-            until(page, "document.querySelector('.bi-lane-state').innerText.includes('2 枚書き込みました')")
+            until(page, "document.querySelector('.bi-lane-state')?.innerText.includes('空のディスクを待っています')")
+            until(page, "document.querySelector('.bi-lane-state')?.innerText.includes('2 枚書き込みました')")
             self.assertEqual((len(self.calls()), self.errors), (3, []))
 
 
@@ -414,6 +414,47 @@ class TestSaid(Page):
             self.check(page)
             page.keyboard.press("Escape")
             self.assertIn("問題なし", page.inner_text("#statusbar"))
+            self.assertEqual(self.errors, [])
+
+    def test_a_file_that_cannot_be_read(self):
+        """A recording whose copy stopped, and a subtitle file that is none: each at its place, all at once."""
+        cut, words = os.path.join(self.dir, "media", "途中まで.mp4"), os.path.join(self.dir, "media", "bad.srt")
+        with open(os.path.join(self.dir, "media", "one.mp4"), "rb") as f:
+            whole = f.read()
+        with open(cut, "wb") as f:
+            f.write(whole[:len(whole) // 3])                # (its index is at its end)
+        with open(words, "w", encoding="utf-8") as f:
+            f.write("1\n00:00:01,000 --> soon\nHello\n")
+        reads = "途中まで.mp4 を読み取れません。コピーや録画が途中で止まったファイルかもしれません。"
+        with sync_playwright() as p:
+            page = self.page(p)
+            page.evaluate("""commit((p) => { p.titles[0].subtitles[0].file = 'media/bad.srt'; p.titles[1].clips[1].source = p.titles[3].source = 'media/途中まで.mp4';
+                p.menus[1].background_video = p.menus[0].buttons[0].transition = 'media/途中まで.mp4'; })""")
+            until(page, "S.saveState === 'saved'")
+            told = self.check(page)
+            for place in ("タイトル「Joined」のクリップ 2 の映像", "タイトル「Quiz」の映像", "メニュー「main」のボタン「PLAY」の「リンクトランジション」", "メニュー「second」の背景の動画"):
+                self.assertIn(place + "\n" + reads, told)
+            self.assertIn("問題 4 件", told)
+            self.assertIn("途中まで.mp4 を置き換え", told)                  # (another file in its place)
+            page.locator("#modal-body .path", has_text="PLAY").click()
+            self.assertEqual(page.evaluate("[S.sel, S.element]"), [{"view": "menu", "id": "main"}, {"kind": "button", "i": 0}])
+            # a build says the same, without the program's own lines
+            page.click("[data-lt=build]")
+            page.click("#start")
+            page.locator(".result-err").wait_for(timeout=600_000)
+            told = page.inner_text(".result-err")
+            self.assertIn("タイトル「Quiz」の映像 " + reads, told)
+            for inside in ("moov", "Invalid data", "0x"):
+                self.assertNotIn(inside, told)
+            # the subtitles, once the recordings are there
+            page.evaluate("""commit((p) => { p.titles[1].clips[1].source = p.titles[3].source = 'media/two.mp4';
+                delete p.menus[1].background_video; delete p.menus[0].buttons[0].transition; })""")
+            until(page, "S.saveState === 'saved'")
+            told = self.check(page)
+            self.assertIn("問題 1 件", told)
+            self.assertRegex(told, "タイトル「Concert」の字幕.*\n「bad.srt」")
+            page.locator("#modal-body .path").click()
+            self.assertEqual(page.evaluate("S.sel"), {"view": "title", "id": "t1"})
             self.assertEqual(self.errors, [])
 
     def test_a_picture_that_cannot_be_copied(self):
