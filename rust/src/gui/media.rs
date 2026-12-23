@@ -346,7 +346,12 @@ fn sound_levels(ctx: &mut Ctx) -> Res<()> {
         Some(v) => v,
         None => {
             let v = stoppable(app, &body, || Ok(app.cx().sound_levels(&full, stream)?))?;
-            lock(&app.jobs).levels.push((key, v.clone()));
+            let levels = &mut lock(&app.jobs).levels;
+            // (the last 200 files' are kept: §505)
+            if levels.len() >= 200 {
+                levels.remove(0);
+            }
+            levels.push((key, v.clone()));
             v
         }
     };
@@ -685,7 +690,7 @@ fn range_of(header: &str, size: i64) -> Option<(i64, i64)> {
 }
 
 fn get_proxy(ctx: &mut Ctx) -> Res<()> {
-    use std::io::{Read, Seek, SeekFrom};
+    use std::io::{Seek, SeekFrom};
     let full = resolve(ctx.app, ctx.q("path"))?;
     let fmt = ctx.q("format").unwrap_or("mp4").to_string();
     let (st, out) = ctx.app.proxy_status(&full, &fmt, false)?;
@@ -700,7 +705,7 @@ fn get_proxy(ctx: &mut Ctx) -> Res<()> {
         ctx.send(416, b"", ctype, &[("Content-Range", format!("bytes */{size}"))]);
         return Ok(());
     }
-    let mut left = end - start + 1;
+    let left = end - start + 1;
     let mut h = vec![
         ("Content-Type", ctype.to_string()),
         ("Content-Length", left.to_string()),
@@ -717,14 +722,7 @@ fn get_proxy(ctx: &mut Ctx) -> Res<()> {
     }
     let Ok(mut f) = std::fs::File::open(&out) else { return Ok(()) };
     let _ = f.seek(SeekFrom::Start(start as u64));
-    let mut buf = vec![0u8; 1 << 16];
-    while left > 0 {
-        let want = (left as usize).min(buf.len());
-        match f.read(&mut buf[..want]) {
-            Ok(n) if n > 0 && ctx.conn.write_more(&buf[..n]).is_ok() => left -= n as i64,
-            _ => break, // (the player dropped this range)
-        }
-    }
+    ctx.pieces(&mut f, left.max(0) as u64); // (or the player dropped this range)
     Ok(())
 }
 

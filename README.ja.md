@@ -1551,6 +1551,17 @@ Blu-ray では、ナビゲーション（タイトル、プレイリスト、メ
 
 `.github/workflows/library-updates.yml` が毎日 PyPI を見て、oncemore が持つライブラリに新しいリリースがあれば、それを取り込むドラフトの PR を作り、CI を走らせます。マージするかどうかは人が決めます（同じ一覧は `python tools/vendor.py --outdated` で見られます）。
 
+### アプリが起動するもの・読むもの（開発する人向け）
+
+`tools/count_work.py` は、メニュー 10 個とタイトル 30 本のディスクを作ってアプリで開きます。ffmpeg や ffprobe などの代わりに、数えてから本物に渡すプログラムを置き、操作ごと（開く、編集の後のチェック、メニューのプレビュー、それぞれの表示、モニター、2 回のビルド）に、起動したプログラムの数、変わっていないものについてもう一度起動した数、読んだバイト数、プロセッサの時間、最大のメモリ、ページの要求を表にします（§505）。
+
+```sh
+python tools/count_work.py --engine rust/target/debug/oncemore-core            # 表
+python tools/count_work.py --engine ENGINE --detail --no-build --menus 3 --titles 5   # もう一度したことを名前で
+```
+
+Rust のエンジンは、ファイルについてプログラムが答えたことと、そこから描いた画像を、ファイルが変わるまで覚えています。変わっていないもののためにプログラムがもう一度起動すると、`tests/test_2_speed.py` が失敗します。
+
 ### 参照出力と時間の計測（開発する人向け）
 
 `tools/golden.py` は決まった一組のディスクをビルドし、その中身を `tests/golden/manifest.json` と比べます（§387）。ディスクを変えないはずの変更が、本当に何も変えていないことを示せます。

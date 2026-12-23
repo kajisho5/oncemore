@@ -29,10 +29,7 @@ fn ref_target(store: &str, r: &str) -> Option<String> {
 
 /// _digest(path): the file's SHA-256
 fn digest(path: &str) -> Result<String> {
-    let b = std::fs::read(path).or_else(|e| crate::lpcmfix::os_error(e, path))?;
-    let mut h = Sha256::new();
-    h.update(&b);
-    Ok(h.hex())
+    crate::sha256::file_hex(path).or_else(|e| crate::lpcmfix::os_error(e, path))
 }
 
 /// repr(cues): subtitles.Cue's dataclass repr
