@@ -1414,8 +1414,8 @@ impl<'a, 'h> Encoder<'a, 'h> {
                 let fifo = pypath::join(&tmp, &pypath::basename(&out));
                 if let Some((read, held)) = crate::pipe::fifo(&fifo) {
                     let mut a2 = args[..args.len() - 1].to_vec();
-                    a2.push(fifo);
-                    let r = crate::pipe::run(read, held, &out, what, func, || {
+                    a2.push(fifo.clone());
+                    let r = crate::pipe::run((&fifo, read, held), &out, what, func, || {
                         self.run_ffmpeg(&a2, duration, log, on_progress, cwd, what, None)
                     });
                     pyos::rmtree(&tmp);

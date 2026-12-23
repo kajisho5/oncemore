@@ -197,7 +197,7 @@ class TestTheSetting(unittest.TestCase):
             field.wait_for()
             self.assertEqual((field.input_value(), field.get_attribute("placeholder")), ("", "8"))
             of = page.locator("#inspector label", has=page.locator("[data-k='bluray.end_black']"))
-            self.assertIn("黒い画面", of.inner_text())
+            self.assertIn("動画の最後に足す黒い画面", of.inner_text())     # (not タイトル, which reads as a name)
             # (8 is the default and leaves no key; 0 is none at all)
             for typed, kept in (("0", 0), ("12", 12), ("8", None), ("-3", 0), ("", None)):
                 field.fill(typed)
