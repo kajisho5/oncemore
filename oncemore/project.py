@@ -263,6 +263,17 @@ def source_at(title, time):
     return c.source, c.start + (time - starts[k])
 
 
+def slide_at(title, time):
+    """The picture of a slideshow seen at `time`, as long as the slideshow is
+    not rendered (a menu's preview and the simulator show it; a build renders
+    it first): None once it is, and for any other title (DECISIONS §513)."""
+    show = title.slideshow
+    if not (show and show.slides) or os.path.isfile(title.source or ""):
+        return None
+    k = max((i for i, s in enumerate(show.starts()) if s <= time + 1e-6), default=0)
+    return show.slides[k]
+
+
 def title_fps(title, disc):
     """Frame rate the title is encoded at: 23.976 for soft pulldown, else the disc's."""
     return FILM_FPS if getattr(title, "video_mode", None) == "pulldown" else disc.fps
