@@ -541,7 +541,7 @@ const I18N = {
     why_choose_text: "Click a text on the menu first.", why_choose_label: "Click a button with text on the menu first.", why_is_first: "The disc already starts with this.", why_choose_item: "Choose a title, menu, file or object first.",
     why_choose_three: "Select three or more objects on the menu first (Shift-click).", why_choose_one: "Select one object only.", why_choose_object: "Click an object on the menu first.",
     why_no_sub_file: "Import a subtitle file first (File > Import as).", why_no_subs: "This timeline has no subtitles.", why_not_slideshow: "Not for a slideshow.", why_not_now: "Not for what is chosen now.",
-    why_auto_menu: "This menu is made automatically. To change it, first press “Convert to ordinary menus” in Properties.", why_choose_words: "Click a text or a button on the menu first.",
+    why_auto_menu: "Not for a menu made automatically. To use it here, first press “Convert to ordinary menus” in Properties.", why_choose_words: "Click a text or a button on the menu first.",
     why_no_project: "Open a project first.", why_no_timeline: "Open a timeline first (the Timelines tab).", why_slideshow: "Not for a slideshow, whose chapters are its slides.",
     why_no_recording: "This timeline has no recording yet.", why_clips: "Only for a timeline of one recording, not one made of clips.", why_no_length: "The recording is still being read.",
     why_no_chapters: "This timeline has no chapter points to clear.", why_no_titles: "The project has no timeline yet.", why_no_chaptered: "No timeline has chapter points yet.", why_join: "Choose two or more videos in the Project panel first: Cmd-click (Ctrl-click) each, in the order they are to play.",
@@ -1327,7 +1327,7 @@ const I18N = {
     why_choose_text: "先にメニューの上のテキストをクリックしてください。", why_choose_label: "先にメニューの上の、文字のあるボタンをクリックしてください。", why_is_first: "すでに、ディスクの最初に再生されます。", why_choose_item: "先にタイトル・メニュー・ファイルなどを選んでください。",
     why_choose_three: "先にメニューの上のものを 3 つ以上選んでください（Shift＋クリック）。", why_choose_one: "1 つだけ選んでください。", why_choose_object: "先にメニューの上のものをクリックしてください。",
     why_no_sub_file: "先に字幕ファイルを読み込んでください（ファイル › 読み込み）。", why_no_subs: "このタイムラインには字幕がありません。", why_not_slideshow: "スライドショーには使えません。", why_not_now: "今選んでいるものには使えません。",
-    why_auto_menu: "このメニューは自動で作られています。変えるには、先にプロパティの「通常のメニューに変換」を押してください。", why_choose_words: "先にメニューの上のテキストかボタンをクリックしてください。",
+    why_auto_menu: "自動で作られたメニューでは使えません。使うには、先にプロパティの「通常のメニューに変換」を押してください。", why_choose_words: "先にメニューの上のテキストかボタンをクリックしてください。",
     why_no_project: "先にプロジェクトを開いてください。", why_no_timeline: "先にタイムラインを開いてください（「タイムライン」タブ）。", why_slideshow: "スライドショーでは使えません（スライドがそのままチャプターになります）。",
     why_no_recording: "このタイムラインにはまだ動画がありません。", why_clips: "1 本の動画でできたタイムラインでのみ使えます（クリップをつないだものは対象外です）。", why_no_length: "動画を読み込んでいる途中です。",
     why_no_chapters: "このタイムラインには消去するチャプターポイントがありません。", why_no_titles: "プロジェクトにまだタイムラインがありません。", why_no_chaptered: "チャプターポイントのあるタイムラインがまだありません。", why_join: "先にプロジェクトパネルで動画を 2 つ以上選んでください（Cmd／Ctrl を押しながら、再生する順にクリック）。",
@@ -3217,7 +3217,6 @@ function renderSidebar() {
   // when the durations come in; §393)
   morphInto(sb, `
     <div class="proj-preview nav-item ${v.view === "disc" && !prev ? "active" : ""}" data-view="disc" data-id="" title="${esc(t("prop_disc"))}">
-      <span class="disclose" aria-hidden="true">▾</span>
       <div class="thumb" ${sel && !prev ? seen("play", "play") : ""}>${thumbPath ? `<img src="${thumbPath}" alt="">` : `<div class="ph">${ICONS.disc}</div>`}${sel && !prev ? `<span class="tplay" aria-hidden="true">${ICONS.play}</span>` : ""}</div>
       <div class="info"><b ${prev ? "" : seen(sel ? "name" : v.view === "menu" ? "menuid" : v.view === "playlist" ? "listname" : "disc", v.view === "disc" ? "seen_disc" : "seen_name", "", name)}>${esc(name)}</b><span>${esc(prev ? t("kind_" + prev.kind) : t(v.view === "title" ? "type_timeline" : v.view === "menu" ? "menu" : v.view === "playlist" ? "playlist" : "disc"))}${dims ? ", " + dims : ""}</span>
       <span>${esc(durOf || t("n_items", { n: count }))}</span></div></div>
@@ -3234,7 +3233,7 @@ function renderSidebar() {
       <button class="ficon" id="add-menu" title="${esc(t("add_menu_short"))}">${ICONS.menu}</button>
       <button class="ficon" id="add-playlist" title="${esc(t("add_playlist_short"))}">${ICONS.playlist}</button>
       <span class="spacer"></span>
-      <button class="ficon" id="trash" title="${esc(t(prev ? "remove_media" : "delete_item"))}" ${prev || (LISTS[v.view] && v.id && editing()) ? "" : "disabled"}>${ICONS.trash}</button>
+      <button class="ficon" id="trash" ${prev || (LISTS[v.view] && v.id && editing()) ? `title="${esc(t(prev ? "remove_media" : "delete_item"))}"` : `disabled title="${esc(cmdWhy({ id: "delete", disabled: true }))}"`}>${ICONS.trash}</button>
     </div>`);
   sb.querySelectorAll(".nav-item").forEach((el) => (el.onclick = () => (el.dataset.view === "settings" ? select("disc") : select(el.dataset.view, el.dataset.id))));
   rovingRows(sb, rowFocused);
@@ -9506,7 +9505,7 @@ function renderCenterHead() {
   const mn = S.lastMenu && ((P().menus || []).some((x) => x.id === S.lastMenu) || generatedMenus().some((g) => g.id === S.lastMenu)) ? S.lastMenu : null;
   const pl = S.lastPlaylist && (P().playlists || []).some((x) => x.id === S.lastPlaylist) ? S.lastPlaylist : null;
   const cur = v === "menu" ? "menu" : v === "flow" ? "flow" : v === "playlist" ? "playlist" : "monitor";
-  const tab = (k, label, attrs) => `<button class="tab vtab ${cur === k ? "active" : ""}" ${attrs}>${esc(label)}</button>`;
+  const tab = (k, label, attrs) => `<button class="tab vtab ${cur === k ? "active" : ""}" title="${esc(label)}" ${attrs}>${esc(label)}</button>`;
   h.innerHTML = `<span class="grip" aria-hidden="true"></span><div class="tabs">
     ${tab("monitor", ti ? `${t("monitor")}` : t("monitor"), 'data-ctab="monitor"')}
     ${tab("menu", mn ? `${t("menu")}: ${mn}` : t(allMenuIds().length ? "menu_none_open" : "no_menus"), `data-ctab="menu" ${allMenuIds().length ? "" : "disabled"}`)}
@@ -11621,9 +11620,10 @@ async function romFilesBox() {
       $("#fb-err").textContent = ""; $("#fb-up").disabled = !r.parent; $("#fb-up").onclick = () => show(r.parent); $("#fb-home").onclick = () => show(r.home);
       const tick = (n) => `<input type="checkbox" data-rom="${esc(at + n)}" aria-label="${esc(n)}">`, files = r.files.filter((f) => at || f.name !== "project.oncemore.json");
       box.innerHTML = r.dirs.map((d) => `<div class="fb-row">${own.includes(d.name) ? "" : tick(d.name + "/")}<button class="fb-item" data-dir="${esc(d.name)}">▸ ${esc(d.name)}</button></div>`).join("")
-        + files.map((f) => `<label class="fb-row">${tick(f.name)}<span class="fb-item">${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></span></label>`).join("")
+        + files.map((f) => `<div class="fb-row">${tick(f.name)}<button class="fb-item" data-file>${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button></div>`).join("")
         || `<div class="hint">${esc(t("fb_empty"))}</div>`;
       box.querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => show(base + b.dataset.dir)));
+      box.querySelectorAll("[data-file]").forEach((b) => (b.onclick = (e) => { if (e.detail < 2) b.previousElementSibling.click(); }));
       box.querySelectorAll("[data-rom]").forEach((c) => (c.onchange = () => {
         $("#rom-list").value = [...lines().filter((x) => bare(x) !== bare(c.dataset.rom)), ...(c.checked ? [c.dataset.rom] : [])].join("\n");
       }));
@@ -14491,7 +14491,7 @@ window.addEventListener("keydown", (e) => {
   if (P() && contextKeys(e)) return;
   if (P() && projectKeys(e)) return;
   const tool0 = S.tool || "select";
-  if (P() && commandKeys(e)) {
+  if (commandKeys(e)) {
     // a tool key held down chooses the tool only while it is held, as in the classic apps
     if (!e.repeat && (S.tool || "select") !== tool0) S.spring = { code: e.code, from: tool0, at: Date.now() };
     return;
