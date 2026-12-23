@@ -430,7 +430,7 @@ const I18N = {
     theme_dark: "Dark", theme_light: "Light",
     theme_auto: "Auto (as the Mac or system)", busy_build: "Building the disc", busy_transcode: "Transcoding titles", busy_slideshows: "Rendering slideshows", busy_burn: "Burning a disc",
     ended_build_ok: "The build is done", ended_build_fail: "The build failed", ended_transcode_ok: "Transcoding is done", ended_transcode_fail: "Transcoding failed", ended_slideshows_ok: "The slideshows are rendered", ended_slideshows_fail: "Rendering the slideshows failed",
-    ended_burn_ok: "The disc is burned", ended_burn_fail: "Burning failed",
+    ended_burn_ok: "The disc is burned", ended_burn_fail: "Burning failed", ended_burn_test_ok: "The test write went well", ended_burn_test_fail: "The test write failed", st_burn_hint: "Show the burn",
     skin: "Skin", skin_modern: "Modern", skin_classic: "Classic", skin_hint: "Classic: the look of the classic disc authoring apps (mid-grey panels, light fields, amber timecode). The layout is the same.",
     // P48: the full menu bar
     m_open_recent: "Open recent project", m_import_as: "Import as", m_transcode: "Transcode", m_render: "Render", m_build: "Build", m_export_subs: "Export subtitles",
@@ -1216,7 +1216,7 @@ const I18N = {
     theme_dark: "ダーク", theme_light: "ライト",
     theme_auto: "自動（Mac・システムに合わせる）", busy_build: "ディスクをビルド中", busy_transcode: "タイトルをトランスコード中", busy_slideshows: "スライドショーを書き出し中", busy_burn: "ディスクに書き込み中",
     ended_build_ok: "ビルドが終わりました", ended_build_fail: "ビルドに失敗しました", ended_transcode_ok: "トランスコードが終わりました", ended_transcode_fail: "トランスコードに失敗しました", ended_slideshows_ok: "スライドショーの書き出しが終わりました", ended_slideshows_fail: "スライドショーの書き出しに失敗しました",
-    ended_burn_ok: "ディスクに書き込みました", ended_burn_fail: "書き込みに失敗しました",
+    ended_burn_ok: "ディスクに書き込みました", ended_burn_fail: "書き込みに失敗しました", ended_burn_test_ok: "テスト書き込みができました", ended_burn_test_fail: "テスト書き込みに失敗しました", st_burn_hint: "書き込みの画面を開く",
     skin: "スキン", skin_modern: "モダン", skin_classic: "クラシック", skin_hint: "クラシック：昔ながらのディスクオーサリングアプリの見た目（中間グレーのパネル、明るい入力欄、琥珀色のタイムコード）。配置は同じです。",
     // P48: メニューバー
     m_open_recent: "最近使用したプロジェクトを開く", m_import_as: "読み込み", m_transcode: "トランスコード", m_render: "レンダリング", m_build: "ビルド", m_export_subs: "字幕を書き出し",
@@ -3206,7 +3206,8 @@ function foundLately(issues) {
 }
 function renderStatus() {
   const bar = $("#statusbar");
-  if (!P()) { bar.textContent = S.dir; return; }
+  const burn = burnSays() && `<button class="small" id="st-burn" data-seen="cmd" data-cmd="burn_image" title="${esc(t("st_burn_hint"))}">${esc(burnSays())}</button>`;
+  if (!P()) { bar.textContent = S.dir; if (burn) bar.insertAdjacentHTML("afterbegin", burn); return; }
   const mc = S.menuCheck || {};
   const issues = foundLately([...(S.check?.issues || []), ...(mc.issues || [])]);
   // (a menu nothing leads to is one warning for all its pages, in the app's words, with a way to it; §451)
@@ -3220,7 +3221,7 @@ function renderStatus() {
   bar.innerHTML = `${issues.length ? `<button class="small err" id="st-issues">⚠ ${esc(t("issues_show", { n: issues.length }))}</button>` : `<span class="ok" id="st-issues" role="button" tabindex="0" title="${esc(t("st_ok_hint"))}">✓ ${esc(t("no_issues"))}</span>`}
     ${warns.length ? `<span class="warn" id="st-warnings" role="button" tabindex="0">⚠ ${esc(t("n_warnings", { n: warns.length }))}</span>` : ""}
     ${miss.length ? `<span class="warn">${esc(t("tools_missing", { t: miss.join(", ") }))} — <span class="mono">${esc(tl.install || "")}</span></span>` : ""}
-    ${S.transcoding ? `<span class="busy" id="st-transcode">${esc(S.transcoding.text)}${S.transcoding.elapsed != null ? ` · ${esc(jobTimes(S.transcoding))}` : ""}</span>
+    ${burn}${S.transcoding ? `<span class="busy" id="st-transcode">${esc(S.transcoding.text)}${S.transcoding.elapsed != null ? ` · ${esc(jobTimes(S.transcoding))}` : ""}</span>
       ${S.transcoding.pausable || S.transcoding.paused ? `<button class="small" id="st-pause" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.paused ? "resume_job" : "pause_job")}</button>` : ""}
       <button class="small" id="st-cancel" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
     ${S.pasteNote ? `<span id="st-paste">${esc(S.pasteNote)}</span>${S.noteUndo && S.noteUndo === S.undo.length ? ` <button class="small" id="st-undo">${esc(t("cmd_undo"))}</button>` : ""}` : ""}
@@ -9282,7 +9283,7 @@ function renderBuild(m, jobOnly = false) {
     $("#btn-check").onclick = runCheck;
     // (the image is made: only the writing is done again, with the dialog's drive; §477)
     const ba = $("#burn-again");
-    if (ba) ba.onclick = () => api("/api/disc_image?" + new URLSearchParams({ path: error.image })).then((info) => burnImageRun(info)).catch((e) => alert(errText(e)));
+    if (ba) ba.onclick = () => api("/api/disc_image?" + new URLSearchParams({ path: error.image })).then((info) => burnImageRun({ ...info, again: error.image })).catch((e) => alert(errText(e)));
     const rv = $("#reveal");
     if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(errText(e)));
   };
@@ -9397,7 +9398,7 @@ async function startBuild() {
     S.buildAt = "";
     S.job = { id: r.job, done: false, of: JSON.stringify(S.project) }; S.jobEvents = []; S.jobNext = 0;
     pollJob();
-  } catch (e) { alert(errText(e)); }
+  } catch (e) { alert(errText(e)); if (burnRunning()) S.burnImage.show(); }
   finally { S.buildStarting = false; if (S.leftTab === "build") renderSidebar(); }
 }
 // a job the server cannot be reached about this many times in a row is said
@@ -10969,7 +10970,7 @@ const COMMANDS = {
   build_web: { run: () => buildAs("web", "folder"), when: hasProject },
   reveal: { run: revealProject, when: hasProject },
   // (while a burn runs: that burn's dialog again; §260)
-  burn_image: { run: () => (burnRunning() ? S.burnImage.show() : burnImageBox()), when: () => !!S.dir },
+  burn_image: { run: () => (burnSays() ? S.burnImage.show() : burnImageBox()), when: () => !!S.dir },
   // File > Print files: the case insert and the disc label as PDF files in exports/ (§239)
   print_jacket: { run: () => exportFile({ kind: "jacket", project: S.project, paper: paperSize() }), when: hasProject },
   print_label: { run: () => exportFile({ kind: "label", project: S.project, paper: paperSize() }), when: hasProject },
@@ -11573,6 +11574,15 @@ function burnLane(device, copies = 0, job = null, run = {}) {
   return L;
 }
 const burnRunning = () => !!S.burnImage?.lanes?.some((L) => L.job && !L.job.done);
+// a burn in the status bar, its dialog closed or not: what it is doing, and how it ended until that has been seen (§514)
+function burnSays() {
+  const B = S.burnImage, L = B?.lanes.find((x) => x.job && !x.job.done);
+  if (!L) return !B?.unseen ? "" : B.lanes.some((x) => x.events.some((e) => e.event === "error")) ? `✕ ${t(`ended_${burnKind(B.lanes[0])}_fail`)}` : `✓ ${t(`ended_${burnKind(B.lanes[0])}_ok`)}`;
+  const step = L.events.filter((e) => e.event === "step").at(-1), at = L.events.filter((e) => e.event === "progress" && e.step === "burn").at(-1);
+  return (step && step.step !== "burn" ? stepText(step) : t(L.test ? "bi_testing" : "busy_burn") + (at ? ` ${Math.round(at.fraction * 100)}%` : ""))
+    + (L.job.elapsed != null ? ` · ${jobTimes(L.job)}` : "");
+}
+const burnKind = (L) => (L.test ? "burn_test" : "burn");      // (a test write burns nothing)
 function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
   // (a burn running is shown again, never left behind for another image:
   // its progress, Cancel and end are this dialog's; §260)
@@ -11604,8 +11614,12 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
       ${result && !busy && result.test ? `<p ${id("bi-tested")} class="bi-tested">✓ ${esc(t("bi_test_done"))}</p>` : ""}
       ${error && !busy ? `<div class="result-err" ${id("bi-error")}><h3>✕ ${t(error.cancelled ? "build_cancelled" : "bi_failed")}</h3><p>${esc(jobError(error))}</p>${hint(error) ? `<p class="hint" ${id("bi-hint")}>${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}`;
   };
+  // (its own dialog: not closed, and no other open in its place)
+  let late = () => true;
+  const shown = () => S.burnImage === B && !$("#modal").hidden && !late();
   const render = () => {
-    if (S.burnImage !== B || $("#modal").hidden) return;
+    if (S.burnImage === B) { const st = $("#st-burn"), says = burnSays(); if (st && says) st.textContent = says; else renderStatus(); }
+    if (!shown()) return;
     const busy = B.lanes.some(laneBusy);
     const solo = B.lanes.length === 1;
     const anyError = B.lanes.some((L) => L.events.some((e) => e.event === "error"));
@@ -11670,7 +11684,11 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     // (a test write is no copy)
     if (L.job.done && L.job.ok && !result?.test) L.copies += 1;
     const er = L.events.find((x) => x.event === "error");
-    if (L.job.done) jobEnded("burn", L.job.ok, er && jobError(er));
+    if (L.job.done) jobEnded(burnKind(L), L.job.ok, er && jobError(er));
+    if (L.job.done && !shown()) B.unseen = true;
+    // (the build that made this image and could not write it: it is written now)
+    const was = L.job.ok && !result?.test && S.jobEvents.find((x) => x.event === "error" && x.image && [info.path, info.again].includes(x.image));
+    if (was) { S.jobEvents[S.jobEvents.indexOf(was)] = { event: "result", ok: true, iso: was.image, bytes: info.bytes, burned: true }; S.job.ok = true; if (S.leftTab === "build" && P()) renderSidebar(); }
     // the next copy by itself: it waits for a blank disc in this writer (§233)
     if (L.job.done && L.job.ok && L.auto && !result?.test && L.copies < L.target) startLane(L, { wait_blank: true });
     render();
@@ -11683,7 +11701,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
       L.job = { id: r.job, done: false }; L.events = []; L.next = 0; L.misses = 0;
       render(); poll(L);
     } catch (e) {
-      L.job = null; L.events = [{ event: "error", ...e.data, message: e.message }]; render();
+      L.job = null; L.events = [{ event: "error", ...e.data, message: e.message }]; if (!shown()) B.unseen = true; render();
     }
   };
   const startAll = async () => {
@@ -11710,7 +11728,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     B.starting = false;
     render();
   };
-  B.show = () => { openModal(""); render(); };
+  B.show = () => { openModal(""); late = dialogLate(); B.unseen = false; render(); };
   B.show();
   for (const L of B.lanes) if (L.job) poll(L);
 }

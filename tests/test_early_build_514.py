@@ -274,6 +274,65 @@ class TestBurn(Page):
             self.assertEqual((len(self.calls()), self.errors), (3, []))
 
 
+    def test_a_burn_goes_on_behind_its_closed_dialog(self):
+        sign = "document.querySelector('#st-burn')?.innerText"
+        with sync_playwright() as p:
+            page = self.page(p)
+            self.writes("slow")
+            self.box(page)
+            self.assertIsNone(page.evaluate(sign + " ?? null"))
+            page.click("#bi-go")
+            until(page, "document.querySelector('.bi-lane-state')?.innerText.includes('%')")
+            page.keyboard.press("Escape")
+            until(page, f"/^ディスクに書き込み中 \\d+% · /.test({sign})")
+            # another dialog stays the one that is open
+            page.evaluate("void runCommand('preferences')")
+            at = page.evaluate("S.burnImage.lanes[0].job.elapsed")
+            until(page, f"S.burnImage.lanes[0].job.elapsed > {at + 1}")
+            self.assertEqual(page.inner_text("#modal-body h2"), "環境設定")
+            page.keyboard.press("Escape")
+            # Build cannot start now: it says so, and shows what runs
+            page.click("[data-lt=build]")
+            page.click("#start")
+            until(page, "document.querySelector('#modal-body .bi-lane-state')?.offsetParent")
+            self.assertEqual(self.said, ["ディスクへの書き込みが動いています。"])
+            page.keyboard.press("Escape")
+            # its end is told until it has been looked at
+            self.writes("well")
+            until(page, sign + " === '✓ ディスクに書き込みました'")
+            page.click("#st-burn")
+            self.assertIn("1 枚書き込みました", page.inner_text("#bi-state"))
+            page.keyboard.press("Escape")
+            self.assertIsNone(page.evaluate(sign + " ?? null"))
+            self.writes("scratched")
+            self.box(page)
+            page.click("#bi-go")
+            page.keyboard.press("Escape")
+            until(page, sign + " === '✕ 書き込みに失敗しました'")
+            page.click("#st-burn")
+            self.assertIn("速度を落として試してください", page.inner_text("#bi-error"))
+            self.assertEqual(self.errors, [])
+
+    def test_the_image_of_a_build_written_after_all(self):
+        with sync_playwright() as p:
+            page = self.page(p)
+            page.click("[data-lt=build]")
+            page.evaluate("""(image) => { S.recorder = '/dev/sr0'; S.job = { id: 'x', done: true, ok: false };
+                S.jobEvents = [{ event: 'step', step: 'burn', message: 'Burning' }, { event: 'error', code: 'burn_failed', message: 'burning the disc failed', image }]; renderSidebar(); }""", self.iso)
+            self.assertIn("書き込みに失敗しました", page.inner_text("#build-job"))
+            for mode, end, says in (("scratched", "#bi-error", "書き込みに失敗しました"), ("well", "#bi-state", "✓ ディスクに書き込みました")):
+                with self.subTest(mode):
+                    self.writes(mode)
+                    page.click("#burn-again")
+                    page.click("#bi-go")
+                    until(page, f"document.querySelector('{end}') && !burnRunning()")
+                    page.keyboard.press("Escape")
+                    self.assertIn(says, page.inner_text("#build-job"))
+            self.assertEqual(page.locator("#build-job .result-err, #build-job .step-failed").count(), 0)
+            self.assertIn("one.iso", page.inner_text("#build-job .result-ok"))
+            self.assertEqual(self.errors, [])
+
+
 def not_writable():
     """A folder that may not be written here though its mode lets its owner: the system's, and for root a disk that only reads."""
     if os.geteuid():
