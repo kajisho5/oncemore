@@ -149,7 +149,7 @@ def commands(show, tmp, say):
     env, rows = surroundings(tmp), []
     for name, args in (("Start", ["--version"]), ("Check a project", ["validate", show, "--no-media"]),
                        ("Check it and its media", ["validate", show]),
-                       ("Press the remote's keys", ["simulate", show, "down", "down", "enter", "down", "enter"]),
+                       ("Press the remote's keys", ["simulate", show, "--keys", "down,down,enter,down,enter"]),
                        ("Write a chapter file", ["export-chapters", show, "show", "-o", os.path.join(tmp, "c.txt")])):
         cmds = [sys.executable, "-m", "oncemore", *args], [BIN, "cli", *args]
         said = [subprocess.run(c, capture_output=True, env=env, cwd=ROOT) for c in cmds]
