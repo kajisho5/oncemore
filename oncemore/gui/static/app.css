@@ -258,9 +258,9 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .stage .el .lit-px { position: absolute; inset: 0; }
 /* the outline and shadow of words are the letters' alone, as on the disc: words with a line under or through them carry
    them on a copy behind, which the line does not reach (it is out of the flow); while they are typed, on themselves */
-.stage .el.words { text-shadow: var(--edge, none); }
+.stage .el.words { --edge: none; text-shadow: var(--edge); }
 .stage .el.words.lined:not(.editing) { text-shadow: none; isolation: isolate; }
-.stage .el.words.lined:not(.editing)::before { content: attr(data-words); position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: var(--edge, none); pointer-events: none; }
+.stage .el.words.lined:not(.editing)::before { content: attr(data-words); position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: var(--edge); pointer-events: none; }
 .stage .el.bare { display: none; }
 .stage .el.shape { outline-offset: -1px; }
 .stage .guide { position: absolute; background: var(--c-guide); pointer-events: none; z-index: 5; }
