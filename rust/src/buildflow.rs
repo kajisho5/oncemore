@@ -955,7 +955,10 @@ impl<'e> Build<'e> {
             p.titles[ti].dts_hd = vec![Json::Null; t.audio_tracks.len()];
             p.titles[ti].audio_peak_bps = Json::Int(0);
             let mut peaks: Vec<Json> = vec![Json::Null; t.audio_tracks.len()];
-            for (j, tr) in t.audio_tracks.iter().enumerate() {
+            // (2.0 reopen: a title of a disc's own clips goes as it is: nothing of it is encoded)
+            let ready = bd && !web && !avchd && self.settle_ready(p, ti, &mut info, &mut infos, &where_, &mut warnings, &mut codes)?;
+            let t = p.titles[ti].clone();
+            for (j, tr) in t.audio_tracks.iter().enumerate().filter(|_| !ready) {
                 let src = tr.source.clone().unwrap_or_default();
                 let pr = self.probe(&src)?;
                 let have = pr.get("audio_streams").cloned().unwrap_or(Json::Int(0));
@@ -1203,6 +1206,10 @@ impl<'e> Build<'e> {
             }
             for (j, sub) in t.subtitles.iter().enumerate() {
                 let file = sub.file.clone().unwrap_or_default();
+                if sub.stream.is_some() {
+                    cues.push(((t.id.clone(), j), vec![]));        // (2.0 reopen: pictures, not words)
+                    continue;
+                }
                 let loaded = self.call("subtitles.load_subtitles", vec![("path", s(&file)), ("standard", s(&p.disc.standard))])?;
                 let list = shifted(loaded.as_arr().cloned().unwrap_or_default(), sub.offset);
                 if list.is_empty() {
@@ -1239,7 +1246,8 @@ impl<'e> Build<'e> {
                 continue;
             }
             let duration = get(&info, "duration").f();
-            if !t.transcode.truthy() && bd {
+            if ready {
+            } else if !t.transcode.truthy() && bd {
                 let (why, whole) = self.bd_copy_reasons(p, &t, &info, !web && !avchd)?;
                 p.titles[ti].bd_copy = why.is_empty();
                 p.titles[ti].bd_headers = why.is_empty() && whole;
@@ -1554,6 +1562,11 @@ impl<'e> Build<'e> {
                 if t.bd_copy {
                     let info = pair(&infos, &t.id).cloned().unwrap_or(Json::Null);
                     copied.push((t.id.clone(), encode::source_video_bps(&info, true)?));
+                }
+                if !t.ready.is_empty() {
+                    // (all the bits of its clips but those the plan counts as its sound)
+                    let (long, bytes) = crate::reopen::ready::measure(&t.ready);
+                    copied.push((t.id.clone(), int((bytes as f64 * 8.0 / long.max(1e-3) - audio_bps(t).f()).max(0.0) as i64)));
                 }
             }
             if avchd {
@@ -3587,8 +3600,91 @@ impl<'e> Build<'e> {
         Ok((why, whole))
     }
 
+    /// 2.0 reopen: whether a title is made of a disc's clips as they are; then they are kept in it, and its length and
+    /// chapters are theirs. A title that is not says why, when its files came from a disc.
+    #[allow(clippy::too_many_arguments)]
+    fn settle_ready(&mut self, p: &mut Project, ti: usize, info: &mut Json, infos: &mut Vec<(String, Json)>, where_: &str,
+                    warnings: &mut Vec<String>, codes: &mut Vec<(String, Json)>) -> Result<bool> {
+        let t = p.titles[ti].clone();
+        if t.transcode.truthy() {
+            return Ok(false);
+        }
+        match crate::reopen::ready::pieces(p, &t)? {
+            None => Ok(false),
+            Some(Ok(pieces)) => {
+                set(info, "duration", Json::Float(crate::reopen::ready::measure(&pieces).0));
+                json_set_pair(infos, &t.id, info.clone());
+                let title = &mut p.titles[ti];
+                title.ready = pieces;
+                title.audio_passthrough = true;
+                Ok(true)
+            }
+            Some(Err(why)) => {
+                let name = if t.name.truthy() { t.name.to_str() } else { t.id.clone() };
+                for x in &why {
+                    let w = format!("{where_}: '{name}' is not used as it is: {}", get(x, "message").to_str());
+                    let mut params = get(x, "params").clone();
+                    set(&mut params, "title", s(&name));
+                    codes.push((w.clone(), obj(vec![("code", get(x, "code").clone()), ("params", params)])));
+                    warnings.push(w);
+                }
+                // (tracks that cannot all be copied are encoded)
+                if t.audio_passthrough && t.clips.is_empty() {
+                    let mut alike = true;
+                    for tr in &t.audio_tracks {
+                        let pr = self.probe(tr.source.as_deref().unwrap_or(""))?;
+                        let a = pr.get("audio").and_then(Json::as_arr).and_then(|v| v.get(tr.stream.f() as usize)).cloned().unwrap_or(Json::Null);
+                        alike &= get(&a, "codec") == &t.audio_codec && py_eq(get(&a, "rate"), &int(48000))
+                            && (t.audio_codec == s("dts") || py_eq(get(&a, "channels"), &t.audio_channels));
+                    }
+                    if !alike {
+                        p.titles[ti].audio_passthrough = false;
+                        p.titles[ti].audio_codec = s("ac3");
+                    }
+                }
+                Ok(false)
+            }
+        }
+    }
+
+    /// 2.0 reopen: what the title's page says of such a title: {ready, copy, why, reasons, bps}; None for any other.
+    fn ready_check(&mut self, p: &Project, id: &Json) -> Result<Option<Json>> {
+        let Some(t) = p.titles.iter().find(|t| *id == s(&t.id)) else { return Ok(None) };
+        if p.disc.format != s("bluray") {
+            return Ok(None);
+        }
+        Ok(match crate::reopen::ready::pieces(p, t)? {
+            Some(Ok(pieces)) => {
+                let (long, bytes) = crate::reopen::ready::measure(&pieces);
+                Some(obj(vec![("ready", Json::Bool(true)), ("copy", Json::Bool(true)), ("why", Json::Arr(vec![])),
+                              ("reasons", Json::Arr(vec![])), ("bps", int((bytes as f64 * 8.0 / long.max(1e-3)) as i64))]))
+            }
+            Some(Err(why)) if !t.clips.is_empty() || why.iter().any(|x| get(x, "code") != &s("ready_no_companion")) => {
+                let words = why.iter().map(|x| get(x, "message").clone()).collect();
+                Some(obj(vec![("ready", Json::Bool(false)), ("copy", Json::Bool(false)), ("why", Json::Arr(words)),
+                              ("reasons", Json::Arr(why)), ("bps", Json::Null)]))
+            }
+            _ => None,
+        })
+    }
+
     /// copy_check(project, title_id)
     pub fn copy_check(&mut self, p: &Project, id: &Json) -> Result<Json> {
+        // (2.0 reopen: a title of a disc's own clips; not usable so, it may still be copied as any recording)
+        let own = self.ready_check(p, id)?;
+        if let Some(own) = own {
+            let mut said = if get(&own, "ready").truthy() { Json::Null } else { self.copy_check_file(p, id)? };
+            if !matches!(said, Json::Obj(_)) {
+                return Ok(own);
+            }
+            set(&mut said, "ready", Json::Bool(false));
+            set(&mut said, "reasons", get(&own, "reasons").clone());
+            return Ok(said);
+        }
+        self.copy_check_file(p, id)
+    }
+
+    fn copy_check_file(&mut self, p: &Project, id: &Json) -> Result<Json> {
         let Some(t) = p.titles.iter().find(|t| *id == s(&t.id)) else {
             return oncemore("OncemoreError", format!("no title {}", id.repr()), vec![]);
         };

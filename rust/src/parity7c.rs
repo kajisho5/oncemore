@@ -878,6 +878,11 @@ fn program(d: &Json, clip: &dyn Fn(&Json) -> X<String>) -> X<bdmvkit::program::P
                     Json::Null => None,
                     v => Some(sounds(v)?),
                 },
+                video: None,
+                ts_rate: None,
+                dynamic_range: "sdr".into(),
+                color_space: None,
+                ready: vec![],
             })
         })
         .collect::<X<_>>()?;
@@ -914,6 +919,7 @@ fn program(d: &Json, clip: &dyn Fn(&Json) -> X<String>) -> X<bdmvkit::program::P
                 end: opt_s(g(m, "end"))?,
                 music: gb(m, "music"),
                 prohibit: strings(g(m, "prohibit"))?,
+                dynamic_range: "sdr".into(),
             })
         })
         .collect::<X<_>>()?;

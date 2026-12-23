@@ -55,6 +55,8 @@ def notes():
     return captions.from_cues(cues)[1], {p["kind"] for p in captions.check(cues)}
 
 
+# said by the Rust engine alone (oncemore 2.0): the text, and where
+IN_RUST = {"titles[7]: '7' is not used as it is: 7": ("buildflow.rs", "is not used as it is: ")}
 # said with another message inside: that message is its own (an error, §196)
 CARRIED = {"7: 7"}
 
@@ -200,6 +202,10 @@ class TestSaidInJapanese(unittest.TestCase):
         said, lost = texts()
         self.assertEqual(lost, [], "say in FROM where these have their text from")
         self.assertGreater(len(said), 70)
+        for t, (name, words) in IN_RUST.items():
+            with open(os.path.join(os.path.dirname(ENGINE), "rust", "src", name), encoding="utf-8") as f:
+                self.assertIn(words, f.read())
+            said[t] = name
         said = {t: at for t, at in said.items() if t not in CARRIED}
         # the values that are sentences themselves
         noted, kinds = notes()
