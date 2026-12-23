@@ -14327,6 +14327,12 @@ a folder in for it), the time it takes on a Mac, a player under a TV.
 
 `tests/test_2_check_try.py`, `tests/test_2_check_jobs.py`, `tests/test_2_check_page.py`, `tests/test_2_check_read.py`; `cargo test tried::`.
 
+**What came is written on the menu's picture only where there is room**: beside
+the button as far as the next one, inside a large one, and of a small button
+in a row only the sign, over its corner; the words are in its tip and in the
+list. Written at a fixed width it lay over the next button. The names of the
+menus and titles lead to them, as everywhere in the app.
+
 ## 497. Discs opened again
 
 (2.0, reopen: being made)
