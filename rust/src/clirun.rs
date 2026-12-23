@@ -1163,6 +1163,8 @@ impl Run<'_> {
             let store = pypath::join(&crate::settings::cache_dir(&env, &base)?, "encode");
             let entries = crate::buildflow::cache_entries(&store);
             let bytes: i64 = entries.iter().map(|e| e.1).sum();
+            // (what else is kept, sounds and small pictures, counts to the size only)
+            let entries: Vec<_> = entries.into_iter().filter(|e| e.0.ends_with(".mpg") && !e.0.starts_with("../")).collect();
             res.push(("cache", Json::Str(store.clone())));
             res.push(("entries", Json::Int(entries.len() as i64)));
             res.push(("bytes", Json::Int(bytes)));
