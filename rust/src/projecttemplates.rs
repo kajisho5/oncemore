@@ -662,6 +662,7 @@ pub fn save(root: &str, data: &Json, name: &Json, project_dir: &str, home: &str,
         pyos::makedirs(&dirname(&dst), true)?;
         if !pyos::exists(&dst) {
             pyos::copy(&full, &dst, true)?;
+            crate::reopen::ready::follow(&full, &dst, false)?; // (2.0)
         }
         files.push((s.to_string(), rel.clone()));
         Ok(rel)
@@ -793,6 +794,7 @@ pub fn new(root: &str, tid: &Json, target: &str, force: bool, v313: bool) -> Res
         }
         pyos::makedirs(&dirname(&dst), true)?;
         pyos::copy(&src, &dst, true)?;
+        crate::reopen::ready::follow(&src, &dst, false)?; // (2.0)
         copied.push(rel.clone());
     }
     dump(&format!("{path}.tmp"), &data)?;
@@ -948,6 +950,7 @@ pub fn place(
     if write && !pyos::exists(&dst) {
         pyos::makedirs(&media, true)?;
         pyos::copy(&src, &dst, true)?;
+        crate::reopen::ready::follow(&src, &dst, false)?; // (2.0)
     }
     let v = format!("media/{}", basename(&dst));
     placed.push((s.to_string(), v.clone()));

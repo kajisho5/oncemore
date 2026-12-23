@@ -269,6 +269,17 @@ impl<'e> Build<'e> {
         Ok((out, how))
     }
 
+    /// 2.0 reopen: a title of a disc's own clips: copied, or cut to the part that plays
+    fn bd_ready(&mut self, t: &Title, work: &str) -> Result<Vec<bdmvkit::program::ReadyPiece>> {
+        self.step("encode", format!("Title '{}' is used as it is", t.id), Some(&t.id))?;
+        let id = t.id.clone();
+        crate::reopen::ready::put(&t.ready, &join(work, "titles"), &id, &mut |x| {
+            crate::tools::check_cancelled()?;
+            self.env.report("progress", vec![s("encode"), Json::Float(x), s(&id)]);
+            Ok(())
+        })
+    }
+
     /// _bd_angles(...): angles 2, 3 ... cut to the title's pictures
     #[allow(clippy::too_many_arguments)]
     fn bd_angles(
@@ -468,6 +479,10 @@ impl<'e> Build<'e> {
                 json_set_pair(&mut out, &t.id, Json::Bool(false));
                 continue;
             }
+            if !t.ready.is_empty() {
+                json_set_pair(&mut out, &t.id, Json::Bool(true));        // (2.0 reopen: nothing is to be encoded)
+                continue;
+            }
             let v = match self.bd_ref_key(p, &t, &info, &plan, fast)? {
                 Some(r) => ref_target(&store, &r).is_some(),
                 None => {
@@ -626,7 +641,12 @@ impl<'e> Build<'e> {
         // (an AVCHD card leaves angles out)
         let with_angles = BD_ANGLES && !avchd;
         let run = TitleRun { work, fast, cache: cache.as_deref(), store: &store, ahead: false };
+        let mut ready: Vec<(String, Vec<bdmvkit::program::ReadyPiece>)> = vec![];
         for t in p.titles.clone() {
+            if !t.ready.is_empty() {
+                ready.push((t.id.clone(), self.bd_ready(&t, work)?));       // (2.0 reopen)
+                continue;
+            }
             let (out, _) = self.bd_title(p, &t, &infos, &plan, &run, &popups, if with_angles { Some(&mut angles) } else { None })?;
             clips.retain(|(k, _)| *k != t.id);
             clips.push((t.id.clone(), out));
@@ -705,6 +725,7 @@ impl<'e> Build<'e> {
             transitions,
             angles,
             tails,
+            ready,
         };
         let disc = bluray::write_bdmv(p, &bd_titles(p), &parts, out_dir)?;
         let rom = if avchd { 0 } else { copy_rom_files(p, out_dir)? };

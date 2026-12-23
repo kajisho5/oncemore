@@ -877,6 +877,55 @@ impl Run<'_> {
         )
     }
 
+    /// `oncemore import-disc` of a Blu-ray or a camera's card (2.0)
+    fn import_bluray(&mut self, disc: &crate::reopen::Disc) -> Result<i32> {
+        use crate::reopen::titles;
+        let why = |t: &Json| list(t, "why").iter().map(|x| text_of(&at(x, "message"))).collect::<Vec<_>>().join("; ");
+        if self.flag("list") {
+            let r = titles::look(disc, "bluray")?;
+            let mut lines: Vec<String> = list(&r, "titles").iter().map(|t| {
+                let v = at(t, "video");
+                let audio: Vec<String> = list(t, "audio").iter().map(|a| text_of(&at(a, "name"))).collect();
+                let untick = at(t, "untick");
+                format!(
+                    "{}  {} min  {} chapter(s)  {} {}{}  {}{}{}",
+                    wide(&at(t, "number"), 3, true),
+                    pad(&py::fixed(at(t, "duration").f() / 60.0, 1), 6, true),
+                    pad(&list(t, "chapters").len().to_string(), 3, true),
+                    text_of(&at(&v, "name")), text_of(&at(&v, "h")), text_of(&at(&v, "scan")),
+                    audio.join(", "),
+                    if untick.truthy() { format!("  ({})", text_of(&at(&untick, "message"))) } else { String::new() },
+                    if at(t, "as_is").truthy() { String::new() } else { format!("  encoded: {}", why(t)) },
+                )
+            }).collect();
+            lines.extend(list(&r, "notes").iter().map(|x| text_of(&at(x, "message"))));
+            return self.result(r, lines.join("\n"));
+        }
+        let mut folder = pypath::abspath(&self.str("project").unwrap_or_default());
+        if folder.ends_with(".json") {
+            folder = pypath::dirname(&folder);
+        }
+        let path = pypath::join(&folder, project::PROJECT_FILENAME);
+        let data = if pyos::exists(&path) { self.read(&path)? } else { Json::Obj(vec![]) };
+        pyos::makedirs(&folder, true)?;
+        let want = titles::wanted(&self.arg("title"))?;
+        let cx = self.cx();
+        let (data, report) = titles::import(&cx, disc, &data, &folder, want.as_deref(), &mut self.rep)?;
+        self.build(&data, &path, false, None)?;
+        write_json(&path, &data, true)?;
+        let mut lines: Vec<String> = list(&report, "titles").iter().map(|t| {
+            let g = |k: &str| text_of(&at(t, k));
+            let how = if at(t, "as_is").truthy() { "used as it is".into() } else { format!("encoded: {}", why(t)) };
+            format!("title {} -> {} ({}, {} chapter(s)): {how}", g("number"), g("id"), g("source"), g("chapters"))
+        }).collect();
+        lines.extend(list(&report, "titles").iter().flat_map(|t| list(t, "notes")).map(|x| text_of(&at(&x, "message"))));
+        let mut res = vec![("project".to_string(), s(&path))];
+        if let Json::Obj(items) = report {
+            res.extend(items);
+        }
+        self.result(Json::Obj(res), format!("{}\n\nWritten to {path}", lines.join("\n")))
+    }
+
     /// `oncemore disc-image <folder>` (2.0)
     pub(super) fn disc_image(&mut self) -> Result<i32> {
         use crate::reopen::whole;
@@ -902,6 +951,13 @@ impl Run<'_> {
 
     pub(super) fn import_disc(&mut self) -> Result<i32> {
         let disc = self.str("disc").unwrap_or_default();
+        if !crate::contract::as_1_6() {
+            match crate::reopen::open(&disc) {
+                Ok(d) if d.kind != crate::tried::files::Kind::Dvd => return self.import_bluray(&d),
+                Err(e) if crate::tried::code_of(&e) == "disc_protected" => return Err(e),
+                _ => {}
+            }
+        }
         if self.flag("list") {
             let found = crate::discread::read_disc(&disc)?;
             let lines: Vec<String> = found

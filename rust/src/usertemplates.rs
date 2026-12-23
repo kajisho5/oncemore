@@ -329,6 +329,7 @@ pub fn save(root: &str, menu: &Json, name: &Json, project_dir: &str) -> Result<S
             stored = format!("{stem}_{k}{ext}");
         }
         pyos::copy(&full, &join(&files, &stored), true)?;
+        crate::reopen::ready::follow(&full, &join(&files, &stored), false)?; // (2.0)
         let v = format!("files/{stored}");
         copied.push((s.to_string(), v.clone()));
         Ok(v)
@@ -515,6 +516,7 @@ pub fn apply(
         }
         if !pyos::exists(&dst) {
             pyos::copy(&src, &dst, true)?;
+            crate::reopen::ready::follow(&src, &dst, false)?; // (2.0)
         }
         let v = format!("media/{}", basename(&dst));
         placed.push((s.to_string(), v.clone()));

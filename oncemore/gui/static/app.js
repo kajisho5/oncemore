@@ -794,6 +794,18 @@ const I18N = {
     err_disc_no_image: "A folder has no image.",
     err_disc_protected: "This disc is copy-protected, so oncemore does not open it.",
     // 2.0 reopen
+    ro_titles: "Titles on the disc", ro_no_disc: "Choose a disc's folder, a disc in the drive or a disc image (.iso) above.", ro_reading: "Reading the disc's titles…",
+    ro_hint_import: "The titles you tick are copied into the project with their chapters, sound tracks and subtitles. A title that can go on the new disc as it is is not encoded again: nothing is lost, and it is quick.",
+    ro_title_n: "Title {n}", ro_chapters: "{n} chapters", ro_tracks: "Tracks and languages", ro_sound_n: "Sound {n}", ro_sub_n: "Subtitles {n}", ro_as_is: "Used as it is", ro_enc: "Encoded again: {why}", ro_joined: "This title is made of {n} joined parts: all its tracks come along.",
+    ro_n_titles: "{n} titles", ro_all: "All", ro_none: "None", ro_same_langs: "These languages for all titles", ro_same_langs_hint: "Gives the tracks of the other titles the languages of the first ticked one, track by track", ro_import: "Copy {n} into the project ({size})", ro_import_none: "Tick a title first.",
+    ro_copying: "Copying title", ro_imported: "The titles are in the project", ro_open_title: "Open", ro_ready_will: "Used as it is: nothing is encoded ({n} Mbit/s with its sound).", ro_ready_can: "This title can go on the disc as it is, with its sound and subtitles: tick this and nothing is encoded.", ro_ready_not: "Encoded again, because {why}.", ro_format_other: "The disc's settings are for {x}: a title is then encoded again. (Disc settings > Format)",
+    busy_import_disc: "Copying titles from a disc", ended_import_disc_ok: "The disc's titles are in the project", ended_import_disc_fail: "The titles were not copied",
+    err_disc_no_titles: "There are no titles on this disc.", err_disc_no_title: "There is no title {n} on the disc: it has {count}.", err_title_twice: "the same as title {n}", err_title_all: "plays titles {titles} one after the other", err_title_short: "shorter than 10 seconds",
+    err_title_angles: "Angle 1 was taken: the other angles stay on the disc.", err_title_layer: "The main picture was taken, without the second layer of Dolby Vision.", err_playlist_unread: "Playlist {n} cannot be read.", err_disc_java_menus: "This disc's menus are a program (BD-J): they cannot be read back. Its titles can.",
+    err_project_not_bluray: "the project is not a Blu-ray", err_from_avchd: "it comes from a camera's card", err_dvd_to_hd: "a DVD's picture is made larger for this disc", err_clip_unusual: "clip {file} is made in a way that cannot be taken over", err_ready_format: "a Blu-ray has no picture of this kind ({what})",
+    err_ready_joined: "its clips are joined with a transition", err_ready_joined_unlike: "its clips have not the same sound tracks and subtitles", err_ready_popup: "its pop-up menu is written into the film", err_ready_buttons: "it has buttons on the film, or angles", err_ready_sound: "its sound is changed, or is another file's",
+    err_ready_subtitles: "a subtitle comes from another file or is moved in time", err_ready_no_companion: "{file} has lost the files beside it (.clpi and .mpls)", err_ready_changed: "{file} is not the file that came from the disc any more", err_ready_library: "the disc's rules do not allow it ({what})",
+    err_picture_subtitle_missing: "{file} has no picture subtitle {n}", err_palette_without_stream: "palette is for a picture subtitle: give its stream too",
     cmd_burn_finished: "Burn a finished disc…", ro_hint_burn: "Choose a finished disc: its folder (with VIDEO_TS or BDMV in it), a disc in the drive or a disc image (.iso). It is written as it is: nothing is encoded or changed.",
     ro_volumes: "Discs in the drive", ro_is_dvd: "This folder is a DVD", ro_is_bluray: "This folder is a Blu-ray disc", ro_this: "This folder: {x}",
     ro_checking: "Checking the disc…", ro_whole: "Complete {kind}, {size}: fits a {disc}", ro_whole_any: "Complete {kind}, {size}", ro_not_whole: "This disc cannot be burned:",
@@ -1601,6 +1613,18 @@ const I18N = {
     err_disc_no_image: "フォルダーにはイメージがありません。",
     err_disc_protected: "コピー防止のかかったディスクなので、oncemore では開きません。",
     // 2.0 reopen
+    ro_titles: "ディスクのタイトル", ro_no_disc: "上の一覧で、ディスクのフォルダー、ドライブのディスク、ディスクイメージ（.iso）のどれかを選んでください。", ro_reading: "タイトルを読み取っています…",
+    ro_hint_import: "チェックしたタイトルを、チャプター、音声、字幕ごとプロジェクトにコピーします。新しいディスクにそのまま入るタイトルは、エンコードし直しません。画質も音質も変わらず、すぐに終わります。",
+    ro_title_n: "タイトル {n}", ro_chapters: "チャプター {n} 個", ro_tracks: "音声・字幕と言語", ro_sound_n: "音声 {n}", ro_sub_n: "字幕 {n}", ro_as_is: "そのまま使えます", ro_enc: "エンコードし直します：{why}", ro_joined: "このタイトルは {n} 個の部分をつないだものです。音声と字幕はすべて入ります。",
+    ro_n_titles: "{n} 個のタイトル", ro_all: "すべて選ぶ", ro_none: "選択を外す", ro_same_langs: "この言語をすべてのタイトルに", ro_same_langs_hint: "チェックした最初のタイトルの言語を、ほかのタイトルの同じ番号の音声と字幕にも設定します", ro_import: "{n} をプロジェクトにコピー（{size}）", ro_import_none: "先にタイトルをチェックしてください。",
+    ro_copying: "コピーしているタイトル", ro_imported: "タイトルをプロジェクトに入れました", ro_open_title: "開く", ro_ready_will: "そのまま使います。エンコードはしません（音声と合わせて {n} Mbit/s）。", ro_ready_can: "このタイトルは、音声と字幕も含めてそのままディスクに入ります。チェックするとエンコードしません。", ro_ready_not: "エンコードし直します。理由：{why}。", ro_format_other: "このプロジェクトは {x} 用なので、タイトルはエンコードし直します。（ディスク設定の「形式」で変えられます）",
+    busy_import_disc: "ディスクのタイトルをコピー中", ended_import_disc_ok: "ディスクのタイトルをプロジェクトに入れました", ended_import_disc_fail: "タイトルをコピーできませんでした",
+    err_disc_no_titles: "このディスクにはタイトルがありません。", err_disc_no_title: "タイトル {n} はこのディスクにありません（全部で {count} 個です）。", err_title_twice: "タイトル {n} と同じ内容です", err_title_all: "タイトル {titles} を続けて再生するものです", err_title_short: "10 秒より短いタイトルです",
+    err_title_angles: "アングル 1 だけを入れました。ほかのアングルはディスクに残っています。", err_title_layer: "Dolby Vision の 2 層目を除いた、基本の映像を入れました。", err_playlist_unread: "プレイリスト {n} を読み取れません。", err_disc_java_menus: "このディスクのメニューはプログラム（BD-J）でできているため、読み戻せません。タイトルは読み込めます。",
+    err_project_not_bluray: "プロジェクトが Blu-ray 用ではありません", err_from_avchd: "ビデオカメラのカードの映像です", err_dvd_to_hd: "DVD の映像を、このディスクの大きさに広げます", err_clip_unusual: "クリップ {file} は作りが特殊で、そのまま使えません", err_ready_format: "Blu-ray に入れられない形式の映像です（{what}）",
+    err_ready_joined: "クリップのつなぎ目に効果があります", err_ready_joined_unlike: "つないだクリップの音声と字幕の数や種類がそろっていません", err_ready_popup: "ポップアップメニューを映像に書き込みます", err_ready_buttons: "映像の上のボタンか、アングルがあります", err_ready_sound: "音声を変えてあるか、別のファイルの音声です",
+    err_ready_subtitles: "別のファイルの字幕か、時間をずらした字幕があります", err_ready_no_companion: "{file} と一緒にあるはずのファイル（.clpi と .mpls）がありません", err_ready_changed: "{file} が、ディスクから読み込んだときのファイルと違っています", err_ready_library: "ディスクの決まりに合いません（{what}）",
+    err_picture_subtitle_missing: "{file} に画像の字幕 {n} がありません", err_palette_without_stream: "palette は画像の字幕に使います。stream も指定してください。",
     cmd_burn_finished: "完成したディスクを書き込む…", ro_hint_burn: "完成したディスクを選びます。ディスクのフォルダー（中に VIDEO_TS か BDMV があるもの）、ドライブのディスク、ディスクイメージ（.iso）のどれでもかまいません。エンコードも変更もせず、そのまま書き込みます。",
     ro_volumes: "ドライブのディスク", ro_is_dvd: "DVD のフォルダーです", ro_is_bluray: "Blu-ray ディスクのフォルダーです", ro_this: "このフォルダー：{x}",
     ro_checking: "ディスクを調べています…", ro_whole: "完全な {kind} です（{size}）。{disc}に入ります", ro_whole_any: "完全な {kind} です（{size}）", ro_not_whole: "このディスクは書き込めません：",
@@ -1795,6 +1819,7 @@ const SAID_JA = [
   // 2.0 look
   // 2.0 check
   // 2.0 reopen
+  [/^titles\[\d+\]: '(.*)' is not used as it is: /, (x) => `「${x}」は、そのままでは使えないのでエンコードし直します。`],
   // 2.0 encode
   // 2.0 avchd
   // 2.0 uhd
@@ -6766,7 +6791,7 @@ function renderTitleInspector(el) {
     ${canTrim(ti) ? `<div class="field"><span>${t("trim")}</span><div class="row" data-nobind><button class="small shrink" id="ti-trim-goto" title="${esc(t("trim_goto_hint"))}">${esc(trimSaid(ti))}</button></div></div>` : ""}
     ${mediaOf("audio").includes(ti.source) ? `<label class="field"><span>${t("sound_picture")}</span>${selectHtml("picture", [["__none__", t("black")], ...mediaOf("image").map((v) => [v, v.replace(/^media\//, "")])], ti.picture || "__none__")}<div class="hint">${esc(t("sound_picture_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>
-    ${ti.slideshow || ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("ti-copy")}</label>`}
+    ${ti.slideshow || ti.clips && !discClips(ti) ? "" : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("ti-copy")}</label>`}
     ${ti.transcode === false ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`}
     ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
     <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? greyed("why_bars") : ""}></label>
@@ -10172,8 +10197,8 @@ const REOPEN_JOBS = {
     $("#ro-burn").onclick = () => burnImageRun({ path: r.iso, bytes: r.bytes, kind: r.kind });
   } },
 };
-async function reopenJobBox(id, kind) {
-  const J = REOPEN_JOBS[kind], job = S.reopenJob = { id, kind, done: false };
+async function reopenJobBox(id, kind, more = {}) {
+  const J = REOPEN_JOBS[kind], job = S.reopenJob = { id, kind, done: false, ...more };
   openModal(`<h2>${t(J.title)}</h2><p id="ro-step">…</p><div class="progress"><div id="ro-bar" style="width:0%"></div></div><p class="hint" id="ro-left"></p>
     <p class="hint">${esc(t("ro_close_hint"))}</p>
     <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="cancel-job">${t("cancel_job")}</button></div>`);
@@ -10210,6 +10235,98 @@ async function reopenJobBox(id, kind) {
   if (gone()) { if (!error?.cancelled) alert(said); return; }
   openModal(`<h2>${t(J.title)}</h2><div class="result-err" id="ro-error"><h3>✕ ${esc(t(error?.cancelled ? "build_cancelled" : `ended_${kind}_fail`))}</h3><p>${esc(error?.cancelled ? "" : said)}</p></div>`);
 }
+
+// File > Import from disc… with the engine of 2.0: a DVD's or a Blu-ray's titles, chosen with their tracks, copied by a job
+async function importTitlesBox() {
+  openModal(`<h2>${t("cmd_import_disc").replace(/…$/, "")}</h2>
+    ${discListHtml()}
+    <div class="field"><span>${t("ro_titles")}</span><div class="row shrink" id="ro-pick" hidden><button class="small" id="ro-all">${t("ro_all")}</button><button class="small" id="ro-none">${t("ro_none")}</button><button class="small" id="ro-langs" title="${esc(t("ro_same_langs_hint"))}">${t("ro_same_langs")}</button></div></div>
+    <div id="dk-titles" class="ro-titles" role="group" aria-label="${esc(t("ro_titles"))}"><p class="hint">${esc(t("ro_no_disc"))}</p></div>
+    <div class="hint">${esc(t("ro_hint_import"))}</div>
+    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled data-why="${esc(t("ro_import_none"))}">${t("dk_ok")}</button></div>`);
+  const box = $("#dk-titles"), ok = $("#fb-ok");
+  let disc = null, asked = 0;
+  const rows = () => [...box.querySelectorAll(".ro-title")], ticked = () => rows().filter((r) => r.querySelector("[data-n]").checked);
+  const count = () => {
+    const on = ticked(), bytes = on.reduce((a, r) => a + (disc.titles.find((x) => x.number === +r.dataset.number)?.bytes || 0), 0);
+    ok.disabled = !on.length;
+    ok.textContent = on.length ? t("ro_import", { n: on.length === 1 ? t("ro_title_n", { n: on[0].dataset.number }) : t("ro_n_titles", { n: on.length }), size: fmtBytes(bytes) }) : t("dk_ok");
+  };
+  const lang = (x) => { const own = x.lang && !LANGS.some(([c]) => c === x.lang) ? [[x.lang, x.lang]] : []; return selectHtml("lang", [...LANGS, ...own], x.lang || "", `aria-label="${esc(t("language"))}"`); };
+  const track = (kind, words, x, k) => `<div class="ro-track" data-kind="${kind}" data-k="${k}"><label><input type="checkbox" checked> ${esc(words)}</label>${lang(x)}</div>`;
+  const row = (x) => {
+    const v = x.video, rate = v.rate ? ` ${+(v.scan === "i" ? v.rate * 2 : v.rate).toFixed(3)}` : "", n = t("ro_title_n", { n: x.number });
+    const ch = x.audio.map((a) => `${a.name}${a.channels === 6 ? " 5.1" : a.channels === 1 ? " 1.0" : ""}`);
+    const tracks = x.joined ? `<p class="hint">${esc(t("ro_joined", { n: x.joined }))}</p>`
+      : x.audio.map((a, k) => track("audio", `${t("ro_sound_n", { n: k + 1 })} · ${ch[k]}`, a, k)).join("") + x.subtitles.map((s, k) => track("subtitles", t("ro_sub_n", { n: k + 1 }), s, k)).join("");
+    return `<div class="ro-title" data-number="${x.number}"><label class="ro-head"><input type="checkbox" data-n="${x.number}" ${x.tick ? "checked" : ""}> <b>${esc(n)}</b> <span>${fmtTime(x.duration, false)} · ${esc(t("ro_chapters", { n: x.chapters.length }))} · ${esc(`${v.name} ${v.h}${v.scan}${rate}`)}</span></label>
+      <p class="hint">${x.untick ? `${esc(discSaid(x.untick))} · ` : ""}${esc(x.as_is ? t("ro_as_is") : t("ro_enc", { why: x.why.map(discSaid).join(LANG === "ja" ? "、" : "; ") }))}</p>
+      ${x.audio.length + x.subtitles.length ? `<details><summary>${esc(t("ro_tracks"))} (${ch.length} / ${x.subtitles.length})</summary>${tracks}</details>` : ""}</div>`;
+  };
+  const pick = async (path) => {
+    const mine = ++asked;
+    disc = null; ok.disabled = true; ok.textContent = t("dk_ok"); $("#ro-pick").hidden = true; $("#fb-err").textContent = "";
+    box.innerHTML = `<p class="hint">${esc(t(path ? "ro_reading" : "ro_no_disc"))}</p>`;
+    if (!path) return;
+    let r;
+    try { r = await api("/api/reopen_titles?" + new URLSearchParams({ path, format: P().disc.format || "dvd" })); }
+    catch (e) { if (mine === asked && !list.gone()) box.innerHTML = `<p class="hint warn">✕ ${esc(errText(e))}</p>`; return; }
+    if (mine !== asked || list.gone()) return;
+    disc = r;
+    const other = (r.kind === "bluray") !== isBD() && !freshProject();
+    box.innerHTML = (other ? `<p class="hint">${esc(t("ro_format_other", { x: isBD() ? "Blu-ray" : fmtNow() }))}</p>` : "") + r.titles.map(row).join("") + r.notes.map((x) => `<p class="hint">${esc(discSaid(x))}</p>`).join("");
+    $("#ro-pick").hidden = false; $("#ro-langs").hidden = r.titles.length < 2;
+    box.onchange = count;
+    count();
+  };
+  const list = discList(pick);
+  const all = (on) => { rows().forEach((r) => (r.querySelector("[data-n]").checked = on)); count(); };
+  $("#ro-all").onclick = () => all(true);
+  $("#ro-none").onclick = () => all(false);
+  $("#ro-langs").onclick = () => {
+    const from = ticked()[0] || rows()[0];
+    for (const r of rows()) if (r !== from) r.querySelectorAll(".ro-track").forEach((x) => {
+      const y = from.querySelector(`.ro-track[data-kind="${x.dataset.kind}"][data-k="${x.dataset.k}"] select`), z = x.querySelector("select");
+      if (y && y.value) { if (![...z.options].some((o) => o.value === y.value)) z.add(new Option(y.value, y.value)); z.value = y.value; }
+    });
+  };
+  ok.onclick = async () => {
+    if (!disc) return;
+    const of = (r, kind) => [...r.querySelectorAll(`.ro-track[data-kind="${kind}"]`)].filter((x) => x.querySelector("input").checked).map((x) => ({ n: +x.dataset.k, lang: x.querySelector("select").value || null }));
+    const titles = ticked().map((r) => { const x = { number: +r.dataset.number }; if (r.querySelector(".ro-track")) { x.audio = of(r, "audio"); x.subtitles = of(r, "subtitles"); } return x; });
+    ok.disabled = true;
+    const was = askedNow();
+    let r;
+    try { r = await api("/api/reopen_import", { method: "POST", body: { path: disc.path, titles, project: S.project } }); }
+    catch (e) { if (list.gone()) alert(errText(e)); else { $("#fb-err").textContent = errText(e); ok.disabled = false; } return; }
+    reopenJobBox(r.job, "import_disc", { asked: was });
+  };
+  await list.show(S.dir.replace(/[\\/][^\\/]*$/, ""), S.dir);
+}
+const freshProject = () => !(P().titles || []).length && !(P().menus || []).length;
+const fmtNow = () => ({ dvd: "DVD", bluray: "Blu-ray", web: "Web", avchd: "AVCHD" }[P().disc.format || "dvd"]);
+REOPEN_JOBS.import_disc = { title: "cmd_import_disc", steps: { copy: "ro_copying" },
+  // (put into the project whether or not the dialog is still open, as one step of Undo; after a reload the page only knows
+  // the project as the job began: what it added is what is not in it)
+  end: async (r, error) => {
+    if (error || !r) return;
+    const mine = new Set(r.report.titles.map((x) => x.id));
+    const asked = S.reopenJob.asked || { dir: S.dir, was: JSON.stringify({ ...r.project, disc: S.project.disc, titles: r.project.titles.filter((x) => !mine.has(x.id)) }) };
+    r.put = putAnswer(asked, r.project);
+    if (r.put) { S.media = r.media; renderSidebar(); }
+  },
+  done: (r) => {
+    if (!r.put) return closeModal();
+    openModal(`<h2>${t("ro_imported")}</h2><div class="ro-titles">${r.report.titles.map((x) => `<div class="ro-title"><p><span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(x.id)}"`)}>${esc(t("ro_title_n", { n: x.number }))}</span> <span class="muted">${esc(x.source)}</span></p>
+      <p class="hint">${esc(x.as_is ? t("ro_as_is") : t("ro_enc", { why: (x.why || []).map(discSaid).concat(x.encoded || []).join(LANG === "ja" ? "、" : "; ") }))}</p>${(x.notes || []).map((n) => `<p class="hint">${esc(discSaid(n))}</p>`).join("")}</div>`).join("")}</div>
+      <div class="dlg-buttons"><span class="spacer"></span><button id="ro-ok" class="primary">OK</button></div>`);
+    $("#ro-ok").onclick = closeModal;
+  } };
+// Whether a title of joined clips may be used as it is: every one is a stream of a disc
+const discClips = (ti) => is2() && isBD() && !!ti.clips?.length && ti.clips.every((c) => /\.m2ts$/i.test(c.source || ""));
+// what the title page says of a title of a disc's own clips (null: it is none)
+const readySaid = (ti, r) => (!r || r.ready === undefined ? null : r.ready ? t(ti.transcode === false ? "ro_ready_will" : "ro_ready_can", { n: (r.bps / 1e6).toFixed(1) })
+  : r.copy ? null : t("ro_ready_not", { why: r.reasons.map(discSaid).join(LANG === "ja" ? "、" : "; ") }));
 
 // ---------------------------------------------------------------- 2.0: encode
 
@@ -11587,8 +11704,8 @@ const COPY_SAID = new Map();
 async function copySaid(root, id, ti) {
   root.querySelectorAll("[data-copy-how]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); openHelp("bd-copy"); }));
   const box = root.querySelector(`#${id}-said`);
-  if (!box || !ti.source || mediaOf("audio").includes(ti.source)) return;
-  const key = JSON.stringify([S.dir, ti.source, S.media.find((m) => m.path === ti.source) || null, ti.scan || "", ti.angles || [], P().disc]);
+  if (!box || !ti.source && !discClips(ti) || mediaOf("audio").includes(ti.source)) return;
+  const key = JSON.stringify([S.dir, ti.source, S.media.find((m) => m.path === ti.source) || null, ti.scan || "", ti.angles || [], P().disc, is2() ? ti : 0]);
   let r = COPY_SAID.get(key);
   if (r === undefined) {
     box.textContent = t("copy_asking");
@@ -11596,8 +11713,8 @@ async function copySaid(root, id, ti) {
   }
   if (!box.isConnected) return;
   box.classList.toggle("warn", !!r && !r.copy && ti.transcode === false);
-  box.textContent = r === false ? t("copy_unknown") : !r ? "" : r.copy ? t(ti.transcode === false ? "copy_will" : "copy_can", { n: (r.bps / 1e6).toFixed(1) })
-    : t("copy_cannot", { why: LANG === "ja" ? r.why.map((x) => saidBy(SAID_COPY, x) ?? x).join("、") : r.why.join("; ") });
+  box.textContent = readySaid(ti, r) ?? (r === false ? t("copy_unknown") : !r ? "" : r.copy ? t(ti.transcode === false ? "copy_will" : "copy_can", { n: (r.bps / 1e6).toFixed(1) })
+    : t("copy_cannot", { why: LANG === "ja" ? r.why.map((x) => saidBy(SAID_COPY, x) ?? x).join("、") : r.why.join("; ") }));
 }
 // Interpret footage / Transcode settings: the title's own settings in a dialog
 function titleFieldsBox(which) {
@@ -11605,7 +11722,7 @@ function titleFieldsBox(which) {
   const scan = copy ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`;
   const body = which === "interpret_footage"
     ? `<label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>${scan}`
-    : `${ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("tf-copy")}</label>`}
+    : `${ti.clips && !discClips(ti) ? "" : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("tf-copy")}</label>`}
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
       <label class="field"><span>${t("web_quality_title")}</span><input type="number" id="tf-webq" min="1" max="51" step="1" style="width:90px" value="${ti.web_quality ?? ""}" placeholder="${P().disc.web?.quality ?? 21}"><div class="hint">${esc(t("web_quality_title_hint"))}</div></label>
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [...(dA.codec ? [["__none__", t("disc_audio_codec_own", { c: dA.codec === "lpcm" ? "LPCM" : "AC-3" })]] : []), ["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], own.codec || (dA.codec ? "__none__" : "ac3"))}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
@@ -11905,6 +12022,7 @@ function paperSize() {
 // File > Import from disc (§240): a DVD's titles (a VIDEO_TS folder or an
 // .iso) as titles of this project, with their chapters; one undo step
 async function importDiscBox() {
+  if (is2()) return importTitlesBox();
   openModal(`<h2>${t("cmd_import_disc").replace(/…$/, "")}</h2>
     <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
     <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>

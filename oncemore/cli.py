@@ -753,6 +753,8 @@ def cmd_import_disc(args, rep):
     a project, with their chapters (DECISIONS §240)."""
     from . import discread
     from .project import build_project, read_json
+    if os.path.isdir(os.path.join(args.disc, "BDMV")):
+        needs_2_0("reading a Blu-ray's titles")
     if args.list:
         found = discread.read_disc(args.disc)
         lines = [f"{t['number']:>3}  {t['duration'] / 60:6.1f} min  {len(t['chapters']):>3} "

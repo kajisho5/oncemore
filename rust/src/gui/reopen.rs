@@ -33,6 +33,8 @@ pub fn dispatch(ctx: &mut Ctx, key: &str) -> Option<Res<()>> {
         "get_reopen_dirs" => dirs(ctx),
         "get_reopen_disc" => disc(ctx),
         "post_reopen_disc" => make_or_burn(ctx),
+        "get_reopen_titles" => titles(ctx),
+        "post_reopen_import" => import(ctx),
         _ => return None,
     })
 }
@@ -190,4 +192,41 @@ fn burn_folder(app: &Arc<App>, path: &str, label: Option<String>, body: &[(Strin
     })?;
     *job.run.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = kept;
     Ok(job)
+}
+
+/// GET reopen_titles?path=&format=: the disc's titles, for the dialog they are chosen in
+fn titles(ctx: &mut Ctx) -> Res<()> {
+    let path = disc_path(ctx.q("path"))?;
+    let format = ctx.q("format").unwrap_or("dvd").to_string();
+    ctx.json(&reopen::titles::look(&reopen::open(&path)?, &format)?);
+    Ok(())
+}
+
+/// POST reopen_import {path, titles: [{number, audio: [{n, lang}], subtitles: [{n, lang}]}], project}: a job whose result is
+/// the project with the titles in it. The page puts them into the project as it then is, and saves it.
+fn import(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let app = ctx.app;
+    let path = disc_path(get(&body, "path").as_str())?;
+    let want = reopen::titles::wanted(&get(&body, "titles"))?;
+    if want.as_ref().is_some_and(|w| w.is_empty()) {
+        return Err(Fail::Bad("no title is chosen".into()));
+    }
+    reopen::open(&path)?; // (refused now, before a job)
+    let data = project_or_empty(app, &body)?;
+    let (me, from) = (app.clone(), path.clone());
+    let job = app.start_job(Start {
+        kind: "import_disc".into(),
+        work: Box::new(move |cx, _, rep| {
+            let (project, report) = reopen::titles::import(cx, &reopen::open(&from)?, &data, &me.dir(), want.as_deref(), rep)?;
+            Ok(obj(vec![("project", project), ("report", report), ("media", media(&me).map_err(super::run::py_of)?)]))
+        }),
+        project: None,
+        path: Some(path),
+        device: None,
+        entry: None,
+        fmt: None,
+    })?;
+    ctx.json(&obj(vec![("job", s(&job.id))]));
+    Ok(())
 }
