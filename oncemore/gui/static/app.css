@@ -1176,6 +1176,17 @@ input.off { opacity: .45; }
 }
 /* 2.0 check */
 /* 2.0 reopen */
+.ro-list hr { margin: var(--sp-1) 0; }
+.ro-info p { margin: var(--sp-2) 0; }
+.ro-ok { color: var(--text); }
+.ro-bad { margin: 0 0 var(--sp-2) var(--sp-4); font-size: var(--fs-sm); }
+.ro-titles { max-height: 40vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); padding: 0 var(--sp-3); }
+.ro-title { padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.ro-title:last-child { border-bottom: 0; }
+.ro-title p { margin: var(--sp-1) 0; }
+.ro-track { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0 var(--sp-1) var(--sp-4); }
+.ro-track label { flex: 1; min-width: 0; }
+.ro-track select { width: auto; }
 /* 2.0 encode */
 /* 2.0 avchd */
 /* 2.0 uhd */

@@ -435,9 +435,22 @@ fn gb(n: i64) -> String {
     format!("{} GB", py::fixed(n as f64 / 1e9, 1))
 }
 
+/// The blank discs an image of this kind goes on: (name, bytes), the smallest first
+pub fn blanks(kind: Option<&str>) -> Vec<(&'static str, i64)> {
+    match kind {
+        Some("dvd") => vec![("DVD5", DVD5), ("DVD9", DVD9)],
+        Some("bluray") => crate::bluray::CAPACITY.iter().map(|x| (x.0, x.1)).collect(),
+        _ => crate::bluray::CAPACITY.iter().skip(1).map(|x| (x.0, x.1)).collect(),
+    }
+}
+
 /// check_size(iso, kind, rep)
 pub fn check_size(iso: &str, kind: Option<&str>, rep: Option<&dyn Rep>) -> Result<i64> {
-    let size = pyos::getsize(iso)?;
+    check_bytes(&pypath::basename(iso), pyos::getsize(iso)?, kind, rep)
+}
+
+/// check_size for an image of `size` bytes named `base` (one that is not made yet has no file)
+pub fn check_bytes(base: &str, size: i64, kind: Option<&str>, rep: Option<&dyn Rep>) -> Result<i64> {
     let (bd25, bd50) = (crate::bluray::CAPACITY[0].1, crate::bluray::CAPACITY[1].1);
     let (one, two, names) = match kind {
         Some("bluray") => (bd25, bd50, ("BD25", "BD50")),
@@ -445,7 +458,6 @@ pub fn check_size(iso: &str, kind: Option<&str>, rep: Option<&dyn Rep>) -> Resul
         _ => (bd50, bd50, ("BD50", "BD50")),
     };
     let disc = if names.1 == "DVD9" { "a dual-layer DVD (DVD9)" } else { "a dual-layer Blu-ray (BD50)" };
-    let base = pypath::basename(iso);
     if size > two {
         return oncemore(
             "OncemoreError",

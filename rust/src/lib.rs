@@ -109,7 +109,9 @@ pub mod prodenv;
 // menus
 // look
 // check
+pub mod tried;
 // reopen
+pub mod reopen;
 // encode
 pub mod children;
 pub mod pipe;

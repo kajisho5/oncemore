@@ -1444,7 +1444,11 @@ pub fn black_titles(project: &Project, titles: &[BdTitle]) -> Result<BlackTitles
         .iter()
         .filter(|t| ids.contains(&t.e.id))
         .map(|t| {
-            let langs = audio_streams(t)?.into_iter().map(|(_, _, lang, _)| lang).collect();
+            let mut langs: Vec<String> = audio_streams(t)?.into_iter().map(|(_, _, lang, _)| lang).collect();
+            if let Some(piece) = project.titles.iter().find(|x| x.id == t.e.id).and_then(|x| x.ready.first()) {
+                // (2.0 reopen: as many tracks as the clip itself has)
+                langs = piece.streams.iter().filter(|x| x.kind() == Some("audio")).map(|_| "und".to_string()).collect();
+            }
             Ok((t.e.id.clone(), bd_fps(title_fps(t, &disc), &disc.video), langs))
         })
         .collect()
@@ -1738,6 +1742,9 @@ pub struct Parts {
     pub angles: Vec<(String, Vec<String>)>,
     /// {title id: the .m2ts of the black after it} (encode_black)
     pub tails: Vec<(String, String)>,
+    // 2.0 reopen
+    /// {title id: the clips of a disc it is made of as they are}
+    pub ready: Vec<(String, Vec<bp::ReadyPiece>)>,
 }
 
 fn find<'a, T>(list: &'a [(String, T)], k: &str) -> Option<&'a T> {
@@ -1808,7 +1815,16 @@ pub fn program(project: &Project, titles: &[BdTitle], parts: &Parts) -> Result<P
                 None => None,
             },
             tail: find(&parts.tails, &t.e.id).cloned(),
+            video: None,
+            ts_rate: None,
+            dynamic_range: "sdr".into(),
+            color_space: None,
+            ready: vec![],
         });
+        // 2.0 reopen
+        if let (Some(pieces), Some(title)) = (find(&parts.ready, &t.e.id), out_titles.last_mut()) {
+            as_it_is(title, pieces, t)?;
+        }
     }
     let mut menus = vec![];
     for m in &project.menus {
@@ -1826,6 +1842,7 @@ pub fn program(project: &Project, titles: &[BdTitle], parts: &Parts) -> Result<P
             end: Some(m.end_action.clone()),
             music: info.get("audio").is_some_and(|x| x.truthy()),
             prohibit: m.prohibit.clone(),
+            dynamic_range: "sdr".into(),
         });
     }
     let playlists = project
@@ -1860,7 +1877,7 @@ pub fn write_bdmv(project: &Project, titles: &[BdTitle], parts: &Parts, out_dir:
     let p = program(project, titles, parts)?;
     // a title or menu with no stream: the Program holds None there, which
     // write_program finds after its check and its folders (os.path.abspath)
-    let none = titles.iter().any(|t| find(&parts.clips, &t.e.id).is_none())
+    let none = titles.iter().any(|t| find(&parts.clips, &t.e.id).is_none() && find(&parts.ready, &t.e.id).is_none())
         || project.menus.iter().any(|m| {
             find(&parts.menus, &m.id).and_then(|i| i.get("m2ts").and_then(|x| x.as_str()).map(|_| ())).is_none()
         });
@@ -1974,4 +1991,53 @@ pub fn playlist_items(
     let nav = bdmvkit::nav::Navigation::new(&p).map_err(bd_error)?;
     let parts = parts_of(&p, &nav, kind, ident, pieces)?;
     bdmvkit::nav::parts_items(&parts).map_err(bd_error)
+}
+
+// -- 2.0 reopen
+
+/// A title made of clips of a disc as they are: its tracks are those its clips list, and its chapters count from where it
+/// starts to play.
+fn as_it_is(title: &mut bp::Title, pieces: &[bp::ReadyPiece], t: &BdTitle) -> Result<()> {
+    title.ready = pieces.to_vec();
+    title.clip = String::new();
+    let first = &pieces[0];
+    let lead = match bdmvkit::clip::read_clpi(&first.clpi) {
+        Ok(info) if t.e.clips.is_empty() => (first.first - info.start) as f64 / 45_000.0,
+        _ => 0.0,
+    };
+    if lead > 0.0 {
+        title.chapters = title.chapters.iter().map(|c| Num::Float((c.f() - lead).max(0.0))).collect();
+    }
+    let of = |kind: &str| first.streams.iter().filter(|x| x.kind() == Some(kind)).cloned().collect::<Vec<_>>();
+    let lang = |x: &bdmvkit::playlist::StreamEntry| String::from_utf8_lossy(x.lang()).into_owned();
+    title.audio = of("audio")
+        .iter()
+        .enumerate()
+        .map(|(k, x)| bp::Audio {
+            coding: x.attributes[0] as i64,
+            channels: if matches!(x.attributes[1] >> 4, 1 | 3) { 2 } else { 6 },
+            lang: lang(x),
+            default: t.tracks.get(k).is_some_and(|x| x.1.truthy()),
+            rate: 48000,
+        })
+        .collect();
+    if title.tail.is_some() {
+        let like = |a: &bp::Audio| bp::Audio { coding: CODING_AC3, channels: 2, lang: a.lang.clone(), default: false, rate: 48000 };
+        title.tail_audio = Some(title.audio.iter().map(like).collect());
+    }
+    title.subtitles = of("pg")
+        .iter()
+        .enumerate()
+        .map(|(k, x)| bp::Subtitle {
+            lang: lang(x),
+            default: t.subtitles.get(k).is_some_and(|x| x.1.truthy()),
+            forced: t.subtitles.get(k).is_some_and(|x| x.2.truthy()),
+        })
+        .collect();
+    Ok(())
+}
+
+/// The project's two letters of a disc's three-letter language, None for one it has no name for.
+pub fn lang2(three: &str) -> Option<&'static str> {
+    LANGS.iter().find(|l| l.1 == three).map(|l| l.0)
 }

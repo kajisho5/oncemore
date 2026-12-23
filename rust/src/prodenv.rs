@@ -407,6 +407,7 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
                 let p = self.p()?.clone();
                 let layouts = self.layouts.clone();
                 let py311 = self.py311;
+                crate::tried::made::dvd(&p, &layouts, arg(a, "title_files"), arg(a, "angle_files"), arg(a, "menu_files"));
                 let mut probe = |path: &Json| -> Result<Json> {
                     let path = path.to_str();
                     let mut e = crate::encode::Encoder::new(self.t, &mut self.dvdcc, &mut self.caches);

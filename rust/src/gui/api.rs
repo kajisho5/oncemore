@@ -777,6 +777,11 @@ pub const NEW_IN_2: &[&str] = &[
     // look
     // check
     // reopen
+    "get_reopen_dirs",
+    "get_reopen_disc",
+    "post_reopen_disc",
+    "get_reopen_titles",
+    "post_reopen_import",
     // encode
     // avchd
     // uhd
@@ -869,6 +874,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
                 // look
                 // check
                 // reopen
+                super::reopen::dispatch,
                 // encode
                 // avchd
                 // uhd
@@ -1722,6 +1728,8 @@ fn post_media_remove(ctx: &mut Ctx) -> Res<()> {
         std::fs::copy(&full, &dest).map_err(|e| os_fail(&e, &dest))?;
         std::fs::remove_file(&full).map_err(|e| os_fail(&e, &full))?;
     }
+    // (2.0 reopen: what lies beside a clip of a disc goes with it)
+    let _ = crate::reopen::ready::follow(&full, &dest, true);
     let m = media(app)?;
     ctx.json(&obj(vec![
         ("removed", Json::Str(r)),

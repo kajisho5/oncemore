@@ -590,9 +590,12 @@ impl Run<'_> {
                 json::set(r, "verified", obj(vec![("chapters", got)]));
             }
         }
+        if self.flag("try") && !self.flag("no_try") {
+            crate::tried::job::after_build(&cx, &mut self.rep, &mut res)?;
+        }
         let g = |k: &str| text_of(&at(&res, k));
         let bytes = |k: &str| gib(at(&res, k).f());
-        let human = match what {
+        let mut human = match what {
             "bluray_iso" => format!("Blu-ray image written to {} ({}, UDF 2.50)", g("iso"), bytes("iso_bytes")),
             "iso" => {
                 let mut msg = format!("ISO written to {} ({}, {})", g("iso"), bytes("iso_bytes"), g("iso_tool"));
@@ -615,7 +618,12 @@ impl Run<'_> {
             "bluray" => format!("BDMV written to {} ({})", g("bdmv"), bytes("bytes")),
             _ => format!("VIDEO_TS written to {} ({})", g("video_ts"), bytes("bytes")),
         };
-        self.result(res, human)
+        let tried = at(&res, "tried");
+        if tried.truthy() {
+            human += &format!("\n{}", crate::tried::report::said(tried.get("line"), "en"));
+        }
+        self.result(res, human)?;
+        Ok(if at(&tried, "faults").f() > 0.0 { 5 } else { 0 })
     }
 
     pub(super) fn export_mp4(&mut self) -> Result<i32> {
@@ -696,6 +704,33 @@ impl Run<'_> {
         Ok(if failed > 0 { 1 } else { 0 })
     }
 
+    /// try: a disc is tried (2.0). It ends with 5 when faults were found.
+    pub(super) fn try_disc(&mut self) -> Result<i32> {
+        use crate::tried::{job, report, run};
+        let path = run::disc_path(&self.str("path").unwrap_or_default());
+        let expect = match self.str("project").filter(|p| !p.is_empty()) {
+            Some(project) => {
+                let bluray = !crate::tried::files::Files::open(&path)?.discs().iter().any(|d| d.0 == crate::tried::files::Kind::Dvd);
+                let p = self.load(&project, true, Some(if bluray { "bluray" } else { "dvd" }))?;
+                let cx = self.cx();
+                Some(job::from_project(&cx, &mut self.rep, p, bluray)?)
+            }
+            None => None,
+        };
+        let cx = self.cx();
+        let every = self.flag("every_picture");
+        let project = expect.as_ref().map(|e| e.project.base_dir.clone());
+        let r = job::try_disc(&cx, &mut self.rep, &path, expect, every, None)?;
+        if let Some(out) = self.str("save").filter(|f| !f.is_empty()) {
+            let folder = job::find(&path, project.as_deref())?.map_or(String::new(), |f| f.1);
+            std::fs::write(&out, report::html(&r, &folder, "en")).map_err(|e| pypath::os_error(&e, &out))?;
+        }
+        let faults = report::faults(&r);
+        let human = report::lines(&r, "en");
+        self.result(r, human)?;
+        Ok(if faults > 0 { 5 } else { 0 })
+    }
+
     pub(super) fn burn(&mut self) -> Result<i32> {
         use std::io::IsTerminal;
         let layer_break = match self.str("layer_break").as_deref() {
@@ -731,7 +766,25 @@ impl Run<'_> {
             ..Default::default()
         };
         work::wait_until(when.as_ref(), &mut self.rep)?;
-        let (iso, cx) = (self.str("iso").unwrap_or_default(), self.cx());
+        let (mut iso, cx) = (self.str("iso").unwrap_or_default(), self.cx());
+        if pyos::isdir(&iso) {
+            // (a finished folder: burned from its image; 2.0)
+            let disc = crate::reopen::open(&iso)?;
+            let out = crate::reopen::whole::beside(&disc);
+            let made = crate::reopen::whole::make_image(&crate::discimage::Crate, &disc, &out, None, None, &mut self.rep)?;
+            iso = text_of(&at(&made, "iso"));
+        } else {
+            crate::reopen::whole::may_burn(&iso)?;
+        }
+        if !self.flag("no_try") {
+            use crate::tried::job;
+            let anyway = self.flag("burn_anyway").then_some(job::ANYWAY);
+            let tried = job::before_burn(&cx, &mut self.rep, &iso, anyway, None)?;
+            if tried.truthy() {
+                let line = crate::tried::report::said(tried.get("line"), "en");
+                self.rep.step(&s("try"), &s(&line), &Json::Null);
+            }
+        }
         let mut res = Json::Null;
         for n in 1..=copies {
             if n > 1 && auto {
@@ -868,8 +921,87 @@ impl Run<'_> {
         )
     }
 
+    /// `oncemore import-disc` of a Blu-ray or a camera's card (2.0)
+    fn import_bluray(&mut self, disc: &crate::reopen::Disc) -> Result<i32> {
+        use crate::reopen::titles;
+        let why = |t: &Json| list(t, "why").iter().map(|x| text_of(&at(x, "message"))).collect::<Vec<_>>().join("; ");
+        if self.flag("list") {
+            let r = titles::look(disc, "bluray")?;
+            let mut lines: Vec<String> = list(&r, "titles").iter().map(|t| {
+                let v = at(t, "video");
+                let audio: Vec<String> = list(t, "audio").iter().map(|a| text_of(&at(a, "name"))).collect();
+                let untick = at(t, "untick");
+                format!(
+                    "{}  {} min  {} chapter(s)  {} {}{}  {}{}{}",
+                    wide(&at(t, "number"), 3, true),
+                    pad(&py::fixed(at(t, "duration").f() / 60.0, 1), 6, true),
+                    pad(&list(t, "chapters").len().to_string(), 3, true),
+                    text_of(&at(&v, "name")), text_of(&at(&v, "h")), text_of(&at(&v, "scan")),
+                    audio.join(", "),
+                    if untick.truthy() { format!("  ({})", text_of(&at(&untick, "message"))) } else { String::new() },
+                    if at(t, "as_is").truthy() { String::new() } else { format!("  encoded: {}", why(t)) },
+                )
+            }).collect();
+            lines.extend(list(&r, "notes").iter().map(|x| text_of(&at(x, "message"))));
+            return self.result(r, lines.join("\n"));
+        }
+        let mut folder = pypath::abspath(&self.str("project").unwrap_or_default());
+        if folder.ends_with(".json") {
+            folder = pypath::dirname(&folder);
+        }
+        let path = pypath::join(&folder, project::PROJECT_FILENAME);
+        let data = if pyos::exists(&path) { self.read(&path)? } else { Json::Obj(vec![]) };
+        pyos::makedirs(&folder, true)?;
+        let want = titles::wanted(&self.arg("title"))?;
+        let cx = self.cx();
+        let (data, report) = titles::import(&cx, disc, &data, &folder, want.as_deref(), &mut self.rep)?;
+        self.build(&data, &path, false, None)?;
+        write_json(&path, &data, true)?;
+        let mut lines: Vec<String> = list(&report, "titles").iter().map(|t| {
+            let g = |k: &str| text_of(&at(t, k));
+            let how = if at(t, "as_is").truthy() { "used as it is".into() } else { format!("encoded: {}", why(t)) };
+            format!("title {} -> {} ({}, {} chapter(s)): {how}", g("number"), g("id"), g("source"), g("chapters"))
+        }).collect();
+        lines.extend(list(&report, "titles").iter().flat_map(|t| list(t, "notes")).map(|x| text_of(&at(&x, "message"))));
+        let mut res = vec![("project".to_string(), s(&path))];
+        if let Json::Obj(items) = report {
+            res.extend(items);
+        }
+        self.result(Json::Obj(res), format!("{}\n\nWritten to {path}", lines.join("\n")))
+    }
+
+    /// `oncemore disc-image <folder>` (2.0)
+    pub(super) fn disc_image(&mut self) -> Result<i32> {
+        use crate::reopen::whole;
+        let disc = crate::reopen::open(&self.str("disc").unwrap_or_default())?;
+        if self.flag("check") {
+            let r = whole::report(&disc)?;
+            let mut lines = vec![match at(&r, "fits") {
+                Json::Str(d) => format!("{}, {} ({}): fits a {d}", text_of(&at(&r, "name")), text_of(&at(&r, "kind")), whole::gb(at(&r, "bytes").f() as i64)),
+                _ => text_of(&at(&r, "name")),
+            }];
+            lines.extend(list(&r, "bad").iter().chain(&list(&r, "notes")).map(|x| text_of(&at(x, "message"))));
+            let whole = at(&r, "complete").truthy();
+            self.result(r, lines.join("\n"))?;
+            return Ok(if whole { 0 } else { 1 });
+        }
+        let out = self.str("output").map(|o| pypath::abspath(&o));
+        let dir = out.as_deref().map_or_else(|| whole::beside(&disc), pypath::dirname);
+        let label = self.str("label");
+        let r = whole::make_image(&crate::discimage::Crate, &disc, &dir, out.as_deref(), label.as_deref(), &mut self.rep)?;
+        let line = format!("{} ({})", text_of(&at(&r, "iso")), whole::gb(at(&r, "bytes").f() as i64));
+        self.result(r, line)
+    }
+
     pub(super) fn import_disc(&mut self) -> Result<i32> {
         let disc = self.str("disc").unwrap_or_default();
+        if !crate::contract::as_1_6() {
+            match crate::reopen::open(&disc) {
+                Ok(d) if d.kind != crate::tried::files::Kind::Dvd => return self.import_bluray(&d),
+                Err(e) if crate::tried::code_of(&e) == "disc_protected" => return Err(e),
+                _ => {}
+            }
+        }
         if self.flag("list") {
             let found = crate::discread::read_disc(&disc)?;
             let lines: Vec<String> = found
