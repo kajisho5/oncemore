@@ -478,7 +478,7 @@ impl Env for ProdEnv<'_, '_> {
         // the Rust modules', so the two never share a cache entry)
         let mut h = crate::sha256::Sha256::new();
         for text in [include_str!("encode.rs"), include_str!("menu.rs"), include_str!("lpcmfix.rs"), include_str!("bluray.rs"),
-                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"),
+                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"), include_str!("pipe.rs"),
                      include_str!("look.rs"), include_str!("titleoverlay.rs"), include_str!("soundmix.rs")] {
             h.update(text.as_bytes());
         }

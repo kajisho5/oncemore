@@ -148,7 +148,7 @@ class TestApp(unittest.TestCase):
     def test_the_app_starts_the_rust_engine_when_bundled(self):
         swift = read("macos", "Oncemore", "main.swift")
         self.assertIn('let url = dir.appendingPathComponent("oncemore-core")', swift)
-        self.assertIn('process.arguments = ["gui", projectDir.path, "--no-browser"]', swift)
+        self.assertIn('process.arguments = ["gui", projectDir.path, "--no-browser", "--lifeline"]', swift)
         rust = swift.index("if let rust = ServerProcess.rustEngine {")
         python = swift.index("} else if FileManager.default.isExecutableFile(atPath: bundledPython.path) {")
         self.assertLess(rust, python)
@@ -160,7 +160,7 @@ class TestApp(unittest.TestCase):
                       swift)
         self.assertIn("if env[key] == nil, FileManager.default.isExecutableFile(atPath: own.path) {", swift)
         # the smoke result says which engine ran
-        self.assertIn('\\"engine\\": \\"\\(engine)\\"', swift)
+        self.assertIn('said["engine"] = self.server?.engine ?? "none"', swift)
 
     def test_ci_builds_and_smoke_tests_the_rust_app(self):
         ci = read(".github", "workflows", "ci.yml")

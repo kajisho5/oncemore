@@ -23,6 +23,10 @@ func L(_ en: String, _ ja: String) -> String { japanese ? ja : en }
 final class ServerProcess {
     let process = Process()
     private let errPipe = Pipe()
+    // The Rust engine's input: held here and never written to. When the app
+    // is gone, however it went (a crash, Force Quit), the engine reads its
+    // end and ends with everything it runs (--lifeline; DECISIONS §498).
+    private let lifeline = Pipe()
     private var buffer = ""
     private(set) var log = ""
     var onURL: ((URL) -> Void)?
@@ -69,7 +73,8 @@ final class ServerProcess {
                 }
             }
             process.executableURL = rust
-            process.arguments = ["gui", projectDir.path, "--no-browser"]
+            process.arguments = ["gui", projectDir.path, "--no-browser", "--lifeline"]
+            process.standardInput = lifeline
         } else if FileManager.default.isExecutableFile(atPath: bundledPython.path) {
             process.executableURL = bundledPython
             process.arguments = ["-s", "-m", "oncemore", "gui", projectDir.path, "--no-browser"]
@@ -92,7 +97,11 @@ final class ServerProcess {
             let text = String(decoding: data, as: UTF8.self)
             DispatchQueue.main.async { self.consume(text) }
         }
+        let grouped = engine == "rust"
         process.terminationHandler = { [weak self] p in
+            // (an engine that crashed leaves its encoder: it is in the
+            // engine's group of processes)
+            if grouped { ServerProcess.endGroup(p.processIdentifier) }
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.onExit?(p.terminationStatus, self.log)
@@ -116,11 +125,41 @@ final class ServerProcess {
         }
     }
 
-    func stop() {
+    // The programs of an engine that is gone: SIGTERM, SIGCONT for one that
+    // is paused, and SIGKILL for what is still there two seconds later.
+    // (With --lifeline the engine leads a group of its own, never the app's.)
+    static func endGroup(_ group: pid_t) {
+        guard group > 1, kill(-group, SIGTERM) == 0 else { return }   // (nobody left in it)
+        kill(-group, SIGCONT)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 2) { kill(-group, SIGKILL) }
+    }
+
+    // How long the engine may take to end what it runs and to remove what is
+    // half written (at most 3 s: children.rs), before it is ended by force.
+    static let stopSeconds = 4.0
+
+    // `wait`: the app is quitting, so it stays until the engine is gone.
+    func stop(wait: Bool = false) {
         errPipe.fileHandleForReading.readabilityHandler = nil
-        if process.isRunning {
-            process.terminate()
+        onExit = nil   // (it ends because it was asked to: nothing to show)
+        guard process.isRunning else { return }
+        process.terminate()
+        guard engine == "rust" else { return }
+        let engineProcess = process
+        let byForce: () -> Void = {
+            guard engineProcess.isRunning else { return }
+            kill(-engineProcess.processIdentifier, SIGKILL)
+            kill(engineProcess.processIdentifier, SIGKILL)
         }
+        guard wait else {
+            DispatchQueue.global().asyncAfter(deadline: .now() + ServerProcess.stopSeconds, execute: byForce)
+            return
+        }
+        let limit = Date().addingTimeInterval(ServerProcess.stopSeconds)
+        while engineProcess.isRunning && Date() < limit {
+            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.02))
+        }
+        byForce()
     }
 }
 
@@ -156,6 +195,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         config.userContentController.add(self, name: "oncemoreBusy")
         config.userContentController.add(self, name: "oncemoreNotify")
         config.userContentController.add(self, name: "oncemoreSettings")
+        // and whether it is dark or light, for the title bar (§495)
+        config.userContentController.add(self, name: "oncemoreLook")
         // the page hides its own menu bar inside the app (this one has a real one)
         config.applicationNameForUserAgent = "OncemoreApp"
         webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 1400, height: 880), configuration: config)
@@ -169,6 +210,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         window.minSize = NSSize(width: 960, height: 600)
         window.delegate = self
         window.contentView = webView
+        setLook("dark")
         window.center()
         window.setFrameAutosaveName("OncemoreMain")
         window.makeKeyAndOrderFront(nil)
@@ -192,7 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationWillTerminate(_ notification: Notification) {
-        server?.stop()
+        server?.stop(wait: true)
         setBusy(nil)
     }
 
@@ -458,6 +500,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
             openMicrophoneSettings()
         } else if message.name == "oncemoreProject", let path = message.body as? String, path.hasPrefix("/") {
             noteProject(URL(fileURLWithPath: path))
+        } else if message.name == "oncemoreLook", let look = message.body as? String {
+            setLook(look)
         } else if message.name == "oncemoreBusy" || message.name == "oncemoreNotify",
                   let text = message.body as? String, let data = text.data(using: .utf8),
                   let info = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
@@ -473,15 +517,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         }
     }
 
+    /// The window in the page's look: its title bar and its dialogs would follow the system, and a dark
+    /// page on a light Mac had a white bar over it. "auto": the window has none of its own, so the page inside
+    /// is told the system's. The ground is the page's (tokens.css, --c-bg-0).
+    func setLook(_ look: String) {
+        window.appearance = look == "auto" ? nil : NSAppearance(named: look == "light" ? .aqua : .darkAqua)
+        window.backgroundColor = NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua
+                ? NSColor(srgbRed: 0xd3 / 255.0, green: 0xd3 / 255.0, blue: 0xd7 / 255.0, alpha: 1)
+                : NSColor(srgbRed: 0x08 / 255.0, green: 0x08 / 255.0, blue: 0x09 / 255.0, alpha: 1)
+        }
+    }
+
     // MARK: messages
 
     func showMessage(_ title: String, _ body: String) {
         let html = """
-        <html><body style="background:#15171c;color:#e6e8ee;font-family:-apple-system,sans-serif;
+        <html><body style="background:#0b0b0d;color:#ededf0;font-family:-apple-system,sans-serif;
         display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
         <div style="text-align:center"><div style="font-size:22px;font-weight:600">
-        <span style="color:#ffd400">◉</span> \(escape(title))</div>
-        <p style="color:#98a0b3">\(escape(body))</p></div></body></html>
+        \(escape(title))</div>
+        <p style="color:#a6a6ad">\(escape(body))</p></div></body></html>
         """
         webView.loadHTMLString(html, baseURL: nil)
     }
@@ -511,14 +567,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         <pre style="background:#000;padding:12px;border-radius:6px">brew install ffmpeg-full</pre>
         """) : ""
         let html = """
-        <html><body style="background:#15171c;color:#e6e8ee;font-family:-apple-system,sans-serif;padding:40px">
-        <h2 style="color:#ff5f6d">\(escape(message))</h2>
+        <html><body style="background:#0b0b0d;color:#ededf0;font-family:-apple-system,sans-serif;padding:40px">
+        <h2 style="color:#ff6b76">\(escape(message))</h2>
         <h3>\(L("What the engine said", "エンジンからのメッセージ"))</h3>
         <pre style="white-space:pre-wrap;background:#000;padding:12px;border-radius:6px" id="reason">\(escape(reason.isEmpty ? L("(nothing)", "（なし）") : reason))</pre>
         \(ffmpeg)
         <p>\(L("Then choose File › Open Project… again.", "そのあと、ファイル › プロジェクトを開く… をもう一度選んでください。"))</p>
         <details><summary>\(L("Full log", "ログ全体"))</summary>
-        <pre style="white-space:pre-wrap;color:#98a0b3;font-size:11px">\(escape(String(detail.suffix(4000))))</pre></details>
+        <pre style="white-space:pre-wrap;color:#a6a6ad;font-size:11px">\(escape(String(detail.suffix(4000))))</pre></details>
         </body></html>
         """
         webView.loadHTMLString(html, baseURL: nil)
@@ -549,33 +605,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard let path = smokeResult, webView.url?.host == "127.0.0.1" else { return }
-        // smoke test: wait for the app to render, report what it shows, quit
+        // smoke test: wait for the app to render, do what the script says when there is one
+        // (macos/app_tour.js: a disc made, stopped and made again on the app's own buttons),
+        // report what it shows, quit
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
-            let js = """
-            JSON.stringify({disc: document.querySelector('#disc-name') ? document.querySelector('#disc-name').textContent : null,
-              navItems: document.querySelectorAll('.nav-item').length,
-              stage: !!document.querySelector('.stage'),
-              recorder: [window.isSecureContext, !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
-                typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/mp4')],
-              status: document.querySelector('#statusbar') ? document.querySelector('#statusbar').textContent : null})
-            """
-            webView.evaluateJavaScript(js) { result, error in
-                var text = (result as? String) ?? "{\"jsError\": \"\(error.map { "\($0)" } ?? "none")\"}"
-                // the engine the app started, and where its page came from (§418)
-                if text.hasSuffix("}") {
-                    let engine = self.server?.engine ?? "none"
-                    let page = webView.url.map { "\($0.scheme ?? "")://\($0.host ?? ""):\($0.port ?? 0)" } ?? ""
-                    text = String(text.dropLast()) + ", \"engine\": \"\(engine)\", \"page\": \"\(page)\"}"
-                }
-                // and the menu bar the page made
-                let menus = (NSApp.mainMenu?.items ?? []).compactMap { $0.submenu?.title }
-                if let data = try? JSONSerialization.data(withJSONObject: menus), let list = String(data: data, encoding: .utf8),
-                   text.hasSuffix("}") {
-                    text = String(text.dropLast()) + ", \"menus\": \(list)}"
-                }
-                try? text.write(toFile: path, atomically: true, encoding: .utf8)
-                NSApp.terminate(nil)
+            guard let file = ProcessInfo.processInfo.environment["ONCEMORE_SMOKE_SCRIPT"] else { return self.smokeReport(path, [:]) }
+            guard let script = try? String(contentsOfFile: file, encoding: .utf8) else {
+                return self.smokeReport(path, ["script": ["failed": "cannot read \(file)"]])
             }
+            webView.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { result in
+                DispatchQueue.main.async {
+                    switch result {
+                    case .success(let value):
+                        let said = (value as? String).flatMap { $0.data(using: .utf8) }.flatMap { try? JSONSerialization.jsonObject(with: $0) }
+                        self.smokeReport(path, ["script": said ?? ["failed": "the script gave no JSON"]])
+                    case .failure(let error):
+                        self.smokeReport(path, ["script": ["failed": "\(error)"]])
+                    }
+                }
+            }
+        }
+    }
+
+    func smokeReport(_ path: String, _ more: [String: Any]) {
+        let js = """
+        JSON.stringify({disc: document.querySelector('#disc-name') ? document.querySelector('#disc-name').textContent : null,
+          navItems: document.querySelectorAll('.nav-item').length,
+          stage: !!document.querySelector('.stage'),
+          recorder: [window.isSecureContext, !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+            typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/mp4')],
+          status: document.querySelector('#statusbar') ? document.querySelector('#statusbar').textContent : null})
+        """
+        webView.evaluateJavaScript(js) { result, error in
+            var said = (result as? String).flatMap { $0.data(using: .utf8) }
+                .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? ["jsError": error.map { "\($0)" } ?? "none"]
+            // the engine the app started, and where its page came from (§418)
+            said["engine"] = self.server?.engine ?? "none"
+            said["page"] = self.webView.url.map { "\($0.scheme ?? "")://\($0.host ?? ""):\($0.port ?? 0)" } ?? ""
+            // and the menu bar the page made
+            said["menus"] = (NSApp.mainMenu?.items ?? []).compactMap { $0.submenu?.title }
+            for (key, value) in more { said[key] = value }
+            let data = (try? JSONSerialization.data(withJSONObject: said, options: [.sortedKeys])) ?? Data("{\"error\": true}".utf8)
+            try? data.write(to: URL(fileURLWithPath: path), options: .atomic)
+            NSApp.terminate(nil)
         }
     }
 

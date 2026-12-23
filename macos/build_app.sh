@@ -27,8 +27,7 @@
 #                         1.x shipped, DECISIONS §491). rust: `cargo build --release` of rust/ for
 #                         ARCH, put in Contents/MacOS/oncemore-core, and no
 #                         Python and no oncemore package, only the package's
-#                         data files (gui/static, the schemas, the web
-#                         player) in Contents/Resources/app/oncemore. Needs
+#                         data files (gui/static, the schemas) in Contents/Resources/app/oncemore. Needs
 #                         cargo (rustup); DECISIONS §418.
 #   CARGO_TARGET_DIR      where cargo builds (default rust/target)
 set -euo pipefail
@@ -150,7 +149,8 @@ fi
 if [ "$ENGINE" = rust ]; then
   # The Rust engine (DECISIONS §418): one binary beside the app's own,
   # built for this Mac's kind, as old a macOS as the app shell, and without
-  # its symbols (the zip is smaller; a crash still names the functions).
+  # its symbols (the zip is smaller; a crash still names the functions) and
+  # without what only the tests start (--no-default-features; DECISIONS §505).
   echo "==> the Rust engine (rust/, $RUST_TARGET)"
   if command -v rustup >/dev/null 2>&1; then
     rustup target add "$RUST_TARGET"
@@ -158,14 +158,15 @@ if [ "$ENGINE" = rust ]; then
   export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/rust/target}"
   MACOSX_DEPLOYMENT_TARGET=12.0 CARGO_PROFILE_RELEASE_STRIP=symbols \
     cargo build --release --locked --manifest-path "$ROOT/rust/Cargo.toml" \
-      --target "$RUST_TARGET" --bin oncemore-core
+      --target "$RUST_TARGET" --bin oncemore-core --no-default-features
   cp "$CARGO_TARGET_DIR/$RUST_TARGET/release/oncemore-core" "$APP/Contents/MacOS/oncemore-core"
   [ "$(lipo -archs "$APP/Contents/MacOS/oncemore-core")" = "$ARCH" ] ||
     { echo "oncemore-core is not built for $ARCH" >&2; exit 1; }
-  # the package's data files only (the page, the schemas, the web player),
-  # laid out as in the package; no Python
+  # the package's data files only (the page and the schemas), laid out as in
+  # the package; no Python. (The web player is in the engine; the style guide
+  # is for those who work on the page.)
   echo "==> oncemore data files"
-  (cd "$ROOT" && find oncemore -path oncemore/_vendor -prune -o -type f \
+  (cd "$ROOT" && find oncemore \( -path oncemore/_vendor -o -path oncemore/webplayer -o -name 'styleguide.*' \) -prune -o -type f \
      ! -name '*.py' ! -name '*.pyc' ! -path '*/__pycache__/*' -print) |
   while IFS= read -r f; do
     mkdir -p "$APP/Contents/Resources/app/$(dirname "$f")"

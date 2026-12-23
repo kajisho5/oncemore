@@ -410,11 +410,13 @@ pub struct Build<'e> {
     /// the cache entries a job used (_job.used), when one runs
     used: Option<Vec<String>>,
     serial: i64,
+    /// what the build still needs room for (§499)
+    room: Option<crate::space::Room>,
 }
 
 impl<'e> Build<'e> {
     pub fn new(env: &'e mut dyn Env) -> Build<'e> {
-        Build { env, probes: vec![], versions: vec![], used: None, serial: 0 }
+        Build { env, probes: vec![], versions: vec![], used: None, serial: 0, room: None }
     }
 
     fn call(&mut self, name: &str, args: Vec<(&str, Json)>) -> Result<Json> {
@@ -2157,6 +2159,11 @@ impl<'e> Build<'e> {
         if t.bd_headers {
             payload2.push(("headers".into(), int(1)));
         }
+        // (a title used as it is keeps the source's numbers, so it stays as it was)
+        let copied = !t.transcode.truthy() && (t.bd_copy || p.disc.format != s("bluray"));
+        if !copied && self.names_no_colours(info, t.clips.iter().map(|c| os_(&c.source))) {
+            payload2.push(("colours".into(), s("709")));
+        }
         if let Some(still) = info.get("still") {
             payload2.push(("still".into(), if still.truthy() { file_sig(still.as_str()) } else { s("black") }));
         }
@@ -2171,6 +2178,15 @@ impl<'e> Build<'e> {
             all.push((k.as_str(), v.clone()));
         }
         self.cache_key("title", all)
+    }
+
+    /// Whether an HD video among these does not say its colours: what was made of it before §500 is not used again
+    fn names_no_colours(&mut self, info: &Json, more: impl Iterator<Item = Json>) -> bool {
+        if crate::contract::as_1_6() {
+            return false;
+        }
+        let videos: Vec<Json> = more.filter(|x| x.truthy() && !x.as_str().is_some_and(crate::build::is_image)).collect();
+        truthy(info, "untagged_hd") || videos.iter().any(|x| self.probe_j(x).is_ok_and(|i| truthy(&i, "untagged_hd")))
     }
 
     /// menu_cache_key(project, menu, font)
@@ -2240,16 +2256,23 @@ impl<'e> Build<'e> {
         let titles = Json::Obj(
             p.titles.iter().map(|t| (t.id.clone(), Json::Arr(vec![os_(&t.aspect), int(t.titleset)]))).collect(),
         );
-        self.cache_key(
-            "menu",
-            vec![
-                ("thumbs", Json::Arr(thumbs)),
-                ("menu", shown),
-                ("files", Json::Arr(sigs)),
-                ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)])),
-                ("titles", titles),
-            ],
-        )
+        let mut kv = vec![
+            ("thumbs", Json::Arr(thumbs)),
+            ("menu", shown),
+            ("files", Json::Arr(sigs)),
+            ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)])),
+            ("titles", titles),
+        ];
+        let mut videos = vec![os_(&m.background), os_(&m.background_video)];
+        videos.extend(m.images.iter().map(|x| os_(&x.file)));
+        for t in m.buttons.iter().filter_map(|b| b.thumb.as_ref()).filter_map(|th| p.title(&th.title_id)) {
+            videos.push(os_(&t.source));
+            videos.extend(t.clips.iter().map(|c| os_(&c.source)));
+        }
+        if self.names_no_colours(&Json::Null, videos.into_iter()) {
+            kv.push(("colours", s("709")));
+        }
+        self.cache_key("menu", kv)
     }
 
     fn job_use(&mut self, path: &str) {
@@ -3048,6 +3071,35 @@ impl<'e> Build<'e> {
             })
             .collect();
         self.env.report("work", vec![s("encode"), Json::Obj(dedup(work))]);
+        if !crate::contract::as_1_6() {
+            let bd = plan.d.get("max_bps").is_some();
+            let titles: Vec<crate::space::TitleRoom> = p
+                .titles
+                .iter()
+                .enumerate()
+                .map(|(i, t)| crate::space::TitleRoom {
+                    bytes: pair(&sizes, &t.id).map_or(0, |n| n.f() as i64),
+                    angles: t.angles.len() as i64,
+                    cached: !todo.contains(&i),
+                    done: false,
+                    copies: if bd { 0 } else { !t.subtitles.is_empty() as i64 + !t.buttons.is_empty() as i64 },
+                })
+                .collect();
+            // (the build's work folder, on the disk of the disc's own folder)
+            let linked = out_dir.filter(|o| !o.is_empty()).is_none_or(|o| crate::space::links(store, o));
+            let room = crate::space::Room {
+                titles,
+                disc: plan.get("estimated_bytes").f() as i64,
+                linked,
+                moved: bd,
+                store: store.into(),
+                out: out_dir.map(String::from),
+                image: image_dir.map(String::from),
+            };
+            self.space_check(room.needs())?;
+            self.room = Some(room);
+            return Ok(());
+        }
         let n = add_all(
             todo.iter().map(|&i| mul(pair(&sizes, &p.titles[i].id).unwrap_or(&Json::Int(0)), 1 + p.titles[i].angles.len() as i64)),
             self.compensated(),
@@ -3061,6 +3113,27 @@ impl<'e> Build<'e> {
         }
         self.space_check(needs)?;
         Ok(())
+    }
+
+    /// Title `i` is made: is there room for the rest? (Something else may have filled the disk meanwhile.)
+    fn room_left(&mut self, i: usize) -> Result<()> {
+        let Some(room) = self.room.as_mut() else { return Ok(()) };
+        if let Some(t) = room.titles.get_mut(i) {
+            t.done = true;
+        }
+        let needs = room.needs();
+        self.space_check(needs).map(|_| ())
+    }
+
+    /// The room for titles encoded ahead: the cache's, and the biggest one's where it is made, unless that is linked into
+    /// the cache (§499)
+    fn room_ahead(&mut self, store: &str, total: Json, most: Json) -> Result<()> {
+        let tmp = self.env.gettempdir();
+        let mut needs = vec![(store.to_string(), total, "the encoded titles".to_string())];
+        if crate::contract::as_1_6() || !crate::space::links(&tmp, store) {
+            needs.push((tmp, most, "the title being encoded".into()));
+        }
+        self.space_check(needs).map(|_| ())
     }
 
     /// _remove_on_failure(path, err): the error, its log moved out of `path`
@@ -3207,10 +3280,11 @@ impl<'e> Build<'e> {
         paths.dedup();
         for (k, path) in paths.iter().enumerate() {
             let out = join(&mbwork, &format!("transition{}.mpg", k + 1));
-            let key = self.cache_key(
-                "transition",
-                vec![("file", file_sig(Some(path))), ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)]))],
-            )?;
+            let mut kv = vec![("file", file_sig(Some(path))), ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)]))];
+            if self.names_no_colours(&Json::Null, [s(path)].into_iter()) {
+                kv.push(("colours", s("709")));
+            }
+            let key = self.cache_key("transition", kv)?;
             let name = basename(path);
             if self.cache_get(cache.as_deref(), &key, &out)? {
                 self.step("menu", format!("Transition '{name}' unchanged (cached)"), Some(&name))?;
@@ -3227,7 +3301,7 @@ impl<'e> Build<'e> {
         let mut angle_files: Vec<(String, Json)> = vec![];
         let mut palettes: Vec<(String, Json)> = vec![];
         pyos::makedirs(&join(work, "titles"), true)?;
-        for t in p.titles.clone() {
+        for (i, t) in p.titles.clone().into_iter().enumerate() {
             let tinfo = pair(&infos, &t.id).cloned().unwrap_or(Json::Null);
             let mut versions = vec![(t.clone(), tinfo.clone())];
             for (k, path) in t.angles.iter().enumerate() {
@@ -3323,6 +3397,7 @@ impl<'e> Build<'e> {
                     }
                 }
             }
+            self.room_left(i)?;
         }
 
         self.step("author", "Writing VIDEO_TS (vtskit)".into(), None)?;
@@ -3614,11 +3689,7 @@ impl<'e> Build<'e> {
             Some(m) if !cmp_gt(&x, &m) => Some(m),
             _ => Some(x),
         });
-        let tmp = self.env.gettempdir();
-        self.space_check(vec![
-            (cache.clone(), total, "the encoded titles".into()),
-            (tmp, most.unwrap_or(int(0)), "the title being encoded".into()),
-        ])?;
+        self.room_ahead(&cache, total, most.unwrap_or(int(0)))?;
         let mut done: Vec<(String, Json)> = vec![];
         let work = self.env.mkdtemp("oncemore-transcode-")?;
         self.env.sees(p, Some(&work), &plan.probes);
@@ -3812,8 +3883,12 @@ fn menu_vob_fits(menu_files: &[(String, Json)], transitions: &[(String, Json)]) 
 
 /// picture_count(mpg): the pictures of an encoded title's program stream
 pub fn picture_count(mpg: &str) -> Result<i64> {
-    let data = std::fs::read(mpg).or_else(|e| crate::lpcmfix::os_error(e, mpg))?;
-    match vtskit::ps::scan(&data) {
+    // (mapped: a title is gigabytes, §505; what cannot be, as an empty file, is read)
+    let data = match vtskit::mapped::Buffer::map(mpg) {
+        Ok(m) => m,
+        Err(_) => vtskit::mapped::Buffer::Mem(std::fs::read(mpg).or_else(|e| crate::lpcmfix::os_error(e, mpg))?),
+    };
+    match vtskit::ps::scan(data.base()) {
         Ok(st) => Ok(st.pictures.len() as i64),
         Err(e) => raise("VtsError", format!("{e:?}")),
     }

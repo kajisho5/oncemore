@@ -1192,7 +1192,7 @@ pub struct TitleOpts<'a> {
 }
 
 /// drop_nulls as encode's `through`
-pub(crate) fn through_nulls() -> impl FnMut(&mut dyn std::io::Read, &mut dyn std::io::Write) -> Result<()> {
+pub(crate) fn through_nulls() -> impl FnMut(&mut dyn std::io::Read, &mut dyn std::io::Write) -> Result<()> + Send {
     |r: &mut dyn std::io::Read, w: &mut dyn std::io::Write| drop_nulls(r, w, 192 * 8192)
 }
 
