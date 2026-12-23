@@ -521,7 +521,7 @@ pub fn make(
     let case_name = match case {
         Some(c) if !c.is_empty() => c.to_string(),
         _ => {
-            if project.disc.format == Json::str("bluray") {
+            if project.disc.format == Json::str("bluray") || project.disc.format == Json::str("uhd") {
                 "bluray".into()
             } else {
                 "dvd".into()

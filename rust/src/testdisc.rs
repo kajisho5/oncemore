@@ -226,7 +226,13 @@ pub fn test_project(fmt: &str, standard: &str, aspect: &str, second: &str, versi
         ("title_key", st("menu:main")),
     ];
     if !dvd {
-        disc.push(("format", st("bluray")));
+        disc.push(("format", st(fmt)));
+        if fmt == "uhd" {
+            // (one title of each kind of colour: how the TV changes over is to be seen)
+            if let Some(Json::Obj(t)) = titles.get_mut(1) {
+                t.push(("dynamic_range".into(), st("hdr10")));
+            }
+        }
     }
     o(vec![
         ("version", n(1)),
@@ -239,7 +245,11 @@ pub fn test_project(fmt: &str, standard: &str, aspect: &str, second: &str, versi
 /// checklist(fmt, standard): TEST-CHECKLIST.md
 pub fn checklist(fmt: &str, standard: &str) -> String {
     let dvd = fmt == "dvd";
-    let kind = if dvd { "DVD" } else { "Blu-ray" };
+    let kind = match fmt {
+        "dvd" => "DVD",
+        "uhd" => "4K Blu-ray",
+        _ => "Blu-ray",
+    };
     let ml = MOTION_LOOP;
     let mut en: Vec<(String, String)> = vec![
         ("The disc starts".into(), format!("The main menu opens by itself, {} buttons, the first highlighted.", if dvd { "eight" } else { "seven" })),
@@ -258,6 +268,10 @@ pub fn checklist(fmt: &str, standard: &str) -> String {
     if dvd {
         en.push(("Buttons over a title".into(), "BUTTONS ON VIDEO: from 0:05 to 0:25 two boxes are buttons; arrows highlight them, OK on the left one jumps to chapter 3 of the movie, on the right one to the main menu.".into()));
     }
+    if fmt == "uhd" {
+        en.push(("4K".into(), "While the movie plays, the TV's own information (or the player's) says 3840x2160 (2160p).".into()));
+        en.push(("HDR10".into(), "4:3 TITLE is HDR10: the TV says HDR when it begins, after a dark moment perhaps, and its white is not brighter than the menu's.".into()));
+    }
     let mut ja: Vec<(String, String)> = vec![
         ("ディスクの開始".into(), format!("メインメニューが自動で開き、ボタンが {} 個あって先頭が選ばれている。", if dvd { 8 } else { 7 })),
         ("矢印と決定".into(), "矢印キーで選択が思った順に動く。PLAY MOVIE で決定すると本編が始まる。".into()),
@@ -274,6 +288,10 @@ pub fn checklist(fmt: &str, standard: &str) -> String {
     ];
     if dvd {
         ja.push(("タイトル上のボタン".into(), "BUTTONS ON VIDEO で 0:05〜0:25 の間、2 つの枠がボタンになる。矢印で選べ、左で本編の 3 章へ、右でメインメニューへ移る。".into()));
+    }
+    if fmt == "uhd" {
+        ja.push(("4K".into(), "本編の再生中に、テレビ（またはプレーヤー）の情報表示が 3840×2160（2160p）になっている。".into()));
+        ja.push(("HDR10".into(), "4:3 TITLE は HDR10。始まるときにテレビが HDR と表示し（一瞬暗くなることがあります）、白がメニューの白より明るくなりすぎない。".into()));
     }
     let mut out: Vec<String> = vec![
         format!("# oncemore player test ({kind}, {standard})"),
@@ -314,7 +332,7 @@ pub fn init(
     version: &str,
     mut reporter: Option<&mut dyn FnMut(&str, &str)>,
 ) -> Result<Json> {
-    if fmt != "dvd" && fmt != "bluray" {
+    if fmt != "dvd" && fmt != "bluray" && (fmt != "uhd" || crate::contract::as_1_6()) {
         return oncemore(
             "OncemoreError",
             format!("format must be dvd or bluray, not {}", crate::py::repr_str(fmt)),

@@ -566,9 +566,11 @@ impl Run<'_> {
         let what = match (iso, fmt.as_str()) {
             (true, "bluray") => "bluray_iso",
             (true, "avchd") => "avchd_iso",
+            (true, "uhd") => "uhd_iso",
             (true, _) => "iso",
             (false, "bluray") => "bluray",
             (false, "avchd") => "avchd",
+            (false, "uhd") => "uhd",
             _ => "dvd",
         };
         let build_dir = self.str("build_dir").filter(|d| !d.is_empty());
@@ -595,6 +597,7 @@ impl Run<'_> {
         let bytes = |k: &str| gib(at(&res, k).f());
         let human = match what {
             "avchd_iso" => format!("AVCHD image for a Blu-ray disc written to {} ({}, UDF 2.50)", g("iso"), bytes("iso_bytes")),
+            "uhd_iso" => format!("4K Blu-ray image written to {} ({}, UDF 2.50); try one disc in your player before you make more", g("iso"), bytes("iso_bytes")),
             "bluray_iso" => format!("Blu-ray image written to {} ({}, UDF 2.50)", g("iso"), bytes("iso_bytes")),
             "iso" => {
                 let mut msg = format!("ISO written to {} ({}, {})", g("iso"), bytes("iso_bytes"), g("iso_tool"));
@@ -614,7 +617,7 @@ impl Run<'_> {
                 g("avchd"),
                 bytes("bytes")
             ),
-            "bluray" => format!("BDMV written to {} ({})", g("bdmv"), bytes("bytes")),
+            "bluray" | "uhd" => format!("BDMV written to {} ({})", g("bdmv"), bytes("bytes")),
             _ => format!("VIDEO_TS written to {} ({})", g("video_ts"), bytes("bytes")),
         };
         self.result(res, human)

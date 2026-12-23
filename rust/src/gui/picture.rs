@@ -41,6 +41,11 @@ fn spec_of(ctx: &Ctx) -> Res<Json> {
 pub fn frame_of(spec: &Json) -> Res<EDisc> {
     let g = |k: &str, d: &str| spec.get(k).and_then(Json::as_str).unwrap_or(d).to_string();
     let pal = g("standard", "NTSC") == "PAL";
+    if g("format", "dvd") == "uhd" {
+        // (4K: the shape of the picture is a 1080 one's, twice as large)
+        let disc = BdDisc::from_json(&Json::Obj(vec![("standard".into(), Json::Str(g("standard", "NTSC")))]));
+        return Ok(bluray::hd_frame(&disc, None)?);
+    }
     if g("format", "dvd") == "bluray" {
         let disc = BdDisc::from_json(&Json::Obj(vec![
             ("standard".into(), Json::Str(g("standard", "NTSC"))),
@@ -56,7 +61,7 @@ pub fn frame_of(spec: &Json) -> Res<EDisc> {
         fps: if pal { (25, 1) } else { (30000, 1001) },
         dar: if wide { 16.0 / 9.0 } else { 4.0 / 3.0 },
         aspect: if wide { "16:9" } else { "4:3" }.into(),
-        matrix: None,
+        matrix: None, range: None,
     })
 }
 
