@@ -231,13 +231,14 @@ def graph(show, disc, part=None):
         # picture after the last only as far as the transition into it)
         first = head if k == a else 0
         last = fade_frames[b - 1] if k == b else frames
-        trim = f"trim=start_frame={first}:end_frame={last},setpts=PTS-STARTPTS" if first \
+        # (no setpts here: after it ffmpeg 7.1 knows no frame rate, and its xfade
+        # refuses a picture without one; DECISIONS §537)
+        trim = f"trim=start_frame={first}:end_frame={last}" if first \
             else f"trim=end_frame={last}"
         # (zoompan makes its frames at the rate already; an fps filter after it
         # would drop the last one)
         rate = "" if zoomed else f",fps={num}/{den}"
-        chains.append(chain + f"{rate},format=yuv420p,settb=AVTB,"
-                              f"setpts=PTS-STARTPTS,{trim}[s{i}]")
+        chains.append(chain + f"{rate},format=yuv420p,{trim},settb=AVTB[s{i}]")
     if len(shown) == 1:
         chains.append("[s0]null[v]")
     elif any(changes):
@@ -258,6 +259,9 @@ def graph(show, disc, part=None):
     else:
         chains.append("".join(f"[s{i}]" for i in range(len(shown))) +
                       f"concat=n={len(shown)}:v=1:a=0[v]")
+    if head:
+        # (a piece whose first picture is cut at its start: its time begins at 0)
+        chains[-1] = chains[-1][:-len("[v]")] + ",setpts=PTS-STARTPTS[v]"
     if part:
         return args, ";".join(chains), False
     m_args, m_chains = music_graph(show, n)

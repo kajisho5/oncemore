@@ -67,7 +67,7 @@ class TestPieces(unittest.TestCase):
         self.assertIn("/p/2.png", args)
         self.assertFalse(audio)
         self.assertIn("[2:v]", fc)
-        self.assertIn("trim=end_frame=30[s2]", fc)                 # 1 s at 29.97: the fade
+        self.assertIn("trim=end_frame=30,settb=AVTB[s2]", fc)                 # 1 s at 29.97: the fade
         args, fc, _ = S.graph(s, disc(), (2, 5))
         self.assertEqual(args.count("-i"), 3)
         # picture 2 without the second the piece before drew

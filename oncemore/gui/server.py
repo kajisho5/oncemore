@@ -341,6 +341,14 @@ class Refused(ValueError):
         self.code, self.params = code, params
 
 
+class TooLarge(Exception):
+    """A request larger than the server reads: answered 413."""
+
+    def __init__(self, limit):
+        super().__init__(f"the request is larger than {limit} bytes")
+        self.limit = limit
+
+
 class App:
     """State shared by request handlers."""
 
@@ -1211,8 +1219,14 @@ class Handler(BaseHTTPRequestHandler):
     def fail(self, status, message, **extra):
         self.json(dict({"error": message}, **extra), status)
 
+    BODY_MAX = 64 << 20       # (a project is far smaller; the Rust server's too, §537)
+
     def body_json(self):
         n = int(self.headers.get("Content-Length") or 0)
+        if n < 0:
+            raise ValueError("negative Content-Length")
+        if n > self.BODY_MAX:
+            raise TooLarge(self.BODY_MAX)
         try:
             body, long = schemalite.loads(self.rfile.read(n) or b"{}")
         except RecursionError:
@@ -1267,6 +1281,11 @@ class Handler(BaseHTTPRequestHandler):
             fn(query)
         except PermissionError as e:
             self.fail(HTTPStatus.FORBIDDEN, str(e), code="forbidden", params={"detail": str(e)})
+        except TooLarge as e:
+            # (its body is not read, so nothing more can be asked on this connection)
+            self.close_connection = True
+            self.fail(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, str(e), code="too_large",
+                      params={"limit": e.limit})
         except Refused as e:
             self.fail(HTTPStatus.BAD_REQUEST, str(e), **coded(e))
         except (ValueError, KeyError, json.JSONDecodeError) as e:
@@ -2789,7 +2808,7 @@ class Handler(BaseHTTPRequestHandler):
         if sys.platform == "darwin":
             cmd = ["open", full]
         elif sys.platform.startswith("win"):
-            os.startfile(full)          # noqa: (Windows only)
+            os.startfile(full)          # (Windows only)
             return self.json({"opened": True, "path": full})
         elif shutil.which("xdg-open"):
             cmd = ["xdg-open", full]

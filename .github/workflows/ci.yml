@@ -18,6 +18,9 @@ concurrency:
 # DECISIONS §445, §457, §530). GitHub runs 20 jobs at a time, five of them on
 # a Mac: a pull request starts 15 and 5. The Rust port's comparison has jobs
 # of its own on Linux, and may skip nothing.
+permissions:
+  contents: read
+
 jobs:
   ubuntu:
     timeout-minutes: 90   # a part took 36 min at most of the 106 of the whole (§445)
@@ -59,6 +62,11 @@ jobs:
           ls -l demo.iso
         env:
           PYTHONPATH: ${{ github.workspace }}
+      - name: Slideshows and joined clips on ffmpeg 7.1, Debian 13's (DECISIONS §537)
+        if: matrix.part == 1
+        timeout-minutes: 15
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/w:ro" -w /w debian:13 sh tools/on_debian.sh
       - name: Package installs and runs
         if: matrix.part == 1
         run: |

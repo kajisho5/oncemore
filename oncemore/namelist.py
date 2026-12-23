@@ -146,9 +146,20 @@ def _csv_rows(path):
 _DATE_IDS = set(range(14, 23)) | set(range(27, 37)) | {45, 46, 47} | set(range(50, 59))
 
 
+class _Tree(ElementTree.TreeBuilder):
+    def doctype(self, name, pubid, system):
+        raise ValueError("a DOCTYPE in the workbook")
+
+
+def _xml(data):
+    """A part of the workbook. Excel writes no DOCTYPE; one could name
+    entities that grow without end, so it is no workbook (§537)."""
+    return ElementTree.fromstring(data, ElementTree.XMLParser(target=_Tree()))
+
+
 def _date_styles(xml):
     """Indexes of the cell styles (<c s="...">) that show a date or a time."""
-    root = ElementTree.fromstring(xml)
+    root = _xml(xml)
     custom = {}
     for f in root.findall("m:numFmts/m:numFmt", NS):
         code = re.sub(r'"[^"]*"|\[[^\]]*\]|\\.', "", f.get("formatCode") or "")
@@ -206,7 +217,7 @@ def sheet_name(path):
     CSV, or no workbook)."""
     try:
         with zipfile.ZipFile(path) as z:
-            sheet = _sheet_of(ElementTree.fromstring(z.read("xl/workbook.xml")))
+            sheet = _sheet_of(_xml(z.read("xl/workbook.xml")))
     except (OSError, KeyError, ValueError, zipfile.BadZipFile, zlib.error,
             ElementTree.ParseError):
         return None
@@ -222,21 +233,21 @@ def _xlsx_rows(path):
         names = set(z.namelist())
         shared = []
         if "xl/sharedStrings.xml" in names:
-            root = ElementTree.fromstring(z.read("xl/sharedStrings.xml"))
+            root = _xml(z.read("xl/sharedStrings.xml"))
             shared = [_text(si) for si in root.findall("m:si", NS)]
-        wb = ElementTree.fromstring(z.read("xl/workbook.xml"))
+        wb = _xml(z.read("xl/workbook.xml"))
         sheet = _sheet_of(wb)
         if sheet is None:
             raise OncemoreError(f"{path}: the workbook has no sheet")
         rid = sheet.get(f"{{{NS['r']}}}id")
-        rels = ElementTree.fromstring(z.read("xl/_rels/workbook.xml.rels"))
+        rels = _xml(z.read("xl/_rels/workbook.xml.rels"))
         target = next(r.get("Target") for r in rels.findall("rel:Relationship", NS)
                       if r.get("Id") == rid)
         if not target:
             raise KeyError(f"relationship {rid} has no target")      # (§405)
         target = target.lstrip("/")
         part = target if target.startswith("xl/") else "xl/" + target
-        root = ElementTree.fromstring(z.read(part))
+        root = _xml(z.read(part))
         dated = _date_styles(z.read("xl/styles.xml")) if "xl/styles.xml" in names else set()
     rows = []
     for n, row in enumerate(root.iter(f"{{{NS['m']}}}row"), 1):

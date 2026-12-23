@@ -493,9 +493,12 @@ fn text(el: &Element) -> Result<String> {
 }
 
 fn parse(data: &[u8]) -> Result<Element> {
-    match xml::from_bytes(data)? {
-        Ok(e) => Ok(e),
-        Err(m) => raise("ParseError", m),
+    match xml::from_bytes(data) {
+        Ok(Ok(e)) => Ok(e),
+        Ok(Err(m)) => raise("ParseError", m),
+        // (a DOCTYPE, which Excel never writes, or broken UTF-16: no workbook; DECISIONS §537)
+        Err(e) if e.kind == "NotPorted" => raise("ParseError", e.message),
+        Err(e) => Err(e),
     }
 }
 

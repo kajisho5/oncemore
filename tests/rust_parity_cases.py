@@ -2659,7 +2659,9 @@ def namelist_cases(rng, folder=None):
         if styles:
             parts["xl/styles.xml"] = styles
         return _zip_bytes(rng, parts)
-    faults = [("boms.csv", b"\xef\xbb\xbf\xef\xbb\xbf"), ("boms2.csv", b"\xef\xbb\xbf\xef\xbb\xbf\r\n"),
+    faults = [("doctype.xlsx", _zip_bytes(rng, {
+                  "xl/workbook.xml": f'<!DOCTYPE w [<!ENTITY a "b">]><workbook xmlns="{M}"/>'})),   # (§537)
+              ("boms.csv", b"\xef\xbb\xbf\xef\xbb\xbf"), ("boms2.csv", b"\xef\xbb\xbf\xef\xbb\xbf\r\n"),
               ("notarget.xlsx", book('<row><c><v>1</v></c></row>',
                                      rels=f'<Relationships xmlns="{REL}"><Relationship Id="rId1"/></Relationships>')),
               ("noid.xlsx", book('<row><c s="0"><v>1</v></c></row>',

@@ -15768,3 +15768,28 @@ does is unchanged.
 *Compare with the original (while held)* did nothing while the crop frame was
 open, and looked as if it would (found by the pressed views of §485, in WebKit
 on a Mac). The whole picture is shown then: the button is greyed and says so.
+
+## 537. ffmpeg 7.1, a request without end, and a workbook with a DOCTYPE
+
+A review of 2.0.0 on Debian 13 found slideshows with a transition and the
+preview of joined clips failing there. Debian 13 has ffmpeg 7.1; the app
+brings 9.0.2 and is not affected (tried with the released app on a Mac).
+
+* **After `setpts`, ffmpeg 7.1 knows no frame rate**, and its `xfade` refuses a
+  picture without one ("current rate of 1/0 is invalid"). A slideshow's
+  pictures are now cut with `trim` alone. A piece of a long show whose first
+  picture is cut at its start gets its time back to 0 after the last
+  transition, not before the first. An `fps` after the `setpts` works too, but
+  rounds the times anew: a wipe's edge in a piece was then not where the whole
+  show has it. The pictures are the same as before, byte for byte (48 shows
+  compared), so nothing is encoded again.
+* **The preview of joined clips says its frame rate** (`-r`). Without one,
+  MPEG-4 was given a time base of a millionth and refused it.
+* CI runs these tests on Debian 13 as well.
+* **The Python server reads a request of 64 MB at most** (413), as the Rust
+  server did already. A larger length ended in a `MemoryError`.
+* **A workbook with a DOCTYPE is not read as a name list.** Excel writes none,
+  and one can name entities that grow without end. Python read it; Rust
+  refused it with a message for developers. Both now say that it cannot be
+  read as an Excel workbook.
+* `rust-version` said 1.82, but `encode.rs` needs 1.86 (built with it).
