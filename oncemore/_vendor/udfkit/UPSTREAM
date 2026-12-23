@@ -1,3 +1,3 @@
 udfkit, https://github.com/kajisho5/udfkit (Apache-2.0, see LICENSE and NOTICE)
-copied from PyPI udfkit 0.3.3 (udfkit-0.3.3-py3-none-any.whl, sha256 2ba72d5ae61dbf1333c86855c8dcc78b8b57e51aa2334f3888e433f8e5fb23f6)
+copied from PyPI udfkit 0.3.4 (udfkit-0.3.4-py3-none-any.whl, sha256 843a32aec208350d8d9957821ef0c660d90e4d7fc49612e5060f79411acf3e75)
 the package udfkit/ only; its tests stay upstream
