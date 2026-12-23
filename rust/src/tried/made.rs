@@ -63,7 +63,7 @@ fn is_nav(pack: &[u8]) -> bool {
 }
 
 /// packs spread over a program stream: pictures' alone, for the others may be muxed again
-fn of_dvd(path: &str) -> Option<Encoded> {
+pub(super) fn of_dvd(path: &str) -> Option<Encoded> {
     let mut f = File::open(path).ok()?;
     let bytes = f.metadata().ok()?.len();
     let n = bytes / 2048;
@@ -87,7 +87,7 @@ fn of_dvd(path: &str) -> Option<Encoded> {
 }
 
 /// packets of the picture spread over a clip
-fn of_clip(path: &str) -> Option<Encoded> {
+pub(super) fn of_clip(path: &str) -> Option<Encoded> {
     let mut f = File::open(path).ok()?;
     let bytes = f.metadata().ok()?.len();
     let n = bytes / 192;

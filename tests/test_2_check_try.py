@@ -1,6 +1,7 @@
 """The disc is tried before it is burned (2.0, check; rust/src/tried/): a disc that is right is never said to be wrong,
 and each thing that is broken on purpose is found, at the title, menu and button it is at."""
 
+import glob
 import json
 import os
 import re
@@ -130,9 +131,10 @@ class Examples(Try):
             c["time"] = at
         with open(os.path.join(d, "request.json"), "w", encoding="utf-8") as f:
             json.dump(request, f)
-        made = self.events("import-request", os.path.join(d, "request.json"), "-o", os.path.join(d, "p.oncemore.json"), cwd=d)[-1]
+        made = self.events("request", os.path.join(d, "request.json"), cwd=d)[-1]
         self.assertTrue(made["ok"], made)
-        end = self.events("iso", os.path.join(d, "p.oncemore.json"), "-o", os.path.join(d, "o.iso"), "--fast", "--try")[-1]
+        end = self.events("iso", "--request", os.path.join(d, "request.json"), "--confirm", made["confirm_token"], "-o",
+                          os.path.join(d, "o.iso"), "--fast", "--try", cwd=d)[-1]
         self.assertEqual((end["tried"].get("faults"), end["tried"].get("first")), (0, None), end["tried"])
 
     def test_a_recital(self):
@@ -291,20 +293,34 @@ class Broken(Try):
         _, codes = self.found("dvd", hurt, "--every-picture")
         self.assertIn("try_broken", [c for c, _ in codes])
 
-    def test_another_film_than_was_encoded(self):
-        """What the build noted of each encoded file is found at its own title, and at no other."""
-        data = json.loads(json.dumps(self.DATA))
-        for kind in ("dvd", "bluray"):
-            data["disc"]["format"] = kind
-            path = self.project(data, "film")
-            out = os.path.join(self.folder(), "keep")
-            r = self.tried("film", self.made["dvd" if kind == "dvd" else "bd"][1], path)
-            del out
-            self.assertEqual([t["title"] for t in r], ["one", "two"])
-            for t in r:
-                self.assertGreater(t["own"][1], 5)
-                self.assertEqual(t["own"][0], t["own"][1], r)
-                self.assertLess(t["other"][0], t["other"][1], r)
+    def test_the_film_a_build_noted(self):
+        """What is noted of an encoded file is found in its own title, and in no other."""
+        iso = self.made["dvd"][1]
+        files = {f["path"]: f for f in self.tried("files", iso)["files"]}
+        size = {k: files[f"VIDEO_TS/VTS_0{k}_1.VOB"]["size"] for k in (1, 2)}
+        cut = {}
+        for name in glob.glob(self.media + "/cache/**/*.mpg", recursive=True):
+            for k in (1, 2):
+                if os.path.getsize(name) == size[k]:
+                    cut[k] = name
+        self.assertEqual(set(cut), {1, 2}, size)
+        clip = {}
+        bd = self.made["bd"][1]
+        with open(bd, "rb") as f:
+            for x in self.tried("files", bd)["files"]:
+                n = re.fullmatch(r"BDMV/STREAM/0000([12])\.m2ts", x["path"])
+                if n:
+                    clip[int(n[1])] = os.path.join(self.folder(), n[0].replace("/", "-"))
+                    with open(clip[int(n[1])], "wb") as out:
+                        for at, length in x["places"]:
+                            f.seek(at)
+                            out.write(f.read(length))
+        for image, made in ((iso, cut), (bd, clip)):
+            for k in (1, 2):
+                own, other = self.tried("film", image, made[k], k), self.tried("film", image, made[k], 3 - k)
+                self.assertGreater(own["asked"], 5)
+                self.assertEqual(own["found"], own["asked"])
+                self.assertEqual(other["found"], 0)
 
     # -- the files
     def test_the_lists_of_files(self):
