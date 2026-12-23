@@ -174,7 +174,9 @@ fn question(s: &Spawn) -> Option<(String, Option<String>)> {
         && words.iter().filter(|w| *w == "-frames:v").count() == 1;
     let drawn = picture && last == "pipe:1";
     let written = picture && [".png", ".jpg"].iter().any(|e| last.ends_with(e));
-    if !(able || probe || measured || drawn || written) || !written && !matches!(s.stdout, Io::Pipe) {
+    // (a measurement's own output is empty: it may as well go nowhere)
+    let heard = matches!(s.stdout, Io::Pipe) || measured && matches!(s.stdout, Io::DevNull);
+    if !(able || probe || measured || drawn || written) || !written && !heard {
         return None;
     }
     // (its words to a file, a log, are not asked for again; nor are those of a measurement kept without them)
@@ -448,11 +450,12 @@ mod tests {
 
     #[test]
     fn what_is_kept() {
-        let of = |w: &str| {
+        let to = |w: &str, out: Io| {
             let mut s = Spawn::new(w.split(' ').map(String::from).collect());
-            s.stdin = Io::DevNull;
+            (s.stdin, s.stdout) = (Io::DevNull, out);
             question(&s).is_some()
         };
+        let of = |w: &str| to(w, Io::Pipe);
         let dir = std::env::temp_dir().join(format!("oncemore-kept-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let old = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
@@ -468,6 +471,10 @@ mod tests {
         assert!(!of(&format!("{d}/ffprobe -v error {d}/none.mp4")));
         assert!(of(&format!("{d}/ffmpeg -hide_banner -filters")));
         assert!(of(&format!("{d}/ffmpeg -i {d}/a.mp4 -af loudnorm -f null -")));
+        // (a measurement is what it says; what it writes may go nowhere, a picture's or an answer's may not)
+        assert!(to(&format!("{d}/ffmpeg -i {d}/a.mp4 -af ebur128 -f null -"), Io::DevNull));
+        assert!(!to(&format!("{d}/ffprobe -v error {d}/a.mp4"), Io::DevNull));
+        assert!(!to(&format!("{d}/ffmpeg -i {d}/a.mp4 -frames:v 1 -f image2 pipe:1"), Io::DevNull));
         assert!(!of(&format!("{d}/ffmpeg -i {d}/a.mp4 -vf lut3d=file=/x.cube -frames:v 1 {d}/x.png")));
         assert!(!of(&format!("{d}/ffmpeg -i {d}/a.mp4 -pass 1 -f null -")));
         assert!(!of(&format!("{d}/ffmpeg -i {d}/a.mp4 -vf metadata=print:file={d}/x -f null -")));
