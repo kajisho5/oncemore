@@ -252,6 +252,14 @@ class Filled(Designed):
         self.cli("design", "make", d, "--design", "programme")
         self.assertEqual([p["title"] for p in self.set_of(d)[0]["design"]["pictures"]][:1], ["t1"])
 
+    def test_a_list_of_one_does_not_say_its_name_twice(self):
+        d = self.made(titles(1, "Summer"))
+        self.cli("design", "make", d, "--design", "tracklist", "--lang", "en")
+        m = self.set_of(d)[0]
+        self.assertEqual([t["text"].lower() for t in m["texts"]], ["summer"])
+        self.assertEqual([b["label"] for b in m["buttons"]], ["Play"])
+        self.assertEqual(m["buttons"][0]["x"], m["texts"][0]["x"])
+
     def test_a_row_stands_on_one_line(self):
         d = self.made([dict(titles(1)[0], id="t1", name="Play"), dict(titles(1)[0], id="t2", name="演目")])
         self.cli("design", "make", d, "--design", "curtain", "--heading", "A")

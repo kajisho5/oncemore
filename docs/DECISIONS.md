@@ -14253,6 +14253,8 @@ showed what the numbers had missed, and changed these:
   Where every picture of a title is soft, its sharpest are taken.
 * *Postcards* showed one title twice and another not at all: each is shown
   once first.
+* *Tracklist* with one title said the title's name as the heading and again
+  below it, with "01" before it. A list of one is a button: *Play*.
 * A column's pitch was a number. "Play all" has letters below the line, and
   its lit area met the next one's, which the disc refuses; the pitch now comes
   from the ink of the words themselves.

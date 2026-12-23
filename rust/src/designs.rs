@@ -1229,6 +1229,13 @@ impl Fill<'_> {
     fn track_list(&mut self, m: &mut Vec<(String, Json)>, view: &Json, names: &[Entry], play: Option<&Entry>, extra: &[Entry]) -> (Vec<Json>, usize) {
         let spec = view.get("items").cloned().unwrap_or(Json::Null);
         let most = num(&spec, "most", 6.0) as usize;
+        // (a list of one is no list: no number, and not the heading's words again)
+        let one = names.len() == 1;
+        let mut names = names.to_vec();
+        if one && names[0].own.is_none() && said(&Json::Obj(m.clone()), "heading").is_some_and(|h| h.trim() == names[0].label.trim()) {
+            names[0].label = self.say.of("play").into();
+        }
+        let names = &names[..];
         let pages = names.len().div_ceil(most).max(1);
         let (font, size, labels) = self.names(&spec, names, num(&spec, "w", 250.0));
         let (base, pitch) = (num(&spec, "base", 160.0), num(&spec, "pitch", 40.0));
@@ -1249,7 +1256,10 @@ impl Fill<'_> {
             for (j, e) in some.iter().enumerate() {
                 let n = p * most + j;
                 let at = base + j as f64 * pitch;
-                buttons.push(self.button(e, &font, &labels[n], num(&spec, "x", 122.0), at, size, on, "item"));
+                buttons.push(self.button(e, &font, &labels[n], num(&spec, if one { "number" } else { "x" }, 84.0), at, size, on, "item"));
+                if one {
+                    continue;
+                }
                 let number = format!("{:02}", n + 1);
                 let (nf, _) = self.font("number", &number);
                 let ns = size + 1.0;
