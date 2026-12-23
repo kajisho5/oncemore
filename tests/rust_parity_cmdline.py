@@ -475,6 +475,9 @@ def _listing(root):
             if n == "manifest.json":
                 # (a project template's: the time it was saved, the clock's)
                 data = re.sub(rb'"created": "[^"]*"', b'"created": "TIME"', data)
+            if os.path.basename(d) == ".oncemore-backup":
+                # (a project kept before it is written: the time in its name is the clock's)
+                n = re.sub(r"^project-\d{8}-\d{6}", "project-TIME", n)
             out[os.path.normpath(os.path.join(rel, n))] = hashlib.sha256(data).hexdigest()
     return dict(sorted(out.items()))
 

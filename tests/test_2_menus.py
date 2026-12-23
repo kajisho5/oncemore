@@ -195,6 +195,9 @@ class Stage(Drawn):
     def stage(self, pg):
         pg.locator(".nav-item[data-view=menu][data-id=top]").first.click()
         pg.locator("#stage").wait_for()
+        # (how far apart a font's lines are is asked of the engine, and the menu is drawn again on the answer)
+        pg.wait_for_function("() => [...pitchAsked].every((k) => fontFaceCache.get(k)?.line)")
+        pg.evaluate("() => new Promise((done) => setTimeout(done))")
         pg.wait_for_function("() => document.fonts.status === 'loaded' && [...document.querySelectorAll('#stage img')].every((i) => i.complete)")
 
     def test_the_words_stand_where_the_disc_draws_them(self):

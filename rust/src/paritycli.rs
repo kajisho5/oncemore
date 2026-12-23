@@ -159,8 +159,12 @@ fn listing(root: &str) -> Json {
             .unwrap_or_default();
         names.sort();
         for n in names {
-            let r = if rel.is_empty() { n.clone() } else { format!("{rel}/{n}") };
+            let mut r = if rel.is_empty() { n.clone() } else { format!("{rel}/{n}") };
             let p = root.join(&r);
+            // (a project kept before it is written: the time in its name is the clock's)
+            if rel.rsplit('/').next() == Some(".oncemore-backup") && n.starts_with("project-") && n.len() > 23 {
+                r = format!("{rel}/project-TIME{}", &n[23..]);
+            }
             let meta = std::fs::symlink_metadata(&p);
             if meta.as_ref().is_ok_and(|m| m.is_dir()) {
                 out.push((r.clone(), Json::str("dir")));
