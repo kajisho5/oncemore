@@ -103,6 +103,9 @@ class WholeDisc(Case):
         commands = told()
         self.assertEqual(self.passes(commands), ["1", "1", "2", "2"], self.said(events))
         self.assertRegex(self.said(events), r"Second pass: 0\.0\d\d GB made to fit 0\.01[56]")
+        # (the plan's rate is an average here; the most is the format's)
+        self.assertRegex(self.said(events), r"video at most \d+\.\d Mbit/s on average and 40\.0 in the busiest scenes")
+        self.assertNotIn("video up to", self.said(events))
         # (the same x264, but for how it is told what to aim at: the limits of the format stay)
         first, second = commands[0], commands[2]
         for a in (first, second):

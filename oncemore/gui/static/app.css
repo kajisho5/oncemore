@@ -1177,6 +1177,9 @@ input.off { opacity: .45; }
 /* 2.0 check */
 /* 2.0 reopen */
 /* 2.0 encode */
+/* (the choice is as wide as its longest answer; the button goes below it where there is no room for both) */
+.enc-row { flex-wrap: wrap; }
+.enc-row > select { flex: 1 1 auto; width: auto; max-width: 100%; }
 .rate-timeline .rt-peak { stroke: var(--c-kind-title); stroke-width: 1; vector-effect: non-scaling-stroke; }
 /* 2.0 avchd */
 /* 2.0 uhd */

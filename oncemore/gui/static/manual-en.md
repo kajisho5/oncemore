@@ -919,9 +919,10 @@ choice, and the line below it says what happens and why:
   when a 29.97p file has to be marked as 1080i.
 
 **Use for other titles…** beside it gives the choice to any others at once. In
-the list of titles, *Goes on as it is* leads to the same choice. The chapters
+the list of titles, *As it is* leads to the same choice. The chapters
 of a picture used as it is start at its own key frames, up to a second from
-where they are set; **Encode it** puts them exactly there. A title from an older
+where they are set (a line under the choice and one over the title's chapters
+say so); **Encode it** puts them exactly there. A title from an older
 project is encoded until you choose.
 
 What to export (the names are DaVinci Resolve's):

@@ -14366,6 +14366,8 @@ disc empty, and the scene that needed more did not get it.
 * **Fast** builds are one pass, and the Build panel says so. AVCHD and 4K leave `fit` out.
 * **What it came to**: five seconds of noise on a disc of 16 MB: the first pass made 29.3 MB, the second 15.3 MB of
   the 15.5 there are.
+* **The rate is called what it is.** With `"disc"` the plan's `video_bps` is an average and `title_peak` the most a scene may
+  use. Check Project says "Average video bitrate" and the log both numbers; with `"peak"` both say "up to", as in 1.6.
 * **The cache.** It also held sounds, stills, readers' notes and overlays that nothing ever took away. They count and go now,
   oldest first, but for those used in the last ten minutes: a build under way may be about to read them.
 * **A fault of before**, put right for every project: a long Blu-ray's status in the list and Transcode now
@@ -14393,12 +14395,15 @@ An editor's H.264 that keeps to a Blu-ray's rules, or a DVD's MPEG-2, was encode
   the app has its sentence, `au_<code>`. A setting of the sound is not in it: the sound is made anew beside a copied picture.
 * **29.97p and 25p of whole frames** go on a Blu-ray as 1080i, and their headers are written anew to say so (§478). That stays the person's own
   choice: "auto" encodes them, says why, and that `false` keeps the picture. At 23.976, and at 50 and 59.94 on a 720 disc, the headers
-  only get the clock that a Blu-ray has; without that nothing from an editor could ever be right.
+  only get the clock that a Blu-ray has; without that nothing from an editor could ever be right. It is the title's rate that is
+  asked, not the disc's: a film on a disc of 29.97 is 23.976.
 * **What is said**: the plan has `auto: {title: {copy, bps}}` or `{copy: false, why, said}`; the title's Properties say it under the choice, and
-  the list of titles says "Goes on as it is", which leads to the choice. `/api/copy_check` with `auto` answers for one title,
+  the list of titles says "As it is", which leads to the choice. The list goes by the plan, for `false` too (`as_it_is` beside the
+  titles' status): a file that breaks the rules is encoded whatever is set, and is listed so. `/api/copy_check` with `auto` answers for one title,
   also on a DVD.
 * **Its price**: the chapters of a copied picture land on its own key frames, up to a second away on a Blu-ray and half a
-  second on a DVD. "Encode it" puts them where they were set.
+  second on a DVD. "Encode it" puts them where they were set. It is said under the choice, over the title's chapters, and in a warning of
+  the check and the build for titles left to themselves; one with `false` has been chosen, and gets no new warning.
 * The app writes the key only when the file is, or may be, H.264 or MPEG-2, so a project of other files is still one
   that 1.6 opens.
 

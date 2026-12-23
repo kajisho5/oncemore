@@ -68,7 +68,7 @@ class TestOneWord(unittest.TestCase):
             self.assertIn("lower is better", self.en[k])
             self.assertIn("小さいほど高画質", self.ja[k])
         self.assertIn("小さいほど", self.ja["sc_threshold"])
-        self.assertEqual((self.ja["status_transcoded"], self.ja["status_untranscoded"]), ("変換済み", "ビルド時に変換"))
+        self.assertEqual((self.ja["status_transcoded"], self.ja["status_untranscoded"]), ("変換済み", "ビルド時"))
 
 
 @unittest.skipUnless(PLAYWRIGHT, "needs playwright")

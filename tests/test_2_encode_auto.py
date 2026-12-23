@@ -155,6 +155,24 @@ class Auto(Case):
         v = next(x for x in self.probe(stream)["streams"] if x["codec_type"] == "video")
         self.assertEqual((v["width"], v["height"], v["r_frame_rate"]), (1920, 1080, "24000/1001"))
 
+    def test_chapters_that_move_are_told(self):
+        """A copied picture is entered at its own key frames: 2.5 s is none of them. Who sets `false` or `true` is not told."""
+        chapters = {"chapters": ["0", "2.5"]}
+        d = self.project([("good.mp4", {"transcode": "auto", "name": "One", **chapters}), ("good.mp4", {"transcode": "auto"}), ("long.mp4", {"transcode": "auto", **chapters}),
+                          ("good.mp4", {"transcode": False, **chapters})])
+        told = lambda: [w for w in self.events("validate", d)[-1]["warnings"] if "chapters start at" in w]
+        self.assertEqual(len(told()), 1)
+        self.assertIn("1 title(s) go on the disc as they are (One)", told()[0])
+        self.assertIn(told()[0], [e.get("message") for e in self.events("build", d, "-o", os.path.join(d, "out"), "--format", "bluray") if e.get("event") == "log"])
+        p = self.read(d)
+        p["titles"][1].update(chapters)
+        self.write(d, p)
+        self.assertIn("2 title(s) go on the disc as they are (One, ...)", told()[0])
+        for t in p["titles"]:
+            t.pop("chapters", None)
+        self.write(d, p)
+        self.assertEqual(told(), [])
+
     def test_the_app_asks_of_one_title(self):
         d = self.project([("good.mp4", {"transcode": "auto"}), ("long.mp4", {}), ("dvd.mpg", {}), (None, {"clips": [{"source": "good.mp4"}]})])
         server = self.serve(d)

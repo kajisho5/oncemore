@@ -1578,6 +1578,10 @@ impl<'e> Build<'e> {
         if let Some(v) = auto::told(p, &infos, &whys)? {
             set(&mut plan, "auto", v);
         }
+        if let Some((w, code)) = auto::moved_chapters(p) {
+            codes.push((w.clone(), code));
+            warnings.push(w);
+        }
         set(&mut plan, "font", font.clone());
         set(&mut plan, "subtitle_font", if sub_font.truthy() { sub_font } else { font });
         let mut all = warnings.iter().map(|w| s(w)).collect::<Vec<_>>();
@@ -3788,9 +3792,11 @@ impl<'e> Build<'e> {
     }
 
     /// What the page shows of the plan beside each title's status: the picture's rate, the most a scene may have where
-    /// the whole disc is used (§501)
-    fn tell(&mut self, plan: &Plan) {
-        let mut told = vec![("video_bps", plan.get("video_bps").clone())];
+    /// the whole disc is used (§501), and the titles set to `transcode: false` whose picture does go on as it is
+    fn tell(&mut self, p: &Project, plan: &Plan) {
+        let bd = p.disc.format == s("bluray");
+        let kept = p.titles.iter().filter(|t| !t.auto && !t.transcode.truthy() && (t.bd_copy || !bd));
+        let mut told = vec![("video_bps", plan.get("video_bps").clone()), ("as_it_is", Json::Arr(kept.map(|t| s(&t.id)).collect()))];
         for k in ["title_peak", "auto"] {
             if let Some(v) = plan.d.get(k) {
                 told.push((k, v.clone()));
@@ -3809,7 +3815,7 @@ impl<'e> Build<'e> {
             return self.bd_status(p, fast, None);
         }
         let (infos, plan) = self.inspect(p, false, false, false, false, None)?;
-        self.tell(&plan);
+        self.tell(p, &plan);
         let cache = self.encode_cache_dir(p);
         let per = plan.get("per_title").as_arr().cloned().unwrap_or_default();
         let mut out: Vec<(String, Json)> = vec![];
