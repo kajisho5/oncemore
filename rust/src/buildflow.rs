@@ -28,6 +28,7 @@ use crate::pypath::{abspath, basename, dirname, join};
 use crate::sha256::Sha256;
 
 pub mod bd;
+pub mod fit;
 pub use bd::FlowInspect;
 
 pub const DVD_DTS_MAX: i64 = 1_536_000;
@@ -400,11 +401,14 @@ pub struct Build<'e> {
     serial: i64,
     /// what the build still needs room for (§499)
     room: Option<crate::space::Room>,
+    // 2.0 encode
+    /// the titles of a Blu-ray that uses the whole disc (§501)
+    fit: Option<fit::Run>,
 }
 
 impl<'e> Build<'e> {
     pub fn new(env: &'e mut dyn Env) -> Build<'e> {
-        Build { env, probes: vec![], versions: vec![], used: None, serial: 0, room: None }
+        Build { env, probes: vec![], versions: vec![], used: None, serial: 0, room: None, fit: None }
     }
 
     fn call(&mut self, name: &str, args: Vec<(&str, Json)>) -> Result<Json> {
@@ -1595,6 +1599,8 @@ impl<'e> Build<'e> {
             if folder {
                 let e = get(&plan, "estimated_bytes").clone();
                 set(&mut plan, "capacity", e);
+            } else if p.disc.bluray_fit {
+                fit::fill(&mut plan);
             }
         } else {
             plan = self.lpcm_fit_dvd(p, &infos, capacity, menu_total, motion_total, rom, &mut warnings)?;
@@ -2302,6 +2308,10 @@ pub fn default_str(v: &Json) -> Json {
 
 /// bluray.CAPACITY[target]
 pub fn bd_capacity(target: &Json) -> Result<i64> {
+    // (a small disc for the tests of one that is too full: §501)
+    if let Some(n) = std::env::var("ONCEMORE_TEST_BD_CAPACITY").ok().and_then(|v| v.trim().parse().ok()) {
+        return Ok(n);
+    }
     match target.as_str() {
         Some("BD25") => Ok(25_025_314_816),
         Some("BD50") => Ok(50_050_629_632),
@@ -2491,17 +2501,40 @@ fn others_running(store: &str, mine: Option<&str>, me: i64) -> bool {
     busy
 }
 
-/// cache_entries(store): [(name, bytes, mtime)]
+/// The folders beside the encoded titles that count to the cache too, and how many files each may hold at the most: under
+/// one limit with the titles, what was used longest ago first (§501). A new one is one line here.
+const CACHE_FOLDERS: [(&str, usize); 4] = [("sound", usize::MAX), ("stills", usize::MAX), ("tried", 20), ("overlays", usize::MAX)];
+/// what was used so short ago (seconds) may be in use: a player, a build of another app
+const JUST_USED: f64 = 600.0;
+
+/// cache_entries(store): [(name, bytes, mtime)]: the encoded titles and menus, and of 2.0 what a title's first pass left
+/// for a second one (as its ".fit"), and the files of CACHE_FOLDERS (as "../sound/...")
 pub fn cache_entries(store: &str) -> Vec<(String, i64, f64)> {
-    let mut out = vec![];
-    let Some(names) = listdir(store) else { return out };
-    for n in names {
-        if !n.ends_with(".mpg") {
+    use std::os::unix::fs::MetadataExt;
+    let mtime = |m: &std::fs::Metadata| m.mtime() as f64 + m.mtime_nsec() as f64 / 1e9;
+    let mut out: Vec<(String, i64, f64)> = vec![];
+    for n in listdir(store).unwrap_or_default() {
+        let notes = crate::bdfit::entry_of(&n).filter(|_| !n.ends_with(".mpg")).map(|k| format!("{k}.fit"));
+        if notes.is_none() && !n.ends_with(".mpg") {
             continue;
         }
         if let Ok(m) = std::fs::metadata(join(store, &n)) {
-            use std::os::unix::fs::MetadataExt;
-            out.push((n, m.len() as i64, m.mtime() as f64 + m.mtime_nsec() as f64 / 1e9));
+            let name = notes.unwrap_or(n);
+            match out.iter_mut().find(|e| e.0 == name) {
+                Some(e) => *e = (name, e.1 + m.len() as i64, e.2.max(mtime(&m))),
+                None => out.push((name, m.len() as i64, mtime(&m))),
+            }
+        }
+    }
+    let mut folders: Vec<String> = CACHE_FOLDERS.iter().map(|(n, _)| format!("../{n}")).collect();
+    while let Some(d) = folders.pop() {
+        for n in listdir(&join(store, &d)).unwrap_or_default() {
+            let name = format!("{d}/{n}");
+            match std::fs::symlink_metadata(join(store, &name)) {
+                Ok(m) if m.is_dir() => folders.push(name),
+                Ok(m) => out.push((name, m.len() as i64, mtime(&m))),
+                Err(_) => {}
+            }
         }
     }
     out
@@ -2509,22 +2542,35 @@ pub fn cache_entries(store: &str) -> Vec<(String, i64, f64)> {
 
 /// prune_cache(store, limit, keep): (entries, bytes) removed
 pub fn prune_cache(store: &str, limit: &Json, keep: &[String]) -> (i64, i64) {
-    if !limit.truthy() {
-        return (0, 0);
-    }
     let mut entries = cache_entries(store);
     let mut total: i64 = entries.iter().map(|e| e.1).sum();
     entries.sort_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal));
+    let folder = |name: &str| CACHE_FOLDERS.iter().position(|(d, _)| name.strip_prefix("../").is_some_and(|x| x.split('/').next() == Some(*d)));
+    let mut held = [0usize; CACHE_FOLDERS.len()];
+    for f in entries.iter().filter_map(|e| folder(&e.0)) {
+        held[f] += 1;
+    }
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
     let (mut n, mut size) = (0, 0);
-    for (name, sz, _) in entries {
-        if total as f64 <= limit.f() {
-            break;
-        }
-        if keep.contains(&name) {
+    for (name, sz, used) in entries {
+        let f = folder(&name);
+        let many = f.is_some_and(|f| held[f] > CACHE_FOLDERS[f].1);
+        if !many && (!limit.truthy() || total as f64 <= limit.f()) {
             continue;
         }
-        if std::fs::remove_file(join(store, &name)).is_err() {
+        // (a build knows which titles it used; who plays the others' files is not known here)
+        if keep.contains(&name) || !name.ends_with(".mpg") && now - used < JUST_USED {
             continue;
+        }
+        match name.strip_suffix(".fit").filter(|_| f.is_none()) {
+            Some(key) => crate::bdfit::notes(key).iter().for_each(|x| {
+                let _ = std::fs::remove_file(join(store, x));
+            }),
+            None if std::fs::remove_file(join(store, &name)).is_err() => continue,
+            None => {}
+        }
+        if let Some(f) = f {
+            held[f] -= 1;
         }
         total -= sz;
         n += 1;
@@ -2966,6 +3012,8 @@ impl<'e> Build<'e> {
         let sizes = self.title_bytes(p, infos, plan);
         let work: Vec<(String, Json)> = todo
             .iter()
+            // (their second pass is told when it comes)
+            .filter(|&&i| !self.fit.as_ref().is_some_and(|f| f.needs_file(&p.titles[i].id)))
             .map(|&i| {
                 let t = &p.titles[i];
                 (t.id.clone(), mul(get(pair(infos, &t.id).unwrap_or(&Json::Null), "duration"), 1 + t.angles.len() as i64))
@@ -2997,7 +3045,12 @@ impl<'e> Build<'e> {
                 out: out_dir.map(String::from),
                 image: image_dir.map(String::from),
             };
-            self.space_check(room.needs())?;
+            let mut needs = room.needs();
+            let notes = self.fit_notes(p, infos, todo);
+            if notes > 0 {
+                needs.push((store.to_string(), int(notes), "the notes for a second pass".into()));
+            }
+            self.space_check(needs)?;
             self.room = Some(room);
             return Ok(());
         }
