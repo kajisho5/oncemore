@@ -774,7 +774,7 @@ const I18N = {
     undone: "Undone: {what}", redone: "Redone: {what}", chg_titles: "title “{n}”", chg_menus: "menu “{n}”", chg_playlists: "playlist “{n}”", chg_disc: "the disc's settings", chg_order: "the order", chg_more: " and {n} more",
     why_last_button: "A menu keeps at least one button, so its last button is not deleted.", deleted_undo: "Deleted. Edit > Undo brings it back.",
     page_deleted_undo: "Deleted page {p} and the {n} object(s) on it. Edit > Undo brings them back.",
-    why_chapter_near: "Not added: there is a chapter point within half a second of the playhead.", name_empty: "Type a name first.",
+    why_chapter_near: "Not added: there is a chapter point within half a second of the playhead.", why_no_next_ch: "There is no chapter point after the playhead.", why_at_start: "The playhead is at the start.", name_empty: "Type a name first.",
     why_delete_key: "The Delete key does not delete a title, menu or playlist. Use Edit > Delete, the trash button or the right-click menu.",
     still_off_hint: "Not used while the menu holds its picture.",
     job_lost: "The app's server is not answering. The job may still be running; this keeps asking, and opening the page again picks the job up again.",
@@ -1554,7 +1554,7 @@ const I18N = {
     undone: "取り消しました：{what}", redone: "やり直しました：{what}", chg_titles: "タイトル「{n}」", chg_menus: "メニュー「{n}」", chg_playlists: "プレイリスト「{n}」", chg_disc: "ディスクの設定", chg_order: "並び順", chg_more: " ほか {n} 件",
     why_last_button: "メニューにはボタンが 1 つ以上必要なので、最後のボタンは削除しません。", deleted_undo: "削除しました。「編集」＞「取り消す」で戻せます。",
     page_deleted_undo: "ページ {p} とその上の {n} 個のオブジェクトを削除しました。「編集」＞「取り消す」で戻せます。",
-    why_chapter_near: "追加しませんでした：再生位置から 0.5 秒以内にチャプターポイントがあります。", name_empty: "先に名前を入力してください。",
+    why_chapter_near: "追加しませんでした：再生位置から 0.5 秒以内にチャプターポイントがあります。", why_no_next_ch: "再生位置より後ろにチャプターポイントはありません。", why_at_start: "再生位置は先頭です。", name_empty: "先に名前を入力してください。",
     why_delete_key: "Delete キーではタイトル・メニュー・プレイリストは削除しません。「編集」＞「削除」、ゴミ箱ボタン、または右クリックメニューを使ってください。",
     still_off_hint: "絵を止めて見せるメニューでは使いません。",
     job_lost: "アプリのサーバーが応答しません。処理は続いている可能性があります。このまま問い合わせを続けます。ページを開き直すと処理につなぎ直します。",
@@ -1827,6 +1827,16 @@ async function api(path, { method = "GET", body, raw, keepalive } = {}) {
   if (!res.ok) { const e = new Error((data && data.error) || res.statusText); e.data = data; e.status = res.status; throw e; }
   return data;
 }
+// After a row was dragged by the browser's own drag, WebKit takes the mouse for held still: the next press comes
+// as a pointermove whose button went down, and no pointerdown is sent. It is made one here, or the first thing
+// pressed after a drag did nothing in the Mac app: no button chosen, no pick whip drawn (§507).
+window.addEventListener("pointermove", (ev) => {
+  if (ev.button !== 0 || ev.buttons !== 1) return;     // (no button went down, or another is held with it)
+  ev.stopImmediatePropagation();
+  if (ev.target.dispatchEvent(new PointerEvent("pointerdown", ev))) return;
+  // (what keeps a press from the browser keeps its mousedown too: no text chosen, no focus taken)
+  window.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, once: true });
+}, true);
 // The mouse is held down on something: it is being dragged, or half clicked. What an answer draws
 // anew would take it from under the mouse, and the drag or the click with it, so an answer that comes
 // in meanwhile waits until it is let go (§487). (Not on a field: its own list or caret takes the mouse,
@@ -3074,6 +3084,21 @@ function openModal(html, cls) {
   // and changed while a dialog was waiting to put its result in; §155)
   const first = modalFocusables()[0];
   if (first && !$("#modal").contains(document.activeElement)) first.focus({ preventScroll: true });
+}
+// one line of text asked for: what was typed, or null (the browser's own prompt() is not
+// shown in the Mac app, whose web view has none: what asked with it did nothing; §507)
+function askText(title, value) {
+  return new Promise((answer) => {
+    let text = null;
+    openModal(`<h2>${esc(title)}</h2><input id="ask-text" aria-label="${esc(title)}" value="${esc(value)}">
+      <div class="dlg-buttons"><span class="spacer"></span><button id="ask-no">${esc(t("cancel"))}</button><button id="ask-ok" class="primary">${esc(t("ok"))}</button></div>`);
+    S.onModalGone = () => answer(text);
+    const inp = $("#ask-text"), ok = () => { text = inp.value; closeModal(); };
+    $("#ask-no").onclick = () => closeModal();
+    $("#ask-ok").onclick = ok;
+    inp.onkeydown = (e) => { if (e.key === "Enter" && !imeComposing(e)) { e.preventDefault(); ok(); } };
+    inp.select();
+  });
 }
 function modalFocusables() {
   return [...$("#modal").querySelectorAll("button, input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])")]
@@ -5807,7 +5832,7 @@ async function renderFlow(m) {
     clear();
     const at = e.target.closest?.("[data-btn]") || e.target.closest?.("g.node[data-node]");
     if (!at) return;
-    e.preventDefault(); e.dataTransfer.dropEffect = "link";
+    e.preventDefault(); e.dataTransfer.dropEffect = "copy";
     at.classList.add("drop-target");
   };
   flow.ondragleave = (e) => { if (!flow.contains(e.relatedTarget)) clear(); };
@@ -9496,7 +9521,7 @@ async function renderLibrary() {
   }));
   el.querySelectorAll("[data-ptpl-ren]").forEach((b) => (b.onclick = async () => {
     const x = S.projectTemplates.find((y) => y.id === b.dataset.ptplRen);
-    const name = x && prompt(t("ptpl_new_name", { x: x.name }), x.name);
+    const name = x && await askText(t("ptpl_new_name", { x: x.name }), x.name);
     if (!name || !name.trim()) return;
     try { S.projectTemplates = (await api("/api/rename_project_template", { method: "POST", body: { template: x.id, name } })).templates; } catch (err) { alert(errText(err)); }
     renderLibrary();
@@ -9532,7 +9557,7 @@ async function renderLibrary() {
   const save = el.querySelector("#save-style");
   if (save) save.onclick = async () => {
     const k = anyEl[0], it = menu[KIND_LIST[k.kind]][k.i];
-    const name = prompt(t("ustyle_name"), it.label || it.text || t("ustyle_default_name"));
+    const name = await askText(t("ustyle_name"), it.label || it.text || t("ustyle_default_name"));
     if (!name) return;
     try { S.userStyles = (await api("/api/save_style", { method: "POST", body: { name, props: it } })).styles; } catch (err) { alert(errText(err)); }
     renderLibrary();
@@ -10327,7 +10352,8 @@ async function drawRouting(stage, menu, scale, sx) {
   }));
 }
 // Drag a title, menu or playlist from the project panel onto a button to link
-// it, or onto an empty part of the menu to make a new button for it.
+// it, or onto an empty part of the menu to make a new button for it. (The drag
+// is a copy, not a link: the Mac app's web view gives no drop that says link; §507)
 const LINK_TYPE = "application/x-oncemore-link";
 const MEDIA_TYPE = "application/x-oncemore-media";      // an asset of the Project panel being dragged
 function bindLinkSources(root) {
@@ -10335,12 +10361,12 @@ function bindLinkSources(root) {
     const kind = el.dataset.view;
     if (!["title", "menu", "playlist"].includes(kind)) return;
     el.draggable = true;
-    el.ondragstart = (e) => { e.dataTransfer.setData(LINK_TYPE, `${kind}:${el.dataset.id}`); e.dataTransfer.effectAllowed = "link"; };
+    el.ondragstart = (e) => { e.dataTransfer.setData(LINK_TYPE, `${kind}:${el.dataset.id}`); e.dataTransfer.effectAllowed = "copy"; };
   });
   // a chapter (Timelines panel): dropped on a button, the button plays from it
   root.querySelectorAll(".crow[data-link]").forEach((el) => {
     el.draggable = true;
-    el.ondragstart = (e) => { e.dataTransfer.setData(LINK_TYPE, el.dataset.link); e.dataTransfer.effectAllowed = "link"; };
+    el.ondragstart = (e) => { e.dataTransfer.setData(LINK_TYPE, el.dataset.link); e.dataTransfer.effectAllowed = "copy"; };
   });
 }
 function linkLabel(action) {
@@ -10366,7 +10392,7 @@ function bindLinkDrop(stage, menu, scale, sx) {
   const clear = () => stage.querySelectorAll(".drop-target").forEach((x) => x.classList.remove("drop-target"));
   stage.addEventListener("dragover", (e) => {
     if (!isLink(e)) return;
-    e.preventDefault(); e.dataTransfer.dropEffect = isMedia(e) ? "copy" : "link";
+    e.preventDefault(); e.dataTransfer.dropEffect = "copy";
     clear();
     e.target.closest?.(".el.button")?.classList.add("drop-target");
     stage.classList.add("drop-on");
@@ -13856,7 +13882,8 @@ function projectKeys(e) {
 function jumpChapter(dir) {
   const ti = curTitle(), chapters = chaptersOf(ti), now = S.playhead[ti.id] || 0;
   const to = dir > 0 ? chapters.find((c) => c > now + 0.01) : [...chapters].reverse().find((c) => c < now - 0.01);
-  if (to != null) S.titleSeek(to); else if (dir < 0) S.titleSeek(0);
+  if (to != null) S.titleSeek(to); else if (dir < 0 && now > 0.01) S.titleSeek(0);
+  else sayNote(t(dir > 0 ? "why_no_next_ch" : "why_at_start"));
 }
 function zoomMenu(dir) {
   const steps = [0.5, 1, 1.5, 2, 3], cur = S.menuZoom || 1;

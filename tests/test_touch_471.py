@@ -231,8 +231,9 @@ class TestTouch(unittest.TestCase):
                 edge = page.locator(f"#flow path.edge[data-from='{a}'][data-to='{b}']").first
                 edge.wait_for(state="attached")
                 k = page.evaluate("([a, b]) => [...document.querySelectorAll('#flow path.edge')].findLastIndex((e) => e.dataset.from === a && e.dataset.to === b)", [a, b])
+                # (at whole pixels: WebKit takes the mouse to the pixel above and to the left, which was the box the line comes out of; §507)
                 at = page.evaluate("""(k) => { const e = document.querySelector(`#flow [data-edge="${k}"]`), n = e.getTotalLength(), m = e.getScreenCTM();
-                    for (let i = 1; i < 60; i++) { const q = e.getPointAtLength(n * i / 60).matrixTransform(m); if (document.elementFromPoint(q.x, q.y) === e) return [q.x, q.y]; } return null; }""", k)
+                    for (let i = 1; i < 60; i++) { const q = e.getPointAtLength(n * i / 60).matrixTransform(m), x = Math.floor(q.x), y = Math.floor(q.y); if (document.elementFromPoint(x, y) === e) return [x, y]; } return null; }""", k)
                 self.assertIsNotNone(at, line)
                 page.mouse.click(*at)
                 # (two lines on top of each other: which one is asked)
