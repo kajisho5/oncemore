@@ -22,6 +22,7 @@ COMMANDS = {
                                    "output folder"),
     "disc.build_request": ("request", "check a typed build request (titles, chapters, menu texts, subtitle "
                                       "tracks) and give the token build / iso --request --confirm need"),
+    "disc.folder_image": ("disc-image", "make a disc image of a finished disc's folder, or say whether all of it is there"),
     "disc.try": ("try", "try a disc image, folder or disc: its keys pressed and all of it read, faults named"),
     "disc.burn": ("burn", "write a disc image to a blank DVD or BD"),
     "disc.chapter_suggestions": ("scenes", "find the scene changes in a video: chapter suggestions"),

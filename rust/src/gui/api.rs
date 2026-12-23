@@ -781,6 +781,8 @@ pub const NEW_IN_2: &[&str] = &[
     "get_reopen_disc",
     "post_reopen_disc",
     "get_reopen_titles",
+    "post_reopen_pictures",
+    "get_reopen_picture",
     "post_reopen_import",
     // encode
     // avchd
