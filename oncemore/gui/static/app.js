@@ -10481,7 +10481,7 @@ function bindPicLook(el, ti) {
 function titlesPicker(ti, head, parts, use) {
   const others = P().titles.filter((x) => x.id !== ti.id && canPicture(x));
   const shape = (x) => { const i = S.probes[x.source || x.clips?.[0]?.source]; return i?.width ? (i.width * sarOf(i)) / i.height : null; }, own = shape(ti);
-  openModal(`<h2>${esc(head)}</h2>${parts.length ? `<div class="field"><span>${esc(t("others_what"))}</span>${parts.map(([k, on]) => `<label><input type="checkbox" data-part="${k}" ${on ? "checked" : ""}> ${esc(t("part_" + k))}</label>`).join("")}</div>` : ""}
+  openModal(`<h2>${esc(head)}</h2>${parts.length ? `<div class="field"><span>${esc(t("others_what"))}</span><div class="others-what">${parts.map(([k, on]) => `<label><input type="checkbox" data-part="${k}" ${on ? "checked" : ""}> ${esc(t("part_" + k))}</label>`).join("")}</div></div>` : ""}
     <div class="field"><span>${esc(t("others_which"))}</span><label><input type="checkbox" id="others-all"> ${esc(t("others_all"))}</label></div>
     <div class="others-list">${others.map((x) => { const s = shape(x);
       return `<label><input type="checkbox" data-other="${esc(x.id)}"> ${esc(x.name || x.id)}${own && s && Math.abs(s / own - 1) > 0.02 ? ` <span class="muted" data-shape hidden>${esc(t("others_shape"))}</span>` : ""}${x.transcode === false ? ` <span class="muted">${esc(t("others_copied"))}</span>` : ""}</label>`; }).join("")}</div>

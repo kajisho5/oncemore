@@ -1100,11 +1100,12 @@ input.off { opacity: .45; }
 .crop-frame [data-h="n"], .crop-frame [data-h="s"] { cursor: ns-resize; } .crop-frame [data-h="e"], .crop-frame [data-h="w"] { cursor: ew-resize; }
 .drop-layer { position: absolute; inset: 0; z-index: 4; cursor: crosshair; }
 .drop-layer span { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); background: var(--c-bg-1); color: var(--c-text); padding: 4px 10px; border-radius: 4px; pointer-events: none; }
-#look-panel .row, #over-panel .row { flex-wrap: wrap; }
+#look-panel .row, #over-panel .row { flex-wrap: wrap; row-gap: var(--sp-2); margin: var(--sp-2) 0; }
 .look-line { display: flex; gap: var(--sp-2); align-items: center; }
 .look-line input[type="range"] { flex: 1; min-width: 60px; }
 .look-line input[type="number"] { width: 72px; flex: none; }
 .look-ends { display: flex; justify-content: space-between; padding-right: 80px; }
+.others-what { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); }
 .others-list { display: grid; gap: 4px; max-height: 40vh; overflow: auto; margin: var(--sp-2) 0; }
 .ov-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
 .ov-box { position: absolute; pointer-events: auto; cursor: move; touch-action: none; outline: none; }
