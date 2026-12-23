@@ -367,3 +367,88 @@ class Disc:
         if self.draws:
             out.append(("menu", list(self.draws)))
         return out
+
+
+class Player(Disc):
+    """A Blu-ray player with its remote: the disc is read on in small steps, a
+    key is pressed when the test says so, and what a person sees of a menu
+    (which button is lit) and hears of (which title plays) is known at every
+    moment. (Disc.play is for discs whose menus wait: it presses a key when
+    nothing is left to read, which a menu that repeats never comes to.)"""
+
+    def __init__(self, lib, path):
+        super().__init__(lib, path)
+        self.draws, self.events = [], []
+        self.title = self.list = None             # the title and the playlist that play
+        self.starts = 0                           # how often a playlist has begun
+        self.waits = 0                            # reads in a row that gave nothing
+        self.subtitles = self.audio = None        # (track, shown), track
+        self.ended = self.failed = False
+        self._buf, self._ev = ctypes.create_string_buffer(6144), Event()
+        # (libbluray runs menus only for a player that draws them)
+        self._proc = OVERLAY_PROC(self._overlay)
+        lib.bd_register_overlay_proc(self.bd, None, self._proc)
+        if not lib.bd_play(self.bd):
+            raise RuntimeError("bd_play failed")
+
+    @property
+    def lit(self):
+        """Where the button drawn last is, (x, y) on the frame: the one that is
+        lit, in a menu whose buttons have no colour of their own until then."""
+        return self.draws[-1][1:3] if self.draws else None
+
+    def step(self):
+        """Read on a little; what the disc does then is noted."""
+        n = self.lib.bd_read_ext(self.bd, self._buf, len(self._buf), ctypes.byref(self._ev))
+        kind, value = self._ev.event, self._ev.param
+        self.waits = 0 if n > 0 else self.waits + 1
+        self.failed = self.failed or n < 0 or kind == BD_EVENT_ERROR
+        if kind == BD_EVENT_TITLE:
+            self.title = value
+        elif kind == BD_EVENT_PLAYLIST:
+            self.list, self.starts, self.draws, self.ended = value, self.starts + 1, [], False
+        elif kind == BD_EVENT_END_OF_TITLE:
+            self.ended = True
+        elif kind == BD_EVENT_AUDIO_STREAM:
+            self.audio = value
+        elif kind == BD_EVENT_PG_TEXTST_STREAM:
+            self.subtitles = (value, self.subtitles[1] if self.subtitles else None)
+        elif kind == BD_EVENT_PG_TEXTST:
+            self.subtitles = (self.subtitles[0] if self.subtitles else None, value)
+        elif kind == BD_EVENT_STILL_TIME and value:
+            self.lib.bd_read_skip_still(self.bd)  # (a picture held for some seconds: they pass at once)
+        if kind and kind not in (BD_EVENT_IDLE, BD_EVENT_STILL_TIME):
+            self.events.append((kind, value))
+        return n
+
+    def until(self, there, reads=6000):
+        """Read on until there() is true: whether it came to that."""
+        for _ in range(reads):
+            if there():
+                return True
+            if self.failed:
+                return False
+            self.step()
+        return there()
+
+    def menu(self, title, reads=6000):
+        """Read on until the menu that is title `title` shows a lit button."""
+        return self.until(lambda: self.title == title and self.lit is not None, reads)
+
+    def rounds(self, n, reads=6000):
+        """Read on until the menu has begun `n` times more; then on until its
+        buttons are drawn, or until this round is over without them."""
+        want = self.starts + n
+        return self.until(lambda: self.starts >= want, reads) and \
+            self.until(lambda: self.draws or self.starts > want, reads)
+
+    def press(self, *keys, reads=3):
+        """Press each key of the remote (KEYS, or "topmenu"), reading on a
+        little after each."""
+        for key in keys:
+            if key == "topmenu":
+                self.lib.bd_menu_call(self.bd, -1)
+            else:
+                self.lib.bd_user_input(self.bd, -1, KEYS[key])
+            for _ in range(reads):
+                self.step()
