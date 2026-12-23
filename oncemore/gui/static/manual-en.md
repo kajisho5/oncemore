@@ -399,6 +399,9 @@ colour* when it is pressed.
 * On the picture, the buttons shown at the playhead are boxes: drag one to
   move it, its corner to resize it. Under the picture, a bar marks when
   each button shows.
+* A click on a box, or in its row in Properties, chooses that button: both
+  light up, and the Delete key takes out that button alone. A right-click on
+  the box has *Choose where it goes…* and *Delete*.
 * The arrow keys go to the nearest button that way, as on a menu. A link
   to a menu can be come back from with Resume, as from the Menu key.
 * The times buttons appear or go are at least a second apart, and from
@@ -449,9 +452,11 @@ Viewer**.
   add objects; so do the Tools strip and its keys (T: click where the text
   goes).
 * **The background of a chapter menu**: click an empty part of the chapter menu's picture, and change it in Properties on the
-  right: **Background image**, **Background colour**, **Music**, **Motion background**, the heading and the colour set. **All 5 pages** and
+  right: **Background image**, **Background colour**, **Text colour** (the heading, the names, BACK, PREV and NEXT), **Music**, **Motion background**, the heading and the colour set. **All 5 pages** and
   **Only page 2** at the top choose whether it is for every page or for the one you see. **Import…** beside a list brings in a file
   that is not in the project yet, and uses it there. A picture, a video or a sound dropped onto the chapter menu's picture does it too.
+* A chapter without a name is called *Chapter 2* on its menu, by its number. The box where the name is typed says so, and
+  *Pictures without any names…* in it leads to the setting that leaves out the names of all.
 * The background is a picture, a video (a *motion menu*) or a colour; a
   menu can have music. Drop a picture onto the menu with Alt (⌥) to make it
   the background, a sound to make it the music.
@@ -518,7 +523,11 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
 * When a chapter menu the app makes needs fewer pages, a button that opened
   a page now gone opens the last one.
 * Click to select; Shift-click (or ⌘-click) or a box dragged around objects
-  selects several. ⌘A selects all.
+  selects several. ⌘A selects all. With several selected, Properties changes
+  all of them at once: size, colour, font, outline, shadow, bold, italic,
+  underline, strikethrough, letter spacing and kerning, and for the buttons
+  *Highlight* and *Run on selection*. A box with a dash in it is ticked for
+  some of them only.
 * Drag to move; Shift-drag moves in a straight line, Alt (⌥)-drag leaves a
   copy, and holding ⌘ / Ctrl while dragging turns snapping off. The arrow keys
   move by a pixel, with Shift by 10. ⌘D duplicates.
@@ -619,7 +628,8 @@ where the disc goes next.
   menu (on a chosen button), *Return to the last menu*, *Resume* (the title
   the Menu key left, from where it was), a sound or subtitle track, or *Stop*.
 * **Pick whip**: drag the ◎ next to a link to a title, menu or playlist in
-  the Project panel or the flowchart.
+  the Project panel or the flowchart. What can take the link lights up; let
+  go on something that cannot, and the line at the bottom says why.
 * Drag a title, menu, playlist or chapter onto a button to link it, or onto
   an empty part of the menu to add a button for it. A video dropped onto a
   menu makes a title and a button that plays it.
@@ -669,6 +679,11 @@ a Blu-ray and in the web version; a DVD plays them in order). **New chapter
 playlist…** makes one that plays a title's chapters one after another (each
 an item you can reorder or remove). Link a button to the playlist to play it.
 
+Drag a title or a chapter onto the playlist to add it: onto an item, and it
+goes before that one; onto the empty place below the items, or onto the
+playlist in the Project panel, and it goes last. A right-click on an item
+moves or deletes it.
+
 ## Pop-up menus (Blu-ray) {#popups}
 
 On a Blu-ray, a title's Menu-key menu becomes its pop-up menu: the remote's
@@ -677,6 +692,8 @@ as > Pop-up menu…** makes one from a picture or a Photoshop file. A pop-up
 menu shows what lies inside each button's area. To show the texts, pictures and
 shapes elsewhere on the menu too, choose **All of it (but the background)** under
 **As a pop-up menu** in its properties. The background is always left out.
+The Project Preview shows the buttons over the title's picture. The film
+stands still behind them there; on the disc it goes on.
 
 ## Flowchart {#flowchart}
 
@@ -689,7 +706,18 @@ Title keys).
 * Click a line to open the setting it comes from (a button, *When it ends* …). Where lines lie on top of each other, you are asked which.
 * Click a box to edit it. Drag from one item to another to link them; a
   title, menu or playlist dragged in from the Project panel links by where
-  it lands.
+  it lands. From a menu's picture you are asked which of its buttons is meant;
+  from one of the buttons listed under it, it is that one. Of more than eight
+  buttons, *5 more* (or as many as there are) shows the rest.
+* Is the place you drag to out of sight? Hold the pointer at the edge of the
+  chart: it scrolls by itself.
+* Right-click a box, a button or a line for what can be done with it. *Take the
+  link away* is there (*Back to automatic* for the disc's start, the Title and
+  Menu keys and what follows a title).
+* A title dropped on a playlist's box plays after the playlist. To put it in
+  the list, drop it on the playlist in the Project panel.
+* The buttons of a chapter menu the app makes follow the chapters. Drag from it
+  or onto it, and you are offered where its BACK button goes.
 * Hold Alt (⌥ on a Mac) and drag a box to move it. A plain drag stays the
   link, so moving takes the key. The project keeps where the box goes, also
   when the item is renamed; **Edit > Undo** puts it back, and **Reset
@@ -697,6 +725,8 @@ Title keys).
 
 A menu of several pages is one box ("5 pages"), and links that go the same way are one line.
 **Show each page of a menu** draws every page. Hold the pointer over a box and only its lines stand out.
+A link dragged to a later page goes to a button of that page, so the page needs one of its own. The disc's start and
+the Title key open a menu's first page.
 
 ## Project Preview {#preview}
 
@@ -704,8 +734,8 @@ A menu of several pages is one box ("5 pages"), and links that go the same way a
 remote before anything is encoded: arrows, OK, Menu, Title, previous and
 next chapter, play to the end, and letting a menu time out. Menus are shown
 exactly as on the disc with their real highlights; titles play by
-themselves, picture and sound; ▶ on the remote, or Space, pauses and plays them. The first time, a small copy to play is made, which takes a while. It follows the same navigation rules as the built
-disc.
+themselves, picture and sound; ▶ on the remote, or Space, pauses and plays them. The first time, a small copy to play is made, which takes a while (a slideshow is made then too). It follows the same navigation rules as the built
+disc. A title with a start and an end of its own plays from the one to the other.
 
 It starts as the disc does when it goes in: with what plays first. To start
 at the menu you were editing, press **Start at** and its name above the
@@ -715,8 +745,8 @@ under the picture. A menu's moving background and music, another audio track
 and subtitles are not played in this preview, and it says so where they are.
 
 In a title with buttons over it, *Time in the title* under the picture
-moves through the title: the buttons shown then answer the arrows, OK and
-the number keys.
+goes with the video, and moves through the title when you drag it: the
+buttons shown then answer the arrows, OK and the number keys.
 
 In a title with angles, ANGLE on the remote (or A) goes to the next angle:
 the picture is that angle's video, and the status says which angle of how
@@ -724,7 +754,7 @@ many plays.
 
 Keys: the arrow keys and Enter; 1–9 press that button; Home is the Title
 key, Insert the Menu key; A the Angle key; End plays to the end; Space plays; ⌘← / ⌘→ go to
-the previous or next chapter. *Insert disc again* starts over; ✕ closes the
+the previous or next chapter. They work wherever in the preview you clicked last. *Insert disc again* starts over; ✕ closes the
 preview.
 
 ## Checking and building {#build}
@@ -1071,6 +1101,13 @@ Yes, if it was copied (dropped onto the window): the project has its own copy
 in `media/`. No, if it is marked ⇢ in the Project panel: that is a link to the
 original. See [Assets](#assets).
 
+**What does the Delete key take out?**
+
+What you clicked last: a button over the video (its box lights up), an object
+on a menu or a file. A title, menu or playlist goes only after a click on its
+row in the Project panel. **Edit > Undo** brings it back. See [Buttons over the
+title](#title-buttons).
+
 **The project takes a lot of room. What can go?**
 
 First `.oncemore-cache` (hidden in the Finder): the next build makes it again,
@@ -1106,6 +1143,19 @@ Both open the first menu unless you choose another. The Menu key is set for
 each title (**Menu key opens**), the Title key once for the disc (**Title /
 Top Menu key opens**). On a Blu-ray the Menu key's menu is the title's pop-up
 menu. See [Links and navigation](#links).
+
+**How do I take a link away?**
+
+In the **Flowchart**, right-click the button or the line and choose **Take the
+link away**. For the disc's start and what follows a title it is **Back to
+automatic**. See [Flowchart](#flowchart).
+
+**Can I change several buttons at once?**
+
+Yes. Hold Shift and click each of them, or drag a box around them. What you
+change in Properties (**Text size**, **Colour**, **Outline**, **Bold**,
+**Highlight** and more) is then for all of them. See [Objects on a
+menu](#menu-objects).
 
 **Why does the Return key do nothing in a menu?**
 
@@ -1163,6 +1213,16 @@ name too, or use **Skip at the start**. Then make the list again. See
 **Can a chapter menu have a picture behind it? Another one on each page?**
 
 Yes. Open the chapter menu and click an empty part of its picture. In Properties on the right, choose a picture under **Background image**, or bring in a new one with **Import…**. For one page alone, first choose **Only page 2** at the top (it has the number of the page you see). You do not need to convert it to ordinary menus. See [Menus](#menus).
+
+**I cannot read the words of a chapter menu on my background. Can they have another colour?**
+
+Yes. Click an empty part of the chapter menu's picture and choose **Text colour** in Properties. It is for every page, or for one after you choose **Only page 2** at the top. See [Menus](#menus).
+
+**Can one chapter have no name on the chapter menu?**
+
+Not while the app makes the menu: a chapter without a name is called *Chapter 2* there, by its number. To leave out all the names,
+untick **Labels under the pictures** in the title's properties. For one alone, use **Convert to ordinary menus…** and then leave
+that button's words empty. See [Menus](#menus).
 
 **A thumbnail is black or shows the wrong moment. Can I change it?**
 
