@@ -309,7 +309,15 @@ def os_failure(e):
         return ToolFailedError(f"a file is not there{': ' + path if path else ''}",
                                hint="Put the file back, or choose it again, then build again.",
                                code="file_missing", params={"tool": "oncemore", "path": path})
-    if e.errno in (errno.EACCES, errno.EPERM):
+    if path and (e.errno == errno.ENOTDIR or e.errno == errno.EEXIST and os.path.isfile(path)):
+        # (an image's own path typed as the output folder: the first part of it that is there; §514)
+        where = path
+        while not os.path.lexists(where) and os.path.dirname(where) != where:
+            where = os.path.dirname(where)
+        return OncemoreError(f"{where} is a file, not a folder", hint="Choose a folder, then try again.",
+                             code="not_a_folder", params={"path": where})
+    # (a disk that only reads, a DVD or a shared one, as a folder that may not be written: §514)
+    if e.errno in (errno.EACCES, errno.EPERM, errno.EROFS):
         # (oncemore's own write, not a program's: exit 1, not 4. A file or a
         # work folder made in a folder that may not be written: that folder,
         # the one chosen, not the hidden name oncemore gave its work; §362)

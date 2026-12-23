@@ -593,6 +593,7 @@ const I18N = {
     err_file_denied: "No permission to read or write {path}.",
     err_too_many_chapters: "This title has {n} chapters; a title on this disc has at most {max} (a Blu-ray title 999).", err_too_many_titles: "The project has {n} titles; this disc has at most {max} (a Blu-ray 999).",
     err_folder_read_only: "Cannot write in {path}: the folder is read-only.", err_folder_read_only_hint: "Choose an output folder you may write in (or change this folder's permissions), then build again.",
+    err_not_a_folder: "“{path}” is a file, not a folder.", err_not_a_folder_hint: "Choose a folder (Output folder, for a build), then try again.",
     err_library_failed: "Writing the disc failed in {library} ({detail}).",
     err_burn_failed: "Burning the disc failed.", err_no_burner: "No disc writer was found.", err_no_burner_hint: "Connect the writer and switch it on, then try again.",
     err_image_too_big: "“{file}” is {size}, more than the largest disc of its kind ({disc}) holds ({capacity}).",
@@ -1377,6 +1378,7 @@ const I18N = {
     err_file_denied: "{path} を読み書きする権限がありません。",
     err_too_many_chapters: "このタイトルのチャプターは {n} 個です。このディスクでは 1 タイトル {max} 個までです（Blu-ray は 999 個）。", err_too_many_titles: "プロジェクトのタイトルは {n} 個です。このディスクでは {max} 個までです（Blu-ray は 999 個）。",
     err_folder_read_only: "{path} に書き込めません。このフォルダは読み出し専用です。", err_folder_read_only_hint: "書き込めるフォルダを出力先に選ぶか、このフォルダのアクセス権を変えてから、もう一度ビルドしてください。",
+    err_not_a_folder: "「{path}」はフォルダーではなくファイルです。", err_not_a_folder_hint: "フォルダーを指定して（ビルドのときは「出力フォルダー」）、もう一度試してください。",
     err_library_failed: "ディスクの書き出しが {library} で失敗しました（{detail}）。",
     err_burn_failed: "ディスクへの書き込みに失敗しました。", err_no_burner: "ドライブが見つかりません。", err_no_burner_hint: "ドライブをつないで電源を入れてから、もう一度試してください。",
     err_image_too_big: "「{file}」は {size} あり、同じ種類でいちばん大きいディスク（{disc}）に入る {capacity} を超えています。",
@@ -8996,6 +8998,8 @@ function rateTimelineHtml(s) {
 // (jobOnly: a job's progress, from its polling: only the buttons at the top
 // and the job's cards are drawn again, so what is being typed or chosen in
 // the panel meanwhile stays; DECISIONS §260)
+// (what went wrong is said, with what to do: a program's own lines, or oncemore's, under it are of no use to anybody; §514)
+const SAID_CAUSES = ["disk_full", "file_missing", "file_denied", "folder_read_only", "not_a_folder", "cannot_read"];
 function renderBuild(m, jobOnly = false) {
   const job = S.job;
   const evs = S.jobEvents;
@@ -9024,7 +9028,7 @@ function renderBuild(m, jobOnly = false) {
       ${error.log && error.code === "burn_failed" ? `<p class="hint mono" id="build-error-log">${esc(error.log)}</p>` : ""}
       ${error.image ? `<button id="burn-again" title="${esc(t("burn_again_hint"))}">${esc(t("burn_again"))}</button>` : ""}
       ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li>${pathHtml(i.path)} ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
-      ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
+      ${error.output && !SAID_CAUSES.includes(error.code) ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
   ${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
     const f = progress[`${s.step}:${s.item ?? ""}`];
     // (the step a job failed or was stopped in is not done: ✕ at its last progress; §266)

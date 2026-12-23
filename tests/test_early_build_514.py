@@ -5,8 +5,10 @@ import base64
 import json
 import os
 import shutil
+import sys
 import tempfile
 import unittest
+import unittest.mock
 
 from tests import test_gui, test_seen_469
 from tests.test_assistant import until
@@ -177,6 +179,136 @@ class TestChosenImage(Page):
         self.assertEqual((code, os.path.basename(r["path"]), r["named"], [f["name"] for f in r["files"]]), (200, "elsewhere", "photo.jpg", ["keep.iso"]))
         self.assertNotIn("named", self.server.call("/api/dirs?path=" + self.other)[1])
         self.assertEqual(self.server.call("/api/dirs?path=" + self.other + "/none.jpg")[0], 404)
+
+
+WRITER = r"""#!/bin/sh
+# growisofs in the tests: it writes nothing, and says what the file `mode` beside it asks for, where the real one
+# says it (its errors on stderr)
+here=$(dirname "$0"); mode=$(cat "$here/mode"); echo "$@" >> "$here/calls"
+[ "$mode" = second ] && { [ "$(grep -c . "$here/calls")" -eq 2 ] && mode=used || mode=well; }
+case "$mode" in
+  used) echo ':-( /dev/sr0: media is not blank' >&2; exit 1;;
+  unknown) echo ':-( /dev/sr0: media is not recognized as recordable DVD: 10' >&2; exit 1;;
+  busy) echo ':-( unable to open64("/dev/sr0"): Device or resource busy' >&2; exit 1;;
+  small) echo ':-( /dev/sr0: 2295104 blocks are free, 4000000 to be written!' >&2; exit 1;;
+  scratched) echo ':-[ WRITE@LBA=2e0h failed with SK=3h/ASC=0Ch/ACQ=00h]: Input/output error' >&2; exit 5;;
+esac
+for i in 2 5 9; do echo "  ${i}0000000/100000000 (${i}0.0%) @4.0x, remaining 0:05"; sleep 0.2; done
+[ "$mode" = slow ] && while [ "$(cat "$here/mode")" = slow ]; do sleep 0.1; done
+exit 0
+"""
+
+
+@unittest.skipIf(sys.platform == "darwin", "a Mac burns with its own program")
+@unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
+class TestBurn(Page):
+    """What the disc writer says reaches the person (a writer that says it on stderr, as growisofs does)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = tempfile.mkdtemp(prefix="oncemore-514-writer-")
+        cls.addClassCleanup(shutil.rmtree, cls.tool, ignore_errors=True)
+        exe = os.path.join(cls.tool, "growisofs")
+        with open(exe, "w", encoding="utf-8") as f:
+            f.write(WRITER)
+        os.chmod(exe, 0o755)
+        env = unittest.mock.patch.dict(os.environ, {"PATH": cls.tool + os.pathsep + os.environ["PATH"]})
+        env.start()
+        cls.addClassCleanup(env.stop)
+        cls.writes("well")
+        super().setUpClass()
+        cls.iso = os.path.join(cls.dir, "output", "one.iso")
+        os.makedirs(os.path.dirname(cls.iso))
+        with open(cls.iso, "wb") as f:
+            f.write(b"x" * 5000)
+
+    @classmethod
+    def writes(cls, mode):
+        with open(os.path.join(cls.tool, "mode"), "w", encoding="utf-8") as f:
+            f.write(mode)
+        open(os.path.join(cls.tool, "calls"), "w", encoding="utf-8").close()
+
+    def calls(self):
+        with open(os.path.join(self.tool, "calls"), encoding="utf-8") as f:
+            return f.read().splitlines()
+
+    def box(self, page):
+        page.evaluate("closeModal()")
+        page.evaluate("(path) => { S.recorder = '/dev/sr0'; burnImageRun({ path, kind: 'dvd', bytes: 5000 }); }", self.iso)
+        page.locator("#bi-go").wait_for()
+
+    def test_why_it_failed_is_said(self):
+        want = {"used": "空のディスクが入っていないか", "unknown": "空のディスクが入っていないか", "busy": "ドライブが使用中です",
+                "small": "このディスクに入りきりません", "scratched": "速度を落として試してください"}
+        with sync_playwright() as p:
+            page = self.page(p)
+            for mode, says in want.items():
+                with self.subTest(mode):
+                    self.writes(mode)
+                    self.box(page)
+                    page.click("#bi-go")
+                    until(page, "document.querySelector('#bi-error')")
+                    told = page.inner_text("#bi-error")
+                    self.assertIn(says, told)
+                    self.assertIn(":-", told)                       # (the writer's own words, for who asks for help)
+                    self.assertNotIn("burn.log", told)              # (this writer's log has another name, on the line below)
+                    self.assertIn("burn-dev_sr0.log", told)
+            self.assertEqual(self.errors, [])
+
+    def test_the_next_copy_waits_for_a_blank_disc(self):
+        with sync_playwright() as p:
+            page = self.page(p)
+            self.writes("second")                  # (the disc just written is still in the drive the first time it looks)
+            self.box(page)
+            page.check("#bi-auto")
+            page.fill("#bi-copies", "2")
+            page.keyboard.press("Tab")
+            page.click("#bi-go")
+            until(page, "document.querySelector('.bi-lane-state').innerText.includes('空のディスクを待っています')")
+            until(page, "document.querySelector('.bi-lane-state').innerText.includes('2 枚書き込みました')")
+            self.assertEqual((len(self.calls()), self.errors), (3, []))
+
+
+def not_writable():
+    """A folder that may not be written here though its mode lets its owner: the system's, and for root a disk that only reads."""
+    if os.geteuid():
+        return "/usr"
+    with open("/proc/mounts", encoding="utf-8") as f:
+        mounts = [line.split() for line in f]
+    return next((m[1] for m in mounts if "ro" in m[3].split(",") and os.path.isdir(m[1])), None)
+
+
+@unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
+class TestBuild(Page):
+    """What a check and a build say, and where it leads."""
+
+    def start(self, page):
+        """Build pressed; the card of how it ended."""
+        page.evaluate("S.job = null; S.jobEvents = []; renderSidebar()")
+        page.click("#start")
+        page.locator(".result-err, .result-ok").wait_for(timeout=600_000)
+        return page.inner_text(".result-err, .result-ok")
+
+    def test_a_folder_that_cannot_be_written(self):
+        image, folder = os.path.join(self.dir, "letter.iso"), not_writable()
+        with open(image, "wb") as f:
+            f.write(b"x")
+        with sync_playwright() as p:
+            page = self.page(p)
+            page.click("[data-lt=build]")
+            for where, says in ((image, f"「{image}」はフォルダーではなくファイルです。"), (folder, f"{folder} に書き込めません。")):
+                for fmt in ("dvd", "web", "mp4"):
+                    with self.subTest(where, fmt=fmt):
+                        if where is None:
+                            self.skipTest("root, and no disk here that only reads")
+                        page.fill("#outfolder", where)
+                        page.keyboard.press("Tab")
+                        page.select_option("#bformat", fmt)
+                        told = self.start(page)
+                        self.assertIn(says, told)
+                        for inside in ("oncemore の中で", "Traceback", ".MYDISC"):
+                            self.assertNotIn(inside, told)
+            self.assertEqual(self.errors, [])
 
 
 if __name__ == "__main__":
