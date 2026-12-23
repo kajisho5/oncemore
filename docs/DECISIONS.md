@@ -14179,11 +14179,100 @@ pressed there opens that title's loudness (`tests/test_dialogs_470.py`).
 
 ## 492. A title's own picture: cut, turned, brighter; text and pictures over it
 
-(2.0, picture: being made)
+In 1.6 a title went on the disc as it was recorded, only fitted to the frame:
+a phone's video on its side, bars recorded with the picture or a dark hall
+could not be put right in oncemore, and a caption or a logo needed another
+program.
+
+* **The look** of a title (`adjust`, `rotate`, `flip`; `$defs/look`) is not
+  the menus' `$defs/adjust`: the two grow apart. A clip or an angle has its own over the
+  title's, key by key. `warmth` and `tint` were added to both.
+* **The order** is one list in `fit_filter`: cut, tone map, deinterlace, turn,
+  scale, colours, bars, text and pictures, fields. A progressive picture is cut first (less
+  to work on); an interlaced one after it is made whole, as cutting at an
+  odd line would swap its fields. Colours come before the bars, which keep theirs.
+* **Text and pictures** (`overlays`) are drawn once, on black and on white; how
+  much shows through is the difference of the two. So the menus' own
+  drawing is used, and a text over a title looks as on a menu. They are
+  drawn for the frame of the disc, kept in the cache's `overlays`, and laid
+  on by ffmpeg, over a clip join too. Interlaced titles take them before the fields
+  are made, at twice the rate, so that a fade is even.
+* **What is seen is what is made**: the Monitor asks the engine for the
+  picture (`/api/title_frame`) and for each text (`/api/overlay`). While a
+  slider moves or the title plays, the page does the same sums itself.
+* A title that is copied to the disc as recorded (`transcode: false`) cannot
+  have any of it. It is asked about once, and saying yes makes both changes in one step.
+* A chapter's thumbnail shows the look and not the texts: a caption of one
+  scene would stand in its small picture as a mistake.
+* An old project gives the same commands and the same cache names as before.
+
+Tried and left: ffmpeg's `drawtext` straight in the title's filter (another
+drawing than the menus', and no fade of an outline with its letters), and
+cutting by `cropdetect` alone (it takes a dark scene for bars; places all
+through the recording are looked at and only what is black in all of them goes).
+
+* **Angles**: `angles` stays a list of files, as 1.6 reads it; a look of
+  its own is in `angle_looks` beside it, in the same order. The texts are
+  over every angle: they belong to the title. While it plays, the Monitor
+  shows angle 1, the simulator the angle chosen.
+* **A copied title, a template and a replaced file** take the pictures and
+  fonts of its overlays along: these walks look at every file named in the
+  project, so nothing was added for them.
+* **The player test disc** has a title with all of it: a black frame cut off,
+  small thin letters and a logo that fades.
+
+Not known: how it plays on a Mac's WebKit (the filter over the playing
+video is checked in Chromium), and how small letters look on a tube TV.
+A logo narrower than about 20 of 640 dots alone in a black bar is taken for
+part of the bar by *Find black bars*: the frame can be moved before it is used.
 
 ## 493. Music that steps back for a voice, a voice recorded in the app, less noise, fades
 
-(2.0, sound: being made)
+A recital film with an old song under it, a word said over it, less hiss, and a beginning and an end that are not
+cut off. None of it could be done here, and a program that could wanted the volume drawn by hand, key point by key
+point. New keys, all "since 2.0" and all from the Rust engine (`rust/src/soundmix.rs`): `audio.music[]`,
+`audio.voice[]`, `audio.speech`, `audio.own_db`, `audio.denoise_db`, `audio.mix_tracks`, `fade`, and `own_db` and
+`denoise_db` of one joined clip. A title without them makes the same commands, cache names and bytes as before.
+
+* **One graph for everything heard**: the DVD, the Blu-ray, the web version, the MP4, the loudness measured and the
+  Monitor. The order: the title's own sound (less noise, `delay_ms`, its volume, down under a voice), the songs
+  (volume, their fades, down where somebody speaks), the voices; then the sum, `loudness`, `gain_db`, the title's
+  fade, the limiter. Loudness comes after the sum, because what is as loud as the other titles is the title, and the
+  fade after the loudness, because a measured correction would lift it again. `delay_ms` moves the own sound alone:
+  it puts that in step with the picture, and a song has no lips.
+* **No `sidechaincompress`.** It lowers the music after the voice has begun, by as much as the voice happens to be
+  loud, and nobody can see or correct where. Here the places are a list of times, found once and kept, drawn as dips
+  and moved by hand; the volume is a curve of 100 values a second multiplied in (`amultiply`), down in the quarter of
+  a second BEFORE the first word and back in 0.8 seconds. The page draws the same curve (`gainLine`), and a test holds
+  the two to each other.
+* **Where somebody speaks** is read from levels of 20 ms: 9 dB over the noise of the half minute around, and going up
+  and down as syllables do in the second around. No model is carried for it. A song sung in the title may count as speech, a
+  steady tone or a fan does not. It is a proposal; the hand has the last word, and a list written once is never
+  overwritten by a later search.
+* **Less noise** is `afftdn` with the noise measured in the pauses. The filter gives the sound back late, by how much
+  depends on the ffmpeg, so the engine asks it once with a click, pads the end by as much and cuts the start: a title is not out of step
+  for having less hiss, and keeps its last word. Its own tracking of the noise was tried and took 2.5 dB where 12 were asked.
+* **A song that repeats** is cut at its loop and written once, in whole samples, to the project's `sound` folder in the
+  cache; a compressed file's padding would be heard as a gap at each round.
+* **Fades** of the picture come after the frame rate and before the encoder, with the first and the last picture all
+  black. On a DVD a picture used as it is cannot fade and Check says so; on a Blu-ray it is encoded, with the reason.
+  Copied sound can have nothing mixed in, on either.
+* **The Monitor** (ends §200's note that it plays the recording as it is): a title that has any of this, or a delay, a
+  volume or a loudness, is heard as on the disc. The engine makes the sound from the playhead on while it is played,
+  beside the muted picture, and the page keeps the two within 60 ms. While a loudness is not measured yet the
+  Monitor says so and plays without. *As recorded* is one press away.
+* **The microphone** is asked for at the first recording and never before. The page records (`getUserMedia`,
+  `MediaRecorder`); the engine writes 24-bit FLAC to the project's `media`. The recorder runs through the count of three, so the first
+  syllable is not lost, and `from` leaves the count out. Echo cancelling, noise reduction and automatic level of the
+  browser are off: they are made for calls and pump. A silent recording is not kept and says so. On the Mac the shell answers
+  WebKit for 127.0.0.1 and the microphone only (never a camera); macOS itself asks the person.
+* **A new song starts at -12 dB**, a place to begin from that leaves speech on top of a normally recorded song, and *Match the speech* measures both and
+  sets the difference. A new voice takes the title down by 9 dB.
+* **One selection** (`S.piece`) for what lies on these rows; Delete asks it first. Each drag is one Undo.
+
+Not done: when only the sound of a title changes, its picture is encoded again with it.
+
+`tests/test_2_sound.py` (what is on the discs), `tests/test_2_sound_page.py` (the app, with a browser's false microphone).
 
 ## 494. Menus made from the footage, in twelve designs
 

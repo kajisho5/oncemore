@@ -220,10 +220,12 @@ pub fn encode_title(
     if pulldown {
         frame.fps = FILM_FPS;
     }
+    e.overlays(title, &frame, work)?;
     let mut plain = title.clone();
     plain.audio_codec = "aac".into();
     plain.audio_channels = 2;
     plain.audio_tracks.truncate(1);
+    let plain = plain.of_length(num(&duration));
     let (mut inputs, maps);
     if !title.clips.is_empty() {
         let (i, graph, labels) = e.clip_graph(&plain, &probes, &frame, mode, true, true, false)?;
@@ -250,15 +252,19 @@ pub fn encode_title(
             fill: fit.fill,
             pad_color: fit.pad_color,
             tone_map: fit.tone_map,
+            look: title.look.clone(),
+            over: e.over.clone(),
+            length: num(&duration),
             ..FitOpts::default()
         };
         let vf = encode::fit_filter(e.t, info, &frame, &opts)?;
+        let fade = crate::soundmix::picture_fade(&plain.fade, plain.length, frame.fps, true);
         let Some(first) = alabels.first() else {
             return raise("IndexError", "list index out of range");
         };
         maps = vec![
             "-filter_complex".into(),
-            format!("[{vin}]{vf},setsar=1,format=yuv420p[v];{agraph}"),
+            format!("[{vin}]{vf}{fade},setsar=1,format=yuv420p[v];{agraph}"),
             "-map".into(),
             "[v]".into(),
             "-map".into(),
@@ -543,7 +549,9 @@ pub fn disc_data(p: &Project, titles: &Json, menus: &Json, chapters: &[(String, 
 
 /// A title as encode's (project.Title's fields as JSON).
 pub fn etitle(t: &Title) -> ETitle {
-    ETitle::from_json(&t.to_json())
+    let mut e = ETitle::from_json(&t.to_json());
+    e.overlays = t.overlays.clone();
+    e
 }
 
 /// build._remove_on_failure(path, err): a program's log in the folder is
@@ -736,6 +744,7 @@ fn build_stage(
             rep.step("encode", &format!("Encoding angle {k} of title '{}' for the web", t.id), Some(&t.id));
             let mut et2 = et.clone();
             et2.source = path.clone();
+            et2.look = t.angle_look(i);
             let ainfo = with(&probe_or(e, &probes, &path)?, vec![("duration", duration.clone())]);
             encode_title(e, &et2, t.aspect.as_deref(), &t.web_quality, &ainfo, &wd, &join(out_dir, &name), &work, fast, &probes, None)?;
             angles.push(s(&name));

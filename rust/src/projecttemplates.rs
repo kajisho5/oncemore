@@ -20,7 +20,7 @@ use crate::usertemplates::{self as ut, get_or, iterate, no_attr, realpath, same,
 pub const FOLDER: &str = "projects";
 pub const PROJECT_FILENAME: &str = "project.oncemore.json";
 /// what a title keeps: everything but what comes from its recording
-pub const TITLE_DROP: [&str; 7] = ["source", "clips", "slideshow", "chapters", "subtitles", "captions", "angles"];
+pub const TITLE_DROP: [&str; 8] = ["source", "clips", "slideshow", "chapters", "subtitles", "captions", "angles", "angle_looks"];
 /// what the disc loses
 pub const DISC_DROP: [&str; 2] = ["rom_files", "layer_break"];
 /// Import from template: the disc settings it brings
@@ -427,6 +427,14 @@ pub fn structure(data: &Json) -> Result<Json> {
         for mut t in iterate(&titles)? {
             for k in TITLE_DROP {
                 pop(&mut t, k)?;
+            }
+            // (2.0: a song stays, as a menu's does; a voice was spoken for this title's picture)
+            if let Json::Obj(mut audio) = get_or(&t, "audio", Json::Null)? {
+                let n = audio.len();
+                audio.retain(|(k, _)| !["voice", "speech", "mix_tracks"].contains(&k.as_str()));
+                if audio.len() != n {
+                    set(&mut t, "audio", Json::Obj(audio))?;
+                }
             }
             let mut tracks = vec![];
             for a in items_of(get_or(&t, "audio_tracks", Json::Null)?)? {

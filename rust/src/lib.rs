@@ -105,7 +105,10 @@ pub mod buildflow;
 pub mod prodenv;
 // what 2.0 added (DECISIONS §491)
 // picture
+pub mod look;
+pub mod titleoverlay;
 // sound
+pub mod soundmix;
 // menus
 // look
 // check

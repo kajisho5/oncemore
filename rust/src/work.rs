@@ -30,6 +30,30 @@ fn strs(v: &[&str]) -> Vec<String> {
     v.iter().map(|x| x.to_string()).collect()
 }
 
+/// A piece of a title's sound: what makes it, how long it is, and whether it is at its loudness (off, done, measuring)
+pub struct SoundPart {
+    pub command: Vec<String>,
+    pub length: f64,
+    pub loudness: &'static str,
+}
+
+/// What an ffmpeg that measures says
+fn heard(t: &mut tools::Tools, cmd: Vec<String>) -> Result<String> {
+    let mut sp = tools::Spawn::new(cmd);
+    sp.stdin = tools::Io::DevNull;
+    sp.stdout = tools::Io::DevNull;
+    sp.stderr = tools::Io::Pipe;
+    sp.timeout = Some(Json::Int(7200));
+    let r = tools::popen(t.host, &sp, None)?;
+    tools::finished()?;
+    let err = String::from_utf8_lossy(&r.err).into_owned();
+    if r.rc != Some(0) {
+        let details = obj(vec![("output", Json::Str(crate::scenes::tail(&err, 25)))]);
+        return crate::errors::oncemore("OncemoreError", "no sound to measure", vec![("details", details), ("code", s("no_sound"))]);
+    }
+    Ok(err)
+}
+
 /// What the work needs to know of its surroundings.
 #[derive(Clone, Debug)]
 pub struct Cx {
@@ -224,6 +248,9 @@ impl Cx {
             title.audio_delay = Json::Int(0);
             title.audio_gain = 0.0;
             title.loudness = None;
+            // (the music, the voices and the fades too: the page plays the title's sound beside it; §493)
+            title.mix = Json::Null;
+            title.fade = Json::Null;
             let mut probes = vec![];
             for c in &title.clips {
                 let source = c.source.clone().unwrap_or_default();
@@ -302,6 +329,70 @@ impl Cx {
     }
 
     /// soundlevels.measure(path, stream)
+    // -- 2.0 sound (soundmix.rs, DECISIONS §493) ------------------------------------------------
+
+    /// An encoder that keeps what it finds of sounds where a build of the project in `dir` looks
+    fn sounds<R>(&self, dir: &str, f: impl FnOnce(&mut Encoder) -> Result<R>) -> Result<R> {
+        self.encoder(|e| {
+            e.t.require(&["ffmpeg", "ffprobe"], false, false, "auto")?;
+            e.caches.sound = crate::soundmix::folder(dir);
+            f(e)
+        })
+    }
+
+    pub fn speech(&self, dir: &str, path: &str, stream: i64) -> Result<crate::soundmix::Speech> {
+        self.sounds(dir, |e| e.speech(path, stream))
+    }
+
+    /// The sound of title 0 from `from` on, `longest` at most, as the disc will have it (48 kHz, two channels);
+    /// `soon`: a loudness that is not known yet is left out and said, not measured first
+    pub fn sound_part(&self, p: &Project, track: usize, from: f64, longest: f64, soon: bool) -> Result<SoundPart> {
+        let d = buildflow::edisc(&buildflow::disc_for(p, &p.titles[0]));
+        self.sounds(&p.base_dir, |e| {
+            e.caches.only_known = soon;
+            let (command, length) = e.part(&buildflow::etitle(&p.titles[0]), &d, track, from, longest)?;
+            let loudness = match (&p.titles[0].loudness, e.caches.missed) {
+                (None, _) => "off",
+                (_, true) => "measuring",
+                _ => "done",
+            };
+            Ok(SoundPart { command, length, loudness })
+        })
+    }
+
+    /// Runs what sound_part made; `each`: the sound as it comes
+    pub fn stream(&self, command: &[String], each: &mut dyn FnMut(&[u8])) -> Result<()> {
+        self.tools(|t| {
+            let mut sp = tools::Spawn::new(command.to_vec());
+            sp.stdin = tools::Io::DevNull;
+            tools::popen(t.host, &sp, Some(each)).map(|_| ())
+        })
+    }
+
+    pub fn mix_levels(&self, p: &Project, track: usize) -> Result<Json> {
+        let d = buildflow::edisc(&buildflow::disc_for(p, &p.titles[0]));
+        let err = self.sounds(&p.base_dir, |e| {
+            let cmd = e.whole_mix(&buildflow::etitle(&p.titles[0]), &d, track)?;
+            heard(e.t, cmd)
+        })?;
+        Ok(crate::soundlevels::read(&err))
+    }
+
+    /// A recording made a FLAC of one channel: (it, its peak in dB; None: silence)
+    pub fn voice(&self, raw: &str, out: &str) -> Result<(String, Option<f64>)> {
+        let err = self.tools(|t| {
+            t.require(&["ffmpeg"], false, false, "auto")?;
+            let mut cmd = vec![t.find("ffmpeg").unwrap_or_default()];
+            cmd.extend(strs(&["-hide_banner", "-nostdin", "-y", "-i", raw, "-map", "0:a:0", "-vn"]));
+            // (no length in it, and gaps where the recorder fell behind: silence, so that the rest is in its place)
+            cmd.extend(strs(&["-af", "aresample=48000:async=1:first_pts=0,aformat=channel_layouts=mono,volumedetect"]));
+            cmd.extend(strs(&["-c:a", "flac", out]));
+            heard(t, cmd)
+        })?;
+        let peak = err.lines().rev().find_map(|l| l.split_once("max_volume:")).and_then(|(_, v)| v.trim().split(' ').next()?.parse().ok());
+        Ok((out.to_string(), peak))
+    }
+
     pub fn sound_levels(&self, path: &str, stream: i64) -> Result<Json> {
         self.tools(|t| {
             t.require(&["ffmpeg"], false, false, "auto")?;
@@ -421,7 +512,14 @@ impl Cx {
         let mut ins = Inspected { rep: &rep, quiet: Some(quiet), heard, found: Some(found) };
         self.tools(|mt| {
             let mut menus = WebMenus { p, rep: &rep, t: Some(mt), cx: self, mb: None, out: String::new(), work: String::new(), fast: false };
-            self.encoder(|e| f(e, p, &mut Says(&rep), &mut ins, &mut menus))
+            self.encoder(|e| {
+                e.drawn = crate::settings::cache_dir(&crate::settings::ProcessEnv, &p.base_dir).ok().map(|d| crate::pypath::join(&d, "overlays"));
+                let r = f(e, p, &mut Says(&rep), &mut ins, &mut menus);
+                for m in &e.outside {
+                    rep.borrow_mut().warn(&Json::str(m));
+                }
+                r
+            })
         })
     }
 

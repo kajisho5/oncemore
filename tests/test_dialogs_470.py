@@ -79,8 +79,18 @@ DIALOGS = {
     "chaptersAtScenes": [(T1 + "until_drawn = chaptersAtScenes", "#sc-ok")],
     "chaptersFromList": [(T1 + "S.nlNames = { t1: 'Ann\\nBea' }; until_drawn = chaptersFromList", "#nl-ok")],
     "replaceAssetBox": [("replaceAssetBox('media/one.mp4')", "#ra-ok[disabled]")],
+    # 2.0 picture
+    "changePicture": [("changePicture({ id: 't1', transcode: false }, () => {})", "#pic-encode")],
+    "titlesPicker": [(T1 + "lookToOthers(curTitle(), null)", "#others-use[disabled]")],
+    "addTitlePicture": [(T1 + "addTitlePicture()", "[data-pick]")],
     "newTitleFromMedia": [("newTitleFromMedia()", "#modal button.wide, #modal button")],
 }
+# what 2.0 has besides (DECISIONS §492, §493)
+DIALOGS.update({
+    "sndAddBox": [(T1 + "sndAddBox('music')", "#snd-ok"), (T1 + "sndAddBox('voice')", "#snd-ok")],
+    "titlesPicker": [(T1 + "titlesPicker(curTitle(), 'Fades', [['fades', true], ['noise', false]], () => {}, { encode: false, can: () => true })", "#others-use")],
+    "changePicture": [(T1 + "changePicture({ ...curTitle(), transcode: false }, () => {})", "#pic-encode")],
+})
 # (these say one thing, or that they are at work, and hold no value of the project)
 SAY_ONLY = {"quickDiscRun": "the steps of making a disc", "addSlideshow": "there are no pictures", "importPsd": "reading, a refusal, or how many buttons came",
             "requestPreview": "why a preview could not be made"}
