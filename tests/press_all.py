@@ -32,6 +32,8 @@ QUIET = {
     # (what is pressed there is the menu's buttons, the video and the remote's keys; two presses on the
     # picture open what is on the screen)
     "the television of the Simulator: its picture, the line over it, the body of the remote": ["#sim-screen > .base", "#sim-osd", "#remote"],
+    "the start screen and a dialog: the ground, the head, the words that explain": [
+        ".welcome", ".np-dialog", ".np-brand", ".np-brand > img", ".dlg-title", ".dlg-page", "#np-tx", ".np-info > span", ".modal-card", "#qd-unit"],
     "the empty part of a panel, a bar or a list": [
         "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-bar",
         ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", "#as-panel", ".next-step", ".panel-foot",
@@ -123,6 +125,9 @@ VIEWS = {
     "menus": "select('menu','main');S.leftTab='menus';renderSidebar()", "timelines": "select('menu','main');S.lastTitle='t1';S.leftTab='timelines';renderSidebar()",
     "assistant": "select('menu','main');S.assistOpen=true;renderAssist()",
     "untitled": "S.lastTitle=null;select('playlist','best')",        # (no title opened yet: the empty timeline)
+    # (a disc begins: the start screen with a project left for it, and Quick disc with a recording; §510)
+    "start": "S.cameFrom='/x/Last year';S.recent=[{path:'/x/Wedding',exists:true}];S.sel={view:'disc'};S.project=null",
+    "quick": "S.sel={view:'disc'};S.project=null;renderAll();quickDiscBox([new File(['x'],'a.mp4')])",
     # (what only 2.0 has: for tests that run with the Rust engine; DECISIONS §491)
     # 2.0 picture
     # 2.0 sound
