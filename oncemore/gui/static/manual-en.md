@@ -1518,9 +1518,9 @@ and building](#build).
 
 * **A file is missing**: the Project panel lists it first; **File > Locate
   asset…** points the project to it again.
-* **A video cannot be read**: the line at the bottom of the window and the
-  Assistant name it. It is damaged or was not copied to its end: copy it again
-  from the camera or the card, or use another file.
+* **A video cannot be read**: press *Show 1 issue(s)* at the bottom of the
+  window to see which. It is damaged or was not copied to its end: copy it
+  again from the camera or the card, or use another file.
 * **Buttons overlap**: move them apart until the red outline goes; Check
   project names them.
 * **There is a menu `program` you did not make**: it is the list made from a

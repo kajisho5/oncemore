@@ -239,7 +239,8 @@ class TestPage(unittest.TestCase):
     def test_failures_are_shown(self):
         js = self.js
         self.assertEqual(len(re.findall(r'try \{ r = await api\("/api/template"', js)), 2)
-        self.assertIn('try { r = await api("/api/new"', js)
+        # (the New project dialog has one caller for all it makes, and says why it failed; §510)
+        self.assertIn('try { return await api("/api/new", { method: "POST", body }); }\n    catch (e) { alert(errText(e));', js)
         self.assertIn('alert(t("cue_bad_time", { n: bad + 1 }))', js)
 
     def test_the_page_frame_is_translated(self):
