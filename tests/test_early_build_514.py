@@ -348,6 +348,14 @@ class TestSaid(Page):
         with open(path, "w", encoding="utf-8") as f:
             json.dump(d, f)
 
+    def setUp(self):                          # (each test has the project as it was made)
+        path = os.path.join(self.dir, "project.oncemore.json")
+        if not hasattr(type(self), "made"):
+            with open(path, encoding="utf-8") as f:
+                type(self).made = f.read()
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(self.made)
+
     def check(self, page):
         """プロジェクトをチェック… until it has answered."""
         page.evaluate("closeModal(); void runCheck()")
@@ -452,7 +460,7 @@ class TestSaid(Page):
             until(page, "S.saveState === 'saved'")
             told = self.check(page)
             self.assertIn("問題 1 件", told)
-            self.assertRegex(told, "タイトル「Concert」の字幕.*\n「bad.srt」")
+            self.assertRegex(told, "タイトル「Concert」の字幕トラック 1\n「bad.srt」")
             page.locator("#modal-body .path").click()
             self.assertEqual(page.evaluate("S.sel"), {"view": "title", "id": "t1"})
             self.assertEqual(self.errors, [])
@@ -482,6 +490,107 @@ class TestSaid(Page):
             until(page, "S.saveState === 'saved'")
             self.assertIn("タイトル「Quiz」の「再エンコードしない」\n元の動画の開始から終了までを使うタイトルには、「再エンコードしない」を設定できません。", self.check(page))
             self.assertEqual(self.errors, [])
+
+
+def steps():
+    """[(step, text, where)]: what a build can say it is doing."""
+    out = []
+    for base in ("build.py", "web.py", "slideshow.py", "burn.py", "gui/server.py"):
+        with open(os.path.join(said_476.ENGINE, base), encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        for _, own in said_476.functions(tree):
+            named = said_476.names(own)
+            for n in own:
+                if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "step" and len(n.args) == 2:
+                    out += [(n.args[0].value, x, f"{base}:{n.lineno}") for x in said_476.variants(n.args[1], named) or [""]]
+    return out
+
+
+@unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
+class TestQueue(TestSaid):
+    """The build queue: what went wrong there, the way on from it, and where the disc is."""
+    test_every_refusal_is_in_the_page_s_language = test_a_check_leads_to_what_it_found = None
+    test_a_file_that_cannot_be_read = test_a_picture_that_cannot_be_copied = None
+
+    def row(self, page, i, state):
+        until(page, f"document.querySelectorAll('#queue-box .queue-item')[{i}]?.matches('.q-{state}')")
+        return page.locator("#queue-box .queue-item").nth(i)
+
+    def test_a_step_is_said_by_its_names(self):
+        said = steps()
+        self.assertGreater(len(said), 30)
+        with sync_playwright() as p:
+            page = self.page(p)
+            told = page.evaluate("(l) => l.map(([step, message]) => [!!I18N.en['step_' + step], stepText({ step, message, item: 't4' })])",
+                                 [[step, text] for step, text, _ in said])
+            self.assertEqual([f"{at}: {text} -> {ja}" for (_, text, at), (known, ja) in zip(said, told)
+                              if not known or not re.search("[ぁ-んァ-ヶ一-龠]", ja) or said_476.ENGLISH.search(ja)], [])
+            for step, item, message, want in (
+                    ("encode", "t1-angle2", "Encoding title 't1-angle2' in HD (12.0s)", "タイトル「Concert アングル 2」をエンコード"),
+                    ("encode", "t1", "Title 't1-angle2' unchanged (cached)", "タイトル「Concert アングル 2」をエンコード"),
+                    ("encode", "t1", "Encoding angle 2 of title 't1' for the web", "タイトル「Concert アングル 2」をエンコード"),
+                    ("encode", "t1", "Encoding title 't1' (12.0s, 4.00 Mbit/s, 1-pass)", "タイトル「Concert」をエンコード"),
+                    ("subtitles", "t1", "Rendering 1 subtitle(s) for 't1' (stream 1, en)", "「Concert」の字幕を作成"),
+                    ("subtitles", "t4", "Adding the buttons over 't4'", "「Quiz」の映像の上のボタンを作成"),
+                    ("menu", "second~2", "Rendering menu 'second~2'", "メニュー「second 2/2」を作成"),
+                    ("menu", "main", "Making transition fade of menu 'main' button 'q'", "リンクトランジション「QUIZ」を作成"),
+                    ("menu", "clip.mov", "Transition 'clip.mov' unchanged (cached)", "リンクトランジション「clip.mov」を作成"),
+                    ("menu", None, "Encoding transition clip.mov for the web", "リンクトランジション「clip.mov」を作成")):
+                with self.subTest(message):
+                    self.assertEqual(page.evaluate("(s) => stepText(s)", {"step": step, "item": item, "message": message}), want)
+            self.assertEqual(self.errors, [])
+
+    def test_what_went_wrong_and_the_way_on(self):
+        gone, other = os.path.join(self.dir, "media", "two.mp4"), os.path.join(self.top, "Play")
+        os.makedirs(os.path.join(other, "media"), exist_ok=True)
+        with open(os.path.join(other, "project.oncemore.json"), "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "disc": {"label": "SCHOOLPLAY", "standard": "NTSC", "aspect": "16:9"}, "titles": [{"id": "t1", "name": "First act", "source": "media/two.mp4"}]}, f)
+        os.rename(gone, os.path.join(self.top, "away.mp4"))
+        with sync_playwright() as p:
+            page = self.page(p)
+            page.evaluate("""window.webkit = { messageHandlers: { oncemoreNotify: { postMessage: (m) => (window.notes ||= []).push(JSON.parse(m).body) } } };
+                window.saidSteps = new Set();
+                new MutationObserver(() => { const s = document.querySelector('#queue-box .q-running .q-status'); if (s) saidSteps.add(s.textContent); }).observe(document.body, { subtree: true, childList: true })""")
+            page.click("[data-lt=build]")
+            page.check("#fast")
+            page.click("#queue-add")
+            told = self.row(page, 0, "failed").inner_text()
+            for place in ("タイトル「Concert」のアングル 2", "タイトル「Quiz」の映像"):
+                self.assertIn(place + " ファイルが見つかりません（media/two.mp4）。", told)
+            until(page, "window.notes?.length")
+            self.assertEqual(page.evaluate("window.notes"), ["MYDISC: プロジェクトに問題があります。"])
+            # another project's, by its titles' numbers: the names of this one are not its
+            page.evaluate("(dir) => queueAdd(dir)", other)
+            row = self.row(page, 1, "failed")
+            self.assertIn("タイトル「1」の映像 ファイルが見つかりません", row.inner_text())
+            self.assertEqual(row.locator("[data-q-open]").inner_text(), "このプロジェクトを開く")
+            page.locator("#queue-box .q-failed .path", has_text="Quiz").click()
+            self.assertEqual(page.evaluate("S.sel"), {"view": "title", "id": "t4"})
+            # the file is back: once more, as it was asked for
+            shutil.copy(os.path.join(self.top, "away.mp4"), os.path.join(other, "media", "two.mp4"))
+            os.rename(os.path.join(self.top, "away.mp4"), gone)
+            page.click("[data-lt=build]")
+            page.locator("[data-q-again]").first.click()
+            until(page, "S.queue.length === 2 && S.queue[1].dir === S.dir")
+            page.locator("[data-q-again]").first.click()
+            page.locator("#queue-box .q-done").nth(1).wait_for(timeout=600_000)
+            self.assertEqual(page.evaluate("S.queue.map((e) => [e.dir === S.dir, e.state, e.fast, e.kind])"), [[True, "done", True, "iso"], [False, "done", True, "iso"]])
+            said = " ".join(page.evaluate("[...saidSteps]"))
+            self.assertRegex(said, "タイトル「(Concert|Joined|Pictures|Quiz)")
+            self.assertIn("タイトル「First act」をエンコード", said)
+            self.assertNotRegex(said, "「(t[1-4]|cm_|second~)")
+            # where it is: this project's, and the other one's
+            asked = []
+            page.on("response", lambda r: asked.append((r.status, r.request.post_data_json["path"])) if "/api/reveal" in r.url else None)
+            for i, output in ((0, "output/MYDISC.iso"), (1, os.path.join(other, "output", "SCHOOLPLAY.iso"))):
+                for press in ("[data-q-reveal]", ".q-detail [data-seen]"):
+                    with page.expect_response("**/api/reveal"):
+                        self.row(page, i, "done").locator(press).click()
+                self.assertEqual(asked[-2:], [(200, output)] * 2)
+            # (and no other place of another project)
+            code, _ = self.server.call("/api/reveal", "POST", {"path": os.path.join(other, "media", "two.mp4")})
+            self.assertEqual(code, 403)
+            self.assertEqual((self.errors, self.said), ([], []))
 
 
 @unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")

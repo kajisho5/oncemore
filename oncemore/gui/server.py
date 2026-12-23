@@ -1083,12 +1083,17 @@ class App:
         data = read_json(path)
         disc = (data.get("disc") or {}) if isinstance(data, dict) else {}
         label = disc.get("label") if isinstance(disc, dict) else None
+        titles = data.get("titles") if isinstance(data, dict) else None
         with self.jobs_lock:
             if sum(1 for e in self.queue if e["state"] == "waiting") >= self.QUEUE_MAX:
                 raise OncemoreError(f"the queue holds at most {self.QUEUE_MAX} builds",
                                     code="queue_full", params={"n": self.QUEUE_MAX})
             entry = {"id": secrets.token_hex(4), "dir": folder,
                      "name": label if isinstance(label, str) and label else os.path.basename(folder),
+                     # (its titles' names, for what is said while it is built: §514)
+                     "titles": {t["id"]: t["name"] for t in (titles if isinstance(titles, list) else [])
+                                if isinstance(t, dict) and isinstance(t.get("id"), str)
+                                and isinstance(t.get("name"), str) and t["name"]},
                      "kind": kind, "format": fmt or (disc.get("format") if isinstance(disc, dict)
                                                      else None) or "dvd",
                      "fast": bool(fast), "no_cache": bool(no_cache),
@@ -1123,7 +1128,8 @@ class App:
         else:
             entry.update(state="cancelled" if job.cancelled else "failed",
                          error=(err or {}).get("message"),
-                         **{k: err[k] for k in ("code", "params", "hint") if err and k in err})
+                         **{k: err[k] for k in ("code", "params", "hint", "issues", "problem",
+                                                "needed", "free", "folder") if err and k in err})
         entry["elapsed"] = round(job.ended - job.started, 1)
 
     def _queue_entry(self, entry_id):
@@ -2546,8 +2552,10 @@ class Handler(BaseHTTPRequestHandler):
         rel = self.body_json().get("path")
         out = os.path.realpath(self.app.output_dir())
         full = os.path.realpath(rel) if isinstance(rel, str) and os.path.isabs(rel) else None
-        # (a build in disc.output_folder outside the project: that folder only; §200)
-        if not (full and (full == out or full.startswith(out + os.sep))):
+        # (a build in disc.output_folder outside the project: that folder only; §200.
+        # And what the queue built of any project; §514)
+        if not (full and (full == out or full.startswith(out + os.sep)
+                          or rel in [e.get("output") for e in self.app.queue_state()])):
             full = self.app.resolve(rel)
         if not os.path.exists(full):
             raise FileNotFoundError(full)

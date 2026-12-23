@@ -1229,9 +1229,11 @@ fn reveal(ctx: &mut Ctx) -> Res<()> {
     let app = ctx.app;
     let given = get(&body, "path");
     let out = sys::realpath(&output_dir(app)?);
-    // (a build in disc.output_folder outside the project: that folder only; §200)
+    // (a build in disc.output_folder outside the project: that folder only; §200. And what the queue built of any
+    // project; §514)
+    let built = lock(&app.jobs).queue.iter().any(|e| e.iter().any(|(k, v)| k == "output" && *v == given));
     let own = given.as_str().filter(|p| p.starts_with('/')).map(sys::realpath);
-    let own = own.filter(|f| *f == out || f.starts_with(&format!("{out}/")));
+    let own = own.filter(|f| *f == out || f.starts_with(&format!("{out}/")) || built);
     let full = match own {
         Some(f) => f,
         None => resolve_j(app, &given)?,

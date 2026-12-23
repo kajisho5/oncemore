@@ -250,6 +250,7 @@ const I18N = {
     reveal: "Show in Finder", reveal_other: "Open folder", output: "Output", warnings: "Warnings",
     step_probe: "Checking sources", step_menu: "Rendering menu “{i}”", step_encode: "Encoding title “{i}”",
     step_subtitles: "Subtitles for “{i}”", step_author: "Writing the disc's files", step_iso: "Writing the disc image",
+    step_title_buttons: "Making the buttons over “{i}”", step_transition: "Making the link transition “{i}”", step_slideshow: "Making the slideshow “{i}”", step_mux: "Writing the chapters",
     media_cache: "Media cache", cache_folder: "Folder", cache_in_project: "In the project folder (.oncemore-cache)", cache_use: "Use",
     cache_in_project_short: "In the project", cache_now: "This project's: {p}",
     cache_limit: "Keep at most", cache_limit_unit: "GB per project", cache_limit_hint: "When a build or a transcode ends, the encoded titles and menus used longest ago are removed while the project's encode cache is over this (0 keeps everything). This project's holds {n} GB now.",
@@ -661,7 +662,7 @@ const I18N = {
     err_tool_cannot_run: "{tool} cannot be run.", tool_at: "the work on {x}", err_tool_failed: "{tool} failed. The log below says why.",
     err_busy: "A build is already running.", err_busy_burn: "A burn is already running.", err_busy_transcode: "A transcode is already running.", err_busy_slideshows: "Slideshows are being rendered.", err_busy_build_burn: "A build and burn is already running.", err_wait_job: "Wait for the build or transcode to finish first.",
     queue: "Queue", queue_add: "Add to queue", queue_add_hint: "Builds in the queue run one after another, each from its project as saved when its turn comes. A burn cannot wait in it; build an image, then burn it.",
-    queue_other: "Add another project…", queue_clear: "Clear finished", queue_empty: "Nothing waits in the queue.", queue_up: "Earlier", queue_down: "Later", queue_remove: "Remove from the queue",
+    queue_other: "Add another project…", queue_clear: "Clear finished", queue_empty: "Nothing waits in the queue.", queue_up: "Earlier", queue_down: "Later", queue_remove: "Remove from the queue", queue_again: "Try again", queue_open: "Open this project",
     queue_waiting: "Waiting", queue_running: "Building", queue_done: "Done", queue_failed: "Failed", queue_cancelled: "Stopped", queue_iso: "image", queue_folder: "folder", queue_fast: "fast encoding",
     cmd_queue: "Add a project to the queue…", fb_hint_queue: "Choose a project's folder (◉). It is built in its own authoring mode into its own output folder, as an image or a folder as chosen in Build.",
     busy_queue: "Building the projects in the queue", ended_queue_ok: "A build in the queue is done", ended_queue_fail: "A build in the queue failed",
@@ -1039,6 +1040,7 @@ const I18N = {
     reveal: "Finder で表示", reveal_other: "フォルダーを開く", output: "出力先", warnings: "警告",
     step_probe: "素材をチェック", step_menu: "メニュー「{i}」を作成", step_encode: "タイトル「{i}」をエンコード",
     step_subtitles: "「{i}」の字幕を作成", step_author: "ディスクのファイルを作成", step_iso: "ディスクイメージを作成",
+    step_title_buttons: "「{i}」の映像の上のボタンを作成", step_transition: "リンクトランジション「{i}」を作成", step_slideshow: "スライドショー「{i}」を作成", step_mux: "チャプターを書き込み",
     media_cache: "メディアキャッシュ", cache_folder: "フォルダー", cache_in_project: "プロジェクトフォルダー内（.oncemore-cache）", cache_use: "使う",
     cache_in_project_short: "プロジェクト内", cache_now: "このプロジェクトの場所：{p}",
     cache_limit: "上限", cache_limit_unit: "GB（プロジェクトごと）", cache_limit_hint: "ビルドやトランスコードが終わったとき、プロジェクトのエンコードキャッシュがこれを超えていれば、使ってから一番時間のたったエンコード済みのタイトルとメニューから消します（0 ならすべて残します）。このプロジェクトの今の量は {n} GB です。",
@@ -1446,7 +1448,7 @@ const I18N = {
     err_tool_cannot_run: "{tool} を実行できません。", tool_at: "{x}の処理", err_tool_failed: "{tool} が失敗しました。理由は下のログにあります。",
     err_busy: "ビルドが動いています。", err_busy_burn: "ディスクへの書き込みが動いています。", err_busy_transcode: "トランスコードが動いています。", err_busy_slideshows: "スライドショーを書き出しています。", err_busy_build_burn: "ビルドとディスクへの書き込みが動いています。", err_wait_job: "ビルドか変換が終わるまで待ってください。",
     queue: "キュー", queue_add: "キューに追加", queue_add_hint: "キューのビルドは 1 つずつ順に動きます。どのビルドも、順番が来たときに保存されているプロジェクトから作ります。ディスクへの書き込みはキューに入れられません。イメージを作ってから書き込んでください。",
-    queue_other: "ほかのプロジェクトを追加…", queue_clear: "終わったものを消す", queue_empty: "キューで待っているビルドはありません。", queue_up: "前へ", queue_down: "後ろへ", queue_remove: "キューから外す",
+    queue_other: "ほかのプロジェクトを追加…", queue_clear: "終わったものを消す", queue_empty: "キューで待っているビルドはありません。", queue_up: "前へ", queue_down: "後ろへ", queue_remove: "キューから外す", queue_again: "もう一度", queue_open: "このプロジェクトを開く",
     queue_waiting: "待機中", queue_running: "ビルド中", queue_done: "完了", queue_failed: "失敗", queue_cancelled: "中止", queue_iso: "イメージ", queue_folder: "フォルダー", queue_fast: "高速エンコード",
     cmd_queue: "プロジェクトをキューに追加…", fb_hint_queue: "プロジェクトのフォルダー（◉）を選びます。そのプロジェクトのオーサリングモードで、その出力フォルダーに、ビルドで選んだとおりイメージかフォルダーとして作ります。",
     busy_queue: "キューのプロジェクトをビルド中", ended_queue_ok: "キューのビルドが 1 つ終わりました", ended_queue_fail: "キューのビルドが 1 つ失敗しました",
@@ -2001,6 +2003,7 @@ function pathText(path) {
     parts.push(t("err_f_" + f[1], { n }).replace(/「」|""|\s+$/g, ""));
     owner = null;
   }
+  if (s === ".file") s = "";                // (a track's or a picture's own file: that is the track, or the picture)
   return parts.join(t("err_path_sep")).replace(/(\d)(の)/g, "$1 $2") + (s ? ` (${s.replace(/^\./, "")})` : "");
 }
 
@@ -3019,8 +3022,8 @@ async function followTranscode(id, kind = "transcode") {
         if (ev.event === "step" && ev.item) { S.transcoding.i = (S.transcoding.i || 0) + 1; S.transcoding.item = ev.item; S.transcoding.text = ssText(); }
         if (ev.event === "progress" && ev.item) S.transcoding.text = `${ssText()} ${Math.round(ev.fraction * 100)}%`;
       } else {
-        if (ev.event === "step" && ev.item) S.transcoding.text = `${t("transcoding")} ${ev.item}`;
-        if (ev.event === "progress") S.transcoding.text = `${t("transcoding")} ${ev.item || ""} ${Math.round(ev.fraction * 100)}%`;
+        if (ev.event === "step" && ev.item) S.transcoding.text = `${t("transcoding")} ${titleName(ev.item)}`;
+        if (ev.event === "progress") S.transcoding.text = `${t("transcoding")} ${titleName(ev.item || "")} ${Math.round(ev.fraction * 100)}%`;
       }
       if (ev.event === "error" && ev.cancelled) cancelled = true;
       if (ev.event === "error" && !ev.cancelled) S.transcoding.error = jobError(ev);
@@ -9204,6 +9207,20 @@ function rateTimelineHtml(s) {
       <line class="rt-avg" x1="0" x2="${W}" y1="${Y(s.video_bps).toFixed(1)}" y2="${Y(s.video_bps).toFixed(1)}"/></svg>
     <div class="rt-axis mono muted"><span>0:00:00</span><span>${esc(t("rt_scale", { m: (top / 1e6).toFixed(1) }))}</span><span>${fmtTime(total, false)}</span></div></div>`;
 }
+// what a build is doing: a title or a menu by its name, an angle by its number, the buttons over a title and a transition
+// as what they are (the engine's own words, with the ids, are the tooltip: §199; §514)
+function stepText(s) {
+  const m = String(s.message || ""), id = String(s.item ?? "");
+  const k = (/-angle(\d+)$/.exec(id) || /'[^']*-angle(\d+)'|^Encoding angle (\d+) of/.exec(m) || []).slice(1).find(Boolean);
+  const title = () => titleName(id.replace(/-angle\d+$/, "")) + (k ? ` ${t("angle_n", { n: k })}` : "");
+  if (s.step === "subtitles" && m.startsWith("Adding the buttons over")) return t("step_title_buttons", { i: title() });
+  const own = s.step === "menu" && /^Making transition \S+ of menu '([^']*)' button '([^']*)'/.exec(m);
+  if (own) return t("step_transition", { i: buttonName((P()?.menus || []).find((x) => x.id === menuId(own[1]))?.buttons?.find((b) => b.id === own[2]) || { id: own[2] }) });
+  const film = s.step === "menu" && /^(?:Encoding t|T)ransition '?(.+?)'?(?: in HD| for the web| unchanged \(cached\))?$/.exec(m);
+  if (film) return t("step_transition", { i: film[1] });
+  const item = s.step === "menu" ? menuName(id) : ["encode", "subtitles", "slideshow"].includes(s.step) ? title() : id;
+  return I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : m;
+}
 // (jobOnly: a job's progress, from its polling: only the buttons at the top
 // and the job's cards are drawn again, so what is being typed or chosen in
 // the panel meanwhile stays; DECISIONS §260)
@@ -9246,9 +9263,7 @@ function renderBuild(m, jobOnly = false) {
     // (a burner that says nothing of its progress: "…" and the time gone by; §188)
     const unknown = !done && !failed && f === undefined && ["burn", "wait"].includes(s.step);
     const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
-    // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
-    const item = s.item == null ? "" : s.step === "encode" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
-    const label = I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
+    const label = stepText(s);
     // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
     const more = !done && !failed && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
     return `<li${failed ? ' class="step-failed"' : ""}><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${failed ? "✕" : done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
@@ -9443,7 +9458,7 @@ async function cancelJob(burning, id) {
   if (!(await jobAskStop(burning))) return false;
   // (a burn among several names its job: §232)
   try { await api("/api/job/cancel", { method: "POST", body: id ? { job: id } : {} }); return true; }
-  catch (e) { jobSay(e.message); return false; }
+  catch (e) { jobSay(errText(e)); return false; }
 }
 // Pause / Resume (a build or a transcode; never a burn: §236)
 async function pauseJob(pause) {
@@ -9470,7 +9485,7 @@ async function pollJob() {
     S.job.misses = 0; S.job.lost = false;
     if (r.done) {
       const er = S.jobEvents.find((x) => x.event === "error");
-      jobEnded("build", r.ok, er?.message);
+      jobEnded("build", r.ok, er && jobError(er));
       if (r.ok || er?.issues?.length) keepFound(er?.issues, S.job.of);
     }
   } catch (e) {
@@ -9480,7 +9495,7 @@ async function pollJob() {
     if (e.status === 404) {
       S.jobEvents.push({ event: "error", message: errText(e) });
       S.job.done = true; S.job.ok = false;
-      jobEnded("build", false, e.message);
+      jobEnded("build", false, errText(e));
     } else if ((S.job.misses = (S.job.misses || 0) + 1) > JOB_MISSES) S.job.lost = true;
   }
   if (S.leftTab === "build" && P()) renderBuild($("#sidebar"), true);
@@ -9500,6 +9515,20 @@ async function queueAdd(path) {
   if (path) Object.assign(body, { fast: !!S.buildFast, no_cache: !!S.buildNoCache });
   const r = await api("/api/queue", { method: "POST", body });
   queueShow(r.queue);
+}
+// a build that failed or was stopped, put in the queue once more as it was; its old row goes (§514)
+async function queueAgain(e) {
+  if (e.dir === S.dir && !(await savedOrSay())) return;
+  await api("/api/queue", { method: "POST", body: { path: e.dir, kind: e.kind, format: e.format, fast: e.fast, no_cache: e.no_cache, joined: e.joined } });
+  queueShow((await api("/api/queue_remove", { method: "POST", body: { id: e.id } })).queue);
+}
+// what is said of a build in the queue: of another project's, without the names of the one open (what it is doing, by its
+// own titles' names; a place in it by the number, as the titles may have changed places since it was put there)
+function ofQueued(e, fn, step) {
+  if (e.dir === S.dir) return fn();
+  const own = S.project;
+  S.project = { disc: {}, titles: step ? Object.entries(e.titles || {}).map(([id, name]) => ({ id, name })) : [], menus: [], playlists: [] };
+  try { return fn(); } finally { S.project = own; }
 }
 function queueBusy() { return (S.queue || []).some((e) => e.state === "waiting" || e.state === "running"); }
 // the queue as the server has it: each build that has ended since it was
@@ -9531,7 +9560,7 @@ async function loadQueue() {
 function queueEnded(e) {
   syncBusy();
   const title = t(`ended_queue_${e.state === "done" ? "ok" : "fail"}`);
-  const body = e.state === "done" ? e.name : `${e.name}: ${String(e.code && I18N.en["err_" + e.code] ? errText(e) : e.error || "").slice(0, 200)}`;
+  const body = e.state === "done" ? e.name : `${e.name}: ${ofQueued(e, () => jobError(e)).slice(0, 200)}`;
   const app = window.webkit?.messageHandlers?.oncemoreNotify;
   if (app) { app.postMessage(JSON.stringify({ title, body })); return; }
   if (!document.hidden && document.hasFocus()) return;
@@ -9545,7 +9574,7 @@ function queueHtml() {
     const w = waiting.indexOf(e);
     let status = esc(t("queue_" + e.state)), tools = "";
     if (e.state === "running") {
-      const step = e.step ? (I18N.en["step_" + e.step.step] ? t("step_" + e.step.step, { i: e.step.item ?? "" }) : e.step.message) : "";
+      const step = e.step ? ofQueued(e, () => stepText(e.step), true) : "";
       status += ` · ${esc(step)}${e.fraction != null ? ` ${Math.round(e.fraction * 100)}%` : ""}${e.elapsed != null ? ` · ${esc(jobTimes(e))}` : ""}`;
       tools = `<button class="small" data-q-cancel="${esc(e.id)}" ${e.cancelling ? "disabled" : ""}>${t(e.cancelling ? "cancelling" : "cancel_job")}</button>`;
     } else if (e.state === "waiting") {
@@ -9554,11 +9583,14 @@ function queueHtml() {
         <button class="small" data-q-remove="${esc(e.id)}" title="${esc(t("queue_remove"))}" aria-label="${esc(t("queue_remove"))}">${ICONS.close}</button>`;
     } else {
       status = `${e.state === "done" ? "✓" : "✕"} ${status}`;
-      tools = `<button class="small" data-q-remove="${esc(e.id)}" title="${esc(t("queue_remove"))}" aria-label="${esc(t("queue_remove"))}">${ICONS.close}</button>`;
+      tools = `${e.state === "done" ? (e.output ? `<button class="small" data-q-reveal="${esc(e.id)}">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>` : "")
+        : `${e.dir === S.dir ? "" : `<button class="small" data-q-open="${esc(e.id)}">${t("queue_open")}</button>`}<button class="small" data-q-again="${esc(e.id)}">${t("queue_again")}</button>`}<button class="small" data-q-remove="${esc(e.id)}" title="${esc(t("queue_remove"))}" aria-label="${esc(t("queue_remove"))}">${ICONS.close}</button>`;
     }
-    const detail = e.state === "done" ? e.output || "" : ["failed", "cancelled"].includes(e.state) ? (e.code && I18N.en["err_" + e.code] ? errText(e) : e.error || "") : "";
+    const detail = e.state === "done" ? `<span ${seen("press", "seen_reveal", "", e.output)}>${esc(e.output || "")}</span>`
+      : ["failed", "cancelled"].includes(e.state) && e.error !== "Stopped" ? ofQueued(e, () => [jobError(e), jobHint(e)].filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")
+        + (e.issues ? `<ul class="issues">${inOne(e.issues).map((i) => `<li>${e.dir === S.dir ? pathHtml(i.path) : esc(pathText(i.path))} ${esc(errText(i))}</li>`).join("")}</ul>` : "")) : "";
     return `<li class="queue-item q-${e.state}" data-q="${esc(e.id)}"><div class="label"><span><b>${esc(e.name)}</b> <span class="muted">${esc(what(e))}</span></span><span class="row">${tools}</span></div>
-      <div class="hint mono" title="${esc(e.dir)}">${esc(e.dir)}</div><div class="hint q-status">${status}</div>${detail ? `<div class="hint mono q-detail">${esc(detail)}</div>` : ""}</li>`;
+      <div class="hint mono" title="${esc(e.dir)}">${esc(e.dir)}</div><div class="hint q-status">${status}</div>${detail ? `<div class="hint q-detail${e.state === "done" ? " mono" : ""}">${detail}</div>` : ""}</li>`;
   };
   return `<h3>${t("queue")}</h3>
     ${q.length ? `<ul class="steps queue-list">${q.map(row).join("")}</ul>` : `<p class="hint">${esc(t("queue_empty"))}</p>`}
@@ -9574,6 +9606,10 @@ function bindQueue() {
   box.querySelectorAll("[data-q-down]").forEach((b) => (b.onclick = () => post("move", { id: b.dataset.qDown, step: 1 })));
   box.querySelectorAll("[data-q-remove]").forEach((b) => (b.onclick = () => post("remove", { id: b.dataset.qRemove })));
   box.querySelectorAll("[data-q-cancel]").forEach((b) => (b.onclick = async () => { if (await jobAskStop(false)) post("cancel", { id: b.dataset.qCancel }); }));
+  const entry = (id) => (S.queue || []).find((e) => e.id === id) || {};
+  box.querySelectorAll("[data-q-again]").forEach((b) => (b.onclick = () => { b.disabled = true; queueAgain(entry(b.dataset.qAgain)).catch((e) => { b.disabled = false; alert(errText(e)); }); }));
+  box.querySelectorAll("[data-q-open]").forEach((b) => (b.onclick = () => openRecent({ path: entry(b.dataset.qOpen).dir })));
+  box.querySelectorAll("[data-q-reveal]").forEach((b) => (b.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(entry(b.dataset.qReveal).output) } }).catch((e) => alert(errText(e)))));
   if ($("#queue-other")) $("#queue-other").onclick = () => folderBox("queue");
   if ($("#queue-clear")) $("#queue-clear").onclick = () => post("clear", {});
 }
@@ -11544,7 +11580,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
   const B = S.burnImage = { info, lanes: [burnLane(job?.device, copies, job, run), ...more.map((j) => burnLane(j.device, j.copies || 0, j, j))] };
   const kind = t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other");
   // the hint for what went wrong, in the page's language (burn.py's PROBLEMS)
-  const hint = (e) => (e.problem && I18N.en["bp_" + e.problem] ? t("bp_" + e.problem) : e.hint);
+  const hint = jobHint;
   const laneBusy = (L) => L.job && !L.job.done;
   // the writer the drive field names (the first listed when none), and the other listed ones
   const mainDevice = () => S.recorder || (S.drives || [])[0]?.device || "";
@@ -11628,12 +11664,13 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
         if ((L.misses = (L.misses || 0) + 1) > JOB_MISSES && !L.lost) { L.lost = true; render(); }
         setTimeout(() => poll(L), L.lost ? JOB_LOST_POLL : 1000); return;
       }
-      L.events.push({ event: "error", message: e.message }); L.job.done = true; L.job.ok = false;
+      L.events.push({ event: "error", message: errText(e) }); L.job.done = true; L.job.ok = false;
     }
     const result = L.events.find((x) => x.event === "result");
     // (a test write is no copy)
     if (L.job.done && L.job.ok && !result?.test) L.copies += 1;
-    if (L.job.done) jobEnded("burn", L.job.ok, L.events.find((x) => x.event === "error")?.message);
+    const er = L.events.find((x) => x.event === "error");
+    if (L.job.done) jobEnded("burn", L.job.ok, er && jobError(er));
     // the next copy by itself: it waits for a blank disc in this writer (§233)
     if (L.job.done && L.job.ok && L.auto && !result?.test && L.copies < L.target) startLane(L, { wait_blank: true });
     render();
@@ -11646,7 +11683,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
       L.job = { id: r.job, done: false }; L.events = []; L.next = 0; L.misses = 0;
       render(); poll(L);
     } catch (e) {
-      L.job = null; L.events = [{ event: "error", message: e.message, hint: e.data?.hint, problem: e.data?.problem }]; render();
+      L.job = null; L.events = [{ event: "error", ...e.data, message: e.message }]; render();
     }
   };
   const startAll = async () => {
