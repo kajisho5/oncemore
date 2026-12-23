@@ -110,6 +110,19 @@ def more(d, fmt, media, ff):
     # 2.0 speed
 
 
+# a report of a disc that was tried, as the engine gives it (rust/src/tried/report.rs)
+TRIED = (lambda w: {"id": "x", "path": "/x/EVERYTHING.iso", "kind": "dvd", "line": w("2 faults were found on the disc."), "end": w("See the faults."), "first": w("t1, chapter 1"),
+                    "first_picture": None, "counts": {"faults": 1, "notes": 0}, "every_picture": False,
+                    "faults": [{"code": "try_wrong_place", "say": w("Menu \"main\", button \"PLAY\": pressed Enter."), "at": {"menu": "main", "button": "play"}}], "notes": [],
+                    "unseen": [{"code": "try_not_looked", "say": w("Not looked at: how it sounds."), "at": {}}],
+                    "menus": [{"id": "main", "name": w("Menu \"main\""), "picture": None, "buttons": [
+                        {"id": "play", "label": "PLAY", "x": 10, "y": 20, "w": 20, "h": 10, "came": w("t2, chapter 1"), "state": "wrong"},
+                        {"id": "chap", "label": "CHAPTERS", "x": 10, "y": 40, "w": 20, "h": 10, "came": w("menu \"chapters_t1\""), "state": "right"}]}],
+                    "titles": [{"id": "t1", "name": w("Concert"), "number": 1, "length_text": "0:24.0", "wanted_text": "0:24.0", "chapters": [{"at": 0, "text": "0:00.0", "picture": None}],
+                                "sounds": [w("sound 1")], "subtitles": [], "angles": 1, "busiest": None, "last_picture": None}],
+                    "disc": [{"name": w("Size"), "value": w("0.1 GB")}]})(lambda x: {"en": x, "ja": x})
+
+
 def on(kind, i):
     return f"select('menu','main');S.element={{kind:'{kind}',i:{i}}};S.sels=[S.element];renderAll()"
 
@@ -130,6 +143,7 @@ VIEWS = {
     # 2.0 menus
     # 2.0 look
     # 2.0 check
+    "tried": f"triedView({json.dumps(TRIED)}, false)", "try_a_disc": "tryDiscBox()",
     # 2.0 reopen
     # 2.0 encode
     # 2.0 avchd
