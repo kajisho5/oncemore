@@ -1177,14 +1177,21 @@ fn crash(kind: &str, message: &str) -> i32 {
 
 /// Server.serve on this process's stdin and stdout: its exit status.
 pub fn serve(roots: Option<Vec<String>>, env: &Env) -> i32 {
+    crate::children::on_signals(|sig| {
+        crate::children::end_all();
+        std::process::exit(128 + sig);
+    });
     // (a large stack: json nests up to Python's own limits)
-    std::thread::scope(|scope| {
+    let code = std::thread::scope(|scope| {
         let worker = std::thread::Builder::new().stack_size(256 << 20).spawn_scoped(scope, || run(roots, env));
         match worker.map(|h| h.join()) {
             Ok(Ok(code)) => code,
             _ => crash("SystemError", "the server's thread failed"),
         }
-    })
+    });
+    // (its input ended: who asked is gone, and a build it began ends too; DECISIONS §498)
+    crate::children::end_all();
+    code
 }
 
 fn run(roots: Option<Vec<String>>, env: &Env) -> i32 {

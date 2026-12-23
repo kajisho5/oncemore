@@ -121,7 +121,7 @@ fn plain_disc(name: &str, w: i64, h: i64) -> Disc {
         bluray_target: Json::Null, bluray_video: Json::Null, bluray_quality: Json::Null, bluray_hardware: false,
         bluray_end_black: Json::Null, web_height: Json::Null, web_quality: Json::Null, web_audio_bitrate: Json::Null,
         subtitles_off: false, format: Json::str("dvd"), layer_break: None, thumbnail_offset: 0.0, output_folder: Json::Null,
-        burn_speed: Json::Null, hd: Some((w, h, 1.0, 1.0)),
+        burn_speed: Json::Null, hd: Some((w, h, 1.0, 1.0)), bluray_fit: false,
     }
 }
 

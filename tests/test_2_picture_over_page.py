@@ -106,7 +106,7 @@ class Over(Pages):
             page.click("#ov-others")
             page.click('[data-other="t2"]')
             page.click("#others-use")
-            page.wait_for_function("() => P().titles[1].overlays?.length === 1 && P().titles[1].transcode === undefined")
+            page.wait_for_function("() => P().titles[1].overlays?.length === 1 && P().titles[1].transcode === 'auto'")
             page.keyboard.press("Control+z")
             page.wait_for_function("() => P().titles[1].transcode === false && !P().titles[1].overlays")
             self.title(page, 1)
@@ -115,7 +115,7 @@ class Over(Pages):
             self.assertEqual(page.evaluate("[P().titles[1].overlays ?? null, P().titles[1].transcode]"), [None, False])
             page.click('#pic-bar [data-ov-add="text"]')
             page.click("#pic-encode")
-            page.wait_for_function("() => P().titles[1].overlays?.length === 1 && P().titles[1].transcode === undefined")
+            page.wait_for_function("() => P().titles[1].overlays?.length === 1 && P().titles[1].transcode === 'auto'")
 
     def test_what_a_tv_may_cut_off_is_said(self):
         s = self.begin(x=2)

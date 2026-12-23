@@ -78,7 +78,7 @@ fn is_struct(e: &PyErr) -> bool {
 #[derive(Clone, Debug)]
 pub struct Font {
     pub path: String,
-    pub data: Vec<u8>,
+    pub data: std::sync::Arc<Vec<u8>>,
     tables: Vec<([u8; 4], i64)>,
     pub upem: i64,
     pub weight: i64,
@@ -107,15 +107,10 @@ type Subtables = Option<Vec<Vec<i64>>>;
 impl Font {
     /// Font(path)
     pub fn open(path: &str) -> Result<Font> {
-        use std::io::Read;
-        let mut f = pypath::open_rb(path)?;
-        // (the whole file at once, as f.read() sizes its buffer by the file's)
-        let mut data = Vec::with_capacity(f.metadata().map_or(0, |m| m.len() as usize + 1));
-        f.read_to_end(&mut data).map_err(|e| pypath::os_error(&e, ""))?;
-        Font::from_bytes(path, data)
+        Font::from_bytes(path, crate::kept::font_bytes(path)?)
     }
 
-    pub fn from_bytes(path: &str, data: Vec<u8>) -> Result<Font> {
+    pub fn from_bytes(path: &str, data: std::sync::Arc<Vec<u8>>) -> Result<Font> {
         // (a collection's first face: a collection cut short in its header
         // is no font either, DECISIONS §408)
         let offset = if data.get(..4) == Some(b"ttcf") {

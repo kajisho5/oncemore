@@ -14201,7 +14201,8 @@ program.
   picture (`/api/title_frame`) and for each text (`/api/overlay`). While a
   slider moves or the title plays, the page does the same sums itself.
 * A title that is copied to the disc as recorded (`transcode: false`) cannot
-  have any of it. It is asked about once, and saying yes makes both changes in one step.
+  have any of it. It is asked about once, and saying yes makes both changes in one step:
+  it is then `"auto"` (§502), so it is copied again when the changes are taken away.
 * A chapter's thumbnail shows the look and not the texts: a caption of one
   scene would stand in its small picture as a mistake.
 * An old project gives the same commands and the same cache names as before.
@@ -14236,7 +14237,63 @@ part of the bar by *Find black bars*: the frame can be moved before it is used.
 
 ## 495. The look of 2.0
 
-(2.0, look: being made)
+Nothing in 1.6 said where to begin: every main button was grey, and yellow was
+on progress bars, links, headings, menus and what was chosen alike. A chosen row
+could not be read in Light (1.6:1), a subtitle's words on its clip neither
+(2.1:1), and the picture tool's icon was black on dark.
+
+**Yellow says two things.** A solid yellow button is the one next step; a yellow
+line or wash is what is chosen. Everything else gave its yellow up. What follows:
+
+* The keyboard's ring is white, or it would be taken for what is chosen.
+* A warning is orange, or it would be taken for the next step.
+* Menus are straw instead of yellow: they looked chosen in every list. Somebody
+  who knew them by the yellow has the same icon and the word.
+* A chosen object on the picture has a white line with a dark edge. A yellow line
+  there is the disc's highlight.
+* One yellow button at a time, in CSS alone (`:has`): the assistant's is quiet
+  while the Build panel's says the same, both while a job asks something or a
+  chapter is being edited. A dialog covers the page, so what is behind it does not
+  count. A step that cannot be pressed yet is grey.
+
+**Near-black, not mid grey.** The panels have a trace of blue; what lies round a
+picture has none, as pictures are judged there. Brightness still moves every
+grey. The type sizes of §463 stay; what tells a heading from a name from a hint
+is weight and grey now. Buttons, fields and rows are 24 px high (19 to 22
+before), so a list shows about one row in five fewer. Classic keeps 1.6's values,
+rows of 19 px among them, for whoever wants more on the screen. It takes the new
+rules that are not values, so it is not 1.6 to the pixel.
+
+**Dark when nothing was chosen.** It was Auto: on a Mac set to Light a person
+opening 2.0 would never have seen the look it was made for. A theme already
+chosen, Auto among them, is kept. The cost: who never chose, on a light Mac, sees
+the app turn dark. The Mac's title bar follows the page (`oncemoreLook`), not the
+system; with Auto the window has no look of its own, or the page in it would be
+told the window's as the system's.
+
+**One hand for the icons**, and icons where a letter or an emoji stood in
+(✕ ▲ ▼ ◎ ⇤ …). Kept as letters: the remote's keys, the build steps' ✓ and ✕, and
+the sentence of the folder chooser.
+
+**The mark** has round ends and a slimmer rim on the new black (`--brand-ink`
+#0b0b0d; yellow on it is 13.7:1). No glow and no glass: macOS 26 lights a layered
+icon itself, older ones show the flat picture. Beside the word it is drawn at nine
+tenths, as the arrowhead stands out over the rim. `make_logo.py` runs without the
+font now and keeps the word's outlines.
+
+**The site** has the same black and one yellow button, and asks no other server
+for anything (it fetched a font).
+
+Seen in a browser and put right after the values were chosen: the frames stood
+apart unevenly; Properties was a wall of bars, so its headings are quiet words and
+its groups filled sections; the ticks' sentences ran under their ticks; the four
+tabs did not fit in Japanese at 960 px, nor the play button at 960 x 572, where an
+old rule for narrow windows also left a dead area under Properties; the timecode on
+the picture could not be read in Light.
+
+Not known: how the title bar, the Dock's icon and the system's own ticks look on a
+Mac (this was made on Linux). At the ends of the Brightness slider six pairs fall
+under the contrast asked for; the name or the icon says the same there.
 
 ## 496. The disc is tried before it is burned
 
@@ -14248,23 +14305,151 @@ part of the bar by *Find black bars*: the frame can be moved before it is used.
 
 ## 498. Nothing keeps running when the app is gone
 
-(2.0, encode: being made)
+The app asks "A build is running. Quit and stop it?", then sent the engine SIGTERM. The engine had nothing that
+listened, so it died and ffmpeg went on for hours, or stayed paused for ever. The same after a crash, a Force Quit, a
+`kill` of a command, and when the program that asks the MCP server went away.
+
+* **One place starts programs**: `rust/src/children.rs`. `spawn` and `output` stand for std's and keep the process id
+  until the program was waited for; the id leaves the list in the moment in which it is freed, under one lock, so no
+  signal reaches a program that got the same number later. What opens a window (the browser, the Finder, a file's own
+  program) is the person's and is started past it; a test counts those.
+* **`end_all`**: nothing new is started; SIGTERM, then SIGCONT, to every program (a paused one does not act on
+  SIGTERM alone; in this order it does not run on for a moment); every job's controls are cancelled, so what is half
+  written goes as when the person stops it (§188); SIGKILL after two seconds; a second more for the jobs to tidy.
+* **Signals**: SIGTERM, SIGINT and SIGHUP, for the server, a command and MCP alike; the exit status is 128 + the
+  signal. A second one ends at once, after a SIGKILL to all. `nohup` is respected. A command that is told to stop says
+  "interrupted", as with Ctrl-C.
+* **The app is gone without a word**: macOS cannot be asked to end a program with its parent. The app holds a pipe that
+  is the engine's standard input (`gui --lifeline`) and never writes to it; however the app goes, `kill -9` too, the
+  engine reads the end of it and calls `end_all`. The programs get /dev/null and not that pipe.
+* **The engine is gone without a word**: with `--lifeline` it leads a group of processes, and the app signals the
+  group when the engine ended, however it did. On Quit the app waits up to four seconds for the engine.
+* **A burn** ends too, as it does with Stop: quitting asked first. After a crash of the app its disc is spoiled.
+
+*Tried* on Linux with a real build: each signal, running and paused; the app killed with -9; the engine killed with -9
+and its group signalled as main.swift does it; a command whose encoder was paused; MCP. main.swift was not compiled
+here (no Swift): `macos/smoke_test.sh` checks on a Mac that the engine ends when the app quits and when it is killed.
+
+*Not possible*: ending the encoder when the app and the engine are both killed with -9 in the same moment. The next
+start removes the marks they left in the cache.
+
+`tests/test_2_encode.py` (NothingLeftRunning).
 
 ## 499. The free space asked for is what is needed
 
-(2.0, encode: being made)
+A build asks for free space before it encodes (§188). It asked for too much: each title in the media cache and again
+in the disc's folder, though the second is a hard link of the first; on a Blu-ray the titles that were encoded already
+too; and a video used as it is, in Matroska, at the rate of its whole file, so that a film with lossless sound counted
+double. In one place it asked for too little: a Blu-ray title was written with its padding and then a second time
+without it, both on the disk at once.
+
+* **A named pipe** (`rust/src/pipe.rs`) between ffmpeg and what takes the padding out, as the Python engine has. A title
+  is on the disk once and is written once. `mkfifo` is called through FFI; a disk without named pipes gets the old way.
+  The engine holds an end for writing itself until ffmpeg is done, so the reader ends also when ffmpeg never opened
+  the pipe. When both sides fail, the one that failed first is the cause and is what is said.
+* **`space::needs`**, a pure function, gives the folders and their bytes: the cache, the titles that are not in it, and
+  the menus where the disc's folder does not hold the same files; the
+  disc's folder, its menus and other files; the image, the whole disc. A DVD's folder is asked for the whole disc: its VOB
+  files are written from the titles and are no links of them. A title with subtitles or buttons on a DVD counts once
+  more for each copy that they are put into. Whether a file can be linked from the cache into the folder is tried with
+  an empty one; if not (two disks), every title counts there too.
+* **After each title** what is left is asked for again. A disk that something else fills stops the build between two
+  titles with the sentence, and what is encoded stays in the cache.
+* **`source_video_bps`**: a picture whose rate the file does not name is the file's rate less its sound, when every track
+  names its own; never under half the file's. FLAC in Matroska names none but in the notes of the program that wrote
+  the file (`BPS`); they are taken when all of them together make the file's rate within a tenth, because such notes stay
+  behind when a file is encoded again. The plan uses the same number, so more discs fit.
+* A budget is the most a disc can take, so the number stays "about".
+* A project built as 1.6 (`contract::as_1_6`) asks and writes as before; the Python engine is not changed.
 
 ## 500. The colours of an HD video that names none
 
-(2.0, encode: being made)
+The numbers in a video are turned into colours by one of two tables: BT.601 for SD, BT.709 for HD. A file can name its
+table; many do not (screen recordings, exports of editors). Players then go by the size. ffmpeg does not: it takes what is not named for
+BT.601, so such an HD recording came out with other colours on the disc: a red of 192 48 32 as 180 31 34 on a
+Blu-ray, 180 33 35 on a DVD.
+
+* **`untagged_hd`** in `encode.probe`'s answer, only when it is so: no table named (or "unknown", "reserved"), numbers
+  that are neither RGB nor grey, no HDR, 1280 or more wide or over 576 lines in the size it was coded in (a phone's upright
+  video too), and not a still picture. Any other file's answer is as it was.
+* **`encode::untagged`** is the one place that knows what to do: `setparams=colorspace=bt709` as the first filter. It is in
+  `fit_filter`, so in titles, clips, chapter pictures, transitions, moving pictures on buttons and the web version, and in the chains that do not go
+  through it: a menu's moving background and a video put into one, the frame for the printed insert, the app's frame, adjusted frame and saved frame. A
+  test reads the sources and fails when a function scales a picture and neither asks nor is listed with the reason.
+* **The app's frame** is a JPEG, which is BT.601 always. The frame of every HD video was a little off in the app, also of one
+  that names BT.709: the numbers went into the JPEG as they were. They are converted now.
+* **The preview's small copy** (360 lines) named no table, so a browser took it for SD whatever it was made of. It is made
+  into BT.601 and says so. An interlaced recording's
+  copy is deinterlaced (it had both fields in each picture). Its name in the cache has a version, so
+  the copies made before are not used.
+* **The cache.** The key of a title, a menu and a transition has `colours` when one of its videos is such a one, so
+  only those are encoded again. A title used as it is keeps its numbers and its key.
+* A project that is opened again and built comes out with the right colours, that is with others than its last disc.
+  Under `contract::as_1_6` everything is as before.
+* Not done: a file that names the wrong table is believed. There is no way to tell.
 
 ## 501. A long Blu-ray uses the whole disc
 
-(2.0, encode: being made)
+A Blu-ray's titles were encoded once, at a constant quality with one ceiling: 40 Mbit/s, or what the disc's length left when
+that was less. On a disc of three hours the ceiling was 16 Mbit/s. A calm scene took a tenth of it and left the rest of the
+disc empty, and the scene that needed more did not get it.
+
+* **`disc.bluray.fit`**: `"disc"` or `"peak"`. Left out it is `"peak"`, the disc of 1.6: no command, no name in the cache and
+  no byte is another. New Blu-ray projects of the app say `"disc"`; an older one is offered it where it would help, in the Build
+  panel, and the switch is in the disc's Properties.
+* **The first pass** has a ceiling of 40 Mbit/s for every scene (less only beside a sound that takes much) and writes what the second needs.
+  When everything fits, that is the disc: no second pass. A disc short enough for 40 Mbit/s throughout is made as with `"peak"`.
+* **The second pass** gives every title the same part of what it took: titles keep their weight against each other, and the
+  busiest scenes still get up to 40 Mbit/s. The parts are steps of 2 % (0.98^n), so a title added or a chapter moved
+  leaves the passes made before of use, and what is written is measured: more than the room, and it is a step less. 3 % of
+  the disc are kept free, as in 1.6. A picture used as it is and one of a title that is all black are taken out of the sum
+  first.
+* **Not kept beyond use.** A first pass that is sure not to fit stops writing its picture when it has passed the whole disc and goes on for its
+  numbers alone, so it never takes more than one disc. The numbers of a title are about 16 kB for each picture of
+  1080 lines and lie beside it in the cache. They are kept as long as the title is, so another length needs the second pass alone.
+* **The Mac's encoder** has no second pass. With `"disc"` it is given the average that fits, where it had the ceiling as its
+  aim; the key in the cache has `average`.
+* **Fast** builds are one pass, and the Build panel says so. AVCHD and 4K leave `fit` out.
+* **What it came to**: five seconds of noise on a disc of 16 MB: the first pass made 29.3 MB, the second 15.3 MB of
+  the 15.5 there are.
+* **The cache.** It also held sounds, stills, readers' notes and overlays that nothing ever took away. They count and go now,
+  oldest first, but for those used in the last ten minutes: a build under way may be about to read them.
+* **A fault of before**, put right for every project: a long Blu-ray's status in the list and Transcode now
+  worked with 40 Mbit/s and not with the plan's ceiling, so the build did not find what Transcode now had made and encoded it again.
+
+A test's disc is small: `ONCEMORE_TEST_BD_CAPACITY` is its size in bytes, and it is only for tests.
+
+Not known: how set-top players take 40 Mbit/s in a long scene from a burned BD-R (it is within the format, and 1.6 did it on
+short discs); how near the Mac's encoder comes to the average it is given.
 
 ## 502. A video that is already right goes on as it is
 
-(2.0, encode: being made)
+An editor's H.264 that keeps to a Blu-ray's rules, or a DVD's MPEG-2, was encoded again unless one knew the tick for it (§478).
+
+* **`transcode: "auto"`**, beside `true` and `false`. New titles of one video get it in the app. A project without it is as before.
+* **Settled in one place**, `buildflow/auto.rs`, while the project is looked at: every `"auto"` is true or false afterwards, in
+  memory and never in the file. So nothing else knows of it, the names in the cache are those of true and false, and one
+  project is settled for a DVD and for a Blu-ray each for itself. It took a second loop over the titles: whether a picture is copied is decided
+  when all of them are known.
+* **As it is only when nothing is lost by it**: the disc's rules hold (the same that `false` asks), the disc is one that takes
+  such a file (not the web version, not 4K), and there is room. Room: from the lowest rate up, one is taken when the plan still holds and the titles
+  that are encoded keep 20 Mbit/s (720 lines: 10; a DVD: 6), or as much as they had without it.
+* **`needs_encoding(title)`** is the list of settings that only an encode of the picture can carry out: a cut or a join, a
+  slideshow, angles, a still, filling the frame, a chosen scan, a title's own bitrate (on a DVD). One line for each, and
+  the app has its sentence, `au_<code>`. A setting of the sound is not in it: the sound is made anew beside a copied picture.
+* **29.97p and 25p of whole frames** go on a Blu-ray as 1080i, and their headers are written anew to say so (§478). That stays the person's own
+  choice: "auto" encodes them, says why, and that `false` keeps the picture. At 23.976, and at 50 and 59.94 on a 720 disc, the headers
+  only get the clock that a Blu-ray has; without that nothing from an editor could ever be right.
+* **What is said**: the plan has `auto: {title: {copy, bps}}` or `{copy: false, why, said}`; the title's Properties say it under the choice, and
+  the list of titles says "Goes on as it is", which leads to the choice. `/api/copy_check` with `auto` answers for one title,
+  also on a DVD.
+* **Its price**: the chapters of a copied picture land on its own key frames, up to a second away on a Blu-ray and half a
+  second on a DVD. "Encode it" puts them where they were set.
+* The app writes the key only when the file is, or may be, H.264 or MPEG-2, so a project of other files is still one
+  that 1.6 opens.
+
+Not known: a file that keeps to every rule that is asked and is wrong further in. When its headers cannot be written the title is encoded, as with
+`false`; a picture inside it that is too big for a player is said, not mended.
 
 ## 503. 1080 at 59.94 pictures a second, on AVCHD
 
@@ -14276,7 +14461,106 @@ part of the bar by *Find black bars*: the frame can be moved before it is used.
 
 ## 505. Faster, smaller, nothing done twice
 
-(2.0, speed: being made)
+For the Rust engine and the page. The Python engine is as it was, and what is
+answered, written and drawn is the same byte for byte (the parity tests).
+
+**Counted first.** `tools/count_work.py` puts a stand-in for each program in
+PATH that notes its words (and what is in the temporary files they name) and
+becomes the real one, and drives the app's page through a disc of 10 menus and
+30 titles. Before (`08513b4`) and after, one after the other on one machine with
+nothing else on it (4 cores, Linux, debug builds; "again": started before with
+the same words and the same files):
+
+| action | ffmpeg | ffprobe | of them again | MB read | processor s |
+|---|---|---|---|---|---|
+| open the project | 8 → 8 | 58 → 32 | 29 → 0 | 172 → 129 | 4.1 → 4.0 |
+| the page read again | 1 → 0 | 11 → 0 | 9 → 0 | 44.7 → 1.5 | 0.6 → 0.2 |
+| a label changed (its check) | 3 → 1 | 49 → 0 | 50 → 0 | 144 → 21 | 3.3 → 0.9 |
+| a title's name changed | 1 → 0 | 13 → 0 | 14 → 0 | 43.9 → 0.1 | 0.7 → 0.2 |
+| a menu's preview | 8 → 5 | 57 → 0 | 59 → 0 | 101 → 23 | 2.9 → 0.5 |
+| the same preview again | 7 → 0 | 33 → 0 | 40 → 0 | 74.0 → 0.4 | 1.8 → 0.1 |
+| another menu's preview | 6 → 2 | 30 → 0 | 32 → 0 | 115 → 21 | 1.6 → 0.3 |
+| two titles and the flowchart, the first time (their pictures) | 58 → 58 | 0 | 0 | 18.6 → 18.6 | 3.6 → 3.8 |
+| the simulator, back to the menu, the disc, the flowchart, the simulator | 23 → 1 | 3 → 0 | 13 → 0 | 406 → 1.0 | 1.8 → 0.5 |
+| the Monitor plays, the first time | 4 → 4 | 0 | 0 | 1.5 → 1.5 | 0.9 → 0.5 |
+| a build on the command line | 106 → 96 | 74 → 62 | 48 → 34 | 367 → 290 | 23.2 → 22.3 |
+| the same build again | 14 → 4 | 32 → 32 | 46 → 36 | 152 → 113 | 3.9 → 3.7 |
+
+(A build on the command line is a process of its own, so what the app had asked
+before counts as asked again.)
+
+**What a program answered is kept** (`rust/src/kept.rs`). Python keeps some
+answers for the process; the Rust engine made its caches new at each request.
+Rather than one cache more for each caller, the question is known where every
+program is started (`tools::ProcessHost`): what ffprobe says of a file, what an
+ffmpeg can do, a measurement of a file (`-f null -`) and one picture
+(`-frames:v 1`). The key is the program, its words and the files they name: a
+file by its device, number, size and both its times, one in the folder a menu is
+drawn in by its content (the folder has another name each time). So a file put
+in another's place under the same name, size and date is asked about again. Not
+kept: a file written less than two seconds ago (it may change again with nothing
+of that changing), a list that names other files, a pass or a filter that leaves
+a file, a program that failed. Two who ask the same at once wait for one answer.
+At most 32 MB, what was used longest ago first; an answer over 4 MB is not kept.
+Pictures drawn for measuring are nearly all black and are kept as runs (a frame
+of 415 KB in about 3 KB).
+
+The labels of all menus are drawn by one ffmpeg (§481); each of its pictures is
+kept as if it had been drawn alone, so after an edit only the label that changed
+is drawn, and a build does not measure what its own check has measured.
+
+**A font** for Japanese is some 20 MB and was read whole by every look at its
+tables, four times a preview. The engine reads it but for the tables with the
+letters' shapes, which it never looks at, once while the file stays as it is
+(24 MB at most).
+
+**Memory.** Read in pieces or mapped now, no longer whole: an encoded title whose
+flags are set (`pulldown`; a title of hours is gigabytes) or
+whose pictures are counted (angles), a Blu-ray's subtitle streams for the cache's
+key, a Photoshop file, the two files a template compares, a font or picture given
+to the page. The pictures of the check come 30 to 60 at a time and are now taken
+one by one. Limits where there was none: what is known of files (2,000) and of
+their sound (200). The most memory, in MB (debug builds, 10 menus and 30 titles;
+the long title is one of 4 minutes in 24p with an angle, a disc of 477 MB):
+
+| | before | after |
+|---|---|---|
+| at the start | 18.6 | 20.2 |
+| the first check of the menus | 60.4 | 50.4 |
+| a menu's preview | 39.3 | 30.9 |
+| between them, at rest | 20 to 22 | 31 to 36 |
+| a video of 94 MB brought in | 21.7 | 30.9 |
+| a build of the long title: its own memory | 241.0 | 24.8 |
+| the same, with the mapped files, which the system takes back when it needs them | 500.7 | 500.9 |
+
+So the engine holds some 10 MB more at rest, the font and the answers, for the work
+not done again; bringing a video in was in pieces before.
+
+**The page.** Each view was gone round seven times: 206 to 210 listeners, 1,520
+nodes each time, nothing is drawn while nothing happens, and a video left while
+it plays is stopped and freed, so nothing was changed there. Asked for once now: what a file is, when two places want it at the
+same moment, and the ways through the disc, which the flowchart asked for each
+time it was opened and the assistant once more (13 KB each).
+
+**The app.** The engine carried the parity tests' driver: without it
+(`--no-default-features`) the binary is 11.5 MB instead of 13.2 (Linux, x86_64,
+symbols stripped). Left out of the bundle: the web player's files, which are in
+the engine, and the style guide (28 KB). Link-time optimisation of the whole engine takes
+another 0.04 MB (0.4 %) and two thirds more processor time for each release build (276 s,
+not 167), so it is not used.
+
+**Looked at and left.** Reading and checking the project at each request: 0.02 s
+of a debug build for 10 menus and 30 titles, less than keeping it would risk. The
+15 pictures of a title's timeline are 15 starts of ffmpeg, each a seek; one
+program for all would read a long recording from end to end. A command line's
+build again asks ffprobe about each file once, as it is a process of its own; an
+answer kept on the disk would have to be trusted over versions of ffprobe.
+Functions nothing calls any more in `rust/` are taken out when all parts of 2.0
+are together.
+
+**Not known.** Nothing of this was measured on a Mac. There the time a file's
+attributes changed also moves when Finder or Spotlight writes one: the file is
+then asked about once more, which costs a start and no wrong answer.
 
 ## 506. The page is tried in the Mac app's own browser, on the app's own engine
 
@@ -14308,3 +14592,23 @@ assistant put it away for good, and every press after it met an empty place and 
 too, and the whole panel is pressed.
 
 `python tools/test_part.py --webkit [--engine <oncemore-core>]`, `tests/test_ci_needs.py`.
+
+## 508. The released app makes a disc on CI's Mac, and takes the place of 1.6.31
+
+Nobody working on oncemore has a Mac at hand. The app with the Rust engine, the one that is released from 2.0 on, was
+only started there: its smoke test was written when its server answered little (§418), and stayed so. Nobody had seen
+it make a disc.
+
+* `macos/smoke_test.sh` now asks of it what it asked of the Python one (the engine's own tools, a DVD and a Blu-ray with the
+  app's ffmpeg, the project's name, the menu bar), and then has a disc made in the app itself: `macos/app_tour.js` is run in its page
+  and presses what a person presses. A DVD is started, stopped once it is under way, made to the end, and made
+  again as a Blu-ray. The DVD is read back. When the app has quit, nothing of it may still run (§498).
+* The script reaches the app through the environment (`ONCEMORE_SMOKE_SCRIPT`), and only in a smoke test
+  (`ONCEMORE_SMOKE_RESULT`). Who can set a program's environment can already run anything as that person.
+* `macos/update_test.sh` does what somebody with 1.6.31 will do. The released 1.6.31 is fetched and opens a project; its own
+  *Check for Updates* is asked for this app, given to it as a release gives it (the zip's name, `SHA256SUMS`), and downloads it;
+  the app takes the old one's place, opens the project that was open last without being told, and saves a change; and 1.6.31, put back, opens that
+  project again.
+* The same script runs in a browser on every computer that has the engine (`tests/test_2_mac_app.py`), so a change of the page that breaks
+  it is seen before a Mac has built the app.
+* The Mac's screen is photographed on the way (`Oncemore-macOS-pictures`, kept two weeks): the only way to see the app here.

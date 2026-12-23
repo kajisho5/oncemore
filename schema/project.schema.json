@@ -355,6 +355,12 @@
           "minimum": 0,
           "default": 8,
           "description": "Seconds of black after each title that goes on to a menu or stops (0: none). Some players go on as soon as they have read the end of a title and cut what they have not shown yet, up to some twenty seconds of it; with the black there, it is the black that is cut. About 5 MB a second, once for all the titles alike (DECISIONS §488)."
+        },
+        "fit": {
+          "enum": ["disc", "peak"],
+          "default": "peak",
+          "since": "2.0",
+          "description": "What a disc too long for the full 40 Mbit/s throughout does. \"disc\": the titles are encoded at the quality asked for, the busiest scenes up to 40 Mbit/s; when they do not all fit, each is encoded a second time by what the first time showed, to what the disc has room for. \"peak\": one time, no scene at more than the disc's room divided by its length, which leaves much of the disc empty. The same for a disc that is short enough, and for a fast build, an AVCHD card and a 4K disc (DECISIONS §501)."
         }
           }
         },
@@ -949,9 +955,12 @@
           "description": "A still picture shown for the whole title when its source is sound only (music); without it the screen is black."
         },
         "transcode": {
-          "type": "boolean",
+          "anyOf": [
+            {"type": "boolean"},
+            {"enum": ["auto"], "since": "2.0"}
+          ],
           "default": true,
-          "description": "false: the picture goes on the disc as it is when it already is disc video: on a DVD, MPEG-2 at the disc's frame size and rate (or NTSC 23.976 film), at most 9.8 Mbit/s; on a Blu-ray, H.264 that already is Blu-ray video. Otherwise it is encoded anyway, with a warning. The sound is still made to the title's audio settings."
+          "description": "auto (2.0): the picture goes on the disc as it is when that loses nothing: it already is the disc's kind of video, no setting of the title changes the picture, and there is room; else it is encoded. true: it is encoded. false: the picture goes on the disc as it is when it already is disc video: on a DVD, MPEG-2 at the disc's frame size and rate (or NTSC 23.976 film), at most 9.8 Mbit/s; on a Blu-ray, H.264 that already is Blu-ray video. Otherwise it is encoded anyway, with a warning. The sound is still made to the title's audio settings."
         },
         "fit": {
           "enum": ["fit", "fill"],
