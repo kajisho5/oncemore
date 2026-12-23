@@ -114,6 +114,16 @@ class Pictures(Discs):
         self.write(to, d)
         self.assertIn("pictures is for a picture subtitle", (lambda r: r.stdout + r.stderr)(self.cli("validate", to, ok=False)))
 
+    def test_two_ask_at_once(self):
+        """The page's rows and its lane ask for the same track at the same time: both get it."""
+        from concurrent.futures import ThreadPoolExecutor
+        to, d = self.imported(self.built("dvd"), "--title", "1")
+        server = self.serve(to)
+        track = d["titles"][0]["subtitles"][0]
+        with ThreadPoolExecutor(6) as pool:
+            got = list(pool.map(lambda _: server.call("/api/reopen_pictures", "POST", {"track": track}), range(6)))
+        self.assertEqual([(s, len(r.get("pictures", []))) for s, r in got], [(200, 2)] * 6, got)
+
     def test_the_rows_on_the_page(self):
         """The rows show the pictures; one is moved and one taken out and put back, each one step of Undo."""
         to, d = self.imported(self.built("dvd"), "--title", "1")

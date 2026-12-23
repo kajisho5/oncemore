@@ -25,6 +25,10 @@
     "list": {
      "type": "boolean",
      "description": "Only say what is on the disc."
+    },
+    "menus": {
+     "type": "boolean",
+     "description": "Bring the disc's menus too: their pictures or films, and buttons that do what they did."
     }
    },
    "required": [

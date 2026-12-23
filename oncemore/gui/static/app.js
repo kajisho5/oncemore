@@ -794,6 +794,11 @@ const I18N = {
     err_disc_no_image: "A folder has no image.",
     err_disc_protected: "This disc is copy-protected, so oncemore does not open it.",
     // 2.0 reopen
+    ro_menus: "Bring the menus too", ro_menus_hint: "The buttons do what they did on the disc, and can be moved. The words stay part of the menu's picture. The pictures are encoded again when the new disc is made.",
+    ro_reading_menus: "Reading the menus", ro_menu_n: "Menu {n}", ro_buttons: "{n} buttons",
+    err_menu_popup: "The pop-up menus over the films were left out.", err_menus_not_read: "The menus could not be followed ({what}). The titles are in the project.", err_disc_no_menus: "This disc has no menus.",
+    err_button_title_not_taken: "Menu {menu}, button {button}: it led to title {n}, which was not taken. It stops the disc now: choose another action for it.", err_button_not_known: "Menu {menu}, button {button}: what it does could not be found out. It stops the disc now: choose an action for it.",
+    err_menu_pages: "Menu {menu} has {n} pages on the disc. The first was taken.", err_menus_most: "The disc has more than {n} menus. The others were left out.",
     ro_pic_n: "Pictures from the disc {n}", ro_pic_row: "Picture {n}", ro_pic_reading: "Reading the pictures of this subtitle…", ro_pic_none: "This subtitle has no pictures.",
     ro_pic_hint: "These subtitles are pictures: their words cannot be changed. Each one can be shown at another time, or not at all.", ro_pic_remove: "Take out", ro_pic_back: "Put back",
     ro_titles: "Titles on the disc", ro_no_disc: "Choose a disc's folder, a disc in the drive or a disc image (.iso) above.", ro_reading: "Reading the disc's titles…",
@@ -1615,6 +1620,11 @@ const I18N = {
     err_disc_no_image: "フォルダーにはイメージがありません。",
     err_disc_protected: "コピー防止のかかったディスクなので、oncemore では開きません。",
     // 2.0 reopen
+    ro_menus: "メニューも読み込む", ro_menus_hint: "ボタンは元のディスクと同じ動きをし、動かすこともできます。文字はメニューの絵の一部になります。新しいディスクを作るときに、メニューの絵はもう一度エンコードします。",
+    ro_reading_menus: "メニューを読み込んでいます", ro_menu_n: "メニュー {n}", ro_buttons: "ボタン {n} 個",
+    err_menu_popup: "映像の上に出るポップアップメニューは読み込みませんでした。", err_menus_not_read: "メニューの動きをたどれませんでした（{what}）。タイトルはプロジェクトに入っています。", err_disc_no_menus: "このディスクにメニューはありません。",
+    err_button_title_not_taken: "メニュー {menu} のボタン {button} の行き先だったタイトル {n} は、読み込んでいません。今は「停止」にしてあります。別の動作を選んでください。", err_button_not_known: "メニュー {menu} のボタン {button} の動きがわかりませんでした。今は「停止」にしてあります。動作を選んでください。",
+    err_menu_pages: "メニュー {menu} はディスクでは {n} ページあります。最初のページを読み込みました。", err_menus_most: "メニューが {n} 個を超えています。残りは読み込みませんでした。",
     ro_pic_n: "ディスクの画像字幕 {n}", ro_pic_row: "画像 {n}", ro_pic_reading: "字幕の画像を読み込んでいます…", ro_pic_none: "この字幕には画像がありません。",
     ro_pic_hint: "この字幕は画像なので、文字は変えられません。1 枚ずつ、表示する時刻を変えたり、表示しないようにしたりできます。", ro_pic_remove: "表示しない", ro_pic_back: "元に戻す",
     ro_titles: "ディスクのタイトル", ro_no_disc: "上の一覧で、ディスクのフォルダー、ドライブのディスク、ディスクイメージ（.iso）のどれかを選んでください。", ro_reading: "タイトルを読み取っています…",
@@ -10281,6 +10291,8 @@ async function importTitlesBox() {
     ${discListHtml()}
     <div class="field"><span>${t("ro_titles")}</span><div class="row shrink" id="ro-pick" hidden><button class="small" id="ro-all">${t("ro_all")}</button><button class="small" id="ro-none">${t("ro_none")}</button><button class="small" id="ro-langs" title="${esc(t("ro_same_langs_hint"))}">${t("ro_same_langs")}</button></div></div>
     <div id="dk-titles" class="ro-titles" role="group" aria-label="${esc(t("ro_titles"))}"><p class="hint">${esc(t("ro_no_disc"))}</p></div>
+    <label class="row shrink"><input type="checkbox" id="ro-menus"> ${esc(t("ro_menus"))}</label>
+    <div class="hint">${esc(t("ro_menus_hint"))}</div>
     <div class="hint">${esc(t("ro_hint_import"))}</div>
     <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled data-why="${esc(t("ro_import_none"))}">${t("dk_ok")}</button></div>`);
   const box = $("#dk-titles"), ok = $("#fb-ok");
@@ -10336,7 +10348,7 @@ async function importTitlesBox() {
     ok.disabled = true;
     const was = askedNow();
     let r;
-    try { r = await api("/api/reopen_import", { method: "POST", body: { path: disc.path, titles, project: S.project } }); }
+    try { r = await api("/api/reopen_import", { method: "POST", body: { path: disc.path, titles, menus: $("#ro-menus").checked, project: S.project } }); }
     catch (e) { if (list.gone()) alert(errText(e)); else { $("#fb-err").textContent = errText(e); ok.disabled = false; } return; }
     reopenJobBox(r.job, "import_disc", { asked: was });
   };
@@ -10344,20 +10356,20 @@ async function importTitlesBox() {
 }
 const freshProject = () => !(P().titles || []).length && !(P().menus || []).length;
 const fmtNow = () => ({ dvd: "DVD", bluray: "Blu-ray", web: "Web", avchd: "AVCHD" }[P().disc.format || "dvd"]);
-REOPEN_JOBS.import_disc = { title: "cmd_import_disc", steps: { copy: "ro_copying" },
+REOPEN_JOBS.import_disc = { title: "cmd_import_disc", steps: { copy: "ro_copying", menus: "ro_reading_menus" },
   // (put into the project whether or not the dialog is still open, as one step of Undo; after a reload the page only knows
   // the project as the job began: what it added is what is not in it)
   end: async (r, error) => {
     if (error || !r) return;
     const mine = new Set(r.report.titles.map((x) => x.id));
-    const asked = S.reopenJob.asked || { dir: S.dir, was: JSON.stringify({ ...r.project, disc: S.project.disc, titles: r.project.titles.filter((x) => !mine.has(x.id)) }) };
+    const asked = S.reopenJob.asked || { dir: S.dir, was: JSON.stringify({ ...r.project, disc: S.project.disc, titles: r.project.titles.filter((x) => !mine.has(x.id)), ...(r.report.menus ? { menus: r.project.menus.filter((m) => !r.report.menus.some((x) => x.id === m.id)) } : {}) }) };
     r.put = putAnswer(asked, r.project);
     if (r.put) { S.media = r.media; renderSidebar(); }
   },
   done: (r) => {
     if (!r.put) return closeModal();
     openModal(`<h2>${t("ro_imported")}</h2><div class="ro-titles">${r.report.titles.map((x) => `<div class="ro-title"><p><span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(x.id)}"`)}>${esc(t("ro_title_n", { n: x.number }))}</span> <span class="muted">${esc(x.source)}</span></p>
-      <p class="hint">${esc(x.as_is ? t("ro_used") : t("ro_enc", { why: (x.why || []).map(discSaid).concat(x.encoded || []).join(LANG === "ja" ? "、" : "; ") }))}</p>${(x.notes || []).map((n) => `<p class="hint">${esc(discSaid(n))}</p>`).join("")}</div>`).join("")}</div>
+      <p class="hint">${esc(x.as_is ? t("ro_used") : t("ro_enc", { why: (x.why || []).map(discSaid).concat(x.encoded || []).join(LANG === "ja" ? "、" : "; ") }))}</p>${(x.notes || []).map((n) => `<p class="hint">${esc(discSaid(n))}</p>`).join("")}</div>`).join("")}${(r.report.menus || []).map((m) => `<div class="ro-title"><p><span ${seen("open", "seen_edit", `data-view="menu" data-id="${esc(m.id)}"`)}>${esc(t("ro_menu_n", { n: m.id.slice(1) }))}</span> <span class="muted">${esc(t("ro_buttons", { n: m.buttons }))}</span></p></div>`).join("")}${(r.report.notes || []).map((n) => `<p class="hint">${esc(discSaid(n))}</p>`).join("")}</div>
       <div class="dlg-buttons"><span class="spacer"></span><button id="ro-ok" class="primary">OK</button></div>`);
     $("#ro-ok").onclick = closeModal;
   } };
