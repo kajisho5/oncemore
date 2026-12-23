@@ -1,0 +1,43 @@
+# (a trial on this branch only; not for main)
+name: macapp
+on:
+  push:
+    branches: [claude/macapp-probe]
+permissions:
+  contents: read
+concurrency:
+  group: macapp
+  cancel-in-progress: true
+jobs:
+  app:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with: {fetch-depth: 0}
+      - uses: actions/cache@v4
+        with:
+          path: dist/.cache/ffmpeg
+          key: ffmpeg-${{ runner.os }}-arm64-${{ hashFiles('macos/build_ffmpeg.sh') }}
+        id: ffmpeg-cache
+      - if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        run: |
+          brew install ninja pkgconf
+          python3 -m venv "$RUNNER_TEMP/meson"
+          "$RUNNER_TEMP/meson/bin/pip" install --quiet meson
+          echo "$RUNNER_TEMP/meson/bin" >> "$GITHUB_PATH"
+      - run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          x="$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)"
+          [ -n "$x" ] && echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"; true
+      - run: macos/build_app.sh
+        env: {ONCEMORE_ENGINE: rust}
+      - run: macos/smoke_test.sh dist/Oncemore.app
+        env:
+          ONCEMORE_SMOKE_PICTURES: ${{ runner.temp }}/pictures
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with: {name: pictures, path: "${{ runner.temp }}/pictures", if-no-files-found: warn}
+      - if: always()
+        run: macos/update_test.sh dist/Oncemore.app
