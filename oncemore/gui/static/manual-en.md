@@ -107,7 +107,10 @@ changed. The picture with ▶ over the project's list plays the title chosen.
 The dialogs do the same: a line of the problems the check found leads to where it
 is put right, and the time of a chapter found shows the picture there. A greyed
 button of a dialog says beside it what it waits for, and one of a panel says it
-when the pointer is held over it.
+when the pointer is held over it. So does a grey command of the menu bar.
+
+A dialog begins in its first field, and Enter does what its yellow button does.
+Only a disc is never burned by Enter: press the button for that.
 
 Panels are resized by dragging their edges. **Window > Workspace** switches
 between the default layout, the flowchart, the Project Preview and the build
@@ -121,7 +124,8 @@ what you have chosen. A white ring is where the keyboard is.
 **Edit > Preferences…** sets the language (English or Japanese), the
 brightness, the theme (*Dark*, *Light*, or *Auto*, as the Mac or system has it),
 the skin (*Modern* or *Classic*: mid-grey panels, amber timecode and lower rows)
-and where the media cache lives.
+and where the media cache lives. What you type there counts as soon as you leave
+the field or press Enter; what cannot be used is said under the field.
 
 ## Projects and saving {#projects}
 
@@ -131,7 +135,8 @@ menus and subtitles you save as files). `removed/` holds files you took out of
 the project. Two more are hidden in the Finder: `.oncemore-cache/` (encoded
 titles and menus, made again when needed) and `.oncemore-backup/`.
 
-* **File > Open project…** and **Open recent project** switch projects;
+* **File > Open project…** and **Open recent project** switch projects (in the
+  list, ◉ marks a project: a click chooses it, a double-click opens it);
   **Save as…** copies the whole project folder to a new place and opens the
   copy; built discs, the cache and the backups are not copied, and a linked
   recording stays a link.
@@ -772,6 +777,9 @@ key, Insert the Menu key; A the Angle key; End plays to the end; Space plays; �
 the previous or next chapter. They work wherever in the preview you clicked last. *Insert disc again* starts over; ✕ closes the
 preview.
 
+The preview is a window: drag its title to move it, and its lower right corner to
+make it larger or smaller. Esc closes it too.
+
 ## Checking and building {#build}
 
 The **Build** panel (next to Project) checks and builds the disc.
@@ -816,7 +824,9 @@ The **Build** panel (next to Project) checks and builds the disc.
 * A dual-layer DVD (DVD-9) has a **layer break**: the chapter where the
   second layer starts (the first one past the middle unless you choose).
 * **File > DVD-ROM content…** adds files to the disc beside the video, for
-  computers.
+  computers. Tick files or whole folders in the list; press a folder's name to
+  see what is in it. A file outside the project's folder is taken from where it
+  is at every build, so leave it there. One that is gone is named.
 * Rebuilding is fast: encoded titles and menus are kept in the media cache
   and reused when nothing about them changed.
   The cache holds at most 50 GB per project (Preferences > Media cache, or
@@ -1019,7 +1029,8 @@ deletes it (after asking). Shift+F10, or the ContextMenu key, opens the
 right-click menu of the row with focus, the Project panel's chosen row or
 the menu's chosen object, under it; ↑ / ↓, Home / End and Enter work in it
 and Esc closes it. Esc closes a dialog, and focus goes back to where it was
-before the dialog opened.
+before the dialog opened. The rows of **Layers** are one stop of Tab too: ↑ / ↓,
+Home / End choose an object of the menu, and Delete takes it out.
 
 ## Menu reference {#reference}
 
@@ -1569,7 +1580,24 @@ In `output/` in the project folder, unless you chose another **Output folder**
 in the Build panel. **File > Show project folder** opens it. See [Checking and
 building](#build).
 
+**Can I put the programme or photos on the disc as files?**
+
+Yes. Choose **File > DVD-ROM content…** and tick the files or folders. They are
+on the disc when it is opened on a computer; a player does not show them. See
+[Checking and building](#build).
+
 ### The app itself {#faq-app}
+
+**A command is grey. What is it waiting for?**
+
+Hold the pointer over it: it says what is missing, such as a text to click first.
+On a chapter menu that is made automatically, most commands wait until you press
+**Convert to ordinary menus…** in Properties. See [The workspace](#workspace).
+
+**The preview covers what I am working on. Can I move it?**
+
+Yes. Drag it by its title, or make it smaller at its lower right corner. Esc
+closes it. See [Project Preview](#preview).
 
 **How do I update oncemore?**
 

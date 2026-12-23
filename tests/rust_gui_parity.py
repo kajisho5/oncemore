@@ -237,6 +237,7 @@ def requests(folder, outside):
         ("dirs, folder", req("GET", "/api/dirs?path=" + folder)),
         ("dirs, media", req("GET", f"/api/dirs?path={folder}/media&files=media")),
         ("dirs, iso", req("GET", f"/api/dirs?path={folder}&files=iso")),
+        ("dirs, any file", req("GET", f"/api/dirs?path={folder}&files=any")),
         ("dirs, bad files", req("GET", f"/api/dirs?path={folder}&files=x")),
         ("dirs, relative", req("GET", "/api/dirs?path=media")),
         ("dirs, missing", req("GET", "/api/dirs?path=/no/such/folder")),

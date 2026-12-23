@@ -2,6 +2,7 @@
 keyboard is on, what can be read and what can be pressed. The rules in the files themselves (tokens, contrast,
 yellow, icons) are tests/test_gui.py: TestDesignSystem."""
 
+import colorsys
 import os
 import re
 import shutil
@@ -83,8 +84,9 @@ class TestLook(Case):
             self.open(page, "S.assistOpen=false;renderAssist();" + press_all.VIEWS["build"])      # (open, it lies over the panel)
             page.wait_for_selector("button.build-go")
             page.wait_for_function("() => (%s)().length === 1" % YELLOWS)
-            # the assistant says Build too: the panel's own button is the one
-            page.evaluate("""() => { document.querySelector(".as-line").innerHTML = '<button class="primary" id="as-test" data-next="ws_build">Build</button>'; }""")
+            # the assistant says Build too: the panel's own button is the one (the line stays as it is put here: a
+            # late answer about the disc's links drew it anew)
+            page.evaluate("""() => { renderAssist = () => {}; document.querySelector(".as-line").innerHTML = '<button class="primary" id="as-test" data-next="ws_build">Build</button>'; }""")
             self.yellow(page, "start")
             # a question of a running job: its answer, and the page's own steps are quiet
             page.evaluate("() => { jobAsk('Stop it?', 'Stop', 'Go on'); }")
@@ -225,8 +227,9 @@ class TestLook(Case):
         self.assertRegex(swift, r'message\.name == "oncemoreLook"[^}]*setLook\(')
         # its ground is the page's
         with open(os.path.join(ROOT, "oncemore", "gui", "static", "tokens.css"), encoding="utf-8") as f:
-            light = re.search(r'data-theme="light"\] \{\s*--c-bg-0: #(\w\w)(\w\w)(\w\w);', f.read())
-        self.assertIn("srgbRed: 0x%s / 255.0, green: 0x%s / 255.0, blue: 0x%s / 255.0" % light.groups(), swift)
+            h, s, li = map(float, re.search(r'data-theme="light"\] \{[^}]*?--c-bg-0: hsl\((\S+) (\S+)% calc\((\S+)% \+', f.read()).groups())
+        light = tuple(round(x * 255) for x in colorsys.hls_to_rgb(h / 360, li / 100, s / 100))
+        self.assertIn("srgbRed: 0x%02x / 255.0, green: 0x%02x / 255.0, blue: 0x%02x / 255.0" % light, swift)
 
 
 if __name__ == "__main__":

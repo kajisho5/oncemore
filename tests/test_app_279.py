@@ -295,8 +295,10 @@ class TestBurnReconnect(unittest.TestCase):
             # the third, Burn the next copy by itself, up to 2 more: reloaded while it burns
             self.burner.gates = {"/dev/sr1": threading.Event()}
             page.check("#bi-auto")
-            page.fill("#bi-copies", "2")
-            page.locator("#bi-copies").dispatch_event("change")
+            for typed, counts in (("-5", "1"), ("2", "2")):
+                page.fill("#bi-copies", typed)
+                page.locator("#bi-copies").dispatch_event("change")
+                self.assertEqual(page.input_value("#bi-copies"), counts)        # (the number that counts is the one shown; §515)
             page.click("#bi-go")
             self.wait(page, lambda: self.s.call("/api/state")[1]["jobs"], "the third not started")
             page.reload()
