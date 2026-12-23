@@ -18,11 +18,12 @@ NOTHING_NEW = {
               "shadow_offset strikethrough subtitle transition transition_duration transition_effect",
     "text": "align animate bold color flip font height hidden italic kerning letter_spacing line_spacing outline outline_width page shadow shadow_offset strikethrough",
     "shape": "flip hidden page rotate", "picture": "adjust animate flip hidden page rotate",
-    "menu": "background_adjust background_color button_offset buttons_at_loop default_button even_frames fade_in fade_out font_size highlight_color highlight_style "
+    "menu": "background_adjust background_color button_offset buttons_at_loop default_button dynamic_range even_frames fade_in fade_out font_size highlight_color highlight_style "
             "highlight_width loop loop_point normal_color page_looks popup_shows prohibit psd remember_button return_to select_color still text_color theme_colors",
-    "title": "adjust angle_looks aspect audio background_color button_colors captions fit flip overlays picture prohibit rotate scan tone_map transcode video_bitrate web_quality",
+    "title": "adjust angle_looks aspect audio avchd_video background_color button_colors captions dynamic_range fit flip overlays picture prohibit rotate scan tone_map transcode video_bitrate web_quality",
     "playlist": "order", "slideshow": "advance audio_fade background_color fit fit_to_audio manual_seconds pan_zoom",
 }
+# (a 4K disc's and an AVCHD's own settings are pressed in tests/test_2_uhd_page.py)
 # (but for these in 2.0, where press_all.more puts them in the sample)
 IN_2 = {"title": {"transcode", "adjust", "rotate", "flip", "overlays", "angle_looks"}}
 

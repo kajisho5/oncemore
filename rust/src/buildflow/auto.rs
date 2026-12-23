@@ -63,6 +63,8 @@ fn floor(p: &Project, bd: bool) -> f64 {
     match (bd, p.disc.bluray_video.as_str()) {
         (false, _) => 6e6,
         (_, Some("720")) => 10e6,
+        // (half of the most a 4K title is given, as for 1080)
+        _ if p.disc.uhd.is_some() => 25e6,
         _ => 20e6,
     }
 }
@@ -142,12 +144,13 @@ impl<'e> Build<'e> {
             return why(x.code);
         }
         // (the web version is a kind of its own, and so is any frame no rule is written for)
-        // (a title of 50 or 59.94 full pictures on an AVCHD has a kind of its own; a 4K disc encodes what is left to itself, §504)
+        // (a title of 50 or 59.94 full pictures on an AVCHD has a kind of its own, and so has each of a 4K disc)
         let v = t.bd_video.as_ref().map_or(p.disc.bluray_video.clone(), |k| s(k));
-        if web || bd && ![s("1080"), s("720"), s("1080p")].contains(&v) {
+        if web || bd && ![s("1080"), s("720"), s("1080p"), s("2160")].contains(&v) {
             return why("kind");
         }
-        if truthy(info, "hdr") {
+        // (a 4K disc has HDR; one whose range is to change is told so by bd_copy_reasons)
+        if truthy(info, "hdr") && t.uhd.is_none() {
             return why("hdr");
         }
         if !bps.truthy() {
@@ -164,6 +167,7 @@ impl<'e> Build<'e> {
         let key = json::dumps(&Json::Arr(vec![
             file_sig(t.source.as_deref()), Json::Bool(bd), v.clone(), int(fps.0), int(fps.1), os_(&t.video_mode),
             os_(&t.aspect), s(&p.disc.aspect), if bd { Json::Null } else { int(self.dvd_audio_bps(t)?) },
+            t.uhd.as_ref().map_or(Json::Null, |m| m.json()),
         ]));
         let seen = SEEN.lock().unwrap_or_else(std::sync::PoisonError::into_inner).iter().find(|(k, _)| *k == key).map(|(_, v)| v.clone());
         let (said, whole) = match seen {
@@ -215,7 +219,14 @@ impl<'e> Build<'e> {
                     return Ok(Json::Null);
                 }
                 let mut t = t.clone();
-                t.video_mode = Some(encode::video_mode(&etitle(&t), &info, &edisc(&p.disc))?);
+                if p.disc.uhd.is_some() {
+                    // (what the 4K disc makes of it is what it is compared with)
+                    let (mut own, Some(i)) = (p.clone(), p.titles.iter().position(|x| x.id == t.id)) else { return Ok(Json::Null) };
+                    let mode = self.uhd_picture(&mut own, i, "", &mut vec![], &mut vec![], &mut vec![])?;
+                    (t.uhd, t.bd_video, t.video_mode) = (own.titles[i].uhd.clone(), own.titles[i].bd_video.clone(), Some(mode));
+                } else {
+                    t.video_mode = Some(encode::video_mode(&etitle(&t), &info, &edisc(&p.disc))?);
+                }
                 (self.auto_rules(p, &t, &info, bd, false, false)?.err(), encode::source_video_bps(&info, bd)?)
             }
         };

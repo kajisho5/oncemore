@@ -234,6 +234,24 @@ class Uhd(Disc):
         got = self.events("validate", d)[-1]
         self.assertIn("the frame is 320x180, not 3840x2160", str(got))
 
+    def test_left_to_itself(self):
+        """transcode "auto": 4K HEVC that a disc can have is not made anew; a small one is, and so is one whose colours change"""
+        d = self.folder()
+        self.ffmpeg("-f", "lavfi", "-i", "testsrc=s=3840x2160:r=24000/1001:d=1.3", "-f", "lavfi", "-i", "sine=d=1.3", "-c:a", "ac3",
+                    *PQ, os.path.join(d, "big.mkv"))
+        self.flat(os.path.join(d, "small.mkv"), 500, PQ)
+        both = [{"id": "big", "source": "big.mkv", "transcode": "auto"}, {"id": "small", "source": "small.mkv", "transcode": "auto"}]
+        self.write(d, self.project(both))
+        auto = self.events("validate", d)[-1]["auto"]
+        self.assertTrue(auto["big"]["copy"], auto)
+        self.assertGreater(auto["big"]["bps"], 0)
+        self.assertEqual((auto["small"]["copy"], auto["small"]["why"]), (False, "video"))
+        self.assertIn("the frame is 320x180, not 3840x2160 with square pixels", auto["small"]["said"])
+        both[0]["dynamic_range"] = "sdr"
+        self.write(d, self.project(both))
+        auto = self.events("validate", d)[-1]["auto"]
+        self.assertEqual((auto["big"]["copy"], auto["big"]["said"]), (False, ["its colours are changed for the disc"]))
+
     def test_an_image_and_the_test_disc(self):
         """The image says early or late that it is a 4K disc's (what the burning asks), and the player's test disc has both colours"""
         d = self.folder()

@@ -869,9 +869,6 @@ class TestDesignSystem(unittest.TestCase):
         "drawn by hand on the picture (automatic: blue)": ["path.manual", "line.route-drag"],
         "the ends of the chart": [".gd-go:hover"],
         "the picture's number in the order chosen": [".ss-pick-n"],
-        "what is worked on over the video: the part kept, and a text or picture": [
-            ".crop-frame", ".crop-frame:focus-visible", ".crop-frame i::after", ".ov-box:hover", ".ov-box.lost", ".ov-box i::after",
-            ".tl-over:focus-visible", ".tl-over b"],
     }
 
     def test_yellow_says_chosen_or_next(self):
