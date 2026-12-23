@@ -493,7 +493,7 @@ what it found. Make a title first.
 * **What is the disc for?** puts the designs made for it first.
 * **Heading** and **Small line** are the words of the first menu; the cards
   change as you type.
-* **Pictures**: press one to make it the main picture, ✕ leaves one out, and
+* **Scenes to use**: press one to make it the main picture, ✕ leaves one out, and
   one can be dragged onto a place in the large view. **Choose the scene…**
   takes any moment of a title.
 * The buttons under the large view show the other menus: all titles, chapters,

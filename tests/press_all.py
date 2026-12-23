@@ -39,7 +39,7 @@ QUIET = {
 }
 
 
-def make(folder, fmt="dvd"):
+def make(folder, fmt="dvd", two=None):
     """A project with everything a project can show (test_the_sample_shows_everything keeps it so)."""
     m = os.path.join(folder, "media")
     os.makedirs(m)
@@ -88,7 +88,7 @@ def make(folder, fmt="dvd"):
         d["titles"][3].pop("buttons")
         d["titles"][0].pop("angles")
         d["menus"].append({"id": "pop", "popup_shows": "buttons", "buttons": [{"id": "x", "label": "RESUME", "x": 60, "y": 380, "action": "title:t1"}]})
-    if test_gui.ENGINE:
+    if test_gui.ENGINE if two is None else two:       # (what 2.0 has besides)
         more(d, fmt, m, ff)
     with open(os.path.join(folder, "project.oncemore.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False)

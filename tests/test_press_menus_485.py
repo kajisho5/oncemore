@@ -16,8 +16,8 @@ NOTHING_NEW = {
     "button": "audio auto_activate bold color flip font hidden italic kerning letter_spacing nav outline outline_width override rotate shadow "
               "shadow_offset strikethrough subtitle transition transition_duration transition_effect",
     "text": "align animate bold color flip font height hidden italic kerning letter_spacing line_spacing outline outline_width page shadow shadow_offset strikethrough",
-    "shape": "flip hidden page rotate", "picture": "adjust animate flip hidden page rotate",
-    "menu": "background_adjust background_color button_offset buttons_at_loop default_button even_frames fade_in fade_out font_size highlight_color highlight_style "
+    "shape": "flip hidden page rotate", "picture": "adjust animate flip hidden page role rotate",
+    "menu": "background_adjust button_offset buttons_at_loop default_button even_frames fade_in fade_out font_size highlight_color highlight_style "
             "highlight_width loop loop_point normal_color page_looks popup_shows prohibit psd remember_button return_to select_color still text_color theme_colors",
     "title": "aspect audio background_color button_colors captions fit picture prohibit scan tone_map transcode video_bitrate web_quality",
     "playlist": "order", "slideshow": "advance audio_fade background_color fit fit_to_audio manual_seconds pan_zoom",
@@ -34,8 +34,9 @@ class TestTheSample(unittest.TestCase):
             defs = json.load(f)["$defs"]
         folder = tempfile.mkdtemp(prefix="oncemore-sample-")
         self.addCleanup(shutil.rmtree, folder, True)
-        d = press_all.make(os.path.join(folder, "dvd"))
+        d = press_all.make(os.path.join(folder, "dvd"), two=False)
         project_module.build_project(d, os.path.join(folder, "dvd", "project.oncemore.json"), check_files=True)
+        d = press_all.make(os.path.join(folder, "two"), two=True)
 
         def each(of, key):
             return [x for o in of for x in o.get(key, [])]

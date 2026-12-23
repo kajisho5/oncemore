@@ -788,7 +788,7 @@ const I18N = {
     dz_open: "Make menus from a design…", dz_open_hint: "Twelve designs, each shown with pictures from your videos and the names of your titles.", dz_plain: "Plain layouts", dz_designs: "Designs",
     dz_for: "What is the disc for?", dz_for_any: "Any", dz_for_recital: "Recital", dz_for_wedding: "Wedding", dz_for_travel: "Travel", dz_for_birthday: "Birthday", dz_for_graduation: "Graduation",
     dz_for_film: "Film", dz_for_sport: "Sport", dz_for_seasons: "Seasons and family", dz_for_company: "Company", dz_heading: "Heading", dz_sub: "Small line", dz_sub_eg: "The 24th, 20 December 2026",
-    dz_pictures: "Pictures", dz_pictures_hint: "Press one to make it the main picture.", dz_scene: "Choose the scene…", dz_use: "Use this picture", dz_leave_out: "Leave this picture out",
+    dz_pictures: "Scenes to use", dz_pictures_hint: "Press one to make it the main picture.", dz_scene: "Choose the scene…", dz_use: "Use this picture", dz_leave_out: "Leave this picture out",
     dz_place: "Drop another picture here", dz_no_pictures: "No picture was found in the videos. The designs use their own colours.", dz_looking: "Looking for pictures in the videos…",
     dz_chapters: "Make chapter pages too", dz_first: "Show this menu first", dz_make: "Make these menus", dz_making: "Making…", dz_page: "1 page", dz_pages: "{n} pages", dz_part_top: "Top",
     dz_part_index: "All titles", dz_part_chapters: "Chapters", dz_part_setup: "Audio and subtitles", dzn_no_still: "No picture could be taken from \"{title}\"; the design's colour is used.",
@@ -10261,7 +10261,7 @@ async function designBox() {
         ${have ? `<label><input type="checkbox" id="dz-first" checked> ${esc(t("dz_first"))}</label>` : ""}
         <div class="hint" id="dz-notes"></div></div></div>
     <div class="dz-cards" id="dz-cards" role="listbox" aria-label="${esc(t("dz_designs"))}"></div></div>
-    <div class="dlg-buttons"><span class="spacer"></span><button id="dz-no">${esc(t("cancel"))}</button><button id="dz-go" class="primary" disabled>${esc(t("dz_make"))}</button></div>`, "dz-card");
+    <div class="dlg-buttons"><span class="spacer"></span><button id="dz-no">${esc(t("cancel"))}</button><button id="dz-go" class="primary" disabled title="${esc(t("dz_looking"))}">${esc(t("dz_make"))}</button></div>`, "dz-card");
   $("#modal .modal-card").classList.add("fixed-buttons");
   let gone = false;
   const stop = () => api("/api/stop", { method: "POST", body: { stop_id: stopId } }).catch(() => {});
@@ -10287,7 +10287,7 @@ async function designBox() {
   const view = () => {
     const c = chosen(), box = $("#dz-view");
     if (!c || !box) return;
-    $("#dz-go").disabled = !!c.set.error || !D.stills;
+    $("#dz-go").disabled = !!c.set.error || !D.stills; $("#dz-go").title = !D.stills ? t("dz_looking") : c.set.error ? setError(c.set) : "";
     if (c.set.error) { box.innerHTML = `<div class="dz-wait hint">${esc(setError(c.set))}</div>`; $("#dz-parts").innerHTML = ""; return; }
     D.part = Math.min(D.part, c.set.menus.length - 1);
     box.innerHTML = designStage(c.set.menus[D.part], Math.min(640, box.clientWidth || 640), picsOf(c.set, D.keys));
@@ -10506,6 +10506,7 @@ async function picturesBox(menu) {
   catch (e) { if (!gone) $("#dz-strip").innerHTML = `<p>${esc(errText(e))}</p>`; return; }
   if (gone) return;
   const all = [...now.map((x) => ({ ...x, key: r.keys[x.title] })).filter((x) => x.key), ...r.stills.filter((s) => !now.some((x) => x.title === s.title && Math.abs(x.time - s.time) < 0.6))];
+  if (!all.length) { $("#dz-strip").innerHTML = `<span class="hint">${esc(t("dz_no_pictures"))}</span>`; return; }
   $("#dz-strip").innerHTML = all.map((s, i) => `<span class="dz-pic"><button data-still="${i}" aria-pressed="${!i && now.length > 0}" title="${esc(`${P().titles.find((x) => x.id === s.title)?.name || s.title} ${fmtTime(s.time)}`)}"><img alt="" src="${stillUrl(s.key, s.time, null, 240)}"></button></span>`).join("") || `<span class="hint">${esc(t("dz_no_pictures"))}</span>`;
   $("#dz-strip").querySelectorAll("[data-still]").forEach((b) => (b.onclick = () => use(all[Number(b.dataset.still)])));
 }
