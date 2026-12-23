@@ -122,7 +122,7 @@ class TestPythonRefuses(unittest.TestCase):
         for path, _ in marks(whole):
             part = whole
             for k in path[:path.index("properties", -2 if path[-2] == "properties" else 0)
-                          if path[-2] == "properties" else -3]:
+                          if path[-2] == "properties" else -4]:   # (a value: [..., "properties", key, "anyOf", n])
                 part = part[k]
             # the object the key belongs to, with the key alone (what is required may be missing)
             key = path[-1] if path[-2] == "properties" else path[-3]
