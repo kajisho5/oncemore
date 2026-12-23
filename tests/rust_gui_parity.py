@@ -766,6 +766,11 @@ class RustGuiMedia(unittest.TestCase):
             f.write(test_psdmenu.design())
         with open(os.path.join(media, "words.srt"), "wb") as f:
             f.write(SRT + b"\n2\n00:00:03,000 --> 00:00:04,500\n{\\an8}Top\nTwo lines\n")
+        with open(os.path.join(media, "together.srt"), "wb") as f:      # (two that start together; §512)
+            f.write(b"".join(b"%d\n00:00:%s --> 00:00:%s\n%s\n\n" % (i, *c) for i, c in enumerate([
+                (b"01,000", b"03,000", b"{\\an8}One"), (b"01,039", b"02,000", b"Two\nOne"), (b"02,000", b"02,010", b"Three"),
+                (b"04,000", b"05,000", b'<font color="#ff0000">A</font>'), (b"04,000", b"06,000", b'<font color="#ff0000">B\nB</font>'),
+                (b"06,000", b"07,000", b"C"), (b"06,040", b"08,000", b"D")])))
         with open(os.path.join(media, "script.txt"), "w") as f:
             f.write("1\t00;00;01;00\t00;00;02;15\tHello\n2\t00;01;00;02\t00;01;02;00\tA\nB\n")
         with open(os.path.join(cls.template, "disc.iso"), "wb") as f:
@@ -926,6 +931,7 @@ class RustGuiMedia(unittest.TestCase):
             get("faces", "font_faces"), get("faces, not a font", "font_faces?path=media/slide.png"),
             get("faces, none", "font_faces?path=media/none.ttf"),
             get("subtitles", "subtitles?path=media/words.srt"),
+            get("subtitles, together", "subtitles?path=media/together.srt"),
             get("subtitles, offset", "subtitles?path=media/words.srt&offset=1.5"),
             get("subtitles, timecode", "subtitles?path=media/script.txt&offset=00;00;01;00"),
             get("subtitles, script", "subtitles?path=media/script.txt"),

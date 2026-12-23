@@ -211,6 +211,8 @@ const I18N = {
     subtitle_editor: "Subtitle cues", no_sub_tracks: "No subtitle track yet.", new_srt: "+ New subtitle file",
     sub_readonly: "This file is shown read-only (only a SubRip file without an offset is edited here).", convert_srt: "Convert to .srt to edit",
     sub_track_pos: "Track", add_cue: "+ Cue at the playhead", new_cue_text: "New subtitle", cue_bad_time: "Subtitle {n}: its start and end must be times, and it must end after it starts. Not saved.",
+    cue_twin: "Subtitle {n} starts at this time already. Write in that one, or choose another time.", cues_seen: "The subtitle at the playhead is shown over the picture. Its letters may look a little different on the disc.",
+    cue_go: "Show this subtitle's picture", del_cue: "Delete subtitle {n}", cue_edit: "Change the words…", cue_tip: "Double-click: change the words",
     image: "Image", width: "Width", highlight_style: "Highlight", hl_frame: "Frame around it", hl_shape: "Its own pixels", hl_underline: "Line under it", hl_drawn: "A shape I draw",
     hl_auto: "Line under text, frame around a picture", hl_menu_default: "The menu's ({k})", hl_menu_theme: "The theme's ({k})",
     hl_theme_hint: "For the buttons that choose none. A picture button never gets a line under it (it gets a frame).", hl_menu_hint: "For this menu's buttons that choose none. Empty: the theme's.",
@@ -765,13 +767,12 @@ const I18N = {
     // (refusals said where they happen, and what a change takes with it; §330–§335)
     id_empty: "An ID cannot be empty.", id_chars: "An ID can have only the letters A–Z, the digits, - and _, up to 100 of them (for example {x}).", id_used: "The ID {x} is already used.",
     cm_page_format_bad: "Only {p} and {pages} can stand in braces. Kept as it was.", label_empty: "The disc's label cannot be empty. Kept as it was.",
-    confirm_del_cue: "Delete subtitle {n} ({x})?\n\nThe file is written at once; Undo does not bring it back.",
     fx_stop: "These will stop instead: {where}.", fx_playlists_gone: "These playlists are left empty and are removed: {where}.", fx_end_of: "the end of {x}", fx_title_button: "button “{button}” over title “{title}”", fx_script: "script “{id}”",
     fx_from_start: "These play one of its chapters and will play the title from its start: {where}.",
     fx_transitions: "transitions", fx_seconds: "each picture's seconds", fx_pan_zoom: "pan and zoom",
     confirm_manual: "Advancing by hand holds each picture until Next or Play, so the slideshow loses its {what}. Go on? (Edit > Undo brings them back.)",
     np_empty_hint: "A project with nothing in it yet. To start from the template chosen above, press Create from template.",
-    undone: "Undone: {what}", redone: "Redone: {what}", chg_titles: "title “{n}”", chg_menus: "menu “{n}”", chg_playlists: "playlist “{n}”", chg_disc: "the disc's settings", chg_order: "the order", chg_more: " and {n} more",
+    undone: "Undone: {what}", redone: "Redone: {what}", chg_titles: "title “{n}”", chg_menus: "menu “{n}”", chg_playlists: "playlist “{n}”", chg_subs: "the subtitles “{n}”", chg_disc: "the disc's settings", chg_order: "the order", chg_more: " and {n} more",
     why_last_button: "A menu keeps at least one button, so its last button is not deleted.", deleted_undo: "Deleted. Edit > Undo brings it back.",
     page_deleted_undo: "Deleted page {p} and the {n} object(s) on it. Edit > Undo brings them back.",
     why_chapter_near: "Not added: there is a chapter point within half a second of the playhead.", name_empty: "Type a name first.",
@@ -994,6 +995,8 @@ const I18N = {
     subtitle_editor: "字幕の編集", no_sub_tracks: "字幕トラックはまだありません。", new_srt: "＋新しい字幕ファイル",
     sub_readonly: "このファイルは表示のみです（ここで編集できるのはオフセットのない SubRip だけです）。", convert_srt: ".srt に変換して編集",
     sub_track_pos: "トラック設定", add_cue: "＋再生位置に字幕を追加", new_cue_text: "新しい字幕", cue_bad_time: "字幕 {n}：開始と終了は時刻で、終了は開始より後にしてください。保存していません。",
+    cue_twin: "字幕 {n} がすでにこの時刻から始まっています。その字幕に書き足すか、別の時刻にしてください。", cues_seen: "再生位置の字幕は、モニターの映像に重ねて表示します。文字の形は、ディスクでは少し異なることがあります。",
+    cue_go: "この字幕の場面を表示", del_cue: "字幕 {n} を削除", cue_edit: "文字を編集…", cue_tip: "ダブルクリック：文字を編集",
     image: "画像", width: "幅", highlight_style: "ハイライト", hl_frame: "周りに枠", hl_shape: "ボタン自身の形", hl_underline: "下線", hl_drawn: "描いた図形",
     hl_auto: "文字は下線、画像は枠", hl_menu_default: "メニューの設定（{k}）", hl_menu_theme: "テーマの設定（{k}）",
     hl_theme_hint: "ハイライトを選んでいないボタンに使います。画像のボタンは下線にならず枠になります。", hl_menu_hint: "このメニューでハイライトを選んでいないボタンに使います。空欄ならテーマの設定です。",
@@ -1545,13 +1548,12 @@ const I18N = {
     // (§330–§335)
     id_empty: "ID は空にできません。", id_chars: "ID に使えるのは英字 A–Z、数字、- と _ だけで、100 文字までです（たとえば {x}）。", id_used: "ID {x} はすでに使われています。",
     cm_page_format_bad: "{…} に入れられるのは {p} と {pages} だけです。元のままにしました。", label_empty: "ディスクのラベルは空にできません。元のままにしました。",
-    confirm_del_cue: "字幕 {n}（{x}）を削除しますか？\n\nファイルはすぐに書き換わり、「取り消す」では戻せません。",
     fx_stop: "次のものは「停止」に変わります：{where}。", fx_playlists_gone: "次のプレイリストは空になるため削除されます：{where}。", fx_end_of: "{x} の終了時", fx_title_button: "タイトル「{title}」の上のボタン「{button}」", fx_script: "スクリプト「{id}」",
     fx_from_start: "次のものはこのタイトルのチャプターを再生していて、タイトルの先頭から再生するように変わります：{where}。",
     fx_transitions: "切り替え効果", fx_seconds: "各画像の秒数", fx_pan_zoom: "パン・ズーム",
     confirm_manual: "手動送りでは「次へ」か「再生」まで画像を止めて見せるため、スライドショーの{what}はなくなります。続けますか？（「編集」＞「取り消す」で戻せます）",
     np_empty_hint: "何も入っていないプロジェクトを作ります。上で選んだテンプレートから作るときは「テンプレートから作成」を押してください。",
-    undone: "取り消しました：{what}", redone: "やり直しました：{what}", chg_titles: "タイトル「{n}」", chg_menus: "メニュー「{n}」", chg_playlists: "プレイリスト「{n}」", chg_disc: "ディスクの設定", chg_order: "並び順", chg_more: " ほか {n} 件",
+    undone: "取り消しました：{what}", redone: "やり直しました：{what}", chg_titles: "タイトル「{n}」", chg_menus: "メニュー「{n}」", chg_playlists: "プレイリスト「{n}」", chg_subs: "字幕「{n}」", chg_disc: "ディスクの設定", chg_order: "並び順", chg_more: " ほか {n} 件",
     why_last_button: "メニューにはボタンが 1 つ以上必要なので、最後のボタンは削除しません。", deleted_undo: "削除しました。「編集」＞「取り消す」で戻せます。",
     page_deleted_undo: "ページ {p} とその上の {n} 個のオブジェクトを削除しました。「編集」＞「取り消す」で戻せます。",
     why_chapter_near: "追加しませんでした：再生位置から 0.5 秒以内にチャプターポイントがあります。", name_empty: "先に名前を入力してください。",
@@ -1888,10 +1890,11 @@ function bindAdjust(el, find, key) {
 }
 
 // ---------------------------------------------------------------- time helpers
+// (full-width digits and colons are read as the others; an emptied field is no time, not 0; §512)
 function parseTime(v) {
   if (typeof v === "number") return v;
-  const parts = String(v).trim().split(":").map(Number);
-  return parts.reduce((acc, p) => acc * 60 + p, 0);
+  const text = String(v).normalize("NFKC").trim();
+  return text ? text.split(":").map(Number).reduce((acc, p) => acc * 60 + p, 0) : NaN;
 }
 function fmtTime(sec, ms = true) {
   // (to the millisecond first: 59.9996 s is 00:01:00.000, not 00:00:60.000)
@@ -2599,12 +2602,20 @@ function changedText(a, b) {
 }
 function stepTo(from, to, said) {
   if (!from.length) return;
+  if (from[from.length - 1][0] === "[") { stepCues(from, to, said); return; }
   const was = S.project;
   S.chOffer = null; to.push(JSON.stringify(was));
   S.project = JSON.parse(from.pop());
   S.preview = null; scheduleSave(); renderAll();
   const what = changedText(was, S.project);
   if (what) sayNote(t(said, { what }));
+}
+// (a step that wrote a subtitle file, which is beside the project: ["cues", the file, its cues before, after]; §512)
+function stepCues(from, to, said) {
+  const step = from.pop(), [, path, was, now] = JSON.parse(step);
+  to.push(step); postMenuSpec();
+  sayNote(t(said, { what: t("chg_subs", { n: path.replace(/^media\//, "") }) }));
+  writeCues(path, said === "undone" ? was : now).then(cuesWritten);
 }
 function undo() { stepTo(S.undo, S.redo, "undone"); }
 function redo() { stepTo(S.redo, S.undo, "redone"); }
@@ -2982,7 +2993,7 @@ function renderStatus() {
     ${S.transcoding ? `<span class="busy" id="st-transcode">${esc(S.transcoding.text)}${S.transcoding.elapsed != null ? ` · ${esc(jobTimes(S.transcoding))}` : ""}</span>
       ${S.transcoding.pausable || S.transcoding.paused ? `<button class="small" id="st-pause" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.paused ? "resume_job" : "pause_job")}</button>` : ""}
       <button class="small" id="st-cancel" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
-    ${S.pasteNote ? `<span id="st-paste">${esc(S.pasteNote)}</span>${S.noteUndo && S.noteUndo === S.undo.length ? ` <button class="small" id="st-undo">${esc(t("cmd_undo"))}</button>` : ""}` : ""}
+    ${S.pasteNote ? `<span id="st-paste" title="${esc(S.pasteNote)}">${esc(S.pasteNote)}</span>${S.noteUndo && S.noteUndo === S.undo.length ? ` <button class="small" id="st-undo">${esc(t("cmd_undo"))}</button>` : ""}` : ""}
     ${S.rangeNote ? `<span class="warn" id="st-range">${esc(S.rangeNote)}</span>` : ""}
     <span class="spacer"></span><span class="mono" ${seen("folder", "seen_file", "", S.dir)}>${esc(S.dir)}</span>`;
   if ($("#st-undo")) $("#st-undo").onclick = () => { S.pasteNote = null; undo(); renderStatus(); };
@@ -4328,7 +4339,7 @@ function renderTitle(m) {
   m.innerHTML = `<div class="monitor">
     <div class="monitor-screen ${zoom === "fit" ? "fit" : ""}"><div class="viewer" style="aspect-ratio:${ar.replace(":", " / ")};${zoom === "fit" ? "" : `width:${Math.round(720 * Number(zoom))}px`}"><img id="frame" alt=""><video id="player" playsinline preload="none" hidden></video>
       ${S.showSafe ? `<div class="safe-guides"><i></i><b></b></div>` : ""}
-      ${(ti.buttons || []).length ? `<div class="tbtn-layer" id="tbtn-layer"></div>` : ""}
+      ${(ti.buttons || []).length ? `<div class="tbtn-layer" id="tbtn-layer"></div>` : ""}<div class="sub-now" id="sub-now"></div>
       <span class="tc" id="tc" ${seen("time", "seen_time")}>${fmtTime(ph)}</span><span class="proxy-msg" id="proxy-msg" hidden></span></div></div>
     <div class="timeline" id="timeline">
       ${chapters.map((c, i) => `<div class="marker" data-ch="${i}" title="${esc(t("chapter_at", { n: i + 1 }))} ${fmtTime(c)}" style="left:${dur ? (c / dur) * 100 : 0}%"></div>`).join("")}
@@ -4369,15 +4380,20 @@ function renderTitle(m) {
   const img = $("#frame");
   img.onclick = () => $("#play")?.click(); img.title = t("play");       // (as any player's picture; §471)
   let pending = null, last = -1;
-  const show = (time, follow = "") => {
-    S.playhead[ti.id] = time;
-    if (!img.isConnected) return;          // (left while it played: the time is kept, another view is drawn)
-    tlPlayhead(time, follow);
+  // what stands at `time` around the picture, playing or not: the clocks, the chapter, the buttons, the subtitle (§512)
+  const mark = (time) => {
     $("#tc").textContent = fmtTime(time); $("#tc-input").value = fmtTime(time);
     titleButtonLayer(ti, time);
     const n = Math.max(1, chapters.filter((c) => c <= time + 1e-6).length), chEl = $("#mon-ch");
     if (chEl) chEl.textContent = String(n).padStart(2, "0");
     const tlTc = $("#tl-tc"); if (tlTc) tlTc.textContent = fmtTime(time);
+    showSubNow(ti, time);
+  };
+  const show = (time, follow = "") => {
+    S.playhead[ti.id] = time;
+    if (!img.isConnected) return;          // (left while it played: the time is kept, another view is drawn)
+    tlPlayhead(time, follow);
+    mark(time);
     clearTimeout(pending);
     pending = setTimeout(() => {
       if (Math.abs(time - last) < 1e-4) return;
@@ -4408,8 +4424,7 @@ function renderTitle(m) {
   video.ontimeupdate = () => {
     if (!playing || !video.isConnected) return;
     scrub.value = video.currentTime; S.playhead[ti.id] = video.currentTime; tlPlayhead(video.currentTime, "play");
-    $("#tc").textContent = fmtTime(video.currentTime); $("#tc-input").value = fmtTime(video.currentTime);
-    titleButtonLayer(ti, video.currentTime);
+    mark(video.currentTime);
   };
   video.onerror = () => { if (video.getAttribute("src")) { msg.hidden = false; msg.textContent = t("play_err"); toFrames(null); } };
   playBtn.onclick = async () => {
@@ -4440,7 +4455,13 @@ function renderTitle(m) {
   m.querySelectorAll("[data-seek]").forEach((el) => (el.onclick = () => seek(Number(el.dataset.seek))));
   m.querySelectorAll(".marker").forEach((el) => (el.onclick = () => seek(chapters[Number(el.dataset.ch)])));
   m.querySelectorAll("[data-tbar]").forEach((el) => (el.onclick = () => seek(Number(el.dataset.tbar))));
-  $("#tc-input").onchange = (e) => seek(parseTime(e.target.value));
+  // (what is no time is said, and the time stays; emptied, it comes back; §512)
+  $("#tc-input").onchange = (e) => {
+    const x = parseTime(e.target.value);
+    if (Number.isFinite(x)) { seek(x); return; }
+    if (e.target.value.trim()) alert(t("trim_bad_time"));
+    e.target.value = fmtTime(S.playhead[ti.id] || 0);
+  };
   // (typed and entered: the keys are the timeline's again, as ＊ for a chapter there; §470)
   $("#tc-input").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) e.target.blur(); };
   $("#mon-prev").onclick = () => jumpChapter(-1);
@@ -5201,61 +5222,115 @@ function bindTrim(m, ti, now) {
 }
 
 // ---------------------------------------------------------------- subtitle editor
+// Two cues that start within this are one image on the disc: the engine's reader joins them (§512)
+const CUE_ONE = 0.04;
+// A subtitle file is written at once: the changes one after the other, in the order they were made
+function writeCues(path, cues) {
+  const dir = S.dir;
+  return (S.cuesSaving = (S.cuesSaving || Promise.resolve()).then(async () => {
+    if (S.dir !== dir) return false;                    // (another project was opened)
+    try { await api("/api/subtitles?" + new URLSearchParams({ path }), { method: "PUT", body: { cues } }); return true; }
+    catch (e) { alert(errText(e)); return false; }
+  }));
+}
+// the list and the timeline show what was written
+function cuesWritten() { S.subRedraw?.(); renderTimeline(); }
+// The words at the playhead over the Monitor's picture: the track chosen in the editor, with its
+// place, colour and about its size; the disc's own drawing is made with its font (§512)
+function showSubNow(ti, time) {
+  const el = $("#sub-now"), now = S.cuesNow?.id === ti.id ? S.cuesNow : null, s = now && (ti.subtitles || [])[now.k];
+  if (!el) return;
+  const c = s && now.cues.find((x) => time >= x.start && time < x.end);
+  el.textContent = c && !c.image ? c.text : "";
+  if (!c) return;
+  const st = { ...P().disc.subtitle_style, ...s.style }, pal = P().disc.standard === "PAL", H = discH(), k = el.parentElement.clientHeight / H;
+  const size = st.size ?? (pal ? 36 : 30), edge = `${((st.margin ?? (pal ? 43 : 36)) / H) * 100}%`, up = (c.position || s.position) === "top";
+  const w = (st.outline_width ?? 3) * k, o = st.outline || "#000000";
+  Object.assign(el.style, { top: up ? edge : "auto", bottom: up ? "auto" : edge, textAlign: st.align || "center", color: c.color || s.color || st.color || "#FFFFFF",
+    fontSize: `${size * k}px`, lineHeight: st.line_spacing || 1.25, padding: `0 ${/left|right/.test(st.align) ? (st.margin ?? (pal ? 43 : 36)) * k : 0}px`,
+    textShadow: w ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].map(([x, y]) => `${x * w}px ${y * w}px 0 ${o}`).join(", ") : "none" });
+  // (a line too long is drawn smaller on the disc, not broken)
+  if (el.scrollWidth > el.clientWidth) el.style.fontSize = `${size * k * el.clientWidth / el.scrollWidth}px`;
+}
+// from a subtitle in the timeline to its words in the list, whichever title and track the Monitor shows
+function openCue(id, k, at) {
+  S.subTrack = k; S.cueNext = { id, k, at };
+  if (S.sel.view === "title" && S.sel.id === id && $("#sub-editor")) S.subRedraw?.(); else select("title", id);
+}
 async function renderSubEditor(ti, playhead, seek) {
   const box = $("#sub-editor");
   if (!box) return;
+  const turn = S.subTurn = {};
+  S.subRedraw = () => renderSubEditor(ti, playhead, seek);
   const tracks = ti.subtitles || [];
   S.subTrack = Math.min(S.subTrack || 0, Math.max(0, tracks.length - 1));
   const head = `<h3>${t("subtitle_editor")}</h3>
     <div class="row">${tracks.length ? selectHtml("subtrack", tracks.map((x, i) => [String(i), `${i + 1}: ${x.file.replace(/^media\//, "")}${x.lang ? " (" + x.lang + ")" : ""}`]), String(S.subTrack), 'id="sub-track"') : `<span class="hint">${esc(t("no_sub_tracks"))}</span>`}
       <button class="small shrink" id="sub-new">${t("new_srt")}</button></div>`;
-  if (!tracks.length) { box.innerHTML = head; bindNew(); return; }
+  if (!tracks.length) { S.cuesNow = null; box.innerHTML = head; bindNew(); return; }
   const path = tracks[S.subTrack].file, offset = tracks[S.subTrack].offset ?? "";
-  let data, failed;
-  try { data = await api("/api/subtitles?" + new URLSearchParams({ path, offset })); }
-  catch (e) { failed = e; }
+  let data, failed, saving;
+  // (read after what is being written, and again when a change came in meanwhile)
+  do {
+    await (saving = S.cuesSaving); failed = null;
+    try { data = await api("/api/subtitles?" + new URLSearchParams({ path, offset })); }
+    catch (e) { failed = e; }
+  } while (saving !== S.cuesSaving);
   // (the page may have been drawn again while the cues were read: a
   // chapter's name changed, say. This editor's box is then gone and the
   // new one is filled by its own call; DECISIONS §197)
-  if (!box.isConnected) return;
-  if (failed) { box.innerHTML = head + `<div class="hint">${esc(errText(failed))}</div>`; bindNew(); return; }
-  const cues = data.cues;
-  box.innerHTML = head + (data.editable ? "" : `<div class="hint">${esc(t("sub_readonly"))} <button class="small" id="sub-convert">${t("convert_srt")}</button></div>`) +
+  if (!box.isConnected || S.subTurn !== turn) return;
+  // (what is being typed is not taken away: drawn once that field is left; a field only gone to stays in use; §512)
+  const a = document.activeElement, on = a?.dataset.f && box.contains(a) ? a : null;
+  if (on && !untyped(on)) { on.addEventListener("blur", () => setTimeout(() => S.subRedraw?.(), 0), { once: true }); return; }
+  const onCue = on && box.cues?.[Number(on.closest("tr").dataset.cue)], caret = on && [on.selectionStart, on.selectionEnd];
+  if (failed) { S.cuesNow = null; box.innerHTML = head + `<div class="hint">${esc(errText(failed))}</div>`; bindNew(); return; }
+  const cues = box.cues = data.cues;
+  S.cuesNow = { id: ti.id, k: S.subTrack, cues }; showSubNow(ti, playhead());
+  box.innerHTML = head + `<div class="hint" id="sub-seen">${esc(t("cues_seen"))}</div>` + (data.editable ? "" : `<div class="hint">${esc(t("sub_readonly"))} <button class="small" id="sub-convert">${t("convert_srt")}</button></div>`) +
     `<table class="cues"><tbody>${cues.map((c, i) => `<tr data-cue="${i}">
       <td><input class="mono" data-f="start" value="${fmtTime(c.start)}" ${data.editable ? "" : "disabled"}></td>
       <td><input class="mono" data-f="end" value="${fmtTime(c.end)}" ${data.editable ? "" : "disabled"}></td>
       <td style="width:100%"><textarea data-f="text" rows="${Math.max(1, c.text.split("\n").length)}" ${data.editable ? "" : "disabled"}>${esc(c.image ? "▣ " + c.image.split("/").pop() : c.text)}</textarea></td>
       <td>${selectHtml("pos", [["", t("sub_track_pos")], ["top", t("sub_top")], ["bottom", t("sub_bottom")]], c.position || "", `data-f="position" ${data.editable ? "" : "disabled"}`)}</td>
-      <td><button class="small" data-go="${i}" title="${esc(t("playhead"))}">▶</button>${data.editable ? `<button class="small danger" data-delcue="${i}">✕</button>` : ""}</td></tr>`).join("")}</tbody></table>
+      <td><button class="small" data-go="${i}" title="${esc(t("cue_go"))}">▶</button>${data.editable ? `<button class="small danger" data-delcue="${i}" title="${esc(t("del_cue", { n: i + 1 }))}">✕</button>` : ""}</td></tr>`).join("")}</tbody></table>
     ${data.editable ? `<button class="small" id="sub-add">${t("add_cue")}</button>` : ""}`;
-  const save = async (list, inp) => {
-    // (a time that is not a time, or a cue ending before it starts, is not
-    // saved: said under the field, which keeps what was typed to be put
-    // right, the file left as it was; §330)
-    const bad = list.findIndex((c) => !(Number.isFinite(c.start) && Number.isFinite(c.end) && c.end > c.start && c.start >= 0));
-    if (bad >= 0) {
-      if (inp) { refuseField(inp, t("cue_bad_time", { n: bad + 1 })); inp.focus(); return; }
-      alert(t("cue_bad_time", { n: bad + 1 }));
-    } else {
-      try { await api("/api/subtitles?" + new URLSearchParams({ path }), { method: "PUT", body: { cues: list } }); }
-      catch (e) { alert(errText(e)); }
-    }
-    renderSubEditor(ti, playhead, seek);
+  const cueField = (k, f) => box.querySelector(`tr[data-cue="${k}"] [data-f="${f}"]`), cueAt = (x) => cues.findIndex((c) => Math.abs(c.start - x) < CUE_ONE);
+  // the file written, and a step of Undo, as every other change on the page (§512)
+  let before = JSON.stringify(cues);
+  const save = async () => {
+    const now = JSON.stringify(cues), step = `["cues",${JSON.stringify(path)},${before},${now}]`;
+    before = now;
+    S.undo.push(step); if (S.undo.length > 200) S.undo.shift();
+    S.redo = []; S.chOffer = null; postMenuSpec();
+    if (!(await writeCues(path, JSON.parse(now)))) { const k = S.undo.lastIndexOf(step); if (k >= 0) S.undo.splice(k, 1); }
+    cuesWritten();
   };
-  box.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => seek(cues[Number(b.dataset.go)].start)));
+  const dropCue = (k) => { cues.splice(k, 1); save(); sayNote(t("deleted_undo", { n: 1 }), true); };
+  // (the picture too, which the list leaves out of sight in a small window)
+  box.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { seek(cues[Number(b.dataset.go)].start); $("#main .viewer")?.scrollIntoView({ block: "nearest" }); }));
   if (data.editable) {
     box.querySelectorAll("tr[data-cue]").forEach((row) => row.querySelectorAll("[data-f]").forEach((inp) => (inp.onchange = () => {
-      const c = cues[Number(row.dataset.cue)], f = inp.dataset.f;
-      if (f === "start" || f === "end") c[f] = parseTime(inp.value); else c[f] = inp.value || null;
-      save(cues, inp);
+      const k = Number(row.dataset.cue), c = cues[k], f = inp.dataset.f, was = c[f];
+      c[f] = f === "start" || f === "end" ? parseTime(inp.value) : inp.value || null;
+      if (f === "text" && !inp.value.trim()) { inp.defaultValue = inp.value; dropCue(k); return; }     // (no words, no subtitle)
+      // (a time that is not a time, a cue ending before it starts, or one starting where
+      // another does, is not taken: said under the field, which keeps what was typed to be
+      // put right, the file left as it was; §330)
+      const twin = cues.findIndex((x, i) => i !== k && Math.abs(x.start - c.start) < CUE_ONE);
+      const why = !(c.start >= 0 && c.end - c.start >= CUE_ONE && Number.isFinite(c.end)) ? t("cue_bad_time", { n: k + 1 }) : f === "start" && twin >= 0 ? t("cue_twin", { n: twin + 1 }) : null;
+      if (why) { c[f] = was; refuseField(inp, why); inp.focus(); return; }
+      inp.defaultValue = inp.value; save();
     })));
-    // (the file is written at once, outside Undo: asked first; §330)
-    box.querySelectorAll("[data-delcue]").forEach((b) => (b.onclick = () => {
-      const k = Number(b.dataset.delcue);
-      if (!confirm(t("confirm_del_cue", { n: k + 1, x: (cues[k].text || "").split("\n")[0] }))) return;
-      cues.splice(k, 1); save(cues);
-    }));
-    $("#sub-add", box).onclick = () => { const st = playhead(); cues.push({ start: st, end: st + 2, text: t("new_cue_text") }); save(cues); };
+    // (Undo brings it back, so it is not asked; the second press of a double click would take the next one)
+    box.querySelectorAll("[data-delcue]").forEach((b) => (b.onclick = (e) => { if (e.detail < 2) dropCue(Number(b.dataset.delcue)); }));
+    $("#sub-add", box).onclick = () => {
+      const st = playhead(), k = cueAt(st);
+      // (one starts here already: its words are the place to write, and that is said)
+      if (k >= 0) { const f = cueField(k, "text"); f.focus(); refuseField(f, t("cue_twin", { n: k + 1 })); return; }
+      cues.push({ start: st, end: st + 2, text: t("new_cue_text") });
+      S.cueNext = { id: ti.id, k: S.subTrack, at: st, typed: true }; save();
+    };
   } else {
     $("#sub-convert", box).onclick = async () => {
       // (to a file of its own when the name is taken, never over the file
@@ -5274,6 +5349,14 @@ async function renderSubEditor(ti, playhead, seek) {
   }
   $("#sub-track", box).onchange = (e) => { S.subTrack = Number(e.target.value); renderSubEditor(ti, playhead, seek); };
   bindNew();
+  const next = S.cueNext, f = onCue && cueField(cueAt(onCue.start), on.dataset.f);
+  if (next?.id === ti.id && next.k === S.subTrack) {
+    S.cueNext = null;
+    const row = cueField(cueAt(next.at), "text")?.closest("tr");
+    row?.scrollIntoView({ block: "nearest" }); row?.classList.add("flash");
+    row?.querySelector("textarea:not(:disabled)")?.focus({ preventScroll: true });
+    if (next.typed) row?.querySelector("textarea").select();       // (a new one's words are typed over)
+  } else if (f) { f.focus({ preventScroll: true }); if (caret[0] != null) f.setSelectionRange(...caret); }
   function bindNew() {
     $("#sub-new", box).onclick = async () => {
       const used = new Set(S.media.map((x) => x.path));
@@ -9891,8 +9974,11 @@ async function renderTimeline() {
     try { data = await api("/api/subtitles?" + new URLSearchParams({ path: s.file, offset: s.offset ?? "" })); } catch (e) { return; }
     const host = box.querySelector(`[data-subk="${k}"]`);
     if (!host) return;
-    host.outerHTML = data.cues.map((c) => `<div class="tl-clip sub" data-cue="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, (c.end - c.start) * pps)}px" title="${esc(c.image || c.text)}">${c.image ? "▣ " + esc(c.image.split("/").pop()) : esc(c.text.split("\n")[0])}</div>`).join("");
-    box.querySelectorAll(".tl-clip.sub").forEach((c) => (c.onclick = () => seek(Number(c.dataset.cue))));
+    host.outerHTML = data.cues.map((c) => `<div class="tl-clip sub" data-cue="${c.start}" data-cuetrack="${k}" style="left:${c.start * pps}px;width:${Math.max(3, (c.end - c.start) * pps)}px" title="${esc(`${c.image || c.text}\n${t("cue_tip")}`)}">${c.image ? "▣ " + esc(c.image.split("/").pop()) : esc(c.text.split("\n")[0])}</div>`).join("");
+    box.querySelectorAll(".tl-clip.sub").forEach((c) => {
+      c.onclick = () => seek(Number(c.dataset.cue));
+      c.ondblclick = () => openCue(ti.id, Number(c.dataset.cuetrack), Number(c.dataset.cue));      // (its words, under the picture; §512)
+    });
   });
 }
 
@@ -14138,6 +14224,8 @@ function stageMenu(el) {
 function contextItems(target) {
   const chapter = chapterAt(target);
   if (chapter) return chapter;
+  const cue = target.closest(".tl-clip.sub");
+  if (cue) return [{ label: t("cue_edit"), run: () => openCue(seenTitle(), Number(cue.dataset.cuetrack), Number(cue.dataset.cue)) }];
   const gen = target.closest(".stage.gen") && generatedMenus().find((g) => g.id === S.sel.id);
   if (gen) return [{ label: t("ctx_background"), run: chapterMenuBack }, ...autoMenuActions(gen.title)];
   const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), pic = target.closest(".stage .thumb-pv, .stage .hl-area"), el = pic ? { dataset: { kind: "button", i: pic.dataset.thumb ?? pic.dataset.hl } } : target.closest(".stage .el[data-kind]");
@@ -14267,12 +14355,15 @@ $("#modal").addEventListener("keydown", (e) => {
   if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
   else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
 });
+// a field with nothing typed into it (or a slider, a tick, a list) has nothing of its own to take
+// back: Undo there is the project's last step, as beside it (the Mac app's Edit > Undo asks too; §512)
+const untyped = window.oncemoreUntyped = (a) => a?.tagName === "SELECT" || (/^(INPUT|TEXTAREA)$/.test(a?.tagName) && (/^(range|checkbox|radio|color)$/.test(a.type) || a.value === a.defaultValue));
 window.addEventListener("keydown", (e) => {
   // (Enter or Esc while an input method composes: the composition's, not the app's)
   if (imeComposing(e)) return;
   const inField = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
   if (e.key === "Escape") { closeModal(); closePopups(); }
-  if (inField || !$("#modal").hidden && e.key !== "?") return;
+  if (inField && !(modKey(e) && e.key.toLowerCase() === "z" && untyped(document.activeElement)) || !$("#modal").hidden && e.key !== "?") return;
   if (document.activeElement?.closest?.("#sim-screen")) return;     // the simulator's remote keys
   // (Esc puts a tool down, as its words on the stage say; §484)
   if (e.key === "Escape" && P() && S.sel.view === "menu" && (S.tool || "select") !== "select") { setTool("select"); return; }
