@@ -213,7 +213,7 @@ class AsItIsPage(Case):
     def test_the_chapters_of_a_picture_used_as_it_is(self):
         """They can start elsewhere: said under the choice and where they are set, and that leads to the choice."""
         d = self.project(transcode="auto", chapters=["0", "2.5"])
-        for lang, said in (("en-US", "its chapters may start up to a second from where they are set"), ("ja-JP", "設定した時刻から最大 1 秒ずれる")):
+        for lang, said in (("en-US", "its chapters may start up to half a second from where they are set"), ("ja-JP", "設定した時刻から最大 0.5 秒ずれる")):
             with self.subTest(lang), self.page(self.serve(d), lang=lang) as pg:
                 pg.evaluate("select('title','a')")
                 self.says(pg, said)
@@ -226,15 +226,31 @@ class AsItIsPage(Case):
                 self.says(pg, said, "#ch-moves")
                 # without a chapter there is nothing to say
                 pg.evaluate("commit((p) => { delete p.titles[0].chapters; })")
-                pg.wait_for_function("() => !document.querySelector('#ch-moves').textContent && !document.querySelector('#ti-enc-said').textContent.includes('1 秒') && !document.querySelector('#ti-enc-said').textContent.includes('a second')")
+                pg.wait_for_function("() => !document.querySelector('#ch-moves').textContent && !document.querySelector('#ti-enc-said').textContent.includes('0.5 秒') && !document.querySelector('#ti-enc-said').textContent.includes('a second')")
                 pg.evaluate("undo()")
                 self.saved(pg)
                 # the check says it in the page's language
                 pg.evaluate("select('build')")
                 pg.locator("#btn-check").click()
                 pg.locator("#modal-body .issues").wait_for()
-                self.assertTrue([x for x in pg.locator("#modal-body .issues li").all_inner_texts() if {"en-US": "up to a second from where they are set", "ja-JP": said}[lang] in x])
+                self.assertTrue([x for x in pg.locator("#modal-body .issues li").all_inner_texts() if {"en-US": "up to half a second from where they are set", "ja-JP": said}[lang] in x])
                 pg.keyboard.press("Escape")
+
+    def test_the_build_does_not_call_it_an_encode(self):
+        """The step of a title that goes on as it is, beside one that is encoded: as its Properties and the list said. The second build has both from the first."""
+        d = self.project(transcode="auto")
+        p = self.read(d)
+        p["titles"] = p["titles"][:2]
+        self.write(d, p)
+        for lang, copied, encoded in (("en-US", "Copying title “a” as it is", "Encoding title “b”"), ("ja-JP", "タイトル「a」をそのままコピー", "タイトル「b」をエンコード")):
+            with self.subTest(lang), self.page(self.serve(d), lang=lang) as pg:
+                pg.evaluate("select('build')")
+                pg.locator("input[name=kind][value=folder]").check()
+                pg.locator("#start").click()
+                pg.wait_for_function("() => S.job && S.job.done", timeout=180_000)
+                self.assertTrue(pg.evaluate("S.job.ok"), pg.evaluate("S.jobEvents.filter((e) => e.event === 'error')"))
+                steps = pg.locator(".steps li .label > span:first-child").all_inner_texts()
+                self.assertEqual([x for x in steps if "“" in x or "「" in x], [encoded, copied])
 
     def test_what_does_not_fit_is_said_in_words_this_page_has(self):
         """Titles used as they are that are more than the disc: the way out is the choice, not the tick that 1.6 had."""

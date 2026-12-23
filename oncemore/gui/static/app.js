@@ -805,9 +805,10 @@ const I18N = {
     au_kind: "this kind of disc or file always has a picture of its own", au_hdr: "it is HDR, and the disc is not", au_rate: "how much data it has a second could not be read",
     au_headers: "it goes on a Blu-ray as 1080i, which the file does not say (Use it as it is changes that, and leaves the picture)", au_sound: "with this sound it is more than a player reads",
     au_captions: "a film's captions are written as it is encoded", au_room: "as it is, there would be too little room for the others",
-    enc_moves: "A picture used as it is can only be entered at certain points, so its chapters may start up to a second from where they are set. “Encode it” has them exactly there.",
-    warn_chapters_move: "“{title}” goes on the disc as it is, so its chapters may start up to a second from where they are set. “Encode it” under “How the picture goes on the disc” has them exactly there.",
-    warn_chapters_move_n: "{n} titles (“{title}” and others) go on the disc as they are, so their chapters may start up to a second from where they are set. “Encode it” under “How the picture goes on the disc” has them exactly there.",
+    enc_moves: "A picture used as it is can only start playing at certain points, so its chapters may start up to half a second from where they are set. “Encode it” has them exactly there.",
+    warn_chapters_move: "“{title}” goes on the disc as it is, so its chapters may start up to half a second from where they are set. “Encode it” under “How the picture goes on the disc” has them exactly there.",
+    warn_chapters_move_n: "{n} titles (“{title}” and others) go on the disc as they are, so their chapters may start up to half a second from where they are set. “Encode it” under “How the picture goes on the disc” has them exactly there.",
+    step_encode_copy: "Copying title “{i}” as it is",
     gd_as_it_is: "Put a finished Blu-ray or DVD video on the disc as it is",
     // 2.0 avchd
     // 2.0 uhd
@@ -1606,9 +1607,10 @@ const I18N = {
     au_kind: "この種類のディスクやファイルでは、映像をいつも作り直します", au_hdr: "HDR の映像です（ディスクは SDR）", au_rate: "1 秒あたりのデータ量を読み取れません",
     au_headers: "Blu-ray では 1080i として入れる映像ですが、ファイルの記録が違います（「そのまま入れる」を選ぶと、映像は変えずに記録だけ直します）", au_sound: "この音声と合わせると、プレーヤーが読み取れる量を超えます",
     au_captions: "映画の字幕データは、エンコードしながら書き込みます", au_room: "そのまま入れると、ほかのタイトルの容量が足りなくなります",
-    enc_moves: "映像をそのまま入れるため、チャプターの始まりが、設定した時刻から最大 1 秒ずれることがあります。ずらしたくないときは「エンコードする」を選びます。",
-    warn_chapters_move: "「{title}」は映像をそのまま入れるため、チャプターの始まりが、設定した時刻から最大 1 秒ずれることがあります。ずらしたくないときは、「映像の入れ方」で「エンコードする」を選びます。",
-    warn_chapters_move_n: "「{title}」など {n} 個のタイトルは映像をそのまま入れるため、チャプターの始まりが、設定した時刻から最大 1 秒ずれることがあります。ずらしたくないときは、「映像の入れ方」で「エンコードする」を選びます。",
+    enc_moves: "映像をそのまま入れるため、チャプターの始まりが、設定した時刻から最大 0.5 秒ずれることがあります。ずらしたくないときは「エンコードする」を選びます。",
+    warn_chapters_move: "「{title}」は映像をそのまま入れるため、チャプターの始まりが、設定した時刻から最大 0.5 秒ずれることがあります。ずらしたくないときは、「映像の入れ方」で「エンコードする」を選びます。",
+    warn_chapters_move_n: "「{title}」など {n} 個のタイトルは映像をそのまま入れるため、チャプターの始まりが、設定した時刻から最大 0.5 秒ずれることがあります。ずらしたくないときは、「映像の入れ方」で「エンコードする」を選びます。",
+    step_encode_copy: "タイトル「{i}」をそのままコピー",
     gd_as_it_is: "完成した Blu-ray・DVD 用の映像を、そのままディスクに入れる",
     // 2.0 avchd
     // 2.0 uhd
@@ -9088,7 +9090,7 @@ function renderBuild(m, jobOnly = false) {
     const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
     // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
     const item = s.item == null ? "" : s.step === "encode" || s.step === "fit" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
-    const label = s.step === "fit" && s.item == null ? fitStepText(s) : I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
+    const label = s.step === "fit" && s.item == null ? fitStepText(s) : I18N.en[stepKey(s)] ? t(stepKey(s), { i: item }) : s.message;
     // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
     const more = !done && !failed && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
     return `<li${failed ? ' class="step-failed"' : ""}><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${failed ? "✕" : done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
@@ -9383,7 +9385,7 @@ function queueHtml() {
     const w = waiting.indexOf(e);
     let status = esc(t("queue_" + e.state)), tools = "";
     if (e.state === "running") {
-      const step = e.step ? (I18N.en["step_" + e.step.step] ? t("step_" + e.step.step, { i: e.step.item ?? "" }) : e.step.message) : "";
+      const step = e.step ? (I18N.en[stepKey(e.step)] ? t(stepKey(e.step), { i: e.step.item ?? "" }) : e.step.message) : "";
       status += ` · ${esc(step)}${e.fraction != null ? ` ${Math.round(e.fraction * 100)}%` : ""}${e.elapsed != null ? ` · ${esc(jobTimes(e))}` : ""}`;
       tools = `<button class="small" data-q-cancel="${esc(e.id)}" ${e.cancelling ? "disabled" : ""}>${t(e.cancelling ? "cancelling" : "cancel_job")}</button>`;
     } else if (e.state === "waiting") {
@@ -10156,6 +10158,8 @@ const goesAsItIs = (ti) => is2() && !!(ti.transcode === false ? S.encPlan?.as_it
 // (the list of titles: one that goes on as it is; undefined: what its status says)
 const encSaid = (ti) => (goesAsItIs(ti)
   ? `<span ${seen("encoding", "enc_goto", `data-id="${esc(ti.id)}"`, t("enc_status_long"))}>${esc(t("enc_status"))}</span>` : undefined);
+// (the step that takes its picture is not called an encode)
+const stepKey = (s) => "step_" + s.step + (s.step === "encode" && /\bpicture copied\b/.test(s.message || "") ? "_copy" : "");
 // (its chapters are where the picture lets them be: said where they are set too, and leads to the choice)
 const encMoves = (ti) => chapterEntries(ti).some((c) => c.time > 0);
 const encMovesHtml = (ti) => (goesAsItIs(ti) && encMoves(ti) ? `<span ${seen("encoding", "enc_goto", `data-id="${esc(ti.id)}"`)}>${esc(t("enc_moves"))}</span>` : "");

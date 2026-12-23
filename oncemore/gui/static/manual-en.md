@@ -920,9 +920,9 @@ choice, and the line below it says what happens and why:
 
 **Use for other titles…** beside it gives the choice to any others at once. In
 the list of titles, *As it is* leads to the same choice. The chapters
-of a picture used as it is start at its own key frames, up to a second from
-where they are set (a line under the choice and one over the title's chapters
-say so); **Encode it** puts them exactly there. A title from an older
+of a picture used as it is start at its own key frames, up to half a second
+from where they are set (a line under the choice and one over the title's
+chapters say so); **Encode it** puts them exactly there. A title from an older
 project is encoded until you choose.
 
 What to export (the names are DaVinci Resolve's):
@@ -1162,6 +1162,14 @@ shows how one menu will look. See [Project Preview](#preview).
 Yes. Drag its mark on the Timeline. Its name and the buttons that play it go
 with it. The first chapter always stays at the start. See
 [Chapters](#chapters).
+
+**A chapter starts a little before or after where I set it. Why?**
+
+The title's video goes on the disc as it is, and such a video can only start
+playing at certain points, up to half a second from where the chapter is set.
+To have it exactly there, choose **Encode it** under
+**How the picture goes on the disc** in the title's properties. See
+[Without encoding again](#bd-copy).
 
 **Can I rename a chapter after I made the menu?**
 

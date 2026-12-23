@@ -4,8 +4,12 @@ import os
 import shutil
 import unittest
 
+from oncemore import discread
+
+from . import bluray_sim
 from .engine20 import Case
 
+LIBBLURAY = bluray_sim.load_library()
 # an editor's Blu-ray video: H.264 High 4.1, a key frame every second
 BD = ("-c:v", "libx264", "-preset", "ultrafast", "-profile:v", "high", "-level", "4.1", "-bf", "2", "-g", "24", "-keyint_min", "24",
       "-sc_threshold", "0", "-pix_fmt", "yuv420p", "-c:a", "aac")
@@ -108,6 +112,19 @@ class Auto(Case):
         self.write(d, p)
         self.assertEqual(self.settings(d), {"t1": (False, "video"), "t2": (True, None), "t3": (False, "video")})
 
+    def test_the_step_says_that_the_picture_is_copied(self):
+        """Of a DVD's title too, in the build and in Transcode now; before, both gave a rate and a number of passes."""
+        d = self.project([("dvd.mpg", {"transcode": "auto"}), ("dvd.mpg", {})], "dvd")
+        build = ("build", d, "-o", os.path.join(d, "out"))
+        for args, copied, encoded in ((("transcode", d), "Transcoding title 't1' (4.0s, picture copied)", " Mbit/s)"),
+                                      (("transcode", d), "Title 't1' already transcoded, picture copied", "'t2' already transcoded"),
+                                      (build, "Title 't1' unchanged (cached), picture copied", "'t2' unchanged (cached)"),
+                                      ((*build, "--no-cache"), "Encoding title 't1' (4.0s, picture copied)", " Mbit/s, 2-pass)")):
+            with self.subTest(copied):
+                steps = [e["message"] for e in self.events(*args) if e.get("event") == "step" and e.get("step") == "encode"]
+                self.assertEqual(steps[0], copied)
+                self.assertTrue(steps[1].endswith(encoded), steps)
+
     def test_the_room_of_the_disc(self):
         """From the lowest rate up, as long as the others keep their rate."""
         titles = [("fast.mp4", {"transcode": "auto"}), ("good.mp4", {"transcode": "auto"}), ("long.mp4", {})]
@@ -175,6 +192,31 @@ class Auto(Case):
             t.pop("chapters", None)
         self.write(d, p)
         self.assertEqual(told(), [])
+
+    def moved(self, titles, chapters, format):
+        """How far each chapter of the made disc is from where it was set, the first ones left out; what is said of it."""
+        d = self.project([(f, {"transcode": t, "chapters": c}) for (f, t), c in zip(titles, chapters)], format)
+        said = self.events("build", d, "-o", os.path.join(d, "out"), "--format", format)
+        self.assertIn("up to half a second from where they are set", " ".join(str(e.get("message", "")) for e in said))
+        if format == "dvd":
+            got = [t["chapters"] for t in discread.read_disc(os.path.join(d, "out", "VIDEO_TS"))]
+        else:
+            with bluray_sim.Disc(LIBBLURAY, os.path.join(d, "out")) as disc:
+                got = [disc.playlist(n + 1)["chapters"] for n in range(len(titles))]
+        self.assertEqual([len(x) for x in got], [len(x) for x in chapters], got)
+        return [[at - float(c) for at, c in zip(x, y)][1:] for x, y in zip(got, chapters)]
+
+    @unittest.skipUnless(LIBBLURAY, "libbluray not installed")
+    def test_they_move_by_half_a_second_at_most(self):
+        """Read back from the disc: each at the nearest key frame, after it or before it; encoded, it is where it was set."""
+        late, early = ["0", "0.55", "1.55", "2.55"], ["0", "1.45", "2.45", "3.45"]
+        moved = self.moved([("good.mp4", "auto"), ("good.mp4", "auto"), ("good.mp4", True)], [late, early, late], "bluray")
+        for x, low, high in zip(moved, (.4, -.501, -.042), (.501, -.4, .042)):
+            self.assertTrue(all(low <= m <= high for m in x), (x, low, high))
+
+    def test_they_move_less_on_a_dvd(self):
+        moved = self.moved([("dvd.mpg", "auto")], [["0", "0.85", "1.5", "2.1"]], "dvd")[0]
+        self.assertTrue(all(.2 <= abs(m) <= .31 for m in moved), moved)
 
     def test_the_app_asks_of_one_title(self):
         d = self.project([("good.mp4", {"transcode": "auto"}), ("long.mp4", {}), ("dvd.mpg", {}), (None, {"clips": [{"source": "good.mp4"}]})])

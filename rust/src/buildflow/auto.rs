@@ -56,6 +56,24 @@ pub fn also(t: &Title) -> Vec<String> {
     SETTINGS.iter().filter(|x| (x.has)(t)).map(|x| x.said.to_string()).collect()
 }
 
+/// What a step of a DVD says of a title's picture: how it is encoded, or that it is copied, as a Blu-ray's does (the page
+/// has a name of its own for that step)
+pub(super) fn how(t: &Title, bps: f64, passes: &str) -> String {
+    match kept(!t.transcode.truthy()) {
+        "" => format!("{} Mbit/s{passes}", fixed(bps / 1e6, 2)),
+        copied => copied[2..].into(),
+    }
+}
+
+/// The same after "unchanged (cached)", of a title made before
+pub(super) fn kept(copied: bool) -> &'static str {
+    if copied && !crate::contract::as_1_6() {
+        ", picture copied"
+    } else {
+        ""
+    }
+}
+
 /// What else is on the disc: with less than this for each second of the titles that are encoded, one that could go on
 /// as it is is encoded too
 fn floor(p: &Project, bd: bool) -> f64 {
@@ -116,7 +134,7 @@ pub(super) fn moved_chapters(p: &Project) -> Option<(String, Json)> {
     let first = names.first()?.clone();
     let n = names.len() as i64;
     let w = format!(
-        "{n} title(s) go on the disc as they are ({first}{}), so their chapters start at the picture's own key frames, up to a second from where they are set; choose Encode it (transcode: true) to have them exactly there",
+        "{n} title(s) go on the disc as they are ({first}{}), so their chapters start at the picture's own key frames, up to half a second from where they are set; choose Encode it (transcode: true) to have them exactly there",
         if n > 1 { ", ..." } else { "" }
     );
     let params = obj(vec![("n", int(n)), ("title", Json::Str(first))]);

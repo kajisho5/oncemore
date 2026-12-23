@@ -3322,7 +3322,7 @@ impl<'e> Build<'e> {
                 }
                 let key = self.title_cache_key(p, &v, &info, &bps, fast)?;
                 if self.cache_get(cache.as_deref(), &key, &out)? {
-                    self.step("encode", format!("Title '{}' unchanged (cached)", v.id), Some(&t.id))?;
+                    self.step("encode", format!("Title '{}' unchanged (cached){}", v.id, auto::kept(!v.transcode.truthy())), Some(&t.id))?;
                 } else {
                     let d = match info.get("duration") {
                         Some(d) => d.f(),
@@ -3331,11 +3331,10 @@ impl<'e> Build<'e> {
                     self.step(
                         "encode",
                         format!(
-                            "Encoding title '{}' ({}s, {} Mbit/s, {})",
+                            "Encoding title '{}' ({}s, {})",
                             v.id,
                             fixed(d, 1),
-                            fixed(bps.f() / 1e6, 2),
-                            if fast { "1-pass" } else { "2-pass" }
+                            auto::how(&v, bps.f(), if fast { ", 1-pass" } else { ", 2-pass" })
                         ),
                         Some(&t.id),
                     )?;
@@ -3698,7 +3697,7 @@ impl<'e> Build<'e> {
                 let entry = join(&cache, &format!("{key}.mpg"));
                 if pyos::isfile(&entry) {
                     self.job_use(&entry);
-                    self.step("encode", format!("Title '{}' already transcoded", t.id), Some(&t.id))?;
+                    self.step("encode", format!("Title '{}' already transcoded{}", t.id, auto::kept(!t.transcode.truthy())), Some(&t.id))?;
                     json_set_pair(&mut done, &t.id, s("cached"));
                     continue;
                 }
@@ -3708,7 +3707,7 @@ impl<'e> Build<'e> {
                 };
                 self.step(
                     "encode",
-                    format!("Transcoding title '{}' ({}s, {} Mbit/s)", t.id, fixed(d, 1), fixed(bps.f() / 1e6, 2)),
+                    format!("Transcoding title '{}' ({}s, {})", t.id, fixed(d, 1), auto::how(&t, bps.f(), "")),
                     Some(&t.id),
                 )?;
                 let out = join(&work, &format!("{}.mpg", t.id));

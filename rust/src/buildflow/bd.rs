@@ -337,7 +337,7 @@ impl<'e> Build<'e> {
         }
         if self.cache_get(r.cache, &key, out)? {
             let how = if r.ahead { "already transcoded" } else { "unchanged (cached)" };
-            self.step("encode", format!("Title '{}' {how}", t.id), Some(&item))?;
+            self.step("encode", format!("Title '{}' {how}{}", t.id, auto::kept(t.bd_copy)), Some(&item))?;
             self.bd_note_ref(r.store, reference, &key);
             return Ok("cached".into());
         }
