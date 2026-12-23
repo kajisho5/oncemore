@@ -688,6 +688,24 @@ pub fn file_name(title: &str, time: f64) -> String {
     format!("{title}-{:02}{:02}{:02}{:03}.jpg", ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60, ms % 1000)
 }
 
+/// The same picture beside what else is kept of the search: a menu that is only looked at has it from there, and
+/// `write` too. None: there is no picture at that place.
+pub fn aside(cx: &Cx, p: &Project, t: &Played, time: f64) -> Result<Option<String>> {
+    let file = join(&folder(&p.base_dir), &format!("{}-{:.3}-full.jpg", title_key(&t.title), time.max(0.0)));
+    if pyos::isfile(&file) {
+        return Ok(Some(file));
+    }
+    let data = grab(cx, t, time, "scale=w='min(1920,iw)':h=-2:flags=bicubic:out_range=pc,setsar=1,format=yuvj444p", &["-q:v", "2", "-f", "image2", "-c:v", "mjpeg"])?;
+    if data.is_empty() {
+        return Ok(None);
+    }
+    pyos::makedirs(&dirname(&file), true)?;
+    let part = format!("{file}.{}.part", std::process::id());
+    pyos::write(&part, &data)?;
+    std::fs::rename(&part, &file).map_err(|e| crate::pypath::os_error(&e, &file))?;
+    Ok(Some(file))
+}
+
 /// The picture as a file of the project, as large as a Blu-ray menu shows it (a smaller source stays as it is):
 /// media/stills/<name>. One that is there and came from the same source is used.
 pub fn write(cx: &Cx, p: &Project, t: &Played, time: f64) -> Result<Option<String>> {
@@ -697,10 +715,8 @@ pub fn write(cx: &Cx, p: &Project, t: &Played, time: f64) -> Result<Option<Strin
     if pyos::isfile(&path) && std::fs::read_to_string(&mark).is_ok_and(|x| x == key) {
         return Ok(Some(rel));
     }
-    let data = grab(cx, t, time, "scale=w='min(1920,iw)':h=-2:flags=bicubic:out_range=pc,setsar=1,format=yuvj444p", &["-q:v", "2", "-f", "image2", "-c:v", "mjpeg"])?;
-    if data.is_empty() {
-        return Ok(None);
-    }
+    let Some(from) = aside(cx, p, t, time)? else { return Ok(None) };
+    let data = std::fs::read(&from).map_err(|e| crate::pypath::os_error(&e, &from))?;
     pyos::makedirs(&dirname(&path), true)?;
     pyos::write(&path, &data)?;
     keep(&mark, key.as_bytes());
