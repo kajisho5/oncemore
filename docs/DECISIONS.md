@@ -14487,3 +14487,23 @@ assistant put it away for good, and every press after it met an empty place and 
 too, and the whole panel is pressed.
 
 `python tools/test_part.py --webkit [--engine <oncemore-core>]`, `tests/test_ci_needs.py`.
+
+## 508. The released app makes a disc on CI's Mac, and takes the place of 1.6.31
+
+Nobody working on oncemore has a Mac at hand. The app with the Rust engine, the one that is released from 2.0 on, was
+only started there: its smoke test was written when its server answered little (§418), and stayed so. Nobody had seen
+it make a disc.
+
+* `macos/smoke_test.sh` now asks of it what it asked of the Python one (the engine's own tools, a DVD and a Blu-ray with the
+  app's ffmpeg, the project's name, the menu bar), and then has a disc made in the app itself: `macos/app_tour.js` is run in its page
+  and presses what a person presses. A DVD is started, stopped once it is under way, made to the end, and made
+  again as a Blu-ray. The DVD is read back. When the app has quit, nothing of it may still run (§498).
+* The script reaches the app through the environment (`ONCEMORE_SMOKE_SCRIPT`), and only in a smoke test
+  (`ONCEMORE_SMOKE_RESULT`). Who can set a program's environment can already run anything as that person.
+* `macos/update_test.sh` does what somebody with 1.6.31 will do. The released 1.6.31 is fetched and opens a project; its own
+  *Check for Updates* is asked for this app, given to it as a release gives it (the zip's name, `SHA256SUMS`), and downloads it;
+  the app takes the old one's place, opens the project that was open last without being told, and saves a change; and 1.6.31, put back, opens that
+  project again.
+* The same script runs in a browser on every computer that has the engine (`tests/test_2_mac_app.py`), so a change of the page that breaks
+  it is seen before a Mac has built the app.
+* The Mac's screen is photographed on the way (`Oncemore-macOS-pictures`, kept two weeks): the only way to see the app here.

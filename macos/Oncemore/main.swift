@@ -602,31 +602,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard let path = smokeResult, webView.url?.host == "127.0.0.1" else { return }
-        // smoke test: wait for the app to render, report what it shows, quit
+        // smoke test: wait for the app to render, do what the script says when there is one
+        // (macos/app_tour.js: a disc made, stopped and made again on the app's own buttons),
+        // report what it shows, quit
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
-            let js = """
-            JSON.stringify({disc: document.querySelector('#disc-name') ? document.querySelector('#disc-name').textContent : null,
-              navItems: document.querySelectorAll('.nav-item').length,
-              stage: !!document.querySelector('.stage'),
-              status: document.querySelector('#statusbar') ? document.querySelector('#statusbar').textContent : null})
-            """
-            webView.evaluateJavaScript(js) { result, error in
-                var text = (result as? String) ?? "{\"jsError\": \"\(error.map { "\($0)" } ?? "none")\"}"
-                // the engine the app started, and where its page came from (§418)
-                if text.hasSuffix("}") {
-                    let engine = self.server?.engine ?? "none"
-                    let page = webView.url.map { "\($0.scheme ?? "")://\($0.host ?? ""):\($0.port ?? 0)" } ?? ""
-                    text = String(text.dropLast()) + ", \"engine\": \"\(engine)\", \"page\": \"\(page)\"}"
-                }
-                // and the menu bar the page made
-                let menus = (NSApp.mainMenu?.items ?? []).compactMap { $0.submenu?.title }
-                if let data = try? JSONSerialization.data(withJSONObject: menus), let list = String(data: data, encoding: .utf8),
-                   text.hasSuffix("}") {
-                    text = String(text.dropLast()) + ", \"menus\": \(list)}"
-                }
-                try? text.write(toFile: path, atomically: true, encoding: .utf8)
-                NSApp.terminate(nil)
+            guard let file = ProcessInfo.processInfo.environment["ONCEMORE_SMOKE_SCRIPT"] else { return self.smokeReport(path, [:]) }
+            guard let script = try? String(contentsOfFile: file, encoding: .utf8) else {
+                return self.smokeReport(path, ["script": ["failed": "cannot read \(file)"]])
             }
+            webView.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { result in
+                DispatchQueue.main.async {
+                    switch result {
+                    case .success(let value):
+                        let said = (value as? String).flatMap { $0.data(using: .utf8) }.flatMap { try? JSONSerialization.jsonObject(with: $0) }
+                        self.smokeReport(path, ["script": said ?? ["failed": "the script gave no JSON"]])
+                    case .failure(let error):
+                        self.smokeReport(path, ["script": ["failed": "\(error)"]])
+                    }
+                }
+            }
+        }
+    }
+
+    func smokeReport(_ path: String, _ more: [String: Any]) {
+        let js = """
+        JSON.stringify({disc: document.querySelector('#disc-name') ? document.querySelector('#disc-name').textContent : null,
+          navItems: document.querySelectorAll('.nav-item').length,
+          stage: !!document.querySelector('.stage'),
+          status: document.querySelector('#statusbar') ? document.querySelector('#statusbar').textContent : null})
+        """
+        webView.evaluateJavaScript(js) { result, error in
+            var said = (result as? String).flatMap { $0.data(using: .utf8) }
+                .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? ["jsError": error.map { "\($0)" } ?? "none"]
+            // the engine the app started, and where its page came from (§418)
+            said["engine"] = self.server?.engine ?? "none"
+            said["page"] = self.webView.url.map { "\($0.scheme ?? "")://\($0.host ?? ""):\($0.port ?? 0)" } ?? ""
+            // and the menu bar the page made
+            said["menus"] = (NSApp.mainMenu?.items ?? []).compactMap { $0.submenu?.title }
+            for (key, value) in more { said[key] = value }
+            let data = (try? JSONSerialization.data(withJSONObject: said, options: [.sortedKeys])) ?? Data("{\"error\": true}".utf8)
+            try? data.write(to: URL(fileURLWithPath: path), options: .atomic)
+            NSApp.terminate(nil)
         }
     }
 

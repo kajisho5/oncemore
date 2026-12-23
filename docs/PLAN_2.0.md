@@ -127,8 +127,9 @@ files, which bdmvkit does not write yet.
 Nobody working on this has a Mac. What a person would try there is done in CI's macOS runners, on the
 app as it is released:
 
-- [ ] A build started, stopped and finished in the app itself
-- [ ] An update from the released 1.6 app to a 2.0 one, by the app's own updater, and back to 1.6
+- [x] A build started, stopped and finished in the app itself (`macos/app_tour.js`; §508)
+- [x] An update from the released 1.6 app to a 2.0 one, found and downloaded by the old app's own updater, and back to 1.6
+      (`macos/update_test.sh`; §508)
 - [ ] Burning: no runner has a drive, so the commands, their order and what is read from their answers
       are compared with the Python engine's, which people burn with today
 - [ ] A pre-release (`2.0.0-beta.1`), marked as one, with 1.6 left as the latest: people who have a Mac
