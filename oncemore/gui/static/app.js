@@ -10303,11 +10303,23 @@ function triedPlace(at) {
   return { word: c ? "tried_open_chapter" : "tried_open_title", go: () => { if (c) S.playhead[ti.id] = c.time; select("title", ti.id); } };
 }
 const TRIED_MARK = { right: "✓", wrong: "✕", unpressed: "–" };
+/** where what came is written on the menu's picture: beside the button as far as the next one, in it, or only its sign */
+function triedRoom(list, b) {
+  const end = b.x + b.w, row = list.filter((o) => o !== b && o.y < b.y + b.h + 2 && o.y + o.h > b.y - 2);
+  const right = Math.min(100, ...row.map((o) => o.x).filter((x) => x >= end - 1)) - end, left = b.x - Math.max(0, ...row.map((o) => o.x + o.w).filter((x) => x <= b.x + 1));
+  const room = right >= 25 ? right : left >= 25 ? left : 0;
+  return room ? [room === right ? "" : "left", `max-width:${Math.round((room / b.w) * 100)}%`] : [b.w >= 18 && b.h >= 16 ? "in" : "small", ""];
+}
 function triedView(r, changed, back) {
   // (the disc of another project: nothing here to open)
   const places = [], opener = (at) => {
     const to = changed == null ? null : triedPlace(at);
     return to ? `<button class="small" data-to="${places.push(to) - 1}">${esc(t(to.word))}</button>` : "";
+  };
+  // (a name of the project leads there, as everywhere)
+  const named = (name, at) => {
+    const to = changed == null ? null : triedPlace(at);
+    return to ? `<button class="linky" data-to="${places.push(to) - 1}" title="${esc(t(to.word))}">${esc(name)}</button>` : esc(name);
   };
   // (what starts first and the disc's name are set there)
   const disc = () => (changed == null ? "" : `<button class="small" data-to="${places.push({ word: "tried_open_disc", go: () => select("disc") }) - 1}">${esc(t("tried_open_disc"))}</button>`);
@@ -10315,15 +10327,16 @@ function triedView(r, changed, back) {
   const says = (id, head, list) => (list.length ? `<section id="tr-${id}" class="tried-${id}"><h3>${esc(t(head))}</h3><ul>${list.map((x) => `<li><span>${esc(saidIn(x.say))}</span> ${opener(x.at)}</li>`).join("")}</ul></section>` : "");
   const menu = (m, i) => {
     const name = saidIn(m.name), state = (b) => t("tried_" + b.state), tip = (b) => `${b.label || b.id}: ${saidIn(b.came) || state(b)}`;
-    return `<section id="tr-m${i}" class="tried-menu-part"><h3>${esc(name)}</h3><div class="tried-menu"><div class="tried-picture">${pic(m.picture, name)}
-      ${m.buttons.map((b, j) => `<button class="tried-hot ${b.state}${b.x + b.w > 65 ? " left" : ""}" data-m="${i}" data-b="${j}" style="left:${b.x}%;top:${b.y}%;width:${b.w}%;height:${b.h}%" title="${esc(tip(b))}" aria-label="${esc(tip(b))}"><span aria-hidden="true">${TRIED_MARK[b.state]} ${esc(saidIn(b.came))}</span></button>`).join("")}</div>
+    const rooms = m.buttons.map((b) => triedRoom(m.buttons, b));
+    return `<section id="tr-m${i}" class="tried-menu-part"><h3>${named(name, { menu: m.id })}</h3><div class="tried-menu"><div class="tried-picture">${pic(m.picture, name)}
+      ${m.buttons.map((b, j) => `<button class="tried-hot ${b.state} ${rooms[j][0]}" data-m="${i}" data-b="${j}" style="left:${b.x}%;top:${b.y}%;width:${b.w}%;height:${b.h}%" title="${esc(tip(b))}" aria-label="${esc(tip(b))}"><span aria-hidden="true" style="${rooms[j][1]}">${TRIED_MARK[b.state]}${rooms[j][0] === "small" ? "" : ` ${esc(saidIn(b.came))}`}</span></button>`).join("")}</div>
       <table class="tried-table"><thead><tr><th>${esc(t("tried_button"))}</th><th>${esc(t("tried_came"))}</th><th></th><th></th></tr></thead><tbody>${m.buttons.map((b, j) => `<tr data-row="${i}-${j}"><td><button class="linky" data-m="${i}" data-b="${j}">${esc(b.label || b.id)}</button></td><td>${esc(saidIn(b.came))}</td><td class="tried-state ${b.state}">${TRIED_MARK[b.state]} ${esc(state(b))}</td><td>${opener({ menu: m.id, button: b.id })}</td></tr>`).join("")}</tbody></table></div></section>`;
   };
   const title = (ti, i) => {
     const row = (k, v) => (v || v === 0 ? `<tr><th>${esc(t(k))}</th><td>${esc(v)}</td></tr>` : ""), all = (l) => l.map(saidIn).join(LANG === "ja" ? "、" : ", ");
     const at = (n) => (changed == null ? null : triedPlace({ title: ti.id, chapter: n }));
     const shot = (k, words, to) => (k ? (to ? `<button class="tried-shot" data-to="${places.push(to) - 1}" title="${esc(t(to.word))}">${pic(k, words)}<span>${esc(words)}</span></button>` : `<figure class="tried-shot">${pic(k, words)}<figcaption>${esc(words)}</figcaption></figure>`) : "");
-    return `<section id="tr-t${i}"><h3>${esc(saidIn(ti.name))} ${opener({ title: ti.id })}</h3><table class="tried-table"><tbody>${row("tried_length", ti.length_text)}${row("tried_wanted", ti.wanted_text)}${row("tried_chapters", ti.chapters.length)}${row("tried_sound", all(ti.sounds))}${row("tried_subtitles", all(ti.subtitles))}${ti.angles > 1 ? row("tried_angles", ti.angles) : ""}${ti.busiest ? row("tried_busiest", t("tried_rate", { at: ti.busiest.at, r: ti.busiest.mbit.toFixed(1) })) : ""}</tbody></table>
+    return `<section id="tr-t${i}"><h3>${named(saidIn(ti.name), { title: ti.id })}</h3><table class="tried-table"><tbody>${row("tried_length", ti.length_text)}${row("tried_wanted", ti.wanted_text)}${row("tried_chapters", ti.chapters.length)}${row("tried_sound", all(ti.sounds))}${row("tried_subtitles", all(ti.subtitles))}${ti.angles > 1 ? row("tried_angles", ti.angles) : ""}${ti.busiest ? row("tried_busiest", t("tried_rate", { at: ti.busiest.at, r: ti.busiest.mbit.toFixed(1) })) : ""}</tbody></table>
       <div class="tried-shots">${ti.chapters.map((c, k) => shot(c.picture, t("tried_chapter", { n: k + 1, t: c.text }), at(k + 1))).join("")}${shot(ti.last_picture, t("tried_last"), null)}</div></section>`;
   };
   const first = saidIn(r.first), n = r.faults.length, faults = says("faults", "tried_faults", r.faults), notes = says("notes", "tried_notes", r.notes);

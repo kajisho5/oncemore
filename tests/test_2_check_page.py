@@ -7,6 +7,7 @@ import shutil
 import unittest
 
 from . import check_kinds
+from .press_all import TRIED
 from .test_2_check_jobs import App
 
 
@@ -237,6 +238,34 @@ class Page(App):
             self.assertEqual([w for w in words if not re.search("[ぁ-んァ-ヶ一-龠]", w) and w not in names], [])
             self.assertEqual(page.evaluate("() => { const b = document.querySelector('.tried-body'); return b.scrollWidth - b.clientWidth; }"), 0)
             self.assertTrue(page.locator("#tried-ok").is_visible())
+
+    def test_no_words_over_another_button(self):
+        """What came is written beside a button, in it, or not at all, as there is room: rows of pictures, columns, thirty numbers."""
+        self.app()
+
+        def menu(k, boxes):
+            return {"id": f"m{k}", "name": {"en": f"Menu {k}", "ja": f"Menu {k}"}, "picture": None, "buttons": [
+                {"id": f"b{i}", "label": f"B{i}", "x": x, "y": y, "w": w, "h": h, "state": "right", "came": {"en": f"The recital of the autumn, chapter {i}", "ja": "x"}}
+                for i, (x, y, w, h) in enumerate(boxes)]}
+        r = {**TRIED, "menus": [menu(1, [(10, 20 + 12 * i, 20, 8) for i in range(5)]),                              # a column of words
+                                menu(2, [(12 + 26 * (i % 3), 18 + 34 * (i // 3), 23, 28) for i in range(6)]),       # rows of pictures
+                                menu(3, [(5 + 15 * (i % 6), 8 + 16 * (i // 6), 6, 7) for i in range(30)]),          # thirty numbers
+                                menu(4, [(70, 20, 25, 8), (12, 80, 14, 8), (30, 80, 14, 8)])]}                      # at the right, and side by side
+        with self.page(self.server) as page:
+            self.ready(page)
+            page.evaluate("(r) => triedView(r, false)", r)
+            page.wait_for_selector(".tried-hot")
+            wrong = page.evaluate("""() => [...document.querySelectorAll('.tried-picture')].flatMap((p) => {
+              const box = (e) => e.getBoundingClientRect(), all = p.getBoundingClientRect();
+              const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+              const hot = [...p.querySelectorAll('.tried-hot')], out = [];
+              hot.forEach((h, i) => { const s = box(h.querySelector('span'));
+                if (s.left < all.left - 1 || s.right > all.right + 1 || s.width < 8) out.push(`${h.className} ${i} leaves the picture`);
+                hot.forEach((o, k) => { if (k !== i && (over(s, box(o)) || over(s, box(o.querySelector('span'))))) out.push(`${h.className} ${i} over ${k}`); }); });
+              return out; })""")
+            self.assertEqual(wrong, [])
+            kinds = page.evaluate("() => [...document.querySelectorAll('.tried-picture')].map((p) => [...new Set([...p.querySelectorAll('.tried-hot')].map((b) => ['left', 'in', 'small'].find((c) => b.classList.contains(c)) || 'right'))].sort())")
+            self.assertEqual(kinds, [["right"], ["in"], ["small"], ["left", "right", "small"]])
 
     def test_the_queue_says_it(self):
         self.app()
