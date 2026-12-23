@@ -5746,8 +5746,10 @@ function renderSlideshow(m, ti) {
   $("#ss-fit").onchange = (e) => edit((x) => { if (e.target.value === "fill") x.fit = "fill"; else delete x.fit; });
   // (the picture plays it, as the Monitor's does; §471)
   $("#ss-viewer").onclick = () => { if ($("#player").hidden) $("#ss-play").click(); };
+  if (is2()) { recShown(ti); sndAsBind(ti, () => S.monPlays?.id === ti.id && S.monPlays.on(), () => { $("#player").pause(); $("#ss-play").click(); }); }
   $("#ss-play").onclick = async () => {
     const btn = $("#ss-play"), msg = $("#proxy-msg"), video = $("#player");
+    if (is2() && S.monPlays?.id === ti.id && S.monPlays.on()) { video.pause(); return; }
     // (the title left, or another shown, while it renders or waits: it stops
     // there, as a title's Play does, and touches nothing of the page; §281)
     const here = () => S.sel.view === "title" && S.sel.id === ti.id && document.body.contains(video);
@@ -5781,6 +5783,7 @@ function renderSlideshow(m, ti) {
       }
       msg.hidden = true; $("#ss-hint").hidden = true;
       video.src = imgUrl("proxy", { path: r.path, format }); video.hidden = false;
+      if (is2()) slidePlays(ti, video, msg);
       video.play().catch(() => {});
     } catch (e) { if (here()) msg.textContent = errText(e); }
     finally { btn.disabled = false; btn.removeAttribute("title"); }
@@ -11779,6 +11782,7 @@ function sndBlack(ti, time) {
 // The title's sound beside a video that plays: the engine makes it from the playhead on, the video follows it.
 // `say(text)`: a line under the picture. Returns { stop }; null when the recording's own sound is played.
 function titleSound(ti, video, { track = 0, say = () => {} } = {}) {
+  for (const x of S.titleSounds) x.stop();
   if (!sndMade(ti) || S.asRecorded) { video.muted = false; return null; }
   const sound = new Audio();
   let gone = false, first = 0, ask = 0, busy = null;
@@ -11844,7 +11848,6 @@ function titleSound(ti, video, { track = 0, say = () => {} } = {}) {
     if (!S.titleSounds.size) api("/api/sound_preview_end", { method: "POST", body: {} }).catch(() => {});
   }
   const self = { stop, sound, video };
-  for (const x of S.titleSounds) x.stop();
   S.titleSounds.add(self);
   follow();
   return self;
@@ -11876,7 +11879,8 @@ function recClose(draw = true) {
   if (r.recorder?.state === "recording") { r.recorder.onstop = null; r.recorder.stop(); }
   recLetGo(r);
   recLock(false);
-  if (draw && P()) { renderMain(); renderTimeline(); }
+  // (the voice just recorded plays on)
+  if (draw && P() && S.monPlays?.on()) recBar(); else if (draw && P()) { renderMain(); renderTimeline(); }
 }
 const recError = (r, key) => { r.error = key; r.state = "ready"; recBar(); };
 async function recMic() {
@@ -11959,6 +11963,8 @@ async function recStart() {
   const r = S.rec, ti = sndTitle(r?.id), video = $("#player"), note = $("#proxy-msg");
   if (!r?.stream || !ti || !video || r.state !== "ready") return;
   const here = () => S.rec === r && !r.gone && video.isConnected && r.state === "counting", count = $("#rec-count");
+  // (what plays is stopped: the voice recorded before is heard at once, and Record again is pressed over it)
+  video.pause(); for (const x of S.titleSounds) x.stop(); S.monPlays = null; sndDark(ti, r.at);
   r.state = "counting"; r.error = null; r.done = false; recLock(true); recBar();
   const fail = (text) => { r.state = "ready"; recLock(false); if (count) count.hidden = true; recBar(); if (text && note) { note.hidden = false; note.textContent = text; } };
   try {
@@ -12067,6 +12073,21 @@ async function slidePath(ti) {
   const r = await api("/api/slideshow", { method: "POST", body: { title: ti.id, project: S.project } });
   (S.slideLen = S.slideLen || {})[ti.id] = (await probe(r.path))?.duration || 0;
   return r.path;
+}
+// Rendered, it plays from the playhead with the sound the disc gets, as the Monitor plays a video
+function slidePlays(ti, video, msg) {
+  const say = (text) => { msg.hidden = !text; msg.textContent = text; };
+  // (until it stands at the playhead its own time says nothing of it)
+  const at = S.playhead[ti.id] || 0;
+  let there = false;
+  video.onloadedmetadata = () => { if (at > 0 && at < video.duration - 0.05) { video.currentTime = at; video.onseeked = () => { there = true; }; } else there = true; };
+  titleSound(ti, video, { say });
+  S.monPlays = { id: ti.id, get at() { return video.currentTime; }, on: () => !video.paused && !video.ended && video.isConnected };
+  video.ontimeupdate = () => {
+    if (!there || !video.isConnected || recBusy() || video.seeking) return;
+    S.playhead[ti.id] = video.currentTime; tlPlayhead(video.currentTime, "play"); sndDark(ti, video.currentTime);
+    if ($("#tl-tc")) $("#tl-tc").textContent = fmtTime(video.currentTime);
+  };
 }
 // A slideshow's timeline: a ruler, its music and its voices (its pictures are above, in the Monitor's place)
 function renderSlideTimeline(ti) {

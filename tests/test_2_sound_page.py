@@ -276,9 +276,7 @@ class Recorded(Pages):
             heard = self.hear(os.path.join(self.dir, v["file"]))
             self.assertGreater(len(heard) / 48000 - v["from"], 2.2)
             self.assertGreater(max(abs(a) for a in heard), 0.02)
-            page.wait_for_function("() => S.monPlays")
-            page.evaluate("sndPlay().click()")
-            page.wait_for_function("() => !S.monPlays")
+            page.wait_for_function("() => S.monPlays?.on()")               # (it is heard at once, and spoken again over that)
             page.click("#rec-go")
             page.wait_for_function("() => S.rec.state === 'recording'", timeout=90000)
             page.wait_for_function("() => document.querySelector('#player').currentTime > S.rec.at + 1.5")
@@ -296,7 +294,7 @@ class Recorded(Pages):
         for n, color in ((1, "red"), (2, "blue"), (3, "green")):
             self.ffmpeg("-f", "lavfi", "-i", f"color={color}:s=320x180", "-frames:v", "1", os.path.join(self.dir, "media", f"p{n}.png"))
         p = self.read(self.dir)
-        p["titles"] = [{"id": "t1", "name": "Summer", "slideshow": {"transition": "cut", "slides": [{"image": f"media/p{n}.png", "duration": 4} for n in (1, 2, 3)]}}]
+        p["titles"] = [{"id": "t1", "name": "Summer", "slideshow": {"transition": "none", "slides": [{"image": f"media/p{n}.png", "duration": 4} for n in (1, 2, 3)]}}]
         self.write(self.dir, p)
         with self.page(server) as page:
             self.title(page)
@@ -311,15 +309,19 @@ class Recorded(Pages):
             page.click("#rec-stop")
             page.wait_for_function("() => P().titles[0].audio.voice?.length === 1", timeout=90000)
             page.wait_for_selector('.snd-lane.voice .snd[data-snd="voice:0"]')
+            self.assertIn("on the timeline", page.inner_text("#rec-say"))
             page.click("#rec-done")
             now = self.audio(page)
             self.assertAlmostEqual(now["voice"][0]["start"], 1, delta=0.1)
             self.assertEqual(now["music"][0]["file"], "media/song.wav")
-            page.evaluate("putPlayhead('t1', 0)")
-            if not page.evaluate("!document.querySelector('#player').paused"):
-                page.evaluate("sndPlay().click()")
-            page.wait_for_function("() => [...S.titleSounds][0]?.sound.currentTime > 1 && !document.querySelector('#player').paused", timeout=90000)
+            # it plays by itself with the music and the voice, As recorded without them
+            page.wait_for_function("() => [...S.titleSounds][0]?.sound.currentTime > 1 && S.monPlays.on()", timeout=90000)
             self.assertTrue(page.evaluate("document.querySelector('#player').muted"))
+            page.click("#snd-as")
+            page.wait_for_function("() => !S.titleSounds.size && S.monPlays.on() && !document.querySelector('#player').muted", timeout=90000)
+            page.click("#ss-play")
+            page.wait_for_function("() => !S.monPlays.on()")
+            self.assertGreater(page.evaluate("S.playhead.t1"), 1)
             page.evaluate("saveNow()")
             page.wait_for_function("() => saveShown() === 'saved'")
         x = self.hear(self.made(self.dir, "--fast"))
