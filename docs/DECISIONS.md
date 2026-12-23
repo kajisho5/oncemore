@@ -14518,7 +14518,11 @@ time it was opened and the assistant once more (13 KB each).
 symbols stripped). Left out of the bundle: the web player's files, which are in
 the engine, and the style guide (28 KB). Link-time optimisation of the whole engine takes
 another 0.04 MB (0.4 %) and two thirds more processor time for each release build (276 s,
-not 167), so it is not used.
+not 167), so it is not used. On CI's Mac (Apple silicon) the zip of the app went from
+30,857,051 bytes (`9d99058`) to 30,247,454 (0.6 MB less, the app itself from 61 to
+60 MB, of which the two ffmpeg programs are 48), with the new look and the first
+part of the encoder in it as well. There the app starts, its page opens without
+the files left out, and it makes a DVD and a Blu-ray (§508).
 
 **Looked at and left.** Reading and checking the project at each request: 0.02 s
 of a debug build for 10 menus and 30 titles, less than keeping it would risk. The
@@ -14529,7 +14533,10 @@ answer kept on the disk would have to be trusted over versions of ffprobe.
 Functions nothing calls any more in `rust/` are taken out when all parts of 2.0
 are together.
 
-**Not known.** Nothing of this was measured on a Mac. There the time a file's
+Counted once more with the look and the first part of the encoder merged
+(`2a71975`): the same starts, and none again in the app.
+
+**Not known.** The starts, the bytes and the memory were not measured on a Mac. There the time a file's
 attributes changed also moves when Finder or Spotlight writes one: the file is
 then asked about once more, which costs a start and no wrong answer.
 
