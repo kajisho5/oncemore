@@ -280,7 +280,7 @@ class Burning(Outside):
 
     # -- the app
     def burn(self, server, path, ok=True, **asked):
-        """POST /api/burn_image: the job's id."""
-        code, r = server.call("/api/burn_image", "POST", dict(asked, path=path))
+        """POST /api/burn_image: the job's id. (The images are stand-ins: not tried first, §496.)"""
+        code, r = server.call("/api/burn_image", "POST", {"try": False, **asked, "path": path})
         self.assertEqual((code == 200), ok, r)
         return r["job"] if ok else (code, r)

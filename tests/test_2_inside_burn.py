@@ -262,19 +262,19 @@ class TestApi(Burning):
     def test_the_same_image_again(self):
         """An image made before is burned, and burned again: nothing is built."""
         for n in (1, 2):
-            code, r = self.server.call("/api/burn_image", "POST", {"path": "output/MY_DISC.iso", "device": DRIVES[1]})
+            code, r = self.server.call("/api/burn_image", "POST", {"try": False, "path": "output/MY_DISC.iso", "device": DRIVES[1]})
             self.assertEqual((code, r["kind"], r["path"], r["bytes"]), (200, "dvd", self.dvd, os.path.getsize(self.dvd)))
             done = self.ended(self.server, r["job"])
             self.assertEqual((done["ok"], done["kind"], done["events"][0]["step"], done["events"][-1]["burned"]),
                              (True, "burn_image", "burn", self.dvd))
             self.assertEqual(self.burns(), n * [(self.dvd, DRIVES[1], None, False)])
         self.assertFalse(os.path.exists(os.path.join(self.dir, ".work")))
-        code, r = self.server.call("/api/burn_image", "POST", {"path": "output/MY_DISC_BD.iso", "device": DRIVES[0], "speed": "max"})
+        code, r = self.server.call("/api/burn_image", "POST", {"try": False, "path": "output/MY_DISC_BD.iso", "device": DRIVES[0], "speed": "max"})
         self.assertEqual((code, r["kind"]), (200, "bluray"))
         end = self.ended(self.server, r["job"])["events"][-1]
         self.assertEqual((end["burn_layer_break"], end["speed"]), (None, "max"))
         self.assertEqual(self.burns()[-1], (self.bd, DRIVES[0], "max" if MAC else None, False))
-        code, r = self.server.call("/api/burn_image", "POST", {"path": "output/MY_DISC.iso", "speed": "0"})
+        code, r = self.server.call("/api/burn_image", "POST", {"try": False, "path": "output/MY_DISC.iso", "speed": "0"})
         self.assertEqual((code, r["code"]), (422, "burn_speed"))
         self.assertEqual(len(self.burns()), 3)
 
@@ -518,7 +518,7 @@ err("flushing cache")
 
 
 class TestPage(Burning):
-    """File > Burn disc image, as people use it."""
+    """File > Burn a finished disc, as people use it. The images are stand-ins: taken for whole, and not tried first (§496)."""
 
     def setUp(self):
         super().setUp()
@@ -537,8 +537,15 @@ class TestPage(Burning):
                 # (Linux finds its writers in /sys, where a test can put none)
                 page.route("**/api/drives", lambda route: route.fulfill(json={
                     "drives": [{"device": d, "name": f"Writer {n}"} for n, d in enumerate(DRIVES, 1)]}))
+            page.route("**/api/reopen_disc?*", self.whole)
             page.locator(".nav-item[data-view=title][data-id=t1]").wait_for()
+            page.evaluate("store.set('try_disc', false)")
             yield page, asked
+
+    @staticmethod
+    def whole(route):
+        said = route.fetch()
+        route.fulfill(response=said, json={**said.json(), "complete": True, "bad": None})
 
     def choose(self, page, path):
         """The burn dialog on this image, and the second writer chosen."""
@@ -554,7 +561,7 @@ class TestPage(Burning):
         """From the menu to the third copy, one of them failed: what is said at each, and what the writer was asked."""
         with self.app() as (page, asked):
             page.click("#menubar > button:has-text('File')")
-            page.click(".popup button:has-text('Burn disc image…')")
+            page.click(".popup button:has-text('Burn a finished disc…')")
             page.locator("#fb-list [data-iso='MY_DISC.iso']").wait_for()
             self.assertEqual((page.input_value("#fb-path"), page.is_disabled("#fb-ok")), (os.path.dirname(self.dvd), True))
             page.click("#fb-list [data-iso='MY_DISC_BD.iso']")
@@ -589,7 +596,7 @@ class TestPage(Burning):
             page.keyboard.press("Escape")
             page.evaluate("window.oncemoreCommand('language')")
             page.click("#menubar > button:has-text('ファイル')")
-            page.locator(".popup button:has-text('ディスクイメージを書き込む…')").wait_for()
+            page.locator(".popup button:has-text('完成したディスクを書き込む…')").wait_for()
 
     def test_what_can_be_asked(self):
         """A test write; the next copies by themselves; two writers at once, one of them stopped."""
