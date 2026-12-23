@@ -15801,3 +15801,11 @@ Each time had a timer of its own, which looked whether its words still stood
 there: the same words said again went when the first time's ten seconds were
 over, at once if the second came nine seconds later. There is one timer now.
 Found by a test that failed once on a busy Mac.
+
+## 539. A try on a Mac is set up as CI's Mac job is
+
+A fault that only CI's Mac shows is looked for on one, by a workflow written
+for it. One was written with another ffmpeg than CI's, which draws no text:
+its answer said nothing. `tools/mac_probe.py` writes the workflow now, with
+the steps of CI's own job as they stand in `ci.yml`, its check for missing
+tools among them, so a try that lacks one stops before it says anything.
