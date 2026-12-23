@@ -14,6 +14,7 @@ COMMANDS = {
     "disc.test_disc": ("testdisc", "create a disc project for testing a set-top player"),
     "disc.validate": ("validate", "check project, media and size"),
     "disc.menu_from_psd": ("import-psd", "make a menu from a layered Photoshop file"),
+    "disc.menus_from_design": ("design", "make the disc's menus from a design, with pictures taken from its videos"),
     "disc.simulate": ("simulate", "press remote-control keys on the project (no encoding)"),
     "disc.author": ("build", "author VIDEO_TS (or a Blu-ray BDMV) into a directory"),
     "disc.image": ("iso", "build and write an ISO image"),

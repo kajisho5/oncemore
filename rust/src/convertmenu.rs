@@ -68,6 +68,9 @@ pub fn menu_entry(m: &Menu, spec: &[(String, Json)], theme: &Json, disc_offset: 
             out.push((k.into(), v));
         }
     }
+    if let Some(v) = sget("background_adjust").filter(|v| v.truthy() && m.background_adjust.is_some()) {
+        out.push(("background_adjust".into(), v));
+    }
     if m.still {
         out.push(("still".into(), Json::Bool(true)));
     }
@@ -79,7 +82,13 @@ pub fn menu_entry(m: &Menu, spec: &[(String, Json)], theme: &Json, disc_offset: 
         .iter()
         .filter(|t| !unicode::strip(&t.text.to_str()).is_empty())
         .map(|t| {
-            Json::Obj(obj(vec![("text", t.text.clone()), ("x", t.x.clone()), ("y", t.y.clone()), ("size", t.size.clone())]))
+            let mut e = obj(vec![("text", t.text.clone()), ("x", t.x.clone()), ("y", t.y.clone()), ("size", t.size.clone())]);
+            if t.style.font.is_some() {
+                if let Some(f) = sget("heading_font").or_else(|| sget("font")).filter(Json::truthy) {
+                    e.push(("font".into(), f));
+                }
+            }
+            Json::Obj(e)
         })
         .collect();
     if !texts.is_empty() {
@@ -98,6 +107,9 @@ pub fn menu_entry(m: &Menu, spec: &[(String, Json)], theme: &Json, disc_offset: 
             ("size", b.size.clone()),
             ("highlight", b.highlight.clone()),
         ]));
+        if let Some(f) = sget("font").filter(|f| f.truthy() && b.style.font.is_some()) {
+            e.push(("font".into(), f));
+        }
         if let Some(a) = &b.area {
             let mut h = obj(vec![("x", a.x.clone()), ("y", a.y.clone()), ("w", a.w.clone()), ("h", a.h.clone())]);
             if a.form != Json::str("rectangle") {

@@ -627,7 +627,12 @@ impl App {
         let (rc, out, err) = cx.tools(|tl| {
             let mut cmd = vec![program(tl, "ffmpeg")?];
             cmd.extend(strs(&FF));
-            cmd.extend(["-ss".into(), py::fixed(t, 3), "-i".into(), full.into()]);
+            // (some ffmpegs, 6.1 among them, seek past the only picture of a JPEG, even to 0; §494)
+            let still = t <= 0.0 && [".jpg", ".jpeg"].iter().any(|x| full.to_lowercase().ends_with(x));
+            if !still {
+                cmd.extend(["-ss".into(), py::fixed(t, 3)]);
+            }
+            cmd.extend(["-i".into(), full.into()]);
             cmd.extend(strs(&["-frames:v", "1", "-vf", vf, "-f", "image2"]));
             cmd.extend(strs(codec));
             cmd.push("pipe:1".into());
@@ -666,7 +671,7 @@ impl App {
         let key = format!("adj\0{full}\0{}\0{}\0{a:?}\0{width}", self.mtime(full)?, py::round_to(t, 2));
         self.cached(key, || {
             let colours = self.untagged(full);
-            let vf = format!("{colours}{}scale={width}:-2,format=rgba", menu::adjust_filter(Some(a), ","));
+            let vf = format!("{colours}{}scale={width}:-2{},format=rgba", menu::adjust_filter(Some(a), ","), menu::blur_filter(Some(a)));
             let (data, err) = self.grab(full, t, &vf, &["-c:v", "png"])?;
             if data.is_empty() {
                 return Ok(no_picture("cannot adjust the picture", &err)?);

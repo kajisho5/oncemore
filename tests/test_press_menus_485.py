@@ -17,8 +17,8 @@ NOTHING_NEW = {
     "button": "audio auto_activate bold color flip font hidden italic kerning letter_spacing nav outline outline_width override rotate shadow "
               "shadow_offset strikethrough subtitle transition transition_duration transition_effect",
     "text": "align animate bold color flip font height hidden italic kerning letter_spacing line_spacing outline outline_width page shadow shadow_offset strikethrough",
-    "shape": "flip hidden page rotate", "picture": "adjust animate flip hidden page rotate",
-    "menu": "background_adjust background_color button_offset buttons_at_loop default_button even_frames fade_in fade_out font_size highlight_color highlight_style "
+    "shape": "flip hidden page rotate", "picture": "adjust animate flip hidden page role rotate",
+    "menu": "background_adjust button_offset buttons_at_loop default_button even_frames fade_in fade_out font_size highlight_color highlight_style "
             "highlight_width loop loop_point normal_color page_looks popup_shows prohibit psd remember_button return_to select_color still text_color theme_colors",
     "title": "adjust angle_looks aspect audio background_color button_colors captions fade fit flip overlays picture prohibit rotate scan tone_map transcode video_bitrate web_quality",
     "playlist": "order", "slideshow": "advance audio_fade background_color fit fit_to_audio manual_seconds pan_zoom",
@@ -37,19 +37,20 @@ class TestTheSample(unittest.TestCase):
             defs = json.load(f)["$defs"]
         folder = tempfile.mkdtemp(prefix="oncemore-sample-")
         self.addCleanup(shutil.rmtree, folder, True)
-        d = press_all.make(os.path.join(folder, "dvd"))
-        if test_gui.ENGINE:         # (with what 2.0 has besides: the engine that knows it is asked; §491)
-            r = subprocess.run([test_gui.ENGINE, "cli", "validate", os.path.join(folder, "dvd")], capture_output=True, text=True)
+        # (as 1.6 knows it, and with what 2.0 has besides: the engine that knows that is asked where it is named; §491)
+        d = press_all.make(os.path.join(folder, "dvd"), two=False)
+        project_module.build_project(d, os.path.join(folder, "dvd", "project.oncemore.json"), check_files=True)
+        d = press_all.make(os.path.join(folder, "two"), two=True)
+        if test_gui.ENGINE:
+            r = subprocess.run([test_gui.ENGINE, "cli", "validate", os.path.join(folder, "two")], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        else:
-            project_module.build_project(d, os.path.join(folder, "dvd", "project.oncemore.json"), check_files=True)
 
         def each(of, key):
             return [x for o in of for x in o.get(key, [])]
         have = {"menu": d["menus"], "title": d["titles"], "playlist": d["playlists"], "slideshow": [t["slideshow"] for t in d["titles"] if "slideshow" in t],
                 "button": each(d["menus"], "buttons"), "text": each(d["menus"], "texts"), "shape": each(d["menus"], "shapes"), "picture": each(d["menus"], "images")}
         for kind, of in have.items():
-            shown, not_new = {k for o in of for k in o}, set(NOTHING_NEW.get(kind, "").split()) - (IN_2.get(kind, set()) if test_gui.ENGINE else set())
+            shown, not_new = {k for o in of for k in o}, set(NOTHING_NEW.get(kind, "").split()) - IN_2.get(kind, set())
             self.assertEqual(set(defs[kind]["properties"]) - shown - not_new, set(),
                              f"{kind}: put it in the sample (tests/press_all.py), or say in NOTHING_NEW that it shows nothing new to press")
             self.assertEqual(shown & not_new, set(), kind)

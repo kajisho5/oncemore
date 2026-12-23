@@ -394,6 +394,21 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "font": {
+          "type": ["string", "null"],
+          "since": "2.0",
+          "description": "Font file of the labels and buttons (default: the disc font; DECISIONS §494)."
+        },
+        "heading_font": {
+          "type": ["string", "null"],
+          "since": "2.0",
+          "description": "Font file of the heading (default: font; DECISIONS §494)."
+        },
+        "background_adjust": {
+          "$ref": "#/$defs/adjust",
+          "since": "2.0",
+          "description": "Crop, brightness, contrast, saturation, blur and faded edges of the menu's own background (DECISIONS §494)."
+        },
         "pages": {
           "type": "array",
           "maxItems": 999,
@@ -407,6 +422,21 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "font": {
+                    "type": ["string", "null"],
+                    "since": "2.0",
+                    "description": "This page's font."
+                  },
+                  "heading_font": {
+                    "type": ["string", "null"],
+                    "since": "2.0",
+                    "description": "The font of this page's heading."
+                  },
+                  "background_adjust": {
+                    "$ref": "#/$defs/adjust",
+                    "since": "2.0",
+                    "description": "The same for this page's background; one set for the menu is not for a page's own picture (DECISIONS §494)."
+                  },
                   "title": {
                     "type": "string",
                     "description": "This page's heading."
@@ -1084,6 +1114,11 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "role": {
+          "enum": ["heading", "sub", "number", "veil", "panel", "rule", "picture", "item", "nav"],
+          "since": "2.0",
+          "description": "What it is in the menu's design, so that another design can take its place. It draws nothing; without it, the element is the person's own (DECISIONS §494)."
+        },
         "animate": {
           "$ref": "#/$defs/animate"
         },
@@ -1248,6 +1283,11 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "role": {
+          "enum": ["heading", "sub", "number", "veil", "panel", "rule", "picture", "item", "nav"],
+          "since": "2.0",
+          "description": "What it is in the menu's design, so that another design can take its place. It draws nothing; without it, the element is the person's own (DECISIONS §494)."
+        },
         "hidden": {
           "type": "boolean",
           "description": "Switched off in the Layers panel: not on the disc."
@@ -1498,6 +1538,85 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "design": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id"],
+          "since": "2.0",
+          "description": "The design the menu was made from (Menu > Make menus from a design). It draws nothing: the elements do (DECISIONS §494).",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "The design's name; one this version does not have is kept."
+            },
+            "view": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Which of the design's arrangements."
+            },
+            "set": {
+              "$ref": "#/$defs/menu_ref",
+              "description": "The top menu of the menus made together."
+            },
+            "shape": {
+              "enum": ["NTSC 16:9", "NTSC 4:3", "PAL 16:9", "PAL 4:3"],
+              "description": "The picture of the disc its places were worked out for; on a disc changed since, the design is fitted again."
+            },
+            "part": {
+              "enum": ["top", "index", "chapters", "setup"],
+              "description": "Which menu of the set this is."
+            },
+            "pictures": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["title", "time"],
+                "properties": {
+                  "title": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "time": {
+                    "$ref": "#/$defs/time"
+                  }
+                }
+              },
+              "description": "The scenes found for it, the main one first; the menu shows as many as its design has places for."
+            },
+            "colors": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "deep": {
+                  "$ref": "#/$defs/color"
+                },
+                "ink": {
+                  "$ref": "#/$defs/color"
+                },
+                "accent": {
+                  "$ref": "#/$defs/color"
+                }
+              },
+              "description": "The three colours worked out from the pictures."
+            },
+            "words": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "heading": {
+                  "type": "string"
+                },
+                "sub": {
+                  "type": "string"
+                }
+              },
+              "description": "Its heading and small line as they were given, where the design writes them otherwise (in capitals, in two lines)."
+            }
+          }
+        },
         "id": {
           "$ref": "#/$defs/id"
         },
@@ -1511,7 +1630,7 @@
         "page_looks": {
           "type": "array",
           "maxItems": 99,
-          "description": "What each page has of its own, in the pages' order, over this menu's settings: null for a page with nothing of its own. A picture of a page's own is not covered by the menu's background_video, and background_adjust is for the menu's own background (DECISIONS §471).",
+          "description": "What each page has of its own, in the pages' order, over this menu's settings: null for a page with nothing of its own. A picture of a page's own is not covered by the menu's background_video, and the menu's background_adjust is for the menu's own background: a page's picture takes the background_adjust given here (DECISIONS §471, §494).",
           "items": {
             "anyOf": [
               {
@@ -1521,6 +1640,11 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "background_adjust": {
+                    "$ref": "#/$defs/adjust",
+                    "since": "2.0",
+                    "description": "The adjustments of this page's background; the menu's own are not for a page's own picture (DECISIONS §494)."
+                  },
                   "background": {
                     "type": [
                       "string",
@@ -1805,6 +1929,31 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "fade": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["to"],
+          "since": "2.0",
+          "description": "The colour goes out towards one side, like a veil over a picture (DECISIONS §494).",
+          "properties": {
+            "to": {
+              "enum": ["left", "right", "up", "down"],
+              "description": "The side where nothing of the colour is left."
+            },
+            "hold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.95,
+              "default": 0,
+              "description": "The part of the way, from the other side, over which the colour stays whole."
+            }
+          }
+        },
+        "role": {
+          "enum": ["heading", "sub", "number", "veil", "panel", "rule", "picture", "item", "nav"],
+          "since": "2.0",
+          "description": "What it is in the menu's design, so that another design can take its place. It draws nothing; without it, the element is the person's own (DECISIONS §494)."
+        },
         "hidden": {
           "type": "boolean",
           "description": "Switched off in the Layers panel: not on the disc."
@@ -1931,6 +2080,46 @@
       "additionalProperties": false,
       "description": "A picture's own adjustments, made before it is placed: crop (a part of it, as fractions of its width and height from its top-left corner), brightness, contrast and saturation.",
       "properties": {
+        "blur": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "default": 0,
+          "since": "2.0",
+          "description": "How far the picture is blurred, in lines of the menu's height (the Gaussian's sigma); over about 60 little of it is left (DECISIONS §494)."
+        },
+        "fade": {
+          "type": "object",
+          "additionalProperties": false,
+          "since": "2.0",
+          "description": "Edges that go out: the part of the picture over which the left, right, upper or lower edge fades away, 0 to 1 (DECISIONS §494).",
+          "properties": {
+            "left": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0
+            },
+            "right": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0
+            },
+            "up": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0
+            },
+            "down": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0
+            }
+          }
+        },
         "crop": {
           "type": "object",
           "additionalProperties": false,
@@ -2050,6 +2239,11 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "role": {
+          "enum": ["heading", "sub", "number", "veil", "panel", "rule", "picture", "item", "nav"],
+          "since": "2.0",
+          "description": "What it is in the menu's design, so that another design can take its place. It draws nothing; without it, the element is the person's own (DECISIONS §494)."
+        },
         "hidden": {
           "type": "boolean",
           "description": "Switched off in the Layers panel: not on the disc."

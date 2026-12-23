@@ -184,12 +184,19 @@ pub fn scale_menu(m: &Menu, d: &Disc, probe: &mut dyn FnMut(&str) -> Result<Json
         s.w = map.w(&s.w)?;
         s.h = map.y(&s.h)?;
     }
+    // (a blur is as wide a part of the HD picture as of the DVD's; §494)
+    if let Some(a) = out.background_adjust.as_mut() {
+        a.blur *= ky;
+    }
     for p in out.images.iter_mut() {
         p.x = map.x(&p.x)?;
         p.y = map.y(&p.y)?;
         p.w = map.w(&p.w)?;
         p.h = map.y(&p.h)?;
         p.animate = map.moved(&p.animate)?;
+        if let Some(a) = p.adjust.as_mut() {
+            a.blur *= ky;
+        }
     }
     Ok(out)
 }

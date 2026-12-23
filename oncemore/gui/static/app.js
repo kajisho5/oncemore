@@ -832,6 +832,32 @@ const I18N = {
     rec_refused: "oncemore may not use the microphone. Allow it in System Settings, Privacy & Security, Microphone.", rec_settings: "Open System Settings", rec_retry: "Try again", rec_none: "No microphone was found.", rec_silent: "Nothing was heard. Is the right microphone chosen?",
     rec_no_recorder: "This browser cannot record. Import a sound file instead.", busy_record: "Your voice is being recorded.",
     // 2.0 menus
+    cmd_design_menus: "Make menus from a design…", gd_design_menus: "Make menus with pictures from my videos", why_dz_title: "Make a title first: the pictures come from its video.",
+    dz_open: "Make menus from a design…", dz_open_hint: "Twelve designs, each shown with pictures from your videos and the names of your titles.", dz_plain: "Plain layouts", dz_designs: "Designs",
+    dz_for: "What is the disc for?", dz_for_any: "Any", dz_for_recital: "Recital", dz_for_wedding: "Wedding", dz_for_travel: "Travel", dz_for_birthday: "Birthday", dz_for_graduation: "Graduation",
+    dz_for_film: "Film", dz_for_sport: "Sport", dz_for_seasons: "Seasons and family", dz_for_company: "Company", dz_heading: "Heading", dz_sub: "Small line", dz_sub_eg: "The 24th, 20 December 2026",
+    dz_pictures: "Scenes to use", dz_pictures_hint: "Press one to make it the main picture.", dz_scene: "Choose the scene…", dz_use: "Use this picture", dz_leave_out: "Leave this picture out",
+    dz_place: "Drop another picture here", dz_no_pictures: "No picture was found in the videos. The designs use their own colours.", dz_looking: "Looking for pictures in the videos…",
+    dz_chapters: "Make chapter pages too", dz_first: "Show this menu first", dz_make: "Make these menus", dz_making: "Making…", dz_page: "1 page", dz_pages: "{n} pages", dz_part_top: "Top",
+    dz_part_index: "All titles", dz_part_chapters: "Chapters", dz_part_setup: "Audio and subtitles", dzn_no_still: "No picture could be taken from \"{title}\"; the design's colour is used.",
+    dzn_design_font_lacks: "\"{text}\" has {chars}, which the design's font lacks; another font is used for it.", dzn_design_popup_dark: "\"{menu}\" is a pop-up menu with dark words; over the film they may not be readable.",
+    dzn_design_name_cut: "Names too long for the menu end in \"…\" ({n}).",
+    db_design: "Design: {x}", db_change: "Change…", db_give: "Give this menu a design…", db_pictures: "Change picture…", db_colours: "Colours of the design", db_deep: "Background colour",
+    db_ink: "Colour of the words", db_accent: "Colour of the chosen button", db_auto: "From the pictures", db_auto_hint: "Takes the three colours from the pictures again.",
+    db_new_title: "1 title is not on this menu.", db_new_titles: "{n} titles are not on this menu.", db_add: "Put on the menu", db_shape: "The disc's picture has changed since this menu was made ({was}, now {now}).", db_fit: "Fit the design to it",
+    db_old: "The pictures are from the project the template was made of.", db_new: "Use pictures from these videos",
+    db_dark: "This menu opens over the film. Its words are dark, so they are hard to read there.", db_paper: "Show the whole menu, with its background", db_leave: "Leave as it is", db_change_head: "Change the design",
+    db_all: "All menus of this design", db_only: "This menu only", db_now: "Now",
+    db_change_hint: "The words, the buttons and what you added stay. Colours, fonts and places become the new design's. Pressing the design it has now sets everything in its place again.",
+    db_give_hint: "The largest text becomes the heading, and the buttons stay with their links. The shapes on the menu are switched off, not deleted.",
+    db_pictures_hint: "Press a picture to make it the main one. The colours follow it.", qd_design: "Design of the menus", qd_plain: "Plain", err_design_unknown: "There is no such design.",
+    err_design_psd: "This menu comes from a Photoshop file, so its design is changed there.", err_too_many_menus: "The disc can hold 99 menus; this design would make {n}.",
+    err_no_such_menu: "This menu is no longer in the project.",
+    cm_font: "Font of the words", cm_heading_font: "Font of the heading",
+    adj_blur: "Blur", fade_edges: "Fade the edges", fade_from_left: "Left", fade_from_right: "Right", fade_from_up: "Top", fade_from_down: "Bottom",
+    blur_strong: "At {n} little of the picture is left.",
+    shape_fade: "Fade out", fade_to_left: "Fade out to the left", fade_to_right: "Fade out to the right", fade_to_up: "Fade out upwards", fade_to_down: "Fade out downwards",
+    fade_hold: "Part that stays solid", fade_hint: "On the menu, drag the line across the shape to move where it begins to fade.", fade_grip: "Drag: where the shape begins to fade",
     // 2.0 look
     // 2.0 check
     // 2.0 reopen
@@ -1681,6 +1707,27 @@ const I18N = {
     rec_refused: "マイクを使う許可がありません。システム設定の「プライバシーとセキュリティ」→「マイク」で許可してください。", rec_settings: "システム設定を開く", rec_retry: "もう一度試す", rec_none: "マイクが見つかりません。", rec_silent: "音が入っていません。マイクの選択を確かめてください。",
     rec_no_recorder: "このブラウザでは録音できません。音声ファイルを読み込んでください。", busy_record: "声を録音しています。",
     // 2.0 menus
+    cmd_design_menus: "デザインからメニューを作る…", gd_design_menus: "写真入りのメニューを自動で作りたい", why_dz_title: "先にタイトルを作ってください。写真はその映像から取り出します。", dz_open: "デザインから作る…",
+    dz_open_hint: "12 種類のデザインを、このディスクの映像の写真とタイトル名を入れた形で見て選べます。", dz_plain: "シンプルな形", dz_designs: "デザイン", dz_for: "何のディスクですか？", dz_for_any: "おまかせ", dz_for_recital: "発表会", dz_for_wedding: "結婚式",
+    dz_for_travel: "旅行", dz_for_birthday: "誕生日", dz_for_graduation: "卒業・入学", dz_for_film: "映画・ドラマ", dz_for_sport: "スポーツ", dz_for_seasons: "季節・家族", dz_for_company: "会社", dz_heading: "大きな文字",
+    dz_sub: "小さな文字", dz_sub_eg: "第24回　2026年12月20日", dz_pictures: "使う写真", dz_pictures_hint: "押した写真がメインになります。", dz_scene: "場面を選ぶ…", dz_use: "この写真を使う", dz_leave_out: "この写真を使わない",
+    dz_place: "ここに別の写真をドロップできます", dz_no_pictures: "映像から写真が見つかりませんでした。デザインの色だけで作ります。", dz_looking: "映像から写真を探しています…", dz_chapters: "チャプターのページも作る", dz_first: "このメニューを最初に出す", dz_make: "このデザインで作る",
+    dz_making: "作っています…", dz_page: "1 ページ", dz_pages: "{n} ページ", dz_part_top: "トップ", dz_part_index: "タイトル一覧", dz_part_chapters: "チャプター", dz_part_setup: "音声・字幕",
+    dzn_no_still: "「{title}」から写真を取り出せませんでした。デザインの色を使います。", dzn_design_font_lacks: "「{text}」の {chars} はこのデザインのフォントにないため、別のフォントで書きます。", dzn_design_popup_dark: "「{menu}」はポップアップメニューですが文字が暗い色です。映像の上では読みにくいことがあります。",
+    dzn_design_name_cut: "長い名前が {n} 個あり、メニューでは「…」で終わります。",
+    db_design: "デザイン：{x}", db_change: "変える…", db_give: "このメニューにデザインを付ける…", db_pictures: "写真を変える…", db_colours: "デザインの色", db_deep: "背景の色", db_ink: "文字の色", db_accent: "選んだボタンの色", db_auto: "写真に合わせる",
+    db_auto_hint: "3 つの色を、写真からもう一度選びます。", db_new_title: "このメニューにないタイトルが 1 つあります。", db_new_titles: "このメニューにないタイトルが {n} つあります。", db_add: "メニューに入れる", db_shape: "このメニューを作ったあとで、ディスクの画面の形が変わりました（{was} → {now}）。", db_fit: "デザインを合わせ直す",
+    db_old: "写真は、テンプレートを作ったときのものです。", db_new: "今回の映像の写真にする",
+    db_dark: "このメニューは映像の上に重なって出ます。文字が暗い色なので、そのままでは読みにくくなります。", db_paper: "背景ごと、メニュー全体を出す", db_leave: "このままにする", db_change_head: "デザインを変える",
+    db_all: "このデザインのメニュー全部", db_only: "このメニューだけ", db_now: "今のデザイン", db_change_hint: "文字とボタン、自分で足したものはそのまま残ります。色・フォント・配置は新しいデザインのものになります。今のデザインを押すと、配置を整え直します。",
+    db_give_hint: "いちばん大きな文字が見出しになり、ボタンはリンク先を保ったまま並びます。メニューにある図形は、消さずに非表示にします。", db_pictures_hint: "押した写真がメインになります。色も写真に合わせて変わります。", qd_design: "メニューのデザイン", qd_plain: "シンプル",
+    err_design_unknown: "このデザインはありません。", err_design_psd: "このメニューは Photoshop のファイルから作ったものです。デザインはそのファイルで変えてください。", err_too_many_menus: "メニューは 1 枚に 99 個までです。このデザインでは {n} 個になります。",
+    err_no_such_menu: "このメニューはもうプロジェクトにありません。",
+    cm_font: "文字のフォント", cm_heading_font: "見出しのフォント",
+    adj_blur: "ぼかし", fade_edges: "端をぼかして消す", fade_from_left: "左", fade_from_right: "右", fade_from_up: "上", fade_from_down: "下",
+    blur_strong: "{n} では元の写真がほとんど分からなくなります。",
+    shape_fade: "だんだん消す", fade_to_left: "左へ向かって消す", fade_to_right: "右へ向かって消す", fade_to_up: "上へ向かって消す", fade_to_down: "下へ向かって消す",
+    fade_hold: "濃いまま残す部分", fade_hint: "メニューの上で図形の中の線をドラッグすると、消え始める位置を変えられます。", fade_grip: "ドラッグで消え始める位置を変える",
     // 2.0 look
     // 2.0 check
     // 2.0 reopen
@@ -2021,11 +2068,12 @@ for (const what of ["pointerdown", "pointerup", "pointercancel", "pointermove", 
 const imgUrl = (endpoint, params) =>
   `/api/${endpoint}?` + new URLSearchParams({ ...params, ...(S.fileRev?.[params.path] ? { v: S.fileRev[params.path] } : {}), token: S.token }).toString();
 // a menu picture (or a video's first frame) with its adjustments, as the disc gets it
-function adjustedUrl(path, a, w, video = false) {
+function adjustedUrl(path, a, w, video = false, across = 720) {
   if (!a) return video ? imgUrl("frame", { path, t: 0, w }) : imgUrl("file", { path });
   const c = a.crop;
   return imgUrl("adjusted", { path, t: 0, w, crop: c ? [c.x, c.y, c.w, c.h].join(",") : "",
-    b: a.brightness ?? 0, c: a.contrast ?? 1, s: a.saturation ?? 1, ...(a.warmth ? { wm: a.warmth } : {}), ...(a.tint ? { tn: a.tint } : {}) });
+    b: a.brightness ?? 0, c: a.contrast ?? 1, s: a.saturation ?? 1, ...(a.warmth ? { wm: a.warmth } : {}), ...(a.tint ? { tn: a.tint } : {}),
+    ...(a.blur ? { bl: +(a.blur * w / across).toFixed(2) } : {}) });
 }
 // the Adjust section of a picture's or a menu background's Properties
 function adjustHtml(a) {
@@ -2038,6 +2086,7 @@ function adjustHtml(a) {
     <label class="field"><span>${t("adj_contrast")}</span><input type="number" data-adj="contrast" min="-1000" max="1000" step="0.05" style="width:90px" value="${a.contrast ?? 1}"><div class="hint">${esc(t("adj_contrast_hint"))}</div></label>
     <label class="field"><span>${t("adj_saturation")}</span><input type="range" data-adj="saturation" min="0" max="300" value="${pc(a.saturation ?? 1)}"></label>
     ${is2() ? ["warmth", "tint"].map((k) => `<label class="field"><span>${t("adj_" + k)}</span><input type="range" data-adj="${k}" min="${Math.min(-100, pc(a[k] || 0))}" max="${Math.max(100, pc(a[k] || 0))}" value="${pc(a[k] || 0)}"></label>`).join("") : ""}
+    ${is2() ? softHtml(a) : ""}
     <button class="small" data-adj-reset>${t("adj_reset")}</button></div>`;
 }
 // its fields write `key` of the object find(p) returns (left out when it leaves the picture as it is)
@@ -2047,8 +2096,9 @@ function bindAdjust(el, find, key) {
   // (contrast is the factor itself, -1000 to 1000, eq's range; the others in %: §317)
   const val = (k) => (k === "contrast" ? Math.min(1000, Math.max(-1000, Number(box.querySelector("[data-adj=contrast]").value) || 0))
     : Number(box.querySelector(`[data-adj=${k}]`).value) / 100);
-  const save = () => commit((p) => {
-    const o = find(p);
+  // (`key` a function: it is told the adjustments, undefined for none; §494)
+  const put = typeof key === "function" ? key : (a) => commit((p) => { const o = find(p); if (a) o[key] = a; else delete o[key]; });
+  const save = () => {
     let x = Math.min(Math.max(val("left"), 0), 0.99), y = Math.min(Math.max(val("top"), 0), 0.99);
     const w = Math.min(Math.max(val("width"), 0.01), 1 - x), h = Math.min(Math.max(val("height"), 0.01), 1 - y);
     const a = {};
@@ -2057,10 +2107,11 @@ function bindAdjust(el, find, key) {
     if (val("contrast") !== 1) a.contrast = val("contrast");
     if (val("saturation") !== 1) a.saturation = val("saturation");
     if (is2()) for (const k of ["warmth", "tint"]) if (val(k)) a[k] = val(k);
-    if (Object.keys(a).length) o[key] = a; else delete o[key];
-  });
-  box.querySelectorAll("[data-adj]").forEach((i) => (i.onchange = save));
-  box.querySelector("[data-adj-reset]").onclick = () => commit((p) => { delete find(p)[key]; });
+    if (is2()) softOf(box, a);
+    put(Object.keys(a).length ? a : undefined);
+  };
+  box.querySelectorAll("[data-adj], [data-soft]").forEach((i) => (i.onchange = save));
+  box.querySelector("[data-adj-reset]").onclick = () => put(undefined);
 }
 
 // ---------------------------------------------------------------- time helpers
@@ -2650,7 +2701,11 @@ function renameRefs(p, kind, oldId, newId) {
     mv(`${kind}:${oldId}`, `${kind}:${newId}`);
   }
 }
-const mediaOf = (kind) => S.media.filter((m) => m.kind === kind).map((m) => m.path);
+const mediaOf = (kind) => {
+  const list = S.media.filter((m) => m.kind === kind).map((m) => m.path);
+  // (every list of fonts has the designs' own too; one chosen is copied into the project; §494)
+  return kind === "font" ? [...list, ...shippedFonts().filter((x) => !list.includes(x))] : list;
+};
 // ▲/▼ for the order of titles or menus (project order matters: play all, first menu)
 const orderHtml = (hint) => `<div class="row" style="margin:10px 0 4px">
     <button class="small shrink" data-move="-1">▲ ${t("move_up")}</button>
@@ -3537,7 +3592,9 @@ function renderMenusPanel(sb) {
     ${cur ? `<div class="sub-head">${esc(t("buttons_of", { m: cur.id }))}</div><div class="proj-table">
       ${cur.buttons.map((b, i) => `<div class="prow brow ${S.element?.kind === "button" && S.element.i === i ? "selected" : ""}" data-bi="${i}">
         <span class="c-name"><span class="ico">${i + 1}</span>${esc(buttonName(b))}</span><span class="c-type">${esc(linkName(b.action))}</span><span class="c-len"></span></div>`).join("")}</div>` : ""}
+    ${is2() && !menus.length ? `<div class="dz-first">${designButton("mp-design")}<div class="hint">${esc(t("dz_open_hint"))}</div></div>` : ""}
     <div class="panel-foot"><button class="icon-text" id="add-menu">${t("add_menu_short")}</button></div>`;
+  if ($("#mp-design")) $("#mp-design").onclick = designBox;
   sb.querySelectorAll(".nav-item").forEach((el) => (el.onclick = () => select("menu", el.dataset.id)));
   bindLinkSources(sb);
   sb.querySelectorAll(".brow").forEach((r) => (r.onclick = () => {
@@ -4131,6 +4188,7 @@ function quickDiscBox(dropped) {
     <div class="field"><span>${t("standard")}</span><div class="row"><select id="qd-std" class="shrink">${opt("NTSC", "NTSC", last.standard)}${opt("PAL", "PAL", last.standard)}</select>
       <select id="qd-aspect" class="shrink" aria-label="${esc(t("aspect"))}">${opt("16:9", "16:9", last.aspect)}${opt("4:3", "4:3", last.aspect)}</select></div></div>
     <label class="field"><span>${t("qd_preset")}</span><select id="qd-preset"></select><div class="hint" id="qd-preset-desc"></div></label>
+    ${is2() ? quickDesignHtml(last.design) : ""}
     <div class="field"><span>${t("col_chapters")}</span><div class="row"><select id="qd-ch" class="shrink">${opt("interval", t("qd_every"), last.ch)}${opt("scenes", t("qd_scenes"), last.ch)}</select>
       <input id="qd-n" type="number" min="1" step="1" value="${last.n}" class="shrink" style="width:70px" aria-label="${esc(t("ci_every"))}"> <span id="qd-unit">${t("ci_minutes")}</span></div></div>
     <label class="field"><span></span><label><input type="checkbox" id="qd-burn" ${last.burn ? "checked" : ""}> ${esc(t("qd_burn"))}</label></label>
@@ -4173,9 +4231,9 @@ function quickDiscBox(dropped) {
   for (const r of document.querySelectorAll("input[name=qd-mode]")) r.onchange = show;
   $("#qd-go").onclick = () => {
     const o = { files, format: mode(), standard: $("#qd-std").value, aspect: $("#qd-aspect").value, preset: $("#qd-preset").value,
-      ch: $("#qd-ch").value, n: Number($("#qd-n").value.normalize("NFKC")), burn: $("#qd-burn").checked };
+      ch: $("#qd-ch").value, n: Number($("#qd-n").value.normalize("NFKC")), burn: $("#qd-burn").checked, design: $("#qd-design")?.value || "plain" };
     if (!files.length || (o.ch === "interval" && !(o.n > 0))) return;
-    S.qdLast = { mode: o.format, standard: o.standard, aspect: o.aspect, ch: o.ch, n: o.n, burn: o.burn };
+    S.qdLast = { mode: o.format, standard: o.standard, aspect: o.aspect, ch: o.ch, n: o.n, burn: o.burn, design: o.design };
     quickDiscRun(o);
   };
 }
@@ -4227,9 +4285,12 @@ async function quickDiscRun(o) {
     // preset brings its own)
     if (!o.preset) {
       step("qd_step_menu");
+      if (o.design !== "plain") await quickDesign(o.design);
+      else {
       const id = uniqueId("classic", allMenuIds());
       const m = await api("/api/template", { method: "POST", body: { template: "classic", id, project: S.project, back: null } });
       commit((p) => { (p.menus = p.menus || []).push(m.menu); });
+      }
     }
     // 6. Build (an image, or a disc burned), in the Build panel
     closeModal();
@@ -6818,6 +6879,7 @@ function cmShown(ti, k) {
   const out = { ...(P().disc.chapter_menu || {}), ...cmOf(ti) }, own = cmOwn(ti, k);
   delete out.pages;
   if (own.background && !("background_video" in own)) delete out.background_video;
+  if ("background" in own || "background_video" in own) delete out.background_adjust;
   return Object.assign(out, own);
 }
 // `vals`: undefined: as the menu's (a page) or the disc's (all); null: none
@@ -6843,12 +6905,13 @@ function cmSetLook(tid, k, vals) {
   });
   if (others) sayNote(t("cm_pages_same"));
 }
-const cmLookHtml = (ti, k) => lookHtml(k != null, k != null ? cmOwn(ti, k) : cmOf(ti), cmShown(ti, null), cmShown(ti, k), P().disc.chapter_menu || {}, cmOf(ti).pages);
-const bindCmLook = (root, tid, k) => bindLook(root, k != null, P().disc.chapter_menu || {}, (vals) => cmSetLook(tid, k, vals));
+const cmLookHtml = (ti, k) => lookHtml(k != null, k != null ? cmOwn(ti, k) : cmOf(ti), cmShown(ti, null), cmShown(ti, k), P().disc.chapter_menu || {}, cmOf(ti).pages, true);
+const bindCmLook = (root, tid, k) => bindLook(root, k != null, P().disc.chapter_menu || {}, (vals) => cmSetLook(tid, k, vals),
+  !!(k != null ? cmShown(P().titles.find((x) => x.id === tid), null) : P().disc.chapter_menu || {}).background_adjust);
 // The background, its colour, its music and the video behind it, for a menu
 // made of pages (§471). `one`: for a page; `src`: what is set there; `all`:
 // what every page has; `now`: what is shown; `disc`: what the disc gives
-function lookHtml(one, src, all, now, disc, pages) {
+function lookHtml(one, src, all, now, disc, pages, fonts = false) {
   const file = (key, label, kind, id) => {
     const nm = (v) => (v ? v.split("/").pop() : t("none"));
     const first = one ? [["__same__", t("cm_as_all", { x: nm(all[key]) })], ["__none__", t("none")]]
@@ -6859,14 +6922,15 @@ function lookHtml(one, src, all, now, disc, pages) {
   };
   const colour = String(now.background_color ?? themed(null, "background_color", "#101820")).slice(0, 7), given = "background_color" in src;
   return `${file("background", "background", "image", "cm-bg")}
+      ${is2() && (now.background || now.background_video) ? `<details class="cm-adjust" ${S.lookAdjust ? "open" : ""}><summary>${esc(t("adjust"))}</summary>${adjustHtml(now.background_adjust)}</details>` : ""}
       <label class="field"><span>${t("background_color")}</span><span class="row"><input type="color" id="cm-bgc" value="${esc(colour)}">${given ? `<button type="button" class="small shrink" id="cm-bgc-same">${esc(t(one ? "cm_same_all" : "auto"))}</button>` : ""}</span>
       ${now.background || now.background_video ? `<div class="hint">${esc(t("cm_colour_under"))}</div>` : ""}</label>
       ${file("audio", "music", "audio", "cm-audio")}
-      ${file("background_video", "motion_bg", "video", "cm-bgv")}`;
+      ${file("background_video", "motion_bg", "video", "cm-bgv")}${is2() && fonts ? file("font", "cm_font", "font", "cm-font") + file("heading_font", "cm_heading_font", "font", "cm-hfont") : ""}`;
 }
-function bindLook(root, one, disc, set) {
+function bindLook(root, one, disc, set, adjusted = false) {
   const val = (x) => (x === "__same__" ? undefined : x !== "__none__" ? x : one ? null : undefined);
-  for (const [id, key] of [["cm-bg", "background"], ["cm-audio", "audio"], ["cm-bgv", "background_video"]]) {
+  for (const [id, key] of [["cm-bg", "background"], ["cm-audio", "audio"], ["cm-bgv", "background_video"], ["cm-font", "font"], ["cm-hfont", "heading_font"]]) {
     const sel = root.querySelector(`#${id}`);
     // (None, where the disc's settings give one)
     if (sel) sel.onchange = () => set({ [key]: sel.value === "__none__" && disc[key] ? null : val(sel.value) });
@@ -6874,6 +6938,10 @@ function bindLook(root, one, disc, set) {
   const c = root.querySelector("#cm-bgc"), same = root.querySelector("#cm-bgc-same");
   if (c) c.onchange = () => set({ background_color: c.value.toUpperCase() });
   if (same) same.onclick = (e) => { e.preventDefault(); set({ background_color: undefined }); };
+  const more = root.querySelector(".cm-adjust");
+  if (more) more.ontoggle = () => { S.lookAdjust = more.open; };
+  // (none, where the pages or the disc have some: {} leaves the picture as it is)
+  if (more) bindAdjust(more, null, (a) => set({ background_adjust: a || (adjusted ? {} : undefined) }));
 }
 // An ordinary menu's pages: what each has of its own (page_looks; §471)
 const LOOK_OF_PAGE = ["background", "background_color", "background_video", "audio"];
@@ -6883,7 +6951,7 @@ function menuShown(menu, n = curPage(menu)) {
   const own = pageLook(menu, n), out = { ...menu };
   if (own.background && !("background_video" in own)) delete out.background_video;
   if ("background" in own || "background_video" in own) delete out.background_adjust;
-  for (const k of LOOK_OF_PAGE) if (k in own) { if (own[k] === null) delete out[k]; else out[k] = own[k]; }
+  for (const k of [...LOOK_OF_PAGE, "background_adjust"]) if (k in own) { if (own[k] === null) delete out[k]; else out[k] = own[k]; }
   return out;
 }
 const tidyLooks = (mm) => {
@@ -7276,12 +7344,13 @@ async function addMenu() {
   let list = [];
   try { list = (await api("/api/templates")).templates; } catch (e) { list = []; }
   if (late()) return;
-  openModal(`<h2>${t("new_menu")}</h2><div class="hint">${esc(t("template_hint"))}</div>
+  openModal(`<h2>${t("new_menu")}</h2>${is2() ? `<div class="dz-first">${designButton("nm-design", canDesign() ? "primary" : "")}<div class="hint">${esc(t("dz_open_hint"))}</div></div><h3>${t("dz_plain")}</h3>` : ""}<div class="hint">${esc(t("template_hint"))}</div>
     <div class="template-list"><button class="template" data-template="">${esc(t("blank_menu"))}</button>
     ${list.map((x) => `<button class="template" data-template="${esc(x.id)}">${esc(x[LANG] || x.en)}</button>`).join("")}</div>
     <h3>${t("import_psd")}</h3><div class="hint">${esc(t("import_psd_hint"))}</div>
     ${mediaOf("design").length ? `<div class="row" style="margin-top:8px">${selectHtml("psd", mediaOf("design").map((x) => [x, x.replace(/^media\//, "")]), mediaOf("design")[0], 'id="psd-file"')}
       <button class="primary shrink" id="psd-go">${t("import")}</button></div>` : `<div class="hint">${esc(t("no_psd"))}</div>`}`);
+  if ($("#nm-design")) $("#nm-design").onclick = () => { closeModal(); designBox(); };
   if ($("#psd-go")) $("#psd-go").onclick = () => {
     const path = $("#psd-file").value;
     const id = uniqueId(path.replace(/^.*\//, "").replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]+/g, "_").toLowerCase() || "menu", allMenuIds());
@@ -7398,6 +7467,73 @@ function renderPlaylist(m) {
   $("#del-playlist").onclick = () => deleteItem("playlist", pl.id);
 }
 
+// What a menu is drawn with on the page: its elements in their order, the style of each and what is in it. The
+// stage draws with it, and so do the cards of the designs (§494).
+function menuParts(menu, shown, scale, sx, pics = {}) {
+  const defSize = themed(menu, "font_size", 32), defColor = themed(menu, "text_color", "#FFFFFF"), hiColor = themed(menu, "highlight_color", "#FFD400");
+  const styleOf = (x) => ({ font: x.font, outline: x.outline, outline_width: x.outline_width || 2, shadow: x.shadow, shadow_offset: x.shadow_offset || 3,
+    bold: !!x.bold, italic: !!x.italic, tracking: x.letter_spacing || 0, kerning: x.kerning !== false });
+  const els = [
+    ...(menu.shapes || []).map((x, i) => ({ kind: "shape", i, x: x.x, y: x.y, w: x.w, h: x.h, color: x.color || "#00000080", fade: x.fade, ...turnOf(x) })),
+    ...(menu.images || []).map((x, i) => ({ kind: "image", i, x: x.x, y: x.y, w: x.w, h: x.h, file: x.file, adjust: x.adjust, opacity: x.opacity ?? 1, ...turnOf(x) })),
+    ...(menu.texts || []).map((x, i) => ({ kind: "text", i, x: x.x, y: x.y, size: x.size || defSize, color: x.color || defColor, label: x.text, align: x.align, ls: x.line_spacing || 0,
+      boxW: x.width, boxH: x.height, vertical: !!x.vertical, under: !!x.underline, strike: !!x.strikethrough, ...styleOf(x), ...turnOf(x) })),
+    ...(menu.buttons || []).map((b, i) => ({ kind: "button", i, x: b.x, y: b.y, size: b.size || defSize, color: b.color || defColor, label: b.label || "", image: b.image, width: b.width, hl: !b.label && !b.image ? b.highlight_image : null,
+      under: !!b.underline, strike: !!b.strikethrough, bare: !!b.thumbnail && !b.label && !b.image, ...styleOf(b), ...turnOf(b) })),
+  ].filter((e) => !menu[KIND_LIST[e.kind]][e.i].hidden && onPage(menu, menu[KIND_LIST[e.kind]][e.i]));   // (switched off in Layers; another page)
+  const shownBtns = (menu.buttons || []).map((b, i) => i).filter((i) => onPage(menu, menu.buttons[i]));
+  const defBtn = (menu.buttons || []).findIndex((b) => b.id === menu.default_button);
+  const firstBtn = shownBtns.includes(defBtn) ? defBtn : (shownBtns[0] ?? 0);
+  for (const e of els) if (e.font) loadFont(e.font);
+  // each button in the colours the disc shows it in: the one chosen first in Selected, the others in
+  // Normal when the menu has one (§484); the lines as thick as there, in pixels of the page
+  const noColor = menu.normal_color || null, hw = Math.max(1, Number(themed(menu, "highlight_width", 3)) || 3);
+  const lookOf = (i) => buttonLook(menu, menu.buttons[i], i === firstBtn ? hiColor : noColor);
+  const lineCss = (c, out) => `--lc:${cssColor(c)};--ly:${hw * scale}px;--lx:${hw * sx * scale}px;--oy:${out * scale}px;--ox:${out * sx * scale}px;`;
+  const pixels = (path, c) => { const u = `url('${imgUrl("file", { path })}')`; return `background:${cssColor(c)};-webkit-mask:${u} 0 0/100% 100% no-repeat;mask:${u} 0 0/100% 100% no-repeat;`; };
+  const css = (e) => {
+    const look = e.kind === "button" ? lookOf(e.i) : {};
+    let st = `left:${e.x * sx * scale}px;top:${e.y * scale}px;${turnCss(e.rot, e.flip)}`;
+    if (e.kind === "shape") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;background:${cssColor(e.color)};${fadeCss(e.fade)}`;
+    if (e.kind === "image") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;opacity:${e.opacity};${edgeCss(e.adjust)}`;
+    st += `font-size:${e.size * scale}px;color:${esc(look.letters ? paintOver(e.color, look.letters) : e.color)};`;
+    const faced = (e.bold || e.italic) ? faceFile(e.font, e.bold, e.italic) : null;
+    if (faced) { loadFont(faced); st += `font-family:${fontFamily(faced)},sans-serif;`; }
+    else {
+      if (e.font) st += `font-family:${fontFamily(e.font)},sans-serif;`;
+      if (e.bold) st += "font-weight:bold;";
+      if (e.italic) st += "font-style:italic;";
+    }
+    if (e.tracking) st += `letter-spacing:${e.tracking * scale}px;`;
+    if (!e.kerning) st += "font-kerning:none;";
+    if (e.align) st += `text-align:${e.align};`;
+    if (e.ls) st += `line-height:calc(1em + ${e.ls * scale}px);`;
+    const ink = is2() && !e.image && !e.hl && !e.vertical && String(e.label).trim();
+    if (ink) st += inkCss(e, scale, faced || e.font);
+    if (ink && look.line) st += inkLine(e, scale, hw, look.line);
+    // (laid out as the disc draws it, DECISIONS §103: columns right to left,
+    // lines broken in a box with the strict Japanese rules)
+    if (e.vertical) st += "writing-mode:vertical-rl;text-orientation:upright;";
+    if (e.vertical ? e.boxH : e.boxW) st += (e.vertical ? `height:${e.boxH * scale}px;` : `width:${e.boxW * sx * scale}px;`) + "white-space:pre-wrap;line-break:strict;overflow-wrap:anywhere;";
+    const line = look.line && !ink;
+    if (e.under || e.strike || line) st += `text-decoration-line:${[e.under || line ? "underline" : "", e.strike ? "line-through" : ""].join(" ").trim()};text-underline-position:right;`;
+    if (line) st += `text-underline-offset:${3 * scale}px;text-decoration-thickness:${hw * scale}px;text-decoration-color:${cssColor(look.line)};`;
+    if (look.frame) st += lineCss(look.frame, e.image ? Math.min(4, hw + 1) : hw + 1);
+    const sh = [];
+    if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push(`${dx}px ${dy}px 0 ${cssColor(e.outline)}`); }
+    if (e.shadow) sh.push(`${e.shadow_offset * scale}px ${e.shadow_offset * scale}px 0 ${cssColor(e.shadow)}`);
+    if (sh.length) st += `text-shadow:${sh.join(",")};`;
+    return st;
+  };
+  const inner = (e) => (e.kind === "shape" ? "" : e.kind === "image"
+    ? `<img src="${pics[e.file]?.(e.adjust, 720, e.w * sx) || adjustedUrl(e.file, e.adjust, 720, false, e.w * sx)}" alt="" draggable="false" style="display:block;width:100%;height:100%">`
+    : e.hl
+    ? `<img class="area" src="${imgUrl("file", { path: e.hl })}" alt="" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px;opacity:${lookOf(e.i).mask ? 0 : 0.35}">${lookOf(e.i).mask ? `<span class="lit-px" style="${pixels(e.hl, lookOf(e.i).mask)}"></span>` : ""}`
+    : e.image
+    ? `<img src="${imgUrl("file", { path: e.image })}" alt="${esc(e.label)}" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px">${((c, own) => (c ? `<span class="lit-px" style="${pixels(own || e.image, c)}"></span>` : ""))(lookOf(e.i).shape || lookOf(e.i).mask, menu.buttons[e.i].highlight_image)}`
+    : esc(e.label));
+  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn };
+}
 function renderMenu(m) {
   const menu = curMenu();
   const gen = generatedMenus().find((g) => g.id === S.sel.id);
@@ -7425,68 +7561,19 @@ function renderMenu(m) {
   }
   const shown = menuShown(menu);
   let bg = "";
-  if (shown.background_video) bg = `<img class="bg" src="${adjustedUrl(shown.background_video, shown.background_adjust, 960, true)}" alt="">`;
-  else if (shown.background) bg = `<img class="bg" src="${adjustedUrl(shown.background, shown.background_adjust, 960)}" alt="">`;
-  const defSize = themed(menu, "font_size", 32), defColor = themed(menu, "text_color", "#FFFFFF"), hiColor = themed(menu, "highlight_color", "#FFD400");
-  const styleOf = (x) => ({ font: x.font, outline: x.outline, outline_width: x.outline_width || 2, shadow: x.shadow, shadow_offset: x.shadow_offset || 3,
-    bold: !!x.bold, italic: !!x.italic, tracking: x.letter_spacing || 0, kerning: x.kerning !== false });
-  const els = [
-    ...(menu.shapes || []).map((x, i) => ({ kind: "shape", i, x: x.x, y: x.y, w: x.w, h: x.h, color: x.color || "#00000080", ...turnOf(x) })),
-    ...(menu.images || []).map((x, i) => ({ kind: "image", i, x: x.x, y: x.y, w: x.w, h: x.h, file: x.file, adjust: x.adjust, opacity: x.opacity ?? 1, ...turnOf(x) })),
-    ...(menu.texts || []).map((x, i) => ({ kind: "text", i, x: x.x, y: x.y, size: x.size || defSize, color: x.color || defColor, label: x.text, align: x.align, ls: x.line_spacing || 0,
-      boxW: x.width, boxH: x.height, vertical: !!x.vertical, under: !!x.underline, strike: !!x.strikethrough, ...styleOf(x), ...turnOf(x) })),
-    ...(menu.buttons || []).map((b, i) => ({ kind: "button", i, x: b.x, y: b.y, size: b.size || defSize, color: b.color || defColor, label: b.label || "", image: b.image, width: b.width, hl: !b.label && !b.image ? b.highlight_image : null,
-      under: !!b.underline, strike: !!b.strikethrough, bare: !!b.thumbnail && !b.label && !b.image, ...styleOf(b), ...turnOf(b) })),
-  ].filter((e) => !menu[KIND_LIST[e.kind]][e.i].hidden && onPage(menu, menu[KIND_LIST[e.kind]][e.i]));   // (switched off in Layers; another page)
+  if (shown.background_video) bg = `<img class="bg" src="${adjustedUrl(shown.background_video, shown.background_adjust, 960, true, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
+  else if (shown.background) bg = `<img class="bg" src="${adjustedUrl(shown.background, shown.background_adjust, 960, false, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
+  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn } = menuParts(menu, shown, scale, sx);
   // selection: S.sels (all selected), S.element (the one the inspector shows)
   if (!S.element) S.sels = [];
   else if (!(S.sels || []).some((x) => x.kind === S.element.kind && x.i === S.element.i)) S.sels = [S.element];
   const isSel = (e) => S.sels.some((x) => x.kind === e.kind && x.i === e.i);
-  const shownBtns = (menu.buttons || []).map((b, i) => i).filter((i) => onPage(menu, menu.buttons[i]));
-  const defBtn = (menu.buttons || []).findIndex((b) => b.id === menu.default_button);
-  const firstBtn = shownBtns.includes(defBtn) ? defBtn : (shownBtns[0] ?? 0);
   const pg = curPage(menu), npg = pagesOf(menu);
-  for (const e of els) if (e.font) loadFont(e.font);
-  // each button in the colours the disc shows it in: the one chosen first in Selected, the others in
-  // Normal when the menu has one (§484); the lines as thick as there, in pixels of the page
-  const noColor = menu.normal_color || null, hw = Math.max(1, Number(themed(menu, "highlight_width", 3)) || 3);
-  const lookOf = (i) => buttonLook(menu, menu.buttons[i], i === firstBtn ? hiColor : noColor);
-  const lineCss = (c, out) => `--lc:${cssColor(c)};--ly:${hw * scale}px;--lx:${hw * sx * scale}px;--oy:${out * scale}px;--ox:${out * sx * scale}px;`;
-  const pixels = (path, c) => { const u = `url('${imgUrl("file", { path })}')`; return `background:${cssColor(c)};-webkit-mask:${u} 0 0/100% 100% no-repeat;mask:${u} 0 0/100% 100% no-repeat;`; };
-  const css = (e) => {
-    const look = e.kind === "button" ? lookOf(e.i) : {};
-    let st = `left:${e.x * sx * scale}px;top:${e.y * scale}px;${turnCss(e.rot, e.flip)}`;
-    if (e.kind === "shape") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;background:${cssColor(e.color)}`;
-    if (e.kind === "image") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;opacity:${e.opacity}`;
-    st += `font-size:${e.size * scale}px;color:${esc(look.letters ? paintOver(e.color, look.letters) : e.color)};`;
-    const faced = (e.bold || e.italic) ? faceFile(e.font, e.bold, e.italic) : null;
-    if (faced) { loadFont(faced); st += `font-family:${fontFamily(faced)},sans-serif;`; }
-    else {
-      if (e.font) st += `font-family:${fontFamily(e.font)},sans-serif;`;
-      if (e.bold) st += "font-weight:bold;";
-      if (e.italic) st += "font-style:italic;";
-    }
-    if (e.tracking) st += `letter-spacing:${e.tracking * scale}px;`;
-    if (!e.kerning) st += "font-kerning:none;";
-    if (e.align) st += `text-align:${e.align};`;
-    if (e.ls) st += `line-height:calc(1em + ${e.ls * scale}px);`;
-    // (laid out as the disc draws it, DECISIONS §103: columns right to left,
-    // lines broken in a box with the strict Japanese rules)
-    if (e.vertical) st += "writing-mode:vertical-rl;text-orientation:upright;";
-    if (e.vertical ? e.boxH : e.boxW) st += (e.vertical ? `height:${e.boxH * scale}px;` : `width:${e.boxW * sx * scale}px;`) + "white-space:pre-wrap;line-break:strict;overflow-wrap:anywhere;";
-    if (e.under || e.strike || look.line) st += `text-decoration-line:${[e.under || look.line ? "underline" : "", e.strike ? "line-through" : ""].join(" ").trim()};text-underline-position:right;`;
-    if (look.line) st += `text-underline-offset:${3 * scale}px;text-decoration-thickness:${hw * scale}px;text-decoration-color:${cssColor(look.line)};`;
-    if (look.frame) st += lineCss(look.frame, e.image ? Math.min(4, hw + 1) : hw + 1);
-    const sh = [];
-    if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push(`${dx}px ${dy}px 0 ${cssColor(e.outline)}`); }
-    if (e.shadow) sh.push(`${e.shadow_offset * scale}px ${e.shadow_offset * scale}px 0 ${cssColor(e.shadow)}`);
-    if (sh.length) st += `text-shadow:${sh.join(",")};`;
-    return st;
-  };
   const tool = S.tool || "select";
   const zoomSel = selectHtml("zoom", [["fit", t("zoom_fit")], ["0.5", "50%"], ["1", "100%"], ["1.5", "150%"], ["2", "200%"], ["3", "300%"]], S.menuZoom ? String(S.menuZoom) : "fit", 'id="zoom" class="shrink" title="' + esc(t("zoom_hint")) + '"');
   m.innerHTML = `<div class="menu-viewer">
     <div class="viewer-main">
+    ${designBarHtml(menu)}
     ${S.psdChanged === menu.id ? `<div class="notice" id="psd-changed">${esc(t("psd_changed"))} <button class="small" id="psd-reimport">${t("reimport")}</button></div>` : ""}
     <div class="stage-wrap"><div class="stage" id="stage" tabindex="0" style="width:${w}px;height:${h}px;background:${esc(cssColor(themed(shown, "background_color", "#000000")))}">
       ${bg}
@@ -7508,14 +7595,8 @@ function renderMenu(m) {
         return `<div class="hl-area ${a.form === "ellipse" ? "ellipse" : ""} ${on ? "on" : ""}" data-hl="${e.i}" title="${esc(t("hl_drawn"))}"
           style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
       }).join("")}
-      ${els.map((e) => `<div class="el ${e.kind} ${e.kind === "text" || (e.kind === "button" && !e.image && !e.hl) ? "words" : ""} ${isSel(e) ? "selected" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).frame ? "framed" : ""} ${e.bare ? "bare" : ""}"
-          data-kind="${e.kind}" data-i="${e.i}" style="${css(e)}">${e.kind === "shape" ? "" : e.kind === "image"
-            ? `<img src="${adjustedUrl(e.file, e.adjust, 720)}" alt="" draggable="false" style="display:block;width:100%;height:100%">`
-            : e.hl
-            ? `<img class="area" src="${imgUrl("file", { path: e.hl })}" alt="" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px;opacity:${lookOf(e.i).mask ? 0 : 0.35}">${lookOf(e.i).mask ? `<span class="lit-px" style="${pixels(e.hl, lookOf(e.i).mask)}"></span>` : ""}`
-            : e.image
-            ? `<img src="${imgUrl("file", { path: e.image })}" alt="${esc(e.label)}" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px">${((c, own) => (c ? `<span class="lit-px" style="${pixels(own || e.image, c)}"></span>` : ""))(lookOf(e.i).shape || lookOf(e.i).mask, menu.buttons[e.i].highlight_image)}`
-            : esc(e.label)}</div>`).join("")}
+      ${els.map((e) => `<div class="el ${e.kind} ${e.kind === "text" || (e.kind === "button" && !e.image && !e.hl) ? "words" : ""} ${isSel(e) ? "selected" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).frame ? "framed" : ""} ${e.kind === "button" && lookOf(e.i).line ? "lined" : ""} ${e.bare ? "bare" : ""}"
+          data-kind="${e.kind}" data-i="${e.i}" style="${css(e)}">${inner(e)}</div>`).join("")}
       <div class="guide gx" hidden></div><div class="guide gy" hidden></div>
       ${tool === "select" ? "" : `<div class="tool-tip" role="status">${esc(t("tool_tip_" + tool, { k: IS_MAC ? "⌥" : "Alt" }))}</div>`}
       ${S.showGuides === false ? "" : guidesHtml(menu, scale, sx, "uline")}
@@ -7539,6 +7620,7 @@ function renderMenu(m) {
     <div class="hint" style="margin-top:6px">${w}×${h} · 720×${H} ${esc(t(isBD() ? "menu_px_bd" : "menu_px"))} · ${esc(P().disc.aspect)} · ${esc(t("stage_keys"))}</div>
     <div class="hint">${esc(t("link_hint"))}</div>
     </div></div>`;
+  if (is2()) bindDesignBar(m, menu);
   if ($("#psd-reimport")) $("#psd-reimport").onclick = () => { S.psdChanged = null; importPsd(menu.psd, menu.id); };
   m.querySelectorAll("[data-page]").forEach((b) => (b.onclick = () => showPage(menu, Number(b.dataset.page))));
   $("#add-page").onclick = addPage;
@@ -7571,7 +7653,8 @@ function renderMenu(m) {
   const box = (k) => {
     const n = nodeOf(k), e = els.find((x) => x.kind === k.kind && x.i === k.i);
     const sized = e.kind === "shape" || e.kind === "image";
-    const bw = sized ? e.w : n.offsetWidth / scale / sx, bh = sized ? e.h : n.offsetHeight / scale;
+    const ink = (v) => parseFloat(n.style.getPropertyValue(v)) || 0;      // (what of the line is above and below the letters)
+    const bw = sized ? e.w : n.offsetWidth / scale / sx, bh = sized ? e.h : (n.offsetHeight - ink("--ink-t") - ink("--ink-b")) / scale;
     return { x: e.x, y: e.y, w: bw, h: bh };
   };
   const listOf = elementList;
@@ -7769,6 +7852,7 @@ function renderMenu(m) {
       };
     }));
   }
+  if (one && one.kind === "shape" && one.fade && tool === "select") fadeGrip(stage, menu, one, nodeOf(one), scale, sx);
   // the chosen button's thumbnail: its corners resize it, its proportions kept (§483)
   const pic = one && tool === "select" && picOf(one);
   if (pic) {
@@ -8342,11 +8426,15 @@ function faceFile(path, bold, italic) {
   const face = f.faces[bold && italic ? "bold_italic" : bold ? "bold" : "italic"];
   return face && face.path;
 }
+const fontWaits = new Map();
+const fontIn = (path) => { loadFont(path); return fontWaits.get(path) || Promise.resolve(); };
 function loadFont(path) {
   if (loadedFonts.has(path) || typeof FontFace === "undefined") return;
   loadedFonts.add(path);
-  new FontFace(fontFamily(path).slice(1, -1), `url(${imgUrl("file", { path })})`).load()
-    .then((f) => letGo().then(() => { document.fonts.add(f); if (S.sel.view === "menu") renderMain(); })).catch(() => {});
+  // (one of the designs' fonts is there before its copy is in the project; §494)
+  const own = shippedFont(path);
+  fontWaits.set(path, new FontFace(fontFamily(path).slice(1, -1), `url(${own ? imgUrl("design_font", { name: own }) : imgUrl("file", { path })})`).load()
+    .then((f) => letGo().then(() => { document.fonts.add(f); if (S.sel.view === "menu") renderMain(); })).catch(() => {}));
 }
 function cssColor(c) {
   if (!c) return "transparent";
@@ -8525,6 +8613,7 @@ function renderMenuInspector(el) {
         <label class="field"><span>${t("fill")}</span><input type="color" id="shape-rgb" value="${esc(c.slice(0, 7))}"></label>
         <label class="field"><span>${t("opacity")}</span><input type="range" id="shape-a" min="0" max="255" value="${c.length > 7 ? parseInt(c.slice(7), 16) : 255}"></label>
       </div>
+      ${is2() ? fadeHtml(it) : ""}
       ${pageHtml(menu, it)}${transformHtml(it, "shape")}
       <button class="danger" id="del-el">${t("delete")}</button>`;
     bindFields(el, (p) => find(p).shapes[sel.i], { numeric: ["x", "y", "w", "h"] });
@@ -8535,6 +8624,7 @@ function renderMenuInspector(el) {
       find(p).shapes[sel.i].color = $("#shape-rgb").value.toUpperCase() + (a >= 255 ? "" : a.toString(16).padStart(2, "0").toUpperCase());
     });
     $("#shape-rgb").onchange = setColor; $("#shape-a").onchange = setColor;
+    bindFade(el, (p) => find(p).shapes[sel.i]);
     $("#del-el").onclick = () => { commit((p) => { find(p).shapes.splice(sel.i, 1); if (!find(p).shapes.length) delete find(p).shapes; }); S.element = null; S.sels = []; renderAll(); };
     return;
   }
@@ -8828,12 +8918,12 @@ function renderMenuInspector(el) {
   if ($("#psd-again")) $("#psd-again").onclick = () => { S.psdChanged = null; importPsd(menu.psd, menu.id); };
   if ($("#psd-edit")) $("#psd-edit").onclick = editPsd;
   bindScope(el, "menu-scope", "menuScope");
-  if (onlyPage != null) bindLook($("#page-look"), true, {}, (vals) => commit((p) => putLook(find(p), onlyPage, vals)));
+  if (onlyPage != null) bindLook($("#page-look"), true, {}, (vals) => commit((p) => putLook(find(p), onlyPage, vals)), !!menu.background_adjust);
   bindColourSet(el, menu);
   if ($("#btn-at-loop")) $("#btn-at-loop").onchange = (e) => commit((p) => { const mm = find(p); if (e.target.checked) mm.buttons_at_loop = true; else delete mm.buttons_at_loop; });
   $("#remember-btn").onchange = (e) => commit((p) => { const mm = find(p); if (e.target.checked) delete mm.remember_button; else mm.remember_button = false; });
   bindUops(el, find);
-  bindAdjust(el, find, "background_adjust");
+  if (onlyPage == null) bindAdjust(el, find, "background_adjust");
   bindOrder(el, "menus", menu.id);
   bindPagesLook(menu);
   if (namesTi) { bindNamesStale(namesTi.id); $("#names-remake").onclick = () => remakeNames(namesTi.id); }
@@ -9734,7 +9824,7 @@ async function renderLibrary() {
   const sels = menu ? (S.sels || []).filter((x) => x.kind !== "shape" && x.kind !== "image") : [];
   // (my styles: texts, buttons and shapes; a shape takes the colour)
   const anyEl = menu ? (S.sels || []).filter((x) => x.kind !== "image") : [];
-  el.innerHTML = `
+  el.innerHTML = `${is2() ? `<div class="lib-section"><h4>${t("dz_designs")}</h4>${designButton("lib-design", "small")}<div class="hint">${esc(t("dz_open_hint"))}</div></div>` : ""}
     <div class="lib-section"><h4>${t("lib_templates")}</h4><div class="lib-grid">
       ${S.templates.map((x) => `<button class="lib-item" data-tpl="${esc(x.id)}" title="${esc(x[LANG] || x.en)}"><b>${esc((x[LANG] || x.en).split(/ [—-] /)[0])}</b><span class="hint">${esc((x[LANG] || x.en).split(/ [—-] /)[1] || "")}</span></button>`).join("")}
     </div></div>
@@ -9755,6 +9845,7 @@ async function renderLibrary() {
       : `<div class="hint">${esc(t("ustyle_none"))}</div>`}
       <button class="small" id="save-style" ${anyEl.length === 1 ? "" : "disabled"} title="${esc(t("ustyle_save_hint"))}">${t("ustyle_save")}</button></div>
     <div class="lib-section"><h4>Photoshop</h4>${mediaOf("design").length ? `<div class="lib-grid">${mediaOf("design").map((x) => `<button class="lib-item" data-psd="${esc(x)}"><b>PSD</b><span>${esc(x.replace(/^media\//, ""))}</span></button>`).join("")}</div>` : `<div class="hint">${esc(t("no_psd"))}</div>`}</div>`;
+  if ($("#lib-design")) $("#lib-design").onclick = designBox;
   el.querySelectorAll("[data-tpl]").forEach((b) => (b.onclick = async () => {
     const id = uniqueId(b.dataset.tpl, allMenuIds()), first = (P().menus || [])[0];
     let r;
@@ -12232,6 +12323,483 @@ function renderSlideTimeline(ti) {
 }
 
 // ---------------------------------------------------------------- 2.0: menus
+// The words of a menu where the disc draws them: `y` is the top of the tallest letter of the first line, and the
+// lines are the font's own height apart. A browser puts a line box there instead, up to a fifth of the size lower
+// or higher. What of the box is above and below the letters is kept in --ink-t and --ink-b (px): the frame of the
+// selection and the box that is aligned go round the letters.
+const inkPen = document.createElement("canvas").getContext("2d");
+function inkCss(e, scale, font) {
+  const px = e.size * scale, lines = String(e.label).split("\n"), own = font && loadedFonts.has(font) && document.fonts.check(`20px ${fontFamily(font)}`);
+  const family = own ? fontFamily(font) : `"Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif`;
+  const weight = font && !e.bold ? 400 : 700;
+  inkPen.font = `${e.italic ? "italic " : ""}${weight} ${px}px ${family}`;
+  const first = inkPen.measureText(lines[0].trim() ? lines[0] : "H"), last = inkPen.measureText(lines[lines.length - 1].trim() ? lines[lines.length - 1] : "H");
+  const up = first.fontBoundingBoxAscent, down = first.fontBoundingBoxDescent, ls = (e.ls || 0) * scale;
+  const above = ls / 2 + up - first.actualBoundingBoxAscent, below = ls / 2 + down - last.actualBoundingBoxDescent;
+  return `font-weight:${weight};line-height:${up + down + ls}px;margin-top:${-above}px;--ink-t:${above}px;--ink-b:${below}px;`;
+}
+// The line under a chosen button, as the disc has it: under the lowest letter, from the first ink to the last
+function inkLine(e, scale, hw, color) {
+  const track = (e.tracking || 0) * scale, of = String(e.label).split("\n").filter((l) => l.trim()).map((l) => { const m = inkPen.measureText(l); return { m, w: m.width + track * [...l].length }; });
+  const wide = Math.max(...of.map((x) => x.w)), at = (x) => (e.align === "center" ? (wide - x.w) / 2 : e.align === "right" ? wide - x.w : 0);
+  const from = Math.min(...of.map((x) => at(x) - x.m.actualBoundingBoxLeft)), to = Math.max(...of.map((x) => at(x) + x.w - track - (x.m.width - x.m.actualBoundingBoxRight)));
+  return `--ul-l:${from}px;--ul-r:${wide - to}px;--ul-t:${3 * scale}px;--ul-h:${Math.max(1, hw * scale)}px;--ul-c:${cssColor(color)};`;
+}
+// a shape that fades to one side: whole over `hold` of it, then out as the engine's smoothstep
+const FADE_STEPS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+const fadeStops = (from, to, rise = false) => FADE_STEPS.map((k) => { const v = k * k * (3 - 2 * k); return `rgba(0,0,0,${(rise ? v : 1 - v).toFixed(4)}) ${((from + (to - from) * k) * 100).toFixed(3)}%`; }).join(",");
+const maskCss = (m) => `-webkit-mask-image:${m};mask-image:${m};`;
+const fadeCss = (f) => (f?.to ? maskCss(`linear-gradient(to ${f.to === "up" ? "top" : f.to === "down" ? "bottom" : f.to},${fadeStops(f.hold || 0, 1)})`) : "");
+// the edges of a picture that go out (adjust.fade): each side a mask, all of them together
+function edgeCss(a) {
+  const f = a?.fade || {}, sides = [["left", "right"], ["right", "left"], ["up", "bottom"], ["down", "top"]].filter(([k]) => f[k] > 0);
+  if (!sides.length) return "";
+  return maskCss(sides.map(([k, to]) => `linear-gradient(to ${to},${fadeStops(0, f[k], true)})`).join(",")) + (sides.length > 1 ? "mask-composite:intersect;-webkit-mask-composite:source-in;" : "");
+}
+
+// Blur and the edges that go out, in the Adjust section of a picture or a background
+const SOFT_SIDES = ["left", "right", "up", "down"];
+const softHtml = (a) => `<label class="field"><span>${t("adj_blur")}</span><input type="number" data-soft="blur" min="0" max="200" step="1" style="width:90px" value="${a.blur ?? 0}"><div class="hint" ${(a.blur || 0) >= 60 ? "" : "hidden"} id="blur-strong">${esc(t("blur_strong", { n: a.blur }))}</div></label>
+    <div class="field"><span>${t("fade_edges")}</span><div class="grid2">${SOFT_SIDES.map((k) => `<label class="field"><span>${t("fade_from_" + k)}</span><input type="range" data-soft="${k}" min="0" max="100" value="${Math.round((a.fade?.[k] ?? 0) * 100)}"></label>`).join("")}</div></div>`;
+function softOf(box, a) {
+  const v = (k) => Number(box.querySelector(`[data-soft=${k}]`).value) || 0;
+  const blur = Math.min(200, Math.max(0, v("blur"))), fade = Object.fromEntries(SOFT_SIDES.map((k) => [k, v(k) / 100]).filter(([, x]) => x > 0));
+  if (blur) a.blur = blur;
+  if (Object.keys(fade).length) a.fade = fade;
+}
+// a shape that goes out to one side: which side, and how much of it stays whole
+const FADE_ARROWS = { left: "←", up: "↑", down: "↓", right: "→" };
+const fadeHtml = (it) => `<div class="field" data-nobind><span id="fade-label">${t("shape_fade")}</span><div class="row fade-dirs" role="group" aria-labelledby="fade-label">
+      <button class="small ${it.fade ? "" : "on"}" data-fade="" aria-pressed="${!it.fade}">${t("none")}</button>${Object.entries(FADE_ARROWS).map(([k, a]) => `<button class="small ${it.fade?.to === k ? "on" : ""}" data-fade="${k}" aria-pressed="${it.fade?.to === k}" title="${esc(t("fade_to_" + k))}" aria-label="${esc(t("fade_to_" + k))}">${a}</button>`).join("")}</div></div>
+      ${it.fade ? `<label class="field" data-nobind><span>${t("fade_hold")}</span><input type="range" id="fade-hold" min="0" max="95" value="${Math.round((it.fade.hold || 0) * 100)}"></label><div class="hint">${esc(t("fade_hint"))}</div>` : ""}`;
+function bindFade(el, find) {
+  el.querySelectorAll("[data-fade]").forEach((b) => (b.onclick = () => commit((p) => { const o = find(p); if (b.dataset.fade) o.fade = { ...o.fade, to: b.dataset.fade }; else delete o.fade; })));
+  const hold = el.querySelector("#fade-hold");
+  if (hold) hold.onchange = () => commit((p) => { const o = find(p), v = Number(hold.value) / 100; if (v) o.fade.hold = v; else delete o.fade.hold; });
+}
+// on the stage: a line across the chosen shape where it begins to go out, dragged to move that place
+function fadeGrip(stage, menu, e, node, scale, sx) {
+  const across = e.fade.to === "left" || e.fade.to === "right", back = e.fade.to === "left" || e.fade.to === "up";
+  const grip = document.createElement("div"), size = across ? e.w * sx * scale : e.h * scale;
+  const put = (hold) => { const v = (back ? 1 - hold : hold) * size; grip.style[across ? "left" : "top"] = v + "px"; };
+  grip.className = `fade-grip ${across ? "v" : "h"}`; grip.title = t("fade_grip"); put(e.fade.hold || 0);
+  const frame = document.createElement("div");
+  frame.className = "fade-frame"; frame.style.cssText = `left:${e.x * sx * scale}px;top:${e.y * scale}px;width:${e.w * sx * scale}px;height:${e.h * scale}px;`;
+  frame.appendChild(grip); stage.appendChild(frame);
+  grip.addEventListener("pointerdown", (ev) => {
+    if (secondaryClick(ev)) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const at = across ? ev.clientX : ev.clientY, was = e.fade.hold || 0;
+    let hold = was;
+    grip.setPointerCapture(ev.pointerId);
+    grip.onpointermove = (e2) => {
+      const d = ((across ? e2.clientX : e2.clientY) - at) / size * (back ? -1 : 1);
+      hold = Math.round(Math.min(0.95, Math.max(0, was + d)) * 100) / 100;
+      put(hold); node.style.cssText += fadeCss({ to: e.fade.to, hold });
+    };
+    grip.onpointerup = () => {
+      grip.onpointermove = grip.onpointerup = null;
+      if (hold !== was) commit((p) => { const f = p.menus.find((x) => x.id === menu.id).shapes[e.i].fade; if (hold) f.hold = hold; else delete f.hold; });
+    };
+  });
+}
+// -- the designs (DECISIONS §494): menus made from the videos' own pictures. A card, the large view beside the cards and
+// the menu that is made are one answer of the engine, drawn as the stage draws it.
+const DESIGN_FONT = /^media\/fonts\/([A-Za-z0-9-]+)\.ttf$/;
+async function designsInfo() {
+  if (!S.designs) S.designs = await api("/api/designs");
+  return S.designs;
+}
+const shippedFont = (path) => { const n = DESIGN_FONT.exec(path || "")?.[1]; return n && (S.designs?.fonts || []).includes(n) ? n : null; };
+const shippedFonts = () => (is2() ? (S.designs?.fonts || []).map((n) => `media/fonts/${n}.ttf`) : []);
+// a shipped font chosen in any list becomes a file of the project, so that it moves to another computer with it
+document.addEventListener("change", (e) => {
+  const n = e.target.tagName === "SELECT" && shippedFont(e.target.value);
+  if (n && !S.media.some((x) => x.path === e.target.value)) api("/api/design_font_use", { method: "POST", body: { name: n } }).then(() => api("/api/state")).then((r) => { S.media = r.media; }).catch((err) => alert(errText(err)));
+}, true);
+const designName = (id) => { const d = (S.designs?.designs || []).find((x) => x.id === id); return d ? d.name[LANG] || d.name.en : id; };
+const OCCASION_NAMES = ["recital", "wedding", "travel", "birthday", "graduation", "film", "sport", "seasons", "company"];
+const stillUrl = (key, time, a, w, across = displayW()) => imgUrl("still", { key, time, w, ...(a?.crop ? { crop: [a.crop.x, a.crop.y, a.crop.w, a.crop.h].join(",") } : {}),
+  ...(a?.brightness ? { b: a.brightness } : {}), ...(a?.contrast != null ? { c: a.contrast } : {}), ...(a?.saturation != null ? { s: a.saturation } : {}), ...(a?.blur ? { bl: +(a.blur * w / across).toFixed(2) } : {}) });
+const picsOf = (set, keys) => Object.fromEntries((set.files || []).map((f) => [f.path, (a, w, across) => stillUrl(keys[f.title] || "", f.time, a, Math.min(1280, Math.round(w)), across)]));
+// one menu of a set, `W` pixels wide, as it looks on the disc
+function designStage(menu, W, pics) {
+  const DW = displayW(), H = discH(), scale = W / DW, sx = DW / 720, px = Math.min(1280, Math.round(W * (window.devicePixelRatio || 1)));
+  const { els, css, inner, firstBtn, lookOf } = menuParts(menu, menu, scale, sx, pics);
+  const own = pics[menu.background], a = menu.background_adjust;
+  const bg = menu.background ? `<img class="bg" alt="" style="${edgeCss(a)}" src="${own ? own(a, px, DW) : adjustedUrl(menu.background, a, px, false, DW)}">` : "";
+  return `<div class="stage dz-stage" style="width:${W}px;height:${Math.round(H * scale)}px;background:${esc(cssColor(menu.background_color || "#000000"))}">${bg}${els.map((e) =>
+    `<div class="el ${e.kind} ${e.kind === "text" || e.kind === "button" ? "words" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).line ? "lined" : ""}" style="${css(e)}">${inner(e)}</div>`).join("")}</div>`;
+}
+const setFonts = (set) => Promise.all((set.fonts || []).map((n) => fontIn(`media/fonts/${n}.ttf`)));
+const pagesText = (set) => { const n = set.menus.reduce((v, m) => v + (m.pages || 1), 0); return t(n === 1 ? "dz_page" : "dz_pages", { n }); };
+// how wide a card's menu is: the row is full, and so is the last one of twelve (4, 3 or 2 across; two on a phone)
+function cardWide(box) {
+  const all = box.clientWidth - 4, gap = 8, wide = (n) => (all - gap * (n - 1)) / n, n = [4, 3].find((x) => wide(x) >= 200) || 2;
+  box.style.setProperty("--across", n);
+  return Math.max(80, Math.floor(wide(n)) - 8);
+}
+// draws again when the box has got another width; the answer ends it
+function drawnToWidth(box, draw) {
+  let was = box.clientWidth;
+  const ro = new ResizeObserver(() => { if (box.isConnected && box.clientWidth && box.clientWidth !== was) { was = box.clientWidth; draw(); } });
+  ro.observe(box);
+  return () => ro.disconnect();
+}
+const cardHtml = (id, set, pics, on, W, more = "") => `<button class="dz-item ${on ? "on" : ""}" role="option" aria-selected="${on}" data-design="${esc(id)}" tabindex="${on ? 0 : -1}" aria-label="${esc(`${designName(id)}, ${set.error ? setError(set) : pagesText(set)}`)}">
+  ${set.error ? `<span class="dz-none">${esc(setError(set))}</span>` : designStage(set.menus[0], W, pics)}<span class="dz-name"><b>${esc(designName(id))}</b><span class="hint">${more || (set.error ? "" : esc(pagesText(set)))}</span></span></button>`;
+const setError = (set) => (set.code && I18N.en["err_" + set.code] ? t("err_" + set.code, errParams(set.params || {})) : set.error);
+const designNotes = (set) => [...new Set((set.notes || []).map((n) => t("dzn_" + n.code, { ...n, title: P().titles.find((x) => x.id === n.title)?.name || n.title })))];
+// the arrows go from card to card, as in a list
+function cardKeys(box, pick, go) {
+  box.onkeydown = (e) => {
+    const all = [...box.querySelectorAll("[data-design]")], i = all.indexOf(document.activeElement);
+    if (i < 0) return;
+    const across = Math.max(1, all.filter((x) => x.offsetTop === all[0].offsetTop).length), step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -across, ArrowDown: across }[e.key];
+    if (step == null) { if (e.key === "Enter" && go) { e.preventDefault(); go(); } return; }
+    e.preventDefault(); e.stopPropagation();
+    const to = all[i + step];
+    if (to) { pick(to.dataset.design); box.querySelector(`[data-design="${to.dataset.design}"]`)?.focus(); }
+  };
+}
+// what the engine made takes the project's place, as one change
+const putProject = (r) => commit((p) => { for (const k of Object.keys(r.project)) p[k] = r.project[k]; });
+async function mediaAgain() { try { S.media = (await api("/api/state")).media || S.media; } catch (e) { /* (the next state brings it) */ } }
+const canDesign = () => (P()?.titles || []).some((x) => x.source || x.clips?.length || x.slideshow);
+const designButton = (id, cls = "") => `<button class="${cls}" id="${id}" ${canDesign() ? "" : greyed("why_dz_title")}>${esc(t("dz_open"))}</button>`;
+
+async function designBox() {
+  if (!canDesign()) return alert(t("why_dz_title"));
+  const late = dialogLate();
+  try { await designsInfo(); } catch (e) { return alert(errText(e)); }
+  if (late()) return;
+  const dir = S.dir, stopId = `dz-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, open0 = curMenu();
+  const said0 = (role) => (open0?.design ? open0.design.words?.[role] || (open0.texts || []).find((x) => x.role === role)?.text : "") || "";
+  const D = { heading: said0("heading") || (P().titles.length === 1 && P().titles[0].name) || P().disc.name || (P().disc.label || "").replace(/_/g, " "), sub: said0("sub"), occasion: S.dzFor || "",
+    stills: null, keys: {}, sets: [], id: null, part: 0, picked: false, chapters: true, first: true, ask: 0, looks: 0, touched: false };
+  const many = P().titles.some((x) => chaptersOf(x).length > 1), have = (P().menus || []).length > 0;
+  openModal(`<h2>${esc(t("cmd_design_menus"))}</h2>
+    <div class="dz-body">
+    <div class="dz-for" role="group" aria-label="${esc(t("dz_for"))}"><span>${esc(t("dz_for"))}</span>${["", ...OCCASION_NAMES].map((o) => `<button class="small" data-for="${o}" aria-pressed="${D.occasion === o}">${esc(t("dz_for_" + (o || "any")))}</button>`).join("")}</div>
+    <div class="dz-top"><div class="dz-big"><div id="dz-view"><div class="dz-wait hint" role="status">${esc(t("dz_looking"))}</div></div><div class="row" id="dz-parts"></div></div>
+      <div class="dz-side"><label class="field"><span>${esc(t("dz_heading"))}</span><textarea id="dz-heading" rows="1">${esc(D.heading)}</textarea></label>
+        <label class="field"><span>${esc(t("dz_sub"))}</span><input id="dz-sub" value="${esc(D.sub)}" placeholder="${esc(t("dz_sub_eg"))}"></label>
+        <div class="field"><span>${esc(t("dz_pictures"))}</span><div class="dz-strip" id="dz-strip"></div><div class="row"><button class="small shrink" id="dz-scene">${esc(t("dz_scene"))}</button><span class="hint">${esc(t("dz_pictures_hint"))}</span></div></div>
+        ${many ? `<label><input type="checkbox" id="dz-chapters" checked> ${esc(t("dz_chapters"))}</label>` : ""}
+        ${have ? `<label><input type="checkbox" id="dz-first" checked> ${esc(t("dz_first"))}</label>` : ""}
+        <div class="hint" id="dz-notes"></div></div></div>
+    <div class="dz-cards" id="dz-cards" role="listbox" aria-label="${esc(t("dz_designs"))}"></div></div>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="dz-no">${esc(t("cancel"))}</button><button id="dz-go" class="primary" disabled title="${esc(t("dz_looking"))}">${esc(t("dz_make"))}</button></div>`, "dz-card");
+  $("#modal .modal-card").classList.add("fixed-buttons");
+  let gone = false;
+  const stop = () => api("/api/stop", { method: "POST", body: { stop_id: stopId } }).catch(() => {});
+  S.onModalGone = () => { gone = true; unsize(); endExact(); $("#modal .modal-card").classList.remove("dz-card"); stop(); };
+  const words = () => ({ heading: D.heading, sub: D.sub, lang: LANG, chapters: D.chapters });
+  const chosen = () => D.sets.find((x) => x.id === D.id), sent = () => (D.stills || []).map(({ title, time, score }) => ({ title, time, score }));
+  // the large view as the disc has it, over the one the page drew, once nothing has changed for a moment
+  let exact = null;
+  const endExact = () => { if (!exact) return; clearTimeout(exact.timer); if (exact.asked) api("/api/stop", { method: "POST", body: { stop_id: exact.id } }).catch(() => {}); exact = null; };
+  const askExact = () => {
+    endExact();
+    if (gone || !D.stills) return;
+    const mine = exact = { id: `${stopId}-${++D.looks}` }, stage = $("#dz-view .dz-stage");
+    mine.timer = setTimeout(async () => {
+      mine.asked = true;
+      let r = null;
+      try { r = await api("/api/designs_look", { method: "POST", body: { project: S.project, design: D.id, part: D.part, words: words(), picked: D.picked, pictures: sent(), stop_id: mine.id } }); }
+      catch (e) { /* (the page's own drawing stays) */ }
+      if (exact !== mine) return;
+      exact = null;
+      if (!r || !stage?.isConnected) return;
+      const img = new Image();
+      img.className = "dz-exact"; img.alt = ""; img.src = r.image;
+      stage.append(img);
+    }, 400);
+  };
+  // the best first: those for the occasion, then as well as they go with the pictures
+  const order = () => [...D.sets].sort((a, b) => {
+    const fits = (x) => (D.occasion && S.designs.designs.find((d) => d.id === x.id)?.for.includes(D.occasion) ? 10 : 0) + (x.set.score || 0);
+    return fits(b) - fits(a);
+  });
+  const strip = () => {
+    $("#dz-strip").innerHTML = D.stills ? D.stills.map((s, i) => `<span class="dz-pic"><button data-still="${i}" draggable="true" aria-pressed="${D.picked && !i}" title="${esc(`${P().titles.find((x) => x.id === s.title)?.name || s.title} ${fmtTime(s.time)}`)}"><img alt="" src="${stillUrl(s.key, s.time, null, 160)}"></button><button class="dz-out" data-still-out="${i}" title="${esc(t("dz_leave_out"))}" aria-label="${esc(t("dz_leave_out"))}">${ICONS.close}</button></span>`).join("") || `<span class="hint">${esc(t("dz_no_pictures"))}</span>`
+      : `<span class="hint">${esc(t("dz_looking"))}</span>`;
+    $("#dz-strip").querySelectorAll("[data-still]").forEach((b) => {
+      b.onclick = () => useStill(Number(b.dataset.still), 0);
+      b.ondragstart = (e) => { e.dataTransfer.setData("text/oncemore-still", b.dataset.still); e.dataTransfer.effectAllowed = "move"; };
+    });
+    $("#dz-strip").querySelectorAll("[data-still-out]").forEach((b) => (b.onclick = () => { D.stills.splice(Number(b.dataset.stillOut), 1); D.touched = true; strip(); fill(0); }));
+  };
+  // picture `i` to place `n` of the design: 0 is the main one
+  const useStill = (i, n) => { const [s] = D.stills.splice(i, 1); D.stills.splice(Math.min(n, D.stills.length), 0, s); D.picked = D.touched = true; strip(); fill(0); };
+  const view = () => {
+    const c = chosen(), box = $("#dz-view");
+    if (!c || !box) return;
+    $("#dz-go").disabled = !!c.set.error || !D.stills; $("#dz-go").title = !D.stills ? t("dz_looking") : c.set.error ? setError(c.set) : "";
+    if (c.set.error) { box.innerHTML = `<div class="dz-wait hint">${esc(setError(c.set))}</div>`; $("#dz-parts").innerHTML = ""; return; }
+    D.part = Math.min(D.part, c.set.menus.length - 1);
+    box.innerHTML = designStage(c.set.menus[D.part], Math.min(640, box.clientWidth || 640), picsOf(c.set, D.keys));
+    $("#dz-parts").innerHTML = c.set.menus.length > 1 ? c.set.menus.map((m, i) => `<button class="small shrink" data-part="${i}" aria-pressed="${i === D.part}">${esc(t("dz_part_" + m.design.part))}</button>`).join("") : "";
+    $("#dz-parts").querySelectorAll("[data-part]").forEach((b) => (b.onclick = () => { D.part = Number(b.dataset.part); view(); $(`#dz-parts [data-part="${D.part}"]`)?.focus(); }));
+    $("#dz-notes").innerHTML = designNotes(c.set).map(esc).join("<br>");
+    // (a picture of the strip dropped on a picture of the menu goes to its place, and two of the menu change places)
+    const places = [box.querySelector("img.bg"), ...box.querySelectorAll(".el.image")].filter(Boolean);
+    places.forEach((el, n) => {
+      el.classList.add("dz-place"); el.draggable = true; el.title = t("dz_place");
+      el.ondragstart = (e) => { const f = c.set.menus[D.part].design.pictures[n]; const i = f ? D.stills.findIndex((s) => s.title === f.title && s.time === f.time) : -1; if (i < 0) return e.preventDefault(); e.dataTransfer.setData("text/oncemore-still", String(i)); };
+      el.ondragover = (e) => { if (e.dataTransfer.types.includes("text/oncemore-still")) { e.preventDefault(); el.classList.add("drop-on"); } };
+      el.ondragleave = () => el.classList.remove("drop-on");
+      el.ondrop = (e) => {
+        e.preventDefault(); e.stopPropagation(); el.classList.remove("drop-on");
+        const from = Number(e.dataTransfer.getData("text/oncemore-still")), shown = c.set.menus[D.part].design.pictures;
+        // (the order the menu shows becomes the order of the strip first, so that only what is dragged moves)
+        const s = D.stills[from], l = shown.map((f) => D.stills.find((x) => x.title === f.title && x.time === f.time)).filter(Boolean), was = l.indexOf(s);
+        if (!s) return;
+        D.stills = [...l, ...D.stills.filter((x) => !l.includes(x))];
+        const at = D.stills.indexOf(s);
+        if (was >= 0 && was < places.length) [D.stills[at], D.stills[n]] = [D.stills[n], D.stills[at]]; else { D.stills.splice(at, 1); D.stills.splice(n, 0, s); }
+        D.picked = D.touched = true; strip(); fill(0);
+      };
+    });
+    askExact();
+  };
+  const cards = () => {
+    const box = $("#dz-cards");
+    if (!box) return;
+    const at = box.contains(document.activeElement), W = cardWide(box);
+    box.innerHTML = order().map((x) => cardHtml(x.id, x.set, x.set.error ? {} : picsOf(x.set, D.keys), x.id === D.id, W)).join("");
+    box.querySelectorAll("[data-design]").forEach((b) => { b.onclick = () => pick(b.dataset.design); b.ondblclick = () => { pick(b.dataset.design); make(); }; });
+    if (at) box.querySelector(".on")?.focus();
+  };
+  const pick = (id) => {
+    D.id = id; view();
+    $("#dz-cards").querySelectorAll("[data-design]").forEach((b) => { const on = b.dataset.design === id; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+  };
+  let timer = null;
+  const fill = (wait = 150) => {
+    clearTimeout(timer);
+    const ask = ++D.ask;
+    timer = setTimeout(async () => {
+      let r;
+      try { r = await api("/api/designs_fill", { method: "POST", body: { project: S.project, words: words(), picked: D.picked, pictures: sent() } }); }
+      catch (e) { if (!gone && ask === D.ask) $("#dz-view").innerHTML = `<div class="dz-wait">${esc(errText(e))}</div>`; return; }
+      await Promise.all(r.designs.map((x) => (x.set.error ? null : setFonts(x.set))));
+      if (gone || ask !== D.ask) return;           // (a later letter has been typed: its answer comes)
+      D.sets = r.designs; D.id = D.id || order()[0]?.id;
+      cards(); view();
+      if (D.all) $("#dz-strip").dataset.found = "all";       // (the pictures stay now but for what the person does)
+    }, wait);
+  };
+  const find = async (quick) => {
+    let r;
+    try { r = await api("/api/stills", { method: "POST", body: { project: S.project, quick, stop_id: stopId } }); }
+    catch (e) { if (!gone && quick) { D.stills = []; strip(); $("#dz-notes").textContent = errText(e); fill(0); } return false; }
+    if (gone) return false;
+    D.keys = r.keys;
+    // (the second look only keeps blinks and flashes out; what the person has chosen since then stays)
+    if (!D.touched) { D.stills = r.stills; strip(); fill(0); }
+    if (!quick) { D.all = true; if (D.touched) $("#dz-strip").dataset.found = "all"; }
+    return true;
+  };
+  const make = async () => {
+    const c = chosen(), go = $("#dz-go");
+    if (!c || c.set.error || go.disabled) return;
+    endExact();
+    go.disabled = true; go.textContent = t("dz_making");
+    let r;
+    try { r = await api("/api/designs_make", { method: "POST", body: { project: S.project, design: c.id, words: words(), picked: D.picked, first: D.first, stop_id: stopId, pictures: sent() } }); }
+    catch (e) { if (gone) return; go.disabled = false; go.textContent = t("dz_make"); alert(errText(e)); return; }
+    if (gone || S.dir !== dir) return;
+    await mediaAgain();
+    closeModal();
+    putProject(r); select("menu", r.menus[0].id);
+    const notes = designNotes(r);
+    if (notes.length) sayNote(notes.join(" "));
+  };
+  $("#dz-heading").oninput = (e) => { D.heading = e.target.value; fill(); };
+  $("#dz-sub").oninput = (e) => { D.sub = e.target.value; fill(); };
+  if ($("#dz-chapters")) $("#dz-chapters").onchange = (e) => { D.chapters = e.target.checked; fill(0); };
+  if ($("#dz-first")) $("#dz-first").onchange = (e) => { D.first = e.target.checked; };
+  $("#modal-body").querySelectorAll("[data-for]").forEach((b) => (b.onclick = () => {
+    D.occasion = S.dzFor = b.dataset.for;
+    $("#modal-body").querySelectorAll("[data-for]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    if (D.sets.length) { D.id = order()[0].id; cards(); view(); }
+  }));
+  $("#dz-scene").onclick = () => sceneBox($("#dz-scene"), D.stills?.[0], (title, time) => {
+    D.stills = [{ title, time, key: D.keys[title], score: 1 }, ...(D.stills || []).filter((s) => s.title !== title || s.time !== time)].slice(0, 12);
+    D.picked = D.touched = true; strip(); fill(0);
+  });
+  $("#dz-no").onclick = closeModal; $("#dz-go").onclick = make;
+  cardKeys($("#dz-cards"), pick, make);
+  const unsize = drawnToWidth($("#dz-cards"), () => { if (D.sets.length) { cards(); view(); } });
+  strip();
+  $("#dz-heading").focus(); $("#dz-heading").select();
+  if (await find(true)) find(false);
+}
+// A scene of a title, chosen in the small window the chapter pictures have
+function sceneBox(anchor, from, done) {
+  const titles = P().titles.filter((x) => x.source || x.clips?.length);
+  if (!titles.length) return alert(t("dz_no_pictures"));
+  const box = document.createElement("div");
+  box.id = "ch-edit"; box.className = "ch-edit over-modal"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", t("dz_scene"));
+  let ti = titles.find((x) => x.id === from?.title) || titles[0], picture = null;
+  const at0 = (x) => (from && from.title === x.id ? from.time : Math.max(0, titleLength(x) / 3 || 0));
+  const outside = (e) => { if (!box.contains(e.target)) close(); };
+  const close = () => { picture?.end(); document.removeEventListener("pointerdown", outside, true); box.remove(); anchor.isConnected && anchor.focus(); };
+  const show = () => {
+    const len = titleLength(ti), at = at0(ti), span = { from: 0, till: len > 0 ? Math.max(len - 1 / PIC_FPS(), at) : Infinity, auto: at, poster: null };
+    picture?.end();
+    box.innerHTML = `${titles.length > 1 ? selectHtml("scene-title", titles.map((x) => [x.id, x.name || x.id]), ti.id, `id="scene-title" aria-label="${esc(t("title"))}"`) : ""}${pictureHtml(span)}
+      <div class="row"><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("dz_use"))}</button></div>`;
+    picture = bindPicture(box, ti, span);
+    if ($("#scene-title")) $("#scene-title").onchange = (e) => { ti = titles.find((x) => x.id === e.target.value); show(); };
+    $("#ch-edit-no").onclick = close;
+    $("#ch-edit-ok").onclick = () => { const x = picture.take() ?? at; close(); done(ti.id, Math.round(x * 1000) / 1000); };
+  };
+  document.body.appendChild(box); show(); placeBeside(box, anchor.getBoundingClientRect());
+  box.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } e.stopPropagation(); };
+  document.addEventListener("pointerdown", outside, true);
+  $("#ch-edit-at").focus();
+}
+
+// Above the stage of a menu made from a design: which it is, another one, other pictures, its three colours
+const setOf = (menu) => (P().menus || []).filter((m) => m.design && m.design.set === menu.design?.set);
+// titles no button of these menus leads to
+function titlesLeftOut(menu) {
+  const there = new Set((P().menus || []).flatMap((m) => (m.buttons || []).map((b) => b.action)));
+  if (there.has("playall") && P().titles.length === 1) return [];
+  return P().titles.filter((x) => !there.has(`title:${x.id}`) && !(S.dzLeft?.[menu.design.set] || []).includes(x.id));
+}
+// how light a colour is, 0 to 1 (as the engine's `looks::light`)
+function lightOf(c) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt((c || "#FFFFFF").slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+// a menu that opens over the film with its buttons alone, in the dark words of a design on paper
+const darkPopup = (menu) => isBD() && menu.popup_shows !== "all" && lightOf(menu.text_color) < 0.18 && P().titles.some((x) => (x.remote_menu || "").replace(/^menu:/, "") === menu.id);
+const barNotice = (id, text, ...buttons) => `<div class="notice" id="${id}">${esc(text)} ${buttons.map(([b, key, off]) => `<button class="small" id="${b}" ${off ? "disabled" : ""}>${esc(t(key))}</button>`).join("")}</div>`;
+const discShape = () => `${P().disc.standard || "NTSC"} ${P().disc.aspect || "16:9"}`;
+function designBarHtml(menu) {
+  if (!is2() || menu.psd) return "";
+  if (!menu.design) return `<div class="design-bar"><button class="small" id="db-change">${esc(t("db_give"))}</button></div>`;
+  const c = menu.design.colors || {}, left = menu.design.part === "top" ? titlesLeftOut(menu) : [], now = discShape();
+  return `<div class="design-bar"><span>${esc(t("db_design", { x: designName(menu.design.id) }))}</span><button class="small" id="db-change">${esc(t("db_change"))}</button>
+    <button class="small" id="db-pictures">${esc(t("db_pictures"))}</button>
+    <span class="db-colours" role="group" aria-label="${esc(t("db_colours"))}">${["deep", "ink", "accent"].filter((k) => c[k]).map((k) => `<label title="${esc(t("db_" + k))}"><input type="color" data-db="${k}" value="${esc(c[k].slice(0, 7).toLowerCase())}" aria-label="${esc(t("db_" + k))}"></label>`).join("")}<button class="small" id="db-auto" title="${esc(t("db_auto_hint"))}">${esc(t("db_auto"))}</button></span></div>
+    ${menu.design.shape && menu.design.shape !== now ? barNotice("db-shape", t("db_shape", { was: menu.design.shape, now }), ["db-fit", "db_fit"]) : ""}
+    ${!menu.design.pictures && canDesign() ? barNotice("db-old", t("db_old"), ["db-new", S.dzNew ? "dz_looking" : "db_new", S.dzNew]) : ""}
+    ${darkPopup(menu) ? barNotice("db-dark", t("db_dark"), ["db-paper", "db_paper"]) : ""}
+    ${left.length ? barNotice("db-left", t(left.length === 1 ? "db_new_title" : "db_new_titles", { n: left.length }), ["db-add", "db_add"], ["db-later", "db_leave"]) : ""}`;
+}
+async function changeDesign(menu, body) {
+  const dir = S.dir;
+  let r;
+  try { r = await api("/api/designs_change", { method: "POST", body: { project: S.project, menu: menu.id, words: { lang: LANG }, write: true, ...body } }); }
+  catch (e) { alert(errText(e)); return false; }
+  if (S.dir !== dir) return false;
+  await mediaAgain();
+  S.element = null; S.sels = []; S.preview = null;
+  putProject(r);
+  if (!P().menus.some((m) => m.id === S.sel.id)) select("menu", r.menus[0].id);
+  const notes = designNotes(r);
+  if (notes.length) sayNote(notes.join(" "));
+  return true;
+}
+function bindDesignBar(m, menu) {
+  designsInfo().then(() => { const s = m.querySelector(".design-bar span"); if (s && menu.design) s.textContent = t("db_design", { x: designName(menu.design.id) }); }, () => {});
+  if ($("#db-change")) $("#db-change").onclick = () => changeBox(menu);
+  if ($("#db-pictures")) $("#db-pictures").onclick = () => picturesBox(menu);
+  m.querySelectorAll("[data-db]").forEach((i) => (i.onchange = () => changeDesign(menu, { words: { lang: LANG, colors: { [i.dataset.db]: i.value.toUpperCase() } } })));
+  if ($("#db-auto")) $("#db-auto").onclick = () => changeDesign(menu, { reset_colors: true });
+  if ($("#db-fit")) $("#db-fit").onclick = () => changeDesign(menu, {});
+  if ($("#db-new")) $("#db-new").onclick = () => newPictures(menu);
+  if ($("#db-paper")) $("#db-paper").onclick = () => changeDesign(menu, { popup: true });
+  if ($("#db-add")) $("#db-add").onclick = () => changeDesign(menu, { add: true });
+  if ($("#db-later")) $("#db-later").onclick = () => { const k = menu.design.set; S.dzLeft = { ...S.dzLeft, [k]: [...(S.dzLeft?.[k] || []), ...titlesLeftOut(menu).map((x) => x.id)] }; renderMain(); };
+}
+// A menu that came with a template has last time's pictures: the best of this disc's videos take their places
+async function newPictures(menu) {
+  const dir = S.dir;
+  S.dzNew = true; renderMain();
+  let r = null;
+  try { r = await api("/api/stills", { method: "POST", body: { project: S.project } }); }
+  catch (e) { alert(errText(e)); }
+  S.dzNew = false;
+  if (S.dir !== dir) return;
+  if (r && !r.stills.length) alert(t("dz_no_pictures"));
+  if (!r?.stills.length || !await changeDesign(menu, { pictures: r.stills.map(({ title, time, score }) => ({ title, time, score })) })) renderMain();
+}
+async function changeBox(menu) {
+  const late = dialogLate();
+  try { await designsInfo(); } catch (e) { return alert(errText(e)); }
+  if (late()) return;
+  const stopId = `dc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, group = menu.design && setOf(menu).length > 1;
+  openModal(`<h2>${esc(t("db_change_head"))}</h2><div class="dz-body">
+    ${group ? `<div class="field row dz-scope">${[["", "db_all"], ["1", "db_only"]].map(([v, k]) => `<label class="shrink"><input type="radio" name="dz-only" value="${v}" ${v ? "" : "checked"}> ${esc(t(k))}</label>`).join("")}</div>` : ""}
+    <div class="hint">${esc(t(menu.design ? "db_change_hint" : "db_give_hint"))}</div>
+    <div class="dz-cards" id="dz-cards" role="listbox" aria-label="${esc(t("dz_designs"))}"><div class="hint" role="status">${esc(t("dz_looking"))}</div></div></div>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="dz-no">${esc(t("cancel"))}</button></div>`, "dz-card");
+  $("#modal .modal-card").classList.add("fixed-buttons");
+  let gone = false;
+  S.onModalGone = () => { gone = true; unsize(); $("#modal .modal-card").classList.remove("dz-card"); api("/api/stop", { method: "POST", body: { stop_id: stopId } }).catch(() => {}); };
+  $("#dz-no").onclick = closeModal;
+  const only = () => document.querySelector("input[name=dz-only]:checked")?.value === "1";
+  let sets = [], keys = {}, on = menu.design?.id, busy = false;
+  const use = async (id) => { if (busy) return; busy = true; const one = only(); closeModal(); await changeDesign(menu, { design: id, only: one }); };
+  const draw = () => {
+    const box = $("#dz-cards"), W = cardWide(box);
+    box.innerHTML = sets.map((x) => cardHtml(x.id, x.set, x.set.error ? {} : picsOf(x.set, keys), x.id === on, W, x.id === menu.design?.id ? esc(t("db_now")) : "")).join("");
+    if (!box.querySelector("[tabindex='0']")) box.querySelector("[data-design]")?.setAttribute("tabindex", "0");
+    box.querySelectorAll("[data-design]").forEach((b) => (b.onclick = () => use(b.dataset.design)));
+  };
+  let ask = 0;
+  const look = async () => {
+    const mine = ++ask;
+    let r;
+    try {
+      keys = (await api("/api/stills", { method: "POST", body: { project: S.project, quick: true, stop_id: stopId } })).keys;
+      r = await api("/api/designs_change", { method: "POST", body: { project: S.project, menu: menu.id, words: { lang: LANG }, all: true, only: only(), stop_id: stopId } });
+    } catch (e) { if (!gone && mine === ask) $("#dz-cards").innerHTML = `<p>${esc(errText(e))}</p>`; return; }
+    await Promise.all(r.designs.map((x) => (x.set.error ? null : setFonts(x.set))));
+    if (gone || mine !== ask) return;
+    sets = r.designs; draw(); $("#dz-cards").querySelector("[tabindex='0']")?.focus({ preventScroll: true });
+  };
+  document.querySelectorAll("input[name=dz-only]").forEach((x) => (x.onchange = look));
+  cardKeys($("#dz-cards"), (id) => { on = id; draw(); }, () => use(on));
+  const unsize = drawnToWidth($("#dz-cards"), () => sets.length && draw());
+  look();
+}
+async function picturesBox(menu) {
+  const stopId = `dp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  openModal(`<h2>${esc(t("db_pictures"))}</h2><div class="hint">${esc(t("db_pictures_hint"))}</div>
+    <div class="dz-strip large" id="dz-strip"><span class="hint" role="status">${esc(t("dz_looking"))}</span></div>
+    <div class="dlg-buttons"><button id="dz-scene">${esc(t("dz_scene"))}</button><span class="spacer"></span><button id="dz-no">${esc(t("cancel"))}</button></div>`);
+  let gone = false;
+  S.onModalGone = () => { gone = true; api("/api/stop", { method: "POST", body: { stop_id: stopId } }).catch(() => {}); };
+  $("#dz-no").onclick = closeModal;
+  const now = menu.design.pictures || [];
+  const use = (s) => { closeModal(); return changeDesign(menu, { pictures: [s, ...now.filter((x) => x.title !== s.title || x.time !== s.time)].slice(0, 12).map(({ title, time }) => ({ title, time })) }); };
+  $("#dz-scene").onclick = () => sceneBox($("#dz-scene"), now[0], (title, time) => use({ title, time }));
+  let r;
+  try { r = await api("/api/stills", { method: "POST", body: { project: S.project, stop_id: stopId } }); }
+  catch (e) { if (!gone) $("#dz-strip").innerHTML = `<p>${esc(errText(e))}</p>`; return; }
+  if (gone) return;
+  const all = [...now.map((x) => ({ ...x, key: r.keys[x.title] })).filter((x) => x.key), ...r.stills.filter((s) => !now.some((x) => x.title === s.title && Math.abs(x.time - s.time) < 0.6))];
+  if (!all.length) { $("#dz-strip").innerHTML = `<span class="hint">${esc(t("dz_no_pictures"))}</span>`; return; }
+  $("#dz-strip").innerHTML = all.map((s, i) => `<span class="dz-pic"><button data-still="${i}" aria-pressed="${!i && now.length > 0}" title="${esc(`${P().titles.find((x) => x.id === s.title)?.name || s.title} ${fmtTime(s.time)}`)}"><img alt="" src="${stillUrl(s.key, s.time, null, 240)}"></button></span>`).join("") || `<span class="hint">${esc(t("dz_no_pictures"))}</span>`;
+  $("#dz-strip").querySelectorAll("[data-still]").forEach((b) => (b.onclick = () => use(all[Number(b.dataset.still)])));
+}
+// Quick disc: the design of its menus (its row, and the menus made)
+const quickDesignHtml = (last) => { designsInfo().then(() => { const s = $("#qd-design"); if (s && s.options.length < 3) s.insertAdjacentHTML("beforeend", S.designs.designs.map((d) => `<option value="${d.id}" ${d.id === last ? "selected" : ""}>${esc(designName(d.id))}</option>`).join("")); }, () => {});
+  return `<label class="field"><span>${t("qd_design")}</span><select id="qd-design"><option value="any">${esc(t("dz_for_any"))}</option><option value="plain" ${last === "plain" ? "selected" : ""}>${esc(t("qd_plain"))}</option></select></label>`; };
+async function quickDesign(design) {
+  const found = await api("/api/stills", { method: "POST", body: { project: S.project } });
+  const body = { project: S.project, pictures: found.stills, words: { lang: LANG, chapters: true, ...(P().titles.length > 1 ? {} : { heading: P().titles[0].name || "" }) }, first: true };
+  let id = design;
+  if (id === "any") { const r = await api("/api/designs_fill", { method: "POST", body }); id = r.designs.filter((x) => !x.set.error).sort((a, b) => b.set.score - a.set.score)[0].id; }
+  const r = await api("/api/designs_make", { method: "POST", body: { ...body, design: id } });
+  await mediaAgain(); putProject(r);
+}
 
 // ---------------------------------------------------------------- 2.0: look
 
@@ -12384,6 +12952,7 @@ function applyState(r) {
 }
 // What 2.0 added is made by the Rust engine alone (§491): a control for it is drawn only with that engine.
 const is2 = () => S.engine === "rust";
+
 async function boot() {
   const m = location.hash.match(/token=([\w-]+)/);
   if (m) { S.token = m[1]; sessionStorage.setItem("oncemore.token", S.token); history.replaceState(null, "", location.pathname); }
@@ -12396,6 +12965,7 @@ async function boot() {
   if (first) S.lastMenu = first.id;
   renderAll();
   resumeJob(S.runningJob);
+  if (is2()) designsInfo().then(() => { if (S.sel.view === "menu") renderMain(); }, () => {});
   loadQueue();
   updatesAtStart();
 }
@@ -13155,6 +13725,7 @@ const COMMANDS = {
   add_music: { in2: true, run: () => sndAddBox("music"), when: () => !whySound() },
   record_voice: { in2: true, run: () => recOpen(), when: () => !whySound() },
   // 2.0 menus
+  design_menus: { in2: true, run: designBox, when: () => hasProject() && canDesign(), why: () => "why_dz_title" },
   // 2.0 look
   // 2.0 check
   // 2.0 reopen
@@ -13205,6 +13776,7 @@ const MENU_2 = [
   // 2.0 sound
   ["compare_levels", ["-", "add_music", "record_voice"]],
   // 2.0 menus
+  ["new_menu", ["design_menus"]],
   // 2.0 look
   // 2.0 check
   // 2.0 reopen
@@ -15051,6 +15623,7 @@ const GUIDE = [
   { id: "noise", group: "sound", in2: true, go: { need: "title", at: "#snd-props [data-noise]", where: ["properties", "prop_title", "snd_both", "less_noise"] } },
   { id: "fades", group: "sound", in2: true, go: { need: "title", at: "#snd-fades", where: ["properties", "prop_title", "snd_fades"] } },
   // 2.0 menus
+  { id: "design_menus", in2: true, group: "menus", go: { cmd: "design_menus", at: "#dz-cards" } },
   // 2.0 look
   // 2.0 check
   // 2.0 reopen

@@ -110,6 +110,10 @@ pub mod titleoverlay;
 // sound
 pub mod soundmix;
 // menus
+pub mod designs;
+pub mod fades;
+pub mod looks;
+pub mod stills;
 // look
 // check
 // reopen

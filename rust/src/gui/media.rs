@@ -51,12 +51,12 @@ fn float(v: &Json) -> Res<f64> {
 }
 
 /// float(q.get(key, d))
-fn qf(ctx: &Ctx, key: &str, d: f64) -> Res<f64> {
+pub(super) fn qf(ctx: &Ctx, key: &str, d: f64) -> Res<f64> {
     ctx.q(key).map_or(Ok(d), |v| float(&s(v)))
 }
 
 /// int(q.get(key, d))
-fn qi(ctx: &Ctx, key: &str, d: i64) -> Res<i64> {
+pub(super) fn qi(ctx: &Ctx, key: &str, d: i64) -> Res<i64> {
     ctx.q(key).map_or(Ok(d), |v| py_int(&s(v)))
 }
 
@@ -609,7 +609,7 @@ fn probe(ctx: &mut Ctx) -> Res<()> {
     Ok(())
 }
 
-fn picture(ctx: &mut Ctx, data: &[u8], ctype: &str) -> Res<()> {
+pub(super) fn picture(ctx: &mut Ctx, data: &[u8], ctype: &str) -> Res<()> {
     ctx.send(200, data, ctype, &[("Cache-Control", "private, max-age=600".into())]);
     Ok(())
 }
@@ -642,6 +642,9 @@ fn adjusted(ctx: &mut Ctx) -> Res<()> {
         // (2.0, §492)
         warmth: within(qf(ctx, "wm", 0.0)?, -5.0, 5.0).f(),
         tint: within(qf(ctx, "tn", 0.0)?, -5.0, 5.0).f(),
+        // (in pixels of the picture answered; its edges are the page's to draw)
+        blur: qf(ctx, "bl", 0.0)?.clamp(0.0, 1024.0),
+        fade: [0.0; 4],
     };
     let data = app.adjusted(&full, qf(ctx, "t", 0.0)?, &a, width)?;
     picture(ctx, &data, "image/png")
@@ -1112,7 +1115,7 @@ fn import_psd(ctx: &mut Ctx) -> Res<()> {
 }
 
 /// How the page asks for a menu's preview
-fn asked(body: &Body) -> Preview {
+pub(super) fn asked(body: &Body) -> Preview {
     Preview {
         button: Some(get(body, "button")).filter(Json::truthy).map(|b| py_str(&b)),
         state: py_str(&get_or(body, "state", s("highlight"))),

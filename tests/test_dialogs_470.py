@@ -93,6 +93,14 @@ DIALOGS.update({
     "titlesPicker": [(T1 + "titlesPicker(curTitle(), 'Fades', [['fades', true], ['noise', false]], () => {}, { encode: false, can: () => true })", "#others-use")],
     "changePicture": [(T1 + "changePicture({ ...curTitle(), transcode: false }, () => {})", "#pic-encode")],
 })
+# what only 2.0 has (DECISIONS §491): opened where the Rust engine runs
+DESIGNED = "{ const m = curMenu(); m.design = { id: 'programme', view: 'left', set: 'main', part: 'top', pictures: [{ title: 't1', time: 1 }], colors: {} }; "
+DIALOGS_2_0 = {
+    # 2.0 menus
+    "designBox": [("designBox()", "#dz-cards [data-design]")],
+    "changeBox": [(MAIN + "changeBox(curMenu())", "#dz-cards [data-design]")],
+    "picturesBox": [(MAIN + DESIGNED + "picturesBox(m); delete m.design; }", "#dz-strip [data-still]")],
+}
 # (these say one thing, or that they are at work, and hold no value of the project)
 SAY_ONLY = {"quickDiscRun": "the steps of making a disc", "addSlideshow": "there are no pictures", "importPsd": "reading, a refusal, or how many buttons came",
             "requestPreview": "why a preview could not be made"}
@@ -158,7 +166,7 @@ class TestDialogs(unittest.TestCase):
             fn = m.group(1) if m else fn
             if "openModal(" in line and fn != "openModal":
                 found.add(fn)
-        self.assertEqual(found, set(DIALOGS) | set(SAY_ONLY))
+        self.assertEqual(found, set(DIALOGS) | set(DIALOGS_2_0) | set(SAY_ONLY))
 
     def test_every_dialog(self):
         with sync_playwright() as p:
@@ -167,7 +175,7 @@ class TestDialogs(unittest.TestCase):
             wrong = {}
             for lang in ("en", "ja"):
                 page.evaluate("(l) => { LANG = l; renderAll(); }", lang)
-                for name, ways in DIALOGS.items():
+                for name, ways in {**DIALOGS, **(DIALOGS_2_0 if test_gui.ENGINE else {})}.items():
                     for js, there in ways:
                         self.show(page, js, there)
                         got = {"dead": page.evaluate(DEAD, self.WORDS), "grey": page.evaluate(GREY, "#modal-body"), "wide": page.evaluate(WIDE),

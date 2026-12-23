@@ -1528,6 +1528,32 @@ label (then optional), drawn with its top-left at `x`/`y`; `width` on the
 aspect), and `highlight`: `frame` (default, a frame around it), `shape` (its
 opaque pixels in the highlight colour) or `drawn` (a drawn shape, above).
 
+### Menus from your footage
+
+(2.0, the Rust engine.) `oncemore design make` makes the disc's menus from one
+of twelve designs, with pictures taken from its videos and the names of its
+titles; `--design ID` names one, `--occasion recital` takes the best of those
+made for it, `--heading` and `--sub` are the words. In the app: **Menu > Make
+menus from a design…**, which shows all twelve filled in.
+`oncemore design change --design ID` gives menus another design and keeps
+their words, buttons and links; `oncemore design list` names them. What is
+made are ordinary menus: every element can be moved, changed or deleted.
+The pictures become files in `media/stills/`, the fonts in `media/fonts/`.
+Black, blurred and one-coloured scenes are passed over; whose face it is, or
+that somebody has just blinked, the search cannot know, so look at the
+pictures and choose the scene yourself where it matters. The large view in
+the app is the picture the disc will have. The bar over a menu puts pictures
+from your videos into one that came from a template, and gives a Blu-ray menu
+that opens over the film its background where its words are dark.
+
+In a menu, a shape can fade out to one side (`"fade": {"to": "right", "hold":
+0.3}`), a picture can have its edges faded and be blurred (`"adjust":
+{"fade": {"left": 0.3}, "blur": 6}`, also in `background_adjust`), and a
+generated chapter menu has `font` and `heading_font`.
+
+The fonts of the designs are under the SIL Open Font License 1.1; sources,
+licences and checksums are in `oncemore/fonts/`.
+
 ### Menus from Photoshop
 
 Design a menu as a layered `.psd` / `.psb` (RGB, 8 or 16 bits) and bring it in

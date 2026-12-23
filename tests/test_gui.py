@@ -1225,6 +1225,15 @@ class TestGuiBrowser(unittest.TestCase):
             page.locator(".tools [data-tool=zoom].on").wait_for()
             page.mouse.click(box["x"] + 20, box["y"] + 20)
             self.assertNotEqual(page.input_value("#zoom"), "fit")
+            # a menu larger than its frame is as large as it says, in its shape, and every part of it can be scrolled to
+            page.select_option("#zoom", "3")
+            seen = page.evaluate("""() => { const s = document.querySelector('#stage'), w = s.closest('.stage-wrap'), a = s.getBoundingClientRect(), b = w.getBoundingClientRect();
+                w.scrollLeft = 0; const left = s.getBoundingClientRect().left - b.left; w.scrollLeft = 1e6;
+                return { w: a.width, h: a.height, frame: b.width, left, right: b.right - s.getBoundingClientRect().right }; }""")
+            self.assertGreater(seen["w"], seen["frame"])
+            self.assertAlmostEqual(seen["w"], 854 * 3, delta=3)
+            self.assertAlmostEqual(seen["h"], 480 * 3, delta=3)
+            self.assertGreaterEqual(min(seen["left"], seen["right"]), 0)
             page.select_option("#zoom", "fit")
             page.keyboard.press("v")
             # every button in its "selected" state: the exact picture

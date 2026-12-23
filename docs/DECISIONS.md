@@ -14305,7 +14305,123 @@ point. New keys, all "since 2.0" and all from the Rust engine (`rust/src/soundmi
 
 ## 494. Menus made from the footage, in twelve designs
 
-(2.0, menus: being made)
+A menu made in 1.6 began as a blank page or as one of four plain layouts: the
+picture, the words, the colours and the places were all left to the person,
+and most discs went out with white words on one colour. *Menu > Make menus
+from a design…* (`oncemore design`, the assistant's `make_menus`) fills
+twelve designs with pictures of the disc's own videos and the titles' names,
+shows all twelve, and makes the one chosen, with the list of titles and the
+chapter pages where they are needed.
+
+**What is made is an ordinary menu.** `rust/src/designs.rs` writes elements a
+person could have placed (pictures, shapes, texts, buttons), so everything of
+the app still works on them, 1.6's own output rules draw them, and there is no
+second way of drawing. `menu.design` notes which design, which menus belong
+together and which scenes; it draws nothing. An element's `role` says what
+part of the design it is, and that is how *Change…* knows what is the
+person's: words, labels, links, order and elements without a role stay,
+places, colours and fonts become the new design's. A to B and back to A gives
+the same project. A menu made by hand takes a design too: its largest text is
+the heading, and its shapes are switched off, not deleted.
+
+**The designs are data** (`oncemore/designs.json`): places on the 720 grid
+with a baseline for each line, two sizes between which the words are fitted
+with the fonts' own widths, and three colours that may move toward the
+pictures' hues. Two things were done to keep them from looking like
+templates: a row is set on one baseline from the ink of the letters, and there
+is one accent. What was tried and dropped after looking at each at full size,
+in both shapes and both languages: a short bar of colour over the heading of
+*Report* (a hairline above the buttons now), the two vertical bars 3 px wide
+(2), *Diploma* laid over the whole picture (the buttons crossed whoever stood
+there; the picture now ends in the paper), a cloth of chroma 0.12 (0.095: the
+purple of a stage light shouted), and marking the choice by colour alone in
+*Postcards* (a line under it).
+
+**The pictures** (`stills.rs`): each title is looked at in up to a few dozen
+places, small, and scored by light, sharpness and colour; black, one-coloured
+and blurred ones are out, a scene is taken once, and every title gives one
+before any gives two. The first answer comes from key pictures; a second look
+then keeps a blink or a flash out. The rules are numbers written in one table,
+the same on every computer; there is no model and no network. A face is not
+known, so the strip of pictures and *Choose the scene…* are on the first
+screen. A chosen scene is written as a file of the project
+(`media/stills/t1-000613500.jpg`) by the graph that the disc itself uses
+(`stills::pre`), so that a joined, trimmed or turned title gives the picture
+that plays at that time.
+
+**The colours** (`looks.rs`): two hues from a histogram in OKLCH, in steps, so
+that a compression artefact cannot move them. A guard measures the light
+behind every word on a small canvas and thickens the veil until the contrast
+is 4.5 (3 for large words); a veil nobody needs is left out.
+
+Looking at the designs again with lamps at night, a stage and misty hills
+showed what the numbers had missed, and changed these:
+
+* An accent mixed half-way between two hues went grey. The mix keeps its
+  strength and turns the short way; two hues more than 90 degrees apart are
+  not mixed, the one there is more of stays.
+* A veil had the hue the picture has most of: brown, over a blue night. It
+  takes the hue of the shadows under the words.
+* A design that darkens the picture only when it must now counts that against
+  a picture, and on a light sky *Horizon* sets its words in a dark blue
+  instead of darkening it.
+* The cloth of *Curtain* went brown with orange lamps: those hues become wine,
+  yellow ones bottle green.
+* A title filmed in mist had no picture at all, since each was "blurred".
+  Where every picture of a title is soft, its sharpest are taken.
+* *Postcards* showed one title twice and another not at all: each is shown
+  once first.
+* *Tracklist* with one title said the title's name as the heading and again
+  below it, with "01" before it. A list of one is a button: *Play*.
+* A column's pitch was a number. "Play all" has letters below the line, and
+  its lit area met the next one's, which the disc refuses; the pitch now comes
+  from the ink of the words themselves.
+
+A menu notes the shape of the disc it was made for (`design.shape`). When the
+standard or the aspect is changed later, the bar over the menu says so and
+offers to fit the design again: the same change as to another design, so the
+person's words, links and own elements stay.
+
+**New in a menu's own settings**, useful without a design: a shape's *Fade
+out*, a picture's *Fade the edges* and *Blur*, fonts for a generated chapter
+menu. `fades.rs` draws them; it is part of the code signature, or a disc in
+the cache would keep an old fade. The keys carry `"since": "2.0"` and the
+Python engine names them when it refuses. The description of `page_looks` in
+the schema says what it now takes.
+
+**The stage showed words up to a fifth of their size away from where the disc
+has them**: a browser's line box is not the font's ink. It is set from the
+ink now, on every menu; what the disc draws did not change.
+
+**Fonts**: fourteen files (18 MB) under the SIL Open Font License, made by
+`tools/menu_fonts.py` from the makers' own files, with their checksums in
+`oncemore/fonts/SOURCES.txt`. A font whose licence reserves its name is
+renamed where a weight was cut out of it. They are in every list of fonts;
+choosing one copies it into `media/fonts/`, so the project moves whole.
+
+*Quick disc* takes a design too (*Any*, one of the twelve, or *Plain*, which
+is the menu it made before).
+
+**Added when the designs were tried in the app.** The large view of the
+dialog was the page's own drawing; it is the disc's picture now, made as
+`/api/preview` makes it, with nothing written into the project
+(`designs::tried`). A menu from a template keeps the template's pictures until
+the person takes new ones, and the bar says so. A pop-up menu shows its
+buttons over the film and leaves its background out, so dark words made for
+paper could not be read there: the bar offers to show the whole menu, and the
+paper comes as a panel that is nine tenths solid. The line under the chosen
+button is on the stage where the disc has it, as long as its letters and as
+thick.
+
+**A menu made larger than its frame was squeezed**, in every version until
+now: the stage was a flex item, and those shrink, so from 150 % on it grew in
+height alone. It keeps its size and the frame scrolls to every edge
+(`tests/test_gui.py`, both engines).
+
+Not known: how the choice of pictures does on hours of real footage (the
+numbers come from made films), thin letters of *Horizon* on an interlaced
+television, and the app's own window on a Mac, whose text is laid out by
+another engine than the one of the tests.
 
 ## 495. The look of 2.0
 

@@ -453,7 +453,7 @@ fn find_font(explicit: Option<&str>, home: &str) -> Option<String> {
 /// The font's advances and kerning for what the labels can hold: every
 /// character of the project, ASCII, "." and "…" (fontfaces.font; None
 /// where it raises FontError or OSError).
-fn measured(path: &str, text: &[String]) -> Option<labels::Font> {
+pub(crate) fn measured(path: &str, text: &[String]) -> Option<labels::Font> {
     let f = fontfaces::Font::open(path).ok()?;
     let mut chars: Vec<char> = (32u8..127).map(char::from).collect();
     chars.push('…');
@@ -1579,6 +1579,7 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         "cmd_validate" => r.validate(),
         "cmd_simulate" => r.simulate(),
         "cmd_convert_chapter_menu" => r.convert_chapter_menu(),
+        "cmd_design" => r.design(),
         "cmd_chapters" => r.chapters(),
         "cmd_import_chapters" => r.import_chapters(),
         "cmd_export_chapters" => r.export_chapters(),
@@ -1645,6 +1646,7 @@ pub fn run_for_mcp(func: &str, args: Namespace, env: &Env) -> (String, Result<i3
         "cmd_validate" => r.validate(),
         "cmd_simulate" => r.simulate(),
         "cmd_convert_chapter_menu" => r.convert_chapter_menu(),
+        "cmd_design" => r.design(),
         "cmd_template" => r.template(),
         // -- step 10c: with real programs (DECISIONS §437)
         "cmd_doctor" => r.doctor(),

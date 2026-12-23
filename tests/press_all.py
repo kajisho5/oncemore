@@ -26,7 +26,7 @@ QUIET = {
     "words that explain, name or count": [
         ".hint", "h2", "h3", "legend", ".seg-label", ".sub-head", ".layer-group", ".muted", ".fl", "label", "label > span", "div.field > span", ".empty",
         ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",
-        ".align-tools", ".look-ends span", "#sim-status", "#sim-status > b", ".unused-label"],
+        ".align-tools", ".look-ends span", "#sim-status", "#sim-status > b", ".unused-label", ".design-bar > span:first-child"],
     # (a pixel wide: whether a point of the grid lies on one is the window's size and the fonts' doing)
     "the edge of a window, and the line between two groups of buttons": [".float-window", ".sep"],
     # (what is pressed there is the menu's buttons, the video and the remote's keys; two presses on the
@@ -40,7 +40,7 @@ QUIET = {
 }
 
 
-def make(folder, fmt="dvd"):
+def make(folder, fmt="dvd", two=None):
     """A project with everything a project can show (test_the_sample_shows_everything keeps it so)."""
     m = os.path.join(folder, "media")
     os.makedirs(m)
@@ -89,7 +89,7 @@ def make(folder, fmt="dvd"):
         d["titles"][3].pop("buttons")
         d["titles"][0].pop("angles")
         d["menus"].append({"id": "pop", "popup_shows": "buttons", "buttons": [{"id": "x", "label": "RESUME", "x": 60, "y": 380, "action": "title:t1"}]})
-    if test_gui.ENGINE:
+    if test_gui.ENGINE if two is None else two:       # (what 2.0 has besides)
         more(d, fmt, m, ff)
     with open(os.path.join(folder, "project.oncemore.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False)
@@ -106,6 +106,11 @@ def more(d, fmt, media, ff):
     d["titles"][1].update(fade={"in": 1, "out": 2}, audio={"own_db": -3, "denoise_db": 6, "speech": [[4, 7]], "music": [{"file": "media/talk.wav", "end": 15, "volume_db": -12, "duck_db": 12, "fade_in": 1}],
                                                            "voice": [{"file": "media/talk.wav", "start": 9, "to": 3, "duck_db": 9}]})
     # 2.0 menus
+    d["menus"].append({"id": "designed", "design": {"id": "programme", "view": "left", "set": "designed", "part": "top", "pictures": [{"title": "t1", "time": 1}],
+                                                    "colors": {"deep": "#0A0A20", "ink": "#FFF6E6", "accent": "#F0CF94"}},
+                       "background_color": "#0A0A20", "shapes": [{"x": 0, "y": 0, "w": 460, "h": 480, "color": "#0A0A20E0", "role": "veil", "fade": {"to": "right", "hold": 0.3}}],
+                       "texts": [{"text": "Heading", "x": 84, "y": 120, "size": 50, "role": "heading"}],
+                       "buttons": [{"id": "play", "label": "Play", "x": 84, "y": 394, "size": 22, "action": "title:t1", "role": "item"}]})
     # 2.0 look
     # 2.0 check
     # 2.0 reopen
@@ -139,6 +144,7 @@ VIEWS = {
     "music": "select('title','t2');S.piece={title:'t2',lane:'music',i:0};renderAll()",
     "voice": "select('title','t2');S.piece={title:'t2',lane:'voice',i:0};renderAll()",
     # 2.0 menus
+    "designed": "select('menu','designed')", "own_design": "select('menu','second')",
     # 2.0 look
     # 2.0 check
     # 2.0 reopen

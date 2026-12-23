@@ -1,1 +1,84 @@
-[]
+[
+ {
+  "name": "list_menu_designs",
+  "title": "Menu designs",
+  "description": "The designs make_menus can use: their ids, names, and what kinds of disc each was made for.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "make_menus",
+  "title": "Menus from a design",
+  "description": "Make the disc's menus from a design, with pictures taken from its own videos: a top menu with every title, a list of titles when they do not fit, chapter pages, and a page for audio and subtitles. Everything on them is an ordinary text, button, picture or shape, to edit afterwards. The titles must be in the project. change: true gives menus that are there another design, with their words, buttons and links kept. Look at the result with preview_menu.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "design": {
+     "type": "string",
+     "description": "A design's id from list_menu_designs. Default: the one that suits the pictures best."
+    },
+    "occasion": {
+     "type": "string",
+     "enum": [
+      "recital",
+      "wedding",
+      "travel",
+      "birthday",
+      "graduation",
+      "film",
+      "sport",
+      "seasons",
+      "company"
+     ],
+     "description": "What the disc is for, when no design is given."
+    },
+    "heading": {
+     "type": "string",
+     "description": "The large words. Default: the only title's name, else the disc's."
+    },
+    "sub": {
+     "type": "string",
+     "description": "The small line under them, such as a date and a place."
+    },
+    "lang": {
+     "type": "string",
+     "enum": [
+      "en",
+      "ja"
+     ],
+     "description": "The language of the buttons. Default: that of the names."
+    },
+    "change": {
+     "type": "boolean",
+     "description": "Change menus that are there instead of making new ones."
+    },
+    "menu": {
+     "type": "string",
+     "description": "With change: the menu; those made with it change too."
+    }
+   },
+   "required": [
+    "folder"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ }
+]

@@ -166,6 +166,23 @@ pub fn make_parser() -> Parser {
     x.add(Action::arg(&["--title"]).required().help("id of the title whose chapter menu it is"));
     cmd(x, "convert-chapter-menu");
 
+    let x = p.add_parser("design", Some("make the disc's menus from a design, with pictures taken from its videos"), common());
+    x.add(Action::arg(&["what"]).choices(&["list", "make", "change"]).help(
+        "list the designs; make the menus of one; change menus that are there to one, with their words and buttons",
+    ));
+    x.add(proj().optional());
+    x.add(Action::arg(&["--design"]).metavar("ID").help("the design (make: default the one that suits the pictures best; change: default the one it has, set again)"));
+    x.add(Action::arg(&["--occasion"]).choices(&["recital", "wedding", "travel", "birthday", "graduation", "film", "sport", "seasons", "company"]).help(
+        "what the disc is for: the best of the designs made for it",
+    ));
+    x.add(Action::arg(&["--heading"]).metavar("TEXT").help("the large words (default: the only title's name, else the disc's)"));
+    x.add(Action::arg(&["--sub"]).metavar("TEXT").help("the small line under them (default: none)"));
+    x.add(Action::arg(&["--lang"]).choices(&["en", "ja"]).help("the language of the buttons (default: that of the names)"));
+    x.add(Action::arg(&["--menu"]).metavar("ID").help("change: the menu; those made with it change too (default: the first with a design)"));
+    x.add(Action::arg(&["--only"]).store_true().help("change: this menu alone"));
+    x.add(Action::arg(&["--no-chapters"]).store_true().help("make: no chapter pages"));
+    cmd(x, "design");
+
     let x = p.add_parser("simulate", Some("press remote-control keys on the project (no encoding)"), common());
     x.add(proj());
     x.add(Action::arg(&["--keys"]).default(s("")).help(
