@@ -14008,7 +14008,9 @@ something on the way and ends without an error. The sound, padded to the title's
 * In 1.6.33 the same warning in a build's log was left in English; it has its Japanese there too now
   (`SAID_JA`). The test that says so ran after that release, as did one of §485's that pressed the assistant's
   panel before the list of problems, an answer of the app, had moved what is under it: it waits for the list
-  (`tests/press_all.py`, `THERE`).
+  (`tests/press_all.py`, `THERE`). Waited for, the list no longer drew itself just as something was pressed,
+  which had been taken for an answer: the panel's plain words, its empty part and the mark before a problem
+  do nothing, as in the other panels, and are named so (`QUIET`); what is pressed there is the buttons by them.
 
 `tests/test_title_end_488.py`, `tests/test_said_in_japanese_476.py`, `tests/test_press_panels_485.py`.
 
