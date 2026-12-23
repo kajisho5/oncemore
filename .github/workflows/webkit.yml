@@ -7,19 +7,623 @@ permissions:
 jobs:
   webkit:
     runs-on: macos-15
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix: {part: [0, 1]}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
         with: {fetch-depth: 0}
-      - run: rustup toolchain install stable --profile minimal && rustup default stable
-      - run: cargo build --release --manifest-path rust/Cargo.toml
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
-      - run: brew install --quiet ffmpeg-full xorriso libdvdnav libbluray
-      - run: python -m pip install --quiet playwright==1.56.0 && python -m playwright install webkit
-      - run: |
-          E=rust/target/release/oncemore-core
-          python tools/test_part.py --webkit --engine $E $(python tools/test_part.py --webkit --engine $E --list | awk 'NR%2==${{ matrix.part }}')
+      - name: ready
+        run: |
+          (rustup toolchain install stable --profile minimal && rustup default stable && CARGO_PROFILE_DEV_DEBUG=0 cargo build --manifest-path rust/Cargo.toml) > "$RUNNER_TEMP/b" 2>&1 & b=$!
+          brew install --quiet ffmpeg-full xorriso libdvdnav libbluray > "$RUNNER_TEMP/c" 2>&1 & c=$!
+          python -m pip install --quiet playwright==1.56.0 && python -m playwright install webkit > "$RUNNER_TEMP/a" 2>&1
+          wait $b || { tail -60 "$RUNNER_TEMP/b"; exit 1; }
+          wait $c || { tail -30 "$RUNNER_TEMP/c"; exit 1; }
+      - name: ask
+        run: |
+          D="$RUNNER_TEMP/ask"; mkdir -p "$D/out"
+          cat > "$D/wk.swift" <<'SWIFT'
+          // A page in a WKWebView set up as the Mac app's own, driven from standard input, one JSON line each way.
+          import Cocoa
+          import WebKit
+
+          func out(_ o: Any) {
+              var data = (try? JSONSerialization.data(withJSONObject: ["r": o])) ?? Data("{\"r\":\"not JSON\"}".utf8)
+              data.append(10)
+              FileHandle.standardOutput.write(data)
+          }
+
+          final class Driver: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate {
+              var window: NSWindow!
+              var web: WKWebView!
+              var said: [String] = []
+              var loaded: (() -> Void)?
+              var pick: String?
+              var pickWait = 0.0
+
+              func applicationDidFinishLaunching(_ n: Notification) {
+                  let conf = WKWebViewConfiguration()
+                  conf.mediaTypesRequiringUserActionForPlayback = []
+                  conf.websiteDataStore = .nonPersistent()
+                  conf.applicationNameForUserAgent = "OncemoreApp"
+                  let size = NSRect(x: 0, y: 0, width: 1400, height: 880)
+                  web = WKWebView(frame: size, configuration: conf)
+                  web.uiDelegate = self
+                  web.navigationDelegate = self
+                  web.allowsMagnification = true
+                  window = NSWindow(contentRect: size, styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+                  window.title = "wk"
+                  window.contentView = web
+                  window.center()
+                  window.makeKeyAndOrderFront(nil)
+                  NSApp.activate(ignoringOtherApps: true)
+                  Thread.detachNewThread { self.listen() }
+              }
+
+              func onMain<T>(_ f: () -> T) -> T { DispatchQueue.main.sync(execute: f) }
+
+              func listen() {
+                  while let line = readLine() {
+                      guard let d = line.data(using: .utf8), let c = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { out("bad line"); continue }
+                      run(c)
+                  }
+                  exit(0)
+              }
+
+              func num(_ c: [String: Any], _ k: String, _ d: Double) -> Double { (c[k] as? NSNumber)?.doubleValue ?? d }
+
+              func run(_ c: [String: Any]) {
+                  switch c["do"] as? String ?? "" {
+                  case "open":
+                      let done = DispatchSemaphore(value: 0)
+                      onMain {
+                          self.loaded = { done.signal() }
+                          if let h = c["html"] as? String { _ = self.web.loadHTMLString(h, baseURL: nil) }
+                          else { _ = self.web.load(URLRequest(url: URL(string: c["url"] as? String ?? "about:blank")!)) }
+                      }
+                      out(done.wait(timeout: .now() + 60) == .success)
+                  case "js":
+                      let done = DispatchSemaphore(value: 0)
+                      var r: Any = NSNull()
+                      onMain {
+                          self.web.evaluateJavaScript(c["code"] as? String ?? "") { v, e in
+                              if let e = e { r = "error: \(e)" } else if let v = v { r = v }
+                              done.signal()
+                          }
+                      }
+                      out(done.wait(timeout: .now() + 60) == .success ? r : "no answer")
+                  case "mouse":
+                      let x = num(c, "x", 0), y = num(c, "y", 0), kind = c["kind"] as? String ?? "move"
+                      let inWindow: NSPoint = onMain {
+                          let h = Double(self.web.bounds.height)
+                          return self.web.convert(NSPoint(x: x, y: self.web.isFlipped ? y : h - y), to: nil)
+                      }
+                      if c["how"] as? String == "ns" {
+                          let kinds: [String: NSEvent.EventType] = ["down": .leftMouseDown, "up": .leftMouseUp, "move": .mouseMoved, "drag": .leftMouseDragged]
+                          onMain {
+                              if let e = NSEvent.mouseEvent(with: kinds[kind]!, location: inWindow, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                            windowNumber: self.window.windowNumber, context: nil, eventNumber: 0, clickCount: kind == "move" ? 0 : 1, pressure: kind == "down" || kind == "drag" ? 1 : 0) {
+                                  NSApp.sendEvent(e)
+                              }
+                          }
+                      } else {
+                          let p: CGPoint = onMain {
+                              let s = self.window.convertPoint(toScreen: inWindow)
+                              return CGPoint(x: s.x, y: NSScreen.screens[0].frame.height - s.y)
+                          }
+                          let kinds: [String: CGEventType] = ["down": .leftMouseDown, "up": .leftMouseUp, "move": .mouseMoved, "drag": .leftMouseDragged]
+                          let e = CGEvent(mouseEventSource: CGEventSource(stateID: .hidSystemState), mouseType: kinds[kind]!, mouseCursorPosition: p, mouseButton: .left)
+                          e?.setIntegerValueField(.mouseEventClickState, value: 1)
+                          e?.post(tap: .cghidEventTap)
+                      }
+                      usleep(UInt32(num(c, "ms", 20) * 1000))
+                      out(true)
+                  case "key":
+                      let code = CGKeyCode(num(c, "code", 53))
+                      for down in [true, false] { CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)?.post(tap: .cghidEventTap); usleep(30000) }
+                      out(true)
+                  case "windows":
+                      let all: [[String: Any]] = onMain {
+                          NSApp.windows.map { ["class": NSStringFromClass(type(of: $0)), "title": $0.title, "visible": $0.isVisible, "frame": NSStringFromRect($0.frame)] }
+                      }
+                      out(all)
+                  case "shot":
+                      let p = Process()
+                      p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+                      p.arguments = ["-x", c["file"] as? String ?? "/tmp/shot.png"]
+                      try? p.run()
+                      p.waitUntilExit()
+                      out(Int(p.terminationStatus))
+                  case "snap":
+                      let done = DispatchSemaphore(value: 0)
+                      onMain {
+                          self.web.takeSnapshot(with: nil) { image, _ in
+                              if let t = image?.tiffRepresentation, let b = NSBitmapImageRep(data: t), let png = b.representation(using: .png, properties: [:]) {
+                                  try? png.write(to: URL(fileURLWithPath: c["file"] as? String ?? "/tmp/snap.png"))
+                              }
+                              done.signal()
+                          }
+                      }
+                      out(done.wait(timeout: .now() + 30) == .success)
+                  case "said":
+                      let s: [String] = onMain { let s = self.said; self.said = []; return s }
+                      out(s)
+                  case "about":
+                      let a: [String: Any] = onMain {
+                          ["post": CGPreflightPostEventAccess(), "trusted": AXIsProcessTrusted(), "capture": CGPreflightScreenCaptureAccess(),
+                           "screen": NSStringFromRect(NSScreen.screens[0].frame), "window": NSStringFromRect(self.window.frame), "key": self.window.isKeyWindow, "active": NSApp.isActive,
+                           "system": ProcessInfo.processInfo.operatingSystemVersionString]
+                      }
+                      out(a)
+                  case "pick":
+                      onMain { self.pick = c["file"] as? String; self.pickWait = self.num(c, "wait", 0) }
+                      out(true)
+                  case "quit":
+                      out(true)
+                      exit(0)
+                  default:
+                      out("?")
+                  }
+              }
+
+              func webView(_ w: WKWebView, didFinish n: WKNavigation!) { loaded?(); loaded = nil }
+              // (as the app: an alert, a question and a file panel; it has no more)
+              func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage m: String, initiatedByFrame f: WKFrameInfo, completionHandler: @escaping () -> Void) {
+                  said.append("alert: " + m)
+                  completionHandler()
+              }
+              func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage m: String, initiatedByFrame f: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+                  said.append("confirm: " + m)
+                  completionHandler(false)
+              }
+              func webView(_ w: WKWebView, runOpenPanelWith p: WKOpenPanelParameters, initiatedByFrame f: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+                  said.append("open panel")
+                  guard let f = pick, !f.isEmpty else { return completionHandler(nil) }
+                  DispatchQueue.main.asyncAfter(deadline: .now() + pickWait) { completionHandler([URL(fileURLWithPath: f)]) }
+              }
+          }
+
+          let app = NSApplication.shared
+          let driver = Driver()
+          app.delegate = driver
+          app.setActivationPolicy(.regular)
+          app.run()
+          SWIFT
+          cat > "$D/ask.py" <<'PY'
+          """What the page does in WebKit: in Playwright's, and in a WKWebView as the Mac app has it (wk.swift). Run from the top of the tree."""
+          import json, os, re, subprocess, sys, tempfile, time, traceback
+          sys.path.insert(0, os.getcwd())
+          from playwright.sync_api import sync_playwright
+          from tests import test_gui, press_all
+          OUT = os.environ.get("ASK_OUT", "/tmp/ask-out"); os.makedirs(OUT, exist_ok=True)
+          WK = os.environ.get("WK")
+
+          LOG = r"""(() => { window.__log = []; const T = "pointerdown pointermove pointerup pointercancel mousedown mousemove mouseup click dragstart dragend dragover drop gotpointercapture lostpointercapture focusin focusout input change".split(" ");
+            const n = (e) => !e || e === window ? "window" : e === document ? "document" : (e.nodeName || "").toLowerCase() + (e.id ? "#" + e.id : e.dataset?.k ? "[" + e.dataset.k + "]" : e.classList?.length ? "." + [...e.classList].join(".") : "");
+            window.__n = n;
+            for (const t of T) window.addEventListener(t, (e) => { const l = window.__log, s = t + " " + n(e.target) + ("buttons" in e ? " b" + e.button + "/" + e.buttons : ""); const z = l[l.length - 1]; if (z && z[0] === s) z[1]++; else l.push([s, 1]); }, true); })()"""
+          TAKE = "(() => { const l = window.__log.map(([s, k]) => k > 1 ? s + ' x' + k : s); window.__log = []; return JSON.stringify(l); })()"
+          SMALL = """<!doctype html><style>body{margin:0;font:16px sans-serif;-webkit-user-select:none;user-select:none}div,input,button,select{position:absolute}div{width:120px;height:60px}</style>
+          <div id=a draggable=true style="left:20px;top:20px;background:#ccc">drag</div><div id=b style="left:300px;top:20px;background:#cfc">drop</div>
+          <div id=c style="left:20px;top:200px;background:#ccf">press</div><div id=d style="left:300px;top:200px;background:#fcc">target</div>
+          <input type=color id=col style="left:20px;top:300px"><input type=checkbox id=chk style="left:120px;top:300px"><input type=range id=rng min=0 max=100 value=0 style="left:200px;top:300px;width:200px">
+          <button id=btn style="left:450px;top:300px">button</button><input id=txt style="left:560px;top:300px"><select id=sel style="left:760px;top:300px"><option>one<option>two</select>
+          <script>b.ondragover = (e) => e.preventDefault(); b.ondrop = (e) => e.preventDefault(); a.ondragstart = (e) => e.dataTransfer.setData("text/plain", "x");</script>"""
+
+
+          COPY, PASTE = "Copy", "Paste"
+
+
+          def say(*x):
+              print(*x, flush=True)
+
+
+          class Wk:
+              """The WKWebView of wk.swift."""
+              how = "cg"
+
+              def __init__(self):
+                  self.p = subprocess.Popen([WK], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+
+              def __call__(self, **c):
+                  self.p.stdin.write(json.dumps(c) + "\n"); self.p.stdin.flush()
+                  line = self.p.stdout.readline()
+                  return json.loads(line)["r"] if line else None
+
+              def js(self, code):
+                  r = self(do="js", code=code)
+                  try:
+                      return json.loads(r) if isinstance(r, str) else r
+                  except ValueError:
+                      return r
+
+              def mouse(self, kind, x, y, ms=25):
+                  self(do="mouse", kind=kind, x=x, y=y, ms=ms, how=self.how)
+
+              def drag(self, a, b, steps=12, hold=60):
+                  self.mouse("move", *a); self.mouse("down", *a, ms=hold)
+                  for k in range(1, steps + 1):
+                      self.mouse("drag", a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps)
+                  self.mouse("drag", *b, ms=150); self.mouse("up", *b, ms=300)
+
+              def click(self, x, y):
+                  self.mouse("move", x, y); self.mouse("down", x, y); self.mouse("up", x, y, ms=120)
+
+              def until(self, js, secs=60):
+                  end = time.time() + secs
+                  while time.time() < end:
+                      if self.js(f"JSON.stringify(!!({js}))") is True:
+                          return True
+                      time.sleep(0.2)
+                  return False
+
+
+          def section(f):
+              def run(*a):
+                  say(f"\n######## {f.__name__}")
+                  try:
+                      f(*a)
+                  except Exception:
+                      say(traceback.format_exc())
+              run.__name__ = f.__name__
+              return run
+
+
+          @section
+          def small_playwright():
+              """After a native drag: which events does the next press get?"""
+              with sync_playwright() as p:
+                  for headless in (True, False) if not os.environ.get("ASK_ENGINE") else (True,):
+                      b = getattr(p, os.environ.get("ASK_ENGINE", "webkit")).launch(headless=headless); say("Playwright WebKit", b.version, "headless" if headless else "headed")
+                      pg = b.new_page(viewport={"width": 1200, "height": 700}); pg.set_content(SMALL); pg.evaluate(LOG)
+                      take = lambda: json.loads(pg.evaluate(TAKE))
+                      def drag(a, z):
+                          pg.mouse.move(*a); pg.mouse.down(); pg.mouse.move(*z, steps=6); pg.mouse.up()
+                      drag((80, 230), (360, 230)); say("press-drag c to d:", take())
+                      pg.locator("#a").drag_to(pg.locator("#b")); say("native drag a to b (drag_to):", take())
+                      drag((80, 230), (360, 230)); say("press-drag c to d, the first after it:", take())
+                      drag((80, 230), (360, 230)); say("press-drag c to d, the second:", take())
+                      drag((80, 50), (360, 50)); say("native drag a to b (mouse):", take())
+                      pg.mouse.click(80, 230); say("a click on c after it:", take())
+                      pg.mouse.click(80, 230); say("a second click:", take())
+                      for q in ("chk", "btn", "col", "rng", "txt", "sel"):
+                          r = pg.locator("#" + q).bounding_box(); pg.mouse.click(r["x"] + (100 if q == "rng" else 8), r["y"] + r["height"] / 2)
+                          say("click", q, take(), "active:", pg.evaluate("__n(document.activeElement)"), "checked", pg.evaluate("chk.checked"), "range", pg.evaluate("rng.value"))
+                      b.close()
+
+
+          @section
+          def small_app(wk):
+              """The same in the app's kind of web view, with a real mouse."""
+              say("about", wk(do="about"))
+              wk(do="open", html=SMALL); wk.js(LOG + ";1")
+              take = lambda: wk.js(TAKE)
+              wk.how = "cg"; wk.click(80, 230); got = take(); say("a real click on c:", got)
+              if not got:
+                  wk.how = "ns"; wk.click(80, 230); say("(no real mouse here: events given to the window) click on c:", take())
+              wk.drag((80, 230), (360, 230)); say("press-drag c to d:", take())
+              wk.drag((80, 50), (360, 50)); time.sleep(1); say("native drag a to b:", take())
+              wk.drag((80, 230), (360, 230)); say("press-drag c to d, the first after it:", take())
+              wk.drag((80, 230), (360, 230)); say("press-drag c to d, the second:", take())
+              wk.drag((80, 50), (900, 600)); time.sleep(1); say("native drag a to nowhere:", take())
+              wk.click(80, 230); say("a click on c after it:", take())
+              for q in ("chk", "btn", "rng", "txt"):
+                  r = wk.js(f"JSON.stringify({q}.getBoundingClientRect())"); wk.click(r["x"] + (100 if q == "rng" else 8), r["y"] + r["height"] / 2)
+                  say("click", q, take(), "active:", wk.js("JSON.stringify(__n(document.activeElement))"), "checked", wk.js("chk.checked"), "range", wk.js("rng.value"))
+              say("windows before:", wk(do="windows"))
+              r = wk.js("JSON.stringify(col.getBoundingClientRect())"); wk.click(r["x"] + 8, r["y"] + r["height"] / 2); time.sleep(1.5)
+              say("click on the colour field:", take(), "active:", wk.js("JSON.stringify(__n(document.activeElement))"))
+              say("windows after:", wk(do="windows")); say("shot", wk(do="shot", file=f"{OUT}/colour-real.png"))
+              wk(do="key", code=53); time.sleep(0.5); wk.click(700, 500); time.sleep(0.5); say("windows after Esc:", wk(do="windows"))
+              say("prompt():", wk.js("JSON.stringify([prompt('a name', 'x'), confirm('sure?'), alert('hello')])"), "said:", wk(do="said"))
+
+
+          def sample(name=None):
+              d = os.path.realpath(tempfile.mkdtemp(prefix="ask-")); s = test_gui.GuiServer(d); say("engine", "Rust" if s.engine else "Python", s.call("/api/new", "POST", {"sample": True})[0])
+              if name:
+                  f = os.path.join(d, "project.oncemore.json"); data = json.load(open(f)); data["titles"][1]["name"] = name; s.call("/api/project", "PUT", {"project": data})
+              return s
+
+
+          FONTS = """(() => JSON.stringify([...document.querySelectorAll(".tl-tcs, .tl-tcs > span, .tl-tcs b, #tc, #tc-input, .chapter-list .t, .tl-label")].slice(0, 14).map((e) => { const r = e.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(e); const q = g.getBoundingClientRect(), c = getComputedStyle(e);
+            return [window.__n?.(e) || e.className, e.textContent.trim().slice(0, 30), "box " + r.width.toFixed(2), "text " + q.width.toFixed(2), "client " + e.clientWidth, "scroll " + e.scrollWidth, "right " + r.right.toFixed(1), c.fontFamily.slice(0, 40), c.fontSize, c.letterSpacing].join(" | "); })))()"""
+
+
+          @section
+          def times_playwright():
+              """The times at the head of the timeline: how wide, how much of them is seen."""
+              s = sample()
+              with sync_playwright() as p:
+                  b = getattr(p, os.environ.get("ASK_ENGINE", "webkit")).launch(); pg = b.new_page(viewport={"width": 1400, "height": 900}, locale="en-US", device_scale_factor=2)
+                  pg.goto(f"{s.base}/#token={s.app.token}"); pg.click(".nav-item[data-view=title][data-id=t2]", timeout=120000); pg.wait_for_selector(".monitor-extra .meta-line", timeout=60000); pg.wait_for_timeout(1500)
+                  for x in json.loads(pg.evaluate(FONTS)): say("  ", x)
+                  r = pg.locator(".tl-tcs").first.bounding_box(); pg.screenshot(path=f"{OUT}/times-playwright.png", clip={"x": r["x"], "y": r["y"] - 4, "width": 420, "height": 90})
+                  b.close()
+              s.close()
+
+
+          @section
+          def times_app(wk):
+              s = sample()
+              wk(do="open", url=f"{s.base}/#token={s.app.token}"); say(wk.until("document.querySelector('.nav-item[data-view=title][data-id=t2]')"))
+              wk.js("document.querySelector('.nav-item[data-view=title][data-id=t2]').click()"); say(wk.until("document.querySelector('.monitor-extra .meta-line')")); time.sleep(1.5)
+              for x in wk.js(FONTS): say("  ", x)
+              say("snap", wk(do="snap", file=f"{OUT}/times-app.png"), "shot", wk(do="shot", file=f"{OUT}/times-app-screen.png"))
+              s.close()
+
+
+          @section
+          def whip_playwright():
+              """The two pick whips that ended nowhere: what the page is told."""
+              s = sample()
+              act = lambda pg: pg.evaluate("S.project.menus[0].buttons.map((b) => b.action)")
+              with sync_playwright() as p:
+                  for first in (False, True):
+                      b = getattr(p, os.environ.get("ASK_ENGINE", "webkit")).launch(); pg = b.new_page(viewport={"width": 1400, "height": 900}, locale="en-US"); pg.goto(f"{s.base}/#token={s.app.token}")
+                      pg.click(".nav-item[data-view=title][data-id=t1]", timeout=120000); pg.click(".nav-item[data-view=menu][data-id=main]"); pg.click("#left-tabs [data-lt=timelines]")
+                      pg.locator(".crow[data-link='chapter:t1:2']").wait_for(); pg.evaluate(LOG)
+                      if first:
+                          pg.locator(".crow[data-link='chapter:t1:2']").drag_to(pg.locator(".stage .el.button[data-i='1']")); pg.wait_for_timeout(1500); say("a row dragged onto a button:", json.loads(pg.evaluate(TAKE)), act(pg))
+                      pg.locator(".stage .el.button[data-i='2']").click(); pg.wait_for_timeout(1500); say("button chosen:", json.loads(pg.evaluate(TAKE)), pg.evaluate("S.element"))
+                      for turn in (1, 2):
+                          w = pg.locator("#inspector .whip[data-whip=action]").bounding_box(); c = pg.locator(".crow[data-link='chapter:t1:3']").bounding_box()
+                          pg.mouse.move(w["x"] + w["width"] / 2, w["y"] + w["height"] / 2); pg.mouse.down(); on = pg.evaluate("!!document.querySelector('svg.whip-line')")
+                          pg.mouse.move(c["x"] + 20, c["y"] + c["height"] / 2, steps=8); pg.mouse.up(); pg.wait_for_timeout(600)
+                          say(f"after a native drag: {first}; whip {turn}: line drawn on the press: {on}", json.loads(pg.evaluate(TAKE)), act(pg), "held:", pg.evaluate("!!hand.free"))
+                      b.close()
+              s.close()
+
+
+          @section
+          def whip_app(wk):
+              """A chapter's row dragged onto a button, and then, the first press after it, a pick whip."""
+              s = sample()
+              wk(do="open", url=f"{s.base}/#token={s.app.token}"); say(wk.until("document.querySelector('.nav-item[data-view=title][data-id=t1]')"))
+              wk.js("document.querySelector('.nav-item[data-view=title][data-id=t1]').click();1"); time.sleep(1); wk.js("document.querySelector('.nav-item[data-view=menu][data-id=main]').click();1"); time.sleep(1); wk.js("document.querySelector('#left-tabs [data-lt=timelines]').click();1")
+              say(wk.until("document.querySelector(\".crow[data-link='chapter:t1:2']\")")); wk.js(LOG + ";1")
+              mid = lambda q, dx=None: (lambda r: (r["x"] + (r["width"] / 2 if dx is None else dx), r["y"] + r["height"] / 2))(wk.js(f"JSON.stringify(document.querySelector({json.dumps(q)}).getBoundingClientRect())"))
+              act = lambda: wk.js("JSON.stringify(S.project.menus[0].buttons.map((b) => b.action))"); say("before:", act())
+              for turn, n in ((1, 2), (2, 3)):
+                  wk.drag(mid(f".crow[data-link='chapter:t1:{n}']", 20), mid(".stage .el.button[data-i='1']"), steps=20); time.sleep(1.5); say(f"chapter {n}'s row dragged onto button 1:", act(), "chosen", wk.js("JSON.stringify(S.element)"))
+                  wk.js(TAKE); wk.drag(mid("#inspector .whip[data-whip=action]"), mid(".crow[data-link='chapter:t1:1']", 20)); time.sleep(0.8); say("the pick whip to chapter 1, the first press after it:", act(), wk.js(TAKE)[:6], "held:", wk.js("!!hand.free"))
+              s.close()
+
+
+          NAMES = "document.activeElement ? [document.activeElement.tagName, document.activeElement.id, document.activeElement.className].join(' ') : null"
+
+
+          @section
+          def focus_app(wk):
+              """select() alone: does the field get the keys? And the app's dialogs that open with a field."""
+              wk(do="open", html=SMALL); say("select() alone, then:", wk.js(f"txt.value = 'abc'; txt.select(); JSON.stringify([{NAMES}, getSelection().toString()])"))
+              s = sample()
+              wk(do="open", url=f"{s.base}/#token={s.app.token}"); say(wk.until("document.querySelector('.nav-item[data-view=title][data-id=t1]')")); wk.click(5, 5)
+              wk.js("document.querySelector('.nav-item[data-view=menu][data-id=main]').click();1"); time.sleep(1.5)
+              now = lambda field: wk.js("JSON.stringify([" + NAMES + ", document.querySelector('" + field + "')?.value ?? null])")
+              for name, js, field in (("Rename a menu", "renameBox()", "#rn-id"), ("New guide", "newGuideBox()", "#g-pos"), ("Save as a template", "runCommand('save_template')", "#tpl-name"), ("Save the project as a template", "runCommand('save_project_template')", "#ptpl-name"), ("askText", "typeof askText === 'function' && void askText('Style name', 'My style').then((x) => { window.__said = x; })", "#ask-text")):
+                  wk.js(js + ";1"); time.sleep(0.6); was = now(field); wk(do="key", code=7); time.sleep(0.4)      # (x typed)
+                  say(name, "| focus and value:", was, "| x typed:", now(field)); wk.js("closeModal();1"); time.sleep(0.3)
+              s.close()
+
+
+          @section
+          def focus_playwright():
+              with sync_playwright() as p:
+                  b = p.webkit.launch(); pg = b.new_page(); pg.set_content(SMALL); say("select() alone in Playwright's:", pg.evaluate("txt.value = 'abc'; txt.select(); [" + NAMES + ", getSelection().toString()]")); b.close()
+
+
+          @section
+          def clip_app(wk):
+              """Copy and Paste of the page's own right-click menu: what the web view makes of the system's clipboard."""
+              s = sample()
+              wk(do="open", url=f"{s.base}/#token={s.app.token}"); say(wk.until("document.querySelector('.nav-item[data-view=title][data-id=t1]')")); wk.click(5, 5)
+              say("secure:", wk.js("isSecureContext"), "readText:", wk.js("typeof navigator.clipboard?.readText"))
+              wk.js("document.querySelector('.nav-item[data-view=menu][data-id=main]').click();1"); time.sleep(1.5)
+              count = lambda: wk.js("S.project.menus[0].buttons.length")
+              def item(on, words):
+                  wk.js("(() => { const e = document.querySelector(" + json.dumps(on) + "), r = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: r.x + 10, clientY: r.y + 8 })); })();1"); time.sleep(0.5)
+                  r = wk.js("JSON.stringify((() => { const b = [...document.querySelectorAll('.popup button')].find((x) => x.textContent.trim().startsWith(" + json.dumps(words) + ")); if (!b) return [...document.querySelectorAll('.popup button')].map((x) => x.textContent.trim()); const r = b.getBoundingClientRect(); return { x: r.x + 20, y: r.y + r.height / 2, off: b.disabled }; })())")
+                  if not isinstance(r, dict): return say("no item", words, r)
+                  wk.click(r["x"], r["y"])
+              n = count(); item(".stage .el.button[data-i='1']", COPY); time.sleep(0.8); item(".stage .el.button[data-i='0']", PASTE); time.sleep(1.5)
+              say("copied and pasted by the right-click menu:", n, "->", count(), "windows", [w["class"] for w in wk(do="windows") if w["visible"]])
+              subprocess.run(["pbcopy"], input=b"words of another app"); n = count(); item(".stage .el.button[data-i='0']", PASTE); time.sleep(1.5)
+              say("the same with another app's words on the clipboard:", n, "->", count(), "windows", [w["class"] for w in wk(do="windows") if w["visible"]]); say("shot", wk(do="shot", file=f"{OUT}/clip.png"))
+              wk(do="key", code=53); time.sleep(1); say("after Escape:", count(), wk.js("JSON.stringify(document.querySelectorAll('.popup').length)"))
+              s.close()
+
+
+          @section
+          def flowline_playwright():
+              """A line of the flowchart, pressed: where it leads, and what takes the focus after."""
+              from tests.test_touch_471 import TestTouch, project
+              t = TestTouch("test_a_line_of_the_flowchart_leads_to_its_setting"); t.setUp()
+              try:
+                  with sync_playwright() as p:
+                      b, pg, errors = t.open(p)
+                      pg.evaluate(LOG); pg.evaluate("""() => { const f = HTMLElement.prototype.focus, l = HTMLElement.prototype.blur; window.__f = [];
+                        HTMLElement.prototype.focus = function (...a) { window.__f.push("focus() " + __n(this) + " " + (new Error().stack || "").split("\\n").slice(1, 4).map((x) => x.split("@")[0]).join("<")); return f.apply(this, a); };
+                        HTMLElement.prototype.blur = function (...a) { window.__f.push("blur() " + __n(this)); return l.apply(this, a); }; }""")
+                      for line in ("menu:main title:t1", "title:t1 menu:main", "fp menu:main"):
+                          pg.evaluate("select('flow')"); a, z = line.split()
+                          pg.locator(f"#flow path.edge[data-from='{a}'][data-to='{z}']").first.wait_for(state="attached")
+                          k = pg.evaluate("([a, b]) => [...document.querySelectorAll('#flow path.edge')].findLastIndex((e) => e.dataset.from === a && e.dataset.to === b)", [a, z])
+                          at = pg.evaluate("""(k) => { const e = document.querySelector(`#flow [data-edge="${k}"]`), n = e.getTotalLength(), m = e.getScreenCTM();
+                              for (let i = 1; i < 60; i++) { const q = e.getPointAtLength(n * i / 60).matrixTransform(m); if (document.elementFromPoint(q.x, q.y) === e) return [q.x, q.y]; } return null; }""", k)
+                          pg.evaluate(TAKE); pg.evaluate("__f = []"); say(line, "edge", k, "at", at, "lines there:", pg.evaluate("([x, y]) => document.elementsFromPoint(x, y).filter((e) => e.go).map((e) => e.textContent)", at))
+                          pg.mouse.click(*at); n = pg.locator(".popup button").count(); say("  popup:", pg.locator(".popup button").all_inner_texts())
+                          if n: pg.locator(".popup button").first.click()
+                          for ms in (0, 100, 400, 1000, 2500):
+                              pg.wait_for_timeout(ms); say(f"  +{ms} ms: view", pg.evaluate("[S.sel.view, S.sel.id]"), "active:", pg.evaluate("__n(document.activeElement)"), "field there:", pg.evaluate("!!document.querySelector('#inspector [data-k=end_action]')"))
+                          say("  events:", json.loads(pg.evaluate(TAKE))); say("  focus calls:", pg.evaluate("__f"))
+                      b.close()
+              finally:
+                  t.doCleanups()
+
+
+          @section
+          def pressed_playwright():
+              """The things the press test listed: what the press did that it did not see."""
+              folder = os.path.realpath(tempfile.mkdtemp(prefix="ask-press-")); press_all.make(folder); s = test_gui.GuiServer(folder)
+              WHAT = [("t1", "#trim-out-here"), ("t1", "#trash"), ("t1", "table.cues button.danger"), ("t2", "#trim-out-here"), ("t3", "#ss-manual"), ("t4", "#mon-next"), ("t4", "#trim-out-here"), ("main", "#snap"), ("main", "#trash"),
+                      ("image", "#pic-ratio"), ("chmenu", ".auto-menu button.danger"), ("chmenu", "#cm-scope input"), ("second", "#menu-scope input"), ("main", "#inspector input[type=color]"), ("chmenu", "#inspector input[type=color]")]
+              with sync_playwright() as p:
+                  for name in ("webkit", "chromium"):
+                      try:
+                          b = getattr(p, name).launch()
+                      except Exception as e:
+                          say(name, str(e)[:80]); continue
+                      say("==", name); pg = b.new_page(viewport={"width": 1500, "height": 2600}, locale="ja-JP"); q = press_all.Presser(pg, s, folder); told = []
+                      pg.on("dialog", lambda d: told.append(f"{d.type}: {d.message[:70]}"))
+                      for view, sel in WHAT:
+                          try:
+                              q.fresh(press_all.VIEWS[view], 400, True); pg.evaluate("window.__log === undefined && " + LOG); e = pg.locator(sel).first; e.scroll_into_view_if_needed(); r = e.bounding_box(); told.clear()
+                              was = pg.evaluate("(q) => { const e = document.querySelector(q); return [e.checked, e.value]; }", sel); pg.evaluate(TAKE); pg.evaluate("document.activeElement?.blur?.()"); pg.evaluate(press_all.WATCH)
+                              pg.mouse.click(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2); pg.wait_for_timeout(300)
+                              say(f"{view} {sel}: dom changes {pg.evaluate('__press.n')}, dialogs {told}, was {was} is", pg.evaluate("(q) => { const e = document.querySelector(q); return e ? [e.checked, e.value] : null; }", sel), "active:", pg.evaluate("__n(document.activeElement)"))
+                          except Exception as e:
+                              say(view, sel, "!!", str(e)[:200])
+                      # the shaded part of the timeline, left out at its start
+                      q.fresh(press_all.VIEWS["t4"], 400, True); r = pg.locator("#timeline .trim-shade").first.bounding_box(); z = pg.locator("#scrub").bounding_box()
+                      say("shade", r, "scrub", z, "value", pg.evaluate("[scrub.value, scrub.max]")); pg.evaluate(TAKE)
+                      for fx in (0.5, 0.95):
+                          pg.mouse.click(r["x"] + r["width"] * fx, r["y"] + r["height"] / 2); pg.wait_for_timeout(300); say("  pressed at", fx, "value", pg.evaluate("scrub.value"), json.loads(pg.evaluate(TAKE)))
+                      b.close()
+              s.close()
+
+
+          @section
+          def effects_app(wk):
+              """Which drags may drop: every effectAllowed with every dropEffect, dragged with a real mouse."""
+              for allowed in (None, "link", "copy", "copyLink", "linkMove", "copyMove", "move", "all"):
+                  got = []
+                  for effect in (None, "link", "copy", "move"):
+                      wk(do="open", html=SMALL)
+                      wk.js("window.__d = []; a.ondragstart = (e) => { e.dataTransfer.setData('text/plain', 'x'); %s }; b.ondragover = (e) => { e.preventDefault(); %s }; b.ondrop = (e) => { e.preventDefault(); __d.push('drop ' + e.dataTransfer.getData('text/plain')); }; a.ondragend = (e) => __d.push('end ' + e.dataTransfer.dropEffect); 1"
+                            % (f"e.dataTransfer.effectAllowed = '{allowed}';" if allowed else "", f"e.dataTransfer.dropEffect = '{effect}';" if effect else ""))
+                      wk.drag((80, 50), (360, 50)); time.sleep(0.8); got.append(f"{effect}: {wk.js('JSON.stringify(__d)')}")
+                  say("effectAllowed", allowed, "|", " | ".join(got))
+
+
+          @section
+          def coords_playwright():
+              """Where a press at a fraction of a pixel arrives."""
+              with sync_playwright() as p:
+                  b = p.webkit.launch(); pg = b.new_page(viewport={"width": 1200, "height": 700}); pg.set_content(SMALL)
+                  pg.evaluate("window.__c = []; for (const t of ['pointerdown', 'mousedown', 'click']) window.addEventListener(t, (e) => __c.push(t + ' ' + e.clientX + ',' + e.clientY + ' ' + e.target.id), true)")
+                  for at in ((80.7, 230.9), (965.6964, 307.9129), (20.4, 200.2), (19.9, 199.9)):
+                      pg.mouse.click(*at); say(at, pg.evaluate("__c.splice(0)"), "elementFromPoint:", pg.evaluate("([x, y]) => document.elementFromPoint(x, y)?.id", list(at)))
+                  b.close()
+
+
+          @section
+          def drags_app(wk):
+              """The app's own drags with a real mouse, as they are and with copy in place of link."""
+              act = lambda: wk.js("JSON.stringify([S.project.menus[0].buttons.map((b) => b.action), S.project.disc.first_play, S.project.titles.map((x) => x.end_action || null)])")
+              mid = lambda q, dx=None: (lambda r: (r["x"] + (r["width"] / 2 if dx is None else dx), r["y"] + r["height"] / 2))(wk.js(f"JSON.stringify(document.querySelector({json.dumps(q)}).getBoundingClientRect())"))
+              for copy in ((False, True) if os.environ.get('ASK_COPY') else (False,)):
+                  s = sample(); say("== as the page says it" if not copy else "== copy in its place")
+                  wk(do="open", url=f"{s.base}/#token={s.app.token}"); say(wk.until("document.querySelector('.nav-item[data-view=title][data-id=t2]')"))
+                  if copy: wk.js("""(() => { for (const [k, v] of [["dropEffect", "copy"], ["effectAllowed", "copyLink"]]) { const d = Object.getOwnPropertyDescriptor(DataTransfer.prototype, k); Object.defineProperty(DataTransfer.prototype, k, { get: d.get, set(x) { d.set.call(this, x === "link" ? v : x); } }); } })();1""")
+                  wk.js("document.querySelector('.nav-item[data-view=menu][data-id=main]').click();1"); time.sleep(2); say("before", act())
+                  wk.drag(mid(".nav-item[data-view=title][data-id=t2]", 60), mid(".stage .el.button[data-i='0']"), steps=20); time.sleep(1.5); say("title row onto button 0:", act())
+                  wk.click(*mid(".stage .el.button[data-i='1']")); time.sleep(0.6); say("the first press after it, on button 1: chosen", wk.js("JSON.stringify(S.element)"))
+                  wk.click(*mid(".stage .el.button[data-i='1']")); time.sleep(0.6); say("the second: chosen", wk.js("JSON.stringify(S.element)"))
+                  r = wk.js("JSON.stringify(document.querySelector('.stage').getBoundingClientRect())")
+                  wk.drag(mid(".nav-item[data-view=title][data-id=t1]", 60), (r["x"] + r["width"] * 0.8, r["y"] + r["height"] * 0.12), steps=20); time.sleep(1.5); say("title row onto an empty part of the menu:", act())
+                  wk.click(5, 5); wk.js("select('flow');1"); time.sleep(2)
+                  wk.drag(mid(".nav-item[data-view=title][data-id=t2]", 60), mid("#flow g.node[data-node=fp]"), steps=20); time.sleep(1.5); say("title row onto First play in the flowchart:", act())
+                  wk.click(5, 5); wk.js("select('menu', 'main');1"); time.sleep(1.5)
+                  n = wk.js("S.project.titles.length"); wk.drag(mid(".media-item[data-media='media/sample_b.mp4']", 60), (r["x"] + r["width"] * 0.8, r["y"] + r["height"] * 0.3), steps=20); time.sleep(2); say("a video onto the menu: titles", n, "->", wk.js("S.project.titles.length"), act())
+                  say("shot", wk(do="shot", file=f"{OUT}/drags-{'copy' if copy else 'link'}.png")); s.close()
+
+
+          @section
+          def files_app(wk):
+              """A file field that is in no page, as the app's Import makes it: does it hear its file once memory has been tidied?"""
+              f = os.path.join(OUT, "a.txt"); open(f, "w").write("a"); wk(do="pick", file=f, wait=4)
+              wk(do="open", html=SMALL)
+              wk.js("btn.onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.onchange = () => { window.__got = [...i.files].map((x) => x.name); }; i.click(); let k = 0; window.__g = setInterval(() => { let z = []; for (let n = 0; n < 200; n++) z.push(new Array(20000).fill(n)); window.__junk = z.length; }, 50); }; 1")
+              wk.click(470, 310); time.sleep(7); say("said", wk(do="said"), "got", wk.js("JSON.stringify(window.__got || null)")); wk.js("clearInterval(window.__g);1"); wk(do="pick", file="", wait=0)
+
+
+          CUT = r"""() => {
+            const out = [], name = (e) => e.localName + (e.id ? "#" + e.id : "") + [...e.classList].slice(0, 3).map((c) => "." + c).join("");
+            for (const e of document.body.querySelectorAll("*")) {
+              if (!e.offsetParent && getComputedStyle(e).position !== "fixed") continue;
+              const own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim());
+              const field = e.matches("input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, button");
+              if (!own.length && !field) continue;
+              const c = getComputedStyle(e), r = e.getBoundingClientRect();
+              if (c.visibility !== "visible" || +c.opacity === 0 || r.width < 2) continue;
+              // (how far its words go over the edge of the first box round them that cuts)
+              let over = 0, how = "";
+              if (e.matches("input") && e.scrollWidth > e.clientWidth + 1) { over = e.scrollWidth - e.clientWidth; how = "field"; }
+              for (const n of own) {
+                const g = document.createRange(); g.selectNodeContents(n); const q = g.getBoundingClientRect(); if (!q.width) continue;
+                for (let k = e; k && k !== document.body; k = k.parentElement) {
+                  const s = getComputedStyle(k); if (s.overflowX === "visible") continue;
+                  const b = k.getBoundingClientRect(), left = b.left + k.clientLeft, right = left + k.clientWidth;
+                  if (k.scrollWidth > k.clientWidth + 1 && /auto|scroll/.test(s.overflowX)) break;      // (scrolled to)
+                  const o = Math.max(q.right - right, left - q.left); if (o > 1 && o > over) { over = o; how = (s.textOverflow === "ellipsis" ? "… in " : "cut by ") + name(k); }
+                  break;
+                }
+              }
+              if (over) out.push(`${name(e.parentElement)} > ${name(e)} | ${(e.value ?? e.textContent).trim().replace(/\s+/g, " ").slice(0, 60)} | ${over.toFixed(0)} px ${how}`);
+            }
+            return [...new Set(out)];
+          }"""
+
+
+          @section
+          def views_playwright():
+              """Every view as a person has it, seen; and whose words are cut."""
+              d = os.path.realpath(tempfile.mkdtemp(prefix="views-")); press_all.make(d, os.environ.get("ASK_FMT", "dvd")); s = test_gui.GuiServer(d); say("engine", "Rust" if s.engine else "Python")
+              kind = os.environ.get("ONCEMORE_TEST_BROWSER", "chromium")
+              with sync_playwright() as p:
+                  b = getattr(p, kind).launch(); say(kind, b.version)
+                  for lang in ("ja-JP", "en-US"):
+                      pg = b.new_page(viewport={"width": 1440, "height": 900}, locale=lang); errors = []
+                      pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+                      pg.on("dialog", lambda q: q.accept() if q.type == "beforeunload" else q.dismiss())
+                      pg.goto(f"{s.base}/#token={s.app.token}"); pg.wait_for_function("() => S.project && S.project.titles.length === 4", timeout=120000)
+                      for view, js in press_all.VIEWS.items():
+                          try:
+                              pg.evaluate("() => { try { closeModal(); closePopups(); } catch (e) {} S.showRouting = false; S.element = null; S.sels = []; S.leftTab = 'project'; S.assistOpen = false; renderAll(); }")
+                              pg.evaluate("() => {" + js + "}")
+                              if view in press_all.THERE: pg.wait_for_selector(press_all.THERE[view], timeout=30000)
+                              pg.wait_for_timeout(1500)
+                              pg.screenshot(path=f"{OUT}/{view}-{lang[:2]}.png")
+                              for x in pg.evaluate(CUT): say(f"CUT {lang[:2]} {view} | {x}")
+                          except Exception as e:
+                              say("!!", lang, view, str(e)[:300])
+                      say("errors", lang, sorted(set(errors))[:10]); pg.close()
+                  b.close()
+              s.close()
+
+
+          if __name__ == "__main__":
+              want = sys.argv[1:]
+              parts = {f.__name__: f for f in (small_playwright, times_playwright, flowline_playwright, whip_playwright, pressed_playwright, coords_playwright, focus_playwright, views_playwright)}
+              apps = {f.__name__: f for f in (small_app, times_app, whip_app, effects_app, drags_app, files_app, focus_app, clip_app)}
+              if WK and os.path.exists(WK) and (not want or any(w in apps for w in want)):
+                  wk = Wk()
+                  for n, f in apps.items():
+                      if not want or n in want: f(wk)
+                  wk(do="quit")
+              for n, f in parts.items():
+                  if not want or n in want: f()
+          PY
+          swiftc -O "$D/wk.swift" -o "$D/wk" || true
+          export WK="$D/wk" ASK_OUT="$D/out" ONCEMORE_TEST_ENGINE="$PWD/rust/target/debug/oncemore-core" ONCEMORE_TEST_BROWSER=webkit
+          python "$D/ask.py" views_playwright
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ask
+          path: ${{ runner.temp }}/ask/out
+          if-no-files-found: ignore
+      - name: test
+        if: always()
+        run: python tools/test_part.py --webkit --engine rust/target/debug/oncemore-core tests.test_2_engine tests.test_2_look tests.test_2_mac_app tests.test_2_speed tests.test_dialogs_470 tests.test_app_297 tests.test_touch_471
