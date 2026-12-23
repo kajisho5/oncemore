@@ -213,15 +213,16 @@ class TestApp289(unittest.TestCase):
             page.evaluate("""() => { window.__sim = []; const real = window.api; window.api = (path, o) => {
                 if (path !== '/api/sim') return real(path, o);
                 window.__sim.push(o.body.key || 'insert');
-                return new Promise((r) => setTimeout(r, o.body.key ? 1000 : 0)).then(() => real(path, o)); }; }""")
+                return (o.body.key ? new Promise((r) => { window.__answer = r; }) : Promise.resolve()).then(() => real(path, o)); }; }""")
             page.click("#remote [data-key='down']")
-            page.locator("#sim-busy", has_text="Pressing").wait_for(timeout=900)
+            page.locator("#sim-busy", has_text="Pressing").wait_for()
             # three more keys wait behind it; Restart does not
             for k in ("down", "up", "down"):
                 page.click(f"#remote [data-key='{k}']")
             page.click("#sim-restart")
-            page.wait_for_timeout(300)
+            page.wait_for_function("() => window.__sim.includes('insert')")
             self.assertEqual(page.evaluate("window.__sim"), ["down", "insert"])
+            page.evaluate("window.__answer()")             # (the first key's answer comes only now, however long the clicks took)
             page.wait_for_timeout(2000)
             self.assertEqual(page.evaluate("window.__sim"), ["down", "insert"])
             self.assertEqual(page.evaluate("S.sim.state.domain"), "menu")
