@@ -39,6 +39,9 @@ LATE = """(ms) => { const ask = window.fetch;
     if (String(a[0]).includes("/api/")) await new Promise((ok) => setTimeout(ok, Math.random() * ms));
     return r; }; }"""
 
+# what WebKit reports of a request the page left behind as it was opened anew: no error of the page's
+LEFT = "due to access control checks."
+
 
 @unittest.skipUnless(ENGINE, "needs the Rust engine (ONCEMORE_TEST_ENGINE or ONCEMORE_RUST_BIN)")
 class Case(unittest.TestCase):
@@ -135,7 +138,7 @@ class Case(unittest.TestCase):
             browser = test_gui.TestGuiBrowser.launch(self, p)
             page = browser.new_page(viewport={"width": size[0], "height": size[1]}, locale=lang, **context)
             errors = []
-            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("pageerror", lambda e: LEFT in str(e) or errors.append(str(e)))
             page.on("dialog", lambda d: d.accept())
             late = float(os.environ.get("ONCEMORE_TEST_SLOW") or 0)
             if late:

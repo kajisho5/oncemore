@@ -6,6 +6,7 @@ import unittest
 
 from oncemore import tools
 
+from .pagekeys import mod
 from .engine20 import Case
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
@@ -271,7 +272,7 @@ class Stage(Drawn):
             pg.mouse.up()
             self.saved(pg)
             self.assertEqual(self.read(d)["menus"][0]["shapes"][0]["fade"], {"to": "right", "hold": 0.5})
-            pg.keyboard.press("Control+z")
+            pg.keyboard.press(mod(pg) + "+z")
             self.saved(pg)
             self.assertEqual(self.read(d)["menus"][0]["shapes"][0]["fade"], {"to": "right"})
             pg.locator("[data-fade='']").click()

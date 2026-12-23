@@ -247,6 +247,7 @@ class TestApp289(unittest.TestCase):
             # going to another view stops it as well
             page.click("#exact")
             page.evaluate("() => select('title', 't1')")
+            page.wait_for_function("() => window.__stops.length >= 2")
             page.wait_for_timeout(800)
             self.assertEqual(len(page.evaluate("window.__stops")), 2)
             self.assertEqual(errors, [])

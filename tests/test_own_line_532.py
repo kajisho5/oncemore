@@ -55,7 +55,7 @@ class TestOwnLine(unittest.TestCase):
             browser = test_gui.TestGuiBrowser.launch(None, p)
             page = browser.new_page(viewport={"width": 1600, "height": 1000}, bypass_csp=True)
             page.goto(f"{server.base}/#token={server.app.token}")
-            page.wait_for_function("typeof S !== 'undefined' && S.project")
+            page.wait_for_function("() => typeof S !== 'undefined' && S.project")
             page.evaluate("select('menu', 'm')")
             page.locator("#stage .words").first.wait_for()
             have_ = page.evaluate("""() => {

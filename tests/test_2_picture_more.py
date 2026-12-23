@@ -9,6 +9,7 @@ import json
 import os
 import subprocess
 
+from .pagekeys import mod
 from .test_2_picture import CARD, near
 from .test_2_picture_over import Over
 from .test_2_picture_page import Pages
@@ -228,7 +229,7 @@ class InTheApp(Pages):
                 page.evaluate("(key) => document.querySelector('.ov-type').dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, isComposing: true, bubbles: true }))", key)
                 self.assertEqual(page.locator(".ov-type").count(), 1)
             c.send("Input.insertText", {"text": "発表会"})
-            page.keyboard.press("Control+Enter")
+            page.keyboard.press(mod(page) + "+Enter")
             page.wait_for_function("() => P().titles[0].overlays?.[0].text === '発表会'")
 
     def test_the_simulator_has_it_still_and_playing(self):

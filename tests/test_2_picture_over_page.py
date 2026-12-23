@@ -3,6 +3,7 @@
 Needs ffmpeg, a font and Playwright (Chromium). What the disc gets is tests/test_2_picture_over.py.
 """
 
+from .pagekeys import mod
 from .test_2_picture_page import Pages
 
 BLUE = [{"id": "t1", "name": "Show", "source": "media/blue.mp4"}, {"id": "t2", "name": "Other", "source": "media/blue.mp4", "transcode": False}]
@@ -28,7 +29,7 @@ class Over(Pages):
             page.click('#pic-bar [data-ov-add="text"]')
             page.wait_for_selector(".ov-type")
             page.keyboard.type("SUMMER")
-            page.keyboard.press("Control+Enter")
+            page.keyboard.press(mod(page) + "+Enter")
             page.wait_for_function("() => P().titles[0].overlays?.[0].text === 'SUMMER'")
             o = page.evaluate("P().titles[0].overlays[0]")
             self.assertEqual((o["start"], o["end"], o["fade_in"]), (0, 4, .5))
@@ -39,12 +40,12 @@ class Over(Pages):
             self.assertAlmostEqual(moved["x"], o["x"] + 72, delta=8)
             page.keyboard.press("ArrowRight")
             page.wait_for_function("(x) => P().titles[0].overlays[0].x === x + 1", arg=moved["x"])
-            page.keyboard.press("Control+d")
+            page.keyboard.press(mod(page) + "+d")
             page.wait_for_function("() => P().titles[0].overlays.length === 2 && S.piece.i === 1")
             page.keyboard.press("Backspace")
             page.wait_for_function("() => P().titles[0].overlays.length === 1")
             for _ in range(5):                          # (each was one step: deleted, copied, nudged, moved, typed)
-                page.keyboard.press("Control+z")
+                page.keyboard.press(mod(page) + "+z")
             page.wait_for_function("(t) => P().titles[0].overlays?.[0].text === t", arg=o["text"] and page.evaluate("t('ov_new_text')"))
 
     def test_seen_where_and_when_the_disc_has_it(self):
@@ -128,7 +129,7 @@ class Over(Pages):
             page.click('[data-other="t2"]')
             page.click("#others-use")
             page.wait_for_function("() => P().titles[1].overlays?.length === 1 && P().titles[1].transcode === 'auto'")
-            page.keyboard.press("Control+z")
+            page.keyboard.press(mod(page) + "+z")
             page.wait_for_function("() => P().titles[1].transcode === false && !P().titles[1].overlays")
             self.title(page, 1)
             page.click('#pic-bar [data-ov-add="text"]')
