@@ -906,6 +906,8 @@ impl Builder<'_> {
             layer_break: None,
             avchd_video: dd.get("avchd").and_then(|a| a.get("video")).and_then(Json::as_str).unwrap_or("usual").to_string(),
             uhd: None,
+            // 2.0 encode
+            bluray_fit: bluray.get("fit").and_then(Json::as_str) == Some("disc"),
         };
         if self.built_as() == "uhd" {
             disc.as_uhd(&get_or(&dd, "uhd", Json::Obj(vec![])));
@@ -2081,6 +2083,7 @@ impl Builder<'_> {
             chapter_posters: posters,
             scan: get_or(t, "scan", s("auto")),
             transcode: get_or(t, "transcode", Json::Bool(true)),
+            auto: false,
             picture,
             clips: clips.clone(),
             clip_chapters: !clips.is_empty() && !has(t, "chapters"),
@@ -2109,6 +2112,7 @@ impl Builder<'_> {
             lpcm_depth: 16,
             lpcm_dither: None,
             look,
+            angle_looks: vec![],
             overlays: self.overlays(&at, t)?,
             avchd_video: opt_str(&getn(t, "avchd_video")),
             bd_video: None,
@@ -2142,6 +2146,12 @@ impl Builder<'_> {
                 angles.push(self.file(&format!("{at}.angles[{j}]"), a));
             }
             title.angles = angles;
+            title.angle_looks = arr_of(t.get("angle_looks"))
+                .iter()
+                .take(title.angles.len())
+                .enumerate()
+                .map(|(j, l)| self.look(&format!("{at}.angle_looks[{j}]"), l, &title.look))
+                .collect();
             if !clips.is_empty() || show.is_some() {
                 self.err(
                     &format!("{at}.angles"),

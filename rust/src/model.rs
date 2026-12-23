@@ -95,6 +95,9 @@ pub struct Disc {
     /// a 4K Blu-ray is being made (as_uhd): its settings beside those the
     /// bluray_ fields then hold
     pub uhd: Option<crate::uhd::Uhd>,
+    // 2.0 encode
+    /// disc.bluray.fit is "disc" (§501)
+    pub bluray_fit: bool,
 }
 
 impl Disc {
@@ -105,6 +108,7 @@ impl Disc {
         self.bluray_video = s("2160");
         self.bluray_target = g("target", s("BD25"));
         self.bluray_quality = g("quality", Json::Int(18));
+        self.bluray_fit = false;
         self.bluray_hardware = g("hardware_encoder", Json::Bool(false)).truthy();
         self.bluray_end_black = g("end_black", Json::Int(8));
         self.uhd = Some(crate::uhd::Uhd { range: g("dynamic_range", s("auto")).to_str(), aacs: g("aacs_folder", Json::Bool(false)).truthy() });
@@ -137,7 +141,7 @@ impl Disc {
     }
 
     pub fn to_json(&self) -> Json {
-        obj(vec![
+        let mut v = obj(vec![
             ("label", s(&self.label)),
             ("standard", s(&self.standard)),
             ("aspect", s(&self.aspect)),
@@ -168,7 +172,11 @@ impl Disc {
             ("output_folder", self.output_folder.clone()),
             ("burn_speed", self.burn_speed.clone()),
         ])
-        .with(self.uhd.as_ref().map(|u| ("uhd", Json::Arr(vec![s(&u.range), Json::Bool(u.aacs)]))))
+        .with(self.uhd.as_ref().map(|u| ("uhd", Json::Arr(vec![s(&u.range), Json::Bool(u.aacs)]))));
+        if let (true, Json::Obj(items)) = (self.bluray_fit, &mut v) {
+            items.push(("bluray_fit".into(), Json::Bool(true)));
+        }
+        v
     }
 }
 
@@ -407,6 +415,8 @@ pub struct Title {
     pub lpcm_dither: Option<String>,
     // 2.0 (DECISIONS §492)
     pub look: Look,
+    /// that of each of `angles`, over the title's
+    pub angle_looks: Vec<Look>,
     /// 2.0 picture: text and pictures over it (hidden ones left out)
     pub overlays: Vec<crate::titleoverlay::TitleOverlay>,
     // 2.0 avchd
@@ -421,9 +431,17 @@ pub struct Title {
     pub dynamic_range: Option<String>,
     /// what a 4K disc gets of it, set by build.inspect
     pub uhd: Option<crate::uhd::Made>,
+    // 2.0 encode
+    /// `transcode` is "auto" in the file: buildflow/auto.rs settles it (§502)
+    pub auto: bool,
 }
 
 impl Title {
+    /// The look of angle `k` + 2 (2.0, §492).
+    pub fn angle_look(&self, k: usize) -> Look {
+        self.angle_looks.get(k).cloned().unwrap_or_else(|| self.look.clone())
+    }
+
     /// Its picture on the disc is not the recording's own (2.0, §492).
     pub fn changed(&self) -> bool {
         !self.look.plain() || !self.overlays.is_empty() || self.clips.iter().any(|c| !c.look.plain())

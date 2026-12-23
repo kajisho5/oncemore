@@ -26,7 +26,7 @@ QUIET = {
     "words that explain, name or count": [
         ".hint", "h2", "h3", "legend", ".seg-label", ".sub-head", ".layer-group", ".muted", ".fl", "label", "label > span", "div.field > span", ".empty",
         ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",
-        ".align-tools", ".look-ends > span", "#sim-status", "#sim-status > b", ".unused-label"],
+        ".align-tools", ".look-ends span", "#sim-status", "#sim-status > b", ".unused-label"],
     # (a pixel wide: whether a point of the grid lies on one is the window's size and the fonts' doing)
     "the edge of a window, and the line between two groups of buttons": [".float-window", ".sep"],
     # (what is pressed there is the menu's buttons, the video and the remote's keys; two presses on the
@@ -35,7 +35,7 @@ QUIET = {
     # (.monitor-screen: the ground round the Monitor's picture, as .stage-wrap is round a menu's; it has a grey of its own since §495)
     "the empty part of a panel, a bar or a list": [
         "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-screen", ".monitor-bar",
-        ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", "#as-panel", ".next-step", ".panel-foot",
+        ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-row.lane-over > .tl-label", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", "#as-panel", ".next-step", ".panel-foot",
         ".job-ask", ".fw-title", ".fw-body", ".chapter-list li", "#flow", "svg.flow-svg", ".stage-wrap", ".insp-foot", "#statusbar", "#stage", "#stage > .bg", ".tl-empty .tl-ruler", ".group", ".row", "hr", ".sim-screen"],
 }
 
@@ -99,7 +99,7 @@ def make(folder, fmt="dvd"):
 def more(d, fmt, media, ff):
     """What 2.0 can show besides, put into the sample where the Rust engine runs (DECISIONS §491)."""
     # 2.0 picture
-    d["titles"][0].update({"rotate": 180, "adjust": {"brightness": 0.1, "crop": {"x": 0.1, "y": 0.1, "w": 0.8, "h": 0.8}},
+    d["titles"][0].update({"rotate": 180, "flip": "horizontal", "angle_looks": [{"flip": "none"}], "adjust": {"brightness": 0.1, "crop": {"x": 0.1, "y": 0.1, "w": 0.8, "h": 0.8}},
                            "overlays": [{"text": "Opening", "x": 90, "y": 360, "size": 30, "outline": "#000000", "start": 1, "end": 6, "fade_in": 0.5, "fade_out": 0.5},
                                         {"file": "media/logo.png", "x": 560, "y": 40, "w": 80, "start": 0, "end": 4}]})
     # 2.0 sound
@@ -108,6 +108,9 @@ def more(d, fmt, media, ff):
     # 2.0 check
     # 2.0 reopen
     # 2.0 encode
+    d["titles"][0]["transcode"] = "auto"
+    if fmt == "bluray":
+        d["disc"].setdefault("bluray", {})["fit"] = "disc"
     # 2.0 avchd
     d["titles"][1]["avchd_video"] = "progressive"
     # 2.0 uhd

@@ -2241,14 +2241,15 @@ class TestGuiBrowser(unittest.TestCase):
             self.wait_saved(page)
             self.assertNotIn("scan", self.project()["titles"][0])
             # the picture used as it is: its encoding settings go away
-            page.check("#ti-copy")
+            # (2.0 has a choice of three where 1.6 has a tick; §502)
+            page.select_option("#ti-enc", "false") if ENGINE else page.check("#ti-copy")
             self.wait_saved(page)
             t = self.project()["titles"][0]
             self.assertEqual(t.get("transcode"), False)
             self.assertNotIn("video_bitrate", t)
             self.assertEqual(page.locator("#inspector select[data-k=scan]").count(), 0)
             self.assertTrue(page.locator("#inspector select[data-k=video_bitrate]").is_disabled())
-            page.uncheck("#ti-copy")
+            page.select_option("#ti-enc", "true") if ENGINE else page.uncheck("#ti-copy")
             self.wait_saved(page)
             self.assertNotIn("transcode", self.project()["titles"][0])
             # DVD-ROM content on the disc page

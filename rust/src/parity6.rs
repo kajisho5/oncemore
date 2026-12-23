@@ -961,6 +961,7 @@ fn plain_disc(standard: &str, aspect: &str) -> oncemore_core::model::Disc {
         bluray_quality: Json::Int(19),
         bluray_hardware: false,
         bluray_end_black: Json::Int(8),
+        bluray_fit: false,
         web_height: Json::Int(720),
         web_quality: Json::Int(21),
         web_audio_bitrate: Json::Int(160000),

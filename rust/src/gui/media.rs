@@ -1193,8 +1193,17 @@ fn encode_status(ctx: &mut Ctx) -> Res<()> {
     }
     let mut p = project_from(app, &body, true)?;
     let mut rep = Reporter::new(true, true, false);
-    let st = app.cx().flow(&mut rep, &mut p, |b, p| b.encode_status(p, get(&body, "fast").truthy()))?;
-    ctx.json(&obj(vec![("titles", st)]));
+    let mut told = Json::Null;
+    let st = app.cx().flow(&mut rep, &mut p, |b, p| {
+        let st = b.encode_status(p, get(&body, "fast").truthy())?;
+        told = b.told();
+        Ok(st)
+    })?;
+    let mut out = vec![("titles", st)];
+    if !crate::contract::as_1_6() {
+        out.push(("plan", told));
+    }
+    ctx.json(&obj(out));
     Ok(())
 }
 
@@ -1203,7 +1212,7 @@ fn copy_check(ctx: &mut Ctx) -> Res<()> {
     let app = ctx.app;
     let mut p = project_from(app, &body, true)?;
     let mut rep = Reporter::new(true, true, false);
-    let r = app.cx().flow(&mut rep, &mut p, |b, p| b.copy_check(p, &get(&body, "title")))?;
+    let r = app.cx().flow(&mut rep, &mut p, |b, p| b.copy_check(p, &get(&body, "title"), get(&body, "auto").truthy()))?;
     ctx.json(&obj(vec![("check", r)]));
     Ok(())
 }

@@ -782,8 +782,7 @@ const I18N = {
     remove_media_kept: "These are used in the project and stay: {x}", remove_media_all_used: "The {n} files chosen are all used in the project, so none is removed. Point their uses at other files first with File > Replace asset….",
     remove_unused_none: "Every file in the list is used in the project.",
     // 2.0 picture
-    seen_over: "The settings of the text and pictures over it",
-    ov_text: "Text", ov_new_text: "Text", ov_head_text: "Text over the title", ov_head_picture: "Picture over the title", ov_back: "‹ The title's properties", ov_lane: "Text and pictures",
+    ov_text: "Text", ov_new_text: "Text", ov_head_text: "Text over the title", ov_head_picture: "Picture over the title", ov_back: "‹ The title's properties", ov_lane: "Text and pictures", seen_overs: "Choose the first of them", seen_overs_none: "Add a text or a picture over the title",
     cmd_add_title_text: "Add text over the title", cmd_add_title_picture: "Add a picture over the title…", gd_picture_text: "Put text or a logo over the video",
     ov_no_pictures: "The project has no picture yet. Put one in with File › Import as › Import files…, then add it here.", ov_only_pictures: "Only a picture can be laid over a title. This file is not one.",
     ov_size: "Size", ov_color: "Colour", ov_bold: "Bold", ov_italic: "Italic", ov_edge: "Edge", ov_outline: "Outline", ov_shadow: "Shadow", ov_turn: "Turn (degrees)",
@@ -795,18 +794,18 @@ const I18N = {
     gd_picture_bars: "Remove black bars, or cut the picture's edges", gd_picture_turn: "Turn a picture that lies on its side", gd_picture_bright: "Make a dark recording brighter, or change its colours",
     pic_adjust: "Adjust picture", pic_crop: "Crop", pic_head: "Adjust picture", cmd_adjust_picture: "Adjust picture", cmd_crop_picture: "Crop picture",
     pic_ask: "Encode this title again?", pic_ask_text: "This picture goes on the disc as it was recorded. To change it, it has to be encoded again: that takes time, a little quality is lost, and its size changes. The sound settings stay as they are.",
-    pic_ask_yes: "Encode it and change", pic_ask_no: "Leave it as it is", pic_scope: "What to adjust", pic_scope_title: "The whole title", pic_scope_clip: "This clip only ({n}: {f})",
+    pic_ask_yes: "Encode it and change", pic_ask_no: "Leave it as it is", pic_scope: "What to adjust", pic_scope_title: "The whole title", pic_scope_clip: "This clip only ({n}: {f})", pic_all_angles: "All angles", pic_angle_only: "Angle {n} only ({f})", ctx_angle_adjust: "Adjust this angle's picture…", ctx_angle_crop: "Crop this angle…",
     crop_keep: "Keep the screen's shape", crop_bars: "Find black bars", crop_fill: "Fill the screen", crop_reset: "Reset", crop_ok: "Crop", crop_hint: "Drag the frame, a corner or a side. Return crops, Esc cancels.",
     crop_wider: "This picture is wider than the screen, so the disc has bars above and below it. To have none, its sides are cut: Fill the screen.", crop_taller: "This picture is narrower than the screen, so the disc has bars at its sides. To have none, its top and bottom are cut: Fill the screen.",
     crop_small: "Only {w} × {h} of the recording is left: it will look soft.", bars_looking: "Looking for black bars…", bars_none: "No black bars found.", bars_found: "Black bars found: {x}. Drag the frame if it is not right.", list_sep: ", ",
     side_top: "top", side_bottom: "bottom", side_left: "left", side_right: "right",
     look_brightness: "Brightness %", look_contrast: "Contrast %", look_saturation: "Saturation %", look_warmth: "Warmth %", look_tint: "Tint %", look_warmth_ends: "Cooler|Warmer", look_tint_ends: "Greener|Pinker",
     look_strong: "Over 100 % is a strong colour cast.", look_white: "Pick something white", look_compare: "Compare with the original (hold)", look_left: "Turn left", look_right: "Turn right", look_fx: "Flip horizontal", look_fy: "Flip vertical",
-    look_cropped: "Cropped.", look_turned: "Turned or mirrored: {x}.", look_reset: "Reset", look_others: "Use for other titles…", why_look_plain: "The picture is as it was recorded", why_look_alone: "There is no other title to use it for", look_angles: "Used for every angle of the title.",
+    look_cropped: "Cropped.", look_turned: "Turned or mirrored: {x}.", look_reset: "Reset", look_others: "Use for other titles…", why_look_plain: "The picture is as it was recorded", why_look_alone: "There is no other title to use it for", look_angles: "While it plays, the Monitor shows angle 1. Texts and pictures are over every angle.",
     drop_hint: "Click something in the picture that should be white or grey", drop_dark: "Pick a white spot that is a little brighter", drop_bright: "Pick a white spot that is a little darker",
     others_what: "What to use", others_which: "For these titles", others_all: "Select all", others_use: "Use", others_shape: "(another shape)", others_copied: "(copied now: it will be encoded)", others_done: "Used for {n} titles.", why_choose_title: "Choose a title first",
     part_colour: "Colour", part_crop: "Crop", part_turn: "Turn and flip",
-    ctx_clip_adjust: "Adjust this clip's picture…", ctx_clip_crop: "Crop this clip…", ctx_clip_plain: "As the rest of the title", why_clip_same: "This clip has nothing of its own", why_copy_changed: "The picture is adjusted, or has text or pictures over it: it has to be encoded",
+    ctx_clip_adjust: "Adjust this clip's picture…", ctx_clip_crop: "Crop this clip…", ctx_clip_plain: "As the rest of the title", why_clip_same: "This clip has nothing of its own", au_changed: "it is adjusted, or has text or pictures over it", why_copy_changed: "The picture is adjusted, or has text or pictures over it: it has to be encoded",
     adj_warmth: "Warmth %", adj_tint: "Tint %",
     // 2.0 sound
     // 2.0 menus
@@ -814,6 +813,24 @@ const I18N = {
     // 2.0 check
     // 2.0 reopen
     // 2.0 encode
+    bd_fit: "Use the whole disc for picture quality",
+    bd_fit_hint: "For a long disc: the busiest scenes get up to 40 Mbit/s, and when the titles do not all fit they are encoded a second time to fit. That takes up to about twice as long. A short disc has the best rate throughout and is made in one go.",
+    fit_long: "The busiest scenes get up to 40 Mbit/s. If it does not all fit, the titles are encoded a second time to fit; that takes up to about twice as long.",
+    fit_offer: "This disc has room for a better picture.", fit_use: "Use the whole disc",
+    fit_fast: "A fast build is made in one go, so it does not use the whole disc.",
+    step_fit: "Second pass of “{i}”", fit_second: "Second pass: {a} GB made to fit {b} GB",
+    rt_peak: "The line at the top: the most the busiest scenes may use ({m} Mbit/s)",
+    enc_how: "How the picture goes on the disc", enc_auto: "Automatic", enc_true: "Encode it", enc_false: "Use it as it is",
+    enc_hint: "Automatic uses a file that is right for the disc as it is, when there is room and no setting of the title changes the picture. Everything else is encoded.",
+    enc_copy: "Goes on the disc as it is, with nothing lost ({n} Mbit/s).", enc_not: "Is encoded: {why}.", enc_cannot: "This file cannot go on the disc as it is: {why}. Choose Automatic or Encode it.",
+    enc_status: "Goes on as it is", enc_goto: "Choose how the picture goes on the disc",
+    enc_others: "Use for other titles…", enc_others_which: "Titles", enc_others_use: "Use", enc_others_done: "{n} title(s) changed.", enc_others_none: "There is no other title of one video.",
+    au_clips: "it is cut or joined from parts", au_slideshow: "it is a slideshow", au_angles: "its angles have to change at the same places", au_still: "its picture is a still",
+    au_fill: "it is cut to fill the frame", au_scan: "progressive or interlaced is chosen by hand", au_bitrate: "it has a bitrate of its own",
+    au_kind: "this kind of disc or file always has a picture of its own", au_hdr: "it is HDR, and the disc is not", au_rate: "how much data it has a second could not be read",
+    au_headers: "it goes on a Blu-ray as 1080i, which the file does not say (Use it as it is changes that, and leaves the picture)", au_sound: "with this sound it is more than a player reads",
+    au_captions: "a film's captions are written as it is encoded", au_room: "as it is, there would be too little room for the others",
+    gd_as_it_is: "Put a finished Blu-ray or DVD video on the disc as it is",
     // 2.0 avchd
     format_avchd: "AVCHD (memory card, USB stick)", cmd_build_avchd: "AVCHD (card, USB stick)…",
     av_motion: "Motion", av_usual: "Usual (plays on the most players)", av_smooth: "Smoother: {fps} full pictures a second (experimental)",
@@ -1625,8 +1642,7 @@ const I18N = {
     remove_media_kept: "次のファイルはプロジェクトで使われているため残します：{x}", remove_media_all_used: "選んだ {n} 個のファイルはすべてプロジェクトで使われているため、削除しません。先に「ファイル」＞「アセットを置き換え…」で別のファイルに置き換えてください。",
     remove_unused_none: "一覧のファイルはすべてプロジェクトで使われています。",
     // 2.0 picture
-    seen_over: "上にのせた文字と画像の設定",
-    ov_text: "文字", ov_new_text: "文字", ov_head_text: "映像の上の文字", ov_head_picture: "映像の上の画像", ov_back: "‹ タイトルのプロパティへ", ov_lane: "文字と画像",
+    ov_text: "文字", ov_new_text: "文字", ov_head_text: "映像の上の文字", ov_head_picture: "映像の上の画像", ov_back: "‹ タイトルのプロパティへ", ov_lane: "文字と画像", seen_overs: "最初の文字か画像を選ぶ", seen_overs_none: "映像の上に文字か画像を置く",
     cmd_add_title_text: "映像の上に文字を追加", cmd_add_title_picture: "映像の上に画像を追加…", gd_picture_text: "映像の上に文字やロゴを出したい",
     ov_no_pictures: "プロジェクトに画像がまだありません。「ファイル › 読み込み › ファイルを読み込む…」で入れてから、ここで追加してください。", ov_only_pictures: "映像の上に置けるのは画像だけです。このファイルは画像ではありません。",
     ov_size: "大きさ", ov_color: "色", ov_bold: "太字", ov_italic: "斜体", ov_edge: "ふち", ov_outline: "ふち取り", ov_shadow: "影", ov_turn: "回転（度）",
@@ -1638,18 +1654,18 @@ const I18N = {
     gd_picture_bars: "黒帯を消したい、映像の端を切りたい", gd_picture_turn: "横向きになった映像の向きを直したい", gd_picture_bright: "暗い録画を明るくしたい、色を直したい",
     pic_adjust: "映像を調整", pic_crop: "切り抜き", pic_head: "映像の調整", cmd_adjust_picture: "映像を調整", cmd_crop_picture: "映像を切り抜く",
     pic_ask: "このタイトルを作り直しますか？", pic_ask_text: "この映像は、いまは録画のままディスクに入ります。映像を変えるには作り直しが必要です。時間がかかり、画質が少し下がり、サイズが変わります。音声の設定は変わりません。",
-    pic_ask_yes: "作り直して変更する", pic_ask_no: "そのままにする", pic_scope: "調整する範囲", pic_scope_title: "タイトル全体", pic_scope_clip: "このクリップだけ（{n}：{f}）",
+    pic_ask_yes: "作り直して変更する", pic_ask_no: "そのままにする", pic_scope: "調整する範囲", pic_scope_title: "タイトル全体", pic_scope_clip: "このクリップだけ（{n}：{f}）", pic_all_angles: "すべてのアングル", pic_angle_only: "アングル {n} だけ（{f}）", ctx_angle_adjust: "このアングルの映像を調整…", ctx_angle_crop: "このアングルを切り抜く…",
     crop_keep: "画面の形を保つ", crop_bars: "黒帯を探す", crop_fill: "画面いっぱいにする", crop_reset: "元に戻す", crop_ok: "切り抜く", crop_hint: "枠の中・角・辺をドラッグします。Return で切り抜き、Esc でやめます。",
     crop_wider: "この映像は画面より横長なので、ディスクでは上下に帯が付きます。帯なしにするには「画面いっぱいにする」で左右を切ります。", crop_taller: "この映像は画面より縦長なので、ディスクでは左右に帯が付きます。帯なしにするには「画面いっぱいにする」で上下を切ります。",
     crop_small: "残るのは {w} × {h} です。ぼやけて見えます。", bars_looking: "黒帯を探しています…", bars_none: "黒帯は見つかりませんでした。", bars_found: "黒帯が見つかりました。{x}。違っていたら枠をドラッグしてください。", list_sep: "、",
     side_top: "上", side_bottom: "下", side_left: "左", side_right: "右",
     look_brightness: "明るさ %", look_contrast: "コントラスト %", look_saturation: "彩度 %", look_warmth: "色の暖かさ %", look_tint: "色合い %", look_warmth_ends: "青く|赤く", look_tint_ends: "緑|ピンク",
     look_strong: "100 % を超えると、かなり強く色が付きます。", look_white: "白い所を指定", look_compare: "元の映像と比べる（押している間）", look_left: "左へ回す", look_right: "右へ回す", look_fx: "左右反転", look_fy: "上下反転",
-    look_cropped: "切り抜いています。", look_turned: "向きを変えています（{x}）。", look_reset: "リセット", look_others: "他のタイトルにも使う…", why_look_plain: "映像は録画のままです", why_look_alone: "ほかに使えるタイトルがありません", look_angles: "このタイトルのすべてのアングルに使います。",
+    look_cropped: "切り抜いています。", look_turned: "向きを変えています（{x}）。", look_reset: "リセット", look_others: "他のタイトルにも使う…", why_look_plain: "映像は録画のままです", why_look_alone: "ほかに使えるタイトルがありません", look_angles: "再生中のモニターにはアングル 1 が出ます。文字と画像は、すべてのアングルに入ります。",
     drop_hint: "映像の中で、白か灰色のはずの所をクリックしてください", drop_dark: "もう少し明るい白い所を選んでください", drop_bright: "もう少し暗い白い所を選んでください",
     others_what: "使うもの", others_which: "使うタイトル", others_all: "すべて選ぶ", others_use: "使う", others_shape: "（形が違います）", others_copied: "（いまは録画のまま。作り直しになります）", others_done: "{n} 個のタイトルに使いました。", why_choose_title: "先にタイトルを選んでください",
     part_colour: "色", part_crop: "切り抜き", part_turn: "向き",
-    ctx_clip_adjust: "このクリップの映像を調整…", ctx_clip_crop: "このクリップを切り抜く…", ctx_clip_plain: "タイトルのほかの部分と同じにする", why_clip_same: "このクリップだけの調整はありません", why_copy_changed: "映像の調整、または文字や画像があるので、作り直しが必要です",
+    ctx_clip_adjust: "このクリップの映像を調整…", ctx_clip_crop: "このクリップを切り抜く…", ctx_clip_plain: "タイトルのほかの部分と同じにする", why_clip_same: "このクリップだけの調整はありません", au_changed: "映像の調整、または上に置いた文字や画像があります", why_copy_changed: "映像の調整、または文字や画像があるので、作り直しが必要です",
     adj_warmth: "色の暖かさ %", adj_tint: "色合い %",
     // 2.0 sound
     // 2.0 menus
@@ -1657,6 +1673,24 @@ const I18N = {
     // 2.0 check
     // 2.0 reopen
     // 2.0 encode
+    bd_fit: "ディスクの容量を画質にいっぱい使う",
+    bd_fit_hint: "長いディスク向けです。動きの激しい場面には最大 40 Mbit/s を使い、全部入りきらないときは、入るようにもう一度エンコードします。そのときの時間は最大で約 2 倍です。短いディスクは、はじめから最高のレートで 1 回で作ります。",
+    fit_long: "動きの激しい場面には最大 40 Mbit/s を使います。全部入りきらないときは、入るようにもう一度エンコードします。そのときの時間は最大で約 2 倍です。",
+    fit_offer: "このディスクには、もっと高画質で入れる余裕があります。", fit_use: "ディスクをいっぱいまで使う",
+    fit_fast: "高速ビルドは 1 回で作るため、ディスクいっぱいまでは使いません。",
+    step_fit: "「{i}」の 2 回目のエンコード", fit_second: "2 回目：{a} GB を {b} GB に収めます",
+    rt_peak: "上の線は、動きの激しい場面が使える上限です（{m} Mbit/s）",
+    enc_how: "映像の入れ方", enc_auto: "自動", enc_true: "エンコードする", enc_false: "そのまま入れる",
+    enc_hint: "「自動」では、ディスクの決まりに合うファイルをそのまま入れます。容量に余裕があり、映像を変える設定がないときだけです。ほかはエンコードします。",
+    enc_copy: "画質を変えずに、そのまま入ります（{n} Mbit/s）。", enc_not: "エンコードします。理由：{why}。", enc_cannot: "このファイルはそのままでは入れられません。理由：{why}。「自動」か「エンコードする」を選んでください。",
+    enc_status: "そのまま入ります", enc_goto: "映像の入れ方を選ぶ",
+    enc_others: "ほかのタイトルにも使う…", enc_others_which: "タイトル", enc_others_use: "使う", enc_others_done: "{n} 個のタイトルを変更しました。", enc_others_none: "1 本の動画でできたタイトルが、ほかにありません。",
+    au_clips: "切り取りやつなぎ合わせがあります", au_slideshow: "スライドショーです", au_angles: "アングルの切り替え位置をそろえる必要があります", au_still: "映像が静止画です",
+    au_fill: "画面いっぱいに広げる設定があります", au_scan: "「走査方式」を手で選んでいます", au_bitrate: "このタイトルだけのビットレートがあります",
+    au_kind: "この種類のディスクやファイルでは、映像をいつも作り直します", au_hdr: "HDR の映像です（ディスクは SDR）", au_rate: "1 秒あたりのデータ量を読み取れません",
+    au_headers: "Blu-ray では 1080i として入れる映像ですが、ファイルの記録が違います（「そのまま入れる」を選ぶと、映像は変えずに記録だけ直します）", au_sound: "この音声と合わせると、プレーヤーが読み取れる量を超えます",
+    au_captions: "映画の字幕データは、エンコードしながら書き込みます", au_room: "そのまま入れると、ほかのタイトルの容量が足りなくなります",
+    gd_as_it_is: "完成した Blu-ray・DVD 用の映像を、そのままディスクに入れる",
     // 2.0 avchd
     format_avchd: "AVCHD（メモリーカード・USB メモリー）", cmd_build_avchd: "AVCHD（カード・USB メモリー）…",
     av_motion: "動きの滑らかさ", av_usual: "標準（対応機器が多い）", av_smooth: "なめらか：毎秒 {fps} 枚（実験的）",
@@ -1765,6 +1799,7 @@ const SAID_CAPTION = [
   [/^is written vertically/, () => "は縦書きですが、横書きで送ります。"],
 ];
 const SAID_COPY = [
+  [/^it is adjusted or has text or pictures over it$/, () => "映像の調整、または上に置いた文字や画像があります"],
   [/^the video is (.+), not H\.264$/, (x) => `映像が H.264 ではなく ${x} です`],
   [/^the H\.264 profile is (.+), not High or Main$/, (x) => `H.264 のプロファイルが High か Main ではなく ${x} です`],
   [/^the H\.264 level is (.+) \(at most 4\.1\)$/, (x) => `H.264 のレベルが ${x} です（4.1 まで）`],
@@ -1778,6 +1813,13 @@ const SAID_COPY = [
   [/^its key frames cannot be found$/, () => "キーフレームを見つけられません"],
   [/^a group of pictures is (.+) frames long \(a key frame at least every second\)$/, (x) => `キーフレームの間隔が ${x} フレームあります（1 秒以内にします）`],
   [/^the video bitrate is (.+) Mbit\/s \(at most 40\)$/, (x) => `映像のビットレートが ${x} Mbit/s です（40 まで）`],
+  // 2.0 encode (a DVD's; the rate of any disc)
+  [/^the video is (.+), not MPEG-2$/, (x) => `映像が MPEG-2 ではなく ${x} です`],
+  [/^the frame is (\S+), not (\S+)$/, (a, b) => `画面の大きさが ${b} ではなく ${a} です`],
+  [/^the picture is (.+):1, not (.+)$/, (a, b) => `画面の縦横比が ${b} ではなく ${a}:1 です`],
+  [/^a group of pictures is (.+) frames long \(at most (\d+) on a DVD\)$/, (x, n) => `キーフレームの間隔が ${x} フレームあります（DVD では ${n} まで）`],
+  [/^the video bitrate is (.+) Mbit\/s \(at most (.+)\)$/, (x, n) => `映像のビットレートが ${x} Mbit/s です（${n} まで）`],
+  [/^the video \((.+) Mbit\/s\) and the sound \((.+) Mbit\/s\) are more than the 10\.08 Mbit\/s a DVD reads$/, (a, b) => `映像（${a} Mbit/s）と音声（${b} Mbit/s）の合計が、DVD で読み取れる 10.08 Mbit/s を超えています`],
 ];
 const SAID_JA = [
   [/^(.+?): (.+) is outside the title-safe area \(x (.+) to (.+), y (.+) to (.+)\); a TV may cut it off$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}がセーフエリアの外にはみ出しています。テレビによっては端が切れます。`],
@@ -1864,7 +1906,6 @@ const SAID_JA = [
   // 2.0 picture
   [/^(.+): a title's picture turns by 90, 180 or 270 degrees$/, (p) => `${saidAt(p)}：タイトルの映像は 90・180・270 度で回せます。`],
   [/^a title's picture turns by 90, 180 or 270 degrees$/, () => "タイトルの映像は 90・180・270 度で回せます。"],
-  [/^cannot use the picture as it is: it is adjusted or has text or pictures over it$/, () => "映像をそのまま使えません：調整、または文字や画像があります。"],
   [/^the recording could not be read$/, () => "録画を読めませんでした。"],
   [/^(.+): give a text or a picture \(text or file\), one of the two$/, (p) => `${saidAt(p)}：文字か画像の、どちらか 1 つを入れてください。`],
   [/^(.+): it ends before it starts$/, (p) => `${saidAt(p)}：終了が開始より前になっています。`],
@@ -1878,6 +1919,9 @@ const SAID_JA = [
   // 2.0 check
   // 2.0 reopen
   // 2.0 encode
+  [/^\s*Everything fits: no second pass$/, () => "全部入りました。2 回目のエンコードは不要です。"],
+  [/^cannot use the picture as it is: (.+)$/, (why) => `映像をそのまま入れられません：${saidBy(SAID_COPY, why) ?? why}`],
+  [/^\s*More than the disc holds: the build encodes the titles a second time, to fit$/, () => "ディスクに入る量を超えているので、ビルドのときに、入るようにもう一度エンコードします。"],
   // 2.0 avchd
   [/^(\d+) title\(s\) at (\S+) pictures a second: only a player made for AVCHD 2\.0 shows them$/, (n, f) => `${n} 本が毎秒 ${f} 枚です。AVCHD 2.0 対応の機器でだけ再生できます。`],
   [/^title '(.+)' has (\S+) pictures a second; "Smoother" only shows each twice$/, (n, f) => `「${n}」は毎秒 ${f} 枚なので、「なめらか」でも動きは変わりません（同じ画を 2 回ずつ表示します）。`],
@@ -2153,7 +2197,7 @@ function bindClipEditor(m, ti, seek) {
     if (v) edit((x) => {
       if (!x.clips) {
         // the title's own video becomes the first clip; joined clips have one sound track
-        x.clips = [{ source: x.source }]; delete x.source; delete x.audio_tracks; delete x.angles;   // (angles need one video)
+        x.clips = [{ source: x.source }]; delete x.source; delete x.audio_tracks; delete x.angles; delete x.angle_looks;   // (angles need one video)
         // (DTS is copied from the source: joined clips are encoded again, as AC-3)
         if (x.audio?.codec === "dts") delete x.audio.codec;
         // a title's start and end become its first clip's in and out; its
@@ -2933,12 +2977,13 @@ function refreshEncodeStatus() {
   clearTimeout(S.encTimer);
   S.encTimer = setTimeout(async () => {
     // (a Blu-ray project's titles too: Transcode now makes them as its build does; §234)
-    if (!P() || S.check?.issues?.length) { S.encStatus = null; if (!P() || S.leftTab !== "build") renderSidebar(); return; }
+    if (!P() || S.check?.issues?.length) { S.encStatus = null; S.encPlan = null; if (!P() || S.leftTab !== "build") renderSidebar(); return; }
     // (the project as saved, when the page has nothing more: the server reads
     // its own file, not the whole project sent again after each save; §297)
     const saved = S.saveState === "saved" && !S.saving && !S.saveProblem;
-    try { S.encStatus = (await api("/api/encode_status", { method: "POST", body: saved ? { dir: S.dir } : { project: S.project } })).titles; }
-    catch (e) { S.encStatus = null; }
+    try { const r = await api("/api/encode_status", { method: "POST", body: saved ? { dir: S.dir } : { project: S.project } }); S.encStatus = r.titles; S.encPlan = r.plan; }
+    catch (e) { S.encStatus = null; S.encPlan = null; }
+    fitLineDraw(); encDraw();
     // (the Build panel shows none of it: left as it is, with what is typed there; §260)
     if (S.leftTab !== "build") renderSidebar();
   }, 800);
@@ -3539,7 +3584,7 @@ function renderTimelinesPanel(sb) {
       ${listHead("timelines", "col_name", "col_chapters", "col_transcode")}
       ${sortRows("timelines", ts.map((ti) => `<div class="nav-item prow ${v.view === "title" && v.id === ti.id ? "active" : ""}" data-view="title" data-id="${esc(ti.id)}">
         <span class="c-name"><span class="ico k-title">${ICONS.timeline}</span>${esc(ti.name || ti.id)}</span><span class="c-type">${chaptersOf(ti).length}</span>
-        <span class="c-len">${isSlot(ti) ? `<span class="slot-tag">${esc(t("status_slot"))}</span>` : ti.transcode === false ? t("status_no_transcode") : S.encStatus && ti.id in S.encStatus ? t(S.encStatus[ti.id] ? "status_transcoded" : "status_untranscoded") : ""}</span></div>`).join(""))}
+        <span class="c-len">${isSlot(ti) ? `<span class="slot-tag">${esc(t("status_slot"))}</span>` : encSaid(ti) ?? (ti.transcode === false ? t("status_no_transcode") : S.encStatus && ti.id in S.encStatus ? t(S.encStatus[ti.id] ? "status_transcoded" : "status_untranscoded") : "")}</span></div>`).join(""))}
     </div>
     ${cur ? `<div class="sub-head" title="${esc(t("chapters_of", { t: cur.name || cur.id }))}">${esc(t("chapters_of", { t: cur.name || cur.id }))}</div><div class="proj-table">
       ${chapterEntries(cur).map((c, i) => `<div class="prow crow" data-ct="${c.time}" data-link="chapter:${esc(cur.id)}:${i + 1}"><span class="c-name"><span class="ico k-chapter">◆</span>${i + 1}${c.name ? " · " + esc(c.name) : ""}</span><span class="c-type mono">${fmtTime(c.time)}</span><span class="c-len"></span></div>`).join("")}</div>` : ""}
@@ -3744,7 +3789,7 @@ function renderInspector() {
   if (!el.dataset.tips) { el.dataset.tips = "1"; new MutationObserver(() => tipFieldLabels(el)).observe(el, { childList: true, subtree: true }); }
   if (!P()) { el.innerHTML = ""; return; }
   // (another item: its properties from the top, not where the last one's stood; §458)
-  const what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia]);
+  const what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia, S.piece && [S.piece.title, S.piece.lane, S.piece.i]]);
   if (el.dataset.what !== what) { el.dataset.what = what; el.scrollTop = 0; }
   if (S.selectedMedia) return renderMediaInspector(el);
   const v = S.sel.view;
@@ -3809,11 +3854,6 @@ const SEEN = {
   audio: (el) => { const id = seenTitle(), ti = P().titles.find((x) => x.id === id);
     gotoTitleField(id, ti?.audio_tracks?.length && !ti.clips ? `[data-track="${el.dataset.n}"]` : '[data-k="audio.codec"]'); },
   subs: (el) => gotoTitleField(seenTitle(), `[data-sub="${el.dataset.n}"]`),
-  // (the first of them, with its settings; where there is none yet, the buttons that add one)
-  over: () => { const id = seenTitle();
-    if (S.sel.view !== "title" || S.sel.id !== id) select("title", id);
-    if (P().titles.find((x) => x.id === id)?.overlays?.length) choosePiece(id, "overlays", 0);
-    else $("#tl .lane-over [data-ov-add]")?.focus(); },
   angle: () => gotoTitleField(seenTitle(), "#add-angle"),
   chapters: () => { const go = () => { const l = $("#main .chapter-list"); l?.scrollIntoView({ block: "center" }); l?.querySelector("input")?.focus({ preventScroll: true }); };
     if ($("#main .chapter-list")) go(); else { select("title", seenTitle()); setTimeout(go, 300); } },
@@ -3824,7 +3864,14 @@ const SEEN = {
     if (c) S.playhead[ti.id] = c.time;
     select("title", ti.id); },
   simangle: () => $("#sim-angle")?.click(),
+  // (the timeline's row of texts and pictures over the title; with none, its buttons)
+  overs: (el) => { const id = el.dataset.id;
+    if (S.sel.view !== "title" || S.sel.id !== id) select("title", id);
+    if (P().titles.find((x) => x.id === id)?.overlays?.length) choosePiece(id, "overlays", 0);
+    else { const add = $("#tl .ov-add"); add?.classList.remove("flash"); void add?.offsetWidth; add?.classList.add("flash"); add?.querySelector("button")?.focus(); } },
   problem: (el) => gotoProblem(S.assistProblems[Number(el.dataset.n)]),
+  // (a title's picture that goes on as it is: the choice; §502)
+  encoding: (el) => gotoTitleField(el.dataset.id, "#ti-enc"),
   // (in the dialogs; DECISIONS §470)
   path: (el) => gotoPath(el.dataset.path),
   cmd: (el) => runCommand(el.dataset.cmd),
@@ -3917,9 +3964,6 @@ const whyFind = (k, b) => t(k, { b: t(b) });
 const pressSeen = (ev) => {
   const el = ev.target.closest?.("[data-seen]");
   if (!el || (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ")) return;
-  // (a button inside it does its own work)
-  const inner = ev.target.closest("button");
-  if (inner && inner !== el && el.contains(inner)) return;
   ev.preventDefault(); ev.stopPropagation();
   closePopups();
   // (what is drawn again takes this text away: with the focus on it, the drawing would wait for a moment)
@@ -4040,7 +4084,7 @@ function renderWelcome(m) {
   bindUhdNote(m);
   const go = async (sample) => {
     let r;
-    try { r = await api("/api/new", { method: "POST", body: { sample, label: $("#np-label").value, standard: $("#np-std").value, aspect: $("#np-aspect").value, format: mode() } }); }
+    try { r = await api("/api/new", { method: "POST", body: { sample, label: $("#np-label").value, standard: $("#np-std").value, aspect: $("#np-aspect").value, format: mode(), ...newFit() } }); }
     catch (e) { alert(errText(e)); return; }
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (sample === "testdisc") alert(t("testdisc_done", { path: S.dir }));
@@ -4066,7 +4110,7 @@ function renderWelcome(m) {
   $("#np-from-template").onclick = async () => {
     let r;
     const v = $("#np-template").value, label = $("#np-label").value.trim() === "MY_DISC" ? "" : $("#np-label").value;
-    const body = v.startsWith("preset:") ? { preset: v.slice(7), label, standard: $("#np-std").value, aspect: $("#np-aspect").value }
+    const body = v.startsWith("preset:") ? { preset: v.slice(7), label, standard: $("#np-std").value, aspect: $("#np-aspect").value, ...newFit() }
       : { template: v, label };
     try { r = await api("/api/new", { method: "POST", body }); }
     catch (e) { alert(errText(e)); return; }
@@ -4155,8 +4199,8 @@ async function quickDiscRun(o) {
   try {
     // 1. the project, as File > New project makes it (a preset's, or OK's)
     step("qd_step_project");
-    const r = await api("/api/new", { method: "POST", body: o.preset ? { preset: o.preset, standard: o.standard, aspect: o.aspect }
-      : { standard: o.standard, aspect: o.aspect, format: o.format } });
+    const r = await api("/api/new", { method: "POST", body: o.preset ? { preset: o.preset, standard: o.standard, aspect: o.aspect, ...newFit() }
+      : { standard: o.standard, aspect: o.aspect, format: o.format, ...newFit() } });
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (full("titles", o.files.length - 1)) return stop(limitText("titles"));
     // 2. the files, brought in as a drop brings them
@@ -4171,7 +4215,7 @@ async function quickDiscRun(o) {
     const slots = (P().titles || []).filter(isSlot).map((x) => x.id), ids = [];
     commit((p) => paths.forEach((path, i) => {
       const x = slots[i] && p.titles.find((y) => y.id === slots[i]);
-      if (x) { x.source = path; if (!x.chapters) x.chapters = ["00:00:00"]; ids.push(x.id); return; }
+      if (x) { x.source = path; if (!x.chapters) x.chapters = ["00:00:00"]; autoCopy(x); ids.push(x.id); return; }
       const id = addTitleFrom(p, path);
       p.titles.find((y) => y.id === id).auto_chapter_menu = true;
       ids.push(id);
@@ -4245,6 +4289,7 @@ function renderDisc(m) {
       ${uhd ? uhdFields("d", "field", true) : bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
       <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>
       <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="1" max="51" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>
+      ${fitFieldHtml(d)}
       <label class="field"><span>${t("bd_end_black")}</span><input type="number" data-k="bluray.end_black" min="0" step="1" style="width:90px" value="${d.bluray?.end_black ?? ""}" placeholder="8"><div class="hint">${esc(t("bd_end_black_hint"))}</div></label>
       <label class="field"><span></span><label><input type="checkbox" id="bd-hw" data-k="bluray.hardware_encoder" ${d.bluray?.hardware_encoder ? "checked" : ""}> ${t("bd_hw")}</label><div class="hint">${esc(t("bd_hw_hint"))}</div></label>` :
       `<label class="field"><span>${t("target")}</span>${selectHtml("target", [["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]], d.target || "DVD5")}</label>
@@ -4376,6 +4421,7 @@ function renderDisc(m) {
       if (p.disc.bluray && !Object.keys(p.disc.bluray).length) delete p.disc.bluray;
     },
   });
+  if ($("#bd-fit")) $("#bd-fit").onchange = (e) => setFit(e.target.checked);
   $("#disc-levels").onclick = soundLevelsBox;
   $("#rom-files").onchange = (e) => commit((p) => {
     const list = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -4466,6 +4512,7 @@ function fillSlot(id, path) {
     const x = p.titles.find((y) => y.id === id);
     x.source = path;
     if (!x.chapters) x.chapters = ["00:00:00"];
+    autoCopy(x);
   });
   takeSourceChapters(id);
 }
@@ -6239,7 +6286,7 @@ async function renderSimScreen() {
     // (a title with angles: the one playing, of how many; the Angle key steps through them, §403)
     const angleNow = (way) => (ti.angles > 1 ? ` · <span class="sim-angle-now" ${way}>${esc(t("angle_of", { n: ti.angle, m: ti.angles }))}</span>` : "");
     const own = (P().titles || []).find((x) => x.id === ti.id) || {}, still = soundOnly(ti.source) ? own.picture : null;
-    const seenAt = canPicture(own) && framed(own) && !(ti.angle > 1) ? pictureAt(own, ti.time ?? start) : null;
+    const seenAt = canPicture(own) && framed(own) ? pictureAt(own, ti.time ?? start, ti.angle > 1 ? `a${ti.angle - 2}` : null) : null;
     const shown = seenAt ? titleFrameUrl(own, seenAt, 720) : soundOnly(ti.source) ? (still ? imgUrl("file", { path: still }) : "") : imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 });
     scr.innerHTML = `${shown ? `<img class="base" src="${shown}" alt="">` : ""}
       ${simButtonsHtml(ti, sw, sh, s.button)}
@@ -6384,6 +6431,7 @@ async function simVideo(sim, on = false) {
     scr.querySelector(".sim-msg")?.remove();
     const pic = scr.querySelector("img.base");
     if (pic) pic.insertAdjacentElement("afterend", video); else scr.prepend(video);
+    simPicture(own, video, ti.angle, ti.duration || Infinity, scr);
     // (started by no press, where the browser wants one for sound: without sound)
     try { await video.play(); } catch (e) {
       if (e.name !== "NotAllowedError") throw e;
@@ -6468,9 +6516,10 @@ function bindAngles(el, find) {
   el.querySelectorAll("[data-angle-up]").forEach((b) => (b.onclick = () => commit((p) => {
     const a = find(p).angles, i = Number(b.dataset.angleUp);
     [a[i - 1], a[i]] = [a[i], a[i - 1]];
+    angleLooks(find(p), (l) => { [l[i - 1], l[i]] = [l[i], l[i - 1]]; });
   })));
   el.querySelectorAll("[data-del-angle]").forEach((b) => (b.onclick = () => commit((p) => {
-    const x = find(p); x.angles.splice(Number(b.dataset.delAngle), 1); if (!x.angles.length) delete x.angles;
+    const x = find(p); angleLooks(x, (l) => l.splice(Number(b.dataset.delAngle), 1)); x.angles.splice(Number(b.dataset.delAngle), 1); if (!x.angles.length) delete x.angles;
   })));
   const add = el.querySelector("#add-angle");
   if (add) add.onclick = () => commit((p) => {
@@ -6928,7 +6977,7 @@ function renderTitleInspector(el) {
     ${canTrim(ti) ? `<div class="field"><span>${t("trim")}</span><div class="row" data-nobind><button class="small shrink" id="ti-trim-goto" title="${esc(t("trim_goto_hint"))}">${esc(trimSaid(ti))}</button></div></div>` : ""}
     ${mediaOf("audio").includes(ti.source) ? `<label class="field"><span>${t("sound_picture")}</span>${selectHtml("picture", [["__none__", t("black")], ...mediaOf("image").map((v) => [v, v.replace(/^media\//, "")])], ti.picture || "__none__")}<div class="hint">${esc(t("sound_picture_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>
-    ${ti.slideshow || ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : is2() && changedPicture(ti) ? greyed("why_copy_changed") : ""}> ${t("no_transcode")}</label>${copyHint("ti-copy")}</label>`}
+    ${ti.slideshow || ti.clips ? "" : is2() ? encFieldHtml(ti, "ti-enc") : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("ti-copy")}</label>`}
     ${ti.transcode === false ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`}
     ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
     <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? greyed("why_bars") : ""}></label>
@@ -7065,6 +7114,7 @@ function renderTitleInspector(el) {
   if (is2()) { bindPicLook(el, ti); bindAvchdTitle(el, ti); }
   const copy = el.querySelector("#ti-copy");
   copySaid(el, "ti-copy", ti);
+  encFieldBind(el, "ti-enc", ti);
   levelsHere(el, ti);
   if (copy) copy.onchange = () => commit((p) => {
     const x = find(p);
@@ -8899,6 +8949,7 @@ async function renderMediaInspector(el) {
 function addTitleFrom(p, path) {
   const id = uniqueId("t", (p.titles || []).map((x) => x.id));
   (p.titles = p.titles || []).push({ id, name: path.split("/").pop().replace(/\.[^.]+$/, ""), source: path, chapters: ["00:00:00"] });
+  autoCopy(p.titles[p.titles.length - 1]);
   return id;
 }
 // chapter markers the file brings with it become the title's chapters
@@ -9163,7 +9214,8 @@ function budgetHtml(s) {
 function rateTimelineHtml(s) {
   const ts = s.budget.titles, total = ts.reduce((a, x) => Math.max(a, (x.start ?? 0) + x.seconds), 0);
   if (!(total > 0)) return "";
-  const W = 1000, H = 120, top = Math.max(...ts.map((x) => x.video_bps + x.audio_bps), s.video_bps) * 1.15;
+  const peak = s.title_peak || 0;       // (a scene may have more than the average: §501)
+  const W = 1000, H = 120, top = Math.max(...ts.map((x) => x.video_bps + x.audio_bps), s.video_bps, peak) * 1.15;
   const X = (sec) => (sec / total) * W, Y = (bps) => H - (bps / top) * H;
   const info = Object.fromEntries(s.titles.map((x) => [x.id, x]));
   const bars = ts.map((x, i) => {
@@ -9175,8 +9227,8 @@ function rateTimelineHtml(s) {
   }).join("");
   return `<div class="rate-timeline"><div class="muted">${esc(t("rt_heading"))}</div>
     <svg id="rate-timeline" viewBox="0 -2 ${W} ${H + 10}" preserveAspectRatio="none" role="img" aria-label="${esc(t("rt_heading"))}">${bars}
-      <line class="rt-avg" x1="0" x2="${W}" y1="${Y(s.video_bps).toFixed(1)}" y2="${Y(s.video_bps).toFixed(1)}"/></svg>
-    <div class="rt-axis mono muted"><span>0:00:00</span><span>${esc(t("rt_scale", { m: (top / 1e6).toFixed(1) }))}</span><span>${fmtTime(total, false)}</span></div></div>`;
+      <line class="rt-avg" x1="0" x2="${W}" y1="${Y(s.video_bps).toFixed(1)}" y2="${Y(s.video_bps).toFixed(1)}"/>${peak ? `<line class="rt-peak" x1="0" x2="${W}" y1="${Y(peak).toFixed(1)}" y2="${Y(peak).toFixed(1)}"/>` : ""}</svg>
+    <div class="rt-axis mono muted"><span>0:00:00</span><span>${esc(t("rt_scale", { m: (top / 1e6).toFixed(1) }))}</span><span>${fmtTime(total, false)}</span></div>${peak ? `<div class="muted">${esc(t("rt_peak", { m: (peak / 1e6).toFixed(0) }))}</div>` : ""}</div>`;
 }
 // (jobOnly: a job's progress, from its polling: only the buttons at the top
 // and the job's cards are drawn again, so what is being typed or chosen in
@@ -9220,8 +9272,8 @@ function renderBuild(m, jobOnly = false) {
     const unknown = !done && !failed && f === undefined && ["burn", "wait"].includes(s.step);
     const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
     // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
-    const item = s.item == null ? "" : s.step === "encode" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
-    const label = I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
+    const item = s.item == null ? "" : s.step === "encode" || s.step === "fit" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
+    const label = s.step === "fit" && s.item == null ? fitStepText(s) : I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
     // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
     const more = !done && !failed && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
     return `<li${failed ? ' class="step-failed"' : ""}><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${failed ? "✕" : done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
@@ -9292,6 +9344,7 @@ function renderBuild(m, jobOnly = false) {
       <div class="frow"><span class="fl"></span><span class="hint mono" id="outpath" ${seen("out", "seen_out", "", outputDir())}>${esc(outputDir())}</span></div></fieldset>
     <fieldset class="group"><legend>${t("settings")}</legend>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="fast" ${S.buildFast ? "checked" : ""}> ${t("fast")}</span></label>
+      <div id="fit-box"></div>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="nocache" ${S.buildNoCache ? "checked" : ""}> ${t("no_cache")}</span></label>
       <div class="frow"><span class="fl"></span><span class="hint" id="fast-hint">${esc(t("fast_cache_hint"))}</span></div>
       <label class="frow"><span class="fl">${t("start_at")}</span><input type="time" id="build-at" value="${esc(S.buildAt || "")}"></label>
@@ -9331,7 +9384,8 @@ function renderBuild(m, jobOnly = false) {
   $("#outfolder").onchange = (e) => commit(() => { const v = e.target.value.trim(); if (!v || v === "output") delete d.output_folder; else d.output_folder = v; });
   if ($("#burnspeed")) $("#burnspeed").onchange = (e) => commit(() => { const v = e.target.value; if (v === "__none__") delete d.burn_speed; else d.burn_speed = v === "max" ? "max" : Number(v); });
   m.querySelectorAll("input[name=mp4kind]").forEach((r) => (r.onchange = () => { S.mp4Joined = r.value === "joined"; }));
-  $("#fast").onchange = (e) => { S.buildFast = e.target.checked; uhdTime(); };
+  fitLineDraw();
+  $("#fast").onchange = (e) => { S.buildFast = e.target.checked; fitLineDraw(); uhdTime(); };
   $("#nocache").onchange = (e) => { S.buildNoCache = e.target.checked; uhdTime(); };
   $("#build-at").onchange = (e) => (S.buildAt = e.target.value);     // (this start only, not saved: §233)
   bindQueue();
@@ -9971,7 +10025,8 @@ async function renderTimeline() {
   // (asked for as they come into view, not all at once; §286)
   const thumbW = 78, nThumb = Math.ceil(width / thumbW);
   // (one more than the room takes: the first starts before it)
-  const stripUrl = (path, t) => (path === src && is2() && hasLook(ti) ? shotUrl(ti, pictureAt(ti, t), 160) : imgUrl("frame", { path, t: t.toFixed(2), w: 160 }));
+  const angleAt = (path) => (join || !is2() ? -1 : (ti.angles || []).indexOf(path));
+  const stripUrl = (path, t) => (angleAt(path) >= 0 && !lookPlain(lookOf(ti, `a${angleAt(path)}`)) ? titleFrameUrl(ti, pictureAt(ti, t, `a${angleAt(path)}`), 160) : path === src && is2() && hasLook(ti) ? shotUrl(ti, pictureAt(ti, t), 160) : imgUrl("frame", { path, t: t.toFixed(2), w: 160 }));
   const thumbsAt = (from, path) => Array.from({ length: 201 }, (_, k) => Math.floor(from / thumbW) + k).filter((k) => k < nThumb)
     .map((k) => `<img loading="lazy" src="${stripUrl(path, Math.min(dur - 0.05, (k + 0.5) * thumbW / pps))}" style="width:${thumbW}px;left:${k * thumbW}px" alt="">`).join("");
   const startAt = (x) => Math.max(0, Math.min(width - 200 * Math.min(thumbW, step * pps), x - 50 * Math.min(thumbW, step * pps)));
@@ -9992,14 +10047,14 @@ async function renderTimeline() {
   const wave = (path, stream, len) => `<img class="tl-wave" alt="" draggable="false" style="width:${len * pps}px" src="${imgUrl("waveform", { path, s: stream, w: Math.round(Math.min(4000, Math.max(64, len * pps))), h: 48 })}">`;
   const subs = ti.subtitles || [];
   const LANE_ICON = { title: ICONS.video, audio: ICONS.audio, chapter: ICONS.addch, subtitle: ICONS.subtitle, over: ICONS.text || "T" };
-  const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${way}><span class="tl-ico">${LANE_ICON[kind] || ""}</span><b>${esc(label)}</b>${kind === "over" ? overAddHtml() : ""}</span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
+  const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${kind === "over" ? "" : way}>${kind === "over" ? `<span class="ov-words" ${way}>` : ""}<span class="tl-ico">${LANE_ICON[kind] || ""}</span><b>${esc(label)}</b>${kind === "over" ? `</span>${overAddHtml()}` : ""}</span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
   const over = canPicture(ti) ? overLane(ti, dur, pps) : null;
   box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px">
     <div class="tl-row tl-top"><span class="tl-label tl-tcs"><span ${seen("time", "seen_time")}>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc">${fmtTime(S.playhead[ti.id] || 0)}</b></span><span ${seen("end", "seen_end")}>${esc(t("tc_source"))}:<br><b class="tc-amber" id="tl-len">${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px"><span id="tl-ticks">${ticksAt(from)}</span>${names}</div></div>
     ${lane(t("video"), "video", `<span class="vname" title="${esc(join ? ti.name || ti.id : ti.source || "")}">${esc(join ? ti.name || ti.id : (ti.source || "").replace(/^media\//, ""))}</span>` + thumbs + trimShades(ti, dur, "px", pps), "title", ti.slideshow ? seen("open", "seen_edit", `data-view="title" data-id="${esc(ti.id)}"`) : join ? seen("clips", "seen_clips") : seen("source", "seen_source"))}
     ${angleLanes()}
     ${join ? lane(t("clips"), "clips", join.clips.map((c, k) => `<div class="tl-clip clip ${k % 2 ? "alt" : ""}" data-cstart="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px" title="${esc(c.source)}">${k + 1} ${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "title", seen("clips", "seen_clips")) : ""}
-    ${over ? lane(t("ov_lane"), "overs", over.html, "over", seen("over", "seen_over")) : ""}
+    ${over ? lane(t("ov_lane"), "overs", over.html, "over", seen("overs", ti.overlays?.length ? "seen_overs" : "seen_overs_none", `data-id="${esc(ti.id)}"`)) : ""}
     ${lane(t("chapters"), "chapters", entries.map((c, i) => `<div class="tl-chapter ${i ? "" : "first"}" data-tlch="${i}" data-link="chapter:${esc(ti.id)}:${i + 1}" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}"><span title="${esc(`${fmtTime(c.time)} ${c.name}\n${t("tl_edit_name")}`)}">${i + 1}${c.name ? " " + esc(c.name) : ""}</span></div>`).join(""), "chapter", seen("chapters", "seen_chapters"))}
     ${join ? lane(t("audio"), "", wave(join.path, 0, dur) + join.clips.map((c) => `<div class="tl-clip audio" ${seen("audio", "seen_audio", 'data-n="0"', c.source)} style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px">${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "audio", seen("audio", "seen_audio", 'data-n="0"'))
       : tracks.map((a, k) => lane(`${t("audio")} ${k + 1}${a.lang ? " · " + a.lang : ""}`, "", wave(a.source || ti.source, a.stream || 0, dur) + `<div class="tl-clip audio" ${seen("audio", "seen_audio", `data-n="${k}"`, a.source || ti.source)} style="left:0;width:${dur * pps}px">${esc((a.source || ti.source).replace(/^media\//, ""))}${a.stream ? " #" + a.stream : ""}</div>`, "audio", seen("audio", "seen_audio", `data-n="${k}"`))).join("")}
@@ -10252,7 +10307,13 @@ const looked = (o, under) => {
   if (o?.flip) { l.fx = /horizontal|both/.test(o.flip); l.fy = /vertical|both/.test(o.flip); }
   return l;
 };
-const lookOf = (ti, i) => { const own = looked(ti); return i != null && ti.clips?.[i] ? looked(ti.clips[i], own) : own; };
+// (`i`: a clip's number, or "a0" for the title's angle 2, "a-1" for its angle 1 alone)
+const angleNo = (i) => (typeof i === "string" ? Number(i.slice(1)) : null);
+const angleFile = (ti, i) => (angleNo(i) != null && angleNo(i) >= 0 ? ti.angles?.[angleNo(i)] : null);
+const lookOf = (ti, i) => {
+  const own = looked(ti), k = angleNo(i), one = k != null ? ti.angle_looks?.[k] : i != null ? ti.clips?.[i] : null;
+  return one ? looked(one, own) : own;
+};
 const lookPlain = (l) => !l.crop && !l.turn && !l.fx && !l.fy && LOOK_KEYS.every((k) => l[k] === LOOK_NONE[k]);
 const hasLook = (ti) => !lookPlain(looked(ti)) || (ti.clips || []).some((c, i) => !lookPlain(lookOf(ti, i)));
 // it has something of its own over the recording: it cannot go on a disc as it was recorded
@@ -10277,9 +10338,11 @@ function clipIndexAt(ti, time) {
   const i = join.clips.findIndex((c) => time < c.start + c.duration - 1e-6);
   return i < 0 ? ti.clips.length - 1 : i;
 }
-const picScope = (ti) => (ti.clips && S.picClip === ti.id ? clipIndexAt(ti, S.playhead[ti.id] || 0) : null);
+const picScope = (ti) => (ti.clips ? (S.picClip === ti.id ? clipIndexAt(ti, S.playhead[ti.id] || 0) : null)
+  : S.picAngle?.id === ti.id && S.picAngle.k < (ti.angles || []).length && ti.angles?.length ? `a${S.picAngle.k}` : null);
 // the recording seen at a time of the title, and its place in it: { path, t, clip }
-function pictureAt(ti, time) {
+function pictureAt(ti, time, scope = null) {
+  if (angleFile(ti, scope)) return { path: angleFile(ti, scope), t: time, clip: scope };
   if (!ti.clips) return soundOnly(ti.source) ? (ti.picture ? { path: ti.picture, t: 0, clip: null } : null) : { path: ti.source, t: time, clip: null };
   const i = clipIndexAt(ti, time);
   if (i == null) return null;
@@ -10288,7 +10351,7 @@ function pictureAt(ti, time) {
 }
 // what the server is told of the frame and the look (`over`: values of the look put in their place)
 function frameSpec(ti, clip, over) {
-  const d = P().disc, c = clip != null ? ti.clips[clip] : null, l = { ...lookOf(ti, clip), ...over }, o = {};
+  const d = P().disc, c = clip != null && ti.clips ? ti.clips[clip] : null, l = { ...lookOf(ti, clip), ...over }, o = {};
   writeLook(o, l);
   return JSON.stringify({ format: isBD() ? "bluray" : "dvd", standard: d.standard, video: String(d.bluray_video || "1080"), aspect: ti.aspect || d.aspect,
     fit: (c && isStill(c) && c.fit) || ti.fit, background_color: ti.background_color, tone_map: ti.tone_map, ...o });
@@ -10302,9 +10365,9 @@ function shotUrl(ti, f, w, path = f?.path) {
 // the frame's own shape: a Blu-ray's is always 16:9, a 4:3 title standing inside it
 const frameAspect = (ti) => (is2() && isBD() ? "16:9" : ti.aspect || P().disc.aspect);
 // what the Monitor shows at a time
-const framed = (ti) => changedPicture(ti) || !!ti.fit || !!ti.background_color || S.crop?.id === ti.id || S.lookLive?.id === ti.id;
+const framed = (ti) => (!ti.clips && picScope(ti) != null) || changedPicture(ti) || !!ti.fit || !!ti.background_color || S.crop?.id === ti.id || S.lookLive?.id === ti.id;
 function monitorUrl(ti, src, time) {
-  const at = canPicture(ti) && framed(ti) ? pictureAt(ti, time) : null;
+  const at = canPicture(ti) && framed(ti) ? pictureAt(ti, time, picScope(ti)) : null;
   if (!at) return imgUrl("frame", { path: src, t: time.toFixed(3), w: 960 });
   if (S.crop?.id === ti.id) return titleFrameUrl(ti, at, 960, { crop: null });
   if (S.lookLive?.id === ti.id) return titleFrameUrl(ti, at, 960, S.lookLive.plain ? looked({}) : LOOK_NONE);
@@ -10350,8 +10413,10 @@ function lookFilter(node, l) {
 
 // -- a change to a title's picture. One that goes on the disc as it was recorded asks first,
 // once: yes has it encoded and changes it in one step, no changes nothing.
+// (as it is again when what was changed is taken away, as "auto" sees for itself; §502)
+const toEncode = (x) => { if (x.transcode === false) x.transcode = "auto"; };
 function changePicture(ti, fn, after = () => {}) {
-  const put = () => { commit((p) => { const x = p.titles.find((y) => y.id === ti.id); delete x.transcode; fn(x, p); }); after(true); };
+  const put = () => { commit((p) => { const x = p.titles.find((y) => y.id === ti.id); toEncode(x); fn(x, p); }); after(true); };
   if (ti.transcode !== false) return put();
   openModal(`<h2>${esc(t("pic_ask"))}</h2><p>${esc(t("pic_ask_text"))}</p>
     <div class="dlg-buttons"><span class="spacer"></span><button id="pic-leave">${esc(t("pic_ask_no"))}</button><button id="pic-encode" class="primary">${esc(t("pic_ask_yes"))}</button></div>`);
@@ -10360,8 +10425,23 @@ function changePicture(ti, fn, after = () => {}) {
   $("#pic-leave").onclick = closeModal;
   $("#pic-encode").onclick = () => { done = true; closeModal(); put(); };
 }
+// the looks of a title's angles follow them when one is moved or taken out
+function angleLooks(x, fn) {
+  if (!x.angle_looks) return;
+  const l = x.angles.map((_, j) => x.angle_looks[j] || {});
+  fn(l);
+  if (l.some((o) => Object.keys(o).length)) x.angle_looks = l; else delete x.angle_looks;
+}
 function setLook(ti, clip, l, after) {
-  changePicture(ti, (x) => writeLook(clip == null ? x : x.clips[clip], l, clip == null ? null : looked(x)), after);
+  const k = angleNo(clip);
+  if (k == null) return changePicture(ti, (x) => writeLook(clip == null ? x : x.clips[clip], l, clip == null ? null : looked(x)), after);
+  // (angle 1 is the title's own picture: alone, the others keep the look they had)
+  const had = ti.angles.map((_, j) => lookOf(ti, `a${j}`));
+  changePicture(ti, (x) => {
+    if (k < 0) writeLook(x, l); else had[k] = l;
+    x.angle_looks = had.map((h) => { const o = {}; writeLook(o, h, looked(x)); return o; });
+    if (x.angle_looks.every((o) => !Object.keys(o).length)) delete x.angle_looks;
+  }, after);
 }
 
 // -- the Monitor: the row of buttons under the picture, the frame of the crop
@@ -10374,7 +10454,7 @@ function picBarHtml(ti) {
       <span class="spacer"></span><button id="crop-cancel" class="small">${esc(t("cancel"))}</button><button id="crop-ok" class="small primary">${esc(t("crop_ok"))}</button></div>
       <div class="hint pic-say" id="crop-say" role="status"></div>`;
   }
-  return `<div class="monitor-bar pic-bar" id="pic-bar"><button id="pic-adjust" class="small">${esc(t("pic_adjust"))}</button><button id="pic-crop" class="small">${esc(t("pic_crop"))}</button>${overAddHtml()}</div>`;
+  return `<div class="monitor-bar pic-bar" id="pic-bar">${angleNo(picScope(ti)) != null ? `<span class="shrink hint" id="pic-angle-now">${esc(t("angle_n", { n: angleNo(picScope(ti)) + 2 }))}</span>` : ""}<button id="pic-adjust" class="small">${esc(t("pic_adjust"))}</button><button id="pic-crop" class="small">${esc(t("pic_crop"))}</button>${overAddHtml()}</div>`;
 }
 function bindPicBar(m, ti) {
   if (!$("#pic-bar")) return;
@@ -10410,7 +10490,7 @@ function cropPicture() {
 const cropEnd = () => { S.crop = null; renderMain(); renderInspector(); };
 function bindCrop(m, ti) {
   const s = S.crop, viewer = m.querySelector(".viewer"), l = { ...lookOf(ti, s.clip), crop: null };
-  const clip = s.clip == null ? null : ti.clips[s.clip], path = clip ? clip.source : soundOnly(ti.source || "") ? ti.picture : ti.source || ti.clips[clipIndexAt(ti, S.playhead[ti.id] || 0)].source;
+  const clip = s.clip == null || !ti.clips ? null : ti.clips[s.clip], path = clip ? clip.source : angleFile(ti, s.clip) ? angleFile(ti, s.clip) : soundOnly(ti.source || "") ? ti.picture : ti.source || ti.clips[clipIndexAt(ti, S.playhead[ti.id] || 0)].source;
   const info = S.probes[path];
   if (!info) { probe(path).then(() => S.crop === s && renderMain()); return; }
   // (the clip it is for is the one in front, wherever the playhead is put meanwhile)
@@ -10512,7 +10592,7 @@ function pictureKeys(e) {
 
 // -- the dropper: a click on something that should be white sets warmth and tint
 function dropper(ti) {
-  const viewer = $("#main .viewer"), time = S.playhead[ti.id] || 0, at = pictureAt(ti, time), clip = picScope(ti);
+  const viewer = $("#main .viewer"), time = S.playhead[ti.id] || 0, clip = picScope(ti), at = pictureAt(ti, time, clip);
   if (!at) return;
   viewer.insertAdjacentHTML("beforeend", `<div class="drop-layer" id="drop-layer"><span>${esc(t("drop_hint"))}</span></div>`);
   const im = new Image();
@@ -10548,6 +10628,8 @@ function picLookHtml(ti) {
   return `<h3 id="ti-look">${esc(t("pic_head"))}</h3><div data-nobind id="look-panel">
     ${ti.clips ? `<div class="field"><span>${esc(t("pic_scope"))}</span><label><input type="radio" name="pic-scope" value="title" ${i == null ? "checked" : ""}> ${esc(t("pic_scope_title"))}</label>
       <label><input type="radio" name="pic-scope" value="clip" ${i == null ? "" : "checked"}> ${esc(t("pic_scope_clip", { n: (k ?? 0) + 1, f: (ti.clips[k ?? 0]?.source || "").replace(/^.*\//, "") }))}</label></div>` : ""}
+    ${!ti.clips && ti.angles?.length ? `<label class="field"><span>${esc(t("pic_scope"))}</span><select id="pic-angle"><option value="">${esc(t("pic_all_angles"))}</option>${
+      [ti.source, ...ti.angles].map((a, j) => `<option value="${j - 1}" ${i === `a${j - 1}` ? "selected" : ""}>${esc(t("pic_angle_only", { n: j + 1, f: String(a).replace(/^.*\//, "") }))}</option>`).join("")}</select></label>` : ""}
     ${LOOK_ROWS.map(([key, a, b, na, nb]) => `<div class="field look-row"><span>${esc(t("look_" + key))}</span><div class="look-line"><input type="range" data-look-range="${key}" min="${a}" max="${b}" value="${pc(l[key])}" aria-label="${esc(t("look_" + key))}">
       <input type="number" data-look-num="${key}" min="${na}" max="${nb}" value="${pc(l[key])}" aria-label="${esc(t("look_" + key))} %"></div>${["warmth", "tint"].includes(key) ? `<div class="look-ends hint"><span>${esc(t("look_" + key + "_ends").split("|")[0])}</span><span>${esc(t("look_" + key + "_ends").split("|")[1])}</span></div>` : ""}</div>`).join("")}
     ${Math.abs(l.warmth) > 1 || Math.abs(l.tint) > 1 ? `<div class="hint">${esc(t("look_strong"))}</div>` : ""}
@@ -10563,7 +10645,7 @@ function bindPicLook(el, ti) {
   const clip = picScope(ti), now = lookOf(ti, clip), img = $("#frame"), time = S.playhead[ti.id] || 0;
   // while a slider moves: the picture without its colours, with the filter over it
   const live = (l) => {
-    const at = pictureAt(ti, S.playhead[ti.id] || 0);
+    const at = pictureAt(ti, S.playhead[ti.id] || 0, clip);
     if (!at || !img?.isConnected || S.crop) return;
     if (S.lookLive?.id !== ti.id || S.lookLive.plain) S.lookLive = { id: ti.id };
     S.lookLive.look = l;
@@ -10585,6 +10667,8 @@ function bindPicLook(el, ti) {
     n.onchange = () => save({ ...now, [key]: n.value === "" ? LOOK_NONE[key] : val(n) });
   }
   box.querySelectorAll("[name=pic-scope]").forEach((x) => (x.onchange = () => { S.picClip = x.value === "clip" ? ti.id : null; renderInspector(); renderMain(); }));
+  const angle = box.querySelector("#pic-angle");
+  if (angle) angle.onchange = () => { S.picAngle = angle.value === "" ? null : { id: ti.id, k: Number(angle.value) }; renderMain(); renderInspector(); $("#pic-angle")?.focus({ preventScroll: true }); };
   box.querySelectorAll("[data-look-do]").forEach((b) => (b.onclick = () => {
     const k = b.dataset.lookDo, l = { ...now };
     // (seen on the screen: a mirror after a quarter turn is the other one of the recording)
@@ -10592,7 +10676,7 @@ function bindPicLook(el, ti) {
     else { const m = l.turn % 180 ? { fx: "fy", fy: "fx" }[k] : k; l[m] = !l[m]; }
     save(l);
   }));
-  box.querySelector("#look-reset").onclick = () => save(clip == null ? looked({}) : looked({}));
+  box.querySelector("#look-reset").onclick = () => save(looked({}));
   box.querySelector("#look-crop").onclick = () => runCommand("crop_picture", "button");
   box.querySelector("#look-white").onclick = () => { S.drop = S.drop === ti.id ? null : ti.id; S.crop = null; renderMain(); renderInspector(); };
   box.querySelector("#look-others").onclick = () => lookToOthers(ti, clip);
@@ -10612,7 +10696,7 @@ function bindPicLook(el, ti) {
 function titlesPicker(ti, head, parts, use, keep = false) {
   const others = P().titles.filter((x) => x.id !== ti.id && canPicture(x));
   const shape = (x) => { const i = S.probes[x.source || x.clips?.[0]?.source]; return i?.width ? (i.width * sarOf(i)) / i.height : null; }, own = shape(ti);
-  openModal(`<h2>${esc(head)}</h2>${parts.length ? `<div class="field"><span>${esc(t("others_what"))}</span>${parts.map(([k, on]) => `<label><input type="checkbox" data-part="${k}" ${on ? "checked" : ""}> ${esc(t("part_" + k))}</label>`).join("")}</div>` : ""}
+  openModal(`<h2>${esc(head)}</h2>${parts.length ? `<div class="field"><span>${esc(t("others_what"))}</span><div class="others-what">${parts.map(([k, on]) => `<label><input type="checkbox" data-part="${k}" ${on ? "checked" : ""}> ${esc(t("part_" + k))}</label>`).join("")}</div></div>` : ""}
     <div class="field"><span>${esc(t("others_which"))}</span><label><input type="checkbox" id="others-all"> ${esc(t("others_all"))}</label></div>
     <div class="others-list">${others.map((x) => { const s = shape(x);
       return `<label><input type="checkbox" data-other="${esc(x.id)}"> ${esc(x.name || x.id)}${own && s && Math.abs(s / own - 1) > 0.02 ? ` <span class="muted" data-shape hidden>${esc(t("others_shape"))}</span>` : ""}${x.transcode === false && !keep ? ` <span class="muted">${esc(t("others_copied"))}</span>` : ""}</label>`; }).join("")}</div>
@@ -10628,7 +10712,7 @@ function titlesPicker(ti, head, parts, use, keep = false) {
   $("#others-use").onclick = () => {
     const ids = boxes.filter((b) => b.checked).map((b) => b.dataset.other), what = Object.fromEntries(parts.map(([k]) => [k, part(k)]));
     closeModal();
-    commit((p) => { for (const x of p.titles) if (ids.includes(x.id)) { if (!keep) delete x.transcode; use(x, what); } });
+    commit((p) => { for (const x of p.titles) if (ids.includes(x.id)) { if (!keep) toEncode(x); use(x, what); } });
     sayNote(t("others_done", { n: ids.length }), true);
   };
 }
@@ -10640,8 +10724,8 @@ function lookToOthers(ti, clip) {
     if (what.crop) to.crop = l.crop;
     if (what.turn) Object.assign(to, { turn: l.turn, fx: l.fx, fy: l.fy });
     writeLook(x, to);
-    // (a title of clips: what a clip said of its own gives way)
-    for (const c of x.clips || []) {
+    // (what a clip or an angle said of its own gives way)
+    for (const c of [...(x.clips || []), ...(x.angle_looks || [])]) {
       const own = looked(c, to);
       if (what.colour) for (const k of LOOK_KEYS) own[k] = to[k];
       if (what.crop) own.crop = to.crop;
@@ -10652,18 +10736,19 @@ function lookToOthers(ti, clip) {
 }
 
 // -- playing: the recording as the disc places it, with its colours by the filter
-function picturePlays(ti, video, time) {
+function picturePlays(ti, video, time, scope = null) {
   const box = video.parentElement;
   if (!box?.classList.contains("play-box")) return;
-  const at = framed(ti) ? pictureAt(ti, time) : null, key = at ? `${at.clip}|${JSON.stringify(P().titles.find((x) => x.id === ti.id))}` : "";
+  // (the Monitor plays angle 1)
+  const at = framed(ti) || scope ? pictureAt(ti, time, scope) : null, key = at ? `${at.clip}|${JSON.stringify(P().titles.find((x) => x.id === ti.id))}` : "";
   if (box.dataset.for === key) return;
   const info = at && S.probes[at.path];
   if (at && !info) { probe(at.path); return; }
   box.dataset.for = key;
   if (!at || info.error) { box.removeAttribute("style"); video.removeAttribute("style"); return; }
-  const c = at.clip == null ? null : ti.clips[at.clip], fit = (c && isStill(c) && c.fit) || ti.fit, l = lookOf(ti, at.clip), R = pictureBox(ti, info, l, fit);
+  const c = at.clip == null || !ti.clips ? null : ti.clips[at.clip], fit = (c && isStill(c) && c.fit) || ti.fit, l = lookOf(ti, at.clip), R = pictureBox(ti, info, l, fit);
   // (a joined title plays as it was joined: each clip stands in its frame there)
-  const own = at.clip == null ? { x: 0, y: 0, w: 1, h: 1 } : pictureBox(ti, info, looked({}), fit), k = l.crop || { x: 0, y: 0, w: 1, h: 1 };
+  const own = !c ? { x: 0, y: 0, w: 1, h: 1 } : pictureBox(ti, info, looked({}), fit), k = l.crop || { x: 0, y: 0, w: 1, h: 1 };
   const part = { x: own.x + own.w * k.x, y: own.y + own.h * k.y, w: own.w * k.w, h: own.h * k.h }, turned = l.turn % 180;
   Object.assign(box.style, { inset: "auto", left: R.x * 100 + "%", top: R.y * 100 + "%", width: R.w * 100 + "%", height: R.h * 100 + "%" });
   Object.assign(video.style, { position: "absolute", left: "50%", top: "50%", maxWidth: "none", maxHeight: "none", objectFit: "fill", transformOrigin: "0 0",
@@ -10675,7 +10760,11 @@ function picturePlays(ti, video, time) {
 function pictureContext(target) {
   const over = overContext(target);
   if (over) return over;
-  const n = target.closest?.(".tl-clip.clip"), ti = curTitle();
+  const n = target.closest?.(".tl-clip.clip"), ti = curTitle(), lane = target.closest?.(".tl-lane.angle");
+  if (lane && inTitle() && ti?.angles) {
+    const k = [...lane.parentElement.parentElement.querySelectorAll(".tl-lane.angle")].indexOf(lane), to = (fn) => () => { S.picAngle = { id: ti.id, k }; renderMain(); fn(); };
+    return k < 0 ? null : [{ label: t("ctx_angle_adjust"), run: to(adjustPicture) }, { label: t("ctx_angle_crop"), run: to(cropPicture) }];
+  }
   if (!n || !inTitle() || !ti?.clips) return null;
   const i = [...n.parentElement.querySelectorAll(".tl-clip.clip")].indexOf(n);
   const go = (fn) => () => { S.picClip = ti.id; S.titleSeek?.(Number(n.dataset.cstart)); fn(); };
@@ -11089,14 +11178,33 @@ function overContext(target) {
 }
 // the pictures of the moment over a still of the title, as the simulator shows it
 function overStills(ti, time, dur, host) {
-  host.querySelectorAll(".ov-still").forEach((n) => n.remove());
-  for (const o of overs(ti)) {
+  let at = host.querySelector(".play-box") || host.querySelector("img.base, video");
+  overs(ti).forEach((o, i) => {
     const a = overAlpha(o, time, dur);
-    if (!a) continue;
-    const im = document.createElement("img"), e = overDrawn(ti, o);
-    im.className = "ov-still"; im.alt = ""; im.style.opacity = a; host.append(im);
-    e.wait.then(() => { if (!e.src || !e.box) return im.remove(); im.src = e.src; ["left", "top", "width", "height"].forEach((k, j) => (im.style[k] = e.box[j] * 100 + "%")); });
-  }
+    let im = host.querySelector(`.ov-still[data-still="${i}"]`);
+    if (!a) return im?.remove();
+    if (!im) {
+      const e = overDrawn(ti, o);
+      im = document.createElement("img"); im.className = "ov-still"; im.dataset.still = i; im.alt = "";
+      // (over the picture and under the title's buttons, which the player draws)
+      if (at) at.after(im); else host.prepend(im);
+      const n = im;
+      e.wait.then(() => { if (!e.src || !e.box) { n.hidden = true; return; } n.src = e.src; ["left", "top", "width", "height"].forEach((k, j) => (n.style[k] = e.box[j] * 100 + "%")); });
+    }
+    im.style.opacity = a; at = im;
+  });
+}
+// the simulator plays a changed title as the Monitor does: its video as the disc has it, texts and pictures in their time
+function simPicture(ti, video, angle, dur, host) {
+  if (!canPicture(ti)) return;
+  const box = document.createElement("div"); box.className = "play-box";
+  video.replaceWith(box); box.append(video);
+  const go = () => {
+    if (!video.isConnected) return;
+    picturePlays(ti, video, video.currentTime, angle > 1 ? `a${angle - 2}` : null); overStills(ti, video.currentTime, dur, host);
+    if (!video.paused && !video.ended) requestAnimationFrame(go);
+  };
+  video.addEventListener("playing", go); video.addEventListener("seeked", go);
 }
 
 // ---------------------------------------------------------------- 2.0: sound
@@ -11110,6 +11218,103 @@ function overStills(ti, time, dur, host) {
 // ---------------------------------------------------------------- 2.0: reopen
 
 // ---------------------------------------------------------------- 2.0: encode
+
+// a long Blu-ray that uses the whole disc (disc.bluray.fit; DECISIONS §501): the Build panel's line, from the plan that
+// came with the titles' status (S.encPlan)
+function fitLineHtml() {
+  const plan = S.encPlan, b = P().disc.bluray || {};
+  if (!is2() || P().disc.format !== "bluray" || buildFormat() !== "bluray" || !plan || !(plan.video_bps < 40e6)) return "";
+  if (b.fit !== "disc") return `<p class="hint" id="fit-line">${esc(t("fit_offer"))} <button class="small" id="fit-use">${esc(t("fit_use"))}</button></p>`;
+  return `<p class="hint" id="fit-line">${esc(t(S.buildFast ? "fit_fast" : "fit_long"))}</p>`;
+}
+function fitLineDraw() {
+  const box = $("#fit-box");
+  if (!box) return;
+  box.innerHTML = fitLineHtml();
+  if ($("#fit-use")) $("#fit-use").onclick = () => setFit(true);
+}
+// (a new Blu-ray project uses the whole disc)
+const newFit = () => (is2() ? { bluray_fit: "disc" } : {});
+function setFit(on) {
+  commit((p) => {
+    const b = { ...(p.disc.bluray || {}) };
+    if (on) b.fit = "disc"; else delete b.fit;
+    if (Object.keys(b).length) p.disc.bluray = b; else delete p.disc.bluray;
+  });
+}
+// Disc settings: the switch
+const fitFieldHtml = (d) => !is2() ? "" : `<label class="field"><span></span><label><input type="checkbox" id="bd-fit" data-nobind ${d.bluray?.fit === "disc" ? "checked" : ""}> ${esc(t("bd_fit"))}</label><div class="hint">${esc(t("bd_fit_hint"))}</div></label>`;
+// a job's second pass (its step without a title says how much there is to save)
+const fitStepText = (s) => { const x = /([\d.]+) GB made to fit ([\d.]+)/.exec(s.message || ""); return x ? t("fit_second", { a: x[1], b: x[2] }) : s.message; };
+
+// A video that is right for the disc goes on as it is (`transcode: "auto"`; DECISIONS §502). A new title of one video is
+// left to it; a file known to be of neither kind of disc keeps the key away, and the project one that 1.6 opens.
+function autoCopy(x) {
+  const codec = S.probes[x.source]?.codec;
+  if (is2() && x.transcode === undefined && !mediaOf("audio").includes(x.source) && (!codec || ["h264", "mpeg2video"].includes(codec))) x.transcode = "auto";
+}
+const encodable = (ti) => !!ti.source && !ti.clips && !ti.slideshow && !mediaOf("audio").includes(ti.source);
+const encValue = (ti) => (ti.transcode === "auto" || ti.transcode === false ? String(ti.transcode) : "true");
+function encSet(x, v) {
+  if (v === "true") delete x.transcode; else x.transcode = v === "auto" ? "auto" : false;
+  if (v === "false") { delete x.scan; delete x.video_bitrate; }
+}
+// (the list of titles: one that goes on as it is; undefined: as before)
+const encSaid = (ti) => (is2() && (ti.transcode === false || (ti.transcode === "auto" && S.encPlan?.auto?.[ti.id]?.copy))
+  ? `<span ${seen("encoding", "enc_goto", `data-id="${esc(ti.id)}"`)}>${esc(t("enc_status"))}</span>` : undefined);
+const encFieldHtml = (ti, id) => (!encodable(ti) ? "" : `<div class="field"><span>${esc(t("enc_how"))}</span><div class="row" data-nobind>
+    ${selectHtml("transcode", ["auto", "true", "false"].map((v) => [v, t("enc_" + v)]), encValue(ti), `id="${id}" aria-label="${esc(t("enc_how"))}" aria-describedby="${id}-said"`)}
+    <button class="small shrink" id="${id}-others">${esc(t("enc_others"))}</button></div>
+    <div class="hint" id="${id}-said" role="status"></div>
+    <div class="hint">${esc(t("enc_hint"))}${isBD() ? ` <a href="#bd-copy" data-copy-how>${esc(t("copy_how"))}</a>` : ""}</div></div>`);
+const encWhy = (r) => (r.why === "video" ? r.said.map((x) => (LANG === "ja" ? saidBy(SAID_COPY, x) ?? x : x)).join(LANG === "ja" ? "、" : "; ") : t("au_" + r.why));
+async function encSay(box, ti) {
+  const key = JSON.stringify(["2", S.dir, S.media.find((m) => m.path === ti.source) || null, { ...ti, name: "", chapters: 0 }, P().disc]);
+  let r = COPY_SAID.get(key);
+  if (r === undefined) {
+    box.textContent = t("copy_asking");
+    try { r = (await api("/api/copy_check", { method: "POST", body: { project: P(), title: ti.id, auto: true } })).check; COPY_SAID.set(key, r); } catch (e) { r = false; }
+  }
+  // (the file alone could: whether there is room with the other titles, the plan knows)
+  const plan = ti.transcode === "auto" && S.encPlan?.auto?.[ti.id];
+  if (r?.copy && plan && ["room", "sound", "captions"].includes(plan.why)) r = plan;
+  if (!box.isConnected) return;
+  // (1080i's headers are written anew when the person says so: it can go on)
+  const copy = r && (r.copy || (ti.transcode !== "auto" && r.why === "headers")), n = ((r && r.bps) / 1e6).toFixed(1);
+  box.classList.toggle("warn", !!r && !copy && ti.transcode === false);
+  box.textContent = r === false ? t("copy_unknown") : !r ? "" : copy ? t({ auto: "enc_copy", true: "copy_can", false: "copy_will" }[encValue(ti)], { n })
+    : ti.transcode === false && !isBD() ? t("enc_cannot", { why: encWhy(r) }) : encValue(ti) === "auto" ? t("enc_not", { why: encWhy(r) })
+    : r.why === "video" ? t("copy_cannot", { why: encWhy(r) }) : "";
+}
+function encFieldBind(root, id, ti, again) {
+  const sel = root.querySelector("#" + id), box = root.querySelector(`#${id}-said`);
+  if (!sel) return;
+  root.querySelectorAll("[data-copy-how]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); openHelp("bd-copy"); }));
+  encSay(box, ti);
+  if (changedPicture(ti)) { const o = sel.querySelector('[value="false"]'); o.disabled = true; o.title = t("why_copy_changed"); }
+  sel.onchange = () => { commit((p) => encSet(p.titles.find((x) => x.id === ti.id), sel.value)); if (again) again(); };
+  root.querySelector(`#${id}-others`).onclick = () => encOthers(ti);
+}
+// the choice given to other titles, in one step
+function encOthers(ti) {
+  const others = P().titles.filter((x) => x.id !== ti.id && encodable(x)), v = encValue(ti);
+  openModal(`<h2>${esc(t("enc_how"))}: ${esc(t("enc_" + v))}</h2>
+    ${others.length ? `<div class="field"><span>${esc(t("enc_others_which"))}</span><div>${others.map((x) => `<label style="display:block"><input type="checkbox" data-other="${esc(x.id)}" checked> ${esc(x.name || x.id)}</label>`).join("")}</div></div>`
+    : `<p>${esc(t("enc_others_none"))}</p>`}
+    <div class="dlg-buttons"><span class="spacer"></span><button id="enc-use" class="primary">${others.length ? esc(t("enc_others_use")) : "OK"}</button></div>`);
+  $("#enc-use").onclick = () => {
+    const ids = [...document.querySelectorAll("#modal-body [data-other]:checked")].map((b) => b.dataset.other);
+    closeModal();
+    if (!ids.length) return;
+    commit((p) => { for (const x of p.titles) if (ids.includes(x.id)) encSet(x, v); });
+    sayNote(t("enc_others_done", { n: ids.length }), true);
+  };
+}
+// (the plan came: what Properties say of the title open, with the room known)
+function encDraw() {
+  const ti = S.sel.view === "title" && curTitle(), box = $("#ti-enc-said");
+  if (ti && box) encSay(box, ti);
+}
 
 // ---------------------------------------------------------------- 2.0: uhd
 // The project is a 4K Blu-ray, or the Build panel is about to make one of it
@@ -12185,7 +12390,7 @@ function projectSwitched(r) {
   clearTimeout(S.saveTimer); S.saveTimer = null;     // (nothing of the project left behind is saved into this one)
   applyState(r);
   S.saveState = "saved"; S.saveProblem = null;
-  S.undo = []; S.redo = []; S.probes = {}; S.preview = null; S.encStatus = null; S.job = null; S.jobEvents = [];
+  S.undo = []; S.redo = []; S.probes = {}; S.preview = null; S.encStatus = null; S.encPlan = null; S.job = null; S.jobEvents = [];
   S.buildFormat = null;      // (Build starts on the project's authoring mode)
   S.element = null; S.sels = []; S.clip = null; S.clipItem = null; S.psdWatch = null; S.routing = {};
   // (previews and places that belong to the project left behind)
@@ -12636,7 +12841,7 @@ function titleFieldsBox(which) {
   const scan = copy ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`;
   const body = which === "interpret_footage"
     ? `<label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>${scan}`
-    : `${ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("tf-copy")}</label>`}
+    : `${ti.clips ? "" : is2() ? encFieldHtml(ti, "tf-enc") : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("tf-copy")}</label>`}
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
       <label class="field"><span>${t("web_quality_title")}</span><input type="number" id="tf-webq" min="1" max="51" step="1" style="width:90px" value="${ti.web_quality ?? ""}" placeholder="${P().disc.web?.quality ?? 21}"><div class="hint">${esc(t("web_quality_title_hint"))}</div></label>
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [...(dA.codec ? [["__none__", t("disc_audio_codec_own", { c: dA.codec === "lpcm" ? "LPCM" : "AC-3" })]] : []), ["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], own.codec || (dA.codec ? "__none__" : "ac3"))}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
@@ -12664,6 +12869,7 @@ function titleFieldsBox(which) {
   });
   const cp = $("#tf-copy");
   copySaid(root, "tf-copy", ti);
+  encFieldBind(root, "tf-enc", ti, () => titleFieldsBox(which));
   if (cp) cp.onchange = () => { commit((p) => { const x = find(p); if (cp.checked) { x.transcode = false; delete x.scan; delete x.video_bitrate; } else delete x.transcode; }); titleFieldsBox(which); };
   root.querySelector("[data-k='audio.codec']")?.addEventListener("change", () => setTimeout(() => titleFieldsBox(which), 0));
   $("#tf-ok").onclick = closeModal;
@@ -13920,6 +14126,7 @@ const GUIDE = [
   // 2.0 check
   // 2.0 reopen
   // 2.0 encode
+  { id: "as_it_is", group: "write", in2: true, go: { need: "recording", at: "#ti-enc", where: ["properties", "prop_title", "enc_how"] } },
   // 2.0 avchd
   { id: "avchd_card_now", group: "write", in2: true, go: { cmd: "build_avchd", at: "#bavchd-motion" } },
   // 2.0 uhd

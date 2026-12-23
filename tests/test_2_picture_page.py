@@ -35,10 +35,13 @@ class Pages(Picture):
 
     def seen(self, page, fx, fy):
         """The colour on the screen at a place of the Monitor's frame."""
+        return self.spot(page, ".viewer", fx, fy)
+
+    def spot(self, page, where, fx, fy):
         import io                                       # (the screenshot is a PNG; ffmpeg reads it)
         import subprocess
         from oncemore import tools
-        r = page.evaluate("(() => { const r = document.querySelector('.viewer').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()")
+        r = page.evaluate("(w) => { const r = document.querySelector(w).getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }", where)
         png = page.screenshot(clip={"x": r[0] + r[2] * fx - 3, "y": r[1] + r[3] * fy - 3, "width": 6, "height": 6})
         raw = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-i", "-", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                              input=io.BytesIO(png).getvalue(), capture_output=True, check=True).stdout
@@ -116,10 +119,10 @@ class Panel(Pages):
             self.assertEqual(page.evaluate("[JSON.stringify(P()), S.undo.length]"), before)
             page.click('[data-look-do="right"]')
             page.click("#pic-encode")
-            self.assertEqual(page.evaluate("P().titles[1]"), {"id": "t2", "name": "Second", "source": "media/card.mp4", "rotate": 90})
+            self.assertEqual(page.evaluate("P().titles[1]"), {"id": "t2", "name": "Second", "source": "media/card.mp4", "transcode": "auto", "rotate": 90})
             page.click('[data-look-do="right"]')
             self.assertTrue(page.evaluate("document.querySelector('#modal').hidden"))
-            self.assertTrue(page.evaluate("document.querySelector('#ti-copy').disabled"))       # (not back to a copy while it is changed)
+            self.assertTrue(page.evaluate("document.querySelector('#ti-enc [value=false]').disabled"))       # (not back to a copy while it is changed)
             page.evaluate("runCommand('undo'); runCommand('undo')")
             self.assertEqual(page.evaluate("JSON.stringify(P())"), before[0])
 
@@ -134,7 +137,7 @@ class Panel(Pages):
             undo = page.evaluate("S.undo.length")
             page.click("#others-use")
             got = page.evaluate("P().titles.slice(1)")
-            self.assertEqual(got, [{"id": "t2", "name": "Second", "source": "media/card.mp4", "adjust": {"brightness": .1}},
+            self.assertEqual(got, [{"id": "t2", "name": "Second", "source": "media/card.mp4", "transcode": "auto", "adjust": {"brightness": .1}},
                                    {"id": "t3", "source": "media/card.mp4", "adjust": {"brightness": .1, "crop": {"x": 0, "y": 0, "w": .5, "h": .5}}}])
             self.assertEqual(page.evaluate("S.undo.length"), undo + 1)
 

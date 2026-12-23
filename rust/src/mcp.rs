@@ -53,6 +53,17 @@ buttons whose action is title:<id>, menu:<id>, chapter:<id>:<n>, playall ...)
 A project needs at least one title to be valid: add the first title (and its
 menu) in one write. Invalid projects are never written; the issues come back.";
 
+/// (2.0, §492)
+const PICTURE_2: &str = "
+A title's own picture and what stands over it are keys of the title: rotate (90, 180, 270), flip, adjust
+({brightness, warmth, tint: 0 leaves it; contrast, saturation: 1 leaves it; crop: {x, y, w, h} in fractions}) and overlays, for example
+{\"overlays\": [{\"text\": \"Summer\", \"x\": 90, \"y\": 370, \"size\": 36, \"start\": 2, \"end\": 7, \"fade_in\": 0.5},
+{\"file\": \"media/logo.png\", \"x\": 600, \"y\": 40, \"w\": 80}]}. The title is encoded for them.";
+
+fn instructions() -> String {
+    if crate::contract::as_1_6() { INSTRUCTIONS.to_string() } else { format!("{INSTRUCTIONS}{PICTURE_2}") }
+}
+
 /// What the tools need that is not ported yet: nothing (DECISIONS §437).
 pub const NOT_PORTED_TOOLS: [(&str, &str); 0] = [];
 
@@ -593,7 +604,7 @@ impl<'a> Server<'a> {
         match name {
             "project_format" => {
                 let schema = json::parse(SCHEMA)?;
-                Ok(obj(vec![("schema", schema), ("notes", s(INSTRUCTIONS))]))
+                Ok(obj(vec![("schema", schema), ("notes", s(&instructions()))]))
             }
             "create_project" => {
                 let d = self.path(&get("folder"), "folder")?;
@@ -1008,7 +1019,7 @@ impl<'a> Server<'a> {
                 ("protocolVersion", Json::Str(v)),
                 ("capabilities", capabilities()),
                 ("serverInfo", server_info()),
-                ("instructions", s(INSTRUCTIONS)),
+                ("instructions", s(&instructions())),
             ]));
         }
         let meta = match params.get("_meta") {
@@ -1037,7 +1048,7 @@ impl<'a> Server<'a> {
             Some("server/discover") => obj(vec![
                 ("supportedVersions", supported()),
                 ("capabilities", capabilities()),
-                ("instructions", s(INSTRUCTIONS)),
+                ("instructions", s(&instructions())),
             ]),
             Some("tools/list") => obj(vec![("tools", Json::Arr(self.tools.iter().map(|(_, t)| t.clone()).collect()))]),
             Some("tools/call") => self.call(params)?,

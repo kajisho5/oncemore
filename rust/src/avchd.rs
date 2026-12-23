@@ -50,6 +50,12 @@ pub fn progressive_cap(t: &Title) -> i64 {
     (PROGRESSIVE_BPS as f64 * MARGIN - t.audio_bps().f()) as i64
 }
 
+/// The rate of the picture of a file that may go on as it is as one of those: its picture, its sound and a twentieth
+/// for the stream around them
+pub fn progressive_copy(t: &Title) -> f64 {
+    PROGRESSIVE_BPS as f64 / 1.05 - t.audio_bps().f()
+}
+
 /// The most any title's picture may take: what the disc is planned with
 pub fn most(p: &Project) -> Result<Json> {
     let usual = video_cap(p)?;

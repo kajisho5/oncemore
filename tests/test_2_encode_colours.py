@@ -195,6 +195,8 @@ class Colours(Case):
         "web.rs": {"join_parts": "it joins what oncemore has encoded, which names its colours"},
         "work.rs": {"scale_png": DRAWN, "video": DRAWN},
         "gui/run.rs": {"sim_drawn": DRAWN},
+        "titleoverlay.rs": {"drawing": DRAWN, "graph": DRAWN},
+        "testdisc.rs": {"init": "it draws its videos itself"},
     }
 
     def test_every_video_chain_knows_colours(self):

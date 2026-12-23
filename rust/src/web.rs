@@ -742,6 +742,7 @@ fn build_stage(
             rep.step("encode", &format!("Encoding angle {k} of title '{}' for the web", t.id), Some(&t.id));
             let mut et2 = et.clone();
             et2.source = path.clone();
+            et2.look = t.angle_look(i);
             let ainfo = with(&probe_or(e, &probes, &path)?, vec![("duration", duration.clone())]);
             encode_title(e, &et2, t.aspect.as_deref(), &t.web_quality, &ainfo, &wd, &join(out_dir, &name), &work, fast, &probes, None)?;
             angles.push(s(&name));

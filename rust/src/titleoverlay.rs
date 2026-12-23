@@ -121,7 +121,7 @@ fn plain_disc(name: &str, w: i64, h: i64) -> Disc {
         bluray_target: Json::Null, bluray_video: Json::Null, bluray_quality: Json::Null, bluray_hardware: false,
         bluray_end_black: Json::Null, web_height: Json::Null, web_quality: Json::Null, web_audio_bitrate: Json::Null,
         subtitles_off: false, format: Json::str("dvd"), layer_break: None, thumbnail_offset: 0.0, output_folder: Json::Null,
-        burn_speed: Json::Null, hd: Some((w, h, 1.0, 1.0)), avchd_video: "usual".into(), uhd: None,
+        burn_speed: Json::Null, hd: Some((w, h, 1.0, 1.0)), bluray_fit: false, avchd_video: "usual".into(), uhd: None,
     }
 }
 
@@ -187,18 +187,6 @@ pub fn notes(t: &crate::model::Title, length: &Json) -> Vec<(String, Json)> {
 /// The sentence for one that is never shown
 pub fn outside_time(at: &str) -> String {
     format!("{at}: it is outside the part of the title that plays, so it is not shown")
-}
-
-/// The files a title's overlays need: pictures and fonts (to copy them with
-/// a title, or to say that one is missing).
-pub fn files(t: &crate::model::Title) -> Vec<String> {
-    t.overlays
-        .iter()
-        .filter_map(|o| match &o.what {
-            What::Text(x) => x.style.font.clone(),
-            What::Picture(p) => p.file.clone(),
-        })
-        .collect()
 }
 
 /// The font a text is drawn with: its own, else the disc's, else one of this

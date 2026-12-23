@@ -27,6 +27,7 @@ pub mod picture;
 // check
 // reopen
 // encode
+pub mod encode;
 // avchd
 // uhd
 pub mod uhd;

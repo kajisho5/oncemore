@@ -26,11 +26,11 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
       28 Mbit/s for the whole stream, on a card, a USB stick or a disc. A choice of its own, never the default,
       and it says that only a player made for AVCHD 2.0 shows it: a Blu-ray's own 1080 formats end at 59.94i
       and 23.976p. No player here to try it on, so it is called experimental until somebody has
-- [ ] A long Blu-ray uses the whole disc: `bluray.plan` caps the *peak* at the average that fits, and the
+- [x] (§501) A long Blu-ray uses the whole disc: `bluray.plan` caps the *peak* at the average that fits, and the
       quality is constant, so a show of 3.5 hours filled 15.6 of 25 GB with its busiest scenes held at about
       13 Mbit/s. Two passes at that average, with the format's own peak, give those scenes the room.
 - [x] A 29.97p (and 25p) H.264 picture on a Blu-ray without encoding it again (1.6.31, §478)
-- [ ] **The colours of an HD video that does not say which it has.** ffmpeg takes a picture without colour tags for
+- [x] (§500) **The colours of an HD video that does not say which it has.** ffmpeg takes a picture without colour tags for
       BT.601 whatever its size, and every player takes one of 1280 or more pixels a line, or over 576 lines, for
       BT.709. Measured on four patches (2026-12-22; ffmpeg 6.1, 9.0.2 and 9.1): up to 12 of 256 steps off on a
       Blu-ray, 9 on a DVD; 0 to 3 with the tag, SD 0 to 1. To do: the probe says so (`color_space` absent, a YUV
@@ -38,7 +38,7 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
       reads a video without it: a menu's background video, chapter pictures, a frame saved as a file, the app's
       frames and previews, printed covers. The cache key changes only for such a title. A copied title is not
       touched. Tests: the patches on a DVD and on a Blu-ray, with and without tags
-- [ ] The free space asked before a build counts a copied title at its own size, not at the disc's
+- [x] (§499) The free space asked before a build counts a copied title at its own size, not at the disc's
 
 ### Faster, smaller, nothing done twice
 
@@ -85,9 +85,9 @@ READMEs, the manual in ten languages, and a DECISIONS entry.
       what was pressed and what came, and a fault stops the burn unless the person says go on
 - [x] * **4K discs, with menus** (below, §504). Called experimental until somebody has seen one play on a player
 - [x] **1080 at 59.94p**, as AVCHD 2.0 (above)
-- [ ] **The title's own picture**: crop, black bars taken off, a quarter turn and a mirror, brightness, contrast and
+- [x] **The title's own picture** (§492): crop, black bars taken off, a quarter turn and a mirror, brightness, contrast and
       saturation, seen in the preview as on the disc. Now only pictures on a menu have them (`adjust`)
-- [ ] **Text and pictures over a title**: place, size, opacity, from when to when, moved with the mouse on the picture
+- [x] **Text and pictures over a title** (§492): place, size, opacity, from when to when, moved with the mouse on the picture
 - [ ] **Sound**: music under a title that steps back where somebody speaks, a voice recorded over it, fades, less noise
 - [ ] **Discs opened again**: titles and chapters read back from a Blu-ray folder or image as from a DVD, without a second
       encode where the format allows it (discs without copy protection only), and a disc folder made elsewhere

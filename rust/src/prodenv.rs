@@ -143,6 +143,9 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
         if let Some(k) = id.rfind("-angle") {
             if let Some(t) = p.title(&id[..k]) {
                 let mut v = t.clone();
+                if let Some(n) = id[k + 6..].parse::<usize>().ok().filter(|n| *n > 1) {
+                    v.look = t.angle_look(n - 2);
+                }
                 v.id = id.to_string();
                 v.source = source.as_str().map(str::to_string);
                 return Ok(v);
@@ -477,8 +480,9 @@ impl Env for ProdEnv<'_, '_> {
         // (the encoding modules' own text, as build._code_signature: here
         // the Rust modules', so the two never share a cache entry)
         let mut h = crate::sha256::Sha256::new();
-        for text in [include_str!("encode.rs"), include_str!("menu.rs"), include_str!("lpcmfix.rs"), include_str!("bluray.rs"), include_str!("uhd.rs"),
-                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"), include_str!("pipe.rs"), include_str!("look.rs"), include_str!("titleoverlay.rs"), include_str!("bdkind.rs")] {
+        for text in [include_str!("encode.rs"), include_str!("menu.rs"), include_str!("lpcmfix.rs"), include_str!("bluray.rs"),
+                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"), include_str!("pipe.rs"),
+                     include_str!("bdfit.rs"), include_str!("uhd.rs"), include_str!("bdkind.rs"), include_str!("look.rs"), include_str!("titleoverlay.rs")] {
             h.update(text.as_bytes());
         }
         h.hex()[..16].to_string()
@@ -857,7 +861,8 @@ impl ProdEnv<'_, '_> {
                 let t = self.state_title(arg(a, "title"))?;
                 // (the plan's peak once there is one; inspect asks with the most)
                 let most = match &self.plan {
-                    Some(pl) => pl.get("max_bps").clone(),
+                    // (a title's own, where the whole disc is used: §501)
+                    Some(pl) => pl.d.get("title_peak").unwrap_or(pl.get("max_bps")).clone(),
                     None => Json::Int(if t.uhd.is_some() { crate::bdkind::known("2160").max_bps } else { bluray::MAX_VIDEO_BPS }),
                 };
                 bluray::title_max_bps(&t, &most)
@@ -915,7 +920,18 @@ impl ProdEnv<'_, '_> {
                 let mut said = vec![];
                 let drawn = self.drawn_in();
                 let rep = &mut *self.rep;
-                let mut prog = |f: f64| rep.progress(now(), &s("encode"), f, &s(&item), &Json::Null);
+                let log = str_of("log");
+                let mut wrote = crate::bdfit::Wrote::default();
+                let first = arg(a, "pass") == &Json::Int(1);
+                let (step, pass) = match arg(a, "pass") {
+                    Json::Int(1) => ("encode", crate::bdfit::Pass::First {
+                        log: log.unwrap_or_default(), limit: arg(a, "limit").f() as i64, wrote: &mut wrote }),
+                    // (the hardware encoder is told its rate in its only pass too)
+                    Json::Int(n) => (if *n == 2 { "fit" } else { "encode" },
+                                     crate::bdfit::Pass::Second { log, rate: arg(a, "rate").f() as i64 }),
+                    _ => ("encode", crate::bdfit::Pass::One),
+                };
+                let mut prog = |f: f64| rep.progress(now(), &s(step), f, &s(&item), &Json::Null);
                 let o = bluray::TitleOpts {
                     fast: arg(a, "fast").truthy(),
                     probes: Some(probes),
@@ -924,6 +940,7 @@ impl ProdEnv<'_, '_> {
                     frames: match arg(a, "frames") { Json::Int(i) => Some(*i), _ => None },
                     on_progress: Some(&mut prog),
                     warn: Some(&mut said),
+                    pass,
                 };
                 let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
                 e.drawn = drawn;
@@ -932,6 +949,9 @@ impl ProdEnv<'_, '_> {
                 said.append(&mut e.outside);
                 for m in &said {
                     self.rep.warn(&s(m));
+                }
+                if first {
+                    return Ok(Json::Obj(vec![("bytes".into(), Json::Int(wrote.bytes)), ("over".into(), Json::Bool(wrote.over))]));
                 }
                 Ok(Json::Str(r))
             }

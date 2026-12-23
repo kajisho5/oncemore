@@ -85,6 +85,19 @@ class Over(Pages):
             page.wait_for_function("() => Math.abs(P().titles[0].overlays[0].fade_in - .5) < .11")
             self.assertTrue(page.evaluate("!!document.querySelector('#over-panel') && pieceOver() === P().titles[0].overlays[0]"))
 
+    def test_the_rows_words_choose_the_first(self):
+        s = self.begin()
+        with self.page(s) as page:
+            self.title(page)
+            page.click(".lane-over .ov-words")
+            page.wait_for_selector("#over-panel")
+            self.assertEqual(page.evaluate("[S.piece.title, S.piece.lane, S.piece.i]"), ["t1", "overlays", 0])
+            page.click('.lane-over [data-ov-add="text"]')          # (the button in the row is its own)
+            page.wait_for_function("() => P().titles[0].overlays.length === 2")
+            page.evaluate("select('title', 't2')")
+            page.click('.lane-over .ov-words[data-id="t2"]')
+            self.assertEqual(page.evaluate("[document.activeElement.dataset.ovAdd, (P().titles[1].overlays || []).length]"), ["text", 0])
+
     def test_the_corner_keeps_the_corner_opposite(self):
         s = self.begin()
         with self.page(s) as page:
@@ -106,7 +119,7 @@ class Over(Pages):
             page.click("#ov-others")
             page.click('[data-other="t2"]')
             page.click("#others-use")
-            page.wait_for_function("() => P().titles[1].overlays?.length === 1 && P().titles[1].transcode === undefined")
+            page.wait_for_function("() => P().titles[1].overlays?.length === 1 && P().titles[1].transcode === 'auto'")
             page.keyboard.press("Control+z")
             page.wait_for_function("() => P().titles[1].transcode === false && !P().titles[1].overlays")
             self.title(page, 1)
@@ -115,7 +128,7 @@ class Over(Pages):
             self.assertEqual(page.evaluate("[P().titles[1].overlays ?? null, P().titles[1].transcode]"), [None, False])
             page.click('#pic-bar [data-ov-add="text"]')
             page.click("#pic-encode")
-            page.wait_for_function("() => P().titles[1].overlays?.length === 1 && P().titles[1].transcode === undefined")
+            page.wait_for_function("() => P().titles[1].overlays?.length === 1 && P().titles[1].transcode === 'auto'")
 
     def test_what_a_tv_may_cut_off_is_said(self):
         s = self.begin(x=2)
