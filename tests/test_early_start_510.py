@@ -16,6 +16,7 @@ import tempfile
 import unittest
 
 from tests import test_gui
+from tests.pagekeys import mod
 from tests.test_assistant import until
 
 try:
@@ -406,12 +407,12 @@ class TestEarlyStart(unittest.TestCase):
             self.assertEqual(page.evaluate("mediaChoice()"), shown[1:4])
             rows.nth(0).click()
             self.assertEqual(page.evaluate("mediaChoice()"), shown[:1])
-            page.keyboard.press("Control+a")
+            page.keyboard.press(f"{mod(page)}+a")
             self.assertEqual(page.evaluate("mediaChoice()"), shown)
             self.assertEqual(page.evaluate("String(getSelection())"), "")
             # (nor is the page marked from anywhere else, with no menu open)
             page.locator("#p-timeline").click()
-            page.keyboard.press("Control+a")
+            page.keyboard.press(f"{mod(page)}+a")
             self.assertEqual(page.evaluate("String(getSelection())"), "")
             # what kind of file it is, in the page's language
             rows.nth(shown.index("media/tune.wav")).click()
@@ -440,7 +441,7 @@ class TestEarlyStart(unittest.TestCase):
             self.row(page, "photo.png").click()
             page.keyboard.press("Delete")
             self.when(page, lambda: held)
-            page.keyboard.press("Control+z")
+            page.keyboard.press(f"{mod(page)}+z")
             held[0].continue_()
             page.unroute("**/api/media_remove")
             until(page, "S.redo[0]?.files?.length === 1 && S.undo.length === 1 && S.media.length === 3")
@@ -448,10 +449,10 @@ class TestEarlyStart(unittest.TestCase):
             self.assertEqual((names(), on_disk()), ("film.mp4,photo.png,tune.wav",) * 2)
             self.assertEqual(page.evaluate("S.project.titles.length"), 1)
             # out again with Redo, and several at once with the button beside the words
-            page.keyboard.press("Control+Shift+z")
+            page.keyboard.press(f"{mod(page)}+Shift+z")
             until(page, "S.media.length === 2")
             self.assertEqual(on_disk(), "film.mp4,tune.wav")
-            page.keyboard.press("Control+z")
+            page.keyboard.press(f"{mod(page)}+z")
             until(page, "S.media.length === 3")
             page.locator(".media-item[data-media]").first.click()
             page.locator(".media-item[data-media]").last.click(modifiers=["Shift"])
@@ -462,7 +463,7 @@ class TestEarlyStart(unittest.TestCase):
             until(page, "S.media.length === 3")
             self.assertEqual(on_disk(), "film.mp4,photo.png,tune.wav")
             # the title is the step before
-            page.keyboard.press("Control+z")
+            page.keyboard.press(f"{mod(page)}+z")
             until(page, "!S.project.titles.length")
             self.assertEqual(names(), "film.mp4,photo.png,tune.wav")
             self.done(page)
