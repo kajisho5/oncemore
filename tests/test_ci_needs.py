@@ -223,6 +223,52 @@ class CiNeeds(unittest.TestCase):
             with mock.patch.object(test_part.subprocess, "run", return_value=done), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(bool(test_part._run([name], False, 1, env)), fails, (name, engine))
 
+    def test_the_page_is_tried_in_webkit_on_the_rust_engine(self):
+        """The Mac app shows its page in WebKit and runs on the Rust engine: both together, on a Mac (§506)."""
+        job = ci_needs.ci_jobs(ci_text())["macos-app-rust"]
+        self.assertIn("playwright install webkit", job)
+        self.assertIn("test_part.py --webkit --engine ", job)
+        self.assertIn("== 'pull_request' && '--changed'", job)      # (all of them at night, and when asked)
+        self.assertIn("fetch-depth: 0", job)
+        with tempfile.NamedTemporaryFile() as engine:
+            def listed(*how):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(test_part.main([*how, "--list"]), 0)
+                return set(out.getvalue().split())
+            webkit = listed("--webkit", "--engine", engine.name)
+            rust = listed("--engine", engine.name)
+        # a file that drives the app's page and is in neither list is a page test that the app as it is
+        # released never sees: these have no server of the app (the player of the web sample, two readers of texts)
+        none = {"tests.test_angles_app", "tests.test_ci_needs", "tests.test_pagekeys", "tests.test_web", "tests.test_web_still"}
+        page = {m for m in test_part.modules() if test_part.drives_page(m) and m != test_part.ALONE} - none
+        self.assertEqual(page - rust, set())
+        own = {m for m in page if "chromium.launch" in test_part.source(m)} - {"tests.test_gui"}
+        self.assertEqual(page - webkit, own)
+        self.assertLessEqual({"tests.test_easy_451", "tests.test_press_menus_485", "tests.test_2_engine"}, webkit)
+        with mock.patch.object(test_part.subprocess, "run", return_value=mock.Mock(returncode=0, stdout=b"Ran 1 test in 0s")) as ran, \
+                contextlib.redirect_stdout(io.StringIO()):
+            test_part.run(["tests.test_x"], webkit=True)
+        self.assertEqual(ran.call_args.kwargs["env"]["ONCEMORE_TEST_BROWSER"], "webkit")
+
+    def test_every_engine_is_where_its_job_builds_it(self):
+        """What a step's `--engine` names was built by a step before it in the same job. The Mac app's engine is
+        built for a named processor, in a folder of that name: the first run in WebKit looked beside it (§506)."""
+        with open(os.path.join(ROOT, "macos", "build_app.sh"), encoding="utf-8") as fh:
+            app = fh.read()
+        self.assertIn('RUST_TARGET="$PBS_ARCH-apple-darwin"', app)
+        self.assertIn('cp "$CARGO_TARGET_DIR/$RUST_TARGET/release/oncemore-core" ', app)
+        named = []
+        for name, job in ci_needs.ci_jobs(ci_text()).items():
+            for m in re.finditer(r"--engine (\S+)", job):
+                before, built = job[:m.start()], set()
+                if "cargo build --release --manifest-path rust/Cargo.toml" in before or "--no-skip tests.test_rust_parity" in before:
+                    built.add("rust/target/release/oncemore-core")
+                if "macos/build_app.sh" in before and "ONCEMORE_ENGINE: rust" in before:
+                    built.add("rust/target/aarch64-apple-darwin/release/oncemore-core")
+                self.assertIn(m.group(1), built, name)
+                named.append(name)
+        self.assertEqual(set(named), {"ubuntu-app-rust", "macos-rust", "macos-app-rust"})
+
     def test_the_mac_jobs_fit_at_the_same_time(self):
         # GitHub runs five Mac jobs at a time on this plan (§457)
         with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as fh:

@@ -296,7 +296,8 @@ class TestApp(unittest.TestCase):
             # (not greyed: the picture's frame or the line, the rest saying why)
             self.assertFalse(page.is_disabled("#cm-selection"))
             self.assertEqual(page.input_value("#cm-selection"), "auto")
-            text = page.inner_text("#cm-selection")
+            # (its text: WebKit gives a list that is closed no inner text; §506)
+            text = page.text_content("#cm-selection")
             self.assertIn("サムネイルを枠線で囲む", text)
             self.assertIn("（ラベルが必要）", text)
             for v in ("even", "fit", "none"):

@@ -2572,6 +2572,8 @@ The core asks the disk for its free space before it writes, as Python does (DECI
 The tests that drive the app's page run on the Rust engine too: `python tools/test_part.py --engine
 rust/target/release/oncemore-core`, and in CI the job `ubuntu-app-rust` (§440). A request that fails
 inside the server is answered with an error (code `internal`), and the app goes on.
+With `--webkit` they run in WebKit, which the Mac app shows its page in, instead of Chromium
+(§506); CI's job `macos-app-rust` does so on a Mac, with the engine the app has.
 
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests
