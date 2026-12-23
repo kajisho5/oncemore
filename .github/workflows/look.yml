@@ -1,0 +1,63 @@
+# Draws single pictures of the film at their full size, to look at.  It starts when look.json on this branch changes; the branch is not for main.
+name: look
+on:
+  push:
+    branches: [claude/film-2]
+    paths: [look.json]
+permissions:
+  contents: read
+concurrency:
+  group: look
+  cancel-in-progress: true
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 -m pip install --quiet --user numpy pillow fonttools uharfbuzz brotli skia-pathops
+      - run: bash ci/kit.sh
+      - id: plan
+        run: |
+          echo "jobs=$(python3 ci/look.py)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with: {name: look-kit, path: kit.tar, retention-days: 1}
+  draw:
+    needs: kit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJson(needs.kit.outputs.jobs) }}
+    name: draw ${{ matrix.job.id }}
+    steps:
+      - uses: actions/download-artifact@v6
+        with: {name: look-kit}
+      - run: tar -xf kit.tar && rm kit.tar
+      - run: |
+          mkdir -p parts; o() { python3 -c "import json;print(json.load(open('look.json'))['$1'])"; }
+          i=0; for l in ${{ matrix.job.lists }}; do ./film still "$l" -o parts --root . --spp "$(o spp)" --rough "$(o rough)" --near "$(o near)" --more 8 -w "$(o size)" -h "$(o size)" --ow "$(o size)" --oh "$(o size)" --fps "$(o fps)" --shutter 0.55 -t 2 2> parts/log$i.txt & i=$((i+1)); done; wait; tail -n 3 parts/log*.txt
+          python3 -m pip install --quiet --user pillow; python3 - <<'P'
+          import glob
+          from PIL import Image
+          for p in glob.glob('parts/*.ppm'): Image.open(p).save(p[:-3] + 'jpg', quality=94, subsampling=0)
+          P
+          find parts -name '*.ppm' -delete; ls parts
+      - uses: actions/upload-artifact@v6
+        with:
+          name: look-part-${{ matrix.job.id }}
+          path: parts
+          retention-days: 1
+  join:
+    needs: draw
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v6
+        with: {pattern: look-part-*, merge-multiple: false, path: all}
+      - run: mkdir look && find all -name '*.jpg' -exec cp {} look/ \; && cat all/*/log*.txt > look/log.txt && ls look | wc -l
+      - uses: actions/upload-artifact@v6
+        with: {name: look, path: look, retention-days: 3}

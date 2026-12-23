@@ -211,8 +211,10 @@ impl<'a> World<'a> {
         let c = -wd.dot(q.n()); let c = if q.two { c.abs() } else { c }; if c <= 0. || self.dark(p, wd, time, r * 0.999) { return V3::O }
         let thick = 0.25 + 1.5 * fbm(p * 0.8 + self.s.wind, 3); cl(q.e * (q.g(a, b) * thick * q.vol * self.s.vol * c * q.area() * ls.len() as f32 / (r2 * pdf * 4. * PI)), 6.)
     }
+    /// how much of the studio's light from there the floor may show: none of the lamps that stand in front of the camera (their pictures would stand in the floor like posts)
+    #[inline(always)] fn flag(&self, d: V3) -> f32 { let c = &self.s.cam; let f = v(c.at.x - c.p.x, 0., c.at.z - c.p.z); let (a, b) = (f.len(), d.x.hypot(d.z)); if a < 0.3 || b < 1e-3 { return 1. } let k = (f.x * d.x + f.z * d.z) / (a * b); 1. - smooth(0.42, 0.78, k) * (1. - smooth(0.50, 0.80, d.y)) }
     fn path(&self, mut o: V3, mut d: V3, time: f32, s: &mut Smp, alb: &mut V3, nor: &mut V3) -> V3 {
-        let sc = self.s; let mut l = V3::O; let mut tp = V3::ONE; let mut pdf = -1f32; let mut far = 0f32; let mut fl = 1f32;
+        let sc = self.s; let mut l = V3::O; let mut tp = V3::ONE; let mut pdf = -1f32; let mut far = 0f32; let mut fl = 1f32; let mut ff = false;
         for b in 0..sc.depth {
             let lim = if b == 0 { 60. } else { 9. };
             let mut t = 1e6; let h = self.near(o, d, time, &mut t);
@@ -221,7 +223,7 @@ impl<'a> World<'a> {
                 l += cl(tp * q.e * (w * g), lim); if b == 0 { *alb = V3::ONE } } } }
             if b == 0 && sc.vol > 0. { l += self.air(o, d, t, time, s) }
             if b == 0 && sc.fog.1 > 0. { let k = (-(t.min(400.)) * sc.fog.1).exp(); l += sc.fog.0 * (1. - k); tp = tp * k; }
-            let Some(h) = h else { let mut e = sc.env.at(d); if b > 0 { if let Some(k) = self.sky { let q = sc.env.turn(d, 1.); let pe = k.pdf(q); e += k.at(q) * sc.env.k * (fl * pdf * pdf / (pdf * pdf + pe * pe)) } } l += cl(tp * e, lim); break };
+            let Some(h) = h else { let mut e = sc.env.at(d); if b > 0 { if let Some(k) = self.sky { let q = sc.env.turn(d, 1.); let pe = k.pdf(q); e += k.at(q) * sc.env.k * (fl * if ff { self.flag(d) } else { 1. } * pdf * pdf / (pdf * pdf + pe * pe)) } } l += cl(tp * e, lim); break };
             let mut p = o + d * t; far += t;
             let (mut m, ng, mut ns, extra);
             if h.id == FLOOR { let f = sc.floor.as_ref().unwrap(); m = f.mat; ng = V3::Y; ns = ng; p.y = f.y; extra = None;
@@ -240,7 +242,10 @@ impl<'a> World<'a> {
                             let q = inv.tmul(p - ip); let (hx, hy) = (1. / inv.a.len(), 1. / inv.b.len()); let e = m.emit; m.emit = V3::O; if ln.z > 0.5 && ((1. - q.x.abs()) * hx).min((1. - q.y.abs()) * hy) > m.par.x { let c = self.pic[m.print as usize - 1].at(q.x * 0.5 + 0.5, 0.5 - q.y * 0.5, far * self.pix / (2. * hx), s.r()); m.emit = c * e; m.base = c * 0.12 } }
                         else if m.print > 0 { // (a lit edge round the roof, the words on it, and on the front wall when it is high enough)
                             let q = inv.tmul(p - ip); let (hx, hy) = (1. / inv.a.len(), 1. / inv.b.len()); let e = m.emit; m.emit = V3::O; let low = (1. - q.y) * hy; let (edge, on, w) = if ln.y > 0.5 { (((1. - q.x.abs()) * hx).min((1. - q.z.abs()) / inv.c.len()), true, q.z * 0.5 + 0.5) } else if ln.y == 0. { (low * 1.3, ln.z > 0.5 && hy > 0.6 && low < 1.10, (low + 0.04) / 1.14) } else { (1., false, 0.) };
-                            if edge < 0.011 { m.emit = e } else if on { let (a, b) = self.print[m.print as usize - 1].at(q.x * 0.5 + 0.5, w, far * self.pix / (hx * 2.).min(1.6), s.r());
+                            if edge < 0.011 + 0.007 * m.par.y { m.emit = e } else if m.par.y > 0. && ln.y == 0. && !on {
+                                // (windows, hung from the roof: some of them lit, each in its own tone; far away only what they give together)
+                                let hz = 1. / inv.c.len(); let (a, b) = (if ln.z != 0. { q.x * hx } else { q.z * hz } / 0.152 + 40., low / 0.215); let (ia, ib) = (a.floor(), b.floor()); let id = hash(ia as u32 ^ ((ib as u32) << 9) ^ ((m.print as u32) << 18) ^ if ln.z != 0. { 0 } else { 1 << 28 }); let foot = far * self.pix / inv.mul(ln).norm().dot(d).abs().max(0.08);
+                                let k = smooth(0.05, 0.20, foot); let glass = (a - ia - 0.5).abs() < 0.32 && (b - ib - 0.5).abs() < 0.29; let lit = hf2(id, 1) < 0.36; m.base = v(0.006, 0.006, 0.007); m.rough = 0.25; let each = if glass && lit { mix3(v(2.3, 1.05, 0.16), v(1.9, 1.62, 1.15), hf2(id, 2)) * (0.25 + 1.2 * hf2(id, 3)) } else { V3::O }; m.emit = mix3(each, v(0.27, 0.17, 0.08), k) * m.par.y } else if on { let (a, b) = self.print[m.print as usize - 1].at(q.x * 0.5 + 0.5, w, far * self.pix / (hx * 2.).min(1.6), s.r());
                                 if m.base.x > 0.5 { m.emit = m.base * (m.par.z * (1. - a.max(b))); m.base = mix3(m.base, v(0.012, 0.011, 0.010), a.max(b)) } else { m.emit = v(2.3, 1.36, 0.05) * a + v(1.05, 1.03, 0.98) * b; m.base = mix3(m.base, v(0.4, 0.25, 0.01), a) } } }
                         None }
                     Shape::Disc(_) => { ns = inv.mul(ln).norm(); let q = inv.tmul(p - ip); let r = q.x.hypot(q.z); Some((r, inv.mul(v(q.x / r, 0., q.z / r)).norm(), ln.y)) } };
@@ -267,13 +272,13 @@ impl<'a> World<'a> {
                 if let Some((rd, tt)) = grate { let hh = w - d; let (hr, ht) = (hh.dot(rd).abs(), hh.dot(tt)); let g = (-(ht / 0.075).powi(2)).exp(); if g > 1e-3 { let mut c = V3::O; for k in 1..4 { let k = k as f32; c += wave(1050. * hr / k) * (1. / k) } f += c * (g * 1.5 * wi.z.max(0.)) } }
                 let c = tp * f * q.e * (q.g(la, lb) / pl); let y = c.maxc(); if !(y > 1e-6) { continue } cand[nc] = (y, w, c, r); nc += 1; sum += y; }
             let lk = if h.id == FLOOR || m.kind == 6 { sc.env.floor } else { 1. };
-            if let Some(k) = self.sky { let q = k.pick(s.r2(), s.r2()); let w = sc.env.turn(q, -1.); if w.dot(ng) > 0. { let wi = v(w.dot(fx), w.dot(fy), w.dot(ns)); let (f, pb) = bs.eval(wo, wi); let pe = k.pdf(q); let c = tp * f * k.at(q) * sc.env.k * (lk * pe / (pe * pe + pb * pb)); let y = c.maxc(); if y > 1e-6 { cand[nc] = (y, w, c, 1e5); nc += 1; sum += y } } }
+            if let Some(k) = self.sky { let q = k.pick(s.r2(), s.r2()); let w = sc.env.turn(q, -1.); if w.dot(ng) > 0. { let wi = v(w.dot(fx), w.dot(fy), w.dot(ns)); let (f, pb) = bs.eval(wo, wi); let pe = k.pdf(q); let c = tp * f * k.at(q) * sc.env.k * (lk * if h.id == FLOOR { self.flag(w) } else { 1. } * pe / (pe * pe + pb * pb)); let y = c.maxc(); if y > 1e-6 { cand[nc] = (y, w, c, 1e5); nc += 1; sum += y } } }
             let asks = if b == 0 { 2 } else { 1 };
             if nc <= asks { for c in &cand[..nc] { if !self.dark(q0, c.1, time, c.3 * 0.999) { l += cl(c.2, lim) } } }
             else { for _ in 0..asks { let mut x = s.r() * sum; let mut k = 0; while k + 1 < nc && x >= cand[k].0 { x -= cand[k].0; k += 1 } let c = &cand[k]; if !self.dark(q0, c.1, time, c.3 * 0.999) { l += cl(c.2 * (sum / (c.0 * asks as f32)), lim) } } }
             let wi = bs.sample(wo, s); if wi.z <= 0. { break } let (f, pp) = bs.eval(wo, wi); if pp <= 1e-8 { break }
             d = (fx * wi.x + fy * wi.y + ns * wi.z).norm(); if d.dot(ng) <= 0. { break }
-            tp = tp * f * (1. / pp); pdf = pp; o = q0; fl = lk;
+            tp = tp * f * (1. / pp); pdf = pp; o = q0; fl = lk; ff = h.id == FLOOR;
             if b >= 1 { let k = tp.maxc().min(0.95); if s.r() > k { break } tp = tp * (1. / k); }
         }
         l

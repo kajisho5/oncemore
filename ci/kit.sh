@@ -14,7 +14,9 @@ cp sq/target/release/film ./film
 ./film paint -w 1920 -h 1080 --root .
 python3 - <<'P'
 from PIL import Image
-i = Image.open('data/app.png').convert('RGB'); open('data/pics/app.ppm', 'wb').write(b'P6\n%d %d\n255\n' % i.size + i.tobytes())
+import glob, os
+for f in ['data/app.png'] + sorted(glob.glob('data/menus/*.jpg')):
+    i = Image.open(f).convert('RGB'); open('data/pics/%s.ppm' % os.path.splitext(os.path.basename(f))[0], 'wb').write(b'P6\n%d %d\n255\n' % i.size + i.tobytes())
 P
-tar -cf kit.tar film fonts/*.txt data hdri/*.bin tex/*.bin oidn/x ci order.json
+tar -cf kit.tar film fonts/*.txt data hdri/*.bin tex/*.bin oidn/x ci order.json look.json
 ls -la kit.tar
