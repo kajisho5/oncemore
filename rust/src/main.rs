@@ -1128,7 +1128,8 @@ fn main() {
     if let Some(code) = paritycli::entry(&argv) {
         std::process::exit(code);
     }
-    if argv.len() != 3 || argv[1] != "parity" {
+    // (left out of the app's build, and all it leads to with it: §505)
+    if !cfg!(feature = "parity") || argv.len() != 3 || argv[1] != "parity" {
         eprintln!("usage: oncemore-core parity CASES.json");
         std::process::exit(2);
     }

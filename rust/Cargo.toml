@@ -29,5 +29,11 @@ udfkit = { path = "vendor/udfkit/rust" }
 bdmvkit = { path = "vendor/bdmvkit/rust" }
 dvdcc = { path = "vendor/dvdcc/rust" }
 
+[features]
+# `oncemore-core parity`, which only the tests start: the app is built
+# without it (macos/build_app.sh; DECISIONS §505)
+default = ["parity"]
+parity = []
+
 [profile.release]
 codegen-units = 1

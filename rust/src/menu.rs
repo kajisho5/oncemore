@@ -1497,17 +1497,23 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         Ok((ascent, pitch))
     }
 
-    /// subprocess.run(cmd, cwd=work, capture_output=True, timeout=300)
-    fn gray(&mut self, cmd: Vec<String>, size: i64, what: &str) -> Result<Vec<u8>> {
-        if self.ffmpeg.is_none() {
-            return no_program();
-        }
-        let mut sp = Spawn::new(cmd.clone());
+    /// `cmd` run in the work folder, what it says read
+    fn asks(&self, cmd: Vec<String>) -> Spawn {
+        let mut sp = Spawn::new(cmd);
         sp.cwd = Some(self.work.clone());
         sp.stdout = Io::Pipe;
         sp.stderr = Io::Pipe;
         sp.alone = true;
         sp.timeout = Some(Json::Int(300));
+        sp
+    }
+
+    /// subprocess.run(cmd, cwd=work, capture_output=True, timeout=300)
+    fn gray(&mut self, cmd: Vec<String>, size: i64, what: &str) -> Result<Vec<u8>> {
+        if self.ffmpeg.is_none() {
+            return no_program();
+        }
+        let sp = self.asks(cmd.clone());
         let r = self.t.host.spawn(&sp, None)?;
         let Some(rc) = r.rc else {
             return Err(tools::timeout_expired(&cmd, &Json::Int(300)));
@@ -1654,6 +1660,15 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             }
             match self.glyphs_filter(name, text, *el) {
                 Ok(vf) => {
+                    // (drawn before, with others or alone: §505)
+                    if self.t.host.keeps() && self.ffmpeg.is_some() {
+                        let alone = self.asks(self.cmd(&["-vf".into(), vf.clone()]));
+                        let (w, h) = (self.w(), self.h());
+                        if let Some(d) = crate::kept::known(&alone).filter(|d| d.len() as i64 == w * h) {
+                            self.glyph_cache.insert(key, Mask::from_gray(&d, w, h, 110)?);
+                            continue;
+                        }
+                    }
                     keys.insert(key.clone());
                     todo.push((key, vf));
                 }
@@ -1691,17 +1706,36 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         if self.ffmpeg.is_none() {
             return no_program();
         }
-        let mut sp = Spawn::new(cmd);
-        sp.cwd = Some(self.work.clone());
-        sp.stdout = Io::Pipe;
-        sp.stderr = Io::Pipe;
-        sp.alone = true;
-        sp.timeout = Some(Json::Int(300));
+        let mut sp = self.asks(cmd);
+        let (w, h) = (self.w(), self.h());
+        let size = (w * h) as usize;
+        if self.t.host.keeps() {
+            // (a picture at a time as they come, each kept as if it were drawn alone: §505)
+            sp.passing = true;
+            let (mut one, mut masks) = (Vec::with_capacity(size), vec![]);
+            let mut each = |mut chunk: &[u8]| {
+                while !chunk.is_empty() {
+                    let k = chunk.len().min(size - one.len());
+                    one.extend_from_slice(&chunk[..k]);
+                    chunk = &chunk[k..];
+                    if one.len() == size {
+                        masks.push((Mask::from_gray(&one, w, h, 110), crate::kept::pack(&one)));
+                        one.clear();
+                    }
+                }
+            };
+            let r = self.t.host.spawn(&sp, Some(&mut each));
+            if r.is_ok_and(|r| r.rc == Some(0)) && one.is_empty() && masks.len() == n {
+                for ((key, vf), (mask, packed)) in todo.iter().zip(masks) {
+                    crate::kept::learned(&self.asks(self.cmd(&["-vf".into(), vf.clone()])), packed);
+                    self.glyph_cache.insert(key.clone(), mask?);
+                }
+            }
+            return Ok(());
+        }
         let Ok(r) = self.t.host.spawn(&sp, None) else {
             return Ok(());
         };
-        let (w, h) = (self.w(), self.h());
-        let size = (w * h) as usize;
         if r.rc != Some(0) || r.out.len() != n * size {
             return Ok(());
         }
@@ -2331,6 +2365,14 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         Ok(ov(path, x, y, None))
     }
 
+    /// `encode::untagged` of a file that a menu shows; nothing for a still picture (which is not asked for)
+    fn untagged(&mut self, path: &str) -> &'static str {
+        if crate::contract::as_1_6() || crate::build::is_image(path) {
+            return "";
+        }
+        self.probe(path).map_or("", |i| encode::untagged(&i))
+    }
+
     /// compose(menu, transparent, animate): ffmpeg's inputs and filter graph
     pub fn compose(&mut self, menu: &Menu, transparent: bool, animate: bool) -> Result<(Vec<String>, String)> {
         let h = self.h();
@@ -2354,8 +2396,9 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             inputs.push("-i".into());
             inputs.push(menu.background_video.clone().unwrap());
             let md = self.menu_duration(menu)?;
+            let colours = self.untagged(menu.background_video.as_deref().unwrap());
             bg = format!(
-                "[0:v]fps={num}/{den},tpad=stop_mode=clone:stop_duration={},{}scale={}:{h}:force_original_aspect_ratio=decrease,pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
+                "[0:v]{colours}fps={num}/{den},tpad=stop_mode=clone:stop_duration={},{}scale={}:{h}:force_original_aspect_ratio=decrease,pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
                 fixed(md, 3),
                 adjust_filter(menu.background_adjust.as_ref(), ","),
                 self.dw,
@@ -2366,8 +2409,9 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             inputs.extend(lp.clone());
             inputs.push("-i".into());
             inputs.push(menu.background.clone().unwrap());
+            let colours = self.untagged(menu.background.as_deref().unwrap());
             bg = format!(
-                "[0:v]{}scale={}:{h}:force_original_aspect_ratio=decrease,pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
+                "[0:v]{colours}{}scale={}:{h}:force_original_aspect_ratio=decrease,pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
                 adjust_filter(menu.background_adjust.as_ref(), ","),
                 self.dw,
                 self.dw,
@@ -2421,7 +2465,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 Some(a) if a.scale != 1.0 => format!(",{}", growing(a)),
                 _ => String::new(),
             };
-            let pre = format!("{}scale={w}:{hh},format=rgba{grow}{fade}", adjust_filter(p.adjust.as_ref(), ","));
+            let colours = self.untagged(&opt_path(&p.file));
+            let pre = format!("{colours}{}scale={w}:{hh},format=rgba{grow}{fade}", adjust_filter(p.adjust.as_ref(), ","));
             let turn = Turn { rotate: p.rotate, flip: p.flip.clone() };
             let file = opt_path(&p.file);
             let mut entry = if turn.on() {

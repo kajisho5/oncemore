@@ -114,9 +114,14 @@ between the default layout, the flowchart, the Project Preview and the build
 layout (⌥⇧1 to ⌥⇧4); *Reset workspace* puts every panel back. The **Window**
 menu brings any panel to the front.
 
+**What is yellow.** A solid yellow button is the next step; there is one at a time,
+and it is grey until it can be pressed. A yellow line or a faint yellow ground is
+what you have chosen. A white ring is where the keyboard is.
+
 **Edit > Preferences…** sets the language (English or Japanese), the
-brightness, the light or dark theme, the skin (*Modern* or *Classic*: mid-grey
-panels and amber timecode) and where the media cache lives.
+brightness, the theme (*Dark*, *Light*, or *Auto*, as the Mac or system has it),
+the skin (*Modern* or *Classic*: mid-grey panels, amber timecode and lower rows)
+and where the media cache lives.
 
 ## Projects and saving {#projects}
 
@@ -324,6 +329,9 @@ together, or a slideshow.
 * A video shot upright on a phone (one that carries a rotation) is shown
   the right way up, with bars at the sides, or filling the frame when the
   title's fit is *Fill*.
+* The **colours** of an HD video that does not say which it has (many
+  screen recordings and exports) are taken as a player takes them. Before
+  2.0 they came out a little off; a disc built again has the right ones.
 * A phone's **HDR** video (HLG or PQ) is tone-mapped to SDR, so it does not
   look washed out on the disc (the title's *Tone-map HDR to SDR*, on).
 * **Sound out of step, or too quiet**: in the title's Properties, *Sound
@@ -821,8 +829,12 @@ The **Build** panel (next to Project) checks and builds the disc.
   titles still to encode (in the media cache) and the folder and image
   (in `output/`), as the bit budget estimates them. When a disk has less
   than that, the build stops at once and says how much is needed and how
-  much is free; with less than 10 % to spare it warns. Importing a file
-  checks the space for it too.
+  much is free; with less than 10 % to spare it warns. A title that is
+  already encoded is not counted again, and a video used as it is counts
+  at its own size. What is left is checked again after each title, so a
+  disk that something else fills stops the build with the same message.
+  A media cache on another disk than the project needs room for the titles
+  on both. Importing a file checks the space for it too.
 * While a job runs the Mac does not go to sleep by itself, and quitting or
   closing the window asks first. When the job ends in the background, a
   notification says so (allow notifications for Oncemore in System Settings)
@@ -1313,6 +1325,24 @@ Yes. Tick **Don't encode again (the picture goes on the disc as it is)** in the
 title's properties. The line below it says whether your file can go on so. For
 what to export, see [Without encoding again](#bd-copy).
 
+**I quit while a build was running. Is something left behind?**
+
+No. The encoding stops with oncemore, also when it was paused, and what was
+half written is removed. Titles that were finished are kept and used by the
+next build. See [Checking and building](#build).
+
+**I built an old project again and the colours are a little different. Why?**
+
+They are right now. An HD video that does not say which colours it has was
+taken for an SD one before 2.0, and its reds and greens came out a little off.
+
+**How much free space does a build need?**
+
+About the size of the disc for the encoded titles and once more for the
+image; for a DVD also once for its folder. oncemore works it out and says it before it
+starts when there is too little. A second build needs less, because the
+titles are kept. See [Checking and building](#build).
+
 **I changed one menu. Is everything encoded again?**
 
 No. Titles and menus that did not change are used again. See [Checking and
@@ -1507,6 +1537,13 @@ templates are not inside it either. See [Projects and saving](#projects).
 **Which version do I have?**
 
 Choose **Help > About oncemore**. **Help > Check for Updates…** shows it too.
+
+**How do I get the light or the old look back?**
+
+In *Edit > Preferences…*. *Theme* has *Light*, and *Auto*, which goes with the
+Mac's own appearance. *Skin* has *Classic*, the mid-grey look with blue for what is
+chosen; its rows are lower, so a list shows more of them. Both are kept, and
+neither changes the disc.
 
 **What does the app ask the first time?**
 
