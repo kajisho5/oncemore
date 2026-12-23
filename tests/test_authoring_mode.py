@@ -142,7 +142,9 @@ class TestApp(unittest.TestCase):
             page.locator("select[data-k='bluray.target']").wait_for()
             self.assertEqual(page.locator("select[data-k=target]").count(), 0)
             page.select_option("select[data-k='bluray.target']", "BD50")
-            self.until(page, lambda d: d.get("bluray") == {"target": "BD50"}, "BD-50")
+            # (in 2.0 a new project for a Blu-ray uses the whole disc: §501)
+            whole = {"fit": "disc"} if os.environ.get("ONCEMORE_TEST_ENGINE") else {}
+            self.until(page, lambda d: d.get("bluray") == {**whole, "target": "BD50"}, "BD-50")
             # Build makes a Blu-ray
             page.click("[data-lt=build]")
             self.assertEqual(page.locator("#sidebar #bformat").input_value(), "bluray")

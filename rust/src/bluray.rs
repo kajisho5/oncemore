@@ -1874,17 +1874,14 @@ pub fn program(project: &Project, titles: &[BdTitle], parts: &Parts) -> Result<P
 pub fn write_bdmv(project: &Project, titles: &[BdTitle], parts: &Parts, out_dir: &str) -> Result<Json> {
     let p = program(project, titles, parts)?;
     // a title or menu with no stream: the Program holds None there, which
-    // write_program finds after its check and its folders (os.path.abspath)
+    // write_program finds after its check, before it makes a folder (os.stat)
     let none = titles.iter().any(|t| find(&parts.clips, &t.e.id).is_none())
         || project.menus.iter().any(|m| {
             find(&parts.menus, &m.id).and_then(|i| i.get("m2ts").and_then(|x| x.as_str()).map(|_| ())).is_none()
         });
     if none {
         p.check().map_err(library)?;
-        for d in bdmvkit::nav::DIRS {
-            bdmvkit::nav::makedirs(&bdmvkit::nav::join(out_dir, d)).map_err(library)?;
-        }
-        return raise("TypeError", "expected str, bytes or os.PathLike object, not NoneType");
+        return raise("TypeError", "stat: path should be string, bytes, os.PathLike or integer, not NoneType");
     }
     let out = bdmvkit::nav::write_program(&p, out_dir, true).map_err(library)?;
     Ok(obj(vec![
