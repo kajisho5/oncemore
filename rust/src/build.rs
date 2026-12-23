@@ -2102,6 +2102,7 @@ impl Builder<'_> {
             lpcm_depth: 16,
             lpcm_dither: None,
             look,
+            angle_looks: vec![],
             overlays: self.overlays(&at, t)?,
         };
         let changed: Vec<&str> = ["delay_ms", "gain_db", "loudness"]
@@ -2130,6 +2131,12 @@ impl Builder<'_> {
                 angles.push(self.file(&format!("{at}.angles[{j}]"), a));
             }
             title.angles = angles;
+            title.angle_looks = arr_of(t.get("angle_looks"))
+                .iter()
+                .take(title.angles.len())
+                .enumerate()
+                .map(|(j, l)| self.look(&format!("{at}.angle_looks[{j}]"), l, &title.look))
+                .collect();
             if !clips.is_empty() || show.is_some() {
                 self.err(
                     &format!("{at}.angles"),
