@@ -170,6 +170,18 @@ class Music(Pages):
                 self.assertEqual(any("Add music" in x for x in page.locator(".popup button").all_inner_texts()), there, where)
                 page.keyboard.press("Escape")
 
+    def test_the_assistant_leads_to_it(self):
+        """The title's tasks have music and a voice, its questions the manual's part about them, the free space its word."""
+        with self.page(self.open()) as page:
+            self.title(page)
+            page.click("[data-as=more]")
+            page.wait_for_selector("#as-hits [data-topic='music-voice']")
+            page.wait_for_selector("[data-guide=voice]")
+            page.click("[data-guide=music]")
+            page.wait_for_selector("#snd-ok")
+            line = "little free space: the encoded titles and the songs that repeat need about 1 GB on the disk of /x, and 2 GB is free"
+            self.assertIn("エンコードしたタイトルとくり返す曲に", page.evaluate("(x) => saidJa(x)", line))
+
     def test_match(self):
         """As loud as the title's own sound, both measured."""
         with self.page(self.open(audio={"speech": [], "music": [{"file": "media/song.wav", "volume_db": -12}]})) as page:
@@ -239,6 +251,130 @@ class Music(Pages):
                 page.evaluate("select('title', 't1')")
                 page.wait_for_function("() => S.tl?.id === 't1'")
                 self.assertEqual(page.locator(".snd-lane, #snd-props, #snd-fades").count(), 0)
+
+
+class Clips(Pages):
+    """What lies over a title when its clips are added to, taken out or cut."""
+
+    def clips(self, *names, seconds=4, **title):
+        """A project of a title made of these files, each `seconds` long."""
+        server = self.open(seconds, songs=(("song.wav", 440, 5), ("voice.wav", 880, 2)))
+        for n in names:
+            if n != "film":
+                self.video(os.path.join(self.dir, "media", f"{n}.mp4"), seconds, "320x180", "30000/1001", sound="sine=frequency=500")
+        p = self.read(self.dir)
+        p["titles"] = [{"id": "t1", "clips": [{"source": f"media/{n}.mp4"} for n in names], **title}]
+        self.write(self.dir, p)
+        return server
+
+    def saved(self, page):
+        page.evaluate("saveNow()")
+        page.wait_for_function("() => saveShown() === 'saved'")
+
+    def test_a_trimmed_title_becomes_clips(self):
+        """Its start is cut off: what lies over it goes back by that, and is heard where it was."""
+        song, words = {"file": "media/song.wav"}, {"text": "Ann", "x": 90, "y": 300}
+        audio = {"own_db": -3, "speech": [[0, 1], [1, 3, 20], [11, 12]], "mix_tracks": [1],
+                 "music": [{**song, "repeat": True, "fade_in": 3, "fade_out": 1, "end": 9, "duck_db": 6}, {**song, "to": 2},
+                           {**song, "start": 1, "volume_db": -6}, {**song, "start": 4.5}, {**song, "start": 11}],
+                 "voice": [{"file": "media/voice.wav", "start": 1.5, "from": 0.5}]}
+        server = self.open(12, audio=audio, songs=(("song.wav", 440, 5), ("voice.wav", 880, 3)), **{"in": 2, "out": 10},
+                           chapters=[{"time": 0}, {"time": 3, "name": "One", "poster": 4}, {"time": 5, "poster": 1}],
+                           overlays=[{**words, "start": 1, "end": 4, "fade_in": 1.5}, words, {**words, "start": 0, "end": 2}],
+                           subtitles=[{"file": "media/a.srt", "offset": "00;00;01;00"}])
+        self.video(os.path.join(self.dir, "media", "more.mp4"), 3, "320x180", "30000/1001", sound="sine=frequency=500")
+        with open(os.path.join(self.dir, "media", "a.srt"), "w") as f:
+            f.write("1\n00:00:05,000 --> 00:00:06,000\nHello\n")
+        before = self.hear(self.made(self.dir, "--fast"))
+        with self.page(server) as page:
+            self.title(page)
+            page.wait_for_function("() => S.probes['media/song.wav']?.duration && S.probes['media/voice.wav']?.duration")
+            page.select_option("#clip-add", "media/more.mp4")
+            page.wait_for_function("() => P().titles[0].clips?.length === 2")
+            t = page.evaluate("P().titles[0]")
+            self.saved(page)
+        self.assertEqual(t["clips"], [{"source": "media/film.mp4", "in": 2, "out": 10}, {"source": "media/more.mp4"}])
+        self.assertEqual(t["audio"], {
+            "own_db": -3, "speech": [[0, 1, 20]],
+            # (the round it was in, then the rounds)
+            "music": [{**song, "start": 0, "from": 2, "fade_in": 1, "duck_db": 6}, {**song, "start": 3, "end": 7, "repeat": True, "fade_out": 1, "duck_db": 6},
+                      {**song, "start": 0, "from": 1, "volume_db": -6}, {**song, "start": 2.5}],
+            "voice": [{"file": "media/voice.wav", "start": 0, "from": 1}]})
+        self.assertEqual(t["chapters"], [{"time": "00:00:01.000", "name": "One", "poster": "00:00:02.000"}, {"time": "00:00:03.000"}])
+        self.assertEqual(t["overlays"], [{**words, "start": 0, "end": 2, "fade_in": 0.5}, words])
+        self.assertEqual(t["subtitles"], [{"file": "media/a.srt", "offset": 3.001}])
+        after = self.hear(self.made(self.dir, "--fast"))
+        x, y = before[24000:7 * 48000], after[24000:7 * 48000]
+        self.assertGreater(tone(before, 880, 0.3, 1.8), -40)
+        self.assertLess(sum((a - b) ** 2 for a, b in zip(x, y)), 0.01 * sum(a * a for a in x))
+
+    def test_the_last_clip_is_the_title(self):
+        """One whole clip left is a title again, with what was set for that clip alone."""
+        server = self.clips("film", "more", flip="horizontal", adjust={"contrast": 1.2}, audio={"own_db": -2, "denoise_db": 6})
+        p = self.read(self.dir)
+        p["titles"][0]["clips"][0].update(own_db=-6, denoise_db=12, flip="none", rotate=90, adjust={"brightness": 0.1})
+        self.write(self.dir, p)
+        with self.page(server) as page:
+            self.title(page)
+            page.click("tr[data-clip='1'] [data-crm]")
+            page.wait_for_function("() => !P().titles[0].clips")
+            self.assertEqual(page.evaluate("P().titles[0]"), {"id": "t1", "source": "media/film.mp4", "rotate": 90, "adjust": {"brightness": 0.1, "contrast": 1.2},
+                                                              "audio": {"own_db": -8, "denoise_db": 12}})
+
+    def test_a_clip_taken_out(self):
+        """The music and the voice stay where they are, and the page says so when something else is under them."""
+        note, said = "() => S.pasteNote === %s", "Check where the music and the voice are."
+        song = {"file": "media/song.wav", "repeat": True}
+        server = self.clips("film", "two", "three", audio={"music": [song], "voice": [{"file": "media/voice.wav", "start": 5}]}, overlays=[{"text": "Ann", "x": 90, "y": 300, "start": 9}])
+        with self.page(server) as page:
+            self.title(page)
+            page.wait_for_function("() => S.probes['media/song.wav']?.duration && S.probes['media/voice.wav']?.duration && clipJoinNow(P().titles[0])")
+            was = page.evaluate("P().titles[0]")
+            page.click("tr[data-clip='0'] [data-crm]")
+            page.wait_for_function(note % json.dumps(said + " Check where the texts and pictures are."))
+            self.assertEqual(self.audio(page), was["audio"])
+            page.click("#st-undo")
+            self.assertEqual(page.evaluate("P().titles[0]"), was)
+            # the last one: only the text is over it (the song goes on to the end, however long the title is)
+            page.click("tr[data-clip='2'] [data-crm]")
+            page.wait_for_function(note % json.dumps("Check where the texts and pictures are."))
+            page.click("#st-undo")
+            # one that ends earlier moves what is after it, not what is over its beginning
+            page.fill("tr[data-clip='1'] [data-cf=out]", "3.5")
+            page.press("tr[data-clip='1'] [data-cf=out]", "Enter")
+            page.wait_for_function(note % json.dumps("Check where the texts and pictures are."))
+            page.click("#st-undo")
+            page.fill("tr[data-clip='2'] [data-cf=out]", "3")
+            page.press("tr[data-clip='2'] [data-cf=out]", "Enter")
+            page.wait_for_function("() => P().titles[0].clips[2].out")
+            self.assertNotIn("Check where", page.evaluate("S.pasteNote || ''"))
+
+    def test_a_picture_of_a_slideshow_is_longer(self):
+        server = self.open(4, songs=(("voice.wav", 880, 2),))
+        for n, color in ((1, "red"), (2, "blue")):
+            self.ffmpeg("-f", "lavfi", "-i", f"color={color}:s=320x180", "-frames:v", "1", os.path.join(self.dir, "media", f"p{n}.png"))
+        p = self.read(self.dir)
+        p["titles"] = [{"id": "t1", "slideshow": {"slides": [{"image": f"media/p{n}.png"} for n in (1, 2)]}, "audio": {"voice": [{"file": "media/voice.wav", "start": 5.5}]}}]
+        self.write(self.dir, p)
+        with self.page(server) as page:
+            self.title(page)
+            page.wait_for_function("() => S.probes['media/voice.wav']?.duration")
+            for n, said in ((1, None), (0, "Check where the music and the voice are.")):
+                page.fill(f"[data-slide='{n}'] [data-f=duration]", "8")
+                page.press(f"[data-slide='{n}'] [data-f=duration]", "Enter")
+                page.wait_for_function("(n) => P().titles[0].slideshow.slides[n].duration === 8", arg=n)
+                self.assertEqual(page.evaluate("S.pasteNote || null"), said)
+
+    def test_a_sound_track_taken_out(self):
+        """The music stays on the tracks it was on; they are numbered from 1."""
+        audio = {"mix_tracks": [1, 3], "music": [{"file": "media/song.wav"}]}
+        with self.page(self.open(4, audio=audio, audio_tracks=[{"lang": x} for x in ("en", "ja", "fr", "de")])) as page:
+            self.title(page)
+            for gone, left in ((0, [2]), (0, [1]), (1, None)):
+                n = page.evaluate("P().titles[0].audio_tracks.length")
+                page.evaluate("(k) => document.querySelector(`[data-del-track='${k}']`).click()", gone)
+                page.wait_for_function("(n) => P().titles[0].audio_tracks.length === n - 1", arg=n)
+                self.assertEqual(self.audio(page).get("mix_tracks"), left)
 
 
 class Played(Pages):

@@ -812,6 +812,7 @@ const I18N = {
     cmd_add_music: "Add music…", cmd_record_voice: "Record your voice…", gd_music: "Put music under a title", gd_voice: "Speak over a title", gd_fades: "Fade a title in and out", gd_noise: "Less hiss or hum in a recording",
     snd_add_music_hint: "A song under the title. It steps back by itself where somebody speaks. You can also drag a sound file onto the timeline.", snd_add_voice_hint: "A voice recorded elsewhere. The title's own sound steps back under it.",
     snd_in_project: "Files of this project", snd_from_mac: "Choose another file…", snd_put: "Add", snd_file: "File", snd_no_sound: "{f} has no sound.", snd_full: "A title takes 99 songs and 99 voices.",
+    snd_check_places: "Check where the music and the voice are.", ov_check_places: "Check where the texts and pictures are.",
     snd_outside: "{f} begins after the title's end, so it is not heard. Move it to the left.", snd_starts: "Starts at", snd_ends: "Ends at", snd_from: "From (in the song)", snd_vfrom: "From (in the recording)", snd_to: "To (in the recording)",
     snd_volume: "Volume (dB)", snd_fin: "Fade in (s)", snd_fout: "Fade out (s)", snd_repeat: "Repeat", snd_to_end: "To the title's end", snd_whole: "Whole song", snd_match: "Match the speech", snd_match_hint: "Measures the title's own sound and the song, and makes the song as loud. A long title takes a minute.",
     snd_matching: "Measuring the title and the song…", snd_matched: "{f} is now as loud as the title's own sound ({n} dB).", snd_match_none: "This title has no sound of its own to match.", snd_match_silent: "{f} is silent.",
@@ -1657,6 +1658,7 @@ const I18N = {
     cmd_add_music: "音楽を付ける…", cmd_record_voice: "声を録音…", gd_music: "タイトルに音楽を付けたい", gd_voice: "タイトルに自分の声を入れたい", gd_fades: "タイトルの始めと終わりをフェードにしたい", gd_noise: "録画の雑音を減らしたい",
     snd_add_music_hint: "タイトルに重ねる曲です。だれかが話しているところでは、自動で小さくなります。音声ファイルをタイムラインにドラッグしても付けられます。", snd_add_voice_hint: "別の場所で録音した声です。声が流れるあいだ、タイトルの元の音が小さくなります。",
     snd_in_project: "このプロジェクトのファイル", snd_from_mac: "ほかのファイルを選ぶ…", snd_put: "付ける", snd_file: "ファイル", snd_no_sound: "{f} には音がありません。", snd_full: "1 つのタイトルに付けられるのは、音楽 99 個と声 99 個までです。",
+    snd_check_places: "音楽と声の位置を確かめてください。", ov_check_places: "文字と画像の位置を確かめてください。",
     snd_outside: "{f} はタイトルが終わった後に始まるので、聞こえません。左へ動かしてください。", snd_starts: "始まり", snd_ends: "終わり", snd_from: "曲のどこから", snd_vfrom: "録音のどこから", snd_to: "録音のどこまで",
     snd_volume: "音量（dB）", snd_fin: "フェードイン（秒）", snd_fout: "フェードアウト（秒）", snd_repeat: "くり返す", snd_to_end: "タイトルの終わりまで", snd_whole: "曲の終わりまで使う", snd_match: "話し声に合わせる", snd_match_hint: "タイトルの元の音と曲の大きさを測り、曲を同じ大きさにします。長いタイトルでは 1 分ほどかかります。",
     snd_matching: "タイトルと曲の音の大きさを測っています…", snd_matched: "{f} をタイトルの元の音と同じ大きさにしました（{n} dB）。", snd_match_none: "このタイトルには、合わせる元の音がありません。", snd_match_silent: "{f} は無音です。",
@@ -2130,12 +2132,16 @@ function clipEditorHtml(ti, join) {
     <div class="row"><span class="spacer"></span>${add}</div>`;
 }
 function bindClipEditor(m, ti, seek) {
-  const edit = (fn) => commit((p) => {
-    const x = p.titles.find((y) => y.id === ti.id);
-    fn(x);
-    // one whole video clip left: an ordinary title again (a picture stays a clip)
-    if (x.clips && x.clips.length === 1 && x.clips[0].in == null && x.clips[0].out == null && !isStill(x.clips[0])) { x.source = x.clips[0].source; delete x.clips; }
-  });
+  const edit = (fn) => {
+    const moved = partsMove(sndTitle(ti.id) || ti);
+    commit((p) => {
+      const x = p.titles.find((y) => y.id === ti.id);
+      fn(x);
+      // one whole video clip left: an ordinary title again (a picture stays a clip)
+      if (x.clips && x.clips.length === 1 && x.clips[0].in == null && x.clips[0].out == null && !isStill(x.clips[0])) { const [c] = x.clips; x.source = c.source; delete x.clips; clipIsTitle(x, c); }
+    });
+    moved();
+  };
   const add = m.querySelector("#clip-add");
   if (add) add.onchange = () => {
     const v = add.value;
@@ -2162,8 +2168,9 @@ function bindClipEditor(m, ti, seek) {
           delete x.in; delete x.out;
           if (x.chapters) x.chapters = x.chapters.filter((c) => { const s = parseTime(typeof c === "object" ? c.time : c); return s >= a - 1e-6 && s < b; })
             .map((c) => typeof c === "object" ? { ...c, time: fmtTime(parseTime(c.time) - a) } : fmtTime(parseTime(c) - a));
+          timesCut(x, a, b);
         }
-        if (x.audio) delete x.audio.passthrough;
+        if (x.audio) { delete x.audio.passthrough; delete x.audio.mix_tracks; }
         // only the start marked: let every clip start a chapter instead
         if ((x.chapters || []).every((c) => typeof c !== "object" && parseTime(c) === 0)) delete x.chapters;
       }
@@ -5686,7 +5693,7 @@ function renderSlideshow(m, ti) {
       <label class="field"><span>${t("fit")}</span>${selectHtml("fit", [["fit", t("fit_fit")], ["fill", t("fit_fill")]], sh.fit || "fit", 'id="ss-fit"')}</label>
     </div>
     <div class="hint">${esc(t("slideshow_chapters"))}</div></div>`;
-  const edit = (fn) => commit((p) => { fn(p.titles.find((x) => x.id === ti.id).slideshow); });
+  const edit = (fn) => { const moved = partsMove(sndTitle(ti.id) || ti); commit((p) => { fn(p.titles.find((x) => x.id === ti.id).slideshow); }); moved(); };
   m.querySelectorAll("[data-slide]").forEach((card) => {
     const i = Number(card.dataset.slide);
     // (0.5 s or more, as the schema; 5, the default, leaves no key; §274, §317)
@@ -7144,7 +7151,8 @@ function renderTitleInspector(el) {
     }));
   });
   el.querySelectorAll("[data-del-track]").forEach((b) => (b.onclick = () => commit((p) => {
-    const x = find(p); x.audio_tracks.splice(Number(b.dataset.delTrack), 1); if (!x.audio_tracks.length) delete x.audio_tracks;
+    const x = find(p), k = Number(b.dataset.delTrack); x.audio_tracks.splice(k, 1); if (!x.audio_tracks.length) delete x.audio_tracks;
+    mixWithout(x, k);
   })));
   el.querySelectorAll("[data-del-sub]").forEach((b) => (b.onclick = () => commit((p) => {
     const x = find(p); x.subtitles.splice(Number(b.dataset.delSub), 1); if (!x.subtitles.length) delete x.subtitles;
@@ -11200,6 +11208,7 @@ const sndCopied = (ti) => { const a = effAudio(ti); return !!(a.passthrough || a
 // anything mixed into the title's sound, or done to it before its loudness is set
 const sndMixed = (ti) => { const a = sndAudio(ti); return !!(a.music?.length || a.voice?.length || a.own_db || a.own_db === null || a.denoise_db || (ti?.clips || []).some((c) => c.own_db || c.own_db === null || c.denoise_db != null)); };
 const sndFade = (ti) => { const f = ti?.fade || {}, what = f.what || "both"; return { fin: sndTime(f.in), fout: sndTime(f.out), what, picture: what !== "sound", sound: what !== "picture" }; };
+SAID_SPACE["the songs that repeat"] = "くり返す曲";
 // two fades that are longer than what they are on share it
 const sndShare = (a, b, len) => (a + b > len && a + b > 0 ? [a * len / (a + b), b * len / (a + b)] : [a, b]);
 // is the sound of the title on the disc another than the recording's
@@ -11209,7 +11218,8 @@ function sndLength(ti) {
   if (ti.slideshow) return S.slideLen?.[ti.id] || slideLengthOf(ti);
   return titleLength(ti);
 }
-const slideLengthOf = (ti) => (ti.slideshow.slides || []).reduce((n, s) => n + (ti.slideshow.advance === "manual" ? ti.slideshow.manual_seconds || 1 : s.duration || 5), 0);
+const slideSeconds = (ti, s) => (ti.slideshow.advance === "manual" ? ti.slideshow.manual_seconds || 1 : s.duration || 5);
+const slideLengthOf = (ti) => (ti.slideshow.slides || []).reduce((n, s) => n + slideSeconds(ti, s), 0);
 const sndKept = (ti) => { const L = sndLength(ti), a = canTrim(ti) ? sndTime(ti.in) : 0, b = canTrim(ti) && ti.out != null ? Math.min(L || Infinity, sndTime(ti.out)) : L; return [a, b]; };
 // Where a piece is heard: { start, end, from, to, span }; null while its file's length is not known or when it is not heard
 function sndPlace(ti, { kind, x }) {
@@ -11287,6 +11297,96 @@ function sndTidy(x) {
     if (!Object.keys(a).length) delete x.audio;
   }
   if (x.fade && !(sndTime(x.fade.in) > 0 || sndTime(x.fade.out) > 0)) delete x.fade;
+}
+// -- a title's clips changed: what lies over them has the title's time, not a clip's
+// A trimmed title becomes clips: its start is cut off, `a` to `b` of the recording are kept. Every time of the recording
+// goes back by `a`; what began before that comes in part-way through, as on the disc (build.rs::trimmed)
+function timesCut(x, a, b) {
+  const gone = (s, e) => s >= b - 1e-6 || e != null && e <= a + 1e-6, back = (v) => sndRound(Math.max(0, sndTime(v) - a));
+  const less = (o, k, n) => { const v = sndRound(sndTime(o[k]) - n); if (v > 0) o[k] = v; else delete o[k]; };
+  for (const c of x.chapters || []) if (c?.poster != null) { if (gone(sndTime(c.poster)) || sndTime(c.poster) < a) delete c.poster; else c.poster = fmtTime(sndTime(c.poster) - a); }
+  for (const k of ["buttons", "overlays"]) {
+    if (!x[k]) continue;
+    x[k] = x[k].filter((o) => !gone(o.start == null ? a : sndTime(o.start), o.end == null ? null : sndTime(o.end))).map((o) => {
+      const q = { ...o };
+      if (o.start != null && o.fade_in && sndTime(o.start) < a) less(q, "fade_in", a - sndTime(o.start));
+      for (const w of ["start", "end"]) if (o[w] != null) q[w] = back(o[w]);
+      return q;
+    });
+    if (!x[k].length) delete x[k];
+  }
+  // (what is taken off a subtitle's times is more by it)
+  const off = (o) => ({ ...o, offset: sndRound(offsetSeconds(o.offset) + a) });
+  if (a > 0 && x.subtitles) x.subtitles = x.subtitles.map(off);
+  if (a > 0 && x.captions) x.captions = off(typeof x.captions === "object" ? x.captions : { file: x.captions });
+  const au = x.audio || {};
+  if (au.speech) au.speech = au.speech.filter((q) => !gone(sndTime(q[0]), sndTime(q[1]))).map(([s, e, ...db]) => [back(s), back(Math.min(sndTime(e), b)), ...db]);
+  for (const k of ["music", "voice"]) {
+    if (au[k]) au[k] = au[k].flatMap((o) => {
+      const s = sndTime(o.start), lost = a - s, q = { ...o, start: back(o.start) };
+      if (gone(s, o.end == null ? null : sndTime(o.end))) return [];
+      if (o.end != null) q.end = back(o.end);
+      if (lost <= 0) return [q];
+      less(q, "fade_in", lost);
+      const from = sndTime(o.from), span = Math.min(o.to == null ? Infinity : sndTime(o.to), S.probes[o.file]?.duration || Infinity) - from;
+      if (!o.repeat) return lost > span - 0.001 ? [] : [{ ...q, from: sndRound(from + lost) }];
+      // (a song that repeats: the rest of the round it is in, then the rounds)
+      const into = span > 0.001 && span < Infinity ? lost % span : 0, rest = sndRound(span - into);
+      if (into < 0.001 || rest < 0.001) return [q];
+      const one = { ...q, from: sndRound(from + into) }, more = { ...q, start: rest };
+      delete one.repeat; delete more.fade_in;
+      if (q.end != null && q.end <= rest) return [one];
+      delete one.end; delete one.fade_out;
+      return [one, more];
+    });
+  }
+  sndTidy(x);
+}
+// a subtitle's offset in seconds: a time, or a timecode with frames (subtitles.rs::timecode_seconds)
+function offsetSeconds(v) {
+  const m = /^(\d+)([:;])(\d+)([:;])(\d+)([:;])(\d+)$/.exec(String(v ?? 0).trim());
+  if (!m) return sndTime(v);
+  const [h, mi, s, f] = [1, 3, 5, 7].map((k) => Number(m[k])), drop = [2, 4, 6].some((k) => m[k] === ";"), min = h * 60 + mi;
+  const base = drop || P().disc.standard === "NTSC" ? 30 : 25, frames = (min * 60 + s) * base + f - (drop ? 2 * (min - Math.floor(min / 10)) : 0);
+  return base === 30 ? frames * 1001 / 30000 : frames / 25;
+}
+// The one clip that is left is the title: what was set for it alone goes with it
+function clipIsTitle(x, c) {
+  if (c.adjust || c.rotate != null || c.flip) writeLook(x, looked(c, looked(x)));
+  if (c.own_db === undefined && c.denoise_db == null) return;
+  const a = x.audio = x.audio || {};
+  if (c.own_db !== undefined) a.own_db = c.own_db === null || a.own_db === null ? null : sndRound((a.own_db || 0) + c.own_db);
+  if (c.denoise_db != null) a.denoise_db = c.denoise_db;
+  sndTidy(x);
+}
+// a sound track (its number from 0) taken out: the music and the voices stay on the others
+function mixWithout(x, k) {
+  const on = x.audio?.mix_tracks;
+  if (!on) return;
+  const rest = on.filter((n) => n !== k + 1).map((n) => (n > k + 1 ? n - 1 : n));
+  if (rest.length && rest.length < (x.audio_tracks?.length || 1)) x.audio.mix_tracks = rest; else delete x.audio.mix_tracks;
+  sndTidy(x);
+}
+// What lies over clips or a slideshow's pictures stays at its time when they are moved, taken out or cut: the page says
+// so when something else is under it now. Asked before the change; what it gives is called after it
+const titleParts = (x) => (x.slideshow
+  ? (x.slideshow.slides || []).map((s) => ({ of: s.image, lasts: x.slideshow.fit_to_audio && x.slideshow.audio && S.slideLen?.[x.id] ? S.slideLen[x.id] / x.slideshow.slides.length : slideSeconds(x, s) }))
+  : (x.clips || [{ source: x.source }]).map((c) => ({ of: `${c.source} ${sndTime(c.in)}`, lasts: isStill(c) ? c.duration || 5 : Math.max(0, (c.out != null ? sndTime(c.out) : S.probes[c.source]?.duration || 0) - sndTime(c.in)) })));
+function partsMove(ti) {
+  if (!is2() || !ti.clips && !ti.slideshow) return () => {};
+  const was = titleParts(ti), over = (ti.overlays || []).filter((o) => !o.hidden).map((o) => sndTime(o.end ?? o.start));
+  // (a song's own place is where it begins, and its end when it has one: played to the title's end, it goes on under all)
+  const sound = sndPieces(ti).map((q) => { const at = sndPlace(ti, q); return !at ? 0 : q.kind === "voice" || q.x.end != null ? at.end : at.start; }).concat((sndAudio(ti).speech || []).map((q) => sndTime(q[1])));
+  return () => {
+    const x = sndTitle(ti.id), now = x ? titleParts(x) : [], k = was.findIndex((c, i) => c.of !== now[i]?.of || c.lasts !== now[i].lasts);
+    if (k < 0) return;
+    // (only its end is another: what is over its beginning is right, and after the last one there is nothing)
+    const end = now[k]?.of === was[k].of;
+    if (end && k === was.length - 1 && k === now.length - 1) return;
+    const from = was.slice(0, k).reduce((n, c) => n + c.lasts, 0) + (end ? Math.min(was[k].lasts, now[k].lasts) : 0), later = (list) => list.some((s) => s > from + 0.05);
+    const said = [later(sound) && t("snd_check_places"), later(over) && t("ov_check_places")].filter(Boolean).join(" ");
+    if (said) sayNote(said, true);
+  };
 }
 function sndEdit(id, fn) {
   const was = S.monPlays?.id === id && S.monPlays.on();
@@ -14750,7 +14850,7 @@ function assistStory(graph, p = P()) {
 }
 const ASSIST_SCREEN = {
   menu: [["link_button", "names_look", "chapter_menu", "menu_template", "first_play"], ["names-or-chapters", "links", "highlights"]],
-  title: [["chapters_names", "chapter_here", "cut_ends", "chapter_menu_settings", "sound_track", "subtitles"], ["chapters", "trim", "audio-subtitles"]],
+  title: [["chapters_names", "chapter_here", "cut_ends", "chapter_menu_settings", "sound_track", "subtitles", "music", "voice"], ["chapters", "trim", "audio-subtitles", "music-voice"]],
   flow: [["first_play", "link_button", "open_chapter_menu", "preview"], ["flowchart", "links", "names-or-chapters"]],
   sim: [["check", "write_out", "first_play"], ["preview", "links"]],
   build: [["check", "write_out", "burn_iso", "copies"], ["build", "copies", "trouble"]],
@@ -14776,7 +14876,7 @@ function assistQuestions(q) {
   const list = helpEntries(), words = q.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) {
     const ids = (ASSIST_SCREEN[S.sel.view] || ASSIST_START)[1];
-    return ids.map((id) => list.find((x) => x.id === id && !x.question)).filter(Boolean);
+    return ids.filter((id) => is2() || id !== "music-voice").map((id) => list.find((x) => x.id === id && !x.question)).filter(Boolean);
   }
   const hit = list.filter((x) => words.every((w) => x.all.normalize("NFKC").includes(w)));
   const score = (x) => (words.every((w) => x.text.normalize("NFKC").toLowerCase().includes(w)) ? 0 : 2) + (x.question ? 0 : 1);
@@ -14867,7 +14967,7 @@ function assistPanel(problems, fixes) {
     const e = (S.nav?.graph?.edges || []).find((x) => x.from === node && x.kind === "timeout");
     return e ? ` <span class="as-how">${esc(t("as_idle", { x: e.to === "stop" ? t("stop_node") : nameOf(e.to) }))}</span>` : "";
   };
-  const tasks = (ASSIST_SCREEN[S.sel.view] || ASSIST_START)[0];
+  const tasks = (ASSIST_SCREEN[S.sel.view] || ASSIST_START)[0].filter((id) => is2() || !GUIDE.find((g) => g.id === id)?.in2);
   return `<div class="as-panel" id="as-panel">
     <section><h3>${esc(t("as_story"))}</h3>
       <ol class="as-story">${story.map((s) => `<li><span class="as-how">${esc(howText(s.how))}</span> <button class="linky" data-node="${esc(s.node)}">${esc(nameOf(s.node))}</button>${idleOf(s.node)}</li>`).join("")}</ol>

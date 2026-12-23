@@ -392,6 +392,10 @@ seconds you set, whole (*Fit*, with bars around) or filling the frame (*Fill*, t
 starts a chapter unless you set chapters yourself. Clips, like slides and
 playlist items, are put in another order by dragging them.
 
+Music, voices, texts and pictures over the title stay at their times when you
+move, shorten or take out a clip, and so they do in a slideshow. When something
+else is under them now, oncemore asks you to check where they are.
+
 ### Start and end, and files joined {#trim}
 
 A recital recording often has minutes of empty stage before and after the
