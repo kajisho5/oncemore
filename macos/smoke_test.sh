@@ -41,11 +41,16 @@ if [ -x "$APP/Contents/MacOS/oncemore-core" ]; then
     [ -s "$TMP/result.json" ] && break
     sleep 1
   done
+  # (the app quits by itself after its answer, and its engine with it: DECISIONS §498)
+  gone() { for _ in $(seq 1 15); do kill -0 "$1" 2>/dev/null || return 0; sleep 1; done; return 1; }
+  LEFT=""
+  if [ -s "$TMP/result.json" ] && [ -n "$ENGINE" ]; then gone "${ENGINE%% *}" || LEFT=yes; fi
   pkill -P "$PID" 2>/dev/null || true
   kill "$PID" 2>/dev/null || true
   if [ ! -s "$TMP/result.json" ]; then
     echo "no result from the app"; cat "$TMP/app.log"; exit 1
   fi
+  [ -z "$LEFT" ] || { echo "the app quit and its engine goes on"; exit 1; }
   cat "$TMP/result.json"; echo
   echo "engine process: ${ENGINE:-(not seen)}"
   [ -n "$ENGINE" ] || { echo "the app did not start oncemore-core"; cat "$TMP/app.log"; exit 1; }
@@ -57,6 +62,20 @@ assert r.get("engine") == "rust", r
 assert re.fullmatch(r"http://127\.0\.0\.1:[0-9]+", r.get("page", "")), r
 print("smoke test passed: the app started the Rust engine and showed the page its server serves")
 EOF2
+
+  echo "==> the app is killed: its engine ends by itself"
+  ONCEMORE_PROJECT="$TMP/Sample Project" "$APP/Contents/MacOS/Oncemore" > "$TMP/app.log" 2>&1 &
+  PID=$!
+  ENGINE=""
+  for _ in $(seq 1 60); do
+    ENGINE="$(pgrep -P "$PID" -f oncemore-core || true)"
+    [ -n "$ENGINE" ] && break
+    sleep 1
+  done
+  [ -n "$ENGINE" ] || { echo "the app did not start oncemore-core"; cat "$TMP/app.log"; exit 1; }
+  kill -9 "$PID"
+  gone "$ENGINE" || { echo "the app is gone and its engine goes on"; kill -9 "$ENGINE"; exit 1; }
+  echo "the engine ended with its app"
   exit 0
 fi
 # away from the checkout: `python -m oncemore` must load the app's own package

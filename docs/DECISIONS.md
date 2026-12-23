@@ -14259,15 +14259,88 @@ under the contrast asked for; the name or the icon says the same there.
 
 ## 498. Nothing keeps running when the app is gone
 
-(2.0, encode: being made)
+The app asks "A build is running. Quit and stop it?", then sent the engine SIGTERM. The engine had nothing that
+listened, so it died and ffmpeg went on for hours, or stayed paused for ever. The same after a crash, a Force Quit, a
+`kill` of a command, and when the program that asks the MCP server went away.
+
+* **One place starts programs**: `rust/src/children.rs`. `spawn` and `output` stand for std's and keep the process id
+  until the program was waited for; the id leaves the list in the moment in which it is freed, under one lock, so no
+  signal reaches a program that got the same number later. What opens a window (the browser, the Finder, a file's own
+  program) is the person's and is started past it; a test counts those.
+* **`end_all`**: nothing new is started; SIGTERM, then SIGCONT, to every program (a paused one does not act on
+  SIGTERM alone; in this order it does not run on for a moment); every job's controls are cancelled, so what is half
+  written goes as when the person stops it (§188); SIGKILL after two seconds; a second more for the jobs to tidy.
+* **Signals**: SIGTERM, SIGINT and SIGHUP, for the server, a command and MCP alike; the exit status is 128 + the
+  signal. A second one ends at once, after a SIGKILL to all. `nohup` is respected. A command that is told to stop says
+  "interrupted", as with Ctrl-C.
+* **The app is gone without a word**: macOS cannot be asked to end a program with its parent. The app holds a pipe that
+  is the engine's standard input (`gui --lifeline`) and never writes to it; however the app goes, `kill -9` too, the
+  engine reads the end of it and calls `end_all`. The programs get /dev/null and not that pipe.
+* **The engine is gone without a word**: with `--lifeline` it leads a group of processes, and the app signals the
+  group when the engine ended, however it did. On Quit the app waits up to four seconds for the engine.
+* **A burn** ends too, as it does with Stop: quitting asked first. After a crash of the app its disc is spoiled.
+
+*Tried* on Linux with a real build: each signal, running and paused; the app killed with -9; the engine killed with -9
+and its group signalled as main.swift does it; a command whose encoder was paused; MCP. main.swift was not compiled
+here (no Swift): `macos/smoke_test.sh` checks on a Mac that the engine ends when the app quits and when it is killed.
+
+*Not possible*: ending the encoder when the app and the engine are both killed with -9 in the same moment. The next
+start removes the marks they left in the cache.
+
+`tests/test_2_encode.py` (NothingLeftRunning).
 
 ## 499. The free space asked for is what is needed
 
-(2.0, encode: being made)
+A build asks for free space before it encodes (§188). It asked for too much: each title in the media cache and again
+in the disc's folder, though the second is a hard link of the first; on a Blu-ray the titles that were encoded already
+too; and a video used as it is, in Matroska, at the rate of its whole file, so that a film with lossless sound counted
+double. In one place it asked for too little: a Blu-ray title was written with its padding and then a second time
+without it, both on the disk at once.
+
+* **A named pipe** (`rust/src/pipe.rs`) between ffmpeg and what takes the padding out, as the Python engine has. A title
+  is on the disk once and is written once. `mkfifo` is called through FFI; a disk without named pipes gets the old way.
+  The engine holds an end for writing itself until ffmpeg is done, so the reader ends also when ffmpeg never opened
+  the pipe. When both sides fail, the one that failed first is the cause and is what is said.
+* **`space::needs`**, a pure function, gives the folders and their bytes: the cache, the titles that are not in it, and
+  the menus where the disc's folder does not hold the same files; the
+  disc's folder, its menus and other files; the image, the whole disc. A DVD's folder is asked for the whole disc: its VOB
+  files are written from the titles and are no links of them. A title with subtitles or buttons on a DVD counts once
+  more for each copy that they are put into. Whether a file can be linked from the cache into the folder is tried with
+  an empty one; if not (two disks), every title counts there too.
+* **After each title** what is left is asked for again. A disk that something else fills stops the build between two
+  titles with the sentence, and what is encoded stays in the cache.
+* **`source_video_bps`**: a picture whose rate the file does not name is the file's rate less its sound, when every track
+  names its own; never under half the file's. FLAC in Matroska names none but in the notes of the program that wrote
+  the file (`BPS`); they are taken when all of them together make the file's rate within a tenth, because such notes stay
+  behind when a file is encoded again. The plan uses the same number, so more discs fit.
+* A budget is the most a disc can take, so the number stays "about".
+* A project built as 1.6 (`contract::as_1_6`) asks and writes as before; the Python engine is not changed.
 
 ## 500. The colours of an HD video that names none
 
-(2.0, encode: being made)
+The numbers in a video are turned into colours by one of two tables: BT.601 for SD, BT.709 for HD. A file can name its
+table; many do not (screen recordings, exports of editors). Players then go by the size. ffmpeg does not: it takes what is not named for
+BT.601, so such an HD recording came out with other colours on the disc: a red of 192 48 32 as 180 31 34 on a
+Blu-ray, 180 33 35 on a DVD.
+
+* **`untagged_hd`** in `encode.probe`'s answer, only when it is so: no table named (or "unknown", "reserved"), numbers
+  that are neither RGB nor grey, no HDR, 1280 or more wide or over 576 lines in the size it was coded in (a phone's upright
+  video too), and not a still picture. Any other file's answer is as it was.
+* **`encode::untagged`** is the one place that knows what to do: `setparams=colorspace=bt709` as the first filter. It is in
+  `fit_filter`, so in titles, clips, chapter pictures, transitions, moving pictures on buttons and the web version, and in the chains that do not go
+  through it: a menu's moving background and a video put into one, the frame for the printed insert, the app's frame, adjusted frame and saved frame. A
+  test reads the sources and fails when a function scales a picture and neither asks nor is listed with the reason.
+* **The app's frame** is a JPEG, which is BT.601 always. The frame of every HD video was a little off in the app, also of one
+  that names BT.709: the numbers went into the JPEG as they were. They are converted now.
+* **The preview's small copy** (360 lines) named no table, so a browser took it for SD whatever it was made of. It is made
+  into BT.601 and says so. An interlaced recording's
+  copy is deinterlaced (it had both fields in each picture). Its name in the cache has a version, so
+  the copies made before are not used.
+* **The cache.** The key of a title, a menu and a transition has `colours` when one of its videos is such a one, so
+  only those are encoded again. A title used as it is keeps its numbers and its key.
+* A project that is opened again and built comes out with the right colours, that is with others than its last disc.
+  Under `contract::as_1_6` everything is as before.
+* Not done: a file that names the wrong table is believed. There is no way to tell.
 
 ## 501. A long Blu-ray uses the whole disc
 

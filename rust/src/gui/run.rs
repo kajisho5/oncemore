@@ -591,11 +591,22 @@ impl App {
         Ok(data)
     }
 
+    /// `encode::untagged` of a file, before what makes a picture of it
+    pub fn untagged(&self, full: &str) -> &'static str {
+        if crate::contract::as_1_6() || crate::build::is_image(full) {
+            return "";
+        }
+        self.probe(full).map_or("", |i| crate::encode::untagged(&i))
+    }
+
     /// App.frame(full, t, width): a JPEG
     pub fn frame(&self, full: &str, t: f64, width: i64) -> Res<Arc<Vec<u8>>> {
         let key = format!("frame\0{full}\0{}\0{}\0{width}", self.mtime(full)?, py::round_to(t, 2));
         self.cached(key, || {
-            let vf = format!("scale=trunc(iw*sar/2)*2:ih,setsar=1,scale={width}:-2");
+            let colours = self.untagged(full);
+            // (a JPEG is BT.601's always: without this an HD video's frame has other colours, whatever the video says)
+            let jpeg = if crate::contract::as_1_6() { "" } else { ":out_color_matrix=bt601" };
+            let vf = format!("{colours}scale=trunc(iw*sar/2)*2:ih,setsar=1,scale={width}:-2{jpeg}");
             let (data, err) = self.grab(full, t, &vf, &["-c:v", "mjpeg", "-q:v", "4"])?;
             if data.is_empty() {
                 return Ok(no_picture("cannot read a frame", &err)?);
@@ -650,7 +661,8 @@ impl App {
     pub fn adjusted(&self, full: &str, t: f64, a: &Adjust, width: i64) -> Res<Arc<Vec<u8>>> {
         let key = format!("adj\0{full}\0{}\0{}\0{a:?}\0{width}", self.mtime(full)?, py::round_to(t, 2));
         self.cached(key, || {
-            let vf = format!("{}scale={width}:-2,format=rgba", menu::adjust_filter(Some(a), ","));
+            let colours = self.untagged(full);
+            let vf = format!("{colours}{}scale={width}:-2,format=rgba", menu::adjust_filter(Some(a), ","));
             let (data, err) = self.grab(full, t, &vf, &["-c:v", "png"])?;
             if data.is_empty() {
                 return Ok(no_picture("cannot adjust the picture", &err)?);
@@ -730,7 +742,9 @@ impl App {
 
     fn proxy_path(&self, full: &str, fmt: &str) -> Res<String> {
         let time = self.mtime(full)?;
-        let key = format!("{full}\0{time}\0{}\0{PROXY_HEIGHT}", pyos::getsize(full)?);
+        // (2: its colours are right and it says which they are, §500)
+        let made = if crate::contract::as_1_6() { "" } else { "\x002" };
+        let key = format!("{full}\0{time}\0{}\0{PROXY_HEIGHT}{made}", pyos::getsize(full)?);
         let mut h = crate::sha256::Sha256::new();
         h.update(key.as_bytes());
         Ok(join(&join(&sys::cache_dir(&self.dir()), "proxy"), &format!("{}.{fmt}", &h.hex()[..24])))
@@ -811,9 +825,7 @@ impl App {
             let info = self.probe(full).map_err(py_of)?;
             pyos::makedirs(&sys::dirname(out), true)?;
             let mut args = strs(&["-i", full, "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn", "-vf"]);
-            args.push(format!(
-                "scale=trunc(iw*sar/2)*2:ih,setsar=1,scale=-2:'min({PROXY_HEIGHT},ih)':flags=bicubic"
-            ));
+            args.push(copy_filter(&info));
             args.extend(strs(&["-ac", "2"]));
             args.extend(codecs);
             args.extend(strs(&["-f", fmt, &tmp]));
@@ -1104,4 +1116,18 @@ fn queue_finished(e: &mut Vec<(String, Json)>, job: &Job, ok: bool, cancelled: b
         }
     }
     json::set(e, "elapsed", Json::Float(py::round_to(ended - job.started, 1)));
+}
+
+// encode
+
+/// The picture of the preview's small copy. A browser takes one of its size for BT.601 whatever the recording was, so it
+/// is made into that and says so (§500).
+fn copy_filter(info: &Json) -> String {
+    let size = format!("scale=trunc(iw*sar/2)*2:ih,setsar=1,scale=-2:'min({PROXY_HEIGHT},ih)':flags=bicubic");
+    if crate::contract::as_1_6() {
+        return size;
+    }
+    let fields = if info.get("interlaced").is_some_and(Json::truthy) { "bwdif=mode=send_frame," } else { "" };
+    let colours = crate::encode::untagged(info);
+    format!("{colours}{fields}{size}:out_color_matrix=bt601:out_range=tv,setparams=colorspace=smpte170m")
 }

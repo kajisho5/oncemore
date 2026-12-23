@@ -23,6 +23,10 @@ func L(_ en: String, _ ja: String) -> String { japanese ? ja : en }
 final class ServerProcess {
     let process = Process()
     private let errPipe = Pipe()
+    // The Rust engine's input: held here and never written to. When the app
+    // is gone, however it went (a crash, Force Quit), the engine reads its
+    // end and ends with everything it runs (--lifeline; DECISIONS §498).
+    private let lifeline = Pipe()
     private var buffer = ""
     private(set) var log = ""
     var onURL: ((URL) -> Void)?
@@ -69,7 +73,8 @@ final class ServerProcess {
                 }
             }
             process.executableURL = rust
-            process.arguments = ["gui", projectDir.path, "--no-browser"]
+            process.arguments = ["gui", projectDir.path, "--no-browser", "--lifeline"]
+            process.standardInput = lifeline
         } else if FileManager.default.isExecutableFile(atPath: bundledPython.path) {
             process.executableURL = bundledPython
             process.arguments = ["-s", "-m", "oncemore", "gui", projectDir.path, "--no-browser"]
@@ -92,7 +97,11 @@ final class ServerProcess {
             let text = String(decoding: data, as: UTF8.self)
             DispatchQueue.main.async { self.consume(text) }
         }
+        let grouped = engine == "rust"
         process.terminationHandler = { [weak self] p in
+            // (an engine that crashed leaves its encoder: it is in the
+            // engine's group of processes)
+            if grouped { ServerProcess.endGroup(p.processIdentifier) }
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.onExit?(p.terminationStatus, self.log)
@@ -116,11 +125,41 @@ final class ServerProcess {
         }
     }
 
-    func stop() {
+    // The programs of an engine that is gone: SIGTERM, SIGCONT for one that
+    // is paused, and SIGKILL for what is still there two seconds later.
+    // (With --lifeline the engine leads a group of its own, never the app's.)
+    static func endGroup(_ group: pid_t) {
+        guard group > 1, kill(-group, SIGTERM) == 0 else { return }   // (nobody left in it)
+        kill(-group, SIGCONT)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 2) { kill(-group, SIGKILL) }
+    }
+
+    // How long the engine may take to end what it runs and to remove what is
+    // half written (at most 3 s: children.rs), before it is ended by force.
+    static let stopSeconds = 4.0
+
+    // `wait`: the app is quitting, so it stays until the engine is gone.
+    func stop(wait: Bool = false) {
         errPipe.fileHandleForReading.readabilityHandler = nil
-        if process.isRunning {
-            process.terminate()
+        onExit = nil   // (it ends because it was asked to: nothing to show)
+        guard process.isRunning else { return }
+        process.terminate()
+        guard engine == "rust" else { return }
+        let engineProcess = process
+        let byForce: () -> Void = {
+            guard engineProcess.isRunning else { return }
+            kill(-engineProcess.processIdentifier, SIGKILL)
+            kill(engineProcess.processIdentifier, SIGKILL)
         }
+        guard wait else {
+            DispatchQueue.global().asyncAfter(deadline: .now() + ServerProcess.stopSeconds, execute: byForce)
+            return
+        }
+        let limit = Date().addingTimeInterval(ServerProcess.stopSeconds)
+        while engineProcess.isRunning && Date() < limit {
+            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.02))
+        }
+        byForce()
     }
 }
 
@@ -194,7 +233,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationWillTerminate(_ notification: Notification) {
-        server?.stop()
+        server?.stop(wait: true)
         setBusy(nil)
     }
 

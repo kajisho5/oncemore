@@ -104,14 +104,13 @@ fn project_from(app: &App, body: &Body, check_files: bool) -> Res<Box<Project>> 
     app.build(&project_or_saved(app, body)?, check_files, false, None)
 }
 
-/// Popen of a program that shows something, not waited for
+/// Popen of a program that shows something, not waited for. (The window it opens is the person's: it stays when
+/// oncemore ends, §498; so std's own Command, not children::spawn.)
 fn show(cmd: Vec<String>) {
+    use std::process::Stdio;
     std::thread::spawn(move || {
-        let mut host = tools::ProcessHost::new("");
-        let mut sp = tools::Spawn::new(cmd);
-        sp.stdout = tools::Io::DevNull;
-        sp.stderr = tools::Io::DevNull;
-        let _ = tools::Host::spawn(&mut host, &sp, None);
+        let mut c = std::process::Command::new(&cmd[0]);
+        let _ = c.args(&cmd[1..]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
     });
 }
 
@@ -1315,6 +1314,7 @@ fn update_download(ctx: &mut Ctx) -> Res<()> {
     };
     let app = app.clone();
     std::thread::spawn(move || {
+        let _working = crate::children::Working::begin();
         let mut progress = |got: i64, total: i64| {
             let mut u = lock(&app.update);
             json::set(&mut u.state, "received", Json::Int(got));
@@ -1612,11 +1612,12 @@ fn export(ctx: &mut Ctx) -> Res<()> {
             let (h, m) = ((t / 3600.0).floor() as i64, (t % 3600.0 / 60.0).floor() as i64);
             let stamp = format!("{h:02}-{m:02}-{:0>6}", py::fixed(t % 60.0, 3)).replace('.', "_");
             let out = export_path(app, &format!("{}-{stamp}.png", stem_of(&src)))?;
+            let vf = format!("{}scale=trunc(iw*sar/2)*2:ih,setsar=1", app.untagged(&src));
             cx.tools(|x| {
                 let mut cmd = vec![x.find("ffmpeg").unwrap_or_default()];
                 cmd.extend(["-hide_banner", "-nostdin", "-y", "-ss"].map(String::from));
                 cmd.extend([py::fixed(t, 3), "-i".into(), src]);
-                cmd.extend(["-frames:v", "1", "-vf", "scale=trunc(iw*sar/2)*2:ih,setsar=1", "-update", "1"].map(String::from));
+                cmd.extend(["-frames:v", "1", "-vf", &vf, "-update", "1"].map(String::from));
                 cmd.push(out.clone());
                 tools::run(x, &cmd, tools::RunOpts { what: Some("ffmpeg (frame)".into()), ..Default::default() }).map(|_| ())
             })?;
