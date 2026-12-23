@@ -388,7 +388,7 @@ impl Fill<'_> {
         self.colors.get(name).cloned().unwrap_or_else(|| "#FFFFFF".into())
     }
 
-    fn resolve_colors(&mut self, main: Option<usize>) {
+    fn resolve_colors(&mut self, view: &Json, main: Option<usize>) {
         let mut from: Vec<(&looks::Img, [f64; 4])> = vec![];
         let first = main.into_iter().chain((0..self.pictures.len()).filter(|i| Some(*i) != main));
         for i in first.take(4) {
@@ -398,7 +398,11 @@ impl Fill<'_> {
         if self.view_background().is_some() {
             from.truncate(1);
         }
-        let palette = Palette::of(&from);
+        let mut palette = Palette::of(&from);
+        // (a veil blends with the shadows it lies on: a night sky's is blue, whatever the lamps are)
+        if let (Some(_), Some((i, part))) = (self.view_background(), main.and_then(|i| self.under(view, i).map(|u| (i, u)))) {
+            palette.shadows(&self.pictures[i].look.img, part);
+        }
         let Some(Json::Obj(items)) = self.design.get("colors") else { return };
         for (k, v) in items {
             let own = v.as_str().map(String::from).unwrap_or_else(|| text(v, "own"));
@@ -726,9 +730,11 @@ impl Fill<'_> {
         let (font, mut size) = self.fitting(spec, items, num(spec, "w", 240.0))?;
         let base = num(spec, "base", 310.0) + if items.len() == 1 { 24.0 } else { 0.0 };
         let labels: Vec<String> = items.iter().map(|e| e.label.clone()).collect();
-        let room = |pitch: f64| base + (items.len() as f64 - 1.0) * pitch <= 432.0;
+        // (the last line with what of it goes under the line, as a share of its size)
+        let under = self.metrics(&font).and_then(|f| f.ink(labels.last()?).map(|(low, _)| -low as f64 / f.upem as f64)).unwrap_or(0.25).max(0.0);
+        let room = |pitch: f64, size: f64| base + (items.len() as f64 - 1.0) * pitch + under * size + 1.0 <= 432.0;
         let mut pitch = self.apart(&font, &labels, size).max(num(spec, "pitch", 36.0));
-        while !room(pitch) && size > 15.0 {
+        while !room(pitch, size) && size > 15.0 {
             size -= 1.0;
             pitch = self.apart(&font, &labels, size).max(num(spec, "pitch", 36.0));
         }
@@ -797,6 +803,17 @@ impl Fill<'_> {
         self.pictures[i].path()
     }
 
+    /// Where the words of a view stand, as a part of the picture as it is cropped. None: beside it.
+    fn under(&self, view: &Json, i: usize) -> Option<[f64; 4]> {
+        let c = rect(view, "calm")?;
+        let over = rect(view, "over").unwrap_or([0.0, 0.0, 720.0, 480.0]);
+        let crop = self.cropped(i, over[2], over[3]);
+        let on = |a: f64, from: f64, size: f64, c0: f64, cs: f64| c0 + ((a - from) / size).clamp(0.0, 1.0) * cs;
+        let (x0, y0) = (on(c[0], over[0], over[2], crop[0], crop[2]), on(c[1], over[1], over[3], crop[1], crop[3]));
+        let (x1, y1) = (on(c[0] + c[2], over[0], over[2], crop[0], crop[2]), on(c[1] + c[3], over[1], over[3], crop[1], crop[3]));
+        (x1 - x0 >= 0.02 && y1 - y0 >= 0.02).then_some([x0, y0, x1 - x0, y1 - y0])
+    }
+
     /// The view and the picture that go best together
     fn best_view(&self) -> (Json, Option<usize>, f64) {
         let mut best: Option<(f64, Json, Option<usize>)> = None;
@@ -822,20 +839,12 @@ impl Fill<'_> {
             for i in 0..some {
                 let p = &self.pictures[i];
                 let v = match rect(&view, "calm") {
-                    Some(c) => {
-                        // (where the words stand, as a part of the picture as it is cropped)
-                        let over = rect(&view, "over").unwrap_or([0.0, 0.0, 720.0, 480.0]);
-                        let crop = self.cropped(i, over[2], over[3]);
-                        let on = |a: f64, from: f64, size: f64, c0: f64, cs: f64| c0 + ((a - from) / size).clamp(0.0, 1.0) * cs;
-                        let (x0, y0) = (on(c[0], over[0], over[2], crop[0], crop[2]), on(c[1], over[1], over[3], crop[1], crop[3]));
-                        let (x1, y1) = (on(c[0] + c[2], over[0], over[2], crop[0], crop[2]), on(c[1] + c[3], over[1], over[3], crop[1], crop[3]));
-                        if x1 - x0 < 0.02 || y1 - y0 < 0.02 {
-                            p.score - 0.1
-                        } else {
-                            let under = [x0, y0, x1 - x0, y1 - y0];
+                    Some(_) => match self.under(&view, i) {
+                        None => p.score - 0.1,
+                        Some(under) => {
                             p.score - looks::busy(&p.look.img, under) / 10.0 - veiled(&view, looks::light_range(&p.look.img, under))
                         }
-                    }
+                    },
                     None => p.score - 0.2,
                 };
                 if best.as_ref().is_none_or(|b| v > b.0 + 1e-9) {
@@ -889,7 +898,7 @@ impl Fill<'_> {
         let titles = list(self.project, "titles");
         let playlists = list(self.project, "playlists");
         let (view, main, best) = self.best_view();
-        self.resolve_colors(main);
+        self.resolve_colors(&view, main);
         let order = self.order(main);
         let name = |t: &Json| if text(t, "name").is_empty() { text(t, "id") } else { text(t, "name") };
         let mut names: Vec<Entry> = titles.iter().map(|t| entry(&format!("to_{}", text(t, "id")), &name(t).replace('\n', " "), &format!("title:{}", text(t, "id")))).collect();
@@ -1876,7 +1885,7 @@ fn one_list(design: &Json, project: &Json, pictures: &[Picture], words: &Words, 
     let mut out = fill(design, project, pictures, &whole, fonts)?;
     let mut f = filling(design, project, pictures, words, fonts);
     let (view, main, _) = f.best_view();
-    f.resolve_colors(main);
+    f.resolve_colors(&view, main);
     let items: Vec<Entry> = old
         .buttons
         .iter()

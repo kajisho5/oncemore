@@ -16,7 +16,7 @@ use crate::work::Cx;
 use crate::{encode, menu, sha256, tools};
 
 /// Of the measures: another number makes every kept answer be looked for again
-const VERSION: &str = "stills 1";
+const VERSION: &str = "stills 2";
 const FIRST: (usize, usize) = (320, 180);
 const NEAR: (usize, usize) = (480, 270);
 /// How many places one ffmpeg looks at
@@ -26,6 +26,8 @@ const BRIGHTEST: f64 = 225.0;
 const LEAST_SPREAD: f64 = 40.0;
 const MOST_FLAT: f64 = 0.55;
 const LEAST_SHARP: f64 = 0.04;
+/// A title that is soft all through (hills in the mist, an old tape) gives its sharpest, down to this
+const SOFTEST: f64 = 0.012;
 pub const MOST: usize = 12;
 
 pub fn obj(items: Vec<(&str, Json)>) -> Json {
@@ -227,8 +229,9 @@ fn inside(img: &Img) -> [f64; 4] {
     [x0 as f64 / w, y0 as f64 / h, (x1 - x0) as f64 / w, (y1 - y0) as f64 / h]
 }
 
-/// What is counted of a picture. None: not one to show (black, white, a fade, an empty screen, out of focus)
-fn measure(img: &Img, time: f64, chosen: bool) -> Option<Seen> {
+/// What is counted of a picture. None: not one to show (black, white, a fade, an empty screen, or less sharp than
+/// `least`: out of focus)
+fn measure(img: &Img, time: f64, chosen: bool, least: f64) -> Option<Seen> {
     let (x0, y0, x1, y1) = img.part(inside(img));
     if x1 - x0 < 32 || y1 - y0 < 32 {
         return None;
@@ -273,11 +276,19 @@ fn measure(img: &Img, time: f64, chosen: bool) -> Option<Seen> {
     let common = (0..256).max_by_key(|i| (hist[*i], 255 - i)).unwrap_or(0);
     let flat = (common.saturating_sub(3)..=(common + 3).min(255)).map(|i| hist[i]).sum::<usize>() as f64 / n;
     let sharp = sharpness(img, (x0, y0, x1, y1)) / spread.max(1.0);
-    let bad = mean < DARKEST || mean > BRIGHTEST || spread < LEAST_SPREAD || flat > MOST_FLAT || sharp < LEAST_SHARP;
+    let bad = mean < DARKEST || mean > BRIGHTEST || spread < LEAST_SPREAD || flat > MOST_FLAT || sharp < least;
     if bad && !chosen {
         return None;
     }
     Some(Seen { time, sharp, mean, chroma: chroma / n, skin: skin as f64 / n, chosen, desc })
+}
+
+/// Of a title's pictures those in focus; where none is, the title is soft, and its sharpest are what there is
+fn in_focus(mut v: Vec<Seen>) -> Vec<Seen> {
+    let best = v.iter().map(|s| s.sharp).fold(0.0, f64::max);
+    let least = if best >= LEAST_SHARP { LEAST_SHARP } else { SOFTEST.max(0.6 * best) };
+    v.retain(|s| s.chosen || s.sharp >= least);
+    v
 }
 
 /// The strongest edges of its parts: the 90th percentile of the mean |Laplacian| of blocks of 20 x 15
@@ -459,9 +470,12 @@ pub fn find(cx: &Cx, p: &Project, only: &[String], quick: bool) -> Result<Vec<St
     }
     for ((i, _), found) in asked.iter().zip(side_by_side(&asked, 2, |(i, places)| {
         let imgs = first_look(cx, &shown[*i].title, places)?;
-        Ok(places.iter().zip(imgs).filter_map(|(p, img)| measure(&img?, p.time, p.chosen)).collect::<Vec<Seen>>())
+        Ok(places.iter().zip(imgs).filter_map(|(p, img)| measure(&img?, p.time, p.chosen, 0.0)).collect::<Vec<Seen>>())
     })?) {
         seen[*i].extend(found);
+    }
+    for (i, _) in &files {
+        seen[*i] = in_focus(std::mem::take(&mut seen[*i]));
     }
     for (i, file) in files {
         keep(&file, json::dumps(&Json::Arr(seen[i].iter().map(seen_json).collect())).as_bytes());
@@ -540,21 +554,27 @@ fn confirm(cx: &Cx, p: &Project, t: &Played, s: &Seen, quick: bool) -> Result<Op
         };
     }
     let found = if single {
-        look(cx, p, t, s.time)?.filter(|l| s.chosen || measure(&l.img, s.time, false).is_some()).map(|l| (s.time, l))
+        look(cx, p, t, s.time)?.filter(|l| s.chosen || measure(&l.img, s.time, false, focus(s)).is_some()).map(|l| (s.time, l))
     } else {
-        second(cx, p, t, s.time)?
+        second(cx, p, t, s)?
     };
     keep(&file, json::dumps(&obj(vec![("time", found.as_ref().map_or(Json::Null, |f| Json::Float(f.0)))])).as_bytes());
     Ok(found)
 }
 
-fn second(cx: &Cx, p: &Project, t: &Played, time: f64) -> Result<Option<(f64, Look)>> {
+/// How sharp the picture at a place must be when it is looked at closely: as the first look asked, or as soft as it was
+fn focus(s: &Seen) -> f64 {
+    LEAST_SHARP.min(0.6 * s.sharp)
+}
+
+fn second(cx: &Cx, p: &Project, t: &Played, s: &Seen) -> Result<Option<(f64, Look)>> {
+    let time = s.time;
     let from = (time - 0.5).max(0.0);
     let Some((path, at)) = source_at(&t.title, from) else { return Ok(None) };
     // (a second that goes over a join is only the part up to it)
     let end = [1.0, 0.75, 0.5].into_iter().find(|d| source_at(&t.title, (from + d).min(t.length - 0.01)).is_some_and(|(f, x)| f == path && x - at > d - 0.2)).unwrap_or(0.0);
     if end == 0.0 {
-        return Ok(look(cx, p, t, time)?.filter(|l| measure(&l.img, time, false).is_some()).map(|l| (time, l)));
+        return Ok(look(cx, p, t, time)?.filter(|l| measure(&l.img, time, false, focus(s)).is_some()).map(|l| (time, l)));
     }
     let info = cx.probe(&path)?;
     let pre = cx.tools(|tl| pre(tl, &t.title, &info))?;
@@ -565,7 +585,7 @@ fn second(cx: &Cx, p: &Project, t: &Played, time: f64) -> Result<Option<(f64, Lo
     let size = NEAR.0 * NEAR.1 * 3;
     let frames: Vec<&[u8]> = raw.chunks_exact(size).collect();
     let mut best: Option<(f64, usize)> = None;
-    let seen: Vec<Option<Seen>> = frames.iter().map(|f| measure(&Img { w: NEAR.0, h: NEAR.1, rgb: f.to_vec() }, time, false)).collect();
+    let seen: Vec<Option<Seen>> = frames.iter().map(|f| measure(&Img { w: NEAR.0, h: NEAR.1, rgb: f.to_vec() }, time, false, focus(s))).collect();
     let sharpest = seen.iter().flatten().map(|s| s.sharp).fold(0.0, f64::max);
     for (k, v) in odd_ones(&frames).into_iter().enumerate() {
         if let Some(s) = &seen[k] {
@@ -698,11 +718,16 @@ mod tests {
     #[test]
     fn what_is_no_picture_is_left_out() {
         let scene = |x: usize, y: usize| if (x / 13 + y / 11) % 2 == 0 { 60 + (x / 4) as u8 } else { 190 };
-        assert!(measure(&img(scene), 0.0, false).is_some());
-        assert!(measure(&img(|_, _| 0), 0.0, false).is_none(), "black");
-        assert!(measure(&img(|x, y| scene(x, y) / 10), 0.0, false).is_none(), "a fade");
-        assert!(measure(&img(|x, _| 40 + (x / 2) as u8), 0.0, false).is_none(), "out of focus");
-        assert!(measure(&img(|x, y| if x < 60 && y < 90 { scene(x, y) } else { 120 }), 0.0, false).is_none(), "an empty screen");
+        assert!(measure(&img(scene), 0.0, false, LEAST_SHARP).is_some());
+        assert!(measure(&img(|_, _| 0), 0.0, false, LEAST_SHARP).is_none(), "black");
+        assert!(measure(&img(|x, y| scene(x, y) / 10), 0.0, false, LEAST_SHARP).is_none(), "a fade");
+        assert!(measure(&img(|x, _| 40 + (x / 2) as u8), 0.0, false, LEAST_SHARP).is_none(), "out of focus");
+        assert!(measure(&img(|x, y| if x < 60 && y < 90 { scene(x, y) } else { 120 }), 0.0, false, LEAST_SHARP).is_none(), "an empty screen");
+        // (a film that is soft all through gives its sharpest; one blurred scene among others is not asked)
+        let soft = |sharp: f64| Seen { sharp, ..measure(&img(scene), 0.0, false, 0.0).unwrap() };
+        assert_eq!(in_focus(vec![soft(0.03), soft(0.028), soft(0.013)]).len(), 2);
+        assert_eq!(in_focus(vec![soft(0.03), soft(0.2)]).len(), 1);
+        assert!(in_focus(vec![soft(0.004)]).is_empty());
         let wide = img(|x, y| if (24..156).contains(&y) { scene(x, y) } else { 2 });
         assert_eq!(inside(&wide), [0.0, 24.0 / 180.0, 1.0, 132.0 / 180.0]);
     }

@@ -181,6 +181,10 @@ impl Palette {
         let (first, second) = hues(pictures, 2.0);
         Palette { first, second, dark: hues(pictures, 0.4).0.or(first) }
     }
+    /// The hue of the shadows in that part of a picture, where they have one
+    pub fn shadows(&mut self, img: &Img, part: [f64; 4]) {
+        self.dark = hues(&[(img, part)], 0.4).0.or(self.dark);
+    }
     pub fn named(&self, name: &str) -> Option<String> {
         let (one, two) = (self.first?, self.second.or(self.first)?);
         Some(hex(match name {
@@ -274,6 +278,19 @@ mod tests {
     }
 
     const WHOLE: [f64; 4] = [0.0, 0.0, 1.0, 1.0];
+
+    /// A veil over the night sky of a picture full of warm lamps is blue
+    #[test]
+    fn a_veil_has_the_hue_of_the_shadows_under_it() {
+        let img = halves([230, 150, 60], [14, 24, 62]);
+        let mut p = Palette::of(&[(&plain([230, 150, 60]), WHOLE)]);
+        assert!((60.0..90.0).contains(&p.first.unwrap()), "{p:?}");
+        p.shadows(&img, [0.8, 0.0, 0.2, 1.0]);
+        assert!((255.0..285.0).contains(&p.dark.unwrap()), "{p:?}");
+        let was = p.dark;
+        p.shadows(&img, [0.0, 0.0, 0.5, 1.0]);
+        assert_eq!(p.dark, was, "there is no shadow there");
+    }
 
     #[test]
     fn the_same_colours_on_every_computer() {

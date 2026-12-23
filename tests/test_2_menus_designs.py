@@ -225,6 +225,33 @@ class Filled(Designed):
                         worst = min(worst, (max(ink, back) + .05) / (min(ink, back) + .05))
                 self.assertGreaterEqual(worst, 2.9 if size >= 24 else 4.3, f"{design}: {words!r} over the picture")
 
+    def test_a_light_sky_takes_dark_words_and_no_veil(self):
+        def film(d):
+            self.scenes(os.path.join(d, "media", "a.mp4"), ("testsrc2=s=640x360,drawbox=w=640:h=180:color=0xCFE2F2:t=fill,noise=alls=22", 4), size="640x360")
+        d = self.made(titles(2, "Act {i}"), film=film)
+        self.cli("design", "make", d, "--design", "horizon", "--heading", "Spring", "--sub", "May 2026")
+        m = self.set_of(d)[0]
+        self.assertEqual({t["color"][:7] for t in m["texts"]}, {"#16233F"})
+        self.assertEqual([s for s in m.get("shapes", []) if s["y"] < 160 and s["h"] > 40], [], "a veil over the sky")
+
+    def test_each_title_is_shown_before_one_is_shown_twice(self):
+        def film(d):
+            for name, *more in (("a", ("testsrc2", 3), ("mandelbrot=start_scale=0.3:end_scale=0.29", 3), ("smptehdbars", 3)), ("b", ("testsrc2,hflip,hue=s=0.2", 4)), ("c", ("testsrc2,vflip,negate,hue=s=0.2", 4))):
+                self.scenes(os.path.join(d, "media", name + ".mp4"), *more)
+        ts = titles(3)
+        for t, name in zip(ts, "abc"):
+            t["source"] = f"media/{name}.mp4"
+        d = self.made(ts, film=film)
+        self.cli("design", "make", d, "--design", "postcards")
+        self.assertEqual({p["title"] for p in self.set_of(d)[0]["design"]["pictures"][:3]}, {"t1", "t2", "t3"})
+
+    def test_a_film_that_is_soft_all_through_has_a_picture(self):
+        def film(d):
+            self.scenes(os.path.join(d, "media", "a.mp4"), ("testsrc2=s=640x360,gblur=sigma=7", 4), size="640x360")
+        d = self.made(titles(1), film=film)
+        self.cli("design", "make", d, "--design", "programme")
+        self.assertEqual([p["title"] for p in self.set_of(d)[0]["design"]["pictures"]][:1], ["t1"])
+
     def test_a_row_stands_on_one_line(self):
         d = self.made([dict(titles(1)[0], id="t1", name="Play"), dict(titles(1)[0], id="t2", name="演目")])
         self.cli("design", "make", d, "--design", "curtain", "--heading", "A")

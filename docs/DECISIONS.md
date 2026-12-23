@@ -14236,6 +14236,32 @@ that a compression artefact cannot move them. A guard measures the light
 behind every word on a small canvas and thickens the veil until the contrast
 is 4.5 (3 for large words); a veil nobody needs is left out.
 
+Looking at the designs again with lamps at night, a stage and misty hills
+showed what the numbers had missed, and changed these:
+
+* An accent mixed half-way between two hues went grey. The mix keeps its
+  strength and turns the short way; two hues more than 90 degrees apart are
+  not mixed, the one there is more of stays.
+* A veil had the hue the picture has most of: brown, over a blue night. It
+  takes the hue of the shadows under the words.
+* A design that darkens the picture only when it must now counts that against
+  a picture, and on a light sky *Horizon* sets its words in a dark blue
+  instead of darkening it.
+* The cloth of *Curtain* went brown with orange lamps: those hues become wine,
+  yellow ones bottle green.
+* A title filmed in mist had no picture at all, since each was "blurred".
+  Where every picture of a title is soft, its sharpest are taken.
+* *Postcards* showed one title twice and another not at all: each is shown
+  once first.
+* A column's pitch was a number. "Play all" has letters below the line, and
+  its lit area met the next one's, which the disc refuses; the pitch now comes
+  from the ink of the words themselves.
+
+A menu notes the shape of the disc it was made for (`design.shape`). When the
+standard or the aspect is changed later, the bar over the menu says so and
+offers to fit the design again: the same change as to another design, so the
+person's words, links and own elements stay.
+
 **New in a menu's own settings**, useful without a design: a shape's *Fade
 out*, a picture's *Fade the edges* and *Blur*, fonts for a generated chapter
 menu. `fades.rs` draws them; it is part of the code signature, or a disc in
