@@ -275,7 +275,7 @@ def _listing(root):
     out, k = {}, 0
     # (oldest first as the app reads them: two of one second are X.json and
     # X-2.json, which the letters put the other way round)
-    for path, h in sorted(listing(root).items(),
+    for path, h in sorted(listing(root, names=True).items(),
                           key=lambda x: (os.path.dirname(x[0]), backup_order(os.path.basename(x[0])))):
         if re.match(r".*\.oncemore-backup/project-\d{8}-\d{6}(-\d+)?\.json$", path):
             k += 1
