@@ -584,10 +584,12 @@ class TestBuildPage(Building, Burning):
 
     def test_a_build_that_is_stopped(self):
         """The time gone by and what is left of it; Cancel asks first."""
-        self.encoder("if encodes and title == 'a':\n    hold('a', lambda: say('out_time_us=120000\\nprogress=continue'))")
+        # (the time left is said once two readings of the progress are there)
+        self.encoder("if encodes and title == 'a':\n    say('out_time_us=60000\\nprogress=continue')\n    time.sleep(1)\n"
+                     "    hold('a', lambda: say('out_time_us=120000\\nprogress=continue'))")
         with self.panel() as page:
             page.click("#start")
-            page.locator("#job-times", has_text=re.compile(r"^\d+:\d\d elapsed · about \d+ min left$")).wait_for()
+            page.locator("#job-times", has_text=re.compile(r"^\d+:\d\d elapsed · (about \d+ min|less than a minute) left$")).wait_for()
             pid = self.programs.pid("ffmpeg", "media/a.mp4")
             page.click("#cancel-job")
             page.locator(".job-ask-text", has_text="Titles already encoded are kept").wait_for()

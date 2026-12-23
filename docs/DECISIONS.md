@@ -15088,6 +15088,9 @@ now, since it compares with Python; the pipe has its own tests (`rust/src/pipe.r
   title too short. Each clip is looked at now, and a clip that two titles play is not taken for the wrong title.
 * Two that waited for the project to be saved (Build, and the time a 4K disc will take) took turns at sending the same
   project, twenty times each: Quick disc stood at "Making the menu" for half a minute. The save under way is waited for first.
+* An assistant's request was not answered, or answered as a broken one, while a build ran (§493's and §501's new calls of
+  ffmpeg): a program begun by the engine was given the engine's own input, and ffmpeg reads its input while it works. No program
+  is given it now where it is somebody's words: the app's lifeline (§498), and what an assistant asks.
 * The burn's dialog was drawn over whatever dialog was opened while a disc was burned, each time the burn said something. It
   is drawn only while it is the one shown; **Burn disc image** brings it back. (1.6 has this too.)
 
