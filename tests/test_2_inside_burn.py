@@ -20,7 +20,7 @@ import unittest
 from oncemore.bluray import CAPACITY as BD
 from oncemore.project import CAPACITY as DVD
 
-from .standins import DRIVES, MAC, WRITER, Burning, runs, until
+from .standins import DRIVES, MAC, WRITER, Burning, no_disc, runs, until
 from .test_burn_drive_477 import ONE
 
 # what a writer says when it cannot, and what oncemore calls it (test_burn_image's list; the real programs' own words:
@@ -37,11 +37,6 @@ WHY = [("Error: no device found", "no_writer"),
        ("Device in use by another process", "busy"),
        ("something nobody expected (code 0x80020022)", "other")]
 STOPPED = "Burning was stopped before the end: the disc may be unusable"
-
-
-def no_disc(when="True"):
-    """The writer has no blank disc in it."""
-    return f"if {when}:\n    err(':-( no media mounted, exiting...')\n    sys.exit(1)\n"
 
 
 def log_name(device):
@@ -160,6 +155,9 @@ class TestCommand(Burning):
                 # (the copies before the question are burned, none after it)
                 self.assertEqual(len(self.burns()), n)
                 os.write(ours, answer)
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                p.wait(120)
+            p.kill()                                    # (one that asks again and again: its end is not 0)
             said += p.stdout.read()
         return p.returncode, said.decode()
 
