@@ -83,7 +83,16 @@ class TestQueueApi(unittest.TestCase):
         self.addCleanup(patch.stop)
         self.s = GuiServer(os.path.join(self.root, "a"))
         self.addCleanup(self.s.close)
-        self.addCleanup(lambda: [self.fake.release(x) for x in "ABC"])
+        self.addCleanup(self.finish)
+
+    def finish(self):
+        """Nothing of this test runs on into the next: what waits is taken out, what runs is let go and awaited."""
+        for e in self.queue():
+            if e["state"] == "waiting":
+                self.s.call("/api/queue_remove", "POST", {"id": e["id"]})
+        for x in "ABC":
+            self.fake.release(x)
+        self.until(lambda: all(e["state"] not in ("waiting", "running") for e in self.queue()), "all of it over")
 
     def queue(self):
         return self.s.call("/api/queue")[1]["queue"]

@@ -9,7 +9,15 @@ from oncemore import tools
 from .pagekeys import mod
 from .engine20 import Case
 
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+
+def font_file(name):
+    """DejaVu's, or on a Mac, which has none of them, the like of it that every Mac has."""
+    path = f"/usr/share/fonts/truetype/dejavu/{name}.ttf"
+    mac = {"DejaVuSans": "Arial", "DejaVuSerif-Bold": "Times New Roman Bold", "DejaVuSansMono": "Courier New"}
+    return path if os.path.isfile(path) else f"/System/Library/Fonts/Supplemental/{mac[name]}.ttf"
+
+
+FONT = font_file("DejaVuSans")
 
 
 class Drawn(Case):
@@ -134,7 +142,7 @@ class ChapterMenus(Drawn):
         d = self.project({}, {"chapter_menu": spec})
         os.makedirs(os.path.join(d, "media", "fonts"))
         for name, src in (("one", "DejaVuSerif-Bold"), ("two", "DejaVuSansMono")):
-            with open(f"/usr/share/fonts/truetype/dejavu/{src}.ttf", "rb") as f, open(os.path.join(d, "media", "fonts", name + ".ttf"), "wb") as g:
+            with open(font_file(src), "rb") as f, open(os.path.join(d, "media", "fonts", name + ".ttf"), "wb") as g:
                 g.write(f.read())
         p = self.read(d)
         p["titles"][0].update({"chapters": [0, 0.5, 1], "auto_chapter_menu": True}, **more)
@@ -190,7 +198,7 @@ class Stage(Drawn):
         d = self.project(menu, disc)
         os.makedirs(os.path.join(d, "media", "fonts"))
         for f in self.FONTS:
-            shutil.copy(f"/usr/share/fonts/truetype/dejavu/{f}.ttf", os.path.join(d, "media", "fonts"))
+            shutil.copyfile(font_file(f), os.path.join(d, "media", "fonts", f + ".ttf"))
         return d, self.serve(d)
 
     def stage(self, pg):
