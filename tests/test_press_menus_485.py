@@ -3,15 +3,18 @@ be on it, each thing drawn pressed with a real mouse (tests/press_all.py)."""
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import unittest
 
 from oncemore import project as project_module
 
-from tests import press_all
+from tests import press_all, test_gui
 
 # what a project can say that puts nothing of its own on the screen to press: it changes how a thing
 # in the sample looks or behaves, or is a field of the properties, which are pressed as they are
+# what shows something to press only in 2.0 (press_all.more has it)
+IN_2 = {"transcode"}
 NOTHING_NEW = {
     "button": "audio auto_activate bold color flip font hidden italic kerning letter_spacing nav outline outline_width override rotate shadow "
               "shadow_offset strikethrough subtitle transition transition_duration transition_effect",
@@ -35,14 +38,18 @@ class TestTheSample(unittest.TestCase):
         folder = tempfile.mkdtemp(prefix="oncemore-sample-")
         self.addCleanup(shutil.rmtree, folder, True)
         d = press_all.make(os.path.join(folder, "dvd"))
-        project_module.build_project(d, os.path.join(folder, "dvd", "project.oncemore.json"), check_files=True)
+        if test_gui.ENGINE:         # (with what 2.0 has besides: the engine that knows it is asked; §491)
+            r = subprocess.run([test_gui.ENGINE, "cli", "validate", os.path.join(folder, "dvd")], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        else:
+            project_module.build_project(d, os.path.join(folder, "dvd", "project.oncemore.json"), check_files=True)
 
         def each(of, key):
             return [x for o in of for x in o.get(key, [])]
         have = {"menu": d["menus"], "title": d["titles"], "playlist": d["playlists"], "slideshow": [t["slideshow"] for t in d["titles"] if "slideshow" in t],
                 "button": each(d["menus"], "buttons"), "text": each(d["menus"], "texts"), "shape": each(d["menus"], "shapes"), "picture": each(d["menus"], "images")}
         for kind, of in have.items():
-            shown, not_new = {k for o in of for k in o}, set(NOTHING_NEW.get(kind, "").split())
+            shown, not_new = {k for o in of for k in o}, set(NOTHING_NEW.get(kind, "").split()) - (IN_2 if test_gui.ENGINE else set())
             self.assertEqual(set(defs[kind]["properties"]) - shown - not_new, set(),
                              f"{kind}: put it in the sample (tests/press_all.py), or say in NOTHING_NEW that it shows nothing new to press")
             self.assertEqual(shown & not_new, set(), kind)
