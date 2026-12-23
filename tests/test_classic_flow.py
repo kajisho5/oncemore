@@ -66,7 +66,8 @@ class TestClassicFlow(unittest.TestCase):
             until(lambda d: d["menus"][0]["buttons"][1]["action"] == "title:t2", "button")
             # onto the menu itself: a new button, under the last one
             n = len(self.project()["menus"][0]["buttons"])
-            node("svg").evaluate("(s) => { s.dataset.old = '1'; }")      # (drawn anew after the last drop: waited for)
+            page.wait_for_selector("#flow svg", state="attached", timeout=60000)   # (saved before it is drawn again)
+            page.evaluate("document.querySelector('#flow svg').dataset.old = '1'")
             t2.drag_to(node("g.node[data-node='menu:main']"), target_position={"x": 30, "y": 25})
             until(lambda d: len(d["menus"][0]["buttons"]) == n + 1, "new button")
             bs = self.project()["menus"][0]["buttons"]

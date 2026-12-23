@@ -748,13 +748,14 @@ input.tc-amber:focus { background: var(--c-field); color: var(--c-text-field); t
 .tl-ruler .ch-name { position: absolute; bottom: 0; padding: 0 3px; font-size: var(--fs-xs); line-height: 1.4;
   color: var(--c-text); background: var(--c-bg-2); border-left: 2px solid var(--c-timecode); white-space: nowrap; pointer-events: none; }
 .tl-row { align-items: stretch; }
+.tl-label.tl-tcs { padding-right: var(--sp-1); }       /* (its two times are wider in the Mac's own figures; §507) */
 .tl-label { height: auto; align-items: flex-start; padding-top: 3px; }
 .tl-label { width: 184px; background: var(--c-bg-5); color: var(--c-text); font-size: var(--fs-sm); border-right: 1px solid var(--c-bg-0);
             border-bottom: 1px solid var(--c-bg-0); gap: var(--sp-2); }
 .tl-label .tl-ico { display: inline-flex; color: var(--c-text); }
 .tl-label .tl-ico svg { width: 13px; height: 13px; }
 .tl-label b { font-weight: 700; }
-.tl-row.tl-top .tl-label, .tl-label.tl-tcs { background: var(--c-bg-1); align-items: flex-start; gap: var(--sp-3); padding-top: 2px; padding-right: var(--sp-1); font-size: var(--fs-xs); line-height: 1.25; }
+.tl-row.tl-top .tl-label, .tl-label.tl-tcs { background: var(--c-bg-1); align-items: flex-start; gap: var(--sp-3); padding-top: 2px; font-size: var(--fs-xs); line-height: 1.25; }
 .tl-tcs .tc-amber { font-size: var(--fs-2xs); font-weight: 400; text-decoration: underline dotted; text-underline-offset: 2px; }
 .tl-lane { background: var(--c-bg-1); border-bottom: 1px solid var(--c-bg-0); }
 .tl-lane.video { height: 46px; background: var(--c-bg-1); }

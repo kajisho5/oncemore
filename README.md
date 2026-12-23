@@ -591,7 +591,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   ⇧⌘] stacking order, ⌘0 fit, ⌘L link of the selected button, V / R / T / Z
   selection, rotate, text and zoom tools, ⌘; / ⌥⌘; / ⇧⌘; show / lock / snap to
   guides, + / − zoom, `*` (Shift+8) chapter at the
-  playhead, PgUp / PgDn previous / next chapter, Space play / pause (while a playable copy of the
+  playhead, PgUp / PgDn previous / next chapter (said when there is none; §507), Space play / pause (while a playable copy of the
   title is being prepared the play button is grey, and its tooltip says how
   far it is), Home /
   End and ← / → (a frame; ⌘ + wheel too) to move the playhead (or drag it in

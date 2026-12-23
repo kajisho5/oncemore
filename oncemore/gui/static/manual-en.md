@@ -223,7 +223,8 @@ together, or a slideshow.
   waveforms and its subtitles.
 * **▶ Play** (Space) plays it; the first time a small preview copy is made.
   Drag the playhead in the ruler, or use ← / → for a frame, Home / End, and
-  PgUp / PgDn for the previous and next chapter.
+  PgUp / PgDn for the previous and next chapter (the status bar says so when
+  there is none).
 * In **Properties**: the title's name, what happens when it ends (its *When it
   ends*: a menu, another title, the last menu, stop…), the menu the
   remote's Menu key opens, and the remote keys it turns off.

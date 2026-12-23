@@ -182,6 +182,12 @@ class TestInThePage(unittest.TestCase):
             page.click("#library [data-ptpl-ren]")
             page.click("#ask-no")
             self.assertEqual(name(), "Autumn")
+            # and the look of a text, saved under a name
+            page.locator(".stage .el.text").first.click()
+            page.click("#library #save-style:enabled")
+            page.fill("#ask-text", "Big title")
+            page.click("#ask-ok")
+            page.locator("#library [data-ustyle=big_title]", has_text="Big title").wait_for()
             self.assertEqual(self.errors, [])
             browser.close()
 
