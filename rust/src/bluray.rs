@@ -225,7 +225,9 @@ impl BdTitle {
                 json::set(items, k, x.clone());
             }
         }
-        BdTitle::from_json(&v)
+        let mut b = BdTitle::from_json(&v);
+        b.e.overlays = t.overlays.clone();
+        b
     }
 
     /// What its picture is besides its rate: titles alike in it share the
