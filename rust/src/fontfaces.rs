@@ -344,12 +344,16 @@ impl Font {
         let d = &self.data;
         let long = i16_(d, head + 50).ok()? != 0;
         let at = |g: i64| if long { u32_(d, loca + 4 * g) } else { u16_(d, loca + 2 * g).map(|v| v * 2) };
+        // (out of the file itself: the bytes kept of a font leave the letters' shapes out, `kept::font_bytes`)
+        let file = std::fs::File::open(&self.path).ok()?;
         let mut top: Option<i64> = None;
         for c in text.chars() {
             let g = self.glyph(c).ok()?;
             let (a, b) = (at(g).ok()?, at(g + 1).ok()?);
             if b > a {
-                top = top.max(Some(i16_(d, glyf + a + 8).ok()?));
+                let mut high = [0u8; 2];
+                std::os::unix::fs::FileExt::read_exact_at(&file, &mut high, u64::try_from(glyf + a + 8).ok()?).ok()?;
+                top = top.max(Some(i64::from(i16::from_be_bytes(high))));
             }
         }
         top
@@ -803,5 +807,15 @@ mod tests {
         assert_eq!(unpack_from(d, -4, 2).unwrap_err().message, "offset -4 out of range for 3-byte buffer");
         assert_eq!(unpack_from(d, -1, 2).unwrap_err().message, "not enough data to unpack 2 bytes at offset -1");
         assert_eq!(unpack_from(d, -3, 2).unwrap(), b"ab");
+    }
+
+    #[test]
+    fn a_letter_is_as_high_as_the_file_says() {
+        // (the bytes kept of a font have its shapes left out, §505: read there, every letter was 0 high, and the words of
+        // a designed menu stood a height too low, §494)
+        let f = Font::open(&format!("{}/../oncemore/fonts/OncemoreArchivo-Medium.ttf", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let high = |s: &str| f.ink_top(s).unwrap() as f64 / f.upem as f64;
+        assert!((0.6..0.8).contains(&high("H")), "{}", high("H"));
+        assert!(high("x") < high("H") && high("xH") == high("H"));
     }
 }
