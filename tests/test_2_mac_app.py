@@ -27,10 +27,12 @@ class Tour(Case):
     def test_a_disc_made_stopped_and_made_again(self):
         folder = self.folder()
         self.video(os.path.join(folder, "media", "show.mp4"), seconds=40, size="1280x720", rate="30000/1001", picture="testsrc2")
-        self.write(folder, {"oncemore": 1, "disc": {"name": "OUR SHOW", "standard": "NTSC", "aspect": "16:9"},
-                            "first_play": "menu:main",
-                            "menus": [{"id": "main", "buttons": [{"id": "b1", "label": "PLAY", "x": 80, "y": 200, "action": "title:show"}]}],
-                            "titles": [{"id": "show", "name": "Show", "video": "media/show.mp4", "after": "menu:main"}]})
+        self.write(folder, {"version": 1,
+                            "disc": {"label": "OUR_SHOW", "standard": "NTSC", "aspect": "16:9", "first_play": "menu:main"},
+                            "titles": [{"id": "show", "name": "Our show", "source": "media/show.mp4", "chapters": [0],
+                                        "end_action": "menu:main"}],
+                            "menus": [{"id": "main", "buttons": [{"id": "play", "label": "PLAY", "x": 120, "y": 220,
+                                                                  "action": "title:show"}]}]})
         server = self.serve(folder)
         with self.page(server) as page:
             page.wait_for_selector(".nav-item")
@@ -46,7 +48,7 @@ class Tour(Case):
         self.assertIn("1 title", self.cli("import-disc", "--list", said["dvd"]).stdout)
 
     def test_the_tour_says_what_went_wrong(self):
-        folder = self.folder({"oncemore": 1, "disc": {"name": "EMPTY", "standard": "NTSC", "aspect": "16:9"}, "menus": [], "titles": []})
+        folder = self.folder({"version": 1, "disc": {"label": "EMPTY"}, "titles": [], "menus": []})
         server = self.serve(folder)
         with self.page(server) as page:
             page.wait_for_function("() => !!P()")

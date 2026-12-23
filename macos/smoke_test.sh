@@ -65,12 +65,12 @@ folder, ffmpeg = sys.argv[1:]
 path = os.path.join(folder, "project.oncemore.json")
 p = json.load(open(path, encoding="utf-8"))
 t = p["titles"][0]
-video = os.path.join(folder, t["video"])
+video = os.path.join(folder, t["source"])
 kind = os.path.splitext(video)[1]
 os.replace(video, video + ".short" + kind)
 subprocess.run([ffmpeg, "-v", "error", "-y", "-stream_loop", "11", "-i", video + ".short" + kind, "-c", "copy", video], check=True)
 os.remove(video + ".short" + kind)
-p["disc"]["name"] = "OUR SHOW"
+p["disc"]["label"] = "OUR SHOW"
 json.dump(p, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 EOF2
   unset ONCEMORE_GUI_STATIC ONCEMORE_FFMPEG ONCEMORE_FFPROBE   # the app sets its own

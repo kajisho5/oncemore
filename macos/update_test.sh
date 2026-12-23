@@ -108,7 +108,7 @@ echo "==> it takes the old one's place and opens the project that was open last"
 rm -rf "$INSTALLED"
 ditto -x -k "$NEW" Applications
 cat > "$TMP/rename.js" <<'EOF'
-commit((p) => { p.disc.name = "SAVED_BY_THE_NEW"; });
+commit((p) => { p.disc.label = "SAVED_BY_THE_NEW"; });
 const ok = await window.oncemoreFlush();
 return JSON.stringify(ok ? { saved: true } : { failed: "not saved" });
 EOF
