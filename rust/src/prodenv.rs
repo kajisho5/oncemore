@@ -469,6 +469,11 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
     }
 }
 
+/// The signatures of older versions whose titles are encoded as this one encodes them: what they kept is used again
+/// (§531). 1.6.33 to 1.6.35 are one. A version is added only when `tests/test_same_encodes_531.py` finds its titles
+/// here again, and all go when a title is encoded differently.
+pub const SAME_ENCODES: [&str; 1] = ["902373393aaf704a"];
+
 impl Env for ProdEnv<'_, '_> {
     fn call(&mut self, name: &str, args: Json) -> Result<Json> {
         let r = self.dispatch(name, &args);

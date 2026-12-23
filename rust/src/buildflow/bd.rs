@@ -113,12 +113,12 @@ impl<'e> Build<'e> {
         popup: Option<&str>,
     ) -> Result<(Json, String)> {
         let vbps = self.max_bps(t)?;
-        let title = self.title_cache_key(p, t, info, &vbps, fast)?;
-        let mut kv = vec![("title", Json::Str(title)), ("frame", frame_of(p, t))];
+        let hardware = self.bd_hw(t)?;
+        let mut kv = vec![("frame", frame_of(p, t))];
         if not_crf(&p.disc.bluray_quality) {
             kv.push(("quality", p.disc.bluray_quality.clone()));
         }
-        if self.bd_hw(t)? {
+        if hardware {
             kv.push(("encoder", s("videotoolbox")));
         }
         let subs = sups.iter().map(|x| digest(x).map(Json::Str)).collect::<Result<Vec<_>>>()?;
@@ -127,10 +127,13 @@ impl<'e> Build<'e> {
             kv.push(("popup", Json::Str(digest(pp)?)));
         }
         // (its rate is only an average it is told: §501)
-        if fit::on(plan) && self.bd_hw(t)? {
+        if fit::on(plan) && hardware {
             kv.push(("average", int(fit::hardware_average(plan, &vbps))));
         }
-        let key = self.cache_key("bluray-title", kv)?;
+        let key = self.kept_as(p, |b| {
+            let title = b.title_key_of(p, t, info, &vbps, fast, false)?;
+            b.cache_key("bluray-title", [vec![("title", Json::Str(title))], kv.clone()].concat())
+        })?;
         Ok((vbps, key))
     }
 
@@ -187,7 +190,7 @@ impl<'e> Build<'e> {
             let whole = json::dumps_with(&default_str(&p.to_json()), true, true);
             popup = Json::Arr(vec![Json::Str(key), Json::Str(whole)]);
         }
-        let title = self.title_cache_key(p, t, info, &vbps, fast)?;
+        let title = self.title_key_of(p, t, info, &vbps, fast, false)?;
         let mut kv = vec![
             ("title", Json::Str(title)),
             ("frame", frame_of(p, t)),

@@ -432,6 +432,8 @@ pub struct Build<'e> {
     pub env: &'e mut dyn Env,
     probes: Vec<(String, Json)>,
     versions: Vec<(String, Json)>,
+    /// (while a name is asked as an older version would give it: that version's signature; §531)
+    as_if: Option<&'static str>,
     /// the cache entries a job used (_job.used), when one runs
     used: Option<Vec<String>>,
     serial: i64,
@@ -448,7 +450,7 @@ pub struct Build<'e> {
 
 impl<'e> Build<'e> {
     pub fn new(env: &'e mut dyn Env) -> Build<'e> {
-        Build { env, probes: vec![], versions: vec![], used: None, serial: 0, muxed: false, room: None, fit: None, told: Json::Null }
+        Build { env, probes: vec![], versions: vec![], as_if: None, used: None, serial: 0, muxed: false, room: None, fit: None, told: Json::Null }
     }
 
     fn call(&mut self, name: &str, args: Vec<(&str, Json)>) -> Result<Json> {
@@ -2234,7 +2236,10 @@ impl<'e> Build<'e> {
 
     /// _cache_key(kind, payload)
     pub fn cache_key(&mut self, kind: &str, payload: Vec<(&str, Json)>) -> Result<String> {
-        let code = self.env.code_signature();
+        let code = match self.as_if {
+            Some(older) => older.to_string(),
+            None => self.env.code_signature(),
+        };
         let ffmpeg = self.tool_version("ffmpeg")?;
         let mut items = vec![
             ("v".to_string(), int(CACHE_VERSION)),
@@ -2254,7 +2259,31 @@ impl<'e> Build<'e> {
 
     /// title_cache_key(project, title, info, vbps, fast)
     pub fn title_cache_key(&mut self, p: &Project, t: &Title, info: &Json, vbps: &Json, fast: bool) -> Result<String> {
-        self.title_key_of(p, t, info, vbps, fast, false)
+        self.kept_as(p, |b| b.title_key_of(p, t, info, vbps, fast, false))
+    }
+
+    /// The name `name` gives an entry of the cache, or the one that an older oncemore which encoded the same gave
+    /// it, when only that is there: an update throws no encoded video away (§531)
+    pub(crate) fn kept_as(&mut self, p: &Project, name: impl Fn(&mut Self) -> Result<String>) -> Result<String> {
+        let key = name(self)?;
+        if crate::contract::as_1_6() {
+            return Ok(key);
+        }
+        let cache = self.encode_cache_dir(p);
+        let there = |k: &str| pyos::isfile(&join(&cache, &format!("{k}.mpg")));
+        if there(&key) {
+            return Ok(key);
+        }
+        for older in crate::prodenv::SAME_ENCODES {
+            self.as_if = Some(older);
+            let named = name(self);
+            self.as_if = None;
+            let named = named?;
+            if there(&named) {
+                return Ok(named);
+            }
+        }
+        Ok(key)
     }
 
     /// The same, or (`picture`) of its picture alone: without what changes nothing but its sound (§493)
