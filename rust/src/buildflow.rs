@@ -2129,6 +2129,10 @@ impl<'e> Build<'e> {
         if let Some(over) = crate::titleoverlay::title_key(t) {
             payload2.push(("overlays".into(), over));
         }
+        // (4K: one recording in HDR10 and in ordinary colours is two)
+        if let Some(made) = &t.uhd {
+            payload2.push(("uhd".into(), made.json()));
+        }
         let mut all: Vec<(&str, Json)> = payload.drain(..).collect();
         for (k, v) in &payload2 {
             all.push((k.as_str(), v.clone()));
@@ -2203,16 +2207,17 @@ impl<'e> Build<'e> {
         let titles = Json::Obj(
             p.titles.iter().map(|t| (t.id.clone(), Json::Arr(vec![os_(&t.aspect), int(t.titleset)]))).collect(),
         );
-        self.cache_key(
-            "menu",
-            vec![
-                ("thumbs", Json::Arr(thumbs)),
-                ("menu", shown),
-                ("files", Json::Arr(sigs)),
-                ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)])),
-                ("titles", titles),
-            ],
-        )
+        let mut kv = vec![
+            ("thumbs", Json::Arr(thumbs)),
+            ("menu", shown),
+            ("files", Json::Arr(sigs)),
+            ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)])),
+            ("titles", titles),
+        ];
+        if p.disc.uhd.is_some() {
+            kv.push(("uhd", s(crate::uhd::menu_range(&p.disc, m).name())));
+        }
+        self.cache_key("menu", kv)
     }
 
     fn job_use(&mut self, path: &str) {

@@ -10,7 +10,7 @@ from tests.test_2_avchd import video_codes as h264_codes  # noqa: F401 (the same
 
 DISPLAY = "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(40000000,50)"
 PQ = ("-c:v", "libx265", "-preset", "ultrafast", "-pix_fmt", "yuv420p10le", "-color_primaries", "bt2020", "-color_trc", "smpte2084",
-      "-colorspace", "bt2020nc", "-x265-params", f"log-level=error:hdr10=1:repeat-headers=1:keyint=24:master-display={DISPLAY}:max-cll=1200,300")
+      "-colorspace", "bt2020nc", "-x265-params", f"log-level=error:crf=1:hdr10=1:repeat-headers=1:keyint=24:master-display={DISPLAY}:max-cll=1200,300")
 HLG = ("-c:v", "libx265", "-preset", "ultrafast", "-pix_fmt", "yuv420p10le", "-color_primaries", "bt2020", "-color_trc", "arib-std-b67",
        "-colorspace", "bt2020nc", "-x265-params", "log-level=error:crf=4")
 SDR10 = ("-c:v", "libx265", "-preset", "ultrafast", "-pix_fmt", "yuv420p10le", "-color_primaries", "bt709", "-color_trc", "bt709",
@@ -25,7 +25,8 @@ def stream_of(clpi):
     at = struct.unpack(">I", data[12:16])[0] + 14
     while data[at + 3] != 0x24:
         at += 3 + data[at + 2]
-    return data[at + 4] >> 4, data[at + 4] & 15, data[at + 5] >> 4, data[at + 5] & 15
+    # (the shape of the picture is between them)
+    return data[at + 4] >> 4, data[at + 4] & 15, data[at + 6] >> 4, data[at + 6] & 15
 
 
 class Uhd(Case):
@@ -55,8 +56,8 @@ class Uhd(Case):
     def picture(self, path, crop="16:16:1912:1072", at=0):
         """The 10-bit luma of one picture (the cut of it), as numbers"""
         raw = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-i", path, "-vf", f"select=eq(n\\,{at}),crop={crop}", "-frames:v", "1",
-                              "-pix_fmt", "gray10le", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
-        return array.array("H", raw)
+                              "-pix_fmt", "yuv420p10le", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+        return array.array("H", raw[:len(raw) * 2 // 3])      # (the luma: a gray format would stretch it)
 
     def grey(self, path, **kw):
         return sum(self.picture(path, **kw)) / 256
@@ -111,6 +112,12 @@ class Uhd(Case):
         said = self.build(d)[1]
         self.assertTrue(any("'a' unchanged (cached)" in m for m in said), said)
         self.assertEqual(os.listdir(os.path.join(d, "out", "AACS")), [])
+        # one menu in HDR10: its white is ordinary white (203 nits)
+        p["menus"][0]["dynamic_range"] = "hdr10"
+        self.write(d, p)
+        self.build(d)
+        menu = next(x for x in self.streams(d) if self.coded(x)["color_transfer"] == "smpte2084")
+        self.assertAlmostEqual(self.grey(menu, crop="16:16:3700:100"), 573, delta=3)
 
     def test_ranges(self):
         """HDR10 as it is, HLG, ordinary video made HDR10, HDR made ordinary: each grey where BT.2100 and BT.2408 put it"""
@@ -148,10 +155,10 @@ class Uhd(Case):
         self.assertIn('"pq" is 320×180', text)
 
     def test_ten_bits_all_the_way(self):
-        """A ramp of ten bits with a look and a text over it, joined and trimmed, keeps more than eight bits' levels; white letters over
+        """Sixteen greys one step of ten bits apart, with a look and a text over them, joined and trimmed, stay sixteen (eight bits have four); white letters over
         HDR are ordinary white (203 nits)"""
         d = self.folder()
-        self.ffmpeg("-f", "lavfi", "-i", "color=c=gray:s=1920x1080:d=1:r=24000/1001,format=yuv420p10le,geq=lum='64+876*X/W':cb=512:cr=512",
+        self.ffmpeg("-f", "lavfi", "-i", "color=c=gray:s=1920x1080:d=1:r=24000/1001,format=yuv420p10le,geq=lum='500+floor(16*X/W)':cb=512:cr=512",
                     *SDR10, os.path.join(d, "ramp.mkv"))
         self.flat(os.path.join(d, "pq.mkv"), 200, PQ, 1)
         box = {"file": "w.png", "x": 0, "y": 0, "w": 300, "start": 0, "end": 2}
@@ -162,7 +169,8 @@ class Uhd(Case):
              {"id": "h", "source": "pq.mkv", "overlays": [box]}]))
         self.build(d)
         ramp, hdr = self.streams(d)
-        self.assertGreater(len(set(self.picture(ramp, crop="3840:2:0:1500"))), 400)
+        greys = [self.grey(ramp, crop=f"16:16:{240 * n + 112}:1500") for n in range(16)]
+        self.assertTrue(all(b - a > 0.5 for a, b in zip(greys, greys[1:])), greys)
         self.assertAlmostEqual(self.grey(hdr, crop="16:16:100:100"), 573, delta=2)
         self.assertAlmostEqual(self.grey(hdr, crop="16:16:3700:2000"), 200, delta=2)
 
