@@ -14506,6 +14506,9 @@ the word *experimental* is in the format's name wherever it is chosen.
   A test has an ffmpeg that lists that encoder and makes the stream with x265: it showed that the rate was read as a number where it is
   a fraction, so that every stream would have been refused.
 * **An empty AACS folder** is offered and off. It is no protection.
+* **The names in the cache** have the text of the modules that make a picture in them, so that a fault put right in one does not leave its
+  old encodes behind. Besides this part's, ten that draw letters, read pictures or write into a stream were missing. `tests/test_2_uhd_cache.py`
+  holds every module that a listed one calls to be listed too, or named there with why it makes no picture.
 
 ### In the app
 

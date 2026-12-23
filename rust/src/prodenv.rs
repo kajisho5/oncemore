@@ -482,7 +482,9 @@ impl Env for ProdEnv<'_, '_> {
         let mut h = crate::sha256::Sha256::new();
         for text in [include_str!("encode.rs"), include_str!("menu.rs"), include_str!("lpcmfix.rs"), include_str!("bluray.rs"),
                      include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"), include_str!("pipe.rs"),
-                     include_str!("bdfit.rs"), include_str!("uhd.rs"), include_str!("bdkind.rs"), include_str!("look.rs"), include_str!("titleoverlay.rs")] {
+                     include_str!("bdfit.rs"), include_str!("uhd.rs"), include_str!("bdkind.rs"), include_str!("look.rs"), include_str!("titleoverlay.rs"),
+                     include_str!("captions.rs"), include_str!("h264disc.rs"), include_str!("psd.rs"), include_str!("png4.rs"), include_str!("typeset.rs"),
+                     include_str!("fontfaces.rs"), include_str!("kept.rs"), include_str!("symbols.rs"), include_str!("linkfx.rs"), include_str!("navigation.rs")] {
             h.update(text.as_bytes());
         }
         h.hex()[..16].to_string()
