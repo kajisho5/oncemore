@@ -792,6 +792,7 @@ const I18N = {
     // 2.0 sound
     // 2.0 menus
     // 2.0 look
+    build_why: "The project cannot be built yet. Put this right first:",
     // 2.0 check
     // 2.0 reopen
     // 2.0 encode
@@ -1579,6 +1580,7 @@ const I18N = {
     // 2.0 sound
     // 2.0 menus
     // 2.0 look
+    build_why: "このままではビルドできません。先に次の問題を直してください。",
     // 2.0 check
     // 2.0 reopen
     // 2.0 encode
@@ -3048,6 +3050,7 @@ function renderStatus() {
   const ps = $("#st-pause");
   if (ps) ps.onclick = async () => { const r = await pauseJob(!S.transcoding.paused); if (r != null && S.transcoding) { S.transcoding.paused = r; renderStatus(); } };
   if (stop) stop.onclick = async () => { if (await cancelJob(false) && S.transcoding) { S.transcoding.cancelling = true; renderStatus(); } };
+  S.faults = issues; buildWhy();
 }
 // a word in the status bar for ten seconds (where the paste's goes): why a
 // key or button did nothing, or what a delete took that Undo brings back (§331)
@@ -3313,22 +3316,25 @@ function emptyHint() {
 function nextStep() {
   const p = P();
   if (!p) return null;
+  // (nothing while a disc is made, nor once it is made of the project as it is; §495)
+  if (discRuns()) return { id: "making", cmd: discRuns() === "burn" ? "burn_image" : "ws_build" };
+  if (S.job?.ok && S.job.of === JSON.stringify(S.project)) return null;
   const titles = p.titles || [];
   if (!titles.length) return mediaOf("video").length ? { id: "title", cmd: "new_timeline" } : null;
   const plain = titles.find((x) => !x.slideshow && !isSlot(x) && chaptersOf(x).length <= 1);
   if (plain && !(S.nextSkipChapters || {})[plain.id]) return { id: "chapters:" + plain.id, title: plain.id };
-  if (S.checkedProject === JSON.stringify(S.project)) return { id: "build", cmd: "ws_build" };
+  if (S.checkedProject === JSON.stringify(S.project) && !buildFaults().length) return { id: "build", cmd: "ws_build" };
   return { id: "check", cmd: "check" };
 }
 function nextStepHtml() {
   const n = nextStep();
   if (!n || S.nextHidden === n.id) return "";
   const kind = n.id.split(":")[0];
-  const text = kind === "chapters" ? t("next_chapters", { t: shortName(titleName(n.title)) }) : t("next_" + kind);
+  const text = kind === "chapters" ? t("next_chapters", { t: shortName(titleName(n.title)) }) : t(kind === "making" ? "busy_" + discRuns() : "next_" + kind);
   const whole = kind === "chapters" ? t("next_chapters", { t: titleName(n.title) }) : text;
   const buttons = kind === "chapters"
-    ? `<button class="small" data-next="chapters_list">${esc(t("cmd_chapters_list"))}</button><button class="small" data-next="chapters_interval">${esc(t("cmd_chapters_interval"))}</button><button class="small" data-next="skip">${esc(t("next_skip"))}</button>`
-    : `<button class="small primary" data-next="${n.cmd}">${esc(t({ title: "cmd_new_timeline", check: "check", build: "build" }[kind]))}</button>`;
+    ? `<button class="small primary" data-next="chapters_list">${esc(t("cmd_chapters_list"))}</button><button class="small" data-next="chapters_interval">${esc(t("cmd_chapters_interval"))}</button><button class="small" data-next="skip">${esc(t("next_skip"))}</button>`
+    : `<button class="small${kind === "making" ? "" : " primary"}" data-next="${n.cmd}">${esc(t({ title: "cmd_new_timeline", check: "check", build: "build", making: "as_see" }[kind]))}</button>`;
   return `<div class="next-step" id="next-step" role="note"><span class="next-text"${whole !== text ? ` title="${esc(whole)}"` : ""}>${esc(text)}</span>${buttons}<button class="small next-x" data-next="hide" title="${esc(t("next_hide"))}" aria-label="${esc(t("next_hide"))}">${ICONS.close}</button></div>`;
 }
 // a command that waits for the title's length (read a moment after it is
@@ -9105,11 +9111,13 @@ function renderBuild(m, jobOnly = false) {
     if (ba) ba.onclick = () => api("/api/disc_image?" + new URLSearchParams({ path: error.image })).then((info) => burnImageRun(info)).catch((e) => alert(errText(e)));
     const rv = $("#reveal");
     if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(errText(e)));
+    buildWhy(); syncBusy();
   };
   const top = m.querySelector(".build-top"), jobBox = m.querySelector("#build-job");
   if (jobOnly && top && jobBox) { top.innerHTML = topHtml; jobBox.innerHTML = jobHtml; bindJob(); return; }
   m.innerHTML = `<div class="build-panel">
     <div class="build-top">${topHtml}</div>
+    <div id="build-why"></div>
     <div id="build-job">${jobHtml}</div>
     ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="hint" id="burn-no-pause">${esc(t("burn_no_pause"))}</div>` : ""}
     <fieldset class="group"><legend>${t("build_format")}</legend>
@@ -9209,10 +9217,11 @@ async function startBuild() {
   }
   S.buildStarting = true;
   if ($("#start")) $("#start").disabled = true;
+  syncBusy();
   askToNotify();
   try {
     // (built, and burned, from the project saved: a save that fails stops it)
-    if (!(await savedOrSay())) return;
+    if (!(await savedOrSay()) || await stillFaulty()) return;
     const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined, at: S.buildAt || undefined } });
     S.buildAt = "";
     S.job = { id: r.job, done: false, of: JSON.stringify(S.project) }; S.jobEvents = []; S.jobNext = 0;
@@ -10124,6 +10133,43 @@ function applyTheme() {
 // ---------------------------------------------------------------- 2.0: menus
 
 // ---------------------------------------------------------------- 2.0: look
+// What makes a disc now (a build, a burn, the queue), or null. There is nothing to press next while one is made, and
+// nothing is yellow but the answer to a question; while anything else runs, no build can start (app.css: `making` and
+// `at-work`; §495)
+const discRuns = () => (S.buildStarting || (S.job && !S.job.done) ? "build" : burnRunning() ? "burn" : queueBusy() ? "queue" : null);
+function quietWhile() {
+  const on = document.body.classList, was = on.value;
+  on.toggle("making", !!discRuns()); on.toggle("at-work", !!busyKind());
+  if (on.value === was || !P() || $("#assistant")?.contains(document.activeElement)) return;
+  if (assistOn()) renderAssist(); else if ((S.leftTab || "project") === "project") renderSidebar();
+}
+// What is wrong for a build of the format chosen: what the status bar counts; of the check at each save, which is of
+// the project's own format, only a file that is gone when it is another
+function buildFaults() {
+  const own = [...(S.check?.issues || []), ...(S.menuCheck?.issues || [])];
+  return (S.faults || []).filter((i) => buildFormat() === (P()?.disc?.format || "dvd") || i.code === "file_not_found" || !own.includes(i));
+}
+// under Build: why it is not the next step, each problem with the way to its place (what a failed build's own card says
+// right below is not said twice)
+function buildWhy() {
+  const box = $("#build-why");
+  if (!box) return;
+  const l = discRuns() === "build" ? [] : buildFaults(), told = S.jobEvents.find((e) => e.event === "error")?.issues || [];
+  box.innerHTML = l.length ? `<p><b>⚠</b> ${esc(t("build_why"))}</p>
+    <ul class="issues">${l.filter((i) => !told.some((x) => x.path === i.path)).slice(0, 3).map((i) => `<li>${pathHtml(i.path)} ${esc(errText(i))}</li>`).join("")}</ul>
+    <button class="small" id="build-faults">${esc(t("issues_show", { n: l.length }))}</button>` : "";
+  if (l.length) $("#build-faults").onclick = () => showIssues(l);
+}
+// Build pressed all the same: a file may be back since, so it is looked at again, and what is still wrong is shown,
+// with what puts it right, in the place of a build that stops at once
+async function stillFaulty() {
+  if (!buildFaults().length || buildFormat() !== (P().disc.format || "dvd")) return false;
+  const r = await api("/api/state");
+  if (r.dir === S.dir && r.rev === S.rev) { S.media = r.media; S.check = r.check; renderStatus(); }
+  const l = [...(S.check?.issues || []), ...(S.menuCheck?.rev === S.rev ? S.menuCheck.issues || [] : [])];
+  if (l.length) showIssues(l);
+  return l.length > 0;
+}
 
 // ---------------------------------------------------------------- 2.0: check
 
@@ -11041,7 +11087,7 @@ function postMenuSpec() {
 // it quits, closes or opens another project, and keeps the Mac awake; the
 // browser asks before the page is left (DECISIONS §187)
 function busyKind() {
-  if (S.job && !S.job.done) return "build";
+  if (S.buildStarting || (S.job && !S.job.done)) return "build";
   if (S.transcoding && !S.transcoding.done) return S.transcoding.kind || "transcode";
   if (S.burnImage?.lanes?.some((L) => L.job && !L.job.done)) return "burn";
   if (queueBusy()) return "queue";
@@ -11051,6 +11097,7 @@ function busyKind() {
 window.oncemoreBusy = () => { const k = busyKind(); return k ? t("busy_" + k) : null; };
 let lastBusy;
 function syncBusy() {
+  quietWhile();
   const text = window.oncemoreBusy();
   if (text === lastBusy) return;
   lastBusy = text;
