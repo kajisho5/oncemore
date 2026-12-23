@@ -324,14 +324,15 @@ class TestHighlightWidthDrawn(unittest.TestCase):
         self.assertEqual(g.shape[1], ("fill", (x0, y1 + 3, x1, y1 + 8)))
 
     def test_blu_ray(self):
-        # (the Blu-ray menu's buttons are drawn by the same layout)
+        # (the Blu-ray menu's buttons are drawn by the same layout, their lines
+        # 2.25 times as thick and as far off, as its letters are as large; §532)
         self.data["menus"][0]["highlight_width"] = 8
         p = bdmenu.hd_project(build(self.data, self.dir), lambda path: {})
         self.assertEqual(p.menus[0].highlight_width, 8)
         mb = menu_mod.MenuBuilder(p, self.dir)
         g = mb.layout(p.menus[0])
         x0, _, x1, y1 = g[0].shape[0].bbox()
-        self.assertEqual(g[0].shape[1], ("fill", (x0, y1 + 3, x1, y1 + 11)))
+        self.assertEqual(g[0].shape[1], ("fill", (x0, y1 + 7, x1, y1 + 7 + 18)))
 
 
 @unittest.skipUnless(RENDER, "needs ffmpeg with drawtext")

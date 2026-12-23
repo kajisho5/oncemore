@@ -66,8 +66,20 @@ class TestOwnLine(unittest.TestCase):
                 }
                 return out;
             }""")
+            # the letters' outline is theirs alone, no edge of the line: on a copy of the words behind them; while they
+            # are typed, when the copy would be behind the times, on the words themselves
+            edges = """() => [...document.querySelectorAll('#stage .words')].map((el) => {
+                const edge = (of) => getComputedStyle(el, of).textShadow !== 'none', copy = getComputedStyle(el, '::before').content;
+                return [el.textContent.trim(), edge(), copy === 'none' ? null : [JSON.parse(copy), edge('::before')]];
+            })"""
+            shown = page.evaluate(edges)
+            page.locator("#stage .words", has_text="MENU").dblclick()
+            page.locator("#stage .words.editing").wait_for()
+            typed = next(x for x in page.evaluate(edges) if x[0] == "MENU")
             browser.close()
         self.assertEqual({k: tuple(v) for k, v in have_.items()}, want)
+        self.assertEqual(shown, [["Words", False, ["Words", False]]] + [[b.label, False, [b.label, True]] for b in menu.buttons])
+        self.assertEqual(typed, ["MENU", True, None])
         # (at a usual size the two kinds of line are one)
         self.assertEqual(want["PLAY"], want["MENU"])
 

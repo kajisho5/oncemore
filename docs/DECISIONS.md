@@ -14069,6 +14069,10 @@ the same day.
   font says. The disc draws it 8 % of the size below the letters, a fifteenth of
   the size thick. The stage does the same now, for texts and buttons. At the
   size of a usual button that is the line of the highlight, to the pixel.
+  The browser also gave the line the letters' outline, which filled the room
+  above it; a disc's lines have none. A copy of the words behind them carries
+  the outline and the shadow now (`.words.lined` in app.css): a line does not
+  reach a child that is out of the flow.
 * **A Blu-ray.** The menu is laid out for a DVD and drawn 2.25 times as large;
   the letters and the outlines grew, but the lines and frames of the highlight
   did not (`highlight_width`, and the room between letters and line). On a
