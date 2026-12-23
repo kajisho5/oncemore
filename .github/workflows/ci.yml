@@ -126,7 +126,7 @@ jobs:
           again() { for i in 1 2 3; do sudo timeout -k 10 300 "$@" && return; sudo dpkg --configure -a; done; return 1; }
           again apt-get update
           again apt-get install -y --no-install-recommends \
-            ffmpeg genisoimage xorriso libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk
+            dvdauthor ffmpeg genisoimage xorriso libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk
       - name: Browser test dependencies (Playwright, test-only)
         run: |
           python -m pip install playwright==1.56.0

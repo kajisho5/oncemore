@@ -8,7 +8,7 @@
 # Homebrew pours their 68 packages one after the other, which takes three minutes of each
 # job; the files it left there are unpacked in seconds on another runner of the same image.
 set -euo pipefail
-WANT="ffmpeg-full xorriso libdvdnav libbluray"
+WANT="ffmpeg-full xorriso libdvdnav libbluray dvdauthor"
 KEPT="${KEPT:-$HOME/oncemore-tools}"
 
 case "${1:-}" in
