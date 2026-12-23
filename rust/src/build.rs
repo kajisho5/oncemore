@@ -885,6 +885,7 @@ impl Builder<'_> {
             bluray_video: get_or(&bluray, "video", Json::str("1080")),
             bluray_quality: int(&get_or(&bluray, "quality", Json::Int(19)))?,
             bluray_hardware: get_or(&bluray, "hardware_encoder", Json::Bool(false)) == Json::Bool(true),
+            bluray_end_black: int(&get_or(&bluray, "end_black", Json::Int(8)))?,
             web_height: int(&get_or(&web, "height", Json::Int(720)))?,
             web_quality: int(&get_or(&web, "quality", Json::Int(21)))?,
             web_audio_bitrate: self.bitrate(
@@ -2881,6 +2882,8 @@ impl Builder<'_> {
                 image,
                 auto_activate: truthy(b, "auto_activate"),
                 style,
+                underline: truthy(b, "underline"),
+                strikethrough: truthy(b, "strikethrough"),
                 highlight_image,
                 width: getn(b, "width"),
                 highlight,

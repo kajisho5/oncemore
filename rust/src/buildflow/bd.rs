@@ -53,7 +53,7 @@ fn bd_hint(p: &Project) -> &'static str {
     }
 }
 
-fn bd_titles(p: &Project) -> Vec<BdTitle> {
+pub(super) fn bd_titles(p: &Project) -> Vec<BdTitle> {
     p.titles.iter().map(|t| BdTitle::of(t, &Json::Obj(vec![]))).collect()
 }
 
@@ -394,9 +394,62 @@ impl<'e> Build<'e> {
                 ));
             }
         }
+        self.check_end(t, info, out)?;
         self.cache_put(Some(r.store), &key, out)?;
         self.bd_note_ref(r.store, reference, &key);
         Ok("transcoded".into())
+    }
+
+    /// _bd_black(project, work, reporter, cache, store, cap): {title id: the
+    /// .m2ts of the black after it}, one file for the titles with as many
+    /// pictures a second and sound tracks
+    fn bd_black(
+        &mut self,
+        p: &Project,
+        work: &str,
+        cache: Option<&str>,
+        store: &str,
+        cap: Option<Json>,
+    ) -> Result<Vec<(String, String)>> {
+        let mut files: Vec<(((i64, i64), usize), String)> = vec![];
+        let mut out = vec![];
+        let (titles, disc) = (bd_titles(p), bluray::BdDisc::of(&p.disc));
+        for (tid, rate, langs) in bluray::black_titles(p, &titles)? {
+            let like = (rate, langs.len());
+            let path = match files.iter().find(|(k, _)| *k == like) {
+                Some((_, path)) => path.clone(),
+                None => {
+                    let path = join(&join(work, "titles"), &format!("black{}.m2ts", files.len() + 1));
+                    files.push((like, path.clone()));
+                    let n = langs.len() as i64;
+                    let key = self.cache_key(
+                        "bluray-black",
+                        vec![
+                            ("fps", Json::Arr(vec![int(rate.0), int(rate.1)])),
+                            ("tracks", int(n)),
+                            ("frame", p.disc.bluray_video.clone()),
+                            ("seconds", p.disc.bluray_end_black.clone()),
+                            ("bps", int(bluray::black_bps(n, cap.as_ref().map(|c| c.f() as i64)))),
+                        ],
+                    )?;
+                    if !self.cache_get(cache, &key, &path)? {
+                        self.step("author", "Making the black after the titles".into(), None)?;
+                        let fps = titles.iter().find(|t| t.e.id == tid).map_or(rate, |t| bluray::title_fps(t, &disc));
+                        let args = vec![
+                            ("fps", Json::Arr(vec![int(fps.0), int(fps.1)])),
+                            ("tracks", int(n)),
+                            ("out", s(&path)),
+                            ("cap", cap.clone().unwrap_or(Json::Null)),
+                        ];
+                        self.call("bluray.encode_black", args)?;
+                        self.cache_put(Some(store), &key, &path)?;
+                    }
+                    path
+                }
+            };
+            out.push((tid, path));
+        }
+        Ok(out)
     }
 
     // -- the status and Transcode now ---------------------------------------------------------
@@ -636,6 +689,8 @@ impl<'e> Build<'e> {
             }
             transitions.push((path.clone(), out));
         }
+        let cap = if avchd { Some(crate::avchd::video_cap(p)?) } else { None };
+        let tails = self.bd_black(p, work, cache.as_deref(), &store, cap)?;
         self.step("author", "Writing BDMV".into(), None)?;
         for sub in ["BDMV", "CERTIFICATE"] {
             let d = join(out_dir, sub);
@@ -649,6 +704,7 @@ impl<'e> Build<'e> {
             popups: p.titles.iter().filter(|t| nonempty(&t.remote_menu).is_some()).map(|t| t.id.clone()).collect(),
             transitions,
             angles,
+            tails,
         };
         let disc = bluray::write_bdmv(p, &bd_titles(p), &parts, out_dir)?;
         let rom = if avchd { 0 } else { copy_rom_files(p, out_dir)? };

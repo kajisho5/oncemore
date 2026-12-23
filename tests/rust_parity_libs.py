@@ -281,7 +281,9 @@ def enc_program(s, p):
                     "subtitles": [[x.lang, bool(x.default), bool(x.forced)] for x in t.subtitles],
                     "end": t.end, "prohibit": list(t.prohibit), "popup": bool(t.popup),
                     "popup_buttons": buttons(t.popup_buttons), "hold": bool(t.hold),
-                    "angles": [clip(a) for a in t.angles]} for t in p.titles],
+                    "angles": [clip(a) for a in t.angles], "tail": clip(t.tail),
+                    "tail_audio": None if t.tail_audio is None else [
+                        [a.coding, a.channels, a.lang, a.default, a.rate] for a in t.tail_audio]} for t in p.titles],
         "playlists": [{"id": x.id, "items": [[i.title, i.first, i.last] for i in x.items], "order": x.order,
                        "end": x.end} for x in p.playlists],
         "menus": [{"id": m.id, "clip": clip(m.clip), "buttons": buttons(m.buttons),
@@ -305,7 +307,8 @@ def dec_program(root, d, clips=None):
     titles = [bprog.Title(t["id"], clip(t["clip"]), tuple(t["fps"]), list(t["chapters"]),
                           [bprog.Audio(*a) for a in t["audio"]],
                           [bprog.Subtitle(*x) for x in t["subtitles"]], t["end"], list(t["prohibit"]), t["popup"],
-                          buttons(t["popup_buttons"]), t["hold"], [clip(a) for a in t["angles"]])
+                          buttons(t["popup_buttons"]), t["hold"], [clip(a) for a in t["angles"]], clip(t["tail"]),
+                          None if t["tail_audio"] is None else [bprog.Audio(*a) for a in t["tail_audio"]])
               for t in d["titles"]]
     playlists = [bprog.Playlist(x["id"], [bprog.PlaylistItem(*i) for i in x["items"]], x["order"], x["end"])
                  for x in d["playlists"]]
@@ -322,7 +325,7 @@ def program_clips(d):
     """Every clip path a Program spec names, in order, once each."""
     out = []
     for t in d["titles"]:
-        out += [t["clip"]] + list(t["angles"])
+        out += [t["clip"]] + list(t["angles"]) + ([t["tail"]] if t["tail"] else [])
     out += [m["clip"] for m in d["menus"]] + [v for _, v in d["transitions"]]
     return list(dict.fromkeys(x for x in out if x))
 

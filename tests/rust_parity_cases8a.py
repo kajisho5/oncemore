@@ -12,6 +12,7 @@ reads; files written; refusals)."""
 
 import json
 import os
+import random
 import sys
 
 
@@ -173,6 +174,12 @@ def _button(rng, fonts, j, x, y, titles):
         b["auto_activate"] = True
     if "label" in b:
         _style(rng, fonts, b)
+        # (lines of its own, §484: drawn by themselves, the other cases stay as they were)
+        lines = random.Random(f"lines {b['id']} {b['label']} {x} {y}")
+        if lines.random() < 0.2:
+            b["underline"] = True
+        if lines.random() < 0.1:
+            b["strikethrough"] = True
     elif rng.random() < 0.1:
         b["rotate"] = rng.choice([10, 90])
     return b
@@ -482,4 +489,14 @@ def menu_cases(rng, folder=None):
         ops = _font_ops(rng, fonts, data) + _ops(rng, data) if rng.random() < 0.3 else _ops(rng, data)
         facts = base._facts(check_files=False)
         out.append(C("menu.build", world, {}, data, facts, opts, ops))
+    # a thumbnail with no ffmpeg found: its log is begun, then the error (§484)
+    side, k = random.Random("a thumbnail with no ffmpeg"), 0
+    while k < 4:
+        data = _data(side, fonts)
+        if any("thumbnail" in b for b in data["menus"][0]["buttons"]):
+            world = {"root": os.path.join(folder, f"no-ffmpeg-{k}"), "minor": MINOR, "rules": _rules(side, data),
+                     "which": {"ffprobe": "/usr/bin/ffprobe"}}
+            out.append(C("menu.build", world, {}, data, base._facts(check_files=False),
+                         {"fonts": fonts_dir, "candidates": paths}, [["compose", 0, False, k % 2 == 1]]))
+            k += 1
     return out

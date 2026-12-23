@@ -70,7 +70,8 @@ class TestWalk(unittest.TestCase):
             # a menu open: the disc still starts with what plays first
             page.evaluate("select('menu', 'program')")
             page.keyboard.press("Shift+Space")
-            page.locator("#sim-video").wait_for(timeout=60000)
+            test_assistant.disc_in(page)
+            page.locator("#sim-video").wait_for()
             self.assertEqual(page.evaluate("S.sim.state.title"), "open")
             # the clips joined, 1 + 1.5 s, and then the menu, which goes on by itself
             until(page, "document.querySelector('#sim-screen video')?.duration < 3")

@@ -1182,6 +1182,25 @@ impl<'e> Build<'e> {
             }
             let sn = self.sound_notes(&t, &where_, &mut codes, get(&info, "duration"))?;
             warnings.extend(sn);
+            let mut sources: Vec<&Option<String>> = vec![];
+            for x in if t.clips.is_empty() { vec![&t.source] } else { t.clips.iter().map(|c| &c.source).collect() } {
+                if !sources.contains(&x) {
+                    sources.push(x);
+                }
+            }
+            for path in sources.into_iter().filter_map(nonempty) {
+                if crate::encode::cut_off(path) != 0 {
+                    let file = basename(path);
+                    let w = format!(
+                        "{where_}.source: {file} is cut off (a copy or a download that stopped): what it lacks will be \
+                         missing on the disc. Copy the file again"
+                    );
+                    let name = if t.name.truthy() { t.name.clone() } else { s(&t.id) };
+                    let params = obj(vec![("title", name), ("file", s(&file))]);
+                    codes.push((w.clone(), obj(vec![("code", s("source_cut_off")), ("params", params)])));
+                    warnings.push(w);
+                }
+            }
             for (j, sub) in t.subtitles.iter().enumerate() {
                 let file = sub.file.clone().unwrap_or_default();
                 let loaded = self.call("subtitles.load_subtitles", vec![("path", s(&file)), ("standard", s(&p.disc.standard))])?;
@@ -1697,6 +1716,7 @@ impl<'e> Build<'e> {
         infos: &[(String, Json)],
         copied: &[(String, Json)],
     ) -> Result<Json> {
+        let black = if folder { 0 } else { crate::bluray::black_bytes(p, &bd::bd_titles(p), None)? };
         let ask = |b: &mut Build, items: Vec<Json>| {
             b.call(
                 "bluray.plan",
@@ -1704,7 +1724,7 @@ impl<'e> Build<'e> {
                     ("items", Json::Arr(items)),
                     ("capacity", if folder { s("inf") } else { int(bd_capacity(target)?) }),
                     ("menu_seconds", if folder { int(0) } else { bd_menus.clone() }),
-                    ("other_bytes", int(if folder { 0 } else { rom })),
+                    ("other_bytes", int(if folder { 0 } else { rom + black })),
                     ("bigger", if target == &s("BD50") { Json::Null } else { s("BD50") }),
                     ("max_bps", max_bps.clone()),
                 ],
@@ -2160,6 +2180,13 @@ impl<'e> Build<'e> {
         link_or_copy(&src, dest)?;
         self.job_use(&src);
         Ok(true)
+    }
+
+    /// encode.check_end(t, info, out): stop when what was encoded ends before
+    /// the title does (§489)
+    fn check_end(&mut self, t: &Title, info: &Json, out: &str) -> Result<()> {
+        let args = vec![("title", s(&t.id)), ("source", os_(&t.source)), ("info", info.clone()), ("out", s(out))];
+        self.call("encode.check_end", args).map(|_| ())
     }
 
     fn cache_put(&mut self, cache: Option<&str>, key: &str, path: &str) -> Result<()> {
@@ -3160,6 +3187,7 @@ impl<'e> Build<'e> {
                         let n = crate::lpcmfix::fix_file(&out, 2048 * 512)?;
                         self.env.report("debug", vec![Json::Str(format!("fixed {n} LPCM packet headers in {}", v.id))]);
                     }
+                    self.check_end(&v, &info, &out)?;
                     self.cache_put(Some(&store), &key, &out)?;
                 }
                 if !t.subtitles.is_empty() {
@@ -3534,6 +3562,7 @@ impl<'e> Build<'e> {
                 if t.audio_codec == s("lpcm") {
                     crate::lpcmfix::fix_file(&out, 2048 * 512)?;
                 }
+                self.check_end(&t, &info, &out)?;
                 self.cache_put(Some(&cache), &key, &out)?;
                 pyos::remove(&out)?;
                 json_set_pair(&mut done, &t.id, s("transcoded"));

@@ -13769,3 +13769,256 @@ disc starts* was on the other title, and they saw it only after building the dis
   skips a DVD's first video for its menu, by a setting of its own.
 
 `tests/test_first_shown_482.py`, `tests/test_faq.py`.
+
+## 483. A thumbnail on a menu is grabbed
+
+A user made a button with a thumbnail and asked for three things: to drag the thumbnail as
+the button is dragged, to change the scene it shows, and to have it without words. The first
+could be done only by typing numbers in Properties, the second only by typing seconds there,
+and the third left an empty box with handles beside the picture.
+
+* **It is a part of its button.** Pressing it chooses the button, dragging it moves the
+  button's words and its drawn highlight with it, and the four corners resize it. The
+  selection's box, the snapping, the marquee, Align and Distribute count the picture as well
+  as the words. **Move the picture and the words separately** (Properties) is for placing
+  one against the other.
+* **A double-click opens the small window of a chapter's picture** (§455): the scene, with
+  its slider and its steps, and the words. Without words the button is the picture alone,
+  and is called *Thumbnail* in the lists where it was called by its id.
+* **No black beside it by surprise.** The disc draws the title's whole frame into the
+  rectangle. The stage stretched the picture to fill it and hid the bars; it shows them now,
+  says so in Properties, and one press takes them off. A new thumbnail starts with the
+  picture's own shape.
+
+`tests/test_thumb_483.py`.
+
+## 484. The stage shows a button's colours and lines as the disc does
+
+The same user set the Normal colour to yellow and saw nothing change: the stage did not show
+it. On the disc every button of the menu would have been yellow, the one selected too, and
+nobody could have told which one it was.
+
+* **The stage draws what the disc draws**: the Selected colour on the button chosen first
+  and the Normal colour on the others, as each one's highlight is (letters, a line, a frame,
+  a picture's own pixels, a drawn shape). `buttonLook` in `app.js` says for the page what
+  `_layout` in `menu.py` says for the disc. A thumbnail with no words, or only spaces, has no
+  letters to light up: a frame round the picture, whatever its look (the disc had it since §389,
+  the page showed nothing).
+* **A colour picked for Normal is whole.** Its box was off at 40 %, and a colour picked then
+  kept the 40 %.
+* **Said when it cannot be told**: when the button selected looks like the others,
+  Properties says so and names the ways out. The heading says that the colours are every
+  button's.
+* **A button's words have a line of their own** (`underline`, `strikethrough`), as a text's
+  do. They asked for yellow words that are always underlined. A text put over the button was
+  the only way, and it did not move with it. `highlight: underline` adds no second line to
+  one that has its own.
+* **The text tool says what a click does**, on the stage. They chose the tool with a button
+  selected and waited for the text's properties. Words that are there are now typed over
+  where they stand; Esc puts the tool down.
+* **A text made a button, and a button a text**, leave out what the other cannot have. A
+  paragraph made a button gave a project that did not open again.
+* **Show the menu as on the disc** starts on the menu's default button, not on the first in
+  the list.
+
+`tests/test_lines_484.py`, `tests/test_thumb_483.py`; buttons with lines in
+`tests/rust_parity_cases8a.py`. Those cases came upon one the two sides did apart: with no ffmpeg
+found, a thumbnail's log is begun before the error, and the Rust side left it out.
+
+## 485. What is seen is pressed, by a test
+
+"What looks as if it can be pressed must be" (§469, §470, §471) had been checked three times
+when §483 came. The checks asked the page which elements take a press. A thumbnail let the
+press through to the menu behind it, so it was never in the answer, and the sample they ran
+on had no thumbnail.
+
+* **`tests/press_all.py` finds what is drawn, not what takes a press.** For the asking alone
+  every element is made to take the pointer. Each thing found, one of each kind in each
+  view, is then pressed with a real mouse, and dragged when its pointer says so. If the
+  page, the selection, the focus and the server all stay as they were, it is pressed again
+  in the app opened anew. What does nothing then is a fault.
+* **Plain words and the empty parts of panels are on a list with the reason** (`QUIET`), and
+  never when the pointer over them says they can be pressed.
+* **The window is high enough for the whole of every panel.** What had to be scrolled to was
+  not looked at: a chapter's number was found only on a Blu-ray project, whose panel is
+  shorter.
+* **The sample must hold everything.** A property added to the schema's menus, buttons,
+  texts, pictures, titles, playlists or slideshows fails the test until it is in the sample
+  or is said to put nothing new on the screen.
+* **Each part drawn of an object chooses and moves that object**: its words, its picture,
+  its thumbnail, its drawn highlight.
+* **Found and put right**: a drawn highlight on the menu; the chapters listed in the left
+  panel with a menu open, and their numbers in a title's own list; the picture of a title's
+  other angles in the timeline; the menu's name with an object chosen; *No problems* in the
+  status bar (it checks now); the names of the timeline's two times; the chapter and the
+  angle in the Simulator's line; the assistant's warning and its *3 more*. What was deleted
+  has *Undo* beside the words that say so.
+
+`tests/test_press_menus_485.py`, `tests/test_press_titles_485.py`,
+`tests/test_press_panels_485.py`, `tests/test_press_bluray_485.py` (four files, so that CI runs them
+at the same time).
+
+## 486. A title's start and end are reached from its Properties
+
+A user looked for a way to end a title earlier and did not find one. *Start and end* (§205's part
+of a recording) is under the picture in the Monitor, and in a window of an ordinary height it is
+below what the Monitor shows: nothing says that there is more to scroll to.
+
+* **The title's Properties have *Start and end***, beside its video: a button that says what is kept
+  now ("All of it", a time to a time, or clip by clip) and goes to the fields, which are lit.
+* **Timeline > Start and End…** does the same, above *Set start at playhead*; so do *What do you want
+  to do?* and the assistant, under the words a person would look for: a part of a video.
+* The fields stay where they are, beside the picture they are set from.
+
+`tests/test_trim_486.py`.
+
+## 487. The timeline's keys are the timeline's
+
+A test that drags in the ruler and then presses Home failed once with late answers. The app was at
+fault, twice.
+
+* **While the Monitor still reads the video**, the ruler moved the playhead and Home, End and the
+  arrow keys did nothing. They now move it as the ruler does (`putPlayhead`), and the Monitor starts
+  there.
+* **The list on the left took the keys back.** A title is clicked, the ruler is dragged, and the
+  length of a video comes in: the list was drawn again, gave its row the focus it had, and was the
+  panel in use from then on. Home opened the first item of the list, an arrow key the next title.
+  Drawing it again no longer changes which panel is in use.
+
+The same late answers showed three more.
+
+* **The scene of a thumbnail (§483), chosen before the length of the video is known**, could only be
+  taken from the video's first second; a later time that was typed was lost. The window now takes any
+  time until the length comes in, and the last picture is then as far as it goes.
+* **The press test (§485) looked and pressed too early.** It waits now until the page has drawn
+  nothing for half a second and the app has answered every question, before it lists what is seen.
+* With that it saw what it had missed, and these answer now: **the words of a note under the
+  flowchart** (only the name in front of them opened the item), **the name of a slideshow's music**
+  (shows the file in the list, as the other names of files do), **the number and the empty places of
+  a clip's row** (go to the clip, as its name does), and **the angle on the Simulator's picture**
+  (the next one, as below the picture). The words of a box that cannot be ticked, such as *Italic*
+  for a font without one, are greyed with the box.
+
+And one test was at fault and not the app: it gave the Simulator a minute to start. Every menu of the
+disc is laid out before it starts, which took longer on a computer busy with other work. The tests now
+wait for what the page says, that the disc is in or that it could not be read (`disc_in`).
+
+**An answer waits while something is held.** A button is dragged on the menu, and an answer of the app
+comes in: the length of a video, the faces of a font, a file changed in another app while one was away.
+What it says is drawn, the menu with it, and the button is no longer under the mouse: the drag was lost,
+and a click half done did nothing. Every answer goes through `api()`, so that is where it waits, until
+the mouse is let go (`letGo`); a font that has loaded waits there too. Not for a field: its own list or
+caret may keep the letting go to itself. For the same reason a move with no button down, or the window
+left, ends the waiting as well.
+
+**The press test found a window's edge on one machine and not on another.** The edge is a pixel wide and
+the points looked at are five apart, so the fonts and the size of the window decided it. What the points
+do not meet is now asked at its own four edges, on every machine. Edges of windows and the lines between
+groups of buttons are not for pressing, and are on the test's list of such things by that name. The test
+also waits for the pictures: one that is still on its way has no height, so there is nothing to see of
+it, and nothing to press.
+
+And before each press it waits until the app has answered and the pictures are there: what they drew was
+taken for an answer to the press. That had hidden **the dashed box that adds a picture to a slideshow**,
+of which only the list in it could be pressed; the whole of it opens the list now. It had also hidden
+**the video playing in the Simulator**: a press on it stops it and lets it go on, as ▶ does. The still
+picture there (two presses open what is on the screen, §471), the line of words over it and the body of
+the remote are a television and its remote, and are on the list by name.
+
+Looking at the edges of thin things showed two that should not have been there. A class that says how a
+thing is laid out wins over the mark that hides it, and so **the line that shows what a dragged object
+lines up with** stood along the left and the top of every menu, always; and **a Blu-ray title had the DVD's
+Video bitrate** among its properties, which does nothing there. What is marked hidden is hidden now,
+whatever its class says, and the press test looks in every view for something marked so and shown.
+
+`tests/test_classic_timeline.py`, `tests/test_thumb_483.py`, `tests/press_all.py`,
+`tests/test_press_menus_485.py`, `tests/test_assistant.py`.
+
+## 488. Black after a title on a Blu-ray
+
+A user's show of 4 hours 19 minutes ended too early on their set-top player: at 17 seconds before
+the end the picture and the sound stopped together, stood for 0.8 s, one picture of three seconds
+later was shown, and then the menu came. We have neither that disc nor that player. A disc made here in
+the same way has every picture, and libbluray reads it to the end. VLC does in little what that player
+does: at the jump to the menu it drops the last five to seven pictures of the title.
+
+What we take from it, and have not proved for that player: a player reads and decodes ahead of what it
+shows, and when the reading of a title ends it goes on to the navigation command at once and drops what
+it has not shown yet. What is lost is then an amount of data and not of time, here some 17 MB at the
+disc's 8 Mbit/s, and a title of a low bit rate loses the more seconds by it. What a disc can do is to
+have something else there to lose.
+
+* **A title is followed by eight seconds of black and silence**, as a second play item of its playlist
+  (bdmvkit's `Title.tail`), at 36 Mbit/s, near the most a Blu-ray lets pass: some 36 MB, twice what was
+  seen to be cut (the end of a show may have more bits than its average). A good player shows black for
+  eight seconds before the menu.
+* **VLC shows the title whole with it.** A title of 192 numbered pictures, then a menu: without the black
+  the last one shown was the 187th, with it the 192nd. So the step from one play item to the next is
+  not where such a player drops anything; the jump out of the playlist is.
+* **It is black, and still that large.** Black compresses to nothing, so the picture carries noise of one
+  step round black (luma 15, 16), which no screen shows, and the encoder is told to fill its rate with
+  it. The other way, filler data between the pictures, was tried and gave as much; whether a player's
+  reader counts what its decoder throws away is not known, so the noise was taken.
+* **One thread makes it.** With several, x264 shares out a fixed rate by which of them is ahead, and no two
+  runs gave the same file; two builds of a project are the same disc. It takes a few seconds, once.
+* **Its frames say what colours they have.** The app's ffmpeg (9) converts a picture that does not say so to
+  the colours it is to be coded in, which made every sample 16 and the clip a hundredth of its size; the
+  older ffmpeg here does not. Only the run on a Mac showed it, so the size of the clip is a test, and those
+  tests run on CI's Mac too.
+* **An item and not the title's own last seconds.** The title's clip stays as it was encoded or copied,
+  its cache too; it works for a copied stream and for every kind of sound; one clip does for all titles
+  of the same rate and sound tracks. It does not help with a player that cuts at the end of every
+  clip and not only at the end of a title; such a player would skip on each disc whose film is made of
+  several clips.
+* **Not after a title that goes on to another title** (its end action, a playlist, Play all): the black
+  would stand between them. Only the last one of a playlist has it.
+* **`disc.bluray.end_black`** (*Black added to the end of a video*, in the disc's Blu-ray settings): the seconds, 8
+  when absent, 0 for none. Its data is in the plan of the disc's room. The setting and the help say "video":
+  what a person sees cut is the end of their video, and タイトル reads as its name.
+* The black has no chapter of its own.
+* A DVD has nothing of the kind: none was seen to end early, and the decoder of a DVD holds 1.8 Mbit
+  ahead of the picture where a Blu-ray's holds 30.
+
+Beside it, two things a player may stumble on at the end of a clip were put right in the libraries: a
+clip is now a whole number of aligned units of 6144 bytes (bdmvkit 0.13.0; libbluray gave back up to 21
+packets less than a clip held), and the extents of a file over 1 GiB and the end of the image keep to
+the units too (udfkit 0.3.4).
+
+`tests/test_title_end_488.py`.
+
+## 489. A title cut short stops the build
+
+Looking for the cause of §488 we asked what a disc looks like when the title's data is not all there,
+and found that oncemore would write it without a word. A recording whose file was cut off (a copy that
+stopped, a full card) has its length in its head, and ffmpeg reads as far as the data goes, says
+something on the way and ends without an error. The sound, padded to the title's length, hid it.
+
+* **What was encoded or copied is measured** before it is used or cached: when the picture ends more than
+  half a second before the title does, the build looks at why. When the source is cut off, it stops
+  with `source_cut_off` and says at what time the file ends. When the source has pictures there, it stops
+  with `title_cut_short`: something went wrong, and a second try may do. When the source has no
+  picture there (its sound is longer, its last picture stays), nothing is wrong and the build goes on.
+* **Check project says it before**: an MP4, MOV or Matroska file whose head names more data than the file
+  has is told as a warning, with the file's name. It costs a few reads, so the check stays quick. A
+  transport stream names no length; the build finds that only where it can see pictures missing.
+* A part of a cut file that is there can be used: the warning stays, the build goes on.
+
+`tests/test_title_end_488.py`.
+
+## 490. A Mac runs every test that needs no page
+
+The black of §488 was empty with the Mac's ffmpeg, 98 kB for 8 MB, and every test here had passed. Its
+tests would have passed CI too: the Mac's job leaves out the files that drive the page in a browser
+(§457), and theirs has one test of the setting in the page beside those of the disc. 188 classes of 69
+files were left out in this way, seen on a Mac only by the nightly run, which comes after a release of
+the same day.
+
+* **What is left out is a class and not a file** (`tools/test_part.py without_page`): one that names the
+  browser, or something in its file that does (a helper, a base class, a mark). The others run on the Mac
+  with each pull request.
+* **They are run by two jobs**: half by `macos`, half by `macos-app`, which was done in two minutes.
+  GitHub gives five Mac jobs at a time, and there are five already.
+* **A build changed for what an encoder gives out is tried on a Mac before its pull request**: the ffmpeg
+  of the app and that of CI's Linux are three major versions apart.
+
+`tests/test_ci_needs.py`.

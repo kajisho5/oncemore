@@ -37,6 +37,7 @@ CAPACITY = {"BD25": 25_025_314_816, "BD50": 50_050_629_632}
 MIN_VIDEO_BPS = 4_000_000      # below this an HD picture falls apart
 MENU_AUDIO_BPS = 192_000       # a menu's or link transition's AC-3 sound
 DISC_SAFETY = 0.03             # transport-stream overhead and some free space
+BLACK_BPS = 36_000_000         # the black after a title (§488): much data, little to see
 CRF = 19                       # a title's quality unless disc.bluray.quality says (§182)
 
 
@@ -407,7 +408,8 @@ def picture_mode(title, disc):
     return mode
 
 
-def stream_video_args(fps, max_bps, fast, keys=(), disc=None, crf=None, fields=False):
+def stream_video_args(fps, max_bps, fast, keys=(), disc=None, crf=None, fields=False,
+                      filled=False):
     """x264 options for a Blu-ray video stream of pictures at `fps` (the disc's
     or a film title's; a 720 disc doubles 25 and 29.97); `keys`: times to make
     key frames (chapters, a menu's loop point); `crf`: the quality (the
@@ -415,7 +417,8 @@ def stream_video_args(fps, max_bps, fast, keys=(), disc=None, crf=None, fields=F
     peak rate (`max_bps`) still holds whatever the quality asks for. fields:
     the pictures are interlaced frames, top field first (picture_mode
     "interlaced"), coded as such; otherwise a 1080i stream holds progressive
-    frames coded as fields."""
+    frames coded as fields. filled: at `max_bps` throughout instead of a
+    quality (encode_black)."""
     interlaced = interlaced_format(fps, disc)
     fps = bd_fps(fps, disc)
     gop = round(fps[0] / fps[1])            # at most one second between key frames
@@ -425,8 +428,15 @@ def stream_video_args(fps, max_bps, fast, keys=(), disc=None, crf=None, fields=F
         x264 += ":interlaced=1:tff=1:pic-struct=1"
     elif interlaced:
         x264 += ":fake-interlaced=1:pic-struct=1"
+    if filled:
+        # (High profile, which ultrafast alone is not; one thread, as several
+        # share out a fixed rate by who is ahead: no two runs were the same)
+        x264 += ":cabac=1:8x8dct=1:threads=1"
+        rate = ["-b:v", str(max_bps)]
+    else:
+        rate = ["-crf", "24" if fast else str(CRF if crf is None else crf)]
     args = ["-c:v", "libx264", "-preset", "ultrafast" if fast else "medium",
-            "-crf", "24" if fast else str(CRF if crf is None else crf), "-profile:v", "high", "-level", "4.1",
+            *rate, "-profile:v", "high", "-level", "4.1",
             "-maxrate", str(max_bps), "-bufsize", str(VBV_BUFFER), "-x264-params", x264,
             "-r", f"{fps[0]}/{fps[1]}", "-pix_fmt", "yuv420p", "-aspect", "16:9",
             "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
@@ -676,6 +686,71 @@ def encode_transition(path, info, disc, max_bps, out_path, work, fast=False, on_
 
 
 # --------------------------------------------------------------------------
+# the black after a title (disc.bluray.end_black, DECISIONS §488)
+# --------------------------------------------------------------------------
+# A player reads a disc ahead of what it shows. One that goes on to the menu
+# when the reading of a title ends, and not when its last picture has been
+# shown, cuts what it holds then: 17 seconds of a show at 8 Mbit/s on the
+# player this was seen on. What it holds is an amount of data, so the clip
+# played after the title has as much data as the format lets pass in its few
+# seconds: the picture is black with a noise of one step under black, which
+# no screen shows and which takes the whole rate to code.
+
+
+def black_titles(project):
+    """{title id: (bd_fps rate, [the languages of its sound tracks])} of the
+    titles that get the black after them: the ones a menu or a stop follows
+    (bdmvkit's nav.tailed). Equal values share one clip on the disc."""
+    if not project.disc.bluray_end_black:
+        return {}
+    ids = set(_nav.tailed(program(project)))
+    return {t.id: (bd_fps(title_fps(t, project.disc), project.disc),
+                   [lang for _, _, lang, _ in audio_streams(t)])
+            for t in project.titles if t.id in ids}
+
+
+def black_bps(tracks, cap=None):
+    """The rate of its picture beside `tracks` sound tracks. cap: what an
+    AVCHD title may have in all, less its own sound (avchd.video_cap)."""
+    return BLACK_BPS if cap is None else max(1_000_000, min(BLACK_BPS, cap - tracks * MENU_AUDIO_BPS))
+
+
+def black_bytes(project, cap=None):
+    """What the disc's black clips take at most, for the plan: their rate and
+    a decoder's buffer full, which x264 may spend at the start."""
+    clips = {(rate, tuple(langs)) for rate, langs in black_titles(project).values()}
+    bits = sum((black_bps(len(langs), cap) + len(langs) * MENU_AUDIO_BPS) *
+               project.disc.bluray_end_black + VBV_BUFFER for _, langs in clips)
+    return int(bits / 8 * (1 + 2 * DISC_SAFETY))
+
+
+def encode_black(fps, tracks, disc, out_path, work, cap=None, on_progress=None):
+    """The clip played after a title: disc.bluray_end_black seconds of black
+    at the title's rate `fps` with `tracks` silent AC-3 tracks."""
+    seconds = disc.bluray_end_black
+    w, h = frame_size(disc)
+    rate = bd_fps(fps, disc)
+    pids = ["-streamid", f"0:{VIDEO_PID}"]
+    for k in range(tracks):
+        pids += ["-map", "1:a", "-streamid", f"{k + 1}:{AUDIO_PID + k}"]
+    encode.run_ffmpeg(["-f", "lavfi", "-i",
+                       f"color=c=black:s={w}x{h}:r={rate[0]}/{rate[1]},format=yuv420p,"
+                       # (tagged: a newer ffmpeg converts a picture without tags to the
+                       # colours it is to be coded in, and the noise is gone)
+                       "noise=c0_seed=1:c0_strength=2:c0_flags=t+u,setparams=range=tv:"
+                       "color_primaries=bt709:color_trc=bt709:colorspace=bt709",
+                       "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
+                       "-map", "0:v"] + pids +
+                      stream_video_args(fps, black_bps(tracks, cap), True, disc=disc, filled=True) +
+                      ["-c:a", "ac3", "-b:a", str(MENU_AUDIO_BPS), "-ar", "48000", "-ac", "2",
+                       "-t", str(seconds)] + m2ts_args(out_path),
+                      seconds, os.path.join(work, "logs", f"{os.path.basename(out_path)}.log"),
+                      on_progress, cwd=work, what="ffmpeg (the black after a title)",
+                      through=drop_nulls)
+    return out_path
+
+
+# --------------------------------------------------------------------------
 # the disc: the project as a bdmvkit Program
 # --------------------------------------------------------------------------
 
@@ -742,15 +817,17 @@ def picture_count(path):
                             f"({out.stderr.strip()[:200]})") from None
 
 
-def program(project, clips=None, menus=None, popups=(), transitions=None, angles=None):
+def program(project, clips=None, menus=None, popups=(), transitions=None, angles=None, tails=None):
     """The project as a bdmvkit Program. clips: {title id: encoded .m2ts};
     menus: {menu id: {"m2ts", "still", "still_time", "loop_point", "audio"}}
     (bdmenu.encode_menu); popups: the ids of the titles whose clip carries a
     pop-up menu; transitions: {link transition video: encoded .m2ts};
     angles: {title id: [encoded .m2ts of its angles 2, 3, ...]} (bdmvkit
-    0.12.0; §404). Without them it is the navigation alone (the commands of
-    buttons, the objects)."""
+    0.12.0; §404); tails: {title id: the .m2ts of the black after it}
+    (encode_black; bdmvkit 0.13.0). Without them it is the navigation alone
+    (the commands of buttons, the objects)."""
     clips, menus, disc, angles = clips or {}, menus or {}, project.disc, angles or {}
+    tails = tails or {}
     titles = []
     for t in project.titles:
         titles.append(_program.Title(
@@ -765,7 +842,10 @@ def program(project, clips=None, menus=None, popups=(), transitions=None, angles
             t.end_action, list(t.prohibit), popup=t.id in popups,
             hold=bool(t.slideshow and t.slideshow.advance == "manual"),
             # (only when it has some: a bdmvkit before 0.12.0 takes none)
-            **({"angles": list(angles[t.id])} if angles.get(t.id) else {})))
+            **({"angles": list(angles[t.id])} if angles.get(t.id) else {}),
+            **({"tail": tails[t.id],
+                "tail_audio": [_program.Audio(CODING_AC3, 2, lang)
+                               for _, _, lang, _ in audio_streams(t)]} if tails.get(t.id) else {})))
     out_menus = []
     for m in project.menus:
         info = menus.get(m.id, {})
@@ -817,11 +897,12 @@ def playlist_items(project, kind, ident, pieces):
     return parts_items(_nav._parts(nav.program, nav, kind, ident, pieces))
 
 
-def write_bdmv(project, clips, out_dir, menus=None, popups=(), transitions=None, angles=None):
+def write_bdmv(project, clips, out_dir, menus=None, popups=(), transitions=None, angles=None,
+               tails=None):
     """Write the BDMV folder (bdmvkit's nav.write_program); see `program`.
     The streams are moved into BDMV/STREAM."""
     try:
-        out = _nav.write_program(program(project, clips, menus, popups, transitions, angles),
+        out = _nav.write_program(program(project, clips, menus, popups, transitions, angles, tails),
                                  out_dir)
     except BdmvError as e:
         raise OncemoreError(e.message, code="library_failed",

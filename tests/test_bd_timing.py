@@ -4,7 +4,8 @@ Every 192-byte packet of a .m2ts starts with its arrival time stamp (ATS, a
 27 MHz count). They rise with the stream's clock: from one PCR to the next
 the stamps move as far as the PCR does, and the packets arrive at most at
 the 48 Mbit/s the clip information gives. The null packets of ffmpeg's
-constant mux rate are not in the file.
+constant mux rate are not in the file; only its last aligned unit (32
+packets) is filled up with some (§488).
 
 A 1080 Blu-ray keeps the motion of a source with fields: 1080i (top or
 bottom field first) and 59.94p / 50p sources become 1080i, top field first,
@@ -243,25 +244,31 @@ class TestBuild(unittest.TestCase):
 
     def test_arrival_times_follow_the_clock(self):
         paths = self.streams()
-        self.assertEqual(len(paths), 7)                 # five titles, the menu, the PAL title
+        # five titles, the menu, the black after the last (§488), the PAL title
+        self.assertEqual(len(paths), 8)
         for path in paths:
             pk = packets(path)
             times, back = arrival(pk)
             self.assertEqual(back, 0, path)
             self.assertTrue(all(b > a for a, b in zip(times, times[1:])), path)
-            self.assertNotIn(0x1FFF, {pid for _, pid, _ in pk}, path)
+            pids = [pid for _, pid, _ in pk]
+            filled = next(k for k, pid in enumerate(reversed(pids)) if pid != 0x1FFF)
+            self.assertNotIn(0x1FFF, pids[:len(pids) - filled], path)
+            self.assertLess(filled, 32, path)
+            self.assertEqual(len(pids) % 32, 0, path)
             pcrs = [(times[k], p[2]) for k, p in enumerate(pk) if p[2] is not None]
             self.assertGreater(len(pcrs), 10, path)
             # the stamps move with the PCR (within 1 ms over the whole stream)
             t0, c0 = pcrs[0]
             drift = [abs((t - t0) - (c - c0)) for t, c in pcrs]
             self.assertLess(max(drift), 27_000, path)
-            # and never faster than the 48 Mbit/s of the clip information
+            # and never faster than the 48 Mbit/s of the clip information, which is the transport
+            # stream's: 188 bytes of each packet, without its stamp (the black of §488 fills it)
             span = (times[-1] - times[0]) / 27e6
             self.assertGreater(span, 0.5, path)
             for a in range(0, len(times) - 1, 997):
                 b = min(len(times) - 1, a + 4000)
-                rate = (b - a) * 192 * 8 / ((times[b] - times[a]) / 27e6)
+                rate = (b - a) * 188 * 8 / ((times[b] - times[a]) / 27e6)
                 self.assertLessEqual(rate, TS_RATE_BPS * 1.001, path)
 
     def assertMoves(self, path, step):

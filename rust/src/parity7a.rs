@@ -788,6 +788,7 @@ fn graph_json(g: (Vec<String>, String, Vec<String>)) -> Json {
 
 fn encode_call(name: &str, w: &mut World, args: &[Json]) -> Result<Json> {
     let comp = w.comp();
+    let root = w.root.clone();
     let mut cc = FakeCc::new(Json::Obj(vec![]));
     let mut caches = encode::Caches::default();
     let mut side: Vec<(&str, Json)> = vec![];
@@ -800,6 +801,19 @@ fn encode_call(name: &str, w: &mut World, args: &[Json]) -> Result<Json> {
                 "probe" => e.probe(&s(&x(0)))?,
                 "hdr" => e.hdr(&s(&x(0)), &x(1))?.map_or(Json::Null, Json::str),
                 "stream_length" => opt_f(e.stream_length(&s(&x(0)), &s(&x(1)))?),
+                "cut_off" => Json::Int(encode::cut_off(&join(&root, &s(&x(0)))) as i64),
+                "picture_length" => opt_f(e.picture_length(&s(&x(0)))?),
+                "last_picture" => opt_f(e.last_picture(&s(&x(0)), x(1).f(), x(2).f())?),
+                "check_end" => {
+                    let mut t = title(&x(0));
+                    t.source = join(&root, &t.source);
+                    for c in &mut t.clips {
+                        c.source = join(&root, &c.source);
+                    }
+                    let name = x(0).get("name").filter(|n| n.truthy()).map_or(t.id.clone(), s);
+                    e.check_end(&t, &name, &x(1), &s(&x(2)))?;
+                    Json::Null
+                }
                 "rotation" => Json::Int(encode::rotation(&x(0))?),
                 "chapters" => encode::chapters_of(&x(0))?,
                 "float" => opt_f(encode::float_pos(Some(&x(0)))?),

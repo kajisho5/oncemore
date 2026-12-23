@@ -96,7 +96,17 @@ pub fn write_files(root: &str, files: &Json) -> Result<()> {
             os(std::fs::create_dir_all(&parent), &parent)?;
             let f = std::fs::File::create(&p).map_err(|e| oncemore_core::pypath::os_error(&e, &p))?;
             match data {
-                Json::Obj(_) => os(f.set_len(int(&data.get("size").cloned().unwrap_or(Json::Int(0)))? as u64), &p)?,
+                // (its first bytes, and how long it is)
+                Json::Obj(_) => {
+                    use std::io::Write;
+                    let hex = data.get("hex").and_then(|h| h.as_str()).unwrap_or("").to_string();
+                    let bytes: Vec<u8> =
+                        (0..hex.len() / 2).map(|k| u8::from_str_radix(&hex[2 * k..2 * k + 2], 16).unwrap_or(0)).collect();
+                    os((&f).write_all(&bytes), &p)?;
+                    if let Some(n) = data.get("size") {
+                        os(f.set_len(int(n)? as u64), &p)?;
+                    }
+                }
                 other => {
                     use std::io::Write;
                     let mut f = f;
@@ -948,6 +958,7 @@ fn plain_disc(standard: &str, aspect: &str) -> oncemore_core::model::Disc {
         bluray_video: Json::str("1080"),
         bluray_quality: Json::Int(19),
         bluray_hardware: false,
+        bluray_end_black: Json::Int(8),
         web_height: Json::Int(720),
         web_quality: Json::Int(21),
         web_audio_bitrate: Json::Int(160000),

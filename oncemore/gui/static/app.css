@@ -17,6 +17,9 @@
   font-size: var(--fs-md);
 }
 * { box-sizing: border-box; }
+/* (hidden is hidden, whatever a class says of its display: a line along the edges of every menu, and a
+   DVD's field among a Blu-ray title's, stood there; §487) */
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
 body { display: flex; flex-direction: column; overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -26,6 +29,8 @@ button {
 }
 button:hover { border-color: var(--c-line-strong); }
 button:disabled { opacity: .45; cursor: default; }
+/* (the words of a box that cannot be ticked look it, as the box does; §487) */
+label:has(> input:disabled), label:has(> select:disabled) { opacity: .5; cursor: default; }
 button.primary { background: var(--accent); color: var(--c-text-on-accent); border-color: var(--accent); font-weight: 600; }
 button.danger { color: var(--err); }
 button.icon { padding: 4px 8px; min-width: 30px; }
@@ -219,7 +224,7 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .transport { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .chapter-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .chapter-list li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
-.chapter-list li .n { width: 28px; color: var(--muted); }
+.chapter-list li .n { width: 28px; color: var(--muted); cursor: pointer; }
 .chapter-list li .t { width: 110px; font-family: ui-monospace, Menlo, monospace; cursor: pointer; }
 .chapter-list li .ch-name { flex: 1; min-width: 80px; }
 .chapter-list li button.on { color: var(--c-accent-text); }
@@ -247,7 +252,11 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .stage .rz-h[data-h=se] { left: 100%; top: 100%; cursor: nwse-resize; } .stage .rz-h[data-h=s] { left: 50%; top: 100%; cursor: ns-resize; }
 .stage .rz-h[data-h=sw] { left: 0; top: 100%; cursor: nesw-resize; } .stage .rz-h[data-h=w] { left: 0; top: 50%; cursor: ew-resize; }
 .stage .marquee { position: absolute; border: 1px dashed var(--focus); background: color-mix(in srgb, var(--focus) 12%, transparent); pointer-events: none; z-index: 5; }
-.stage .el.button.highlight { text-decoration: underline; text-underline-offset: 3px; }
+/* (the lines and frames of a highlight, in its colour and as thick as on the disc; §484) */
+.stage { --lc: transparent; --lx: 0px; --ly: 0px; --ox: 0px; --oy: 0px; }
+.stage .el.framed::after, .stage .thumb-pv.lit::after { content: ""; position: absolute; inset: calc(-1 * var(--oy)) calc(-1 * var(--ox)); border: solid var(--lc); border-width: var(--ly) var(--lx); pointer-events: none; }
+.stage .el .lit-px { position: absolute; inset: 0; }
+.stage .el.bare { display: none; }
 .stage .el.shape { outline-offset: -1px; }
 .stage .guide { position: absolute; background: var(--c-guide); pointer-events: none; z-index: 5; }
 .stage .guide.gx { top: 0; bottom: 0; width: 1px; }
@@ -270,7 +279,7 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .slide { border: 1px solid var(--line); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 4px; background: var(--bg); }
 .slide img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--c-picture); border-radius: var(--r-sm); }
 .slide input[type=number] { width: 70px; }
-.slide.add { justify-content: center; border-style: dashed; }
+.slide.add { justify-content: center; border-style: dashed; cursor: pointer; }
 table.cues { width: 100%; border-collapse: collapse; margin: 8px 0; }
 table.cues td { padding: 3px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.cues input.mono { width: 112px; font-family: ui-monospace, Menlo, monospace; }
@@ -280,7 +289,8 @@ table.cues select { min-width: 92px; }
 table.clips { width: 100%; border-collapse: collapse; margin: 8px 0; }
 table.clips td { padding: 3px 4px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 table.clips td.n { color: var(--c-text-2); width: 1.5em; }
-table.clips td.src { width: 100%; cursor: pointer; overflow-wrap: anywhere; }
+table.clips td.src { width: 100%; overflow-wrap: anywhere; }
+table.clips tr.goes { cursor: pointer; }
 table.clips input.mono { width: 112px; font-family: var(--font-mono); }
 table.clips td.act { white-space: nowrap; }
 .template-list .template { text-align: left; padding: 10px 12px; }
@@ -313,13 +323,15 @@ table.clips td.act { white-space: nowrap; }
 .flow-svg .nl { fill: var(--text); font-size: max(13px, var(--fs-md)); font-weight: 600; }
 .flow-svg .ns { fill: var(--muted); font-size: max(11px, var(--fs-xs)); }
 .issues li.warning .path { color: var(--err); }
-.issues .path[data-node] { cursor: pointer; text-decoration: underline; }
+.issues li[data-node] { cursor: pointer; }
+.issues li[data-node] .path { text-decoration: underline; }
 
 /* disc simulator */
 .sim-wrap { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .sim-screen { position: relative; flex: 1 1 480px; background: var(--c-picture); border-radius: 6px; overflow: hidden; outline: none; }
 .sim-screen:focus { box-shadow: 0 0 0 2px var(--accent); }
 .sim-screen img, .sim-screen video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sim-screen video { cursor: pointer; }
 .sim-screen img.hl { image-rendering: auto; }
 .sim-screen .hit { position: absolute; cursor: pointer; }
 .sim-screen .hit:hover { outline: 1px dashed rgba(255,255,255,.35); }
@@ -384,9 +396,9 @@ table.clips td.act { white-space: nowrap; }
   #p-right { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); max-height: 45vh; }
 }
 .stage .el.button img.area { outline: 1px dashed rgba(255,255,255,.5); }
-.stage .hl-area { position: absolute; box-sizing: border-box; border: 1px dashed rgba(255,255,255,.6); pointer-events: none; }
+.stage .hl-area { position: absolute; box-sizing: border-box; border: 1px dashed rgba(255,255,255,.6); cursor: move; }
 .stage .hl-area.ellipse { border-radius: 50%; }
-.stage .hl-area.on { pointer-events: auto; cursor: move; border-color: var(--focus); }
+.stage .hl-area.on { border-color: var(--focus); }
 .stage .hl-grip { position: absolute; right: -5px; bottom: -5px; width: 9px; height: 9px; background: var(--focus); cursor: nwse-resize; }
 
 /* menu bar and pop-up menus (menu bar, right-click) */
@@ -454,6 +466,9 @@ table.shortcuts td.mono { font-family: var(--font-mono); text-align: right; whit
 .viewer-bar .seg-label { color: var(--c-text-2); margin-right: 4px; }
 .viewer-bar .seg button.on { background: var(--c-accent); color: var(--c-text-on-accent); }
 .stage.tool-text { cursor: text; }
+.stage.tool-text .el:not(.words) { pointer-events: none; }
+.stage.tool-text .el.words { cursor: text; }
+.stage .tool-tip { position: absolute; top: var(--sp-2); left: 50%; transform: translateX(-50%); max-width: 92%; padding: var(--sp-1) var(--sp-3); border-radius: var(--r-md); background: var(--c-accent); color: var(--c-text-on-accent); font-size: var(--fs-sm); text-align: center; pointer-events: none; z-index: 7; }
 .stage.tool-zoom { cursor: zoom-in; }
 .stage.tool-rotate .el { cursor: grab; }
 .stage .overlap { position: absolute; border: 2px solid var(--c-danger); pointer-events: none; z-index: 5; }
@@ -502,8 +517,12 @@ button.icon { padding: 0 6px; min-width: 22px; }
 input, textarea { background: var(--c-field); color: var(--c-text-field); border: 1px solid var(--c-field-border); border-radius: var(--r-field); padding: 1px 4px;
                   font-size: var(--fs-sm); box-shadow: var(--field-shadow); }
 input[readonly] { background: var(--c-bg-4); color: var(--c-text); }
-.stage .thumb-pv { position: absolute; pointer-events: none; outline: 1px dashed var(--c-ui); background: var(--c-picture); overflow: hidden; }
-.stage .thumb-pv img { width: 100%; height: 100%; object-fit: fill; display: block; }
+.stage .thumb-pv { position: absolute; cursor: move; outline: 1px dashed var(--c-ui); }
+.stage .thumb-in { position: absolute; inset: 0; overflow: hidden; background: var(--c-picture); }
+.stage .thumb-pv.on { outline: 1px solid var(--focus); }
+.stage.tool-text .thumb-pv, .stage.tool-zoom .thumb-pv, .stage.tool-text .hl-area, .stage.tool-zoom .hl-area { pointer-events: none; }
+/* (whole in its rectangle, as the disc draws it: black beside it where the shapes differ; §483) */
+.stage .thumb-pv img { width: 100%; height: 100%; object-fit: contain; display: block; }
 input[type=checkbox], input[type=radio] { accent-color: var(--c-ui); }
 input[type=range] { box-shadow: none; padding: 0; background: transparent; accent-color: var(--c-text-2); }
 input[type=color] { background: var(--c-bg-2); padding: 1px; height: 20px; }
@@ -751,7 +770,7 @@ input.tc-amber:focus { background: var(--c-field); color: var(--c-text-field); t
 .tl-chapter span { color: var(--c-text); background: var(--c-bg-2); padding: 0 3px; border: 1px solid var(--c-timecode); top: 1px; }
 .tl-playhead { background: var(--c-playhead); width: 1px; }
 .tl-playhead::before { content: ""; position: absolute; top: 0; left: -5px; border: 5px solid transparent; border-top: 7px solid var(--c-timecode); }
-.tl-empty .tl-ruler { flex: 1; }
+.tl-empty .tl-ruler { flex: 1; cursor: default; }
 .tl-wave { opacity: .5; }
 
 /* Build: a panel in the Project frame */
@@ -932,7 +951,7 @@ select.slot-empty { border-color: var(--c-warning); }
 /* the chapter menu's heading, reached from the button at the top of a title's Properties */
 #inspector h3.flash { animation: flash 1.2s ease-out; }
 /* a disc field reached from a setting that overrides it (§322) */
-#inspector .field.flash, #inspector .row.flash { animation: flash 1.2s ease-out; }
+#inspector .field.flash, #inspector .row.flash, .trim-box.flash { animation: flash 1.2s ease-out; }
 /* what is seen can be pressed (§469) */
 [data-seen], .stage.gen { cursor: pointer; }
 [data-seen]:hover, .tl-label[data-seen]:hover b { text-decoration: underline; text-underline-offset: 2px; }

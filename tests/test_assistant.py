@@ -27,6 +27,22 @@ def until(page, js):
     raise AssertionError(js)
 
 
+def disc_in(page):
+    """Wait until the Simulator has the disc. Every menu is laid out before it
+    starts, and how long that takes depends on what else the computer does, so
+    the wait goes by what the page says: on while it is being read, over when it
+    is in or could not be. (Ten minutes are the end of a page that never says.)"""
+    for _ in range(3000):
+        now = page.evaluate("""() => ({ disc: !!S.sim, error: S.simError || null,
+                               said: document.querySelector('#sim-screen')?.innerText ?? null })""")
+        if now["error"]:
+            raise AssertionError(now["error"])
+        if now["disc"]:
+            return
+        page.wait_for_timeout(200)
+    raise AssertionError(f"the disc never went in: {now['said']}")
+
+
 def make_project(folder):
     media = os.path.join(folder, "media")
     os.makedirs(media, exist_ok=True)

@@ -8,7 +8,9 @@ BDAV streams (.m2ts) with key frames and null packets, ISO 9660 and UDF
 images, DVD-Video images large enough for a layer break (sparse)."""
 
 import copy
+import json
 import os
+import random
 
 from tests import rust_parity_cases7a as c7a
 from tests.rust_parity_cases7a import C, MINOR, _Worlds, _audio, _frac, _info, _rooted
@@ -225,6 +227,12 @@ def _btitle(rng):
     return t
 
 
+def _side(what):
+    """Chances of their own for something added later, so that the cases that
+    were there stay as they are."""
+    return random.Random(repr(what))
+
+
 def _bdisc(rng):
     d = {"standard": rng.choice(["NTSC", "PAL"]), "fps": rng.choice([[30000, 1001], [25, 1], [24000, 1001]]),
          "bluray_video": rng.choice(["1080", "720", "1080"])}
@@ -303,8 +311,9 @@ def _bluray_call(rng):
     if name == "picture_mode":
         return [name, t, d]
     if name == "stream_video_args":
-        return [name, r, bps, rng.random() < 0.3, rng.choice([[], [10.01, 20.0]]), v,
-                rng.choice([None, 18, "22", 0]), rng.random() < 0.5]
+        a = [name, r, bps, rng.random() < 0.3, rng.choice([[], [10.01, 20.0]]), v,
+             rng.choice([None, 18, "22", 0]), rng.random() < 0.5]
+        return a + [_side(a).random() < 0.3]
     if name in ("video_args", "hardware_video_args"):
         return [name, t, d, bps] + ([rng.random() < 0.3] if name == "video_args" else [])
     if name == "hardware_problems":
@@ -415,6 +424,15 @@ def _bluray_world_cases(rng, folder):
                      rng.choice(["/m/fx.mp4", "/m/a b.mov"]), info, _bdisc(rng),
                      rng.choice([40_000_000, 12_000_000]), f"{root}/out/tr1.m2ts", f"{root}/work",
                      rng.random() < 0.5, rng.random() < 0.5))
+    side = _side("the black after a title")
+    for k in range(40):
+        w = W([side.choice([{"write": ""}, {"write": "xx"}, {"rc": 1, "err": "Conversion failed!\n"}, {}])] * 2)
+        root, disc = w["root"], _bdisc(side)
+        if side.random() < 0.6:
+            disc["bluray_end_black"] = side.choice([1, 5, 12])
+        out.append(C("bluray.world", w, {"out": None, "work": None}, "encode_black",
+                     side.choice([disc["fps"], [24000, 1001]]), side.randrange(0, 4), disc, f"{root}/out/black1.m2ts",
+                     f"{root}/work", side.choice([None, None, 21_000_000, 40_000_000, 100_000]), None, side.random() < 0.5))
     for c in out:
         _rooted(c)
     return out
@@ -469,6 +487,9 @@ def _bparts(rng, data):
         parts["transitions"] = {"/m/fx.mp4": "/w/fx.m2ts"}
     if rng.random() < 0.3 and titles:
         parts["angles"] = {titles[0]: rng.choice([[], ["/w/a2.m2ts"], ["/w/a2.m2ts", "/w/a3.m2ts"]])}
+    side = _side([data, parts])
+    if side.random() < 0.4:
+        parts["tails"] = {t: "/w/black1.m2ts" for t in titles if side.random() < 0.7}
     return parts
 
 
@@ -492,6 +513,12 @@ def _bluray_project_cases(rng, folder):
             out.append(C("bluray.program", data, facts, _extras(rng, data), _bparts(rng, data)))
         out.append(C("bluray.no_angles", data, facts, {}))
         out.append(C("bluray.nav", data, facts, _extras(rng, data), "disc_titles"))
+        side = _side(data)
+        for _ in range(2):
+            of = json.loads(json.dumps(data))
+            if side.random() < 0.6 and isinstance(of.get("disc"), dict) and isinstance(of["disc"].get("bluray", {}), dict):
+                of["disc"].setdefault("bluray", {})["end_black"] = side.choice([0, 1, 12])
+            out.append(C("bluray.nav", of, facts, _extras(side, data), "black", side.choice([None, 21_000_000, 90_000])))
         menus = [m["id"] for m in data.get("menus", []) if isinstance(m, dict)] \
             if isinstance(data.get("menus"), list) else []
         out.append(C("bluray.nav", data, facts, {}, "navigation",
@@ -526,6 +553,10 @@ def _bluray_project_cases(rng, folder):
             for m in menus:
                 blobs[f"clips/m-{m}.m2ts"] = _blob(_m2ts(rng))
                 parts["menus"][m] = {"m2ts": f"clips/m-{m}.m2ts", "still": rng.random() < 0.5, "audio": False}
+        side = _side([k, titles])
+        if side.random() < 0.6:
+            blobs["clips/black.m2ts"] = _blob(_m2ts(side))
+            parts["tails"] = {t: "clips/black.m2ts" for t in titles if side.random() < 0.8}
         out.append(C("bluray.write_bdmv", os.path.join(base, f"case-{k}"), blobs, data, facts, _extras(rng, data),
                      parts, rng.choice(["out", "deep/out"])))
     base = os.path.join(folder or "/tmp", "bluray-scan")

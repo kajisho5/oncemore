@@ -53,8 +53,11 @@ class TestClassicTimeline(unittest.TestCase):
                         return
                     page.wait_for_timeout(50)
                 raise AssertionError(f"{what}: {now()} {chapters()}")
-            # out of any field: on the word over the time (the time itself is typed in since §469)
-            out = lambda: page.locator("#tl .tl-tcs > span").first.click(position={"x": 2, "y": 2})  # noqa: E731
+            # out of any field: on the empty place between the two times (the times are pressed since
+            # §469, the words over them since §485)
+            def out():
+                a, b = (page.locator("#tl .tl-tcs > span").nth(k).bounding_box() for k in (0, 1))
+                page.mouse.click((a["x"] + a["width"] + b["x"]) / 2, a["y"] + a["height"] / 2)
             out()
             mod = pagekeys.mod(page)                             # (⌘ on a Mac, Ctrl elsewhere)
             # drag in the ruler: the indicator follows
@@ -70,11 +73,25 @@ class TestClassicTimeline(unittest.TestCase):
             # Home / End / arrows
             page.keyboard.press("Home")
             self.assertEqual(now(), 0)
+            # the timeline's also when the list on the left, whose row was pressed just before, is
+            # drawn again as a video's length comes in (they were the list's then; §487)
+            page.click(".nav-item[data-view=title][data-id=t1]")
+            r = page.locator("#tl-ruler").bounding_box()
+            page.mouse.click(r["x"] + r["width"] * 0.25, r["y"] + r["height"] / 2)
+            self.assertGreater(now(), 0)
+            page.evaluate("renderSidebar()")
+            page.keyboard.press("Home")
+            self.assertEqual(page.evaluate("[S.sel.view, S.sel.id, S.activeFrame]"), ["title", "t1", "timeline"])
+            self.assertEqual(now(), 0)
             page.keyboard.press("End")
             self.assertAlmostEqual(now(), round((dur - 1 / fps) * fps) / fps, places=3)
             page.keyboard.press("ArrowLeft")
             self.assertAlmostEqual(now(), round((dur - 2 / fps) * fps) / fps, places=3)
+            # and while the Monitor still reads the video, as the ruler does (§487)
+            page.evaluate("() => { window.kept = S.titleSeek; S.titleSeek = null; }")
             page.keyboard.press("Home")
+            self.assertEqual(now(), 0)
+            page.evaluate("() => { S.titleSeek = window.kept; }")
             page.keyboard.press("ArrowRight")
             page.keyboard.press("ArrowRight")
             self.assertAlmostEqual(now(), 2 / fps, places=3)
