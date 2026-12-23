@@ -473,7 +473,8 @@ oncemore iso --request request.json --confirm TOKEN -o disc.iso   # それを作
 oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--copies N [--auto]] [--speed max|1-16] [--test] [--at HH:MM]   # イメージを空の DVD／BD に書き込み（macOS は hdiutil、他は growisofs）。N 枚、1 枚ごとに空のディスクを待つ。複数のドライブに同時に。テスト書き込み
 oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast]   # 共有用にタイトルを MP4 に（チャプター付き）。--joined で公演全体を 1 本に
 oncemore print-files <project> [--only jacket|label] [--case dvd|bluray] [--paper a4|letter] [-o DIR]   # ケースのジャケットとディスクのレーベルを PDF で exports/ に
-oncemore import-disc <VIDEO_TS フォルダー | disc.iso> [<project>] [--title N] [--list]   # DVD のタイトルをチャプターごとプロジェクトのタイトルに
+oncemore import-disc <ディスクのフォルダー | disc.iso> [<project>] [--title N] [--list] [--menus]   # DVD や Blu-ray（2.0）のタイトルをチャプターごとプロジェクトのタイトルに。--menus（2.0）でメニューも
+oncemore disc-image <ディスクのフォルダー> [-o disc.iso] [--label NAME] [--check]   # 完成した VIDEO_TS・BDMV フォルダーをそのままディスクイメージに（2.0）。`oncemore burn <フォルダー>` で書き込みも
 oncemore import-chapters <project> chapters.txt|chapters.xml [--title ID] [--format auto|text|ogm|xml]   # チャプターファイルからタイトルのチャプターと名前を読み込む
 oncemore export-chapters <project> [--title ID] [--format text|ogm|xml] [-o FILE]   # チャプターファイルに書き出す（-o なしなら表示）
 oncemore clean <プロジェクト>                   # エンコードキャッシュを削除（次のビルドで作り直し）
@@ -1295,6 +1296,15 @@ USB メモリの Blu-ray フォルダーを読むプレーヤーには、`--form
 コピーします（`audio.passthrough`）。そのため作り直したディスクの映像と音声は元と同じです。
 そうでないもの（方式が違うなど）はエンコードし、その理由をコマンドが表示します。
 ディスクのメニュー、字幕（サブピクチャー）、最初以外のアングルは読み込みません（DECISIONS §240）。
+
+2.0 では読み込めるものが増えました（DECISIONS §497）。**Blu-ray**（フォルダーか .iso）も読み込めます。Blu-ray の
+プロジェクトでは、映像・音声・字幕をエンコードせずにそのまま使い、使えないタイトルは理由を表示してからエンコードします。
+**画像の字幕** は DVD でも Blu-ray でもタイトルと一緒に入ります。1 枚ずつ時刻を動かしたり外したりでき、大きさの違う
+ディスクには描き直して入れます。`--menus`（アプリでは「メニューも読み込む」）を付けると、**メニュー** の絵や動画と、
+元と同じ動きをするボタンも入ります。文字は絵の一部のままです。ページのあるメニューは最初のページを読み込みます。
+ポップアップメニューと BD-J のメニューは読み込めません。完成したフォルダーは、そのままディスクイメージにする
+（`oncemore disc-image`）ことも、書き込む（`oncemore burn`、「ファイル > 完成したディスクを書き込む」）こともできます。
+コピー防止のあるディスクは読み込めません。
 
 ## 仕組み
 

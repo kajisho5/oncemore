@@ -794,6 +794,7 @@ const I18N = {
     err_disc_no_image: "A folder has no image.",
     err_disc_protected: "This disc is copy-protected, so oncemore does not open it.",
     // 2.0 reopen
+    gd_from_a_disc: "Use the titles and menus of a finished disc", gd_burn_a_folder: "Burn a finished folder (VIDEO_TS or BDMV)",
     ro_menus: "Bring the menus too", ro_menus_hint: "The buttons do what they did on the disc, and can be moved. The words stay part of the menu's picture. The pictures are encoded again when the new disc is made.",
     ro_reading_menus: "Reading the menus", ro_menu_n: "Menu {n}", ro_buttons: "{n} buttons",
     err_menu_popup: "The pop-up menus over the films were left out.", err_menus_not_read: "The menus could not be followed ({what}). The titles are in the project.", err_disc_no_menus: "This disc has no menus.",
@@ -1620,6 +1621,7 @@ const I18N = {
     err_disc_no_image: "フォルダーにはイメージがありません。",
     err_disc_protected: "コピー防止のかかったディスクなので、oncemore では開きません。",
     // 2.0 reopen
+    gd_from_a_disc: "完成したディスクのタイトルやメニューを使いたい", gd_burn_a_folder: "完成したフォルダー（VIDEO_TS・BDMV）を書き込みたい",
     ro_menus: "メニューも読み込む", ro_menus_hint: "ボタンは元のディスクと同じ動きをし、動かすこともできます。文字はメニューの絵の一部になります。新しいディスクを作るときに、メニューの絵はもう一度エンコードします。",
     ro_reading_menus: "メニューを読み込んでいます", ro_menu_n: "メニュー {n}", ro_buttons: "ボタン {n} 個",
     err_menu_popup: "映像の上に出るポップアップメニューは読み込みませんでした。", err_menus_not_read: "メニューの動きをたどれませんでした（{what}）。タイトルはプロジェクトに入っています。", err_disc_no_menus: "このディスクにメニューはありません。",
@@ -13124,6 +13126,8 @@ const GUIDE = [
   // 2.0 look
   // 2.0 check
   // 2.0 reopen
+  { id: "from_a_disc", group: "start", in2: 1, go: { cmd: "import_disc", at: "#fb-list" } },
+  { id: "burn_a_folder", group: "write", in2: 1, go: { cmd: "burn_image", at: "#fb-list" } },
   // 2.0 encode
   // 2.0 avchd
   // 2.0 uhd
