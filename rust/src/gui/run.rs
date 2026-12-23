@@ -479,6 +479,13 @@ impl App {
         };
         let disc = data.get("disc").cloned().unwrap_or(Json::Null);
         let label = disc.get("label").and_then(Json::as_str).filter(|l| !l.is_empty());
+        let mut titles = Vec::new();
+        for t in data.get("titles").and_then(Json::as_arr).into_iter().flatten() {
+            let of = |k| t.get(k).and_then(Json::as_str);
+            if let (Some(id), Some(name)) = (of("id"), of("name").filter(|n| !n.is_empty())) {
+                json::set(&mut titles, id, s(name));
+            }
+        }
         let format = match fmt {
             Some(f) => s(f),
             None => disc.get("format").filter(|f| f.truthy()).cloned().unwrap_or(s("dvd")),
@@ -497,6 +504,8 @@ impl App {
                 ("id", s(&id)),
                 ("dir", s(&folder)),
                 ("name", Json::Str(label.map_or_else(|| sys::basename(&folder), String::from))),
+                // (its titles' names, for what is said while it is built: §514)
+                ("titles", Json::Obj(titles)),
                 ("kind", Json::Str(kind)),
                 ("format", format),
                 ("fast", Json::Bool(fast)),
@@ -1113,7 +1122,7 @@ fn queue_finished(e: &mut Vec<(String, Json)>, job: &Job, ok: bool, cancelled: b
         json::set(e, "state", s(if cancelled { "cancelled" } else { "failed" }));
         let at = |k: &str| err.as_ref().and_then(|x| x.get(k)).cloned();
         json::set(e, "error", at("message").unwrap_or(Json::Null));
-        for k in ["code", "params", "hint"] {
+        for k in ["code", "params", "hint", "issues", "problem", "needed", "free", "folder"] {
             if let Some(v) = at(k) {
                 json::set(e, k, v);
             }

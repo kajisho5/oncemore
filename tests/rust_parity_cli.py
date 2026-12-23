@@ -498,8 +498,8 @@ def _space(needs, disks):
 
     warned = []
     saved = space.os, space.shutil
-    space.os = SimpleNamespace(stat=stat, path=SimpleNamespace(abspath=posixpath.abspath, dirname=posixpath.dirname,
-                                                               isdir=lambda p: p in dirs))
+    space.os = SimpleNamespace(stat=stat, sep="/", path=SimpleNamespace(abspath=posixpath.abspath, dirname=posixpath.dirname,
+                                                                        isdir=lambda p: p in dirs))
     space.shutil = SimpleNamespace(disk_usage=usage)
     try:
         out = _try(lambda: space.check([tuple(n) for n in needs], SimpleNamespace(warn=warned.append)))

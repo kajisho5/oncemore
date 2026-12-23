@@ -141,9 +141,9 @@ def tools_cases(rng, folder=None):
                               rng.choice(["failed (exit 1)", "did not finish"]), rng.choice(OUTPUTS),
                               rng.choice([None, {}, {"log": "/l/x.log"}])])
             else:
-                calls.append([c, rng.choice([28, 122, 2, 13, 1, 5, 0]),
+                calls.append([c, rng.choice([28, 122, 2, 13, 1, 5, 0, 20, 30, 17]),
                               rng.choice([None, "", "{root}/ro/new/file.txt", "{root}/rw/x", "{root}/ro",
-                                          "/nowhere/a/b", "{root}/ro/sub"])])
+                                          "/nowhere/a/b", "{root}/ro/sub", "{root}/rw/a", "{root}/rw/a/.x/y"])])
         w = W([])
         w["writable"] = [w["root"] + "/rw"] + ([w["root"] + "/ro/sub"] if rng.random() < 0.3 else [])
         for c in calls:

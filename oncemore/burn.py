@@ -84,7 +84,7 @@ def command(iso, device=None, layer_break=None, speed=None, test=False):
         device = next((d for d in DEVICES if os.path.exists(d)), None)
         if device is None:
             raise OncemoreError("no DVD writer found (looked for " + ", ".join(DEVICES) + ")",
-                                hint="Connect a DVD writer, or name its device.")
+                                hint="Connect a DVD writer, or name its device.", code="no_burner")
     lb = [f"-use-the-force-luke=break:{layer_break}"] if layer_break else []
     sp = [f"-speed={speed}"] if isinstance(speed, int) else []
     return [exe, "-dvd-compat", *lb, *sp, "-Z", f"{device}={iso}"]
@@ -249,7 +249,9 @@ def check_size(iso, kind, rep=None):
         raise OncemoreError(
             f"{os.path.basename(iso)} is {_gb(size)}, more than {disc} holds ({_gb(two)})",
             hint="Build the disc smaller: shorter titles or a lower bitrate.",
-            details={"problem": "too_big", "bytes": size, "capacity": two})
+            details={"problem": "too_big", "bytes": size, "capacity": two},
+            code="image_too_big", params={"file": os.path.basename(iso), "size": _gb(size),
+                                          "disc": names[1], "capacity": _gb(two)})
     if size > one and rep:
         rep.warn(f"{os.path.basename(iso)} is {_gb(size)}: it needs a dual-layer blank "
                  f"({names[1]}); a single-layer one ({names[0]}) holds {_gb(one)}")
@@ -268,14 +270,16 @@ PROBLEMS = [
      "No disc writer was found. Connect the writer (and switch it on), or name it as the "
      "Recorder."),
     # no disc, or one that cannot be written: "no media", "no disc", "not blank",
-    # "not writable", "not appendable", "read-only"
+    # "not writable", "not appendable", "not recognized as recordable", "read-only"
     ("no_blank", r"\bno (?:media|medium|disc|disk)\b|\bnot (?:blank|empty|writ(?:e)?able|"
-                 r"appendable|recordable)\b|read-only|\bwrite.?protect",
+                 r"appendable|recordable|recognized as recordable)\b|read-only|\bwrite.?protect",
      "There is no blank disc in the writer, or the disc cannot be written. Insert a new "
      "blank disc (a DVD-R / DVD+R, or a BD-R for a Blu-ray image)."),
-    # the disc is too small: "not enough space", "insufficient space", "too large", "capacity"
+    # the disc is too small: "not enough space", "insufficient space", "too large", "capacity",
+    # and growisofs's "<n> blocks are free, <m> to be written"
     ("too_small", r"not enough (?:space|room|capacity)|insufficient (?:space|capacity)|"
-                  r"\btoo (?:big|large|small)\b|exceeds? (?:the )?(?:\w+ )?capacity",
+                  r"\btoo (?:big|large|small)\b|exceeds? (?:the )?(?:\w+ )?capacity|"
+                  r"\bblocks are free\b",
      "The image does not fit on this disc. A DVD image over 4.7 GB needs a dual-layer "
      "blank (DVD+R DL); a Blu-ray image over 25 GB needs a BD-R DL."),
     # the written disc did not read back the same: "verify", "verification"
@@ -404,7 +408,7 @@ def burn(iso, rep, device=None, log=None, layer_break="auto", speed=None, test=F
     speed = check_speed(speed)
     iso = os.path.abspath(iso)
     if not os.path.isfile(iso):
-        raise OncemoreError(f"no disc image at {iso}")
+        raise OncemoreError(f"no disc image at {iso}", code="file_not_found", params={"file": iso})
     check_size(iso, image_kind(iso), rep)
     if layer_break == "auto":
         layer_break = find_layer_break(iso, rep)

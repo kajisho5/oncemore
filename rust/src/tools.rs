@@ -594,6 +594,9 @@ pub fn command_line(cmd: &[String]) -> String {
 pub const ENOENT: i64 = 2;
 pub const EPERM: i64 = 1;
 pub const EACCES: i64 = 13;
+pub const ENOTDIR: i64 = 20;
+pub const EROFS: i64 = 30;
+pub const EEXIST: i64 = 17;
 pub const ENOSPC: i64 = 28;
 #[cfg(target_os = "macos")]
 pub const EDQUOT: i64 = 69;
@@ -638,7 +641,24 @@ pub fn os_failure(host: &dyn Host, errno: i64, filename: Option<&str>) -> Option
             ],
         ));
     }
-    if errno == EACCES || errno == EPERM {
+    if !path.is_empty() && (errno == ENOTDIR || errno == EEXIST && crate::pyos::isfile(path)) {
+        // (an image's own path typed as the output folder: the first part of it that is there; §514)
+        let mut wher = path.to_string();
+        while !crate::pyos::lexists(&wher) && crate::pypath::dirname(&wher) != wher {
+            wher = crate::pypath::dirname(&wher);
+        }
+        return Some(coded(
+            "OncemoreError",
+            format!("{wher} is a file, not a folder"),
+            vec![
+                ("hint", Json::str("Choose a folder, then try again.")),
+                ("code", Json::str("not_a_folder")),
+                ("params", obj(vec![("path", Json::Str(wher))])),
+            ],
+        ));
+    }
+    // (a disk that only reads, a DVD or a shared one, as a folder that may not be written: §514)
+    if errno == EACCES || errno == EPERM || errno == EROFS {
         let mut wher = path.to_string();
         while !wher.is_empty() && !crate::pyos::lexists(&wher) && crate::pypath::dirname(&wher) != wher {
             wher = crate::pypath::dirname(&wher);
@@ -1327,6 +1347,8 @@ extern "C" {
     fn kill(pid: i32, sig: i32) -> i32;
     fn getpriority(which: i32, who: u32) -> i32;
     fn setpriority(which: i32, who: u32, prio: i32) -> i32;
+    fn dup2(old: i32, new: i32) -> i32;
+    fn access(path: *const std::ffi::c_char, mode: i32) -> i32;
 }
 
 impl Running {
@@ -1453,7 +1475,8 @@ impl Host for ProcessHost {
     }
 
     fn writable(&self, p: &str) -> bool {
-        mode_allows(p, 0o222)
+        // (asked of the system, as os.access is: a disk that only reads and another person's folder have the bits too; §514)
+        std::ffi::CString::new(p).is_ok_and(|c| unsafe { access(c.as_ptr(), 2) == 0 })
     }
 
     fn which(&self, name: &str) -> Option<String> {
@@ -1488,8 +1511,8 @@ impl Host for ProcessHost {
                 // (the app's lifeline is not theirs: §498)
                 Io::Inherit if crate::children::has_lifeline() => Stdio::null(),
                 Io::Inherit => Stdio::inherit(),
-                Io::Pipe | Io::Stdout => Stdio::piped(),
-                Io::DevNull => Stdio::null(),
+                Io::Pipe => Stdio::piped(),
+                Io::Stdout | Io::DevNull => Stdio::null(),
                 Io::File(p) => Stdio::from(file(p)?),
             })
         };
@@ -1520,6 +1543,14 @@ impl Host for ProcessHost {
             c.env(k, v);
         }
         c.stdin(io(&s.stdin)?).stdout(io(&s.stdout)?).stderr(io(&s.stderr)?);
+        // (stderr=STDOUT, as in Python: one pipe for both, so that what a
+        // disc writer says there is heard, and is in the log in its order. It
+        // went to a pipe of its own that nobody read; §514)
+        if s.stderr == Io::Stdout {
+            use std::os::unix::process::CommandExt;
+            // SAFETY: dup2 may be called between fork and exec; it changes the new program's own descriptors only.
+            unsafe { c.pre_exec(|| if dup2(1, 2) < 0 { Err(std::io::Error::last_os_error()) } else { Ok(()) }) };
+        }
         // (the time limits do not count a job's pauses; its Cancel and
         // Pause reach the program: DECISIONS §188, §236)
         let token = if s.alone { None } else { current_token() };
@@ -1629,6 +1660,26 @@ mod tests {
         assert_eq!(quote("a/b.mp4"), "a/b.mp4");
         assert_eq!(quote("it's"), "'it'\\''s'");
         assert_eq!(quote(""), "''");
+    }
+
+    #[test]
+    fn what_is_said_on_stderr_is_heard_in_its_order() {
+        let says = "echo a; echo b >&2; echo c; echo d >&2; exit 3";
+        let dir = std::env::temp_dir().join(format!("oncemore-514-{}", std::process::id()));
+        let log = dir.join("burn.log").to_string_lossy().into_owned();
+        for log in [None, Some(log)] {
+            let mut host = ProcessHost::new("");
+            let mut t = Tools::new(&mut host);
+            let mut heard = String::new();
+            let mut on = |p: &str| heard.push_str(p);
+            let cmd: Vec<String> = ["sh", "-c", says].iter().map(|x| x.to_string()).collect();
+            let e = run(&mut t, &cmd, RunOpts { log: log.clone(), on_output: Some(&mut on), ..Default::default() }).err().unwrap();
+            assert_eq!((e.kind.as_str(), heard.as_str()), ("ToolFailedError", "a\nb\nc\nd\n"));
+            if let Some(log) = log {
+                assert!(std::fs::read_to_string(log).unwrap().ends_with("a\nb\nc\nd\n"));
+            }
+        }
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

@@ -240,6 +240,7 @@ def requests(folder, outside):
         ("dirs, bad files", req("GET", f"/api/dirs?path={folder}&files=x")),
         ("dirs, relative", req("GET", "/api/dirs?path=media")),
         ("dirs, missing", req("GET", "/api/dirs?path=/no/such/folder")),
+        ("dirs, a file", req("GET", f"/api/dirs?path={folder}/media/menu_bg.png&files=media")),
         ("names, csv", req("POST", "/api/names?name=sessions.csv", body=csv)),
         ("names, workbook", req("POST", "/api/names?name=teams.xlsx", body=xlsx)),
         ("names, other type", req("POST", "/api/names?name=x.doc", body=b"x")),

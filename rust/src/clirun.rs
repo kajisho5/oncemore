@@ -581,56 +581,10 @@ fn unrepr(r: &str) -> Option<String> {
     Some(out)
 }
 
-fn writable(path: &str) -> bool {
-    extern "C" {
-        fn access(path: *const std::ffi::c_char, mode: i32) -> i32;
-    }
-    let Ok(c) = std::ffi::CString::new(path) else { return false };
-    unsafe { access(c.as_ptr(), 2) == 0 }
-}
-
 /// tools.os_failure(e): the OncemoreError an OSError is said as (None: another).
 fn os_failure(errno: i64, path: &str) -> Option<Raised> {
-    let r = |class: &str, message: String, extra: Vec<(&str, Json)>| {
-        Some(Raised {
-            class: class.into(),
-            message,
-            extra: extra.into_iter().map(|(k, v)| (k.to_string(), v)).collect(),
-        })
-    };
-    match errno {
-        28 | 122 => r(
-            "ToolFailedError",
-            format!("the disk is full: {} could not be written", if path.is_empty() { "a file" } else { path }),
-            vec![(
-                "hint",
-                Json::str("Make room on the disk (the output folder, the media cache and the temporary folder are on it), then build again."),
-            )],
-        ),
-        2 => r(
-            "ToolFailedError",
-            format!("a file is not there{}", if path.is_empty() { String::new() } else { format!(": {path}") }),
-            vec![("hint", Json::str("Put the file back, or choose it again, then build again."))],
-        ),
-        13 | 1 => {
-            let mut wh = path.to_string();
-            while !wh.is_empty() && !pyos::lexists(&wh) && pypath::dirname(&wh) != wh {
-                wh = pypath::dirname(&wh);
-            }
-            if !wh.is_empty() && wh != path && pyos::isdir(&wh) && !writable(&wh) {
-                return r(
-                    "OncemoreError",
-                    format!("cannot write in {wh}: the folder is read-only"),
-                    vec![(
-                        "hint",
-                        Json::str("Choose an output folder you may write in (or change this folder's permissions), then build again."),
-                    )],
-                );
-            }
-            r("OncemoreError", format!("no permission to read or write {path}"), vec![])
-        }
-        _ => None,
-    }
+    let host = crate::tools::ProcessHost::new("");
+    crate::tools::os_failure(&host, errno, Some(path)).map(|f| taken_apart(&f))
 }
 
 /// main()'s except clauses: the exit status, the error said.

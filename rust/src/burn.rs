@@ -222,7 +222,7 @@ pub fn command(t: &mut Tools, sys: &dyn BurnSys, iso: &str, device: Option<&str>
                 return oncemore(
                     "OncemoreError",
                     format!("no DVD writer found (looked for {})", DEVICES.join(", ")),
-                    vec![("hint", Json::str("Connect a DVD writer, or name its device."))],
+                    vec![("hint", Json::str("Connect a DVD writer, or name its device.")), ("code", Json::str("no_burner"))],
                 )
             }
         },
@@ -453,6 +453,16 @@ pub fn check_size(iso: &str, kind: Option<&str>, rep: Option<&dyn Rep>) -> Resul
             vec![
                 ("hint", Json::str("Build the disc smaller: shorter titles or a lower bitrate.")),
                 ("details", obj(vec![("problem", Json::str("too_big")), ("bytes", Json::Int(size)), ("capacity", Json::Int(two))])),
+                ("code", Json::str("image_too_big")),
+                (
+                    "params",
+                    obj(vec![
+                        ("file", Json::Str(base)),
+                        ("size", Json::Str(gb(size))),
+                        ("disc", Json::str(names.1)),
+                        ("capacity", Json::Str(gb(two))),
+                    ]),
+                ),
             ],
         );
     }
@@ -480,12 +490,12 @@ pub const PROBLEMS: [(&str, &str, &str); 5] = [
     ),
     (
         "no_blank",
-        r"\bno (?:media|medium|disc|disk)\b|\bnot (?:blank|empty|writ(?:e)?able|appendable|recordable)\b|read-only|\bwrite.?protect",
+        r"\bno (?:media|medium|disc|disk)\b|\bnot (?:blank|empty|writ(?:e)?able|appendable|recordable|recognized as recordable)\b|read-only|\bwrite.?protect",
         "There is no blank disc in the writer, or the disc cannot be written. Insert a new blank disc (a DVD-R / DVD+R, or a BD-R for a Blu-ray image).",
     ),
     (
         "too_small",
-        r"not enough (?:space|room|capacity)|insufficient (?:space|capacity)|\btoo (?:big|large|small)\b|exceeds? (?:the )?(?:\w+ )?capacity",
+        r"not enough (?:space|room|capacity)|insufficient (?:space|capacity)|\btoo (?:big|large|small)\b|exceeds? (?:the )?(?:\w+ )?capacity|\bblocks are free\b",
         "The image does not fit on this disc. A DVD image over 4.7 GB needs a dual-layer blank (DVD+R DL); a Blu-ray image over 25 GB needs a BD-R DL.",
     ),
     (
@@ -775,7 +785,11 @@ pub fn burn(t: &mut Tools, sys: &dyn BurnSys, iso: &str, rep: &dyn Rep, o: &Burn
     let speed = check_speed(&o.speed)?;
     let iso = pypath::abspath(iso);
     if !pyos::isfile(&iso) {
-        return oncemore("OncemoreError", format!("no disc image at {iso}"), vec![]);
+        return oncemore(
+            "OncemoreError",
+            format!("no disc image at {iso}"),
+            vec![("code", Json::str("file_not_found")), ("params", obj(vec![("file", Json::str(&iso))]))],
+        );
     }
     check_size(&iso, image_kind(&iso)?, Some(rep))?;
     let mut layer_break = o.layer_break.clone();

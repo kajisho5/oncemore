@@ -63,6 +63,7 @@ API (all JSON unless noted):
   GET  /api/recent                   recently opened project folders
   GET  /api/dirs?path=ABS            the folders in a folder (folder chooser);
                                      &files=iso: and the disc images in it
+                                     (a file's path: its folder, and `named`)
   GET  /api/disc_image?path=P        a disc image's size and kind (DVD or Blu-ray)
   GET  /api/drives                   the disc writers the system reports
   POST /api/burn_image               burn a disc image already made (job; File >
@@ -1082,12 +1083,17 @@ class App:
         data = read_json(path)
         disc = (data.get("disc") or {}) if isinstance(data, dict) else {}
         label = disc.get("label") if isinstance(disc, dict) else None
+        titles = data.get("titles") if isinstance(data, dict) else None
         with self.jobs_lock:
             if sum(1 for e in self.queue if e["state"] == "waiting") >= self.QUEUE_MAX:
                 raise OncemoreError(f"the queue holds at most {self.QUEUE_MAX} builds",
                                     code="queue_full", params={"n": self.QUEUE_MAX})
             entry = {"id": secrets.token_hex(4), "dir": folder,
                      "name": label if isinstance(label, str) and label else os.path.basename(folder),
+                     # (its titles' names, for what is said while it is built: §514)
+                     "titles": {t["id"]: t["name"] for t in (titles if isinstance(titles, list) else [])
+                                if isinstance(t, dict) and isinstance(t.get("id"), str)
+                                and isinstance(t.get("name"), str) and t["name"]},
                      "kind": kind, "format": fmt or (disc.get("format") if isinstance(disc, dict)
                                                      else None) or "dvd",
                      "fast": bool(fast), "no_cache": bool(no_cache),
@@ -1122,7 +1128,8 @@ class App:
         else:
             entry.update(state="cancelled" if job.cancelled else "failed",
                          error=(err or {}).get("message"),
-                         **{k: err[k] for k in ("code", "params", "hint") if err and k in err})
+                         **{k: err[k] for k in ("code", "params", "hint", "issues", "problem",
+                                                "needed", "free", "folder") if err and k in err})
         entry["elapsed"] = round(job.ended - job.started, 1)
 
     def _queue_entry(self, entry_id):
@@ -2545,8 +2552,10 @@ class Handler(BaseHTTPRequestHandler):
         rel = self.body_json().get("path")
         out = os.path.realpath(self.app.output_dir())
         full = os.path.realpath(rel) if isinstance(rel, str) and os.path.isabs(rel) else None
-        # (a build in disc.output_folder outside the project: that folder only; §200)
-        if not (full and (full == out or full.startswith(out + os.sep))):
+        # (a build in disc.output_folder outside the project: that folder only; §200.
+        # And what the queue built of any project; §514)
+        if not (full and (full == out or full.startswith(out + os.sep)
+                          or rel in [e.get("output") for e in self.app.queue_state()])):
             full = self.app.resolve(rel)
         if not os.path.exists(full):
             raise FileNotFoundError(full)
@@ -2756,6 +2765,10 @@ class Handler(BaseHTTPRequestHandler):
         """The folders in a folder (the page's folder chooser); with
         files=iso, also the disc images in it (File > Burn disc image)."""
         path = self._folder_arg(q.get("path") or os.path.dirname(self.app.dir))
+        # (a file's own path, typed or pasted: its folder, and which file it is; §514)
+        named = None
+        if os.path.isfile(path):
+            path, named = os.path.split(path)
         if not os.path.isdir(path):
             raise FileNotFoundError(path)
         if q.get("files") not in (None, "", "iso", "media"):
@@ -2783,6 +2796,8 @@ class Handler(BaseHTTPRequestHandler):
                "home": os.path.expanduser("~")}
         if q.get("files"):
             out["files"] = files
+        if named:
+            out["named"] = named
         self.json(out)
 
     # -- File > Burn disc image ---------------------------------------------------
