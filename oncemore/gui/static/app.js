@@ -2621,6 +2621,8 @@ function stepTo(from, to, said) {
   const what = changedText(was, S.project);
   if (what) sayNote(t(said, { what }));
 }
+function undo() { stepTo(S.undo, S.redo, "undone"); }
+function redo() { stepTo(S.redo, S.undo, "redone"); }
 // what was open went with the step: what it was made from is opened (a copy stands just after it), or what
 // stands nearest, never the disc's settings (§515); the same place in a list as long as before: only its id is another
 function openStays(was) {
@@ -2630,8 +2632,6 @@ function openStays(was) {
   if (near) select(view, near.id);
   return !!near;
 }
-function undo() { stepTo(S.undo, S.redo, "undone"); }
-function redo() { stepTo(S.redo, S.undo, "redone"); }
 // Saving (DECISIONS §192). Each save says which project it is (the folder)
 // and the revision of the file the page read; the server refuses one meant
 // for another project or made from an older revision. One save is under way
