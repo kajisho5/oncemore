@@ -141,6 +141,20 @@ class Auto(Case):
                        "menus": [], "titles": [{"id": "t1", "source": "a.mp4", "transcode": "auto"}]})
         self.assertEqual(self.settings(d), {"t1": (False, "headers")})
 
+    def test_film_goes_on_a_1080_line_disc_as_it_is(self):
+        """The disc's rate is 29.97, which is 1080i, and the title's 23.976, which is not. The picture's size is left out, as in most projects."""
+        d = self.folder()
+        self.ffmpeg("-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=24000/1001:duration=2", "-f", "lavfi", "-i", "sine=duration=2",
+                    *BD, "-b:v", "5M", "-maxrate", "5M", "-bufsize", "5M", "-shortest", os.path.join(d, "film.mp4"))
+        self.write(d, {"version": 1, "disc": {"label": "AUTO", "standard": "NTSC", "aspect": "16:9", "format": "bluray", "bluray": {"end_black": 0}},
+                       "menus": [], "titles": [{"id": "t1", "source": "film.mp4", "transcode": "auto"}]})
+        got = self.build(d)
+        self.assertEqual((got["auto"]["t1"]["copy"], got["auto"]["t1"].get("why")), (True, None))
+        stream = os.path.join(d, "out", "BDMV", "STREAM", "00001.m2ts")
+        self.assertEqual(self.packets(stream), self.packets(os.path.join(d, "film.mp4")))
+        v = next(x for x in self.probe(stream)["streams"] if x["codec_type"] == "video")
+        self.assertEqual((v["width"], v["height"], v["r_frame_rate"]), (1920, 1080, "24000/1001"))
+
     def test_the_app_asks_of_one_title(self):
         d = self.project([("good.mp4", {"transcode": "auto"}), ("long.mp4", {}), ("dvd.mpg", {}), (None, {"clips": [{"source": "good.mp4"}]})])
         server = self.serve(d)

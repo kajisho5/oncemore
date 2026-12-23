@@ -184,7 +184,8 @@ impl<'e> Build<'e> {
         if !said.is_empty() {
             return Ok(Err(Why { code: "video", said }));
         }
-        if whole && crate::bluray::interlaced_format(fps, &v.to_str())? {
+        // (by the title's own rate: film on a disc of 29.97 stays 23.976)
+        if whole && crate::bluray::interlaced_format(title_fps(t, p), &v.to_str())? {
             // (whole frames that a Blu-ray shows as 1080i: its headers would say of each picture what it is not made as.
             // The person's own choice, §478. At the other rates they only get the clock a Blu-ray has.)
             return why("headers");
