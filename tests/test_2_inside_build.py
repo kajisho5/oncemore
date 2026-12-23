@@ -10,6 +10,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -17,7 +18,7 @@ import sys
 import unittest
 from unittest import mock
 
-from .standins import Outside, runs, until
+from .standins import DRIVES, MAC, Burning, Outside, no_disc, runs, until
 
 # the ways to build: the command, in the project's folder
 WAYS = {"the image of a DVD": ["iso", ".", "-o", "output/MY.iso", "--fast"],
@@ -376,6 +377,230 @@ class TestCache(Building):
         self.assertEqual(code, 200, r)
         self.assertTrue(self.ended(server, r["job"])["ok"])
         self.assertEqual((self.kept(), self.marks()), (sorted([*self.titles, "1" * 32 + ".mpg"]), []))
+
+
+class Queued(Outside):
+    """Three projects of one title each (a, b, c), of the discs A, B and C: ffmpeg waits at each until the test lets it go."""
+
+    def setUp(self):
+        super().setUp()
+        self.encoder("if encodes:\n    hold(title)")
+        self.dirs = {n: self.show(n, label=n.upper()) for n in "abc"}
+        self.server = self.serve(self.dirs["a"])
+
+    def ask(self, what="", status=200, **asked):
+        """POST /api/queue…: the queue as it is then (or what is said of a refusal)."""
+        code, r = self.server.call("/api/queue" + what, "POST", asked)
+        self.assertEqual(code, status, r)
+        return r["queue"] if status == 200 else r
+
+    def queue(self):
+        return self.server.call("/api/queue")[1]["queue"]
+
+    def states(self):
+        return [(e["name"], e["state"]) for e in self.queue()]
+
+    def comes(self, *states):
+        """Wait until the queue stands so."""
+        until(lambda: self.states() == list(states))
+
+
+class TestQueue(Queued):
+    """Builds of several projects, one after another (§237)."""
+
+    def test_one_after_another(self):
+        self.ask(kind="iso", format="dvd", fast=True)                       # (the project that is open; at once)
+        self.programs.at("a")
+        self.ask(path=self.dirs["b"])
+        q = self.ask(path=self.dirs["c"], kind="folder")
+        self.assertEqual([(e["name"], e["state"], e["dir"], e["kind"], e["format"], e["fast"]) for e in q],
+                         [("A", "running", self.dirs["a"], "iso", "dvd", True), ("B", "waiting", self.dirs["b"], "iso", "dvd", False),
+                          ("C", "waiting", self.dirs["c"], "folder", "dvd", False)])
+        self.assertEqual((q[0]["step"]["step"], q[0]["step"]["item"]), ("encode", "a"))
+        a, b, c = (e["id"] for e in q)
+        # the job that runs is the queue's, and says so to a page that is opened again; nothing else starts while it runs
+        job = self.server.call("/api/state")[1]["job"]
+        self.assertEqual((job["kind"], job["queue"]), ("iso", a))
+        for what in ("build", "transcode"):
+            code, r = self.server.call("/api/" + what, "POST", {"kind": "iso"})
+            self.assertEqual((code, r["code"]), (422, "busy"))
+        # the one that runs is neither moved nor taken out; C comes before B
+        self.assertEqual(self.ask("_move", 422, id=a, step=1)["code"], "queue_not_waiting")
+        self.assertEqual(self.ask("_remove", 422, id=a)["code"], "queue_running")
+        self.assertEqual([e["name"] for e in self.ask("_move", id=c, step=-1)], ["A", "C", "B"])
+        self.programs.go("a")
+        self.programs.at("c")
+        self.assertEqual(self.states(), [("A", "done"), ("C", "running"), ("B", "waiting")])
+        self.assertEqual([e["name"] for e in self.ask("_remove", id=b)], ["A", "C"])
+        self.programs.go("c")
+        self.comes(("A", "done"), ("C", "done"))
+        made = [e["output"] for e in self.queue()]
+        self.assertEqual(made, [os.path.join(self.dirs["a"], "output", "A.iso"), os.path.join(self.dirs["c"], "output", "C", "VIDEO_TS")])
+        self.assertTrue(all(map(os.path.exists, made)))
+        # (B was never begun; a fast build has one pass, the other two)
+        self.assertEqual(self.encoded(), ["a", "c"])
+        self.assertEqual([["-pass" in x for x in self.programs.calls("ffmpeg", f"media/{t}.mp4") if "-progress" in x] for t in "ac"],
+                         [[False], [True, True]])
+        self.assertIsNone(self.server.call("/api/state")[1]["job"])
+        self.assertEqual(self.ask("_clear"), [])
+
+    def test_a_build_that_fails_or_is_stopped(self):
+        """The next one begins all the same."""
+        self.encoder("if encodes and title == 'a':\n    fails('a.mp4: no such luck')\nif encodes:\n    hold(title)")
+        self.ask(path=self.dirs["b"])
+        self.programs.at("b")
+        self.ask(path=self.folder({"disc": {"label": "BROKEN"}}))           # (no titles: no project)
+        self.ask(path=self.dirs["a"])
+        b = self.ask(path=self.dirs["c"])[0]["id"]
+        self.ask("_cancel", id=b)
+        self.programs.at("c")
+        self.assertEqual(self.states(), [("B", "cancelled"), ("BROKEN", "failed"), ("A", "failed"), ("C", "running")])
+        self.assertFalse(runs(self.programs.pid("ffmpeg", "media/b.mp4")))
+        _, broken, a, _ = self.queue()
+        self.assertEqual((broken["code"], a["code"]), ("schema_invalid", "tool_failed"))
+        self.assertIn("title a", a["error"])
+        self.assertEqual(self.ask("_cancel", 422, id=b)["code"], "queue_not_running")
+        self.programs.go("c")
+        self.comes(("B", "cancelled"), ("BROKEN", "failed"), ("A", "failed"), ("C", "done"))
+        self.assertEqual([os.path.exists(os.path.join(self.dirs[n], "output", n.upper() + ".iso")) for n in "abc"], [False, False, True])
+
+    def test_refused(self):
+        self.assertEqual(self.ask("", 422, kind="disc")["code"], "queue_burn")
+        self.assertEqual(self.ask("", 422, path=self.folder())["code"], "queue_no_project")
+        self.ask("", 400, kind="dvd")
+        self.ask("", 400, format="vhs")
+        for what in ("_move", "_remove", "_cancel"):
+            self.assertEqual(self.ask(what, 422, id="nope", step=1)["code"], "queue_gone")
+        self.assertEqual((self.queue(), self.programs.calls("ffmpeg")), ([], []))
+
+    def test_web_and_mp4_are_folders(self):
+        self.ask(format="web", kind="iso", fast=True)
+        self.programs.at("a")
+        q = self.ask(path=self.dirs["b"], format="mp4", fast=True)
+        self.assertEqual([(e["format"], e["kind"]) for e in q], [("web", "folder"), ("mp4", "folder")])
+        self.programs.go("a")
+        self.programs.go("b")
+        self.comes(("A", "done"), ("B", "done"))
+        self.assertEqual([os.path.relpath(e["output"], e["dir"]) for e in self.queue()],
+                         ["output/A_web/index.html", "output/B_mp4/b.mp4"])
+
+    def test_after_a_build_that_was_started(self):
+        """Start, while builds are added: the first of them begins when that build ends."""
+        code, r = self.server.call("/api/build", "POST", {"kind": "iso", "fast": True})
+        self.assertEqual(code, 200, r)
+        self.programs.at("a")
+        self.assertEqual([e["state"] for e in self.ask(path=self.dirs["b"])], ["waiting"])
+        self.assertEqual(self.programs.calls("ffmpeg", "media/b.mp4"), [])
+        self.programs.go("a")
+        self.programs.at("b")
+        self.assertEqual((self.states(), self.job(self.server, r["job"])["ok"]), ([("B", "running")], True))
+
+
+# the app's window beside the page: what the page tells it
+WINDOW = """window.told = []; window.webkit = { messageHandlers: { oncemoreNotify: { postMessage: (m) => window.told.push(JSON.parse(m)) } } };"""
+
+
+class TestQueuePage(Queued):
+    def test_the_queue_in_the_build_panel(self):
+        with self.page(self.server) as page:
+            page.evaluate(WINDOW)
+            page.add_init_script(WINDOW)
+            page.evaluate("oncemoreCommand('win_build')")
+            page.locator("#queue-box", has_text="Nothing waits").wait_for()
+            page.check("#sidebar input[name=kind][value=disc]")             # (a burn cannot wait: someone has to change the disc)
+            self.assertTrue(page.is_disabled("#queue-add"))
+            page.check("#sidebar input[name=kind][value=iso]")
+            page.click("#queue-add")
+            page.locator("#queue-box .q-running", has_text="A").wait_for()
+            self.assertEqual(page.evaluate("oncemoreBusy()"), "Building the projects in the queue")
+            page.click("#queue-other")
+            page.fill("#fb-path", self.dirs["b"])
+            page.locator("#fb-path").dispatch_event("change")
+            page.click("#fb-ok")
+            page.locator("#queue-box .q-waiting", has_text="B").wait_for()
+            # the page opened again: the queue is there, and A is no build that was started here
+            self.programs.at("a")
+            page.reload()
+            page.wait_for_function("() => typeof S === 'object' && S.project && window.oncemoreCommand")
+            page.evaluate("oncemoreCommand('win_build')")
+            page.locator("#queue-box .q-waiting", has_text="B").wait_for()
+            self.assertEqual((page.locator("#queue-box .q-running").count(), page.evaluate("S.job")), (1, None))
+            self.programs.go("a")
+            page.locator("#queue-box .q-done", has_text="A").wait_for()
+            self.programs.go("b")
+            page.locator("#queue-box .q-done", has_text="B").wait_for()
+            page.wait_for_function("() => oncemoreBusy() === null")
+            # the end of each is told once, however often the queue is read
+            page.evaluate("loadQueue()")
+            self.assertEqual(page.evaluate("told"), [{"title": "A build in the queue is done", "body": n} for n in "AB"])
+            page.click("#queue-clear")
+            page.locator("#queue-box", has_text="Nothing waits").wait_for()
+            self.assertEqual(self.queue(), [])
+
+
+class TestBuildPage(Building, Burning):
+    """The Build panel: a build that goes on, is stopped or fails, and the disc written from it."""
+
+    def setUp(self):
+        super().setUp()
+        self.server = self.app()
+
+    @contextlib.contextmanager
+    def panel(self, lang="en-US"):
+        with self.page(self.server, lang) as page:
+            if not MAC:
+                # (Linux finds its writers in /sys, where a test can put none)
+                page.route("**/api/drives", lambda route: route.fulfill(json={"drives": [{"device": d, "name": d} for d in DRIVES]}))
+            page.click("[data-lt=build]")
+            page.evaluate("S.buildFast = true")
+            yield page
+
+    def test_a_build_that_is_stopped(self):
+        """The time gone by and what is left of it; Cancel asks first."""
+        self.encoder("if encodes and title == 'a':\n    hold('a', lambda: say('out_time_us=120000\\nprogress=continue'))")
+        with self.panel() as page:
+            page.click("#start")
+            page.locator("#job-times", has_text=re.compile(r"^\d+:\d\d elapsed · about \d+ min left$")).wait_for()
+            pid = self.programs.pid("ffmpeg", "media/a.mp4")
+            page.click("#cancel-job")
+            page.locator(".job-ask-text", has_text="Titles already encoded are kept").wait_for()
+            page.click("#job-ask-no")
+            self.assertTrue(runs(pid) and page.is_enabled("#cancel-job"))
+            page.click("#cancel-job")
+            page.click("#job-ask-yes")
+            page.locator(".result-err h2", has_text="Stopped").wait_for()
+            self.assertEqual((page.locator("#cancel-job").count(), page.locator("#start").is_enabled(), runs(pid)), (0, True, False))
+        self.assertEqual(tree(self.out), {"MY.iso": b"GOOD"})
+
+    def test_why_it_failed(self):
+        """A full disk, and a writer without a blank disc: said as what they are, with what to do, in the page's language."""
+        for lang, full, room, failed, blank in (
+                ("en-US", "The disk is full", "Make room on the disk", "Burning failed", "Insert a new blank disc"),
+                ("ja-JP", "ディスクの空きがありません", "ディスクの空きを作って", "書き込みに失敗しました", "新しい空のディスク")):
+            with self.subTest(lang), self.panel(lang) as page:
+                self.back()
+                self.encoder("if encodes and title == 'b':\n    fails('b.mpg: No space left on device')")
+                page.click("#start")
+                page.locator("#build-error", has_text=full).wait_for()
+                self.assertIn(room, page.inner_text("#build-error-hint"))
+                self.assertEqual(tree(self.out), {"MY.iso": b"GOOD"})
+                # to a disc: the image is made, and then there is no blank disc
+                self.encoder()
+                self.writes(no_disc())
+                page.check("input[name=kind][value=disc]")
+                page.locator(f"#recorder-pick option[value='{DRIVES[1]}']").wait_for(state="attached")
+                page.select_option("#recorder-pick", DRIVES[1])
+                page.click("#start")
+                page.locator("#build-error-head", has_text=failed).wait_for()
+                self.assertIn(blank, page.inner_text("#build-error-hint"))
+                self.assertEqual(self.burns()[-1], (self.iso, DRIVES[1], None, False))
+                # only the writing is done again, from the button beside it
+                self.programs.forget("ffmpeg")
+                self.writes("burned()")
+                page.click("#burn-again")
+                page.click("#bi-go")
+                page.locator("#bi-state", has_text="✓").wait_for()
+                self.assertEqual((self.burns()[-2:], self.encoded()), (2 * [(self.iso, DRIVES[1], None, False)], []))
 
 
 if __name__ == "__main__":

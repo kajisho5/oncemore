@@ -9,6 +9,7 @@ writes down how it was called and then does what the test wrote for it, a few li
     say(text), err(text) a line on its standard output, on its standard error
     nth(word)            which call this is, of those with `word` in one of their words (1: the first)
     hold(gate)           wait there until the test opens the gate (`Programs.at`, `Programs.go`): a state, never a time
+    hold(gate, doing)    the same, and doing() again and again while it waits
     real()               the real program takes its place, with the same words
 
 `Outside` is a test with such programs, and what it asks of the app's jobs. `encoder(does)` stands before ffmpeg while a
@@ -53,9 +54,10 @@ def nth(word=""):
             if c["pid"] == os.getpid():
                 return n
 
-def hold(gate):
+def hold(gate, doing=lambda: None):
     open(os.path.join(here, gate + ".at"), "w").close()
     while not os.path.exists(os.path.join(here, gate + ".go")):
+        doing()
         if os.getppid() != parent or not os.path.isdir(here):       # (the engine or the test is gone)
             os._exit(9)
         time.sleep(0.02)
@@ -101,6 +103,11 @@ def burned():
     progress(1.0)
     say("hdiutil: burn: completed" if {MAC} else f"{{device}}: closing disc")
 """
+
+
+def no_disc(when="True"):
+    """What a writer without a blank disc in it does (`Burning.writes`)."""
+    return f"if {when}:\n    err(':-( no media mounted, exiting...')\n    sys.exit(1)\n"
 
 
 def until(state, seconds=120):
