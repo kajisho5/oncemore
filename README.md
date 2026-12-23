@@ -187,9 +187,13 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 
 * **New project** → *Create sample project* gives you a working disc to explore,
   or start empty and **drop your video files** onto the window. *Player test
-  disc* makes the disc for trying a set-top player (below).
+  disc* makes the disc for trying a set-top player (below). The same screen
+  opens a project you have (*Open project…*, the last ones worked on) or goes
+  back to the one just left (*Back*, Esc). A name that is taken in that place
+  is said, with a button that opens the project there (§510).
 * **Titles**: select a video in the Project panel → *Add as title* in
-  Properties (an empty project says where, with the menu bar's own names).
+  Properties (an empty project says where, with the menu bar's own names), or
+  double-click it.
   A light line under the list then says what comes next (chapters, Check,
   Build) with a button for it; × hides it. A long title name is cut there
   with "…" after 40 characters (the tooltip says it whole), and the name
@@ -349,8 +353,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   **File > New project > Create from template** (`oncemore template new
   <name> <folder>`) makes a project from one: each slot says *No recording
   yet* until you choose or drop its video, and Check and Build say which
-  title still needs one. **Project templates** in the Library renames and
-  deletes them (`oncemore template list | rename | delete`).
+  title still needs one. Choosing a template in the dialog shows the mode,
+  standard and aspect it was made with; what you change there is what is made
+  (§510). **Project templates** in the Library renames and
+  deletes them (`oncemore template list | rename | delete`). Saved under a
+  name there is, a template asks whether it takes that one's place; so do a
+  menu template, a style and an encode preset.
 * **Built-in presets** (File > New project, above your own templates;
   `oncemore new <folder> --preset <name>`, `oncemore new --list-presets`;
   MCP `create_project` with `preset`): project templates that come with
@@ -360,16 +368,21 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   thumbnails, quality 18), `concert-hifi-bluray` and `concert-hifi-dvd`
   (the sound as uncompressed 24-bit LPCM stereo at 48 kHz, a chapter
   menu of songs), `home-movies` (pictures fitted into the frame, the sound brought
-  to -23 LUFS, 6 thumbnails a page). The name, standard and aspect chosen in
+  to -23 LUFS, 6 thumbnails a page). The dialog lists those of the authoring
+  mode chosen. The name, standard and aspect chosen in
   the dialog (or `--label`, `--standard`, `--aspect`) replace the preset's.
   A preset cannot be renamed or deleted, and it is not listed among your
   templates.
 * **Quick disc** (File > Quick disc, or *Quick disc…* in the New project
   dialog; dropping video files on that dialog opens it with them): a
   recording, one or more video files, made into a disc in one go. Choose or
-  drop the files, pick DVD or Blu-ray, and *Make the disc*; the standard,
+  drop the files, pick DVD or Blu-ray, and *Make the disc*; the disc's name,
+  the standard,
   the aspect, the preset (*Basic*), the chapters (one every 5 minutes, or at
-  scene changes) and *Burn a disc when it is built* have their defaults. The
+  scene changes) and *Burn a disc when it is built* have their defaults, or
+  what was chosen in the New project dialog. Files dropped later are added
+  (× takes one out), a file that is no video is named, and a video that cannot
+  be read is said before anything is made of the others (§510). The
   app then takes the steps you would: the project (from the preset, or as
   the dialog's OK makes it), the files brought in, a title of each (a
   preset's titles filled in order; *Basic*: one per file, its *Chapter
@@ -516,11 +529,13 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Remove from project** (right-click a file in the project panel, or choose
   it and press the trash button or Delete): a file nothing in the project
   uses is moved to the `removed` folder in the project folder (named
-  `name 2.ext`, `name 3.ext` … when the name is taken there), from where it
-  can be put back; that folder is not listed. A file still in use is not
+  `name 2.ext`, `name 3.ext` … when the name is taken there); Edit > Undo
+  puts it back, Redo takes it out again (§510). That folder is not listed. Of a
+  linked recording only the link goes. A file still in use is not
   removed: the app says how many times it is used and to point those uses at
   another file with *Replace asset* first. Several files chosen
-  (⌘ / Ctrl-click) go with one question, those in use left and named in it;
+  (⌘ / Ctrl-click one by one, Shift-click for all between, ⌘A for all listed) go
+  with one question, those in use left and named in it;
   **File > Remove unused files…** takes every file nothing uses (§335).
 * **Edit menu in Photoshop** (Edit menu, Tools panel or Properties): opens a
   menu's `.psd`; when it is saved there, the Menu Viewer offers to import it
@@ -543,7 +558,13 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Alt / ⌥: the motion background), a picture is placed where it lands (with
   Alt: the background), a sound is the menu's music. A layered Photoshop file
   dropped into the window becomes a menu (with Alt: just a picture), each of
-  several dropped one after another while the first still uploads. *Routing* draws where the remote's arrow keys go from each
+  several dropped one after another while the first still uploads. With no menu
+  open, a file of the list goes on the Monitor or the timeline: a video becomes
+  a title (or opens the one it is), sound and subtitles are the open title's,
+  pictures an open slideshow's (§510). Files from outside go into the list, but
+  for sound and subtitles alone dropped on a title's timeline, which are that
+  title's; what cannot be used is said once for all of them, with what to do.
+  *Routing* draws where the remote's arrow keys go from each
   button (solid: set by you in Properties, dashed: automatic), exactly as the
   disc will have it; drag an arrow onto another button to send that key there.
   Double-click a text or a button's words to type them in place (Esc ends it;
