@@ -238,7 +238,7 @@ pub fn etitle(t: &Title) -> ETitle {
         .iter()
         .map(|b| obj(vec![("start", Json::Float(b.start)), ("end", b.end.map_or(Json::Null, Json::Float))]))
         .collect();
-    ETitle::from_json(&with_look(&t.look, obj(vec![
+    let mut e = ETitle::from_json(&with_look(&t.look, obj(vec![
         ("id", s(&t.id)),
         ("source", os_(&t.source)),
         ("chapters", Json::Arr(t.chapters.iter().map(|c| Json::Float(*c)).collect())),
@@ -267,7 +267,9 @@ pub fn etitle(t: &Title) -> ETitle {
         ("lpcm_dither", os_(&t.lpcm_dither)),
         ("mix", t.mix.clone()),
         ("fade", t.fade.clone()),
-    ])))
+    ])));
+    e.overlays = t.overlays.clone();
+    e
 }
 
 /// What the build has made of a title, as the drivers record it.
@@ -545,6 +547,7 @@ impl<'e> Build<'e> {
                 obj(vec![("code", s("title_very_short")), ("params", obj(vec![("title", name.clone()), ("seconds", Json::Str(sec))]))]),
             ));
         }
+        out.extend(crate::titleoverlay::notes(t, d));
         if t.audio_codec == s("ac3")
             && py_eq(&t.audio_channels, &Json::Int(2))
             && !t.audio_channels_given
@@ -2159,6 +2162,9 @@ impl<'e> Build<'e> {
         }
         if let Some(look) = crate::look::title_key(t) {
             payload2.push(("look".into(), look));
+        }
+        if let Some(over) = crate::titleoverlay::title_key(t) {
+            payload2.push(("overlays".into(), over));
         }
         let mut all: Vec<(&str, Json)> = payload.drain(..).collect();
         for (k, v) in &payload2 {

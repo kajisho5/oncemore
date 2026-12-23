@@ -220,6 +220,7 @@ pub fn encode_title(
     if pulldown {
         frame.fps = FILM_FPS;
     }
+    e.overlays(title, &frame, work)?;
     let mut plain = title.clone();
     plain.audio_codec = "aac".into();
     plain.audio_channels = 2;
@@ -252,6 +253,8 @@ pub fn encode_title(
             pad_color: fit.pad_color,
             tone_map: fit.tone_map,
             look: title.look.clone(),
+            over: e.over.clone(),
+            length: num(&duration),
             ..FitOpts::default()
         };
         let vf = encode::fit_filter(e.t, info, &frame, &opts)?;
@@ -546,7 +549,9 @@ pub fn disc_data(p: &Project, titles: &Json, menus: &Json, chapters: &[(String, 
 
 /// A title as encode's (project.Title's fields as JSON).
 pub fn etitle(t: &Title) -> ETitle {
-    ETitle::from_json(&t.to_json())
+    let mut e = ETitle::from_json(&t.to_json());
+    e.overlays = t.overlays.clone();
+    e
 }
 
 /// build._remove_on_failure(path, err): a program's log in the folder is

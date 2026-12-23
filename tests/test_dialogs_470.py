@@ -79,6 +79,10 @@ DIALOGS = {
     "chaptersAtScenes": [(T1 + "until_drawn = chaptersAtScenes", "#sc-ok")],
     "chaptersFromList": [(T1 + "S.nlNames = { t1: 'Ann\\nBea' }; until_drawn = chaptersFromList", "#nl-ok")],
     "replaceAssetBox": [("replaceAssetBox('media/one.mp4')", "#ra-ok[disabled]")],
+    # 2.0 picture
+    "changePicture": [("changePicture({ id: 't1', transcode: false }, () => {})", "#pic-encode")],
+    "titlesPicker": [(T1 + "lookToOthers(curTitle(), null)", "#others-use[disabled]")],
+    "addTitlePicture": [(T1 + "addTitlePicture()", "[data-pick]")],
     "newTitleFromMedia": [("newTitleFromMedia()", "#modal button.wide, #modal button")],
 }
 # what 2.0 has besides (DECISIONS §492, §493)

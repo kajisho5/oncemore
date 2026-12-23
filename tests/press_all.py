@@ -98,6 +98,9 @@ def make(folder, fmt="dvd"):
 def more(d, fmt, media, ff):
     """What 2.0 can show besides, put into the sample where the Rust engine runs (DECISIONS §491)."""
     # 2.0 picture
+    d["titles"][0].update({"rotate": 180, "adjust": {"brightness": 0.1, "crop": {"x": 0.1, "y": 0.1, "w": 0.8, "h": 0.8}},
+                           "overlays": [{"text": "Opening", "x": 90, "y": 360, "size": 30, "outline": "#000000", "start": 1, "end": 6, "fade_in": 0.5, "fade_out": 0.5},
+                                        {"file": "media/logo.png", "x": 560, "y": 40, "w": 80, "start": 0, "end": 4}]})
     # 2.0 sound
     d["titles"][1].update(fade={"in": 1, "out": 2}, audio={"own_db": -3, "denoise_db": 6, "speech": [[4, 7]], "music": [{"file": "media/talk.wav", "end": 15, "volume_db": -12, "duck_db": 12, "fade_in": 1}],
                                                            "voice": [{"file": "media/talk.wav", "start": 9, "to": 3, "duck_db": 9}]})
@@ -127,6 +130,7 @@ VIEWS = {
     "untitled": "S.lastTitle=null;select('playlist','best')",        # (no title opened yet: the empty timeline)
     # (what only 2.0 has: for tests that run with the Rust engine; DECISIONS §491)
     # 2.0 picture
+    "over": "select('title','t1');choosePiece('t1','overlays',0)", "overpic": "select('title','t1');choosePiece('t1','overlays',1)", "crop": "select('title','t2');cropPicture()",
     # 2.0 sound
     "music": "select('title','t2');S.piece={title:'t2',lane:'music',i:0};renderAll()",
     "voice": "select('title','t2');S.piece={title:'t2',lane:'voice',i:0};renderAll()",
@@ -210,6 +214,10 @@ FRESH = r"""(js) => {
   document.querySelectorAll(".ch-edit").forEach((x) => x.remove());
   S.leftTab = "project"; S.rightTab = "layers"; S.assistOpen = false; S.tlZoom = 1; S.menuZoom = 0; S.showRouting = false; S.tool = "select"; S.preview = null; S.element = null; S.sels = []; S.playhead = {}; S.playing = false; S.lastTitle = "t1";
   if (JSON.stringify(S.project) !== window.__orig) { S.project = JSON.parse(window.__orig); }
+  // (what the app remembers of a press goes back too, the assistant put away, a panel's width: or every press after it meets another view)
+  const kept = PREF_KEYS.filter((k) => k !== "lang" && store.get(k, null) !== null);
+  kept.forEach((k) => { localStorage.removeItem("oncemore." + k); prefSave(k, null); });
+  if (kept.length) { prefFlush(); applyTheme(); applyBrightness(); initSplitters(); }
   document.activeElement?.blur?.(); window.scrollTo(0, 0);
   (0, eval)(js); renderAll();
 }"""

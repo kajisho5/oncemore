@@ -25,6 +25,10 @@ pub struct Steps {
     pub info: Json,
 }
 
+/// The pixels of a disc's picture, where its colours are changed and what is
+/// laid over it is laid on (a disc of more bits: another here).
+pub const PIX: &str = "yuv420p";
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Look {
     /// x, y, w, h as fractions of the recording as it is seen
@@ -148,7 +152,7 @@ impl Look {
 
     /// The filters of it for the picture `info`; `fields`: its lines are of
     /// two moments (telecined film the probe does not know of among them).
-    pub fn steps(&self, info: &Json, fields: bool) -> Result<Steps> {
+    pub fn steps(&self, info: &Json, fields: bool, pix: &str) -> Result<Steps> {
         // (a black picture made for a title of sound only has no look)
         let made = info.get("still").is_some_and(|s| !s.truthy());
         let mut out = Steps { first: vec![], turned: vec![], colour: vec![], info: info.clone() };
@@ -192,16 +196,16 @@ impl Look {
         json::set(&mut now, "width", Json::Int(w));
         json::set(&mut now, "height", Json::Int(h));
         out.info = Json::Obj(now);
-        out.colour = self.colour();
+        out.colour = self.colour(pix);
         Ok(out)
     }
 
     /// White balance, then brightness, contrast and saturation. Both want 8-bit
     /// Y, U and V.
-    fn colour(&self) -> Vec<String> {
+    fn colour(&self, pix: &str) -> Vec<String> {
         let mut out = vec![];
         if self.has_colour() {
-            out.push("format=yuv420p".to_string());
+            out.push(format!("format={pix}"));
         }
         out.extend(balance(self.warmth, self.tint));
         if self.levels() {
@@ -357,7 +361,7 @@ mod tests {
                          "warmth": 0, "tint": 0}, "rotate": 360}"#);
         assert!(l.plain());
         let i = info(r#"{"width": 1920, "height": 1080, "sar": 1}"#);
-        let s = l.steps(&i, false).unwrap();
+        let s = l.steps(&i, false, PIX).unwrap();
         assert!(s.first.is_empty() && s.turned.is_empty() && s.colour.is_empty());
         assert_eq!(json::dumps(&s.info), json::dumps(&i));
         assert_eq!(balance(0.0, 0.0), None);
@@ -382,7 +386,7 @@ mod tests {
         if let Json::Obj(o) = &mut i {
             json::set(o, "sar", frac(32, 27));
         }
-        let s = l.steps(&i, false).unwrap();
+        let s = l.steps(&i, false, PIX).unwrap();
         assert_eq!(s.first, ["crop=720:356:0:62"]);
         assert_eq!(s.turned, ["hflip", "transpose=dir=cclock"]);
         assert_eq!(s.colour, ["format=yuv420p", "colorcorrect=rl=-0.00669:bl=0.00669:rh=0.10000:bh=-0.10000",
@@ -390,12 +394,12 @@ mod tests {
         assert_eq!(frac_parts(s.info.get("sar").unwrap()), Some((27, 32)));
         assert_eq!((s.info.get("width").unwrap().f(), s.info.get("height").unwrap().f()), (356.0, 720.0));
         // fields: whole lines until they are apart
-        let s = l.steps(&i, true).unwrap();
+        let s = l.steps(&i, true, PIX).unwrap();
         assert!(s.first.is_empty());
         assert_eq!(s.turned[0], "crop=720:356:0:62");
         // a half turn of a mirrored picture is the other mirror
-        assert_eq!(spec(r#"{"rotate": 180, "flip": "horizontal"}"#).steps(&i, false).unwrap().turned, ["vflip"]);
-        assert!(spec(r#"{"rotate": 180, "flip": "both"}"#).steps(&i, false).unwrap().turned.is_empty());
+        assert_eq!(spec(r#"{"rotate": 180, "flip": "horizontal"}"#).steps(&i, false, PIX).unwrap().turned, ["vflip"]);
+        assert!(spec(r#"{"rotate": 180, "flip": "both"}"#).steps(&i, false, PIX).unwrap().turned.is_empty());
     }
 
     #[test]

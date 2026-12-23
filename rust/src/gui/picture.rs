@@ -10,11 +10,14 @@ use crate::encode::{self, EDisc, FitOpts};
 use crate::json::{self, Json};
 use crate::look::{self, Look};
 use crate::py;
+use crate::pypath::join;
+use crate::titleoverlay;
 
 pub fn dispatch(ctx: &mut Ctx, key: &str) -> Option<Res<()>> {
     Some(match key {
         "get_title_frame" => title_frame(ctx),
         "get_black_bars" => black_bars(ctx),
+        "get_overlay" => overlay(ctx),
         _ => return None,
     })
 }
@@ -99,6 +102,63 @@ fn title_picture(app: &App, full: &str, t: f64, w: i64, spec: &Json) -> Res<std:
         }
         Ok(data)
     })
+}
+
+/// A text or picture over a title as the disc gets it: the PNG, and in the
+/// header `X-Box` where it stands on the disc's frame, in fractions of it
+/// ("x,y,w,h"; "none": no part of it is there). `spec`: the frame's words, the
+/// disc's `font` and the `overlay` as the project has it; `path`: a recording
+/// of the title.
+fn overlay(ctx: &mut Ctx) -> Res<()> {
+    let app = ctx.app;
+    let spec = spec_of(ctx)?;
+    let frame = frame_of(&spec)?;
+    let get = |k: &str| spec.get(k).cloned().unwrap_or(Json::Null);
+    let mut over = match get("overlay") {
+        Json::Obj(o) => o,
+        _ => return Err(Fail::Bad("spec has no overlay".into())),
+    };
+    // (when it is shown does not change how it looks)
+    over.retain(|(k, _)| !["start", "end", "fade_in", "fade_out", "hidden"].contains(&k.as_str()));
+    let aspect = if get("aspect").truthy() { get("aspect") } else { Json::str("16:9") };
+    let mut disc = vec![("label".to_string(), Json::str("T")), ("aspect".to_string(), aspect.clone())];
+    for k in ["format", "standard", "font"] {
+        if get(k).truthy() {
+            disc.push((k.to_string(), get(k)));
+        }
+    }
+    let path = ctx.q("path").unwrap_or("").to_string();
+    let title = Json::Obj(vec![
+        ("id".into(), Json::str("t")),
+        ("source".into(), Json::Str(path)),
+        ("aspect".into(), aspect),
+        ("overlays".into(), Json::Arr(vec![Json::Obj(over)])),
+    ]);
+    let data = Json::Obj(vec![("version".into(), Json::Int(1)), ("disc".into(), Json::Obj(disc)), ("titles".into(), Json::Arr(vec![title]))]);
+    let p = app.build_at(&data, &app.path(), false, true, None)?;
+    let Some(o) = p.titles.first().and_then(|t| t.overlays.first()).cloned() else { return Err(Fail::Bad("spec has no overlay".into())) };
+    let work = join(&crate::settings::cache_dir(&crate::settings::ProcessEnv, &p.base_dir)?, "overlays");
+    // (its place comes with it: one entry of the pictures kept)
+    let key = format!("overlay\0{}", titleoverlay::name_of(&o, &frame));
+    let kept = app.cached(key, || {
+        let tmp = crate::pyos::mkdtemp("oncemore-over-")?;
+        let r = app.cx().tools(|t| titleoverlay::draw(t, std::slice::from_ref(&o), &frame, &tmp, &work));
+        crate::pyos::rmtree(&tmp);
+        let Some(Some(e)) = r?.into_iter().next() else { return Ok(b"none\n".to_vec()) };
+        let part = |v: i64, of: i64| format!("{:.6}", v as f64 / of as f64);
+        let (w, h) = (frame.width, frame.height);
+        let mut out = format!("{},{},{},{}\n", part(e.x, w), part(e.y, h), part(e.w, w), part(e.h, h)).into_bytes();
+        let file = join(&work, &e.file);
+        out.extend(std::fs::read(&file).map_err(|x| crate::pypath::os_error(&x, &file))?);
+        Ok(out)
+    })?;
+    let cut = kept.iter().position(|b| *b == b'\n').unwrap_or(0);
+    let place = String::from_utf8_lossy(&kept[..cut]).into_owned();
+    // (nothing of it on the frame: a clear dot)
+    let clear = if place == "none" { crate::psd::png_bytes(1, 1, &[0, 0, 0, 0])? } else { vec![] };
+    let body = if clear.is_empty() { &kept[cut + 1..] } else { &clear[..] };
+    ctx.send(200, body, "image/png", &[("X-Box", place), ("Cache-Control", "private, max-age=600".into())]);
+    Ok(())
 }
 
 /// Where the picture is inside its black bars, between `in` and `out`

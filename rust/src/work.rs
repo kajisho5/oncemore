@@ -512,7 +512,14 @@ impl Cx {
         let mut ins = Inspected { rep: &rep, quiet: Some(quiet), heard, found: Some(found) };
         self.tools(|mt| {
             let mut menus = WebMenus { p, rep: &rep, t: Some(mt), cx: self, mb: None, out: String::new(), work: String::new(), fast: false };
-            self.encoder(|e| f(e, p, &mut Says(&rep), &mut ins, &mut menus))
+            self.encoder(|e| {
+                e.drawn = crate::settings::cache_dir(&crate::settings::ProcessEnv, &p.base_dir).ok().map(|d| crate::pypath::join(&d, "overlays"));
+                let r = f(e, p, &mut Says(&rep), &mut ins, &mut menus);
+                for m in &e.outside {
+                    rep.borrow_mut().warn(&Json::str(m));
+                }
+                r
+            })
         })
     }
 

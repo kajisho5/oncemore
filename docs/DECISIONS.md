@@ -14179,7 +14179,40 @@ pressed there opens that title's loudness (`tests/test_dialogs_470.py`).
 
 ## 492. A title's own picture: cut, turned, brighter; text and pictures over it
 
-(2.0, picture: being made)
+In 1.6 a title went on the disc as it was recorded, only fitted to the frame:
+a phone's video on its side, bars recorded with the picture or a dark hall
+could not be put right in oncemore, and a caption or a logo needed another
+program.
+
+* **The look** of a title (`adjust`, `rotate`, `flip`; `$defs/look`) is not
+  the menus' `$defs/adjust`: the two grow apart. A clip has its own over the
+  title's, key by key. `warmth` and `tint` were added to both.
+* **The order** is one list in `fit_filter`: cut, tone map, deinterlace, turn,
+  scale, colours, bars, text and pictures, fields. A progressive picture is cut first (less
+  to work on); an interlaced one after it is made whole, as cutting at an
+  odd line would swap its fields. Colours come before the bars, which keep theirs.
+* **Text and pictures** (`overlays`) are drawn once, on black and on white; how
+  much shows through is the difference of the two. So the menus' own
+  drawing is used, and a text over a title looks as on a menu. They are
+  drawn for the frame of the disc, kept in the cache's `overlays`, and laid
+  on by ffmpeg, over a clip join too. Interlaced titles take them before the fields
+  are made, at twice the rate, so that a fade is even.
+* **What is seen is what is made**: the Monitor asks the engine for the
+  picture (`/api/title_frame`) and for each text (`/api/overlay`). While a
+  slider moves or the title plays, the page does the same sums itself.
+* A title that is copied to the disc as recorded (`transcode: false`) cannot
+  have any of it. It is asked about once, and saying yes makes both changes in one step.
+* A chapter's thumbnail shows the look and not the texts: a caption of one
+  scene would stand in its small picture as a mistake.
+* An old project gives the same commands and the same cache names as before.
+
+Tried and left: ffmpeg's `drawtext` straight in the title's filter (another
+drawing than the menus', and no fade of an outline with its letters), and
+cutting by `cropdetect` alone (it takes a dark scene for bars; places all
+through the recording are looked at and only what is black in all of them goes).
+
+Not known: how it plays on a Mac's WebKit (the filter over the playing
+video is checked in Chromium). An angle has the title's look, not its own.
 
 ## 493. Music that steps back for a voice, a voice recorded in the app, less noise, fades
 
@@ -14276,3 +14309,34 @@ Not done: when only the sound of a title changes, its picture is encoded again w
 ## 505. Faster, smaller, nothing done twice
 
 (2.0, speed: being made)
+
+## 506. The page is tried in the Mac app's own browser, on the app's own engine
+
+The Mac app shows its page in WebKit; every test of the page ran in Chromium. The first run in WebKit
+(99 files on a Mac) failed in eight. Two were faults of the app: a drag that began on some words chose text
+on its way and ended nowhere (§474). One compared two paths of one folder (§479). Five were the tests':
+
+* the preview's opening, two seconds long, was over before a slow machine was asked whether it played:
+  the page notes what plays, and the test asks it afterwards;
+* a finger is something only Chromium lets a test have (a Mac has none);
+* a picture given up is not reported by WebKit: what the page does is looked at, in both;
+* the inner text of a closed list is empty there, and that of a button ends with a line break.
+
+**Twelve files were never run on the Rust engine.** `--engine` looked for the files that start the app's
+server, and these borrow another file's set-up: among them the four that press everything there is (§485).
+They are found now, and `tests/test_ci_needs.py` fails for a page test that is in neither list.
+
+CI's `macos-app-rust` runs them with both, WebKit and the Rust engine, after it has built the app: the files a
+pull request changes, and all at night or when the run is started by hand. It has that place because
+GitHub gives five Mac jobs at a time (§457). Its first run stopped at once: the app's engine is built for a named
+processor, in a folder of that name, and the step looked in the usual one. A test now asks of every job that names
+an engine whether a step before it builds that file.
+
+The disk's free space was compared at two moments, and on a machine that writes all the time they never agreed in
+fifty tries: Python is asked before and after now, and Rust's answer lies between.
+
+The tests that press everything (§485) put the app back after each press, but not what the app remembers: the × of the
+assistant put it away for good, and every press after it met an empty place and was passed over. The settings go back
+too, and the whole panel is pressed.
+
+`python tools/test_part.py --webkit [--engine <oncemore-core>]`, `tests/test_ci_needs.py`.

@@ -1235,6 +1235,12 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         Ok(f + &self.lines(&textfile, x, y, size, color, el)?)
     }
 
+    /// The drawtext of a text over a title (2.0, §492), its words in a file
+    pub(crate) fn title_text(&mut self, name: &str, t: &Text) -> Result<String> {
+        let tf = self.textfile(&format!("{name}.text0.txt"), &s(&t.text))?;
+        self.drawtext(&tf, &t.x, &t.y, iv(&t.size), &t.color, El::Text(t), true)
+    }
+
     fn font_of(&mut self, el: El, text: &str) -> Result<Font> {
         let r = self.face_path(el).and_then(|p| Font::open(&p));
         match r {
@@ -1790,7 +1796,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
     // -- turned objects ---------------------------------------------------------------
 
     /// pivot(menu_id, el, kind, i): (centre x, centre y, radius)
-    fn pivot(&mut self, menu_id: &str, what: Piv) -> Result<(i64, i64, i64)> {
+    pub(crate) fn pivot(&mut self, menu_id: &str, what: Piv) -> Result<(i64, i64, i64)> {
         let mut margin = 4i64;
         let (w, h, cx, cy): (f64, f64, f64, f64);
         match what {

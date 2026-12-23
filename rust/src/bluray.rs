@@ -199,7 +199,10 @@ impl BdTitle {
                 json::set(items, k, x.clone());
             }
         }
-        BdTitle::from_json(&v)
+        let mut b = BdTitle::from_json(&v);
+        // (drawn when it is encoded, not said in the call; §492)
+        b.e.overlays = t.overlays.clone();
+        b
     }
 
     /// title.audio_bps
@@ -1224,6 +1227,7 @@ pub fn encode_title(
     if !probes.iter().any(|(k, _)| *k == t.source) {
         probes.push((t.source.clone(), info.clone()));
     }
+    enc.overlays(t, &hd, work)?;
     let mut plain = t.of_length(duration);
     if t.audio_codec != "lpcm" {
         plain.audio_codec = "ac3".into();
@@ -1258,6 +1262,8 @@ pub fn encode_title(
             fill: fit.fill,
             tone_map: fit.tone_map,
             look: t.look.clone(),
+            over: enc.over.clone(),
+            length: duration,
         };
         let mut vf = encode::fit_filter(enc.t, info, &hd, &fo)?;
         if o.frames.is_some_and(|f| f != 0) {

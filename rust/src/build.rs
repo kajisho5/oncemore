@@ -14,6 +14,7 @@ use crate::errors::{issue, raise, value_error, PyErr, Result};
 use crate::json::{self, py_eq, Json};
 use crate::labels::{Font, Measure};
 use crate::look::Look;
+use crate::titleoverlay::{TitleOverlay, What};
 use crate::model::*;
 use crate::navscript::{self, Stmt};
 use crate::project::{
@@ -1515,6 +1516,32 @@ impl Builder<'_> {
             }
             json::set(&mut out, "buttons", Json::Arr(kept));
         }
+        if let Some(list) = t.get("overlays") {
+            // (one that begins before the kept part comes in part-way
+            // through; _at: where it stands in the project)
+            let mut kept = Vec::new();
+            for (j, ov) in arr_of(Some(list)).iter().enumerate() {
+                let mut o = items(ov);
+                // (0 is a time too: the beginning of the recording)
+                let time = |k: &str| (!matches!(getn(ov, k), Json::Null)).then(|| parse_time(&getn(ov, k))).transpose();
+                let (Ok(s), Ok(e)) = (time("start"), time("end")) else {
+                    kept.push(ov.clone());
+                    continue;
+                };
+                let s = s.unwrap_or(a);
+                if (b.is_some_and(|b| s >= b - eps) || e.is_some_and(|e| e <= a + eps && e > s)) && !truthy(ov, "hidden") {
+                    self.warnings.push(crate::titleoverlay::outside_time(&format!("{at}.overlays[{j}]")));
+                    continue;
+                }
+                json::set(&mut o, "start", Json::Float(py::round_to(s - a, 6)));
+                if let Some(e) = e {
+                    json::set(&mut o, "end", Json::Float(py::round_to(e - a, 6)));
+                }
+                json::set(&mut o, "_at", Json::Int(j as i64));
+                kept.push(Json::Obj(o));
+            }
+            json::set(&mut out, "overlays", Json::Arr(kept));
+        }
         if a != 0.0 && truthy(t, "subtitles") {
             let mut subs = Vec::new();
             for (j, sv) in arr_of(t.get("subtitles")).iter().enumerate() {
@@ -2228,6 +2255,7 @@ impl Builder<'_> {
             look,
             mix: Json::Null,
             fade: Json::Null,
+            overlays: self.overlays(&at, t)?,
         };
         self.title_sound(&at, t, &audio, &mut title)?;
         let changed: Vec<&str> = ["delay_ms", "gain_db", "loudness"]
@@ -2722,6 +2750,93 @@ impl Builder<'_> {
             );
         }
         look
+    }
+
+    /// Text and pictures over a title (2.0, DECISIONS §492); hidden ones are
+    /// looked at and left out.
+    fn overlays(&mut self, title: &str, t: &Json) -> Result<Vec<TitleOverlay>> {
+        let mut out = vec![];
+        let (grid, wide, font) = (self.disc().height(), self.disc().aspect.clone(), self.disc().font.clone());
+        let aspect = opt_str(&getn(t, "aspect")).filter(|a| !a.is_empty()).unwrap_or(wide);
+        for (j, o) in arr_of(t.get("overlays")).iter().enumerate() {
+            let at = format!("{title}.overlays[{}]", o.get("_at").map_or(j as i64, |x| x.f() as i64));
+            if has(o, "text") == has(o, "file") {
+                self.code(&at, "give a text or a picture (text or file), one of the two", "overlay_what", vec![]);
+                continue;
+            }
+            let mut time = |k: &str| match o.get(k) {
+                None | Some(Json::Null) => None,
+                // (a trimmed title's are numbers, before 0 too)
+                Some(v @ (Json::Float(_) | Json::Int(_))) => Some(v.f()),
+                Some(v) => match parse_time(v) {
+                    Ok(x) => Some(x),
+                    Err(e) => {
+                        self.err(&format!("{at}.{k}"), &e.message);
+                        None
+                    }
+                },
+            };
+            let (start, end) = (time("start").unwrap_or(0.0), time("end"));
+            if end.is_some_and(|e| e <= start) {
+                self.code(&format!("{at}.end"), "it ends before it starts", "overlay_time", vec![]);
+            }
+            let (x, y) = (getn(o, "x"), getn(o, "y"));
+            let what = if has(o, "text") {
+                let style = self.style(&at, o)?;
+                What::Text(Text {
+                    text: getn(o, "text"),
+                    x,
+                    y,
+                    size: get_or(o, "size", Json::Int(30)),
+                    color: get_or(o, "color", s("#FFFFFF")),
+                    style,
+                    align: get_or(o, "align", s("left")),
+                    line_spacing: get_or(o, "line_spacing", Json::Int(0)),
+                    page: Json::Int(0),
+                    width: getn(o, "width"),
+                    height: getn(o, "height"),
+                    vertical: truthy(o, "vertical"),
+                    underline: truthy(o, "underline"),
+                    strikethrough: truthy(o, "strikethrough"),
+                    animate: None,
+                })
+            } else {
+                let (rotate, flip) = Self::transform(o)?;
+                if !has(o, "w") {
+                    self.code(&format!("{at}.w"), "a picture over a title needs its width", "overlay_width", vec![]);
+                }
+                What::Picture(Picture {
+                    file: self.file(&format!("{at}.file"), &getn(o, "file")),
+                    x,
+                    y,
+                    w: getn(o, "w"),
+                    h: getn(o, "h"),
+                    opacity: Json::Int(1),
+                    rotate,
+                    flip,
+                    page: Json::Int(0),
+                    adjust: self.adjust(&format!("{at}.adjust"), &getn(o, "adjust")),
+                    animate: None,
+                })
+            };
+            if truthy(o, "hidden") {
+                continue;
+            }
+            let num = |k: &str, d: f64| o.get(k).map_or(d, Json::f);
+            out.push(TitleOverlay {
+                what,
+                start,
+                end,
+                fade_in: num("fade_in", 0.0),
+                fade_out: num("fade_out", 0.0),
+                opacity: num("opacity", 1.0),
+                font: font.clone(),
+                grid,
+                aspect: aspect.clone(),
+                at,
+            });
+        }
+        Ok(out)
     }
 
     fn adjust(&mut self, at: &str, spec: &Json) -> Option<Adjust> {

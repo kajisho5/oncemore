@@ -224,7 +224,7 @@ class Crop(Pages):
     def test_a_logo_in_a_bar_is_kept(self):
         s = self.open([{"id": "t1", "source": "media/logo.mp4"}, {"id": "t2", "source": "media/black.mp4"}], {
             "logo.mp4": lambda p: self.card(p, 640, 480, seconds=3, vf="drawbox=x=0:y=0:w=640:h=60:color=black:t=fill,drawbox=x=0:y=420:w=640:h=60:color=black:t=fill,"
-                                                                       "drawbox=x=600:y=20:w=20:h=20:color=white:t=fill"),
+                                                                       "drawbox=x=540:y=20:w=80:h=20:color=white:t=fill"),
             "black.mp4": lambda p: self.ffmpeg("-f", "lavfi", "-i", "color=black:s=320x240:d=2:r=25", "-pix_fmt", "yuv420p", p)})
         _, r = s.call("/api/black_bars?path=media/logo.mp4")
         self.assertTrue(r["found"])
