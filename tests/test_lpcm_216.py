@@ -321,7 +321,7 @@ class TestApp(unittest.TestCase):
         for key in ("lpcm_bits", "lpcm_bits_auto", "dither", "dither_shibata", "dither_none",
                     "lpcm_hint", "warn_lpcm_rate_16", "warn_lpcm_fit_16", "err_lpcm_bits",
                     "err_dither", "err_lpcm_rate"):
-            self.assertEqual(js.count(f" {key}: \""), 2, key)
+            self.assertEqual(js[:js.index("const FIELD_LABELS")].count(f" {key}: \""), 2, key)
 
     @unittest.skipUnless(PLAYWRIGHT, "needs playwright")
     def test_fields(self):

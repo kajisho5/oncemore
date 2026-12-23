@@ -62,6 +62,26 @@ class TestSite(unittest.TestCase):
             self.assertIn(f'hreflang="en" href="{URL}"', html)
             self.assertIn(f'hreflang="ja" href="{URL}ja/"', html)
 
+    def test_no_other_server(self):
+        """The site asks no other server for anything: no script, style, font or picture from another host (§495)."""
+        pages = {page: self.read(page) for page in PAGES}
+        with open(os.path.join(ROOT, "tools", "site_help.py"), encoding="utf-8") as f:
+            pages["site_help.py"] = f.read()
+        for page, html in pages.items():
+            for tag in re.findall(r"<(?:link|script|img|iframe|source|video|audio)\b[^>]*>", html):
+                if re.search(r'rel="(?:canonical|alternate)"', tag):
+                    continue                    # (an address said, nothing fetched)
+                self.assertNotRegex(tag, r'(?:src|href|srcset)="(?:https?:)?//', page)
+        with open(os.path.join(SITE, "style.css"), encoding="utf-8") as f:
+            css = f.read()
+        self.assertNotRegex(css, r"@import|url\(")
+
+    def test_brand_ink_is_the_app_s(self):
+        with open(os.path.join(SITE, "style.css"), encoding="utf-8") as f:
+            ink = re.search(r"--ink: (#\w+)", f.read())[1]
+        with open(os.path.join(ROOT, "oncemore", "gui", "static", "tokens.css"), encoding="utf-8") as f:
+            self.assertIn(f"--brand-ink: {ink};", f.read())
+
     def test_no_third_party_product_names(self):
         for page in PAGES:
             html = self.read(page).lower()

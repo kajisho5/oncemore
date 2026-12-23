@@ -498,8 +498,8 @@ def _space(needs, disks):
 
     warned = []
     saved = space.os, space.shutil
-    space.os = SimpleNamespace(stat=stat, path=SimpleNamespace(abspath=posixpath.abspath, dirname=posixpath.dirname,
-                                                               isdir=lambda p: p in dirs))
+    space.os = SimpleNamespace(stat=stat, sep="/", path=SimpleNamespace(abspath=posixpath.abspath, dirname=posixpath.dirname,
+                                                                        isdir=lambda p: p in dirs))
     space.shutil = SimpleNamespace(disk_usage=usage)
     try:
         out = _try(lambda: space.check([tuple(n) for n in needs], SimpleNamespace(warn=warned.append)))
@@ -1653,6 +1653,9 @@ FUNCTIONS.update({
     "scenes.settings": lambda s, t, g: _caught(lambda: list(__import__(
         "oncemore.scenes", fromlist=["x"]).settings(s, t, g))),
     "scenes.detect": _scenes_detect,
+    "soundlevels.command": lambda path, stream: __import__(
+        "oncemore.soundlevels", fromlist=["x"]).command(path, stream),
+    "soundlevels.read": lambda text: __import__("oncemore.soundlevels", fromlist=["x"]).read(text),
     "avchd.built": _on_built(lambda p, facts, copied: {
         "cap": _caught(lambda: __import__("oncemore.avchd", fromlist=["x"]).video_cap(p)),
         "issues": _caught(lambda: __import__("oncemore.avchd", fromlist=["x"]).issues(p, copied))}),

@@ -299,7 +299,7 @@ pub fn write(p: &Project, menu_files: &Json, title_files: &Json, dest: &str, tra
         };
         let texts = m.buttons.iter().map(|b| author::menu_button_command(p, m, b)).collect::<Result<Vec<_>>>()?;
         let pre = author::menu_pre(p, m)?;
-        let post = author::menu_post(p, m)?;
+        let post = author::ended(author::menu_post(p, m)?);
         let entry = if m.number == 1 { Some("root") } else { None };
         let files = need(menu_files, &m.id)?;
         if m.buttons_at_loop {
@@ -331,7 +331,7 @@ pub fn write(p: &Project, menu_files: &Json, title_files: &Json, dest: &str, tra
             Some(v) => v.to_str(),
             None => return crate::errors::key_error(&first),
         };
-        let post = cmds(vt(disc.compile(&author::transition_post(p, &key)?, "vtsm", 1))?);
+        let post = cmds(vt(disc.compile(&author::ended(author::transition_post(p, &key)?), "vtsm", 1))?);
         chains.insert(pgcn, vtskit::menu::Menu { stream: Some(stream), post, ..Default::default() });
     }
     let numbers: Vec<i64> = chains.keys().copied().collect();
@@ -392,7 +392,7 @@ pub fn write(p: &Project, menu_files: &Json, title_files: &Json, dest: &str, tra
                 Some(Json::Arr(a)) if !a.is_empty() => Some(a.iter().map(Json::to_str).collect::<Vec<_>>()),
                 _ => None,
             };
-            let post_text = author::end_command(p, &t.end_action, Some(t))?;
+            let post_text = author::ended(author::end_command(p, &t.end_action, Some(t))?);
             let mut palette: Vec<(i64, i64, i64)> = match palettes.get(&t.id) {
                 Some(Json::Arr(a)) => a
                     .iter()

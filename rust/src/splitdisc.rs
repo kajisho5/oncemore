@@ -93,6 +93,16 @@ fn pop(v: &mut Json, key: &str) {
     }
 }
 
+/// A title divided: the fade in is the first part's, the fade out the last one's (2.0)
+fn fades(part: &mut Json, keep: &str) {
+    if let Some(f) = get_mut(part, "fade") {
+        pop(f, if keep == "in" { "out" } else { "in" });
+        if !f.has(keep) {
+            pop(part, "fade");
+        }
+    }
+}
+
 fn truthy(v: Option<&Json>) -> bool {
     v.is_some_and(Json::truthy)
 }
@@ -262,6 +272,8 @@ fn chapter_menu_base(t: &Json) -> Result<Option<String>> {
 pub type Generated = Vec<(String, Vec<String>)>;
 
 struct Half<'a> {
+    /// the titles of the whole project
+    whole: Vec<Json>,
     side: i64,
     notes: Vec<String>,
     notice_used: bool,
@@ -320,11 +332,13 @@ impl<'a> Half<'a> {
                     }
                 }
                 if side == 1 {
+                    fades(&mut part, "in");
                     set(&mut part, "out", Json::Float(at));
                     if chapters.is_empty() {
                         chapters = vec![Json::Float(a)];
                     }
                 } else {
+                    fades(&mut part, "out");
                     set(&mut part, "in", Json::Float(at));
                 }
                 set(&mut part, "chapters", Json::Arr(chapters));
@@ -387,6 +401,7 @@ impl<'a> Half<'a> {
             n += 1;
         }
         let mut h = Half {
+            whole: list(data.get("titles")),
             side,
             notes: vec![],
             notice_used: false,
@@ -407,6 +422,24 @@ impl<'a> Half<'a> {
     fn notice(&mut self) -> Json {
         self.notice_used = true;
         Json::Str(format!("menu:{}", self.notice_id))
+    }
+
+    /// The name of the chapter or the title a button opened.
+    fn named(&self, action: &str) -> Result<String> {
+        let a = parse_action(action)?;
+        let a = a.as_arr().unwrap();
+        let (kind, target) = (a[0].as_str().unwrap_or(""), a[1].as_str().unwrap_or(""));
+        let t = match kind {
+            "title" | "chapter" => self.whole.iter().find(|t| t.get("id").and_then(Json::as_str) == Some(target)),
+            _ => None,
+        };
+        let chapter = match (&a[2], kind) {
+            (Json::Int(n), "chapter") if *n > 0 => t.and_then(|t| list(t.get("chapters")).get(*n as usize - 1).cloned()),
+            _ => None,
+        };
+        let name = |x: Option<&Json>| x.and_then(|x| x.get("name")).filter(|n| n.truthy()).map(text);
+        let chapter = chapter.filter(|c| matches!(c, Json::Obj(_)));
+        Ok(name(chapter.as_ref()).or_else(|| name(t)).unwrap_or_else(|| if target.is_empty() { action } else { target }.to_string()))
     }
 
     fn menu_id(&mut self, mid: &Json) -> Json {
@@ -614,6 +647,11 @@ impl<'a> Half<'a> {
                         item(b, "id")?.repr(),
                         text(&old)
                     ));
+                    // (else nothing would show it; §517)
+                    if !["label", "image", "highlight_image"].iter().any(|k| truthy(b.get(k))) {
+                        let label = self.named(&text(&old))?;
+                        set(b, "label", Json::Str(label));
+                    }
                 }
             } else if truthy(b.get("override")) {
                 let x = self.fix(&b.get("override").unwrap().clone())?;
@@ -995,10 +1033,7 @@ pub fn split(s: &Split, path: &str, into: Option<&str>, texts: &Json, force: boo
         let folder = &folders[side];
         std::fs::create_dir_all(folder).map_err(|e| pypath::os_error(&e, folder))?;
         let target = pypath::join(folder, filename);
-        let mut out = String::new();
-        crate::presets::indented(&half, 0, &mut out);
-        out.push('\n');
-        std::fs::write(&target, out).map_err(|e| pypath::os_error(&e, &target))?;
+        crate::writes::put(&target, &half)?;
         let titles = list(half.get("titles"));
         let tids: Vec<String> = titles.iter().map(id_of).collect::<Result<_>>()?;
         let secs = match cut {

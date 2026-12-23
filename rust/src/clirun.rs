@@ -20,8 +20,8 @@ use crate::json::{self, Json};
 use crate::labels;
 use crate::model::{Disc, Project, Slideshow, Title};
 use crate::report::Reporter;
-use crate::{chapterfile, cli, convertmenu, fontcheck, fontfaces, graph, namelist, presets, project, py, pyos, pypath};
-use crate::{simulate, slideshow, unicode};
+use crate::{chapterfile, cli, convertmenu, fontcheck, fontfaces, graph, menu, namelist, presets, project, py, pyos, pypath};
+use crate::{simulate, slideshow, unicode, writes};
 
 /// The exit status of a command that is not ported yet (EX_UNAVAILABLE):
 /// the caller can run the Python oncemore instead.
@@ -110,6 +110,8 @@ struct CliHost<'a> {
     env: &'a Env,
     /// disc.font as the build resolves it (None: not given)
     disc_font: Option<String>,
+    /// the characters the menus may draw (project.Disc.words)
+    words: String,
     /// the font's words, to measure: every character of the project
     text: Vec<String>,
     font: OnceCell<Option<labels::Font>>,
@@ -140,7 +142,27 @@ impl<'a> CliHost<'a> {
         };
         let mut text = vec![];
         strings(data, &mut text);
-        CliHost { env, disc_font, text, font: OnceCell::new() }
+        let mut words = std::collections::BTreeSet::new();
+        drawn(data, &mut words);
+        CliHost { env, disc_font, text, words: words.into_iter().collect(), font: OnceCell::new() }
+    }
+}
+
+/// project._drawn(data): the characters of the words a project's menus may draw, but for those with a font of their own
+fn drawn(v: &Json, out: &mut std::collections::BTreeSet<char>) {
+    match v {
+        Json::Arr(xs) => xs.iter().for_each(|x| drawn(x, out)),
+        Json::Obj(items) => {
+            let own = v.get("font").is_some_and(Json::truthy);
+            for (k, x) in items {
+                match x {
+                    Json::Str(s) if !own && ["name", "label", "text", "heading"].contains(&k.as_str()) => out.extend(s.chars()),
+                    Json::Str(_) => {}
+                    x => drawn(x, out),
+                }
+            }
+        }
+        _ => {}
     }
 }
 
@@ -173,15 +195,18 @@ impl Host for CliHost<'_> {
                 // project._LABEL_FONTS keeps it, and measured once for each
                 // text: the MCP server builds many times; DECISIONS §422)
                 if !KEEP_FONTS.load(std::sync::atomic::Ordering::Relaxed) {
-                    let path = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home)?;
+                    let path = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home, &self.words)?;
                     return measured(&path, &self.text);
                 }
                 let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
-                let given = self.disc_font.clone();
+                let given = Some(self.disc_font.clone().unwrap_or_else(|| format!("\0{}", self.words)));
                 let path = match kept.0.iter().find(|(k, _)| *k == given) {
                     Some((_, p)) => p.clone(),
                     None => {
-                        let p = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home);
+                        let p = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home, &self.words);
+                        if kept.0.len() >= 64 {
+                            kept.0.remove(0);
+                        }
                         kept.0.push((given, p.clone()));
                         p
                     }
@@ -382,12 +407,13 @@ fn which(prog: &str) -> Option<String> {
     None
 }
 
-/// menu._font_candidates(): where an installed menu font is looked for, in order.
-pub fn font_candidates(home: &str) -> Vec<String> {
-    let mut out = vec![];
+/// menu._font_candidates(): where an installed menu font is looked for, in
+/// order, each place when the ones before it had none that will do (§481).
+pub fn font_candidates(home: &str) -> menu::Candidates {
     let mac = ["/System/Library/Fonts".to_string(), "/Library/Fonts".to_string(), pypath::expanduser("~/Library/Fonts", home)];
-    for d in &mac {
-        let Ok(rd) = std::fs::read_dir(d) else { continue };
+    let in_folder = |d: String| {
+        let mut out = vec![];
+        let Ok(rd) = std::fs::read_dir(&d) else { return out };
         let names: Vec<(String, String)> = rd
             .filter_map(|e| e.ok())
             .map(|e| e.file_name().to_string_lossy().into_owned())
@@ -396,10 +422,11 @@ pub fn font_candidates(home: &str) -> Vec<String> {
         for want in MAC_FONT_NAMES {
             // (the last of the names that normalize alike, as a dict keeps it)
             if let Some((_, real)) = names.iter().rev().find(|(k, _)| *k == nfc(want)) {
-                out.push(pypath::join(d, real));
+                out.push(pypath::join(&d, real));
             }
         }
-    }
+        out
+    };
     let globs = [
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc".to_string(),
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc".into(),
@@ -419,47 +446,42 @@ pub fn font_candidates(home: &str) -> Vec<String> {
         "/System/Library/Fonts/Supplemental/Arial Bold.ttf".into(),
         "/System/Library/Fonts/Helvetica.ttc".into(),
     ];
-    for g in &globs {
-        out.extend(glob(g));
-    }
-    if let Some(fc) = which("fc-match") {
-        for q in ["Noto Sans CJK JP:bold", "sans-serif:bold"] {
-            let p = std::process::Command::new(&fc)
-                .args(["-f", "%{file}", q])
-                .stdin(std::process::Stdio::null())
-                .output()
-                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-                .unwrap_or_default();
-            if !p.is_empty() && pyos::isfile(&p) {
-                out.push(p);
-            }
-        }
-    }
-    out
+    let asked = ["Noto Sans CJK JP:bold", "sans-serif:bold"].into_iter().filter_map(|q| {
+        let mut c = std::process::Command::new(which("fc-match")?);
+        c.args(["-f", "%{file}", q]).stderr(std::process::Stdio::null());
+        let p = crate::children::output(&mut c)
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+            .unwrap_or_default();
+        (!p.is_empty() && pyos::isfile(&p)).then_some(p)
+    });
+    menu::Candidates::new(mac.into_iter().flat_map(in_folder).chain(globs.into_iter().flat_map(|g| glob(&g))).chain(asked))
 }
 
-/// menu.find_font(explicit) with no text: the font's path (None where
-/// find_font raises).
-fn find_font(explicit: Option<&str>, home: &str) -> Option<String> {
+/// The font labels are measured with: menu.find_font(explicit, words), or with no text where that raises (None where it
+/// raises then too). It is the font that draws them: a sign the first font lacks makes the menus use another (§517).
+fn find_font(explicit: Option<&str>, home: &str, words: &str) -> Option<String> {
     if let Some(e) = explicit {
         return if pyos::isfile(e) { Some(e.to_string()) } else { None };
     }
     let mut seen = std::collections::HashSet::new();
-    for p in font_candidates(home) {
+    let mut first = None;
+    for p in font_candidates(home).each() {
         if !seen.insert(p.clone()) {
             continue;
         }
-        if fontcheck::missing(&p, "").is_ok() {
-            return Some(p);
+        match fontcheck::missing(&p, words) {
+            Ok(lack) if lack.is_empty() => return Some(p),
+            Ok(_) => first = first.or(Some(p)),
+            Err(_) => {}
         }
     }
-    None
+    first
 }
 
 /// The font's advances and kerning for what the labels can hold: every
 /// character of the project, ASCII, "." and "…" (fontfaces.font; None
 /// where it raises FontError or OSError).
-fn measured(path: &str, text: &[String]) -> Option<labels::Font> {
+pub(crate) fn measured(path: &str, text: &[String]) -> Option<labels::Font> {
     let f = fontfaces::Font::open(path).ok()?;
     let mut chars: Vec<char> = (32u8..127).map(char::from).collect();
     chars.push('…');
@@ -516,8 +538,8 @@ struct Raised {
     extra: Vec<(String, Json)>,
 }
 
-const ONCEMORE_ERRORS: [&str; 6] =
-    ["OncemoreError", "ProjectError", "MissingToolsError", "ToolFailedError", "Cancelled", "PsdError"];
+const ONCEMORE_ERRORS: [&str; 7] =
+    ["OncemoreError", "ProjectError", "MissingToolsError", "ToolFailedError", "DiscFaultsError", "Cancelled", "PsdError"];
 
 fn taken_apart(e: &PyErr) -> Raised {
     let (message, extra) = if let Some((m, x)) = e.message.split_once("\0\0") {
@@ -587,67 +609,29 @@ fn unrepr(r: &str) -> Option<String> {
     Some(out)
 }
 
-fn writable(path: &str) -> bool {
-    extern "C" {
-        fn access(path: *const std::ffi::c_char, mode: i32) -> i32;
-    }
-    let Ok(c) = std::ffi::CString::new(path) else { return false };
-    unsafe { access(c.as_ptr(), 2) == 0 }
-}
-
 /// tools.os_failure(e): the OncemoreError an OSError is said as (None: another).
 fn os_failure(errno: i64, path: &str) -> Option<Raised> {
-    let r = |class: &str, message: String, extra: Vec<(&str, Json)>| {
-        Some(Raised {
-            class: class.into(),
-            message,
-            extra: extra.into_iter().map(|(k, v)| (k.to_string(), v)).collect(),
-        })
-    };
-    match errno {
-        28 | 122 => r(
-            "ToolFailedError",
-            format!("the disk is full: {} could not be written", if path.is_empty() { "a file" } else { path }),
-            vec![(
-                "hint",
-                Json::str("Make room on the disk (the output folder, the media cache and the temporary folder are on it), then build again."),
-            )],
-        ),
-        2 => r(
-            "ToolFailedError",
-            format!("a file is not there{}", if path.is_empty() { String::new() } else { format!(": {path}") }),
-            vec![("hint", Json::str("Put the file back, or choose it again, then build again."))],
-        ),
-        13 | 1 => {
-            let mut wh = path.to_string();
-            while !wh.is_empty() && !pyos::lexists(&wh) && pypath::dirname(&wh) != wh {
-                wh = pypath::dirname(&wh);
-            }
-            if !wh.is_empty() && wh != path && pyos::isdir(&wh) && !writable(&wh) {
-                return r(
-                    "OncemoreError",
-                    format!("cannot write in {wh}: the folder is read-only"),
-                    vec![(
-                        "hint",
-                        Json::str("Choose an output folder you may write in (or change this folder's permissions), then build again."),
-                    )],
-                );
-            }
-            r("OncemoreError", format!("no permission to read or write {path}"), vec![])
-        }
-        _ => None,
-    }
+    let host = crate::tools::ProcessHost::new("");
+    crate::tools::os_failure(&host, errno, Some(path)).map(|f| taken_apart(&f))
+}
+
+/// An OSError as the sentence os_failure has for it (None: another error, or an OSError without one)
+pub(crate) fn os_said(e: &PyErr) -> Option<PyErr> {
+    let r = taken_apart(e);
+    let (n, path) = is_os(&r.class).then(|| os_parts(&r.message)).flatten()?;
+    crate::tools::os_failure(&crate::tools::ProcessHost::new(""), n, Some(&path))
+}
+
+/// The classes of Python's OSError
+pub(crate) fn is_os(class: &str) -> bool {
+    matches!(class, "OSError" | "FileNotFoundError" | "PermissionError" | "IsADirectoryError" | "NotADirectoryError" | "FileExistsError")
 }
 
 /// main()'s except clauses: the exit status, the error said.
 fn failed(e: &PyErr, rep: &mut Reporter) -> i32 {
     let mut r = taken_apart(e);
     if !ONCEMORE_ERRORS.contains(&r.class.as_str()) {
-        let os = matches!(
-            r.class.as_str(),
-            "OSError" | "FileNotFoundError" | "PermissionError" | "IsADirectoryError" | "NotADirectoryError" | "FileExistsError"
-        );
-        match os.then(|| os_parts(&r.message)).flatten().and_then(|(n, p)| os_failure(n, &p)) {
+        match is_os(&r.class).then(|| os_parts(&r.message)).flatten().and_then(|(n, p)| os_failure(n, &p)) {
             Some(x) => r = x,
             None => {
                 // (an error Python does not catch: its traceback, the last line the same)
@@ -666,7 +650,11 @@ fn failed(e: &PyErr, rep: &mut Reporter) -> i32 {
         vec![("issues".into(), issues.filter(Json::truthy).unwrap_or(Json::Arr(vec![])))]
     } else {
         match r.extra.iter().find(|(k, _)| k == "details") {
-            Some((_, Json::Obj(d))) => d.clone(),
+            Some((_, Json::Obj(d))) => {
+                // (what the check stops says its code; the errors of 1.6 are as they were)
+                let code = r.extra.iter().find(|(k, v)| k == "code" && matches!(v.as_str(), Some("disc_faults" | "try_failed")));
+                d.iter().chain(code).cloned().collect()
+            }
             _ => vec![],
         }
     };
@@ -713,21 +701,6 @@ fn shlex_quote(s: &str) -> String {
         return s.to_string();
     }
     format!("'{}'", s.replace('\'', "'\"'\"'"))
-}
-
-/// json.dump(data, f, indent=2, ensure_ascii=False); f.write("\n") through a
-/// temporary file, then os.replace.
-fn write_json(path: &str, data: &Json, tmp: bool) -> Result<()> {
-    let mut text = String::new();
-    presets::indented(data, 0, &mut text);
-    text.push('\n');
-    if tmp {
-        let t = format!("{path}.tmp");
-        pyos::write(&t, text.as_bytes())?;
-        pyos::replace(&t, path)
-    } else {
-        pyos::write(path, text.as_bytes())
-    }
 }
 
 impl Run<'_> {
@@ -810,7 +783,9 @@ impl Run<'_> {
                     Some("Choose an empty folder for the new project, or --force."),
                 );
             }
-            pyos::makedirs(&pypath::join(&folder, "media"), true)?;
+            let media = pypath::join(&folder, "media");
+            writes::folder(&media)?;
+            pyos::makedirs(&media, true)?;
             let label = match get("label") {
                 Json::Str(l) => unicode::strip(&l).to_string(),
                 _ => String::new(),
@@ -828,7 +803,7 @@ impl Run<'_> {
                 ("titles", Json::Arr(vec![])),
                 ("menus", Json::Arr(vec![])),
             ]);
-            write_json(&path, &data, false)?;
+            writes::replace(&path, &data)?;
             obj(vec![("project", Json::Str(path)), ("slots", Json::Arr(vec![])), ("files", Json::Arr(vec![]))])
         };
         let slots = res.get("slots").and_then(Json::as_arr).cloned().unwrap_or_default();
@@ -956,7 +931,10 @@ impl Run<'_> {
                 Some(Json::Str(k)) => k.clone(),
                 _ => "start".into(),
             };
-            lines.push(format!("{}  {shown}", pad(&key, 8, true)));
+            // (with what the player says of the key, "no button 99 here", as --json has it; §517)
+            let log: Vec<String> = st.get("log").and_then(Json::as_arr).into_iter().flatten().map(Json::to_str).collect();
+            let log = if log.is_empty() { String::new() } else { format!("  ({})", log.join("; ")) };
+            lines.push(format!("{}  {shown}{log}", pad(&key, 8, true)));
         }
         let data = obj(vec![("steps", Json::Arr(steps)), ("state", Json::Obj(state))]);
         self.result(data, lines.join("\n"))
@@ -979,6 +957,7 @@ impl Run<'_> {
     fn chapters(&mut self) -> Result<i32> {
         if let Some(t) = self.str("template") {
             if !t.is_empty() {
+                writes::output(&t, "file", None, &[], "names.xlsx")?;
                 let path = namelist::write_template(&t)?;
                 let human = format!(
                     "Wrote {path}: write the team names in column B, one a row, then run oncemore chapters <project> --names {}",
@@ -1027,31 +1006,32 @@ impl Run<'_> {
 
     fn import_chapters(&mut self) -> Result<i32> {
         let path = project::resolve_project_path(&self.str("project").unwrap_or_default());
-        let mut data = self.read(&path)?;
-        let p = self.build(&data, &path, false, None)?;
-        let title = self.chapter_title(&p)?;
         let file = self.str("file").unwrap_or_default();
-        let raw = {
-            use std::io::Read;
-            let mut f = pypath::open_rb(&file)?;
-            let mut b = vec![];
-            f.read_to_end(&mut b).map_err(|e| pypath::os_error(&e, &file))?;
-            b
-        };
-        let text = chapterfile::decode(&raw)?;
-        let want = self.str("format").filter(|f| f != "auto");
-        let (found, fmt) = chapterfile::parse(&text, want.as_deref())?;
-        let entries = chapterfile::entries(&found, &Self::fps_of(&p))?;
-        let tid = title.id.clone();
-        if let Json::Obj(top) = &mut data {
-            if let Some((_, Json::Arr(titles))) = top.iter_mut().find(|(k, _)| k == "titles") {
-                if let Some(Json::Obj(t)) = titles.iter_mut().find(|t| t.get("id") == Some(&Json::Str(tid.clone()))) {
-                    json::set(t, "chapters", entries.clone());
+        let ((tid, fmt, entries), _) = writes::change(&path, self.v313(), false, |mut data| {
+            let p = self.build(&data, &path, false, None)?;
+            let title = self.chapter_title(&p)?;
+            let raw = {
+                use std::io::Read;
+                let mut f = pypath::open_rb(&file)?;
+                let mut b = vec![];
+                f.read_to_end(&mut b).map_err(|e| pypath::os_error(&e, &file))?;
+                b
+            };
+            let text = chapterfile::decode(&raw)?;
+            let want = self.str("format").filter(|f| f != "auto");
+            let (found, fmt) = chapterfile::parse(&text, want.as_deref())?;
+            let entries = chapterfile::entries(&found, &Self::fps_of(&p))?;
+            let tid = title.id.clone();
+            if let Json::Obj(top) = &mut data {
+                if let Some((_, Json::Arr(titles))) = top.iter_mut().find(|(k, _)| k == "titles") {
+                    if let Some(Json::Obj(t)) = titles.iter_mut().find(|t| t.get("id") == Some(&Json::Str(tid.clone()))) {
+                        json::set(t, "chapters", entries.clone());
+                    }
                 }
             }
-        }
-        self.build(&data, &path, false, None)?;
-        write_json(&path, &data, true)?;
+            self.build(&data, &path, false, None)?;
+            Ok((data, (tid, fmt, entries)))
+        })?;
         let chapters = entries.as_arr().cloned().unwrap_or_default();
         let lines: Vec<String> = chapters
             .iter()
@@ -1083,11 +1063,14 @@ impl Run<'_> {
 
     fn export_chapters(&mut self) -> Result<i32> {
         let mut p = self.load(&self.str("project").unwrap_or_default(), false, None)?;
+        let output = self.str("output");
+        if let Some(out) = output.as_deref().filter(|o| !o.is_empty()) {
+            writes::output(out, "file", Some(&p), &[], &format!("{}-chapters.txt", self.chapter_title(&p)?.id))?;
+        }
         if self.chapter_title(&p)?.clip_chapters {
             self.cx().apply_clips(&mut p)?; // (a chapter at every clip)
         }
         let title = self.chapter_title(&p)?;
-        let output = self.str("output");
         let fmt = match self.str("format").filter(|f| !f.is_empty()) {
             Some(f) => f,
             None if output.as_deref().unwrap_or("").to_lowercase().ends_with(".xml") => "xml".into(),
@@ -1155,6 +1138,12 @@ impl Run<'_> {
                 size += m.len() as i64;
             }
         }
+        if !pyos::isdir(&cache) {
+            return self.result(
+                obj(vec![("removed", Json::Null), ("bytes", Json::Int(0))]),
+                format!("There is no cache at {cache}: nothing to remove"),
+            );
+        }
         pyos::rmtree(&cache);
         let mib = py::fixed(size as f64 / (1u64 << 20) as f64, 1);
         self.result(
@@ -1215,6 +1204,8 @@ impl Run<'_> {
             let store = pypath::join(&crate::settings::cache_dir(&env, &base)?, "encode");
             let entries = crate::buildflow::cache_entries(&store);
             let bytes: i64 = entries.iter().map(|e| e.1).sum();
+            // (what else is kept, sounds and small pictures, counts to the size only)
+            let entries: Vec<_> = entries.into_iter().filter(|e| e.0.ends_with(".mpg") && !e.0.starts_with("../")).collect();
             res.push(("cache", Json::Str(store.clone())));
             res.push(("entries", Json::Int(entries.len() as i64)));
             res.push(("bytes", Json::Int(bytes)));
@@ -1338,16 +1329,14 @@ impl Run<'_> {
                     menus = true;
                 }
                 let dir = pypath::dirname(&path);
-                let mut parts = pt::Parts { menus, disc, titles, write: false };
-                let data = self.read(&path)?;
-                let host = CliHost::new(self.env, &data, &path);
-                let (made, _) = pt::import_parts(root, &tid, &data, &dir, &parts, &host, v313)?;
-                self.build(&made, &path, false, None)?;
-                parts.write = true;
-                let data = self.read(&path)?;
-                let host = CliHost::new(self.env, &data, &path);
-                let (made, report) = pt::import_parts(root, &tid, &data, &dir, &parts, &host, v313)?;
-                write_json(&path, &made, true)?;
+                let (report, _) = writes::change(&path, v313, false, |data| {
+                    let mut parts = pt::Parts { menus, disc, titles, write: false };
+                    let host = CliHost::new(self.env, &data, &path);
+                    let (made, _) = pt::import_parts(root, &tid, &data, &dir, &parts, &host, v313)?;
+                    self.build(&made, &path, false, None)?;
+                    parts.write = true;
+                    pt::import_parts(root, &tid, &data, &dir, &parts, &host, v313)
+                })?;
                 let r = |k: &str| report.get(k).cloned().unwrap_or(Json::Null);
                 let list = |v: Json| -> Vec<String> { v.as_arr().cloned().unwrap_or_default().iter().map(text_of).collect() };
                 let added = list(r("menus")).join(", ");
@@ -1445,105 +1434,13 @@ fn not_ported<T>(command: &str, needs: &str) -> Result<T> {
     )
 }
 
-/// contract.COMMANDS: capability, command, description
-const COMMANDS: [(&str, &str, &str); 15] = [
-    ("disc.create_project", "init", "create a sample project"),
-    ("disc.test_disc", "testdisc", "create a disc project for testing a set-top player"),
-    ("disc.validate", "validate", "check project, media and size"),
-    ("disc.menu_from_psd", "import-psd", "make a menu from a layered Photoshop file"),
-    ("disc.simulate", "simulate", "press remote-control keys on the project (no encoding)"),
-    ("disc.author", "build", "author VIDEO_TS (or a Blu-ray BDMV) into a directory"),
-    ("disc.image", "iso", "build and write an ISO image"),
-    ("disc.batch_images", "batch", "one verified DVD image per row of a CSV, with a manifest"),
-    ("disc.queue_builds", "queue", "build several projects one after another, each into its own output folder"),
-    (
-        "disc.build_request",
-        "request",
-        "check a typed build request (titles, chapters, menu texts, subtitle tracks) and give the token build / iso --request --confirm need",
-    ),
-    ("disc.burn", "burn", "write a disc image to a blank DVD or BD"),
-    ("disc.chapter_suggestions", "scenes", "find the scene changes in a video: chapter suggestions"),
-    (
-        "disc.chapters_from_silence",
-        "chapters",
-        "chapters where a recording falls silent, named from an Excel or CSV list, with a menu of the names",
-    ),
-    ("disc.transcode", "transcode", "encode titles now; the next build or iso reuses them"),
-    ("disc.preview_menu", "preview-menu", "render a menu to PNG"),
-];
-
-/// contract.contract()
+/// contract.contract(), by the version this is run as
 pub fn contract() -> Json {
-    let id = "oncemore";
-    let cmds = &COMMANDS;
-    let strs = |xs: &[&str]| Json::Arr(xs.iter().map(|x| s(x)).collect());
-    obj(vec![
-        ("skill_id", s(id)),
-        ("id", s(id)),
-        ("version", Json::Str(cli::version())),
-        ("contract_version", s("1.0")),
-        (
-            "provides",
-            Json::Arr(
-                cmds.iter()
-                    .map(|(cap, cmd, _)| {
-                        obj(vec![("id", s(cap)), ("lifecycle", s("STABLE")), ("tool_id", Json::Str(format!("{id}/{cmd}")))])
-                    })
-                    .collect(),
-            ),
-        ),
-        ("dependencies", Json::Arr(vec![])),
-        ("vendored", strs(&["bdmvkit", "vtskit", "udfkit", "dvdcc"])),
-        (
-            "external_tools",
-            obj(vec![("required", strs(&["ffmpeg", "ffprobe"])), ("report", strs(&["oncemore", "doctor", "--json"]))]),
-        ),
-        (
-            "not_provided",
-            strs(&[
-                "editing, grading or mixing the titles (the video production Skills)",
-                "copy protection of any kind",
-                "network access (but the app's own Help > Check for Updates, when asked, and one check at start if the person turned it on)",
-            ]),
-        ),
-        (
-            "tools",
-            Json::Arr(
-                cmds.iter()
-                    .map(|(_, cmd, desc)| {
-                        obj(vec![("tool_id", Json::Str(format!("{id}/{cmd}"))), ("command", s(cmd)), ("description", s(desc))])
-                    })
-                    .collect(),
-            ),
-        ),
-        (
-            "build_request",
-            obj(vec![
-                ("schema", s("oncemore/build-request@1")),
-                ("schema_file", s("schema/build-request.schema.json")),
-                ("check", strs(&["oncemore", "request", "<request.json>", "--json"])),
-                (
-                    "run",
-                    strs(&["oncemore", "iso", "--request", "<request.json>", "--confirm", "<token>", "-o", "<disc.iso>", "--json"]),
-                ),
-                (
-                    "confirm",
-                    s("the token is the request's SHA-256 with the size and modification time of every file it names; a changed request or file needs a new one"),
-                ),
-                ("verified", s("a DVD image is read back: each title's chapters are the request's")),
-            ]),
-        ),
-        (
-            "execution",
-            obj(vec![
-                ("canonical_invocation", strs(&["oncemore", "<command>", "...", "--json"])),
-                ("output", s("JSON Lines on stdout with --json; the last line is the result")),
-                ("mcp", strs(&["oncemore", "mcp"])),
-                ("network", Json::Bool(false)),
-                ("shell", Json::Bool(false)),
-            ]),
-        ),
-    ])
+    let mut c = crate::contract::contract();
+    if let Json::Obj(items) = &mut c {
+        json::set(items, "version", Json::Str(cli::version()));
+    }
+    c
 }
 
 /// `python -m oncemore ARGS`: the exit status; the output in `io`.
@@ -1583,6 +1480,7 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         "cmd_validate" => r.validate(),
         "cmd_simulate" => r.simulate(),
         "cmd_convert_chapter_menu" => r.convert_chapter_menu(),
+        "cmd_design" => r.design(),
         "cmd_chapters" => r.chapters(),
         "cmd_import_chapters" => r.import_chapters(),
         "cmd_export_chapters" => r.export_chapters(),
@@ -1603,17 +1501,19 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         "cmd_batch" => r.batch(),
         "cmd_queue" => r.queue(),
         "cmd_burn" => r.burn(),
+        "cmd_disc_image" => r.disc_image(),
+        "cmd_try" => r.try_disc(),
         "cmd_transcode" => r.transcode(),
         "cmd_preview" => r.preview(),
         "cmd_print_files" => r.print_files(),
         "cmd_import_disc" => r.import_disc(),
         other => not_ported(other.trim_start_matches("cmd_"), "modules not ported yet"),
     };
-    let (done, interrupted) = if env.live { media::on_interrupt(|| act(&mut r)) } else { (act(&mut r), false) };
+    let (done, interrupted) = if env.live { media::on_interrupt(|| act(&mut r)) } else { (act(&mut r), None) };
     let code = match done {
-        Err(_) if interrupted => {
+        Err(_) if interrupted.is_some() => {
             let _ = r.rep.error(&Json::str("interrupted"), &Json::Null, &[]);
-            130
+            128 + interrupted.unwrap_or(2)
         }
         Ok(c) => c,
         Err(e) if e.kind == "NotPorted" => {
@@ -1649,6 +1549,9 @@ pub fn run_for_mcp(func: &str, args: Namespace, env: &Env) -> (String, Result<i3
         "cmd_validate" => r.validate(),
         "cmd_simulate" => r.simulate(),
         "cmd_convert_chapter_menu" => r.convert_chapter_menu(),
+        "cmd_design" => r.design(),
+        "cmd_import_disc" => r.import_disc(),
+        "cmd_disc_image" => r.disc_image(),
         "cmd_template" => r.template(),
         // -- step 10c: with real programs (DECISIONS §437)
         "cmd_doctor" => r.doctor(),
@@ -1716,7 +1619,7 @@ mod tests {
     #[test]
     fn contract_lists_the_commands() {
         let c = contract();
-        assert_eq!(c.get("tools").and_then(Json::as_arr).map(Vec::len), Some(15));
+        assert_eq!(c.get("tools").and_then(Json::as_arr).map(Vec::len), Some(crate::contract::COMMANDS.len()));
         assert_eq!(c.get("version").map(Json::to_str), Some(cli::version()));
     }
 }

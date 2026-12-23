@@ -14,6 +14,7 @@ from unittest import mock
 from oncemore import burn, encodepresets
 from oncemore.report import Reporter
 
+from .helpers import small_image
 from .test_gui import GuiServer
 
 try:
@@ -135,8 +136,7 @@ class TestBurnDetail(unittest.TestCase):
         d = tempfile.mkdtemp(prefix="oncemore-burn-detail-")
         self.addCleanup(shutil.rmtree, d, True)
         iso = os.path.join(d, "x.iso")
-        with open(iso, "wb") as f:
-            f.write(bytes(8192))
+        small_image(iso)
         script = ("import sys, time\n"
                   "time.sleep(1.1)\n"
                   f"sys.stdout.write({GROWISOFS!r}); sys.stdout.flush(); time.sleep(0.3)\n"
@@ -152,8 +152,8 @@ class TestBurnDetail(unittest.TestCase):
                          {"written": 1234, "total": 5678, "speed": 2.4, "ring_buffer": 100.0,
                           "unit_buffer": 99.8})
         self.assertLessEqual(first["rate"], 1234)        # (1234 bytes in more than 1 s)
-        self.assertEqual(set(second), {"rate"})           # (half of 8192 bytes, over time)
-        self.assertLessEqual(second["rate"], 4096)
+        self.assertEqual(set(second), {"rate"})           # (half of the image's bytes, over time)
+        self.assertLessEqual(second["rate"], os.path.getsize(iso) / 2)
 
 
 @unittest.skipUnless(PLAYWRIGHT, "playwright not installed")

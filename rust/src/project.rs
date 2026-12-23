@@ -29,7 +29,7 @@ pub const BD_ANGLES: i64 = bdmvkit::formats::MAX_ANGLES as i64 - 1;
 /// angle_limit(fmt): 254 on a Blu-ray, 8 otherwise (an AVCHD card and the
 /// web version are checked as a DVD).
 pub fn angle_limit(fmt: &str) -> i64 {
-    if fmt == "bluray" {
+    if fmt == "bluray" || fmt == "uhd" {
         BD_ANGLES
     } else {
         DVD_ANGLES
@@ -37,7 +37,7 @@ pub fn angle_limit(fmt: &str) -> i64 {
 }
 
 pub fn title_limit(fmt: &str) -> i64 {
-    if fmt == "bluray" {
+    if fmt == "bluray" || fmt == "uhd" {
         BD_TITLES
     } else {
         DVD_TITLES
@@ -45,7 +45,7 @@ pub fn title_limit(fmt: &str) -> i64 {
 }
 
 pub fn chapter_limit(fmt: &str) -> i64 {
-    if fmt == "bluray" {
+    if fmt == "bluray" || fmt == "uhd" {
         BD_CHAPTERS
     } else {
         DVD_CHAPTERS
@@ -53,7 +53,7 @@ pub fn chapter_limit(fmt: &str) -> i64 {
 }
 
 pub fn audio_track_limit(fmt: &str) -> i64 {
-    if fmt == "bluray" {
+    if fmt == "bluray" || fmt == "uhd" {
         BD_AUDIO_TRACKS
     } else {
         DVD_AUDIO_TRACKS
@@ -852,6 +852,8 @@ pub fn read_json(path: &str, v313: bool) -> Result<std::result::Result<Json, Jso
         }
         Err(e) => return Err(e),
     };
+    // (the mark some editors begin a file with; §517)
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text).to_string();
     match crate::pyjson::loads_long(&text, v313)? {
         Ok((v, long)) if long.is_empty() => Ok(Ok(v)),
         Ok((_, long)) => refused(

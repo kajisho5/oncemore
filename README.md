@@ -88,6 +88,10 @@ oncemore doctor
 
 (`genisoimage` and `dvd+rw-tools` are optional: another ISO writer, and burning.)
 
+The package installed this way runs on the Python engine: it makes what oncemore
+1.6 made, and refuses what only 2.0 knows with a message that says so. What 2.0
+adds is in the Mac app, which runs on the Rust engine (DECISIONS §491).
+
 You can also run it from a checkout without installing: `python -m oncemore ...`.
 
 Tool locations can be overridden with `ONCEMORE_FFMPEG`, `ONCEMORE_FFPROBE`,
@@ -105,14 +109,19 @@ If something is missing, oncemore says what and prints the install command.
 **Oncemore.app** wraps the same authoring UI in a normal Mac window: double-click
 to start, *File › New Project… / Open Project…*, and it reopens your last
 project. Nothing else needs installing: Python and its own ffmpeg and ffprobe
-are inside the app (FFmpeg 9 with x264, FreeType and HarfBuzz, built by
-`macos/build_ffmpeg.sh` from pinned sources; GPL, with the sources attached to
-each release). The command line and the browser app still use the ffmpeg you
+are inside the app (FFmpeg 9 with x264, x265, zimg, FreeType, HarfBuzz and the
+Mac's own encoders, built by `macos/build_ffmpeg.sh` from pinned sources; GPL,
+with the sources attached to each release). The command line and the browser app still use the ffmpeg you
 install (below).
 
 While a build, a transcode or a burn runs, the app keeps the Mac from
 sleeping when idle, and ⌘Q, closing the window or opening another project
 first asks *A build is running. Quit and stop it?* (Cancel is the default).
+Nothing keeps running afterwards: the encoder ends with the app, also one
+that was paused, and also when the app crashed or was forced to quit; what
+was half written is removed (2.0, DECISIONS §498). A command ends in the same
+way on Ctrl-C, `kill` and a closed terminal, and the MCP server when the
+program that asks it is gone.
 Before the window goes (⌘Q, closing it, opening another project) the app
 waits a few seconds for the page to save what is not saved yet; if it
 cannot, it asks: **Keep Window Open** (the default) or **Quit Anyway**.
@@ -171,13 +180,13 @@ drafts; the notes come from `docs/release-notes/<tag>.md`. Running the
 workflow by hand (Actions > Release > Run workflow) with `tag` set does the
 same and makes the tag on the commit it ran on; with `publish` ticked as well,
 a 1.0-or-later release is published at once as the latest instead of a draft.
-`ONCEMORE_ENGINE=rust macos/build_app.sh` builds the app on the Rust engine
-(`rust/`, for 2.0) instead: `cargo build --release` for the Mac's
-architecture puts `oncemore-core` beside the app's executable, and the app
-carries no Python; the app starts that binary when it is there, else Python.
-The default, and what 1.x releases, stays Python; CI builds both (the job
-`macos-app-rust`), and the release workflow run by hand takes `engine`
-(DECISIONS §418).
+The app runs on the Rust engine (`rust/`): `cargo build --release` for the
+Mac's architecture puts `oncemore-core` beside the app's executable, and the
+app carries no Python. `ONCEMORE_ENGINE=python macos/build_app.sh` builds it
+on the Python engine instead, as 1.x was (`ONCEMORE_ENGINE=rust` is the
+default); the app starts the Rust binary when it is there, else Python. CI
+builds both, and the release workflow run by hand takes `engine` (DECISIONS
+§418, §491).
 
 ## Quick start: the app in a browser
 
@@ -187,9 +196,13 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 
 * **New project** → *Create sample project* gives you a working disc to explore,
   or start empty and **drop your video files** onto the window. *Player test
-  disc* makes the disc for trying a set-top player (below).
+  disc* makes the disc for trying a set-top player (below). The same screen
+  opens a project you have (*Open project…*, the last ones worked on) or goes
+  back to the one just left (*Back*, Esc). A name that is taken in that place
+  is said, with a button that opens the project there (§510).
 * **Titles**: select a video in the Project panel → *Add as title* in
-  Properties (an empty project says where, with the menu bar's own names).
+  Properties (an empty project says where, with the menu bar's own names), or
+  double-click it.
   A light line under the list then says what comes next (chapters, Check,
   Build) with a button for it; × hides it. A long title name is cut there
   with "…" after 40 characters (the tooltip says it whole), and the name
@@ -199,7 +212,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   makes is listed and linked by its title's name ("Chapters (Recital)"),
   the id on hover.
   On the title, scrub through it and
-  press **◆ Add chapter here** wherever a chapter should start; **▶ Play** plays
+  press **◆ Add chapter here** wherever a chapter should start (to move one,
+  drag its mark over the slider or in the timeline, or type its time in the
+  list under the picture); **▶ Play** plays
   it: a recording the browser plays as it is (H.264 / AAC in MP4 or MOV,
   VP8 / VP9 in WebM, square pixels, upright, not HDR or interlaced) plays at
   once from its own file; any other gets a small preview copy the first
@@ -208,18 +223,23 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   shortened to its column); its settings (chapters a page, label size,
   how the selected chapter is shown ...) are listed under the box even before it
   is ticked, greyed until it is, *Chapters a page* first. Set *When it ends*, audio
-  tracks and subtitles (`.srt`, `.vtt`, `.ass` / `.ssa`, text scripts) in the right-hand panel. Below the
+  tracks (*+ Track* takes the next sound of the file, with its language)
+  and subtitles (`.srt`, `.vtt`, `.ass` / `.ssa`, text scripts) in the right-hand panel. Below the
   timeline, **Subtitles** edits the cues (start / end, text, top or bottom):
-  *+ Add cue at playhead* times a new one from where you are; files in other
+  *+ Cue at the playhead* times a new one from where you are, and the
+  subtitle at the playhead is shown over the picture (a double-click on one
+  in the timeline goes to its words); files in other
   formats can be saved as a new `.srt` to edit, and so can a track with an
   `offset` (its times then hold the offset). That `.srt` is a file of its
   own (`name-2.srt` when the name is taken): the file the track read is
   never rewritten, so another track reading it, or Undo, keeps its times
   as they were. A file that cannot be written is said, and the track stays
   as it was. A time that is not a time (or an end before the start) is said
-  under the field, which keeps what was typed, and nothing is saved; ✕ on a
-  cue asks first, since the file is written at once and Undo does not bring
-  it back (§330). The editor writes the cues
+  under the field, which keeps what was typed, and nothing is saved. So is a
+  second cue at the time where one starts: a disc shows one at a time (two in
+  a file you import that start together are shown together). The file is
+  written at once, and each change, ✕ on a cue too, is one step of Undo
+  (§512). The editor writes the cues
   its own way (cue numbers, comments and anything else it does not show are
   not kept), so the first time it rewrites a file it keeps the file as it
   was beside it (`name.srt.bak`; one already there is never replaced).
@@ -230,7 +250,16 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   name order). Then set each picture's
   duration (0.5 s or more) and order, cross-fade or cut, slow zoom (pan & zoom) and music;
   **Render the slideshow & play** shows it as it will be on the disc. Every picture starts a
-  chapter.
+  chapter. More pictures, and music, can be dropped on it.
+* **Files dropped on a title** are used by it, from the desktop or the
+  Project panel: pictures go into a slideshow where they are dropped, and
+  music with them; a title without a recording takes the recording; on the
+  timeline of any other title, subtitles become tracks, a list of
+  chapters becomes its chapters, and videos and pictures are joined to it. A
+  sound is music from there on; on the row of the title's own sound it is
+  another audio track, on the row of the voices a voice (§510).
+  The place is outlined while the files are held, and one Undo takes them out
+  again. What a title cannot use stays in the project, and that is said.
 * **Clips**: under a title's picture, *Add a clip…* joins more videos and still
   pictures into the same title — parts of files (in / out), in any order, of
   different sizes, frame rates and sound (or none); a picture is shown for the
@@ -240,8 +269,21 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   changes, not for the sound's settings), the timeline shows each clip, and every
   clip starts a chapter unless you set chapters yourself. Joined clips have
   one sound track, encoded again: a title with more sound tracks, angles,
-  its AC-3 copied or DTS sound is asked about first, naming what goes. An
+  its picture used as it is, its AC-3 copied or DTS sound is asked about first,
+  naming what goes. A title made from a sound takes no clips. An
   in or out that is not a time is refused, as a title's start and end are.
+  Music, voices, texts and pictures over the title keep their times when a clip
+  (or a slideshow's picture) is moved, shortened or taken out, and the page
+  asks you to check them; a trimmed title's all move with its start.
+* **The picture**: under a title's picture, *Adjust picture* (Timeline > Adjust picture) turns
+  and mirrors it and changes its brightness, contrast, colour strength, warmth and tint, for the
+  whole title, one clip of it or one angle. *Crop* takes its edges off; *Find black bars* finds the bars that
+  were recorded with it. The Monitor shows the picture the disc gets, and *Use for other titles…*
+  gives it to the others.
+* **Text and pictures over a title**: *＋ Text* and *＋ Picture* under a title's picture put a
+  caption or a logo over the video. Move it, take a corner to make it larger, double-click a text
+  to type; the *Text and pictures* track of the timeline sets when it comes, goes and fades. A
+  title used as it was recorded asks once whether it may be encoded for this.
 * **Start and end**: under a title's picture, *Set start here* and *Set end
   here* (or Timeline > Set start / end at playhead, or typed times) keep only
   the part of the recording between them — the empty stage before and after
@@ -250,7 +292,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   left out shaded on both timelines; chapters outside the kept part are said
   to be dropped. On a title made of clips the same buttons set the in or out
   of the clip at the playhead; a still picture has none (its seconds are its
-  length), and saying so is all they do there.
+  length), and saying so is all they do there. A title with more sound
+  tracks, angles, or its sound or video copied as it is cannot have a start or an
+  end: each is greyed beside the other, with the reason.
 * **Join files into one title**: ⌘-click (Ctrl-click) several videos in the
   Project panel, in the order they play (a camera that splits at 4 GB, a
   show recorded in two parts), then *Join files into one title*: a title of
@@ -282,7 +326,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Shift-click (or ⌘-click) or a box dragged around them selects several (on
   the menu or in the Layers panel; clicked again, one is taken out), with
   align / distribute buttons (under the picture, §464), snapping guides, arrow-key nudging and ⌘D to
-  duplicate. Shift-drag moves in a straight line, Alt (⌥)-drag leaves a copy,
+  duplicate. Properties sets for all of them what one has: size, colour, font, outline, shadow,
+  bold and the like, and how the buttons are shown when chosen (§513). Shift-drag moves in a straight line, Alt (⌥)-drag leaves a copy,
   and holding ⌘ / Ctrl while dragging turns snapping off. A selected
   rectangle or picture has handles to resize it (Shift: keep the
   proportions, Alt: from the centre); a text or button has corner handles
@@ -292,7 +337,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   stream). A button can be a picture instead of text (*Image*, highlighted by a
   frame or by its shape). Use an image or a video as the background. **Show as on the disc**
   (View > *Show the menu as on the disc*) renders the menu exactly as the disc will show it, with button hit areas.
-* ▲/▼ in the right-hand panel change the order of titles and menus.
+* Drag a title, menu or playlist to another place in the Project panel to
+  change the order; ▲/▼ in the right-hand panel do it too.
 * **A folder moved while it is open**: the edits stay in the window, and go
   into the project when it is opened where it is now. A video replaced outside
   the app is read again; one imported under a name already used can take the old
@@ -309,19 +355,27 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   elsewhere since the window read it (a second window, the command line, an
   agent), the window saves nothing over it: the bar offers **Reload** (what
   this window had is one Undo away) or **Save this window's version** (the
-  other is kept as a backup). A project that cannot be opened leaves the
+  other is kept as a backup). Every command that changes a project (`chapters
+  --write`, `import-chapters`, `convert-chapter-menu` and the others) reads and
+  writes it while the others wait, keeps the version before, and puts what took
+  it minutes into the project as it is by then; a project file that is a link
+  stays one (2.0, §517). A project that cannot be opened leaves the
   one you have open, and a link in `media/` to a file that is not there (a
   drive not connected) is listed as a missing file, not an error.
 * **Layers**: the eye switches an element off — it stays in the project but is
-  not on the disc (a button's routes to it go too). On a menu with pages, ▲/▼
+  not on the disc (a button's routes to it go too, and a link to a button that is off opens its menu meanwhile: hiding it says which,
+  §516). On a menu with pages, ▲/▼
   move a layer past the next one of its kind on the page shown. ✕ deletes
   a layer (Undo brings it back, as the status bar says), but never a menu's
   last button (§331).
 * **What a change takes with it is said first** (§330, §331): deleting a
   title, menu or playlist names the buttons (a menu's, or over a title), end
-  actions and scripts whose links to it will stop, and the playlists left
+  actions and scripts whose links to it will stop, the playlists that lose an item, and those left
   empty (renaming one makes every link follow, a title's chapter menus
-  named after it too, §380); *Clear chapter points* names the links that
+  named after it too, §380). No edit leaves a link to what is gone: a button deleted or moved to another page, a chapter taken
+  out: what led there goes to what is left of it (the button's menu, the chapter's title), or stops, and the status bar names it
+  beside *Undo*. A menu, title or button that is cut and pasted in the same project is led to as before, and a chapter menu
+  switched off and on again has its settings and its links (§516). *Clear chapter points* names the links that
   will play the title from its start; ticking *Advance by hand* names the
   music, transitions, seconds and pan & zoom (the slideshow's, or a slide's
   own) it drops (§384). A key or button that does
@@ -349,8 +403,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   **File > New project > Create from template** (`oncemore template new
   <name> <folder>`) makes a project from one: each slot says *No recording
   yet* until you choose or drop its video, and Check and Build say which
-  title still needs one. **Project templates** in the Library renames and
-  deletes them (`oncemore template list | rename | delete`).
+  title still needs one. Choosing a template in the dialog shows the mode,
+  standard and aspect it was made with; what you change there is what is made
+  (§510). **Project templates** in the Library renames and
+  deletes them (`oncemore template list | rename | delete`). Saved under a
+  name there is, a template asks whether it takes that one's place; so do a
+  menu template, a style and an encode preset.
 * **Built-in presets** (File > New project, above your own templates;
   `oncemore new <folder> --preset <name>`, `oncemore new --list-presets`;
   MCP `create_project` with `preset`): project templates that come with
@@ -360,16 +418,21 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   thumbnails, quality 18), `concert-hifi-bluray` and `concert-hifi-dvd`
   (the sound as uncompressed 24-bit LPCM stereo at 48 kHz, a chapter
   menu of songs), `home-movies` (pictures fitted into the frame, the sound brought
-  to -23 LUFS, 6 thumbnails a page). The name, standard and aspect chosen in
+  to -23 LUFS, 6 thumbnails a page). The dialog lists those of the authoring
+  mode chosen. The name, standard and aspect chosen in
   the dialog (or `--label`, `--standard`, `--aspect`) replace the preset's.
   A preset cannot be renamed or deleted, and it is not listed among your
   templates.
 * **Quick disc** (File > Quick disc, or *Quick disc…* in the New project
   dialog; dropping video files on that dialog opens it with them): a
   recording, one or more video files, made into a disc in one go. Choose or
-  drop the files, pick DVD or Blu-ray, and *Make the disc*; the standard,
+  drop the files, pick DVD or Blu-ray, and *Make the disc*; the disc's name,
+  the standard,
   the aspect, the preset (*Basic*), the chapters (one every 5 minutes, or at
-  scene changes) and *Burn a disc when it is built* have their defaults. The
+  scene changes) and *Burn a disc when it is built* have their defaults, or
+  what was chosen in the New project dialog. Files dropped later are added
+  (× takes one out), a file that is no video is named, and a video that cannot
+  be read is said before anything is made of the others (§510). The
   app then takes the steps you would: the project (from the preset, or as
   the dialog's OK makes it), the files brought in, a title of each (a
   preset's titles filled in order; *Basic*: one per file, its *Chapter
@@ -423,7 +486,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   scan, fit, HDR conversion, and the sound's codec, bitrate, channels,
   passthrough, LPCM bits and dither, loudness) and apply them to another
   title or to all the titles of any project; the sources, the sound's
-  language, delay and gain stay the title's own. *Export* writes a preset
+  language, delay and gain stay the title's own, and a title that is cut or
+  joined does not take copied sound. *Export* writes a preset
   to `exports/NAME.oncemore-preset.json`, *Import…* reads such a file back.
   The presets are kept for every project, in `encode-presets` beside My
   templates.
@@ -516,11 +580,13 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Remove from project** (right-click a file in the project panel, or choose
   it and press the trash button or Delete): a file nothing in the project
   uses is moved to the `removed` folder in the project folder (named
-  `name 2.ext`, `name 3.ext` … when the name is taken there), from where it
-  can be put back; that folder is not listed. A file still in use is not
+  `name 2.ext`, `name 3.ext` … when the name is taken there); Edit > Undo
+  puts it back, Redo takes it out again (§510). That folder is not listed. Of a
+  linked recording only the link goes. A file still in use is not
   removed: the app says how many times it is used and to point those uses at
   another file with *Replace asset* first. Several files chosen
-  (⌘ / Ctrl-click) go with one question, those in use left and named in it;
+  (⌘ / Ctrl-click one by one, Shift-click for all between, ⌘A for all listed) go
+  with one question, those in use left and named in it;
   **File > Remove unused files…** takes every file nothing uses (§335).
 * **Edit menu in Photoshop** (Edit menu, Tools panel or Properties): opens a
   menu's `.psd`; when it is saved there, the Menu Viewer offers to import it
@@ -541,9 +607,16 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   menu to add a button for it. Assets drop onto a menu too: a video makes a
   title and a button that plays it (on a button: that button plays it; with
   Alt / ⌥: the motion background), a picture is placed where it lands (with
-  Alt: the background), a sound is the menu's music. A layered Photoshop file
+  Alt: the background), a sound is the menu's music. Of several dropped
+  together every picture is placed and every video gets a button (§511). A layered Photoshop file
   dropped into the window becomes a menu (with Alt: just a picture), each of
-  several dropped one after another while the first still uploads. *Routing* draws where the remote's arrow keys go from each
+  several dropped one after another while the first still uploads. With no menu
+  open, a file of the list goes on the Monitor: a video becomes a title (or
+  opens the one it is), a sound is the open title's music from the playhead on,
+  subtitles are its track, a picture is laid over it, or is a slide of an open
+  slideshow (§510). What cannot be used is said once for all of them, with what
+  to do.
+  *Routing* draws where the remote's arrow keys go from each
   button (solid: set by you in Properties, dashed: automatic), exactly as the
   disc will have it; drag an arrow onto another button to send that key there.
   Double-click a text or a button's words to type them in place (Esc ends it;
@@ -580,18 +653,22 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   stop, its chosen row taking focus: ↑ / ↓ / Home / End choose (also from
   the panel's tabs), Enter opens, Delete or Backspace deletes (asking
   first); when the durations come in, the rows are updated where they are,
-  so the row with focus or under the pointer stays the same (§393); a dialog's Esc gives focus back to where it was. Shift+F10 or the
+  so the row with focus or under the pointer stays the same (§393); a dialog's Esc gives focus back to where it was. The rows of
+  **Layers** are one Tab stop in the same way. A dialog begins in its first field, and Enter there does what its main button does
+  (a disc is burned by its button alone); in a list of folders a click steps into one or chooses a project, a double-click opens
+  the project; Pause and Cancel of what is being built or burned keep the focus while its progress is drawn (§515). Shift+F10 or the
   ContextMenu key opens the right-click menu of the row with focus, the
   Project panel's chosen row or the menu's chosen object, under it, with
   ↑ / ↓, Home / End, Enter and Esc. Right-click a title, menu or
-  playlist (open, duplicate, move, play first, transcode, delete), a file in
-  the project or an element on the menu. Shortcuts: ⌘N / ⌘O / ⌘S / ⇧⌘S new,
+  playlist (open, duplicate, rename, move, play first, transcode, delete), a file in
+  the project or an element on the menu or its row in Layers. Shortcuts: ⌘N / ⌘O / ⌘S / ⇧⌘S new,
   open, save, save as, ⌘I import, ⌘B build, ⌘X / ⌘C / ⌘V / ⌘D cut, copy,
   paste, duplicate, ⌘A select all, ⌘Z / ⇧⌘Z undo / redo, ⌘[ / ⌘] / ⇧⌘[ /
   ⇧⌘] stacking order, ⌘0 fit, ⌘L link of the selected button, V / R / T / Z
   selection, rotate, text and zoom tools, ⌘; / ⌥⌘; / ⇧⌘; show / lock / snap to
   guides, + / − zoom, `*` (Shift+8) chapter at the
-  playhead, PgUp / PgDn previous / next chapter, Space play / pause (while a playable copy of the
+  playhead, PgUp / PgDn previous / next chapter
+  (said when there is none; §507), Space play / pause (while a playable copy of the
   title is being prepared the play button is grey, and its tooltip says how
   far it is), Home /
   End and ← / → (a frame; ⌘ + wheel too) to move the playhead (or drag it in
@@ -614,7 +691,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   change the menus do not draw from (the label, a title's sound) does not
   start one (§374). Object > Rotate and Flip
   turn and mirror texts, buttons, rectangles and pictures (on the disc too,
-  highlights included).
+  highlights included). What is in front, and how far apart the lines of a
+  text are, is shown as the disc draws it: from the back, rectangles,
+  pictures, thumbnails, words; *Arrange* changes the order within one kind,
+  and says when it can do no more. A place or size outside the menu is
+  brought onto it and said, and a text or button emptied gets its words
+  back. A press, or Tab, right after typing in a field counts (§511).
 * **Pick whip**: drag the ◎ next to a button's link (or a title's *When it ends*,
   or the disc's first play) to a title, menu or playlist in the project panel
   or the flowchart: what you let go on is what it links to (§474). In the **flowchart**, drag from one item to another to link
@@ -622,14 +704,17 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   menu, or after picking it — a menu's button); a title, menu or playlist
   dragged in from the project panel links by where it lands (the disc: first
   play; a title or playlist: its *When it ends*; a menu's button: that button; a
-  menu: a new button). Items nothing leads to sit in a "Not used" row at the
+  menu: a new button). The chart scrolls by itself while a drag is held at its edge, a page of a menu takes
+  a link like a menu does, and what cannot be linked is not lit and says why (§513). Items nothing leads to sit in a "Not used" row at the
   bottom. In the project panel, ↑ / ↓ go through the items. A tool key held
   down chooses the tool only while it is held.
 * **Try the disc (Project Preview)** (⇧Space) plays a title's video, picture and sound, by itself; ▶ or Space pauses it. It starts as the disc does when it goes in; *Start at* the menu you were
   editing is one press away. A title made of clips plays them all, chapters run on without a stop, and a menu with a number
   of plays goes on by itself. In it, 1–9 press that button, Home is the Title key, Insert the
   Menu key, End plays to the end, Space plays, ⌘← / ⌘→ previous / next
-  chapter. Keys pressed quickly one after another are taken in order.
+  chapter. Keys pressed quickly one after another are taken in order, wherever in its window was pressed last.
+  A slideshow not made yet is made the first time it plays, a title with a start and an end of its own
+  plays from the one to the other, and a Blu-ray's pop-up menu lies over the title's picture (§513).
   While it prepares (the disc read, a menu drawn, a picture fetched) the
   screen says what it does and the seconds gone by; its line under the
   picture names the menus, titles and buttons, in the app's language.
@@ -639,12 +724,14 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   are outlined in red; click a box to edit it. Alt-drag (⌥ on a Mac) a box
   to move it; the project keeps where it goes (one step of Undo), and
   **Reset layout** places every box automatically again (see
-  [Flowchart layout](#flowchart-layout)).
+  [Flowchart layout](#flowchart-layout)). A menu's box lists its buttons (*5 more* shows the rest), and a
+  right-click opens the menu of what it meets: a box, a button, or a line, whose link can be taken away there (§513).
 * **Simulator** plays the disc with an on-screen remote (arrows, OK, Menu,
   Title, ⏮ ⏭, play to the end, let a menu time out) before anything is
   encoded: menus are the exact previews with the real highlight, titles show
   the chapter's first frame. It follows the same navigation rules as the
-  built disc (checked against libdvdnav in the tests).
+  built disc (checked against libdvdnav in the tests). Its window is moved by its title, sized at its lower right corner
+  and closed with ✕ or Esc (§515).
 * The **Build** panel (next to Project): **Check Project…** estimates the size
   and finds problems, with the bit budget: a bar of the whole disc and, for
   each title, its length, video and audio rates and the space it takes (and
@@ -694,15 +781,15 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   look of the menu of names, linking a button, sound tracks, subtitles,
   preview, check…), each with where it is done in the app's own words;
   pressing one opens its dialog or shows its setting in Properties, lit for
-  a moment. Its *Writing out the disc* tab is a chart from DVD, Blu-ray, the
+  a moment. Its *Writing out the disc* tab is a chart from DVD, Blu-ray, 4K Blu-ray (2.0), the
   web version, MP4, AVCHD or an image you already have, through a disc
   image, a folder, a disc burned now or several copies, to the Build panel
-  with the format and output chosen, or File > Burn disc image… (§318).
+  with the format and output chosen, or File > Burn a finished disc… (§318).
 * Everything is saved automatically to `my-disc/project.oncemore.json`;
   ⌘Z / Ctrl+Z undoes. The UI follows your browser language, with what a check and a
   build's log say (§476) (English/日本語;
-  Edit > Preferences switches it, sets the brightness and the theme: Auto,
-  the default, follows the system's light or dark appearance). Preferences
+  Edit > Preferences switches it, sets the brightness and the theme: Dark,
+  the default, Light, or Auto, which follows the system's appearance; the Mac app's title bar goes with it). Preferences
   are kept in `prefs.json` in the config folder (`ONCEMORE_CONFIG`), so they
   stay whatever address the page has; one changed just before the page goes
   is sent as it goes, and one the config folder did not take is kept by the
@@ -728,8 +815,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   (*Selected colour*, *Activated colour*), and *Highlight* is only the
   shape; the three menu lengths (Disc theme, a menu, a title's chapter
   menu) are each *Menu length (s)* and say what an empty one takes. The
-  Project panel's encoding column says *Encoded* / *At build* / *Used as it
-  is*; the quality fields say *lower is better* in their labels, and the
+  Project panel's encoding column says *Encoded* / *At build* / *As it
+  is*, by what the build will do and not by what is set (§502); the quality fields say *lower is better* in their labels, and the
   scene threshold *lower finds more*.
 * **The dialogs too** (§470): an OK that is grey says beside it what it waits for.
   A problem in the check's list leads to the field, button or chapter it is about,
@@ -761,10 +848,12 @@ panel (selection, text, zoom, new button / rectangle, Photoshop, Preview) with
 the **Workspace** menu and a search field; **Project · Menus · Timelines ·
 Build** on the left, **Monitor · Menu Viewer · Flowchart** in the middle, the
 **Timeline** across the bottom of both, **Properties** and **Library ·
-Layers** on the right. Two skins (Edit > Preferences): **Modern**, the
-default, and **Classic** — mid-grey panels, light text fields, an amber outline
-on the panel you are working in, amber timecode; both use the Mac's own
-typeface (§463). What you change while a disc or a template is imported stays
+Layers** on the right. Yellow says two things (§495): a solid yellow button
+is the one next step, a yellow line or wash is what is chosen; the keyboard's place is a white ring.
+Two skins (Edit > Preferences): **Modern**, the
+default, near-black, and **Classic** — mid-grey panels, light text fields, an amber outline
+on the panel you are working in, amber timecode, lower rows; both use the Mac's own
+typeface (§463). Brightness moves the greys of both, in Dark and in Light (§515). What you change while a disc or a template is imported stays
 (§462). Panels are resized by dragging their edges. The design rules are in [docs/DESIGN.md](docs/DESIGN.md) and the
 app shows them at `/styleguide.html`.
 
@@ -791,8 +880,8 @@ sources — nothing large lives in this repository.
 
 ```
 oncemore init <dir> [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]
-oncemore testdisc <dir> [--format dvd|bluray] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # a disc for trying a set-top player, with a checklist
-oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd]   # schema + references + media + size estimate
+oncemore testdisc <dir> [--format dvd|bluray|uhd] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # a disc for trying a set-top player, with a checklist
+oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd|uhd]   # schema + references + media + size estimate
 oncemore split-disc <project> [--into DIR] [--even-if-fits] [--next-text T] [--prev-text T] [--back-text T]   # a DVD too full for one disc as two projects beside it (<folder>-disc1, -disc2)
 oncemore build <project> -o out/               # out/VIDEO_TS (and out/AUDIO_TS), or out/BDMV for a Blu-ray project
 oncemore build <project> -o out/ --format bluray  # writes out/BDMV (Blu-ray, HD)
@@ -807,13 +896,15 @@ oncemore convert-chapter-menu <project> --title ID   # a title's chapter menu as
 oncemore gui [<dir>] [--port N] [--no-browser] # the authoring app
 oncemore transcode <project> [--title ID] [--fast] [--status]  # encode the titles ahead of the build (DVD or Blu-ray, the project's format)
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # one verified DVD image per CSV row, with a manifest
-oncemore queue <project> <project> ... [--kind iso|folder] [--format dvd|bluray|web|mp4] [--fast] [--no-cache]   # several projects built one after another
+oncemore queue <project> <project> ... [--kind iso|folder] [--format dvd|bluray|avchd|uhd|web|mp4] [--fast] [--no-cache]   # several projects built one after another
 oncemore request request.json                  # check a build request (titles, chapters, menu texts, subtitles) and give its token
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
+oncemore try <disc.iso | folder> [--project P] [--every-picture] [--save FILE]   # try a finished disc: every button, chapter and title, as a player would; 5 when a fault was found (2.0)
 oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--copies N [--auto]] [--speed max|1-16] [--test] [--at HH:MM]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between; several writers at once; a test write
 oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast]   # the titles as MP4 to share, with chapters; --joined: the whole show in one file
 oncemore print-files <project> [--only jacket|label] [--case dvd|bluray] [--paper a4|letter] [-o DIR]   # a case insert and a disc label as PDF, in exports/
-oncemore import-disc <VIDEO_TS folder | disc.iso> [<project>] [--title N] [--list]   # a DVD's titles, with their chapters, as titles of a project
+oncemore import-disc <disc folder | disc.iso> [<project>] [--title N] [--list] [--menus]   # a DVD's or (2.0) a Blu-ray's titles, with their chapters, as titles of a project; --menus (2.0): its menus too
+oncemore disc-image <disc folder> [-o disc.iso] [--label NAME] [--check]   # a finished VIDEO_TS or BDMV folder as a disc image, unchanged (2.0); `oncemore burn <disc folder>` burns one
 oncemore import-chapters <project> chapters.txt|chapters.xml [--title ID] [--format auto|text|ogm|xml]   # a title's chapters and names from a chapter file
 oncemore export-chapters <project> [--title ID] [--format text|ogm|xml] [-o FILE]   # ... and out to one (printed without -o)
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
@@ -867,6 +958,23 @@ with `python contract/generate.py` after a contract change or a version bump; a 
 * An output folder that may not be written in stops the build before
   anything is encoded, with exit code 1 and the folder named (not oncemore's
   hidden work folder inside it; §362).
+* No output takes the place of a file the project uses (2.0, §517): before
+  anything is made, `-o` is refused when it names a source, a picture or the
+  project itself, a folder that has one of them in it (or a folder where one
+  file is written), a card with a camera's recordings, and for a web version a
+  folder with other files in it. `disc-image` and `try --save` write over no
+  part of the disc either.
+* A disc image that ends before the disc does (copied by half) is refused by
+  `import-disc`, `disc-image`, `try` and `burn`, with how much of it is there,
+  and `burn` takes no file that is no disc image. A DVD's damaged IFO is read
+  from its copy (`.BUP`). An import that fails leaves nothing behind (2.0,
+  §517).
+* An error of the disk is said by what it means: the folder that does not
+  exist, a folder given for a file, a name that is too long, a link that leads
+  back to itself, a disk that gives errors; `queue` goes on with the next
+  project. Lists nested more than 200 deep are a bad file. A project file may
+  begin with a byte order mark, and a folder may have `%d` in its name. A
+  subtitle that ends before it starts is named by `validate` (2.0, §517).
 * Input that is not what it should be stops with oncemore's own message,
   never a Python error (§401): `simulate`'s `seek` with no seconds (it is
   `seek:<seconds>`) and `select:` with a character that is a digit but not a
@@ -1104,8 +1212,10 @@ Tools: `project_format` (the JSON Schema), `create_project` (`preset` too), `rea
 `oncemore chapters`), `import_psd`, `convert_chapter_menu` (as `oncemore
 convert-chapter-menu`), `project_templates` and
 `import_from_template` (as `oncemore template list` / `import`), `build` with
-`build_status` (in the background: a DVD or Blu-ray image or folder in
-`<project>/output`), `doctor`. A project that would be invalid is never
+`build_status` (in the background: a DVD or Blu-ray image or folder, in 2.0 also
+`avchd` and `uhd`, in
+`<project>/output`), `try_disc` (a finished disc tried, with its report; 2.0),
+`doctor`. A project that would be invalid is never
 written; the issues go back to the assistant to correct. Only folders inside
 your home folder are touched (`--root DIR`, repeatable, to allow others or
 narrow it). Nothing leaves your computer except through the assistant you
@@ -1200,7 +1310,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `target` | `DVD5` \| `DVD9` | `DVD5` |
 | `layer_break` | DVD9: where the second layer starts: `auto` \| `<title id>:<chapter>` | `auto` (the first chapter past the middle) |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`. A title or playlist played first (an opening video) whose `end_action` is `stop` leaves the disc stopped after it; on a disc with menus give it `"end_action": "menu:<id>"` to show the menu next (the check warns, and the app says so when *Play first when the disc starts* is chosen) | first menu, else first title |
-| `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
+| `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | the menu the disc starts with |
 | `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width, highlight_style}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 s or more; at most 1800 s on a DVD) is the loop of a still menu with no music or video; the app's menu editor shows it too; `font_size` is 2 to 576 (under 12 is hard to read on a TV); `highlight_width` (1 to 576 px) is how thick the highlight's frames and underlines are; `highlight_style` (`underline`, `shape` or `frame`) is the highlight of a button that chooses none (a picture button never gets an underline: it gets a frame) | none (the built-in colours, 32, 5 s, 3 px, underline for text and frame for a picture) |
 | `output_folder` | where the app's Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project or a full path (the command line writes where `-o` says). A folder in the project is not listed as its media and *Save as* does not copy it | `output` |
 | `burn_speed` | how fast the app burns a disc: `"max"` or a whole number from 1 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`; a writer goes no faster than it can, so there is no highest: §315). A lower speed is often more reliable on cheap blanks | the writer chooses |
@@ -1210,12 +1320,13 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
 | `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s; the app's menu offers 1 to 8 Mbit/s (a long show, such as 3 hours on a DVD-5, needs about 3M or less) | `auto` |
-| `rom_files` | files / folders put next to VIDEO_TS (DVD-ROM content for computers) | none |
+| `rom_files` | files / folders put next to VIDEO_TS (DVD-ROM content for computers; *File > DVD-ROM content…* ticks them in a list, from any folder, and names one that is not there: §515) | none |
 | `bluray.target` | `BD25` \| `BD50`: the disc size when the project is built as a Blu-ray | `BD25` |
 | `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, the fields of an interlaced, 50p or 59.94p source kept; film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
 | `bluray.quality` | 1–51: the Blu-ray titles' quality (x264 CRF; lower is better and bigger; 0 is lossless, which the High profile of Blu-ray video does not take; under about 16 the titles grow a lot for little to see, over about 28 the picture shows blocks, and the app says so under the field: §315). The disc's size still caps the rate, so a long show may get less than it asks for; a fast build uses 24; menus keep 19 | `19` |
 | `bluray.end_black` | whole seconds from 0: black after each title that goes on to a menu or stops. A set-top player was seen to leave a show of 8 Mbit/s 17 s before its end, probably because it goes on when it has read the title to its end and drops what it has not shown yet; with the black there, it is the black that is dropped. It is nearly as much data as a Blu-ray lets pass, about 5 MB a second, once for all the titles alike. `0`: none (§488) | `8` |
-| `bluray.hardware_encoder` | `true`: the titles' picture is encoded by the Mac's hardware encoder (ffmpeg's `h264_videotoolbox`, when the ffmpeg in use has it: `ffmpeg -encoders`), which is faster. It has none of x264's Blu-ray settings, so oncemore asks it for High profile level 4.1, a key frame at least every second and at each chapter, no B-frames, an average of 3/4 of the peak rate with the peak as its limit (not `quality`), and reads each title back: one that is not Blu-ray video (profile, level, frame, key frames, rate) stops the build, and fewer than x264's 4 slices a picture is a warning. Only progressive pictures use it (1080p 23.976 film, 720p); a 1080i title, a copied picture and an ffmpeg without it use x264, with a warning. Menus always use x264 | `false` |
+| `bluray.fit` | `disc`: a long disc is used whole. The busiest scenes get up to 40 Mbit/s, and when the titles do not all fit they are encoded a second time, each to the same part of what it took (up to about twice the time). A disc that all fits on is made in one pass. `peak`: one pass, with one ceiling for every scene so that the disc cannot run over. The app writes `disc` in new Blu-ray projects. Not for AVCHD, 4K or a fast build (2.0, DECISIONS §501) | `peak` |
+| `bluray.hardware_encoder` | `true`: the titles' picture is encoded by the Mac's hardware encoder (ffmpeg's `h264_videotoolbox`, when the ffmpeg in use has it: `ffmpeg -encoders`; the Mac app's has it from 2.0 on), which is faster. It has none of x264's Blu-ray settings, so oncemore asks it for High profile level 4.1, a key frame at least every second and at each chapter, no B-frames, an average of 3/4 of the peak rate with the peak as its limit (not `quality`), and reads each title back: one that is not Blu-ray video (profile, level, frame, key frames, rate) stops the build, and fewer than x264's 4 slices a picture is a warning. Only progressive pictures use it (1080p 23.976 film, 720p); a 1080i title, a copied picture and an ffmpeg without it use x264, with a warning. Menus always use x264 | `false` |
 | `web.height` | `480` \| `720` \| `1080`: the web version's titles, in lines (the width follows the aspect). `1080` only from a source of 1080 lines or more; a smaller one gets 720 | `720` |
 | `web.quality` | 1–51: the web version's quality (x264 CRF; lower is better and bigger; as `bluray.quality`, §315); a fast build uses 26 | `21` |
 | `web.audio_bitrate` | 64k–320k: the web version's AAC sound | `160k` |
@@ -1241,7 +1352,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `audio.dither` | LPCM only: how sound is brought to fewer bits when it is (a deeper source, or sound oncemore changes: another rate or channels, a level, a fade between clips): `triangular` (TPDF), `triangular_hp` (triangular, high-passed), `shibata` (noise shaped away from where hearing is keenest) or `none` (rounded to the nearest step). It is never cut off: 1.6.11 dropped a 24-bit source's low 8 bits. A 16-bit stereo 48 kHz source left as it is has nothing to reduce and is written exactly, with the commands it had before | `triangular` |
 | `audio.passthrough` | copy 48 kHz AC-3 from the sources unchanged (channels must match); turning it on in the app clears `delay_ms`, `gain_db` and `loudness`, which copied sound cannot have | `false` |
 | `audio.delay_ms` | the sound moved against the picture, any whole number of ms (by the title's length or more the title has no sound, and the check says so: §316), for a recording whose sound is out of sync: positive plays it later, negative earlier. The picture, chapters and subtitles keep their times; DVD, Blu-ray, the web version and MP4. Not with copied sound (`passthrough`, DTS) | `0` |
-| `audio.loudness` | bring the sound to this loudness, -70 to -5 LUFS (what `loudnorm` takes; EBU R128; in the app the list, or any value in the field beside it: §316): ffmpeg's `loudnorm` measures the title first, then corrects it with what it measured (linearly when it can, true peak at most -1.5 dBTP), and a limiter keeps the peaks under -1 dBFS (see `gain_db`). -23 for a disc, -16 for the web. Not with copied sound | as recorded |
+| `audio.loudness` | bring the sound to this loudness, -70 to -5 LUFS (what `loudnorm` takes; EBU R128; in the app the list, or any value in the field beside it: §316): ffmpeg's `loudnorm` measures the title first, then corrects it with what it measured (linearly when it can, true peak at most -1.5 dBTP), and a limiter keeps the peaks under -1 dBFS (see `gain_db`). -23 for a disc, -16 for the web. Not with copied sound | as recorded In the app, *Measure how loud it is* says how loud the title is now, and *Timeline > Compare how loud the titles are…* lists them all and evens them out. |
 | `audio.gain_db` | raise (or lower) the sound, -144 to 144 dB (the range of 24-bit sound; past ±20 is rarely wanted: §316), after `loudness` when both are set. When oncemore raises the level (`loudness`, or a positive `gain_db`), a limiter at the end (ffmpeg's `alimiter`, its delay taken back, so the sound stays in step) holds the peaks at -2 dBFS (-2.5 for the AAC of the web version and MP4), so what is decoded stays under -1 dBFS; a lower level alone is encoded as before. A gain over 1.5 dB after `loudness` would take the peaks past full scale: the check says the limiter will hold them (raise `loudness` instead for a louder title without that). A sound setting on a title with no sound is warned about. Not with copied sound | `0` |
 | `video_bitrate` | this title's own video bitrate (1–8 Mbit/s; the app offers 1 to 8); the other titles share the rest | shared |
 | `web_quality` | 1–51: this title's own quality in the web version and an MP4 (x264 CRF); the app's *Transcode settings* has it | `disc.web.quality` |
@@ -1249,8 +1360,11 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `picture` | a still shown for the whole title when its `source` is a sound file (music); without it the screen is black | none |
 | `fit` | `fit` \| `fill`: a picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). `fit` shows all of it with bars around; `fill` scales it up to fill the frame and crops the edges. DVD, Blu-ray, the web version and the menu thumbnails of the title; still pictures among its `clips` follow it unless they have their own `fit`. Not for a slideshow (it has its own) | `fit` |
 | `background_color` | `#RRGGBB`: the colour of the bars of `fit` | black |
-| `tone_map` | a phone's HDR recording (HLG or PQ, BT.2020) is tone-mapped to SDR BT.709 for the DVD, the Blu-ray, the web version and the thumbnails, so it does not look washed out (ffmpeg's `zscale`, from zimg; an ffmpeg without it only converts the colours, with a warning). `false`: converted as any other picture. Other video is not touched | `true` |
-| `transcode` | `false`: the source already is DVD video (MPEG-2 at the disc's frame size and rate or NTSC 23.976 film, the disc's aspect, at most 9.8 Mbit/s) and its picture goes on the disc as it is; the sound is still made to the title's settings, chapters start at key frames of the source (GOP starts), not exactly at their times. On a Blu-ray the same setting copies an H.264 picture that already is Blu-ray video (High or Main profile up to level 4.1, 4:2:0, 1920x1080 square pixels or 1440x1080 with 4:3 pixels as AVCHD cameras record, 23.976 progressive or 25 / 29.97 as 1080i: coded for fields, or whole frames, whose headers then say 1080i while the picture's data stays as it is; on a `720` disc 1280x720 at 50 / 59.94, a key frame at least every second, at most 40 Mbit/s); any other picture is encoded with a warning saying why | `true` |
+| `adjust`, `rotate`, `flip` | the title's own picture (2.0): `adjust` `{crop: {x, y, w, h}, brightness, contrast, saturation, warmth, tint}` (`crop` in fractions of the recording's picture; `warmth` and `tint` -1 to 1), `rotate` 90 \| 180 \| 270, `flip` `horizontal` \| `vertical` \| `both` \| `none`. A clip of `clips` can have its own over the title's | none |
+| `angle_looks[]` | an angle's own picture (2.0): `{adjust, rotate, flip}` for each of `angles`, the first being angle 2's; what one leaves out is the title's | none |
+| `overlays[]` | text and pictures over the title (2.0), the last in front: `{text or file, x, y, start, end, fade_in, fade_out, opacity, rotate, flip, hidden}` with the keys of a menu's text (`size`, `color`, `font`, `outline`, …) or, for a picture, `w`, `h`, `adjust`. Places are on the menus' grid (720 × 480 or 576), times the title's. The title is encoded for it | none |
+| `tone_map` | a phone's HDR recording (HLG or PQ, BT.2020) is tone-mapped to SDR BT.709 for the DVD, the Blu-ray, the web version and the thumbnails, so it does not look washed out (ffmpeg's `zscale`, from zimg, which the Mac app's ffmpeg has from 2.0 on; an ffmpeg without it only converts the colours, with a warning). `false`: converted as any other picture. Other video is not touched | `true` |
+| `transcode` | `false`: the source already is DVD video (MPEG-2 at the disc's frame size and rate or NTSC 23.976 film, the disc's aspect, at most 9.8 Mbit/s) and its picture goes on the disc as it is; the sound is still made to the title's settings, chapters start at key frames of the source (GOP starts), not exactly at their times. On a Blu-ray the same setting copies an H.264 picture that already is Blu-ray video (High or Main profile up to level 4.1, 4:2:0, 1920x1080 square pixels or 1440x1080 with 4:3 pixels as AVCHD cameras record, 23.976 progressive or 25 / 29.97 as 1080i: coded for fields, or whole frames, whose headers then say 1080i while the picture's data stays as it is; on a `720` disc 1280x720 at 50 / 59.94, a key frame at least every second, at most 40 Mbit/s); any other picture is encoded with a warning saying why. `"auto"` (2.0, DECISIONS §502): the picture goes on as it is when that loses nothing (the file is right for the disc, no setting of the title changes the picture, and there is room), and is encoded otherwise; the app writes it for new titles and says which it is | `true` |
 | `audio.channels` | `2` (stereo, sources are down-mixed) \| `6` (5.1; with DTS, 5.1 or more). Left out, a surround source is warned about as it is mixed to stereo (§363) | `2` |
 | `end_action` | `menu:<id>` \| `title:<id>` \| `chapter:<title id>:<n>` \| `playlist:<id>` \| `playall` \| `lastmenu` (back to the menu shown last) \| `stop` | first-play menu, else `stop` |
 | `remote_menu` | menu the remote's Menu key opens during this title | first menu |
@@ -1331,7 +1445,7 @@ heading between the margins, each label under the middle of its picture),
 `"  ({p}/{pages})"`) and `thumbnail_mask` (`rectangle`, `rounded` or
 `ellipse`, as a button's `thumbnail.mask`). In the app, the title's
 Properties > Chapter menu has every one of these, the thumbnail offset and
-the menu's length too.
+the menu's length too; the colour of the words (`text_color`) is under the background colour (§513).
 
 `pages` gives one page something of its own, over the settings above: a list
 in the pages' order, `null` for a page with nothing of its own, else an object
@@ -1507,6 +1621,32 @@ label (then optional), drawn with its top-left at `x`/`y`; `width` on the
 aspect), and `highlight`: `frame` (default, a frame around it), `shape` (its
 opaque pixels in the highlight colour) or `drawn` (a drawn shape, above).
 
+### Menus from your footage
+
+(2.0, the Rust engine.) `oncemore design make` makes the disc's menus from one
+of twelve designs, with pictures taken from its videos and the names of its
+titles; `--design ID` names one, `--occasion recital` takes the best of those
+made for it, `--heading` and `--sub` are the words. In the app: **Menu > Make
+menus from a design…**, which shows all twelve filled in.
+`oncemore design change --design ID` gives menus another design and keeps
+their words, buttons and links; `oncemore design list` names them. What is
+made are ordinary menus: every element can be moved, changed or deleted.
+The pictures become files in `media/stills/`, the fonts in `media/fonts/`.
+Black, blurred and one-coloured scenes are passed over; whose face it is, or
+that somebody has just blinked, the search cannot know, so look at the
+pictures and choose the scene yourself where it matters. The large view in
+the app is the picture the disc will have. The bar over a menu puts pictures
+from your videos into one that came from a template, and gives a Blu-ray menu
+that opens over the film its background where its words are dark.
+
+In a menu, a shape can fade out to one side (`"fade": {"to": "right", "hold":
+0.3}`), a picture can have its edges faded and be blurred (`"adjust":
+{"fade": {"left": 0.3}, "blur": 6}`, also in `background_adjust`), and a
+generated chapter menu has `font` and `heading_font`.
+
+The fonts of the designs are under the SIL Open Font License 1.1; sources,
+licences and checksums are in `oncemore/fonts/`.
+
 ### Menus from Photoshop
 
 Design a menu as a layered `.psd` / `.psb` (RGB, 8 or 16 bits) and bring it in
@@ -1557,7 +1697,9 @@ end of its last chapter. Title, chapter and play-all buttons leave playlist mode
 `order` plays them shuffled (each once, in a random order) or at random (as many
 items as the playlist has, each picked at random, so one can come again) on a
 Blu-ray and in the web version; a DVD plays them as listed. In a project with
-no title (a file written by hand), the app's *+ Item* is greyed out.
+no title (a file written by hand), the app's *+ Item* is greyed out. In the app a title or a chapter is
+also dragged onto the playlist: onto an item (it goes before it), onto the empty place below, or onto the
+playlist's row in the Project panel (§513).
 
 ### Navigation scripts
 
@@ -1634,7 +1776,8 @@ somewhere else stays there, kept in the project:
 `[x, y]` in pixels from the chart's top left, by box: `fp` (the disc),
 `title_key`, `playall`, `stop`, `lastmenu`, `menu:<id>`, `title:<id>`,
 `playlist:<id>`. A box not named is placed as before, and a project without
-the key looks exactly as before. Renaming an item keeps its place (a
+the key looks exactly as before. With *Show each page of a menu*, a page after the
+first is `menu:<id>~<n>` (`menu:second~2`; §513). Renaming an item keeps its place (a
 title's chapter menus named after it too); **Reset layout** takes the key
 away. Nothing on the disc depends on it.
 
@@ -1759,6 +1902,42 @@ has the recording's one sound track: `in` / `out` cannot go with
 `audio_tracks`, `angles`, `audio.passthrough` (or DTS), `picture` or
 `transcode: false` (`trim_not_with`). A title without them is as before.
 
+### Music, a voice and fades over a title
+
+(2.0; the Mac app's engine)
+
+```jsonc
+"titles": [{
+  "id": "show", "source": "media/recital.mp4",
+  "audio": {
+    "music": [{ "file": "media/song.mp3", "start": 0, "volume_db": -12, "duck_db": 12, "repeat": true, "fade_out": 3 }],
+    "voice": [{ "file": "media/voice-1.flac", "start": "00:00:12", "duck_db": 9 }],
+    "speech": [[14.2, 31], [40, 52.5, 20]],  // where the music steps back; absent: found by itself
+    "own_db": -3,                             // the title's own sound; null: not heard
+    "denoise_db": 12                          // less hiss and hum
+  },
+  "fade": { "in": 1.5, "out": 3 }             // to black and to silence
+}]
+```
+
+| Field | Meaning | Default |
+|---|---|---|
+| `audio.music[]` | songs under the title: `{file, stream, start, end, from, to, volume_db, duck_db, repeat, fade_in, fade_out}`. `start` and `end` are times of the title, `from` and `to` times of the song. `duck_db`: how far it steps back where somebody speaks and under every voice (0: not at all) | none |
+| `audio.voice[]` | voices over the title: `{file, stream, start, from, to, volume_db, duck_db, denoise_db}`. `duck_db`: how far the title's own sound goes down under it; `denoise_db`: less noise in the voice | none |
+| `audio.speech` | pairs of times where somebody speaks; a third number is how far the music goes down in that one place. Left out, the places are found in the title's own sound; `[]` is nobody | found |
+| `audio.own_db` | volume of the title's own sound; `null` for none of it | `0` |
+| `audio.denoise_db` | less steady noise, by at most so many dB (0 to 97; 6 a little, 12 normal, 20 strong) | off |
+| `audio.mix_tracks` | the sound tracks that get the music and the voices, from 1 | all |
+| `fade` | `{in, out, what}`: seconds at the title's start and end; `what` `both`, `picture` or `sound` | none |
+| `clips[].own_db`, `clips[].denoise_db` | the same for one joined clip | the title's |
+
+`start` and `end`, like a title's chapters, are times of the recording when the title has `in` and `out`.
+The volume moves down in a quarter of a second before the first word and comes back in 0.8 seconds after the
+last. `loudness` and `gain_db` work on the whole mix. A title whose sound is copied (`passthrough`, DTS) can have
+none of it; on a DVD a picture used as it is (`"transcode": false`) cannot fade, on a Blu-ray it is encoded for it.
+A title without these fields is made as before, to the byte. When only the sound of a title changed since the last
+build, its picture is used again and not encoded anew (not on a Blu-ray with `bluray.fit` `disc`).
+
 ### Audio tracks and subtitles
 
 ```jsonc
@@ -1789,7 +1968,8 @@ has the recording's one sound track: `in` / `out` cannot go with
   `"01;00;00;00"`) is taken off every subtitle's time, for a file timed
   against a source's own timecode. Each cue is drawn with the menu font, or
   `disc.subtitle_style.font` (white with an outline, see `disc.subtitle_style`), reduced to a 4-colour DVD subpicture and
-  muxed into the title by vtskit; overlapping cues are shortened. A cue too
+  muxed into the title by vtskit; overlapping cues are shortened, and cues
+  that start together (within 0.04 s) are one image with the lines of both. A cue too
   large for vtskit to put on the disc stops the build with the cue's time
   (`subtitle_too_big`) instead of failing inside it. The cues are drawn many
   to an ffmpeg run with the same pixels as one run a cue (DECISIONS §388).
@@ -1893,8 +2073,8 @@ metadata file and its mirror):
   pictures, thumbnails, chapter menus, PSD artwork), with its buttons as a
   Blu-ray interactive menu: the same highlights in full colour, the same
   routing, links to titles, chapters, playlists, Play All and other menus,
-  stream changes, Resume, end-action overrides and the remote's Top Menu
-  key. A title's Menu-key menu (`remote_menu`) is its pop-up menu: the
+  stream changes, Resume (in a pop-up menu only), end-action overrides and the remote's Top Menu
+  key. A title's Menu-key menu (`remote_menu`, *Over the picture (pop-up menu)* in the app) is its pop-up menu: the
   remote's Pop-up key shows its buttons over the playing picture. Still
   menus hold their picture; menus with motion or music repeat
   (from the loop point); with a loop count a menu plays that many times
@@ -1920,6 +2100,46 @@ through the title end actions, and menus driven with the remote's keys
 (which button lights up in which colour, where each key goes); images are
 also read file by file with libudfread.
 
+### 4K Blu-ray (experimental)
+
+2.0, in the app: Build, Format: 4K Blu-ray (experimental); on the command line
+`oncemore iso <project> --format uhd -o film.iso` (or `build --format uhd -o out/`
+for the `BDMV` folder). `"format": "uhd"` in `disc` makes it the project's own.
+It is HEVC Main 10 at 3840x2160 with the index, playlists and clip files of
+version 0300, and menus, pop-up menus, subtitles and sound as on a Blu-ray.
+
+**Not every 4K player reads a home-made 4K disc.** Some do, some refuse it, no
+maker promises it, and nobody here has seen one play under a TV: libbluray, VLC
+and mpv open it. It needs an Ultra HD Blu-ray player. Try one disc first:
+`oncemore testdisc <folder> --format uhd` makes the player test disc for it.
+People report 25 and 50 GB discs to do better than 100 GB ones.
+
+`disc.uhd` holds its settings; the DVD and the Blu-ray of the same project do
+not change by them:
+
+| Key | |
+|---|---|
+| `target` | `BD25` (default), `BD50` or `BD100` (BD-R XL) |
+| `dynamic_range` | `auto` (default): a title with HDR video is HDR10, any other ordinary (SDR), and so are the menus; `hdr10` or `sdr`: everything. `titles[].dynamic_range` and `menus[].dynamic_range` (`hdr10`, `sdr`) are one's own answer |
+| `quality` | x265's CRF, 1 to 51, 18 by default; at most 50 Mbit/s, and less where the disc's size asks for it |
+| `hardware_encoder` | `true`: the Mac's own HEVC encoder for ordinary titles, much faster; what it makes is read back and refused if it does not keep to the disc's rules. Not tried on a Mac yet |
+| `end_black` | seconds of black after a title that goes on to a menu or stops (8) |
+| `aacs_folder` | `true`: an empty `AACS` folder beside `BDMV`, which one player was reported to want. It protects nothing |
+
+* The rates are 23.976, 25, 50 and 59.94. 30p goes on at 59.94 with each picture
+  shown twice, and each field of interlaced video becomes a picture of its own.
+* Ten bits are kept from a ten-bit source, with a look, text and pictures over
+  it. HLG becomes HDR10; Dolby Vision's and HDR10+'s own data are left out.
+  Ordinary video in an HDR10 title keeps its look (white at 203 nits).
+* `transcode: false` puts HEVC on the disc as it is when it fits (Main 10,
+  3840x2160, level 5.1 at most, a key frame every second); the check says why not.
+  `"auto"` never does on a 4K disc: a player may refuse a video that was not made
+  for one, so putting it on unchanged is your own choice.
+* x265 at this size takes many hours for a long film. Build in the app says how
+  long the titles still to be encoded will take, by the speed of the last 4K
+  title made on this computer (so not before the first).
+* The case insert is a Blu-ray's: 4K cases are as big, only black.
+
 ### AVCHD: an SD card or a USB stick
 
 `oncemore build <project> -o card/ --format avchd` writes the Blu-ray for a
@@ -1929,8 +2149,19 @@ with 8.3 names (`INDEX.BDM`, `MOVIEOBJ.BDM`, `PLAYLIST/00001.MPL`,
 `PRIVATE` to the root of an SD card or a USB stick; many televisions and
 Blu-ray players play it. `validate --format avchd` checks the project for it.
 For a player that reads a Blu-ray folder from a USB stick instead, copy the
-`BDMV` folder of `--format bluray`.
+`BDMV` folder of `--format bluray`. In 2.0 the app makes it too: Build,
+Format: AVCHD.
 
+* 2.0: `"avchd": {"video": "progressive"}` in `disc` gives 1080 at 59.94 (PAL:
+  50) full pictures a second, as AVCHD 2.0 ("AVCHD Progressive") has it:
+  H.264 at level 4.2, at most 28 Mbit/s with its sound. **Experimental**: only a
+  player made for AVCHD 2.0 shows it, and nobody here has tried one. It is given
+  to titles of 50p, 60p or fields (each field its own picture); film and
+  25/29.97p titles and the menus stay as they are. `titles[].avchd_video`
+  (`usual` or `progressive`) is one title's own answer.
+* 2.0: `oncemore iso <project> --format avchd -o card.iso` puts the same titles
+  in an image for a Blu-ray disc, with a Blu-ray's own file names and
+  `BDMV` at the top (`bluray.target` is its size).
 * The picture is capped so that picture and sound stay under AVCHD's
   24 Mbit/s on memory media (21.6 Mbit/s less the loudest title's sound);
   there is no disc size, so nothing has to fit.
@@ -1991,7 +2222,7 @@ titles and their order.
 project's `exports/`, at their real sizes, for printing with the system at
 actual size (100 %, not fit to page): `<name>-jacket-dvd.pdf`, the insert of
 a DVD case (273 x 183 mm: back 129.5, spine 14, front 129.5; a Blu-ray
-case's 269 x 148 mm, spine 12, with `--case bluray` or a Blu-ray project),
+case's 269 x 148 mm, spine 12, with `--case bluray` or a Blu-ray or 4K project),
 and `<name>-label.pdf`, the disc (120 mm, printed to the edge and from the
 22 mm hub, with the edge and the 15 mm hole drawn to cut along). The front
 and the disc show the first menu's picture (or a frame of its video, or its
@@ -2016,6 +2247,19 @@ false`) is used without encoding again and its AC-3 sound copied
 sound; another (another standard, say) is encoded, and the command says
 why. Not taken: the disc's menus, its subtitles (subpictures) and other
 angles than the first (DECISIONS §240).
+
+2.0 takes more (DECISIONS §497). A **Blu-ray** (its folder or an .iso) is
+read too, and in a Blu-ray project its titles are used without encoding:
+picture, sound and subtitles go on as they are, and a title that cannot is
+encoded with the reason said. **Picture subtitles** come with the titles of
+both; each picture can be moved in time or taken out, and on a disc of
+another size they are drawn again. With `--menus` (the tick **Bring the
+menus too**) the **menus** come as well: their picture or film, and buttons
+that do what they did. The words stay part of the picture, and of a menu
+with pages the first is taken; pop-up menus and BD-J menus are not. A
+finished folder can be made into an image (`oncemore disc-image`) or
+burned (`oncemore burn`, **File > Burn a finished disc**) as it is, after
+its image was tried. A copy-protected disc is refused.
 
 ## How it works
 
@@ -2103,8 +2347,9 @@ By hand:
   makes a disc that uses every feature a player has to get right: the menus
   and the remote's Menu and Title keys, chapters and a chapter menu, two
   sound tracks and two subtitle tracks, a 4:3 title, 5.1 sound that names
-  each speaker as it sounds, a motion menu with a loop point, and buttons
-  over a title (DVD) or a pop-up menu (Blu-ray). Every title says on screen
+  each speaker as it sounds, a motion menu with a loop point, buttons
+  over a title (DVD) or a pop-up menu (Blu-ray), and a title with its black
+  frame cut off, small letters and a logo that fades over it. Every title says on screen
   what you should see and hear. `TEST-CHECKLIST.md` beside the project lists
   what to press and what should happen (English and Japanese); build the
   image (`oncemore iso player-test -o player-test.iso`), burn it, follow the
@@ -2125,7 +2370,7 @@ By hand:
   and nothing when it is the only one (§477). A burn that fails after a
   build has **Burn this image again…** beside its error: nothing is built
   again.
-* **Many copies** — build the image once, then **File > Burn disc image…**
+* **Many copies** — build the image once, then **File > Burn a finished disc…**
   in the app burns it again and again: choose the `.iso` (the chooser opens
   on `output/`, and shows its size and whether it is a DVD or a Blu-ray),
   burn, then **Burn another copy** after each disc. Nothing is built again.
@@ -2169,6 +2414,17 @@ By hand:
   while a burn runs shows the dialog with the writers burning, each one's
   count of copies and the copies still to come by themselves; an image it cannot read then is
   shown without a size, not as 0 B.
+* **The disc is tried before it is burned** — after a build, and before an image is burned, oncemore plays the
+  finished disc on paper: it reads the image itself (not what it meant to write), presses every button of every menu,
+  every chapter and the remote's keys, reads each title to its end, opens the first, the last and each chapter's
+  picture, and holds what came against the project. **A fault stops the burn**: nothing is burned, the image is kept,
+  and **Burn it anyway…** goes on. The result says how much was pressed, and **See what was tried** opens the report: the
+  menus as they are on the disc with what each button leads to, the titles, and what was *not* looked at. How it
+  sounds and how your own player behaves is always in that last list. `oncemore try disc.iso [--project DIR] [--every-picture]
+  [--save report.html]` does the same (exit code 5 when a fault was found), `burn` tries first (`--no-try`,
+  `--burn-anyway`), `build` and `iso` with `--try`. **File > Try a disc…** takes an image, a folder or a disc in the
+  drive, and **Try the burned disc…** compares a burned disc with its image. The tick *Try the disc before it is
+  burned* (Build) switches it off. Web and MP4 are not tried. (2.0)
 * **Start at** — `--at 22:30` on `burn`, `iso` and `build` (Build's and the
   burn dialog's *Start at*) waits until that time of day (tomorrow when it
   has gone by) before it starts. In the app the waiting job is the one job
@@ -2184,15 +2440,19 @@ By hand:
   its place). A burn stopped half way says the disc may be unusable. The app
   shows the time gone by and, once the encoding has got 5 % or 20 seconds
   in, *about N min left*, from the encoding's progress (each title weighted
-  by its length), smoothed so it does not jump. A burn's progress is read
-  from the writer's output when it gives a percentage; otherwise the app
+  by its length), smoothed so it does not jump. It ends with the encoding: the image and the
+  burn after it are not in it, and a burn says how long one takes (§534). A burn's progress is read
+  from the writer's output when it gives a percentage (hdiutil is asked for one); otherwise the app
   shows *Burning…* with the time gone by. Under the bar the app shows what
   else the writer says (growisofs: the speed, the bytes written, and how
   full its buffer and the drive's buffer are) and the average rate since
   the burn started, which oncemore works out; hdiutil says none of these. Before a build or a transcode
   encodes anything, the free space is checked against the bit budget (the
   titles not in the cache yet, the folder and the image): too little stops
-  it with both numbers, less than 10 % to spare is a warning. Importing a
+  it with both numbers, less than 10 % to spare is a warning. A title is
+  counted once, though it is in the cache and in the disc's folder (a hard
+  link; twice when those are on two disks), a title that is in the cache
+  already not again, one used as it is at the size of its picture, and what is left is asked again after each title (§499). Importing a
   file into `media/` checks its size the same way. A build that fails
   removes its work folder (an image's `.NAME.oncemore-build/` and
   `.NAME.part.iso`) unless `--keep-work`; the log the error names is moved
@@ -2253,8 +2513,9 @@ By hand:
 
 Encoded titles and menus are kept in `<project>/.oncemore-cache/encode`, keyed
 by their sources (path, size, modification time), settings, bitrate, the ffmpeg
-version and oncemore's own encoding code. A rebuild after a menu tweak only
-renders that menu. Use `--no-cache` (or *Encode everything again* in the app)
+version and a number that goes up only when oncemore encodes in another way: an
+update of oncemore alone encodes nothing again, and what 1.6.33 to 1.6.35
+encoded is used too. A rebuild after a menu tweak only renders that menu. Use `--no-cache` (or *Encode everything again* in the app)
 to encode everything again (the cache is refreshed with the new encodes), and
 `oncemore clean <project>` to delete the cache and reclaim the space (it is
 all made again by the next build).
@@ -2262,7 +2523,7 @@ all made again by the next build).
 The encode cache holds at most **50 GB per project** (10^9 bytes; set it
 in Preferences > Media cache, with `oncemore cache --limit GB`, or
 `ONCEMORE_CACHE_LIMIT=GB`; 1 GB or more, with no highest (§316); 0 keeps everything; a value that is not a limit,
-such as `abc` or `0.5`, is not used, and `oncemore cache` says so). When a build or a transcode
+such as `abc` or `0.5`, is not used, and `oncemore cache` says so, as Preferences does under the field). When a build or a transcode
 ends and no other job is using the cache, the encoded titles and menus used
 longest ago are removed until it is under the limit. What that job used
 always stays, so one disc bigger than the limit is not encoded again from
@@ -2338,10 +2599,16 @@ own folder in it, named after the project folder.
   of the player's graphics memory. 4:3 titles and menus are
   pillarboxed in the 16:9 HD frame. Burning a BD uses the same tools as a DVD; growisofs
   documents BD media, `hdiutil burn` with a BD writer has not been tried.
-* Every output is SDR: no UHD Blu-ray (2160p, HEVC) and no HDR10, HLG or
-  Dolby Vision on any disc or in the web version. An HDR recording is
-  tone-mapped to SDR (`tone_map`). The policy is in
-  [docs/ROADMAP.md](docs/ROADMAP.md) under *Not planned* (§238).
+* An HD recording that does not say which colours it has (many screen recordings
+  and exports) is taken for BT.709, as players do: on every disc, in menus, in the
+  web version and in the app. There is nothing to set. Up to 1.6 it was taken for
+  SD's BT.601, so reds and greens were a little off; such a disc built again
+  has other, right, colours (§500).
+* Every output is SDR but the 4K Blu-ray (2.0, experimental), which can be
+  HDR10; HLG, HDR10+ and Dolby Vision are written nowhere. On a DVD, a Blu-ray,
+  AVCHD and in the web version an HDR recording is tone-mapped to SDR
+  (`tone_map`). The policy is in
+  [docs/ROADMAP.md](docs/ROADMAP.md) under *Not planned* (§238, §504).
 * On a Blu-ray, changing angle has a short break; on a DVD it has none.
   A seamless Blu-ray angle change needs the angles cut into interleaved
   units laid on the disc in turn, and the public descriptions of the
@@ -2420,6 +2687,24 @@ release of each library oncemore carries and opens a draft pull request that
 takes it, with CI run on it; merging it is still a person's call
 (`python tools/vendor.py --outdated` shows the same list).
 
+### What the app starts and reads (for contributors)
+
+`tools/count_work.py` makes a disc of 10 menus and 30 titles, opens it in the
+app with stand-ins for ffmpeg, ffprobe and the other programs that count and
+pass on, and prints for each action (opening it, the check after an edit, a
+menu's preview, each view, the Monitor, a build made twice) the programs
+started, how many of them asked again about something that had not changed, the
+bytes read, the processor time, the most memory and the page's requests (§505):
+
+```sh
+python tools/count_work.py --engine rust/target/debug/oncemore-core            # the table
+python tools/count_work.py --engine ENGINE --detail --no-build --menus 3 --titles 5   # what was done again, by name
+```
+
+The Rust engine keeps what a program answered about a file, and the pictures
+drawn from it, until the file changes; `tests/test_2_speed.py` fails when a
+program is started again for something that did not.
+
 ### Reference outputs and timings (for contributors)
 
 `tools/golden.py` builds a fixed set of discs and compares what they are
@@ -2465,8 +2750,8 @@ Measurements are in `docs/measurements/`.
 
 ### The Rust port (for contributors)
 
-A Rust port of the core is in progress under `rust/`; it is not used yet.
-The Python package is the one that runs and ships. So far the port has:
+The Mac app runs on the Rust engine under `rust/` since 2.0; the package that
+`pip` installs runs on Python, which the Rust engine is compared with. It has:
 the project schema check (`schemalite`), navigation scripts (`navscript`),
 button navigation, the remote keys a title forbids, menu text wrapping,
 the error records, the time, frame, action and chapter-menu layout
@@ -2546,18 +2831,26 @@ cache, a disk's free space), both are given the same recorded answers or
 the same real files. The crate uses the standard library only and is not
 published.
 
-`oncemore-core gui <folder> [--no-browser] [--port N]` is the GUI server's
+`oncemore-core gui <folder> [--no-browser] [--port N] [--lifeline]` is the GUI server's
 frame in Rust (DECISIONS §416): the same address line, token, Host check,
 headers, static files, error answers and job registry as `oncemore gui`,
 with every one of its handlers (DECISIONS §437). `tests/rust_gui_parity.py`
 starts both servers on the same project and compares every answer byte for
-byte.
+byte. With `--lifeline`, which the Mac app gives it, the server ends when its
+standard input does (DECISIONS §498).
 
 `oncemore-core cli mcp [--root DIR]` is the MCP server in Rust (DECISIONS
 §422): the same JSON-RPC on stdio, the same tool list and schemas, and the
 same answers from every tool, builds included (DECISIONS §437).
 `tests/rust_mcp_parity.py` feeds both servers the same sessions and compares
 every line they write.
+
+The core asks the disk for its free space before it writes, as Python does (DECISIONS §439).
+The tests that drive the app's page run on the Rust engine too: `python tools/test_part.py --engine
+rust/target/release/oncemore-core`, and in CI the job `ubuntu-app-rust` (§440). A request that fails
+inside the server is answered with an error (code `internal`), and the app goes on.
+With `--webkit` they run in WebKit, which the Mac app shows its page in, instead of Chromium
+(§506); CI's job `macos-app-rust` does so on a Mac, with the engine the app has.
 
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests
@@ -2568,6 +2861,11 @@ python rust/tools/bench.py --lpcm 60            # lpcmfix on 60-minute streams
 python rust/tools/bench.py --pulldown 20        # pulldown on 20-minute streams
 python rust/tools/record_projects.py --each     # record the projects the tests build
 ```
+
+## Contributors
+
+* [**Nick Tsutomu**](https://x.com/tsuttonton): burns real discs with oncemore, plays them on a television, and reports what is wrong or hard to
+  find. Much of what was repaired and made easier from 1.6.27 to 2.0 comes from these reports.
 
 ## Support oncemore
 

@@ -64,3 +64,13 @@ def read_rgba_png(path):
         out += [tuple(line[i:i + bpp]) + ((255,) if bpp == 3 else ()) for i in range(0, stride, bpp)]
         prev = line
     return w, h, out
+
+
+def small_image(path, sectors=20):
+    """A file that says it is a disc image and is whole: the least a burn takes (DECISIONS §517)."""
+    data = bytearray(2048 * sectors)
+    data[2048 * 16:2048 * 16 + 6] = b"\x01CD001"
+    data[2048 * 16 + 80:2048 * 16 + 84] = sectors.to_bytes(4, "little")
+    with open(path, "wb") as f:
+        f.write(data)
+    return path

@@ -25,7 +25,7 @@ from oncemore.cli import main as cli
 from oncemore.errors import OncemoreError, ToolFailedError
 from oncemore.project import PROJECT_FILENAME
 
-from .helpers import have, json_lines, run_cli
+from .helpers import have, json_lines, run_cli, small_image
 from .test_gui import GuiServer
 from .test_project_templates import Base as TemplateBase, recital, write
 
@@ -187,6 +187,7 @@ class TestFailedBuildTidies(Temp):
         self.project.disc.target = "DVD5"
         self.project.disc.bluray_target = "BD25"
         self.project.base_dir = self.tmp
+        self.project.path, self.project.files, self.project.disc.rom_files = os.path.join(self.tmp, "p.json"), [], []
         for p in (mock.patch.object(tools, "require"),):
             p.start()
             self.addCleanup(p.stop)
@@ -404,8 +405,10 @@ class TestCauses(unittest.TestCase):
     def test_os_errors(self):
         e = tools.os_failure(OSError(errno.ENOSPC, "No space left on device", "/o/x.VOB"))
         self.assertEqual(e.code, "disk_full")
-        e = tools.os_failure(FileNotFoundError(errno.ENOENT, "No such file", "/m/a.png"))
-        self.assertEqual((e.code, e.params["path"]), ("file_missing", "/m/a.png"))
+        e = tools.os_failure(FileNotFoundError(errno.ENOENT, "No such file", "/a.png"))
+        self.assertEqual((e.code, e.params["path"]), ("file_missing", "/a.png"))
+        e = tools.os_failure(FileNotFoundError(errno.ENOENT, "No such file", "/no-such-folder/a.png"))
+        self.assertEqual((e.code, e.params["path"]), ("folder_missing", "/no-such-folder"))
         self.assertIsNone(tools.os_failure(OSError(errno.EIO, "I/O error")))
 
     def test_library_and_burn_codes(self):
@@ -417,9 +420,7 @@ class TestCauses(unittest.TestCase):
                          ("library_failed", "udfkit"))
         d = tempfile.mkdtemp(prefix="oncemore-167-burn-")
         self.addCleanup(shutil.rmtree, d, True)
-        iso = os.path.join(d, "x.iso")
-        with open(iso, "wb") as f:
-            f.write(b"\0" * 2048 * 20)
+        iso = small_image(os.path.join(d, "x.iso"))
         fail = tools.failed("burning the disc", "failed (exit 1)", "The device is busy")
         with mock.patch.object(burn, "command", return_value=["burner"]), \
                 mock.patch.object(burn, "check_size"), \

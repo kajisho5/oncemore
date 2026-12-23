@@ -487,6 +487,10 @@ def run_build(name, work):
     if fx["fast"]:
         args.append("--fast")
     _oncemore(args, env, log)
+    # (an ISO's folder is kept in a folder of its own in there; §517)
+    own = os.path.join(build, ".disc.oncemore-build")
+    if os.path.isdir(own):
+        build = own
     places = {build: "<BUILD>", project: "<PROJECT>", iso: "<ISO>", cache: "<CACHE>",
               config: "<CONFIG>", work: "<WORK>", tempfile.gettempdir(): "<TEMP>"}
     return collect(build, iso, read_commands(calls), places)

@@ -154,7 +154,7 @@ class TestGuideInTheApp(unittest.TestCase):
             page.click("#menubar > button:has-text('Help')")
             page.click(".popup button:has-text('What do you want to do?')")
             page.locator("#guide").wait_for()
-            ids = page.evaluate("GUIDE.map((g) => [g.id, g.go.at || null])")
+            ids = page.evaluate("GUIDE.filter((g) => !g.in2 || is2()).map((g) => [g.id, g.go.at || null])")
             self.assertEqual(page.locator("[data-guide]").count(), len(ids))
             for gid, at in ids:
                 self.guide(page)
@@ -287,11 +287,15 @@ class TestGuideInTheApp(unittest.TestCase):
             page.click("[data-chart=iso_one_go]")
             self.landed(page, "iso_one_go")
             self.assertFalse(page.evaluate("S.burnAuto"))
-            # AVCHD: the help, at its section
+            # AVCHD: the help, at its section; from 2.0 the Build panel makes it
             self.guide(page, "chart")
             page.click("[data-chart=avchd_go]")
             self.landed(page, "avchd_go")
-            self.assertTrue(page.is_visible("#help-avchd"))
+            if page.evaluate("is2()"):
+                self.assertEqual(page.input_value("#bformat"), "avchd")
+                self.assertTrue(page.is_visible("#bavchd-motion"))
+            else:
+                self.assertTrue(page.is_visible("#help-avchd"))
             # from the task list: the chart
             self.guide(page)
             page.click("[data-guide=write_out]")

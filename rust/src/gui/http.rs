@@ -416,10 +416,14 @@ impl Conn {
             self.header(&mut head, k, v);
         }
         self.end(&mut head);
-        if self.command != "HEAD" {
-            head.extend_from_slice(body);
+        // (a large body follows the headers and is not copied behind them: §505)
+        let first = if self.command == "HEAD" { 0 } else { body.len().min(1 << 16) };
+        head.extend_from_slice(&body[..first]);
+        self.write(&head)?;
+        if first > 0 && first < body.len() {
+            self.write(&body[first..])?;
         }
-        self.write(&head)
+        Ok(())
     }
 
     /// The headers alone (a body written after them in pieces)

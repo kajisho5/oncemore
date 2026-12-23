@@ -64,7 +64,7 @@
           "type": "object",
           "maxProperties": 1000,
           "propertyNames": {
-            "pattern": "^(fp|title_key|playall|stop|lastmenu|menu:[A-Za-z0-9_-]{1,113}|(title|playlist):[A-Za-z0-9_-]{1,100})$"
+            "pattern": "^(fp|title_key|playall|stop|lastmenu|menu:[A-Za-z0-9_-]{1,113}(~[1-9][0-9]?)?|(title|playlist):[A-Za-z0-9_-]{1,100})$"
           },
           "additionalProperties": {
             "type": "array",
@@ -313,12 +313,12 @@
           "description": "Subtitles off from the start instead of leaving it to the player's language setting (a subtitle track marked default still wins). Set once at first play."
         },
         "format": {
-          "enum": [
-            "dvd",
-            "bluray"
+          "anyOf": [
+            {"enum": ["dvd", "bluray"]},
+            {"enum": ["uhd"], "since": "2.0"}
           ],
           "default": "dvd",
-          "description": "The authoring mode: what the project is made for. A build, an image and Check project make this unless told otherwise (the app's Build panel, the command line's --format)."
+          "description": "The authoring mode: what the project is made for. A build, an image and Check project make this unless told otherwise (the app's Build panel, the command line's --format). uhd: a 4K Blu-ray (experimental)."
         },
         "bluray": {
           "type": "object",
@@ -355,7 +355,67 @@
           "minimum": 0,
           "default": 8,
           "description": "Seconds of black after each title that goes on to a menu or stops (0: none). Some players go on as soon as they have read the end of a title and cut what they have not shown yet, up to some twenty seconds of it; with the black there, it is the black that is cut. About 5 MB a second, once for all the titles alike (DECISIONS §488)."
+        },
+        "fit": {
+          "enum": ["disc", "peak"],
+          "default": "peak",
+          "since": "2.0",
+          "description": "What a disc too long for the full 40 Mbit/s throughout does. \"disc\": the titles are encoded at the quality asked for, the busiest scenes up to 40 Mbit/s; when they do not all fit, each is encoded a second time by what the first time showed, to what the disc has room for. \"peak\": one time, no scene at more than the disc's room divided by its length, which leaves much of the disc empty. The same for a disc that is short enough, and for a fast build, an AVCHD card and a 4K disc (DECISIONS §501)."
         }
+          }
+        },
+        "uhd": {
+          "type": "object",
+          "additionalProperties": false,
+          "since": "2.0",
+          "description": "Settings used when the project is built as a 4K Blu-ray (Ultra HD Blu-ray's layout: HEVC Main 10 at 3840x2160). Experimental: some players read such a disc, some do not.",
+          "properties": {
+            "target": {
+              "enum": ["BD25", "BD50", "BD100"],
+              "default": "BD25",
+              "description": "Disc size: 25 GB, 50 GB or 100 GB (BD-R XL; people report more trouble with it)."
+            },
+            "dynamic_range": {
+              "enum": ["auto", "hdr10", "sdr"],
+              "default": "auto",
+              "description": "auto: a title of HDR video is HDR10, any other ordinary (SDR), and menus are ordinary. hdr10 or sdr: everything."
+            },
+            "quality": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 51,
+              "default": 18,
+              "description": "The picture quality (x265 CRF, 1 to 51): lower is better and bigger; under about 14 much bigger for little to see, over about 26 visibly soft. The disc's size still caps the rate, and so does 50 Mbit/s; a fast build uses 24."
+            },
+            "hardware_encoder": {
+              "type": "boolean",
+              "default": false,
+              "description": "Encode with the Mac's own encoder (hevc_videotoolbox): much faster, at a set rate, ordinary (SDR) titles only. Each title it makes is read back and refused if it is not a 4K disc's video."
+            },
+            "end_black": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 8,
+              "description": "Seconds of black after each title that goes on to a menu or stops, as disc.bluray.end_black. About 6 MB a second."
+            },
+            "aacs_folder": {
+              "type": "boolean",
+              "default": false,
+              "description": "An empty AACS folder beside BDMV: one person's player wanted it. It protects nothing; try it only with a player that refuses the disc."
+            }
+          }
+        },
+        "avchd": {
+          "type": "object",
+          "additionalProperties": false,
+          "since": "2.0",
+          "description": "Settings used when the project is built as AVCHD (--format avchd): on a memory card or a USB stick, or in an image for a Blu-ray disc.",
+          "properties": {
+            "video": {
+              "enum": ["usual", "progressive"],
+              "default": "usual",
+              "description": "usual: as a Blu-ray's, for every AVCHD player. progressive (experimental): a source of 50 or 59.94 pictures or fields a second is stored as as many full 1920x1080 pictures (AVCHD 2.0, level 4.2, at most 28 Mbit/s with its sound); only a player made for AVCHD 2.0 shows it. Film and 25 / 29.97 stay usual."
+            }
           }
         },
         "web": {
@@ -388,6 +448,21 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "font": {
+          "type": ["string", "null"],
+          "since": "2.0",
+          "description": "Font file of the labels and buttons (default: the disc font; DECISIONS §494)."
+        },
+        "heading_font": {
+          "type": ["string", "null"],
+          "since": "2.0",
+          "description": "Font file of the heading (default: font; DECISIONS §494)."
+        },
+        "background_adjust": {
+          "$ref": "#/$defs/adjust",
+          "since": "2.0",
+          "description": "Crop, brightness, contrast, saturation, blur and faded edges of the menu's own background (DECISIONS §494)."
+        },
         "pages": {
           "type": "array",
           "maxItems": 999,
@@ -401,6 +476,21 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "font": {
+                    "type": ["string", "null"],
+                    "since": "2.0",
+                    "description": "This page's font."
+                  },
+                  "heading_font": {
+                    "type": ["string", "null"],
+                    "since": "2.0",
+                    "description": "The font of this page's heading."
+                  },
+                  "background_adjust": {
+                    "$ref": "#/$defs/adjust",
+                    "since": "2.0",
+                    "description": "The same for this page's background; one set for the menu is not for a page's own picture (DECISIONS §494)."
+                  },
                   "title": {
                     "type": "string",
                     "description": "This page's heading."
@@ -648,7 +738,12 @@
               "duration": {"$ref": "#/$defs/time", "description": "A still picture: how long it is shown, 0.5 s or more (default 5 s)."},
               "fit": {"enum": ["fit", "fill"], "description": "A still picture of another shape than the frame: fit shows all of it with bars around (in the title's background_color); fill fills the frame and crops what is outside. Default: the title's fit."},
               "transition": {"enum": ["cut", "fade"], "default": "cut", "description": "How this clip goes to the next: cut, or fade through black (picture and sound fade out at the end of this clip and in at the start of the next; no clip gets longer or shorter, so the chapters stay where they are). Nothing for the last clip."},
-              "transition_duration": {"type": "number", "minimum": 0.1, "default": 0.5, "description": "A fade: seconds in all, half fading out and half fading in; a clip too short for its fades shares its length between them (DECISIONS §317)."}
+              "transition_duration": {"type": "number", "minimum": 0.1, "default": 0.5, "description": "A fade: seconds in all, half fading out and half fading in; a clip too short for its fades shares its length between them (DECISIONS §317)."},
+              "adjust": {"$ref": "#/$defs/look", "since": "2.0", "description": "This clip's crop and colours; what is left out is the title's. A neutral value (brightness 0, contrast 1, a crop of all of it) switches the title's off."},
+              "rotate": {"type": "number", "minimum": -360, "maximum": 360, "since": "2.0", "description": "Degrees the recording is turned clockwise, after it is flipped: 0 (default), 90, 180 or 270. Default: the title's."},
+              "flip": {"enum": ["horizontal", "vertical", "both", "none"], "since": "2.0", "description": "As the title's flip; none: not flipped, though the title is. Default: the title's."},
+              "own_db": {"since": "2.0", "type": ["number", "null"], "minimum": -144, "maximum": 144, "default": 0, "description": "Decibels this clip's own sound is raised or lowered, besides the title's; null: it is not heard. Not with sound that is copied (DECISIONS §493)."},
+              "denoise_db": {"since": "2.0", "type": "number", "minimum": 0, "maximum": 97, "description": "Less steady noise in this clip's own sound, in decibels, instead of the title's audio.denoise_db (0: none)."}
             }
           }
         },
@@ -743,7 +838,91 @@
               "minimum": -70,
               "maximum": -5,
               "description": "Bring the sound to this loudness in LUFS (EBU R128), -70 to -5 (what ffmpeg's loudnorm takes; DECISIONS §316): measured first, then corrected (ffmpeg loudnorm, two passes, true peak at most -1.5 dBTP). -23 is the broadcast level, -16 suits the web. null or none: as recorded. A limiter then keeps the peaks under -1 dBFS (DECISIONS §208). Not with sound that is copied (DECISIONS §200)."
+            },
+            "own_db": {
+              "since": "2.0",
+              "type": ["number", "null"],
+              "minimum": -144,
+              "maximum": 144,
+              "default": 0,
+              "description": "Decibels the title's own sound is raised or lowered under the music and the voices, before loudness; null: it is not heard. Not with sound that is copied (DECISIONS §493)."
+            },
+            "denoise_db": {
+              "since": "2.0",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 97,
+              "default": 0,
+              "description": "Less steady noise (hiss, a fan) in the title's own sound, by this many decibels (0: off; 6 a little, 12 usual, 20 strong; 97 is the most ffmpeg's afftdn takes). Wind gusts, coughs and echoes stay (DECISIONS §493)."
+            },
+            "speech": {
+              "since": "2.0",
+              "type": "array",
+              "description": "Where somebody speaks in the title: start and end, and if wanted a third number: by how many decibels every song that steps back does so there (default: each song's duck_db). Absent: found by oncemore. []: nobody speaks. Times of the recording, as the chapters' are.",
+              "items": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "$ref": "#/$defs/time" } }
+            },
+            "music": {
+              "since": "2.0",
+              "type": "array",
+              "maxItems": 99,
+              "description": "Songs under the title's sound, at most 99 (each is a file held open). They are mixed into the title's own sound track; its loudness is measured with them (DECISIONS \u00a7493).",
+              "items": {
+                "type": "object",
+                "required": ["file"],
+                "additionalProperties": false,
+                "properties": {
+                  "file": { "type": "string", "description": "A sound or video file, relative to the project file." },
+                  "stream": { "type": "integer", "minimum": 0, "default": 0, "description": "Which of the file's sound streams, counted from 0." },
+                  "start": { "$ref": "#/$defs/time", "description": "Where on the title it begins (default 0)." },
+                  "end": { "$ref": "#/$defs/time", "description": "Where on the title it ends (default: where the song ends; with repeat, the title's end)." },
+                  "from": { "$ref": "#/$defs/time", "description": "Where in the file it begins (default: its start)." },
+                  "to": { "$ref": "#/$defs/time", "description": "Where in the file it ends (default: its end)." },
+                  "repeat": { "type": "boolean", "default": false, "description": "Played again and again until end, joined without a gap." },
+                  "volume_db": { "type": "number", "minimum": -144, "maximum": 144, "default": 0, "description": "Decibels it is raised or lowered." },
+                  "duck_db": { "type": "number", "minimum": 0, "maximum": 144, "default": 0, "description": "How many decibels it steps back where somebody speaks, in the title (audio.speech) and in the voices: down a quarter of a second before, back in 0.8 s after. 0: it does not." },
+                  "fade_in": { "$ref": "#/$defs/time", "description": "Seconds it takes to come in." },
+                  "fade_out": { "$ref": "#/$defs/time", "description": "Seconds it takes to go out before it ends; longer than the piece, the two share its length." }
+                }
+              }
+            },
+            "voice": {
+              "since": "2.0",
+              "type": "array",
+              "maxItems": 99,
+              "description": "Voices over the title, recorded in the app or from a file, at most 99 (DECISIONS \u00a7493).",
+              "items": {
+                "type": "object",
+                "required": ["file"],
+                "additionalProperties": false,
+                "properties": {
+                  "file": { "type": "string", "description": "A sound or video file, relative to the project file." },
+                  "stream": { "type": "integer", "minimum": 0, "default": 0, "description": "Which of the file's sound streams, counted from 0." },
+                  "start": { "$ref": "#/$defs/time", "description": "Where on the title it begins (default 0)." },
+                  "from": { "$ref": "#/$defs/time", "description": "Where in the file it begins (default: its start)." },
+                  "to": { "$ref": "#/$defs/time", "description": "Where in the file it ends (default: its end)." },
+                  "volume_db": { "type": "number", "minimum": -144, "maximum": 144, "default": 0, "description": "Decibels it is raised or lowered." },
+                  "duck_db": { "type": "number", "minimum": 0, "maximum": 144, "default": 0, "description": "How many decibels the title's own sound steps back under it. 0: it does not." },
+                  "denoise_db": { "type": "number", "minimum": 0, "maximum": 97, "default": 0, "description": "Less noise in the voice, in decibels: as audio.denoise_db." }
+                }
+              }
+            },
+            "mix_tracks": {
+              "since": "2.0",
+              "type": "array",
+              "items": { "type": "integer", "minimum": 1 },
+              "description": "Which of the title's sound tracks get the music and the voices, counted from 1. Default: all."
             }
+          }
+        },
+        "fade": {
+          "since": "2.0",
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The title fades in from black and silence, and out to them. Both together longer than the title: they share its length. Not the picture of a title that is copied (transcode: false), nor sound that is copied (DECISIONS §493).",
+          "properties": {
+            "in": { "$ref": "#/$defs/time", "description": "Seconds the fade in takes (default 0: none)." },
+            "out": { "$ref": "#/$defs/time", "description": "Seconds the fade out takes (default 0: none)." },
+            "what": { "enum": ["both", "picture", "sound"], "default": "both", "description": "What fades." }
           }
         },
         "end_action": {
@@ -920,6 +1099,56 @@
               "color": {
                 "$ref": "#/$defs/color",
                 "description": "Text colour of this track (default: disc.subtitle_style.color); cues can override it."
+              },
+              "stream": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32,
+                "since": "2.0",
+                "description": "The picture subtitle with this number in `file` (from 1), as a disc or an MKV has them: a title's own source as an import from a disc writes it, or any other file. On a Blu-ray whose title is used as it is, the disc's own; else its pictures are drawn again. `style`, `color` and `position` do not apply. (2.0)"
+              },
+              "palette": {
+                "type": "array",
+                "minItems": 16,
+                "maxItems": 16,
+                "items": {
+                  "$ref": "#/$defs/color"
+                },
+                "since": "2.0",
+                "description": "With `stream`: the 16 colours a DVD's picture subtitle names by number (they are in the disc's IFO, not in its film). (2.0)"
+              },
+              "pictures": {
+                "type": "array",
+                "maxItems": 9999,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "number"
+                  ],
+                  "properties": {
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "The picture, counted from the start of `file`."
+                    },
+                    "start": {
+                      "$ref": "#/$defs/time",
+                      "description": "Shown from here on, in the file's own time (default: as the disc has it)."
+                    },
+                    "end": {
+                      "$ref": "#/$defs/time",
+                      "description": "Shown until here."
+                    },
+                    "removed": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "Not shown at all."
+                    }
+                  }
+                },
+                "since": "2.0",
+                "description": "With `stream`: single pictures shown at another time or not at all. (2.0)"
               }
             }
           }
@@ -946,9 +1175,12 @@
           "description": "A still picture shown for the whole title when its source is sound only (music); without it the screen is black."
         },
         "transcode": {
-          "type": "boolean",
+          "anyOf": [
+            {"type": "boolean"},
+            {"enum": ["auto"], "since": "2.0"}
+          ],
           "default": true,
-          "description": "false: the picture goes on the disc as it is when it already is disc video: on a DVD, MPEG-2 at the disc's frame size and rate (or NTSC 23.976 film), at most 9.8 Mbit/s; on a Blu-ray, H.264 that already is Blu-ray video. Otherwise it is encoded anyway, with a warning. The sound is still made to the title's audio settings."
+          "description": "auto (2.0): the picture goes on the disc as it is when that loses nothing: it already is the disc's kind of video, no setting of the title changes the picture, and there is room; else it is encoded. true: it is encoded. false: the picture goes on the disc as it is when it already is disc video: on a DVD, MPEG-2 at the disc's frame size and rate (or NTSC 23.976 film), at most 9.8 Mbit/s; on a Blu-ray, H.264 that already is Blu-ray video. Otherwise it is encoded anyway, with a warning. The sound is still made to the title's audio settings."
         },
         "fit": {
           "enum": ["fit", "fill"],
@@ -969,7 +1201,14 @@
           "enum": ["auto", "progressive", "interlaced", "pulldown", "ivtc"],
           "default": "auto",
           "description": "How the picture is stored. auto: interlaced sources at the disc's frame rate and 50p / 59.94p sources stay interlaced (every field kept), 23.976p film on NTSC gets soft 3:2 pulldown, everything else is progressive. progressive: deinterlace and convert the frame rate. interlaced / pulldown force that mode. ivtc: film that was telecined to 29.97i (NTSC); its film frames are recovered (inverse telecine) and stored with soft 3:2 pulldown."
-        }
+        },
+        "dynamic_range": {"enum": ["hdr10", "sdr"], "since": "2.0", "description": "This title's colours on a 4K Blu-ray, in place of disc.uhd.dynamic_range. Ordinary video made HDR10 looks as before; HDR made sdr is tone-mapped."},
+        "avchd_video": {"enum": ["usual", "progressive"], "since": "2.0", "description": "This title on AVCHD, in place of disc.avchd.video. progressive: always, whatever its source has (25 and 29.97 are then shown twice; film stays film)."},
+        "adjust": {"$ref": "#/$defs/look", "since": "2.0", "description": "The picture's crop and colours. A clip's own stand in place of these, one by one."},
+        "rotate": {"type": "number", "minimum": -360, "maximum": 360, "since": "2.0", "description": "Degrees the recording is turned clockwise, after it is flipped: 0 (default), 90, 180 or 270."},
+        "flip": {"enum": ["horizontal", "vertical", "both"], "since": "2.0", "description": "The recording mirrored left-right, top-bottom or both, before it is turned."},
+        "angle_looks": {"type": "array", "maxItems": 254, "since": "2.0", "description": "A look of its own for an angle, in the order of angles: the first is angle 2's. What one leaves out is the title's; {} changes nothing.", "items": {"type": "object", "additionalProperties": false, "properties": {"adjust": {"$ref": "#/$defs/look"}, "rotate": {"type": "number", "minimum": -360, "maximum": 360}, "flip": {"enum": ["horizontal", "vertical", "both", "none"]}}}},
+        "overlays": {"type": "array", "maxItems": 999, "since": "2.0", "items": {"$ref": "#/$defs/overlay"}, "description": "Texts and pictures over the title, drawn into its picture (a viewer cannot switch them off: that is what subtitles are for). The last one is in front."}
       }
     },
     "text": {
@@ -981,6 +1220,11 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "role": {
+          "enum": ["heading", "sub", "number", "veil", "panel", "rule", "picture", "item", "nav"],
+          "since": "2.0",
+          "description": "What it is in the menu's design, so that another design can take its place. It draws nothing; without it, the element is the person's own (DECISIONS §494)."
+        },
         "animate": {
           "$ref": "#/$defs/animate"
         },
@@ -1145,6 +1389,11 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "role": {
+          "enum": ["heading", "sub", "number", "veil", "panel", "rule", "picture", "item", "nav"],
+          "since": "2.0",
+          "description": "What it is in the menu's design, so that another design can take its place. It draws nothing; without it, the element is the person's own (DECISIONS §494)."
+        },
         "hidden": {
           "type": "boolean",
           "description": "Switched off in the Layers panel: not on the disc."
@@ -1395,6 +1644,85 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "design": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id"],
+          "since": "2.0",
+          "description": "The design the menu was made from (Menu > Make menus from a design). It draws nothing: the elements do (DECISIONS §494).",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "The design's name; one this version does not have is kept."
+            },
+            "view": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Which of the design's arrangements."
+            },
+            "set": {
+              "$ref": "#/$defs/menu_ref",
+              "description": "The top menu of the menus made together."
+            },
+            "shape": {
+              "enum": ["NTSC 16:9", "NTSC 4:3", "PAL 16:9", "PAL 4:3"],
+              "description": "The picture of the disc its places were worked out for; on a disc changed since, the design is fitted again."
+            },
+            "part": {
+              "enum": ["top", "index", "chapters", "setup"],
+              "description": "Which menu of the set this is."
+            },
+            "pictures": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["title", "time"],
+                "properties": {
+                  "title": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "time": {
+                    "$ref": "#/$defs/time"
+                  }
+                }
+              },
+              "description": "The scenes found for it, the main one first; the menu shows as many as its design has places for."
+            },
+            "colors": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "deep": {
+                  "$ref": "#/$defs/color"
+                },
+                "ink": {
+                  "$ref": "#/$defs/color"
+                },
+                "accent": {
+                  "$ref": "#/$defs/color"
+                }
+              },
+              "description": "The three colours worked out from the pictures."
+            },
+            "words": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "heading": {
+                  "type": "string"
+                },
+                "sub": {
+                  "type": "string"
+                }
+              },
+              "description": "Its heading and small line as they were given, where the design writes them otherwise (in capitals, in two lines)."
+            }
+          }
+        },
         "id": {
           "$ref": "#/$defs/id"
         },
@@ -1408,7 +1736,7 @@
         "page_looks": {
           "type": "array",
           "maxItems": 99,
-          "description": "What each page has of its own, in the pages' order, over this menu's settings: null for a page with nothing of its own. A picture of a page's own is not covered by the menu's background_video, and background_adjust is for the menu's own background (DECISIONS §471).",
+          "description": "What each page has of its own, in the pages' order, over this menu's settings: null for a page with nothing of its own. A picture of a page's own is not covered by the menu's background_video, and the menu's background_adjust is for the menu's own background: a page's picture takes the background_adjust given here (DECISIONS §471, §494).",
           "items": {
             "anyOf": [
               {
@@ -1418,6 +1746,11 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "background_adjust": {
+                    "$ref": "#/$defs/adjust",
+                    "since": "2.0",
+                    "description": "The adjustments of this page's background; the menu's own are not for a page's own picture (DECISIONS §494)."
+                  },
                   "background": {
                     "type": [
                       "string",
@@ -1515,6 +1848,7 @@
           "default": false,
           "description": "The menu plays once and then holds its last picture with its buttons working, instead of looping: until the viewer acts, or with a loop count for the menu's length each play (a DVD at most 254 s). A menu with background_video, audio, fade_in or animation plays through first (DECISIONS §219); one with nothing that moves or sounds is a one-second clip held at once. Not with loop_point, buttons_at_loop or fade_out (it would hold black). DVD, Blu-ray and the web version (DECISIONS §221). Default false."
         },
+        "dynamic_range": {"enum": ["hdr10", "sdr"], "since": "2.0", "description": "This menu's colours on a 4K Blu-ray (default: disc.uhd.dynamic_range, where auto is sdr)."},
         "return_to": {
           "$ref": "#/$defs/menu_ref",
           "description": "DVD: the menu the remote's Return key goes to from this menu (a menu id). Default: none, Return does nothing. A Blu-ray leaves it out."
@@ -1702,6 +2036,31 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "fade": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["to"],
+          "since": "2.0",
+          "description": "The colour goes out towards one side, like a veil over a picture (DECISIONS §494).",
+          "properties": {
+            "to": {
+              "enum": ["left", "right", "up", "down"],
+              "description": "The side where nothing of the colour is left."
+            },
+            "hold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.95,
+              "default": 0,
+              "description": "The part of the way, from the other side, over which the colour stays whole."
+            }
+          }
+        },
+        "role": {
+          "enum": ["heading", "sub", "number", "veil", "panel", "rule", "picture", "item", "nav"],
+          "since": "2.0",
+          "description": "What it is in the menu's design, so that another design can take its place. It draws nothing; without it, the element is the person's own (DECISIONS §494)."
+        },
         "hidden": {
           "type": "boolean",
           "description": "Switched off in the Layers panel: not on the disc."
@@ -1828,6 +2187,46 @@
       "additionalProperties": false,
       "description": "A picture's own adjustments, made before it is placed: crop (a part of it, as fractions of its width and height from its top-left corner), brightness, contrast and saturation.",
       "properties": {
+        "blur": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "default": 0,
+          "since": "2.0",
+          "description": "How far the picture is blurred, in lines of the menu's height (the Gaussian's sigma); over about 60 little of it is left (DECISIONS §494)."
+        },
+        "fade": {
+          "type": "object",
+          "additionalProperties": false,
+          "since": "2.0",
+          "description": "Edges that go out: the part of the picture over which the left, right, upper or lower edge fades away, 0 to 1 (DECISIONS §494).",
+          "properties": {
+            "left": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0
+            },
+            "right": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0
+            },
+            "up": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0
+            },
+            "down": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0
+            }
+          }
+        },
         "crop": {
           "type": "object",
           "additionalProperties": false,
@@ -1877,7 +2276,63 @@
           "minimum": 0,
           "maximum": 3,
           "description": "0 (grey) to 3; 1 (default) leaves it."
-        }
+        },
+        "warmth": {"type": "number", "minimum": -5, "maximum": 5, "description": "White balance: -1 (cooler, bluer) to 1 (warmer, redder); 0 (default) leaves it. Up to 5 either way for a strong colour cast.", "since": "2.0"},
+        "tint": {"type": "number", "minimum": -5, "maximum": 5, "description": "White balance: -1 (greener) to 1 (pinker); 0 (default) leaves it. Up to 5 either way for a strong colour cast.", "since": "2.0"}
+      }
+    },
+    "look": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How a title's picture looks on the disc: crop (the part of the recording that is used, as fractions of its width and height from its top-left corner, as the recording is seen before it is turned), brightness, contrast, saturation, warmth and tint. Crop, flip, turn, fit and colour, in this order; the bars of a fitted picture keep their background_color, and texts and pictures over the title are not touched.",
+      "properties": {
+        "crop": {"type": "object", "additionalProperties": false, "required": ["x", "y", "w", "h"], "properties": {"x": {"type": "number", "minimum": 0, "maximum": 1}, "y": {"type": "number", "minimum": 0, "maximum": 1}, "w": {"type": "number", "minimum": 0.01, "maximum": 1}, "h": {"type": "number", "minimum": 0.01, "maximum": 1}}},
+        "brightness": {"type": "number", "minimum": -1, "maximum": 1, "description": "-1 to 1; 0 (default) leaves it."},
+        "contrast": {"type": "number", "minimum": -1000, "maximum": 1000, "description": "-1000 to 1000 (ffmpeg's eq); 1 (default) leaves it, under 0 the picture is a negative, over about 3 it is harsh (DECISIONS §317)."},
+        "saturation": {"type": "number", "minimum": 0, "maximum": 3, "description": "0 (grey) to 3; 1 (default) leaves it."},
+        "warmth": {"type": "number", "minimum": -5, "maximum": 5, "description": "White balance: -1 (cooler, bluer) to 1 (warmer, redder); 0 (default) leaves it. Up to 5 either way for a strong colour cast."},
+        "tint": {"type": "number", "minimum": -5, "maximum": 5, "description": "White balance: -1 (greener) to 1 (pinker); 0 (default) leaves it. Up to 5 either way for a strong colour cast."}
+      }
+    },
+    "overlay": {
+      "type": "object",
+      "required": ["x", "y"],
+      "additionalProperties": false,
+      "description": "A text or a picture over a title: give text or file. Places are in the disc's pixels, 720 wide and 480 (NTSC) or 576 (PAL) high in the title's own shape, for a Blu-ray too; part of it may be outside the picture. Times are the title's own, as those of its chapters (with in and out: the recording's).",
+      "properties": {
+        "text": {"type": "string", "minLength": 1, "description": "One line, or a paragraph: lines separated by newlines."},
+        "file": {"type": "string", "description": "Picture file (PNG with transparency, JPEG, ...). Give w; without h it keeps its shape."},
+        "x": {"type": "integer", "minimum": -2000, "maximum": 2000, "description": "Left edge."},
+        "y": {"type": "integer", "minimum": -2000, "maximum": 2000, "description": "Top edge."},
+        "w": {"type": "integer", "minimum": 1, "maximum": 4000, "description": "A picture: its width."},
+        "h": {"type": "integer", "minimum": 1, "maximum": 4000, "description": "A picture: its height (default: as its shape asks)."},
+        "start": {"$ref": "#/$defs/time", "description": "When it appears (default: with the title)."},
+        "end": {"$ref": "#/$defs/time", "description": "When it is gone (default: with the title)."},
+        "fade_in": {"type": "number", "minimum": 0, "default": 0, "description": "Seconds it takes to appear. Together with fade_out no longer than it is shown: both are shortened to fit."},
+        "fade_out": {"type": "number", "minimum": 0, "default": 0, "description": "Seconds it takes to go; it is gone at its end."},
+        "opacity": {"type": "number", "minimum": 0, "maximum": 1, "default": 1, "description": "0 (invisible) to 1."},
+        "rotate": {"$ref": "#/$defs/rotate"},
+        "flip": {"$ref": "#/$defs/flip"},
+        "adjust": {"$ref": "#/$defs/adjust", "description": "A picture: its own adjustments."},
+        "hidden": {"type": "boolean", "description": "Kept in the project and not drawn."},
+        "size": {"type": "integer", "minimum": 2, "maximum": 576, "description": "A text: its size in the disc's pixels (default 30). Under 12 is hard to read on a TV."},
+        "color": {"$ref": "#/$defs/color", "description": "A text: its colour (default #FFFFFF)."},
+        "font": {"type": "string", "description": "Font file for this element (default: the disc font). It must contain every character."},
+        "bold": {"type": "boolean", "default": false, "description": "Drawn with the bold face of its font's family (the family must have one)."},
+        "italic": {"type": "boolean", "default": false, "description": "Drawn with the italic face of its font's family (the family must have one)."},
+        "outline": {"$ref": "#/$defs/color", "description": "Outline colour around the letters."},
+        "outline_width": {"type": "integer", "minimum": 1, "maximum": 150, "default": 2, "description": "The outline's width in pixels, 1 to 150 (drawn 2.25 times as wide on a Blu-ray; ffmpeg's drawtext crashed at about 430 pixels; DECISIONS §310)."},
+        "shadow": {"$ref": "#/$defs/color", "description": "Drop shadow colour (#RRGGBBAA for a soft one)."},
+        "shadow_offset": {"type": "integer", "minimum": 0, "maximum": 720, "default": 3, "description": "How far the shadow falls right and down, in pixels: 0 (right under the letters) to 720, the frame's width (DECISIONS §310)."},
+        "align": {"enum": ["left", "center", "right"], "default": "left", "description": "How the lines of a paragraph line up (x is the paragraph's left edge)."},
+        "line_spacing": {"type": "integer", "minimum": -576, "maximum": 576, "default": 0, "description": "Pixels added between the lines of a paragraph (negative: closer), up to the PAL frame's height either way (DECISIONS §310)."},
+        "letter_spacing": {"type": "integer", "minimum": -720, "maximum": 720, "default": 0, "description": "Pixels added between its characters (tracking; negative: closer), up to the frame's width either way (DECISIONS §310)."},
+        "kerning": {"type": "boolean", "default": true, "description": "Use the font's kerning pairs (false: every character at its own advance)."},
+        "underline": {"type": "boolean", "default": false, "description": "A line under each line of the text (beside each column, on its right, when vertical)."},
+        "strikethrough": {"type": "boolean", "default": false, "description": "A line through each line of the text."},
+        "vertical": {"type": "boolean", "default": false, "description": "Vertical text: each line a column, the first on the right, its characters one under the other; x and y are the block's top left."},
+        "width": {"type": "integer", "minimum": 1, "maximum": 2000, "description": "Lines broken to fit this many pixels across: at spaces, and between Japanese and Chinese characters, keeping closing brackets, stops and small kana off a line's start and opening brackets off its end."},
+        "height": {"type": "integer", "minimum": 1, "maximum": 2000, "description": "Vertical text: columns broken to fit this many pixels down, by the same rules."}
       }
     },
     "picture": {
@@ -1891,6 +2346,11 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "role": {
+          "enum": ["heading", "sub", "number", "veil", "panel", "rule", "picture", "item", "nav"],
+          "since": "2.0",
+          "description": "What it is in the menu's design, so that another design can take its place. It draws nothing; without it, the element is the person's own (DECISIONS §494)."
+        },
         "hidden": {
           "type": "boolean",
           "description": "Switched off in the Layers panel: not on the disc."

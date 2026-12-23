@@ -11,7 +11,7 @@ from oncemore import bdmenu, png4
 from oncemore.menu import MenuBuilder
 from oncemore.project import build_project
 from tests import test_gui
-from tests.helpers import have
+from tests.helpers import have, read_rgba_png
 
 try:
     from playwright.sync_api import sync_playwright
@@ -28,7 +28,7 @@ class TestOwnLine(unittest.TestCase):
         self.addCleanup(shutil.rmtree, folder, True)
         data = {"version": 1, "disc": {"label": "A", "standard": "NTSC", "aspect": "16:9", "first_play": "menu:m"},
                 "titles": [{"id": "t1", "name": "One", "source": "a.mp4"}],
-                "menus": [{"id": "m", "normal_color": "#FFF200", "texts": [
+                "menus": [{"id": "m", "normal_color": "#FFF200", "background_color": "#406080", "texts": [
                     {"text": "Words", "x": 400, "y": 300, "size": 38, "underline": True}], "buttons": [
                     {"id": i, "label": words, "x": 80, "y": 60 + 100 * k, "size": size, "color": "#FFF200",
                      "outline": "#000000", "underline": i != "title", "action": "title:t1"}
@@ -55,14 +55,15 @@ class TestOwnLine(unittest.TestCase):
             browser = test_gui.TestGuiBrowser.launch(None, p)
             page = browser.new_page(viewport={"width": 1600, "height": 1000}, bypass_csp=True)
             page.goto(f"{server.base}/#token={server.app.token}")
-            page.wait_for_function("typeof S !== 'undefined' && S.project")
+            page.wait_for_function("() => typeof S !== 'undefined' && S.project")
             page.evaluate("select('menu', 'm')")
             page.locator("#stage .words").first.wait_for()
             have_ = page.evaluate("""() => {
                 const stage = document.querySelector('#stage'), scale = stage.clientHeight / 480, out = {};
                 for (const el of stage.querySelectorAll('.words')) {
-                    const s = getComputedStyle(el);
-                    out[el.textContent.trim()] = [s.textUnderlineOffset, s.textDecorationThickness].map((v) => Math.round(parseFloat(v) / scale * 10) / 10);
+                    // (2.0 draws the highlight's line itself, §494)
+                    const s = getComputedStyle(el), own = el.matches('.lined:not(.ruled)') ? ['--ul-t', '--ul-h'].map((k) => s.getPropertyValue(k)) : [s.textUnderlineOffset, s.textDecorationThickness];
+                    out[el.textContent.trim()] = own.map((v) => Math.round(parseFloat(v) / scale * 10) / 10);
                 }
                 return out;
             }""")
@@ -70,15 +71,34 @@ class TestOwnLine(unittest.TestCase):
             # are typed, when the copy would be behind the times, on the words themselves
             edges = """() => [...document.querySelectorAll('#stage .words')].map((el) => {
                 const edge = (of) => getComputedStyle(el, of).textShadow !== 'none', copy = getComputedStyle(el, '::before').content;
-                return [el.textContent.trim(), edge(), copy === 'none' ? null : [JSON.parse(copy), edge('::before')]];
+                return [el.textContent.trim(), edge(), ['none', '""'].includes(copy) ? null : [JSON.parse(copy), edge('::before')]];
             })"""
             shown = page.evaluate(edges)
+            drawn = page.evaluate("[...document.querySelectorAll('#stage .words')].filter((el) => el.matches('.lined:not(.ruled)')).map((el) => el.textContent.trim())")
+            # (and that copy's outline is where the words' own would be: above the line nothing changes without it)
+            stage, shots = page.locator("#stage"), []
+            for style in (".stage .el.words { text-decoration-line: none !important; }",
+                          ".stage .el.words.ruled { text-shadow: var(--edge, none) !important; } .stage .el.words::before { text-shadow: none !important; }"):
+                page.add_style_tag(content=style)
+                # (until it is drawn: a busy Mac had not finished, and two pictures of one state differed)
+                last = None
+                for _ in range(60):
+                    now = stage.screenshot(path=os.path.join(folder, f"{len(shots)}.png"))
+                    if now == last:
+                        break
+                    last = now
+                    page.wait_for_timeout(250)
+                shots.append(now)
+            copy, own = (read_rgba_png(os.path.join(folder, f"{k}.png"))[2] for k in range(2))
             page.locator("#stage .words", has_text="MENU").dblclick()
             page.locator("#stage .words.editing").wait_for()
             typed = next(x for x in page.evaluate(edges) if x[0] == "MENU")
             browser.close()
         self.assertEqual({k: tuple(v) for k, v in have_.items()}, want)
-        self.assertEqual(shown, [["Words", False, ["Words", False]]] + [[b.label, False, [b.label, True]] for b in menu.buttons])
+        self.assertEqual(drawn, ["MENU"] if os.environ.get("ONCEMORE_TEST_ENGINE") else [])
+        self.assertEqual(shown, [["Words", False, ["Words", False]]] +
+                         [[b.label, True, None] if b.label in drawn else [b.label, False, [b.label, True]] for b in menu.buttons])
+        self.assertEqual(sum(a != b for a, b in zip(copy, own)), 0)
         self.assertEqual(typed, ["MENU", True, None])
         # (at a usual size the two kinds of line are one)
         self.assertEqual(want["PLAY"], want["MENU"])

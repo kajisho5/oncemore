@@ -58,15 +58,19 @@ class TestCacheLimitFromTheEnvironment(Temp):
         self.assertTrue(any("ONCEMORE_CACHE_LIMIT='abc'" in json.dumps(x, ensure_ascii=False)
                             for x in lines[:-1]), lines)
         os.makedirs(os.path.join(self.tmp, "p"))
-        s = GuiServer(os.path.join(self.tmp, "p"))
-        self.addCleanup(s.close)
-        with mock.patch.dict(os.environ, {"ONCEMORE_CACHE_LIMIT": "abc"}):
-            _, r = s.call("/api/settings")
-            self.assertFalse(r["cache_limit_env"])           # (the field is not held)
-        with mock.patch.dict(os.environ, {"ONCEMORE_CACHE_LIMIT": "9"}):
-            _, r = s.call("/api/settings")
-            self.assertTrue(r["cache_limit_env"])
-            self.assertEqual(r["cache_limit_gb"], 9)
+        # (a server for each: the Rust engine, a program of its own, has the
+        # environment it was started with; §440)
+        def settings_with(limit):
+            with mock.patch.dict(os.environ, {"ONCEMORE_CACHE_LIMIT": limit}):
+                s = GuiServer(os.path.join(self.tmp, "p"))
+                try:
+                    return s.call("/api/settings")[1]
+                finally:
+                    s.close()
+        self.assertFalse(settings_with("abc")["cache_limit_env"])    # (the field is not held)
+        r = settings_with("9")
+        self.assertTrue(r["cache_limit_env"])
+        self.assertEqual(r["cache_limit_gb"], 9)
 
 
 class TestMarksOfThisProcessId(Temp):

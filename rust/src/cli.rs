@@ -117,7 +117,7 @@ pub fn make_parser() -> Parser {
         common(),
     );
     x.add(Action::arg(&["dir"]));
-    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray"]).default(s("dvd")));
+    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray", "uhd"]).default(s("dvd")));
     x.add(standard());
     x.add(aspect());
     x.add(force("overwrite an existing project file"));
@@ -126,8 +126,8 @@ pub fn make_parser() -> Parser {
     let x = p.add_parser("validate", Some("check project, media and size"), common());
     x.add(proj());
     x.add(Action::arg(&["--no-media"]).store_true().help("only check the JSON (no file checks, no ffprobe)"));
-    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray", "web", "avchd"]).help(
-        "check for a DVD, a Blu-ray, the web version or an AVCHD card (default: the project's disc.format)",
+    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray", "web", "avchd", "uhd"]).help(
+        "check for a DVD, a Blu-ray, the web version, an AVCHD card or a 4K Blu-ray (uhd) (default: the project's disc.format)",
     ));
     cmd(x, "validate");
 
@@ -166,6 +166,23 @@ pub fn make_parser() -> Parser {
     x.add(Action::arg(&["--title"]).required().help("id of the title whose chapter menu it is"));
     cmd(x, "convert-chapter-menu");
 
+    let x = p.add_parser("design", Some("make the disc's menus from a design, with pictures taken from its videos"), common());
+    x.add(Action::arg(&["what"]).choices(&["list", "make", "change"]).help(
+        "list the designs; make the menus of one; change menus that are there to one, with their words and buttons",
+    ));
+    x.add(proj().optional());
+    x.add(Action::arg(&["--design"]).metavar("ID").help("the design (make: default the one that suits the pictures best; change: default the one it has, set again)"));
+    x.add(Action::arg(&["--occasion"]).choices(&["recital", "wedding", "travel", "birthday", "graduation", "film", "sport", "seasons", "company"]).help(
+        "what the disc is for: the best of the designs made for it",
+    ));
+    x.add(Action::arg(&["--heading"]).metavar("TEXT").help("the large words (default: the only title's name, else the disc's)"));
+    x.add(Action::arg(&["--sub"]).metavar("TEXT").help("the small line under them (default: none)"));
+    x.add(Action::arg(&["--lang"]).choices(&["en", "ja"]).help("the language of the buttons (default: that of the names)"));
+    x.add(Action::arg(&["--menu"]).metavar("ID").help("change: the menu; those made with it change too (default: the first with a design)"));
+    x.add(Action::arg(&["--only"]).store_true().help("change: this menu alone"));
+    x.add(Action::arg(&["--no-chapters"]).store_true().help("make: no chapter pages"));
+    cmd(x, "design");
+
     let x = p.add_parser("simulate", Some("press remote-control keys on the project (no encoding)"), common());
     x.add(proj());
     x.add(Action::arg(&["--keys"]).default(s("")).help(
@@ -187,6 +204,8 @@ pub fn make_parser() -> Parser {
         x.add(Action::arg(&["--at"]).metavar("HH:MM").help(
             "start at this time of day (24-hour; tomorrow when it has gone by), after checking the project now",
         ));
+        x.add(Action::arg(&["--try"]).store_true().help("try the disc when it is made (`oncemore try`); ends with 5 when faults are found"));
+        x.add(Action::arg(&["--no-try"]).store_true().help("do not try it (as when --try is not given)"));
     };
     let request_opts = |x: &mut Parser| {
         x.add(Action::arg(&["--request"]).help("build a confirmed build request (request.json) instead of a project"));
@@ -205,8 +224,8 @@ pub fn make_parser() -> Parser {
     x.add(proj().optional());
     request_opts(x);
     x.add(Action::arg(&["-o", "--output"]).required().help("output directory"));
-    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray", "web", "avchd"]).help(
-        "dvd = VIDEO_TS; bluray = BDMV in HD; web = a folder a browser plays as the disc (index.html, MP4 titles, the menus); avchd = the Blu-ray as PRIVATE/AVCHD/BDMV for an SD card or USB stick. Default: the project's disc.format (dvd unless it says bluray)",
+    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray", "web", "avchd", "uhd"]).help(
+        "dvd = VIDEO_TS; bluray = BDMV in HD; web = a folder a browser plays as the disc (index.html, MP4 titles, the menus); avchd = the Blu-ray as PRIVATE/AVCHD/BDMV for an SD card or USB stick; uhd = a 4K Blu-ray's BDMV (experimental: not every player reads it). Default: the project's disc.format (dvd unless it says bluray)",
     ));
     build_opts(x);
     cmd(x, "build");
@@ -238,8 +257,8 @@ pub fn make_parser() -> Parser {
             .help("auto = the built-in writer (UDF 1.02 + ISO 9660, nothing to install)"),
     );
     x.add(Action::arg(&["--build-dir"]).help("where to author VIDEO_TS or BDMV (default: next to the ISO)"));
-    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray"]).help(
-        "dvd or bluray: a Blu-ray image (UDF 2.50, built-in writer). Default: the project's disc.format",
+    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray", "avchd", "uhd"]).help(
+        "dvd, bluray: a Blu-ray image (UDF 2.50, built-in writer), avchd: AVCHD on a Blu-ray disc, in an image to burn, or uhd: a 4K Blu-ray image (experimental). Default: the project's disc.format",
     ));
     build_opts(x);
     cmd(x, "iso");
@@ -270,15 +289,23 @@ pub fn make_parser() -> Parser {
     );
     x.add(
         Action::arg(&["--format"])
-            .choices(&["dvd", "bluray", "web", "mp4"])
+            .choices(&["dvd", "bluray", "avchd", "uhd", "web", "mp4"])
             .help("the same for every project (default: each project's disc.format)"),
     );
     x.add(Action::arg(&["--fast"]).store_true().help("quicker encoding, as build --fast"));
     x.add(Action::arg(&["--no-cache"]).store_true().help("encode everything again"));
     cmd(x, "queue");
 
+    // (2.0: the disc is tried)
+    let x = p.add_parser("try", Some("try a disc: press its keys and read it to its end, and say what is wrong (nothing on it changes)"), common());
+    x.add(Action::arg(&["path"]).help("a disc image, a folder with VIDEO_TS or BDMV, or a disc in the drive"));
+    x.add(Action::arg(&["--project"]).metavar("PROJECT").help("the project it was made from: what comes is compared with what the project asks for"));
+    x.add(Action::arg(&["--every-picture"]).store_true().help("open every picture too, not only the first, the last and each chapter's (slow)"));
+    x.add(Action::arg(&["--save"]).metavar("FILE").help("write the report as one HTML file with its pictures inside"));
+    cmd(x, "try");
+
     let x = p.add_parser("burn", Some("write a disc image to a blank DVD or BD"), common());
-    x.add(Action::arg(&["iso"]).help("the .iso made by `oncemore iso`"));
+    x.add(Action::arg(&["iso"]).help("the .iso made by `oncemore iso`, or a finished disc's folder (VIDEO_TS or BDMV): its image is made first, beside it"));
     x.add(Action::arg(&["--device"]).append().help(
         "disc writer (macOS: as `hdiutil burn -list` names it; elsewhere e.g. /dev/sr0; default: the first one). Again for more writers: the image is burned on all of them at the same time",
     ));
@@ -307,7 +334,21 @@ pub fn make_parser() -> Parser {
     x.add(Action::arg(&["--at"]).metavar("HH:MM").help(
         "start at this time of day (24-hour; tomorrow when it has gone by). Keep the Mac awake until then, e.g. caffeinate -i oncemore burn ...",
     ));
+    x.add(Action::arg(&["--try"]).store_true().help("try the image first (it is, unless --no-try is given; an image already tried is not tried again)"));
+    x.add(Action::arg(&["--no-try"]).store_true().help("burn without trying the image first"));
+    x.add(Action::arg(&["--burn-anyway"]).store_true().help("burn even when faults are found (without it nothing is burned then, and it ends with 5)"));
     cmd(x, "burn");
+
+    let x = p.add_parser(
+        "disc-image",
+        Some("an image (.iso) of a finished disc's folder (VIDEO_TS or BDMV), every file as it is"),
+        common(),
+    );
+    x.add(Action::arg(&["disc"]).help("the folder with VIDEO_TS or BDMV in it, or one of these"));
+    x.add(Action::arg(&["-o", "--output"]).metavar("FILE").help("the image (default: beside the folder, under its name)"));
+    x.add(Action::arg(&["--label"]).metavar("NAME").help("the disc's name (default: the folder's)"));
+    x.add(Action::arg(&["--check"]).store_true().help("only say whether all of the disc is there and which blank disc it fits"));
+    cmd(x, "disc-image");
 
     let x = p.add_parser("clean", Some("delete the encode cache (<project>/.oncemore-cache)"), common());
     x.add(proj());
@@ -437,10 +478,10 @@ pub fn make_parser() -> Parser {
 
     let x = p.add_parser(
         "import-disc",
-        Some("a DVD's titles (a VIDEO_TS folder or an .iso) as titles of a project, with their chapters"),
+        Some("a DVD's or a Blu-ray's titles (its folder or an .iso) as titles of a project, with their chapters"),
         common(),
     );
-    x.add(Action::arg(&["disc"]).help("a VIDEO_TS folder, a folder holding one, or a DVD .iso"));
+    x.add(Action::arg(&["disc"]).help("a VIDEO_TS or BDMV folder, a folder holding one, or an .iso"));
     x.add(
         Action::arg(&["project"])
             .optional()
@@ -455,6 +496,7 @@ pub fn make_parser() -> Parser {
             .help("only this title, as players number them (repeat for several)"),
     );
     x.add(Action::arg(&["--list"]).store_true().help("only list the disc's titles"));
+    x.add(Action::arg(&["--menus"]).store_true().help("bring the disc's menus too, their buttons doing what they did (2.0)"));
     cmd(x, "import-disc");
 
     let x = p.add_parser(

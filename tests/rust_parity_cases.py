@@ -2293,9 +2293,11 @@ def space_cases(rng):
     """space.check on made-up disks: folders that are there or not yet
     (measured at the nearest one above), several on one disk added up, a
     disk that cannot be asked, too little space (refused) and a little
-    (warned); gb on amounts around each rounding."""
+    (warned), a hidden folder (the one it is in is named; §514); gb on
+    amounts around each rounding."""
     out = []
-    folders = ["/", "/work", "/work/out", "/work/out/disc", "/media/usb", "/media/usb/build", "/tmp"]
+    folders = ["/", "/work", "/work/out", "/work/out/disc", "/media/usb", "/media/usb/build", "/tmp",
+               "/work/.oncemore-cache", "/work/out/.DISC.oncemore-build/disc", "/.hidden"]
     for _ in range(800):
         disks = {}
         for f in rng.sample(folders, rng.randint(0, len(folders))):
@@ -3711,6 +3713,20 @@ def _showinfo(rng, n):
     return sep.join(lines) + rng.choice(["", "\n", "  \n"])
 
 
+def soundlevels_cases(rng):
+    out = [C("soundlevels.command", p, n) for p in ["a.mp4", "ビデオ.mov", "-x.mp4"] for n in (0, 3)]
+    summary = ("[Parsed_ebur128_0 @ 0x1] Summary:\n\n  Integrated loudness:\n    I:         {} LUFS\n    Threshold: -31.1 LUFS\n\n"
+               "  Loudness range:\n    LRA:        {} LU\n    Threshold: -41.1 LUFS\n    LRA low:   -41.1 LUFS\n"
+               "    LRA high:  -21.1 LUFS\n\n  True peak:\n    Peak:      {} dBFS\n")
+    values = ["-21.1", "0.0", "-70.0", "-69.9", "20.0", "-inf", "inf", "nan", "x", "-3.1", "1e7", "+1.2", "1_0", ""]
+    for _ in range(300):
+        text = summary.format(*(rng.choice(values) for _ in range(3)))
+        out.append(C("soundlevels.read", rng.choice([text, text + text, "I: -3 LUFS\n" + text, text.replace("\n", "\r\n"),
+                                                     text.replace("    ", "\t"), text[:rng.randint(0, len(text))],
+                                                     text.replace(" LUFS", "LUFS"), text.replace("Peak", " Peak")])))
+    return out
+
+
 def scenes_cases(rng):
     out = []
     for s in ["low", "medium", "high", "Medium", "", 5, None, [], {}, "x" * 3, 0.5]:
@@ -4941,7 +4957,7 @@ def update_cases(rng, folder=None):
     folder = _folder("update", folder)
     out = []
     for v in ["1.6.26", "v1.7.0", "1.6", "1.6.26.9", "2", "", "abc", "1.10.0", "v١.٢.٣", "１.７", "1.6.25-rc2",
-              "0x10", "9" * 5000, "1." + "9" * 4300, "1." + "9" * 4301, "v1.6.35", "1 . 7"]:
+              "0x10", "9" * 5000, "1." + "9" * 4300, "1." + "9" * 4301, "v1.6.33", "1 . 7", "1.6.99", "2.0.0", "v2.0.1", "2.1.0"]:
         out.append(C("update.version", v))
     urls = ["https://api.github.com/repos/kajisho5/oncemore/releases/latest", "https://github.com/x",
             "HTTPS://GITHUB.COM/x", "https://GitHub.com:443/x", "http://github.com/x", "https://github.com.evil/x",
@@ -5094,6 +5110,7 @@ MODULES = {
     "splitdisc": splitdisc_cases,
     "report": report_cases,
     "scenes": scenes_cases,
+    "soundlevels": soundlevels_cases,
     "avchd": avchd_cases,
     "isomake": isomake_cases,
     "clips": clips_cases,

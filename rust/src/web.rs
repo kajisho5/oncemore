@@ -136,7 +136,7 @@ pub fn frame_for(disc: &WebDisc, aspect: Option<&str>, height: &Json) -> Result<
         fps: disc.fps,
         dar: a as f64 / b as f64,
         aspect,
-        matrix: Some("bt709".into()),
+        matrix: Some("bt709".into()), range: None,
     })
 }
 
@@ -220,10 +220,12 @@ pub fn encode_title(
     if pulldown {
         frame.fps = FILM_FPS;
     }
+    e.overlays(title, &frame, work)?;
     let mut plain = title.clone();
     plain.audio_codec = "aac".into();
     plain.audio_channels = 2;
     plain.audio_tracks.truncate(1);
+    let plain = plain.of_length(num(&duration));
     let (mut inputs, maps);
     if !title.clips.is_empty() {
         let (i, graph, labels) = e.clip_graph(&plain, &probes, &frame, mode, true, true, false)?;
@@ -250,15 +252,19 @@ pub fn encode_title(
             fill: fit.fill,
             pad_color: fit.pad_color,
             tone_map: fit.tone_map,
+            look: title.look.clone(),
+            over: e.over.clone(),
+            length: num(&duration),
             ..FitOpts::default()
         };
         let vf = encode::fit_filter(e.t, info, &frame, &opts)?;
+        let fade = crate::soundmix::picture_fade(&plain.fade, plain.length, frame.fps, true);
         let Some(first) = alabels.first() else {
             return raise("IndexError", "list index out of range");
         };
         maps = vec![
             "-filter_complex".into(),
-            format!("[{vin}]{vf},setsar=1,format=yuv420p[v];{agraph}"),
+            format!("[{vin}]{vf}{fade},setsar=1,format=yuv420p[v];{agraph}"),
             "-map".into(),
             "[v]".into(),
             "-map".into(),
@@ -543,7 +549,9 @@ pub fn disc_data(p: &Project, titles: &Json, menus: &Json, chapters: &[(String, 
 
 /// A title as encode's (project.Title's fields as JSON).
 pub fn etitle(t: &Title) -> ETitle {
-    ETitle::from_json(&t.to_json())
+    let mut e = ETitle::from_json(&t.to_json());
+    e.overlays = t.overlays.clone();
+    e
 }
 
 /// build._remove_on_failure(path, err): a program's log in the folder is
@@ -595,6 +603,7 @@ pub fn build_web(
     fast: bool,
     keep_work: bool,
 ) -> Result<Json> {
+    crate::writes::output(out_dir, "web", Some(p), &[], "")?;
     e.t.require(&["ffmpeg", "ffprobe"], !p.menus.is_empty(), false, "auto")?;
     let out_dir = abspath(out_dir);
     let (parent, base) = (dirname(&out_dir), basename(&out_dir));
@@ -736,6 +745,7 @@ fn build_stage(
             rep.step("encode", &format!("Encoding angle {k} of title '{}' for the web", t.id), Some(&t.id));
             let mut et2 = et.clone();
             et2.source = path.clone();
+            et2.look = t.angle_look(i);
             let ainfo = with(&probe_or(e, &probes, &path)?, vec![("duration", duration.clone())]);
             encode_title(e, &et2, t.aspect.as_deref(), &t.web_quality, &ainfo, &wd, &join(out_dir, &name), &work, fast, &probes, None)?;
             angles.push(s(&name));
@@ -888,7 +898,12 @@ fn with_chapters(e: &mut Encoder, src: &str, meta: &str, out: &str, work: &str, 
         "-i", src, "-f", "ffmetadata", "-i", meta, "-map", "0", "-map_metadata", "1", "-map_chapters", "1", "-c", "copy",
         "-movflags", "+faststart", &tmp,
     ]);
-    e.run_ffmpeg(&args, 0.0, &join(&join(work, "logs"), &format!("{}-chapters.log", basename(out))), None, Some(work), what, None)?;
+    let r = e.run_ffmpeg(&args, 0.0, &join(&join(work, "logs"), &format!("{}-chapters.log", basename(out))), None, Some(work), what, None);
+    if r.is_err() && pyos::exists(&tmp) {
+        // (failed or stopped: no half of it beside the finished ones; §518)
+        pyos::remove(&tmp)?;
+    }
+    r?;
     pyos::replace(&tmp, out)
 }
 
@@ -906,9 +921,12 @@ pub fn export_mp4(
     keep_work: bool,
 ) -> Result<Json> {
     e.t.require(&["ffmpeg", "ffprobe"], false, false, "auto")?;
-    let mut out = abspath(out);
-    if joined && splitext(&out).1.is_empty() {
-        out += ".mp4";
+    let mut out = out.to_string();
+    if joined {
+        crate::writes::output(&out, "file", None, &[], &format!("{}.mp4", crate::buildqueue::output_name(&p.disc)))?;
+        if splitext(&out).1.is_empty() {
+            out += ".mp4";
+        }
     }
     let ids: Vec<String> = if title_ids.is_empty() { p.titles.iter().map(|t| t.id.clone()).collect() } else { title_ids.to_vec() };
     if let Some(m) = ids.iter().find(|i| p.title(i).is_none()) {
@@ -919,6 +937,9 @@ pub fn export_mp4(
         );
     }
     let titles: Vec<&Title> = ids.iter().map(|i| p.title(i).unwrap()).collect();
+    let takes: Vec<String> = if joined { vec![] } else { ids.iter().map(|i| format!("{i}.mp4")).collect() };
+    crate::writes::output(&out, if joined { "file" } else { "folder" }, Some(p), &takes, "")?;
+    let out = abspath(&out);
     let folder = if joined { dirname(&out) } else { out.clone() };
     pyos::makedirs(&folder, true)?;
     let work = join(&folder, &format!(".{}.work", basename(&out)));
@@ -926,9 +947,12 @@ pub fn export_mp4(
     let r = export_steps(e, p, &out, rep, ins, joined, &titles, fast, &work);
     let files = match r {
         Ok(f) => f,
-        Err(err) => {
+        Err(mut err) => {
             if err.kind == "Cancelled" {
                 pyos::rmtree(&work);
+            } else if !keep_work {
+                // (as a disc's: a full disk would stay full of what nobody sees; §514)
+                remove_on_failure(&mut |d| e.t.host.mkdtemp(d), &work, &mut err);
             }
             return Err(err);
         }

@@ -28,16 +28,17 @@ def section(text, head):
 class TestPolicyText(unittest.TestCase):
     def test_roadmap_not_planned(self):
         text = section(read("docs", "ROADMAP.md"), "**Not planned**")
-        for word in ("UHD Blu-ray", "HDR10", "HLG", "Dolby\n  Vision", "tone-mapped",
+        for word in ("UHD Blu-ray", "§504", "HDR10", "HLG", "Dolby\n  Vision", "tone-mapped",
                      "Dolby TrueHD", "§238"):
             self.assertIn(word, text)
 
     def test_readmes_known_limitations(self):
         en = section(read("README.md"), "## Known limitations")
-        self.assertIn("Every output is SDR", en)
+        self.assertIn("Every output is SDR but the 4K Blu-ray", en)
+        self.assertIn("HLG, HDR10+ and Dolby Vision are written nowhere", en)
         self.assertIn("Dolby TrueHD is not written", en)
         ja = section(read("README.ja.md"), "## 既知の制限")
-        self.assertIn("出力はすべて SDR", ja)
+        self.assertIn("4K Blu-ray（2.0、実験的）を HDR10 にできるほかは、出力はすべて SDR", ja)
         self.assertIn("Dolby TrueHD は書き込みません", ja)
 
 
@@ -49,6 +50,7 @@ class TestPolicyFacts(unittest.TestCase):
                          ["ac3", "lpcm", "dts"])
         self.assertEqual(d["disc"]["properties"]["bluray"]["properties"]["video"]["enum"],
                          ["1080", "720"])
+        self.assertEqual(d["title"]["properties"]["dynamic_range"]["enum"], ["hdr10", "sdr"])
         self.assertTrue(Title.__dataclass_fields__["tone_map"].default)
 
     @unittest.skipUnless(tools.find("ffmpeg"), "needs ffmpeg")

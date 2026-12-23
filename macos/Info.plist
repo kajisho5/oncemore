@@ -15,6 +15,10 @@
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
   <key>NSHighResolutionCapable</key><true/>
+  <!-- asked at the first recording of a voice (DECISIONS §493); in Japanese:
+       ja.lproj/InfoPlist.strings -->
+  <key>NSMicrophoneUsageDescription</key>
+  <string>To record your voice over a title. Nothing is recorded until you press Record, and it stays on this Mac.</string>
   <!-- the system's open and save panels and alerts follow the Mac's language -->
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleLocalizations</key>

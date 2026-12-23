@@ -24,7 +24,9 @@ pub fn clock() -> f64 {
 /// tools.CancelToken(low): what stops, pauses or lowers the programs of a
 /// job (or of a request that can be stopped)
 pub fn token(low: bool) -> Arc<CancelToken> {
-    Arc::new(CancelToken::new(low, Box::new(clock)))
+    let t = Arc::new(CancelToken::new(low, Box::new(clock)));
+    crate::children::job(&t);
+    t
 }
 
 /// A job's reporter: the events, the weights of its work and the estimate.
@@ -34,6 +36,8 @@ pub struct Events {
     pub eta: Eta,
     weights: Option<(Json, Vec<(String, f64)>)>,
     fractions: Vec<(String, f64)>,
+    /// the step that tells its own share: `try` or `burn`, each with an estimate of its own
+    own: String,
 }
 
 impl Events {
@@ -51,11 +55,31 @@ impl Events {
 
     fn estimate(&mut self, obj: &Json, now: f64) {
         let event = obj.get("event").and_then(Json::as_str).unwrap_or("");
+        // (the encoding's time left is said no more once it is over: the image and the burn after it are not in it, and
+        // a person took its "less than a minute" for the burn's, which takes most of an hour; §534)
+        if event == "step" && !crate::contract::as_1_6() {
+            let step = obj.get("step").and_then(Json::as_str).unwrap_or("");
+            let over = self.weights.as_ref().is_some_and(|(s, w)| {
+                s.as_str() != Some(step) && w.iter().all(|(k, _)| self.fractions.iter().any(|(f, x)| f == k && *x >= 1.0))
+            });
+            if ["try", "burn", "burn_check"].contains(&step) {
+                self.own = step.to_string();
+                self.eta = Eta::default();
+            } else if over && self.own.is_empty() {
+                self.eta = Eta::default();
+            }
+            return;
+        }
         if event == "work" {
             let items = match obj.get("items") {
                 Some(Json::Obj(items)) => items.iter().map(|(k, v)| (k.clone(), v.f())).collect(),
                 _ => vec![],
             };
+            if self.weights.is_some() {
+                // (a second pass: its own work, its own time)
+                self.fractions.clear();
+                self.eta = Eta::default();
+            }
             self.weights = Some((obj.get("step").cloned().unwrap_or(Json::Null), items));
             return;
         }
@@ -63,6 +87,15 @@ impl Events {
             return;
         }
         let fraction = obj.get("fraction").map_or(0.0, Json::f);
+        let step = obj.get("step").and_then(Json::as_str).unwrap_or("");
+        if step == "try" || step == "burn_check" || !self.own.is_empty() && step == "burn" {
+            if self.own != step {
+                self.own = step.to_string();
+                self.eta = Eta::default();
+            }
+            self.eta.update(now, fraction);
+            return;
+        }
         let done = if let Some((step, w)) = &self.weights {
             let total: f64 = w.iter().map(|(_, n)| n).sum();
             let item = obj.get("item").and_then(Json::as_str);
@@ -139,26 +172,26 @@ impl Job {
     /// JobReporter.remaining()
     pub fn remaining(&self) -> Option<f64> {
         let now = self.token.clock(None);
-        self.reporter.lock().unwrap().eta.remaining(now)
+        self.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner).eta.remaining(now)
     }
 
     /// An event of the job (as Reporter's methods make them)
     pub fn emit(&self, obj: Vec<(String, Json)>) {
         let now = self.token.clock(None);
-        self.reporter.lock().unwrap().emit(obj, now);
+        self.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner).emit(obj, now);
     }
 
     /// api_job's answer
     pub fn state(&self, since: usize) -> Json {
         let (events, total) = {
-            let r = self.reporter.lock().unwrap();
+            let r = self.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             (
                 r.events.iter().skip(since).cloned().collect::<Vec<_>>(),
                 r.events.len(),
             )
         };
         let done = self.is_done();
-        let end = self.out.lock().unwrap();
+        let end = self.out.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let left = if done { None } else { self.remaining() };
         let now = end.ended.unwrap_or_else(|| self.token.monotonic());
         let elapsed = crate::py::round_to(self.token.clock(Some(now)) - self.started, 1);
@@ -200,6 +233,8 @@ pub struct Jobs {
     pub plans: Vec<(String, Arc<CancelToken>)>,
     /// stops that came before what they stop (§385)
     pub early_stops: Vec<(String, f64)>,
+    /// what was measured of each file's sound (§464)
+    pub levels: Vec<((String, i64, i128, i64), Json)>,
 }
 
 pub const JOBS_KEPT: usize = 20;
@@ -227,6 +262,9 @@ pub fn busy(kind: &str) -> (String, String) {
         "transcode" => ("a transcode is already running", "busy_transcode"),
         "slideshows" => ("slideshows are being rendered", "busy_slideshows"),
         "burn_image" => ("a burn is already running", "busy_burn"),
+        "try_disc" => ("a disc is being tried", "busy_try"),
+        "disc_image" => ("an image of a disc is being made", "busy_disc_image"),
+        "import_disc" => ("a disc is being read", "busy_import_disc"),
         "disc" => ("a build and burn is already running", "busy_build_burn"),
         _ => ("a build is already running", "busy"),
     };
@@ -235,30 +273,27 @@ pub fn busy(kind: &str) -> (String, String) {
 
 /// keep_awake(): on macOS, `caffeinate -i -w <this process>` while a job
 /// runs (it also ends with the server); nothing elsewhere.
-pub fn keep_awake() -> Option<std::process::Child> {
+pub fn keep_awake() -> Option<crate::children::Kid> {
     if !cfg!(target_os = "macos") {
         return None;
     }
     let exe = super::sys::which("caffeinate").unwrap_or_else(|| "/usr/bin/caffeinate".into());
-    std::process::Command::new(exe)
-        .args(["-i", "-w", &std::process::id().to_string()])
+    let mut c = std::process::Command::new(exe);
+    c.args(["-i", "-w", &std::process::id().to_string()])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .ok()
+        .stderr(std::process::Stdio::null());
+    crate::children::spawn(&mut c).ok()
 }
 
 /// awake_while(fn): fn run with keep_awake() held around it
 pub fn awake_while(f: impl FnOnce()) {
-    struct Awake(Option<std::process::Child>);
+    struct Awake(Option<crate::children::Kid>);
     impl Drop for Awake {
         fn drop(&mut self) {
             if let Some(c) = &mut self.0 {
                 // (terminate(): SIGTERM; the child is waited for so it is no zombie)
-                let _ = std::process::Command::new("kill")
-                    .arg(c.id().to_string())
-                    .status();
+                c.terminate();
                 let _ = c.wait();
             }
         }
@@ -282,6 +317,32 @@ mod tests {
         assert!(!t.paused());
         t.cancel();
         assert!(!t.pause());
+    }
+
+    #[test]
+    fn a_burn_is_not_given_the_encodings_time_left() {
+        let ev = |pairs: Vec<(&str, Json)>| pairs.into_iter().map(|(k, v)| (k.to_string(), v)).collect::<Vec<_>>();
+        let step = |s: &str| ev(vec![("event", Json::str("step")), ("step", Json::str(s))]);
+        let far = |s: &str, f: f64| ev(vec![("event", Json::str("progress")), ("step", Json::str(s)), ("fraction", Json::Float(f)), ("item", Json::str("a"))]);
+        let mut e = Events::default();
+        e.emit(ev(vec![("event", Json::str("work")), ("step", Json::str("encode")), ("items", Json::Obj(vec![("a".into(), Json::Int(30))]))]), 0.0);
+        e.emit(step("encode"), 0.0);
+        e.emit(far("encode", 0.0), 1.0);
+        e.emit(far("encode", 0.5), 100.0);
+        assert!(e.eta.remaining(100.0).is_some());
+        e.emit(step("menu"), 101.0); // (made while a title is encoded)
+        assert!(e.eta.remaining(101.0).is_some());
+        e.emit(far("encode", 1.0), 200.0);
+        e.emit(step("iso"), 201.0);
+        assert_eq!(e.eta.remaining(201.0), None);
+        e.emit(step("burn"), 300.0);
+        assert_eq!(e.eta.remaining(1500.0), None);
+        // (its own, when the writer says how far it is, and that of the reading back)
+        e.emit(far("burn", 0.0), 300.0);
+        e.emit(far("burn", 0.5), 900.0);
+        assert!((500.0..700.0).contains(&e.eta.remaining(900.0).unwrap()));
+        e.emit(step("burn_check"), 1500.0);
+        assert_eq!(e.eta.remaining(1500.0), None);
     }
 
     #[test]
@@ -314,6 +375,13 @@ mod tests {
         let left = e.eta.remaining(30.0).unwrap();
         assert!((left - 29.0 * 0.625 / 0.375).abs() < 1e-6, "{left}");
         assert_eq!(e.events.len(), 3);
+        // a second pass is timed by itself (§501)
+        let fit = |f: f64| ev(vec![("event", Json::str("progress")), ("step", Json::str("fit")), ("fraction", Json::Float(f)), ("item", Json::str("a"))]);
+        e.emit(ev(vec![("event", Json::str("work")), ("step", Json::str("fit")), ("items", Json::Obj(vec![("a".into(), Json::Int(30))]))]), 100.0);
+        assert_eq!(e.eta.remaining(100.0), None);
+        e.emit(fit(0.0), 101.0);
+        e.emit(fit(0.5), 121.0);
+        assert!((e.eta.remaining(121.0).unwrap() - 20.0).abs() < 1e-6);
     }
 
     #[test]

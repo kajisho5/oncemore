@@ -4,6 +4,7 @@ folder is not there, wrote into the closed dialog and threw "Cannot set
 properties of null". The answer now finds the dialog gone and does nothing."""
 
 import os
+import re
 import shutil
 import tempfile
 import unittest
@@ -59,7 +60,8 @@ class TestBurnDialogClosedEarly(unittest.TestCase):
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(f"{self.s.base}/#token={self.s.app.token}")
             page.locator(".nav-item[data-view=disc]").wait_for(timeout=120000)
-            page.route("**/api/dirs?*", lambda route: held.append(route))
+            lists = re.compile(r"/api/(reopen_)?dirs\?")
+            page.route(lists, lambda route: held.append(route))
             # closed with Esc, and with ✕
             self.assertIsNone(self.run_closed_early(page, held, lambda: page.keyboard.press("Escape")))
             self.assertIsNone(self.run_closed_early(page, held, lambda: page.evaluate("closeModal()")))
@@ -71,7 +73,7 @@ class TestBurnDialogClosedEarly(unittest.TestCase):
             page.evaluate("closeModal()")
             self.assertEqual(errors, [])
             # left open, the list still comes
-            page.unroute("**/api/dirs?*")
+            page.unroute(lists)
             page.evaluate("void burnImageBox()")
             self.wait(page, lambda: page.input_value("#fb-path") != "", "the list did not come")
             self.assertEqual(errors, [])

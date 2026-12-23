@@ -437,7 +437,7 @@ class Simulator:
         t = self.p.title(s["title"])
         n = len(t.chapters)
         shown = self.title_buttons(t, s["time"])
-        if key in navigation.DIRECTIONS + ("select", "number", "enter") and not shown:
+        if key in navigation.DIRECTIONS + ("enter",) and not shown:
             return s
         if key in navigation.DIRECTIONS:
             ids = [g["id"] for g in shown]

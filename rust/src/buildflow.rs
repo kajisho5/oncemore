@@ -21,13 +21,16 @@ use crate::discimage::{self, Udf};
 use crate::encode::{self, EDisc, ETitle, PlanItem};
 use crate::errors::{issue, oncemore, raise, PyErr, Result};
 use crate::json::{self, py_eq, Json};
-use crate::model::{Disc, Menu, Project, Title};
+use crate::model::{with_look, Disc, Menu, Project, Title};
 use crate::py;
 use crate::pyos;
 use crate::pypath::{abspath, basename, dirname, join};
 use crate::sha256::Sha256;
 
+pub mod auto;
 pub mod bd;
+pub mod fit;
+mod pictures;
 pub use bd::FlowInspect;
 
 pub const DVD_DTS_MAX: i64 = 1_536_000;
@@ -207,7 +210,7 @@ pub fn edisc(d: &Disc) -> EDisc {
         fps: d.fps(),
         dar: d.dar().unwrap_or(4.0 / 3.0),
         aspect: d.aspect.clone(),
-        matrix: None,
+        matrix: None, range: None,
     }
 }
 
@@ -222,7 +225,7 @@ pub fn etitle(t: &Title) -> ETitle {
         .clips
         .iter()
         .map(|c| {
-            obj(vec![
+            with_look(&c.look, obj(vec![
                 ("source", os_(&c.source)),
                 ("start", Json::Float(c.start)),
                 ("duration", c.duration.map_or(Json::Null, Json::Float)),
@@ -230,7 +233,7 @@ pub fn etitle(t: &Title) -> ETitle {
                 ("fit", c.fit.clone()),
                 ("transition", c.transition.clone()),
                 ("transition_duration", Json::Float(c.transition_duration)),
-            ])
+            ]))
         })
         .collect();
     let buttons = t
@@ -238,7 +241,7 @@ pub fn etitle(t: &Title) -> ETitle {
         .iter()
         .map(|b| obj(vec![("start", Json::Float(b.start)), ("end", b.end.map_or(Json::Null, Json::Float))]))
         .collect();
-    ETitle::from_json(&obj(vec![
+    let mut e = ETitle::from_json(&with_look(&t.look, obj(vec![
         ("id", s(&t.id)),
         ("source", os_(&t.source)),
         ("chapters", Json::Arr(t.chapters.iter().map(|c| Json::Float(*c)).collect())),
@@ -265,12 +268,42 @@ pub fn etitle(t: &Title) -> ETitle {
         ("dither", t.dither.clone()),
         ("lpcm_depth", Json::Int(t.lpcm_depth)),
         ("lpcm_dither", os_(&t.lpcm_dither)),
-    ]))
+        ("mix", t.mix.clone()),
+        ("fade", t.fade.clone()),
+    ])));
+    e.overlays = t.overlays.clone();
+    e
+}
+
+/// The titles of a Blu-ray's plan: the rates of those whose picture is copied, and each one's length and sound (and that
+/// rate)
+#[allow(clippy::type_complexity)]
+fn bd_items(p: &Project, infos: &[(String, Json)]) -> Result<(Vec<(String, Json)>, Vec<Json>)> {
+    let mut copied: Vec<(String, Json)> = vec![];
+    for t in p.titles.iter().filter(|t| t.bd_copy) {
+        copied.push((t.id.clone(), encode::source_video_bps(pair(infos, &t.id).unwrap_or(&Json::Null), true)?));
+    }
+    // (2.0 reopen: all the bits of its clips but those the plan counts as its sound)
+    for t in p.titles.iter().filter(|t| !t.ready.is_empty()) {
+        copied.push((t.id.clone(), int((crate::reopen::ready::bps(&t.ready) - audio_bps(t).f()).max(0.0) as i64)));
+    }
+    let items = p
+        .titles
+        .iter()
+        .map(|t| {
+            let mut it = vec![get(pair(infos, &t.id).unwrap_or(&Json::Null), "duration").clone(), audio_bps(t)];
+            if let Some((_, c)) = copied.iter().find(|(k, _)| k == &t.id) {
+                it.push(c.clone());
+            }
+            Json::Arr(it)
+        })
+        .collect();
+    Ok((copied, items))
 }
 
 /// What the build has made of a title, as the drivers record it.
 pub fn title_state(t: &Title) -> Json {
-    obj(vec![
+    let v = obj(vec![
         ("id", s(&t.id)),
         ("source", os_(&t.source)),
         ("chapters", Json::Arr(t.chapters.iter().map(|c| Json::Float(*c)).collect())),
@@ -282,10 +315,14 @@ pub fn title_state(t: &Title) -> Json {
         ("audio_peak_bps", t.audio_peak_bps.clone()),
         ("bd_copy", Json::Bool(t.bd_copy)),
         ("bd_headers", Json::Bool(t.bd_headers)),
-    ])
+    ]);
+    crate::model::plus(v, t.settled())
 }
 
 fn title_fps(t: &Title, p: &Project) -> (i64, i64) {
+    if let Some(m) = &t.uhd {
+        return m.rate;
+    }
     crate::clips::title_fps(t.video_mode.as_deref(), p)
 }
 
@@ -395,14 +432,25 @@ pub struct Build<'e> {
     pub env: &'e mut dyn Env,
     probes: Vec<(String, Json)>,
     versions: Vec<(String, Json)>,
+    /// (while a name is asked as an older version would give it: that version's signature; §531)
+    as_if: Option<&'static str>,
     /// the cache entries a job used (_job.used), when one runs
     used: Option<Vec<String>>,
     serial: i64,
+    /// the title just made has the picture of one made before (`encode_or_mux`)
+    muxed: bool,
+    /// what the build still needs room for (§499)
+    room: Option<crate::space::Room>,
+    // 2.0 encode
+    /// the titles of a Blu-ray that uses the whole disc (§501)
+    fit: Option<fit::Run>,
+    /// what the plan of a status says besides, for the page (`told`)
+    told: Json,
 }
 
 impl<'e> Build<'e> {
     pub fn new(env: &'e mut dyn Env) -> Build<'e> {
-        Build { env, probes: vec![], versions: vec![], used: None, serial: 0 }
+        Build { env, probes: vec![], versions: vec![], as_if: None, used: None, serial: 0, muxed: false, room: None, fit: None, told: Json::Null }
     }
 
     fn call(&mut self, name: &str, args: Vec<(&str, Json)>) -> Result<Json> {
@@ -535,6 +583,7 @@ impl<'e> Build<'e> {
                 obj(vec![("code", s("title_very_short")), ("params", obj(vec![("title", name.clone()), ("seconds", Json::Str(sec))]))]),
             ));
         }
+        out.extend(crate::titleoverlay::notes(t, d));
         if t.audio_codec == s("ac3")
             && py_eq(&t.audio_channels, &Json::Int(2))
             && !t.audio_channels_given
@@ -608,7 +657,7 @@ impl<'e> Build<'e> {
             any
         };
         let name = if t.name.truthy() { t.name.clone() } else { s(&t.id) };
-        if !sound {
+        if !sound && !["music", "voice"].iter().any(|k| t.mix.get(k).is_some_and(|v| v.truthy())) {
             let w = format!(
                 "{where_}.audio: the title has no sound, so {} {} nothing",
                 keys.join(", "),
@@ -631,6 +680,63 @@ impl<'e> Build<'e> {
             );
             codes.push((w.clone(), obj(vec![("code", s("sound_limited")), ("params", obj(vec![("title", name), ("gain", Json::Str(gain))]))])));
             out.push(w);
+        }
+        Ok(out)
+    }
+
+    /// What is to be said of the music, the voices and the fades of a title (2.0)
+    fn mix_notes(&mut self, t: &Title, where_: &str, codes: &mut Vec<(String, Json)>, issues: &mut Vec<Json>, length: &Json) -> Result<Vec<String>> {
+        let (mut out, long) = (vec![], length.f());
+        let name = if t.name.truthy() { t.name.clone() } else { s(&t.id) };
+        let title = name.to_str();
+        let mut say = |code: &str, text: String, more: Vec<(&str, Json)>| {
+            let mut params = vec![("title", name.clone())];
+            params.extend(more);
+            codes.push((text.clone(), obj(vec![("code", s(code)), ("params", obj(params))])));
+            out.push(text);
+        };
+        let fade = crate::soundmix::Fade::read(Some(&t.fade));
+        if long > 0.0 && fade.fin + fade.fout > long + 1e-6 {
+            say("fades_long", format!("Title \"{title}\": its fades are longer than it is, so they share its length."), vec![]);
+        }
+        let Some(mix) = crate::soundmix::Mix::read(Some(&t.mix)) else { return Ok(out) };
+        if std::iter::once(mix.denoise).chain(mix.voice.iter().map(|p| p.denoise)).any(|d| d > 30.0) {
+            say("denoise_strong", format!("Title \"{title}\": this much less noise makes voices sound hollow. 12 is usual."), vec![]);
+        }
+        for (key, pieces) in [("music", &mix.music), ("voice", &mix.voice)] {
+            for (j, x) in pieces.iter().enumerate() {
+                let (at, file) = (format!("{where_}.audio.{key}[{j}]"), basename(&x.file));
+                let info = self.probe(&x.file)?;
+                let f = |more: Vec<(&'static str, Json)>| [vec![("file", s(&file))], more].concat();
+                if get(&info, "audio_streams").f() <= x.stream as f64 {
+                    issues.push(coded(at, format!("{file} has no sound."), "piece_no_sound", vec![("file", s(&file))]));
+                    continue;
+                }
+                let have = get(&info, "duration").f();
+                if long <= 0.0 || have <= 0.0 {
+                    continue;
+                }
+                if x.start >= long {
+                    say("piece_outside", format!("Title \"{title}\": {file} starts after the end, so it is not heard."), f(vec![]));
+                    continue;
+                }
+                let span = x.to.unwrap_or(have).min(have) - x.from;
+                if span <= 0.0 {
+                    let clock = crate::chapterfile::clock(have, 1)?;
+                    issues.push(coded(at, format!("{file} is only {clock} long."), "piece_short", vec![("file", s(&file)), ("time", Json::Str(clock))]));
+                    continue;
+                }
+                // (a song that is longer than its title is no surprise; a voice cut off is)
+                let end = x.end.unwrap_or(if x.voice { x.start + span } else { 0.0 });
+                if end > long + 0.1 {
+                    say("piece_cut", format!("Title \"{title}\": {file} goes on past the end and is cut there."), f(vec![]));
+                }
+                if !x.repeat && x.end.is_some_and(|e| e.min(long) - x.start > span + 0.1) {
+                    let time = crate::chapterfile::clock(x.start + span, 1)?;
+                    let text = format!("Title \"{title}\": {file} ends at {time}, before the piece does. Tick Repeat, or shorten it.");
+                    say("song_short", text, f(vec![("time", Json::Str(time))]));
+                }
+            }
         }
         Ok(out)
     }
@@ -771,6 +877,74 @@ impl<'e> Build<'e> {
 
     // -- inspect ------------------------------------------------------------------------------
 
+    /// unreadable(project, probe, angles): an issue for each file ffprobe cannot
+    /// read, at its place, all of them at once (DECISIONS §514)
+    fn unreadable(&mut self, p: &Project, angles: bool) -> Result<Vec<Json>> {
+        let mut places: Vec<(String, String)> = vec![];
+        for (i, t) in p.titles.iter().enumerate() {
+            let where_ = format!("titles[{i}]");
+            let source = t.source.clone().unwrap_or_default();
+            let mut have = vec![source.clone()];
+            if let Some(show) = &t.slideshow {
+                let show = crate::slideshow::Show::from_model(show);
+                for a in if t.slideshow.as_ref().unwrap().fit_to_audio { show.music()? } else { vec![] } {
+                    places.push((format!("{where_}.slideshow.audio"), a.to_str()));
+                    have.push(a.to_str());
+                }
+            } else if !t.clips.is_empty() {
+                for (j, c) in t.clips.iter().enumerate() {
+                    let file = c.source.clone().unwrap_or_default();
+                    places.push((format!("{where_}.clips[{j}].source"), file.clone()));
+                    have.push(file);
+                }
+            } else {
+                places.push((format!("{where_}.source"), source));
+            }
+            for (j, tr) in t.audio_tracks.iter().enumerate() {
+                let file = tr.source.clone().unwrap_or_default();
+                if !have.contains(&file) {
+                    places.push((format!("{where_}.audio_tracks[{j}].source"), file));
+                }
+            }
+            for (j, a) in t.angles.iter().enumerate().filter(|_| angles) {
+                places.push((format!("{where_}.angles[{j}]"), a.clone().unwrap_or_default()));
+            }
+        }
+        let mut told: Vec<(String, String)> = vec![];
+        for m in &p.menus {
+            // (the pages of a menu share its files, which are told once)
+            let id = m.id.split('~').next().unwrap_or("").to_string();
+            let mut files = vec![
+                (".background".to_string(), m.background.clone()),
+                (".audio".to_string(), m.audio.clone()),
+                (".background_video".to_string(), m.background_video.clone()),
+            ];
+            files.extend(m.buttons.iter().map(|b| (format!(" button {}.transition", py::repr_str(&b.id)), b.transition.clone())));
+            for (what, path) in files {
+                let Some(path) = nonempty(&path).map(str::to_string) else { continue };
+                if !told.contains(&(id.clone(), path.clone())) {
+                    told.push((id.clone(), path.clone()));
+                    places.push((format!("menu {}{what}", py::repr_str(&m.id)), path));
+                }
+            }
+        }
+        let mut out = vec![];
+        for (where_, path) in places {
+            let Err(e) = self.probe(&path) else { continue };
+            let (message, extra) = parts(&e);
+            if e.kind != "ToolFailedError" || get(&extra, "code") != &s("cannot_read") {
+                return Err(e);
+            }
+            let params = match extra.get("params") {
+                Some(Json::Obj(v)) => v.clone(),
+                _ => vec![],
+            };
+            let message = format!("{message} (a copy or a recording that was cut off? copy it again, or use another file)");
+            out.push(issue(Json::Str(where_), Json::Str(message), s("cannot_read"), params));
+        }
+        Ok(out)
+    }
+
     /// inspect(project, reporter, prepare, bd, web, avchd, capacity):
     /// (infos, plan); the titles are changed as Python changes them.
     #[allow(clippy::too_many_arguments)]
@@ -793,6 +967,12 @@ impl<'e> Build<'e> {
         let mut codes: Vec<(String, Json)> = vec![];
         let compensated = self.compensated();
         issues.extend(self.script_issues(p, bd)?);
+        auto::begin(p);
+        let unread = self.unreadable(p, !(bd && !web && avchd))?;
+        if !unread.is_empty() {
+            issues.extend(unread);
+            return media_check(issues);
+        }
         if !bd {
             for (i, pl) in p.playlists.iter().enumerate() {
                 if pl.order != s("sequential") {
@@ -822,6 +1002,12 @@ impl<'e> Build<'e> {
                     ));
                 }
             }
+            // (before anything asks for its rate)
+            let as_4k = if bd && !web && p.disc.uhd.is_some() {
+                Some(self.uhd_picture(p, ti, &where_, &mut issues, &mut warnings, &mut codes)?)
+            } else {
+                None
+            };
             let n = p.titles[ti].chapters.len();
             if !bd && n > DVD_CHAPTERS {
                 let manual = p.titles[ti].slideshow.as_ref().is_some_and(|sh| sh.advance == s("manual"));
@@ -904,7 +1090,13 @@ impl<'e> Build<'e> {
                     p.titles[ti].video_mode = Some(m);
                 }
             }
+            if as_4k.is_some() {
+                p.titles[ti].video_mode = as_4k;
+            }
             json_set_pair(&mut infos, &p.titles[ti].id.clone(), info.clone());
+            if avchd {
+                self.avchd_picture(p, ti, &info, &mut warnings, &mut codes)?;
+            }
             let t = p.titles[ti].clone();
             for (w, c) in self.source_notes(&t, &info, &where_)? {
                 warnings.push(w.clone());
@@ -928,7 +1120,7 @@ impl<'e> Build<'e> {
                     }
                 }
             }
-            if !hdr.is_empty() && t.tone_map.truthy() && !self.has_filter("zscale")? {
+            if !hdr.is_empty() && t.uhd.is_none() && t.tone_map.truthy() && !self.has_filter("zscale")? {
                 warnings.push(format!(
                     "{where_}: {} is HDR video; this ffmpeg has no zscale filter (zimg), so it cannot be tone-mapped and will look flat on the disc. Install an ffmpeg built with zimg.",
                     basename(&hdr[0])
@@ -955,7 +1147,10 @@ impl<'e> Build<'e> {
             p.titles[ti].dts_hd = vec![Json::Null; t.audio_tracks.len()];
             p.titles[ti].audio_peak_bps = Json::Int(0);
             let mut peaks: Vec<Json> = vec![Json::Null; t.audio_tracks.len()];
-            for (j, tr) in t.audio_tracks.iter().enumerate() {
+            // (2.0 reopen: a title of a disc's own clips goes as it is: nothing of it is encoded)
+            let ready = bd && !web && !avchd && p.disc.uhd.is_none() && self.settle_ready(p, ti, &mut info, &mut infos, &where_, &mut warnings, &mut codes)?;
+            let t = p.titles[ti].clone();
+            for (j, tr) in t.audio_tracks.iter().enumerate().filter(|_| !ready) {
                 let src = tr.source.clone().unwrap_or_default();
                 let pr = self.probe(&src)?;
                 let have = pr.get("audio_streams").cloned().unwrap_or(Json::Int(0));
@@ -1180,6 +1375,8 @@ impl<'e> Build<'e> {
                     }
                 }
             }
+            let mn = self.mix_notes(&t, &where_, &mut codes, &mut issues, get(&info, "duration"))?;
+            warnings.extend(mn);
             let sn = self.sound_notes(&t, &where_, &mut codes, get(&info, "duration"))?;
             warnings.extend(sn);
             let mut sources: Vec<&Option<String>> = vec![];
@@ -1203,7 +1400,21 @@ impl<'e> Build<'e> {
             }
             for (j, sub) in t.subtitles.iter().enumerate() {
                 let file = sub.file.clone().unwrap_or_default();
-                let loaded = self.call("subtitles.load_subtitles", vec![("path", s(&file)), ("standard", s(&p.disc.standard))])?;
+                if sub.stream.is_some() {
+                    // (2.0 reopen: pictures, not words; none are read for a title that is used as it is)
+                    let list = if t.ready.is_empty() { self.call("reopen.pictures", vec![("title", s(&t.id)), ("track", int(j as i64)), ("bluray", Json::Bool(bd))])? } else { Json::Arr(vec![]) };
+                    cues.push(((t.id.clone(), j), shifted(list.as_arr().cloned().unwrap_or_default(), sub.offset)));
+                    continue;
+                }
+                let loaded = match self.call("subtitles.load_subtitles", vec![("path", s(&file)), ("standard", s(&p.disc.standard))]) {
+                    Err(e) if e.kind == "ProjectError" => {
+                        // (not a subtitle file it can read; §514)
+                        issues.push(plain_issue(format!("{where_}.subtitles[{j}].file"), parts(&e).0));
+                        cues.push(((t.id.clone(), j), vec![]));
+                        continue;
+                    }
+                    r => r?,
+                };
                 let list = shifted(loaded.as_arr().cloned().unwrap_or_default(), sub.offset);
                 if list.is_empty() {
                     warnings.push(format!("{where_}.subtitles[{j}]: {} has no cues", basename(&file)));
@@ -1239,67 +1450,20 @@ impl<'e> Build<'e> {
                 continue;
             }
             let duration = get(&info, "duration").f();
-            if !t.transcode.truthy() && bd {
-                let (why, whole) = self.bd_copy_reasons(p, &t, &info, !web && !avchd)?;
-                p.titles[ti].bd_copy = why.is_empty();
-                p.titles[ti].bd_headers = why.is_empty() && whole;
-                let room = self.call("bluray.title_max_bps", vec![("title", title_state(&p.titles[ti]))])?;
-                if p.titles[ti].bd_copy && p.titles[ti].audio_peak_bps.truthy() {
-                    let sv = encode::source_video_bps(&info, true)?;
-                    if cmp_gt(&sv, &room) {
-                        warnings.push(format!(
-                            "{where_}.audio: the copied picture ({} Mbit/s) and the DTS-HD sound (up to {}) may be more than a player reads; set transcode to encode the picture at up to {} Mbit/s",
-                            fixed(sv.f() / 1e6, 1),
-                            fixed(p.titles[ti].audio_peak_bps.f() / 1e6, 1),
-                            fixed(room.f() / 1e6, 1)
-                        ));
-                    }
-                }
-                if !why.is_empty() {
-                    warnings.push(format!("{where_}.transcode: the picture is encoded for the Blu-ray anyway: {}", why.join("; ")));
-                }
-            } else if !t.transcode.truthy() {
-                let t = p.titles[ti].clone();
-                let mut abps = 0i64;
-                for tr in &t.audio_tracks {
-                    abps += if t.audio_passthrough {
-                        let pr = self.probe(tr.source.as_deref().unwrap_or(""))?;
-                        let streams = pr.get("audio").filter(|a| a.truthy()).and_then(Json::as_arr).cloned().unwrap_or_else(|| vec![Json::Obj(vec![])]);
-                        let k = (tr.stream.f() as i64).min(streams.len() as i64 - 1);
-                        let st = if k < 0 { streams.get((streams.len() as i64 + k) as usize) } else { streams.get(k as usize) };
-                        let br = st.map(|x| get(x, "bit_rate").clone()).unwrap_or(Json::Null);
-                        if br.truthy() {
-                            br.f() as i64
-                        } else {
-                            448_000
-                        }
-                    } else if t.audio_codec == s("lpcm") {
-                        96_000 * t.lpcm_depth
-                    } else {
-                        t.audio_bitrate.f() as i64
-                    };
-                }
-                let gop = self.call("encode.longest_gop", vec![("path", s(&source))])?;
-                set(&mut info, "gop", gop);
-                let ed = edisc(&disc_for(p, &t));
-                let mut reasons = encode::dvd_compliance(&info, &ed, abps)?;
-                if !reasons.is_empty()
-                    && t.audio_codec == s("lpcm")
-                    && t.lpcm_depth == 24
-                    && t.lpcm_bits == s("auto")
-                    && encode::dvd_compliance(&info, &ed, abps.div_euclid(24) * 16)?.is_empty()
-                {
-                    reasons = vec![];
-                    let w = self.lpcm_to_16(p, ti, &where_, &mut codes, "lpcm_rate_16")?;
-                    warnings.push(w);
-                }
-                for why in reasons {
-                    issues.push(plain_issue(format!("{where_}.transcode"), format!("cannot use the picture as it is: {why}")));
-                }
+            if !ready && !t.auto {
+                self.copied_picture(p, ti, &mut info, (bd, web, avchd), &mut issues, &mut warnings, &mut codes)?;
             }
             let t = p.titles[ti].clone();
             for j in 0..t.subtitles.len() {
                 let c = cues.iter().rev().find(|(k, _)| k.0 == t.id && k.1 == j).map(|(_, v)| v.clone()).unwrap_or_default();
+                let back = t.subtitles[j].file.as_deref().map(crate::subtitles::backwards).unwrap_or_default();
+                if let Some(first) = back.iter().copied().reduce(f64::min) {
+                    warnings.push(format!(
+                        "{where_}.subtitles[{j}]: {} cue(s) end before or as they start (the first at {}) and will not show",
+                        back.len(),
+                        ts(first)
+                    ));
+                }
                 let late = c.iter().filter(|x| get(x, "start").f() >= duration).count();
                 if late > 0 {
                     warnings.push(format!(
@@ -1453,6 +1617,8 @@ impl<'e> Build<'e> {
         if !issues.is_empty() {
             return media_check(issues);
         }
+        // (every title is known: which of the pictures left to themselves are used as they are; §502)
+        let mut whys = self.auto_titles(p, &infos, bd, web, avchd)?;
         let mut tr_parts = vec![];
         for k in p.link_transitions() {
             let info = self.probe(&k.as_arr().unwrap()[0].to_str())?;
@@ -1543,59 +1709,73 @@ impl<'e> Build<'e> {
                 warnings.push(w.to_str());
             }
         }
-        if bd && !web && p.disc.bluray_hardware {
-            let w = self.hardware_notes(p, &mut codes)?;
-            warnings.extend(w);
-        }
-        let mut plan;
+        // (an AVCHD for a disc has that disc's room; a card has as much as it has)
+        let folder = web || (avchd && capacity.is_none());
+        let mut bd_menus = int(0);
         if bd {
-            let mut copied: Vec<(String, Json)> = vec![];
-            for t in &p.titles {
-                if t.bd_copy {
-                    let info = pair(&infos, &t.id).cloned().unwrap_or(Json::Null);
-                    copied.push((t.id.clone(), encode::source_video_bps(&info, true)?));
-                }
-            }
-            if avchd {
-                let refused = crate::avchd::issues(p, &copied)?;
-                if refused.as_arr().is_some_and(|r| !r.is_empty()) {
-                    return media_check(refused.as_arr().cloned().unwrap());
-                }
-            }
-            let folder = web || avchd;
             let mut bd_parts = vec![];
             for m in &menus {
                 bd_parts.push(if crate::bdmenu::plays_still(m) { STILL_SECONDS } else { self.menu_seconds(m, longest)? });
             }
             // (an int 0 when there is nothing to add up, as sum() of nothing)
             let nothing = bd_parts.is_empty() && p.link_transitions().is_empty() && p.link_effects().is_empty();
-            let bd_menus = transitions + crate::labels::py_sum(bd_parts.into_iter(), compensated);
-            let bd_menus = if nothing { int(0) } else { Json::Float(bd_menus) };
-            let items: Vec<Json> = p
-                .titles
-                .iter()
-                .map(|t| {
-                    let mut it = vec![get(pair(&infos, &t.id).unwrap_or(&Json::Null), "duration").clone(), audio_bps(t)];
-                    if let Some((_, c)) = copied.iter().find(|(k, _)| k == &t.id) {
-                        it.push(c.clone());
-                    }
-                    Json::Arr(it)
-                })
-                .collect();
-            let max_bps = if avchd { crate::avchd::video_cap(p)? } else { Json::Null };
-            let target = p.disc.bluray_target.clone();
+            if !nothing {
+                bd_menus = Json::Float(transitions + crate::labels::py_sum(bd_parts.into_iter(), compensated));
+            }
+        }
+        let target = p.disc.bluray_target.clone();
+        self.auto_room(p, &infos, bd, &mut whys, &mut |b, q| {
+            let (mut w, mut c) = (vec![], vec![]);
+            if bd {
+                let (copied, items) = bd_items(q, &infos)?;
+                let most = if avchd { crate::avchd::most(q)? } else { Json::Null };
+                b.lpcm_fit_bd(q, &items, folder, bd_menus.clone(), rom, &target, &most, &mut w, &mut c, &infos, &copied)
+            } else {
+                b.lpcm_fit_dvd(q, &infos, capacity, menu_total, motion_total, rom, &mut w)
+            }
+        })?;
+        self.unready(p, &mut infos);
+        if bd && !web && p.disc.bluray_hardware {
+            let w = self.hardware_notes(p, &mut codes)?;
+            warnings.extend(w);
+        }
+        let mut plan;
+        if bd {
+            let (copied, items) = bd_items(p, &infos)?;
+            if avchd {
+                let refused = crate::avchd::issues(p, &copied)?;
+                if refused.as_arr().is_some_and(|r| !r.is_empty()) {
+                    return media_check(refused.as_arr().cloned().unwrap());
+                }
+                self.avchd_players(p, &mut warnings, &mut codes)?;
+            }
+            let max_bps = if avchd { crate::avchd::most(p)? } else { Json::Null };
+            let uhd = !web && p.disc.uhd.is_some();
             plan = self.lpcm_fit_bd(p, &items, folder, bd_menus, rom, &target, &max_bps, &mut warnings, &mut codes, &infos, &copied)?;
             let max = get(&plan, "max_bps").clone();
             set(&mut plan, "video_bps", max.clone());
             let per: Vec<Json> =
-                p.titles.iter().map(|t| copied.iter().find(|(k, _)| k == &t.id).map_or(max.clone(), |(_, c)| c.clone())).collect();
+                p.titles.iter().map(|t| copied.iter().find(|(k, _)| k == &t.id).map_or_else(
+                    || t.bd_max_bps.filter(|m| (*m as f64) < max.f()).map_or(max.clone(), Json::Int), |(_, c)| c.clone())).collect();
             set(&mut plan, "per_title", Json::Arr(per));
+            if uhd {
+                self.uhd_notes(p, &max, &mut warnings, &mut codes)?;
+            }
             if folder {
                 let e = get(&plan, "estimated_bytes").clone();
                 set(&mut plan, "capacity", e);
+            } else if p.disc.bluray_fit && !avchd {
+                fit::fill(&mut plan);
             }
         } else {
             plan = self.lpcm_fit_dvd(p, &infos, capacity, menu_total, motion_total, rom, &mut warnings)?;
+        }
+        if let Some(v) = auto::told(p, &infos, &whys)? {
+            set(&mut plan, "auto", v);
+        }
+        if let Some((w, code)) = auto::moved_chapters(p) {
+            codes.push((w.clone(), code));
+            warnings.push(w);
         }
         set(&mut plan, "font", font.clone());
         set(&mut plan, "subtitle_font", if sub_font.truthy() { sub_font } else { font });
@@ -1613,6 +1793,69 @@ impl<'e> Build<'e> {
         }
         set(&mut plan, "warning_codes", Json::Obj(wc));
         Ok((infos, Plan { d: plan, probes: self.probes.clone(), cues }))
+    }
+
+    /// What `transcode: false` comes to: the picture is copied (bd_copy, bd_headers), encoded anyway, or it cannot be
+    #[allow(clippy::too_many_arguments)]
+    fn copied_picture(
+        &mut self,
+        p: &mut Project,
+        ti: usize,
+        info: &mut Json,
+        (bd, web, avchd): (bool, bool, bool),
+        issues: &mut Vec<Json>,
+        warnings: &mut Vec<String>,
+        codes: &mut Vec<(String, Json)>,
+    ) -> Result<()> {
+        let where_ = format!("titles[{ti}]");
+        let t = p.titles[ti].clone();
+        if !t.transcode.truthy() && bd {
+            let (why, whole) = self.bd_copy_reasons(p, &t, info, !web && !avchd)?;
+            p.titles[ti].bd_copy = why.is_empty();
+            p.titles[ti].bd_headers = why.is_empty() && whole;
+            let room = self.call("bluray.title_max_bps", vec![("title", title_state(&p.titles[ti]))])?;
+            if p.titles[ti].bd_copy && p.titles[ti].audio_peak_bps.truthy() {
+                let sv = encode::source_video_bps(info, true)?;
+                if cmp_gt(&sv, &room) {
+                    warnings.push(format!(
+                        "{where_}.audio: the copied picture ({} Mbit/s) and the DTS-HD sound (up to {}) may be more than a player reads; set transcode to encode the picture at up to {} Mbit/s",
+                        fixed(sv.f() / 1e6, 1),
+                        fixed(p.titles[ti].audio_peak_bps.f() / 1e6, 1),
+                        fixed(room.f() / 1e6, 1)
+                    ));
+                }
+            }
+            if !why.is_empty() {
+                warnings.push(format!("{where_}.transcode: the picture is encoded for the Blu-ray anyway: {}", why.join("; ")));
+            }
+        } else if !t.transcode.truthy() {
+            let t = p.titles[ti].clone();
+            let abps = self.dvd_audio_bps(&t)?;
+            let gop = self.call("encode.longest_gop", vec![("path", os_(&t.source))])?;
+            set(info, "gop", gop);
+            let ed = edisc(&disc_for(p, &t));
+            let mut reasons = encode::dvd_compliance(info, &ed, abps)?;
+            let also = auto::also(&t);
+            if !reasons.is_empty()
+                && t.audio_codec == s("lpcm")
+                && t.lpcm_depth == 24
+                && t.lpcm_bits == s("auto")
+                && encode::dvd_compliance(info, &ed, abps.div_euclid(24) * 16)?.is_empty()
+            {
+                reasons = vec![];
+                let w = self.lpcm_to_16(p, ti, &where_, codes, "lpcm_rate_16")?;
+                warnings.push(w);
+            }
+            for why in reasons {
+                issues.push(plain_issue(format!("{where_}.transcode"), format!("cannot use the picture as it is: {why}")));
+            }
+            for (code, why) in also {
+                // (a fade can be the sound's alone: the page says so at the fade)
+                let (at, code) = if code == "fades" { ("fade", "fade_copied") } else { ("transcode", "copy_changed") };
+                issues.push(coded(format!("{where_}.{at}"), format!("cannot use the picture as it is: {why}"), code, vec![]));
+            }
+        }
+        Ok(())
     }
 
     fn menu_seconds(&mut self, m: &Menu, longest: Option<f64>) -> Result<f64> {
@@ -1717,18 +1960,21 @@ impl<'e> Build<'e> {
         copied: &[(String, Json)],
     ) -> Result<Json> {
         let black = if folder { 0 } else { crate::bluray::black_bytes(p, &bd::bd_titles(p), None)? };
+        let big = bd_bigger(target, p.disc.uhd.is_some());
+        let uhd = p.disc.uhd.is_some();
         let ask = |b: &mut Build, items: Vec<Json>| {
-            b.call(
-                "bluray.plan",
-                vec![
-                    ("items", Json::Arr(items)),
-                    ("capacity", if folder { s("inf") } else { int(bd_capacity(target)?) }),
-                    ("menu_seconds", if folder { int(0) } else { bd_menus.clone() }),
-                    ("other_bytes", int(if folder { 0 } else { rom + black })),
-                    ("bigger", if target == &s("BD50") { Json::Null } else { s("BD50") }),
-                    ("max_bps", max_bps.clone()),
-                ],
-            )
+            let mut args = vec![
+                ("items", Json::Arr(items)),
+                ("capacity", if folder { s("inf") } else { int(bd_capacity(target)?) }),
+                ("menu_seconds", if folder { int(0) } else { bd_menus.clone() }),
+                ("other_bytes", int(if folder { 0 } else { rom + black })),
+                ("bigger", big.clone()),
+                ("max_bps", max_bps.clone()),
+            ];
+            if uhd {
+                args.push(("uhd", Json::Bool(true)));
+            }
+            b.call("bluray.plan", args)
         };
         let mut out = match ask(self, items.to_vec()) {
             Ok(v) => v,
@@ -1792,6 +2038,9 @@ impl<'e> Build<'e> {
 
     /// _hardware_notes(project, codes)
     fn hardware_notes(&mut self, p: &Project, codes: &mut Vec<(String, Json)>) -> Result<Vec<String>> {
+        if p.disc.uhd.is_some() {
+            return self.uhd_hardware_notes(p, codes);
+        }
         if !self.call("tools.has_encoder", vec![("name", s(HW_ENCODER))])?.truthy() {
             let w = format!(
                 "disc.bluray.hardware_encoder: this ffmpeg has no hardware H.264 encoder ({HW_ENCODER}, a Mac's ffmpeg), so the titles are encoded with x264"
@@ -1801,7 +2050,7 @@ impl<'e> Build<'e> {
         }
         let mut out = vec![];
         for (i, t) in p.titles.iter().enumerate() {
-            if !t.bd_copy && self.call("bluray.hardware_blocked", vec![("title", title_state(t))])? == s("interlaced") {
+            if !t.bd_copy && t.ready.is_empty() && self.call("bluray.hardware_blocked", vec![("title", title_state(t))])? == s("interlaced") {
                 let w = format!(
                     "titles[{i}]: goes on the disc as 1080i, which the hardware encoder cannot make, so it is encoded with x264"
                 );
@@ -1987,7 +2236,10 @@ impl<'e> Build<'e> {
 
     /// _cache_key(kind, payload)
     pub fn cache_key(&mut self, kind: &str, payload: Vec<(&str, Json)>) -> Result<String> {
-        let code = self.env.code_signature();
+        let code = match self.as_if {
+            Some(older) => older.to_string(),
+            None => self.env.code_signature(),
+        };
         let ffmpeg = self.tool_version("ffmpeg")?;
         let mut items = vec![
             ("v".to_string(), int(CACHE_VERSION)),
@@ -2007,10 +2259,39 @@ impl<'e> Build<'e> {
 
     /// title_cache_key(project, title, info, vbps, fast)
     pub fn title_cache_key(&mut self, p: &Project, t: &Title, info: &Json, vbps: &Json, fast: bool) -> Result<String> {
+        self.kept_as(p, |b| b.title_key_of(p, t, info, vbps, fast, false))
+    }
+
+    /// The name `name` gives an entry of the cache, or the one that an older oncemore which encoded the same gave
+    /// it, when only that is there: an update throws no encoded video away (§531)
+    pub(crate) fn kept_as(&mut self, p: &Project, name: impl Fn(&mut Self) -> Result<String>) -> Result<String> {
+        let key = name(self)?;
+        if crate::contract::as_1_6() {
+            return Ok(key);
+        }
+        let cache = self.encode_cache_dir(p);
+        let there = |k: &str| pyos::isfile(&join(&cache, &format!("{k}.mpg")));
+        if there(&key) {
+            return Ok(key);
+        }
+        for older in crate::prodenv::SAME_ENCODES {
+            self.as_if = Some(older);
+            let named = name(self);
+            self.as_if = None;
+            let named = named?;
+            if there(&named) {
+                return Ok(named);
+            }
+        }
+        Ok(key)
+    }
+
+    /// The same, or (`picture`) of its picture alone: without what changes nothing but its sound (§493)
+    pub(crate) fn title_key_of(&mut self, p: &Project, t: &Title, info: &Json, vbps: &Json, fast: bool, picture: bool) -> Result<String> {
         let d = disc_for(p, t);
         let mut payload: Vec<(&str, Json)> = vec![
             ("source", file_sig(t.source.as_deref())),
-            ("clips", Json::Arr(t.clips.iter().map(|c| crate::clips::clip_key(c, file_sig(c.source.as_deref()))).collect())),
+            ("clips", Json::Arr(t.clips.iter().map(|c| crate::look::clip_key(c, file_sig(c.source.as_deref()))).collect())),
         ];
         let pk = crate::clips::picture_key(t);
         let pk: Vec<(String, Json)> = pk;
@@ -2053,12 +2334,13 @@ impl<'e> Build<'e> {
         if t.audio_codec == s("lpcm") && (t.lpcm_depth != 16 || t.lpcm_dither.as_deref().is_some_and(|x| !x.is_empty())) {
             payload2.push(("lpcm".into(), Json::Arr(vec![int(t.lpcm_depth), os_(&t.lpcm_dither)])));
         }
-        if t.audio_delay.truthy() || t.audio_gain != 0.0 || t.loudness.is_some() {
+        if !picture && (t.audio_delay.truthy() || t.audio_gain != 0.0 || t.loudness.is_some()) {
             payload2.push((
                 "sound".into(),
                 Json::Arr(vec![t.audio_delay.clone(), Json::Float(t.audio_gain), t.loudness.map_or(Json::Null, Json::Float)]),
             ));
         }
+        payload2.extend(crate::soundmix::cache_part(&t.mix, &t.fade, picture).into_iter().map(|(k, v)| (k.to_string(), v)));
         if truthy(info, "hdr") {
             let z = self.has_filter("zscale")?;
             payload2.push(("hdr".into(), Json::Arr(vec![get(info, "hdr").clone(), t.tone_map.clone(), Json::Bool(z)])));
@@ -2072,14 +2354,38 @@ impl<'e> Build<'e> {
         if t.bd_headers {
             payload2.push(("headers".into(), int(1)));
         }
+        // (a title used as it is keeps the source's numbers, so it stays as it was)
+        let copied = !t.transcode.truthy() && (t.bd_copy || p.disc.format != s("bluray"));
+        if !copied && self.names_no_colours(info, t.clips.iter().map(|c| os_(&c.source))) {
+            payload2.push(("colours".into(), s("709")));
+        }
         if let Some(still) = info.get("still") {
             payload2.push(("still".into(), if still.truthy() { file_sig(still.as_str()) } else { s("black") }));
+        }
+        if let Some(look) = crate::look::title_key(t) {
+            payload2.push(("look".into(), look));
+        }
+        if let Some(over) = crate::titleoverlay::title_key(t) {
+            payload2.push(("overlays".into(), over));
+        }
+        // (4K: one recording in HDR10 and in ordinary colours is two)
+        if let Some(made) = &t.uhd {
+            payload2.push(("uhd".into(), made.json()));
         }
         let mut all: Vec<(&str, Json)> = payload.drain(..).collect();
         for (k, v) in &payload2 {
             all.push((k.as_str(), v.clone()));
         }
-        self.cache_key("title", all)
+        self.cache_key(if picture { "title-picture" } else { "title" }, all)
+    }
+
+    /// Whether an HD video among these does not say its colours: what was made of it before §500 is not used again
+    fn names_no_colours(&mut self, info: &Json, more: impl Iterator<Item = Json>) -> bool {
+        if crate::contract::as_1_6() {
+            return false;
+        }
+        let videos: Vec<Json> = more.filter(|x| x.truthy() && !x.as_str().is_some_and(crate::build::is_image)).collect();
+        truthy(info, "untagged_hd") || videos.iter().any(|x| self.probe_j(x).is_ok_and(|i| truthy(&i, "untagged_hd")))
     }
 
     /// menu_cache_key(project, menu, font)
@@ -2110,7 +2416,7 @@ impl<'e> Build<'e> {
             if let Some(th) = &b.thumb {
                 let t = p.title(&th.title_id).unwrap();
                 let mut x = vec![
-                    Json::Arr(t.clips.iter().map(|c| crate::clips::clip_key(c, file_sig(c.source.as_deref()))).collect()),
+                    Json::Arr(t.clips.iter().map(|c| crate::look::clip_key(c, file_sig(c.source.as_deref()))).collect()),
                     match nonempty(&t.picture) {
                         Some(pic) => file_sig(Some(pic)),
                         None => Json::Null,
@@ -2119,6 +2425,9 @@ impl<'e> Build<'e> {
                 let pk = crate::clips::picture_key(t);
                 if !pk.is_empty() {
                     x.push(Json::Obj(pk));
+                }
+                if let Some(look) = crate::look::title_key(t) {
+                    x.push(Json::Arr(vec![s("look"), look]));
                 }
                 thumbs.push(Json::Arr(x));
             }
@@ -2146,16 +2455,26 @@ impl<'e> Build<'e> {
         let titles = Json::Obj(
             p.titles.iter().map(|t| (t.id.clone(), Json::Arr(vec![os_(&t.aspect), int(t.titleset)]))).collect(),
         );
-        self.cache_key(
-            "menu",
-            vec![
-                ("thumbs", Json::Arr(thumbs)),
-                ("menu", shown),
-                ("files", Json::Arr(sigs)),
-                ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)])),
-                ("titles", titles),
-            ],
-        )
+        let mut kv = vec![
+            ("thumbs", Json::Arr(thumbs)),
+            ("menu", shown),
+            ("files", Json::Arr(sigs)),
+            ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)])),
+            ("titles", titles),
+        ];
+        if p.disc.uhd.is_some() {
+            kv.push(("uhd", s(crate::uhd::menu_range(&p.disc, m).name())));
+        }
+        let mut videos = vec![os_(&m.background), os_(&m.background_video)];
+        videos.extend(m.images.iter().map(|x| os_(&x.file)));
+        for t in m.buttons.iter().filter_map(|b| b.thumb.as_ref()).filter_map(|th| p.title(&th.title_id)) {
+            videos.push(os_(&t.source));
+            videos.extend(t.clips.iter().map(|c| os_(&c.source)));
+        }
+        if self.names_no_colours(&Json::Null, videos.into_iter()) {
+            kv.push(("colours", s("709")));
+        }
+        self.cache_key("menu", kv)
     }
 
     fn job_use(&mut self, path: &str) {
@@ -2204,6 +2523,60 @@ impl<'e> Build<'e> {
             pyos::remove(&tmp)?;
         }
         r
+    }
+
+    // -- a title whose sound alone changed (§493): the picture of the one encoded before is used again
+
+    /// What names the picture of a title on a DVD; None for one whose picture is not taken out of a finished file:
+    /// one used as it is, a film whose pictures are repeated by the player, closed captions written into the picture
+    fn picture_key(&mut self, p: &Project, t: &Title, info: &Json, vbps: &Json, fast: bool) -> Result<Option<String>> {
+        if t.video_mode.as_deref() == Some("pulldown") || !Self::picture_again(t) {
+            return Ok(None);
+        }
+        self.title_key_of(p, t, info, vbps, fast, true).map(Some)
+    }
+
+    fn picture_again(t: &Title) -> bool {
+        !crate::contract::as_1_6() && t.transcode.truthy() && !t.bd_copy && nonempty(&t.captions).is_none()
+    }
+
+    /// The title is encoded, or its new sound put beside the picture made before. What comes of that is looked at:
+    /// as long as before and as far from its sound; else, and when it fails, the title is encoded.
+    fn encode_or_mux(&mut self, how: &str, args: Vec<(&str, Json)>, cache: Option<&str>, picture: Option<&str>) -> Result<Json> {
+        self.muxed = false;
+        let made = cache.zip(picture).and_then(|(c, k)| {
+            let name = std::fs::read_to_string(picture_note(c, k)).ok()?;
+            // (the size it had: a file that was cut short since is not the title. A Blu-ray's is the disc's own file too,
+            // and was filled up to a whole number of its 6144 bytes there)
+            let (name, size) = name.trim().split_once(' ')?;
+            Some(join(c, &format!("{}.mpg", basename(name)))).filter(|f| pyos::getsize(f).is_ok_and(|n| size.parse().is_ok_and(|was: i64| (was..was + 6144).contains(&n))))
+        });
+        if let Some(made) = made {
+            let mut again = args.clone();
+            again.push(("picture", s(&made)));
+            match self.call(how, again) {
+                Ok(r) => {
+                    let out = args.iter().find(|(k, _)| *k == "out").map_or(Json::Null, |(_, v)| v.clone());
+                    if self.call("encode.same_picture", vec![("made", s(&made)), ("out", out)])?.truthy() {
+                        self.job_use(&made);
+                        self.env.report("debug", vec![s("only the sound changed: the picture made before is used again")]);
+                        self.muxed = true;
+                        return Ok(r);
+                    }
+                }
+                Err(e) if e.kind == "ToolFailedError" => {}
+                Err(e) => return Err(e),
+            }
+        }
+        self.call(how, args)
+    }
+
+    fn note_picture(&self, store: &str, picture: Option<&str>, key: &str) {
+        if let Some(k) = picture {
+            // (what is only a hint: without it the title is encoded)
+            let Ok(size) = pyos::getsize(&join(store, &format!("{key}.mpg"))) else { return };
+            let _ = crate::soundmix::keep(&picture_note(store, k), format!("{key} {size}").as_bytes());
+        }
     }
 
     /// `with cache_job(store, reporter):` around `f`
@@ -2279,10 +2652,24 @@ pub fn default_str(v: &Json) -> Json {
 
 /// bluray.CAPACITY[target]
 pub fn bd_capacity(target: &Json) -> Result<i64> {
+    // (a small disc for the tests of one that is too full: §501)
+    if let Some(n) = std::env::var("ONCEMORE_TEST_BD_CAPACITY").ok().and_then(|v| v.trim().parse().ok()) {
+        return Ok(n);
+    }
     match target.as_str() {
         Some("BD25") => Ok(25_025_314_816),
         Some("BD50") => Ok(50_050_629_632),
+        Some("BD100") => Ok(crate::uhd::BD100),
         _ => raise("KeyError", target.repr()),
+    }
+}
+
+/// The next bigger blank than `target`, None when there is none
+pub fn bd_bigger(target: &Json, uhd: bool) -> Json {
+    match (target.as_str(), uhd) {
+        (Some("BD50"), false) | (Some("BD100"), _) => Json::Null,
+        (Some("BD50"), true) => s("BD100"),
+        _ => s("BD50"),
     }
 }
 
@@ -2468,17 +2855,45 @@ fn others_running(store: &str, mine: Option<&str>, me: i64) -> bool {
     busy
 }
 
-/// cache_entries(store): [(name, bytes, mtime)]
+/// Which finished title has the picture `key` (§493)
+fn picture_note(store: &str, key: &str) -> String {
+    join(&join(&dirname(store), "sound"), &format!("picture-{key}.txt"))
+}
+
+/// The folders beside the encoded titles that count to the cache too, and how many files each may hold at the most: under
+/// one limit with the titles, what was used longest ago first (§501). A new one is one line here.
+const CACHE_FOLDERS: [(&str, usize); 4] = [("sound", usize::MAX), ("stills", usize::MAX), ("tried", 20), ("overlays", usize::MAX)];
+/// what was used so short ago (seconds) may be in use: a player, a build of another app
+const JUST_USED: f64 = 600.0;
+
+/// cache_entries(store): [(name, bytes, mtime)]: the encoded titles and menus, and of 2.0 what a title's first pass left
+/// for a second one (as its ".fit"), and the files of CACHE_FOLDERS (as "../sound/...")
 pub fn cache_entries(store: &str) -> Vec<(String, i64, f64)> {
-    let mut out = vec![];
-    let Some(names) = listdir(store) else { return out };
-    for n in names {
-        if !n.ends_with(".mpg") {
+    use std::os::unix::fs::MetadataExt;
+    let mtime = |m: &std::fs::Metadata| m.mtime() as f64 + m.mtime_nsec() as f64 / 1e9;
+    let mut out: Vec<(String, i64, f64)> = vec![];
+    for n in listdir(store).unwrap_or_default() {
+        let notes = crate::bdfit::entry_of(&n).filter(|_| !n.ends_with(".mpg")).map(|k| format!("{k}.fit"));
+        if notes.is_none() && !n.ends_with(".mpg") {
             continue;
         }
         if let Ok(m) = std::fs::metadata(join(store, &n)) {
-            use std::os::unix::fs::MetadataExt;
-            out.push((n, m.len() as i64, m.mtime() as f64 + m.mtime_nsec() as f64 / 1e9));
+            let name = notes.unwrap_or(n);
+            match out.iter_mut().find(|e| e.0 == name) {
+                Some(e) => *e = (name, e.1 + m.len() as i64, e.2.max(mtime(&m))),
+                None => out.push((name, m.len() as i64, mtime(&m))),
+            }
+        }
+    }
+    let mut folders: Vec<String> = CACHE_FOLDERS.iter().map(|(n, _)| format!("../{n}")).collect();
+    while let Some(d) = folders.pop() {
+        for n in listdir(&join(store, &d)).unwrap_or_default() {
+            let name = format!("{d}/{n}");
+            match std::fs::symlink_metadata(join(store, &name)) {
+                Ok(m) if m.is_dir() => folders.push(name),
+                Ok(m) => out.push((name, m.len() as i64, mtime(&m))),
+                Err(_) => {}
+            }
         }
     }
     out
@@ -2486,22 +2901,35 @@ pub fn cache_entries(store: &str) -> Vec<(String, i64, f64)> {
 
 /// prune_cache(store, limit, keep): (entries, bytes) removed
 pub fn prune_cache(store: &str, limit: &Json, keep: &[String]) -> (i64, i64) {
-    if !limit.truthy() {
-        return (0, 0);
-    }
     let mut entries = cache_entries(store);
     let mut total: i64 = entries.iter().map(|e| e.1).sum();
     entries.sort_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal));
+    let folder = |name: &str| CACHE_FOLDERS.iter().position(|(d, _)| name.strip_prefix("../").is_some_and(|x| x.split('/').next() == Some(*d)));
+    let mut held = [0usize; CACHE_FOLDERS.len()];
+    for f in entries.iter().filter_map(|e| folder(&e.0)) {
+        held[f] += 1;
+    }
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
     let (mut n, mut size) = (0, 0);
-    for (name, sz, _) in entries {
-        if total as f64 <= limit.f() {
-            break;
-        }
-        if keep.contains(&name) {
+    for (name, sz, used) in entries {
+        let f = folder(&name);
+        let many = f.is_some_and(|f| held[f] > CACHE_FOLDERS[f].1);
+        if !many && (!limit.truthy() || total as f64 <= limit.f()) {
             continue;
         }
-        if std::fs::remove_file(join(store, &name)).is_err() {
+        // (a build knows which titles it used; who plays the others' files is not known here)
+        if keep.contains(&name) || !name.ends_with(".mpg") && now - used < JUST_USED {
             continue;
+        }
+        match name.strip_suffix(".fit").filter(|_| f.is_none()) {
+            Some(key) => crate::bdfit::notes(key).iter().for_each(|x| {
+                let _ = std::fs::remove_file(join(store, x));
+            }),
+            None if std::fs::remove_file(join(store, &name)).is_err() => continue,
+            None => {}
+        }
+        if let Some(f) = f {
+            held[f] -= 1;
         }
         total -= sz;
         n += 1;
@@ -2591,12 +3019,13 @@ impl crate::author::Files for BuiltFiles<'_> {
     }
 }
 
-/// space.check's computer: the disks' devices, and the free space the case gives.
-struct SpaceHost {
-    free: Option<i64>,
+/// space.check's computer: the disks' devices, and the free space the
+/// build's Env gives.
+struct SpaceHost<'a> {
+    env: std::cell::RefCell<&'a mut dyn Env>,
 }
 
-impl crate::build::Host for SpaceHost {
+impl crate::build::Host for SpaceHost<'_> {
     fn is_file(&self, path: &str) -> bool {
         pyos::isfile(path)
     }
@@ -2612,8 +3041,8 @@ impl crate::build::Host for SpaceHost {
     fn slideshow_path(&self, _base: &str, _show: &crate::model::Slideshow, _disc: &Disc) -> String {
         String::new()
     }
-    fn free_space(&self, _path: &str) -> Option<i64> {
-        self.free
+    fn free_space(&self, path: &str) -> Option<i64> {
+        self.env.borrow_mut().free_space(path)
     }
 }
 
@@ -2757,7 +3186,7 @@ impl<'e> Build<'e> {
             Json::Obj(o) => Json::Obj(o.clone()),
             _ => Json::Obj(vec![]),
         };
-        Ok(obj(vec![
+        let mut out = obj(vec![
             (
                 "disc",
                 obj(vec![
@@ -2778,7 +3207,13 @@ impl<'e> Build<'e> {
             ("warnings", Json::Arr(warnings)),
             ("warning_codes", wc),
             ("budget", self.budget(p, infos, plan)?),
-        ]))
+        ]);
+        for k in ["title_peak", "auto"] {
+            if let Some(v) = plan.d.get(k) {
+                set(&mut out, k, v.clone());
+            }
+        }
+        Ok(out)
     }
 
     /// budget(project, infos, plan)
@@ -2795,7 +3230,7 @@ impl<'e> Build<'e> {
         let (mut titles, mut start) = (vec![], 0.0);
         for ((t, v), n) in p.titles.iter().zip(rates.iter()).zip(bt.iter()) {
             let d = get(pair(infos, &t.id).unwrap_or(&Json::Null), "duration").f();
-            titles.push(obj(vec![
+            let mut row = vec![
                 ("id", s(&t.id)),
                 ("name", t.name.clone()),
                 ("seconds", r3(d)),
@@ -2803,7 +3238,12 @@ impl<'e> Build<'e> {
                 ("video_bps", v.clone()),
                 ("audio_bps", audio_bps(t)),
                 ("bytes", n.clone()),
-            ]));
+            ];
+            if let Some(m) = &t.uhd {
+                let fps = fixed(m.rate.0 as f64 / m.rate.1 as f64, 3);
+                row.push(("fps", s(fps.trim_end_matches('0').trim_end_matches('.'))));
+            }
+            titles.push(obj(row));
             start += d;
         }
         let used = add_all(bt.iter().cloned().chain([get(&b, "menus").clone(), get(&b, "other").clone()]), self.compensated());
@@ -2918,8 +3358,7 @@ impl<'e> Build<'e> {
     }
 
     fn space_check(&mut self, needs: Vec<(String, Json, String)>) -> Result<Json> {
-        let free = self.env.free_space("");
-        let host = SpaceHost { free };
+        let host = SpaceHost { env: std::cell::RefCell::new(&mut *self.env) };
         let mut warnings = vec![];
         let r = crate::space::check(&needs, &host, &mut warnings);
         for w in warnings {
@@ -2943,12 +3382,58 @@ impl<'e> Build<'e> {
         let sizes = self.title_bytes(p, infos, plan);
         let work: Vec<(String, Json)> = todo
             .iter()
+            // (their second pass is told when it comes)
+            .filter(|&&i| !self.fit.as_ref().is_some_and(|f| f.needs_file(&p.titles[i].id)))
             .map(|&i| {
                 let t = &p.titles[i];
                 (t.id.clone(), mul(get(pair(infos, &t.id).unwrap_or(&Json::Null), "duration"), 1 + t.angles.len() as i64))
             })
             .collect();
         self.env.report("work", vec![s("encode"), Json::Obj(dedup(work))]);
+        if !crate::contract::as_1_6() {
+            let bd = plan.d.get("max_bps").is_some();
+            let titles: Vec<crate::space::TitleRoom> = p
+                .titles
+                .iter()
+                .enumerate()
+                .map(|(i, t)| crate::space::TitleRoom {
+                    bytes: pair(&sizes, &t.id).map_or(0, |n| n.f() as i64),
+                    angles: t.angles.len() as i64,
+                    cached: !todo.contains(&i),
+                    done: false,
+                    copies: if bd { 0 } else { !t.subtitles.is_empty() as i64 + !t.buttons.is_empty() as i64 },
+                })
+                .collect();
+            // (the build's work folder, on the disk of the disc's own folder)
+            let linked = out_dir.filter(|o| !o.is_empty()).is_none_or(|o| crate::space::links(store, o));
+            let room = crate::space::Room {
+                titles,
+                disc: plan.get("estimated_bytes").f() as i64,
+                linked,
+                moved: bd,
+                store: store.into(),
+                out: out_dir.map(String::from),
+                image: image_dir.map(String::from),
+            };
+            let mut needs = room.needs();
+            let notes = self.fit_notes(p, infos, todo);
+            if notes > 0 {
+                needs.push((store.to_string(), int(notes), "the notes for a second pass".into()));
+            }
+            if let Some(sound) = crate::soundmix::folder(&p.base_dir) {
+                let mixed: Vec<_> = todo.iter().map(|&i| &p.titles[i]).filter_map(|t| {
+                    let long = get(pair(infos, &t.id).unwrap_or(&Json::Null), "duration").f();
+                    crate::soundmix::Mix::read(Some(&t.mix)).map(|m| (m, long))
+                }).collect();
+                let loops = crate::soundmix::loops_room(&mixed, &sound, &mut |f| Ok(get(&self.probe(f)?, "duration").f()))?;
+                if loops > 0 {
+                    needs.push((sound, int(loops), "the songs that repeat".into()));
+                }
+            }
+            self.space_check(needs)?;
+            self.room = Some(room);
+            return Ok(());
+        }
         let n = add_all(
             todo.iter().map(|&i| mul(pair(&sizes, &p.titles[i].id).unwrap_or(&Json::Int(0)), 1 + p.titles[i].angles.len() as i64)),
             self.compensated(),
@@ -2962,6 +3447,27 @@ impl<'e> Build<'e> {
         }
         self.space_check(needs)?;
         Ok(())
+    }
+
+    /// Title `i` is made: is there room for the rest? (Something else may have filled the disk meanwhile.)
+    fn room_left(&mut self, i: usize) -> Result<()> {
+        let Some(room) = self.room.as_mut() else { return Ok(()) };
+        if let Some(t) = room.titles.get_mut(i) {
+            t.done = true;
+        }
+        let needs = room.needs();
+        self.space_check(needs).map(|_| ())
+    }
+
+    /// The room for titles encoded ahead: the cache's, and the biggest one's where it is made, unless that is linked into
+    /// the cache (§499)
+    fn room_ahead(&mut self, store: &str, total: Json, most: Json) -> Result<()> {
+        let tmp = self.env.gettempdir();
+        let mut needs = vec![(store.to_string(), total, "the encoded titles".to_string())];
+        if crate::contract::as_1_6() || !crate::space::links(&tmp, store) {
+            needs.push((tmp, most, "the title being encoded".into()));
+        }
+        self.space_check(needs).map(|_| ())
     }
 
     /// _remove_on_failure(path, err): the error, its log moved out of `path`
@@ -3003,6 +3509,7 @@ impl<'e> Build<'e> {
         cache: bool,
         image_dir: Option<&str>,
     ) -> Result<Json> {
+        crate::writes::output(out_dir, "dvd", Some(p), &[], "")?;
         let drawtext = !p.menus.is_empty() || p.titles.iter().any(|t| !t.subtitles.is_empty());
         self.call(
             "tools.require",
@@ -3108,10 +3615,11 @@ impl<'e> Build<'e> {
         paths.dedup();
         for (k, path) in paths.iter().enumerate() {
             let out = join(&mbwork, &format!("transition{}.mpg", k + 1));
-            let key = self.cache_key(
-                "transition",
-                vec![("file", file_sig(Some(path))), ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)]))],
-            )?;
+            let mut kv = vec![("file", file_sig(Some(path))), ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)]))];
+            if self.names_no_colours(&Json::Null, [s(path)].into_iter()) {
+                kv.push(("colours", s("709")));
+            }
+            let key = self.cache_key("transition", kv)?;
             let name = basename(path);
             if self.cache_get(cache.as_deref(), &key, &out)? {
                 self.step("menu", format!("Transition '{name}' unchanged (cached)"), Some(&name))?;
@@ -3128,7 +3636,7 @@ impl<'e> Build<'e> {
         let mut angle_files: Vec<(String, Json)> = vec![];
         let mut palettes: Vec<(String, Json)> = vec![];
         pyos::makedirs(&join(work, "titles"), true)?;
-        for t in p.titles.clone() {
+        for (i, t) in p.titles.clone().into_iter().enumerate() {
             let tinfo = pair(&infos, &t.id).cloned().unwrap_or(Json::Null);
             let mut versions = vec![(t.clone(), tinfo.clone())];
             for (k, path) in t.angles.iter().enumerate() {
@@ -3136,6 +3644,7 @@ impl<'e> Build<'e> {
                 let mut v = t.clone();
                 v.id = format!("{}-angle{}", t.id, k + 2);
                 v.source = Some(path.clone());
+                v.look = t.angle_look(k);
                 let pr = plan.probes.iter().find(|(x, _)| *x == path).map(|(_, v)| v.clone()).filter(Json::truthy);
                 let mut info = match pr {
                     Some(v) => v,
@@ -3171,7 +3680,8 @@ impl<'e> Build<'e> {
                         ),
                         Some(&t.id),
                     )?;
-                    self.call(
+                    let picture = self.picture_key(p, &v, &info, &bps, fast)?;
+                    self.encode_or_mux(
                         "encode.encode_title",
                         vec![
                             ("title", s(&v.id)),
@@ -3182,6 +3692,8 @@ impl<'e> Build<'e> {
                             ("two_pass", Json::Bool(!fast)),
                             ("frames", get(&info, "frames").clone()),
                         ],
+                        cache.as_deref(),
+                        picture.as_deref(),
                     )?;
                     if t.audio_codec == s("lpcm") {
                         let n = crate::lpcmfix::fix_file(&out, 2048 * 512)?;
@@ -3189,6 +3701,7 @@ impl<'e> Build<'e> {
                     }
                     self.check_end(&v, &info, &out)?;
                     self.cache_put(Some(&store), &key, &out)?;
+                    self.note_picture(&store, picture.as_deref(), &key);
                 }
                 if !t.subtitles.is_empty() {
                     let (o, pal) = self.add_subtitles(p, &v, &out, &plan, work, &t.id)?;
@@ -3224,6 +3737,7 @@ impl<'e> Build<'e> {
                     }
                 }
             }
+            self.room_left(i)?;
         }
 
         self.step("author", "Writing VIDEO_TS (vtskit)".into(), None)?;
@@ -3301,20 +3815,8 @@ impl<'e> Build<'e> {
         if tool.as_arr().and_then(|a| a.first()).map(Json::to_str).as_deref() != Some("builtin") {
             return Ok(0);
         }
-        let plan = discimage::plan_dvd(self.env.udf(), disc_dir)?;
-        let total = get(&plan, "total").f() as i64;
-        if !crate::layerbreak::needed(total) {
-            return Ok(0);
-        }
-        let found = crate::layerbreak::chapters(&crate::layerbreak::read_folder(&join(disc_dir, "VIDEO_TS"))?)?;
-        let base = get(&plan, "video_ts").f() as i64;
-        let list: Vec<Vec<Json>> = found.iter().map(|[v, t, c, sec]| vec![int(*v), int(*t), int(*c), int(base + sec)]).collect();
         let want = layer_break_want(p)?;
-        match crate::layerbreak::pick(&list, total, want.as_deref(), true) {
-            Ok((_, _, shift)) => Ok(shift),
-            Err(e) if e.message.contains("\0\0") => Ok(0),
-            Err(e) => Err(e),
-        }
+        layer_break_shift_of(self.env.udf(), disc_dir, want.as_deref())
     }
 
     /// layer_break(project, image, reporter, warnings)
@@ -3470,6 +3972,7 @@ impl<'e> Build<'e> {
         build_dir: Option<&str>,
         cache: bool,
     ) -> Result<Json> {
+        crate::writes::output(out_iso, "file", Some(p), &[], &format!("{}.iso", crate::buildqueue::output_name(&p.disc)))?;
         let full = abspath(out_iso);
         let lock = join(&dirname(&full), &format!(".{}.oncemore-lock", crate::pypath::splitext(&basename(&full)).0));
         let mine = image_lock(&lock, self.env.ids().0)?;
@@ -3485,7 +3988,7 @@ impl<'e> Build<'e> {
         unknown_title(p, title_ids)?;
         let store = self.encode_cache_dir(p);
         self.cache_job(&store, |b| {
-            if p.disc.format == s("bluray") {
+            if p.disc.format == s("bluray") || p.disc.format == s("uhd") {
                 return b.transcode_bluray(p, title_ids, fast);
             }
             b.transcode_inner(p, title_ids, fast)
@@ -3515,11 +4018,7 @@ impl<'e> Build<'e> {
             Some(m) if !cmp_gt(&x, &m) => Some(m),
             _ => Some(x),
         });
-        let tmp = self.env.gettempdir();
-        self.space_check(vec![
-            (cache.clone(), total, "the encoded titles".into()),
-            (tmp, most.unwrap_or(int(0)), "the title being encoded".into()),
-        ])?;
+        self.room_ahead(&cache, total, most.unwrap_or(int(0)))?;
         let mut done: Vec<(String, Json)> = vec![];
         let work = self.env.mkdtemp("oncemore-transcode-")?;
         self.env.sees(p, Some(&work), &plan.probes);
@@ -3547,7 +4046,8 @@ impl<'e> Build<'e> {
                     Some(&t.id),
                 )?;
                 let out = join(&work, &format!("{}.mpg", t.id));
-                self.call(
+                let picture = self.picture_key(p, &t, &info, &bps, fast)?;
+                self.encode_or_mux(
                     "encode.encode_title",
                     vec![
                         ("title", s(&t.id)),
@@ -3558,12 +4058,15 @@ impl<'e> Build<'e> {
                         ("two_pass", Json::Bool(!fast)),
                         ("frames", Json::Null),
                     ],
+                    Some(&cache),
+                    picture.as_deref(),
                 )?;
                 if t.audio_codec == s("lpcm") {
                     crate::lpcmfix::fix_file(&out, 2048 * 512)?;
                 }
                 self.check_end(&t, &info, &out)?;
                 self.cache_put(Some(&cache), &key, &out)?;
+                self.note_picture(&cache, picture.as_deref(), &key);
                 pyos::remove(&out)?;
                 json_set_pair(&mut done, &t.id, s("transcoded"));
             }
@@ -3582,7 +4085,13 @@ impl<'e> Build<'e> {
         let fps = Json::Arr(vec![int(fnum), int(fden)]);
         let gop = self.call("encode.longest_gop", vec![("path", source.clone())])?;
         set(&mut src, "gop", gop);
-        if get(&src, "codec") == &s("h264") {
+        if t.uhd.is_some() {
+            let peak = self.call("uhd.peak", vec![("path", source.clone())])?;
+            set(&mut src, "peak", peak);
+            if let Some(why) = self.uhd_changed(t, info)? {
+                set(&mut src, "changed", s(&why));
+            }
+        } else if get(&src, "codec") == &s("h264") {
             let f = self.call("bluray.coded_for_fields", vec![("path", source.clone())])?;
             set(&mut src, "fields", f);
             if get(&src, "fields") == &Json::Bool(false) {
@@ -3591,20 +4100,133 @@ impl<'e> Build<'e> {
             }
         }
         let whole = get(&src, "fields") == &Json::Bool(false) && !truthy(&src, "headers");
-        let why = self.call("bluray.copy_compliance", vec![("info", src), ("fps", fps)])?;
+        let mut args = vec![("info", src), ("fps", fps)];
+        if let Some(v) = &t.bd_video {
+            args.push(("video", s(v)));
+        }
+        let why = self.call("bluray.copy_compliance", args)?;
         let mut why: Vec<String> = why.as_arr().cloned().unwrap_or_default().iter().map(Json::to_str).collect();
         if !t.angles.is_empty() && angles {
             why.push("its angles need their key pictures in the same places".into());
         }
+        why.extend(auto::also(t).into_iter().map(|(_, said)| said.to_string()));
         Ok((why, whole))
     }
 
-    /// copy_check(project, title_id)
-    pub fn copy_check(&mut self, p: &Project, id: &Json) -> Result<Json> {
+    /// 2.0 reopen: whether a title is made of a disc's clips as they are; then they are kept in it, and its length and
+    /// chapters are theirs. A title that is not says why, when its files came from a disc.
+    #[allow(clippy::too_many_arguments)]
+    fn settle_ready(&mut self, p: &mut Project, ti: usize, info: &mut Json, infos: &mut Vec<(String, Json)>, where_: &str,
+                    warnings: &mut Vec<String>, codes: &mut Vec<(String, Json)>) -> Result<bool> {
+        p.titles[ti].ready.clear();
+        let t = p.titles[ti].clone();
+        if t.transcode.truthy() && !t.auto {
+            return Ok(false);
+        }
+        match crate::reopen::ready::pieces(p, &t)? {
+            None => Ok(false),
+            Some(Ok(pieces)) => {
+                if t.auto {
+                    // (it may turn out that there is no room for it: `unready`)
+                    let own = vec![("duration", get(info, "duration").clone()), ("copied", Json::Bool(t.audio_passthrough))];
+                    set(info, "encoded", obj(own));
+                }
+                set(info, "duration", Json::Float(crate::reopen::ready::measure(&pieces).0));
+                json_set_pair(infos, &t.id, info.clone());
+                let title = &mut p.titles[ti];
+                title.ready = pieces;
+                title.audio_passthrough = true;
+                title.transcode = Json::Bool(false);
+                Ok(true)
+            }
+            Some(Err(why)) => {
+                let name = if t.name.truthy() { t.name.to_str() } else { t.id.clone() };
+                // (one that is left to itself says so in the plan)
+                for x in why.iter().filter(|_| !t.auto) {
+                    let w = format!("{where_}: '{name}' is not used as it is: {}", get(x, "message").to_str());
+                    let mut params = get(x, "params").clone();
+                    set(&mut params, "title", s(&name));
+                    codes.push((w.clone(), obj(vec![("code", get(x, "code").clone()), ("params", params)])));
+                    warnings.push(w);
+                }
+                // (tracks that cannot all be copied are encoded)
+                if t.audio_passthrough && t.clips.is_empty() {
+                    let mut alike = true;
+                    for tr in &t.audio_tracks {
+                        let pr = self.probe(tr.source.as_deref().unwrap_or(""))?;
+                        let a = pr.get("audio").and_then(Json::as_arr).and_then(|v| v.get(tr.stream.f() as usize)).cloned().unwrap_or(Json::Null);
+                        alike &= get(&a, "codec") == &t.audio_codec && py_eq(get(&a, "rate"), &int(48000))
+                            && (t.audio_codec == s("dts") || py_eq(get(&a, "channels"), &t.audio_channels));
+                    }
+                    if !alike {
+                        p.titles[ti].audio_passthrough = false;
+                        p.titles[ti].audio_codec = s("ac3");
+                    }
+                }
+                Ok(false)
+            }
+        }
+    }
+
+    /// 2.0 reopen: the titles left to themselves that could go on as they are and have no room so: encoded, as any other
+    fn unready(&mut self, p: &mut Project, infos: &mut [(String, Json)]) {
+        for t in p.titles.iter_mut().filter(|t| t.auto) {
+            let Some((_, info)) = infos.iter_mut().find(|(k, _)| *k == t.id) else { continue };
+            let own = get(info, "encoded").clone();
+            if let Json::Obj(o) = info {
+                o.retain(|(k, _)| k != "encoded");
+            }
+            if own.truthy() && t.ready.is_empty() {
+                set(info, "duration", get(&own, "duration").clone());
+                t.audio_passthrough = truthy(&own, "copied");
+            }
+        }
+    }
+
+    /// 2.0 reopen: what the title's page says of such a title: {ready, copy, why, reasons, bps}; None for any other.
+    fn ready_check(&mut self, p: &Project, id: &Json) -> Result<Option<Json>> {
+        let Some(t) = p.titles.iter().find(|t| *id == s(&t.id)) else { return Ok(None) };
+        if p.disc.format != s("bluray") {
+            return Ok(None);
+        }
+        Ok(match crate::reopen::ready::pieces(p, t)? {
+            Some(Ok(pieces)) => {
+                Some(obj(vec![("ready", Json::Bool(true)), ("copy", Json::Bool(true)), ("why", Json::Arr(vec![])),
+                              ("reasons", Json::Arr(vec![])), ("bps", int(crate::reopen::ready::bps(&pieces) as i64))]))
+            }
+            Some(Err(why)) if !t.clips.is_empty() || why.iter().any(|x| get(x, "code") != &s("ready_no_companion")) => {
+                let words = why.iter().map(|x| get(x, "message").clone()).collect();
+                Some(obj(vec![("ready", Json::Bool(false)), ("copy", Json::Bool(false)), ("why", Json::Arr(words)),
+                              ("reasons", Json::Arr(why)), ("bps", Json::Null)]))
+            }
+            _ => None,
+        })
+    }
+
+    /// copy_check(project, title_id). `auto` (§502): for every kind of disc, with the settings of the title that need an
+    /// encode, and "code"
+    pub fn copy_check(&mut self, p: &Project, id: &Json, auto: bool) -> Result<Json> {
+        // (2.0 reopen: a title of a disc's own clips; not usable so, it may still be copied as any recording)
+        if let Some(own) = self.ready_check(p, id)? {
+            let mut said = if get(&own, "ready").truthy() { Json::Null } else { self.copy_check_file(p, id, auto)? };
+            if !matches!(said, Json::Obj(_)) {
+                return Ok(own);
+            }
+            set(&mut said, "ready", Json::Bool(false));
+            set(&mut said, "reasons", get(&own, "reasons").clone());
+            return Ok(said);
+        }
+        self.copy_check_file(p, id, auto)
+    }
+
+    fn copy_check_file(&mut self, p: &Project, id: &Json, auto: bool) -> Result<Json> {
         let Some(t) = p.titles.iter().find(|t| *id == s(&t.id)) else {
             return oncemore("OncemoreError", format!("no title {}", id.repr()), vec![]);
         };
-        if p.disc.format != s("bluray") || !t.clips.is_empty() || t.slideshow.is_some() {
+        if auto {
+            return self.auto_check(p, t);
+        }
+        if (p.disc.format != s("bluray") && p.disc.format != s("uhd")) || !t.clips.is_empty() || t.slideshow.is_some() {
             return Ok(Json::Null);
         }
         let info = self.probe(t.source.as_deref().unwrap_or(""))?;
@@ -3613,6 +4235,12 @@ impl<'e> Build<'e> {
         }
         let mut t = Title { transcode: Json::Bool(false), ..t.clone() };
         t.video_mode = Some(encode::video_mode(&etitle(&t), &info, &edisc(&p.disc))?);
+        if p.disc.uhd.is_some() {
+            let mut own = p.clone();
+            let Some(ti) = own.titles.iter().position(|x| x.id == t.id) else { return Ok(Json::Null) };
+            self.uhd_picture(&mut own, ti, "", &mut vec![], &mut vec![], &mut vec![])?;
+            (t.uhd, t.bd_video) = (own.titles[ti].uhd.clone(), own.titles[ti].bd_video.clone());
+        }
         let why = self.bd_copy_reasons(p, &t, &info, true)?.0;
         Ok(obj(vec![
             ("copy", Json::Bool(why.is_empty())),
@@ -3621,12 +4249,31 @@ impl<'e> Build<'e> {
         ]))
     }
 
+    /// What the page shows of the plan beside each title's status: the picture's rate, the most a scene may have where
+    /// the whole disc is used (§501), and the titles set to `transcode: false` whose picture does go on as it is
+    fn tell(&mut self, p: &Project, plan: &Plan) {
+        let bd = p.disc.format == s("bluray");
+        let kept = p.titles.iter().filter(|t| !t.auto && !t.transcode.truthy() && (t.bd_copy || !t.ready.is_empty() || !bd));
+        let mut told = vec![("video_bps", plan.get("video_bps").clone()), ("as_it_is", Json::Arr(kept.map(|t| s(&t.id)).collect()))];
+        for k in ["title_peak", "auto"] {
+            if let Some(v) = plan.d.get(k) {
+                told.push((k, v.clone()));
+            }
+        }
+        self.told = obj(told);
+    }
+
+    pub fn told(&self) -> Json {
+        self.told.clone()
+    }
+
     /// encode_status(project, fast)
     pub fn encode_status(&mut self, p: &mut Project, fast: bool) -> Result<Json> {
-        if p.disc.format == s("bluray") {
+        if p.disc.format == s("bluray") || p.disc.format == s("uhd") {
             return self.bd_status(p, fast, None);
         }
         let (infos, plan) = self.inspect(p, false, false, false, false, None)?;
+        self.tell(p, &plan);
         let cache = self.encode_cache_dir(p);
         let per = plan.get("per_title").as_arr().cloned().unwrap_or_default();
         let mut out: Vec<(String, Json)> = vec![];
@@ -3707,8 +4354,12 @@ fn menu_vob_fits(menu_files: &[(String, Json)], transitions: &[(String, Json)]) 
 
 /// picture_count(mpg): the pictures of an encoded title's program stream
 pub fn picture_count(mpg: &str) -> Result<i64> {
-    let data = std::fs::read(mpg).or_else(|e| crate::lpcmfix::os_error(e, mpg))?;
-    match vtskit::ps::scan(&data) {
+    // (mapped: a title is gigabytes, §505; what cannot be, as an empty file, is read)
+    let data = match vtskit::mapped::Buffer::map(mpg) {
+        Ok(m) => m,
+        Err(_) => vtskit::mapped::Buffer::Mem(std::fs::read(mpg).or_else(|e| crate::lpcmfix::os_error(e, mpg))?),
+    };
+    match vtskit::ps::scan(data.base()) {
         Ok(st) => Ok(st.pictures.len() as i64),
         Err(e) => raise("VtsError", format!("{e:?}")),
     }
@@ -3748,4 +4399,22 @@ fn image_lock(path: &str, me: i64) -> Result<bool> {
         }
     }
     Ok(false)
+}
+
+/// How many sectors a dual-layer DVD's files start later, so that the layer break falls on the start of a chapter
+/// (`want`: the one asked for, else the best): 0 for a single-layer disc or when no chapter can be one.
+pub fn layer_break_shift_of(udf: &dyn discimage::Udf, disc_dir: &str, want: Option<&[Json]>) -> Result<i64> {
+    let plan = discimage::plan_dvd(udf, disc_dir)?;
+    let total = get(&plan, "total").f() as i64;
+    if !crate::layerbreak::needed(total) {
+        return Ok(0);
+    }
+    let found = crate::layerbreak::chapters(&crate::layerbreak::read_folder(&join(disc_dir, "VIDEO_TS"))?)?;
+    let base = get(&plan, "video_ts").f() as i64;
+    let list: Vec<Vec<Json>> = found.iter().map(|[v, t, c, sec]| vec![int(*v), int(*t), int(*c), int(base + sec)]).collect();
+    match crate::layerbreak::pick(&list, total, want, true) {
+        Ok((_, _, shift)) => Ok(shift),
+        Err(e) if e.message.contains("\0\0") => Ok(0),
+        Err(e) => Err(e),
+    }
 }

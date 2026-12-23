@@ -14,7 +14,7 @@ import unittest
 
 from oncemore.gui.server import MEDIA_EXT
 
-from .test_gui import MEDIA_TOOLS, PLAYWRIGHT, GuiServer, _chromium
+from .test_gui import ENGINE, MEDIA_TOOLS, PLAYWRIGHT, GuiServer, _chromium
 
 if PLAYWRIGHT:
     from playwright.sync_api import sync_playwright
@@ -100,12 +100,12 @@ class TestQuickDiscApp(unittest.TestCase):
             self.assertFalse(page.locator("#qd-go").is_disabled())
             page.check("input[name=qd-mode][value=bluray]")
             self.assertEqual(self.presets(page), ["", "concert-hifi-bluray"])
-            # two files: the two-part preset
+            # a second file is added to it (§510): the two-part preset
             page.evaluate("""() => { const dt = new DataTransfer();
-                dt.items.add(new File([new Uint8Array(100)], 'a.mts'));
                 dt.items.add(new File([new Uint8Array(100)], 'b.mts'));
                 document.querySelector('#qd-drop').dispatchEvent(new DragEvent('drop', {dataTransfer: dt, cancelable: true})); }""")
-            page.locator("#qd-files", has_text="a.mts, b.mts").wait_for()
+            page.locator("#qd-files .qd-file", has_text="b.mts").wait_for()
+            self.assertEqual(page.locator("#qd-files .qd-file span").all_inner_texts(), ["show.mp4", "b.mts"])
             self.assertEqual(self.presets(page), ["", "wedding-bluray"])
             # scene changes: no minutes to give
             page.select_option("#qd-ch", "scenes")
@@ -125,7 +125,8 @@ class TestQuickDiscApp(unittest.TestCase):
             with page.expect_file_chooser() as fc:
                 page.click("#qd-choose")
             fc.value.set_files([a, b])
-            page.locator("#qd-files", has_text="first.mp4, second.mp4").wait_for()
+            page.locator("#qd-files .qd-file", has_text="second.mp4").wait_for()
+            self.assertEqual(page.locator("#qd-files .qd-file span").all_inner_texts(), ["first.mp4", "second.mp4"])
             page.fill("#qd-n", "1")
             page.evaluate("() => { S.buildFast = true; }")
             page.click("#qd-go")
@@ -140,10 +141,12 @@ class TestQuickDiscApp(unittest.TestCase):
                          [("media/first.mp4", True), ("media/second.mp4", True)])
         self.assertEqual(data["titles"][0]["chapters"], ["00:00:00", "00:01:00.000"])
         self.assertEqual(data["titles"][1]["chapters"], ["00:00:00"])
-        self.assertEqual([m["id"] for m in data["menus"]], ["classic1"])
-        actions = [x["action"] for x in data["menus"][0]["buttons"]]
-        self.assertEqual(actions, ["playall", "title:t1", "title:t2", "menu:chapters_t1",
-                                   "menu:chapters_t2"])
+        actions = {m["id"]: [x["action"] for x in m["buttons"]] for m in data["menus"]}
+        if ENGINE:                  # (2.0: the design that suits the pictures best, with a page that lists the chapter menus; §494)
+            self.assertEqual(actions, {"top": ["playall", "title:t1", "title:t2", "menu:top_chapters"],
+                                       "top_chapters": ["menu:chapters_t1", "menu:chapters_t2", "menu:top"]})
+        else:
+            self.assertEqual(actions, {"classic1": ["playall", "title:t1", "title:t2", "menu:chapters_t1", "menu:chapters_t2"]})
         self.assertTrue(self.s.app.check(data)["valid"])
         self.assertTrue(os.path.isfile(os.path.join(self.dir, "output", "MY_DISC.iso")))
 

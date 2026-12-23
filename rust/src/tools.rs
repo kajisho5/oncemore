@@ -83,6 +83,9 @@ pub struct Spawn {
     /// Python starts it with subprocess.run, not tools.popen: a job's Stop
     /// and Pause leave it alone (it is waited for)
     pub alone: bool,
+    /// its output is taken as it comes (`each`), and not given again at the end: pictures or sound, more than memory
+    /// should hold. The program waits while `each` does
+    pub passing: bool,
 }
 
 impl Spawn {
@@ -99,6 +102,7 @@ impl Spawn {
             watch: None,
             stall: None,
             alone: false,
+            passing: false,
         }
     }
 }
@@ -128,6 +132,10 @@ pub trait Host: Env {
     fn bundled_dir(&self) -> String;
     /// (platform.system(), release(), machine(), the Python version)
     fn uname(&self) -> [String; 4];
+    /// Whether what its programs answer is kept (kept.rs, §505): the real ones' only
+    fn keeps(&self) -> bool {
+        false
+    }
     /// Run a program to its end. `each` is given its stdout (a pipe) as it
     /// comes. Err: an OSError starting it (FileNotFoundError: not there).
     fn spawn(&mut self, s: &Spawn, each: Option<&mut dyn FnMut(&[u8])>) -> Result<Ran>;
@@ -564,6 +572,48 @@ pub fn still_input(path: &str) -> Vec<String> {
     }
 }
 
+/// The command of ffmpeg or ffprobe as it is started: a picture whose path has "%d" in it (a folder named "100%done")
+/// is one file, not a numbered row of them, which is what ffmpeg takes it for (§517). Its other names are read by
+/// another reader, which does not know the option: only where it is needed.
+pub fn as_named(cmd: &[String]) -> std::borrow::Cow<'_, [String]> {
+    const PICTURES: [&str; 14] =
+        ["png", "jpg", "jpeg", "jps", "mpo", "gif", "bmp", "tif", "tiff", "tga", "webp", "jp2", "jxl", "psd"];
+    let program = cmd.first().map(|c| crate::pypath::basename(c)).unwrap_or_default();
+    if !program.starts_with("ffmpeg") && !program.starts_with("ffprobe") {
+        return cmd.into();
+    }
+    let row = |p: &str| {
+        let ext = crate::pypath::splitext(p).1.trim_start_matches('.').to_ascii_lowercase();
+        // (one "%d" or "%03d", and no "%" but "%%" beside it, is a row to ffmpeg; two are a name again)
+        let mut found = false;
+        let mut c = p.chars();
+        while let Some(x) = c.next() {
+            if x == '%' {
+                match c.find(|x| !x.is_ascii_digit()) {
+                    Some('%') => {}
+                    Some('d') if !found => found = true,
+                    _ => return false,
+                }
+            }
+        }
+        found && PICTURES.contains(&ext.as_str())
+    };
+    let probed = program.starts_with("ffprobe") && !cmd.iter().any(|x| x == "-i");
+    let named = |i: usize| i > 0 && row(&cmd[i]) && (cmd[i - 1] == "-i" || probed && i + 1 == cmd.len());
+    if !(0..cmd.len()).any(named) {
+        return cmd.into();
+    }
+    let mut out: Vec<String> = vec![];
+    for (i, x) in cmd.iter().enumerate() {
+        if named(i) {
+            let at = if cmd[i - 1] == "-i" { out.len() - 1 } else { out.len() };
+            out.splice(at..at, ["-pattern_type".to_string(), "none".to_string()]);
+        }
+        out.push(x.clone());
+    }
+    out.into()
+}
+
 /// tail(text, lines)
 pub fn tail(text: &str, lines: usize) -> String {
     crate::scenes::tail(text, lines)
@@ -587,15 +637,28 @@ pub fn command_line(cmd: &[String]) -> String {
 pub const ENOENT: i64 = 2;
 pub const EPERM: i64 = 1;
 pub const EACCES: i64 = 13;
+pub const ENOTDIR: i64 = 20;
+pub const EROFS: i64 = 30;
+pub const EEXIST: i64 = 17;
 pub const ENOSPC: i64 = 28;
+pub const EIO: i64 = 5;
+pub const EISDIR: i64 = 21;
+#[cfg(target_os = "macos")]
+pub const ENAMETOOLONG: i64 = 63;
+#[cfg(not(target_os = "macos"))]
+pub const ENAMETOOLONG: i64 = 36;
+#[cfg(target_os = "macos")]
+pub const ELOOP: i64 = 62;
+#[cfg(not(target_os = "macos"))]
+pub const ELOOP: i64 = 40;
 #[cfg(target_os = "macos")]
 pub const EDQUOT: i64 = 69;
 #[cfg(not(target_os = "macos"))]
 pub const EDQUOT: i64 = 122;
 
 const MAKE_ROOM: &str = "Make room on the disk (the output folder, the media cache \
-and the temporary folder are on it), then build again.";
-const PUT_BACK: &str = "Put the file back, or choose it again, then build again.";
+and the temporary folder are on it), then try again.";
+const PUT_BACK: &str = "Put the file back, or choose it again, then try again.";
 
 fn obj(pairs: Vec<(&str, Json)>) -> Json {
     Json::Obj(pairs.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
@@ -620,6 +683,18 @@ pub fn os_failure(host: &dyn Host, errno: i64, filename: Option<&str>) -> Option
             ],
         ));
     }
+    let said = |message: String, hint: &str, code: &str, params: Vec<(&str, Json)>| {
+        Some(coded("OncemoreError", message, vec![("hint", Json::str(hint)), ("code", Json::str(code)), ("params", obj(params))]))
+    };
+    let folder = crate::pypath::dirname(path);
+    if errno == ENOENT && !folder.is_empty() && !crate::pyos::lexists(&folder) {
+        return said(
+            format!("the folder {folder} does not exist"),
+            "Make the folder, or choose another one, then try again.",
+            "folder_missing",
+            vec![("path", Json::Str(folder))],
+        );
+    }
     if errno == ENOENT {
         return Some(coded(
             "ToolFailedError",
@@ -631,7 +706,57 @@ pub fn os_failure(host: &dyn Host, errno: i64, filename: Option<&str>) -> Option
             ],
         ));
     }
-    if errno == EACCES || errno == EPERM {
+    if !path.is_empty() && (errno == ENOTDIR || errno == EEXIST && crate::pyos::isfile(path)) {
+        // (an image's own path typed as the output folder: the first part of it that is there; §514)
+        let mut wher = path.to_string();
+        while !crate::pyos::lexists(&wher) && crate::pypath::dirname(&wher) != wher {
+            wher = crate::pypath::dirname(&wher);
+        }
+        return Some(coded(
+            "OncemoreError",
+            format!("{wher} is a file, not a folder"),
+            vec![
+                ("hint", Json::str("Choose a folder, then try again.")),
+                ("code", Json::str("not_a_folder")),
+                ("params", obj(vec![("path", Json::Str(wher))])),
+            ],
+        ));
+    }
+    if !path.is_empty() && errno == EISDIR {
+        return said(
+            format!("{path} is a folder, not a file"),
+            "Choose a file, then try again.",
+            "not_a_file",
+            vec![("path", Json::str(path))],
+        );
+    }
+    if !path.is_empty() && errno == ENAMETOOLONG {
+        let name: String = crate::pypath::basename(path).chars().take(40).chain("...".chars()).collect();
+        return said(
+            format!("the name is too long: {name}"),
+            "Choose a shorter name, then try again.",
+            "name_too_long",
+            vec![("name", Json::Str(name))],
+        );
+    }
+    if !path.is_empty() && errno == ELOOP {
+        return said(
+            format!("{path} is a link that leads back to itself"),
+            "Choose the file or folder itself, then try again.",
+            "link_loop",
+            vec![("path", Json::str(path))],
+        );
+    }
+    if !path.is_empty() && errno == EIO {
+        return said(
+            format!("{path} could not be read or written: the disk it is on gives an error"),
+            "Check that disk and its cable (a scratched disc: clean it), then try again.",
+            "disk_error",
+            vec![("path", Json::str(path))],
+        );
+    }
+    // (a disk that only reads, a DVD or a shared one, as a folder that may not be written: §514)
+    if errno == EACCES || errno == EPERM || errno == EROFS {
         let mut wher = path.to_string();
         while !wher.is_empty() && !crate::pyos::lexists(&wher) && crate::pypath::dirname(&wher) != wher {
             wher = crate::pypath::dirname(&wher);
@@ -644,7 +769,7 @@ pub fn os_failure(host: &dyn Host, errno: i64, filename: Option<&str>) -> Option
                     (
                         "hint",
                         Json::str(
-                            "Choose an output folder you may write in (or change this folder's permissions), then build again.",
+                            "Choose an output folder you may write in (or change this folder's permissions), then try again.",
                         ),
                     ),
                     ("code", Json::str("folder_read_only")),
@@ -1025,6 +1150,7 @@ pub fn current_token() -> Option<Arc<CancelToken>> {
 
 /// cancellable(token): `f` run with `token` as the current CancelToken
 pub fn cancellable<T>(token: Option<Arc<CancelToken>>, f: impl FnOnce() -> T) -> T {
+    let _working = token.is_some().then(crate::children::Working::begin);
     let saved = TOKEN.with(|t| t.replace(token));
     struct Back(Option<Option<Arc<CancelToken>>>);
     impl Drop for Back {
@@ -1319,6 +1445,8 @@ extern "C" {
     fn kill(pid: i32, sig: i32) -> i32;
     fn getpriority(which: i32, who: u32) -> i32;
     fn setpriority(which: i32, who: u32, prio: i32) -> i32;
+    fn dup2(old: i32, new: i32) -> i32;
+    fn access(path: *const std::ffi::c_char, mode: i32) -> i32;
 }
 
 impl Running {
@@ -1432,6 +1560,10 @@ fn mode_allows(p: &str, _bits: u32) -> bool {
 }
 
 impl Host for ProcessHost {
+    fn keeps(&self) -> bool {
+        true
+    }
+
     fn isfile(&self, p: &str) -> bool {
         crate::pyos::isfile(p)
     }
@@ -1441,7 +1573,8 @@ impl Host for ProcessHost {
     }
 
     fn writable(&self, p: &str) -> bool {
-        mode_allows(p, 0o222)
+        // (asked of the system, as os.access is: a disk that only reads and another person's folder have the bits too; §514)
+        std::ffi::CString::new(p).is_ok_and(|c| unsafe { access(c.as_ptr(), 2) == 0 })
     }
 
     fn which(&self, name: &str) -> Option<String> {
@@ -1473,9 +1606,10 @@ impl Host for ProcessHost {
         };
         let io = |x: &Io| -> Result<Stdio> {
             Ok(match x {
+                Io::Inherit if crate::children::input_is_mine() => Stdio::null(),
                 Io::Inherit => Stdio::inherit(),
-                Io::Pipe | Io::Stdout => Stdio::piped(),
-                Io::DevNull => Stdio::null(),
+                Io::Pipe => Stdio::piped(),
+                Io::Stdout | Io::DevNull => Stdio::null(),
                 Io::File(p) => Stdio::from(file(p)?),
             })
         };
@@ -1487,8 +1621,19 @@ impl Host for ProcessHost {
                 });
             }
         }
-        let mut c = Command::new(&s.cmd[0]);
-        c.args(&s.cmd[1..]);
+        // (answered before, of files that have not changed: §505)
+        let asking = match crate::kept::asked(s) {
+            crate::kept::Asked::Kept(r) => {
+                if let Some(cb) = each {
+                    cb(&r.out);
+                }
+                return Ok(r);
+            }
+            crate::kept::Asked::Start(a) => a,
+        };
+        let cmd = as_named(&s.cmd);
+        let mut c = Command::new(&cmd[0]);
+        c.args(&cmd[1..]);
         if let Some(d) = &s.cwd {
             c.current_dir(d);
         }
@@ -1496,6 +1641,14 @@ impl Host for ProcessHost {
             c.env(k, v);
         }
         c.stdin(io(&s.stdin)?).stdout(io(&s.stdout)?).stderr(io(&s.stderr)?);
+        // (stderr=STDOUT, as in Python: one pipe for both, so that what a
+        // disc writer says there is heard, and is in the log in its order. It
+        // went to a pipe of its own that nobody read; §514)
+        if s.stderr == Io::Stdout {
+            use std::os::unix::process::CommandExt;
+            // SAFETY: dup2 may be called between fork and exec; it changes the new program's own descriptors only.
+            unsafe { c.pre_exec(|| if dup2(1, 2) < 0 { Err(std::io::Error::last_os_error()) } else { Ok(()) }) };
+        }
         // (the time limits do not count a job's pauses; its Cancel and
         // Pause reach the program: DECISIONS §188, §236)
         let token = if s.alone { None } else { current_token() };
@@ -1504,27 +1657,38 @@ impl Host for ProcessHost {
             None => self.start.elapsed().as_secs_f64(),
         };
         let begun = clock();
-        let mut child = c.spawn().map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))?;
-        let watched = Registered::new(token.clone(), child.id());
-        let drain = |mut r: Box<dyn Read + Send>, tx: std::sync::mpsc::Sender<Vec<u8>>| {
+        let mut kid = match crate::children::spawn(&mut c) {
+            Err(_) if crate::children::closing() => return oncemore("Cancelled", "stopped", vec![]),
+            r => r.map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))?,
+        };
+        let watched = Registered::new(token.clone(), kid.child.id());
+        type Put = Box<dyn Fn(Vec<u8>) -> bool + Send>;
+        let drain = |mut r: Box<dyn Read + Send>, put: Put| {
             std::thread::spawn(move || {
                 let mut chunk = [0u8; 4096];
                 while let Ok(n) = r.read(&mut chunk) {
-                    if n == 0 || tx.send(chunk[..n].to_vec()).is_err() {
+                    if n == 0 || !put(chunk[..n].to_vec()) {
                         break;
                     }
                 }
             })
         };
-        let (otx, orx) = std::sync::mpsc::channel();
+        let (otx, orx): (Put, _) = if s.passing {
+            // (a megabyte: then its pipe fills, and it waits)
+            let (tx, rx) = std::sync::mpsc::sync_channel(256);
+            (Box::new(move |b| tx.send(b).is_ok()), rx)
+        } else {
+            let (tx, rx) = std::sync::mpsc::channel();
+            (Box::new(move |b| tx.send(b).is_ok()), rx)
+        };
         let (etx, erx) = std::sync::mpsc::channel();
-        if let Some(o) = child.stdout.take() {
+        if let Some(o) = kid.child.stdout.take() {
             drain(Box::new(o), otx);
         } else {
             drop(otx);
         }
-        if let Some(e) = child.stderr.take() {
-            drain(Box::new(e), etx);
+        if let Some(e) = kid.child.stderr.take() {
+            drain(Box::new(e), Box::new(move |b| etx.send(b).is_ok()));
         } else {
             drop(etx);
         }
@@ -1541,7 +1705,9 @@ impl Host for ProcessHost {
                         if let Some(cb) = each.as_deref_mut() {
                             cb(&chunk);
                         }
-                        out.extend_from_slice(&chunk);
+                        if !s.passing {
+                            out.extend_from_slice(&chunk);
+                        }
                     }
                     Err(std::sync::mpsc::RecvTimeoutError::Timeout) => break,
                     Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
@@ -1553,31 +1719,37 @@ impl Host for ProcessHost {
             while let Ok(chunk) = erx.try_recv() {
                 err.extend_from_slice(&chunk);
             }
-            if let Some(st) = child.try_wait().map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))? {
+            if let Some(st) = kid.try_wait().map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))? {
                 watched.over(st.code().map_or(-9, |c| c as i64));
                 for chunk in orx.iter() {
                     if let Some(cb) = each.as_deref_mut() {
                         cb(&chunk);
                     }
-                    out.extend_from_slice(&chunk);
+                    if !s.passing {
+                        out.extend_from_slice(&chunk);
+                    }
                 }
                 err.extend(erx.iter().flatten());
                 break Some(st.code().map_or(-9, |c| c as i64));
             }
             if s.stall.is_some_and(|l| clock() - heard > l) {
                 stalled = true;
-                let _ = child.kill();
-                let st = child.wait().map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))?;
+                let _ = kid.kill();
+                let st = kid.wait().map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))?;
                 break Some(st.code().map_or(-9, |c| c as i64));
             }
             if limit.is_some_and(|l| clock() - begun > l) {
-                let _ = child.kill();
-                let _ = child.wait();
+                let _ = kid.kill();
+                let _ = kid.wait();
                 break None;
             }
         };
         watched.over(rc.unwrap_or(-9));
-        Ok(Ran { rc, out, err, stalled })
+        let ran = Ran { rc, out, err, stalled };
+        if let Some(a) = asking {
+            a.answered(&ran);
+        }
+        Ok(ran)
     }
 
     fn monotonic(&self) -> f64 {
@@ -1594,6 +1766,26 @@ mod tests {
         assert_eq!(quote("a/b.mp4"), "a/b.mp4");
         assert_eq!(quote("it's"), "'it'\\''s'");
         assert_eq!(quote(""), "''");
+    }
+
+    #[test]
+    fn what_is_said_on_stderr_is_heard_in_its_order() {
+        let says = "echo a; echo b >&2; echo c; echo d >&2; exit 3";
+        let dir = std::env::temp_dir().join(format!("oncemore-514-{}", std::process::id()));
+        let log = dir.join("burn.log").to_string_lossy().into_owned();
+        for log in [None, Some(log)] {
+            let mut host = ProcessHost::new("");
+            let mut t = Tools::new(&mut host);
+            let mut heard = String::new();
+            let mut on = |p: &str| heard.push_str(p);
+            let cmd: Vec<String> = ["sh", "-c", says].iter().map(|x| x.to_string()).collect();
+            let e = run(&mut t, &cmd, RunOpts { log: log.clone(), on_output: Some(&mut on), ..Default::default() }).err().unwrap();
+            assert_eq!((e.kind.as_str(), heard.as_str()), ("ToolFailedError", "a\nb\nc\nd\n"));
+            if let Some(log) = log {
+                assert!(std::fs::read_to_string(log).unwrap().ends_with("a\nb\nc\nd\n"));
+            }
+        }
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

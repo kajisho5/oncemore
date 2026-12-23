@@ -6,6 +6,7 @@
 //! dataclass's order, as the parity driver writes Python's.
 
 use crate::json::Json;
+use crate::look::Look;
 use crate::navscript::{self, Stmt};
 use crate::project::parse_action;
 
@@ -42,6 +43,20 @@ pub fn standard(name: &str) -> Option<(i64, i64, (i64, i64))> {
     }
 }
 
+trait With {
+    fn with(self, more: Option<(&str, Json)>) -> Json;
+}
+
+impl With for Json {
+    /// One thing more in an object, when there is one
+    fn with(mut self, more: Option<(&str, Json)>) -> Json {
+        if let (Some((k, v)), Json::Obj(o)) = (more, &mut self) {
+            o.push((k.into(), v));
+        }
+        self
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Disc {
     pub label: String,
@@ -73,9 +88,32 @@ pub struct Disc {
     /// bdmenu.HDDisc (step 10b, §436): the HD frame's (width, height) and
     /// the nav_scale (kx, ky) a menu drawn on it is laid out with
     pub hd: Option<(i64, i64, f64, f64)>,
+    // 2.0 avchd
+    /// disc.avchd.video: "usual" or "progressive" (1080 at 50 or 59.94p)
+    pub avchd_video: String,
+    // 2.0 uhd
+    /// a 4K Blu-ray is being made (as_uhd): its settings beside those the
+    /// bluray_ fields then hold
+    pub uhd: Option<crate::uhd::Uhd>,
+    // 2.0 encode
+    /// disc.bluray.fit is "disc" (§501)
+    pub bluray_fit: bool,
 }
 
 impl Disc {
+    /// The disc of a 4K build (2.0): disc.uhd's settings where the Blu-ray's
+    /// stand, so that the Blu-ray's way through the build is its way too
+    pub fn as_uhd(&mut self, set: &Json) {
+        let g = |k: &str, d: Json| set.get(k).cloned().unwrap_or(d);
+        self.bluray_video = s("2160");
+        self.bluray_target = g("target", s("BD25"));
+        self.bluray_quality = g("quality", Json::Int(18));
+        self.bluray_fit = false;
+        self.bluray_hardware = g("hardware_encoder", Json::Bool(false)).truthy();
+        self.bluray_end_black = g("end_black", Json::Int(8));
+        self.uhd = Some(crate::uhd::Uhd { range: g("dynamic_range", s("auto")).to_str(), aacs: g("aacs_folder", Json::Bool(false)).truthy() });
+    }
+
     pub fn width(&self) -> i64 {
         if let Some(h) = self.hd {
             return h.0;
@@ -103,7 +141,7 @@ impl Disc {
     }
 
     pub fn to_json(&self) -> Json {
-        obj(vec![
+        let mut v = obj(vec![
             ("label", s(&self.label)),
             ("standard", s(&self.standard)),
             ("aspect", s(&self.aspect)),
@@ -134,6 +172,11 @@ impl Disc {
             ("output_folder", self.output_folder.clone()),
             ("burn_speed", self.burn_speed.clone()),
         ])
+        .with(self.uhd.as_ref().map(|u| ("uhd", Json::Arr(vec![s(&u.range), Json::Bool(u.aacs)]))));
+        if let (true, Json::Obj(items)) = (self.bluray_fit, &mut v) {
+            items.push(("bluray_fit".into(), Json::Bool(true)));
+        }
+        v
     }
 }
 
@@ -155,6 +198,20 @@ pub struct SubtitleTrack {
     pub offset: f64,
     pub forced: bool,
     pub style: Json,
+    // 2.0 reopen
+    /// the k-th picture subtitle (from 1) in `file`, and the 16 colours of a DVD's
+    pub stream: Option<i64>,
+    pub palette: Vec<String>,
+    /// its pictures moved in time or taken out: [{number, start, end, removed}]
+    pub pictures: Json,
+}
+
+/// An object with the look beside it, when there is one (none: as in 1.6).
+pub fn with_look(look: &Look, mut v: Json) -> Json {
+    if let (false, Json::Obj(o)) = (look.plain(), &mut v) {
+        o.push(("look".into(), look.to_json()));
+    }
+    v
 }
 
 #[derive(Clone, Debug)]
@@ -168,6 +225,8 @@ pub struct Clip {
     pub fit: Json,
     pub transition: Json,
     pub transition_duration: f64,
+    /// its own over its title's (2.0, §492)
+    pub look: Look,
 }
 
 #[derive(Clone, Debug)]
@@ -360,9 +419,62 @@ pub struct Title {
     pub audio_peak_bps: Json,
     pub lpcm_depth: i64,
     pub lpcm_dither: Option<String>,
+    // 2.0 (DECISIONS §492)
+    pub look: Look,
+    // 2.0 sound (soundmix.rs): Null for a title without them
+    pub mix: Json,
+    pub fade: Json,
+    /// that of each of `angles`, over the title's
+    pub angle_looks: Vec<Look>,
+    /// 2.0 picture: text and pictures over it (hidden ones left out)
+    pub overlays: Vec<crate::titleoverlay::TitleOverlay>,
+    // 2.0 avchd
+    /// titles[].avchd_video: this title's own
+    pub avchd_video: Option<String>,
+    /// its kind of picture when it is not the disc's (bdkind), and the most
+    /// its picture may take; both set by build.inspect
+    pub bd_video: Option<String>,
+    pub bd_max_bps: Option<i64>,
+    // 2.0 uhd
+    /// titles[].dynamic_range: "hdr10", "sdr" or None (the disc's)
+    pub dynamic_range: Option<String>,
+    /// what a 4K disc gets of it, set by build.inspect
+    pub uhd: Option<crate::uhd::Made>,
+    // 2.0 encode
+    /// `transcode` is "auto" in the file: buildflow/auto.rs settles it (§502)
+    pub auto: bool,
+    // 2.0 reopen
+    /// the clips of a disc this title is made of as they are (reopen::ready); empty: it is encoded or copied
+    pub ready: Vec<bdmvkit::program::ReadyPiece>,
 }
 
 impl Title {
+    /// The look of angle `k` + 2 (2.0, §492).
+    pub fn angle_look(&self, k: usize) -> Look {
+        self.angle_looks.get(k).cloned().unwrap_or_else(|| self.look.clone())
+    }
+
+    /// Its picture on the disc is not the recording's own (2.0, §492).
+    pub fn changed(&self) -> bool {
+        !self.look.plain() || !self.overlays.is_empty() || self.clips.iter().any(|c| !c.look.plain())
+    }
+
+    /// What 2.0 has settled about its picture, for the calls and the keys:
+    /// nothing of an old project
+    pub fn settled(&self) -> Vec<(String, Json)> {
+        let mut out = vec![];
+        if let Some(v) = &self.bd_video {
+            out.push(("bd_video".to_string(), s(v)));
+        }
+        if let Some(v) = self.bd_max_bps {
+            out.push(("bd_max_bps".to_string(), Json::Int(v)));
+        }
+        if let Some(m) = &self.uhd {
+            out.push(("uhd".to_string(), m.json()));
+        }
+        out
+    }
+
     /// One track's bits a second (LPCM: 96000 x the depth, 16 until a build
     /// measures the source; else the bitrate).
     pub fn track_bps(&self) -> Json {
@@ -397,7 +509,7 @@ impl Title {
             ])
         });
         let subtitles = arr(&self.subtitles, |x| {
-            obj(vec![
+            let mut v = obj(vec![
                 ("file", os(&x.file)),
                 ("lang", x.lang.clone()),
                 ("default", Json::Bool(x.default)),
@@ -406,10 +518,17 @@ impl Title {
                 ("offset", Json::Float(x.offset)),
                 ("forced", Json::Bool(x.forced)),
                 ("style", x.style.clone()),
-            ])
+            ]);
+            // 2.0 reopen
+            if let (Json::Obj(o), Some(n)) = (&mut v, x.stream) {
+                o.push(("stream".into(), Json::Int(n)));
+                o.push(("palette".into(), Json::Arr(x.palette.iter().map(|c| s(c)).collect())));
+                o.push(("pictures".into(), x.pictures.clone()));
+            }
+            v
         });
         let clips = arr(&self.clips, |c| {
-            obj(vec![
+            with_look(&c.look, obj(vec![
                 ("source", os(&c.source)),
                 ("start", Json::Float(c.start)),
                 ("end", of(c.end)),
@@ -418,7 +537,7 @@ impl Title {
                 ("fit", c.fit.clone()),
                 ("transition", c.transition.clone()),
                 ("transition_duration", Json::Float(c.transition_duration)),
-            ])
+            ]))
         });
         let buttons = arr(&self.buttons, |b| {
             obj(vec![
@@ -432,7 +551,7 @@ impl Title {
                 ("action", s(&b.action)),
             ])
         });
-        obj(vec![
+        let v = with_look(&self.look, obj(vec![
             ("id", s(&self.id)),
             ("name", self.name.clone()),
             ("source", os(&self.source)),
@@ -484,7 +603,20 @@ impl Title {
             ("dither", self.dither.clone()),
             ("lpcm_depth", Json::Int(self.lpcm_depth)),
             ("lpcm_dither", os(&self.lpcm_dither)),
-        ])
+        ]));
+        let sound = [("mix", &self.mix), ("fade", &self.fade)].into_iter().filter(|(_, v)| v.truthy()).map(|(k, v)| (k.into(), v.clone())).collect();
+        plus(plus(v, sound), self.settled())
+    }
+}
+
+/// An object with more keys at its end
+pub fn plus(v: Json, more: Vec<(String, Json)>) -> Json {
+    match v {
+        Json::Obj(mut o) => {
+            o.extend(more);
+            Json::Obj(o)
+        }
+        v => v,
     }
 }
 
@@ -647,6 +779,8 @@ pub struct Shape {
     pub rotate: f64,
     pub flip: Json,
     pub page: Json,
+    /// the side its colour ends at, and the part that stays whole (§494)
+    pub fade: Option<(String, f64)>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -655,16 +789,42 @@ pub struct Adjust {
     pub brightness: Json,
     pub contrast: Json,
     pub saturation: Json,
+    /// 2.0 (DECISIONS §492): 0 leaves the picture's white as it is
+    pub warmth: f64,
+    pub tint: f64,
+    /// sigma in lines of the menu's height; 0 leaves it (§494)
+    pub blur: f64,
+    /// the parts over which the left, right, upper and lower edge go out (§494)
+    pub fade: [f64; 4],
 }
 
 impl Adjust {
+    /// Whether the picture's edges go out
+    pub fn fades(&self) -> bool {
+        self.fade.iter().any(|x| *x > 0.0)
+    }
+
     fn to_json(&self) -> Json {
-        obj(vec![
+        let mut out = obj(vec![
             ("crop", opt(&self.crop, |c| Json::Arr(c.clone()))),
             ("brightness", self.brightness.clone()),
             ("contrast", self.contrast.clone()),
             ("saturation", self.saturation.clone()),
-        ])
+        ]);
+        // (only when set: what the menus of 1.6 are kept under stays)
+        if let Json::Obj(o) = &mut out {
+            if self.warmth != 0.0 || self.tint != 0.0 {
+                o.push(("warmth".into(), Json::Float(self.warmth)));
+                o.push(("tint".into(), Json::Float(self.tint)));
+            }
+            if self.blur > 0.0 {
+                o.push(("blur".into(), Json::Float(self.blur)));
+            }
+            if self.fades() {
+                o.push(("fade".into(), Json::Arr(self.fade.iter().map(|x| Json::Float(*x)).collect())));
+            }
+        }
+        out
     }
 }
 
@@ -896,12 +1056,15 @@ pub struct Menu {
     pub return_to: Json,
     pub even_frames: bool,
     pub popup_shows: Json,
+    // 2.0 uhd
+    /// menus[].dynamic_range: "hdr10", "sdr" or None (the disc's)
+    pub dynamic_range: Option<String>,
 }
 
 impl Menu {
     pub fn to_json(&self) -> Json {
         let shapes = arr(&self.shapes, |x| {
-            obj(vec![
+            let mut o = obj(vec![
                 ("x", x.x.clone()),
                 ("y", x.y.clone()),
                 ("w", x.w.clone()),
@@ -910,7 +1073,11 @@ impl Menu {
                 ("rotate", Json::Float(x.rotate)),
                 ("flip", x.flip.clone()),
                 ("page", x.page.clone()),
-            ])
+            ]);
+            if let (Json::Obj(o), Some((to, hold))) = (&mut o, &x.fade) {
+                o.push(("fade".into(), Json::Arr(vec![s(to), Json::Float(*hold)])));
+            }
+            o
         });
         let images = arr(&self.images, |p| {
             obj(vec![
@@ -978,6 +1145,8 @@ pub struct Project {
     pub warnings: Vec<String>,
     pub playlists: Vec<Playlist>,
     pub scripts: Vec<(String, Vec<Stmt>)>,
+    /// every file it names, by its full path, which no output may replace (§517)
+    pub files: Vec<String>,
 }
 
 /// parse_action's kind, target and number as Rust values.

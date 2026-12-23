@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import types
 import unittest
 import urllib.error
 import urllib.parse
@@ -35,8 +36,28 @@ except ImportError:  # pragma: no cover - optional dev dependency
 
 # ONCEMORE_TEST_ENGINE: the path of the Rust engine (rust/'s oncemore-core).
 # With it GuiServer starts that program instead of the Python server, so the
-# tests of the app run against it (tests/test_rust_app.py; DECISIONS §440)
+# tests of the app run against it (tools/test_part.py --engine; DECISIONS §440)
 ENGINE = os.environ.get("ONCEMORE_TEST_ENGINE")
+
+
+def only_from_outside():
+    """With the Rust engine a test that replaces a part of the Python package
+    (mock.patch) would change nothing in the program it talks to: it is
+    skipped, and says which part. What it checks of the Rust engine is in the
+    parity tests, which give both the same programs and answers."""
+    enter = mock._patch.__enter__
+
+    def checked(self):
+        target = self.getter()
+        name = target.__name__ if isinstance(target, types.ModuleType) else getattr(target, "__module__", None) or ""
+        if not name.startswith("tests"):
+            raise unittest.SkipTest(f"changes the Python server from inside ({name}.{self.attribute})")
+        return enter(self)
+    mock._patch.__enter__ = checked
+
+
+if ENGINE:
+    only_from_outside()
 
 
 class EngineApp:
@@ -44,10 +65,10 @@ class EngineApp:
     the port and token a page needs; a test that reaches for anything else
     looks inside the Python server and is skipped."""
 
-    def __init__(self, directory):
+    def __init__(self, directory, engine=None):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         env = dict(os.environ, ONCEMORE_GUI_STATIC=os.path.join(root, "oncemore", "gui", "static"))
-        self.proc = subprocess.Popen([ENGINE, "gui", directory, "--no-browser"], env=env,
+        self.proc = subprocess.Popen([engine or ENGINE, "gui", directory, "--no-browser"], env=env,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         said = []
         for line in self.proc.stderr:
@@ -87,7 +108,7 @@ def slow_answers(server):
 
 
 class GuiServer:
-    def __init__(self, directory):
+    def __init__(self, directory, engine=None):
         # the app's preferences (/api/prefs) and recent projects go to a config
         # folder of this server's own (unless the test chose one), not the
         # person's, and one test's theme or language never reaches the next
@@ -108,8 +129,8 @@ class GuiServer:
         if self._update_was is None:
             os.environ["ONCEMORE_UPDATE_AT_START"] = "0"
         self.engine = None
-        if ENGINE:
-            self.engine = self.app = EngineApp(directory)
+        if engine or ENGINE:
+            self.engine = self.app = self.server = EngineApp(directory, engine)
         else:
             self.server, self.app = make_server(directory)
             slow_answers(self.server)
@@ -775,6 +796,16 @@ class TestDesignSystem(unittest.TestCase):
         [(f"c-kind-{k}", "c-bg-1") for k in ("menu", "title", "playlist", "remote", "audio",
                                               "subtitle", "chapter")]
 
+    # pairs of the look of 2.0 (Modern in Dark and Light; Classic keeps 1.6's values, its mid grey among them): rows
+    # under the pointer or chosen, the next step's three states, the subtitles' clip, status on a button (§495)
+    NEW_TEXT_PAIRS = [("c-text", "c-bg-0"), ("c-text", "c-hover"), ("c-text", "c-surround"), ("c-text", "c-ui-soft"),
+                      ("c-text-2", "c-bg-0"), ("c-text-2", "c-hover"), ("c-text-2", "c-bg-3"), ("c-text-2", "c-bg-4"), ("c-text-2", "c-surround"),
+                      ("primary-text", "primary-bg"), ("primary-text", "primary-hover"), ("primary-text", "primary-press"), ("on-text", "on-bg"),
+                      ("head-text", "head-bg"), ("label-text", "c-bg-1"), ("label-text", "c-bg-2"),
+                      ("c-clip-text", "c-clip-sub"), ("c-danger", "c-bg-3"), ("c-danger", "c-bg-4"), ("c-warning", "c-bg-1"), ("c-success", "c-bg-1")]
+    NEW_MARK_PAIRS = [("c-ui", "c-bg-2"), ("c-ui", "c-bg-3"), ("c-check", "c-bg-1"), ("c-playhead", "c-bg-1"), ("c-playhead", "c-clip"), ("c-playhead", "c-clip-audio")] + \
+        [(f"c-kind-{k}", "c-bg-3") for k in ("menu", "title", "playlist", "remote", "audio", "subtitle", "chapter")]
+
     def skins(self):
         """Every token's value in each skin and theme (at the default Brightness)."""
         css = self.read("tokens.css")
@@ -784,9 +815,9 @@ class TestDesignSystem(unittest.TestCase):
             body = css[i:css.index("\n}", i)]
             return {m[0]: " ".join(m[1].split()) for m in re.findall(r"--([\w-]+):\s*([^;]+);", body)}
         base, classic = block(":root"), block(':root[data-skin="classic"]')
-        light = block(':root[data-theme="light"]')
+        light, both = block(':root[data-theme="light"]'), block(':root[data-skin="classic"][data-theme="light"]')
         return {"modern": base, "classic": {**base, **classic}, "light": {**base, **light},
-                "classic light": {**base, **classic, **light}}
+                "classic light": {**base, **classic, **light, **both}}
 
     @staticmethod
     def luminance(value, tokens):
@@ -795,7 +826,7 @@ class TestDesignSystem(unittest.TestCase):
         m = re.match(r"var\(--([\w-]+)\)$", v)
         if m:
             return TestDesignSystem.luminance(tokens[m[1]], tokens)
-        v = re.sub(r"calc\(([\d.]+)% \+ var\(--ui-b\)\)", r"\1%", v)
+        v = re.sub(r"calc\(([\d.]+)% \+ var\(--ui-[bl]\)\)", r"\1%", v)
         if v.startswith("#"):
             rgb = [int(v[k:k + 2], 16) / 255 for k in (1, 3, 5)]
         else:
@@ -812,7 +843,8 @@ class TestDesignSystem(unittest.TestCase):
         the underline is not what tells them apart)."""
         bad = []
         for skin, tokens in self.skins().items():
-            for pairs, need in ((self.TEXT_PAIRS, 4.5), (self.MARK_PAIRS, 3.0)):
+            new = [] if skin.startswith("classic") else [(self.NEW_TEXT_PAIRS, 4.5), (self.NEW_MARK_PAIRS, 3.0)]
+            for pairs, need in [(self.TEXT_PAIRS, 4.5), (self.MARK_PAIRS, 3.0)] + new:
                 for fg, bg in pairs:
                     if skin.startswith("classic") and skin != "classic light" and fg == "c-ui":
                         continue
@@ -825,6 +857,60 @@ class TestDesignSystem(unittest.TestCase):
                         bad.append(f"{skin}: {fg} on {bg} {best:.2f}:1")
         self.assertEqual(bad, [])
 
+    # what is yellow, and which of the two things it says (§495). A new one is added here with its reason, or
+    # it is not yellow: a control of a new part takes .primary in .dlg-buttons, .on, .active or .selected
+    YELLOW = {
+        "the next step": ["button.primary:not(:disabled)", "button.primary:hover:not(:disabled)", "button.primary:active:not(:disabled)",
+                          "button.build-go.primary:not(:disabled)", "button.build-go.primary:hover:not(:disabled)", "button.build-go.primary:active:not(:disabled)",
+                          ".dlg-buttons:has(> button.primary:disabled) > :is(#sc-find, #nl-find)"],
+        "chosen, on, in front": [".tab.active", ".selected", ".nav-item.active", ".prow.active", ".on", '[aria-selected="true"]', '[aria-pressed="true"]',
+                                 ".proj-preview.active .thumb", ".help-toc a.on", ".gd-node.gd-on"],
+        "where what is dragged will go": ["#drop-overlay", ".reorder-to", ".drop-on", ".drop-before", ".drop-after"],
+        "here: what a search or a task took you to": ["@keyframes flash", "@keyframes guide-flash", "@keyframes lit"],
+        "drawn by hand on the picture (automatic: blue)": ["path.manual", "line.route-drag"],
+        "the ends of the chart": [".gd-go:hover"],
+        "the picture's number in the order chosen": [".ss-pick-n"],
+    }
+
+    def test_yellow_says_chosen_or_next(self):
+        css = re.sub(r"/\*.*?\*/", "", self.read("app.css"), flags=re.S)
+        allowed = [e for es in self.YELLOW.values() for e in es]
+        used, bad = set(), []
+        for m in re.finditer(r"(@keyframes [\w-]+)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}|([^{};]+)\{([^{}]*)\}", css):
+            sel, body = (m[1], m[0]) if m[1] else (m[2].strip(), m[3])
+            if sel == ":root" or not re.search(r"var\(--(c-ui|c-ui-soft|c-accent|c-accent-text|accent|c-bg-3|primary-\w+|on-(bg|text))\)", body):
+                continue
+            for one in ([sel] if m[1] else re.split(r",\s*(?![^()]*\))", sel)):
+                hits = [e for e in allowed if e in one]
+                used.update(hits)
+                if not hits:
+                    bad.append(one)
+        self.assertEqual(bad, [], "yellow, and not said why")
+        self.assertEqual(set(allowed) - used, set(), "in the list, and not in app.css")
+        # and app.js colours nothing yellow by itself but what is on the disc (its default highlight)
+        self.assertEqual(re.findall(r"[^\n]*(?:background|color|border)[^\n;]*var\(--(?:c-ui|c-accent)\)[^\n]*", self.read("app.js")), [])
+
+    def test_icons_draw(self):
+        """Every icon is seen on any ground: a line or a fill of the text's own colour, no other, on one grid."""
+        js = self.read("app.js")
+        at = js.index("const svg = (d")
+        body = js[at:js.index("\n};\n", at)]
+        frame = body.splitlines()[0]
+        self.assertIn('viewBox="0 0 16 16"', frame)
+        self.assertIn('stroke="currentColor"', frame)
+        self.assertIn('fill="none"', frame)
+        icons = re.findall(r"^  (\w+): svg\((.*)\),$", body, re.M)
+        self.assertGreater(len(icons), 40)
+        for name, d in icons:
+            self.assertEqual(set(re.findall(r'(?:fill|stroke)="([^"]*)"', d)) - {"currentColor", "none"}, set(), name)
+            self.assertNotIn("viewBox", d, name)
+            self.assertRegex(d, r"<(path|rect|circle)", name)
+        used = set(re.findall(r"\bICONS\.(\w+)", js))
+        self.assertEqual(used - {n for n, _ in icons}, set())
+        # no button's sign is a letter of a font, which each system draws in its own way (the remote's keys are words of it)
+        for m in re.finditer(r"<button((?:(?!<button).)*?)>(✕|×|▲|▼|⇤|↔|⇥|⤒|↕|⤓|⇹|⇳)</button>", js):
+            self.assertIn("data-key", m[1], m[0][-60:])
+
     def test_brand_files(self):
         """The logo files the app serves: the brand colours, outlined (no
         fonts needed), and linked from the pages."""
@@ -833,7 +919,7 @@ class TestDesignSystem(unittest.TestCase):
             svg = self.read(name)
             self.assertNotIn("<text", svg)
             for colour in re.findall(r"#[0-9a-f]{6}", svg):
-                self.assertIn(colour, tokens, f"{name}: {colour} is not a brand token")
+                self.assertTrue(colour in tokens, f"{name}: {colour} is not a brand token")
         for page in ("index.html", "styleguide.html"):
             self.assertIn('rel="icon" href="favicon.svg"', self.read(page))
         self.assertIn("brand-lockup.svg", self.read("app.js"))
@@ -920,6 +1006,9 @@ class TestGuiBrowser(unittest.TestCase):
         page.locator("#save-state", has_text=re.compile("^(Saved|保存済み)$")).wait_for()
 
     def launch(self, p):
+        # (WebKit is what the Mac app shows its page in; DECISIONS §506)
+        if os.environ.get("ONCEMORE_TEST_BROWSER") == "webkit":
+            return p.webkit.launch()
         try:
             return p.chromium.launch()
         except Exception:
@@ -1137,6 +1226,15 @@ class TestGuiBrowser(unittest.TestCase):
             page.locator(".tools [data-tool=zoom].on").wait_for()
             page.mouse.click(box["x"] + 20, box["y"] + 20)
             self.assertNotEqual(page.input_value("#zoom"), "fit")
+            # a menu larger than its frame is as large as it says, in its shape, and every part of it can be scrolled to
+            page.select_option("#zoom", "3")
+            seen = page.evaluate("""() => { const s = document.querySelector('#stage'), w = s.closest('.stage-wrap'), a = s.getBoundingClientRect(), b = w.getBoundingClientRect();
+                w.scrollLeft = 0; const left = s.getBoundingClientRect().left - b.left; w.scrollLeft = 1e6;
+                return { w: a.width, h: a.height, frame: b.width, left, right: b.right - s.getBoundingClientRect().right }; }""")
+            self.assertGreater(seen["w"], seen["frame"])
+            self.assertAlmostEqual(seen["w"], 854 * 3, delta=3)
+            self.assertAlmostEqual(seen["h"], 480 * 3, delta=3)
+            self.assertGreaterEqual(min(seen["left"], seen["right"]), 0)
             page.select_option("#zoom", "fit")
             page.keyboard.press("v")
             # every button in its "selected" state: the exact picture
@@ -1304,7 +1402,10 @@ class TestGuiBrowser(unittest.TestCase):
             with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                    "oncemore", "gui", "static", "app.js"), encoding="utf-8") as f:
                 js = f.read()
-            commands = set(re.findall(r"^  (\w+): [{a-zA-Z]", js[js.index("const COMMANDS = {"):js.index("// The menu bar, in the order")], re.M))
+            table = js[js.index("const COMMANDS = {"):js.index("// The menu bar, in the order")]
+            commands = set(re.findall(r"^  (\w+): [{a-zA-Z]", table, re.M))
+            if not ENGINE:             # (what only 2.0's engine does is not offered here; §491)
+                commands -= set(re.findall(r"^  (\w+): .*\bin2: true", table, re.M))
             flat = lambda items: [y for x in items if x != "-" for y in ([x] + flat(x.get("sub", [])))]  # noqa: E731
             for lang, titles in (("en", ["File", "Edit", "Object", "Menu", "Timeline", "View", "Window", "Help"]),
                                  ("ja", ["ファイル", "編集", "オブジェクト", "メニュー", "タイムライン", "表示", "ウィンドウ", "ヘルプ"])):
@@ -1398,7 +1499,7 @@ class TestGuiBrowser(unittest.TestCase):
             self.assertEqual(rows.count(), 1 + 2 + 2 + 1)        # head, titles, menus + files, free
             first = rows.nth(1).inner_text()
             self.assertIn("Sample Title A", first)
-            self.assertIn("24.0s", first)
+            self.assertIn("00:00:24", first)
             self.assertIn("Free", rows.nth(5).inner_text())
             browser.close()
         self.assertEqual(errors, [])
@@ -1707,7 +1808,8 @@ class TestGuiBrowser(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(f"{self.s.base}/#token={self.s.app.token}")
-            page.locator("#st-transcode", has_text="t1").wait_for(timeout=30000)
+            # (the title by its name, as everywhere a person reads one)
+            page.locator("#st-transcode", has_text="Sample Title A").wait_for(timeout=30000)
             go.set()
             job.thread.join(10)
             page.locator("#st-transcode").wait_for(state="detached", timeout=30000)
@@ -2147,14 +2249,15 @@ class TestGuiBrowser(unittest.TestCase):
             self.wait_saved(page)
             self.assertNotIn("scan", self.project()["titles"][0])
             # the picture used as it is: its encoding settings go away
-            page.check("#ti-copy")
+            # (2.0 has a choice of three where 1.6 has a tick; §502)
+            page.select_option("#ti-enc", "false") if ENGINE else page.check("#ti-copy")
             self.wait_saved(page)
             t = self.project()["titles"][0]
             self.assertEqual(t.get("transcode"), False)
             self.assertNotIn("video_bitrate", t)
             self.assertEqual(page.locator("#inspector select[data-k=scan]").count(), 0)
             self.assertTrue(page.locator("#inspector select[data-k=video_bitrate]").is_disabled())
-            page.uncheck("#ti-copy")
+            page.select_option("#ti-enc", "true") if ENGINE else page.uncheck("#ti-copy")
             self.wait_saved(page)
             self.assertNotIn("transcode", self.project()["titles"][0])
             # DVD-ROM content on the disc page
@@ -3049,12 +3152,14 @@ class TestGuiBrowser(unittest.TestCase):
             page = browser.new_page(viewport={"width": 1440, "height": 900}, locale="en-US")
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.on("dialog", lambda d: d.accept("Big title"))
+            page.on("dialog", lambda d: (errors.append("dialog: " + d.message), d.dismiss()))
             page.goto(f"{self.s.base}/#token={self.s.app.token}")
             page.click(".nav-item[data-view=menu][data-id=main]", timeout=120000)
             page.locator(".stage .el.text").first.click()
             page.evaluate("window.oncemoreCommand('win_library')")
             page.click("#save-style")
+            page.fill("#ask-text", "Big title")            # (asked in the page: the Mac app shows no prompt(); §507)
+            page.click("#ask-ok")
             page.locator("#library [data-ustyle=big_title]").wait_for(timeout=30000)
             text = self.project()["menus"][0]["texts"][0]
             page.locator(".stage .el.button").first.click()

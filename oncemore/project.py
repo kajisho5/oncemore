@@ -263,6 +263,17 @@ def source_at(title, time):
     return c.source, c.start + (time - starts[k])
 
 
+def slide_at(title, time):
+    """The picture of a slideshow seen at `time`, as long as the slideshow is
+    not rendered (a menu's preview and the simulator show it; a build renders
+    it first): None once it is, and for any other title (DECISIONS §513)."""
+    show = title.slideshow
+    if not (show and show.slides) or os.path.isfile(title.source or ""):
+        return None
+    k = max((i for i, s in enumerate(show.starts()) if s <= time + 1e-6), default=0)
+    return show.slides[k]
+
+
 def title_fps(title, disc):
     """Frame rate the title is encoded at: 23.976 for soft pulldown, else the disc's."""
     return FILM_FPS if getattr(title, "video_mode", None) == "pulldown" else disc.fps
@@ -470,6 +481,7 @@ CM_OWN_KEYS = ("id", "title", "back", "return_to", "thumbnail_offset", "pages")
 
 @dataclass
 class Disc:
+    words = ""      # (no field: the characters its menus may draw, which choose the font its labels are measured with; §517)
     label: str
     standard: str
     aspect: str
@@ -872,6 +884,7 @@ class Project:
     warnings: list = field(default_factory=list)
     playlists: list = field(default_factory=list)
     scripts: dict = field(default_factory=dict)    # {id: navscript statements}
+    files = ()      # (no field: every file it names, by its full path, which no output may replace; §517)
 
     def title(self, tid):
         return next((t for t in self.titles if t.id == tid), None)
@@ -1073,7 +1086,7 @@ def resolve_project_path(path):
 
 def read_json(path):
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:       # (the mark some editors begin a file with; §517)
             data, long = schemalite.loads(f.read())
     except FileNotFoundError:
         raise ProjectError(f"Project file not found: {path}", code="project_not_found",
@@ -1081,6 +1094,9 @@ def read_json(path):
     except json.JSONDecodeError as e:
         raise ProjectError(f"{path}: invalid JSON at line {e.lineno} column {e.colno}: {e.msg}",
                            code="bad_json", params={"line": e.lineno, "column": e.colno})
+    except RecursionError:
+        raise ProjectError(f"{path}: invalid JSON: nested too deeply", code="bad_json",
+                           params={"line": 1, "column": 1}) from None
     except UnicodeDecodeError:
         # (a project file is JSON, which is UTF-8: one saved in another
         # encoding, or not text at all, is said, not a traceback; §401)
@@ -1180,12 +1196,36 @@ def _label_font(disc):
     from .errors import OncemoreError
     if hasattr(disc, "label_font"):           # (read by the caller; silencechapters.relabel_pictures)
         return disc.label_font
-    if disc.font not in _LABEL_FONTS:
-        try:
-            _LABEL_FONTS[disc.font] = fontfaces.font(menu.find_font(disc.font))
-        except (OncemoreError, OSError, fontfaces.FontError):
-            _LABEL_FONTS[disc.font] = None
-    return _LABEL_FONTS[disc.font]
+    # (the font that draws them: a sign the first font lacks makes the menus use another, a wider one, and labels
+    # measured with the first ran into each other; §517)
+    key = disc.font or ("", disc.words)
+    if key not in _LABEL_FONTS:
+        for words in ("",) if disc.font else (disc.words, ""):
+            try:
+                _LABEL_FONTS[key] = fontfaces.font(menu.find_font(disc.font, words))
+                break
+            except (OncemoreError, OSError, fontfaces.FontError):
+                _LABEL_FONTS[key] = None
+    return _LABEL_FONTS[key]
+
+
+def _drawn(data):
+    """The characters of the words a project's menus may draw, sorted: its names, labels and texts, but for those with
+    a font of their own."""
+    out = set()
+
+    def walk(v):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if not isinstance(x, str):
+                    walk(x)
+                elif k in ("name", "label", "text", "heading") and not v.get("font"):
+                    out.update(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+    walk(data)
+    return "".join(sorted(out))
 
 
 def _fit_label(text, width, size, disc):
@@ -1534,6 +1574,12 @@ def build_project(data, path, check_files=True, slots=False, fmt=None):
     if issues:
         raise ProjectError(f"{path}: does not match the project schema", issues,
                            code="schema_invalid")
+    # (what 2.0 added is made by the Rust engine alone; this one is what 1.6 was: §491)
+    late = schemalite.newer(data, load_schema())
+    if late:
+        raise ProjectError(f"{path}: made with a newer oncemore",
+                           [{"path": p, "message": f"this needs oncemore {v}; this is the 1.6 engine"} for p, v in late],
+                           code="needs_2_0")
     b = _Builder(data, path, base, check_files, slots)
     b.fmt = fmt
     project = b.build()
@@ -1552,6 +1598,7 @@ class _Builder:
         self.check_files = check_files
         self.issues = []
         self.warnings = []
+        self.files = []
 
     def prohibit(self, where, obj):
         """A title's or a menu's prohibited remote keys (uops.NAMES), in that order."""
@@ -1595,13 +1642,38 @@ class _Builder:
         if rel is None:
             return None
         p = os.path.normpath(os.path.join(self.base, os.path.expanduser(rel)))
+        self.files.append(p)
         exists = os.path.exists(p) if kind == "any" else os.path.isfile(p)
         if self.check_files and not exists:
             self.err(where, f"file not found: {rel}", code="file_not_found", file=rel)
         return p
 
+    def shown_links(self, x, hidden, at="", key=""):
+        """`x`, the project as written, with a link to a button that is hidden
+        (`hidden`: menu:<menu>:<button> of each) taken as one to its menu, and
+        that said: the button is not on the disc (§45, §516)."""
+        if isinstance(x, dict):
+            return {k: self.shown_links(v, hidden, f"{at}.{k}" if at else k, k) for k, v in x.items()}
+        if isinstance(x, list):
+            return [self.shown_links(v, hidden, f"{at}[{i}]", key) for i, v in enumerate(x)]
+        if not isinstance(x, str) or not (key in ("action", "override", "end_action", "back")
+                                          or at.startswith("scripts.")):
+            return x
+
+        def menu(m):
+            if m[0] not in hidden:
+                return m[0]
+            _, mid, bid = m[0].split(":")
+            self.warn(f"{at}: button {bid!r} of menu {mid!r} is hidden, so this opens the menu")
+            return f"menu:{mid}"
+        return re.sub(r"(?<![A-Za-z0-9_])menu:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+(?![A-Za-z0-9_:-])", menu, x)
+
     def build(self):
         d = self.data
+        hidden = {f"menu:{m['id']}:{b['id']}" for m in d.get("menus", []) for b in m["buttons"]
+                  if b.get("hidden")}
+        if hidden:
+            d = self.shown_links(d, hidden)
         dd = d["disc"]
         label = normalize_label(dd["label"])
         name = disc_name(dd["label"])
@@ -1654,6 +1726,7 @@ class _Builder:
             output_folder=dd.get("output_folder"),
             burn_speed=dd.get("burn_speed"),
         )
+        disc.words = _drawn(d)
         # the disc's theme: what a menu, a generated one too, and its buttons
         # take when they say nothing (DECISIONS §163)
         self._theme = dict(dd.get("theme") or {})
@@ -1786,6 +1859,7 @@ class _Builder:
         playlists = [self.playlist(i, pl) for i, pl in enumerate(d.get("playlists", []))]
         self.unique([pl.id for pl in playlists], "playlists")
         project = Project(self.path, self.base, disc, titles, menus, self.warnings, playlists)
+        project.files = self.files
         for sid, text in d.get("scripts", {}).items():
             try:
                 project.scripts[sid] = navscript.parse(text)

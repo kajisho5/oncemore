@@ -109,11 +109,25 @@ def parse_srt(text, vtt=False):
 
 def _tidy(cues):
     cues.sort(key=lambda c: c.start)
-    # a subpicture stream shows one image at a time: clip overlaps
-    for a, b in zip(cues, cues[1:]):
+    # a subpicture stream shows one image at a time: cues that start together
+    # (two people speak) are one image with the lines of both, not the last
+    # one alone (§512); other overlaps are clipped
+    out = []
+    for b in cues:
+        a = out[-1] if out else None
+        if a and a.lines and b.lines and a.end > b.start and b.start - a.start < 0.04:
+            # (a script may write the same words twice, one over the other)
+            a.lines = a.lines + [l for l in b.lines if l not in a.lines]
+            a.end = max(a.end, b.end)
+            for k in ("position", "color", "style_color"):   # (what they agree on)
+                if getattr(a, k) != getattr(b, k):
+                    setattr(a, k, None)
+        else:
+            out.append(b)
+    for a, b in zip(out, out[1:]):
         if a.end > b.start:
             a.end = b.start
-    return [c for c in cues if c.end - c.start >= 0.04]
+    return [c for c in out if c.end - c.start >= 0.04]
 
 
 _VTT_TIME = re.compile(r"(?<![\d:])\d{1,2}:\d{2}\.\d{3}")
@@ -354,6 +368,40 @@ def shifted(cues, offset):
 
 PARSERS = {".srt": parse_srt, ".vtt": parse_vtt, ".ass": parse_ass, ".ssa": parse_ass,
            ".txt": parse_text_script}
+
+
+def backwards(path):
+    """The start times of the cues (SRT, WebVTT, ASS) that end before or as they start: no reader shows them, and
+    nothing said so (§517). [] for a file that cannot be read, which load_subtitles says."""
+    ext = os.path.splitext(path)[1].lower()
+    try:
+        with open(path, "rb") as f:
+            raw = f.read()
+    except OSError:
+        return []
+    for enc in _encodings(raw) if ext != ".txt" else ():
+        try:
+            text = raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+        if ext == ".vtt":
+            text = _VTT_TIME.sub(lambda m: "00:" + m.group(0), text)
+        out, fmt = [], None
+        for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+            times = []
+            if ext in (".ass", ".ssa"):
+                key, _, val = line.strip().partition(":")
+                if key == "Format":
+                    fmt = [x.strip().lower() for x in val.split(",")]
+                elif key == "Dialogue" and fmt:
+                    f = dict(zip(fmt, [x.strip() for x in val.split(",", len(fmt) - 1)]))
+                    times = [_TIME.match(f.get(k, "").replace(".", ",") + "0") for k in ("start", "end")]
+            elif "-->" in line:
+                times = [_TIME.match(":".join(x[:3]) + "," + x[3]) for x in _TIME.findall(line)[:2]]
+            if len(times) == 2 and all(times) and _t(times[1]) <= _t(times[0]):
+                out.append(_t(times[0]))
+        return out
+    return []
 
 
 def load_subtitles(path, standard="NTSC"):

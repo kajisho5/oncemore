@@ -818,6 +818,10 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             }
         }
         "request.request" => return request_case(args, files),
+        "space.disk_usage" => match space::disk_usage(a(0).as_str().unwrap()) {
+            Some((total, used, free)) => Json::Arr(vec![Json::Int(total), Json::Int(used), Json::Int(free)]),
+            None => Json::Null,
+        },
         "space.gb" => Json::Str(space::gb(py::to_float(&a(0))?)),
         "space.check" => {
             struct Disks(Json);
@@ -1105,8 +1109,8 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
 }
 
 /// the parity6 driver's modules
-const STEP6: [&str; 15] = [
-    "report.", "scenes.", "avchd.", "iso.command", "iso.entries", "iso.make", "clips.",
+const STEP6: [&str; 16] = [
+    "report.", "scenes.", "soundlevels.", "avchd.", "iso.command", "iso.entries", "iso.make", "clips.",
     "slideshow.", "videots.", "titlebuttons.", "linkfx.", "bdmenu.", "convertmenu.", "printables.", "psdmenu.",
 ];
 
@@ -1120,11 +1124,16 @@ fn main() {
         std::process::exit(oncemore_core::gui::main(&argv[2..]));
     }
     // -- end of step 7d --
+    // (a disc read back, for the tests: DECISIONS §491, check)
+    if argv.get(1).map(String::as_str) == Some("tried") {
+        std::process::exit(oncemore_core::tried::show::main(&argv[2..]));
+    }
     // (the command line, step 7e: DECISIONS §417)
     if let Some(code) = paritycli::entry(&argv) {
         std::process::exit(code);
     }
-    if argv.len() != 3 || argv[1] != "parity" {
+    // (left out of the app's build, and all it leads to with it: §505)
+    if !cfg!(feature = "parity") || argv.len() != 3 || argv[1] != "parity" {
         eprintln!("usage: oncemore-core parity CASES.json");
         std::process::exit(2);
     }

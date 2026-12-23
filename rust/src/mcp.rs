@@ -34,6 +34,8 @@ const META: &str = "io.modelcontextprotocol/";
 const PROJECT_FILENAME: &str = "project.oncemore.json";
 /// the tools as mcp.Server.tool_list() gives them
 const TOOLS: &str = include_str!("mcp_tools.json");
+/// The tools 2.0 added, which the Python engine does not have (DECISIONS §491)
+const TOOLS_2: &str = include_str!("mcp_tools_2.json");
 const SCHEMA: &str = include_str!("../../oncemore/project.schema.json");
 
 const INSTRUCTIONS: &str = "\
@@ -51,6 +53,17 @@ buttons whose action is title:<id>, menu:<id>, chapter:<id>:<n>, playall ...)
 A project needs at least one title to be valid: add the first title (and its
 menu) in one write. Invalid projects are never written; the issues come back.";
 
+/// (2.0, §492)
+const PICTURE_2: &str = "
+A title's own picture and what stands over it are keys of the title: rotate (90, 180, 270), flip, adjust
+({brightness, warmth, tint: 0 leaves it; contrast, saturation: 1 leaves it; crop: {x, y, w, h} in fractions}) and overlays, for example
+{\"overlays\": [{\"text\": \"Summer\", \"x\": 90, \"y\": 370, \"size\": 36, \"start\": 2, \"end\": 7, \"fade_in\": 0.5},
+{\"file\": \"media/logo.png\", \"x\": 600, \"y\": 40, \"w\": 80}]}. The title is encoded for them.";
+
+fn instructions() -> String {
+    if crate::contract::as_1_6() { INSTRUCTIONS.to_string() } else { format!("{INSTRUCTIONS}{PICTURE_2}") }
+}
+
 /// What the tools need that is not ported yet: nothing (DECISIONS §437).
 pub const NOT_PORTED_TOOLS: [(&str, &str); 0] = [];
 
@@ -65,11 +78,12 @@ enum Stop {
     Internal(String, String),
 }
 
-const ONCEMORE: [&str; 8] = [
+const ONCEMORE: [&str; 9] = [
     "OncemoreError",
     "ProjectError",
     "MissingToolsError",
     "ToolFailedError",
+    "DiscFaultsError",
     "Cancelled",
     "PsdError",
     "SaveConflict",
@@ -266,9 +280,46 @@ pub struct Server<'a> {
     apps: HashMap<String, Arc<gui::App>>,
 }
 
+/// The formats the tool `build` takes
+fn build_formats() -> Vec<&'static str> {
+    if crate::contract::as_1_6() {
+        vec!["dvd", "bluray", "web"]
+    } else {
+        vec!["dvd", "bluray", "uhd", "avchd", "web"]
+    }
+}
+
+/// What `build` says of itself in 2.0
+const BUILD_2: &str = "Encode and author the disc in the background (minutes; a 4K disc: hours): a DVD, Blu-ray or 4K Blu-ray (uhd, \
+     experimental: not every player reads one) image (.iso) or folder (VIDEO_TS / BDMV) in <folder>/output; (format avchd) an image to burn on \
+     a Blu-ray disc, or with output folder the files for a memory card or USB stick; or (format web) a folder a browser plays as the disc. \
+     Returns a job id; follow it with build_status.";
+
+/// A tool's value at a path of keys, set
+fn set_at(tool: &mut Json, path: &[&str], v: Json) {
+    let (last, first) = path.split_last().expect("a path");
+    let mut node = tool;
+    for k in first {
+        let Json::Obj(items) = node else { return };
+        node = &mut items.iter_mut().find(|(x, _)| x == k).expect("the tool's schema").1;
+    }
+    if let Json::Obj(items) = node {
+        json::set(items, last, v);
+    }
+}
+
 /// The tool list, the presets' ids from the Rust presets
 pub fn tool_list() -> Json {
     let mut tools = json::parse(TOOLS).expect("mcp_tools.json");
+    if let (Json::Arr(ts), Ok(Json::Arr(more)), false) = (&mut tools, json::parse(TOOLS_2), crate::contract::as_1_6()) {
+        // (2.0's formats: the list above is the Python server's own)
+        for t in ts.iter_mut().filter(|t| t.get("name").and_then(Json::as_str) == Some("build")) {
+            set_at(t, &["description"], s(BUILD_2));
+            set_at(t, &["inputSchema", "properties", "format", "enum"], Json::Arr(build_formats().into_iter().map(s).collect()));
+            set_at(t, &["inputSchema", "properties", "format", "description"], s("Default: the project's disc.format."));
+        }
+        ts.extend(more);
+    }
     let ids = Json::Arr(
         presets::list_presets(None)
             .as_arr()
@@ -283,15 +334,7 @@ pub fn tool_list() -> Json {
             if t.get("name").and_then(Json::as_str) != Some("create_project") {
                 continue;
             }
-            let props = [("inputSchema"), ("properties"), ("preset")];
-            let mut node = t;
-            for k in props {
-                let Json::Obj(items) = node else { break };
-                node = &mut items.iter_mut().find(|(x, _)| x == k).expect("the preset's schema").1;
-            }
-            if let Json::Obj(items) = node {
-                json::set(items, "enum", ids.clone());
-            }
+            set_at(t, &["inputSchema", "properties", "preset", "enum"], ids.clone());
         }
     }
     tools
@@ -509,21 +552,10 @@ impl<'a> Server<'a> {
         }
         // App.save(data): a backup kept, the file written through a temporary one
         let app = self.app(d);
-        let _guard = app.save_lock.lock().unwrap();
+        let _guard = app.save_lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _alone = crate::writes::alone(&path);
         let _ = gui::api::backup(app, false);
-        let text = gui::api::dumps_indent(data, 2) + "\n";
-        let tmp = format!("{path}.{}-{}.tmp", std::process::id(), gui::sys::token_hex(6));
-        let written = (|| {
-            let mut f = std::fs::File::options().write(true).create_new(true).open(&tmp)?;
-            f.write_all(text.as_bytes())?;
-            f.flush()?;
-            f.sync_all()?;
-            std::fs::rename(&tmp, &path)
-        })();
-        if let Err(e) = written {
-            let _ = std::fs::remove_file(&tmp);
-            return Err(Stop::from(pypath::os_error(&e, &tmp)));
-        }
+        crate::writes::put(&path, data)?;
         Ok(())
     }
 
@@ -562,7 +594,7 @@ impl<'a> Server<'a> {
         match name {
             "project_format" => {
                 let schema = json::parse(SCHEMA)?;
-                Ok(obj(vec![("schema", schema), ("notes", s(INSTRUCTIONS))]))
+                Ok(obj(vec![("schema", schema), ("notes", s(&instructions()))]))
             }
             "create_project" => {
                 let d = self.path(&get("folder"), "folder")?;
@@ -638,6 +670,7 @@ impl<'a> Server<'a> {
                     return tool("patch must be an object");
                 }
                 let path = pypath_join(&d, PROJECT_FILENAME);
+                let _alone = crate::writes::alone(&path); // (no change of another's in between)
                 let now = match project::read_json(&path, self.env.flavor.v313)? {
                     Ok(v) => v,
                     Err(r) => return Err(Stop::from(crate::convertmenu::refused::<()>(&r).unwrap_err())),
@@ -651,6 +684,20 @@ impl<'a> Server<'a> {
                 let d = self.project_dir(args)?;
                 let media = args.get("media").is_none_or(Json::truthy);
                 self.run_cli("cmd_validate", vec![("project", s(&d)), ("no_media", Json::Bool(!media))])
+            }
+            // (2.0 reopen)
+            "import_disc" => {
+                let (disc, list) = (self.path(&get("disc"), "disc")?, flag("list"));
+                let d = if list { ".".to_string() } else { self.path(&get("folder"), "folder")? };
+                let titles = if get("titles").truthy() { get("titles") } else { Json::Null };
+                self.run_cli("cmd_import_disc",
+                             vec![("disc", s(&disc)), ("project", s(&d)), ("title", titles), ("list", Json::Bool(list)), ("menus", Json::Bool(flag("menus")))])
+            }
+            "disc_image" => {
+                let disc = self.path(&get("disc"), "disc")?;
+                let output = if get("output").truthy() { s(&self.path(&get("output"), "output")?) } else { Json::Null };
+                self.run_cli("cmd_disc_image",
+                             vec![("disc", s(&disc)), ("output", output), ("label", get("label")), ("check", Json::Bool(flag("check")))])
             }
             // (step 9c: as `oncemore template import`; DECISIONS §430)
             "import_from_template" => {
@@ -696,14 +743,14 @@ impl<'a> Server<'a> {
             "build" => {
                 let d = self.project_dir(args)?;
                 let (fmt, kind) = (get("format"), args.get("output").cloned().unwrap_or_else(|| s("iso")));
-                let known = matches!(fmt, Json::Null) || ["dvd", "bluray", "web"].iter().any(|f| fmt == s(f));
+                let known = matches!(fmt, Json::Null) || build_formats().into_iter().any(|f| fmt == s(f));
                 if !known || (kind != s("iso") && kind != s("folder")) {
-                    return tool("format: dvd | bluray | web, output: iso | folder");
+                    return tool(format!("format: {}, output: iso | folder", build_formats().join(" | ")));
                 }
                 let fmt = fmt.as_str().map(str::to_string);
                 let job = self
                     .app(&d)
-                    .start_build(&kind.to_str(), flag("fast"), true, Json::Null, fmt, false, &Json::Null)
+                    .start_build(&kind.to_str(), flag("fast"), true, Json::Null, fmt, false, &Json::Null, true)
                     .map_err(gui::run::py_of)?;
                 Ok(obj(vec![("job", s(&job.id)), ("folder", s(&d)), ("output", Json::Str(pypath_join(&d, "output")))]))
             }
@@ -727,6 +774,24 @@ impl<'a> Server<'a> {
                 }
                 Ok(res)
             }
+            // check
+            "try_disc" => {
+                use crate::tried::{job, report, run};
+                let d = self.project_dir(args)?;
+                let disc = get("disc").to_str();
+                let disc = if self.expanduser(&disc).starts_with('/') { disc } else { pypath_join(&d, &disc) };
+                let disc = run::disc_path(&self.path(&Json::Str(disc), "disc")?);
+                if !std::path::Path::new(&disc).exists() {
+                    return tool(format!("disc: {disc} not found"));
+                }
+                if !flag("compare") && !flag("every_picture") {
+                    if let Some((r, _)) = job::find(&disc, Some(&d))? {
+                        return Ok(obj(vec![("tried", job::brief(&r)), ("report", Json::Str(report::lines(&r, "en")))]));
+                    }
+                }
+                let job = self.app(&d).start_try(&disc, None, flag("compare"), flag("every_picture")).map_err(gui::run::py_of)?;
+                Ok(obj(vec![("job", s(&job.id)), ("folder", s(&d)), ("disc", s(&disc))]))
+            }
             "chapters_from_names" => self.chapters_from_names(args),
             "import_psd" => {
                 let d = self.project_dir(args)?;
@@ -737,6 +802,17 @@ impl<'a> Server<'a> {
                     "cmd_import_psd",
                     vec![("project", s(&d)), ("psd", s(&psd)), ("menu", get("menu")), ("first_play", Json::Bool(flag("first_play")))],
                 )
+            }
+            "list_menu_designs" => self.run_cli("cmd_design", vec![("what", s("list"))]),
+            "make_menus" => {
+                let d = self.project_dir(args)?;
+                let mut a = vec![("what", s(if flag("change") { "change" } else { "make" })), ("project", s(&d))];
+                for k in ["design", "occasion", "heading", "sub", "lang", "menu"] {
+                    if get(k).truthy() {
+                        a.push((k, Json::Str(get(k).to_str())));
+                    }
+                }
+                self.run_cli("cmd_design", a)
             }
             "convert_chapter_menu" => {
                 let d = self.project_dir(args)?;
@@ -756,7 +832,7 @@ impl<'a> Server<'a> {
             "build_status" => {
                 let d = self.path(&get("folder"), "folder")?;
                 let id = get("job").to_str();
-                let job = self.apps.get(&d).and_then(|a| a.jobs.lock().unwrap().get(&id));
+                let job = self.apps.get(&d).and_then(|a| a.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&id));
                 match job {
                     Some(job) => Ok(build_status(&job)),
                     None => tool("no such build (the server may have restarted: start it again)"),
@@ -797,7 +873,8 @@ impl<'a> Server<'a> {
                 dest = pypath_join(&media, &format!("{stem}-{n}{ext}"));
                 n += 1;
             }
-            // (space.check: the free space is not asked here, §422)
+            let size = std::fs::metadata(&src).map_err(|e| pypath::os_error(&e, &src))?.len();
+            crate::space::check_here(&media, size as i64, "the imported file")?;
             pyos::copy(&src, &dest, true)?;
             out.push(s(&pypath::relpath(&dest, &d)));
         }
@@ -976,7 +1053,7 @@ impl<'a> Server<'a> {
                 ("protocolVersion", Json::Str(v)),
                 ("capabilities", capabilities()),
                 ("serverInfo", server_info()),
-                ("instructions", s(INSTRUCTIONS)),
+                ("instructions", s(&instructions())),
             ]));
         }
         let meta = match params.get("_meta") {
@@ -1005,7 +1082,7 @@ impl<'a> Server<'a> {
             Some("server/discover") => obj(vec![
                 ("supportedVersions", supported()),
                 ("capabilities", capabilities()),
-                ("instructions", s(INSTRUCTIONS)),
+                ("instructions", s(&instructions())),
             ]),
             Some("tools/list") => obj(vec![("tools", Json::Arr(self.tools.iter().map(|(_, t)| t.clone()).collect()))]),
             Some("tools/call") => self.call(params)?,
@@ -1160,14 +1237,22 @@ fn crash(kind: &str, message: &str) -> i32 {
 
 /// Server.serve on this process's stdin and stdout: its exit status.
 pub fn serve(roots: Option<Vec<String>>, env: &Env) -> i32 {
+    crate::children::keep_input();
+    crate::children::on_signals(|sig| {
+        crate::children::end_all();
+        std::process::exit(128 + sig);
+    });
     // (a large stack: json nests up to Python's own limits)
-    std::thread::scope(|scope| {
+    let code = std::thread::scope(|scope| {
         let worker = std::thread::Builder::new().stack_size(256 << 20).spawn_scoped(scope, || run(roots, env));
         match worker.map(|h| h.join()) {
             Ok(Ok(code)) => code,
             _ => crash("SystemError", "the server's thread failed"),
         }
-    })
+    });
+    // (its input ended: who asked is gone, and a build it began ends too; DECISIONS §498)
+    crate::children::end_all();
+    code
 }
 
 fn run(roots: Option<Vec<String>>, env: &Env) -> i32 {
@@ -1283,7 +1368,8 @@ mod tests {
     #[test]
     fn the_tools_and_their_presets() {
         let tools = tool_list();
-        assert_eq!(tools.as_arr().map(Vec::len), Some(17));
+        let since_2 = json::parse(TOOLS_2).unwrap();
+        assert_eq!(tools.as_arr().map(Vec::len), Some(17 + since_2.as_arr().unwrap().len()));
         let ids = presets::list_presets(None);
         let preset = tools.as_arr().unwrap()[1]
             .get("inputSchema")

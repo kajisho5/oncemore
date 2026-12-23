@@ -6,7 +6,7 @@
 
 use crate::errors::{oncemore, Result};
 use crate::json::{self, Json};
-use crate::projecttemplates::{dump, PROJECT_FILENAME};
+use crate::projecttemplates::PROJECT_FILENAME;
 use crate::pyos;
 use crate::pypath::{abspath, join, splitext};
 use crate::tools::{self, RunOpts, Tools};
@@ -98,6 +98,7 @@ pub fn init(
         );
     }
     let media = join(&target, "media");
+    crate::writes::folder(&media)?;
     pyos::makedirs(&media, true)?;
     let fps = if standard.as_str() == Some("NTSC") { "30000/1001" } else { "25" };
     let tmp = t.host.mkdtemp("oncemore-init-")?;
@@ -217,7 +218,7 @@ pub fn init(
     })();
     pyos::rmtree(&tmp);
     r?;
-    dump(&project_path, &sample_project(standard, aspect))?;
+    crate::writes::replace(&project_path, &sample_project(standard, aspect))?;
     let mut list: Vec<Json> = pyos::listdir(&media)?.iter().map(|n| Json::Str(join(&media, n))).collect();
     list.sort_by(|a, b| a.as_str().cmp(&b.as_str()));
     Ok(Json::Obj(vec![("project".into(), Json::Str(project_path)), ("media".into(), Json::Arr(list))]))

@@ -25,7 +25,7 @@ class TestType(unittest.TestCase):
             self.assertIn("Hiragino Sans", face)
 
     def test_sizes(self):
-        modern, classic = read("tokens.css").split(':root[data-skin="classic"]')
+        modern, classic = read("tokens.css").split(':root[data-skin="classic"] {')
         size = lambda css: {k: int(v) for k, v in re.findall(r"--fs-(\w+): *(\d+)px", css)}
         m, c = size(modern), size(classic)
         self.assertEqual([m[k] for k in ("2xs", "xs", "sm", "md", "lg", "xl")], [11, 12, 13, 14, 15, 18])

@@ -254,16 +254,7 @@ pub fn load(app: &App) -> Res<Option<Json>> {
 
 /// App.rev(): the first 20 hex digits of the file's SHA-256, "" without it
 pub fn rev(app: &App) -> String {
-    match std::fs::read(app.path()) {
-        Ok(b) => sha_hex(&b)[..20].to_string(),
-        Err(_) => String::new(),
-    }
-}
-
-fn sha_hex(b: &[u8]) -> String {
-    let mut h = crate::sha256::Sha256::new();
-    h.update(b);
-    h.hex()
+    crate::writes::rev(&app.path())
 }
 
 /// App.load_rev()
@@ -442,11 +433,16 @@ fn check(app: &App, data: &Json) -> Res<Json> {
 /// App.backup(force): the project file kept as it is now, at most every
 /// BACKUP_EVERY seconds; the newest BACKUP_KEEP kept
 pub fn backup(app: &App, force: bool) -> std::io::Result<Option<String>> {
-    let path = app.path();
-    if !sys::isfile(&path) {
+    backup_of(&app.path(), if force { 0.0 } else { BACKUP_EVERY })
+}
+
+/// writes.backup(path, every)
+pub fn backup_of(path: &str, every: f64) -> std::io::Result<Option<String>> {
+    if !sys::isfile(path) {
         return Ok(None);
     }
-    let d = join(&app.dir(), BACKUP_DIR);
+    let force = every == 0.0;
+    let d = join(&crate::pypath::dirname(path), BACKUP_DIR);
     std::fs::create_dir_all(&d)?;
     let mut names: Vec<String> = std::fs::read_dir(&d)?
         .flatten()
@@ -457,7 +453,7 @@ pub fn backup(app: &App, force: bool) -> std::io::Result<Option<String>> {
     let now = sys::now();
     if let Some(last) = names.last() {
         let at = std::fs::metadata(join(&d, last)).map(|m| sys::mtime_of(&m))?;
-        if !force && now - at < BACKUP_EVERY {
+        if !force && now - at < every {
             return Ok(None);
         }
     }
@@ -472,7 +468,7 @@ pub fn backup(app: &App, force: bool) -> std::io::Result<Option<String>> {
         }
     }
     let target = join(&d, &name);
-    std::fs::copy(&path, &target)?;
+    std::fs::copy(path, &target)?;
     let t = std::time::UNIX_EPOCH + std::time::Duration::from_secs_f64(now);
     std::fs::File::options()
         .write(true)
@@ -507,7 +503,8 @@ pub(super) fn save(
     follows: Option<String>,
     force: bool,
 ) -> Res<String> {
-    let mut last = app.save_lock.lock().unwrap();
+    let mut last = app.save_lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = crate::writes::alone(&app.path());
     let now = rev(app);
     if now.is_empty() && !std::path::Path::new(&app.dir()).is_dir() {
         return Err(Fail::Conflict {
@@ -528,22 +525,8 @@ pub(super) fn save(
         }
     }
     let _ = backup(app, force && !now.is_empty());
-    let text = dumps_indent(data, 2) + "\n";
     let path = app.path();
-    let tmp = format!("{path}.{}-{}.tmp", std::process::id(), sys::token_hex(6));
-    let written = (|| {
-        use std::io::Write;
-        let mut f = std::fs::File::options().write(true).create_new(true).open(&tmp)?;
-        f.write_all(text.as_bytes())?;
-        f.flush()?;
-        f.sync_all()?;
-        std::fs::rename(&tmp, &path)
-    })();
-    if let Err(e) = written {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(os_fail(&e, &tmp));
-    }
-    let new = sha_hex(text.as_bytes())[..20].to_string();
+    let new = crate::writes::put_io(&path, data).map_err(|e| os_fail(&e, &path))?;
     *last = tag.filter(|t| !t.is_empty()).map(|t| (t, new.clone()));
     Ok(new)
 }
@@ -562,7 +545,7 @@ fn job_brief(j: &jobs::Job, device: bool) -> Json {
         if let Some(d) = &j.device {
             o.push(("device".into(), Json::str(d)));
         }
-        for (k, v) in j.run.lock().unwrap().iter() {
+        for (k, v) in j.run.lock().unwrap_or_else(std::sync::PoisonError::into_inner).iter() {
             json::set(&mut o, k, v.clone());
         }
     } else if let Some(q) = &j.queue {
@@ -577,14 +560,14 @@ pub(super) fn state_of(app: &App, at: &App) -> Res<Json> {
     let (data, rev) = load_rev(at)?;
     let ffmpeg = sys::find("ffmpeg");
     {
-        let mut dt = app.drawtext.lock().unwrap();
+        let mut dt = app.drawtext.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if dt.is_none() {
             if let Some(f) = &ffmpeg {
                 *dt = Some(sys::drawtext_ok(f));
             }
         }
     }
-    let dr = app.drawtext.lock().unwrap().map_or(Json::Null, Json::Bool);
+    let dr = app.drawtext.lock().unwrap_or_else(std::sync::PoisonError::into_inner).map_or(Json::Null, Json::Bool);
     let dir = at.dir();
     let media = media(at)?;
     let checked = match &data {
@@ -592,10 +575,10 @@ pub(super) fn state_of(app: &App, at: &App) -> Res<Json> {
         None => Json::Null,
     };
     let (running, all) = {
-        let j = app.jobs.lock().unwrap();
+        let j = app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         (j.running(), j.running_all())
     };
-    Ok(obj(vec![
+    let mut o = obj(vec![
         ("version", Json::str(&app.version)),
         ("dir", Json::str(&dir)),
         ("path", Json::Str(at.path())),
@@ -626,7 +609,12 @@ pub(super) fn state_of(app: &App, at: &App) -> Res<Json> {
             "jobs",
             Json::Arr(all.iter().map(|j| job_brief(j, true)).collect()),
         ),
-    ]))
+    ]);
+    // (how the page knows that what 2.0 added can be used: §491)
+    if let (Json::Obj(o), false) = (&mut o, crate::contract::as_1_6()) {
+        o.push(("engine".into(), Json::str("rust")));
+    }
+    Ok(o)
 }
 
 /// recent_projects(): File > Open recent, newest first
@@ -662,7 +650,7 @@ pub fn recent_projects() -> Vec<Json> {
 pub const NOT_PORTED: [&str; 0] = [];
 
 /// The endpoints wired to the Rust ports (and jobs/<id>)
-pub const PORTED: [&str; 98] = [
+pub const PORTED: [&str; 100] = [
     "get_state",
     "put_project",
     "post_new",
@@ -685,6 +673,7 @@ pub const PORTED: [&str; 98] = [
     "post_queue_cancel",
     "post_queue_clear",
     "post_media_remove",
+    "post_media_restore",
     "get_backups",
     "get_backup",
     "get_stat",
@@ -722,6 +711,7 @@ pub const PORTED: [&str; 98] = [
     "post_validate",
     "post_split_disc",
     "post_scenes",
+    "post_sound_levels",
     "post_chapter_rename",
     "post_names_menu_remake",
     "post_chapters_plan",
@@ -763,6 +753,51 @@ pub const PORTED: [&str; 98] = [
     "post_export",
 ];
 
+/// The endpoints 2.0 added, which the Python server does not have (DECISIONS §491)
+pub const NEW_IN_2: &[&str] = &[
+    // picture
+    "get_title_frame",
+    "get_black_bars",
+    "get_overlay",
+    // sound
+    "post_speech",
+    "post_mix_levels",
+    "post_sound_preview",
+    "get_sound_preview",
+    "post_sound_preview_end",
+    "post_voice",
+    // menus
+    "get_designs",
+    "get_design_font",
+    "post_stills",
+    "get_still",
+    "post_designs_fill",
+    "post_designs_look",
+    "post_designs_make",
+    "post_designs_change",
+    "post_design_font_use",
+    // look
+    // check
+    "get_try",
+    "post_try",
+    "get_try_picture",
+    "post_try_save",
+    "get_try_places",
+    // reopen
+    "get_reopen_dirs",
+    "get_reopen_disc",
+    "post_reopen_disc",
+    "get_reopen_titles",
+    "post_reopen_pictures",
+    "get_reopen_picture",
+    "post_reopen_import",
+    // encode
+    // avchd
+    // uhd
+    "get_uhd_time",
+    // speed
+];
+
 /// The handler of `name` for `method`: None when there is none (answered 404)
 pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
     if let Some(id) = name.strip_prefix("jobs/") {
@@ -800,6 +835,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
         "post_queue_cancel" => post_queue(ctx, "cancel"),
         "post_queue_clear" => post_queue(ctx, "clear"),
         "post_media_remove" => post_media_remove(ctx),
+        "post_media_restore" => post_media_restore(ctx),
         "get_backups" => get_backups(ctx),
         "get_backup" => get_backup(ctx),
         "get_stat" => get_stat(ctx),
@@ -839,8 +875,31 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
         "get_update_prefs" => update_prefs_of().map(|p| ctx.json(&p)),
         k if NOT_PORTED.contains(&k) => Err(Fail::NotPorted(format!("{method} /api/{name}"))),
         k => {
-            if let Some(r) = super::media::dispatch(ctx, k) {
-                return Some(r);
+            type Part = fn(&mut Ctx, &str) -> Option<Res<()>>;
+            let parts: &[Part] = &[
+                super::media::dispatch,
+                // what 2.0 added, each part's in a file of its own (§491)
+                // picture
+                super::picture::dispatch,
+                // sound
+                super::sound::dispatch,
+                // menus
+                super::menus::dispatch,
+                // look
+                // check
+                super::check::dispatch,
+                // reopen
+                super::reopen::dispatch,
+                // encode
+                // avchd
+                // uhd
+                super::uhd::dispatch,
+                // speed
+            ];
+            for part in parts {
+                if let Some(r) = part(ctx, k) {
+                    return Some(r);
+                }
             }
             ctx.fail(
                 404,
@@ -944,7 +1003,7 @@ fn post_new(ctx: &mut Ctx) -> Res<()> {
         pick("format", "dvd"),
     );
     let is = |v: &Json, opts: &[&str]| v.as_str().is_some_and(|s| opts.contains(&s));
-    if !is(&standard, &["NTSC", "PAL"]) || !is(&aspect, &["4:3", "16:9"]) || !is(&fmt, &["dvd", "bluray"]) {
+    if !is(&standard, &["NTSC", "PAL"]) || !is(&aspect, &["4:3", "16:9"]) || !(is(&fmt, &["dvd", "bluray"]) || (is(&fmt, &["uhd"]) && !crate::contract::as_1_6())) {
         return Err(Fail::Bad("bad standard/aspect/format".into()));
     }
     if get(&body, "preset").truthy() {
@@ -961,8 +1020,8 @@ fn post_new(ctx: &mut Ctx) -> Res<()> {
             ("aspect".to_string(), aspect),
             ("target".to_string(), Json::str("DVD5")),
         ];
-        if fmt.as_str() == Some("bluray") {
-            disc.push(("format".into(), Json::str("bluray")));
+        if is(&fmt, &["bluray", "uhd"]) {
+            disc.push(("format".into(), fmt.clone()));
         }
         let data = obj(vec![
             ("version", Json::Int(1)),
@@ -971,6 +1030,9 @@ fn post_new(ctx: &mut Ctx) -> Res<()> {
             ("menus", Json::Arr(vec![])),
         ]);
         save(app, &data, None, None, None, false)?;
+    }
+    if get(&body, "bluray_fit").as_str() == Some("disc") {
+        super::encode::whole_disc(app)?;
     }
     let s = state_of(app, app)?;
     ctx.json(&s);
@@ -981,7 +1043,7 @@ fn post_stop(ctx: &mut Ctx) -> Res<()> {
     let body = ctx.body_json()?;
     let stop_id = py_str(&or(get(&body, "stop_id"), Json::str("")));
     let token = {
-        let mut j = ctx.app.jobs.lock().unwrap();
+        let mut j = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let token = if stop_id.is_empty() {
             None
         } else {
@@ -1017,7 +1079,7 @@ fn post_chapters_plan_cancel(ctx: &mut Ctx) -> Res<()> {
         .app
         .jobs
         .lock()
-        .unwrap()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .plans
         .iter()
         .find(|(k, _)| *k == plan_id)
@@ -1061,10 +1123,19 @@ fn post_script_check(ctx: &mut Ctx) -> Res<()> {
     Ok(())
 }
 
+/// a file no part of a disc is made of (§510)
+fn file_type(name: &str) -> Fail {
+    Fail::refusal(
+        format!("This kind of file cannot be used: {name}"),
+        "file_type",
+        obj(vec![("file", Json::str(name))]),
+    )
+}
+
 fn post_upload(ctx: &mut Ctx) -> Res<()> {
     let name = safe_name(ctx.q("name").unwrap_or("upload"));
     if media_kind(&name).is_none() {
-        return Err(Fail::Bad(format!("unsupported file type: {name}")));
+        return Err(file_type(&name));
     }
     let app = ctx.app;
     let target = resolve(app, Some("media"))?;
@@ -1076,8 +1147,18 @@ fn post_upload(ctx: &mut Ctx) -> Res<()> {
         n += 1;
     }
     let mut remaining = ctx.content_length()?;
-    // (space.check: the free space of the disk is not known to the standard
-    // library; a full disk is said by the write that fails, §416)
+    if let Err(e) = crate::space::check_here(&target, remaining, "the imported file") {
+        // (read, not kept: the page then gets the answer; §188)
+        let mut buf = vec![0u8; 1 << 20];
+        while remaining > 0 {
+            let want = (remaining as usize).min(buf.len());
+            match std::io::Read::read(&mut ctx.conn.reader, &mut buf[..want]) {
+                Ok(got) if got > 0 => remaining -= got as i64,
+                _ => break,
+            }
+        }
+        return Err(e.into());
+    }
     let part = format!("{dest}.part");
     {
         use std::io::{Read, Write};
@@ -1117,10 +1198,7 @@ fn link_media(app: &App, path: &str) -> Res<String> {
         return Err(Fail::NotFound(path.to_string()));
     }
     if media_kind(&full).is_none() {
-        return Err(Fail::Bad(format!(
-            "unsupported file type: {}",
-            sys::basename(&full)
-        )));
+        return Err(file_type(&sys::basename(&full)));
     }
     let target = join(&app.dir(), "media");
     std::fs::create_dir_all(&target).map_err(|e| os_fail(&e, &target))?;
@@ -1176,6 +1254,13 @@ fn post_link_media(ctx: &mut Ctx) -> Res<()> {
 }
 
 const NAMES_MAX: i64 = 10 << 20;
+fn too_large() -> Fail {
+    Fail::refusal(
+        "This file is larger than 10 MB. Choose the list of names or chapters.",
+        "file_large",
+        Json::Null,
+    )
+}
 
 fn post_names(ctx: &mut Ctx) -> Res<()> {
     let shown = ctx.q("name").unwrap_or("").to_string();
@@ -1185,7 +1270,7 @@ fn post_names(ctx: &mut Ctx) -> Res<()> {
     }
     let n = ctx.content_length()?;
     if n > NAMES_MAX {
-        return Err(Fail::Bad("the file is larger than 10 MB".into()));
+        return Err(too_large());
     }
     let tmpdir = std::env::var("TMPDIR")
         .ok()
@@ -1385,17 +1470,16 @@ fn get_file(ctx: &mut Ctx) -> Res<()> {
         ctx.send(200, &data, "image/png", &[]);
         return Ok(());
     }
-    let data = std::fs::read(&full).map_err(|e| os_fail(&e, &full))?;
     let ctype =
         super::mime::guess_type(&full, app.py.minor).unwrap_or_else(|| "application/octet-stream".into());
-    ctx.send(200, &data, &ctype, &[]);
-    Ok(())
+    std::fs::File::open(&full).map_err(|e| os_fail(&e, &full))?;
+    Ok(ctx.send_file(&full, &ctype)?)
 }
 
 // -- jobs and the queue -----------------------------------------------------------------
 
 fn api_job(ctx: &mut Ctx, id: &str) -> Res<()> {
-    let job = ctx.app.jobs.lock().unwrap().get(id);
+    let job = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(id);
     let Some(job) = job else {
         ctx.fail(404, "no such job", vec![]);
         return Ok(());
@@ -1404,7 +1488,7 @@ fn api_job(ctx: &mut Ctx, id: &str) -> Res<()> {
         None => 0,
         Some(s) => py_int(&Json::str(s))?,
     };
-    let total = job.reporter.lock().unwrap().events.len() as i64;
+    let total = job.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner).events.len() as i64;
     // (events[since:], a negative since counting from the end)
     let from = if since < 0 {
         (total + since).max(0)
@@ -1424,7 +1508,7 @@ fn post_job_cancel(ctx: &mut Ctx) -> Res<()> {
         _ => return Err(Fail::Bad("job must be a job id".into())),
     };
     let job = {
-        let j = ctx.app.jobs.lock().unwrap();
+        let j = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         match job_id.filter(|s| !s.is_empty()) {
             Some(id) => j.get(&id),
             None => j.running(),
@@ -1444,7 +1528,7 @@ fn post_job_cancel(ctx: &mut Ctx) -> Res<()> {
 fn post_job_pause(ctx: &mut Ctx) -> Res<()> {
     let body = ctx.body_json()?;
     let pause = get(&body, "pause") != Json::Bool(false);
-    let Some(job) = ctx.app.jobs.lock().unwrap().running() else {
+    let Some(job) = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).running() else {
         return Err(Fail::oncemore("nothing is running", "", Json::Null));
     };
     if !pause {
@@ -1469,7 +1553,7 @@ fn post_job_pause(ctx: &mut Ctx) -> Res<()> {
 /// App.queue_state()
 pub fn queue_state(app: &App) -> Json {
     let (entries, jobs) = {
-        let j = app.jobs.lock().unwrap();
+        let j = app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         (j.queue.clone(), j.jobs.clone())
     };
     let mut out = vec![];
@@ -1487,7 +1571,7 @@ pub fn queue_state(app: &App) -> Json {
             None
         };
         if let Some(job) = job {
-            let evs = job.reporter.lock().unwrap().events.clone();
+            let evs = job.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner).events.clone();
             let ev = |kind: &str| {
                 evs.iter()
                     .rev()
@@ -1549,7 +1633,7 @@ fn post_queue(ctx: &mut Ctx, what: &str) -> Res<()> {
         } else {
             0
         };
-        let mut j = ctx.app.jobs.lock().unwrap();
+        let mut j = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let at = j
             .queue
             .iter()
@@ -1609,7 +1693,7 @@ fn post_queue(ctx: &mut Ctx, what: &str) -> Res<()> {
             }
         }
     } else {
-        let mut j = ctx.app.jobs.lock().unwrap();
+        let mut j = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         j.queue.retain(|e| {
             e.iter()
                 .any(|(k, v)| k == "state" && matches!(v.as_str(), Some("waiting" | "running")))
@@ -1628,7 +1712,11 @@ fn post_media_remove(ctx: &mut Ctx) -> Res<()> {
         return Err(Fail::Bad("path must be a string".into()));
     };
     let app = ctx.app;
-    let full = resolve(app, Some(&given))?;
+    let mut full = resolve(app, Some(&given))?;
+    let link = sys::normpath(&join(&app.dir(), &given));
+    if sys::islink(&link) {
+        full = link; // (a recording linked: the link goes, the file stays; §510)
+    }
     let r = rel(app, &full);
     let inside = full.starts_with(&format!("{}/", app.dir()));
     if !inside
@@ -1657,10 +1745,8 @@ fn post_media_remove(ctx: &mut Ctx) -> Res<()> {
             "{r} is used {uses} time(s) in the project; replace it first (File > Replace asset)"
         )));
     }
-    if app.jobs.lock().unwrap().running().is_some() {
-        return Err(Fail::Bad(
-            "a build or encode is running; remove it when it is done".into(),
-        ));
+    if app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).running().is_some() {
+        return Err(Fail::refusal("wait for the build or transcode to finish first", "wait_job", Json::Null));
     }
     let target = join(&app.dir(), REMOVED_DIR);
     std::fs::create_dir_all(&target).map_err(|e| os_fail(&e, &target))?;
@@ -1671,14 +1757,58 @@ fn post_media_remove(ctx: &mut Ctx) -> Res<()> {
         dest = join(&target, &format!("{stem} {n}{ext}"));
         n += 1;
     }
-    if std::fs::rename(&full, &dest).is_err() {
-        // (shutil.move across file systems: a copy, then the file removed)
-        std::fs::copy(&full, &dest).map_err(|e| os_fail(&e, &dest))?;
-        std::fs::remove_file(&full).map_err(|e| os_fail(&e, &full))?;
-    }
+    move_file(&full, &dest)?;
+    // (2.0 reopen: what lies beside a clip of a disc goes with it)
+    let _ = crate::reopen::ready::follow(&full, &dest, true);
     let m = media(app)?;
     ctx.json(&obj(vec![
         ("removed", Json::Str(r)),
+        ("to", Json::Str(rel(app, &dest))),
+        ("media", m),
+    ]));
+    Ok(())
+}
+
+/// shutil.move(full, dest)
+fn move_file(full: &str, dest: &str) -> Res<()> {
+    if std::fs::rename(full, dest).is_err() {
+        // (across file systems: a copy, then the file removed)
+        std::fs::copy(full, dest).map_err(|e| os_fail(&e, dest))?;
+        std::fs::remove_file(full).map_err(|e| os_fail(&e, full))?;
+    }
+    Ok(())
+}
+
+/// Undo of a removal (§510): the file in removed/ moved back to where it was
+fn post_media_restore(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let (Json::Str(r), Json::Str(to)) = (get(&body, "path"), get(&body, "to")) else {
+        return Err(Fail::Bad("path and to must be strings".into()));
+    };
+    let app = ctx.app;
+    let (name, back) = (sys::basename(&r), sys::basename(&to));
+    let full = join(&join(&app.dir(), REMOVED_DIR), &name);
+    if r != format!("{REMOVED_DIR}/{name}") || media_kind(&name).is_none() || media_kind(&back).is_none() {
+        return Err(Fail::Permission("not a file taken out of the project".into()));
+    }
+    if !sys::lexists(&full) {
+        return Err(Fail::NotFound(full));
+    }
+    let place = sys::dirname(&to);
+    let target = resolve(app, Some(if place.is_empty() { "." } else { &place }))?;
+    std::fs::create_dir_all(&target).map_err(|e| os_fail(&e, &target))?;
+    let (stem, ext) = crate::pypath::splitext(&back);
+    let (mut dest, mut n) = (join(&target, &back), 2);
+    while sys::lexists(&dest) {
+        dest = join(&target, &format!("{stem}-{n}{ext}"));
+        n += 1;
+    }
+    move_file(&full, &dest)?;
+    // (2.0 reopen: with what lies beside a clip of a disc)
+    let _ = crate::reopen::ready::follow(&full, &dest, true);
+    let m = media(app)?;
+    ctx.json(&obj(vec![
+        ("restored", Json::Str(r)),
         ("to", Json::Str(rel(app, &dest))),
         ("media", m),
     ]));
@@ -1757,13 +1887,13 @@ fn get_stat(ctx: &mut Ctx) -> Res<()> {
 
 /// Handler._folder_arg(value)
 pub(super) fn folder_arg(value: Option<&str>) -> Res<String> {
-    let v = match value {
-        Some(v) if !crate::unicode::strip(v).is_empty() => crate::unicode::strip(v),
-        _ => return Err(Fail::Bad("missing folder".into())),
-    };
-    let path = sys::expanduser(v);
+    let path = sys::expanduser(crate::unicode::strip(value.unwrap_or("")));
     if !path.starts_with('/') {
-        return Err(Fail::Bad("give the folder's full path".into()));
+        return Err(Fail::refusal(
+            "Choose a folder in the list, or type its whole path (it begins with /).",
+            "folder_path",
+            Json::Null,
+        ));
     }
     Ok(sys::realpath(&path))
 }
@@ -1775,13 +1905,22 @@ fn get_dirs(ctx: &mut Ctx) -> Res<()> {
         .filter(|p| !p.is_empty())
         .map(String::from)
         .unwrap_or(parent_of_project);
-    let path = folder_arg(Some(&given))?;
+    let mut path = folder_arg(Some(&given))?;
+    // (a file's own path, typed or pasted: its folder, and which file it is; §514)
+    let mut named = None;
+    if sys::isfile(&path) {
+        named = Some(sys::basename(&path));
+        path = sys::dirname(&path);
+    }
     if !sys::isdir(&path) {
         return Err(Fail::NotFound(path));
     }
     let files_q = ctx.q("files").map(String::from);
-    if !matches!(files_q.as_deref(), None | Some("" | "iso" | "media")) {
-        return Err(Fail::Bad("files is iso or media".into()));
+    if !matches!(
+        files_q.as_deref(),
+        None | Some("" | "iso" | "media" | "any")
+    ) {
+        return Err(Fail::Bad("files is iso, media or any".into()));
     }
     let mut names: Vec<String> = match std::fs::read_dir(&path) {
         Ok(r) => r
@@ -1796,10 +1935,10 @@ fn get_dirs(ctx: &mut Ctx) -> Res<()> {
     let want_files = files_q.as_deref().is_some_and(|f| !f.is_empty());
     for n in names {
         let full = join(&path, &n);
-        let want = if files_q.as_deref() == Some("iso") {
-            n.to_lowercase().ends_with(".iso")
-        } else {
-            media_kind(&n).is_some()
+        let want = match files_q.as_deref() {
+            Some("iso") => n.to_lowercase().ends_with(".iso"),
+            Some("any") => true, // (File > DVD-ROM content; §515)
+            _ => media_kind(&n).is_some(),
         };
         if want_files && !n.starts_with('.') && want && sys::isfile(&full) && files.len() < 500 {
             let size = std::fs::metadata(&full).map(|m| m.len() as i64).unwrap_or(0);
@@ -1836,6 +1975,9 @@ fn get_dirs(ctx: &mut Ctx) -> Res<()> {
     ];
     if want_files {
         out.push(("files".into(), Json::Arr(files)));
+    }
+    if let Some(n) = named {
+        out.push(("named".into(), Json::Str(n)));
     }
     ctx.json(&Json::Obj(out));
     Ok(())
@@ -2171,7 +2313,7 @@ fn put_settings(ctx: &mut Ctx) -> Res<()> {
     }
     if has(&body, "low_priority") {
         s::set_low_priority(&env, &get(&body, "low_priority"))?;
-        let running = ctx.app.jobs.lock().unwrap().running();
+        let running = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).running();
         if let Some(j) = running.filter(|j| j.kind != "burn_image") {
             j.token.set_low(get(&body, "low_priority").truthy()); // (the job running too)
         }
@@ -2273,7 +2415,7 @@ pub(super) fn chapter_fps(app: &App, data: &Json, tid: &str) -> Res<Vec<Json>> {
 fn post_chapter_file(ctx: &mut Ctx) -> Res<()> {
     let n = ctx.content_length()?;
     if n > NAMES_MAX {
-        return Err(Fail::Bad("the file is larger than 10 MB".into()));
+        return Err(too_large());
     }
     let raw = ctx.read(n)?;
     let text = crate::chapterfile::decode(&raw)?;

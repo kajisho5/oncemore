@@ -571,10 +571,6 @@ pub fn indented(v: &Json, level: usize, out: &mut String) {
     }
 }
 
-fn os_err<T>(e: std::io::Error) -> Result<T> {
-    raise("OSError", e.to_string())
-}
-
 /// new(pid, folder, label, standard, aspect, force): {project, slots, files}.
 pub fn new(
     pid: &str,
@@ -619,13 +615,10 @@ pub fn new(
             )],
         );
     }
-    std::fs::create_dir_all(crate::build::join(folder, "media")).or_else(os_err)?;
-    let mut text = String::new();
-    indented(&data, 0, &mut text);
-    text.push('\n');
-    let tmp = format!("{path}.tmp");
-    std::fs::write(&tmp, text).or_else(os_err)?;
-    std::fs::rename(&tmp, &path).or_else(os_err)?;
+    let media = crate::build::join(folder, "media");
+    crate::writes::folder(&media)?;
+    crate::pyos::makedirs(&media, true)?;
+    crate::writes::replace(&path, &data)?;
     Ok(Json::Obj(vec![
         ("project".into(), Json::Str(path)),
         ("slots".into(), Json::Arr(slots(&data))),

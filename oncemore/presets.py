@@ -9,9 +9,9 @@ deleted; the person's own templates (projecttemplates) are listed beside it.
 """
 
 import copy
-import json
 import os
 
+from . import writes
 from .errors import OncemoreError
 from .project import PROJECT_FILENAME
 
@@ -185,9 +185,7 @@ def new(pid, folder, label=None, standard=None, aspect=None, force=False):
     if os.path.exists(path) and not force:
         raise OncemoreError(f"{folder} already has a project",
                             hint="Choose an empty folder for the new project.")
+    writes.folder(os.path.join(folder, "media"))
     os.makedirs(os.path.join(folder, "media"), exist_ok=True)
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    os.replace(path + ".tmp", path)
+    writes.replace(path, data)
     return {"project": path, "slots": slots(data), "files": []}

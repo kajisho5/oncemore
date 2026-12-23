@@ -7,8 +7,8 @@ name: Release
 # notes are docs/release-notes/<tag>.md when that file exists.
 # Or run the workflow by hand with "tag" set (Actions > Release > Run
 # workflow): the same release, and the tag is made on the commit it ran on.
-# Its "engine" input picks the engine the app runs: python (the default,
-# and what a pushed tag builds) or rust (DECISIONS §418).
+# Its "engine" input picks the engine the app runs: rust (the default, and
+# what a pushed tag builds) or python (what 1.x shipped; DECISIONS §418, §491).
 #
 # Signing and notarisation are used when these repository secrets exist;
 # without them the app is ad-hoc signed (first launch needs "Open Anyway"),
@@ -35,11 +35,11 @@ on:
         required: false
         default: false
       engine:
-        description: "The engine the app runs: python (what 1.x ships) or rust (2.0; DECISIONS §418)"
+        description: "The engine the app runs: rust, or python (what 1.x shipped; DECISIONS §418, §491)"
         type: choice
-        options: [python, rust]
+        options: [rust, python]
         required: false
-        default: python
+        default: rust
 
 permissions:
   contents: read
@@ -91,7 +91,9 @@ jobs:
       - name: Tools to build the app's ffmpeg
         if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
         run: |
-          brew install ninja pkgconf nasm
+          brew install ninja pkgconf nasm autoconf automake libtool
+          # (the runners have cmake; brew may refuse to put its own over it)
+          command -v cmake > /dev/null || brew install cmake
           python3 -m venv "$RUNNER_TEMP/meson"
           "$RUNNER_TEMP/meson/bin/pip" install --quiet meson
           echo "$RUNNER_TEMP/meson/bin" >> "$GITHUB_PATH"
@@ -105,7 +107,7 @@ jobs:
             xcodebuild -version
           fi
       - name: Rust toolchain (the Rust engine only; DECISIONS §418)
-        if: inputs.engine == 'rust'
+        if: (inputs.engine || 'rust') == 'rust'
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
@@ -146,8 +148,7 @@ jobs:
         run: macos/build_app.sh
         env:
           ARCH: ${{ matrix.arch }}
-          # (a tag pushed builds the Python engine, as 1.x does)
-          ONCEMORE_ENGINE: ${{ inputs.engine || 'python' }}
+          ONCEMORE_ENGINE: ${{ inputs.engine || 'rust' }}
           GH_TOKEN: ${{ github.token }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -169,10 +170,10 @@ jobs:
       # the source of the Rust engine and the libraries linked into it (GPL,
       # LGPL; DECISIONS §438)
       - name: The engine's source
-        if: matrix.arch == 'arm64' && inputs.engine == 'rust'
+        if: matrix.arch == 'arm64' && (inputs.engine || 'rust') == 'rust'
         run: python3 tools/source_archive.py -o dist/engine-source
       - uses: actions/upload-artifact@v6
-        if: matrix.arch == 'arm64' && inputs.engine == 'rust'
+        if: matrix.arch == 'arm64' && (inputs.engine || 'rust') == 'rust'
         with:
           name: engine-source
           path: dist/engine-source/*
@@ -198,7 +199,7 @@ jobs:
           name: ffmpeg-sources
           path: dist/sources
       - uses: actions/download-artifact@v7
-        if: inputs.engine == 'rust'
+        if: (inputs.engine || 'rust') == 'rust'
         with:
           name: engine-source
           path: dist/sources

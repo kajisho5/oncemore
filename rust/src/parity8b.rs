@@ -288,6 +288,7 @@ fn bluray_world(w: &mut World, args: &[Json]) -> Result<Json> {
                         frames: (!matches!(x(11), Json::Null)).then(|| i(&x(11))),
                         on_progress: if wants { Some(&mut on) } else { None },
                         warn: None,
+                        pass: Default::default(),
                     };
                     Json::Str(bluray::encode_title(&mut e, &title(&x(0)), &x(1), &disc(&x(2)), &x(3), &s(&x(4)), &s(&x(5)), o)?)
                 }
@@ -357,6 +358,7 @@ fn parts_of(v: &Json, at: &dyn Fn(&Json) -> Json) -> Parts {
             .map(|(k, l)| (k, arr(&l).iter().map(s).collect()))
             .collect(),
         tails: pairs(&g("tails"), at).into_iter().map(|(k, x)| (k, s(&x))).collect(),
+        ready: vec![],
     }
 }
 
@@ -555,6 +557,9 @@ fn piece(v: &Json) -> bdmvkit::nav::Piece {
         angles: arr(&g("angles")).iter().map(s).collect(),
         tail: None,
         marked: true,
+        video: Default::default(),
+        ready: vec![],
+        places: vec![],
     }
 }
 
@@ -705,15 +710,15 @@ struct Said(Mutex<Vec<Json>>);
 
 impl Rep for Said {
     fn warn(&self, message: &str) {
-        self.0.lock().unwrap().push(Json::Arr(vec![Json::str("warn"), Json::str(message)]));
+        self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(Json::Arr(vec![Json::str("warn"), Json::str(message)]));
     }
 
     fn step(&self, step: &str, message: &str, item: Option<&str>) {
-        self.0.lock().unwrap().push(Json::Arr(vec![Json::str("step"), Json::str(step), Json::str(message), item.map_or(Json::Null, Json::str)]));
+        self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(Json::Arr(vec![Json::str("step"), Json::str(step), Json::str(message), item.map_or(Json::Null, Json::str)]));
     }
 
     fn progress(&self, step: &str, fraction: f64, item: Option<&str>, detail: Option<Json>) {
-        self.0.lock().unwrap().push(Json::Arr(vec![
+        self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(Json::Arr(vec![
             Json::str("progress"),
             Json::str(step),
             Json::Float(fraction),
@@ -736,15 +741,15 @@ impl BurnSys for CaseSys {
     }
 
     fn monotonic(&self) -> f64 {
-        let mut c = self.clock.lock().unwrap();
+        let mut c = self.clock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let v = c.0;
         c.0 += c.1;
         v
     }
 
     fn pause(&self, seconds: f64) -> Result<()> {
-        self.paused.lock().unwrap().push(Json::Float(seconds));
-        self.clock.lock().unwrap().0 += seconds;
+        self.paused.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(Json::Float(seconds));
+        self.clock.lock().unwrap_or_else(std::sync::PoisonError::into_inner).0 += seconds;
         Ok(())
     }
 

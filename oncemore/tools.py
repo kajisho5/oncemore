@@ -303,13 +303,35 @@ def os_failure(e):
     if e.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", -1)):
         return ToolFailedError(f"the disk is full: {path or 'a file'} could not be written",
                                hint="Make room on the disk (the output folder, the media cache "
-                                    "and the temporary folder are on it), then build again.",
+                                    "and the temporary folder are on it), then try again.",
                                code="disk_full", params={"tool": "oncemore"})
+    where = os.path.dirname(path)
+    if e.errno == errno.ENOENT and where and not os.path.lexists(where):
+        return OncemoreError(f"the folder {where} does not exist", hint="Make the folder, or choose another one, "
+                             "then try again.", code="folder_missing", params={"path": where})
     if e.errno == errno.ENOENT:
         return ToolFailedError(f"a file is not there{': ' + path if path else ''}",
-                               hint="Put the file back, or choose it again, then build again.",
+                               hint="Put the file back, or choose it again, then try again.",
                                code="file_missing", params={"tool": "oncemore", "path": path})
-    if e.errno in (errno.EACCES, errno.EPERM):
+    if path and (e.errno == errno.ENOTDIR or e.errno == errno.EEXIST and os.path.isfile(path)):
+        # (an image's own path typed as the output folder: the first part of it that is there; §514)
+        where = path
+        while not os.path.lexists(where) and os.path.dirname(where) != where:
+            where = os.path.dirname(where)
+        return OncemoreError(f"{where} is a file, not a folder", hint="Choose a folder, then try again.",
+                             code="not_a_folder", params={"path": where})
+    if path and e.errno == errno.EISDIR:
+        return OncemoreError(f"{path} is a folder, not a file", hint="Choose a file, then try again.",
+                             code="not_a_file", params={"path": path})
+    if path and e.errno == errno.ENAMETOOLONG:
+        name = os.path.basename(path)
+        return OncemoreError(f"the name is too long: {name[:40]}...", hint="Choose a shorter name, then try again.",
+                             code="name_too_long", params={"name": name[:40] + "..."})
+    if path and e.errno == errno.ELOOP:
+        return OncemoreError(f"{path} is a link that leads back to itself", hint="Choose the file or folder itself, "
+                             "then try again.", code="link_loop", params={"path": path})
+    # (a disk that only reads, a DVD or a shared one, as a folder that may not be written: §514)
+    if e.errno in (errno.EACCES, errno.EPERM, errno.EROFS):
         # (oncemore's own write, not a program's: exit 1, not 4. A file or a
         # work folder made in a folder that may not be written: that folder,
         # the one chosen, not the hidden name oncemore gave its work; §362)
@@ -319,10 +341,14 @@ def os_failure(e):
         if where and where != path and os.path.isdir(where) and not os.access(where, os.W_OK):
             return OncemoreError(f"cannot write in {where}: the folder is read-only",
                                  hint="Choose an output folder you may write in (or change "
-                                      "this folder's permissions), then build again.",
+                                      "this folder's permissions), then try again.",
                                  code="folder_read_only", params={"path": where})
         return OncemoreError(f"no permission to read or write {path}", code="file_denied",
                              params={"tool": "oncemore", "path": path})
+    if path and e.errno == errno.EIO:
+        return OncemoreError(f"{path} could not be read or written: the disk it is on gives an error",
+                             hint="Check that disk and its cable (a scratched disc: clean it), then try again.",
+                             code="disk_error", params={"path": path})
     return None
 
 
@@ -336,14 +362,14 @@ def failed(label, why, output, details=None):
     if _DISK_FULL.search(text):
         return ToolFailedError(f"the disk is full: {label} could not write its output",
                                hint="Make room on the disk (the output folder, the media cache "
-                                    "and the temporary folder are on it), then build again.",
+                                    "and the temporary folder are on it), then try again.",
                                details=details, code="disk_full", params={"tool": label})
     if re.search(r"no such file or directory", text, re.I):
         m = _OPENING.search(text) or _NO_FILE.search(text)
         path = m.group(1).strip() if m and not m.group(1).startswith("Error ") else ""
         return ToolFailedError(f"a file is not there{': ' + path if path else ''} ({label} "
                                "could not open it)",
-                               hint="Put the file back, or choose it again, then build again.",
+                               hint="Put the file back, or choose it again, then try again.",
                                details=details, code="file_missing",
                                params={"tool": label, "path": path})
     m = _DENIED.search(text)

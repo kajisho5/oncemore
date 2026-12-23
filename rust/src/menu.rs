@@ -12,6 +12,7 @@
 //! the caller's font list (`Fc`).
 
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
 use crate::captions::Dvdcc;
 use crate::encode::{self, Caches, EDisc, ETitle, Encoder, FitOpts};
@@ -63,7 +64,7 @@ fn parts(e: &PyErr) -> (String, Json) {
 }
 
 fn is_oncemore(kind: &str) -> bool {
-    matches!(kind, "OncemoreError" | "ProjectError" | "MissingToolsError" | "ToolFailedError" | "Cancelled")
+    matches!(kind, "OncemoreError" | "ProjectError" | "MissingToolsError" | "ToolFailedError" | "DiscFaultsError" | "Cancelled")
 }
 
 fn is_os_error(kind: &str) -> bool {
@@ -284,10 +285,46 @@ fn err_with_chars<T>(message: String, extra: Vec<(&str, Json)>, chars: &[char]) 
     oncemore("OncemoreError", message, extra)
 }
 
+/// The system's fonts in the order _font_candidates() yields them. Each is
+/// looked for when it is asked for, as the Python's generator does, and kept:
+/// the first font that can draw the text ends the search (DECISIONS §481).
+#[derive(Clone)]
+pub struct Candidates(Arc<Mutex<Found>>);
+
+struct Found {
+    known: Vec<String>,
+    rest: Box<dyn Iterator<Item = String> + Send>,
+}
+
+impl Candidates {
+    pub fn new(rest: impl Iterator<Item = String> + Send + 'static) -> Self {
+        Candidates(Arc::new(Mutex::new(Found { known: vec![], rest: Box::new(rest) })))
+    }
+
+    fn at(&self, k: usize) -> Option<String> {
+        let mut f = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        while f.known.len() <= k {
+            let next = f.rest.next()?;
+            f.known.push(next);
+        }
+        Some(f.known[k].clone())
+    }
+
+    pub fn each(&self) -> impl Iterator<Item = String> + '_ {
+        (0..).map_while(|k| self.at(k))
+    }
+}
+
+impl From<Vec<String>> for Candidates {
+    fn from(v: Vec<String>) -> Self {
+        Candidates::new(v.into_iter())
+    }
+}
+
 /// find_font(explicit, text): the font for the menus' text. `env_font` is
 /// ONCEMORE_FONT; `candidates` the system's fonts in the order
 /// _font_candidates() finds them.
-pub fn find_font(explicit: Option<&str>, text: &str, env_font: Option<&str>, candidates: &[String]) -> Result<String> {
+pub fn find_font(explicit: Option<&str>, text: &str, env_font: Option<&str>, candidates: &Candidates) -> Result<String> {
     let explicit = explicit.filter(|x| !x.is_empty()).or(env_font.filter(|x| !x.is_empty()));
     if let Some(explicit) = explicit {
         if !pyos::isfile(explicit) {
@@ -320,20 +357,20 @@ pub fn find_font(explicit: Option<&str>, text: &str, env_font: Option<&str>, can
         }
         return Ok(explicit.to_string());
     }
-    let mut seen: Vec<&str> = vec![];
+    let mut seen: Vec<String> = vec![];
     let mut best: Option<(Vec<char>, String)> = None;
-    for path in candidates {
-        if seen.contains(&path.as_str()) {
+    for path in candidates.each() {
+        if seen.contains(&path) {
             continue;
         }
-        seen.push(path);
-        let lack = missing(path, text)?;
+        seen.push(path.clone());
+        let lack = missing(&path, text)?;
         if lack.as_ref().is_some_and(|l| l.is_empty()) {
-            return Ok(path.clone());
+            return Ok(path);
         }
         if let Some(lack) = lack {
             if best.as_ref().is_none_or(|b| lack.len() < b.0.len()) {
-                best = Some((lack, path.clone()));
+                best = Some((lack, path));
             }
         }
     }
@@ -365,7 +402,7 @@ pub fn find_font(explicit: Option<&str>, text: &str, env_font: Option<&str>, can
 
 /// disc_font(project, text, cue_text): the disc's menu font; one that
 /// cannot be found says where the characters it lacks are (§359)
-pub fn disc_font(p: &Project, text: Option<&str>, cue_text: &str, env_font: Option<&str>, candidates: &[String]) -> Result<String> {
+pub fn disc_font(p: &Project, text: Option<&str>, cue_text: &str, env_font: Option<&str>, candidates: &Candidates) -> Result<String> {
     let text = match text {
         Some(t) => t.to_string(),
         None => menu_text(p)?,
@@ -755,6 +792,7 @@ pub fn adjust_filter(a: Option<&crate::model::Adjust>, sep: &str) -> String {
         let g = |i: usize| fixed(c.get(i).map_or(f64::NAN, Json::f), 4);
         parts.push(format!("crop=iw*{}:ih*{}:iw*{}:ih*{}", g(2), g(3), g(0), g(1)));
     }
+    parts.extend(crate::look::balance(a.warmth, a.tint));
     let same = json::py_eq(&a.brightness, &Json::Int(0))
         && json::py_eq(&a.contrast, &Json::Int(1))
         && json::py_eq(&a.saturation, &Json::Int(1));
@@ -770,6 +808,14 @@ pub fn adjust_filter(a: Option<&crate::model::Adjust>, sep: &str) -> String {
         String::new()
     } else {
         parts.join(",") + sep
+    }
+}
+
+/// A picture's blur, after it is scaled to its place: `,gblur=...` (§494)
+pub fn blur_filter(a: Option<&crate::model::Adjust>) -> String {
+    match a {
+        Some(a) if a.blur > 0.0 => format!(",gblur=sigma={}", fixed(a.blur, 3)),
+        _ => String::new(),
     }
 }
 
@@ -950,7 +996,21 @@ fn edisc(d: &Disc, aspect: Option<&str>) -> EDisc {
     ]))
 }
 
-/// project.source_at(title, time)
+/// The look of what is seen at a time of the title: its clip's, or its own.
+pub fn look_at(t: &Title, time: f64) -> crate::look::Look {
+    clip_at(t, time).map_or(t.look.clone(), |k| t.clips[k].look.clone())
+}
+
+/// The clip that plays at a time of the title.
+pub fn clip_at(t: &Title, time: f64) -> Option<usize> {
+    if t.clips.is_empty() {
+        return None;
+    }
+    let durations: Vec<Json> = t.clips.iter().map(|c| c.duration.map_or(Json::Null, Json::Float)).collect();
+    let starts = crate::project::clip_starts(&durations);
+    Some(starts.iter().enumerate().filter(|(_, s)| **s <= time + 1e-6).map(|(i, _)| i).max().unwrap_or(0))
+}
+
 /// project.source_at(title, time): (file, time inside it)
 pub fn source_at(t: &Title, time: f64) -> (Option<String>, f64) {
     if t.clips.is_empty() {
@@ -964,6 +1024,23 @@ pub fn source_at(t: &Title, time: f64) -> (Option<String>, f64) {
         return (c.source.clone(), 0.0);
     }
     (c.source.clone(), c.start + (time - starts[k]))
+}
+
+/// project.slide_at(title, time): the picture of a slideshow seen then, as
+/// long as the slideshow is not rendered (§513)
+pub fn slide_at(t: &Title, time: f64) -> Option<&crate::model::Slide> {
+    let show = t.slideshow.as_ref().filter(|x| !x.slides.is_empty())?;
+    if pyos::isfile(t.source.as_deref().unwrap_or("")) {
+        return None;
+    }
+    let (mut k, mut start) = (0, 0.0);
+    for (i, slide) in show.slides.iter().enumerate() {
+        if py::round_to(start, 3) <= time + 1e-6 {
+            k = i;
+        }
+        start += slide.duration;
+    }
+    Some(&show.slides[k])
 }
 
 fn opt_path(v: &Option<String>) -> String {
@@ -1029,7 +1106,7 @@ pub struct MenuBuilder<'a, 'h> {
     pub t: &'a mut Tools<'h>,
     pub fc: &'a dyn Fc,
     /// _font_candidates(): the system's fonts, the caller's
-    pub candidates: Vec<String>,
+    pub candidates: Candidates,
     pub font_path: Option<String>,
     pub work: String,
     pub logs: String,
@@ -1062,7 +1139,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         font: Option<&str>,
         t: &'a mut Tools<'h>,
         fc: &'a dyn Fc,
-        candidates: Vec<String>,
+        candidates: Candidates,
     ) -> Result<MenuBuilder<'a, 'h>> {
         let w = join(work, "menus");
         pyos::makedirs(&w, true)?;
@@ -1181,6 +1258,12 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             self.plain(&textfile, x, y, size, color, el, style)?
         };
         Ok(f + &self.lines(&textfile, x, y, size, color, el)?)
+    }
+
+    /// The drawtext of a text over a title (2.0, §492), its words in a file
+    pub(crate) fn title_text(&mut self, name: &str, t: &Text) -> Result<String> {
+        let tf = self.textfile(&format!("{name}.text0.txt"), &s(&t.text))?;
+        self.drawtext(&tf, &t.x, &t.y, iv(&t.size), &t.color, El::Text(t), true)
     }
 
     fn font_of(&mut self, el: El, text: &str) -> Result<Font> {
@@ -1443,17 +1526,23 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         Ok((ascent, pitch))
     }
 
-    /// subprocess.run(cmd, cwd=work, capture_output=True, timeout=300)
-    fn gray(&mut self, cmd: Vec<String>, size: i64, what: &str) -> Result<Vec<u8>> {
-        if self.ffmpeg.is_none() {
-            return no_program();
-        }
-        let mut sp = Spawn::new(cmd.clone());
+    /// `cmd` run in the work folder, what it says read
+    fn asks(&self, cmd: Vec<String>) -> Spawn {
+        let mut sp = Spawn::new(cmd);
         sp.cwd = Some(self.work.clone());
         sp.stdout = Io::Pipe;
         sp.stderr = Io::Pipe;
         sp.alone = true;
         sp.timeout = Some(Json::Int(300));
+        sp
+    }
+
+    /// subprocess.run(cmd, cwd=work, capture_output=True, timeout=300)
+    fn gray(&mut self, cmd: Vec<String>, size: i64, what: &str) -> Result<Vec<u8>> {
+        if self.ffmpeg.is_none() {
+            return no_program();
+        }
+        let sp = self.asks(cmd.clone());
         let r = self.t.host.spawn(&sp, None)?;
         let Some(rc) = r.rc else {
             return Err(tools::timeout_expired(&cmd, &Json::Int(300)));
@@ -1534,8 +1623,23 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
 
     /// glyphs(name, text, el): the glyph mask of `text` drawn as `el` places it
     pub fn glyphs(&mut self, name: &str, text: &str, el: El) -> Result<Mask> {
+        let key = Self::glyphs_key(name, text, el);
+        if let Some(m) = self.glyph_cache.get(&key) {
+            return Ok(m.clone());
+        }
+        tools::check_cancelled()?;
+        let (w, h) = (self.w(), self.h());
+        let vf = self.glyphs_filter(name, text, el)?;
+        let cmd = self.cmd(&["-vf".into(), vf]);
+        let data = self.gray(cmd, w * h, "ffmpeg could not render menu text")?;
+        let mask = Mask::from_gray(&data, w, h, 110)?;
+        self.glyph_cache.insert(key, mask.clone());
+        Ok(mask)
+    }
+
+    fn glyphs_key(name: &str, text: &str, el: El) -> String {
         let st = el.style();
-        let key = json::dumps(&Json::Arr(vec![
+        json::dumps(&Json::Arr(vec![
             Json::str(name),
             Json::str(text),
             el.x().clone(),
@@ -1553,19 +1657,121 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             Json::Bool(el.vertical()),
             Json::Bool(el.underline()),
             Json::Bool(el.strikethrough()),
-        ]));
-        if let Some(m) = self.glyph_cache.get(&key) {
-            return Ok(m.clone());
+        ]))
+    }
+
+    fn glyphs_filter(&mut self, name: &str, text: &str, el: El) -> Result<String> {
+        let tf = self.textfile(&format!("{name}.txt"), text)?;
+        Ok(self.drawtext(&tf, el.x(), el.y(), iv(el.size()), &Json::str("#FFFFFF"), el, false)? + "," + &self.squeeze() + ",format=gray")
+    }
+
+    /// _measure_together(menu): the glyph masks of a menu's labels (§475)
+    fn measure_together(&mut self, menu: &Menu) -> Result<()> {
+        let labels: Vec<_> = menu
+            .buttons
+            .iter()
+            .filter(|b| b.label.truthy() && !some_text(&b.image) && b.highlight.as_str() != Some("drawn"))
+            .map(|b| (format!("{}.{}.label", menu.id, b.id), s(&b.label), El::Button(b)))
+            .collect();
+        self.glyphs_together(&labels)
+    }
+
+    /// glyphs_together(items): the glyph masks of several texts, drawn by one
+    /// ffmpeg, a picture each (§475). What does not come out here is left to
+    /// glyphs(), which says what is wrong with it.
+    pub fn glyphs_together(&mut self, items: &[(String, String, El)]) -> Result<()> {
+        let mut todo: Vec<(String, String)> = vec![];
+        let mut keys = std::collections::HashSet::new();
+        for (name, text, el) in items {
+            let key = Self::glyphs_key(name, text, *el);
+            if self.glyph_cache.contains_key(&key) || keys.contains(&key) {
+                continue;
+            }
+            match self.glyphs_filter(name, text, *el) {
+                Ok(vf) => {
+                    // (drawn before, with others or alone: §505)
+                    if self.t.host.keeps() && self.ffmpeg.is_some() {
+                        let alone = self.asks(self.cmd(&["-vf".into(), vf.clone()]));
+                        let (w, h) = (self.w(), self.h());
+                        if let Some(d) = crate::kept::known(&alone).filter(|d| d.len() as i64 == w * h) {
+                            self.glyph_cache.insert(key, Mask::from_gray(&d, w, h, 110)?);
+                            continue;
+                        }
+                    }
+                    keys.insert(key.clone());
+                    todo.push((key, vf));
+                }
+                // (except OncemoreError)
+                Err(e) if crate::errors::exit_code(&e.kind).is_some() => {}
+                Err(e) => return Err(e),
+            }
+        }
+        // (the pictures come back as they are: 24 MB of them at a time, §481)
+        let some = 2.max((24 << 20) / (self.w() * self.h()).max(1)) as usize;
+        for part in todo.chunks(some) {
+            self.draw_together(part)?;
+        }
+        Ok(())
+    }
+
+    fn draw_together(&mut self, todo: &[(String, String)]) -> Result<()> {
+        let n = todo.len();
+        if n < 2 {
+            return Ok(());
         }
         tools::check_cancelled()?;
-        let tf = self.textfile(&format!("{name}.txt"), text)?;
+        let of = |c: char| (0..n).map(|i| format!("[{c}{i}]")).collect::<String>();
+        let mut graph = format!("[0:v]split={n}{};", of('c'));
+        for (i, (_, vf)) in todo.iter().enumerate() {
+            graph += &format!("[c{i}]{vf}[v{i}];");
+        }
+        graph += &format!("{}concat=n={n}", of('v'));
+        let mut cmd: Vec<String> =
+            [&self.ff(), "-hide_banner", "-nostdin", "-v", "error", "-f", "lavfi", "-i"].iter().map(|x| x.to_string()).collect();
+        cmd.extend([self.lavfi_black(), "-filter_complex".into(), graph]);
+        cmd.extend(["-fps_mode", "passthrough", "-frames:v"].map(String::from));
+        cmd.push(n.to_string());
+        cmd.extend(["-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"].map(String::from));
+        if self.ffmpeg.is_none() {
+            return no_program();
+        }
+        let mut sp = self.asks(cmd);
         let (w, h) = (self.w(), self.h());
-        let vf = self.drawtext(&tf, el.x(), el.y(), iv(el.size()), &Json::str("#FFFFFF"), el, false)? + "," + &self.squeeze() + ",format=gray";
-        let cmd = self.cmd(&["-vf".into(), vf]);
-        let data = self.gray(cmd, w * h, "ffmpeg could not render menu text")?;
-        let mask = Mask::from_gray(&data, w, h, 110)?;
-        self.glyph_cache.insert(key, mask.clone());
-        Ok(mask)
+        let size = (w * h) as usize;
+        if self.t.host.keeps() {
+            // (a picture at a time as they come, each kept as if it were drawn alone: §505)
+            sp.passing = true;
+            let (mut one, mut masks) = (Vec::with_capacity(size), vec![]);
+            let mut each = |mut chunk: &[u8]| {
+                while !chunk.is_empty() {
+                    let k = chunk.len().min(size - one.len());
+                    one.extend_from_slice(&chunk[..k]);
+                    chunk = &chunk[k..];
+                    if one.len() == size {
+                        masks.push((Mask::from_gray(&one, w, h, 110), crate::kept::pack(&one)));
+                        one.clear();
+                    }
+                }
+            };
+            let r = self.t.host.spawn(&sp, Some(&mut each));
+            if r.is_ok_and(|r| r.rc == Some(0)) && one.is_empty() && masks.len() == n {
+                for ((key, vf), (mask, packed)) in todo.iter().zip(masks) {
+                    crate::kept::learned(&self.asks(self.cmd(&["-vf".into(), vf.clone()])), packed);
+                    self.glyph_cache.insert(key.clone(), mask?);
+                }
+            }
+            return Ok(());
+        }
+        let Ok(r) = self.t.host.spawn(&sp, None) else {
+            return Ok(());
+        };
+        if r.rc != Some(0) || r.out.len() != n * size {
+            return Ok(());
+        }
+        for ((key, _), data) in todo.iter().zip(r.out.chunks(size)) {
+            self.glyph_cache.insert(key.clone(), Mask::from_gray(data, w, h, 110)?);
+        }
+        Ok(())
     }
 
     /// image_box(menu_id, button, path): (display width, height, storage width)
@@ -1649,7 +1855,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
     // -- turned objects ---------------------------------------------------------------
 
     /// pivot(menu_id, el, kind, i): (centre x, centre y, radius)
-    fn pivot(&mut self, menu_id: &str, what: Piv) -> Result<(i64, i64, i64)> {
+    pub(crate) fn pivot(&mut self, menu_id: &str, what: Piv) -> Result<(i64, i64, i64)> {
         let mut margin = 4i64;
         let (w, h, cx, cy): (f64, f64, f64, f64);
         match what {
@@ -1778,6 +1984,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         let (kx, ky) = self.nav_scale;
         let on = |n: i64| 1.max(round(n as f64 * ky));
         let (hw, out, pic, gap) = (on(hw), on(hw + 1), on(4.min(hw + 1)), on(3));
+        self.measure_together(menu)?;
         let mut even: Option<(i64, i64)> = None;
         if menu.even_frames {
             let mut reach: Vec<(i64, i64)> = vec![];
@@ -2095,10 +2302,17 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             }
             let title = self.p.titles[ti].clone();
             let et = ETitle::from_json(&title.to_json());
-            let fit = encode::title_fit(&et);
+            let mut fit = encode::title_fit(&et);
             let disc = edisc(&self.p.disc, title.aspect.as_deref());
-            let (source, at) = source_at(&title, t.time);
+            let (mut source, mut at) = source_at(&title, t.time);
+            if let Some(slide) = slide_at(&title, t.time) {
+                let show = title.slideshow.as_ref().unwrap();
+                (source, at) = (slide.image.clone(), 0.0);
+                fit.fill = (if slide.fit.truthy() { &slide.fit } else { &show.fit }).as_str() == Some("fill");
+                fit.pad_color = encode::pad_color(show.background_color.as_str());
+            }
             let source = opt_path(&source);
+            let look = look_at(&title, t.time);
             let info = self.probe(&source)?;
             let size = ((round(iv(&t.w) as f64 * self.sx / 2.0)) * 2, iv(&t.h));
             let path = join(&self.work, &format!("{}.{}.thumb.png", menu.id, b.id));
@@ -2107,7 +2321,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 if some_text(&title.picture) {
                     let pp = title.picture.clone().unwrap();
                     let pic = self.probe(&pp)?;
-                    self.encoder(|e| e.extract_thumbnail(&pp, &pic, &disc, 0.0, size, &path, &log, Some(&fit)))?;
+                    self.encoder(|e| e.extract_thumbnail(&pp, &pic, &disc, 0.0, size, &path, &log, Some(&fit), &title.look))?;
                 } else {
                     let c = Canvas::new(size.0, size.1, 0)?;
                     self.write_png(&path, &c, &[[0, 0, 0, 255]])?;
@@ -2121,7 +2335,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 let start = py::max2(0.0, py::min2(at, dur0 - 1.0));
                 let (num, den) = self.p.disc.fps();
                 let dur = self.menu_duration(menu)?;
-                let o = FitOpts { fps: false, fill: fit.fill, pad_color: fit.pad_color.clone(), tone_map: fit.tone_map, ..Default::default() };
+                let o = FitOpts { fps: false, fill: fit.fill, pad_color: fit.pad_color.clone(), tone_map: fit.tone_map, look: look.clone(), ..Default::default() };
                 let mut vf = encode::fit_filter(self.t, &info, &disc, &o)?
                     + &format!(
                         ",scale=iw*sar:ih,setsar=1,scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={num}/{den},tpad=stop_mode=clone:stop_duration={}",
@@ -2135,7 +2349,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 out.push(o);
                 continue;
             }
-            self.encoder(|e| e.extract_thumbnail(&source, &info, &disc, at, size, &path, &log, Some(&fit)))?;
+            self.encoder(|e| e.extract_thumbnail(&source, &info, &disc, at, size, &path, &log, Some(&fit), &look))?;
             out.push(self.masked(menu, b, &path, size)?);
         }
         Ok(out)
@@ -2182,6 +2396,64 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         Ok(ov(path, x, y, None))
     }
 
+    /// The background whose edges go out (`background_adjust.fade`): the
+    /// background colour over them, a ramp of the frame's size (§494)
+    fn background_edges(&mut self, menu: &Menu) -> Result<Option<String>> {
+        let Some(a) = menu.background_adjust.clone().filter(crate::model::Adjust::fades) else { return Ok(None) };
+        let pic = if some_text(&menu.background_video) { menu.background_video.clone() } else { menu.background.clone() };
+        let Some(pic) = pic.filter(|p| !p.is_empty()) else { return Ok(None) };
+        let info = self.probe(&pic)?;
+        let side = |k: &str, part: Option<&Json>| info.get(k).map_or(0.0, Json::f) * part.map_or(1.0, Json::f);
+        let (iw, ih) = (
+            side("width", a.crop.as_ref().and_then(|c| c.get(2))),
+            side("height", a.crop.as_ref().and_then(|c| c.get(3))),
+        );
+        let (w, h) = (self.dw as f64, self.h() as f64);
+        // (the picture inside the frame, as scale and pad put it)
+        let k = if iw > 0.0 && ih > 0.0 { py::min2(w / iw, h / ih) } else { 1.0 };
+        let (pw, ph) = if iw > 0.0 && ih > 0.0 { (iw * k / w, ih * k / h) } else { (1.0, 1.0) };
+        let file = format!("{}.edges.pam", menu.id);
+        let px = crate::fades::pam(self.dw as usize, self.h() as usize, parse_color(&menu.background_color)?, &|x, y| {
+            1.0 - crate::fades::edge(&a.fade, ((x - 0.5) / pw + 0.5).clamp(0.0, 1.0), ((y - 0.5) / ph + 0.5).clamp(0.0, 1.0))
+        });
+        pyos::write(&join(&self.work, &file), &px)?;
+        Ok(Some(file))
+    }
+
+    /// A picture on the menu whose edges go out: made once at its size, a PNG (§494)
+    fn soft_edges(&mut self, menu: &Menu, i: usize, p: &crate::model::Picture, w: i64) -> Result<String> {
+        let a = p.adjust.clone().expect("an adjusted picture");
+        let h = iv(&p.h).max(1);
+        let mask = join(&self.work, &format!("{}.image{i}.pgm", menu.id));
+        pyos::write(&mask, &crate::fades::pgm(w as usize, h as usize, &|x, y| crate::fades::edge(&a.fade, x, y)))?;
+        let out = join(&self.work, &format!("{}.image{i}.png", menu.id));
+        let graph = format!(
+            "[0:v]{}scale={w}:{h}{},format=rgba,split[c][k];[k]alphaextract[a];[1:v]format=gray[m];[a][m]blend=all_mode=multiply[b];[c][b]alphamerge[o]",
+            adjust_filter(Some(&a), ","),
+            blur_filter(Some(&a))
+        );
+        let mut cmd: Vec<String> = vec![self.ff(), "-hide_banner".into(), "-nostdin".into(), "-y".into(), "-i".into(), opt_path(&p.file)];
+        cmd.extend(["-i".to_string(), mask, "-filter_complex".into(), graph, "-map".into(), "[o]".into(), "-frames:v".into(), "1".into()]);
+        cmd.extend(["-update".to_string(), "1".into(), out.clone()]);
+        self.run(
+            &cmd,
+            RunOpts {
+                log: Some(join(&self.logs, &format!("menu-{}-image{i}.log", menu.id))),
+                what: Some("ffmpeg (a picture's edges)".into()),
+                ..Default::default()
+            },
+        )?;
+        Ok(out)
+    }
+
+    /// `encode::untagged` of a file that a menu shows; nothing for a still picture (which is not asked for)
+    fn untagged(&mut self, path: &str) -> &'static str {
+        if crate::contract::as_1_6() || crate::build::is_image(path) {
+            return "";
+        }
+        self.probe(path).map_or("", |i| encode::untagged(&i))
+    }
+
     /// compose(menu, transparent, animate): ffmpeg's inputs and filter graph
     pub fn compose(&mut self, menu: &Menu, transparent: bool, animate: bool) -> Result<(Vec<String>, String)> {
         let h = self.h();
@@ -2205,11 +2477,13 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             inputs.push("-i".into());
             inputs.push(menu.background_video.clone().unwrap());
             let md = self.menu_duration(menu)?;
+            let colours = self.untagged(menu.background_video.as_deref().unwrap());
             bg = format!(
-                "[0:v]fps={num}/{den},tpad=stop_mode=clone:stop_duration={},{}scale={}:{h}:force_original_aspect_ratio=decrease,pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
+                "[0:v]{colours}fps={num}/{den},tpad=stop_mode=clone:stop_duration={},{}scale={}:{h}:force_original_aspect_ratio=decrease{},pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
                 fixed(md, 3),
                 adjust_filter(menu.background_adjust.as_ref(), ","),
                 self.dw,
+                blur_filter(menu.background_adjust.as_ref()),
                 self.dw,
                 hex(&menu.background_color)?
             );
@@ -2217,10 +2491,12 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             inputs.extend(lp.clone());
             inputs.push("-i".into());
             inputs.push(menu.background.clone().unwrap());
+            let colours = self.untagged(menu.background.as_deref().unwrap());
             bg = format!(
-                "[0:v]{}scale={}:{h}:force_original_aspect_ratio=decrease,pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
+                "[0:v]{colours}{}scale={}:{h}:force_original_aspect_ratio=decrease{},pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
                 adjust_filter(menu.background_adjust.as_ref(), ","),
                 self.dw,
+                blur_filter(menu.background_adjust.as_ref()),
                 self.dw,
                 hex(&menu.background_color)?
             );
@@ -2233,7 +2509,16 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         let mut chains = vec![bg + "[bg0]"];
         let mut cur = "bg0".to_string();
         let shape_turn = |sh: &crate::model::Shape| Turn { rotate: sh.rotate, flip: sh.flip.clone() };
-        if menu.shapes.iter().any(|x| shape_turn(x).on()) || (!menu.shapes.is_empty() && transparent) {
+        // (ramps the engine writes itself, inputs 1 on; none without a fade: §494)
+        let mut ramps: Vec<String> = vec![];
+        if !transparent {
+            if let Some(file) = self.background_edges(menu)? {
+                ramps.push(file);
+                chains.push(format!("[{cur}][1:v]overlay=0:0:format=rgb[bgf]"));
+                cur = "bgf".into();
+            }
+        }
+        if menu.shapes.iter().any(|x| x.fade.is_some() || shape_turn(x).on()) || (!menu.shapes.is_empty() && transparent) {
             for (k, sh) in menu.shapes.iter().enumerate() {
                 let (w, hh) = (1.max(self.dx(&sh.w)), s(&sh.h));
                 let (mut x, mut y, mut turn) = (self.dx(&sh.x).to_string(), s(&sh.y), String::new());
@@ -2244,8 +2529,18 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                     x = (cx - r).to_string();
                     y = (cy - r).to_string();
                 }
-                chains.push(format!("color=c={}:s={w}x{hh}:d=1,format=rgba{turn}[shape{k}]", hex(&sh.color)?));
-                chains.push(format!("[{cur}][shape{k}]overlay={x}:{y}[shp{k}]"));
+                let mut how = "";
+                if let Some((to, hold)) = &sh.fade {
+                    let file = format!("{}.shape{k}.pam", menu.id);
+                    let px = crate::fades::pam(w as usize, iv(&sh.h).max(1) as usize, parse_color(&sh.color)?, &|fx, fy| crate::fades::left(to, *hold, fx, fy));
+                    pyos::write(&join(&self.work, &file), &px)?;
+                    ramps.push(file);
+                    chains.push(format!("[{}:v]format=rgba{turn}[shape{k}]", ramps.len()));
+                    how = ":format=rgb";
+                } else {
+                    chains.push(format!("color=c={}:s={w}x{hh}:d=1,format=rgba{turn}[shape{k}]", hex(&sh.color)?));
+                }
+                chains.push(format!("[{cur}][shape{k}]overlay={x}:{y}{how}[shp{k}]"));
                 cur = format!("shp{k}");
             }
         } else if !menu.shapes.is_empty() {
@@ -2263,8 +2558,11 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             chains.push(format!("[{cur}]{}[shp]", boxes.join(",")));
             cur = "shp".into();
         }
+        for r in &ramps {
+            inputs.extend(["-i".to_string(), r.clone()]);
+        }
         let mut overlays: Vec<Overlay> = vec![];
-        for p in &menu.images {
+        for (pi, p) in menu.images.iter().enumerate() {
             let fade = if p.opacity.f() < 1.0 { format!(",colorchannelmixer=aa={}", fixed(p.opacity.f(), 3)) } else { String::new() };
             let (w, hh) = (1.max(self.dx(&p.w)), s(&p.h));
             let a = if moving { p.animate.as_ref() } else { None };
@@ -2272,9 +2570,15 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 Some(a) if a.scale != 1.0 => format!(",{}", growing(a)),
                 _ => String::new(),
             };
-            let pre = format!("{}scale={w}:{hh},format=rgba{grow}{fade}", adjust_filter(p.adjust.as_ref(), ","));
+            let soft = p.adjust.as_ref().is_some_and(crate::model::Adjust::fades);
+            let colours = self.untagged(&opt_path(&p.file));
+            let pre = if soft {
+                format!("format=rgba{grow}{fade}")
+            } else {
+                format!("{colours}{}scale={w}:{hh}{},format=rgba{grow}{fade}", adjust_filter(p.adjust.as_ref(), ","), blur_filter(p.adjust.as_ref()))
+            };
             let turn = Turn { rotate: p.rotate, flip: p.flip.clone() };
-            let file = opt_path(&p.file);
+            let file = if soft { self.soft_edges(menu, pi, p, w)? } else { opt_path(&p.file) };
             let mut entry = if turn.on() {
                 let (cx, cy, r) = self.pivot(&menu.id, Piv::Box(&p.x, &p.y, &p.w, &p.h))?;
                 ov(
@@ -2328,7 +2632,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             }
         }
         for (i, o) in overlays.iter().enumerate() {
-            let i = i + 1;
+            let i = i + 1 + ramps.len();
             inputs.extend(o.opts.iter().cloned());
             inputs.push("-i".into());
             inputs.push(o.path.clone());
@@ -2717,7 +3021,9 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         let pal = self.state_palette(menu, &color)?;
         self.write_png(&overlay, &canvas, &pal)?;
         let h = self.h();
-        let flt = format!("[0:v][1:v]overlay=0:0,scale={}:{h}:flags=lanczos,setsar=1[out]", self.dw);
+        // (in RGB: halved with what is clear beside it, the colour of a thin line went pale; §494)
+        let rgb = if crate::contract::as_1_6() { "" } else { ":format=rgb" };
+        let flt = format!("[0:v][1:v]overlay=0:0{rgb},scale={}:{h}:flags=lanczos,setsar=1[out]", self.dw);
         let abs = crate::pypath::abspath(out_png);
         let d = dirname(&abs);
         pyos::makedirs(if d.is_empty() { "." } else { &d }, true)?;

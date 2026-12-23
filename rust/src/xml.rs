@@ -86,6 +86,8 @@ struct P {
     s: Vec<char>,
     /// (prefix, uri) bindings, innermost last
     ns: Vec<(String, String)>,
+    /// how many elements are open
+    depth: usize,
 }
 
 impl P {
@@ -704,6 +706,11 @@ impl P {
             self.ns.truncate(self.ns.len() - added);
             return Ok((el, i));
         }
+        // (each level is a call of its own: a file of a thousand would end the whole app; §517)
+        self.depth += 1;
+        if self.depth > crate::json::DEEPEST {
+            return Err(Fail("nested too deeply", open));
+        }
         let mut data = String::new();
         let flush = |el: &mut Element, data: &mut String| {
             if !data.is_empty() {
@@ -748,6 +755,7 @@ impl P {
                         }
                         flush(&mut el, &mut data);
                         self.ns.truncate(self.ns.len() - added);
+                        self.depth -= 1;
                         return Ok((el, e + 1));
                     }
                     Some('!') => match self.at(i + 2) {
@@ -870,7 +878,7 @@ impl P {
 }
 
 fn parse_chars(s: Vec<char>, first: usize) -> Result<std::result::Result<Element, String>> {
-    let mut p = P { s, ns: vec![] };
+    let mut p = P { s, ns: vec![], depth: 0 };
     let r = (|| -> R<Element> {
         let Some(start) = p.outside(first, false, first)? else {
             return Err(Fail("no element found", p.s.len()));
@@ -918,7 +926,7 @@ pub fn from_bytes(data: &[u8]) -> Result<std::result::Result<Element, String>> {
                     Err(m) if !m.starts_with("no element found") && !m.starts_with("unclosed") => Ok(Err(m)),
                     _ => {
                         let s: Vec<char> = good.chars().collect();
-                        let p = P { s, ns: vec![] };
+                        let p = P { s, ns: vec![], depth: 0 };
                         let (line, col) = p.position(p.s.len());
                         Ok(Err(format!("not well-formed (invalid token): line {line}, column {col}")))
                     }

@@ -28,7 +28,7 @@ import re
 import shutil
 import struct
 
-from . import __version__, build, discimage
+from . import __version__, build, discimage, writes
 from .errors import OncemoreError, ProjectError
 from .project import build_project, read_json, resolve_project_path
 
@@ -105,7 +105,10 @@ def plan(template, sessions, check_files=True):
     out, issues, names = [], [], {}
     for n, row in enumerate(rows, 1):
         where = f"row {n} ({row['name'] or 'no name'})"
-        if not _NAME.fullmatch(row["name"]):
+        if len(row["name"]) > 100:
+            issues.append({"path": f"row {n} ({row['name'][:20]}...).name",
+                           "message": f"the name is too long ({len(row['name'])} letters; at most 100)"})
+        elif not _NAME.fullmatch(row["name"]):
             issues.append({"path": f"{where}.name", "message": "a file name of letters, digits, "
                            "'.', '_' and '-' (not starting with '.' or '-')"})
         elif row["name"].lower() in names:
@@ -232,6 +235,7 @@ def _write_manifest(path, manifest):
 def run(template, sessions, out_dir, reporter, fast=False, cache=True):
     """Build, verify and list one image per session. Returns the manifest."""
     jobs = plan(template, sessions)
+    writes.output(out_dir, "folder")
     out_dir = os.path.abspath(out_dir)
     os.makedirs(out_dir, exist_ok=True)
     manifest_path = os.path.join(out_dir, MANIFEST)

@@ -22,7 +22,7 @@ import os
 import re
 import shutil
 
-from . import __version__, silencechapters, usertemplates
+from . import __version__, silencechapters, usertemplates, writes
 from .errors import OncemoreError
 from .project import BD_CHAPTERS, PROJECT_FILENAME, is_image
 
@@ -68,6 +68,17 @@ def _project(tid):
     return _read(os.path.join(_folder(tid), PROJECT_FILENAME), tid)
 
 
+def _made_for(tid):
+    """What the template's disc is: the start screen shows it when the template is chosen (§510)."""
+    try:
+        disc = _project(tid)["disc"]
+    except (OSError, OncemoreError, KeyError, TypeError):
+        disc = None
+    said = lambda k, other, usual: other if isinstance(disc, dict) and disc.get(k) == other else usual  # noqa: E731
+    return {"format": said("format", "bluray", "dvd"), "standard": said("standard", "PAL", "NTSC"),
+            "aspect": said("aspect", "4:3", "16:9")}
+
+
 def list_templates():
     root = library()
     out = []
@@ -81,7 +92,7 @@ def list_templates():
                 continue
             out.append({"id": tid, "name": m.get("name") or tid, "created": m.get("created"),
                         "oncemore": m.get("oncemore"), "titles": m.get("titles") or [],
-                        "menus": m.get("menus") or []})
+                        "menus": m.get("menus") or [], **_made_for(tid)})
     return out
 
 
@@ -247,11 +258,7 @@ def rename(tid, name):
         raise ValueError("give the template a name")
     m = _manifest(tid)
     m["name"] = name
-    path = os.path.join(_folder(tid), "manifest.json")
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(m, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    os.replace(path + ".tmp", path)
+    writes.put(os.path.join(_folder(tid), "manifest.json"), m)
 
 
 def delete(tid):
@@ -283,6 +290,7 @@ def new(tid, folder, force=False):
     if os.path.exists(path) and not force:
         raise OncemoreError(f"{folder} already has a project",
                             hint="Choose an empty folder for the new project.")
+    writes.folder(os.path.join(folder, "media"))
     os.makedirs(os.path.join(folder, "media"), exist_ok=True)
     root = os.path.realpath(folder)
     copied = []
@@ -299,10 +307,7 @@ def new(tid, folder, force=False):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(src, dst)
         copied.append(rel)
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    os.replace(path + ".tmp", path)
+    writes.replace(path, data)
     return {"project": path, "slots": slots(data), "files": copied}
 
 

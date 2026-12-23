@@ -272,10 +272,14 @@ fn iso(path: &str) -> Result<Disc> {
             ],
         );
     };
-    let names = entries(&mut f, lba, size)?
+    let names: Vec<_> = entries(&mut f, lba, size)?
         .into_iter()
         .filter(|(_, v)| !v.2)
         .collect();
+    let need = names.iter().map(|(_, (lba, size, _))| lba * SECTOR + size).max().unwrap_or(0);
+    if need > pyos::getsize(path)? {
+        return Err(cut_off(path, need)?);
+    }
     Ok(Disc::Iso {
         path: path.to_string(),
         names,
@@ -327,7 +331,67 @@ pub fn open_disc(path: &str) -> Result<Disc> {
     Ok(src)
 }
 
+/// The error of an image whose file ends before the disc does: half copied, and its last title would only be shorter
+/// (§517).
+pub fn cut_off(path: &str, need: i64) -> Result<crate::errors::PyErr> {
+    let say = |n: i64| match need >= 1_000_000_000 {
+        true => format!("{} GB", crate::py::fixed(n as f64 / 1e9, 2)),
+        false => format!("{} MB", crate::py::fixed(n as f64 / 1e6, 1)),
+    };
+    let (name, have, whole) = (basename(path), say(pyos::getsize(path)?), say(need));
+    Ok(oncemore::<()>(
+        "OncemoreError",
+        format!("{name} is incomplete: the file ends before the disc does ({have} of {whole})"),
+        vec![
+            ("hint", Json::str("Copy or make the image again, then try again.")),
+            ("code", Json::str("disc_cut_off")),
+            (
+                "params",
+                Json::Obj(vec![
+                    ("file".into(), Json::Str(name)),
+                    ("have".into(), Json::Str(have)),
+                    ("need".into(), Json::Str(whole)),
+                ]),
+            ),
+        ],
+    )
+    .unwrap_err())
+}
+
 // -- the IFOs ------------------------------------------------------------------------
+
+/// read(bytes) of an IFO; where that is damaged, of the copy every disc has of it (.BUP; §517)
+fn ifo<T>(src: &Disc, name: &str, read: impl Fn(&[u8], &str) -> Result<T>) -> Result<T> {
+    let mut first = None;
+    for n in [name.to_string(), format!("{}BUP", &name[..name.len() - 3])] {
+        if !src.has(&n) {
+            continue;
+        }
+        match read(&src.read(&n, 0, None)?, name) {
+            Ok(x) => return Ok(x),
+            Err(e) if matches!(e.kind.as_str(), "error" | "IndexError" | "KeyError") => {
+                first = first.or_else(|| {
+                    oncemore::<()>(
+                        "OncemoreError",
+                        format!("{name} is damaged"),
+                        vec![("hint", Json::str("Copy the disc again, then try again.")), ("code", Json::str("disc_bad_ifo"))],
+                    )
+                    .err()
+                })
+            }
+            Err(e) if e.kind == "OncemoreError" => first = first.or(Some(e)),
+            Err(e) => return Err(e),
+        }
+    }
+    Err(first.unwrap_or_else(|| {
+        oncemore::<()>(
+            "OncemoreError",
+            format!("{name} is damaged"),
+            vec![("hint", Json::str("Copy the disc again, then try again.")), ("code", Json::str("disc_bad_ifo"))],
+        )
+        .unwrap_err()
+    }))
+}
 
 fn bad_ifo<T>(message: String) -> Result<T> {
     oncemore(
@@ -376,7 +440,10 @@ fn vts(src: &Disc, n: i64) -> Result<Vts> {
     if !src.has(&name) {
         return bad_ifo(format!("{name} is missing"));
     }
-    let d = src.read(&name, 0, None)?;
+    ifo(src, &name, title_set)
+}
+
+fn title_set(d: &[u8], name: &str) -> Result<Vts> {
     if d.get(..12) != Some(b"DVDVIDEO-VTS") {
         return bad_ifo(format!("{name} is not a title set's IFO"));
     }
@@ -460,15 +527,22 @@ fn vts(src: &Disc, n: i64) -> Result<Vts> {
 /// read_disc(path): the disc's titles as players number them
 pub fn read_disc(path: &str) -> Result<Vec<Json>> {
     let src = open_disc(path)?;
-    let vmg = src.read("VIDEO_TS.IFO", 0, None)?;
-    if vmg.get(..12) != Some(b"DVDVIDEO-VMG") {
-        return bad_ifo("VIDEO_TS.IFO is not a video manager's IFO".into());
-    }
-    let tt = u32(&vmg, 0xC4)? * SECTOR;
+    // the entry of each title in the video manager's IFO
+    let entries = ifo(&src, "VIDEO_TS.IFO", |vmg, name| {
+        if vmg.get(..12) != Some(b"DVDVIDEO-VMG") {
+            return bad_ifo(format!("{name} is not a video manager's IFO"));
+        }
+        let tt = u32(vmg, 0xC4)? * SECTOR;
+        let out: Vec<Vec<u8>> = (0..u16(vmg, tt)?).map(|k| slice(vmg, tt + 8 + 12 * k, tt + 20 + 12 * k).to_vec()).collect();
+        for e in &out {
+            at(e, 7)?;
+        }
+        Ok(out)
+    })?;
     let mut sets: Vec<(i64, Vts)> = vec![];
     let mut out = vec![];
-    for k in 0..u16(&vmg, tt)? {
-        let e = slice(&vmg, tt + 8 + 12 * k, tt + 20 + 12 * k);
+    for (k, e) in entries.iter().enumerate() {
+        let k = k as i64;
         let (vtsn, ttn) = (at(e, 6)?, at(e, 7)?);
         if !sets.iter().any(|(n, _)| *n == vtsn) {
             let v = vts(&src, vtsn)?;
@@ -742,7 +816,7 @@ fn get_mut<'j>(items: &'j mut Json, key: &str) -> &'j mut Json {
 }
 
 /// re.sub(r"[^\w.\- ()぀-ヿ一-鿿]", "_", s).strip(" ._") or "disc"
-fn stem_of(s: &str) -> String {
+pub(crate) fn stem_of(s: &str) -> String {
     let kept: String = s
         .chars()
         .map(|c| {
@@ -765,8 +839,97 @@ fn stem_of(s: &str) -> String {
     }
 }
 
+fn free_id(number: i64, ids: &[Json]) -> String {
+    let (mut tid, mut k) = (format!("t{number}"), 2);
+    while ids.iter().any(|x| x.as_str() == Some(tid.as_str())) {
+        tid = format!("disc_t{number}") + &if k == 2 { String::new() } else { format!("_{k}") };
+        k += 1;
+    }
+    tid
+}
+
+/// _folder(path, made): made with what is missing above it, each folder made noted
+fn make_folder(path: &str, made: &mut Vec<String>) -> Result<()> {
+    if !pyos::isdir(path) {
+        make_folder(&crate::pypath::dirname(path), made)?;
+        std::fs::create_dir(path).map_err(|e| crate::pypath::os_error(&e, path))?;
+        made.push(path.to_string());
+    }
+    Ok(())
+}
+
+/// take_back(made): what an import put on the disk removed (its files, and
+/// the folders that are empty then): the project does not name it
+pub fn take_back(made: &[String]) {
+    for p in made.iter().rev() {
+        if pyos::isdir(p) {
+            let _ = std::fs::remove_dir(p);
+        } else {
+            let _ = std::fs::remove_file(p);
+            let _ = std::fs::remove_file(format!("{p}.part"));
+        }
+    }
+}
+
+/// added_to(now, data, report): the titles import_titles added to `data`
+/// added to the project as it is `now`: somebody else changed it while they
+/// were copied (§517)
+pub fn added_to(now: &Json, data: &Json, report: &mut Json) -> Result<Json> {
+    let mut now = now.clone();
+    let notes = report.get("titles").and_then(Json::as_arr).cloned().unwrap_or_default();
+    let all = data.get("titles").and_then(Json::as_arr).cloned().unwrap_or_default();
+    let mut added = all[all.len().saturating_sub(notes.len())..].to_vec();
+    setdefault(&mut now, "version", Json::Int(1))?;
+    setdefault(&mut now, "disc", Json::Obj(vec![]))?;
+    let titles = setdefault(&mut now, "titles", Json::Arr(vec![]))?;
+    setdefault(&mut now, "menus", Json::Arr(vec![]))?;
+    for key in ["standard", "aspect", "label", "target"] {
+        let v = data.get("disc").and_then(|d| d.get(key)).cloned().unwrap_or(Json::Null);
+        setdefault(get_mut(&mut now, "disc"), key, v)?;
+    }
+    let mut ids: Vec<Json> = vec![];
+    for t in crate::usertemplates::iterate(&titles)? {
+        ids.push(crate::usertemplates::get_or(&t, "id", Json::Null)?);
+    }
+    let mut noted = vec![];
+    for (t, note) in added.iter_mut().zip(notes) {
+        let id = Json::Str(free_id(int(field(&note, "number")?)?, &ids));
+        ids.push(id.clone());
+        let mut note = note;
+        for x in [t, &mut note] {
+            if let Json::Obj(items) = x {
+                json::set(items, "id", id.clone());
+            }
+        }
+        noted.push(note);
+    }
+    for i in 0..added.len().saturating_sub(1) {
+        let next = field(&added[i + 1], "id")?.to_str();
+        if let Json::Obj(items) = &mut added[i] {
+            json::set(items, "end_action", Json::Str(format!("title:{next}")));
+        }
+    }
+    let first = added.first().and_then(|t| t.get("id")).map_or_else(String::new, Json::to_str);
+    if let Json::Arr(list) = get_mut(&mut now, "titles") {
+        list.extend(added);
+    }
+    let disc = get_mut(&mut now, "disc");
+    if !disc.get("first_play").is_some_and(Json::truthy) {
+        if let Json::Obj(items) = disc {
+            json::set(items, "first_play", Json::Str(format!("title:{first}")));
+        }
+    }
+    if let Json::Obj(items) = report {
+        json::set(items, "titles", Json::Arr(noted));
+    }
+    Ok(now)
+}
+
 /// import_titles(disc_path, data, project_dir, numbers, write, progress):
-/// (the project with the disc's titles added, the report)
+/// (the project with the disc's titles added, the report). One that fails
+/// or is stopped takes back what it copied; `made`: what it made, for a
+/// caller that fails later.
+#[allow(clippy::too_many_arguments)]
 pub fn import_titles(
     disc_path: &str,
     data: &Json,
@@ -775,6 +938,25 @@ pub fn import_titles(
     write: bool,
     progress: &mut dyn FnMut(i64, &Json),
     host: &dyn Host,
+    made: &mut Vec<String>,
+) -> Result<(Json, Json)> {
+    let r = import_all(disc_path, data, project_dir, numbers, write, progress, host, made);
+    if r.is_err() {
+        take_back(made);
+    }
+    r
+}
+
+#[allow(clippy::too_many_arguments)]
+fn import_all(
+    disc_path: &str,
+    data: &Json,
+    project_dir: &str,
+    numbers: &Json,
+    write: bool,
+    progress: &mut dyn FnMut(i64, &Json),
+    host: &dyn Host,
+    made: &mut Vec<String>,
 ) -> Result<(Json, Json)> {
     let mut found = read_disc(disc_path)?;
     if found.is_empty() {
@@ -835,13 +1017,13 @@ pub fn import_titles(
     let report_folder = relpath(&folder, project_dir);
     let disc = get_mut(&mut data, "disc").clone();
     let mut added: Vec<Json> = vec![];
+    if write {
+        let bytes = found.iter().map(|t| t.get("bytes").and_then(|b| int(b).ok()).unwrap_or(0)).sum();
+        crate::space::check_here(project_dir, bytes, "the disc's titles")?;
+    }
     for t in &found {
         let number = int(t.get("number").unwrap())?;
-        let (mut tid, mut k) = (format!("t{number}"), 2);
-        while ids.iter().any(|x| x.as_str() == Some(tid.as_str())) {
-            tid = format!("disc_t{number}") + &if k == 2 { String::new() } else { format!("_{k}") };
-            k += 1;
-        }
+        let tid = free_id(number, &ids);
         ids.push(Json::Str(tid.clone()));
         let mut name = format!("title-{number:02}.vob");
         let mut n = 2;
@@ -900,8 +1082,9 @@ pub fn import_titles(
             _ => {}
         }
         if write {
-            pyos::makedirs(&folder, true)?;
+            make_folder(&folder, made)?;
             let full = join(project_dir, &rel);
+            made.push(full.clone());
             copy_title(disc_path, t, &full, progress)?;
             let ffids = stream_ids(&full, host)?;
             if audio.len() > 1 {

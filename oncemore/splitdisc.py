@@ -17,10 +17,10 @@ candidate cuts in the order they are tried and the two halves of each.
 """
 
 import copy
-import json
 import os
 import re
 
+from . import writes
 from .errors import OncemoreError, ProjectError
 from .project import PROJECT_FILENAME, normalize_label, parse_action, parse_time
 
@@ -124,6 +124,7 @@ class _Half:
         self.side = side
         self.notes = []
         self.notice_used = False
+        self.whole = data["titles"]
         d = copy.deepcopy(data)
         self.d = d
         titles = d["titles"]
@@ -194,6 +195,14 @@ class _Half:
         a menu of one's own whose id starts with it (DECISIONS §408)."""
         kind, target, _ = parse_action(action)
         return kind == "menu" and target == self.notice_id
+
+    def named(self, action):
+        """The name of the chapter or the title a button opened."""
+        kind, target, n = parse_action(action)
+        t = next((t for t in self.whole if t.get("id") == target), {}) if kind in ("title", "chapter") else {}
+        c = (t.get("chapters") or [])[max(n - 1, 0):n] if kind == "chapter" else []
+        name = c[0].get("name") if c and isinstance(c[0], dict) else None
+        return name or t.get("name") or target or action
 
     def menu_id(self, mid):
         if mid is None:
@@ -291,6 +300,8 @@ class _Half:
                     if "thumbnail" in gone:
                         self.notes.append(f"menu {m['id']!r}, button {b['id']!r}: its picture of "
                                           f"{old} is left out (that is on the other disc)")
+                        if not (b.get("label") or b.get("image") or b.get("highlight_image")):
+                            b["label"] = self.named(old)      # (else nothing would show it; §517)
                 elif b.get("override"):
                     b["override"] = self.fix(b["override"])
                 if (b.get("thumbnail") or {}).get("time") is not None and self.cut_title and \
@@ -462,9 +473,7 @@ def split(path, into=None, texts=None, force=False, reporter=None):
         half, plan_ = checked[side]
         os.makedirs(folder)
         target = os.path.join(folder, PROJECT_FILENAME)
-        with open(target, "w", encoding="utf-8") as f:
-            json.dump(half, f, indent=2, ensure_ascii=False)
-            f.write("\n")
+        writes.put(target, half)
         discs.append({"project": target, "folder": folder, "label": half["disc"]["label"],
                       "titles": [t["id"] for t in half["titles"]],
                       "seconds": round(sum(seconds.get(t["id"], 0) for t in half["titles"])

@@ -273,10 +273,10 @@ def web_cases(rng, folder=None):
         data = _web_project(rng, titles=1, menus=0)
         out.append(C("web.encode_clip", R(), _world(_answers(rng)), {}, data, "/m/fx.mp4", _info(rng),
                      "fx.mp4", rng.choice([True, False])))
-    for _ in range(70):
+    for _ in range(80):
         data = _web_project(rng)
         files = {}
-        if rng.random() < 0.3:
+        if rng.random() < 0.1:                 # (refused: a folder with files that are nobody's web version; §517)
             files["out/web"] = None
             files["out/web/old.txt"] = "old"
         if rng.random() < 0.2:

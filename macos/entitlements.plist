@@ -6,5 +6,8 @@
        Python interpreter, which loads its own extension modules. -->
   <key>com.apple.security.cs.disable-library-validation</key><true/>
   <key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
+  <!-- A voice recorded over a title (DECISIONS §493): without it the hardened
+       runtime says no to the microphone and asks nobody. -->
+  <key>com.apple.security.device.audio-input</key><true/>
 </dict>
 </plist>

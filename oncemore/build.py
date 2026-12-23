@@ -11,7 +11,8 @@ import tempfile
 import threading
 
 from . import (author, bdmenu, bluray, captions, clips, discimage, encode, h264disc, iso,
-               layerbreak, linkfx, lpcmfix, settings, slideshow, space, subtitles, titlebuttons, tools, videots)
+               layerbreak, linkfx, lpcmfix, settings, slideshow, space, subtitles, titlebuttons, tools, videots,
+               writes)
 from . import menu as menu_module
 from . import avchd as avchd_out
 from ._vendor.bdmvkit import pgs
@@ -19,9 +20,9 @@ from ._vendor.vtskit import VtsError
 from ._vendor.vtskit.titleset import VOB_FILE_SECTORS
 from ._vendor.vtskit import __version__ as vtskit_version
 from ._vendor.vtskit import ps as vtskit_ps
-from .errors import Cancelled, OncemoreError, ProjectError, issue
+from .errors import Cancelled, OncemoreError, ProjectError, ToolFailedError, issue
 from .project import (BD_ANGLES, BD_AUDIO_TRACKS, angle_limit, audio_track_limit, button_times,
-                      parse_action, retime_thumbs, title_fps)
+                      output_name, parse_action, retime_thumbs, title_fps)
 from .menu import (MenuBuilder, check_element_fonts, display_width, find_font, link_font,
                    menu_seconds, menu_text)
 
@@ -105,6 +106,43 @@ def source_notes(t, info, probe, where):
     return out
 
 
+def unreadable(project, probe, angles=True):
+    """An issue for each recording, sound and picture of the project that
+    ffprobe cannot read, at its place: all of them at once, before anything
+    else is said of the media (DECISIONS §514)."""
+    places, told, out = [], set(), []
+    for i, t in enumerate(project.titles):
+        where = f"titles[{i}]"
+        if t.slideshow:
+            own = [(f"{where}.slideshow.audio", a)
+                   for a in t.slideshow.music if t.slideshow.fit_to_audio]
+        elif t.clips:
+            own = [(f"{where}.clips[{j}].source", c.source) for j, c in enumerate(t.clips)]
+        else:
+            own = [(f"{where}.source", t.source)]
+        have = {path for _, path in own} | {t.source}
+        places += own + [(f"{where}.audio_tracks[{j}].source", tr.source)
+                         for j, tr in enumerate(t.audio_tracks) if tr.source not in have]
+        places += [(f"{where}.angles[{j}]", a) for j, a in enumerate(t.angles if angles else [])]
+    for m in project.menus:
+        # (the pages of a menu share its files, which are told once)
+        for what, path in [(".background", m.background), (".audio", m.audio),
+                           (".background_video", m.background_video)] \
+                + [(f" button {b.id!r}.transition", b.transition) for b in m.buttons]:
+            if path and (m.id.partition("~")[0], path) not in told:
+                told.add((m.id.partition("~")[0], path))
+                places.append((f"menu {m.id!r}{what}", path))
+    for where, path in places:
+        try:
+            probe(path)
+        except ToolFailedError as e:
+            if e.code != "cannot_read":
+                raise
+            out.append(issue(where, f"{e.message} (a copy or a recording that was cut off? copy "
+                                    "it again, or use another file)", code=e.code, **e.params))
+    return out
+
+
 def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=False,
             capacity=None):
     """Probe every source and plan the bitrate. Used by validate and build.
@@ -132,6 +170,9 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
         return probes[path]
 
     issues += script_issues(project, bd)
+    unread = unreadable(project, probe, not (bd and not web and (avchd or not BD_ANGLES)))
+    if unread:
+        raise ProjectError("media check failed", issues + unread, code="media_check")
     if not bd:
         for i, pl in enumerate(project.playlists):
             if pl.order != "sequential":
@@ -349,14 +390,19 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
         warnings += _sound_notes(t, where, probe, codes, info.get("duration"))
         for path in dict.fromkeys([c.source for c in t.clips] if t.clips else [t.source]):
             if path and encode.cut_off(path):
-                cut = os.path.basename(path)
-                w = (f"{where}.source: {cut} is cut off (a copy or a download that stopped): what "
+                w = (f"{where}.source: {os.path.basename(path)} is cut off (a copy or a download that stopped): what "
                      "it lacks will be missing on the disc. Copy the file again")
-                codes[w] = {"code": "source_cut_off", "params": {"title": t.name or t.id, "file": cut}}
+                codes[w] = {"code": "source_cut_off",
+                            "params": {"title": t.name or t.id, "file": os.path.basename(path)}}
                 warnings.append(w)
         for j, sub in enumerate(t.subtitles):
-            cues[(t.id, j)] = subtitles.shifted(
-                subtitles.load_subtitles(sub.file, project.disc.standard), sub.offset)
+            cues[(t.id, j)] = []
+            try:
+                cues[(t.id, j)] = subtitles.shifted(
+                    subtitles.load_subtitles(sub.file, project.disc.standard), sub.offset)
+            except ProjectError as e:                    # (not a subtitle file it can read; §514)
+                issues.append({"path": f"{where}.subtitles[{j}].file", "message": e.message})
+                continue
             if not cues[(t.id, j)]:
                 warnings.append(f"{where}.subtitles[{j}]: {os.path.basename(sub.file)} has no cues")
         if t.subtitles and not bd:
@@ -411,6 +457,10 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                 issues.append({"path": f"{where}.transcode",
                                "message": f"cannot use the picture as it is: {why}"})
         for j in range(len(t.subtitles)):
+            back = subtitles.backwards(t.subtitles[j].file)
+            if back:
+                warnings.append(f"{where}.subtitles[{j}]: {len(back)} cue(s) end before or as they start (the first "
+                                f"at {subtitles._ts(min(back))}) and will not show")
             late = [c for c in cues[(t.id, j)] if c.start >= info["duration"]]
             if late:
                 warnings.append(f"{where}.subtitles[{j}]: {len(late)} cue(s) start after the "
@@ -919,8 +969,24 @@ def menu_checks(project, font=None):
         cut = bool(ref) and (box[2] - box[0] < ref[2] - ref[0] - 2
                              or box[3] - box[1] < ref[3] - ref[1] - 2)
         return [box], cut
+
+    def letters(mb):
+        """What `ink` asks for, of every menu: each text and label as it
+        stands and as drawn from the corner."""
+        for m in project.menus:
+            for j, t in enumerate(m.texts):
+                if t.text.strip() and not mb.turned(t):
+                    yield f"{m.id}.text{j}", t.text, t
+                    yield f"{m.id}.text{j}.ref", t.text, dataclasses.replace(t, x=0, y=0)
+            for b in m.buttons:
+                if b.label and not b.image:
+                    yield f"{m.id}.{b.id}.label", b.label, b
+                    if not mb.turned(b):
+                        yield (f"{m.id}.{b.id}.label.ref", b.label,
+                               dataclasses.replace(b, x=0, y=0))
     try:
         mb = MenuBuilder(project, work, font=font)
+        mb.glyphs_together(letters(mb))     # (one start of ffmpeg, not one each; §481)
         for i, m in enumerate(project.menus):
             pairs = []
             geoms = mb.layout(m, pairs)
@@ -1058,12 +1124,6 @@ def add_subtitles(project, title, mpg, plan, work, reporter, cues_id=None):
 CACHE_VERSION = 2
 
 
-# A release that changes the text of the encoding code and nothing of what the cache keeps: its text counts as that of
-# the release before it, so an update from that one encodes nothing again. For one release alone: the next change of
-# that code takes the entry away, and its test (§519).
-SAME_ENCODES = {"59c26687bd55557e": "902373393aaf704a"}  # 1.6.35 as 1.6.33: only the menus of a Blu-ray changed, never kept
-
-
 @functools.lru_cache(maxsize=None)
 def _code_signature():
     """The encoding code itself is part of every key: a new oncemore that
@@ -1073,8 +1133,7 @@ def _code_signature():
     for mod in (encode, menu_module, lpcmfix, bluray, bdmenu, clips, pulldown, project_module):
         with open(mod.__file__, "rb") as f:
             h.update(f.read())
-    text = h.hexdigest()[:16]
-    return SAME_ENCODES.get(text, text)
+    return h.hexdigest()[:16]
 
 
 _tool_version = functools.lru_cache(maxsize=None)(tools.version)
@@ -1628,6 +1687,7 @@ def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, ca
           image_dir=None):
     """Author VIDEO_TS into out_dir. Returns a result dict. With `cache`,
     encoded titles and menus are reused from <project>/.oncemore-cache."""
+    writes.output(out_dir, "dvd", project)
     tools.require(list(tools.REQUIRED),
                   need_drawtext=bool(project.menus) or any(t.subtitles for t in project.titles))
     out_dir = os.path.abspath(out_dir)
@@ -1800,6 +1860,7 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
     in HD with its chapters, the project's playlists and "play all", first
     play and the titles' end actions, subtitles as PGS streams, menus as
     interactive titles (DECISIONS §53, §56)."""
+    writes.output(out_dir, "bluray", project)
     tools.require(["ffmpeg", "ffprobe"], need_drawtext=bool(project.menus) or
                   any(t.subtitles for t in project.titles))
     out_dir = os.path.abspath(out_dir)
@@ -2191,6 +2252,7 @@ def build_avchd(project, out_dir, reporter, fast=False, keep_work=False, cache=T
     (avchd.py, DECISIONS §243): a Blu-ray's BDMV with the picture capped at
     AVCHD's rate, moved to out_dir/PRIVATE/AVCHD/BDMV under 8.3 names.
     Copy the folder PRIVATE to the root of the card."""
+    writes.output(out_dir, "avchd", project)
     out_dir = os.path.abspath(out_dir)
     staging = os.path.join(out_dir, ".bdmv")
     if os.path.isdir(staging):
@@ -2480,11 +2542,13 @@ def _build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool
 def build_iso(project, out_iso, reporter, **kw):
     """A DVD image (VIDEO_TS, written as UDF 1.02 + ISO 9660): one build of
     the same image at a time (_ImageLock)."""
+    writes.output(out_iso, "file", project, name=f"{output_name(project.disc)}.iso")
     with _ImageLock(os.path.abspath(out_iso)):
         return _build_iso(project, out_iso, reporter, **kw)
 
 
 def build_bluray_iso(project, out_iso, reporter, **kw):
     """A Blu-ray disc image: one build of the same image at a time (_ImageLock)."""
+    writes.output(out_iso, "file", project, name=f"{output_name(project.disc)}.iso")
     with _ImageLock(os.path.abspath(out_iso)):
         return _build_bluray_iso(project, out_iso, reporter, **kw)

@@ -35,6 +35,7 @@ API (all JSON unless noted):
                                      {id}, queue_clear: the finished ones off the list)
   POST /api/reveal                   show a file in Finder / the file manager
   POST /api/media_remove             move an unused media file to removed/ in the project
+  POST /api/media_restore            move it back from there (Undo)
   POST /api/clips                    a title made of clips: lengths + joined preview
   POST /api/routing                  a menu's computed remote-control routing
   POST /api/transcode                encode titles now (job), ahead of the build
@@ -43,8 +44,9 @@ API (all JSON unless noted):
   POST /api/copy_check               {title}: whether its picture can go on a Blu-ray as it is
   GET  /api/waveform?path=REL&w&h&s  the sound of a file (stream s) as a PNG
   POST /api/scenes                   the scene changes of a file (chapter suggestions)
-  POST /api/stop                     {stop_id}: stop a scene detection, an exact preview or a
-                                     check asked with that `stop_id` (its programs too; §289);
+  POST /api/sound_levels             how loud a file's sound is: LUFS, LU and dBTP (§480)
+  POST /api/stop                     {stop_id}: stop a scene detection, a measuring, an exact
+                                     preview or a check asked with that `stop_id` (its programs too; §289);
                                      one not asked yet starts stopped if asked within 60 s (§385)
   POST /api/update_check             the latest release on GitHub (only when asked: Help menu)
   POST /api/update_download          download its zip for this Mac to Downloads (checked)
@@ -60,8 +62,9 @@ API (all JSON unless noted):
   POST /api/names_menu_remake        the menu of names made again from the title's chapters
   POST /api/names_menu_preview       the first page of that menu of names, rendered
   GET  /api/recent                   recently opened project folders
-  GET  /api/dirs?path=ABS            the folders in a folder (folder chooser);
+  GET  /api/dirs?path=ABS            the folders in a folder (folder chooser), with &files=any its files;
                                      &files=iso: and the disc images in it
+                                     (a file's path: its folder, and `named`)
   GET  /api/disc_image?path=P        a disc image's size and kind (DVD or Blu-ray)
   GET  /api/drives                   the disc writers the system reports
   POST /api/burn_image               burn a disc image already made (job; File >
@@ -112,12 +115,13 @@ from importlib import resources
 
 from .. import (__version__, build, buildqueue, burn, clipboard, clips, encode, encodepresets, graph, later, namelist,
                navscript, png4, presets, projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes,
-               schemalite, settings, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
-               web)
+               schemalite, settings, soundlevels, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
+               web, writes)
 from ..errors import Cancelled, OncemoreError, ProjectError, coded
 from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, input_limits,
-                       output_name, parse_time, read_json, source_at)
+                       output_name, parse_time, read_json, slide_at, source_at)
 from ..report import Eta, Reporter
+from ..writes import BACKUP_RE, backup_order
 
 MEDIA_EXT = {
     "video": {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".mpg", ".mpeg", ".mts", ".m2ts",
@@ -133,13 +137,6 @@ MEDIA_EXT = {
 UNDRAWN_IMAGES = {".tif", ".tiff", ".tga"}
 SKIP_DIRS = {"output", "exports", ".work", "__pycache__", "node_modules"}
 REMOVED_DIR = "removed"      # media taken out of the project (only at its top: §174)
-BACKUP_RE = re.compile(r"^project-\d{8}-\d{6}(-\d+)?\.json$")
-
-
-def backup_order(name):
-    """Oldest first: by the time in the name, then -2, -3 ... after it."""
-    m = BACKUP_RE.match(name)
-    return (name[:23], int(m.group(1)[1:]) if m and m.group(1) else 1)
 
 
 def media_kind(name):
@@ -321,11 +318,27 @@ def note_recent(path):
 # Save as copies the project folder without what can be made again
 SAVE_AS_SKIP = {"output", ".work", ".oncemore-cache", ".oncemore-backup", "__pycache__"}
 EXPORT_DIR = "exports"
+# what a title made of clips or pictures is not drawn from: what leads from it
+# and from the disc to other things, its words and its further sounds (§512)
+NOT_ITS_PICTURE = {"menus", "playlists", "scripts", "flowchart",
+                   "first_play", "title_key", "layer_break", "rom_files", "font", "subtitle_style",
+                   "theme", "chapter_menu", "output_folder",
+                   "end_action", "remote_menu", "prohibit", "buttons", "button_colors", "chapters",
+                   "auto_chapter_menu", "audio_tracks", "angles", "subtitles", "captions", "in", "out"}
 
 
 class SaveConflict(OncemoreError):
     """A save that would replace a project file the writer did not read
     (another project, or a newer revision): answered 409, nothing written."""
+
+
+class Refused(ValueError):
+    """What a person gave that cannot be taken, in one sentence that says what to do: answered
+    400 with a code, by which the page says it in its language (§510)."""
+
+    def __init__(self, message, code, **params):
+        super().__init__(message)
+        self.code, self.params = code, params
 
 
 class App:
@@ -353,6 +366,7 @@ class App:
         # for a short time, so the request that comes after it starts
         # stopped; §385)
         self.early_stops = {}
+        self.levels = {}         # what was measured of each file's sound (§480)
         self.proxy_slots = threading.BoundedSemaphore(self.PROXIES_AT_ONCE)
         # Help > Check for Updates (DECISIONS §145): the release last seen, and
         # the download of its zip
@@ -454,7 +468,8 @@ class App:
         if not os.path.isfile(full):
             raise FileNotFoundError(path)
         if not media_kind(full):
-            raise ValueError(f"unsupported file type: {os.path.basename(full)}")
+            raise Refused(f"This kind of file cannot be used: {os.path.basename(full)}",
+                          "file_type", file=os.path.basename(full))
         target_dir = os.path.join(self.dir, "media")
         os.makedirs(target_dir, exist_ok=True)
         stem, ext = os.path.splitext(safe_name(os.path.basename(full)))
@@ -524,11 +539,7 @@ class App:
         """The project file's revision: a hash of its bytes ("" without a
         file), so a change by anything (another window, the command line, an
         agent, a text editor) is a new revision."""
-        try:
-            with open(self.path, "rb") as f:
-                return hashlib.sha256(f.read()).hexdigest()[:20]
-        except OSError:
-            return ""
+        return writes.rev(self.path)
 
     def load_rev(self):
         """The project and the revision of the bytes it was read from."""
@@ -550,26 +561,7 @@ class App:
         """Keep the project file as it is now (the version a save is about to
         replace), at most every BACKUP_EVERY seconds; the newest BACKUP_KEEP
         are kept."""
-        if not os.path.isfile(self.path):
-            return None
-        d = self.backup_dir()
-        os.makedirs(d, exist_ok=True)
-        names = sorted((n for n in os.listdir(d) if BACKUP_RE.match(n)), key=backup_order)
-        now = time.time()
-        if names and not force and now - os.path.getmtime(os.path.join(d, names[-1])) < self.BACKUP_EVERY:
-            return None
-        name = time.strftime("project-%Y%m%d-%H%M%S.json", time.localtime(now))
-        if force:
-            # (a backup asked for keeps the one made the same second: -2, -3 ...)
-            n = 2
-            while os.path.exists(os.path.join(d, name)):
-                name = time.strftime(f"project-%Y%m%d-%H%M%S-{n}.json", time.localtime(now))
-                n += 1
-        shutil.copy2(self.path, os.path.join(d, name))      # (else the same second: replaced)
-        os.utime(os.path.join(d, name), (now, now))
-        for old in sorted(set(names) | {name}, key=backup_order)[:-self.BACKUP_KEEP]:
-            os.remove(os.path.join(d, old))
-        return name
+        return writes.backup(self.path, 0 if force else self.BACKUP_EVERY, self.BACKUP_KEEP)
 
     def backups(self):
         d = self.backup_dir()
@@ -595,8 +587,9 @@ class App:
         last (the page's last save on closing, sent before the answer to the
         one before it). `force` replaces whatever is there, a backup of it
         kept first. Written to a temporary file of its own and moved into
-        place, so two saves never share a half-written file."""
-        with self.save_lock:
+        place, so two saves never share a half-written file, and alone among
+        the programs that change it (writes.py, §517)."""
+        with self.save_lock, writes.alone(self.path):
             now = self.rev()
             if not now and not os.path.isdir(self.dir):
                 # (moved, renamed, or its disk gone: not a change made elsewhere; §459)
@@ -613,21 +606,7 @@ class App:
                 self.backup(force=bool(force and now))
             except OSError:
                 pass                # a backup that cannot be written never stops a save
-            text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-            tmp = f"{self.path}.{os.getpid()}-{secrets.token_hex(6)}.tmp"
-            try:
-                with open(tmp, "x", encoding="utf-8") as f:
-                    f.write(text)
-                    f.flush()
-                    os.fsync(f.fileno())
-                os.replace(tmp, self.path)
-            except BaseException:
-                try:
-                    os.remove(tmp)
-                except OSError:
-                    pass
-                raise
-            new = hashlib.sha256(text.encode("utf-8")).hexdigest()[:20]
+            new = writes.put(self.path, data)
             self.last_save = (tag, new) if tag else None
             return new
 
@@ -939,7 +918,8 @@ class App:
         (the copies burned by themselves) and `at`: a time to start at (§233).
         Burns on different writers, each named, run at the same time (§232)."""
         kind = burn.image_kind(iso)
-        burn.check_size(iso, kind)          # (refused now, before a job: too big)
+        burn.check_whole(iso)               # (refused now, before a job: cut off, too big)
+        burn.check_size(iso, kind)
         speed = burn.check_speed(speed)
         when = later.parse_at(at)
         # (only what is asked is passed: a burn as before is called as it was)
@@ -1080,12 +1060,17 @@ class App:
         data = read_json(path)
         disc = (data.get("disc") or {}) if isinstance(data, dict) else {}
         label = disc.get("label") if isinstance(disc, dict) else None
+        titles = data.get("titles") if isinstance(data, dict) else None
         with self.jobs_lock:
             if sum(1 for e in self.queue if e["state"] == "waiting") >= self.QUEUE_MAX:
                 raise OncemoreError(f"the queue holds at most {self.QUEUE_MAX} builds",
                                     code="queue_full", params={"n": self.QUEUE_MAX})
             entry = {"id": secrets.token_hex(4), "dir": folder,
                      "name": label if isinstance(label, str) and label else os.path.basename(folder),
+                     # (its titles' names, for what is said while it is built: §514)
+                     "titles": {t["id"]: t["name"] for t in (titles if isinstance(titles, list) else [])
+                                if isinstance(t, dict) and isinstance(t.get("id"), str)
+                                and isinstance(t.get("name"), str) and t["name"]},
                      "kind": kind, "format": fmt or (disc.get("format") if isinstance(disc, dict)
                                                      else None) or "dvd",
                      "fast": bool(fast), "no_cache": bool(no_cache),
@@ -1120,7 +1105,8 @@ class App:
         else:
             entry.update(state="cancelled" if job.cancelled else "failed",
                          error=(err or {}).get("message"),
-                         **{k: err[k] for k in ("code", "params", "hint") if err and k in err})
+                         **{k: err[k] for k in ("code", "params", "hint", "issues", "problem",
+                                                "needed", "free", "folder") if err and k in err})
         entry["elapsed"] = round(job.ended - job.started, 1)
 
     def _queue_entry(self, entry_id):
@@ -1227,7 +1213,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def body_json(self):
         n = int(self.headers.get("Content-Length") or 0)
-        body, long = schemalite.loads(self.rfile.read(n) or b"{}")
+        try:
+            body, long = schemalite.loads(self.rfile.read(n) or b"{}")
+        except RecursionError:
+            # (how deep Python reads hangs on how deep it is itself: a text nested 900 times is read or not)
+            raise ValueError("the request is nested too deep") from None
         if long:
             # (an integer of more digits than Python reads: named, as the
             # project's checks name a number too large; §397)
@@ -1277,6 +1267,8 @@ class Handler(BaseHTTPRequestHandler):
             fn(query)
         except PermissionError as e:
             self.fail(HTTPStatus.FORBIDDEN, str(e), code="forbidden", params={"detail": str(e)})
+        except Refused as e:
+            self.fail(HTTPStatus.BAD_REQUEST, str(e), **coded(e))
         except (ValueError, KeyError, json.JSONDecodeError) as e:
             self.fail(HTTPStatus.BAD_REQUEST, f"bad request: {e}", code="bad_request",
                       params={"detail": str(e)})
@@ -1364,7 +1356,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_get_font_faces(self, q):
         """Which faces the family of a font has (none given: the disc's
-        font), and, for those in the project folder, where they are."""
+        font), for those in the project folder where they are, and how far
+        apart its lines are, in sizes (§511)."""
         from .. import fontfaces
         from ..menu import find_font
         rel = q.get("path")
@@ -1380,7 +1373,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
         try:
             found = fontfaces.faces(full)
-            family = fontfaces.font(full).family
+            font = fontfaces.font(full)
+            family, line = font.family, font.line_height()
         except (OSError, fontfaces.FontError) as e:
             raise ValueError(f"cannot read the font: {e}")
         inside = self.app.dir + os.sep
@@ -1392,7 +1386,7 @@ class Handler(BaseHTTPRequestHandler):
             if path:
                 real = os.path.realpath(path)
                 faces[name] = {"path": self.app.rel(real) if real.startswith(inside) else None}
-        self.json({"family": family, "faces": faces})
+        self.json({"family": family, "faces": faces, "line": line})
 
     def api_get_settings(self, q):
         store = os.path.join(settings.cache_dir(self.app.dir), "encode")
@@ -1474,11 +1468,23 @@ class Handler(BaseHTTPRequestHandler):
             # File > New project, from a project template (§184): its titles
             # are empty slots until their recordings are added
             projecttemplates.new(body["template"], self.app.dir, force=True)
+            data = self.app.load()
+            disc = data.get("disc") or {}
+            was = dict(disc)
             if str(body.get("label") or "").strip():
                 # the name typed in the dialog is this disc's, not the
                 # template's (the name of last year's show)
-                data = self.app.load()
-                data["disc"]["label"] = str(body["label"]).strip()
+                disc["label"] = str(body["label"]).strip()
+            # (and what is chosen above it: the template's own, unless changed there; §510)
+            if "standard" in body and standard != disc.get("standard", "NTSC"):
+                disc["standard"] = standard
+            if "aspect" in body and aspect != disc.get("aspect", "16:9"):
+                disc["aspect"] = aspect
+            if "format" in body and fmt != disc.get("format", "dvd"):
+                disc["format"] = fmt
+                if fmt == "dvd":
+                    del disc["format"]
+            if disc != was:
                 self.app.save(data)
         elif body.get("sample") == "testdisc":
             # the player test disc (its checklist beside the project)
@@ -1594,7 +1600,7 @@ class Handler(BaseHTTPRequestHandler):
     def api_post_upload(self, q):
         name = safe_name(q.get("name", "upload"))
         if not media_kind(name):
-            raise ValueError(f"unsupported file type: {name}")
+            raise Refused(f"This kind of file cannot be used: {name}", "file_type", file=name)
         target_dir = self.app.resolve("media")
         os.makedirs(target_dir, exist_ok=True)
         stem, ext = os.path.splitext(name)
@@ -1650,7 +1656,27 @@ class Handler(BaseHTTPRequestHandler):
                                   float(end) if end is not None else None)
         self.json({"times": times})
 
+    def api_post_sound_levels(self, q):
+        """How loud the sound (stream) of a file is, kept while the file is
+        the same; one asked with a stop_id can be stopped (§480)."""
+        body = self.body_json()
+        full = self.app.resolve(body.get("path"))
+        if not os.path.isfile(full):
+            raise FileNotFoundError(body.get("path"))
+        stream = body.get("stream", 0)
+        if type(stream) is not int or not 0 <= stream < 100:
+            raise ValueError("stream is a number from 0")
+        st = os.stat(full)
+        key = (full, st.st_size, st.st_mtime_ns, stream)
+        got = self.app.levels.get(key)
+        if got is None:
+            with self._stoppable(body):
+                got = soundlevels.measure(full, stream)
+            self.app.levels[key] = got
+        self.json(got)
+
     NAMES_MAX = 10 << 20
+    TOO_LARGE = "This file is larger than 10 MB. Choose the list of names or chapters."
 
     def api_post_names(self, q):
         """The names of an Excel workbook or CSV file sent as the body (it is
@@ -1660,7 +1686,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("a name list is an .xlsx or .csv file")
         n = int(self.headers.get("Content-Length") or 0)
         if n > self.NAMES_MAX:
-            raise ValueError("the file is larger than 10 MB")
+            raise Refused(self.TOO_LARGE, "file_large")
         fd, tmp = tempfile.mkstemp(suffix=ext, prefix="oncemore-names-")
         try:
             with os.fdopen(fd, "wb") as f:
@@ -1688,7 +1714,7 @@ class Handler(BaseHTTPRequestHandler):
         from .. import chapterfile
         n = int(self.headers.get("Content-Length") or 0)
         if n > self.NAMES_MAX:
-            raise ValueError("the file is larger than 10 MB")
+            raise Refused(self.TOO_LARGE, "file_large")
         text = chapterfile.decode(self.rfile.read(n))
         found, fmt = chapterfile.parse(text)
         fps = self._chapter_fps(None, q.get("title", ""))
@@ -1955,8 +1981,7 @@ class Handler(BaseHTTPRequestHandler):
     def api_post_slideshow(self, q):
         """Render (or reuse) a slideshow title so the page can play it."""
         body = self.body_json()
-        project = build_project(body.get("project") or self.app.load(), self.app.path,
-                                check_files=True)
+        project = self._title_alone(body)
         t = project.title(body["title"])
         if t is None or not t.slideshow:
             raise ValueError("not a slideshow title")
@@ -1971,7 +1996,7 @@ class Handler(BaseHTTPRequestHandler):
         """A title made of clips: their lengths and where each starts, and the
         joined preview (rendered once, then cached) the page shows and plays."""
         body = self.body_json()
-        project = self._project_from(body, check_files=True)
+        project = self._title_alone(body)
         t = project.title(body["title"])
         if t is None or not t.clips:
             raise ValueError("not a title made of clips")
@@ -2030,6 +2055,20 @@ class Handler(BaseHTTPRequestHandler):
         return build_project(body.get("project") or self.app.load(), self.app.path,
                              check_files=check_files)
 
+    def _title_alone(self, body):
+        """The project with one title of it, `title`, for that title's
+        picture (its clips joined, its slideshow): a fault elsewhere, in
+        another title or in what this one leads to, does not take the
+        picture away (§512)."""
+        data = body.get("project") or self.app.load()
+        less = lambda d: {k: v for k, v in d.items() if k not in NOT_ITS_PICTURE}   # noqa: E731
+        if isinstance(data, dict) and isinstance(data.get("disc"), dict) \
+                and isinstance(data.get("titles"), list) and isinstance(body.get("title"), str):
+            mine = [less(t) for t in data["titles"] if isinstance(t, dict) and t.get("id") == body["title"]]
+            if mine:
+                data = dict(less(data), disc=less(data["disc"]), titles=mine[:1])
+        return build_project(data, self.app.path, check_files=True)
+
     def api_post_graph(self, q):
         project = self._project_from(self.body_json())
         try:
@@ -2047,7 +2086,10 @@ class Handler(BaseHTTPRequestHandler):
         """Layout (and with `images`, the picture without highlights plus one
         highlight overlay per button) of a menu, cached by its definition."""
         from ..menu import MenuBuilder
-        key = json.dumps([dataclasses.asdict(menu), project.disc.standard, project.disc.aspect,
+        # (a title's pop-up menu on a Blu-ray: drawn over nothing too, for the title's picture; §513)
+        popup = (project.disc.format != "dvd" and
+                 any(t.remote_menu == menu.id for t in project.titles))
+        key = json.dumps([dataclasses.asdict(menu), project.disc.standard, project.disc.aspect, popup,
                           {t.id: [t.source, t.chapters, t.aspect,
                                  [[c.source, c.start, c.end] for c in t.clips]]
                           for t in project.titles}],
@@ -2078,6 +2120,17 @@ class Handler(BaseHTTPRequestHandler):
                                "-frames:v", "1", png], what="ffmpeg (preview)")
                 with open(png, "rb") as f:
                     out["image"] = "data:image/png;base64," + base64.b64encode(f.read()).decode()
+                if popup and geoms:
+                    inputs, drawn = mb.compose(menu, transparent=True)
+                    over = os.path.join(work, "popup.png")
+                    tools.run([mb.ffmpeg, "-hide_banner", "-nostdin", "-y"] + inputs +
+                              ["-filter_complex", f"{drawn};[out]unpremultiply=inplace=1,"
+                               f"scale={mb.dw}:{project.disc.height},setsar=1,format=rgba[over]",
+                               "-map", "[over]", "-frames:v", "1", over],
+                              cwd=mb.work, what="ffmpeg (preview)", timeout=600)
+                    with open(over, "rb") as f:
+                        out["popup"] = ("data:image/png;base64," +
+                                        base64.b64encode(f.read()).decode())
                 # one picture per selected button: that button highlighted, the
                 # others in the menu's normal colour (if it has one)
                 palette = mb.state_palette(menu, menu.highlight_color)
@@ -2102,13 +2155,19 @@ class Handler(BaseHTTPRequestHandler):
         project = self._project_from(body)
         layouts = {m.id: self._sim_menu(project, m)["buttons"] for m in project.menus}
         clips.apply_all(project, encode.probe)
+        for t in project.titles:        # (one fitted to its music: its chapters and its render; §513)
+            if t.slideshow:
+                try:
+                    slideshow.apply(t, project.disc_for(t), encode.probe)
+                except OncemoreError:   # (music that is gone: said when that title plays)
+                    pass
         sim = simulate.Simulator(project, layouts)
         state = body.get("state")
         if state and (not isinstance(state, dict) or
                       (state.get("domain") == "title" and not project.title(state.get("title"))) or
                       (state.get("domain") == "menu" and not project.menu(state.get("menu")))):
-            raise ValueError("the player is on a title or menu that is no longer in the "
-                             "project; start the preview again")
+            raise Refused("The title or menu shown is no longer in the project. "
+                          "Start the preview again.", "player_gone")
         if not state:
             state = sim.start()
             if body.get("from_menu"):            # preview from the menu being edited
@@ -2127,7 +2186,9 @@ class Handler(BaseHTTPRequestHandler):
             start = t.chapters[k - 1] if 0 < k <= len(t.chapters) else 0.0
             # (where seek: put it; else half a second into the chapter)
             now = state.get("time", start)
-            path, at = source_at(t, now + 0.5 if abs(now - start) < 1e-6 else now)
+            when = now + 0.5 if abs(now - start) < 1e-6 else now
+            slide = slide_at(t, when)
+            path, at = (slide.image, 0.0) if slide else source_at(t, when)
             # (the angle playing: its own video, at the same time; §403)
             angle = sim.angle(state, t)
             if angle > 1:
@@ -2524,8 +2585,10 @@ class Handler(BaseHTTPRequestHandler):
         rel = self.body_json().get("path")
         out = os.path.realpath(self.app.output_dir())
         full = os.path.realpath(rel) if isinstance(rel, str) and os.path.isabs(rel) else None
-        # (a build in disc.output_folder outside the project: that folder only; §200)
-        if not (full and (full == out or full.startswith(out + os.sep))):
+        # (a build in disc.output_folder outside the project: that folder only; §200.
+        # And what the queue built of any project; §514)
+        if not (full and (full == out or full.startswith(out + os.sep)
+                          or rel in [e.get("output") for e in self.app.queue_state()])):
             full = self.app.resolve(rel)
         if not os.path.exists(full):
             raise FileNotFoundError(full)
@@ -2547,6 +2610,9 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(rel, str):
             raise ValueError("path must be a string")
         full = self.app.resolve(rel)
+        link = os.path.normpath(os.path.join(self.app.dir, rel))
+        if os.path.islink(link):        # (a recording linked: the link goes, the file stays; §510)
+            full = link
         rel = self.app.rel(full)
         if not full.startswith(self.app.dir + os.sep) or \
                 rel not in {m["path"] for m in self.app.media()}:
@@ -2570,7 +2636,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError(f"{rel} is used {uses} time(s) in the project; "
                              "replace it first (File > Replace asset)")
         if self.app.busy():
-            raise ValueError("a build or encode is running; remove it when it is done")
+            raise Refused("wait for the build or transcode to finish first", "wait_job")
         target_dir = os.path.join(self.app.dir, REMOVED_DIR)
         os.makedirs(target_dir, exist_ok=True)
         name = os.path.basename(full)
@@ -2580,6 +2646,28 @@ class Handler(BaseHTTPRequestHandler):
             dest, n = os.path.join(target_dir, f"{stem} {n}{ext}"), n + 1
         shutil.move(full, dest)
         self.json({"removed": rel, "to": self.app.rel(dest), "media": self.app.media()})
+
+    def api_post_media_restore(self, q):
+        """Undo of that (§510): `path`, the file in removed/, moved back to `to`, where it was
+        (its name kept, "-2", "-3" ... when another file has taken it meanwhile)."""
+        body = self.body_json()
+        rel, to = body.get("path"), body.get("to")
+        if not isinstance(rel, str) or not isinstance(to, str):
+            raise ValueError("path and to must be strings")
+        name, back = os.path.basename(rel), os.path.basename(to)
+        full = os.path.join(self.app.dir, REMOVED_DIR, name)
+        if rel != f"{REMOVED_DIR}/{name}" or not media_kind(name) or not media_kind(back):
+            raise PermissionError("not a file taken out of the project")
+        if not os.path.lexists(full):
+            raise FileNotFoundError(full)
+        target_dir = self.app.resolve(os.path.dirname(to) or ".")
+        os.makedirs(target_dir, exist_ok=True)
+        stem, ext = os.path.splitext(back)
+        dest, n = os.path.join(target_dir, back), 2
+        while os.path.lexists(dest):
+            dest, n = os.path.join(target_dir, f"{stem}-{n}{ext}"), n + 1
+        shutil.move(full, dest)
+        self.json({"restored": rel, "to": self.app.rel(dest), "media": self.app.media()})
 
     # -- Help > Check for Updates: the network only when asked (DECISIONS §145)
     def api_post_update_check(self, q):
@@ -2724,21 +2812,25 @@ class Handler(BaseHTTPRequestHandler):
         self.json({"recent": recent_projects(), "current": self.app.dir})
 
     def _folder_arg(self, value):
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError("missing folder")
-        path = os.path.expanduser(value.strip())
+        path = os.path.expanduser(value.strip()) if isinstance(value, str) else ""
         if not os.path.isabs(path):
-            raise ValueError("give the folder's full path")
+            raise Refused("Choose a folder in the list, or type its whole path (it begins with /).",
+                          "folder_path")
         return os.path.realpath(path)
 
     def api_get_dirs(self, q):
         """The folders in a folder (the page's folder chooser); with
-        files=iso, also the disc images in it (File > Burn disc image)."""
+        files=iso, also the disc images in it (File > Burn disc image),
+        files=any every file in it (File > DVD-ROM content; §515)."""
         path = self._folder_arg(q.get("path") or os.path.dirname(self.app.dir))
+        # (a file's own path, typed or pasted: its folder, and which file it is; §514)
+        named = None
+        if os.path.isfile(path):
+            path, named = os.path.split(path)
         if not os.path.isdir(path):
             raise FileNotFoundError(path)
-        if q.get("files") not in (None, "", "iso", "media"):
-            raise ValueError("files is iso or media")
+        if q.get("files") not in (None, "", "iso", "media", "any"):
+            raise ValueError("files is iso, media or any")
         dirs, files = [], []
         try:
             names = sorted(os.listdir(path), key=str.lower)
@@ -2746,8 +2838,7 @@ class Handler(BaseHTTPRequestHandler):
             names = []
         for n in names:
             full = os.path.join(path, n)
-            want = (lambda x: x.lower().endswith(".iso")) if q.get("files") == "iso" \
-                else media_kind
+            want = {"iso": lambda x: x.lower().endswith(".iso"), "any": bool}.get(q.get("files"), media_kind)
             if q.get("files") and not n.startswith(".") and want(n) \
                     and os.path.isfile(full) and len(files) < 500:
                 files.append({"name": n, "bytes": os.path.getsize(full)})
@@ -2762,20 +2853,24 @@ class Handler(BaseHTTPRequestHandler):
                "home": os.path.expanduser("~")}
         if q.get("files"):
             out["files"] = files
+        if named:
+            out["named"] = named
         self.json(out)
 
     # -- File > Burn disc image ---------------------------------------------------
+    WHICH_IMAGE = "Choose a disc image (a file that ends in .iso)."
+
     def _image_arg(self, value):
         """A disc image to burn: a path in the project (output/NAME.iso), or a
         full path chosen in the page's chooser, as File > Open project takes
         a folder (_folder_arg). Only an .iso file that is there."""
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError("missing disc image")
-        value = value.strip()
+        value = value.strip() if isinstance(value, str) else ""
+        if not value:
+            raise Refused(self.WHICH_IMAGE, "image_path")
         full = self._folder_arg(value) if os.path.isabs(os.path.expanduser(value)) \
             else self.app.resolve(value)
         if os.path.splitext(full)[1].lower() != ".iso":
-            raise ValueError("choose a disc image (.iso)")
+            raise Refused(self.WHICH_IMAGE, "image_path")
         if not os.path.isfile(full):
             raise FileNotFoundError(full)
         return full
@@ -2791,7 +2886,7 @@ class Handler(BaseHTTPRequestHandler):
         it) or a .iso, as the page's chooser gives it."""
         full = self._folder_arg(value)
         if os.path.isfile(full) and os.path.splitext(full)[1].lower() != ".iso":
-            raise ValueError("choose a VIDEO_TS folder or a disc image (.iso)")
+            raise Refused("Choose a VIDEO_TS folder or a disc image (.iso).", "import_path")
         if not os.path.exists(full):
             raise FileNotFoundError(full)
         return full
@@ -2882,9 +2977,11 @@ class Handler(BaseHTTPRequestHandler):
             raise OncemoreError("wait for the build or transcode to finish first",
                                 code="wait_job")
         if dest == self.app.dir or dest.startswith(self.app.dir + os.sep):
-            raise ValueError("choose a folder outside this project")
+            raise Refused("This is the project's own folder, or one in it. Type another name, or "
+                          "choose a folder outside the project.", "save_as_inside")
         if os.path.exists(dest) and (not os.path.isdir(dest) or os.listdir(dest)):
-            raise OncemoreError(f"{dest} already exists and is not empty")
+            raise OncemoreError(f"There is something in {dest} already. Type another name, or "
+                                "choose an empty folder.", code="save_as_exists", params={"path": dest})
         src = self.app.dir
         built = os.path.realpath(self.app.output_dir())     # (disc.output_folder; §206)
         skip = lambda d, names: [n for n in names if d == src and n in SAVE_AS_SKIP  # noqa: E731

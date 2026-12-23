@@ -30,6 +30,30 @@ fn strs(v: &[&str]) -> Vec<String> {
     v.iter().map(|x| x.to_string()).collect()
 }
 
+/// A piece of a title's sound: what makes it, how long it is, and whether it is at its loudness (off, done, measuring)
+pub struct SoundPart {
+    pub command: Vec<String>,
+    pub length: f64,
+    pub loudness: &'static str,
+}
+
+/// What an ffmpeg that measures says
+fn heard(t: &mut tools::Tools, cmd: Vec<String>) -> Result<String> {
+    let mut sp = tools::Spawn::new(cmd);
+    sp.stdin = tools::Io::DevNull;
+    sp.stdout = tools::Io::DevNull;
+    sp.stderr = tools::Io::Pipe;
+    sp.timeout = Some(Json::Int(7200));
+    let r = tools::popen(t.host, &sp, None)?;
+    tools::finished()?;
+    let err = String::from_utf8_lossy(&r.err).into_owned();
+    if r.rc != Some(0) {
+        let details = obj(vec![("output", Json::Str(crate::scenes::tail(&err, 25)))]);
+        return crate::errors::oncemore("OncemoreError", "no sound to measure", vec![("details", details), ("code", s("no_sound"))]);
+    }
+    Ok(err)
+}
+
 /// What the work needs to know of its surroundings.
 #[derive(Clone, Debug)]
 pub struct Cx {
@@ -53,7 +77,7 @@ pub struct Checked {
 
 impl Cx {
     /// menu._font_candidates()
-    pub fn candidates(&self) -> Vec<String> {
+    pub fn candidates(&self) -> menu::Candidates {
         crate::clirun::font_candidates(&self.home)
     }
 
@@ -224,6 +248,9 @@ impl Cx {
             title.audio_delay = Json::Int(0);
             title.audio_gain = 0.0;
             title.loudness = None;
+            // (the music, the voices and the fades too: the page plays the title's sound beside it; §493)
+            title.mix = Json::Null;
+            title.fade = Json::Null;
             let mut probes = vec![];
             for c in &title.clips {
                 let source = c.source.clone().unwrap_or_default();
@@ -298,6 +325,93 @@ impl Cx {
                 Some(e) => Err(e),
                 None => got,
             }
+        })
+    }
+
+    /// soundlevels.measure(path, stream)
+    // -- 2.0 sound (soundmix.rs, DECISIONS §493) ------------------------------------------------
+
+    /// An encoder that keeps what it finds of sounds where a build of the project in `dir` looks
+    fn sounds<R>(&self, dir: &str, f: impl FnOnce(&mut Encoder) -> Result<R>) -> Result<R> {
+        self.encoder(|e| {
+            e.t.require(&["ffmpeg", "ffprobe"], false, false, "auto")?;
+            e.caches.sound = crate::soundmix::folder(dir);
+            f(e)
+        })
+    }
+
+    pub fn speech(&self, dir: &str, path: &str, stream: i64) -> Result<crate::soundmix::Speech> {
+        self.sounds(dir, |e| e.speech(path, stream))
+    }
+
+    /// The sound of title 0 from `from` on, `longest` at most, as the disc will have it (48 kHz, two channels);
+    /// `soon`: a loudness that is not known yet is left out and said, not measured first
+    pub fn sound_part(&self, p: &Project, track: usize, from: f64, longest: f64, soon: bool) -> Result<SoundPart> {
+        let d = buildflow::edisc(&buildflow::disc_for(p, &p.titles[0]));
+        self.sounds(&p.base_dir, |e| {
+            e.caches.only_known = soon;
+            let (command, length) = e.part(&buildflow::etitle(&p.titles[0]), &d, track, from, longest)?;
+            let loudness = match (&p.titles[0].loudness, e.caches.missed) {
+                (None, _) => "off",
+                (_, true) => "measuring",
+                _ => "done",
+            };
+            Ok(SoundPart { command, length, loudness })
+        })
+    }
+
+    /// Runs what sound_part made; `each`: the sound as it comes
+    pub fn stream(&self, command: &[String], each: &mut dyn FnMut(&[u8])) -> Result<()> {
+        self.tools(|t| {
+            let mut sp = tools::Spawn::new(command.to_vec());
+            sp.stdin = tools::Io::DevNull;
+            sp.passing = true;
+            tools::popen(t.host, &sp, Some(each)).map(|_| ())
+        })
+    }
+
+    pub fn mix_levels(&self, p: &Project, track: usize) -> Result<Json> {
+        let d = buildflow::edisc(&buildflow::disc_for(p, &p.titles[0]));
+        let err = self.sounds(&p.base_dir, |e| {
+            let cmd = e.whole_mix(&buildflow::etitle(&p.titles[0]), &d, track)?;
+            heard(e.t, cmd)
+        })?;
+        Ok(crate::soundlevels::read(&err))
+    }
+
+    /// A recording made a FLAC of one channel: (it, its peak in dB; None: silence)
+    pub fn voice(&self, raw: &str, out: &str) -> Result<(String, Option<f64>)> {
+        let err = self.tools(|t| {
+            t.require(&["ffmpeg"], false, false, "auto")?;
+            let mut cmd = vec![t.find("ffmpeg").unwrap_or_default()];
+            cmd.extend(strs(&["-hide_banner", "-nostdin", "-y", "-i", raw, "-map", "0:a:0", "-vn"]));
+            // (no length in it, and gaps where the recorder fell behind: silence, so that the rest is in its place)
+            cmd.extend(strs(&["-af", "aresample=48000:async=1:first_pts=0,aformat=channel_layouts=mono,volumedetect"]));
+            cmd.extend(strs(&["-c:a", "flac", out]));
+            heard(t, cmd)
+        })?;
+        let peak = err.lines().rev().find_map(|l| l.split_once("max_volume:")).and_then(|(_, v)| v.trim().split(' ').next()?.parse().ok());
+        Ok((out.to_string(), peak))
+    }
+
+    pub fn sound_levels(&self, path: &str, stream: i64) -> Result<Json> {
+        self.tools(|t| {
+            t.require(&["ffmpeg"], false, false, "auto")?;
+            let mut cmd = vec![t.find("ffmpeg").unwrap_or_default()];
+            cmd.extend(crate::soundlevels::command(path, stream));
+            let mut sp = tools::Spawn::new(cmd);
+            sp.stdin = tools::Io::DevNull;
+            sp.stdout = tools::Io::DevNull;
+            sp.stderr = tools::Io::Pipe;
+            sp.timeout = Some(Json::Int(7200));
+            let r = tools::popen(t.host, &sp, None)?;
+            tools::finished()?;
+            let err = String::from_utf8_lossy(&r.err).into_owned();
+            if r.rc != Some(0) {
+                let details = obj(vec![("output", Json::Str(crate::scenes::tail(&err, 25)))]);
+                return crate::errors::oncemore("OncemoreError", "no sound to measure", vec![("details", details), ("code", s("no_sound"))]);
+            }
+            Ok(crate::soundlevels::read(&err))
         })
     }
 
@@ -382,7 +496,7 @@ impl Cx {
         let mut quiet = Reporter::new(rep.json_mode, rep.verbose, rep.err_tty);
         if rep.sink.is_some() {
             let heard = heard.clone();
-            quiet.sink = Some(Box::new(move |d| heard.lock().unwrap().push(d)));
+            quiet.sink = Some(Box::new(move |d| heard.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(d)));
         }
         let found = self.flow(&mut quiet, p, |b, p| b.inspect(p, true, true, true, false, None));
         let found = found.map(|(infos, plan)| {
@@ -399,7 +513,14 @@ impl Cx {
         let mut ins = Inspected { rep: &rep, quiet: Some(quiet), heard, found: Some(found) };
         self.tools(|mt| {
             let mut menus = WebMenus { p, rep: &rep, t: Some(mt), cx: self, mb: None, out: String::new(), work: String::new(), fast: false };
-            self.encoder(|e| f(e, p, &mut Says(&rep), &mut ins, &mut menus))
+            self.encoder(|e| {
+                e.drawn = crate::settings::cache_dir(&crate::settings::ProcessEnv, &p.base_dir).ok().map(|d| crate::pypath::join(&d, "overlays"));
+                let r = f(e, p, &mut Says(&rep), &mut ins, &mut menus);
+                for m in &e.outside {
+                    rep.borrow_mut().warn(&Json::str(m));
+                }
+                r
+            })
         })
     }
 
@@ -448,8 +569,9 @@ impl Cx {
         numbers: &Json,
         write: bool,
         progress: &mut dyn FnMut(i64, &Json),
+        made: &mut Vec<String>,
     ) -> Result<(Json, Json)> {
-        discread::import_titles(disc, data, folder, numbers, write, progress, &DiscHost { cx: self })
+        discread::import_titles(disc, data, folder, numbers, write, progress, &DiscHost { cx: self }, made)
     }
 
     /// MenuBuilder(project, work, rep).preview(menu, out, ...) in a folder
@@ -569,7 +691,7 @@ impl web::Inspect for Inspected<'_, '_> {
             rep.write_err(&q.err);
         }
         if let Some(sink) = rep.sink.as_mut() {
-            for d in std::mem::take(&mut *self.heard.lock().unwrap()) {
+            for d in std::mem::take(&mut *self.heard.lock().unwrap_or_else(std::sync::PoisonError::into_inner)) {
                 sink(d);
             }
         }
@@ -770,6 +892,9 @@ impl printables::PrintHost for Prints<'_, '_, '_> {
     fn find_font(&mut self, explicit: Option<&str>, text: &str) -> Result<String> {
         self.cx.find_font(explicit, text)
     }
+    fn untagged(&mut self, path: &str) -> &'static str {
+        self.cx.probe(path).map_or("", |i| crate::encode::untagged(&i))
+    }
     fn isfile(&self, path: &str) -> bool {
         pyos::isfile(path)
     }
@@ -831,7 +956,7 @@ impl discread::Host for DiscHost<'_> {
             fps: if ntsc { (30000, 1001) } else { (25, 1) },
             dar: if g("aspect") == "16:9" { 16.0 / 9.0 } else { 4.0 / 3.0 },
             aspect: g("aspect"),
-            matrix: None,
+            matrix: None, range: None,
         };
         Ok(Json::Arr(crate::encode::dvd_compliance(info, &d, 0)?.into_iter().map(Json::Str).collect()))
     }
@@ -852,6 +977,8 @@ impl crate::scaffold::Fonts for WorkFonts<'_> {
 pub struct Make<'x, 'r> {
     pub cx: &'x Cx,
     pub rep: &'r mut Reporter,
+    /// what is made is tried, and a disc with faults is not burned (2.0; the app)
+    pub tries: bool,
 }
 
 impl Make<'_, '_> {
@@ -887,6 +1014,12 @@ impl crate::buildqueue::Builds for Make<'_, '_> {
     fn build_bluray_iso(&mut self, p: &Project, out: &str, fast: bool, cache: bool) -> Result<Json> {
         self.any("bluray_iso", p, out, fast, false, cache, "auto", None)
     }
+    fn build_avchd(&mut self, p: &Project, out: &str, image: bool, fast: bool, cache: bool) -> Result<Json> {
+        self.any(if image { "avchd_iso" } else { "avchd" }, p, out, fast, false, cache, "auto", None)
+    }
+    fn build_uhd(&mut self, p: &Project, out: &str, image: bool, fast: bool, cache: bool) -> Result<Json> {
+        self.any(if image { "uhd_iso" } else { "uhd" }, p, out, fast, false, cache, "auto", None)
+    }
     fn build_iso(&mut self, p: &Project, out: &str, fast: bool, cache: bool) -> Result<Json> {
         self.any("iso", p, out, fast, false, cache, "auto", None)
     }
@@ -902,6 +1035,9 @@ impl crate::buildqueue::Builds for Make<'_, '_> {
             ..Default::default()
         };
         self.cx.burn(self.rep, &iso.to_str(), &o)
+    }
+    fn try_disc(&mut self, p: &Project, res: &mut Json, burn: bool) -> Result<()> {
+        if self.tries { crate::tried::job::in_build(self.cx, self.rep, res, burn, &p.base_dir) } else { Ok(()) }
     }
     fn step(&mut self, step: &str, message: &str, item: &str) {
         self.rep.step(&s(step), &s(message), &s(item));

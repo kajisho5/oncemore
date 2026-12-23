@@ -112,10 +112,14 @@ fn items_of(v: Json) -> Result<Vec<Json>> {
 
 /// _recordings(titles): the recordings a title is made of (linked)
 fn recordings(titles: &[Json]) -> Result<Vec<String>> {
-    let rec = pt::recordings(&Json::Obj(vec![("titles".into(), Json::Arr(titles.to_vec()))]))?;
+    let mut rec = pt::recordings(&Json::Obj(vec![("titles".into(), Json::Arr(titles.to_vec()))]))?;
     let mut subs: Vec<String> = vec![];
     for t in titles {
         for s in items_of(get_or(t, "subtitles", Json::Null)?)? {
+            // (2.0: a picture subtitle inside a recording is linked with it)
+            if s.get("stream").is_some() {
+                continue;
+            }
             if let Json::Str(f) = get_or(&s, "file", Json::Null)? {
                 subs.push(build::normpath(&f));
             }
@@ -126,6 +130,7 @@ fn recordings(titles: &[Json]) -> Result<Vec<String>> {
             subs.push(build::normpath(&c));
         }
     }
+    rec.extend(titles.iter().flat_map(crate::soundmix::files).map(|f| build::normpath(&f)));
     Ok(rec.into_iter().filter(|r| !build::is_image(r) && !subs.contains(r)).collect())
 }
 

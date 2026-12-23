@@ -462,7 +462,8 @@ def run_cases(rng, folder):
 
 # -- the Python side of the driver -------------------------------------------------------
 
-def _listing(root):
+def _listing(root, names=False):
+    """`names`: the kept projects by their own names, for who puts them in order"""
     out = {}
     for d, dirs, files in os.walk(root):
         dirs.sort()
@@ -475,6 +476,9 @@ def _listing(root):
             if n == "manifest.json":
                 # (a project template's: the time it was saved, the clock's)
                 data = re.sub(rb'"created": "[^"]*"', b'"created": "TIME"', data)
+            if not names and os.path.basename(d) == ".oncemore-backup":
+                # (a project kept before it is written: the time in its name is the clock's)
+                n = re.sub(r"^project-\d{8}-\d{6}", "project-TIME", n)
             out[os.path.normpath(os.path.join(rel, n))] = hashlib.sha256(data).hexdigest()
     return dict(sorted(out.items()))
 

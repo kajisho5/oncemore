@@ -80,6 +80,15 @@ class TestMacWrapper(unittest.TestCase):
         self.assertIn("confirmLeave(quit: false)",
                       swift_func(s, "func application(_ application: NSApplication, open urls: [URL])"))
 
+    def test_a_new_project_of_a_name_that_is_there(self):
+        """The project of that name is not opened as if it were the new one (§510)."""
+        new = swift_func(self.swift, "func nameNewProject()")
+        self.assertLess(new.index('appendingPathComponent("project.oncemore.json")'), new.index("sayNameTaken(url)"))
+        self.assertLess(new.index("sayNameTaken(url)"), new.index("open(project: url)"))
+        said = swift_func(self.swift, "func sayNameTaken(_ url: URL)")
+        self.assertLess(said.index('"Another Name…"'), said.index('"Open That Project"'))      # (the first: Return)
+        self.assertIn("nameNewProject()", said)
+
     def test_the_mac_stays_awake_while_a_job_runs(self):
         busy = swift_func(self.swift, "func setBusy(_ text: String?)")
         self.assertIn("beginActivity(options: [.userInitiated, .idleSystemSleepDisabled]", busy)
@@ -344,6 +353,11 @@ class TestMacBasicsPage(unittest.TestCase):
             browser = self.launch(p)
             dark = self.page(browser, color_scheme="dark")
             self.go(dark)
+            # (Auto is chosen since 2.0; without a choice the page is dark, §495: tests/test_2_look.py)
+            dark.keyboard.press(f"{pagekeys.mod(dark)}+Comma")
+            dark.select_option("#pref-theme", "auto")
+            dark.keyboard.press("Escape")
+            self.wait(dark, lambda: self.s.call("/api/prefs")[1].get("theme") == "auto", "saved")
             self.assertIsNone(dark.evaluate("document.documentElement.dataset.theme"))
             dark.emulate_media(color_scheme="light")
             self.wait(dark, lambda: dark.evaluate("document.documentElement.dataset.theme") == "light", "follows")

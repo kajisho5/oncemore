@@ -8,7 +8,7 @@ import shutil
 import sys
 import tempfile
 
-from . import __version__, build, burn, graph, later, presets, scaffold, scenes, settings, testdisc, tools, web
+from . import __version__, build, burn, graph, later, presets, scaffold, scenes, settings, testdisc, tools, web, writes
 from .errors import OncemoreError, ProjectError
 from .project import PROJECT_FILENAME, load_project
 from .report import Reporter
@@ -62,8 +62,8 @@ def cmd_init(args, rep):
     rel = os.path.relpath(res["project"])
     if rel.startswith(".."):
         rel = res["project"]
-    rep.result(res, f"Created {rel}\n\nNext:\n  oncemore iso {rel} -o "
-                    f"{os.path.basename(os.path.abspath(args.dir)) or 'disc'}.iso")
+    name = os.path.basename(os.path.abspath(args.dir)) or "disc"
+    rep.result(res, f"Created {rel}\n\nNext:\n  oncemore iso {shlex.quote(rel)} -o {shlex.quote(name + '.iso')}")
     return 0
 
 
@@ -88,14 +88,12 @@ def cmd_new(args, rep):
         if os.path.exists(path) and not args.force:
             raise OncemoreError(f"{args.folder} already has a project",
                                 hint="Choose an empty folder for the new project, or --force.")
+        writes.folder(os.path.join(args.folder, "media"))
         os.makedirs(os.path.join(args.folder, "media"), exist_ok=True)
         disc = {"label": (args.label or "").strip() or "MY_DISC",
                 "standard": args.standard or "NTSC", "aspect": args.aspect or "16:9",
                 "target": "DVD5"}
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump({"version": 1, "disc": disc, "titles": [], "menus": []}, f, indent=2,
-                      ensure_ascii=False)
-            f.write("\n")
+        writes.replace(path, {"version": 1, "disc": disc, "titles": [], "menus": []})
         res = {"project": path, "slots": [], "files": []}
     empty = ", ".join(repr(x) for x in res["slots"])
     rep.result(res, f"Created {res['project']}"
@@ -105,6 +103,7 @@ def cmd_new(args, rep):
 
 
 def cmd_testdisc(args, rep):
+    later_format(args, "uhd")
     res = testdisc.init(args.dir, fmt=args.format, standard=args.standard, aspect=args.aspect,
                         force=args.force, reporter=rep)
     rel = os.path.relpath(res["project"])
@@ -112,7 +111,7 @@ def cmd_testdisc(args, rep):
         rel = res["project"]
     name = os.path.basename(os.path.abspath(args.dir)) or "player-test"
     rep.result(res, f"Created {rel} and {os.path.relpath(res['checklist'])}\n\nNext:\n"
-                    f"  oncemore iso {rel} -o {name}.iso\n"
+                    f"  oncemore iso {shlex.quote(rel)} -o {shlex.quote(name + '.iso')}\n"
                     "then burn it, play it on a set-top player and follow the checklist.")
     return 0
 
@@ -127,6 +126,7 @@ def _navigation(project, rep):
 
 
 def cmd_validate(args, rep):
+    later_format(args, "uhd")
     # (checked against the limits of the format asked for: §358)
     project = load_project(args.project, check_files=not args.no_media,
                            fmt=getattr(args, "format", None))
@@ -245,7 +245,9 @@ def cmd_simulate(args, rep):
             angle = f", angle {s['angle'][0]} of {s['angle'][1]}" if "angle" in s else ""
             return f"title {v[1]}, chapter {v[2]}{angle}"
         return "stopped"
-    lines = [f"{'start' if s['key'] is None else s['key']:>8}  {show(s)}" for s in steps]
+    # (with what the player says of the key, "no button 99 here", as --json has it; §517)
+    lines = [f"{'start' if s['key'] is None else s['key']:>8}  {show(s)}"
+             + (f"  ({'; '.join(s['log'])})" if s["log"] else "") for s in steps]
     rep.result({"steps": steps, "state": state}, "\n".join(lines))
     return 0
 
@@ -253,7 +255,7 @@ def cmd_simulate(args, rep):
 def cmd_import_psd(args, rep):
     """Add (or update) a menu from a layered Photoshop file."""
     from . import psdmenu
-    from .project import build_project, read_json
+    from .project import build_project
     path = args.project
     if os.path.isdir(path):
         path = os.path.join(path, PROJECT_FILENAME)
@@ -263,23 +265,21 @@ def cmd_import_psd(args, rep):
     psd_path = args.psd if os.path.isfile(args.psd) else os.path.join(base, args.psd)
     if not os.path.isfile(psd_path):
         raise OncemoreError(f"{args.psd}: file not found")
-    data = read_json(path)
-    menu, notes = psdmenu.import_psd(psd_path, data, args.menu,
-                                     os.path.join(base, "media", "psd"), base)
-    menus = data.setdefault("menus", [])
-    i = next((k for k, m in enumerate(menus) if m.get("id") == args.menu), None)
-    if i is None:
-        menus.append(menu)
-    else:
-        menus[i] = menu
-    if args.first_play:
-        data["disc"]["first_play"] = f"menu:{args.menu}"
-    build_project(data, path)                  # refuse to save a broken project
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    os.replace(tmp, path)
+
+    def do(data):
+        menu, notes = psdmenu.import_psd(psd_path, data, args.menu,
+                                         os.path.join(base, "media", "psd"), base)
+        menus = data.setdefault("menus", [])
+        i = next((k for k, m in enumerate(menus) if m.get("id") == args.menu), None)
+        if i is None:
+            menus.append(menu)
+        else:
+            menus[i] = menu
+        if args.first_play:
+            data["disc"]["first_play"] = f"menu:{args.menu}"
+        build_project(data, path)                  # refuse to save a broken project
+        return data, (menu, notes, i)
+    menu, notes, i = writes.change(path, do)[0]
     for n in notes:
         (rep.warn if n["level"] == "warning" else rep.info)(n["message"])
     rep.result({"menu": args.menu, "buttons": [b["id"] for b in menu["buttons"]],
@@ -309,6 +309,9 @@ def cmd_clean(args, rep):
     if not os.path.exists(path) or not os.path.isfile(os.path.join(base, PROJECT_FILENAME)):
         raise OncemoreError(f"{args.project}: project file not found")
     cache = settings.cache_dir(base)
+    if not os.path.isdir(cache):
+        rep.result({"removed": None, "bytes": 0}, f"There is no cache at {cache}: nothing to remove")
+        return 0
     size = 0
     for root, _, files in os.walk(cache):
         for f in files:
@@ -384,6 +387,7 @@ def cmd_chapters(args, rep):
     from . import namelist, silencechapters
     from .project import read_json, resolve_project_path
     if args.template:
+        writes.output(args.template, "file", name="names.xlsx")
         path = namelist.write_template(args.template)
         rep.result({"template": path}, f"Wrote {path}: write the team names in column B, "
                    "one a row, then run oncemore chapters <project> --names " + shlex.quote(path))
@@ -452,31 +456,41 @@ def cmd_chapters(args, rep):
         lines.insert(0, f"  --  {silencechapters._clock(0)}  (before the first play: no name, "
                         "no button)")
     import copy
-    # (what the write changes besides the menu of names, said before it is
-    # written as well as after: DECISIONS §176)
-    trial = dict(result)
     names_menu = not getattr(args, "no_menu", False)
-    after = silencechapters.apply(copy.deepcopy(data), title["id"], trial, args.menu_id,
-                                  options=options, names_menu=names_menu)
-    result["effects"] = silencechapters.effects(data, after, title["id"], trial["menu_id"])
-    said = "".join(f"\nnote: {e['message']}" for e in result["effects"])
+
+    def effects(data):
+        # (what the write changes besides the menu of names, said before it is
+        # written as well as after: DECISIONS §176)
+        trial = dict(result)
+        after = silencechapters.apply(copy.deepcopy(data), title["id"], trial, args.menu_id,
+                                      options=options, names_menu=names_menu)
+        return silencechapters.effects(data, after, title["id"], trial["menu_id"])
+    result["effects"] = effects(data)
     if args.write:
         from .gui.server import App
         app = App(os.path.dirname(path))
         app.path = path                 # (the project file named, whatever its name)
-        was = {w if isinstance(w, str) else json.dumps(w, sort_keys=True)
-               for w in app.check(copy.deepcopy(data)).get("warnings", [])}
-        silencechapters.apply(data, title["id"], result, args.menu_id, options=options,
-                              names_menu=names_menu)
-        check = app.check(data)
-        if not check["valid"]:
-            raise ProjectError("not written: the project would not be valid", check["issues"])
-        # (what the write left unreachable: a second list's menu when the
-        # disc already starts elsewhere; said, not left to validate)
-        new = [w for w in check.get("warnings", [])
-               if (w if isinstance(w, str) else json.dumps(w, sort_keys=True)) not in was]
-        kept = app.backup(force=True)   # (every write keeps the version before it)
-        app.save(data)
+
+        def do(data):
+            # (reading the recording takes minutes: into the project as it is now; §517)
+            now = next((t for t in data.get("titles") or [] if t.get("id") == title["id"]), None)
+            if now is None or any(now.get(k) != title.get(k)
+                                  for k in ("source", "clips", "slideshow", "audio_tracks")):
+                raise OncemoreError(f"title {title['id']!r} was changed while its recording was read, so "
+                                    "nothing was written", hint="Run the command again.", code="save_conflict")
+            result["effects"] = effects(data)
+            was = {w if isinstance(w, str) else json.dumps(w, sort_keys=True)
+                   for w in app.check(copy.deepcopy(data)).get("warnings", [])}
+            silencechapters.apply(data, title["id"], result, args.menu_id, options=options,
+                                  names_menu=names_menu)
+            check = app.check(data)
+            if not check["valid"]:
+                raise ProjectError("not written: the project would not be valid", check["issues"])
+            # (what the write left unreachable: a second list's menu when the
+            # disc already starts elsewhere; said, not left to validate)
+            return data, [w for w in check.get("warnings", [])
+                          if (w if isinstance(w, str) else json.dumps(w, sort_keys=True)) not in was]
+        new, kept = writes.change(path, do)         # (every write keeps the version before it)
         how = (f"Written to {path}" + (f" (the version before is {app.BACKUP_DIR}/{kept})" if kept else "")
                + (f"; menu {result['menu_id']!r}." if result["menu_id"]
                   else "; chapters only, no menu of names."))
@@ -486,6 +500,7 @@ def cmd_chapters(args, rep):
             how += "".join(f"\nwarning: {w}" for w in result["warnings"])
     else:
         how = "Not written: run again with --write to put these chapters and the menu in the project."
+    said = "".join(f"\nnote: {e['message']}" for e in result["effects"])
     how = said.lstrip("\n") + "\n" + how if said else how
     rep.result(dict(result, title=title["id"], written=bool(args.write)),
                f"{len(names)} chapter(s) in {title['id']!r}"
@@ -528,7 +543,7 @@ def cmd_request(args, rep):
     for t, n in zip(request["titles"], s["chapters"]):
         lines.append(f"  {t['name']}: {n} chapter(s), {len(t.get('subtitles') or [])} subtitle track(s)")
     lines += [f"  estimated size: {_gib(s['estimated_bytes'])} of {_gib(s['capacity_bytes'])}", "",
-              f"To build it: oncemore iso --request {args.request} --confirm {tok} -o disc.iso"]
+              f"To build it: oncemore iso --request {shlex.quote(args.request)} --confirm {tok} -o disc.iso"]
     rep.result(s, "\n".join(lines))
     return 0
 
@@ -545,6 +560,7 @@ def _check_chapters(res, request, image, rep):
 
 
 def cmd_build(args, rep):
+    no_try(args)
     when = later.parse_at(args.at)
     project, _ = _project_of(args)
     later.wait_until(when, rep)          # (checked first, built at that time: §233)
@@ -554,6 +570,7 @@ def cmd_build(args, rep):
         rep.result(res, f"Web version written to {res['web']} (open {res['index']}, "
                         f"{_gib(res['bytes'])})")
         return 0
+    later_format(args, "uhd")
     if args.format == "avchd":
         res = build.build_avchd(project, args.output, rep, fast=args.fast,
                                 keep_work=args.keep_work, cache=not args.no_cache)
@@ -580,7 +597,19 @@ def cmd_export_mp4(args, rep):
     return 0
 
 
+def _build_dir(args):
+    """A folder of its own in the one --build-dir names: a build clears and
+    removes its folder, never the one a person keeps things in (§517)."""
+    if not args.build_dir:
+        return None
+    writes.output(args.build_dir, "folder")
+    stem = os.path.splitext(os.path.basename(args.output))[0]
+    return os.path.join(args.build_dir, f".{stem}.oncemore-build")
+
+
 def cmd_iso(args, rep):
+    later_format(args, "avchd", "uhd")
+    no_try(args)
     when = later.parse_at(args.at)
     project, request = _project_of(args)
     later.wait_until(when, rep)
@@ -590,13 +619,13 @@ def cmd_iso(args, rep):
             raise OncemoreError("Blu-ray images are written by the built-in UDF 2.50 writer",
                                 hint="Leave out --iso-tool.")
         res = build.build_bluray_iso(project, args.output, rep, fast=args.fast,
-                                     keep_work=args.keep_work, build_dir=args.build_dir,
+                                     keep_work=args.keep_work, build_dir=_build_dir(args),
                                      cache=not args.no_cache)
         rep.result(res, f"Blu-ray image written to {res['iso']} ({_gib(res['iso_bytes'])}, "
                         "UDF 2.50)")
         return 0
     res = build.build_iso(project, args.output, rep, fast=args.fast, keep_work=args.keep_work,
-                          iso_tool=args.iso_tool, build_dir=args.build_dir,
+                          iso_tool=args.iso_tool, build_dir=_build_dir(args),
                           cache=not args.no_cache)
     if request is not None:
         _check_chapters(res, request, res["iso"], rep)
@@ -622,6 +651,7 @@ def cmd_batch(args, rep):
 
 def cmd_queue(args, rep):
     from . import buildqueue
+    later_format(args, "avchd", "uhd")
     res = buildqueue.run(args.projects, rep, kind=args.kind, fmt=args.format, fast=args.fast,
                          cache=not args.no_cache)
     lines = [f"  {'ok    ' if b['ok'] else 'FAILED'}  {b['project']}  "
@@ -645,6 +675,9 @@ def _copies_arg(v):
 
 
 def cmd_burn(args, rep):
+    no_try(args)
+    if os.path.isdir(args.iso):
+        needs_2_0("burning a folder")
     lb = args.layer_break
     lb = None if lb == "none" else lb if lb == "auto" else int(lb)
     copies = args.copies
@@ -712,6 +745,7 @@ def cmd_preview(args, rep):
     from .menu import MenuBuilder
 
     project = load_project(args.project, slots=True)   # (a menu needs no title's recording: §191)
+    writes.output(args.output, "file", project, name=f"{args.menu or 'menu'}.png")
     tools.require(["ffmpeg", "ffprobe"], need_drawtext=True)
     menu_id = args.menu or (project.root_menu.id if project.root_menu else None)
     menu = project.menu(menu_id) if menu_id else None
@@ -751,6 +785,10 @@ def cmd_import_disc(args, rep):
     a project, with their chapters (DECISIONS §240)."""
     from . import discread
     from .project import build_project, read_json
+    if os.path.isdir(os.path.join(args.disc, "BDMV")):
+        needs_2_0("reading a Blu-ray's titles")
+    if getattr(args, "menus", False):
+        needs_2_0("--menus")
     if args.list:
         found = discread.read_disc(args.disc)
         lines = [f"{t['number']:>3}  {t['duration'] / 60:6.1f} min  {len(t['chapters']):>3} "
@@ -762,14 +800,20 @@ def cmd_import_disc(args, rep):
     if folder.endswith(".json"):
         folder = os.path.dirname(folder)
     path = os.path.join(folder, PROJECT_FILENAME)
-    data = read_json(path) if os.path.exists(path) else {}
-    os.makedirs(folder, exist_ok=True)
-    data, report = discread.import_titles(args.disc, data, folder, args.title or None)
-    build_project(data, path, check_files=False)          # (never written invalid)
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    os.replace(path + ".tmp", path)
+    old = read_json(path) if os.path.exists(path) else {}
+    writes.folder(folder)
+    made = []
+    data, report = discread.import_titles(args.disc, old, folder, args.title or None, made=made)
+
+    def do(now):        # (copying takes minutes: what the project got meanwhile stays)
+        new = data if now == old else discread.added_to(now, data, report)
+        build_project(new, path, check_files=False)       # (never written invalid)
+        return new, None
+    try:
+        writes.change(path, do, new=dict)
+    except BaseException:
+        discread.take_back(made)
+        raise
     lines = []
     for t in report["titles"]:
         how = ("encoded: " + "; ".join(t["encoded"])) if t.get("encoded") else "used as it is"
@@ -798,21 +842,20 @@ def cmd_import_chapters(args, rep):
     OGM-style or Matroska XML (DECISIONS §249)."""
     import copy
     from . import chapterfile
-    from .project import build_project, read_json, resolve_project_path
+    from .project import build_project, resolve_project_path
     path = resolve_project_path(args.project)
-    data = read_json(path)
-    project = build_project(copy.deepcopy(data), path, check_files=False)
-    title = _chapter_title(project, args.title)
-    with open(args.file, "rb") as f:
-        text = chapterfile.decode(f.read())
-    found, fmt = chapterfile.parse(text, None if args.format == "auto" else args.format)
-    raw = next(x for x in data["titles"] if x.get("id") == title.id)
-    raw["chapters"] = chapterfile.entries(found, chapterfile.fps_of(project, title))
-    build_project(copy.deepcopy(data), path, check_files=False)   # (never written invalid)
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    os.replace(path + ".tmp", path)
+
+    def do(data):
+        project = build_project(copy.deepcopy(data), path, check_files=False)
+        title = _chapter_title(project, args.title)
+        with open(args.file, "rb") as f:
+            text = chapterfile.decode(f.read())
+        found, fmt = chapterfile.parse(text, None if args.format == "auto" else args.format)
+        raw = next(x for x in data["titles"] if x.get("id") == title.id)
+        raw["chapters"] = chapterfile.entries(found, chapterfile.fps_of(project, title))
+        build_project(copy.deepcopy(data), path, check_files=False)   # (never written invalid)
+        return data, (title, raw, fmt)
+    title, raw, fmt = writes.change(path, do)[0]
     lines = [f"  {k:02d}  {c['time'] if isinstance(c, dict) else c}"
              + (f"  {c['name']}" if isinstance(c, dict) else "")
              for k, c in enumerate(raw["chapters"], 1)]
@@ -827,6 +870,8 @@ def cmd_export_chapters(args, rep):
     from . import chapterfile
     project = load_project(args.project, check_files=False)
     title = _chapter_title(project, args.title)
+    if args.output:
+        writes.output(args.output, "file", project, name=f"{title.id}-chapters.txt")
     if title.clip_chapters:
         from . import clips, encode
         clips.apply_all(project, encode.probe)     # (a chapter at every clip)
@@ -910,16 +955,13 @@ def cmd_template(args, rep):
             # what it would do first, checked; the files are copied only then, so a
             # refused import leaves the project's media/ as it was (DECISIONS §198)
             parts = dict(menus=menus, disc=disc, titles=titles)
-            data, report = PT.import_parts(args.name, read_json(path), os.path.dirname(path),
-                                           write=False, **parts)
             from .project import build_project
-            build_project(data, path, check_files=False)     # (never written invalid)
-            data, report = PT.import_parts(args.name, read_json(path), os.path.dirname(path),
-                                           **parts)
-            with open(path + ".tmp", "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2, ensure_ascii=False)
-                f.write("\n")
-            os.replace(path + ".tmp", path)
+
+            def do(now):
+                data, _ = PT.import_parts(args.name, now, os.path.dirname(path), write=False, **parts)
+                build_project(data, path, check_files=False)     # (never written invalid)
+                return PT.import_parts(args.name, now, os.path.dirname(path), **parts)
+            report = writes.change(path, do)[0]
             lines = [f"Added menu(s): {', '.join(report['menus']) or 'none'}"]
             lines += [f"  {a} is now {b} (the project has a menu {a})"
                       for a, b in report["renamed"].items()]
@@ -943,6 +985,35 @@ def cmd_template(args, rep):
 def cmd_mcp(args, rep):
     from .mcp import serve
     return serve(args.root)
+
+
+def no_try(args):
+    """The options of 2.0 that try a disc; --no-try is what 1.6 does anyway."""
+    if getattr(args, "try"):
+        needs_2_0("--try")
+    if getattr(args, "burn_anyway", False):
+        needs_2_0("--burn-anyway")
+
+
+def in_2_0(name):
+    """The handler of a command 2.0 added. The Rust engine alone has it (DECISIONS §491); it is
+    declared here too, so that both print the same help and the same contract, and this
+    one says what it needs."""
+    def run(args, rep):
+        needs_2_0(name)
+    run.__name__ = "cmd_" + name.replace("-", "_")      # (as every command's is called)
+    return run
+
+
+def needs_2_0(name):
+    """Refuse a command or an option that 2.0 added."""
+    raise ProjectError(f"{name}: this needs oncemore 2.0; this is the 1.6 engine", code="needs_2_0")
+
+
+def later_format(args, *formats):
+    """A --format that 2.0 added to this command."""
+    if getattr(args, "format", None) in formats:
+        needs_2_0(f"--format {args.format}")
 
 
 def make_parser():
@@ -983,7 +1054,7 @@ def make_parser():
     s = sub.add_parser("testdisc", parents=[common],
                        help="create a disc project for testing a set-top player, with a checklist")
     s.add_argument("dir")
-    s.add_argument("--format", choices=["dvd", "bluray"], default="dvd")
+    s.add_argument("--format", choices=["dvd", "bluray", "uhd"], default="dvd")
     s.add_argument("--standard", choices=["NTSC", "PAL"], default="NTSC")
     s.add_argument("--aspect", choices=["16:9", "4:3"], default="16:9")
     s.add_argument("--force", action="store_true", help="overwrite an existing project file")
@@ -993,9 +1064,9 @@ def make_parser():
     s = sub.add_parser("validate", parents=[common], help="check project, media and size")
     s.add_argument("project", help=proj_help)
     s.add_argument("--no-media", action="store_true", help="only check the JSON (no file checks, no ffprobe)")
-    s.add_argument("--format", choices=["dvd", "bluray", "web", "avchd"],
-                   help="check for a DVD, a Blu-ray, the web version or an AVCHD card "
-                        "(default: the project's disc.format)")
+    s.add_argument("--format", choices=["dvd", "bluray", "web", "avchd", "uhd"],
+                   help="check for a DVD, a Blu-ray, the web version, an AVCHD card or a "
+                        "4K Blu-ray (uhd) (default: the project's disc.format)")
     s.set_defaults(func=cmd_validate)
 
     s = sub.add_parser("split-disc", parents=[common],
@@ -1030,6 +1101,29 @@ def make_parser():
     s.add_argument("--title", required=True, help="id of the title whose chapter menu it is")
     s.set_defaults(func=cmd_convert_chapter_menu)
 
+    s = sub.add_parser("design", parents=[common],
+                       help="make the disc's menus from a design, with pictures taken from its videos")
+    s.add_argument("what", choices=["list", "make", "change"],
+                   help="list the designs; make the menus of one; change menus that are there to one, "
+                        "with their words and buttons")
+    s.add_argument("project", nargs="?", help=proj_help)
+    s.add_argument("--design", metavar="ID",
+                   help="the design (make: default the one that suits the pictures best; change: default "
+                        "the one it has, set again)")
+    s.add_argument("--occasion", choices=["recital", "wedding", "travel", "birthday", "graduation", "film",
+                                          "sport", "seasons", "company"],
+                   help="what the disc is for: the best of the designs made for it")
+    s.add_argument("--heading", metavar="TEXT",
+                   help="the large words (default: the only title's name, else the disc's)")
+    s.add_argument("--sub", metavar="TEXT", help="the small line under them (default: none)")
+    s.add_argument("--lang", choices=["en", "ja"],
+                   help="the language of the buttons (default: that of the names)")
+    s.add_argument("--menu", metavar="ID",
+                   help="change: the menu; those made with it change too (default: the first with a design)")
+    s.add_argument("--only", action="store_true", help="change: this menu alone")
+    s.add_argument("--no-chapters", action="store_true", help="make: no chapter pages")
+    s.set_defaults(func=in_2_0("design"))
+
     s = sub.add_parser("simulate", parents=[common],
                        help="press remote-control keys on the project (no encoding)")
     s.add_argument("project", help=proj_help)
@@ -1055,6 +1149,10 @@ def make_parser():
         sp.add_argument("--at", metavar="HH:MM",
                         help="start at this time of day (24-hour; tomorrow when it has gone "
                              "by), after checking the project now")
+        sp.add_argument("--try", action="store_true",
+                        help="try the disc when it is made (`oncemore try`); ends with 5 when faults are found")
+        sp.add_argument("--no-try", action="store_true",
+                        help="do not try it (as when --try is not given)")
 
     def request_opts(sp):
         sp.add_argument("--request", help="build a confirmed build request (request.json) instead "
@@ -1072,11 +1170,12 @@ def make_parser():
     s.add_argument("project", nargs="?", help=proj_help)
     request_opts(s)
     s.add_argument("-o", "--output", required=True, help="output directory")
-    s.add_argument("--format", choices=["dvd", "bluray", "web", "avchd"],
+    s.add_argument("--format", choices=["dvd", "bluray", "web", "avchd", "uhd"],
                    help="dvd = VIDEO_TS; bluray = BDMV in HD; web = a folder a browser plays "
                         "as the disc (index.html, MP4 titles, the menus); avchd = the Blu-ray "
-                        "as PRIVATE/AVCHD/BDMV for an SD card or USB stick. Default: the "
-                        "project's disc.format (dvd unless it says bluray)")
+                        "as PRIVATE/AVCHD/BDMV for an SD card or USB stick; uhd = a 4K "
+                        "Blu-ray's BDMV (experimental: not every player reads it). Default: "
+                        "the project's disc.format (dvd unless it says bluray)")
     build_opts(s)
     s.set_defaults(func=cmd_build)
 
@@ -1105,9 +1204,10 @@ def make_parser():
                    choices=["auto", "builtin", "hdiutil", "genisoimage", "mkisofs", "xorriso"],
                    help="auto = the built-in writer (UDF 1.02 + ISO 9660, nothing to install)")
     s.add_argument("--build-dir", help="where to author VIDEO_TS or BDMV (default: next to the ISO)")
-    s.add_argument("--format", choices=["dvd", "bluray"],
-                   help="dvd or bluray: a Blu-ray image (UDF 2.50, built-in writer). Default: "
-                        "the project's disc.format")
+    s.add_argument("--format", choices=["dvd", "bluray", "avchd", "uhd"],
+                   help="dvd, bluray: a Blu-ray image (UDF 2.50, built-in writer), avchd: AVCHD "
+                        "on a Blu-ray disc, in an image to burn, or uhd: a 4K Blu-ray image "
+                        "(experimental). Default: the project's disc.format")
     build_opts(s)
     s.set_defaults(func=cmd_iso)
 
@@ -1131,14 +1231,27 @@ def make_parser():
     s.add_argument("projects", nargs="+", metavar="project", help=proj_help)
     s.add_argument("--kind", choices=["iso", "folder"], default="iso",
                    help="iso = a disc image (default); folder = VIDEO_TS or BDMV")
-    s.add_argument("--format", choices=["dvd", "bluray", "web", "mp4"],
+    s.add_argument("--format", choices=["dvd", "bluray", "avchd", "uhd", "web", "mp4"],
                    help="the same for every project (default: each project's disc.format)")
     s.add_argument("--fast", action="store_true", help="quicker encoding, as build --fast")
     s.add_argument("--no-cache", action="store_true", help="encode everything again")
     s.set_defaults(func=cmd_queue)
 
+    # (2.0: the disc is tried)
+    s = sub.add_parser("try", parents=[common],
+                       help="try a disc: press its keys and read it to its end, and say what is wrong "
+                            "(nothing on it changes)")
+    s.add_argument("path", help="a disc image, a folder with VIDEO_TS or BDMV, or a disc in the drive")
+    s.add_argument("--project", metavar="PROJECT",
+                   help="the project it was made from: what comes is compared with what the project asks for")
+    s.add_argument("--every-picture", action="store_true",
+                   help="open every picture too, not only the first, the last and each chapter's (slow)")
+    s.add_argument("--save", metavar="FILE", help="write the report as one HTML file with its pictures inside")
+    s.set_defaults(func=in_2_0("try"))
+
     s = sub.add_parser("burn", parents=[common], help="write a disc image to a blank DVD or BD")
-    s.add_argument("iso", help="the .iso made by `oncemore iso`")
+    s.add_argument("iso", help="the .iso made by `oncemore iso`, or a finished disc's folder "
+                                "(VIDEO_TS or BDMV): its image is made first, beside it")
     s.add_argument("--device", action="append",
                    help="disc writer (macOS: as `hdiutil burn -list` names it; "
                         "elsewhere e.g. /dev/sr0; default: the first one). Again for more "
@@ -1163,7 +1276,23 @@ def make_parser():
     s.add_argument("--at", metavar="HH:MM",
                    help="start at this time of day (24-hour; tomorrow when it has gone by). "
                         "Keep the Mac awake until then, e.g. caffeinate -i oncemore burn ...")
+    s.add_argument("--try", action="store_true",
+                   help="try the image first (it is, unless --no-try is given; an image already tried is "
+                        "not tried again)")
+    s.add_argument("--no-try", action="store_true", help="burn without trying the image first")
+    s.add_argument("--burn-anyway", action="store_true",
+                   help="burn even when faults are found (without it nothing is burned then, and it "
+                        "ends with 5)")
     s.set_defaults(func=cmd_burn)
+
+    s = sub.add_parser("disc-image", parents=[common],
+                       help="an image (.iso) of a finished disc's folder (VIDEO_TS or BDMV), every file as it is")
+    s.add_argument("disc", help="the folder with VIDEO_TS or BDMV in it, or one of these")
+    s.add_argument("-o", "--output", metavar="FILE", help="the image (default: beside the folder, under its name)")
+    s.add_argument("--label", metavar="NAME", help="the disc's name (default: the folder's)")
+    s.add_argument("--check", action="store_true",
+                   help="only say whether all of the disc is there and which blank disc it fits")
+    s.set_defaults(func=in_2_0("disc-image"))
 
     s = sub.add_parser("clean", parents=[common],
                        help="delete the encode cache (<project>/.oncemore-cache)")
@@ -1281,14 +1410,16 @@ def make_parser():
     s.set_defaults(func=cmd_print_files)
 
     s = sub.add_parser("import-disc", parents=[common],
-                       help="a DVD's titles (a VIDEO_TS folder or an .iso) as titles of a "
+                       help="a DVD's or a Blu-ray's titles (its folder or an .iso) as titles of a "
                             "project, with their chapters")
-    s.add_argument("disc", help="a VIDEO_TS folder, a folder holding one, or a DVD .iso")
+    s.add_argument("disc", help="a VIDEO_TS or BDMV folder, a folder holding one, or an .iso")
     s.add_argument("project", nargs="?", default=".",
                    help="the project (made when the folder has none; default: current folder)")
     s.add_argument("--title", type=int, action="append", metavar="N",
                    help="only this title, as players number them (repeat for several)")
     s.add_argument("--list", action="store_true", help="only list the disc's titles")
+    s.add_argument("--menus", action="store_true",
+                   help="bring the disc's menus too, their buttons doing what they did (2.0)")
     s.set_defaults(func=cmd_import_disc)
 
     s = sub.add_parser("import-chapters", parents=[common],

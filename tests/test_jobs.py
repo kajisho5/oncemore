@@ -20,6 +20,7 @@ from oncemore import build, burn, cli, encode, iso, space, tools
 from oncemore.errors import Cancelled, OncemoreError
 from oncemore.report import Eta, Reporter
 
+from .helpers import small_image
 from .test_gui import GuiServer
 
 try:
@@ -154,8 +155,8 @@ class TestCancelToken(unittest.TestCase):
 
 
 def fake_project(label="X"):
-    return types.SimpleNamespace(disc=types.SimpleNamespace(
-        target="DVD5", label=label, name=None, capacity=4_700_000_000))
+    return types.SimpleNamespace(path="project.oncemore.json", files=[], disc=types.SimpleNamespace(
+        target="DVD5", label=label, name=None, capacity=4_700_000_000, rom_files=[]))
 
 
 class ImageBuild:
@@ -250,9 +251,7 @@ class TestCancelEndpoint(unittest.TestCase):
         self.assertIn("nothing is running", r["error"])
 
     def test_cancelled_burn_says_the_disc_may_be_unusable(self):
-        iso_path = os.path.join(self.dir, "x.iso")
-        with open(iso_path, "wb") as f:
-            f.write(bytes(4096))
+        iso_path = small_image(os.path.join(self.dir, "x.iso"))
         child = Child(self.dir)
         with mock.patch.object(burn, "command", return_value=child.cmd):
             job = self.s.app.start_burn(iso_path)
@@ -295,9 +294,7 @@ class TestCtrlC(unittest.TestCase):
         b.check_after(self)
 
     def test_ctrl_c_during_a_burn(self):
-        iso_path = os.path.join(self.dir, "x.iso")
-        with open(iso_path, "wb") as f:
-            f.write(bytes(4096))
+        iso_path = small_image(os.path.join(self.dir, "x.iso"))
         child = Child(self.dir)
         self.interrupt_when(lambda: os.path.exists(child.pidfile))
         with mock.patch.object(burn, "command", return_value=child.cmd), \
@@ -383,9 +380,7 @@ class TestBurnProgress(unittest.TestCase):
     def test_burn_reports_the_writer_progress(self):
         d = tempfile.mkdtemp(prefix="oncemore-jobs-burn-")
         self.addCleanup(shutil.rmtree, d, True)
-        iso_path = os.path.join(d, "x.iso")
-        with open(iso_path, "wb") as f:
-            f.write(bytes(4096))
+        iso_path = small_image(os.path.join(d, "x.iso"))
         script = ("import sys, time\n"
                   "for line in ('Preparing\\n', 'PERCENT:10.0\\n', ' 2/4 ( 50.0%) @1x\\r',"
                   " 'PERCENT:90\\n'):\n"

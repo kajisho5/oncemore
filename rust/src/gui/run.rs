@@ -128,6 +128,7 @@ pub fn py_of(f: Fail) -> PyErr {
     match f {
         Fail::Permission(m) => e("PermissionError", m),
         Fail::Bad(m) => e("ValueError", m),
+        Fail::Refused { message, .. } => e("ValueError", message),
         Fail::NotFound(m) => e("FileNotFoundError", m),
         Fail::Project { message, issues, code, params } => {
             class("ProjectError", message, vec![("issues", issues), ("code", code), ("params", params)])
@@ -208,16 +209,23 @@ fn program(t: &mut Tools, name: &str) -> Result<String> {
 }
 
 /// subprocess.run(cmd, capture_output=True, timeout=...): (rc, out, err as text)
-fn grab_run(t: &mut Tools, cmd: Vec<String>, timeout: Option<i64>) -> Result<(i64, Vec<u8>, String)> {
+pub(super) fn grab_run(t: &mut Tools, cmd: Vec<String>, timeout: Option<i64>) -> Result<(i64, Vec<u8>, String)> {
     let (rc, out, err) = tools::capture(t.host, &cmd, false, timeout.map(Json::Int))?;
     Ok((rc, out, String::from_utf8_lossy(&err).into_owned()))
 }
 
-fn no_picture<T>(message: &str, err: &str) -> Result<T> {
+pub(super) fn no_picture<T>(message: &str, err: &str) -> Result<T> {
     oncemore("OncemoreError", message, vec![("details", obj(vec![("output", Json::Str(tools::tail(err, 25)))]))])
 }
 
 const FF: [&str; 4] = ["-hide_banner", "-nostdin", "-v", "error"];
+
+/// "format must be dvd, bluray, ... or mp4"
+pub fn format_words() -> String {
+    let all = buildqueue::formats();
+    let (last, rest) = all.split_last().expect("there are formats");
+    format!("format must be {} or {last}", rest.join(", "))
+}
 
 impl App {
     /// What the ported modules are given of this computer
@@ -246,7 +254,7 @@ impl App {
     /// App.start_job: one job at a time, except burns of an image on writers
     /// each named and different from the others' (§232)
     pub fn start_job(self: &Arc<App>, st: Start) -> Res<Arc<Job>> {
-        let mut j = self.jobs.lock().unwrap();
+        let mut j = self.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         self.start_locked(&mut j, st)
     }
 
@@ -294,6 +302,7 @@ impl App {
             let res = tools::cancellable(Some(job.token.clone()), || {
                 let p = match &project {
                     Some(path) => {
+                        crate::tried::made::began(path);
                         let data = match crate::project::read_json(path, self.py.v313())? {
                             Ok(d) => d,
                             Err(r) => return convertmenu::refused(&r),
@@ -313,10 +322,10 @@ impl App {
             Err(e) => (false, Json::Null, say_error(&mut rep, e)),
         };
         {
-            let mut j = self.jobs.lock().unwrap();
+            let mut j = self.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             let ended = jobs::clock();
             {
-                let mut end = job.out.lock().unwrap();
+                let mut end = job.out.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                 end.ok = Some(ok);
                 end.cancelled = cancelled;
                 end.ended = Some(ended);
@@ -342,6 +351,7 @@ impl App {
         fmt: Option<String>,
         joined: bool,
         at: &Json,
+        tries: bool,
     ) -> Res<Arc<Job>> {
         let when = work::parse_at(at)?;
         let (k, f) = (kind.to_string(), fmt.clone());
@@ -350,7 +360,7 @@ impl App {
             work: Box::new(move |cx, p, rep| {
                 work::wait_until(when.as_ref(), rep)?;
                 let p = p.expect("a build has its project");
-                buildqueue::build_output(&p, &k, f.as_deref(), &mut Make { cx, rep }, fast, cache, &device, joined, &cx.home)
+                buildqueue::build_output(&p, &k, f.as_deref(), &mut Make { cx, rep, tries }, fast, cache, &device, joined, &cx.home)
             }),
             project: Some(self.path()),
             path: None,
@@ -386,23 +396,9 @@ impl App {
         })
     }
 
-    /// App.start_burn: an image already made, written to a blank disc
-    pub fn start_burn(
-        self: &Arc<App>,
-        iso: &str,
-        device: Option<String>,
-        speed: &Json,
-        test: bool,
-        wait_blank: bool,
-        at: &Json,
-        run: Vec<(String, Json)>,
-    ) -> Res<Arc<Job>> {
-        let kind = burn::image_kind(iso)?;
-        burn::check_size(iso, kind, None)?; // (refused now, before a job: too big)
-        let speed = burn::check_speed(speed)?;
-        let when = work::parse_at(at)?;
-        // (each writer its own log when several burn at once)
-        let name = match &device {
+    /// The log of a burn: each writer its own when several burn at once
+    pub(super) fn burn_log(device: Option<&str>) -> String {
+        match device {
             None => "burn.log".to_string(),
             Some(d) => {
                 let mut n = String::new();
@@ -415,7 +411,29 @@ impl App {
                 }
                 format!("burn-{}.log", n.replace('\u{1}', "_").trim_matches(['_', '.']))
             }
-        };
+        }
+    }
+
+    /// App.start_burn: an image already made, written to a blank disc. `tries`: it is tried first (2.0), and burned with
+    /// faults only when the report named in it has them
+    pub fn start_burn(
+        self: &Arc<App>,
+        iso: &str,
+        device: Option<String>,
+        speed: &Json,
+        test: bool,
+        wait_blank: bool,
+        at: &Json,
+        run: Vec<(String, Json)>,
+        tries: Option<Option<String>>,
+    ) -> Res<Arc<Job>> {
+        let kind = burn::image_kind(iso)?;
+        burn::check_whole(iso)?; // (refused now, before a job: cut off, too big)
+        burn::check_size(iso, kind, None)?;
+        let speed = burn::check_speed(speed)?;
+        let when = work::parse_at(at)?;
+        crate::reopen::whole::may_burn(iso)?;
+        let name = App::burn_log(device.as_deref());
         let (me, image, dev) = (self.clone(), iso.to_string(), device.clone());
         let opts = burn::BurnOpts {
             device: dev,
@@ -428,9 +446,17 @@ impl App {
         let job = self.start_job(Start {
             kind: "burn_image".into(),
             work: Box::new(move |cx, _, rep| {
+                let tried = match &tries {
+                    Some(accepted) => crate::tried::job::before_burn(cx, rep, &image, accepted.as_deref(), Some(&me.dir()))?,
+                    None => Json::Null,
+                };
                 work::wait_until(when.as_ref(), rep)?;
                 let log = join(&api::output_dir(&me).map_err(py_of)?, &name);
-                cx.burn(rep, &image, &burn::BurnOpts { log: Some(log), ..opts })
+                let mut res = cx.burn(rep, &image, &burn::BurnOpts { log: Some(log), ..opts })?;
+                if let (Json::Obj(o), true) = (&mut res, tried.truthy()) {
+                    json::set(o, "tried", tried);
+                }
+                Ok(res)
             }),
             project: None,
             path: Some(iso.into()),
@@ -438,14 +464,14 @@ impl App {
             entry: None,
             fmt: None,
         })?;
-        *job.run.lock().unwrap() = run;
+        *job.run.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = run;
         Ok(job)
     }
 
     // -- the queue (DECISIONS §237) ---------------------------------------------------------
 
     /// App.queue_add: the entry's id
-    pub fn queue_add(self: &Arc<App>, folder: &str, kind: &Json, fmt: Option<&str>, fast: bool, no_cache: bool, joined: bool) -> Res<String> {
+    pub fn queue_add(self: &Arc<App>, folder: &str, kind: &Json, fmt: Option<&str>, fast: bool, no_cache: bool, joined: bool, tries: bool) -> Res<String> {
         let folder = sys::realpath(folder);
         let path = join(&folder, PROJECT_FILENAME);
         if !pyos::isfile(&path) {
@@ -467,8 +493,8 @@ impl App {
         if !buildqueue::KINDS.contains(&kind.as_str()) {
             return Err(Fail::Bad("kind must be iso or folder".into()));
         }
-        if fmt.is_some_and(|f| !buildqueue::FORMATS.contains(&f)) {
-            return Err(Fail::Bad("format must be dvd, bluray, web or mp4".into()));
+        if fmt.is_some_and(|f| !buildqueue::formats().contains(&f)) {
+            return Err(Fail::Bad(format_words()));
         }
         if matches!(fmt, Some("web" | "mp4")) {
             kind = "folder".into();
@@ -479,13 +505,20 @@ impl App {
         };
         let disc = data.get("disc").cloned().unwrap_or(Json::Null);
         let label = disc.get("label").and_then(Json::as_str).filter(|l| !l.is_empty());
+        let mut titles = Vec::new();
+        for t in data.get("titles").and_then(Json::as_arr).into_iter().flatten() {
+            let of = |k| t.get(k).and_then(Json::as_str);
+            if let (Some(id), Some(name)) = (of("id"), of("name").filter(|n| !n.is_empty())) {
+                json::set(&mut titles, id, s(name));
+            }
+        }
         let format = match fmt {
             Some(f) => s(f),
             None => disc.get("format").filter(|f| f.truthy()).cloned().unwrap_or(s("dvd")),
         };
         let id = sys::token_hex(4);
         {
-            let mut j = self.jobs.lock().unwrap();
+            let mut j = self.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if j.queue.iter().filter(|e| field(e, "state").as_str() == Some("waiting")).count() >= QUEUE_MAX {
                 return Err(Fail::oncemore(
                     format!("the queue holds at most {QUEUE_MAX} builds"),
@@ -497,6 +530,8 @@ impl App {
                 ("id", s(&id)),
                 ("dir", s(&folder)),
                 ("name", Json::Str(label.map_or_else(|| sys::basename(&folder), String::from))),
+                // (its titles' names, for what is said while it is built: §514)
+                ("titles", Json::Obj(titles)),
                 ("kind", Json::Str(kind)),
                 ("format", format),
                 ("fast", Json::Bool(fast)),
@@ -507,6 +542,10 @@ impl App {
             ]) else {
                 unreachable!()
             };
+            let mut entry = entry;
+            if !tries {
+                entry.push(("try".into(), Json::Bool(false)));
+            }
             j.queue.push(entry);
         }
         self.queue_next();
@@ -515,13 +554,14 @@ impl App {
 
     /// App.queue_next: the first waiting build started, unless a job runs
     pub fn queue_next(self: &Arc<App>) {
-        let mut j = self.jobs.lock().unwrap();
+        let mut j = self.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if j.running().is_some() {
             return;
         }
         let Some(e) = j.queue.iter().find(|e| field(e, "state").as_str() == Some("waiting")).cloned() else { return };
         let on = |k: &str| field(&e, k).truthy();
         let (fast, cache, joined) = (on("fast"), !on("no_cache"), on("joined"));
+        let tries = field(&e, "try") != &Json::Bool(false);
         let (kind, fmt, id) = (field(&e, "kind").to_str(), field(&e, "format").to_str(), field(&e, "id").to_str());
         let k = kind.clone();
         let started = self.start_locked(
@@ -530,7 +570,7 @@ impl App {
                 kind,
                 work: Box::new(move |cx, p, rep| {
                     let p = p.expect("a queued build has its project");
-                    buildqueue::build_output(&p, &k, Some(&fmt), &mut Make { cx, rep }, fast, cache, &Json::Null, joined, &cx.home)
+                    buildqueue::build_output(&p, &k, Some(&fmt), &mut Make { cx, rep, tries }, fast, cache, &Json::Null, joined, &cx.home)
                 }),
                 project: Some(join(&field(&e, "dir").to_str(), PROJECT_FILENAME)),
                 path: None,
@@ -551,7 +591,7 @@ impl App {
     // -- frames, waveforms ------------------------------------------------------------------
 
     /// os.path.getmtime(full) as a cache's key has it
-    fn mtime(&self, full: &str) -> Res<String> {
+    pub(super) fn mtime(&self, full: &str) -> Res<String> {
         let m = std::fs::metadata(full).map_err(|e| api::os_fail(&e, full))?;
         Ok(Json::Float(sys::mtime_of(&m)).to_str())
     }
@@ -565,13 +605,17 @@ impl App {
         }
         // (its Fractions as text, as the Python App keeps them)
         let info = crate::buildflow::default_str(&self.cx().probe(full)?);
-        lock(&kept.probes).insert(key, info.clone());
+        let mut all = lock(&kept.probes);
+        if all.len() >= 2000 {
+            all.clear(); // (their files' old states too: asked for again as they are needed)
+        }
+        all.insert(key, info.clone());
         Ok(info)
     }
 
     /// `make`'s picture for `key`, kept; the oldest dropped past
     /// FRAME_CACHE_BYTES
-    fn cached(&self, key: String, make: impl FnOnce() -> Res<Vec<u8>>) -> Res<Arc<Vec<u8>>> {
+    pub(super) fn cached(&self, key: String, make: impl FnOnce() -> Res<Vec<u8>>) -> Res<Arc<Vec<u8>>> {
         let kept = self.kept();
         if let Some((_, d)) = lock(&kept.frames).0.iter().find(|(k, _)| *k == key) {
             return Ok(d.clone());
@@ -591,11 +635,22 @@ impl App {
         Ok(data)
     }
 
+    /// `encode::untagged` of a file, before what makes a picture of it
+    pub fn untagged(&self, full: &str) -> &'static str {
+        if crate::contract::as_1_6() || crate::build::is_image(full) {
+            return "";
+        }
+        self.probe(full).map_or("", |i| crate::encode::untagged(&i))
+    }
+
     /// App.frame(full, t, width): a JPEG
     pub fn frame(&self, full: &str, t: f64, width: i64) -> Res<Arc<Vec<u8>>> {
         let key = format!("frame\0{full}\0{}\0{}\0{width}", self.mtime(full)?, py::round_to(t, 2));
         self.cached(key, || {
-            let vf = format!("scale=trunc(iw*sar/2)*2:ih,setsar=1,scale={width}:-2");
+            let colours = self.untagged(full);
+            // (a JPEG is BT.601's always: without this an HD video's frame has other colours, whatever the video says)
+            let jpeg = if crate::contract::as_1_6() { "" } else { ":out_color_matrix=bt601" };
+            let vf = format!("{colours}scale=trunc(iw*sar/2)*2:ih,setsar=1,scale={width}:-2{jpeg}");
             let (data, err) = self.grab(full, t, &vf, &["-c:v", "mjpeg", "-q:v", "4"])?;
             if data.is_empty() {
                 return Ok(no_picture("cannot read a frame", &err)?);
@@ -606,13 +661,18 @@ impl App {
 
     /// App._grab: (one picture of `full` at `t` through `vf`, ffmpeg's last
     /// words); at or after the end, the last picture there is (§193)
-    fn grab(&self, full: &str, t: f64, vf: &str, codec: &[&str]) -> Res<(Vec<u8>, String)> {
+    pub(super) fn grab(&self, full: &str, t: f64, vf: &str, codec: &[&str]) -> Res<(Vec<u8>, String)> {
         let t = py::max2(0.0, t);
         let cx = self.cx();
         let (rc, out, err) = cx.tools(|tl| {
             let mut cmd = vec![program(tl, "ffmpeg")?];
             cmd.extend(strs(&FF));
-            cmd.extend(["-ss".into(), py::fixed(t, 3), "-i".into(), full.into()]);
+            // (some ffmpegs, 6.1 among them, seek past the only picture of a JPEG, even to 0; §494)
+            let still = t <= 0.0 && [".jpg", ".jpeg"].iter().any(|x| full.to_lowercase().ends_with(x));
+            if !still {
+                cmd.extend(["-ss".into(), py::fixed(t, 3)]);
+            }
+            cmd.extend(["-i".into(), full.into()]);
             cmd.extend(strs(&["-frames:v", "1", "-vf", vf, "-f", "image2"]));
             cmd.extend(strs(codec));
             cmd.push("pipe:1".into());
@@ -650,7 +710,8 @@ impl App {
     pub fn adjusted(&self, full: &str, t: f64, a: &Adjust, width: i64) -> Res<Arc<Vec<u8>>> {
         let key = format!("adj\0{full}\0{}\0{}\0{a:?}\0{width}", self.mtime(full)?, py::round_to(t, 2));
         self.cached(key, || {
-            let vf = format!("{}scale={width}:-2,format=rgba", menu::adjust_filter(Some(a), ","));
+            let colours = self.untagged(full);
+            let vf = format!("{colours}{}scale={width}:-2{},format=rgba", menu::adjust_filter(Some(a), ","), menu::blur_filter(Some(a)));
             let (data, err) = self.grab(full, t, &vf, &["-c:v", "png"])?;
             if data.is_empty() {
                 return Ok(no_picture("cannot adjust the picture", &err)?);
@@ -730,7 +791,9 @@ impl App {
 
     fn proxy_path(&self, full: &str, fmt: &str) -> Res<String> {
         let time = self.mtime(full)?;
-        let key = format!("{full}\0{time}\0{}\0{PROXY_HEIGHT}", pyos::getsize(full)?);
+        // (2: its colours are right and it says which they are, §500)
+        let made = if crate::contract::as_1_6() { "" } else { "\x002" };
+        let key = format!("{full}\0{time}\0{}\0{PROXY_HEIGHT}{made}", pyos::getsize(full)?);
         let mut h = crate::sha256::Sha256::new();
         h.update(key.as_bytes());
         Ok(join(&join(&sys::cache_dir(&self.dir()), "proxy"), &format!("{}.{fmt}", &h.hex()[..24])))
@@ -811,9 +874,7 @@ impl App {
             let info = self.probe(full).map_err(py_of)?;
             pyos::makedirs(&sys::dirname(out), true)?;
             let mut args = strs(&["-i", full, "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn", "-vf"]);
-            args.push(format!(
-                "scale=trunc(iw*sar/2)*2:ih,setsar=1,scale=-2:'min({PROXY_HEIGHT},ih)':flags=bicubic"
-            ));
+            args.push(copy_filter(&info));
             args.extend(strs(&["-ac", "2"]));
             args.extend(codecs);
             args.extend(strs(&["-f", fmt, &tmp]));
@@ -907,7 +968,7 @@ impl App {
     /// Handler._sim_menu: a menu's layout (and with `images`, its picture
     /// without highlights and one overlay a button), kept by its definition
     pub fn sim_menu(&self, p: &Project, m: &Menu, images: bool) -> Result<Arc<SimMenu>> {
-        let mut key = format!("{m:?}\0{:?}", (&p.disc.standard, &p.disc.aspect));
+        let mut key = format!("{m:?}\0{:?}", (&p.disc.standard, &p.disc.aspect, sim_popup(p, m)));
         for t in &p.titles {
             let clips: Vec<_> = t.clips.iter().map(|c| (&c.source, c.start, c.end)).collect();
             key += &format!("\0{:?}", (&t.id, &t.source, &t.chapters, &t.aspect, clips));
@@ -1036,6 +1097,12 @@ pub fn base64(data: &[u8]) -> String {
     out
 }
 
+/// a title's pop-up menu on a Blu-ray: drawn over nothing too, for the title's
+/// picture (§513)
+fn sim_popup(p: &Project, m: &Menu) -> bool {
+    p.disc.format.as_str() != Some("dvd") && p.titles.iter().any(|t| t.remote_menu.as_deref() == Some(m.id.as_str()))
+}
+
 fn sim_drawn(mb: &mut MenuBuilder, p: &Project, m: &Menu, images: bool, work: &str) -> Result<SimMenu> {
     let mut overlaps = vec![];
     let geoms = mb.layout(m, Some(&mut overlaps))?;
@@ -1070,6 +1137,19 @@ fn sim_drawn(mb: &mut MenuBuilder, p: &Project, m: &Menu, images: bool, work: &s
             tools::run(mb.t, &cmd, tools::RunOpts { what, ..Default::default() })?;
         }
         json::set(&mut out, "image", data_url(&read(&png)?));
+        if sim_popup(p, m) && !geoms.is_empty() {
+            let (inputs, drawn) = mb.compose(m, true, false)?;
+            let over = join(work, "popup.png");
+            let mut cmd = vec![mb.ff()];
+            cmd.extend(strs(&["-hide_banner", "-nostdin", "-y"]));
+            cmd.extend(inputs);
+            cmd.push("-filter_complex".into());
+            cmd.push(format!("{drawn};[out]unpremultiply=inplace=1,scale={}:{h},setsar=1,format=rgba[over]", mb.dw));
+            cmd.extend(strs(&["-map", "[over]", "-frames:v", "1", &over]));
+            let (cwd, what) = (Some(mb.work.clone()), Some("ffmpeg (preview)".to_string()));
+            mb.run(&cmd, tools::RunOpts { cwd, what, timeout: Some(Json::Int(600)), ..Default::default() })?;
+            json::set(&mut out, "popup", data_url(&read(&over)?));
+        }
         // one picture per selected button: that button highlighted, the
         // others in the menu's normal colour (if it has one)
         let palette: Vec<Vec<i64>> = mb.state_palette(m, &m.highlight_color)?.iter().map(|c| c.to_vec()).collect();
@@ -1089,19 +1169,36 @@ fn queue_finished(e: &mut Vec<(String, Json)>, job: &Job, ok: bool, cancelled: b
     if ok {
         json::set(e, "state", s("done"));
         json::set(e, "output", buildqueue::output_of(res));
+        if let Some(t) = res.get("tried") {
+            json::set(e, "tried", t.clone());
+        }
     } else {
         let err = {
-            let r = job.reporter.lock().unwrap();
+            let r = job.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             r.events.iter().find(|x| x.get("event").and_then(Json::as_str) == Some("error")).cloned()
         };
         json::set(e, "state", s(if cancelled { "cancelled" } else { "failed" }));
         let at = |k: &str| err.as_ref().and_then(|x| x.get(k)).cloned();
         json::set(e, "error", at("message").unwrap_or(Json::Null));
-        for k in ["code", "params", "hint"] {
+        for k in ["code", "params", "hint", "issues", "problem", "needed", "free", "folder"] {
             if let Some(v) = at(k) {
                 json::set(e, k, v);
             }
         }
     }
     json::set(e, "elapsed", Json::Float(py::round_to(ended - job.started, 1)));
+}
+
+// encode
+
+/// The picture of the preview's small copy. A browser takes one of its size for BT.601 whatever the recording was, so it
+/// is made into that and says so (§500).
+fn copy_filter(info: &Json) -> String {
+    let size = format!("scale=trunc(iw*sar/2)*2:ih,setsar=1,scale=-2:'min({PROXY_HEIGHT},ih)':flags=bicubic");
+    if crate::contract::as_1_6() {
+        return size;
+    }
+    let fields = if info.get("interlaced").is_some_and(Json::truthy) { "bwdif=mode=send_frame," } else { "" };
+    let colours = crate::encode::untagged(info);
+    format!("{colours}{fields}{size}:out_color_matrix=bt601:out_range=tv,setparams=colorspace=smpte170m")
 }

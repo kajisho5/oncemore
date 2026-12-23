@@ -43,6 +43,8 @@ struct Scan {
     v313: bool,
     /// an int of more than 4300 digits read (schemalite.loads' parse_int)
     long_ok: bool,
+    /// how many lists and objects are open here
+    depth: std::cell::Cell<usize>,
 }
 
 type R = std::result::Result<usize, Fail>;
@@ -74,8 +76,16 @@ impl Scan {
         };
         match c {
             '"' => return self.string(idx + 1),
-            '{' => return self.object(idx + 1),
-            '[' => return self.array(idx + 1),
+            '{' | '[' => {
+                // (each level is a call of its own: a file of a thousand would end the whole app; §517)
+                if self.depth.get() >= json::DEEPEST && !crate::contract::as_1_6() {
+                    return Err(Fail::Decode("nested too deeply", idx));
+                }
+                self.depth.set(self.depth.get() + 1);
+                let r = if c == '{' { self.object(idx + 1) } else { self.array(idx + 1) };
+                self.depth.set(self.depth.get() - 1);
+                return r;
+            }
             _ => {}
         }
         for (first, w) in [
@@ -284,6 +294,7 @@ fn check_with(text: &str, v313: bool, long_ok: bool) -> Option<Fail> {
         s: text.chars().collect(),
         v313,
         long_ok,
+        depth: std::cell::Cell::new(0),
     };
     if scan.at(0) == Some('\u{feff}') {
         return Some(Fail::Decode("Unexpected UTF-8 BOM (decode using utf-8-sig)", 0));
@@ -308,7 +319,16 @@ pub fn loads_long(
     if let Some(f) = check_with(text, v313, true) {
         return Ok(Err(f));
     }
-    let data = json::parse(text)?;
+    let data = match json::parse(text) {
+        Ok(v) => v,
+        // (half of a character, a surrogate alone: Python keeps it and fails when it writes; §517)
+        Err(e) if e.kind == "JSONDecodeError" && e.message.starts_with(json::HALF) => {
+            let at = e.message.rsplit("(byte ").next().and_then(|n| n.trim_end_matches(')').parse::<usize>().ok()).unwrap_or(0);
+            let chars = text.char_indices().take_while(|(i, _)| *i < at).count();
+            return Ok(Err(Fail::Decode("a damaged character (half of one)", chars.saturating_sub(1))));
+        }
+        Err(e) => return Err(e),
+    };
     let mut long = vec![];
     long_numbers(&data, &mut vec![], &mut long);
     Ok(Ok((data, long)))

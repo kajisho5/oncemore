@@ -12,27 +12,23 @@
 //! renderer, build.bluray_subtitles) is asked through `Env::call` by its
 //! Python name, as the DVD build asks its encoder and menus.
 
+use super::fit;
 use super::*;
 use crate::bluray::{self, BdTitle, Parts};
 
 /// project.BD_ANGLES (a bdmvkit that writes angles)
 const BD_ANGLES: bool = crate::project::BD_ANGLES != 0;
 
-fn ref_target(store: &str, r: &str) -> Option<String> {
+/// The title's key that a ref file holds
+fn ref_key(store: &str, r: &str) -> Option<String> {
     let key = std::fs::read_to_string(join(store, &format!("{r}{REF_SUFFIX}"))).ok()?;
     let key = key.trim().to_string();
-    (key.len() == 32
-        && key.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
-        && pyos::isfile(&join(store, &format!("{key}.mpg"))))
-    .then_some(key)
+    (key.len() == 32 && key.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))).then_some(key)
 }
 
 /// _digest(path): the file's SHA-256
 fn digest(path: &str) -> Result<String> {
-    let b = std::fs::read(path).or_else(|e| crate::lpcmfix::os_error(e, path))?;
-    let mut h = Sha256::new();
-    h.update(&b);
-    Ok(h.hex())
+    crate::sha256::file_hex(path).or_else(|e| crate::lpcmfix::os_error(e, path))
 }
 
 /// repr(cues): subtitles.Cue's dataclass repr
@@ -46,15 +42,45 @@ fn cues_repr(cues: &[Json]) -> String {
 }
 
 fn bd_hint(p: &Project) -> &'static str {
-    if p.disc.bluray_target != s("BD50") {
-        "Use BD50 or shorter titles."
-    } else {
-        "Use shorter titles."
+    match bd_bigger(&p.disc.bluray_target, p.disc.uhd.is_some()).as_str() {
+        Some("BD100") => "Use BD100 or shorter titles.",
+        Some(_) => "Use BD50 or shorter titles.",
+        None => "Use shorter titles.",
     }
 }
 
 pub(super) fn bd_titles(p: &Project) -> Vec<BdTitle> {
     p.titles.iter().map(|t| BdTitle::of(t, &Json::Obj(vec![]))).collect()
+}
+
+/// The kind of picture a title has: its own, else the disc's
+/// A title's pop-up menu (.sup): its buttons are in the stream at the start and once more at every chapter, for a film
+/// that is started there (§533)
+fn popup_at_chapters(p: &Project, t: &Title, work: &str, sup: &str) -> Result<String> {
+    let titles = bd_titles(p);
+    let Some(of) = titles.iter().find(|x| x.e.id == t.id) else { return Ok(sup.to_string()) };
+    let disc = bluray::BdDisc::of(&p.disc);
+    let disc = disc.for_title(of);
+    let rate = bluray::bd_fps(bluray::title_fps(of, &disc), &disc.video);
+    let times = bluray::key_times(&of.e.chapters, rate)?;
+    if times.is_empty() {
+        return Ok(sup.to_string());
+    }
+    let buttons = std::fs::read(sup).map_err(|e| crate::pypath::os_error(&e, sup))?;
+    let mut all = buttons.clone();
+    for at in times {
+        // (half a picture behind the chapter's key frame, where a player begins to read; as a menu's loop, §519)
+        all.extend(crate::bdmenu::again_at(&buttons, at + 0.5 * rate.1 as f64 / rate.0 as f64));
+    }
+    let folder = join(work, "titles");
+    pyos::makedirs(&folder, true)?;
+    let out = join(&folder, &format!("{}.popup.sup", t.id));
+    pyos::write(&out, &all)?;
+    Ok(out)
+}
+
+fn frame_of(p: &Project, t: &Title) -> Json {
+    t.bd_video.as_ref().map_or_else(|| p.disc.bluray_video.clone(), |v| s(v))
 }
 
 fn not_crf(q: &Json) -> bool {
@@ -79,19 +105,19 @@ fn walk_files(dir: &str) -> Result<i64> {
 }
 
 /// What _bd_title is told besides the title.
-struct TitleRun<'a> {
-    work: &'a str,
-    fast: bool,
-    cache: Option<&'a str>,
-    store: &'a str,
-    ahead: bool,
+pub(super) struct TitleRun<'a> {
+    pub(super) work: &'a str,
+    pub(super) fast: bool,
+    pub(super) cache: Option<&'a str>,
+    pub(super) store: &'a str,
+    pub(super) ahead: bool,
 }
 
 impl<'e> Build<'e> {
     // -- the keys --------------------------------------------------------------------------
 
     /// _bd_hw_key(project, t)
-    fn bd_hw(&mut self, t: &Title) -> Result<bool> {
+    pub(super) fn bd_hw(&mut self, t: &Title) -> Result<bool> {
         Ok(self.call("bluray.hardware_for", vec![("title", title_state(t))])?.truthy())
     }
 
@@ -112,12 +138,14 @@ impl<'e> Build<'e> {
         popup: Option<&str>,
     ) -> Result<(Json, String)> {
         let vbps = self.max_bps(t)?;
-        let title = self.title_cache_key(p, t, info, &vbps, fast)?;
-        let mut kv = vec![("title", Json::Str(title)), ("frame", p.disc.bluray_video.clone())];
+        // (1.6 names the title before it asks for the hardware: the parity tests compare the order of what is asked)
+        let first = if crate::contract::as_1_6() { Some(self.title_key_of(p, t, info, &vbps, fast, false)?) } else { None };
+        let hardware = self.bd_hw(t)?;
+        let mut kv = vec![("frame", frame_of(p, t))];
         if not_crf(&p.disc.bluray_quality) {
             kv.push(("quality", p.disc.bluray_quality.clone()));
         }
-        if self.bd_hw(t)? {
+        if hardware {
             kv.push(("encoder", s("videotoolbox")));
         }
         let subs = sups.iter().map(|x| digest(x).map(Json::Str)).collect::<Result<Vec<_>>>()?;
@@ -125,9 +153,34 @@ impl<'e> Build<'e> {
         if let Some(pp) = popup.filter(|x| !x.is_empty()) {
             kv.push(("popup", Json::Str(digest(pp)?)));
         }
-        let _ = plan;
-        let key = self.cache_key("bluray-title", kv)?;
+        // (its rate is only an average it is told: §501)
+        if fit::on(plan) && hardware {
+            kv.push(("average", int(fit::hardware_average(plan, &vbps))));
+        }
+        let key = self.kept_as(p, |b| {
+            let title = match &first {
+                Some(x) => x.clone(),
+                None => b.title_key_of(p, t, info, &vbps, fast, false)?,
+            };
+            b.cache_key("bluray-title", [vec![("title", Json::Str(title))], kv.clone()].concat())
+        })?;
         Ok((vbps, key))
+    }
+
+    /// What names its picture alone (§493): not its sound, nor its subtitles and pop-up menu, which lie beside it
+    fn bd_picture_key(&mut self, p: &Project, t: &Title, info: &Json, vbps: &Json, fast: bool) -> Result<Option<String>> {
+        if !Self::picture_again(t) {
+            return Ok(None);
+        }
+        let title = self.title_key_of(p, t, info, vbps, fast, true)?;
+        let hw = self.bd_hw(t)?;
+        let kv = vec![
+            ("title", Json::Str(title)),
+            ("frame", p.disc.bluray_video.clone()),
+            ("quality", p.disc.bluray_quality.clone()),
+            ("hardware", Json::Bool(hw)),
+        ];
+        self.cache_key("bluray-title-picture", kv).map(Some)
     }
 
     /// bd_ref_key(project, t, info, plan, fast)
@@ -167,10 +220,10 @@ impl<'e> Build<'e> {
             let whole = json::dumps_with(&default_str(&p.to_json()), true, true);
             popup = Json::Arr(vec![Json::Str(key), Json::Str(whole)]);
         }
-        let title = self.title_cache_key(p, t, info, &vbps, fast)?;
+        let title = self.title_key_of(p, t, info, &vbps, fast, false)?;
         let mut kv = vec![
             ("title", Json::Str(title)),
-            ("frame", p.disc.bluray_video.clone()),
+            ("frame", frame_of(p, t)),
             ("quality", p.disc.bluray_quality.clone()),
         ];
         if self.bd_hw(t)? {
@@ -256,7 +309,10 @@ impl<'e> Build<'e> {
         } else {
             vec![]
         };
-        let popup = nonempty(&t.remote_menu).and_then(|m| popups.iter().find(|(k, _)| k == m)).map(|(_, v)| v.clone());
+        let mut popup = nonempty(&t.remote_menu).and_then(|m| popups.iter().find(|(k, _)| k == m)).map(|(_, v)| v.clone());
+        if let Some(sup) = popup.as_mut().filter(|_| !crate::contract::as_1_6()) {
+            *sup = popup_at_chapters(p, t, r.work, sup)?;
+        }
         let Some(info) = pair(infos, &t.id).cloned() else { return raise("KeyError", py::repr_str(&t.id)) };
         let reference = self.bd_ref_key(p, t, &info, plan, r.fast)?;
         let how = self.bd_encode(p, t, &info, plan, r, &sups, popup.as_deref(), &out, reference.as_deref(), None, None)?;
@@ -267,6 +323,17 @@ impl<'e> Build<'e> {
             }
         }
         Ok((out, how))
+    }
+
+    /// 2.0 reopen: a title of a disc's own clips: copied, or cut to the part that plays
+    fn bd_ready(&mut self, t: &Title, work: &str) -> Result<Vec<bdmvkit::program::ReadyPiece>> {
+        self.step("encode", format!("Title '{}' is used as it is", t.id), Some(&t.id))?;
+        let id = t.id.clone();
+        crate::reopen::ready::put(&t.ready, &join(work, "titles"), &id, &mut |x| {
+            crate::tools::check_cancelled()?;
+            self.env.report("progress", vec![s("encode"), Json::Float(x), s(&id)]);
+            Ok(())
+        })
     }
 
     /// _bd_angles(...): angles 2, 3 ... cut to the title's pictures
@@ -281,11 +348,15 @@ impl<'e> Build<'e> {
         sups: &[String],
         title_out: &str,
     ) -> Result<Vec<String>> {
-        let frames = self.call("bluray.picture_count", vec![("path", s(title_out))])?;
+        let frames = match self.fit_frames(&t.id) {
+            Some(n) => int(n),
+            None => self.call("bluray.picture_count", vec![("path", s(title_out))])?,
+        };
         let mut outs = vec![];
         for (k, path) in t.angles.iter().enumerate() {
-            let k = k + 2;
             let mut v = t.clone();
+            v.look = t.angle_look(k);
+            let k = k + 2;
             v.id = format!("{}-angle{k}", t.id);
             v.source = path.clone();
             v.remote_menu = None;
@@ -328,6 +399,11 @@ impl<'e> Build<'e> {
     ) -> Result<String> {
         let item = item.filter(|x| !x.is_empty()).unwrap_or(&t.id).to_string();
         let (vbps, key) = self.bd_title_key(p, t, info, plan, r.fast, sups, popup)?;
+        if self.fit.is_some() && !t.bd_copy {
+            let how = self.fit_first(t, info, plan, r, sups, popup, out, &item, frames, (vbps, key.clone()))?;
+            self.bd_note_ref(r.store, reference, &key);
+            return Ok(how);
+        }
         if self.cache_get(r.cache, &key, out)? {
             let how = if r.ahead { "already transcoded" } else { "unchanged (cached)" };
             self.step("encode", format!("Title '{}' {how}", t.id), Some(&item))?;
@@ -340,9 +416,10 @@ impl<'e> Build<'e> {
         self.step(
             "encode",
             format!(
-                "{} title '{}' in HD ({}s{}{})",
+                "{} title '{}' in {} ({}s{}{})",
                 if r.ahead { "Transcoding" } else { "Encoding" },
                 t.id,
+                if t.uhd.is_some() { "4K" } else { "HD" },
                 fixed(d.f(), 1),
                 if t.bd_copy { ", picture copied" } else { "" },
                 if hw { ", hardware encoder" } else { "" }
@@ -363,7 +440,9 @@ impl<'e> Build<'e> {
                 ("copy", Json::Bool(copy)),
             ]
         };
-        match self.call("bluray.encode_title", args(&vbps, t.bd_copy)) {
+        let picture = self.bd_picture_key(p, t, info, &vbps, r.fast)?;
+        let begun = crate::uhd::clock();
+        match self.encode_or_mux("bluray.encode_title", args(&vbps, t.bd_copy), r.cache, picture.as_deref()) {
             Err(e) if e.kind == "CannotCopy" => {
                 // (a picture somewhere in it is unlike the first, which inspect read:
                 // encoded, at no more than the room the copy was given on the disc)
@@ -378,26 +457,59 @@ impl<'e> Build<'e> {
             }
             other => {
                 other?;
+                // (not of a picture that was made before: writing its new sound beside it takes a moment)
+                if let (Some(m), false, false) = (&t.uhd, t.bd_copy, self.muxed) {
+                    let pictures = d.f() * m.rate.0 as f64 / m.rate.1 as f64;
+                    crate::uhd::note_speed(crate::uhd::encoder_name(hw, r.fast), pictures, crate::uhd::clock() - begun);
+                }
             }
         }
         if popup.is_some_and(|x| !x.is_empty()) {
             bdmvkit::encode::patch_ig_stream_type(out).map_err(bluray::bd_error)?;
         }
         if hw {
-            let slices = self.call("bluray.check_hardware_output", vec![("title", s(&t.id)), ("out", s(out)), ("bps", vbps)])?;
-            if !matches!(slices, Json::Null) && slices.f() < 4.0 {
-                self.warn(&format!(
-                    "title '{}': the hardware encoder wrote {} slice(s) a picture where x264's Blu-ray settings \
-                     write 4; most players play it, a strict one may not",
-                    t.id,
-                    slices.to_str()
-                ));
-            }
+            self.bd_hardware_output(t, out, &vbps)?;
         }
         self.check_end(t, info, out)?;
         self.cache_put(Some(r.store), &key, out)?;
+        self.note_picture(r.store, picture.as_deref(), &key);
         self.bd_note_ref(r.store, reference, &key);
         Ok("transcoded".into())
+    }
+
+    /// The hardware encoder's file is what players take; a word when it has few slices
+    pub(super) fn bd_hardware_output(&mut self, t: &Title, out: &str, bps: &Json) -> Result<()> {
+        let slices = self.call("bluray.check_hardware_output", vec![("title", s(&t.id)), ("out", s(out)), ("bps", bps.clone())])?;
+        if !matches!(slices, Json::Null) && slices.f() < 4.0 {
+            self.warn(&format!(
+                "title '{}': the hardware encoder wrote {} slice(s) a picture where x264's Blu-ray settings \
+                 write 4; most players play it, a strict one may not",
+                t.id,
+                slices.to_str()
+            ));
+        }
+        Ok(())
+    }
+
+    /// The cache entry of a title, when it can be told without making its subtitles' pictures and its pop-up menu
+    pub(super) fn bd_entry(&mut self, p: &Project, t: &Title, info: &Json, plan: &Plan, fast: bool) -> Result<Option<String>> {
+        match self.bd_ref_key(p, t, info, plan, fast)? {
+            Some(r) => {
+                let cache = self.encode_cache_dir(p);
+                let mut found = ref_key(&cache, &r);
+                // (or the note an older version that encoded the same left; §531)
+                for older in crate::prodenv::SAME_ENCODES.iter().filter(|_| !crate::contract::as_1_6() && nonempty(&t.remote_menu).is_none()) {
+                    if found.is_none() {
+                        self.as_if = Some(older);
+                        let named = self.bd_ref_key(p, t, info, plan, fast);
+                        self.as_if = None;
+                        found = named?.and_then(|r| ref_key(&cache, &r));
+                    }
+                }
+                Ok(found)
+            }
+            None => Ok(Some(self.bd_title_key(p, t, info, plan, fast, &[], None)?.1)),
+        }
     }
 
     /// _bd_black(project, work, reporter, cache, store, cap): {title id: the
@@ -411,11 +523,14 @@ impl<'e> Build<'e> {
         store: &str,
         cap: Option<Json>,
     ) -> Result<Vec<(String, String)>> {
-        let mut files: Vec<(((i64, i64), usize), String)> = vec![];
+        let mut files: Vec<(((i64, i64), usize, String), String)> = vec![];
         let mut out = vec![];
         let (titles, disc) = (bd_titles(p), bluray::BdDisc::of(&p.disc));
         for (tid, rate, langs) in bluray::black_titles(p, &titles)? {
-            let like = (rate, langs.len());
+            let own = p.titles.iter().find(|t| t.id == tid && !t.settled().is_empty());
+            let like = (rate, langs.len(), titles.iter().find(|t| t.e.id == tid).map_or_else(String::new, |t| t.like()));
+            // (AVCHD: this title's own room; another title alike has no less than the loudest leaves it)
+            let cap = own.and_then(|t| t.bd_max_bps).map(int).or_else(|| cap.clone());
             let path = match files.iter().find(|(k, _)| *k == like) {
                 Some((_, path)) => path.clone(),
                 None => {
@@ -427,20 +542,26 @@ impl<'e> Build<'e> {
                         vec![
                             ("fps", Json::Arr(vec![int(rate.0), int(rate.1)])),
                             ("tracks", int(n)),
-                            ("frame", p.disc.bluray_video.clone()),
-                            ("seconds", p.disc.bluray_end_black.clone()),
-                            ("bps", int(bluray::black_bps(n, cap.as_ref().map(|c| c.f() as i64)))),
+                            ("frame", own.map_or_else(|| p.disc.bluray_video.clone(), |t| frame_of(p, t))),
+                            ("seconds", match own.and_then(|t| t.uhd.as_ref()) {
+                                Some(m) => Json::Arr(vec![p.disc.bluray_end_black.clone(), s(m.range.name())]),
+                                None => p.disc.bluray_end_black.clone(),
+                            }),
+                            ("bps", int(bluray::black_bps_of(&own.map_or_else(|| p.disc.bluray_video.clone(), |t| frame_of(p, t)).to_str(), n, cap.as_ref().map(|c| c.f() as i64)))),
                         ],
                     )?;
                     if !self.cache_get(cache, &key, &path)? {
                         self.step("author", "Making the black after the titles".into(), None)?;
                         let fps = titles.iter().find(|t| t.e.id == tid).map_or(rate, |t| bluray::title_fps(t, &disc));
-                        let args = vec![
+                        let mut args = vec![
                             ("fps", Json::Arr(vec![int(fps.0), int(fps.1)])),
                             ("tracks", int(n)),
                             ("out", s(&path)),
                             ("cap", cap.clone().unwrap_or(Json::Null)),
                         ];
+                        if let Some(t) = own {
+                            args.push(("title", title_state(t)));
+                        }
                         self.call("bluray.encode_black", args)?;
                         self.cache_put(Some(store), &key, &path)?;
                     }
@@ -456,10 +577,16 @@ impl<'e> Build<'e> {
 
     /// _bd_status(project, fast, infos, plan)
     pub fn bd_status(&mut self, p: &mut Project, fast: bool, given: Option<(&[(String, Json)], &Plan)>) -> Result<Json> {
-        let (infos, plan) = match given {
+        let (infos, mut plan) = match given {
             Some((i, pl)) => (i.to_vec(), pl.clone()),
             None => self.inspect(p, false, true, false, false, None)?,
         };
+        if fast {
+            fit::leave(&mut plan);
+        }
+        // (its keys hold the plan's rate, as the build's do)
+        self.env.sees_plan(&plan);
+        self.tell(p, &plan);
         let store = self.encode_cache_dir(p);
         let mut out: Vec<(String, Json)> = vec![];
         for t in p.titles.clone() {
@@ -468,16 +595,64 @@ impl<'e> Build<'e> {
                 json_set_pair(&mut out, &t.id, Json::Bool(false));
                 continue;
             }
-            let v = match self.bd_ref_key(p, &t, &info, &plan, fast)? {
-                Some(r) => ref_target(&store, &r).is_some(),
-                None => {
-                    let key = self.bd_title_key(p, &t, &info, &plan, fast, &[], None)?.1;
-                    pyos::isfile(&join(&store, &format!("{key}.mpg")))
+            if !t.ready.is_empty() {
+                json_set_pair(&mut out, &t.id, Json::Bool(true));        // (2.0 reopen: nothing is to be encoded)
+                continue;
+            }
+            let v = self.bd_entry(p, &t, &info, &plan, fast)?.is_some_and(|k| {
+                if fit::on(&plan) && !t.bd_copy {
+                    fit::ahead(&store, &k)
+                } else {
+                    pyos::isfile(&join(&store, &format!("{k}.mpg")))
                 }
-            };
+            });
             json_set_pair(&mut out, &t.id, Json::Bool(v));
         }
         Ok(Json::Obj(out))
+    }
+
+    /// What is still to be encoded of a 4K disc: {"titles": how many, "pictures": n, "seconds": what this
+    /// computer will take for them, or null when it has made none like them yet}. `anew`: all of them.
+    pub fn uhd_time(&mut self, p: &mut Project, fast: bool, anew: bool) -> Result<Json> {
+        // (`fits`: what each size of disc has for the picture of a title, in bits a second; null where the project is too long for it.
+        // On the size that is chosen the rest is asked, and is null too where nothing can be made)
+        let (mut fits, mut chosen) = (vec![], None);
+        for disc in ["BD25", "BD50", "BD100"] {
+            let mut q = p.clone();
+            q.disc.bluray_target = s(disc);
+            let room = match self.inspect(&mut q, false, true, false, false, None) {
+                Ok((infos, plan)) => {
+                    let room = plan.get("video_bps").clone();
+                    if p.disc.bluray_target == s(disc) {
+                        chosen = Some((q, infos, plan));
+                    }
+                    room
+                }
+                Err(e) if ["not_fit", "not_fit_full", "not_fit_copy"].contains(&get(&parts(&e).1, "code").to_str().as_str()) => Json::Null,
+                Err(e) => return Err(e),
+            };
+            fits.push((disc, room));
+        }
+        let Some((q, infos, plan)) = chosen else {
+            return Ok(obj(vec![("titles", Json::Null), ("pictures", Json::Null), ("seconds", Json::Null), ("fits", obj(fits))]));
+        };
+        *p = q;
+        let status = if anew { Json::Null } else { self.bd_status(p, fast, Some((&infos, &plan)))? };
+        let (mut titles, mut pictures, mut seconds) = (0, 0.0, Some(0.0));
+        for t in p.titles.clone() {
+            let Some(m) = t.uhd.as_ref().filter(|_| !t.bd_copy && !get(&status, &t.id).truthy()) else { continue };
+            let n = get(pair(&infos, &t.id).unwrap_or(&Json::Null), "duration").f() * m.rate.0 as f64 / m.rate.1 as f64
+                * (1 + t.angles.len()) as f64;
+            let speed = crate::uhd::speed_of(crate::uhd::encoder_name(self.bd_hw(&t)?, fast));
+            (titles, pictures) = (titles + 1, pictures + n);
+            seconds = seconds.zip(speed).map(|(a, v)| a + n / v);
+        }
+        Ok(obj(vec![
+            ("titles", int(titles)),
+            ("pictures", int(pictures as i64)),
+            ("seconds", seconds.map_or(Json::Null, |x| int(x.ceil() as i64))),
+            ("fits", obj(fits)),
+        ]))
     }
 
     /// _transcode_bluray(project, reporter, title_ids, fast)
@@ -490,7 +665,10 @@ impl<'e> Build<'e> {
             vec![("names", strs(&["ffmpeg".into(), "ffprobe".into()])), ("need_drawtext", Json::Bool(drawtext))],
         )?;
         self.step("probe", "Checking sources".into(), None)?;
-        let (infos, plan) = self.inspect(p, true, true, false, false, None)?;
+        let (infos, mut plan) = self.inspect(p, true, true, false, false, None)?;
+        if fast {
+            fit::leave(&mut plan);
+        }
         for w in plan.get("warnings").as_arr().cloned().unwrap_or_default() {
             self.warn(&w.to_str());
         }
@@ -506,14 +684,13 @@ impl<'e> Build<'e> {
         let size = |i: &usize| pair(&sizes, &p.titles[*i].id).cloned().unwrap_or(Json::Int(0));
         let total = add_all(todo.iter().map(size), self.compensated());
         let most = todo.iter().map(size).fold(Json::Int(0), |a, b| if b.f() > a.f() { b } else { a });
-        let tmp = self.env.gettempdir();
-        self.space_check(vec![
-            (store.clone(), total, "the encoded titles".into()),
-            (tmp, most, "the title being encoded".into()),
-        ])?;
+        self.fit_begin(p, &infos, &plan, fast)?;
+        let notes = self.fit_notes(p, &infos, &todo);
+        self.room_ahead(&store, if notes == 0 { total } else { int(total.f() as i64 + notes) }, most)?;
         let mut done: Vec<(String, Json)> = vec![];
         let work = self.env.mkdtemp("oncemore-transcode-")?;
         self.env.sees(p, Some(&work), &plan.probes);
+        self.env.sees_plan(&plan);
         let r = (|| -> Result<()> {
             pyos::makedirs(&join(&work, "logs"), false)?;
             pyos::makedirs(&join(&work, "titles"), false)?;
@@ -529,13 +706,19 @@ impl<'e> Build<'e> {
                     paths.extend(a.iter().cloned());
                 }
                 for path in paths {
-                    pyos::remove(&path)?;
+                    // (a title that is more than the disc holds has its notes and no file)
+                    if !fit::on(&plan) || pyos::isfile(&path) {
+                        pyos::remove(&path)?;
+                    }
                 }
                 json_set_pair(&mut done, &t.id, Json::Str(how));
             }
             Ok(())
         })();
         pyos::rmtree(&work);
+        if self.fit.take().is_some_and(|f| f.over()) && r.is_ok() {
+            self.info("    More than the disc holds: the build encodes the titles a second time, to fit".into());
+        }
         r?;
         Ok(obj(vec![("titles", Json::Obj(done)), ("cache", s(&store))]))
     }
@@ -555,6 +738,7 @@ impl<'e> Build<'e> {
         image_dir: Option<&str>,
         avchd: bool,
     ) -> Result<Json> {
+        crate::writes::output(out_dir, "bluray", Some(p), &[], "")?;
         let drawtext = !p.menus.is_empty() || p.titles.iter().any(|t| !t.subtitles.is_empty());
         self.call(
             "tools.require",
@@ -589,19 +773,40 @@ impl<'e> Build<'e> {
         avchd: bool,
     ) -> Result<Json> {
         self.step("probe", "Checking sources".into(), None)?;
-        let (infos, mut plan) = self.inspect(p, true, true, false, avchd, None)?;
+        // (AVCHD on a Blu-ray disc has that disc's room, on a card as much as there is)
+        let on_disc = avchd && image_dir.is_some();
+        let room = if on_disc { Some(bd_capacity(&p.disc.bluray_target)? as f64) } else { None };
+        let (infos, mut plan) = self.inspect(p, true, true, false, avchd, room)?;
+        if fast {
+            fit::leave(&mut plan);
+        }
         let mut warnings: Vec<Json> = p.warnings.iter().map(|w| s(w)).collect();
         warnings.extend(plan.get("warnings").as_arr().cloned().unwrap_or_default());
-        warnings.extend(crate::bdmenu::unsupported(p).into_iter().map(Json::Str));
+        warnings.extend(crate::bdmenu::unsupported(p).into_iter().filter(|w| !p.warnings.contains(w)).map(Json::Str));
         set(&mut plan.d, "warnings", Json::Arr(warnings.clone()));
         for w in &warnings {
             self.warn(&w.to_str());
         }
-        let capacity = if avchd { f64::INFINITY } else { bd_capacity(&p.disc.bluray_target)? as f64 };
+        let capacity = if avchd && !on_disc { f64::INFINITY } else { bd_capacity(&p.disc.bluray_target)? as f64 };
         let max = plan.get("max_bps").f();
         let est = plan.get("estimated_bytes").f();
+        // (the menus and the transitions stay at the usual rate beside a faster title)
+        let menu_bps = match avchd {
+            true if crate::avchd::video_cap(p)?.f() < max => crate::avchd::video_cap(p)?,
+            _ => plan.get("max_bps").clone(),
+        };
         if avchd {
             self.info(format!("    video up to {} Mbit/s (AVCHD), about {} GiB", fixed(max / 1e6, 1), gib(est)));
+        } else if fit::on(&plan) {
+            // (the whole disc: the plan's rate is what there is on average, not the most a scene may use; §501)
+            self.info(format!(
+                "    video at most {} Mbit/s on average and {} in the busiest scenes, at most {} of {} GiB ({})",
+                fixed(max / 1e6, 1),
+                fixed(plan.get("title_peak").f() / 1e6, 1),
+                gib(est),
+                gib(capacity),
+                p.disc.bluray_target.to_str()
+            ));
         } else {
             self.info(format!(
                 "    video up to {} Mbit/s, at most {} of {} GiB ({})",
@@ -615,8 +820,16 @@ impl<'e> Build<'e> {
         let cache = if cache { Some(store.clone()) } else { None };
         // (_to_encode with no rates: every title, a Blu-ray's key holding its
         // subtitles' pictures, made during the build)
-        let all: Vec<usize> = (0..p.titles.len()).collect();
-        self.plan_job(p, &infos, &plan, &all, &store, Some(out_dir), image_dir)?;
+        // (2.0 asks as the page does which are encoded: only the others need room and time, §499)
+        self.env.sees_plan(&plan);
+        self.fit_begin(p, &infos, &plan, fast)?;
+        let mut todo: Vec<usize> = (0..p.titles.len()).collect();
+        if cache.is_some() && !crate::contract::as_1_6() {
+            let status = self.bd_status(p, fast, Some((&infos, &plan)))?;
+            let fit = self.fit.as_ref();
+            todo.retain(|&i| !get(&status, &p.titles[i].id).truthy() || fit.is_some_and(|f| f.needs_file(&p.titles[i].id)));
+        }
+        self.plan_job(p, &infos, &plan, &todo, &store, Some(out_dir), image_dir)?;
         self.env.sees(p, Some(work), &plan.probes);
         self.env.sees_plan(&plan);
         pyos::makedirs(&join(work, "titles"), true)?;
@@ -626,10 +839,16 @@ impl<'e> Build<'e> {
         // (an AVCHD card leaves angles out)
         let with_angles = BD_ANGLES && !avchd;
         let run = TitleRun { work, fast, cache: cache.as_deref(), store: &store, ahead: false };
-        for t in p.titles.clone() {
+        let mut ready: Vec<(String, Vec<bdmvkit::program::ReadyPiece>)> = vec![];
+        for (i, t) in p.titles.clone().into_iter().enumerate() {
+            if !t.ready.is_empty() {
+                ready.push((t.id.clone(), self.bd_ready(&t, work)?));       // (2.0 reopen)
+                continue;
+            }
             let (out, _) = self.bd_title(p, &t, &infos, &plan, &run, &popups, if with_angles { Some(&mut angles) } else { None })?;
             clips.retain(|(k, _)| *k != t.id);
             clips.push((t.id.clone(), out));
+            self.room_left(i)?;
         }
         let mut menus: Vec<(String, Json)> = vec![];
         if !p.menus.is_empty() {
@@ -641,7 +860,7 @@ impl<'e> Build<'e> {
                         ("menu", s(&m.id)),
                         ("work", s(work)),
                         ("font", plan.get("font").clone()),
-                        ("bps", plan.get("max_bps").clone()),
+                        ("bps", menu_bps.clone()),
                         ("fast", Json::Bool(fast)),
                     ],
                 )?;
@@ -664,8 +883,14 @@ impl<'e> Build<'e> {
             if not_crf(&p.disc.bluray_quality) {
                 kv.push(("quality", p.disc.bluray_quality.clone()));
             }
-            kv.push(("max_bps", plan.get("max_bps").clone()));
+            kv.push(("max_bps", menu_bps.clone()));
             kv.push(("fast", Json::Bool(fast)));
+            if p.disc.uhd.is_some() {
+                kv.push(("range", s(crate::uhd::transition_range(p, path).name())));
+            }
+            if self.names_no_colours(&Json::Null, [s(path)].into_iter()) {
+                kv.push(("colours", s("709")));
+            }
             let key = self.cache_key("bluray-transition", kv)?;
             if self.cache_get(cache.as_deref(), &key, &out)? {
                 self.step("menu", format!("Transition '{name}' unchanged (cached)"), Some(&name))?;
@@ -680,7 +905,7 @@ impl<'e> Build<'e> {
                     vec![
                         ("path", s(path)),
                         ("info", info),
-                        ("bps", plan.get("max_bps").clone()),
+                        ("bps", menu_bps.clone()),
                         ("out", s(&out)),
                         ("fast", Json::Bool(fast)),
                     ],
@@ -691,6 +916,18 @@ impl<'e> Build<'e> {
         }
         let cap = if avchd { Some(crate::avchd::video_cap(p)?) } else { None };
         let tails = self.bd_black(p, work, cache.as_deref(), &store, cap)?;
+        let fitted = if self.fit.is_some() {
+            let mut others: Vec<&str> = menus.iter().filter_map(|(_, m)| get(m, "m2ts").as_str()).collect();
+            others.extend(transitions.iter().chain(&tails).map(|(_, x)| x.as_str()));
+            others.extend(clips.iter().filter(|(id, _)| p.titles.iter().any(|t| t.bd_copy && t.id == *id)).map(|(_, x)| x.as_str()));
+            others.extend(ready.iter().flat_map(|(_, v)| v).map(|x| x.clip.as_str()));      // (2.0 reopen)
+            others.sort();
+            others.dedup();
+            let others: i64 = others.into_iter().map(fit::size_of).sum::<i64>() + rom_bytes(p);
+            self.fit_second(&run, (capacity * (1.0 - bluray::DISC_SAFETY)) as i64 - others)?
+        } else {
+            Json::Null
+        };
         self.step("author", "Writing BDMV".into(), None)?;
         for sub in ["BDMV", "CERTIFICATE"] {
             let d = join(out_dir, sub);
@@ -705,8 +942,13 @@ impl<'e> Build<'e> {
             transitions,
             angles,
             tails,
+            ready,
         };
+        crate::tried::made::bluray(p, &parts);
         let disc = bluray::write_bdmv(p, &bd_titles(p), &parts, out_dir)?;
+        if p.disc.uhd.as_ref().is_some_and(|u| u.aacs) {
+            pyos::makedirs(&join(out_dir, "AACS"), true)?;
+        }
         let rom = if avchd { 0 } else { copy_rom_files(p, out_dir)? };
         let size = walk_files(&join(out_dir, "BDMV"))? + rom;
         if size as f64 > capacity {
@@ -727,11 +969,14 @@ impl<'e> Build<'e> {
         }
         let mut result = self.summary(p, &infos, &plan)?;
         if let Some(Json::Obj(d)) = obj_mut(&mut result).and_then(|o| o.iter_mut().find(|(k, _)| k == "disc")).map(|(_, v)| v) {
-            json::set(d, "format", s("bluray"));
+            json::set(d, "format", s(if on_disc { "avchd" } else if p.disc.uhd.is_some() { "uhd" } else { "bluray" }));
             json::set(d, "target", p.disc.bluray_target.clone());
         }
         set(&mut result, "bdmv", Json::Str(join(out_dir, "BDMV")));
         set(&mut result, "bytes", int(size));
+        if fitted.truthy() {
+            set(&mut result, "fit", fitted);
+        }
         set(&mut result, "bd_titles", get(&disc, "titles").clone());
         set(&mut result, "playlists", get(&disc, "playlists").clone());
         if keep_work {
@@ -744,6 +989,7 @@ impl<'e> Build<'e> {
 
     /// build_avchd(project, out_dir, reporter, fast, keep_work, cache)
     pub fn build_avchd(&mut self, p: &mut Project, out_dir: &str, fast: bool, keep_work: bool, cache: bool) -> Result<Json> {
+        crate::writes::output(out_dir, "avchd", Some(p), &[], "")?;
         let out_dir = abspath(out_dir);
         let staging = join(&out_dir, ".bdmv");
         if pyos::isdir(&staging) {
@@ -799,10 +1045,27 @@ impl<'e> Build<'e> {
         build_dir: Option<&str>,
         cache: bool,
     ) -> Result<Json> {
+        crate::writes::output(out_iso, "file", Some(p), &[], &format!("{}.iso", crate::buildqueue::output_name(&p.disc)))?;
         let full = abspath(out_iso);
         let lock = join(&dirname(&full), &format!(".{}.oncemore-lock", crate::pypath::splitext(&basename(&full)).0));
         let mine = image_lock(&lock, self.env.ids().0)?;
-        let r = self.build_bluray_iso_inner(p, out_iso, fast, keep_work, build_dir, cache);
+        let r = self.build_bluray_iso_inner(p, out_iso, fast, keep_work, build_dir, cache, false);
+        if mine {
+            let _ = std::fs::remove_file(&lock);
+        }
+        r
+    }
+
+    /// AVCHD for a Blu-ray disc (2.0): its BDMV folder, with a Blu-ray's own
+    /// names, in an image to burn
+    pub fn build_avchd_iso(&mut self, p: &mut Project, out_iso: &str, fast: bool, keep_work: bool, build_dir: Option<&str>, cache: bool) -> Result<Json> {
+        let full = abspath(out_iso);
+        let lock = join(&dirname(&full), &format!(".{}.oncemore-lock", crate::pypath::splitext(&basename(&full)).0));
+        let mine = image_lock(&lock, self.env.ids().0)?;
+        if !p.disc.rom_files.is_empty() {
+            self.warn("disc.rom_files are not written beside AVCHD");
+        }
+        let r = self.build_bluray_iso_inner(p, out_iso, fast, keep_work, build_dir, cache, true);
         if mine {
             let _ = std::fs::remove_file(&lock);
         }
@@ -817,6 +1080,7 @@ impl<'e> Build<'e> {
         keep_work: bool,
         build_dir: Option<&str>,
         cache: bool,
+        avchd: bool,
     ) -> Result<Json> {
         let out_iso = abspath(out_iso);
         let own_dir = build_dir.is_none();
@@ -837,7 +1101,7 @@ impl<'e> Build<'e> {
             }
         }
         let r = (|| -> Result<(Json, Json)> {
-            let result = self.build_bluray(p, &disc_dir, fast, true, Some(&work), cache, Some(&dirname(&out_iso)), false)?;
+            let result = self.build_bluray(p, &disc_dir, fast, true, Some(&work), cache, Some(&dirname(&out_iso)), avchd)?;
             self.step("iso", format!("Writing {}", basename(&out_iso)), None)?;
             let seen = std::cell::RefCell::new(vec![]);
             let note = |f: f64| seen.borrow_mut().push(f);

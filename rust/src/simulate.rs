@@ -80,6 +80,8 @@ pub struct Simulator<'a> {
     pub layouts: Vec<(String, Vec<Geom>)>,
     /// (the parity harness's guard: play_chapter calls on one key, at most)
     pub chapter_budget: RefCell<i64>,
+    /// (tried: the place, from 1, of the number a random draw gives; None draws)
+    pub next_random: std::cell::Cell<Option<i64>>,
 }
 
 pub type S = Vec<(String, Json)>;
@@ -145,6 +147,7 @@ impl<'a> Simulator<'a> {
             py311,
             layouts: vec![],
             chapter_budget: RefCell::new(i64::MAX),
+            next_random: std::cell::Cell::new(None),
         }
     }
 
@@ -779,7 +782,7 @@ impl<'a> Simulator<'a> {
         let time = get(s, "time").f();
         let shown = self.title_buttons(t, time);
         let dirs = navigation::DIRECTIONS.contains(&k);
-        if (dirs || k == "select" || k == "number" || k == "enter") && shown.is_empty() {
+        if (dirs || k == "enter") && shown.is_empty() {
             return Ok(());
         }
         if dirs {
@@ -995,7 +998,7 @@ impl<'a> Simulator<'a> {
 
     /// Play to the end of the current chapter: true when that ended the
     /// title (its end, the playlist's next item, ... followed).
-    fn play_chapter(&self, s: &mut S, t: &Title) -> Result<bool> {
+    pub(crate) fn play_chapter(&self, s: &mut S, t: &Title) -> Result<bool> {
         {
             let mut budget = self.chapter_budget.borrow_mut();
             *budget -= 1;
@@ -1208,6 +1211,9 @@ impl Env for SimEnv<'_, '_> {
         })())
     }
     fn randint(&mut self, a: i64, b: i64) -> i64 {
+        if let Some(k) = self.sim.next_random.get() {
+            return (a + k - 1).clamp(a, b.max(a));
+        }
         self.sim.rng.borrow_mut().randint(a, b)
     }
 }

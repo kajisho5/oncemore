@@ -23,11 +23,11 @@ when the disc is built, as the generated menu's were: no picture is made now.
 """
 
 import copy
-import json
 import os
 
+from . import writes
 from .errors import OncemoreError
-from .project import DEFAULT_BG, build_project, page_spec, read_json, resolve_project_path
+from .project import DEFAULT_BG, build_project, page_spec, resolve_project_path
 
 MAX_MENU_ID = 100      # characters of a menu's own id (the schema's; DECISIONS §310)
 
@@ -175,12 +175,9 @@ def convert_file(project, title_id):
     checked with its files (as `oncemore import-psd` writes). Returns the
     report."""
     path = resolve_project_path(project)
-    data = read_json(path)
-    new, report = convert(data, title_id, path)
-    build_project(copy.deepcopy(new), path)        # (refuse to save a broken project)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(new, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    os.replace(tmp, path)
-    return dict(report, project=path)
+
+    def do(data):
+        new, report = convert(data, title_id, path)
+        build_project(copy.deepcopy(new), path)        # (refuse to save a broken project)
+        return new, dict(report, project=path)
+    return writes.change(path, do)[0]

@@ -96,6 +96,8 @@ import sys
 import tempfile
 import unittest
 
+from tests.helpers import small_image
+
 from tests import rust_parity_cases
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -105,7 +107,10 @@ BIN = None
 
 def setUpModule():
     global BIN
-    if not CARGO:
+    # (what 2.0 does otherwise for an old project too is left out: §491)
+    os.environ["ONCEMORE_AS_1_6"] = "1"
+    BIN = os.environ.get("ONCEMORE_RUST_BIN")       # (one built already: a developer's quick build)
+    if BIN or not CARGO:
         return
     out = subprocess.run([CARGO, "build", "--release", "--manifest-path", os.path.join(ROOT, "rust", "Cargo.toml"),
                           "--message-format=json-render-diagnostics"], capture_output=True, text=True)
@@ -118,6 +123,10 @@ def setUpModule():
             BIN = msg["executable"]
     if not BIN:
         raise RuntimeError("cargo built no oncemore-core executable")
+
+
+def tearDownModule():
+    os.environ.pop("ONCEMORE_AS_1_6", None)
 
 
 def run_both(cases):
@@ -140,6 +149,9 @@ class RustParity(unittest.TestCase):
         py, rs = run_both(cases)
         self.assertEqual(py.returncode, 0, py.stderr.decode())
         self.assertEqual(rs.returncode, 0, rs.stderr.decode())
+        # (a copy kept of the project file is named by the second it was made in, and that can differ)
+        for r in (py, rs):
+            r.stdout = re.sub(rb"/project-\d{8}-\d{6}(?=[-.])", b"/project-DATE-TIME", r.stdout)
         a, b = py.stdout.splitlines(), rs.stdout.splitlines()
         self.assertEqual(len(a), len(cases))
         self.assertEqual(len(b), len(cases))
@@ -155,6 +167,34 @@ class RustParity(unittest.TestCase):
         # (the bytes, not only the lines: the same newlines, nothing after)
         self.assertEqual(py.stdout, rs.stdout)
         return py
+
+    def test_disk_usage(self):
+        # the disk itself, asked by statvfs (statfs on macOS): the same
+        # total as Python's shutil.disk_usage, and free bytes no further than
+        # what was written meanwhile (Python asks before and after; DECISIONS §439, §506)
+        missing = ["/nothing/here", os.path.join(ROOT, "README.md", "x"), "/a\0b"]
+        with tempfile.TemporaryDirectory() as tmp:
+            def usage(folder):
+                r = subprocess.run([BIN, "parity", os.path.join(tmp, f"{names[folder]}.json")], capture_output=True, check=True)
+                return json.loads(r.stdout)["ok"]
+
+            folders = ["/", os.path.realpath(tempfile.gettempdir()), ROOT, "/dev"]
+            names = {folder: k for k, folder in enumerate(folders + missing)}
+            for folder, k in names.items():         # (all written before the disk is asked)
+                with open(os.path.join(tmp, f"{k}.json"), "w", encoding="utf-8") as f:
+                    json.dump([{"fn": "space.disk_usage", "args": [folder]}], f)
+            for folder in folders:
+                for _ in range(50):                 # (other programs write to it too, and may delete)
+                    before, rs, after = list(shutil.disk_usage(folder)), usage(folder), list(shutil.disk_usage(folder))
+                    self.assertEqual(rs[0], before[0], folder)
+                    if all(min(b, a) <= r <= max(b, a) for b, r, a in zip(before, rs, after)):
+                        break
+                else:
+                    self.fail(f"{folder}: {rs} is not between {before} and {after}")
+            for folder in missing:
+                with self.assertRaises((OSError, ValueError)):
+                    shutil.disk_usage(folder)
+                self.assertIsNone(usage(folder), folder)
 
     def test_errors(self):
         self.check("errors")
@@ -430,6 +470,9 @@ class RustParity(unittest.TestCase):
 
     def test_scenes(self):
         self.check6("scenes", {"scenes.settings": (70, 250), "scenes.detect": (100, 200)})
+
+    def test_soundlevels(self):
+        self.check6("soundlevels", {"soundlevels.command": (6, 0), "soundlevels.read": (100, 0)})
 
     def test_avchd(self):
         self.check6("avchd", {"avchd.built": (400, 0), "avchd.name_of": (10, 4), "avchd.lay_out": (30, 0)},
@@ -763,9 +806,12 @@ class RustParity(unittest.TestCase):
         # these places alone, each counted: tools (7a), update (7b), the GUI
         # server's jobs, opener and ffmpeg (7d), the command line's font
         # list (7e) and the GUI's font family lookup, fc-list, for a saved
-        # style (9c); DECISIONS §417, §430)
+        # style (9c), and what shows a file in the Finder; children.rs starts
+        # them all but those of a window (DECISIONS §417, §430, §498). The
+        # question whether ffmpeg draws text goes through tools (§505)
         src = os.path.join(ROOT, "rust", "src")
-        runs = {"update.rs": 1, "tools.rs": 1, "clirun.rs": 1, "gui/jobs.rs": 2, "gui/mod.rs": 1, "gui/sys.rs": 3}
+        runs = {"update.rs": 1, "tools.rs": 1, "clirun.rs": 1, "gui/jobs.rs": 1, "gui/media.rs": 1, "gui/mod.rs": 1,
+                "gui/sys.rs": 2}
         seen = {}
         for folder, _, names in os.walk(src):
             for name in sorted(names):
@@ -821,8 +867,10 @@ class RustParity(unittest.TestCase):
             self.assertGreater(refused, 10, module)
 
     def test_rust_unit_tests(self):
+        # (they try the engine as it is, not as it answers beside Python)
+        env = {k: v for k, v in os.environ.items() if k != "ONCEMORE_AS_1_6"}
         out = subprocess.run([CARGO, "test", "--release", "--quiet", "--manifest-path",
-                              os.path.join(ROOT, "rust", "Cargo.toml")], capture_output=True, text=True)
+                              os.path.join(ROOT, "rust", "Cargo.toml")], capture_output=True, text=True, env=env)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
 
 
@@ -1190,9 +1238,10 @@ class RustCommandLine(unittest.TestCase):
         """The files left: a cached encode by its content (its name holds a
         hash of each side's own code), a disc image without its bytes (they
         hold the time it was written)."""
+        from tests import rust_mcp_parity
         out = {}
-        for path, h in self.M._listing(folder).items():
-            path = re.sub(r"(\.oncemore-backup/project)-[\d-]+", r"\1-TIME", path)
+        # (kept projects are numbered, oldest first: two of one second or of two are the same two)
+        for path, h in rust_mcp_parity._listing(folder).items():
             m = re.match(r"cache/([^/]+)/(encode|slideshow|linkfx)/[^/]+(\.\w+)$", path)
             if path == "images/manifest.json":  # (the list of a batch: the clock's times, an image's hash)
                 with open(os.path.join(folder, path)) as f:
@@ -1223,7 +1272,8 @@ class RustCommandLine(unittest.TestCase):
             shutil.copytree(template, folder)
             env = dict(os.environ, COLUMNS="80", PYTHONPATH=ROOT, HOME=os.path.join(folder, "home"),
                        ONCEMORE_CONFIG=os.path.join(folder, "config"),
-                       ONCEMORE_CACHE=os.path.join(folder, "cache"), **(extra_env or {}))
+                       ONCEMORE_CACHE=os.path.join(folder, "cache"))
+            env.update(extra_env or {})
             side = []
             for argv in runs:
                 r = subprocess.run(cmd + argv, capture_output=True, text=True, cwd=folder, env=env,
@@ -1319,8 +1369,7 @@ class RustCommandLine(unittest.TestCase):
                         f"    print(*sys.argv[1:], file=f)\n")
             os.chmod(os.path.join(bin_, name), 0o755)
         os.makedirs(os.path.join(ws, "home"))
-        with open(os.path.join(ws, "disc.iso"), "wb") as f:
-            f.write(b"\0" * 2048)
+        small_image(os.path.join(ws, "disc.iso"))
         both = lambda *a: [list(a), list(a) + ["--json"]]
         dev = ["--device", "/dev/sr9"]
         runs = (both("burn", "disc.iso", *dev) + both("burn", "none.iso", *dev) + both("burn", "disc.iso", *dev, "--test")
@@ -1333,6 +1382,36 @@ class RustCommandLine(unittest.TestCase):
         out = self.both_run(ws, runs, {"PATH": path})
         self.assertEqual([x[0] for x in out[:2]], [0, 0], out[:2])
         self.assertIn(1, [x[0] for x in out])
+
+    def test_no_free_space(self):
+        # every command that checks the free space, on a disk said to be
+        # full, and one with just enough: the warning (DECISIONS §439)
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg is not installed")
+        from tests.rust_gui_parity import full_disk
+        ws = self.media_space("full")
+        shutil.copytree(os.path.join(ws, "basic"), os.path.join(ws, "hd"))
+        path = os.path.join(ws, "hd", "project.oncemore.json")
+        with open(path) as f:
+            data = json.load(f)
+        with open(path, "w") as f:
+            json.dump(dict(data, disc=dict(data["disc"], format="bluray")), f)
+        both = lambda *a: [list(a), list(a) + ["--json"]]
+        full = os.path.join(self.tmp, "full-python")
+        out = self.both_run(ws, both("build", "basic", "-o", "o", "--fast") + both("iso", "basic", "-o", "x.iso", "--fast")
+                            + both("transcode", "basic", "--fast") + both("export-mp4", "basic", "-o", "mp4", "--fast")
+                            + both("build", "basic", "-o", "web", "--format", "web", "--fast")
+                            + both("build", "basic", "-o", "bd", "--format", "bluray", "--fast")
+                            + both("iso", "basic", "-o", "bd.iso", "--format", "bluray", "--fast")
+                            + both("transcode", "hd", "--fast")
+                            + both("queue", "basic"), full_disk(full, 1000))
+        refused = [x for x in out if "not enough free space" in x[1] + x[2]]
+        self.assertGreater(len(refused), 13, out)
+        said = [json.loads(ln) for ln in out[5][1].splitlines()]
+        needed = next(e["needed"] for e in said if e.get("problem") == "no_space")
+        out = self.both_run(ws, both("transcode", "basic", "--fast")[1:], full_disk(full, needed + 1))
+        self.assertEqual(out[0][0], 0, out)
+        self.assertIn("little free space", out[0][1])
 
     def test_requests_and_queue(self):
         # request, build and iso from a build request (--request, --confirm,

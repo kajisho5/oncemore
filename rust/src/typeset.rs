@@ -59,6 +59,11 @@ fn split_long(piece: &str, measure: &dyn Fn(&str) -> f64, width: f64) -> Vec<Str
     out
 }
 
+/// The width that keeps every word of `text` whole: in a narrower one `wrap` breaks inside a word.
+pub fn widest(text: &str, measure: &dyn Fn(&str) -> f64) -> f64 {
+    text.split('\n').flat_map(pieces).map(|p| measure(&p)).fold(0.0, f64::max)
+}
+
 /// wrap(text, measure, width): `text` broken to fit `width` (None or not
 /// above 0: as it is).
 pub fn wrap(text: &str, measure: &dyn Fn(&str) -> f64, width: Option<f64>) -> String {

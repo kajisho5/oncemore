@@ -21,6 +21,12 @@ type Body = [(String, Json)];
 /// SAVE_AS_SKIP: what the build makes again
 const SAVE_AS_SKIP: [&str; 5] = ["output", ".work", ".oncemore-cache", ".oncemore-backup", "__pycache__"];
 const EXPORT_DIR: &str = "exports";
+/// NOT_ITS_PICTURE: what a title made of clips or pictures is not drawn from (§512)
+const NOT_ITS_PICTURE: [&str; 26] = [
+    "menus", "playlists", "scripts", "flowchart", "first_play", "title_key", "layer_break", "rom_files", "font",
+    "subtitle_style", "theme", "chapter_menu", "output_folder", "end_action", "remote_menu", "prohibit", "buttons",
+    "button_colors", "chapters", "auto_chapter_menu", "audio_tracks", "angles", "subtitles", "captions", "in", "out",
+];
 const SYSFS: &str = "/sys/block";
 
 fn s(x: &str) -> Json {
@@ -41,7 +47,7 @@ fn get_or(body: &Body, key: &str, d: Json) -> Json {
 }
 
 /// str(body.get(key) or "")
-fn text_or(body: &Body, key: &str) -> String {
+pub(super) fn text_or(body: &Body, key: &str) -> String {
     py_str(&or(get(body, key), s("")))
 }
 
@@ -51,12 +57,12 @@ fn float(v: &Json) -> Res<f64> {
 }
 
 /// float(q.get(key, d))
-fn qf(ctx: &Ctx, key: &str, d: f64) -> Res<f64> {
+pub(super) fn qf(ctx: &Ctx, key: &str, d: f64) -> Res<f64> {
     ctx.q(key).map_or(Ok(d), |v| float(&s(v)))
 }
 
 /// int(q.get(key, d))
-fn qi(ctx: &Ctx, key: &str, d: i64) -> Res<i64> {
+pub(super) fn qi(ctx: &Ctx, key: &str, d: i64) -> Res<i64> {
     ctx.q(key).map_or(Ok(d), |v| py_int(&s(v)))
 }
 
@@ -70,7 +76,7 @@ fn opt(body: &Body, key: &str, message: &str) -> Res<Option<String>> {
 }
 
 /// App.resolve of a request's value
-fn resolve_j(app: &App, v: &Json) -> Res<String> {
+pub(super) fn resolve_j(app: &App, v: &Json) -> Res<String> {
     match v {
         Json::Str(x) => resolve(app, Some(x)),
         x if !x.truthy() => resolve(app, None),
@@ -104,21 +110,40 @@ fn project_from(app: &App, body: &Body, check_files: bool) -> Res<Box<Project>> 
     app.build(&project_or_saved(app, body)?, check_files, false, None)
 }
 
-/// Popen of a program that shows something, not waited for
+/// Handler._title_alone(body): the project with one title of it, for that
+/// title's picture: a fault elsewhere does not take it away (§512)
+fn title_alone(app: &App, body: &Body) -> Res<Box<Project>> {
+    fn less(o: &Body) -> Vec<(String, Json)> {
+        o.iter().filter(|(k, _)| !NOT_ITS_PICTURE.contains(&k.as_str())).cloned().collect()
+    }
+    let mut data = project_or_saved(app, body)?;
+    let title = get(body, "title");
+    let is_it = |t: &&Json| title.as_str().is_some() && t.get("id") == Some(&title);
+    if let (Json::Obj(all), Some(Json::Obj(disc)), Some(Json::Arr(titles))) = (&data, data.get("disc"), data.get("titles")) {
+        if let Some(Json::Obj(mine)) = titles.iter().find(is_it) {
+            let mut alone = less(all);
+            json::set(&mut alone, "disc", Json::Obj(less(disc)));
+            json::set(&mut alone, "titles", Json::Arr(vec![Json::Obj(less(mine))]));
+            data = Json::Obj(alone);
+        }
+    }
+    app.build(&data, true, false, None)
+}
+
+/// Popen of a program that shows something, not waited for. (The window it opens is the person's: it stays when
+/// oncemore ends, §498; so std's own Command, not children::spawn.)
 fn show(cmd: Vec<String>) {
+    use std::process::Stdio;
     std::thread::spawn(move || {
-        let mut host = tools::ProcessHost::new("");
-        let mut sp = tools::Spawn::new(cmd);
-        sp.stdout = tools::Io::DevNull;
-        sp.stderr = tools::Io::DevNull;
-        let _ = tools::Host::spawn(&mut host, &sp, None);
+        let mut c = std::process::Command::new(&cmd[0]);
+        let _ = c.args(&cmd[1..]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
     });
 }
 
 const MAC: bool = cfg!(target_os = "macos");
 
 /// Handler._stoppable: `f` with a token kept under the page's `stop_id`
-fn stoppable<T>(app: &App, body: &Body, f: impl FnOnce() -> Res<T>) -> Res<T> {
+pub(super) fn stoppable<T>(app: &App, body: &Body, f: impl FnOnce() -> Res<T>) -> Res<T> {
     let stop_id = text_or(body, "stop_id");
     let token = jobs::token(false);
     if !stop_id.is_empty() {
@@ -150,6 +175,7 @@ pub fn dispatch(ctx: &mut Ctx, key: &str) -> Option<Res<()>> {
         "post_validate" => validate(ctx),
         "post_split_disc" => split_disc(ctx),
         "post_scenes" => scenes(ctx),
+        "post_sound_levels" => sound_levels(ctx),
         "post_chapter_rename" => chapter_rename(ctx),
         "post_names_menu_remake" => names_menu_remake(ctx),
         "post_chapters_plan" => chapters_plan(ctx),
@@ -218,8 +244,13 @@ fn font_faces(ctx: &mut Ctx) -> Res<()> {
             }
         }
     };
-    let read = crate::fontfaces::faces(&full, &sys::SysFc).and_then(|f| Ok((f, crate::fontfaces::Font::open(&full)?.family)));
-    let (found, family) = match read {
+    // (its faces, and how far apart its lines are, in sizes; §511)
+    let read = crate::fontfaces::faces(&full, &sys::SysFc).and_then(|f| {
+        let font = crate::fontfaces::Font::open(&full)?;
+        let line = font.line_height()?;
+        Ok((f, font.family, line))
+    });
+    let (found, family, line) = match read {
         Ok(x) => x,
         Err(e) if matches!(e.kind.as_str(), "FontError" | "OSError" | "FileNotFoundError" | "PermissionError" | "IsADirectoryError") => {
             return bad(format!("cannot read the font: {}", e.message))
@@ -237,7 +268,7 @@ fn font_faces(ctx: &mut Ctx) -> Res<()> {
             faces.push((name, obj(vec![("path", path)])));
         }
     }
-    ctx.json(&obj(vec![("family", Json::Str(family)), ("faces", obj(faces))]));
+    ctx.json(&obj(vec![("family", Json::Str(family)), ("faces", obj(faces)), ("line", Json::Float(line))]));
     Ok(())
 }
 
@@ -256,6 +287,7 @@ fn validate(ctx: &mut Ctx) -> Res<()> {
         x if !x.truthy() => None,
         Json::Str(x) if x == "mp4" => Some("web".to_string()), // (made as the web version's titles are; §200)
         Json::Str(x) if ["dvd", "bluray", "web"].contains(&x.as_str()) => Some(x),
+        Json::Str(x) if (x == "avchd" || x == "uhd") && !crate::contract::as_1_6() => Some(x),
         _ => return bad("format must be dvd, bluray or web"),
     };
     let summary = stoppable(app, &body, || {
@@ -325,6 +357,37 @@ fn scenes(ctx: &mut Ctx) -> Res<()> {
         Ok(app.cx().scenes(&full, threshold, gap, start, end)?)
     })?;
     ctx.json(&obj(vec![("times", Json::Arr(times.into_iter().map(Json::Float).collect()))]));
+    Ok(())
+}
+
+/// Handler.api_post_sound_levels (§480)
+fn sound_levels(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let app = ctx.app;
+    let full = resolve_j(app, &get(&body, "path"))?;
+    if !sys::isfile(&full) {
+        return Err(Fail::NotFound(py_str(&get(&body, "path"))));
+    }
+    let stream = match get_or(&body, "stream", Json::Int(0)) {
+        Json::Int(n) if (0..100).contains(&n) => n,
+        _ => return bad("stream is a number from 0"),
+    };
+    let key = (full.clone(), pyos::getsize(&full).unwrap_or(0), crate::encode::mtime_ns(&full), stream);
+    let kept = lock(&app.jobs).levels.iter().find(|(k, _)| *k == key).map(|(_, v)| v.clone());
+    let got = match kept {
+        Some(v) => v,
+        None => {
+            let v = stoppable(app, &body, || Ok(app.cx().sound_levels(&full, stream)?))?;
+            let levels = &mut lock(&app.jobs).levels;
+            // (the last 200 files' are kept: §505)
+            if levels.len() >= 200 {
+                levels.remove(0);
+            }
+            levels.push((key, v.clone()));
+            v
+        }
+    };
+    ctx.json(&got);
     Ok(())
 }
 
@@ -578,7 +641,7 @@ fn probe(ctx: &mut Ctx) -> Res<()> {
     Ok(())
 }
 
-fn picture(ctx: &mut Ctx, data: &[u8], ctype: &str) -> Res<()> {
+pub(super) fn picture(ctx: &mut Ctx, data: &[u8], ctype: &str) -> Res<()> {
     ctx.send(200, data, ctype, &[("Cache-Control", "private, max-age=600".into())]);
     Ok(())
 }
@@ -608,6 +671,12 @@ fn adjusted(ctx: &mut Ctx) -> Res<()> {
         brightness: within(qf(ctx, "b", 0.0)?, -1.0, 1.0),
         contrast: within(qf(ctx, "c", 1.0)?, -1000.0, 1000.0),
         saturation: within(qf(ctx, "s", 1.0)?, 0.0, 3.0),
+        // (2.0, §492)
+        warmth: within(qf(ctx, "wm", 0.0)?, -5.0, 5.0).f(),
+        tint: within(qf(ctx, "tn", 0.0)?, -5.0, 5.0).f(),
+        // (in pixels of the picture answered; its edges are the page's to draw)
+        blur: qf(ctx, "bl", 0.0)?.clamp(0.0, 1024.0),
+        fade: [0.0; 4],
     };
     let data = app.adjusted(&full, qf(ctx, "t", 0.0)?, &a, width)?;
     picture(ctx, &data, "image/png")
@@ -644,7 +713,7 @@ fn post_proxy(ctx: &mut Ctx) -> Res<()> {
 
 /// The bytes a Range header asks of a file: (its first, its last), None for
 /// all of it (re.fullmatch(r"bytes=(\d*)-(\d*)"))
-fn range_of(header: &str, size: i64) -> Option<(i64, i64)> {
+pub(super) fn range_of(header: &str, size: i64) -> Option<(i64, i64)> {
     let (a, b) = crate::unicode::strip(header).strip_prefix("bytes=")?.split_once('-')?;
     let digits = |x: &str| x.bytes().all(|c| c.is_ascii_digit());
     if !digits(a) || !digits(b) || (a.is_empty() && b.is_empty()) {
@@ -659,7 +728,7 @@ fn range_of(header: &str, size: i64) -> Option<(i64, i64)> {
 }
 
 fn get_proxy(ctx: &mut Ctx) -> Res<()> {
-    use std::io::{Read, Seek, SeekFrom};
+    use std::io::{Seek, SeekFrom};
     let full = resolve(ctx.app, ctx.q("path"))?;
     let fmt = ctx.q("format").unwrap_or("mp4").to_string();
     let (st, out) = ctx.app.proxy_status(&full, &fmt, false)?;
@@ -674,7 +743,7 @@ fn get_proxy(ctx: &mut Ctx) -> Res<()> {
         ctx.send(416, b"", ctype, &[("Content-Range", format!("bytes */{size}"))]);
         return Ok(());
     }
-    let mut left = end - start + 1;
+    let left = end - start + 1;
     let mut h = vec![
         ("Content-Type", ctype.to_string()),
         ("Content-Length", left.to_string()),
@@ -691,14 +760,7 @@ fn get_proxy(ctx: &mut Ctx) -> Res<()> {
     }
     let Ok(mut f) = std::fs::File::open(&out) else { return Ok(()) };
     let _ = f.seek(SeekFrom::Start(start as u64));
-    let mut buf = vec![0u8; 1 << 16];
-    while left > 0 {
-        let want = (left as usize).min(buf.len());
-        match f.read(&mut buf[..want]) {
-            Ok(n) if n > 0 && ctx.conn.write_more(&buf[..n]).is_ok() => left -= n as i64,
-            _ => break, // (the player dropped this range)
-        }
-    }
+    ctx.pieces(&mut f, left.max(0) as u64); // (or the player dropped this range)
     Ok(())
 }
 
@@ -859,7 +921,7 @@ fn title_of(p: &Project, body: &Body, want: impl Fn(&crate::model::Title) -> boo
 fn post_slideshow(ctx: &mut Ctx) -> Res<()> {
     let body = ctx.body_json()?;
     let app = ctx.app;
-    let mut p = project_from(app, &body, true)?;
+    let mut p = title_alone(app, &body)?;
     let ti = title_of(&p, &body, |t| t.slideshow.is_some(), "not a slideshow title")?;
     let cx = app.cx();
     cx.fit_slideshow(&mut p, ti)?; // (fitted to its music)
@@ -877,7 +939,7 @@ fn post_slideshow(ctx: &mut Ctx) -> Res<()> {
 
 fn post_clips(ctx: &mut Ctx) -> Res<()> {
     let body = ctx.body_json()?;
-    let mut p = project_from(ctx.app, &body, true)?;
+    let mut p = title_alone(ctx.app, &body)?;
     let ti = title_of(&p, &body, |t| !t.clips.is_empty(), "not a title made of clips")?;
     let out = ctx.app.clips_of(&mut p, ti)?;
     ctx.json(&out);
@@ -927,6 +989,18 @@ fn sim(ctx: &mut Ctx) -> Res<()> {
         layouts.push((m.id.clone(), app.sim_menu(&p, m, false)?.geoms.clone()));
     }
     cx.apply_clips(&mut p)?;
+    for ti in 0..p.titles.len() {
+        // (one fitted to its music: its chapters and its render; music that is gone: said when that title plays; §513)
+        if p.titles[ti].slideshow.is_none() {
+            continue;
+        }
+        if let Err(e) = cx.fit_slideshow(&mut p, ti) {
+            match Fail::from(e) {
+                Fail::Oncemore { .. } | Fail::Project { .. } => {}
+                f => return Err(f),
+            }
+        }
+    }
     let mut sim = simulate::Simulator::new(&p, app.env().seed, cx.py311);
     sim.layouts = layouts;
     let given = get(&body, "state");
@@ -941,7 +1015,13 @@ fn sim(ctx: &mut Ctx) -> Res<()> {
         let gone = ["title", "menu"].iter().any(|d| domain.as_str() == Some(d) && !there(d));
         match given {
             Json::Obj(ref o) if !gone => state = o.clone(),
-            _ => return bad("the player is on a title or menu that is no longer in the project; start the preview again"),
+            _ => {
+                return Err(Fail::refusal(
+                    "The title or menu shown is no longer in the project. Start the preview again.",
+                    "player_gone",
+                    Json::Null,
+                ))
+            }
         }
         let key = get(&body, "key");
         if key.truthy() {
@@ -975,8 +1055,11 @@ fn sim_title(app: &App, p: &Project, sim: &simulate::Simulator, state: &simulate
     // (where seek: put it; else half a second into the chapter)
     let now = get_or(state, "time", Json::Float(start));
     let near = (now.f() - start).abs() < 1e-6;
-    let (mut path, at) = crate::menu::source_at(t, if near { now.f() + 0.5 } else { now.f() });
+    let when = if near { now.f() + 0.5 } else { now.f() };
+    let slide = crate::menu::slide_at(t, when);
+    let (mut path, at) = slide.map_or_else(|| crate::menu::source_at(t, when), |x| (x.image.clone(), 0.0));
     let at = match &now {
+        _ if slide.is_some() => Json::Float(at),
         Json::Int(i) if !near && t.clips.is_empty() => Json::Int(*i),
         _ => Json::Float(py::round_to(at, 3)),
     };
@@ -1085,7 +1168,7 @@ fn import_psd(ctx: &mut Ctx) -> Res<()> {
 }
 
 /// How the page asks for a menu's preview
-fn asked(body: &Body) -> Preview {
+pub(super) fn asked(body: &Body) -> Preview {
     Preview {
         button: Some(get(body, "button")).filter(Json::truthy).map(|b| py_str(&b)),
         state: py_str(&get_or(body, "state", s("highlight"))),
@@ -1111,6 +1194,11 @@ fn at_of(body: &Body) -> Res<Json> {
     Ok(opt(body, "at", "at must be a time, HH:MM")?.map_or(Json::Null, Json::Str))
 }
 
+/// false said of what is on otherwise
+fn off(body: &Body, key: &str) -> bool {
+    get(body, key) == Json::Bool(false)
+}
+
 fn job_answer(ctx: &mut Ctx, id: &str) -> Res<()> {
     ctx.json(&obj(vec![("job", s(id))]));
     Ok(())
@@ -1124,8 +1212,8 @@ fn build(ctx: &mut Ctx) -> Res<()> {
     };
     let fmt = match get(&body, "format") {
         Json::Null => None, // (the project's disc.format)
-        Json::Str(f) if crate::buildqueue::FORMATS.contains(&f.as_str()) => Some(f),
-        _ => return bad("format must be dvd, bluray, web or mp4"),
+        Json::Str(f) if crate::buildqueue::formats().contains(&f.as_str()) => Some(f),
+        _ => return bad(super::run::format_words()),
     };
     if matches!(fmt.as_deref(), Some("web" | "mp4")) {
         kind = "folder".into();
@@ -1133,7 +1221,7 @@ fn build(ctx: &mut Ctx) -> Res<()> {
     let device = opt(&body, "device", "device must be a string")?.map_or(Json::Null, Json::Str);
     let at = at_of(&body)?;
     let on = |k: &str| get(&body, k).truthy();
-    let job = ctx.app.start_build(&kind, on("fast"), !on("no_cache"), device, fmt, on("joined"), &at)?;
+    let job = ctx.app.start_build(&kind, on("fast"), !on("no_cache"), device, fmt, on("joined"), &at, !off(&body, "try"))?;
     job_answer(ctx, &job.id)
 }
 
@@ -1165,8 +1253,17 @@ fn encode_status(ctx: &mut Ctx) -> Res<()> {
     }
     let mut p = project_from(app, &body, true)?;
     let mut rep = Reporter::new(true, true, false);
-    let st = app.cx().flow(&mut rep, &mut p, |b, p| b.encode_status(p, get(&body, "fast").truthy()))?;
-    ctx.json(&obj(vec![("titles", st)]));
+    let mut told = Json::Null;
+    let st = app.cx().flow(&mut rep, &mut p, |b, p| {
+        let st = b.encode_status(p, get(&body, "fast").truthy())?;
+        told = b.told();
+        Ok(st)
+    })?;
+    let mut out = vec![("titles", st)];
+    if !crate::contract::as_1_6() {
+        out.push(("plan", told));
+    }
+    ctx.json(&obj(out));
     Ok(())
 }
 
@@ -1175,7 +1272,7 @@ fn copy_check(ctx: &mut Ctx) -> Res<()> {
     let app = ctx.app;
     let mut p = project_from(app, &body, true)?;
     let mut rep = Reporter::new(true, true, false);
-    let r = app.cx().flow(&mut rep, &mut p, |b, p| b.copy_check(p, &get(&body, "title")))?;
+    let r = app.cx().flow(&mut rep, &mut p, |b, p| b.copy_check(p, &get(&body, "title"), get(&body, "auto").truthy()))?;
     ctx.json(&obj(vec![("check", r)]));
     Ok(())
 }
@@ -1192,7 +1289,7 @@ fn queue(ctx: &mut Ctx) -> Res<()> {
     };
     let on = |k: &str| get(&body, k).truthy();
     let kind = get_or(&body, "kind", s("iso"));
-    let id = app.queue_add(&folder, &kind, fmt.as_deref(), on("fast"), on("no_cache"), on("joined"))?;
+    let id = app.queue_add(&folder, &kind, fmt.as_deref(), on("fast"), on("no_cache"), on("joined"), !off(&body, "try"))?;
     let q = queue_state(app);
     ctx.json(&obj(vec![("entry", Json::Str(id)), ("queue", q)]));
     Ok(())
@@ -1205,9 +1302,11 @@ fn reveal(ctx: &mut Ctx) -> Res<()> {
     let app = ctx.app;
     let given = get(&body, "path");
     let out = sys::realpath(&output_dir(app)?);
-    // (a build in disc.output_folder outside the project: that folder only; §200)
+    // (a build in disc.output_folder outside the project: that folder only; §200. And what the queue built of any
+    // project; §514)
+    let built = lock(&app.jobs).queue.iter().any(|e| e.iter().any(|(k, v)| k == "output" && *v == given));
     let own = given.as_str().filter(|p| p.starts_with('/')).map(sys::realpath);
-    let own = own.filter(|f| *f == out || f.starts_with(&format!("{out}/")));
+    let own = own.filter(|f| *f == out || f.starts_with(&format!("{out}/")) || built);
     let full = match own {
         Some(f) => f,
         None => resolve_j(app, &given)?,
@@ -1288,6 +1387,7 @@ fn update_download(ctx: &mut Ctx) -> Res<()> {
     };
     let app = app.clone();
     std::thread::spawn(move || {
+        let _working = crate::children::Working::begin();
         let mut progress = |got: i64, total: i64| {
             let mut u = lock(&app.update);
             json::set(&mut u.state, "received", Json::Int(got));
@@ -1366,14 +1466,15 @@ fn update_reveal(ctx: &mut Ctx) -> Res<()> {
 // -- discs ------------------------------------------------------------------------------------
 
 /// Handler._image_arg
-fn image_arg(app: &App, value: &Json) -> Res<String> {
+pub(super) fn image_arg(app: &App, value: &Json) -> Res<String> {
+    let which = || Fail::refusal("Choose a disc image (a file that ends in .iso).", "image_path", Json::Null);
     let value = match value.as_str().map(crate::unicode::strip) {
         Some(v) if !v.is_empty() => v,
-        _ => return bad("missing disc image"),
+        _ => return Err(which()),
     };
     let full = if sys::expanduser(value).starts_with('/') { folder_arg(Some(value))? } else { resolve(app, Some(value))? };
     if crate::pypath::splitext(&full).1.to_lowercase() != ".iso" {
-        return bad("choose a disc image (.iso)");
+        return Err(which());
     }
     if !sys::isfile(&full) {
         return Err(Fail::NotFound(full));
@@ -1391,7 +1492,7 @@ fn drives(ctx: &mut Ctx) -> Res<()> {
 fn disc_arg(value: Option<&str>) -> Res<String> {
     let full = folder_arg(value)?;
     if sys::isfile(&full) && crate::pypath::splitext(&full).1.to_lowercase() != ".iso" {
-        return bad("choose a VIDEO_TS folder or a disc image (.iso)");
+        return Err(Fail::refusal("Choose a VIDEO_TS folder or a disc image (.iso).", "import_path", Json::Null));
     }
     if !sys::exists(&full) {
         return Err(Fail::NotFound(full));
@@ -1419,7 +1520,7 @@ fn import_disc(ctx: &mut Ctx) -> Res<()> {
         return bad("titles is a list of numbers");
     }
     let data = project_or_empty(app, &body)?;
-    let (out, report) = app.cx().import_titles(&path, &data, &app.dir(), &numbers, true, &mut |_, _| ())?;
+    let (out, report) = app.cx().import_titles(&path, &data, &app.dir(), &numbers, true, &mut |_, _| (), &mut vec![])?;
     let m = media(app)?;
     ctx.json(&obj(vec![("project", out), ("report", report), ("media", m)]));
     Ok(())
@@ -1451,7 +1552,9 @@ fn burn_image(ctx: &mut Ctx) -> Res<()> {
     if on("test") {
         kept.push(("test".into(), Json::Bool(true)));
     }
-    let job = ctx.app.start_burn(&iso, device, &get(&body, "speed"), on("test"), on("wait_blank"), &at, kept)?;
+    let accepted = opt(&body, "accepted", "accepted must be a string")?;
+    let tries = (!off(&body, "try")).then_some(accepted);
+    let job = ctx.app.start_burn(&iso, device, &get(&body, "speed"), on("test"), on("wait_blank"), &at, kept, tries)?;
     let Json::Obj(mut info) = burn::image_info(&iso)? else { return Err(Fail::Drop("image_info".into())) };
     json::set(&mut info, "job", s(&job.id));
     ctx.json(&Json::Obj(info));
@@ -1522,11 +1625,19 @@ fn save_as(ctx: &mut Ctx) -> Res<()> {
     not_busy(app)?;
     let src = app.dir();
     if dest == src || dest.starts_with(&format!("{src}/")) {
-        return bad("choose a folder outside this project");
+        return Err(Fail::refusal(
+            "This is the project's own folder, or one in it. Type another name, or choose a folder outside the project.",
+            "save_as_inside",
+            Json::Null,
+        ));
     }
     let empty = std::fs::read_dir(&dest).is_ok_and(|mut d| d.next().is_none());
     if sys::exists(&dest) && !(sys::isdir(&dest) && empty) {
-        return Err(Fail::oncemore(format!("{dest} already exists and is not empty"), "", Json::Null));
+        return Err(Fail::oncemore(
+            format!("There is something in {dest} already. Type another name, or choose an empty folder."),
+            "save_as_exists",
+            obj(vec![("path", s(&dest))]),
+        ));
     }
     let built = sys::realpath(&output_dir(app)?); // (disc.output_folder; §206)
     copy_tree(&src, &dest, &|d, n| {
@@ -1585,11 +1696,12 @@ fn export(ctx: &mut Ctx) -> Res<()> {
             let (h, m) = ((t / 3600.0).floor() as i64, (t % 3600.0 / 60.0).floor() as i64);
             let stamp = format!("{h:02}-{m:02}-{:0>6}", py::fixed(t % 60.0, 3)).replace('.', "_");
             let out = export_path(app, &format!("{}-{stamp}.png", stem_of(&src)))?;
+            let vf = format!("{}scale=trunc(iw*sar/2)*2:ih,setsar=1", app.untagged(&src));
             cx.tools(|x| {
                 let mut cmd = vec![x.find("ffmpeg").unwrap_or_default()];
                 cmd.extend(["-hide_banner", "-nostdin", "-y", "-ss"].map(String::from));
                 cmd.extend([py::fixed(t, 3), "-i".into(), src]);
-                cmd.extend(["-frames:v", "1", "-vf", "scale=trunc(iw*sar/2)*2:ih,setsar=1", "-update", "1"].map(String::from));
+                cmd.extend(["-frames:v", "1", "-vf", &vf, "-update", "1"].map(String::from));
                 cmd.push(out.clone());
                 tools::run(x, &cmd, tools::RunOpts { what: Some("ffmpeg (frame)".into()), ..Default::default() }).map(|_| ())
             })?;
@@ -1688,8 +1800,12 @@ pub fn new_from(app: &App, body: &Body, standard: &Json, aspect: &Json, fmt: &st
     let dir = app.dir();
     let edit = |f: &dyn Fn(&mut Vec<(String, Json)>)| -> Res<()> {
         let Some(Json::Obj(mut data)) = load(app)? else { return bad("'NoneType' object is not subscriptable") };
+        let was = data.clone();
         if let Some((_, Json::Obj(disc))) = data.iter_mut().find(|(k, _)| k == "disc") {
             f(disc);
+        }
+        if data == was {
+            return Ok(());
         }
         save(app, &Json::Obj(data), None, None, None, false).map(|_| ())
     };
@@ -1700,17 +1816,33 @@ pub fn new_from(app: &App, body: &Body, standard: &Json, aspect: &Json, fmt: &st
         // the name typed in the dialog is this disc's, not the template's
         let label = text_or(body, "label");
         let label = crate::unicode::strip(&label);
-        if !label.is_empty() {
-            edit(&|d| json::set(d, "label", s(label)))?;
-        }
+        // (and what is chosen above it: the template's own, unless changed there; §510)
+        let other = |d: &[(String, Json)], k: &str, usual: &str, v: &Json| {
+            has(body, k) && d.iter().find(|(x, _)| x == k).map_or(&s(usual), |(_, x)| x) != v
+        };
+        edit(&|d| {
+            if !label.is_empty() {
+                json::set(d, "label", s(label));
+            }
+            if other(d, "standard", "NTSC", standard) {
+                json::set(d, "standard", standard.clone());
+            }
+            if other(d, "aspect", "16:9", aspect) {
+                json::set(d, "aspect", aspect.clone());
+            }
+            if other(d, "format", "dvd", &s(fmt)) {
+                json::set(d, "format", s(fmt));
+                d.retain(|(k, v)| k != "format" || *v != s("dvd"));
+            }
+        })?;
     } else if get(body, "sample").as_str() == Some("testdisc") {
         // the player test disc (its checklist beside the project)
         let (st, asp) = (py_str(standard), py_str(aspect));
         cx.tools(|t| crate::testdisc::init(t, &mut WorkFonts(&cx), &dir, fmt, &st, &asp, true, &app.version, None))?;
     } else {
         cx.tools(|t| crate::scaffold::init(t, &mut WorkFonts(&cx), &dir, standard, aspect, true, None))?;
-        if fmt == "bluray" {
-            edit(&|d| json::set(d, "format", s("bluray")))?;
+        if fmt == "bluray" || fmt == "uhd" {
+            edit(&|d| json::set(d, "format", s(fmt)))?;
         }
     }
     Ok(())

@@ -385,10 +385,19 @@ def write_template(path):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     # (a fixed date in each entry: the same bytes every time, so the copy in
     # examples/recital can be checked against this)
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+    book = io.BytesIO()
+    with zipfile.ZipFile(book, "w", zipfile.ZIP_DEFLATED) as z:
         for name, text in parts.items():
             info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             z.writestr(info, text.encode("utf-8"))
+    if os.path.exists(path):
+        with open(path, "rb") as f:
+            if f.read() != book.getvalue():     # (a list filled in, or another file: §517)
+                raise OncemoreError(f"{path} is there already, and is not an empty list of names",
+                                    hint="Give the new list another name, then try again.",
+                                    code="file_there", params={"path": path})
+    with open(path, "wb") as f:
+        f.write(book.getvalue())
     return path

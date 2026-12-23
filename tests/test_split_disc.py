@@ -321,6 +321,10 @@ class TestApp(unittest.TestCase):
             self.assertIn("2 枚のディスクに分けました", text)
             for n in (1, 2):
                 self.assertIn(os.path.join(root, f"show-disc{n}"), text)
+            # (the titles by the names the person gave them, not by the file's own; §510)
+            for t in data["titles"]:
+                self.assertIn(t["name"], text)
+                self.assertNotRegex(text, rf"\b{t['id']}\b")
             with open(os.path.join(root, "show-disc1", "project.oncemore.json"),
                       encoding="utf-8") as f:
                 one = json.load(f)

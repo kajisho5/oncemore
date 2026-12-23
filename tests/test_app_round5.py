@@ -47,7 +47,8 @@ class TestAppRound5(unittest.TestCase):
         browser = TestGuiBrowser.launch(self, p)
         page = browser.new_page(viewport={"width": 1400, "height": 900}, locale=locale)
         errors = []
-        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("pageerror", lambda e: str(e).endswith("due to access control checks.")      # (WebKit: a request left behind)
+                or errors.append(str(e)))
         page.goto(f"{self.s.base}/#token={self.s.app.token}")
         page.click(view, timeout=120000)
         return browser, page, errors

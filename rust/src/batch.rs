@@ -56,7 +56,7 @@ pub fn parts(e: &PyErr) -> (String, Vec<Json>) {
 pub fn is_oncemore(kind: &str) -> bool {
     matches!(
         kind,
-        "OncemoreError" | "ProjectError" | "MissingToolsError" | "ToolFailedError" | "Cancelled"
+        "OncemoreError" | "ProjectError" | "MissingToolsError" | "ToolFailedError" | "DiscFaultsError" | "Cancelled"
     )
 }
 
@@ -313,7 +313,13 @@ pub fn plan(
         let name = get(&row, "name");
         let where_ = format!("row {n} ({})", if name.is_empty() { "no name" } else { &name });
         let lower = name.to_ascii_lowercase();
-        if !name_ok(&name) {
+        if name.chars().count() > 100 {
+            let head: String = name.chars().take(20).collect();
+            issues.push(issue(
+                format!("row {n} ({head}...).name"),
+                format!("the name is too long ({} letters; at most 100)", name.chars().count()),
+            ));
+        } else if !name_ok(&name) {
             issues.push(issue(
                 format!("{where_}.name"),
                 "a file name of letters, digits, '.', '_' and '-' (not starting with '.' or '-')".into(),
@@ -507,6 +513,7 @@ pub fn run(
     cache: bool,
 ) -> Result<Json> {
     let jobs = plan(p, template, sessions, true)?;
+    crate::writes::output(out_dir, "folder", None, &[], "")?;
     let out_dir = abspath(out_dir);
     pyos::makedirs(&out_dir, true)?;
     let manifest_path = join(&out_dir, MANIFEST);

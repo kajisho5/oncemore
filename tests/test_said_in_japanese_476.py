@@ -55,6 +55,8 @@ def notes():
     return captions.from_cues(cues)[1], {p["kind"] for p in captions.check(cues)}
 
 
+# said by the Rust engine alone (oncemore 2.0): the text, and where
+IN_RUST = {"titles[7]: '7' is not used as it is: 7": ("buildflow.rs", "is not used as it is: ")}
 # said with another message inside: that message is its own (an error, §196)
 CARRIED = {"7: 7"}
 
@@ -71,6 +73,20 @@ def reasons():
     """Why a picture cannot go on a Blu-ray as it is: every reason."""
     return list(given(body_of(bluray, "copy_compliance"), "bluray.py", {})) + \
         list(given(body_of(build, "bd_copy_reasons"), "build.py", {}))
+
+
+def rust_says(shape):
+    """A sentence only the Rust engine says (2.0, DECISIONS §491): all its fixed words are in its source."""
+    src = []
+    for path in glob.glob(os.path.join(os.path.dirname(ENGINE), "rust", "src", "**", "*.rs"), recursive=True):
+        with open(path, encoding="utf-8") as f:
+            src.append(re.sub(r"\\\n\s*", "", f.read()).replace('\\"', '"'))
+    src = "\n".join(src)
+    words = [re.sub(r"\\(.)", r"\1", w) for w in re.split(r"\([^)]*\)[?*]?", shape.strip("/").strip("^$"))]
+    words = [w for w in words if len(w.strip(" :\"")) > 3]
+    # (a reason stands alone in the source, and after its beginning in the sentence)
+    parts = [p for w in words for p in w.split("as it is: ")]
+    return bool(words) and all(p.strip(" :") in src for p in parts)
 
 
 def variants(node, named=None):
@@ -131,10 +147,28 @@ def functions(tree):
         yield f, own
 
 
+def texts_of_2_0():
+    """The texts of the Rust engine, whose 2.0 parts Python does not have,
+    with their values filled in."""
+    found, named = set(), set()
+    for path in glob.glob(os.path.join(HERE, "rust", "src", "**", "*.rs"), recursive=True):
+        with open(path, encoding="utf-8") as f:
+            source = re.sub(r"\\u\{([0-9a-f]+)\}", lambda m: chr(int(m[1], 16)), f.read())
+        texts = [re.sub(r"\{[^{}]*\}", "7", text.replace('\\"', '"')) for text in
+                 re.findall(r'"((?:[^"\\\n]|\\.)*)"', source) if " " in text]
+        found.update(texts)
+        # (a check's text is said with its place before it)
+        found.update("7: " + text for text in texts)
+        named.update(re.findall(r'const \w+: &str = "([^"\\\n]* [^"\\\n]*)";', source))
+    # (and a text may end with one that has a name)
+    found.update(text[:-1] + end for text in list(found) if text.endswith(": 7") for end in named)
+    return sorted(found)
+
+
 def is_said(call):
     name = ast.unparse(call.func)
     return bool(call.args) and (
-        name.endswith(("warnings.append", ".warn", ".info")) or name in ("say", "warn", "info"))
+        name.endswith(("warnings.append", ".warn", ".info", "notes.append")) or name in ("say", "warn", "info"))
 
 
 def texts():
@@ -151,6 +185,12 @@ def texts():
             for n in own:
                 if isinstance(n, ast.Call) and is_said(n):
                     a, at = n.args[0], f"{base}:{n.lineno}"
+                    if isinstance(a, ast.Dict):
+                        # (a note with a code has its words by that; one without, by its message: §510)
+                        note = {k.value: v for k, v in zip(a.keys, a.values)}
+                        if "code" in note:
+                            continue
+                        a = note["message"]
                     found = variants(a, named)
                     if isinstance(a, ast.Name):
                         found = [t for n2 in own if isinstance(n2, ast.Assign)
@@ -200,6 +240,10 @@ class TestSaidInJapanese(unittest.TestCase):
         said, lost = texts()
         self.assertEqual(lost, [], "say in FROM where these have their text from")
         self.assertGreater(len(said), 70)
+        for t, (name, words) in IN_RUST.items():
+            with open(os.path.join(os.path.dirname(ENGINE), "rust", "src", name), encoding="utf-8") as f:
+                self.assertIn(words, f.read())
+            said[t] = name
         said = {t: at for t, at in said.items() if t not in CARRIED}
         # the values that are sentences themselves
         noted, kinds = notes()
@@ -227,10 +271,11 @@ class TestSaidInJapanese(unittest.TestCase):
                 [f"{at}: {t} -> {ja}" for (t, at), ja in zip(said.items(), shown)
                  if not re.search("[ぁ-んァ-ヶ一-龠]", ja) or ENGLISH.search(ja)], [])
             # each shape is for a text there is, so that none is left behind
+            # (those of 2.0 are said by the Rust engine alone)
             unused = page.evaluate("""(l) => [...SAID_JA, ...SAID_COPY, ...SAID_CAPTION]
                 .filter(([re]) => !l.some((x) => re.test(x))).map(([re]) => String(re))""",
-                list(said) + reasons() + [re.sub(r"^cue \d+ at \S+: ", "", n) for n in noted])
-            self.assertEqual(unused, [])
+                list(said) + reasons() + [re.sub(r"^cue \d+ at \S+: ", "", n) for n in noted] + texts_of_2_0())
+            self.assertEqual([x for x in unused if not rust_says(x)], [])
             # and a build's log says the same
             line = page.evaluate("logLine({ level: 'warn', message: 'video bitrate limited to 7000k by the DVD rate limit' })")
             self.assertEqual(line, "⚠ DVD の上限に合わせて、映像のビットレートを 7000k にしました。")

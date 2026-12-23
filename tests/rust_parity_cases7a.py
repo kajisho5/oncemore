@@ -141,9 +141,9 @@ def tools_cases(rng, folder=None):
                               rng.choice(["failed (exit 1)", "did not finish"]), rng.choice(OUTPUTS),
                               rng.choice([None, {}, {"log": "/l/x.log"}])])
             else:
-                calls.append([c, rng.choice([28, 122, 2, 13, 1, 5, 0]),
+                calls.append([c, rng.choice([28, 122, 2, 13, 1, 5, 0, 20, 30, 17]),
                               rng.choice([None, "", "{root}/ro/new/file.txt", "{root}/rw/x", "{root}/ro",
-                                          "/nowhere/a/b", "{root}/ro/sub"])])
+                                          "/nowhere/a/b", "{root}/ro/sub", "{root}/rw/a", "{root}/rw/a/.x/y"])])
         w = W([])
         w["writable"] = [w["root"] + "/rw"] + ([w["root"] + "/ro/sub"] if rng.random() < 0.3 else [])
         for c in calls:
@@ -455,7 +455,8 @@ def _ffprobe_json(rng):
         streams.append({"index": i + 1, "codec_type": "audio", "codec_name": rng.choice(["aac", "ac3", "pcm_s24le"]),
                         "sample_rate": rng.choice(["48000", "44100", None]), "channels": rng.choice([2, 6, None]),
                         "bit_rate": rng.choice(["192000", None]), "bits_per_raw_sample": rng.choice(["24", None, "0"]),
-                        "bits_per_sample": rng.choice([16, 0, None]), "sample_fmt": "s16", "profile": None})
+                        "bits_per_sample": rng.choice([16, 0, None]), "sample_fmt": "s16", "profile": None,
+                        **rng.choice([{}, {"tags": None}, {"tags": {"language": "jpn"}}, {"tags": {"title": "x"}}])})
     fmt = {"duration": rng.choice(["61.500000", "N/A", None, "7200.0", "0.000"]),
            "bit_rate": rng.choice(["5000000", None]), "format_name": rng.choice(["mov,mp4,m4a", "mpegvideo", "mpeg"])}
     chapters = rng.choice([[], [{"start_time": "0.000000", "tags": {"title": "Intro"}},

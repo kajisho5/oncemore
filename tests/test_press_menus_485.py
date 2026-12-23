@@ -3,12 +3,13 @@ be on it, each thing drawn pressed with a real mouse (tests/press_all.py)."""
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import unittest
 
 from oncemore import project as project_module
 
-from tests import press_all
+from tests import press_all, test_gui
 
 # what a project can say that puts nothing of its own on the screen to press: it changes how a thing
 # in the sample looks or behaves, or is a field of the properties, which are pressed as they are
@@ -16,12 +17,15 @@ NOTHING_NEW = {
     "button": "audio auto_activate bold color flip font hidden italic kerning letter_spacing nav outline outline_width override rotate shadow "
               "shadow_offset strikethrough subtitle transition transition_duration transition_effect",
     "text": "align animate bold color flip font height hidden italic kerning letter_spacing line_spacing outline outline_width page shadow shadow_offset strikethrough",
-    "shape": "flip hidden page rotate", "picture": "adjust animate flip hidden page rotate",
-    "menu": "background_adjust background_color button_offset buttons_at_loop default_button even_frames fade_in fade_out font_size highlight_color highlight_style "
+    "shape": "flip hidden page rotate", "picture": "adjust animate flip hidden page role rotate",
+    "menu": "background_adjust button_offset buttons_at_loop default_button dynamic_range even_frames fade_in fade_out font_size highlight_color highlight_style "
             "highlight_width loop loop_point normal_color page_looks popup_shows prohibit psd remember_button return_to select_color still text_color theme_colors",
-    "title": "aspect audio background_color button_colors captions fit picture prohibit scan tone_map transcode video_bitrate web_quality",
+    "title": "adjust angle_looks aspect audio avchd_video background_color button_colors captions dynamic_range fade fit flip overlays picture prohibit rotate scan tone_map transcode video_bitrate web_quality",
     "playlist": "order", "slideshow": "advance audio_fade background_color fit fit_to_audio manual_seconds pan_zoom",
 }
+# (a 4K disc's and an AVCHD's own settings are pressed in tests/test_2_uhd_page.py)
+# (but for these in 2.0, where press_all.more puts them in the sample)
+IN_2 = {"title": {"adjust", "angle_looks", "audio", "avchd_video", "dynamic_range", "fade", "flip", "overlays", "rotate", "transcode"}}
 
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
@@ -34,15 +38,20 @@ class TestTheSample(unittest.TestCase):
             defs = json.load(f)["$defs"]
         folder = tempfile.mkdtemp(prefix="oncemore-sample-")
         self.addCleanup(shutil.rmtree, folder, True)
-        d = press_all.make(os.path.join(folder, "dvd"))
+        # (as 1.6 knows it, and with what 2.0 has besides: the engine that knows that is asked where it is named; §491)
+        d = press_all.make(os.path.join(folder, "dvd"), two=False)
         project_module.build_project(d, os.path.join(folder, "dvd", "project.oncemore.json"), check_files=True)
+        d = press_all.make(os.path.join(folder, "two"), two=True)
+        if test_gui.ENGINE:
+            r = subprocess.run([test_gui.ENGINE, "cli", "validate", os.path.join(folder, "two")], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
         def each(of, key):
             return [x for o in of for x in o.get(key, [])]
         have = {"menu": d["menus"], "title": d["titles"], "playlist": d["playlists"], "slideshow": [t["slideshow"] for t in d["titles"] if "slideshow" in t],
                 "button": each(d["menus"], "buttons"), "text": each(d["menus"], "texts"), "shape": each(d["menus"], "shapes"), "picture": each(d["menus"], "images")}
         for kind, of in have.items():
-            shown, not_new = {k for o in of for k in o}, set(NOTHING_NEW.get(kind, "").split())
+            shown, not_new = {k for o in of for k in o}, set(NOTHING_NEW.get(kind, "").split()) - IN_2.get(kind, set())
             self.assertEqual(set(defs[kind]["properties"]) - shown - not_new, set(),
                              f"{kind}: put it in the sample (tests/press_all.py), or say in NOTHING_NEW that it shows nothing new to press")
             self.assertEqual(shown & not_new, set(), kind)
@@ -76,7 +85,8 @@ class TestMenusPressed(press_all.Pressed, unittest.TestCase):
                 q.fresh(press_all.VIEWS["main"], 60)
                 # (a picture on its way has no height: nothing is seen of it, and nothing is there to press)
                 page.wait_for_function("() => [...document.querySelectorAll('#stage img')].every((i) => i.complete && i.naturalHeight)")
-                at = "(o) => { const m = S.project.menus[0], e = { button: m.buttons, text: m.texts, shape: m.shapes, image: m.images }[o.kind][o.i]; return [e.x, e.y]; }"
+                # (a drawn highlight is dragged by itself: its own place; §511)
+                at = "(o) => { const m = S.project.menus[0], n = { button: m.buttons, text: m.texts, shape: m.shapes, image: m.images }[o.kind][o.i], e = o.sel.startsWith('.hl-area') ? n.highlight_area : n; return [e.x, e.y]; }"
                 b, was = page.locator("#stage " + o["sel"]).bounding_box(), page.evaluate(at, o)
                 x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
                 page.mouse.move(x, y)

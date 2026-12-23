@@ -5,7 +5,7 @@
 
 use crate::errors::{raise, Result};
 use crate::json::Json;
-use crate::model::Project;
+use crate::model::{Project, Title};
 use crate::py::{self, Num};
 use crate::pyos;
 use crate::pypath::{join, relpath, splitext};
@@ -40,21 +40,87 @@ fn cap_f(cap: &Json) -> f64 {
     cap.f()
 }
 
+// -- AVCHD 2.0: 1080 at 50 or 59.94 full pictures a second (2.0) -----------------------
+
+/// What an AVCHD stream may be in all with such a title in it
+pub const PROGRESSIVE_BPS: i64 = 28_000_000;
+
+/// The most such a title's picture may take beside its own sound
+pub fn progressive_cap(t: &Title) -> i64 {
+    (PROGRESSIVE_BPS as f64 * MARGIN - t.audio_bps().f()) as i64
+}
+
+/// The rate of the picture of a file that may go on as it is as one of those: its picture, its sound and a twentieth
+/// for the stream around them
+pub fn progressive_copy(t: &Title) -> f64 {
+    PROGRESSIVE_BPS as f64 / 1.05 - t.audio_bps().f()
+}
+
+/// The most any title's picture may take: what the disc is planned with
+pub fn most(p: &Project) -> Result<Json> {
+    let usual = video_cap(p)?;
+    let top = p.titles.iter().filter(|t| t.bd_video.is_some()).filter_map(|t| t.bd_max_bps).max();
+    Ok(match top {
+        Some(m) if p.titles.iter().all(|t| t.bd_video.is_some()) || m as f64 > usual.f() => Json::Int(m),
+        _ => usual,
+    })
+}
+
+fn issue(path: String, message: String) -> Json {
+    Json::Obj(vec![("path".into(), Json::Str(path)), ("message".into(), Json::Str(message))])
+}
+
+/// A progressive title: its own rate is judged, not the loudest title's sound
+fn progressive_issue(at: &str, t: &Title, copied: Option<&Json>) -> Option<Json> {
+    let sound = t.audio_bps().f();
+    if let Some(rate) = copied {
+        // (a camera's own file fills the 28 Mbit/s: its picture, its sound and
+        // a twentieth for the stream around them)
+        let all = (rate.f() + sound) * 1.05;
+        if all > PROGRESSIVE_BPS as f64 {
+            let rate = py::fixed(all / 1e6, 1);
+            return Some(Json::Obj(vec![
+                ("path".into(), Json::Str(format!("{at}.transcode"))),
+                (
+                    "message".into(),
+                    Json::Str(format!("title '{}': as it is it takes {rate} Mbit/s with its sound; AVCHD allows 28", t.id)),
+                ),
+                ("code".into(), Json::str("avchd_copy_fast")),
+                (
+                    "params".into(),
+                    Json::Obj(vec![("title".into(), Json::str(&t.id)), ("rate".into(), Json::Str(rate))]),
+                ),
+            ]));
+        }
+    } else if progressive_cap(t) < MIN_VIDEO_BPS {
+        return Some(issue(
+            at.to_string(),
+            format!(
+                "the sound leaves {} Mbit/s for the picture (AVCHD's 28 Mbit/s in all)",
+                py::fixed((progressive_cap(t) as f64).max(0.0) / 1e6, 1)
+            ),
+        ));
+    }
+    None
+}
+
 /// issues(project, copied): DTS sound, a picture used as it is above the
 /// cap ({title id: its bps}), and a cap below MIN_VIDEO_BPS.
 pub fn issues(p: &Project, copied: &[(String, Json)]) -> Result<Json> {
     let cap = video_cap(p)?;
     let capf = cap_f(&cap);
     let mut out = vec![];
-    let issue = |path: String, message: String| {
-        Json::Obj(vec![("path".into(), Json::Str(path)), ("message".into(), Json::Str(message))])
-    };
     for (i, t) in p.titles.iter().enumerate() {
         let at = format!("titles[{i}]");
         if t.audio_codec == Json::str("dts") {
             out.push(issue(format!("{at}.audio.codec"), "AVCHD sound is AC-3 or LPCM, not DTS".into()));
         }
-        if let Some((_, rate)) = copied.iter().rev().find(|(k, _)| *k == t.id) {
+        let own = copied.iter().rev().find(|(k, _)| *k == t.id);
+        if t.bd_video.is_some() {
+            out.extend(progressive_issue(&at, t, own.map(|(_, r)| r)));
+            continue;
+        }
+        if let Some((_, rate)) = own {
             if rate.f() > capf {
                 out.push(issue(
                     format!("{at}.transcode"),
@@ -67,7 +133,7 @@ pub fn issues(p: &Project, copied: &[(String, Json)]) -> Result<Json> {
             }
         }
     }
-    if capf < MIN_VIDEO_BPS as f64 {
+    if capf < MIN_VIDEO_BPS as f64 && p.titles.iter().any(|t| t.bd_video.is_none()) {
         out.push(issue(
             "titles".into(),
             format!(

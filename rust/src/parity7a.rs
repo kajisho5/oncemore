@@ -466,7 +466,7 @@ fn opt_s_ref(v: &Json) -> Option<String> {
 fn tools_token(args: &[Json]) -> Result<Json> {
     let now = Arc::new(Mutex::new(0.0f64));
     let n2 = now.clone();
-    let tok = Arc::new(CancelToken::new(a(args, 1).truthy(), Box::new(move || *n2.lock().unwrap())));
+    let tok = Arc::new(CancelToken::new(a(args, 1).truthy(), Box::new(move || *n2.lock().unwrap_or_else(std::sync::PoisonError::into_inner))));
     let mut out = vec![];
     for op in arr(&a(args, 0)) {
         let op = arr(&op);
@@ -474,7 +474,7 @@ fn tools_token(args: &[Json]) -> Result<Json> {
         let r: Result<Json> = (|| {
             Ok(match k.as_str() {
                 "at" => {
-                    *now.lock().unwrap() = op[1].f();
+                    *now.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = op[1].f();
                     Json::Null
                 }
                 "clock" => fl(tok.clock(op.get(1).map(|x| x.f()))),
@@ -1028,6 +1028,7 @@ fn encode_call(name: &str, w: &mut World, args: &[Json]) -> Result<Json> {
                         &s(&x(5)),
                         &s(&x(6)),
                         fit.as_ref(),
+                        &Default::default(),
                     )?)
                 }
                 other => return raise("ValueError", other.to_string()),

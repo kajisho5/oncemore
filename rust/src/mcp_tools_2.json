@@ -1,0 +1,200 @@
+[
+ {
+  "name": "list_menu_designs",
+  "title": "Menu designs",
+  "description": "The designs make_menus can use: their ids, names, and what kinds of disc each was made for.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "make_menus",
+  "title": "Menus from a design",
+  "description": "Make the disc's menus from a design, with pictures taken from its own videos: a top menu with every title, a list of titles when they do not fit, chapter pages, and a page for audio and subtitles. Everything on them is an ordinary text, button, picture or shape, to edit afterwards. The titles must be in the project. change: true gives menus that are there another design, with their words, buttons and links kept. Look at the result with preview_menu.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "design": {
+     "type": "string",
+     "description": "A design's id from list_menu_designs. Default: the one that suits the pictures best."
+    },
+    "occasion": {
+     "type": "string",
+     "enum": [
+      "recital",
+      "wedding",
+      "travel",
+      "birthday",
+      "graduation",
+      "film",
+      "sport",
+      "seasons",
+      "company"
+     ],
+     "description": "What the disc is for, when no design is given."
+    },
+    "heading": {
+     "type": "string",
+     "description": "The large words. Default: the only title's name, else the disc's."
+    },
+    "sub": {
+     "type": "string",
+     "description": "The small line under them, such as a date and a place."
+    },
+    "lang": {
+     "type": "string",
+     "enum": [
+      "en",
+      "ja"
+     ],
+     "description": "The language of the buttons. Default: that of the names."
+    },
+    "change": {
+     "type": "boolean",
+     "description": "Change menus that are there instead of making new ones."
+    },
+    "menu": {
+     "type": "string",
+     "description": "With change: the menu; those made with it change too."
+    }
+   },
+   "required": [
+    "folder"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "try_disc",
+  "title": "Try a finished disc",
+  "description": "Try a disc image (.iso) or a folder with VIDEO_TS or BDMV as a player would, before it is burned: every button and chapter is pressed, every title is read to its end, and what comes is compared with the project. Returns what was found when the disc was tried already and has not changed since (a build tries its disc by itself); else it starts trying in the background and returns a job id: follow it with build_status, then ask again. Say plainly what was not looked at; a disc with faults should not be burned.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "disc": {
+     "type": "string",
+     "description": "The image or folder (absolute path, or one under the project folder)."
+    },
+    "compare": {
+     "type": "boolean",
+     "default": false,
+     "description": "Compare it with this project as it is now (a disc this project built is compared with it anyway)."
+    },
+    "every_picture": {
+     "type": "boolean",
+     "default": false,
+     "description": "Decode every picture too (slow)."
+    }
+   },
+   "required": [
+    "folder",
+    "disc"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "import_disc",
+  "title": "Import a disc's titles",
+  "description": "Take titles off a finished DVD or Blu-ray (its folder, a disc image, a disc in the drive) into a project, with their chapters, sound tracks and subtitles. Their files are copied into the project's media folder as they are; on a Blu-ray project a Blu-ray's titles are used without encoding. The project is made when the folder has none. With list: true nothing is copied and the disc's titles are given. A copy-protected disc is refused.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "disc": {
+     "type": "string",
+     "description": "The disc: a folder with VIDEO_TS or BDMV in it, or an .iso (absolute path; ~ is allowed)."
+    },
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed). Not needed with list."
+    },
+    "titles": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "description": "Only these titles, by the numbers list gives. Default: every title of a DVD; of a Blu-ray those that are not the same as others or shorter than 10 seconds."
+    },
+    "list": {
+     "type": "boolean",
+     "description": "Only say what is on the disc."
+    },
+    "menus": {
+     "type": "boolean",
+     "description": "Bring the disc's menus too: their pictures or films, and buttons that do what they did."
+    }
+   },
+   "required": [
+    "disc"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "disc_image",
+  "title": "Image of a finished disc",
+  "description": "Make a disc image (.iso) of a finished disc's folder, every file as it is, or with check: true only say whether all of the disc is there, how big it is and which blank disc it fits. Nothing is encoded. A copy-protected disc is refused.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "disc": {
+     "type": "string",
+     "description": "The folder with VIDEO_TS or BDMV in it (absolute path; ~ is allowed)."
+    },
+    "output": {
+     "type": "string",
+     "description": "The .iso to write. Default: beside the folder, under its name."
+    },
+    "label": {
+     "type": "string",
+     "description": "The disc's name. Default: the folder's."
+    },
+    "check": {
+     "type": "boolean",
+     "description": "Only look: nothing is written."
+    }
+   },
+   "required": [
+    "disc"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ }
+]

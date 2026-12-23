@@ -129,6 +129,9 @@ class TestApp279(unittest.TestCase):
             page.evaluate("store.set('theme', 'dark')")
             page.wait_for_timeout(600)
             self.assertEqual(self.s.call("/api/prefs")[1]["theme"], "light")
+            # (the answer to one sent before does not count for this one, however late it comes)
+            page.evaluate("prefTaken({ theme: 'light' })")
+            self.assertEqual(page.evaluate("prefUnsent()"), ["theme"])
             page.evaluate("window.removeEventListener('pagehide', prefFlush)")
             page.reload()
             page.locator(".nav-item[data-view=title][data-id=t1]").wait_for(timeout=120000)
@@ -295,13 +298,19 @@ class TestBurnReconnect(unittest.TestCase):
             # the third, Burn the next copy by itself, up to 2 more: reloaded while it burns
             self.burner.gates = {"/dev/sr1": threading.Event()}
             page.check("#bi-auto")
-            page.fill("#bi-copies", "2")
-            page.locator("#bi-copies").dispatch_event("change")
+            for typed, counts in (("-5", "1"), ("2", "2")):
+                page.fill("#bi-copies", typed)
+                page.locator("#bi-copies").dispatch_event("change")
+                self.assertEqual(page.input_value("#bi-copies"), counts)        # (the number that counts is the one shown; §515)
             page.click("#bi-go")
             self.wait(page, lambda: self.s.call("/api/state")[1]["jobs"], "the third not started")
             page.reload()
             page.locator("#bi-path", has_text="MY_DISC.iso").wait_for(timeout=120000)
             self.assertIn("DVD-Video", page.inner_text("#bi-kind"))
+            # (its dialog is drawn anew every moment, and Cancel keeps the focus; §515)
+            page.evaluate("() => { const b = $('#cancel-job'); b.focus(); b.first = true; }")
+            page.wait_for_function("() => $('#cancel-job') && !$('#cancel-job').first")
+            self.assertEqual(page.evaluate("document.activeElement.id"), "cancel-job")
             self.burner.gates["/dev/sr1"].set()
             # the count goes on from 2, and the copy after it starts by itself
             page.locator("#bi-state", has_text="4 copies burned").wait_for(timeout=30000)

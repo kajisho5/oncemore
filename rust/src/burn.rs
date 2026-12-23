@@ -82,17 +82,17 @@ pub struct Shared<'a> {
 
 impl Rep for Shared<'_> {
     fn warn(&self, message: &str) {
-        self.rep.lock().unwrap().warn(&Json::str(message));
+        self.rep.lock().unwrap_or_else(std::sync::PoisonError::into_inner).warn(&Json::str(message));
     }
 
     fn step(&self, step: &str, message: &str, item: Option<&str>) {
-        self.rep.lock().unwrap().step(&Json::str(step), &Json::str(message), &opt(item));
+        self.rep.lock().unwrap_or_else(std::sync::PoisonError::into_inner).step(&Json::str(step), &Json::str(message), &opt(item));
     }
 
     fn progress(&self, step: &str, fraction: f64, item: Option<&str>, detail: Option<Json>) {
         let now = (self.clock)();
         let detail = detail.unwrap_or(Json::Null);
-        self.rep.lock().unwrap().progress(now, &Json::str(step), fraction, &opt(item), &detail);
+        self.rep.lock().unwrap_or_else(std::sync::PoisonError::into_inner).progress(now, &Json::str(step), fraction, &opt(item), &detail);
     }
 }
 
@@ -182,6 +182,10 @@ pub fn command(t: &mut Tools, sys: &dyn BurnSys, iso: &str, device: Option<&str>
     let speed = check_speed(speed)?;
     if t.is_macos() {
         let mut cmd = vec![t.find("hdiutil").unwrap_or_else(|| "hdiutil".into()), "burn".into(), iso.into(), "-forceclose".into()];
+        if !crate::contract::as_1_6() {
+            // (how far it is, as PERCENT:N lines; without it a pipe is told nothing, §534)
+            cmd.push("-puppetstrings".into());
+        }
         if let Some(s) = &speed {
             cmd.extend(["-speed".to_string(), s.json().to_str()]);
         }
@@ -222,7 +226,7 @@ pub fn command(t: &mut Tools, sys: &dyn BurnSys, iso: &str, device: Option<&str>
                 return oncemore(
                     "OncemoreError",
                     format!("no DVD writer found (looked for {})", DEVICES.join(", ")),
-                    vec![("hint", Json::str("Connect a DVD writer, or name its device."))],
+                    vec![("hint", Json::str("Connect a DVD writer, or name its device.")), ("code", Json::str("no_burner"))],
                 )
             }
         },
@@ -435,9 +439,101 @@ fn gb(n: i64) -> String {
     format!("{} GB", py::fixed(n as f64 / 1e9, 1))
 }
 
+/// Whether an image is a 4K Blu-ray's: its index says so. The small files
+/// are at the image's beginning or its end.
+fn is_4k(iso: &str) -> bool {
+    use std::io::{Read, Seek, SeekFrom};
+    const PART: u64 = 32 << 20;
+    let look = |at: u64| -> std::io::Result<bool> {
+        let mut f = std::fs::File::open(iso)?;
+        f.seek(SeekFrom::Start(at))?;
+        let mut b = vec![];
+        f.take(PART).read_to_end(&mut b)?;
+        Ok(b.chunks(2048).any(|c| c.starts_with(b"INDX0300")))
+    };
+    let size = std::fs::metadata(iso).map_or(0, |m| m.len());
+    look(0).unwrap_or(false) || (size > PART && look((size - PART) / 2048 * 2048).unwrap_or(false))
+}
+
+/// The blank discs an image of this kind goes on: (name, bytes), the smallest first. `uhd`: a 4K Blu-ray's
+pub fn blanks(kind: Option<&str>, uhd: bool) -> Vec<(&'static str, i64)> {
+    let mut v: Vec<(&'static str, i64)> = match kind {
+        Some("dvd") => vec![("DVD5", DVD5), ("DVD9", DVD9)],
+        Some("bluray") => crate::bluray::CAPACITY.iter().map(|x| (x.0, x.1)).collect(),
+        _ => crate::bluray::CAPACITY.iter().skip(1).map(|x| (x.0, x.1)).collect(),
+    };
+    if uhd {
+        v.push(("BD100", crate::uhd::BD100));
+    }
+    v
+}
+
+/// image_bytes(iso): how many bytes a disc image says it has; None: it says nothing, so it is no disc image
+pub fn image_bytes(iso: &str) -> Result<Option<i64>> {
+    let s = layerbreak::SECTOR;
+    let mut f = pypath::open_rb(iso)?;
+    let mut sector = |n: i64| read(&mut f, n * s, s);
+    let pvd = sector(16)?;
+    if pvd.len() as i64 == s && pvd[1..6] == *b"CD001" {
+        return Ok(Some(if pvd[0] == 1 { le32(&pvd, 80) * s } else { 0 }));
+    }
+    let avdp = sector(256)?;
+    if (avdp.len() as i64) < s || le16(&avdp, 0) != 2 {
+        return Ok(None);
+    }
+    let (length, loc) = (le32(&avdp, 16), le32(&avdp, 20));
+    for i in 0..(length / s).max(1).min(64) {
+        let d = sector(loc + i)?;
+        // (a Partition Descriptor, ECMA-167 3/10.5)
+        if d.len() as i64 == s && le16(&d, 0) == 5 {
+            return Ok(Some((le32(&d, 188) + le32(&d, 192)) * s));
+        }
+    }
+    Ok(Some(0))
+}
+
+/// check_whole(iso): what would only use up a blank disc is refused, a file that is no disc image and one copied by half
+/// (§517). A drive reads a disc a few sectors short at its end, so that much may be missing.
+pub fn check_whole(iso: &str) -> Result<()> {
+    let Some(need) = image_bytes(iso)? else {
+        let name = pypath::basename(iso);
+        return oncemore(
+            "OncemoreError",
+            format!("{name} is not a disc image"),
+            vec![
+                ("hint", Json::str("Choose the .iso file a disc build made, or another disc image, then try again.")),
+                ("code", Json::str("burn_no_image")),
+                ("params", obj(vec![("file", Json::Str(name))])),
+            ],
+        );
+    };
+    not_cut_off(iso, need)
+}
+
+/// check_whole() of what may be no image at all, or a folder: those are for others to say. (2.0 only)
+pub fn whole_if_image(path: &str) -> Result<()> {
+    if !pyos::isfile(path) {
+        return Ok(());
+    }
+    image_bytes(path)?.map_or(Ok(()), |need| not_cut_off(path, need))
+}
+
+/// An image that says it holds `need` bytes and is shorter was copied by half.
+pub fn not_cut_off(iso: &str, need: i64) -> Result<()> {
+    if need - 150 * layerbreak::SECTOR > pyos::getsize(iso)? {
+        return Err(crate::discread::cut_off(iso, need)?);
+    }
+    Ok(())
+}
+
 /// check_size(iso, kind, rep)
 pub fn check_size(iso: &str, kind: Option<&str>, rep: Option<&dyn Rep>) -> Result<i64> {
-    let size = pyos::getsize(iso)?;
+    check_bytes(&pypath::basename(iso), pyos::getsize(iso)?, kind, &|| is_4k(iso), rep)
+}
+
+/// check_size for an image of `size` bytes named `base` (one that is not made yet has no file). `uhd`: whether it is a 4K
+/// Blu-ray's, asked only when that matters
+pub fn check_bytes(base: &str, size: i64, kind: Option<&str>, uhd: &dyn Fn() -> bool, rep: Option<&dyn Rep>) -> Result<i64> {
     let (bd25, bd50) = (crate::bluray::CAPACITY[0].1, crate::bluray::CAPACITY[1].1);
     let (one, two, names) = match kind {
         Some("bluray") => (bd25, bd50, ("BD25", "BD50")),
@@ -445,7 +541,15 @@ pub fn check_size(iso: &str, kind: Option<&str>, rep: Option<&dyn Rep>) -> Resul
         _ => (bd50, bd50, ("BD50", "BD50")),
     };
     let disc = if names.1 == "DVD9" { "a dual-layer DVD (DVD9)" } else { "a dual-layer Blu-ray (BD50)" };
-    let base = pypath::basename(iso);
+    // (a 4K disc has a third size)
+    let xl = kind == Some("bluray") && size > bd50 && !crate::contract::as_1_6() && uhd();
+    let (two, disc) = if xl { (crate::uhd::BD100, "a triple-layer Blu-ray (BD-R XL, BD100)") } else { (two, disc) };
+    if xl && size <= two {
+        if let Some(rep) = rep {
+            rep.warn(&format!("{base} is {}: it needs a 100 GB blank (BD-R XL)", gb(size)));
+        }
+        return Ok(size);
+    }
     if size > two {
         return oncemore(
             "OncemoreError",
@@ -453,6 +557,16 @@ pub fn check_size(iso: &str, kind: Option<&str>, rep: Option<&dyn Rep>) -> Resul
             vec![
                 ("hint", Json::str("Build the disc smaller: shorter titles or a lower bitrate.")),
                 ("details", obj(vec![("problem", Json::str("too_big")), ("bytes", Json::Int(size)), ("capacity", Json::Int(two))])),
+                ("code", Json::str("burn_too_big")),
+                (
+                    "params",
+                    obj(vec![
+                        ("file", Json::str(base)),
+                        ("size", Json::Str(gb(size))),
+                        ("disc", Json::str(names.1)),
+                        ("capacity", Json::Str(gb(two))),
+                    ]),
+                ),
             ],
         );
     }
@@ -480,12 +594,12 @@ pub const PROBLEMS: [(&str, &str, &str); 5] = [
     ),
     (
         "no_blank",
-        r"\bno (?:media|medium|disc|disk)\b|\bnot (?:blank|empty|writ(?:e)?able|appendable|recordable)\b|read-only|\bwrite.?protect",
+        r"\bno (?:media|medium|disc|disk)\b|\bnot (?:blank|empty|writ(?:e)?able|appendable|recordable|recognized as recordable)\b|read-only|\bwrite.?protect",
         "There is no blank disc in the writer, or the disc cannot be written. Insert a new blank disc (a DVD-R / DVD+R, or a BD-R for a Blu-ray image).",
     ),
     (
         "too_small",
-        r"not enough (?:space|room|capacity)|insufficient (?:space|capacity)|\btoo (?:big|large|small)\b|exceeds? (?:the )?(?:\w+ )?capacity",
+        r"not enough (?:space|room|capacity)|insufficient (?:space|capacity)|\btoo (?:big|large|small)\b|exceeds? (?:the )?(?:\w+ )?capacity|\bblocks are free\b",
         "The image does not fit on this disc. A DVD image over 4.7 GB needs a dual-layer blank (DVD+R DL); a Blu-ray image over 25 GB needs a BD-R DL.",
     ),
     (
@@ -736,6 +850,28 @@ pub fn verifies(cmd: &[String]) -> bool {
         && !cmd.iter().any(|c| c == "-testburn")
 }
 
+/// What a Mac's writer is at: the writing or, after it, the reading back of the whole disc (§534)
+#[derive(Default)]
+struct At {
+    top: f64,
+    wrote: bool,
+    back: bool,
+}
+
+impl At {
+    /// Whether the reading back begins with this line: it says so after the writing, or the count starts anew at its end
+    fn turns(&mut self, text: &str, f: Option<f64>) -> bool {
+        let low = text.to_lowercase();
+        let end = self.top >= 0.9;
+        let begins = end && f.is_some_and(|f| f < 0.5) || low.contains("verif") && (end || self.wrote);
+        self.wrote |= ["writing", "closing", "finishing"].iter().any(|w| low.contains(w));
+        self.top = self.top.max(f.unwrap_or(0.0));
+        let turns = begins && !self.back;
+        self.back |= turns;
+        turns
+    }
+}
+
 // -- the burn -------------------------------------------------------------------------
 
 /// burn's keyword arguments.
@@ -775,9 +911,24 @@ pub fn burn(t: &mut Tools, sys: &dyn BurnSys, iso: &str, rep: &dyn Rep, o: &Burn
     let speed = check_speed(&o.speed)?;
     let iso = pypath::abspath(iso);
     if !pyos::isfile(&iso) {
-        return oncemore("OncemoreError", format!("no disc image at {iso}"), vec![]);
+        return oncemore(
+            "OncemoreError",
+            format!("no disc image at {iso}"),
+            vec![("code", Json::str("file_not_found")), ("params", obj(vec![("file", Json::str(&iso))]))],
+        );
     }
+    check_whole(&iso)?;
     check_size(&iso, image_kind(&iso)?, Some(rep))?;
+    let sectors = pyos::getsize(&iso)? as f64 / layerbreak::SECTOR as f64;
+    if let Json::Int(_) | Json::Big(_) = o.layer_break {
+        if o.layer_break.to_str().parse::<f64>().is_ok_and(|n| n >= sectors) {
+            return oncemore(
+                "OncemoreError",
+                format!("--layer-break {}: the image ends before it ({} sectors)", o.layer_break.to_str(), sectors as i64),
+                vec![],
+            );
+        }
+    }
     let mut layer_break = o.layer_break.clone();
     if layer_break == Json::str("auto") {
         layer_break = find_layer_break(&iso, Some(rep))?.map_or(Json::Null, Json::Int);
@@ -810,7 +961,7 @@ pub fn burn(t: &mut Tools, sys: &dyn BurnSys, iso: &str, rep: &dyn Rep, o: &Burn
                     let (stop, fired, what) = (&stop, &fired, &what);
                     let item = o.item.as_deref();
                     sc.spawn(move || {
-                        let guard = stop.0.lock().unwrap();
+                        let guard = stop.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                         let (guard, _) = stop
                             .1
                             .wait_timeout_while(guard, std::time::Duration::from_secs_f64(BURNING_AFTER), |s| !*s)
@@ -851,7 +1002,7 @@ pub fn burn(t: &mut Tools, sys: &dyn BurnSys, iso: &str, rep: &dyn Rep, o: &Burn
                 }
             })();
             if let Some(tm) = &timer {
-                *tm.stop.0.lock().unwrap() = true;
+                *tm.stop.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = true;
                 tm.stop.1.notify_all();
             }
             r
@@ -881,12 +1032,23 @@ fn run_(t: &mut Tools, sys: &dyn BurnSys, cmd: &[String], iso: &str, device: Opt
     let start = sys.monotonic();
     let size = pyos::getsize(iso).unwrap_or(0);
     let mut bad: Result<()> = Ok(());
+    let mut at = At::default();
+    let reads_back = verifies(cmd) && !crate::contract::as_1_6();
     let mut output = |text: &str| {
         if bad.is_err() {
             return;
         }
         let r = (|| -> Result<()> {
-            let Some(f) = progress_of(text)? else { return Ok(()) };
+            let f = progress_of(text)?;
+            if reads_back && at.turns(text, f) {
+                let what = format!("Reading the disc back{}", item.map_or(String::new(), |i| format!(" ({i})")));
+                rep.step("burn_check", &what, item);
+            }
+            let Some(f) = f else { return Ok(()) };
+            if at.back {
+                rep.progress("burn_check", f, item, None);
+                return Ok(());
+            }
             let mut detail = detail_of(text)?;
             let took = sys.monotonic() - start;
             let done = match detail.iter().find(|(k, _)| k == "written") {
@@ -1069,4 +1231,53 @@ pub fn in_threads(
             .map(|h| h.join().unwrap_or_else(|_| raise("RuntimeError", "a writer's thread failed")))
             .collect()
     })
+}
+
+#[cfg(test)]
+mod four_k {
+    use std::io::{Seek, SeekFrom, Write};
+
+    #[test]
+    fn a_4k_image_has_a_third_size() {
+        let path = std::env::temp_dir().join(format!("oncemore-4k-{}.iso", std::process::id()));
+        let iso = path.to_str().unwrap();
+        let size = |n: u64, sign: &[u8]| {
+            let mut f = std::fs::File::create(&path).unwrap();
+            f.seek(SeekFrom::Start(300 * 2048)).unwrap();
+            f.write_all(sign).unwrap();
+            f.set_len(n).unwrap();
+        };
+        size(60_000_000_000, b"INDX0300");
+        if crate::contract::as_1_6() {
+            // (as 1.6, which knows no 4K: the second size is the last)
+            assert!(super::check_size(iso, Some("bluray"), None).unwrap_err().message.contains("BD50"));
+        } else {
+            assert_eq!(super::check_size(iso, Some("bluray"), None).unwrap(), 60_000_000_000);
+            size(101_000_000_000, b"INDX0300");
+            assert!(super::check_size(iso, Some("bluray"), None).unwrap_err().message.contains("BD100"));
+        }
+        size(60_000_000_000, b"INDX0200");
+        assert!(super::check_size(iso, Some("bluray"), None).unwrap_err().message.contains("BD50"));
+        std::fs::remove_file(&path).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod at_tests {
+    use super::At;
+
+    fn run(lines: &[(&str, Option<f64>)]) -> Vec<bool> {
+        let mut at = At::default();
+        lines.iter().map(|(t, f)| at.turns(t, *f)).collect()
+    }
+
+    #[test]
+    fn the_reading_back_begins_once() {
+        // (by its words, by the count alone where a Mac says them in its own language, and never before the writing)
+        assert_eq!(run(&[("Verifying image", None), ("Writing track", None), ("Closing session", None), ("Verifying burn", None), ("Verifying", None)]),
+                   [false, false, false, true, false]);
+        assert_eq!(run(&[("PERCENT:-1", None), ("PERCENT:40", Some(0.4)), ("PERCENT:100", Some(1.0)), ("PERCENT:-1", None), ("PERCENT:1", Some(0.01)), ("PERCENT:9", Some(0.09))]),
+                   [false, false, false, false, true, false]);
+        assert_eq!(run(&[("PERCENT:30", Some(0.3)), ("PERCENT:10", Some(0.1))]), [false, false]);
+    }
 }

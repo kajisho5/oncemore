@@ -8,7 +8,7 @@ import shutil
 import tempfile
 import unittest
 
-from tests import test_gui, test_seen_469
+from tests import press_all, test_gui, test_seen_469
 from tests.test_assistant import until
 
 try:
@@ -49,7 +49,9 @@ DIALOGS = {
     "shortcutsSheet": [("shortcutsSheet()", ".shortcuts tr")],
     "folderBox": [(f"folderBox('{m}')", ".fb-item, #fb-list .hint") for m in ("new", "open", "save_as", "queue")],
     "burnImageBox": [("burnImageBox()", ".fb-item, #fb-list .hint")],
+    "soundLevelsBox": [("soundLevelsBox()", "#lv-table tr:nth-child(2) td.mono:nth-child(3)")],
     "linkFilesBox": [("linkFilesBox()", ".fb-item, #fb-list .hint")],
+    "droppedImage": [("droppedImage(new File(['x'], 'keep.iso'))", "#di-burn")],
     "burnImageRun": [("S.burnTest = true; burnImageRun({ path: '/tmp/x.iso', kind: 'dvd', bytes: 1e9 })", "#bi-test-hint")],
     "titleFieldsBox": [(T1 + f"titleFieldsBox('{k}')", "#tf-ok") for k in ("interpret_footage", "transcode_settings")],
     "romFilesBox": [("romFilesBox()", "#modal textarea")],
@@ -71,6 +73,7 @@ DIALOGS = {
     "backupsBox": [("backupsBox()", "[data-backup]")],
     "saveTemplateBox": [(MAIN + "saveTemplateBox()", "#tpl-name")],
     "saveProjectTemplateBox": [("saveProjectTemplateBox()", "#modal input")],
+    "askText": [("askText(t('ustyle_name'), 'House')", "#ask-text"), ("askText(t('ptpl_new_name', { x: 'House' }), 'House')", "#ask-text")],
     "importTemplateBox": [("importTemplateBox()", "#imp-what p")],
     "chapterIndexBox": [("chapterIndexBox()", "#modal select")],
     "exportChaptersBox": [(T1 + "exportChaptersBox()", "#modal button")],
@@ -78,11 +81,40 @@ DIALOGS = {
     "chaptersAtScenes": [(T1 + "until_drawn = chaptersAtScenes", "#sc-ok")],
     "chaptersFromList": [(T1 + "S.nlNames = { t1: 'Ann\\nBea' }; until_drawn = chaptersFromList", "#nl-ok")],
     "replaceAssetBox": [("replaceAssetBox('media/one.mp4')", "#ra-ok[disabled]")],
+    # 2.0 picture
+    "changePicture": [("changePicture({ id: 't1', transcode: false }, () => {})", "#pic-encode")],
+    "titlesPicker": [(T1 + "lookToOthers(curTitle(), null)", "#others-use[disabled]")],
+    "addTitlePicture": [(T1 + "addTitlePicture()", "[data-pick]")],
+    # 2.0 encode
+    "encOthers": [(T1 + "encOthers(curTitle())", "#enc-use")],
     "newTitleFromMedia": [("newTitleFromMedia()", "#modal button.wide, #modal button")],
+    # (2.0: the disc that is tried; §496)
+    "triedView": [(press_all.VIEWS["tried"], ".tried-hot")],
+    "tryDiscBox": [("tryDiscBox()", "#td-list")],
+    "tryBurnedBox": [("tryBurnedBox({ path: '/x/a.iso' })", "#td-look")],
+    "tryShow": [("S.trying = { id: 'x', path: '/x/a.iso', events: [], done: true }; tryShow()", "#try-running")],
+}
+# what 2.0 has besides (DECISIONS §492, §493)
+DIALOGS.update({
+    "sndAddBox": [(T1 + "sndAddBox('music')", "#snd-ok"), (T1 + "sndAddBox('voice')", "#snd-ok")],
+    "titlesPicker": [(T1 + "titlesPicker(curTitle(), 'Fades', [['fades', true], ['noise', false]], () => {}, { encode: false, can: () => true })", "#others-use")],
+    "changePicture": [(T1 + "changePicture({ ...curTitle(), transcode: false }, () => {})", "#pic-encode")],
+})
+# what only 2.0 has (DECISIONS §491): opened where the Rust engine runs
+DESIGNED = "{ const m = curMenu(); m.design = { id: 'programme', view: 'left', set: 'main', part: 'top', pictures: [{ title: 't1', time: 1 }], colors: {} }; "
+DIALOGS_2_0 = {
+    # 2.0 menus
+    "designBox": [("designBox()", "#dz-cards [data-design]")],
+    "changeBox": [(MAIN + "changeBox(curMenu())", "#dz-cards [data-design]")],
+    "picturesBox": [(MAIN + DESIGNED + "picturesBox(m); delete m.design; }", "#dz-strip [data-still]")],
+    # 2.0 reopen
+    "burnFinishedBox": [("burnFinishedBox()", "#fb-list .fb-item")],
+    "importTitlesBox": [("importTitlesBox()", "#fb-list .fb-item")],
 }
 # (these say one thing, or that they are at work, and hold no value of the project)
 SAY_ONLY = {"quickDiscRun": "the steps of making a disc", "addSlideshow": "there are no pictures", "importPsd": "reading, a refusal, or how many buttons came",
-            "requestPreview": "why a preview could not be made"}
+            "requestPreview": "why a preview could not be made", "uhdWho": "who can play a 4K disc",
+            "reopenJobBox": "how far a disc is read or copied, and what came of it"}
 
 
 @unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
@@ -104,6 +136,8 @@ class TestDialogs(unittest.TestCase):
     def ready(self, page):
         """An encode preset, a project template and an earlier version of the project, for the
         dialogs that list them."""
+        yes = lambda d: d.accept()          # (the second test here saves over what the first one saved: asked; §510)
+        page.on("dialog", yes)
         page.evaluate("saveProjectTemplateBox()")
         page.fill("#ptpl-name", "House")
         page.click("#ptpl-ok")
@@ -112,6 +146,7 @@ class TestDialogs(unittest.TestCase):
         page.fill("#ep-name", "Mine")
         page.click("#ep-save")
         page.locator(".ep-row").first.wait_for()
+        page.remove_listener("dialog", yes)
         page.evaluate("closeModal()")
         backups = os.path.join(self.dir, ".oncemore-backup")
         page.evaluate("commit((p) => { p.disc.label = 'MYDISC2'; }); saveNow()")
@@ -145,7 +180,7 @@ class TestDialogs(unittest.TestCase):
             fn = m.group(1) if m else fn
             if "openModal(" in line and fn != "openModal":
                 found.add(fn)
-        self.assertEqual(found, set(DIALOGS) | set(SAY_ONLY))
+        self.assertEqual(found, set(DIALOGS) | set(DIALOGS_2_0) | set(SAY_ONLY))
 
     def test_every_dialog(self):
         with sync_playwright() as p:
@@ -154,7 +189,7 @@ class TestDialogs(unittest.TestCase):
             wrong = {}
             for lang in ("en", "ja"):
                 page.evaluate("(l) => { LANG = l; renderAll(); }", lang)
-                for name, ways in DIALOGS.items():
+                for name, ways in {**DIALOGS, **(DIALOGS_2_0 if test_gui.ENGINE else {})}.items():
                     for js, there in ways:
                         self.show(page, js, there)
                         got = {"dead": page.evaluate(DEAD, self.WORDS), "grey": page.evaluate(GREY, "#modal-body"), "wide": page.evaluate(WIDE),
@@ -209,9 +244,17 @@ class TestDialogs(unittest.TestCase):
             for row in (".budget-table [data-id=t2]", ".rt-title[data-id=t2] rect >> nth=0"):
                 page.evaluate("select('disc')")
                 self.show(page, "runCheck()", ".budget-table")
-                page.locator("#modal " + row).click()
+                page.locator("#modal " + row).first.click()  # (its name; the length beside it leads there too)
                 until(page, "S.sel.view === 'title' && S.sel.id === 't2'")
                 closed()
+            # how loud the titles are: the loudness of the one pressed (its name, or one of its files)
+            for row, tid in (("[data-lv=t1] [data-seen]", "t1"), ("[data-lv=t2] .hint[data-seen]", "t2")):
+                page.evaluate("select('disc')")
+                self.show(page, *DIALOGS["soundLevelsBox"][0])
+                page.locator("#lv-table " + row).first.click()
+                closed()
+                until(page, f"S.sel.view === 'title' && S.sel.id === '{tid}'")
+                focus("#inspector [data-k='audio.loudness']")
             # the times found: their picture
             self.show(page, *DIALOGS["chaptersAtScenes"][0])
             page.locator("#modal .dlg-why", has_text="Find").wait_for()
@@ -239,7 +282,7 @@ class TestDialogs(unittest.TestCase):
             shown = []
             page.route("**/api/reveal", lambda route: (shown.append(route.request.post_data_json["path"]), route.fulfill(json={"revealed": True})))
             self.show(page, *DIALOGS["exportFile"][0])
-            with page.expect_request("**/api/reveal"):
+            with page.expect_response("**/api/reveal"):         # (asked, and the answer given: the path is noted)
                 page.click("#modal p.mono [data-seen]")
             self.assertRegex(shown[0], r"^exports/MYDISC")
             # the name of a version is its Revert

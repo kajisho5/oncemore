@@ -26,7 +26,7 @@ from xml.sax.saxutils import quoteattr
 
 from . import clips, encode, fontcheck, fontfaces, navigation, png4, pulldown, tools, typeset
 from .errors import OncemoreError, ProjectError, ToolFailedError
-from .project import source_at
+from .project import slide_at, source_at
 
 # Font search order. Japanese-capable fonts first so labels can be Japanese.
 _MAC_FONT_DIRS = ("/System/Library/Fonts", "/Library/Fonts",
@@ -804,20 +804,12 @@ class MenuBuilder:
     def glyphs(self, name, text, el):
         """The glyph Mask (storage pixels) of `text` drawn as `el` places it,
         without its outline or shadow."""
-        key = (name, text, el.x, el.y, el.size, getattr(el, "font", None),
-               getattr(el, "align", None), getattr(el, "line_spacing", 0),
-               getattr(el, "bold", False), getattr(el, "italic", False),
-               getattr(el, "letter_spacing", 0), getattr(el, "kerning", True),
-               getattr(el, "width", None), getattr(el, "height", None),
-               getattr(el, "vertical", False), getattr(el, "underline", False),
-               getattr(el, "strikethrough", False))
+        key = self._glyphs_key(name, text, el)
         if key in self._glyphs:
             return self._glyphs[key]
         tools.check_cancelled()     # (the app's menu check, stopped by a newer one; §374)
-        tf = self._textfile(f"{name}.txt", text)
         W, H = self.disc.width, self.disc.height
-        vf = (self._drawtext(tf, el.x, el.y, el.size, "#FFFFFF", el,
-                             style=False) + "," + self._squeeze() + ",format=gray")
+        vf = self._glyphs_filter(name, text, el)
         cmd = [self.ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
                f"color=c=black:s={self.dw}x{H}:r=1:d=1", "-vf", vf, "-frames:v", "1",
                "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"]
@@ -827,6 +819,67 @@ class MenuBuilder:
                                   details={"output": tools.tail(p.stderr.decode("utf-8", "replace"))})
         mask = self._glyphs[key] = png4.Mask.from_gray(p.stdout[:W * H], W, H, threshold=110)
         return mask
+
+    @staticmethod
+    def _glyphs_key(name, text, el):
+        return (name, text, el.x, el.y, el.size, getattr(el, "font", None),
+                getattr(el, "align", None), getattr(el, "line_spacing", 0),
+                getattr(el, "bold", False), getattr(el, "italic", False),
+                getattr(el, "letter_spacing", 0), getattr(el, "kerning", True),
+                getattr(el, "width", None), getattr(el, "height", None),
+                getattr(el, "vertical", False), getattr(el, "underline", False),
+                getattr(el, "strikethrough", False))
+
+    def _glyphs_filter(self, name, text, el):
+        tf = self._textfile(f"{name}.txt", text)
+        return (self._drawtext(tf, el.x, el.y, el.size, "#FFFFFF", el,
+                               style=False) + "," + self._squeeze() + ",format=gray")
+
+    def _measure_together(self, menu):
+        """The glyph masks of a menu's labels (§475)."""
+        self.glyphs_together([(f"{menu.id}.{b.id}.label", b.label, b) for b in menu.buttons
+                              if b.label and not b.image and b.highlight != "drawn"])
+
+    def glyphs_together(self, items):
+        """The glyph masks of several texts, each (name, text, element), drawn
+        by one ffmpeg, a picture each, instead of one after another: starting
+        ffmpeg takes longer than drawing a label (§475). What does not come
+        out here is left to glyphs(), which says what is wrong with it."""
+        todo = {}
+        for name, text, el in items:
+            key = self._glyphs_key(name, text, el)
+            if key in self._glyphs or key in todo:
+                continue
+            try:
+                todo[key] = self._glyphs_filter(name, text, el)
+            except OncemoreError:
+                pass
+        # (the pictures come back as they are: 24 MB of them at a time, §481)
+        some, keys = max(2, (24 << 20) // (self.disc.width * self.disc.height)), list(todo)
+        for k in range(0, len(keys), some):
+            self._draw_together({key: todo[key] for key in keys[k:k + some]})
+
+    def _draw_together(self, todo):
+        if len(todo) < 2:
+            return
+        tools.check_cancelled()
+        W, H, n = self.disc.width, self.disc.height, len(todo)
+        graph = (f"[0:v]split={n}" + "".join(f"[c{i}]" for i in range(n)) + ";"
+                 + "".join(f"[c{i}]{vf}[v{i}];" for i, vf in enumerate(todo.values()))
+                 + "".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}")
+        cmd = [self.ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+               f"color=c=black:s={self.dw}x{H}:r=1:d=1", "-filter_complex", graph,
+               "-fps_mode", "passthrough", "-frames:v", str(n), "-f", "rawvideo",
+               "-pix_fmt", "gray", "pipe:1"]
+        try:
+            p = subprocess.run(cmd, cwd=self.work, capture_output=True, timeout=300)
+        except (OSError, subprocess.SubprocessError):
+            return
+        if p.returncode != 0 or len(p.stdout) != n * W * H:
+            return
+        for i, key in enumerate(todo):
+            self._glyphs[key] = png4.Mask.from_gray(p.stdout[i * W * H:(i + 1) * W * H],
+                                                    W, H, threshold=110)
 
     def image_box(self, menu_id, button, path=None):
         """(display width, height, storage width) of an image button's picture
@@ -986,6 +1039,7 @@ class MenuBuilder:
         # the next)
         kx, ky = getattr(self.disc, "nav_scale", (1, 1))
         hw, out, pic, gap = (max(1, round(n * ky)) for n in (hw, hw + 1, min(4, hw + 1), 3))
+        self._measure_together(menu)
         # (a chapter menu's label frames as high as the page's tallest label,
         # at the same place under each picture: from the letters' tops and
         # bottoms of every label, measured from each button's y; §229)
@@ -1223,7 +1277,11 @@ class MenuBuilder:
             if any(c.duration is None for c in title.clips):    # (no build resolved them)
                 clips.resolve(title, self.project.disc_for(title), self._probe)
             # a title made of clips: the file and moment playing at that time
-            source, at = source_at(title, t.time)
+            slide, fit = slide_at(title, t.time), encode.title_fit(title)
+            source, at = (slide.image, 0.0) if slide else source_at(title, t.time)
+            if slide:
+                fit.update(fill=(slide.fit or title.slideshow.fit) == "fill",
+                           pad_color=encode.pad_color(title.slideshow.background_color))
             info = self._probe(source)
             size = (int(round(t.w * self.sx / 2)) * 2, t.h)
             path = os.path.join(self.work, f"{menu.id}.{b.id}.thumb.png")
@@ -1234,7 +1292,7 @@ class MenuBuilder:
                     encode.extract_thumbnail(title.picture, pic, self.project.disc_for(title),
                                              0.0, size, path,
                                              os.path.join(self.logs, f"thumb-{menu.id}-{b.id}.log"),
-                                             fit=encode.title_fit(title))
+                                             fit=fit)
                 else:
                     png4.write_indexed_png(path, png4.Canvas(*size), [(0, 0, 0, 255)])
                 out.append(self._masked(menu, b, path, size))
@@ -1247,8 +1305,7 @@ class MenuBuilder:
                 dur = self.menu_duration(menu)
                 # every input finite: the clip is read for the menu's length only
                 # and held on its last frame if the chapter is shorter
-                vf = (encode.fit_filter(info, self.project.disc_for(title), fps=False,
-                                        **encode.title_fit(title))
+                vf = (encode.fit_filter(info, self.project.disc_for(title), fps=False, **fit)
                       + f",scale=iw*sar:ih,setsar=1,scale={w}:{h}:force_original_aspect_ratio="
                         f"decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={num}/{den},"
                         f"tpad=stop_mode=clone:stop_duration={dur:.3f}")
@@ -1260,7 +1317,7 @@ class MenuBuilder:
             encode.extract_thumbnail(source, info, self.project.disc_for(title), at,
                                      size, path,
                                      os.path.join(self.logs, f"thumb-{menu.id}-{b.id}.log"),
-                                     fit=encode.title_fit(title))
+                                     fit=fit)
             out.append(self._masked(menu, b, path, size))
         return out
 

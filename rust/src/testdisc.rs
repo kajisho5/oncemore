@@ -4,7 +4,7 @@
 
 use crate::errors::{oncemore, Result};
 use crate::json::Json;
-use crate::projecttemplates::{dump, PROJECT_FILENAME};
+use crate::projecttemplates::PROJECT_FILENAME;
 use crate::pyos;
 use crate::pypath::{abspath, join};
 use crate::scaffold::{ff, link_font, s, Fonts};
@@ -18,6 +18,7 @@ pub const BUTTONS_SECONDS: i64 = 30;
 pub const BUTTONS_SHOWN: (i64, i64) = (5, 25);
 pub const MOTION_SECONDS: i64 = 8;
 pub const MOTION_LOOP: i64 = 3;
+pub const OVER_SECONDS: i64 = 12;
 pub const SPEAKERS: [&str; 6] =
     ["Front left", "Front right", "Centre", "LFE (a low tone)", "Surround left", "Surround right"];
 pub const REPORT_URL: &str = "https://github.com/kajisho5/oncemore/issues/new?template=player-test.md";
@@ -51,6 +52,25 @@ pub fn title_buttons(standard: &str) -> Json {
         ])
     };
     Json::Arr(vec![b("jump", 60, "chapter:movie:3"), b("back", 380, "menu:main")])
+}
+
+/// The title with a look of its own, a text and a logo (2.0, §492): its
+/// recording has a black frame all round, which is cut off
+fn over_title() -> Json {
+    let d = |v: f64| Json::Float(v);
+    let mut thin = vec![("text", st("Small thin letters: ilI1 .,:; WMwm"))];
+    thin.extend([("x", n(80)), ("y", n(60)), ("size", n(18))]);
+    let mut logo = vec![("file", st("media/logo.png")), ("x", n(540)), ("y", n(60)), ("w", n(100))];
+    logo.extend([("start", n(2)), ("end", n(10)), ("fade_in", n(2)), ("fade_out", n(2))]);
+    o(vec![
+        ("id", st("over")),
+        ("name", st("Picture cut, text and logo")),
+        ("source", st("media/over.mkv")),
+        ("adjust", o(vec![("crop", o(vec![("x", d(0.125)), ("y", d(0.125)), ("w", d(0.75)), ("h", d(0.75))]))])),
+        ("overlays", Json::Arr(vec![o(thin), o(logo)])),
+        ("audio", audio("ac3", "192k")),
+        ("end_action", st("menu:main")),
+    ])
 }
 
 fn audio(codec: &str, bitrate: &str) -> Json {
@@ -121,9 +141,14 @@ pub fn test_project(fmt: &str, standard: &str, aspect: &str, second: &str, versi
         ]));
         buttons.push(("buttons", "BUTTONS ON VIDEO", "title:buttons"));
     }
+    if !crate::contract::as_1_6() {
+        titles.push(over_title());
+        buttons.push(("over", "TEXT ON VIDEO", "title:over"));
+    }
     let wide = aspect == "16:9";
     let (bsize, hsize, col2) = (if wide { 28 } else { 20 }, if wide { 40 } else { 30 }, 360);
     let grid = |list: &[(&str, &str, &str)], top: i64| -> Json {
+        let rows = if list.len() > 8 { 5 } else { 4 };
         Json::Arr(
             list.iter()
                 .enumerate()
@@ -132,8 +157,8 @@ pub fn test_project(fmt: &str, standard: &str, aspect: &str, second: &str, versi
                     o(vec![
                         ("id", st(bid)),
                         ("label", st(label)),
-                        ("x", n(80 + (col2 - 80) * (i / 4))),
-                        ("y", n(top + 60 * (i % 4))),
+                        ("x", n(80 + (col2 - 80) * (i / rows))),
+                        ("y", n(top + 60 * (i % rows))),
                         ("size", n(bsize)),
                         ("action", st(action)),
                     ])
@@ -226,7 +251,13 @@ pub fn test_project(fmt: &str, standard: &str, aspect: &str, second: &str, versi
         ("title_key", st("menu:main")),
     ];
     if !dvd {
-        disc.push(("format", st("bluray")));
+        disc.push(("format", st(if fmt == "uhd" { fmt } else { "bluray" })));
+        if fmt == "uhd" {
+            // (one title of each kind of colour: how the TV changes over is to be seen)
+            if let Some(Json::Obj(t)) = titles.get_mut(1) {
+                t.push(("dynamic_range".into(), st("hdr10")));
+            }
+        }
     }
     o(vec![
         ("version", n(1)),
@@ -239,10 +270,16 @@ pub fn test_project(fmt: &str, standard: &str, aspect: &str, second: &str, versi
 /// checklist(fmt, standard): TEST-CHECKLIST.md
 pub fn checklist(fmt: &str, standard: &str) -> String {
     let dvd = fmt == "dvd";
-    let kind = if dvd { "DVD" } else { "Blu-ray" };
+    let kind = match fmt {
+        "dvd" => "DVD",
+        "uhd" => "4K Blu-ray",
+        _ => "Blu-ray",
+    };
     let ml = MOTION_LOOP;
+    let over = !crate::contract::as_1_6();
+    let buttons = 7 + dvd as usize + over as usize;
     let mut en: Vec<(String, String)> = vec![
-        ("The disc starts".into(), format!("The main menu opens by itself, {} buttons, the first highlighted.", if dvd { "eight" } else { "seven" })),
+        ("The disc starts".into(), format!("The main menu opens by itself, {} buttons, the first highlighted.", ["seven", "eight", "nine"][buttons - 7])),
         ("Arrows and OK".into(), "The highlight moves with the arrows, in the order you expect; OK on PLAY MOVIE plays the movie.".into()),
         ("Chapters".into(), "The movie shows \"Chapter N of 4\" and its time. Next / Previous jump to chapters 1-4 at 0:00, 0:10, 0:20, 0:30.".into()),
         ("End of the movie".into(), "At the end the main menu comes back, PLAY MOVIE highlighted.".into()),
@@ -258,8 +295,15 @@ pub fn checklist(fmt: &str, standard: &str) -> String {
     if dvd {
         en.push(("Buttons over a title".into(), "BUTTONS ON VIDEO: from 0:05 to 0:25 two boxes are buttons; arrows highlight them, OK on the left one jumps to chapter 3 of the movie, on the right one to the main menu.".into()));
     }
+    if fmt == "uhd" {
+        en.push(("4K".into(), "While the movie plays, the TV's own information (or the player's) says 3840x2160 (2160p).".into()));
+        en.push(("HDR10".into(), "4:3 TITLE is HDR10: the TV says HDR when it begins, after a dark moment perhaps, and its white is not brighter than the menu's.".into()));
+    }
+    if over {
+        en.push(("Picture cut, text and logo".into(), "TEXT ON VIDEO: the picture fills a 16:9 screen, no black frame round it. The small letters at the top left are whole, legible and do not flicker. The round logo at the top right comes from 0:02 to 0:04 and goes from 0:08 to 0:10, evenly, with no box round it.".into()));
+    }
     let mut ja: Vec<(String, String)> = vec![
-        ("ディスクの開始".into(), format!("メインメニューが自動で開き、ボタンが {} 個あって先頭が選ばれている。", if dvd { 8 } else { 7 })),
+        ("ディスクの開始".into(), format!("メインメニューが自動で開き、ボタンが {} 個あって先頭が選ばれている。", buttons)),
         ("矢印と決定".into(), "矢印キーで選択が思った順に動く。PLAY MOVIE で決定すると本編が始まる。".into()),
         ("チャプター".into(), "本編に「Chapter N of 4」と時刻が出る。次／前のチャプターで 0:00・0:10・0:20・0:30 の 1〜4 章へ移る。".into()),
         ("本編の終わり".into(), "終わるとメインメニューに戻り、PLAY MOVIE が選ばれている。".into()),
@@ -274,6 +318,13 @@ pub fn checklist(fmt: &str, standard: &str) -> String {
     ];
     if dvd {
         ja.push(("タイトル上のボタン".into(), "BUTTONS ON VIDEO で 0:05〜0:25 の間、2 つの枠がボタンになる。矢印で選べ、左で本編の 3 章へ、右でメインメニューへ移る。".into()));
+    }
+    if fmt == "uhd" {
+        ja.push(("4K".into(), "本編の再生中に、テレビ（またはプレーヤー）の情報表示が 3840×2160（2160p）になっている。".into()));
+        ja.push(("HDR10".into(), "4:3 TITLE は HDR10。始まるときにテレビが HDR と表示し（一瞬暗くなることがあります）、白がメニューの白より明るくなりすぎない。".into()));
+    }
+    if over {
+        ja.push(("切り抜いた映像、文字とロゴ".into(), "TEXT ON VIDEO で、16:9 の画面いっぱいに映像が出て、まわりに黒い枠がない。左上の小さな文字が欠けずに読め、ちらつかない。右上の丸いロゴは 0:02〜0:04 になめらかに現れ、0:08〜0:10 に消える。ロゴのまわりに四角い枠が見えない。".into()));
     }
     let mut out: Vec<String> = vec![
         format!("# oncemore player test ({kind}, {standard})"),
@@ -314,7 +365,7 @@ pub fn init(
     version: &str,
     mut reporter: Option<&mut dyn FnMut(&str, &str)>,
 ) -> Result<Json> {
-    if fmt != "dvd" && fmt != "bluray" {
+    if fmt != "dvd" && fmt != "bluray" && (fmt != "uhd" || crate::contract::as_1_6()) {
         return oncemore(
             "OncemoreError",
             format!("format must be dvd or bluray, not {}", crate::py::repr_str(fmt)),
@@ -332,6 +383,7 @@ pub fn init(
         );
     }
     let media = join(&target, "media");
+    crate::writes::folder(&media)?;
     pyos::makedirs(&media, true)?;
     let fps = if standard == "NTSC" { "30000/1001" } else { "25" };
     let mut second = "ja";
@@ -489,6 +541,16 @@ pub fn init(
                 s(&["-c:a", "pcm_s16le"]),
             )?;
         }
+        if !crate::contract::as_1_6() {
+            let mut f = s(&["scale=960:540", "pad=1280:720:160:90:black"]);
+            f.push(say("The black frame of this recording is cut off", "0", "10000", 30, "h-text_h-130")?);
+            let sound = format!("sine=frequency=392:sample_rate=48000:duration={OVER_SECONDS}");
+            video(t, "over.mkv", OVER_SECONDS, "1280x720", f, s(&["-f", "lavfi", "-i", &sound]), s(&["-c:a", "pcm_s16le"]))?;
+            let round = "format=rgba,geq=r=255:g='if(lt(hypot(X-120,Y-120),80),60,212)':b=0:a='255*clip(118-hypot(X-120,Y-120),0,1)'";
+            let mut args = s(&["-f", "lavfi", "-i", "color=c=black:s=240x240:d=1", "-vf", round, "-frames:v", "1", "-update", "1"]);
+            args.push(join(&media, "logo.png"));
+            ff(t, args, &tmp, "ffmpeg (logo.png)", Some(600))?;
+        }
         let f = vec![
             say(&format!("Motion menu: plays once to {MOTION_LOOP} s, then repeats from there"), "0", "10000", 30, "60")?,
             clock.clone(),
@@ -529,7 +591,7 @@ pub fn init(
     })();
     pyos::rmtree(&tmp);
     r?;
-    dump(&project_path, &test_project(fmt, standard, aspect, second, version))?;
+    crate::writes::replace(&project_path, &test_project(fmt, standard, aspect, second, version))?;
     let check = join(&target, "TEST-CHECKLIST.md");
     pyos::write(&check, checklist(fmt, standard).as_bytes())?;
     let mut list: Vec<String> = pyos::listdir(&media)?.iter().map(|n| join(&media, n)).collect();

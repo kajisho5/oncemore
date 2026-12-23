@@ -100,14 +100,22 @@ def ci_jobs(text):
 
 
 NO_SKIP = re.compile(r"python tools/test_part\.py --no-skip ((?:tests\.\S+ ?)+)")
+# (all that runs on a Mac: the Rust port's comparison is in it, with no skip; §530)
+ON_MAC = re.compile(r"python tools/test_part\.py --on-mac ")
+
+
+def parts(job):
+    """The text of a job once for each part its matrix has."""
+    m = re.search(r"^        part: \[([\d, ]+)\]$", job, re.M)
+    return [job.replace("${{ matrix.part }}", n.strip()) for n in m.group(1).split(",")] if m else [job]
 
 
 def problems(ci_text, reasons_of=skip_reasons):
     """What each no-skip step's job lacks; an empty list when nothing."""
     found = []
     for job, body in ci_jobs(ci_text).items():
-        for m in NO_SKIP.finditer(body):
-            mods = m.group(1).split()
+        for m in [*NO_SKIP.finditer(body), *ON_MAC.finditer(body)]:
+            mods = m.group(1).split() if m.re is NO_SKIP else ["tests.test_rust_parity"]
             pre = "python tools/ci_needs.py " + " ".join(mods)
             at = body.find(pre)
             if at < 0 or at > m.start():

@@ -23,25 +23,29 @@ READY = bool(sync_playwright and shutil.which("ffmpeg"))
 # what may do nothing when pressed: words that explain or name, and the empty parts of the panels.
 # Never one whose pointer says it can be pressed (see dead())
 QUIET = {
+    "the strip a dialog's buttons stand on": [".dlg-buttons"],
     "words that explain, name or count": [
         ".hint", "h2", "h3", "legend", ".seg-label", ".sub-head", ".layer-group", ".muted", ".fl", "label", "label > span", "div.field > span", ".empty",
         ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",
-        ".align-tools", "#sim-status", "#sim-status > b", ".unused-label",
-        # (the assistant opened: what happens when, and the mark before a problem; what is pressed is the buttons by them)
+        ".align-tools", ".look-ends span", "#sim-status", "#sim-status > b", ".unused-label", ".design-bar > span:first-child",
         ".as-how", ".as-problems b.warn"],
     # (a pixel wide: whether a point of the grid lies on one is the window's size and the fonts' doing)
     "the edge of a window, and the line between two groups of buttons": [".float-window", ".sep"],
     # (what is pressed there is the menu's buttons, the video and the remote's keys; two presses on the
     # picture open what is on the screen)
-    "the television of the Simulator: its picture, the line over it, the body of the remote": ["#sim-screen > .base", "#sim-osd", "#remote"],
+    "the television of the Simulator: its picture, the line over it, the body of the remote": ["#sim-screen > .base", "#sim-screen > .pop", "#sim-screen > .hl", "#sim-osd", "#remote"],
+    "the start screen and a dialog: the ground, the head, the words that explain": [
+        ".welcome", ".np-dialog", ".np-brand", ".np-brand > img", ".dlg-title", ".dlg-page", "#np-tx", ".np-info > span", ".modal-card", "#qd-unit"],
+    # (.monitor-screen: the ground round the Monitor's picture, as .stage-wrap is round a menu's; it has a grey of its own since §495)
     "the empty part of a panel, a bar or a list": [
-        "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-bar",
-        ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", ".next-step", ".panel-foot",
-        ".job-ask", ".fw-title", ".fw-body", ".chapter-list li", ".as-panel", ".as-problems li", "#flow", "svg.flow-svg", ".stage-wrap", ".insp-foot", "#statusbar", "#stage", "#stage > .bg", ".tl-empty .tl-ruler", ".group", ".row", "hr", ".sim-screen"],
+        "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-screen", ".monitor-bar",
+        ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-row.lane-over > .tl-label", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", "#as-panel", ".next-step", ".panel-foot",
+        ".job-ask", ".fw-title", ".fw-body", ".chapter-list li", "#flow", "svg.flow-svg", ".stage-wrap", ".insp-foot", "#statusbar", "#stage", "#stage > .bg", ".tl-empty .tl-ruler", ".group", ".row", "hr", ".sim-screen",
+        ".as-panel", ".as-problems li"],
 }
 
 
-def make(folder, fmt="dvd"):
+def make(folder, fmt="dvd", two=None):
     """A project with everything a project can show (test_the_sample_shows_everything keeps it so)."""
     m = os.path.join(folder, "media")
     os.makedirs(m)
@@ -90,9 +94,54 @@ def make(folder, fmt="dvd"):
         d["titles"][3].pop("buttons")
         d["titles"][0].pop("angles")
         d["menus"].append({"id": "pop", "popup_shows": "buttons", "buttons": [{"id": "x", "label": "RESUME", "x": 60, "y": 380, "action": "title:t1"}]})
+    if test_gui.ENGINE if two is None else two:       # (what 2.0 has besides)
+        more(d, fmt, m, ff)
     with open(os.path.join(folder, "project.oncemore.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False)
     return d
+
+
+def more(d, fmt, media, ff):
+    """What 2.0 can show besides, put into the sample where the Rust engine runs (DECISIONS §491)."""
+    # 2.0 picture
+    d["titles"][0].update({"rotate": 180, "flip": "horizontal", "angle_looks": [{"flip": "none"}], "adjust": {"brightness": 0.1, "crop": {"x": 0.1, "y": 0.1, "w": 0.8, "h": 0.8}},
+                           "overlays": [{"text": "Opening", "x": 90, "y": 360, "size": 30, "outline": "#000000", "start": 1, "end": 6, "fade_in": 0.5, "fade_out": 0.5},
+                                        {"file": "media/logo.png", "x": 560, "y": 40, "w": 80, "start": 0, "end": 4}]})
+    # 2.0 sound
+    d["titles"][1].update(fade={"in": 1, "out": 2}, audio={"own_db": -3, "denoise_db": 6, "speech": [[4, 7]], "music": [{"file": "media/talk.wav", "end": 15, "volume_db": -12, "duck_db": 12, "fade_in": 1}],
+                                                           "voice": [{"file": "media/talk.wav", "start": 9, "to": 3, "duck_db": 9}]})
+    # 2.0 menus
+    d["menus"].append({"id": "designed", "design": {"id": "programme", "view": "left", "set": "designed", "part": "top", "pictures": [{"title": "t1", "time": 1}],
+                                                    "colors": {"deep": "#0A0A20", "ink": "#FFF6E6", "accent": "#F0CF94"}},
+                       "background_color": "#0A0A20", "shapes": [{"x": 0, "y": 0, "w": 460, "h": 480, "color": "#0A0A20E0", "role": "veil", "fade": {"to": "right", "hold": 0.3}}],
+                       "texts": [{"text": "Heading", "x": 84, "y": 120, "size": 50, "role": "heading"}],
+                       "buttons": [{"id": "play", "label": "Play", "x": 84, "y": 394, "size": 22, "action": "title:t1", "role": "item"}]})
+    # 2.0 look
+    # 2.0 check
+    # 2.0 reopen
+    # 2.0 encode
+    d["titles"][0]["transcode"] = "auto"
+    if fmt == "bluray":
+        d["disc"].setdefault("bluray", {})["fit"] = "disc"
+    # 2.0 avchd
+    d["titles"][1]["avchd_video"] = "progressive"
+    # 2.0 uhd
+    d["disc"]["uhd"] = {"target": "BD50"}
+    d["titles"][2]["dynamic_range"] = "hdr10"
+    # 2.0 speed
+
+
+# a report of a disc that was tried, as the engine gives it (rust/src/tried/report.rs)
+TRIED = (lambda w: {"id": "x", "path": "/x/EVERYTHING.iso", "kind": "dvd", "line": w("2 faults were found on the disc."), "end": w("See the faults."), "first": w("t1, chapter 1"),
+                    "first_picture": None, "counts": {"faults": 1, "notes": 0}, "every_picture": False,
+                    "faults": [{"code": "try_wrong_place", "say": w("Menu \"main\", button \"PLAY\": pressed Enter."), "at": {"menu": "main", "button": "play"}}], "notes": [],
+                    "unseen": [{"code": "try_not_looked", "say": w("Not looked at: how it sounds."), "at": {}}],
+                    "menus": [{"id": "main", "name": w("Menu \"main\""), "picture": None, "buttons": [
+                        {"id": "play", "label": "PLAY", "x": 10, "y": 20, "w": 20, "h": 10, "came": w("t2, chapter 1"), "state": "wrong"},
+                        {"id": "chap", "label": "CHAPTERS", "x": 10, "y": 40, "w": 20, "h": 10, "came": w("menu \"chapters_t1\""), "state": "right"}]}],
+                    "titles": [{"id": "t1", "name": w("Concert"), "number": 1, "length_text": "0:24.0", "wanted_text": "0:24.0", "chapters": [{"at": 0, "text": "0:00.0", "picture": None}],
+                                "sounds": [w("sound 1")], "subtitles": [], "angles": 1, "busiest": None, "last_picture": None}],
+                    "disc": [{"name": w("Size"), "value": w("0.1 GB")}]})(lambda x: {"en": x, "ja": x})
 
 
 def on(kind, i):
@@ -106,17 +155,44 @@ VIEWS = {
     "many": "select('menu','main');S.element={kind:'button',i:0};S.sels=[S.element,{kind:'button',i:1},{kind:'text',i:0}];renderAll()",
     "chmenu": "select('menu','chapters_t1')", "second": "select('menu','second')", "flow": "select('flow')", "build": "select('build')", "sim": "select('sim')",
     "library": "select('menu','main');document.querySelector('[data-tab=library],[data-ptab=library]')?.click()", "pop": "select('menu','pop')",
+    "simpop": "S.sim=S.simFrom=null;select('sim');setTimeout(()=>simCall('menu'))",      # (a Blu-ray's pop-up menu over the film, asked for when the disc is in; §513)
     "menus": "select('menu','main');S.leftTab='menus';renderSidebar()", "timelines": "select('menu','main');S.lastTitle='t1';S.leftTab='timelines';renderSidebar()",
     "assistant": "select('menu','main');S.assistOpen=true;renderAssist()",
     "untitled": "S.lastTitle=null;select('playlist','best')",        # (no title opened yet: the empty timeline)
+    # (a disc begins: the start screen with a project left for it, and Quick disc with a recording; §510)
+    "start": "S.cameFrom='/x/Last year';S.recent=[{path:'/x/Wedding',exists:true}];S.sel={view:'disc'};S.project=null",
+    "quick": "S.sel={view:'disc'};S.project=null;renderAll();quickDiscBox([new File(['x'],'a.mp4')])",
+    # (what only 2.0 has: for tests that run with the Rust engine; DECISIONS §491)
+    # 2.0 picture
+    "over": "select('title','t1');choosePiece('t1','overlays',0)", "overpic": "select('title','t1');choosePiece('t1','overlays',1)", "crop": "select('title','t2');cropPicture()",
+    # 2.0 sound
+    "music": "select('title','t2');S.piece={title:'t2',lane:'music',i:0};renderAll()",
+    "voice": "select('title','t2');S.piece={title:'t2',lane:'voice',i:0};renderAll()",
+    # 2.0 menus
+    "designed": "select('menu','designed')", "own_design": "select('menu','second')",
+    # 2.0 look
+    # 2.0 check
+    "tried": f"triedView({json.dumps(TRIED)}, false)", "try_a_disc": "tryDiscBox()",
+    # 2.0 reopen
+    "burn_finished": "burnFinishedBox()",
+    "import_titles": "importDiscBox()",
+    # 2.0 encode
+    # 2.0 avchd
+    "avchd": "S.buildFormat='avchd';select('build')",
+    # 2.0 uhd
+    "uhd": "S.buildFormat='uhd';select('build')", "uhdtitle": "S.buildFormat='uhd';select('title','t1')", "uhdmenu": "S.buildFormat='uhd';select('menu','main')",
+    # 2.0 speed
 }
+
+# what a view has only when an answer of the app is in: waited for, or it would be looked at without it
+THERE = {"assistant": "#as-panel .as-problems li", "simpop": "#sim-screen > .pop"}
 
 # the same in every view: pressed in these three, and left alone in the rest
 EVERYWHERE = "#topbar, #toolbar, #tools, #statusbar, #sidebar"
-WHOLE = ("disc", "t1", "main")
+WHOLE = ("disc", "t1", "main", "start")          # (the menu bar lies over the start screen; §510)
 
 # how many things a view shows at least, where they are fewer than in the others
-FEW = {"untitled": 8}
+FEW = {"untitled": 8, "start": 10, "quick": 8}
 # (the flowchart draws itself a second time when its panel has its size: an answer to nothing)
 REST = {"flow": 350, "build": 350}
 
@@ -155,11 +231,15 @@ SEEN = r"""([quiet, skip]) => {
     const path = []; for (let k = e; k && k !== document.documentElement; k = k.parentElement) { if (k.id && !/\d/.test(k.id)) { path.unshift("#" + CSS.escape(k.id)); break; } path.unshift(`${k.localName}:nth-child(${[...k.parentElement.children].indexOf(k) + 1})`); }
     const [x, y] = pts[0], hit = document.elementFromPoint(x, y), says = getComputedStyle(hit).cursor;
     const key = [name(e.parentElement?.parentElement), name(e.parentElement), name(e)].filter(Boolean).join(" > ");
-    if (out.has(key)) continue;
-    // (what is chosen already, and what is greyed, changes nothing when it is pressed again; the words of a
+    // (one of each kind, and never one that is chosen already or greyed while another is not: of the tabs only the
+    // chosen one would be looked at, of the rows' arrows only the first row's, which is greyed; §507)
+    const had = out.get(key);
+    if (had && !had.already && !had.grey) continue;
+    // (what is chosen already, the field the cursor is in, and what is greyed, changes nothing when it is pressed again; the words of a
     // box that cannot be ticked are greyed too, or they look as if they could be pressed)
-    const already = !!hit.closest(".active, .on, .selected, .sel, [aria-pressed=true], [aria-selected=true], [aria-checked=true]") && !hit.closest(".stage .el, .stage .thumb-pv"), of = hit.closest("label"), grey = !!hit.closest(":disabled, [aria-disabled=true]") || !!of?.control?.disabled && parseFloat(getComputedStyle(of).opacity) < 1;
-    out.set(key, { x, y, path: path.join(" > "), dx: x - r.x, dy: y - r.y, key, says, already, grey, words: own.replace(/\s+/g, " ").slice(0, 40), quiet: !/^(auto|default|text)$/.test(says) ? "" : e.localName === "td" && !own ? "the rule under a row of a table" : Object.keys(quiet).find((why) => e.matches(quiet[why].join(","))) || "" });
+    const already = !!hit.closest(".active, .on, .selected, .sel, [aria-pressed=true], [aria-selected=true], [aria-checked=true], input[type=radio]:checked") && !hit.closest(".stage .el, .stage .thumb-pv") || hit === document.activeElement && hit.localName === "input", of = hit.closest("label"), grey = !!hit.closest(":disabled, [aria-disabled=true]") || !!of?.control?.disabled && parseFloat(getComputedStyle(of).opacity) < 1;
+    if (had && (already || grey)) continue;
+    out.set(key, { x, y, path: path.join(" > "), dx: x - r.x, dy: y - r.y, key, says, already, grey, slider: hit.matches("input[type=range]"), words: own.replace(/\s+/g, " ").slice(0, 40), quiet: !/^(auto|default|text)$/.test(says) ? "" : e.localName === "td" && !own ? "the rule under a row of a table" : Object.keys(quiet).find((why) => e.matches(quiet[why].join(","))) || "" });
   }
   return [...out.values()];
 }"""
@@ -170,16 +250,26 @@ WATCH = r"""() => {
   // (a panel pressed is the one in use, and says so with its edge: that is not an answer to the press)
   w.obs = new MutationObserver((l) => { w.n += l.filter((m) => !(m.type === "attributes" && (m.attributeName === "title" || m.target.classList?.contains("frame"))) && !m.target.closest?.("#save-state")).length; });
   w.obs.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
-  w.scrolled = 0; if (!w.listens) { w.listens = 1; addEventListener("scroll", () => { w.scrolled += 1; }, true); }
+  w.scrolled = 0; w.colours = 0;
+  if (!w.listens) {
+    w.listens = 1; addEventListener("scroll", () => { w.scrolled += 1; }, true);
+    // (the browser opens its colours over the page, which is not told: the field was pressed, and nothing kept the press from it)
+    addEventListener("click", (e) => { if (!e.defaultPrevented && e.target.matches?.("input[type=color]:enabled")) w.colours += 1; });
+  }
+  // (a tick, a slider's knob: they change what a field holds and nothing in the page's tree)
+  w.holds = () => JSON.stringify([...document.querySelectorAll("input, select, textarea")].map((e) => /^(checkbox|radio)$/.test(e.type) ? e.checked : e.value)); w.held = w.holds();
   w.focus = document.activeElement; w.at = JSON.stringify([S.sel, S.element, S.sels, S.time, S.playhead, S.tool]);
 }"""
 ANSWER = r"""() => { const w = window.__press, a = document.activeElement;
-  return w.n > 0 || w.scrolled > 0 || (a !== w.focus && a !== document.body) || w.at !== JSON.stringify([S.sel, S.element, S.sels, S.time, S.playhead, S.tool]); }"""
+  // (the focus answers where something is typed or a list opens. On a button it does not: WebKit, and so the Mac app, gives a
+  // button or a tick box that is pressed no focus at all, and in Chromium the line around it was all that came of a dead one; §507)
+  const typed = a !== w.focus && !!a?.matches("input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button]), textarea, select, [contenteditable=true]");
+  return w.n > 0 || w.scrolled > 0 || w.colours > 0 || typed || w.held !== w.holds() || w.at !== JSON.stringify([S.sel, S.element, S.sels, S.time, S.playhead, S.tool]); }"""
 FRESH = r"""(js) => {
   try { closeChapterEdit?.(); } catch (e) {}
   try { closeModal(); closePopups(); } catch (e) {}
   document.querySelectorAll(".ch-edit").forEach((x) => x.remove());
-  S.leftTab = "project"; S.rightTab = "layers"; S.assistOpen = false; S.tlZoom = 1; S.menuZoom = 0; S.showRouting = false; S.tool = "select"; S.preview = null; S.element = null; S.sels = []; S.playhead = {}; S.playing = false; S.lastTitle = "t1";
+  S.leftTab = "project"; S.rightTab = "layers"; S.assistOpen = false; S.tlZoom = 1; S.menuZoom = 0; S.showRouting = false; S.flowPages = false; S.flowOpen = null; S.tool = "select"; S.preview = null; S.element = null; S.sels = []; S.playhead = {}; S.playing = false; S.lastTitle = "t1";
   if (JSON.stringify(S.project) !== window.__orig) { S.project = JSON.parse(window.__orig); }
   // (what the app remembers of a press goes back too, the assistant put away, a panel's width: or every press after it meets another view)
   const kept = PREF_KEYS.filter((k) => k !== "lang" && store.get(k, null) !== null);
@@ -198,8 +288,8 @@ class Presser:
         self.file = os.path.join(folder, "project.oncemore.json")
         with open(self.file, encoding="utf-8") as f:
             self.first = f.read()
-        # (what is not saved yet is left behind; any other question is answered No)
-        page.on("dialog", lambda d: d.accept() if d.type == "beforeunload" else d.dismiss())
+        # (what is not saved yet is left behind; any other question is answered No, and is an answer to the press)
+        page.on("dialog", lambda d: d.accept() if d.type == "beforeunload" else (self._heard(), d.dismiss()))
         # (a file asked for, a folder opened in the Finder: an answer the page itself does not show)
         page.on("filechooser", lambda c: self._heard())
         page.on("request", lambda r: self._heard() if r.method == "POST" and "/api/project" not in r.url else None)
@@ -274,14 +364,15 @@ class Presser:
                 # (what the app still answers is drawn too, and would be taken for an answer to the press)
                 self.fresh(js, REST.get(view, 60), not os.environ.get("ONCEMORE_TEST_SLOW"))
             clean = self.press(i, drag) is False
-            if clean and drag:
-                clean = self.press(i) is False
+            # (and a slider's knob pressed where it stands moves nothing: it is dragged)
+            if clean and (drag or i["slider"]):
+                clean = self.press(i, not drag) is False
             if clean:
                 # (once more in the app opened anew, and waited for: a zoom left by another press, or a
                 # slow machine, is not a dead button)
                 self.open()
                 self.fresh(js, 500, True)
-                clean = self.press(i, drag, 800) is False
+                clean = self.press(i, drag or i["slider"], 800) is False
                 if clean:
                     out.append(i)
         return found, out

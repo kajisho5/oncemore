@@ -23,7 +23,8 @@ pub fn plays_still(m: &Menu) -> bool {
 /// bluray.frame_size(disc): (width, height) of the Blu-ray picture
 pub fn frame_size(d: &Disc) -> Result<(i64, i64)> {
     match d.bluray_video.as_str() {
-        Some("1080") => Ok((1920, 1080)),
+        // (a 4K disc's menus, buttons and subtitles are drawn at 1920x1080; its picture is made larger)
+        Some("1080" | "2160") => Ok((1920, 1080)),
         Some("720") => Ok((1280, 720)),
         _ if matches!(d.bluray_video, Json::Null) => Ok((1920, 1080)),
         _ => key_error(&d.bluray_video),
@@ -184,12 +185,19 @@ pub fn scale_menu(m: &Menu, d: &Disc, probe: &mut dyn FnMut(&str) -> Result<Json
         s.w = map.w(&s.w)?;
         s.h = map.y(&s.h)?;
     }
+    // (a blur is as wide a part of the HD picture as of the DVD's; §494)
+    if let Some(a) = out.background_adjust.as_mut() {
+        a.blur *= ky;
+    }
     for p in out.images.iter_mut() {
         p.x = map.x(&p.x)?;
         p.y = map.y(&p.y)?;
         p.w = map.w(&p.w)?;
         p.h = map.y(&p.h)?;
         p.animate = map.moved(&p.animate)?;
+        if let Some(a) = p.adjust.as_mut() {
+            a.blur *= ky;
+        }
     }
     Ok(out)
 }
@@ -235,6 +243,24 @@ pub fn unsupported(p: &Project) -> Vec<String> {
                     py::repr_str(&m.id),
                     py::repr_str(&b.id),
                     b.action
+                ));
+            }
+            // (tried on the disc with libbluray; §533. In a pop-up menu, over the film, the last two do what they say)
+            let over = p.titles.iter().any(|t| t.remote_menu.as_deref() == Some(m.id.as_str()));
+            let (menu, button) = (py::repr_str(&m.id), py::repr_str(&b.id));
+            if crate::contract::as_1_6() {
+                continue;
+            }
+            if b.action == "stop" {
+                out.push(format!("menu {menu}, button {button}: stop does nothing on a Blu-ray: a button there cannot stop the disc"));
+            } else if b.action == "resume" && !over {
+                out.push(format!(
+                    "menu {menu}, button {button}: resume does nothing on a Blu-ray: a film left with the Menu key cannot be gone on with"
+                ));
+            } else if b.action.starts_with("subtitle:") && !over {
+                let action = &b.action;
+                out.push(format!(
+                    "menu {menu}, button {button}: {action} alone has no effect on a Blu-ray: a film sets its own subtitles when it starts; choose them in the button that plays the film"
                 ));
             }
         }
@@ -448,7 +474,7 @@ fn shape_in(c: &Json, shape: &[u8]) -> Result<Option<Vec<u8>>> {
 /// again_at(sup, seconds): the buttons `sup` (igs.ig_stream) once more,
 /// `seconds` into the clip, as an acquisition point: all of them again for a
 /// player that comes in there, and nothing new for one that plays on
-fn again_at(sup: &[u8], seconds: f64) -> Vec<u8> {
+pub(crate) fn again_at(sup: &[u8], seconds: f64) -> Vec<u8> {
     let pts = (py::round_i(seconds * 90000.0) as u32).to_be_bytes();
     let (mut out, mut i) = (Vec::with_capacity(sup.len()), 0);
     while i < sup.len() {
@@ -656,7 +682,8 @@ pub fn encode_menu(
     // there again, or there only (buttons_at_loop)
     let again = (menu.loop_point != 0.0 && !held).then(|| loop_start(menu, (num, den)));
     let sup = join(&mb.work, &format!("{}.ig.sup", menu.id));
-    let follow = mb.p.entry_buttons()?.iter().any(|(k, _)| *k == menu.id);
+    // (a repeat reads the buttons again: they take the lit one from the player, or it would be the first each time; §533)
+    let follow = mb.p.entry_buttons()?.iter().any(|(k, _)| *k == menu.id) || (!held && !crate::contract::as_1_6());
     let data = ig_stream(menu, &geoms, &canvas, commands, frame_rate, follow, None, again.filter(|_| !menu.buttons_at_loop))?;
     crate::pyos::write(&sup, &data)?;
     let some = |p: &Option<String>| p.as_deref().filter(|x| !x.is_empty()).map(str::to_string);
@@ -668,7 +695,11 @@ pub fn encode_menu(
         },
     };
     let dur = if still { STILL_SECONDS } else { mb.menu_duration(menu)? };
-    let mut finish = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1".to_string();
+    let made = disc.uhd.as_ref().map(|_| crate::uhd::Made::plain((num, den), crate::uhd::menu_range(&disc, menu)));
+    let mut finish = match &made {
+        None => "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1".to_string(),
+        Some(m) => crate::uhd::menu_steps(m.range),
+    };
     if menu.fade_in != 0.0 && !still {
         finish = format!("fade=t=in:st=0:d={},", fixed(menu.fade_in)) + &finish;
     }
@@ -716,7 +747,10 @@ pub fn encode_menu(
     inputs.extend(["-f".into(), "sup".into(), "-i".into(), sup.clone()]);
     maps.extend(["-map".into(), format!("{n}:0")]);
     let keys: Vec<f64> = if menu.loop_point != 0.0 && !still { vec![menu.loop_point] } else { vec![] };
-    let vargs = bluray::stream_video_args(fps, max_bps, fast, &keys, &video, None, false, false)?;
+    let vargs = match &made {
+        Some(m) => crate::uhd::x265_args(m, max_bps, fast, &keys, None, false),
+        None => bluray::stream_video_args(fps, max_bps, fast, &keys, &video, None, false, false)?,
+    };
     let m2ts = join(&mb.work, &format!("{}.m2ts", menu.id));
     let ig_index = if music.is_some() { 2 } else { 1 };
     let mut args = inputs;
@@ -726,7 +760,7 @@ pub fn encode_menu(
     args.extend(audio);
     args.extend(["-c:s".into(), "copy".into(), "-streamid".into(), format!("0:{VIDEO_PID}"), "-streamid".into(),
                  format!("{ig_index}:{IG_PID}"), "-t".into(), fixed(dur)]);
-    args.extend(bluray::m2ts_args(&m2ts));
+    args.extend(bluray::m2ts_args_of(&video, &m2ts));
     let log = join(&join(work, "logs"), &format!("menu-{}-bd.log", menu.id));
     let cwd = mb.work.clone();
     let what = format!("ffmpeg (menu {})", menu.id);
@@ -735,6 +769,9 @@ pub fn encode_menu(
         let th: crate::encode::Through = &mut through;
         e.run_ffmpeg(&args, dur, &log, Some(on_progress), Some(&cwd), &what, Some(th))
     })?;
+    if made.is_some() {
+        crate::uhd::rules_kept(&log)?;
+    }
     bdmvkit::encode::patch_ig_stream_type(&m2ts).map_err(bluray::bd_error)?;
     let mut out = vec![
         ("m2ts".to_string(), Json::Str(m2ts)),

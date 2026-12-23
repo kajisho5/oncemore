@@ -18,6 +18,24 @@ pub mod media;
 pub mod mime;
 pub mod run;
 pub mod sys;
+// what 2.0 added (§491)
+// picture
+pub mod picture;
+// sound
+pub mod sound;
+// menus
+pub mod menus;
+// look
+// check
+pub mod check;
+// reopen
+pub mod reopen;
+// encode
+pub mod encode;
+// avchd
+// uhd
+pub mod uhd;
+// speed
 
 use std::cell::OnceCell;
 use std::net::TcpListener;
@@ -54,6 +72,12 @@ pub enum Fail {
     /// ValueError, KeyError, JSONDecodeError, TypeError, AttributeError,
     /// IndexError: 400 "bad request: ...", code bad_request
     Bad(String),
+    /// Refused, a ValueError in a sentence for the person: 400 with its own code (§510)
+    Refused {
+        message: String,
+        code: &'static str,
+        params: Json,
+    },
     /// FileNotFoundError: 404 "not found: ...", code not_found
     NotFound(String),
     /// SaveConflict: 409
@@ -90,6 +114,10 @@ pub enum Fail {
 }
 
 impl Fail {
+    pub fn refusal(message: impl Into<String>, code: &'static str, params: Json) -> Fail {
+        Fail::Refused { message: message.into(), code, params }
+    }
+
     pub fn oncemore(message: impl Into<String>, code: &str, params: Json) -> Fail {
         Fail::Oncemore {
             message: message.into(),
@@ -153,7 +181,7 @@ impl From<PyErr> for Fail {
                 code: g("code"),
                 params: g("params"),
             },
-            "OncemoreError" | "PsdError" | "MissingToolsError" | "ToolFailedError" | "Cancelled" => {
+            "OncemoreError" | "PsdError" | "MissingToolsError" | "ToolFailedError" | "DiscFaultsError" | "Cancelled" => {
                 let details = match g("details") {
                     Json::Obj(d) => d,
                     _ => vec![],
@@ -258,18 +286,18 @@ impl App {
     /// everything kept about the last one is dropped
     pub fn open(&self, project_dir: &str) {
         let dir = sys::realpath(project_dir);
-        *self.save_lock.lock().unwrap() = None;
-        *self.proj.lock().unwrap() = Proj { path: sys::join(&dir, PROJECT_FILENAME), dir };
-        *self.drawtext.lock().unwrap() = None;
-        *self.kept.lock().unwrap() = Arc::default();
+        *self.save_lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        *self.proj.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Proj { path: sys::join(&dir, PROJECT_FILENAME), dir };
+        *self.drawtext.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        *self.kept.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::default();
     }
 
     pub fn dir(&self) -> String {
-        self.proj.lock().unwrap().dir.clone()
+        self.proj.lock().unwrap_or_else(std::sync::PoisonError::into_inner).dir.clone()
     }
 
     pub fn path(&self) -> String {
-        self.proj.lock().unwrap().path.clone()
+        self.proj.lock().unwrap_or_else(std::sync::PoisonError::into_inner).path.clone()
     }
 
     /// The process as the command line's modules ask for it
@@ -474,6 +502,34 @@ impl Ctx<'_> {
         let _ = self.conn.respond(status, &h, body);
     }
 
+    /// A file as the answer, read and written in pieces, as `send` answers its bytes
+    pub fn send_file(&mut self, path: &str, ctype: &str) -> crate::errors::Result<()> {
+        let mut f = crate::pypath::open_rb(path)?;
+        let size = f.metadata().map_err(|e| crate::pypath::os_error(&e, path))?.len();
+        let head = [
+            ("Content-Type", ctype.to_string()),
+            ("Content-Length", size.to_string()),
+            ("Cache-Control", "no-store".to_string()),
+            ("X-Content-Type-Options", "nosniff".to_string()),
+        ];
+        if self.conn.respond_head(200, &head).is_ok() && self.method != "HEAD" {
+            self.pieces(&mut f, size);
+        }
+        Ok(())
+    }
+
+    /// The next `left` bytes of a file, 64 KB at a time (the page may leave them)
+    pub fn pieces(&mut self, f: &mut std::fs::File, mut left: u64) {
+        let mut buf = vec![0u8; 1 << 16];
+        while left > 0 {
+            let want = left.min(buf.len() as u64) as usize;
+            match std::io::Read::read(f, &mut buf[..want]) {
+                Ok(n) if n > 0 && self.conn.write_more(&buf[..n]).is_ok() => left -= n as u64,
+                _ => break,
+            }
+        }
+    }
+
     /// Handler.json
     pub fn json(&mut self, obj: &Json) {
         self.json_status(obj, 200);
@@ -513,6 +569,7 @@ impl Ctx<'_> {
                     ("params".into(), Json::Obj(detail(&m))),
                 ],
             ),
+            Fail::Refused { message, code, params } => self.fail(400, &message, coded(&Json::str(code), &params)),
             Fail::NotFound(file) => self.fail(
                 404,
                 &format!("not found: {file}"),
@@ -608,7 +665,7 @@ fn compare_digest(a: &str, b: &str) -> Option<bool> {
 /// Handler.route(method)
 fn route(app: &Arc<App>, conn: &mut Conn, req: &Request) {
     let method = req.command.clone();
-    let port = *app.port.lock().unwrap();
+    let port = *app.port.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut ctx = Ctx {
         app,
         req,
@@ -633,7 +690,7 @@ fn route(app: &Arc<App>, conn: &mut Conn, req: &Request) {
     if token.is_empty()
         && !ctx.query.is_empty()
         && (method == "GET" || method == "HEAD")
-        && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?"]
+        && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?", "/api/sound_preview?", "/api/title_frame?", "/api/still?", "/api/design_font?", "/api/try_picture?", "/api/reopen_picture?"]
             .iter()
             .any(|p| req.path.starts_with(p))
     {
@@ -654,6 +711,34 @@ fn route(app: &Arc<App>, conn: &mut Conn, req: &Request) {
     }
 }
 
+/// A request whose answer panics (a fault of oncemore's) is answered as one,
+/// 500 with the code `internal`, and the server goes on: every lock is taken
+/// whatever became of the one who held it last (DECISIONS §440).
+fn guarded(conn: &mut Conn, answer: impl FnOnce(&mut Conn)) {
+    let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| answer(conn)));
+    if let Err(why) = ran {
+        if conn.answered {
+            return; // (part of an answer is out already: the connection is closed on it)
+        }
+        let text = why
+            .downcast_ref::<String>()
+            .cloned()
+            .or_else(|| why.downcast_ref::<&str>().map(|x| x.to_string()))
+            .unwrap_or_default();
+        let body = Json::Obj(vec![
+            ("error".into(), Json::Str(format!("internal error: {text}"))),
+            ("code".into(), Json::str("internal")),
+            ("params".into(), Json::Obj(vec![("detail".into(), Json::Str(text))])),
+        ]);
+        let body = json::dumps_with(&body, false, false).into_bytes();
+        let headers = [
+            ("Content-Type", "application/json; charset=utf-8".to_string()),
+            ("Content-Length", body.len().to_string()),
+        ];
+        let _ = conn.respond(500, &headers, &body);
+    }
+}
+
 /// One connection: one request read and answered (the Python server's
 /// protocol is HTTP/1.0: it never keeps a connection open).
 fn handle(app: &Arc<App>, stream: std::net::TcpStream) {
@@ -663,7 +748,7 @@ fn handle(app: &Arc<App>, stream: std::net::TcpStream) {
     };
     if let Ok(Some(req)) = conn.read_request() {
         match req.command.as_str() {
-            "GET" | "HEAD" | "POST" | "PUT" => route(app, &mut conn, &req),
+            "GET" | "HEAD" | "POST" | "PUT" => guarded(&mut conn, |c| route(app, c, &req)),
             other => {
                 let _ = conn.send_error(
                     501,
@@ -682,7 +767,7 @@ pub fn make_server(project_dir: &str, port: u16) -> std::io::Result<(Arc<App>, T
     crate::clirun::keep_fonts();
     let app = App::new(project_dir);
     let listener = TcpListener::bind(("127.0.0.1", port))?;
-    *app.port.lock().unwrap() = listener.local_addr()?.port();
+    *app.port.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = listener.local_addr()?.port();
     Ok((Arc::new(app), listener))
 }
 
@@ -716,8 +801,8 @@ pub fn note_recent(path: &str) {
 /// `oncemore-core gui [project] [--port N] [--no-browser] [--json] [-v]`,
 /// as `oncemore gui` takes them; the exit status.
 pub fn main(args: &[String]) -> i32 {
-    let usage = "usage: oncemore-core gui [-h] [--json] [-v] [--port PORT] [--no-browser] [project]";
-    let (mut project, mut port, mut browser, mut json_mode) = (None::<String>, 0u16, true, false);
+    let usage = "usage: oncemore-core gui [-h] [--json] [-v] [--port PORT] [--no-browser] [--lifeline] [project]";
+    let (mut project, mut port, mut browser, mut json_mode, mut lifeline) = (None::<String>, 0u16, true, false, false);
     let mut i = 0;
     while i < args.len() {
         let a = &args[i];
@@ -735,6 +820,8 @@ pub fn main(args: &[String]) -> i32 {
             }
             "--no-browser" => browser = false,
             "--json" => json_mode = true,
+            // (the app: its engine ends when its input does; DECISIONS §498)
+            "--lifeline" => lifeline = true,
             "-v" | "--verbose" => {}
             _ if a == "--port" || a.starts_with("--port=") => {
                 let Some(v) = value(&mut i) else {
@@ -764,6 +851,13 @@ pub fn main(args: &[String]) -> i32 {
         }
         i += 1;
     }
+    if lifeline {
+        crate::children::lifeline();
+    }
+    crate::children::on_signals(|sig| {
+        crate::children::end_all();
+        std::process::exit(128 + sig);
+    });
     let mut path = crate::pypath::abspath(project.as_deref().unwrap_or("."));
     if sys::isfile(&path) {
         path = sys::dirname(&path);
@@ -783,7 +877,7 @@ pub fn main(args: &[String]) -> i32 {
     note_recent(&dir);
     let url = format!(
         "http://127.0.0.1:{}/#token={}",
-        *app.port.lock().unwrap(),
+        *app.port.lock().unwrap_or_else(std::sync::PoisonError::into_inner),
         app.token
     );
     let msg = format!("oncemore GUI for {dir}\n  {url}\n  (Ctrl+C to quit)");
@@ -806,6 +900,7 @@ pub fn main(args: &[String]) -> i32 {
         let url = url.clone();
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_millis(500));
+            // (the browser is the person's: it stays when oncemore ends, §498)
             let _ = std::process::Command::new(opener)
                 .arg(url)
                 .stdout(std::process::Stdio::null())
@@ -815,4 +910,58 @@ pub fn main(args: &[String]) -> i32 {
     }
     serve_forever(app, listener);
     0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+
+    fn ask(app: &Arc<App>, listener: &TcpListener, head: &str) -> String {
+        let mut c = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (served, _) = listener.accept().unwrap();
+        c.write_all(head.as_bytes()).unwrap();
+        handle(app, served);
+        let mut got = String::new();
+        let _ = c.read_to_string(&mut got);
+        got
+    }
+
+    /// §440: a panic in an answer is a 500 that says so, and what the one
+    /// who panicked held can still be used by the next request
+    #[test]
+    fn a_panic_is_answered_and_leaves_the_server_working() {
+        let dir = std::env::temp_dir().join(format!("oncemore-guard-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (app, listener) = make_server(dir.to_str().unwrap(), 0).unwrap();
+        let mut c = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (served, _) = listener.accept().unwrap();
+        let mut conn = Conn::new(served, app.py, "oncemore/test".into()).unwrap();
+        c.write_all(b"GET /api/jobs HTTP/1.0\r\n\r\n").unwrap();
+        conn.read_request().unwrap().unwrap();
+        guarded(&mut conn, |_| {
+            let _held = (
+                app.save_lock.lock().unwrap(),
+                app.jobs.lock().unwrap(),
+                app.proj.lock().unwrap(),
+                app.drawtext.lock().unwrap(),
+            );
+            panic!("on purpose");
+        });
+        conn.finish();
+        let mut got = String::new();
+        let _ = c.read_to_string(&mut got);
+        assert!(got.contains(" 500 "), "{got}");
+        assert!(got.contains("\"code\": \"internal\"") && got.contains("on purpose"), "{got}");
+        assert!(app.jobs.is_poisoned());
+        let port = listener.local_addr().unwrap().port();
+        let head = |path: &str| {
+            format!("GET {path} HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nX-Oncemore-Token: {}\r\n\r\n", app.token)
+        };
+        for path in ["/api/project", "/api/settings", "/api/tools"] {
+            let got = ask(&app, &listener, &head(path));
+            assert!(!got.is_empty() && !got.contains("\"internal\""), "{path}: {got}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

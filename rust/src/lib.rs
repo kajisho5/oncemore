@@ -1,7 +1,6 @@
-//! oncemore's pure calculations in Rust: a parallel implementation of
-//! parts of the Python package, proved equal to it by
-//! tests/test_rust_parity.py. The Python package is the one shipped; this
-//! code is not used yet.
+//! oncemore's engine: what the Mac app runs since 2.0 (DECISIONS §491).
+//! What 1.6 did is proved equal to the Python package by
+//! tests/test_rust_parity.py; what 2.0 added is here alone.
 
 pub mod author;
 pub mod build;
@@ -52,6 +51,7 @@ pub mod iso;
 pub mod pyos;
 pub mod report;
 pub mod scenes;
+pub mod soundlevels;
 pub mod videots;
 pub mod clips;
 pub mod titlebuttons;
@@ -103,3 +103,31 @@ pub mod mcp;
 // step 8f: the build (DECISIONS §423)
 pub mod buildflow;
 pub mod prodenv;
+// what 2.0 added (DECISIONS §491)
+// picture
+pub mod look;
+pub mod titleoverlay;
+// sound
+pub mod soundmix;
+// menus
+pub mod designs;
+pub mod fades;
+pub mod looks;
+pub mod stills;
+// look
+// check
+pub mod tried;
+// reopen
+pub mod reopen;
+// encode
+pub mod bdfit;
+pub mod children;
+pub mod pipe;
+// avchd
+// uhd
+pub mod bdkind;
+pub mod uhd;
+// speed
+pub mod kept;
+// (both engines: a project file or an output written; DECISIONS §517)
+pub mod writes;

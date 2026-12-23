@@ -329,15 +329,36 @@ pub fn parse_srt(text: &str, vtt: bool) -> Result<Vec<Cue>> {
     Ok(tidy(cues))
 }
 
-/// _tidy(cues): sorted, overlaps clipped, the too short dropped
+/// _tidy(cues): sorted, those that start together joined to one image with
+/// the lines of both (§512), other overlaps clipped, the too short dropped
 fn tidy(mut cues: Vec<Cue>) -> Vec<Cue> {
     cues.sort_by(|a, b| a.start.partial_cmp(&b.start).unwrap_or(std::cmp::Ordering::Equal));
-    for k in 1..cues.len() {
-        if cues[k - 1].end > cues[k].start {
-            cues[k - 1].end = cues[k].start;
+    let mut out: Vec<Cue> = vec![];
+    for b in cues {
+        match out.last_mut() {
+            Some(a) if !a.lines.is_empty() && !b.lines.is_empty() && a.end > b.start && b.start - a.start < 0.04 => {
+                // (a script may write the same words twice, one over the other)
+                let more: Vec<String> = b.lines.into_iter().filter(|l| !a.lines.contains(l)).collect();
+                a.lines.extend(more);
+                a.end = if b.end > a.end { b.end } else { a.end };
+                // (what they agree on)
+                for (x, y) in
+                    [(&mut a.position, b.position), (&mut a.color, b.color), (&mut a.style_color, b.style_color)]
+                {
+                    if *x != y {
+                        *x = None;
+                    }
+                }
+            }
+            _ => out.push(b),
         }
     }
-    cues.into_iter().filter(|c| c.end - c.start >= 0.04).collect()
+    for k in 1..out.len() {
+        if out[k - 1].end > out[k].start {
+            out[k - 1].end = out[k].start;
+        }
+    }
+    out.into_iter().filter(|c| c.end - c.start >= 0.04).collect()
 }
 
 /// parse_vtt(text)
@@ -719,6 +740,49 @@ pub fn shifted(cues: Vec<Cue>, offset: f64) -> Vec<Cue> {
         c
     })
     .collect()
+}
+
+/// backwards(path): the start times of the cues (SRT, WebVTT, ASS) that end before or as they start: no reader shows them,
+/// and nothing said so (§517). None for a file that cannot be read, which load_subtitles says.
+pub fn backwards(path: &str) -> Vec<f64> {
+    let ext = lower(&crate::pypath::splitext(path).1);
+    let Ok(data) = std::fs::read(path) else { return vec![] };
+    let r = res();
+    for enc in if ext == ".txt" { vec![] } else { encodings(&data) } {
+        let Some(mut text) = decode(&data, enc) else { continue };
+        if ext == ".vtt" {
+            text = r.vtt_time.sub(&text, &mut |c, s| format!("00:{}", group(s, c, 0).unwrap_or_default()));
+        }
+        let (mut out, mut fmt): (Vec<f64>, Option<Vec<String>>) = (vec![], None);
+        for line in text.replace("\r\n", "\n").replace('\r', "\n").split('\n') {
+            let mut times: Vec<Option<f64>> = vec![];
+            if ext == ".ass" || ext == ".ssa" {
+                let line = unicode::strip(line);
+                let (key, val) = line.split_once(':').unwrap_or((line, ""));
+                if key == "Format" {
+                    fmt = Some(val.split(',').map(|x| lower(unicode::strip(x))).collect());
+                } else if let ("Dialogue", Some(ff)) = (key, fmt.as_ref().filter(|f| !f.is_empty())) {
+                    let f = zip_dict(ff, split_most(val, ff.len() - 1));
+                    for k in ["start", "end"] {
+                        let t = matched(&r.time, &(dget(&f, k).unwrap_or("").replace('.', ",") + "0"));
+                        times.push(t.and_then(|t| t_of(&t).ok()));
+                    }
+                }
+            } else if line.contains("-->") {
+                for t in r.time.findall_groups(line).iter().take(2) {
+                    let g: Vec<Option<String>> = std::iter::once(None).chain(t.iter().cloned().map(Some)).collect();
+                    times.push(t_of(&g).ok());
+                }
+            }
+            if let [Some(a), Some(b)] = times[..] {
+                if b <= a {
+                    out.push(a);
+                }
+            }
+        }
+        return out;
+    }
+    vec![]
 }
 
 /// load_subtitles(path, standard): the cues of a subtitle file
@@ -1164,7 +1228,7 @@ impl<'r> Renderer<'r> {
                                 (n, (c, x, y, None))
                             }).collect())
                         })();
-                        *results[k].lock().unwrap() = Some(r);
+                        *results[k].lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(r);
                     })
                 });
             }
@@ -1228,7 +1292,7 @@ impl<'r> Renderer<'r> {
                             break;
                         }
                         let r = match &jobs[k] {
-                            Job::Pic(r, n) => match r.lock().unwrap().take() {
+                            Job::Pic(r, n) => match r.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take() {
                                 Some(r) => r.map(|v| vec![(*n, v)]),
                                 None => Ok(vec![]),
                             },
@@ -1245,7 +1309,7 @@ impl<'r> Renderer<'r> {
                                 ns.iter().enumerate().map(|(k, &n)| Ok((n, text(n, &out[k * size..(k + 1) * size])?))).collect()
                             })(),
                         };
-                        *results[k].lock().unwrap() = Some(r);
+                        *results[k].lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(r);
                     })
                 });
             }

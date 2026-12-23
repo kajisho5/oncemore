@@ -55,7 +55,8 @@ class TestCut(unittest.TestCase):
             browser, page, errors = self.open(p)
             ch = "chapterEntries(S.project.titles[1])"
             n = page.evaluate(ch + ".length")
-            words = lambda: page.locator(".popup button").all_inner_texts()
+            # (stripped: WebKit ends a button's text with a line break; §506)
+            words = lambda: [w.strip() for w in page.locator(".popup button").all_inner_texts()]
             delete = page.evaluate("t('del_chapter', { n: 2 })")
             page.on("dialog", lambda d: d.dismiss())
             # on the chapter menu's picture
@@ -105,7 +106,7 @@ class TestCut(unittest.TestCase):
             self.assertEqual(page.evaluate("chapterEntries(S.project.titles[1])[0].name"), "X")
             page.evaluate("commit((p) => { p.titles.reverse(); }); undo()")
             self.assertIn("並び順", note())
-            page.evaluate("commit((p) => { p.disc.label = 'OTHER'; p.menus.pop(); }); undo()")
+            page.evaluate("commit((p) => { p.disc.label = 'OTHER'; p.menus[0].background_color = '#010203'; }); undo()")
             self.assertRegex(note(), "メニュー「.*」、ディスクの設定")
             self.assertEqual(errors, [])
             browser.close()

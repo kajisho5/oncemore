@@ -190,9 +190,16 @@ fn num_of(v: &Json) -> Option<py::Num> {
     }
 }
 
+/// The most lists and objects one inside another that are read: each is a call of its own, and a text of a thousand would
+/// end the program (§517). A project has about ten.
+pub const DEEPEST: usize = 200;
+/// What parse() says of an escape that is half of a character
+pub const HALF: &str = "a lone surrogate";
+
 struct Parser<'a> {
     s: &'a [u8],
     i: usize,
+    depth: usize,
 }
 
 impl Parser<'_> {
@@ -211,6 +218,16 @@ impl Parser<'_> {
     }
 
     fn value(&mut self) -> Result<Json> {
+        self.depth += 1;
+        if self.depth > DEEPEST + 1 && !crate::contract::as_1_6() {
+            return self.bad("nested too deeply");
+        }
+        let v = self.value_();
+        self.depth -= 1;
+        v
+    }
+
+    fn value_(&mut self) -> Result<Json> {
         self.ws();
         let Some(&c) = self.s.get(self.i) else {
             return self.bad("Expecting value");
@@ -400,13 +417,13 @@ impl Parser<'_> {
                                 self.i += 2;
                                 let lo = self.hex4()?;
                                 if !(0xDC00..0xE000).contains(&lo) {
-                                    return self.bad("a lone surrogate (not read by this port)");
+                                    return self.bad(HALF);
                                 }
                                 v = 0x10000 + ((v - 0xD800) << 10) + (lo - 0xDC00);
                             }
                             match char::from_u32(v) {
                                 Some(c) => c,
-                                None => return self.bad("a lone surrogate (not read by this port)"),
+                                None => return self.bad(HALF),
                             }
                         }
                         _ => return self.bad("Invalid \\escape"),
@@ -439,6 +456,7 @@ pub fn parse(text: &str) -> Result<Json> {
     let mut p = Parser {
         s: text.as_bytes(),
         i: 0,
+        depth: 0,
     };
     let v = p.value()?;
     p.ws();

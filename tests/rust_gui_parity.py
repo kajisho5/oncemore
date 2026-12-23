@@ -46,6 +46,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARGO = shutil.which("cargo")
 ADDRESS = re.compile(r"http://127\.0\.0\.1:([0-9]+)/#token=([A-Za-z0-9_-]+)")
 
+sys.path.insert(0, ROOT)
+from tests.helpers import small_image  # noqa: E402
+
 try:
     from playwright.sync_api import sync_playwright
     PLAYWRIGHT = True
@@ -70,7 +73,17 @@ PNG = _png()
 SRT = b"1\n00:00:01,000 --> 00:00:02,000\nHello\n"
 
 
+def setUpModule():                              # (test_rust_parity has its own: §491)
+    os.environ["ONCEMORE_AS_1_6"] = "1"
+
+
+def tearDownModule():
+    os.environ.pop("ONCEMORE_AS_1_6", None)
+
+
 def build_rust():
+    if os.environ.get("ONCEMORE_RUST_BIN"):         # (one built already: a developer's quick build)
+        return os.environ["ONCEMORE_RUST_BIN"]
     out = subprocess.run([CARGO, "build", "--release", "--manifest-path", os.path.join(ROOT, "rust", "Cargo.toml"),
                           "--message-format=json-render-diagnostics"], capture_output=True, text=True)
     if out.returncode:
@@ -227,9 +240,11 @@ def requests(folder, outside):
         ("dirs, folder", req("GET", "/api/dirs?path=" + folder)),
         ("dirs, media", req("GET", f"/api/dirs?path={folder}/media&files=media")),
         ("dirs, iso", req("GET", f"/api/dirs?path={folder}&files=iso")),
+        ("dirs, any file", req("GET", f"/api/dirs?path={folder}&files=any")),
         ("dirs, bad files", req("GET", f"/api/dirs?path={folder}&files=x")),
         ("dirs, relative", req("GET", "/api/dirs?path=media")),
         ("dirs, missing", req("GET", "/api/dirs?path=/no/such/folder")),
+        ("dirs, a file", req("GET", f"/api/dirs?path={folder}/media/menu_bg.png&files=media")),
         ("names, csv", req("POST", "/api/names?name=sessions.csv", body=csv)),
         ("names, workbook", req("POST", "/api/names?name=teams.xlsx", body=xlsx)),
         ("names, other type", req("POST", "/api/names?name=x.doc", body=b"x")),
@@ -245,6 +260,14 @@ def requests(folder, outside):
         ("media remove, used", req("POST", "/api/media_remove", body={"path": "media/menu_bg.png"})),
         ("media remove, not media", req("POST", "/api/media_remove", body={"path": "project.oncemore.json"})),
         ("media remove, bad", req("POST", "/api/media_remove", body={"path": 3})),
+        # (put back by Undo, and a linked recording's link; DECISIONS §510)
+        ("media remove, a link", req("POST", "/api/media_remove", body={"path": "media/" + os.path.basename(outside)})),
+        ("media restore, the link", req("POST", "/api/media_restore", body={"path": "removed/" + os.path.basename(outside), "to": "media/" + os.path.basename(outside)})),
+        ("media restore, name taken", req("POST", "/api/media_restore", body={"path": "removed/new picture.png", "to": "media/menu_bg.png"})),
+        ("media restore, gone", req("POST", "/api/media_restore", body={"path": "removed/new picture.png", "to": "media/new picture.png"})),
+        ("media restore, not removed", req("POST", "/api/media_restore", body={"path": "project.oncemore.json", "to": "media/x.png"})),
+        ("media restore, out of media", req("POST", "/api/media_restore", body={"path": "removed/x.png", "to": "../x.png"})),
+        ("media restore, bad", req("POST", "/api/media_restore", body={"path": 3})),
         ("save", req("PUT", "/api/project", body={"project": dict(project, disc=dict(project["disc"],
                                                                                     label="SAVED"))})),
         ("save, conflict", req("PUT", "/api/project", body={"project": project, "rev": "0" * 20})),
@@ -418,6 +441,18 @@ def fill(data, server):
             .replace(b"{port}", str(server.port).encode()))
 
 
+def full_disk(folder, free):
+    """The environment in which both sides are told the disk has `free`
+    bytes: $ONCEMORE_TEST_FREE_SPACE, which the Rust core reads, and a
+    sitecustomize module that answers it to Python's shutil.disk_usage."""
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "sitecustomize.py"), "w") as f:
+        f.write("import collections, os, shutil\n"
+                "usage = collections.namedtuple('usage', 'total used free')\n"
+                "shutil.disk_usage = lambda path: usage(0, 0, int(os.environ['ONCEMORE_TEST_FREE_SPACE']))\n")
+    return {"ONCEMORE_TEST_FREE_SPACE": str(free), "PYTHONPATH": folder + os.pathsep + ROOT}
+
+
 TIMES = [
     (re.compile(rb'"(mtime|time)": [0-9.e+-]+'), rb'"\1": TIME'),
     (re.compile(rb"project-\d{8}-\d{6}(-\d+)?\.json"), rb"project-STAMP.json"),
@@ -471,8 +506,7 @@ class RustGuiParity(unittest.TestCase):
         with open(os.path.join(media, "words.srt"), "wb") as f:
             f.write(SRT)
         os.makedirs(os.path.join(self.folder, "sub"))
-        with open(os.path.join(self.folder, "disc.iso"), "wb") as f:
-            f.write(b"\0" * 2048)
+        small_image(os.path.join(self.folder, "disc.iso"))
         self.outside = os.path.join(self.tmp, "outside.png")
         with open(self.outside, "wb") as f:
             f.write(PNG)
@@ -530,6 +564,8 @@ class RustGuiParity(unittest.TestCase):
         # the answers are not all refusals
         ok = [name for name, a in py if a.startswith(b"HTTP/1.0 200")]
         self.assertGreater(len(ok), 75)
+        for name in ("media remove", "media remove, a link", "media restore, the link", "media restore, name taken"):
+            self.assertIn(name, ok)
 
     def test_a_folder_that_moved(self):
         """A save when the project's folder is not there any more (§459)."""
@@ -744,10 +780,14 @@ class RustGuiMedia(unittest.TestCase):
             f.write(test_psdmenu.design())
         with open(os.path.join(media, "words.srt"), "wb") as f:
             f.write(SRT + b"\n2\n00:00:03,000 --> 00:00:04,500\n{\\an8}Top\nTwo lines\n")
+        with open(os.path.join(media, "together.srt"), "wb") as f:      # (two that start together; §512)
+            f.write(b"".join(b"%d\n00:00:%s --> 00:00:%s\n%s\n\n" % (i, *c) for i, c in enumerate([
+                (b"01,000", b"03,000", b"{\\an8}One"), (b"01,039", b"02,000", b"Two\nOne"), (b"02,000", b"02,010", b"Three"),
+                (b"04,000", b"05,000", b'<font color="#ff0000">A</font>'), (b"04,000", b"06,000", b'<font color="#ff0000">B\nB</font>'),
+                (b"06,000", b"07,000", b"C"), (b"06,040", b"08,000", b"D")])))
         with open(os.path.join(media, "script.txt"), "w") as f:
             f.write("1\t00;00;01;00\t00;00;02;15\tHello\n2\t00;01;00;02\t00;01;02;00\tA\nB\n")
-        with open(os.path.join(cls.template, "disc.iso"), "wb") as f:
-            f.write(b"\0" * 2048)
+        small_image(os.path.join(cls.template, "disc.iso"))
         run = lambda *a: subprocess.run(["ffmpeg", "-hide_banner", "-v", "error", "-y", *a], check=True)  # noqa: E731
         run("-f", "lavfi", "-i", "testsrc=s=64x48", "-frames:v", "1", os.path.join(media, "still.tif"))
         run("-f", "lavfi", "-i", "testsrc=s=320x240", "-frames:v", "1", os.path.join(media, "slide.png"))
@@ -766,7 +806,7 @@ class RustGuiMedia(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
-    def serve(self, rust):
+    def serve(self, rust, more=None):
         for d in ("show", "home", "config", "cache", "copy", "other", "new"):
             shutil.rmtree(os.path.join(self.tmp, d), ignore_errors=True)
         shutil.copytree(self.template, self.show)
@@ -777,6 +817,7 @@ class RustGuiMedia(unittest.TestCase):
                    ONCEMORE_UPDATE_AT_START="1", ONCEMORE_SEED="7", PYTHONPATH=ROOT, TZ="UTC",
                    ONCEMORE_RUST_AS_PYTHON=f"3.{sys.version_info.minor}", HTTPS_PROXY=closed, https_proxy=closed)
         env.pop("ONCEMORE_GUI_STATIC", None)
+        env.update(more or {})
         cmd = [self.bin] if rust else [sys.executable, "-s", "-m", "oncemore"]
         return Server(cmd + ["gui", self.show, "--no-browser"], env)
 
@@ -820,12 +861,12 @@ class RustGuiMedia(unittest.TestCase):
                            "remaining": st["remaining"], "events": events})
         return re.sub(r'(sha256": ")[0-9a-f]{64}', r"\1SHA", text)
 
-    def both(self, talk):
+    def both(self, talk, more=None):
         """talk(server, note) with each server; what it noted, and the files
         left in the folder, are the same. Python's notes."""
         got = []
         for rust in (False, True):
-            server = self.serve(rust)
+            server = self.serve(rust, more)
             notes = []
             try:
                 talk(server, lambda name, x: notes.append((name, x)))
@@ -884,6 +925,19 @@ class RustGuiMedia(unittest.TestCase):
         src, menu = p["titles"][0]["source"], p["menus"][0]["id"]
         get = lambda name, path, extra="": (name, "GET", path, None, extra)  # noqa: E731
         post = lambda name, path, body: (name, "POST", path, body)           # noqa: E731
+        broken = json.loads(json.dumps(p))
+        broken["disc"]["rom_files"] = ["none"]
+        broken["titles"][0].update({"in": 1, "audio_tracks": [{}]})
+        for t in broken["titles"][-3:-1]:
+            t.update(end_action="title:gone", subtitles=[{"file": "media/none.srt"}])
+        # a slideshow nobody rendered yet as a button's picture, and a title's pop-up menu on a Blu-ray (§513)
+        slides = dict(p, menus=p["menus"] + [{"id": "pics", "buttons": [
+            {"id": f"s{i}", "label": "X", "x": 60 + 200 * i, "y": 300, "action": "title:slides",
+             "thumbnail": {"x": 60 + 200 * i, "y": 60, "w": 160, "h": 90, **t}}
+            for i, t in enumerate(({}, {"time": 1.8, "mask": "rounded"}, {"time": 99}))]}])
+        bluray = json.loads(json.dumps(p))
+        bluray["disc"]["format"], bluray["titles"][0]["remote_menu"] = "bluray", menu
+        bluray["titles"][-1].pop("buttons")
         asked = [
             get("state", "state"),
             get("probe", f"probe?path={src}"), get("probe again", f"probe?path={src}"),
@@ -903,6 +957,7 @@ class RustGuiMedia(unittest.TestCase):
             get("faces", "font_faces"), get("faces, not a font", "font_faces?path=media/slide.png"),
             get("faces, none", "font_faces?path=media/none.ttf"),
             get("subtitles", "subtitles?path=media/words.srt"),
+            get("subtitles, together", "subtitles?path=media/together.srt"),
             get("subtitles, offset", "subtitles?path=media/words.srt&offset=1.5"),
             get("subtitles, timecode", "subtitles?path=media/script.txt&offset=00;00;01;00"),
             get("subtitles, script", "subtitles?path=media/script.txt"),
@@ -930,6 +985,10 @@ class RustGuiMedia(unittest.TestCase):
             post("scenes, bad", "scenes", {"path": src, "sensitivity": "x"}),
             post("scenes, bad end", "scenes", {"path": src, "end": "x"}),
             post("scenes, none", "scenes", {"path": "media/none.mp4"}),
+            post("sound levels", "sound_levels", {"path": src}), post("sound levels again", "sound_levels", {"path": src, "stream": 0}),
+            post("sound levels, bad stream", "sound_levels", {"path": src, "stream": "0"}),
+            post("sound levels, no such stream", "sound_levels", {"path": src, "stream": 9}),
+            post("sound levels, none", "sound_levels", {"path": "media/none.mp4"}),
             post("preview", "preview", {"menu": menu}),
             post("preview, page's project", "preview", {"menu": menu, "project": p, "state": "select", "outline": True}),
             post("preview, every", "preview", {"menu": menu, "every": True}),
@@ -937,9 +996,18 @@ class RustGuiMedia(unittest.TestCase):
             post("routing", "routing", {"menu": menu}), post("routing, no menu", "routing", {"menu": "nope"}),
             post("simulator's menu", "sim_menu", {"menu": menu}),
             post("simulator's menu again", "sim_menu", {"menu": menu, "project": p}),
+            post("simulator's menu, a slideshow", "sim_menu", {"menu": "pics", "project": slides}),
+            post("preview, a slideshow", "preview", {"menu": "pics", "project": slides}),
+            post("simulator's menu, a pop-up", "sim_menu", {"menu": menu, "project": bluray}),
             post("graph with clips", "graph", {"project": p}),
             post("clips", "clips", {"project": p, "title": "cut"}), post("clips, not", "clips", {"project": p, "title": "talk"}),
             post("clips, no title", "clips", {"project": p}),
+            # (a fault elsewhere does not take a title's picture away, its own does; §512)
+            post("clips, faults elsewhere", "clips", {"project": broken, "title": "cut"}),
+            post("slideshow, faults elsewhere", "slideshow", {"project": broken, "title": "slides"}),
+            post("clips, one missing", "clips", {"project": dict(p, titles=[{"id": "cut", "clips": [{"source": src}, {"source": "media/none.mp4"}]}]),
+                                                 "title": "cut"}),
+            post("clips, not a project", "clips", {"project": dict(p, titles=[1]), "title": "cut"}),
             post("slideshow", "slideshow", {"project": p, "title": "slides"}),
             post("slideshow, not", "slideshow", {"title": "nope"}),
             post("join", "join", {"paths": [src, "media/talk.mpg", src]}), post("join, one", "join", {"paths": [src]}),
@@ -958,7 +1026,9 @@ class RustGuiMedia(unittest.TestCase):
         ok = [n for n, a in out.items() if a.startswith(b"HTTP/1.0 200")]
         for name in ("probe", "frame", "frame, past the end", "adjusted", "waveform", "TIFF as PNG", "faces", "subtitles",
                      "write subtitles", "menu check", "validate", "scenes", "preview", "routing", "simulator's menu",
-                     "graph with clips", "clips", "slideshow", "join", "import a design", "encode status"):
+                     "simulator's menu, a slideshow", "preview, a slideshow", "simulator's menu, a pop-up",
+                     "graph with clips", "clips", "clips, faults elsewhere", "slideshow", "slideshow, faults elsewhere",
+                     "subtitles, together", "join", "import a design", "encode status"):
             self.assertIn(name, ok, out[name][:600])
 
     def test_simulator_and_names(self):
@@ -979,6 +1049,14 @@ class RustGuiMedia(unittest.TestCase):
             for t in (0, 2, 12.5):
                 note(f"sim, buttons at {t}", self.said(server, self.ask(server, "POST", "sim",
                                                                        {"project": p, "state": dict(on, time=t)})))
+            on["title"] = "slides"          # (not rendered: picture by picture; fitted to its sound; §513)
+            for name, more in (("", {}), (", fitted", {"audio": "media/talk.mpg", "fit_to_audio": True}),
+                               (", its sound gone", {"audio": "media/none.wav", "fit_to_audio": True})):
+                shown = copy.deepcopy(p)
+                next(t for t in shown["titles"] if t["id"] == "slides")["slideshow"].update(more)
+                for t in (0, 1.6, 9):
+                    note(f"sim, slides at {t}{name}", self.said(server, self.ask(server, "POST", "sim",
+                                                                                {"project": shown, "state": dict(on, time=t)})))
             for bad in (dict(on, title="gone"), [1], {"x": 1}):
                 note(f"sim, {bad}"[:40], self.said(server, self.ask(server, "POST", "sim", {"state": bad})))
             names = {"project": p, "title": "talk", "names": ["One", " Two ", "Three", ""], "silence": 2}
@@ -1139,6 +1217,8 @@ class RustGuiMedia(unittest.TestCase):
             post("new, test disc", "new", {"sample": "testdisc", "force": True}),
             post("save template", "save_project_template", {"name": "Mine"}),
             post("new, template", "new", {"template": "mine", "label": " This year ", "force": True}),
+            post("new, template for another disc", "new", {"template": "mine", "force": True, "standard": "NTSC", "aspect": "4:3", "format": "dvd"}),
+            post("new, template, bad standard", "new", {"template": "mine", "force": True, "standard": "SECAM"}),
             post("back", "switch", {"path": self.show}), ("recent", "GET", "recent", None),
             post("save as, inside", "save_as", {"path": self.show + "/x"}), post("save as, full", "save_as", {"path": new}),
             post("save as", "save_as", {"path": copy, "project": p}), ("recent after", "GET", "recent", None),
@@ -1150,11 +1230,54 @@ class RustGuiMedia(unittest.TestCase):
         ok = [n for n, a in out.items() if a.startswith(b"HTTP/1.0 200")]
         for name in ("frame", "menu", "subtitles, script", "chapters", "chapters, xml", "names", "jacket", "label",
                      "encode preset", "drives", "disc titles", "import a disc", "switch", "new, sample", "new, test disc",
-                     "new, template", "save as"):
+                     "new, template", "new, template for another disc", "save as"):
             self.assertIn(name, ok, out[name][:600])
         self.assertIn(b'"failed": true', out["check at start"])
         self.assertIn(b'"why": "launch"', out["check at start again"])
         self.assertIn("copy/project.oncemore.json", files)
+
+    def test_no_free_space(self):
+        # an upload and a build refused before anything is written, with the
+        # amounts, by a disk said to be full (§439)
+        def upload(server, size, body):
+            return server.raw((f"POST /api/upload?name=clip.mp4 HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n"
+                               f"X-Oncemore-Token: {server.token}\r\nContent-Length: {size}\r\n\r\n").encode() + body,
+                              timeout=60)
+
+        def talk(server, note):
+            note("upload", self.said(server, upload(server, 5000, b"x" * 5000)))
+            note("upload that fits", self.said(server, upload(server, 900, b"x" * 900)))
+            note("build", self.job(server, "build", {"kind": "iso", "fast": True}))
+            note("transcode", self.job(server, "transcode", {"fast": True}))
+            note("again", self.said(server, upload(server, 1001, b"x" * 1001)))
+
+        out, files = self.both(talk, full_disk(os.path.join(self.tmp, "full"), 1000))
+        self.assertIn(b" 422 ", out["upload"][:20])
+        self.assertIn(b'"problem": "no_space", "needed": 5000, "free": 1000', out["upload"])
+        self.assertIn(b" 200 ", out["upload that fits"][:20])
+        for name in ("build", "transcode"):
+            self.assertIn('"problem": "no_space"', out[name][1])
+        self.assertEqual([f for f in files if f.endswith((".iso", ".part"))], ["show/disc.iso"])
+
+    def test_more_than_the_disk(self):
+        # the disk itself asked: an upload of a million gigabytes
+        def talk(server, note):
+            a = b"".join(self.huge(server))
+            note("upload", re.sub(rb'"free": \d+', b'"free": N', re.sub(rb"and [0-9.]+ GB is free", b"and N is free",
+                                  re.sub(rb"Content-Length: \d+", b"Content-Length: N", self.said(server, a)))))
+
+        out, _ = self.both(talk)
+        self.assertIn(b"need about 1000000.0 GB on the disk of", out["upload"])
+        self.assertIn(b'"problem": "no_space", "needed": 1000000000000000, "free": N', out["upload"])
+
+    @staticmethod
+    def huge(server):
+        with socket.create_connection(("127.0.0.1", server.port), timeout=60) as s:
+            s.sendall((f"POST /api/upload?name=clip.mp4 HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n"
+                       f"X-Oncemore-Token: {server.token}\r\nContent-Length: {10 ** 15}\r\n\r\nabc").encode())
+            s.shutdown(socket.SHUT_WR)
+            while chunk := s.recv(65536):
+                yield chunk
 
     def test_playback_previews(self):
         def talk(server, note):
