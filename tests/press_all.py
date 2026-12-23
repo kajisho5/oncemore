@@ -120,6 +120,9 @@ REST = {"flow": 350, "build": 350}
 
 # everything drawn, one of each kind: the point to press, how it looks, and what its pointer says.
 # (for the asking alone every element takes the pointer, or what lets it through would not be found)
+# what a view has only when an answer of the app is in: waited for, or it would be looked at without it
+THERE = {"assistant": "#as-panel .as-problems li"}
+
 SEEN = r"""([quiet, skip]) => {
   const st = document.createElement("style"); st.textContent = "*{pointer-events:auto !important}"; document.head.appendChild(st);
   const seen = new Map();
@@ -189,7 +192,7 @@ class Presser:
     """One browser page on the sample, put back as it was after each press."""
 
     def __init__(self, page, server, folder):
-        self.page, self.server, self.asked = page, server, 0
+        self.page, self.server, self.asked, self.there = page, server, 0, None
         self.file = os.path.join(folder, "project.oncemore.json")
         with open(self.file, encoding="utf-8") as f:
             self.first = f.read()
@@ -219,6 +222,8 @@ class Presser:
         the app answered, every picture there (an answer still on its way draws a list or a chart anew:
         under the mouse, or after the view was looked at; a picture on its way has no height)."""
         self.page.evaluate(FRESH, js)
+        if self.there:
+            self.page.locator(self.there).first.wait_for(timeout=30000)
         self.page.wait_for_function("""([ms, answered]) => { const w = window.__rest ||= {}; if (!w.obs) { w.t = Date.now(); w.obs = new MutationObserver(() => { w.t = Date.now(); }); w.obs.observe(document.body, { subtree: true, childList: true, characterData: true }); }
           if (answered && (window.__waits || [...document.images].some((i) => !i.complete && i.loading !== "lazy"))) w.t = Date.now();
           if (Date.now() - w.t < ms) return false; w.obs.disconnect(); w.obs = null; return true; }""", arg=[quiet, answered], timeout=30000)
@@ -226,7 +231,12 @@ class Presser:
     def press(self, i, drag=False, wait=80):
         """Whether anything came of a press (or a drag) on it; None when it is not there now."""
         pg = self.page
-        at = pg.evaluate("""(i) => { const e = document.querySelector(i.path); if (!e) return null; e.scrollIntoView({ block: "nearest", inline: "nearest" }); const r = e.getBoundingClientRect(); return r.width || r.height ? [r.x + i.dx, r.y + i.dy] : null; }""", i)
+        at = pg.evaluate("""(i) => { const e = document.querySelector(i.path); if (!e) return null; e.scrollIntoView({ block: "nearest", inline: "nearest" });
+          const r = e.getBoundingClientRect(), x = r.x + i.dx, y = r.y + i.dy; if (!r.width && !r.height) return null;
+          // (something else lies over that point now, a panel that has grown: it is not seen there. Asked as SEEN asks)
+          const st = document.createElement("style"); st.textContent = "*{pointer-events:auto !important}"; document.head.appendChild(st);
+          const hit = document.elementFromPoint(x, y); st.remove();
+          return hit && (hit === e || e.contains(hit) || hit.contains(e)) ? [x, y] : null; }""", i)
         if not at:
             return None
         x, y = at
@@ -249,7 +259,7 @@ class Presser:
 
     def dead(self, view):
         """What is pressed in the view, and which of it does nothing: [{key, words, says}] twice."""
-        js = VIEWS[view]
+        js, self.there = VIEWS[view], THERE.get(view)
         self.fresh(js, 500, True)
         # (what is marked hidden and stands there all the same: a class that says how it is laid out wins over the mark)
         self.ghosts = self.page.evaluate("() => [...document.querySelectorAll('[hidden]')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.outerHTML.slice(0, 120))")

@@ -14005,8 +14005,12 @@ something on the way and ends without an error. The sound, padded to the title's
   has is told as a warning, with the file's name. It costs a few reads, so the check stays quick. A
   transport stream names no length; the build finds that only where it can see pictures missing.
 * A part of a cut file that is there can be used: the warning stays, the build goes on.
+* In 1.6.33 the same warning in a build's log was left in English; it has its Japanese there too now
+  (`SAID_JA`). The test that says so ran after that release, as did one of §485's that pressed the assistant's
+  panel before the list of problems, an answer of the app, had moved what is under it: it waits for the list
+  (`tests/press_all.py`, `THERE`).
 
-`tests/test_title_end_488.py`.
+`tests/test_title_end_488.py`, `tests/test_said_in_japanese_476.py`, `tests/test_press_panels_485.py`.
 
 ## 490. A Mac runs every test that needs no page
 
