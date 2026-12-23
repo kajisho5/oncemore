@@ -37,6 +37,7 @@ from .menu import MenuBuilder, animated, fade_out_filters
 from .project import Disc
 
 STILL_SECONDS = 1.0            # a still menu's clip; the playlist holds its last picture
+ACQUISITION_POINT = 0x40       # composition_state of the buttons repeated for a player that comes in there
 
 
 def plays_still(menu):
@@ -269,7 +270,36 @@ def decoration_buttons(look, rects, width, height, home):
     return out
 
 
-def ig_stream(menu, geoms, canvas, commands, frame_rate, follow_selection=False, look=None):
+def again_at(sup, seconds):
+    """The buttons `sup` (igs.ig_stream) once more, `seconds` into the clip, as
+    an acquisition point: all of them again for a player that comes in there,
+    and nothing new for one that plays on."""
+    pts, out, i = round(seconds * 90000), b"", 0
+    while i < len(sup):
+        # ("PG", its two times, its kind, its length)
+        end = i + 13 + int.from_bytes(sup[i + 11:i + 13], "big")
+        segment = bytearray(sup[i:end])
+        segment[2:6] = pts.to_bytes(4, "big")
+        if segment[10] == igs.ICS:
+            segment[13 + 7] = ACQUISITION_POINT  # (after the frame's size and rate, and the composition's number)
+        out += segment
+        i = end
+    return out
+
+
+def loop_start(menu, rate):
+    """When the buttons of a menu that repeats from its loop point come (again):
+    half a picture after its key frame, the first picture at or after the
+    loop point (encode.key_frame_list). A repeat reads the clip from that
+    key frame on, so what lies before it is not seen again (§519)."""
+    num, den = rate
+    us = round(float(encode.key_frame_list([menu.loop_point])) * 1_000_000)
+    picture = -(-us * num // (den * 1_000_000))
+    return (picture + 0.5) * den / num
+
+
+def ig_stream(menu, geoms, canvas, commands, frame_rate, follow_selection=False, look=None,
+              again=None):
     """The menu's buttons as an IG stream (.sup layout: "PG" segments), made
     by bdmvkit (igs.ig_stream) from each button's state pictures.
 
@@ -279,7 +309,8 @@ def ig_stream(menu, geoms, canvas, commands, frame_rate, follow_selection=False,
     frame_rate: the video's frame rate code; follow_selection: no default
     button, the selected one (PSR 10) is kept. look: a pop-up menu: the
     menu's transparent RGBA picture, whose button areas are the buttons (see
-    popup_states)."""
+    popup_states). again: seconds into the clip where the buttons come once
+    more, keeping the one selected."""
     by_id = {b.id: b for b in menu.buttons}
     ids = {g.id for g in geoms}
     W = canvas.width
@@ -310,11 +341,13 @@ def ig_stream(menu, geoms, canvas, commands, frame_rate, follow_selection=False,
         # (the texts, pictures and shapes outside the buttons, shown with them)
         buttons += decoration_buttons(look, [g.rect for g in geoms], canvas.width, canvas.height,
                                       default or buttons[0].id)
-    try:
+
+    def made(follow):
         return igs.ig_stream(buttons, frame_rate, default=default, popup=look is not None,
-                             button_offset=menu.button_offset,
-                             follow_selection=follow_selection,
+                             button_offset=menu.button_offset, follow_selection=follow,
                              size=(canvas.width, canvas.height))
+    try:
+        return made(follow_selection) + (again_at(made(True), again) if again else b"")
     except BdmvError as e:
         raise OncemoreError(f"menu {menu.id!r}: {e.message}") from e
 
@@ -360,18 +393,22 @@ def encode_menu(project, menu, work, font, commands, max_bps, fast=False, on_pro
     disc = project.disc
     fps = disc.fps
     video_format, frame_rate = bluray.bd_format(fps, disc)
-    sup = os.path.join(mb.work, f"{menu.id}.ig.sup")
-    with open(sup, "wb") as f:
-        f.write(ig_stream(menu, geoms, canvas, commands, frame_rate,
-                          follow_selection=menu.id in project.entry_buttons))
-    music = menu.audio or (menu.background_video if menu.background_video and
-                           mb._probe(menu.background_video).get("has_audio") else None)
+    num, den = bluray.bd_fps(fps, disc)
     still = plays_still(menu)
     # (`still` with motion: encoded whole, played once, its last picture
     # held, buttons live: bdmvkit's still mode on a video clip; §219)
     held = still or menu.still
+    # a repeat from the loop point reads the clip from there: the buttons come
+    # there again, or there only (buttons_at_loop)
+    again = loop_start(menu, (num, den)) if menu.loop_point and not held else None
+    sup = os.path.join(mb.work, f"{menu.id}.ig.sup")
+    with open(sup, "wb") as f:
+        f.write(ig_stream(menu, geoms, canvas, commands, frame_rate,
+                          follow_selection=menu.id in project.entry_buttons,
+                          again=None if menu.buttons_at_loop else again))
+    music = menu.audio or (menu.background_video if menu.background_video and
+                           mb._probe(menu.background_video).get("has_audio") else None)
     dur = STILL_SECONDS if still else mb.menu_duration(menu)
-    num, den = bluray.bd_fps(fps, disc)
     finish = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1"
     if menu.fade_in and not still:
         finish = f"fade=t=in:st=0:d={menu.fade_in:.3f}," + finish
@@ -402,9 +439,9 @@ def encode_menu(project, menu, work, font, commands, max_bps, fast=False, on_pro
         graph += f";{src}aresample=48000{afade},apad[a]"
         maps += ["-map", "[a]"]
         audio = ["-c:a", "ac3", "-b:a", "192000", "-ac", "2", "-streamid", f"1:{bluray.AUDIO_PID}"]
-    if menu.buttons_at_loop and not still:
+    if menu.buttons_at_loop and again:
         # the composition at the loop point: no buttons during the intro
-        inputs += ["-itsoffset", f"{menu.loop_point:.3f}"]
+        inputs += ["-itsoffset", f"{again:.4f}"]
     inputs += ["-f", "sup", "-i", sup]
     maps += ["-map", f"{n}:0"]
     keys = [menu.loop_point] if menu.loop_point and not still else []
