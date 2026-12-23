@@ -900,6 +900,8 @@ impl Builder<'_> {
             hd: None,
             subtitle_style: Json::Null,
             layer_break: None,
+            // 2.0 encode
+            bluray_fit: bluray.get("fit").and_then(Json::as_str) == Some("disc"),
         };
         self.theme = items(&match dd.get("theme") {
             Some(v) if v.truthy() => v.clone(),

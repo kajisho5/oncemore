@@ -28,6 +28,7 @@ use crate::pypath::{abspath, basename, dirname, join};
 use crate::sha256::Sha256;
 
 pub mod bd;
+pub mod fit;
 pub use bd::FlowInspect;
 
 pub const DVD_DTS_MAX: i64 = 1_536_000;
@@ -400,11 +401,14 @@ pub struct Build<'e> {
     serial: i64,
     /// what the build still needs room for (§499)
     room: Option<crate::space::Room>,
+    // 2.0 encode
+    /// the titles of a Blu-ray that uses the whole disc (§501)
+    fit: Option<fit::Run>,
 }
 
 impl<'e> Build<'e> {
     pub fn new(env: &'e mut dyn Env) -> Build<'e> {
-        Build { env, probes: vec![], versions: vec![], used: None, serial: 0, room: None }
+        Build { env, probes: vec![], versions: vec![], used: None, serial: 0, room: None, fit: None }
     }
 
     fn call(&mut self, name: &str, args: Vec<(&str, Json)>) -> Result<Json> {
@@ -1595,6 +1599,8 @@ impl<'e> Build<'e> {
             if folder {
                 let e = get(&plan, "estimated_bytes").clone();
                 set(&mut plan, "capacity", e);
+            } else if p.disc.bluray_fit {
+                fit::fill(&mut plan);
             }
         } else {
             plan = self.lpcm_fit_dvd(p, &infos, capacity, menu_total, motion_total, rom, &mut warnings)?;
@@ -2302,6 +2308,10 @@ pub fn default_str(v: &Json) -> Json {
 
 /// bluray.CAPACITY[target]
 pub fn bd_capacity(target: &Json) -> Result<i64> {
+    // (a small disc for the tests of one that is too full: §501)
+    if let Some(n) = std::env::var("ONCEMORE_TEST_BD_CAPACITY").ok().and_then(|v| v.trim().parse().ok()) {
+        return Ok(n);
+    }
     match target.as_str() {
         Some("BD25") => Ok(25_025_314_816),
         Some("BD50") => Ok(50_050_629_632),
@@ -2966,6 +2976,8 @@ impl<'e> Build<'e> {
         let sizes = self.title_bytes(p, infos, plan);
         let work: Vec<(String, Json)> = todo
             .iter()
+            // (their second pass is told when it comes)
+            .filter(|&&i| !self.fit.as_ref().is_some_and(|f| f.needs_file(&p.titles[i].id)))
             .map(|&i| {
                 let t = &p.titles[i];
                 (t.id.clone(), mul(get(pair(infos, &t.id).unwrap_or(&Json::Null), "duration"), 1 + t.angles.len() as i64))
@@ -2997,7 +3009,12 @@ impl<'e> Build<'e> {
                 out: out_dir.map(String::from),
                 image: image_dir.map(String::from),
             };
-            self.space_check(room.needs())?;
+            let mut needs = room.needs();
+            let notes = self.fit_notes(p, infos, todo);
+            if notes > 0 {
+                needs.push((store.to_string(), int(notes), "the notes for a second pass".into()));
+            }
+            self.space_check(needs)?;
             self.room = Some(room);
             return Ok(());
         }
