@@ -7,6 +7,8 @@
 //! never used before it is checked, and what is damaged or not known is an error that names the file, not a guess.
 
 pub mod bdnav;
+pub mod bdpair;
+pub mod bdplay;
 pub mod bdrun;
 pub mod dvdnav;
 pub mod dvdplay;

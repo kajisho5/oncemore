@@ -3,7 +3,7 @@
 //!
 //! * `files PATH [udf|iso|folder]`: every file with its size, places and SHA-256
 //! * `dvd PATH`, `bluray PATH`: the navigation
-//! * `play PATH KEY,KEY,…`: a DVD's keys pressed (`dvdplay`)
+//! * `play PATH KEY,KEY,…`: the keys pressed (`dvdplay`, `bdplay`)
 //! * `damage PATH SEED COUNT`: the navigation files (or an image's file system) read COUNT times with bytes changed or
 //!   cut off; how many could still be read. It must come back, and quickly.
 
@@ -197,6 +197,46 @@ fn most(rgba: &[u8]) -> Option<[u8; 4]> {
     n.into_iter().max_by_key(|(_, n)| *n).map(|(c, _)| c)
 }
 
+fn play_bluray(f: &Files, keys: &str) -> Result<Json> {
+    use super::bdplay::{Key, Player, Seen};
+    let Some((_, folder)) = f.discs().first().cloned() else { return super::no_file("BDMV") };
+    let disc = bdnav::read(f, &folder)?;
+    let mut p = Player::new(f, &disc)?;
+    let say = |p: &Player, r: std::result::Result<Seen, super::dvdplay::Dead>| match r {
+        Ok(s) => obj! {
+            "playlist": s.playing.map_or(Json::Null, |p| int(p.playlist)), "item": s.playing.map_or(Json::Null, |p| int(p.item)),
+            "chapter": p.chapter().map_or(Json::Null, |c| int(c + 1)), "button": s.lit.map_or(Json::Null, int), "popup": Json::Bool(s.popup),
+            "sound": int(s.sound), "subtitle": int(s.subtitle.0), "shown": Json::Bool(s.subtitle.1), "angle": int(s.angle),
+            "held": Json::Bool(p.held()),
+        },
+        Err(d) => obj! { "dead": Json::Str(format!("{d:?}")) },
+    };
+    let r = p.start();
+    let mut out = vec![say(&p, r)];
+    for k in keys.split(',').filter(|k| !k.is_empty()) {
+        let key = match k {
+            "up" => Key::Up,
+            "down" => Key::Down,
+            "left" => Key::Left,
+            "right" => Key::Right,
+            "enter" => Key::Enter,
+            "topmenu" => Key::TopMenu,
+            "popup" => Key::Popup,
+            "next" => Key::Next,
+            "prev" => Key::Previous,
+            "angle" => Key::Angle,
+            "end" => Key::End,
+            n => match n.parse() {
+                Ok(n) => Key::Number(n),
+                Err(_) => return crate::errors::value_error(format!("no key {k:?}")),
+            },
+        };
+        let r = p.press(key);
+        out.push(say(&p, r));
+    }
+    Ok(Json::Arr(out))
+}
+
 pub fn bluray(f: &Files) -> Result<Json> {
     let folder = f.discs().into_iter().find(|d| d.0 != Kind::Dvd).map_or("BDMV".to_string(), |d| d.1);
     let d = bdnav::read(f, &folder)?;
@@ -377,7 +417,8 @@ pub fn main(args: &[String]) -> i32 {
         "files" => files(&f),
         "dvd" => dvd(&f),
         "bluray" => bluray(&f),
-        "play" => play(&f, arg(2)),
+        "play" if matches!(f.discs().first(), Some((Kind::Dvd, _))) => play(&f, arg(2)),
+        "play" => play_bluray(&f, arg(2)),
         "damage" => damage(&f, arg(2).parse().unwrap_or(1), arg(3).parse().unwrap_or(100)),
         k => crate::errors::value_error(format!("tried files|dvd|bluray|play|damage PATH, not {k:?}")),
     });

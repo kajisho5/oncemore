@@ -761,7 +761,7 @@ impl crate::linkfx::LinkHost for LinkRun<'_, '_> {
     }
 }
 
-fn bd_titles(p: &Project) -> Vec<BdTitle> {
+pub fn bd_titles(p: &Project) -> Vec<BdTitle> {
     p.titles.iter().map(|t| BdTitle::of(t, &Json::Obj(vec![]))).collect()
 }
 
