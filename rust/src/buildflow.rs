@@ -2349,7 +2349,8 @@ impl<'e> Build<'e> {
             payload2.push(("captions".into(), Json::Arr(vec![file_sig(t.captions.as_deref()), Json::Float(t.captions_offset)])));
         }
         if !t.transcode.truthy() {
-            payload2.push(("copy".into(), Json::Bool(true)));
+            // (2: a DVD's copied picture has a time for every picture, §541)
+            payload2.push(("copy".into(), if p.disc.format == s("bluray") { Json::Bool(true) } else { int(2) }));
         }
         if t.bd_headers {
             payload2.push(("headers".into(), int(1)));

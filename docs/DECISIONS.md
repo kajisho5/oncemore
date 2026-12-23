@@ -15818,3 +15818,20 @@ met again in 100 presses of that button on two Macs with CI's tools, and the
 report did not say why. **It is not explained.** The report now carries the
 button's box, what lay under the press, what was chosen, and what stood above
 the stage with its height.
+
+## 541. A copied picture has a time for every picture
+
+With *Do not re-encode* on a DVD, an `.mpg` lost chapters or had them up to
+two seconds away, and an `.m2v` could not be made into a disc at all. Nothing
+was said, and a button to a lost chapter stopped the player.
+
+A picture's time stands in the packet it begins in. Where several pictures
+share a packet, only the first has one, and an elementary stream has none.
+ffmpeg's DVD muxer starts no navigation pack at a key frame without a time,
+and a chapter can stand only at a navigation pack. The copy asks ffmpeg for the
+missing times now (`-fflags +genpts`): a recording with 17 key frames has 17
+navigation packs, not 6, and its eight chapters are all there, each within
+0.1 s of where it was asked for.
+
+What the cache keeps of such a title is made again once (`copy` is 2 in its
+key). Every other encoded video is used again as before, so `RECIPE` stays.

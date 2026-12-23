@@ -2647,7 +2647,10 @@ impl<'a, 'h> Encoder<'a, 'h> {
             if film || title.captions.as_deref().is_some_and(|c| !c.is_empty()) {
                 return self.pulldown_mux(title, &inputs, &vcopy, &amap, &acodec, duration, out_path, work, on_progress, film);
             }
-            let mut args = inputs.clone();
+            // (pictures without a time of their own, in an .m2v or several to a packet, get one: the DVD muxer starts no
+            // navigation pack at one without; §541)
+            let mut args = strs(&["-fflags", "+genpts"]);
+            args.extend(inputs.iter().cloned());
             args.extend(vcopy);
             args.extend(amap);
             args.extend(acodec);

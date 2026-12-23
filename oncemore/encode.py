@@ -1300,7 +1300,9 @@ def _encode_title(title, info, disc, video_bps, out_path, work, two_pass, on_pro
                           duration, out_path, work, on_progress,
                           pulldown_flags=is_film(info, disc))
             return out_path
-        run_ffmpeg(inputs + ["-map", "0:v:0", "-c:v", "copy"] + amap + acodec +
+        # (pictures without a time of their own, in an .m2v or several to a packet,
+        # get one: the DVD muxer starts no navigation pack at one without; §541)
+        run_ffmpeg(["-fflags", "+genpts"] + inputs + ["-map", "0:v:0", "-c:v", "copy"] + amap + acodec +
                    ["-f", "dvd", "-muxrate", "10080000", "-packetsize", "2048",
                     "-t", f"{duration:.3f}", out_path],
                    duration, os.path.join(work, "logs", f"title-{title.id}.log"), on_progress,
