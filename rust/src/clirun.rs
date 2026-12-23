@@ -422,10 +422,9 @@ pub fn font_candidates(home: &str) -> menu::Candidates {
         "/System/Library/Fonts/Helvetica.ttc".into(),
     ];
     let asked = ["Noto Sans CJK JP:bold", "sans-serif:bold"].into_iter().filter_map(|q| {
-        let p = std::process::Command::new(which("fc-match")?)
-            .args(["-f", "%{file}", q])
-            .stdin(std::process::Stdio::null())
-            .output()
+        let mut c = std::process::Command::new(which("fc-match")?);
+        c.args(["-f", "%{file}", q]).stderr(std::process::Stdio::null());
+        let p = crate::children::output(&mut c)
             .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
             .unwrap_or_default();
         (!p.is_empty() && pyos::isfile(&p)).then_some(p)
@@ -1606,11 +1605,11 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         "cmd_import_disc" => r.import_disc(),
         other => not_ported(other.trim_start_matches("cmd_"), "modules not ported yet"),
     };
-    let (done, interrupted) = if env.live { media::on_interrupt(|| act(&mut r)) } else { (act(&mut r), false) };
+    let (done, interrupted) = if env.live { media::on_interrupt(|| act(&mut r)) } else { (act(&mut r), None) };
     let code = match done {
-        Err(_) if interrupted => {
+        Err(_) if interrupted.is_some() => {
             let _ = r.rep.error(&Json::str("interrupted"), &Json::Null, &[]);
-            130
+            128 + interrupted.unwrap_or(2)
         }
         Ok(c) => c,
         Err(e) if e.kind == "NotPorted" => {
