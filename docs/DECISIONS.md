@@ -13858,6 +13858,9 @@ on had no thumbnail.
 `tests/test_press_panels_485.py`, `tests/test_press_bluray_485.py` (four files, so that CI runs them
 at the same time).
 
+The settings the app remembers go back after each press as well as the project: the × of the assistant put it away for
+good, and every press after it met an empty place.
+
 ## 486. A title's start and end are reached from its Properties
 
 A user looked for a way to end a title earlier and did not find one. *Start and end* (§205's part

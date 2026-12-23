@@ -176,6 +176,10 @@ FRESH = r"""(js) => {
   document.querySelectorAll(".ch-edit").forEach((x) => x.remove());
   S.leftTab = "project"; S.rightTab = "layers"; S.assistOpen = false; S.tlZoom = 1; S.menuZoom = 0; S.showRouting = false; S.tool = "select"; S.preview = null; S.element = null; S.sels = []; S.playhead = {}; S.playing = false; S.lastTitle = "t1";
   if (JSON.stringify(S.project) !== window.__orig) { S.project = JSON.parse(window.__orig); }
+  // (what the app remembers of a press goes back too, the assistant put away, a panel's width: or every press after it meets another view)
+  const kept = PREF_KEYS.filter((k) => k !== "lang" && store.get(k, null) !== null);
+  kept.forEach((k) => { localStorage.removeItem("oncemore." + k); prefSave(k, null); });
+  if (kept.length) { prefFlush(); applyTheme(); applyBrightness(); initSplitters(); }
   document.activeElement?.blur?.(); window.scrollTo(0, 0);
   (0, eval)(js); renderAll();
 }"""
