@@ -14263,3 +14263,60 @@ assistant put it away for good, and every press after it met an empty place and 
 too, and the whole panel is pressed.
 
 `python tools/test_part.py --webkit [--engine <oncemore-core>]`, `tests/test_ci_needs.py`.
+
+## 512. A title worked on by hand
+
+People made discs with the mouse and the keyboard and wrote down where they were stopped; the steps were done
+again before anything was changed. This is what was wrong with titles.
+
+**What lost work, or made another disc than was meant**
+
+* **Two subtitles that start together** are one image with the words of both. A disc shows one at a time, and the
+  reader cut the first to nothing and left it out: off the disc without a word, and out of the file with the next
+  change in the editor. It joins those that start within 0.04 s now, for every kind of file, in both engines. The
+  editor makes no second one there: it goes to the words of the one that is there and says so.
+* **What is done in the subtitle editor is a step of Undo**, as everything else on the page. The file is still
+  written at once; the step keeps its subtitles before and after, and Undo writes them. So ✕ no longer asks first,
+  which it did because Undo did not bring the subtitle back (§330). An emptied start or end is no time; it was 0.
+* ***+ Track* takes the next sound of the file that is no track yet**, with the language the file says (`probe` gives
+  `lang` now). It took the first again: two tracks, one language. A sound that is there twice is said under the track.
+  *+ Subtitle file* and the dialog of Timeline > Add audio track… choose the next one too.
+* **A start or an end, and several sounds, angles, or sound and video copied as they are, exclude each other**
+  (§205). Each is off beside the other, with the reason there; before, only the check at the foot of the window said it.
+* **The Monitor's time field refuses what is no time.** It went to "NaN", and the next chapter was put somewhere.
+* **A title with a fault took the preview from the others**: joined clips and a slideshow are read alone, and what
+  is wrong with one is said with its file.
+
+**What looked as if it could be taken hold of**
+
+* **Files let go on a title are used by it**, wherever they come from (the desktop or the Project panel), in one step
+  of Undo. A slideshow takes pictures where they are let go, and music; a title without a recording takes the
+  recording; the timeline of any other title takes subtitles, sounds, lists of chapters, and videos and pictures as
+  clips. While files are held, the place is outlined and the text over the window names the title. What a title cannot
+  use stays in the project, and that is said. Until now they went to the project's list alone (§471 did this for menus).
+* **The rows of titles, menus and playlists are put in order by dragging them** (they could be held, for §98's
+  links). In a list sorted by a head there is no place between two rows: that is said.
+* **The chapter marks over the Monitor's slider** are dragged and have the menu that the timeline's have. A
+  chapter's time in the list is a field.
+* **The playhead's line** goes with the mouse over sounds and subtitles too; a click there is still theirs.
+* **A subtitle in the timeline** leads to its words, with a double-click or from its menu.
+* **The first press after a drag did nothing in the Mac app**: its browser sends no `pointerdown` for it, as if the
+  button were still down. The page makes one from the `mousedown`.
+
+**What could not be read, or was not said**
+
+* The subtitle at the playhead is drawn over the picture, with its place, colour and about its size; the timeline shows
+  a change at once.
+* Letters on the dark boxes over the picture and over the window are light in the light appearance as well.
+* The sounds and the look of the subtitles in Properties have a word at each number, and nothing is wider than the panel; the
+  table of joined clips can be read at 960 × 600; a long note in the status bar is one line, whole in its tooltip.
+* The Project panel shows a slideshow's or joined title's own picture, number and length.
+* The timeline's clock and the chapter's number go on while a title plays.
+* Full-width digits are read in every field for a time. Chapters every 0 minutes: OK is off, with the reason.
+
+**Left as it is.** A subtitle's block, a clip and the shade of a start or an end are not moved in the timeline: nothing there says
+they can be, and each has its fields. A dropped file that the project has already is copied again under another name: the
+same name and size are no proof that it is the same.
+
+`tests/test_titles_512.py`, `tests/test_subtitles.py`, `tests/test_confirms_330.py`; parity: `tests/rust_gui_parity.py`,
+`tests/rust_parity_cases7a.py`.

@@ -8984,11 +8984,13 @@ async function filesOnTitle({ id, at, name }, files, paths = []) {
   const ti = find(P());
   if (!ti) return;                       // (deleted meanwhile)
   if (script) seenTo.push(...paths.filter((x) => STILL_RE.test(x)));      // (its pictures)
-  const steps = S.undo.length, used = [], of = (...k) => paths.filter((x) => ![...used, ...seenTo].includes(x) && k.includes(S.media.find((m) => m.path === x)?.kind));
+  const last = S.undo[S.undo.length - 1], used = [], of = (...k) => paths.filter((x) => ![...used, ...seenTo].includes(x) && k.includes(S.media.find((m) => m.path === x)?.kind));
   const use = (l) => { used.push(...l); S.selectedMedia = null; };        // (Properties: the title's)
   const end = (key) => {
     const rest = paths.filter((x) => ![...used, ...seenTo].includes(x) && !/\.ps[db]$/i.test(x));      // (a layered picture opens as a menu)
-    if (used.length) sayNote(t("dropped_title", { t: name, f: names(used) }), S.undo.length === steps + 1);
+    const n = S.undo.lastIndexOf(last) + 1;
+    S.undo.splice(n + 1);                // (files of several kinds let go at once: one step of Undo)
+    if (used.length) sayNote(t("dropped_title", { t: name, f: names(used) }), S.undo.length > n);
     if (rest.length) alert(t(key, { f: names(rest) }));
   };
   if (ti.slideshow) {
@@ -9013,11 +9015,11 @@ async function filesOnTitle({ id, at, name }, files, paths = []) {
   const sound = soundOnly(find(P()).source), [still] = sound ? of("image") : [], clips = of("video", ...(sound ? [] : ["image"]));
   if (still) { use([still]); commit((p) => { find(p).picture = still; }); }
   if (clips.length) {
-    const list = document.createElement("div"), n = S.undo.length;
+    const list = document.createElement("div"), had = (find(P()).clips || []).length;
     list.innerHTML = selectHtml("addclip", clips.map((x) => [x, x]), clips[0], 'id="clip-add"');
     bindClipEditor(list, find(P()));
     list.firstElementChild.onchange(null, clips.slice(1));
-    if (S.undo.length > n) { use(clips); renderSidebar(); renderInspector(); } else seenTo.push(...clips);      // (or the person said no)
+    if ((find(P()).clips || []).length > had) { use(clips); renderSidebar(); renderInspector(); } else seenTo.push(...clips);      // (or the person said no)
   }
   const now = find(P()), subs = of("subtitle").filter((x) => !/\.scc$/i.test(x)), sounds = of("audio"), no = (l) => seenTo.push(...l.splice(0));
   if (subs.length && refuseAtLimit("subtitles", (now.subtitles || []).length + subs.length - 1)) no(subs);

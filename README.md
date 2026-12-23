@@ -199,7 +199,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   makes is listed and linked by its title's name ("Chapters (Recital)"),
   the id on hover.
   On the title, scrub through it and
-  press **◆ Add chapter here** wherever a chapter should start; **▶ Play** plays
+  press **◆ Add chapter here** wherever a chapter should start (to move one,
+  drag its mark over the slider or in the timeline, or type its time in the
+  list under the picture); **▶ Play** plays
   it: a recording the browser plays as it is (H.264 / AAC in MP4 or MOV,
   VP8 / VP9 in WebM, square pixels, upright, not HDR or interlaced) plays at
   once from its own file; any other gets a small preview copy the first
@@ -208,18 +210,23 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   shortened to its column); its settings (chapters a page, label size,
   how the selected chapter is shown ...) are listed under the box even before it
   is ticked, greyed until it is, *Chapters a page* first. Set *When it ends*, audio
-  tracks and subtitles (`.srt`, `.vtt`, `.ass` / `.ssa`, text scripts) in the right-hand panel. Below the
+  tracks (*+ Track* takes the next sound of the file, with its language)
+  and subtitles (`.srt`, `.vtt`, `.ass` / `.ssa`, text scripts) in the right-hand panel. Below the
   timeline, **Subtitles** edits the cues (start / end, text, top or bottom):
-  *+ Add cue at playhead* times a new one from where you are; files in other
+  *+ Cue at the playhead* times a new one from where you are, and the
+  subtitle at the playhead is shown over the picture (a double-click on one
+  in the timeline goes to its words); files in other
   formats can be saved as a new `.srt` to edit, and so can a track with an
   `offset` (its times then hold the offset). That `.srt` is a file of its
   own (`name-2.srt` when the name is taken): the file the track read is
   never rewritten, so another track reading it, or Undo, keeps its times
   as they were. A file that cannot be written is said, and the track stays
   as it was. A time that is not a time (or an end before the start) is said
-  under the field, which keeps what was typed, and nothing is saved; ✕ on a
-  cue asks first, since the file is written at once and Undo does not bring
-  it back (§330). The editor writes the cues
+  under the field, which keeps what was typed, and nothing is saved. So is a
+  second cue at the time where one starts: a disc shows one at a time (two in
+  a file you import that start together are shown together). The file is
+  written at once, and each change, ✕ on a cue too, is one step of Undo
+  (§512). The editor writes the cues
   its own way (cue numbers, comments and anything else it does not show are
   not kept), so the first time it rewrites a file it keeps the file as it
   was beside it (`name.srt.bak`; one already there is never replaced).
@@ -230,7 +237,14 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   name order). Then set each picture's
   duration (0.5 s or more) and order, cross-fade or cut, slow zoom (pan & zoom) and music;
   **Render the slideshow & play** shows it as it will be on the disc. Every picture starts a
-  chapter.
+  chapter. More pictures, and music, can be dropped on it.
+* **Files dropped on a title** are used by it, from the desktop or the
+  Project panel: pictures go into a slideshow where they are dropped, and
+  music with them; a title without a recording takes the recording; on the
+  timeline of any other title, subtitles and sounds become tracks, a list of
+  chapters becomes its chapters, and videos and pictures are joined to it.
+  The place is outlined while the files are held, and one Undo takes them out
+  again. What a title cannot use stays in the project, and that is said.
 * **Clips**: under a title's picture, *Add a clip…* joins more videos and still
   pictures into the same title — parts of files (in / out), in any order, of
   different sizes, frame rates and sound (or none); a picture is shown for the
@@ -250,7 +264,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   left out shaded on both timelines; chapters outside the kept part are said
   to be dropped. On a title made of clips the same buttons set the in or out
   of the clip at the playhead; a still picture has none (its seconds are its
-  length), and saying so is all they do there.
+  length), and saying so is all they do there. A title with more sound
+  tracks, angles, or its sound or video copied as it is cannot have a start or an
+  end: each is greyed beside the other, with the reason.
 * **Join files into one title**: ⌘-click (Ctrl-click) several videos in the
   Project panel, in the order they play (a camera that splits at 4 GB, a
   show recorded in two parts), then *Join files into one title*: a title of
@@ -292,7 +308,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   stream). A button can be a picture instead of text (*Image*, highlighted by a
   frame or by its shape). Use an image or a video as the background. **Show as on the disc**
   (View > *Show the menu as on the disc*) renders the menu exactly as the disc will show it, with button hit areas.
-* ▲/▼ in the right-hand panel change the order of titles and menus.
+* Drag a title, menu or playlist to another place in the Project panel to
+  change the order; ▲/▼ in the right-hand panel do it too.
 * **A folder moved while it is open**: the edits stay in the window, and go
   into the project when it is opened where it is now. A video replaced outside
   the app is read again; one imported under a name already used can take the old
@@ -1787,7 +1804,8 @@ has the recording's one sound track: `in` / `out` cannot go with
   `"01;00;00;00"`) is taken off every subtitle's time, for a file timed
   against a source's own timecode. Each cue is drawn with the menu font, or
   `disc.subtitle_style.font` (white with an outline, see `disc.subtitle_style`), reduced to a 4-colour DVD subpicture and
-  muxed into the title by vtskit; overlapping cues are shortened. A cue too
+  muxed into the title by vtskit; overlapping cues are shortened, and cues
+  that start together (within 0.04 s) are one image with the lines of both. A cue too
   large for vtskit to put on the disc stops the build with the cue's time
   (`subtitle_too_big`) instead of failing inside it. The cues are drawn many
   to an ffmpeg run with the same pixels as one run a cue (DECISIONS §388).
