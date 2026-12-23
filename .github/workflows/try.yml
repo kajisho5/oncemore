@@ -1,0 +1,26 @@
+name: try
+on: {push: {branches: ['claude/try-*']}}
+permissions: {contents: read}
+jobs:
+  try:
+    name: try ${{ matrix.i }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy: {fail-fast: false, matrix: {include: [{"i": 0, "c": "cHl0aG9uIC1tIHBsYXl3cmlnaHQgaW5zdGFsbCAtLXdpdGgtZGVwcyB3ZWJraXQgPi9kZXYvbnVsbCAyPiYxOyBnaXQgZmV0Y2ggLXEgLS1kZXB0aCAxIG9yaWdpbiA5NjJlNWExIHx8IGdpdCBmZXRjaCAtcSBvcmlnaW4gY2xhdWRlL3J1c3QtMTE7IGdpdCB3b3JrdHJlZSBhZGQgLXEgLi4vb2xkIEZFVENIX0hFQUQ7IGNkIC4uL29sZC9ydXN0OyBnaXQgbG9nIC0tb25lbGluZSAtMTsgQ0FSR09fUFJPRklMRV9ERVZfREVCVUc9MCBjYXJnbyBidWlsZCAyPiYxIHwgdGFpbCAtMTsgY2QgLi47IGV4cG9ydCBPTkNFTU9SRV9SVVNUX0JJTj0kUFdEL3J1c3QvdGFyZ2V0L2RlYnVnL29uY2Vtb3JlLWNvcmUgRT0kUFdEL3J1c3QvdGFyZ2V0L2RlYnVnL29uY2Vtb3JlLWNvcmU7IGZvciBpIGluIDEgMiAzOyBkbyBweXRob24gdG9vbHMvdGVzdF9wYXJ0LnB5IC0td2Via2l0IC0tZW5naW5lICRFIHRlc3RzLnRlc3RfY2xhc3NpY19mbG93IDI+JjEgfCBncmVwIC1FICJBc3NlcnRpb25FcnJvcnxmYWlsZWQkfHJ1biBpbiI7IGRvbmU7IE9OQ0VNT1JFX0JST1dTRVI9d2Via2l0IHB5dGhvbiB0b29scy90ZXN0X3BhcnQucHkgLS13ZWJraXQgLS1lbmdpbmUgJEUgdGVzdHMudGVzdF9ndWkgMj4mMSB8IGdyZXAgLUUgIl5GQUlMfEFzc2VydGlvbkVycm9yfHJ1biBpbiI="}, {"i": 1, "c": "cHl0aG9uIC1tIHBsYXl3cmlnaHQgaW5zdGFsbCAtLXdpdGgtZGVwcyB3ZWJraXQgPi9kZXYvbnVsbCAyPiYxOyBmb3IgaSBpbiAxIDIgMzsgZG8gcHl0aG9uIHRvb2xzL3Rlc3RfcGFydC5weSAtLXdlYmtpdCAtLWVuZ2luZSAkRSB0ZXN0cy50ZXN0X2NsYXNzaWNfZmxvdyAyPiYxIHwgZ3JlcCAtRSAiQXNzZXJ0aW9uRXJyb3J8ZmFpbGVkJHxydW4gaW4iOyBkb25lOyBweXRob24gdG9vbHMvdGVzdF9wYXJ0LnB5IC0td2Via2l0IC0tZW5naW5lICRFIHRlc3RzLnRlc3RfZ3VpIDI+JjEgfCBncmVwIC1FICJeRkFJTHxBc3NlcnRpb25FcnJvcnxydW4gaW4i"}]}}
+    steps:
+      - uses: actions/checkout@v6
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.11"}
+      - name: ready
+        run: |
+          again() { for i in 1 2 3; do sudo timeout -k 10 300 "$@" && return; sudo dpkg --configure -a; done; return 1; }
+          python -m pip install -q playwright==1.56.0
+          (python -m playwright install chromium > /tmp/a 2>&1 || cat /tmp/a) & a=$!
+          (cd rust && CARGO_PROFILE_DEV_DEBUG=0 cargo build > /tmp/b 2>&1 || { tail -60 /tmp/b; exit 1; }) & b=$!
+          (again apt-get update && again apt-get install -y --no-install-recommends ffmpeg genisoimage xorriso dvdauthor libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk && python -m playwright install-deps chromium) > /tmp/c 2>&1 || { tail -30 /tmp/c; exit 1; }
+          wait $a; wait $b
+      - name: go
+        run: |
+          export E="$PWD/rust/target/debug/oncemore-core"; export ONCEMORE_RUST_BIN="$E"
+          echo "=====BEGIN"; code=0; bash -c "$(echo '${{ matrix.c }}' | base64 -d)" 2>&1 || code=$?; echo "=====END exit $code"; exit $code
