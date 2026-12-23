@@ -14251,7 +14251,8 @@ under the contrast asked for; the name or the icon says the same there.
 
 ## 496. The disc is tried before it is burned
 
-(2.0, check: being made. What reads a disc is there; what presses, compares and reports is not yet.)
+(2.0, check.) A blank disc and an evening are lost when a button leads to the wrong chapter. So the finished image is played
+on paper before it is burned, and one with a fault is not burned.
 
 **Reading a finished disc** (`rust/src/tried/`). Before a disc can be tried, its own bytes must say what is on it, and the same
 readers open a disc again (§497).
@@ -14282,10 +14283,46 @@ Tried: the files of UDF 1.02, UDF 2.50 and ISO 9660 images against libudfread, x
 navigation of a DVD and a Blu-ray of oncemore and of a DVD of dvdauthor (two title sets, a manager's menu, registers, calls that come
 back) against libdvdnav and libbluray; random keys against libdvdnav, with Return, Resume, the end of a title and of a menu that
 plays once, angles, and buttons in a title. The entry points of a clip are held against the stream itself. Some thousand damaged
-copies: none crashed. **Not tried**: discs that were pressed, discs of other programs than dvdauthor, a camera's AVCHD card, 4K. A
-Blu-ray player is not made.
+copies: none crashed. **Not tried**: discs that were pressed, discs of other programs than dvdauthor, a camera's AVCHD card, 4K.
 
-`tests/test_2_check_read.py`; `cargo test tried::`.
+**What is done with it.** `bdplay.rs`: the Blu-ray player beside `dvdplay.rs`. `expect.rs`: what should come, from the project and the
+layouts the build used. `walk.rs`: which keys are pressed. `streams.rs`: each stream read once from its beginning to its end.
+`pictures.rs`, `every.rs`: what ffmpeg decodes. `judge.rs`, `bdrun.rs`: the rules, one table by kind of disc (`judge::rules`); a kind
+without a row is not looked at and never stops a burn. `report.rs`: the report, as JSON and as one HTML file. `job.rs`: the only way
+in for builds, burns, the queue, the command line and MCP.
+
+* **No key in the project.** Trying is what the app does with a disc, not a part of the disc; the tick is a preference (`try_disc`).
+* **A fault stops the burn** (`job::FAULTS_STOP`, one constant). The job *ends* (`disc_faults`) and does not wait for an answer: a
+  build that runs at night must not hold a question open, and the command line does the same. The image is kept, so "Burn it
+  anyway…" costs no build. The answer names the report (`accepted`), so it holds for that image and all its copies, and for no other.
+* **A check that cannot run is no fault** (`try_failed`): it stops the burn once and offers the same two ways on.
+* **A false alarm is worse than no check.** Where a place could not be worked out it is "not looked at" (`unseen`), never a fault; what
+  is odd but plays is a note (`notes`), and neither stops a burn. Limits from descriptions were held against discs of many kinds
+  first: a clip's entry times stand in steps of 512 ticks, so a chapter may lie 514 off; packs of subtitles come one tick after the
+  pack before, so the rate is a bucket that leaks and not a distance.
+* **Two keys at each place**, not every path: every key at every menu, button, title and chapter, and every key again after each of
+  those, as a remembered button or what plays next shows only then. Then a long run of keys by chance, always the same one. The disc
+  and the project go side by side and must answer the same.
+* **The report is kept by the image's bytes** (size, time and number of the file, all navigation files, the first and the last
+  megabyte), in `<cache>/tried`. Renamed it is still known; written to since and it is not. Each report has the project as it was built beside it, so that a second
+  try is held against that and the page can say that the project was changed since.
+* **A burned disc** is only compared when it is asked for: the Mac has read it back already, and it takes as long as the burn.
+* **What is never claimed**: that the disc plays in every player. The report always ends with what was not looked at.
+* On a Blu-ray a button that only chooses a sound turns subtitles off, and Stop does nothing: both are how the pages are written now, and
+  are notes (`try_sound_hides`, `try_no_stop`).
+* `ONCEMORE_AS_1_6=1` leaves the step out: the parity tests compare 1.6 with 1.6.
+
+**The page.** The card says what was pressed and leads to the report; the report's pictures are the disc's own, with one button for each
+button of the disc, a sign beside the colour, and a list of the same for the keyboard. Nothing in it can be dragged: it is a picture
+of a finished disc. "Open this button" leads to where it can be. The burn dialog says what is known of the image before a disc is asked
+for. The words are in `app.js`, "2.0: check".
+
+*Checked*: no fault on every example project and on DVDs and Blu-rays of many kinds built by the tests (`tests/check_kinds.py`: NTSC,
+PAL, pages, playlists, scripts, pop-up menus, angles, slideshows, copied titles, joined clips, 30 titles); each kind of fault planted
+in a finished disc is found; the Blu-ray player beside libbluray. **Not checked**: pressed discs, a disc in a Mac's drive (the
+tests stand a folder in for it), the time it takes on a Mac, a player under a TV.
+
+`tests/test_2_check_try.py`, `tests/test_2_check_jobs.py`, `tests/test_2_check_page.py`, `tests/test_2_check_read.py`; `cargo test tried::`.
 
 ## 497. Discs opened again
 

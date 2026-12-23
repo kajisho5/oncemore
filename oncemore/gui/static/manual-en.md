@@ -810,6 +810,35 @@ The **Build** panel (next to Project) checks and builds the disc.
   notification says so (allow notifications for Oncemore in System Settings)
   and the Dock icon shows a badge.
 
+### Try the disc before it is burned {#try}
+
+After "Writing the disc image" one more step runs by itself: **Trying the
+disc**. oncemore reads the finished image, presses every button, chapter and
+remote key as a player would, and reads each title to its end.
+
+* **Nothing wrong**: the burn starts, or the build is done. The result says
+  how many buttons and chapters were pressed. **See what was tried** opens
+  the report.
+* **A fault**: nothing is burned, and the image is kept. **See what was
+  found** shows what was pressed, what should have come and what came.
+  **Burn it anyway…** burns it all the same.
+* **The report** shows each menu as it is on the disc. Press a button in the
+  picture to see what came, then **Open this button** to go to it in your
+  project. The pictures are of a finished disc, so nothing can be moved
+  there. **Save the report…** writes one file with the pictures inside.
+  **Look at every picture (slow)** also looks for damage between the
+  chapters.
+* **Not looked at** is always in the report. A program cannot hear how the
+  disc sounds and does not know your player: try the first disc in yours.
+* **File > Try a disc…** tries an image, a folder with VIDEO_TS or BDMV, or a
+  disc in the drive. Nothing on it is changed.
+* **Try the burned disc…** (after a burn): put the disc back in, and its
+  files are compared with the image.
+* The tick **Try the disc before it is burned** (Build > Settings, and the
+  burn dialog) switches it off. The web version and MP4 are not tried.
+
+In the Terminal: `oncemore try disc.iso`.
+
 ### Many copies of one disc {#copies}
 
 Build the disc image once (Output: Disc image), then burn it as many times
@@ -1295,6 +1324,20 @@ building](#build).
 DVD-R or DVD+R for a DVD-5, DVD+R DL for a DVD-9, BD-R for a Blu-ray up to 25
 GB and BD-R DL above that. Your writer must be able to burn that kind. See
 [Many copies of one disc](#copies).
+
+**It says "Nothing was burned". What do I do?**
+
+A fault was found on the finished disc before a blank one was spent. Press
+**See what was found**. It is a mistake of oncemore or damage to the file,
+not of yours: tick **Encode everything again** and build once more. If it
+comes back, save the report and send it with the project file. To burn the
+disc all the same, press **Burn it anyway…**. See
+[Try the disc before it is burned](#try).
+
+**Nothing wrong was found. Will the disc play everywhere?**
+
+Not for certain. The report says what was looked at and what was not; every
+player has its own ways. Try the first disc in yours before you burn many.
 
 **Which burn speed is best?**
 
