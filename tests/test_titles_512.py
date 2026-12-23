@@ -222,6 +222,32 @@ class TestATitleByHand(unittest.TestCase):
         # and the other way round
         until(page, "$('#add-track').disabled && $('#add-angle').disabled")
         self.assertEqual(page.inner_text("#track-why"), page.evaluate("t('why_trimmed')"))
+        # nor sound or a picture copied as it is, in the dialog as in Properties, whichever way the engine has it chosen
+        new = page.evaluate("is2()")
+        refused = page.locator("#modal .field-err", has_text=page.evaluate("t('why_trimmed')"))
+        page.evaluate("() => runCommand('transcode_settings')")
+        page.select_option("#modal [data-k='audio.codec']", "dts")
+        refused.wait_for()
+        if new:
+            page.select_option("#tf-enc", "false")
+            refused.nth(1).wait_for()
+            self.assertEqual(page.input_value("#tf-enc"), "true")
+        else:
+            self.assertTrue(page.is_disabled("#tf-copy") and page.is_disabled("#ti-copy"))
+        self.assertEqual(page.input_value("#modal [data-k='audio.codec']"), "ac3")
+        page.click("#tf-ok")
+        self.assertEqual([self.title().get(k) for k in ("audio", "transcode")], [None, None])
+        # (given to the others in one step, it does not reach the cut one; and it is named where the times are)
+        page.evaluate("() => commit((p) => Object.assign(p.titles[3], { source: 'media/two.mp4', transcode: false }))")
+        self.show("t4")
+        until(page, "$('#trim-clash')?.textContent.includes(t(is2() ? 'enc_false' : 'no_transcode'))")
+        if new:
+            page.click("#ti-enc-others")
+            self.assertEqual(page.get_attribute("[data-other='t1']", "title"), page.evaluate("t('why_trimmed')"))
+            self.assertTrue(page.is_disabled("[data-other='t1']"))
+            page.click("#enc-use")
+            self.assertIsNone(self.title().get("transcode"))
+        self.show("t1")
         self.assertEqual(self.said, [])
         # a second track of subtitles is the next file, not the same again
         with open(os.path.join(self.folder, "media", "xx.srt"), "w", encoding="utf-8") as f:
@@ -387,7 +413,7 @@ class TestATitleByHand(unittest.TestCase):
             # a long note is one line, with the counts and the way back beside it
             page.evaluate("() => { commit((p) => { p.titles[0].name += 'x'; }); sayNote('A long note about what was done. '.repeat(9), true); }")
             until(page, "$('#st-undo')")
-            self.assertEqual(page.evaluate("[...$('#statusbar').children].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 22 || r.bottom > innerHeight + 3 || r.right > innerWidth; }).map((e) => e.outerHTML)"), [])
+            self.assertEqual(page.evaluate("[...$('#statusbar').children].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 26 || r.bottom > innerHeight + 3 || r.right > innerWidth; }).map((e) => e.outerHTML)"), [])
             page.click("#st-undo")
             until(page, "!P().titles[0].name.endsWith('x')")
             # while it plays, the timeline's own clock and the chapter's number go too

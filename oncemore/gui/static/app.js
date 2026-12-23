@@ -5281,9 +5281,16 @@ const trimOf = (ti) => ({ a: ti.in != null ? parseTime(ti.in) : 0, b: ti.out != 
 // where the times are set; what adds one of them to such a title is off, with `why_trimmed` (§512)
 const isTrimmed = (ti) => !!ti?.source && (ti.in != null || ti.out != null);
 function trimClash(ti) {
-  const what = [ti.audio_tracks && "audio_tracks", ti.angles && "angles", ti.transcode === false && "no_transcode",
+  const what = [ti.audio_tracks && "audio_tracks", ti.angles && "angles", ti.transcode === false && (is2() ? "enc_false" : "no_transcode"),
     ti.audio?.codec === "dts" ? "dts_copy" : ti.audio?.passthrough && "passthrough", ti.picture && "sound_picture"].filter((k) => k && !ti.clips);
   return what.length ? t("trim_clash", { what: what.map((k) => t(k)).join(t("clip_list_sep")) }) : "";
+}
+// (DTS is copied as it is, which such a title cannot be: refused before it is taken)
+function noDtsCut(root, ti) {
+  const codec = root.querySelector('[data-k="audio.codec"]'), was = codec?.value;
+  codec?.addEventListener("change", (ev) => {
+    if (codec.value === "dts" && isTrimmed(ti)) { ev.stopImmediatePropagation(); refuseField(codec, t("why_trimmed"), was); }
+  });
 }
 // chapters outside the kept part (the build drops them; the one playing at the start moves to it)
 function trimDropped(ti) {
@@ -7059,11 +7066,7 @@ function renderTitleInspector(el) {
   el.querySelector("#cm-thumb-disc").onclick = (e) => { e.preventDefault(); gotoDiscField("thumbnail_offset"); };
   const cmOpen = el.querySelector("#ti-cm-open");
   if (cmOpen) cmOpen.onclick = () => { const g = generatedMenus().find((x) => x.title === ti.id); if (g) select("menu", g.id); };
-  // (DTS is copied as it is, which a title with a start and an end cannot be: refused before it is taken; §512)
-  const codec = el.querySelector('[data-k="audio.codec"]');
-  codec.addEventListener("change", (ev) => {
-    if (codec.value === "dts" && isTrimmed(ti)) { ev.stopImmediatePropagation(); refuseField(codec, t("why_trimmed"), own.codec || (dA.codec ? "__none__" : "ac3")); }
-  });
+  noDtsCut(el, ti);
   bindFields(el, find, {
     numeric: ["audio.channels", "audio.delay_ms", "audio.gain_db", "audio.lpcm_bits"],
     onAfter: (p, key, val) => {   // LPCM is stereo only; 2 (DTS: 6) is the default anyway
@@ -10457,14 +10460,18 @@ function encFieldBind(root, id, ti, again) {
   if (!sel) return;
   root.querySelectorAll("[data-copy-how]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); openHelp("bd-copy"); }));
   encSay(box, ti);
-  sel.onchange = () => { commit((p) => encSet(p.titles.find((x) => x.id === ti.id), sel.value)); if (again) again(); };
+  sel.onchange = () => {
+    // (a title with a start or an end is encoded: refused before it is taken; §512)
+    if (sel.value === "false" && isTrimmed(ti)) { refuseField(sel.parentElement, t("why_trimmed")); sel.value = encValue(ti); return; }
+    commit((p) => encSet(p.titles.find((x) => x.id === ti.id), sel.value)); if (again) again();
+  };
   root.querySelector(`#${id}-others`).onclick = () => encOthers(ti);
 }
 // the choice given to other titles, in one step
 function encOthers(ti) {
   const others = P().titles.filter((x) => x.id !== ti.id && encodable(x)), v = encValue(ti);
   openModal(`<h2>${esc(t("enc_how"))}: ${esc(t("enc_" + v))}</h2>
-    ${others.length ? `<div class="field"><span>${esc(t("enc_others_which"))}</span><div>${others.map((x) => `<label style="display:block"><input type="checkbox" data-other="${esc(x.id)}" checked> ${esc(x.name || x.id)}</label>`).join("")}</div></div>`
+    ${others.length ? `<div class="field"><span>${esc(t("enc_others_which"))}</span><div>${others.map((x) => `<label style="display:block"><input type="checkbox" data-other="${esc(x.id)}" ${v === "false" && isTrimmed(x) ? greyed("why_trimmed") : "checked"}> ${esc(x.name || x.id)}</label>`).join("")}</div></div>`
     : `<p>${esc(t("enc_others_none"))}</p>`}
     <div class="dlg-buttons"><span class="spacer"></span><button id="enc-use" class="primary">${others.length ? esc(t("enc_others_use")) : "OK"}</button></div>`);
   $("#enc-use").onclick = () => {
@@ -11922,7 +11929,7 @@ function titleFieldsBox(which) {
   const scan = copy ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`;
   const body = which === "interpret_footage"
     ? `<label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>${scan}`
-    : `${ti.clips ? "" : is2() ? encFieldHtml(ti, "tf-enc") : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("tf-copy")}</label>`}
+    : `${ti.clips ? "" : is2() ? encFieldHtml(ti, "tf-enc") : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : isTrimmed(ti) ? greyed("why_trimmed") : ""}> ${t("no_transcode")}</label>${copyHint("tf-copy")}</label>`}
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
       <label class="field"><span>${t("web_quality_title")}</span><input type="number" id="tf-webq" min="1" max="51" step="1" style="width:90px" value="${ti.web_quality ?? ""}" placeholder="${P().disc.web?.quality ?? 21}"><div class="hint">${esc(t("web_quality_title_hint"))}</div></label>
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [...(dA.codec ? [["__none__", t("disc_audio_codec_own", { c: dA.codec === "lpcm" ? "LPCM" : "AC-3" })]] : []), ["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], own.codec || (dA.codec ? "__none__" : "ac3"))}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
@@ -11931,6 +11938,7 @@ function titleFieldsBox(which) {
   openModal(`<h2>${t("cmd_" + which).replace(/…$/, "")}: ${esc(ti.name || ti.id)}</h2>${body}
     <div class="dlg-buttons"><span class="spacer"></span><button id="tf-ok" class="primary">OK</button></div>`);
   const root = $("#modal-body"), id = ti.id, find = (p) => p.titles.find((x) => x.id === id);
+  noDtsCut(root, ti);
   bindFields(root, find, {
     numeric: ["audio.channels"],
     onAfter: (p, key, val) => {
