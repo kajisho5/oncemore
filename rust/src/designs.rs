@@ -530,7 +530,9 @@ impl Fill<'_> {
         while found.is_none() && size >= least {
             // (letters far apart are for few of them)
             let wide = |s: &str| self.width(&font, s, size, gap);
-            let whole = is_ja(&words) || words.split_whitespace().all(|w| wide(w) <= room);
+            // (no word broken inside, a foreign one among Japanese words neither)
+            let least_wide = typeset::widest(&words, &wide);
+            let whole = least_wide <= room;
             let mut allowed = lines;
             if whole {
                 let broken = typeset::wrap(&words, &wide, Some(room));
@@ -541,7 +543,7 @@ impl Fill<'_> {
                 let rise = self.rise(&font, &broken, size);
                 if n <= allowed && broken.split('\n').all(|l| wide(l) <= room) && limit(n, size, rise) {
                     // (as even as they can be: the narrowest width that needs no more lines)
-                    let (mut lo, mut hi) = (room / n as f64 * 0.8, room);
+                    let (mut lo, mut hi) = ((room / n as f64 * 0.8).max(least_wide), room);
                     for _ in 0..12 {
                         let mid = (lo + hi) / 2.0;
                         let b = typeset::wrap(&words, &wide, Some(mid));
@@ -560,6 +562,12 @@ impl Fill<'_> {
         let (words, size) = match found {
             Some(f) => f,
             None => {
+                // (a word wider than its place is made smaller still before it is broken)
+                let (mut small, end) = (least, (least * 0.6).round());
+                while small > end && typeset::widest(&words, &|s: &str| self.width(&font, s, small, gap)) > room {
+                    small -= 1.0;
+                }
+                let least = small;
                 // one line more than the design has where there is room for it, then cut
                 let broken = typeset::wrap(&words, &|s: &str| self.width(&font, s, least, gap), Some(room));
                 let all: Vec<&str> = broken.split('\n').collect();
@@ -569,7 +577,14 @@ impl Fill<'_> {
                     (broken, least)
                 } else {
                     let mut v: Vec<String> = all[..most.min(all.len())].iter().map(|l| l.to_string()).collect();
-                    let rest = all[most.min(all.len()) - 1..].concat();
+                    // (put together again, with the space that went where a line was broken between two words)
+                    let rest = all[most.min(all.len()) - 1..].iter().fold(String::new(), |mut a, l| {
+                        let word = |c: Option<char>| c.is_some_and(|c| !typeset::wide(c));
+                        if word(a.chars().last()) && word(l.chars().next()) {
+                            a.push(' ');
+                        }
+                        a + l
+                    });
                     *v.last_mut().unwrap() = self.cut_to(&font, &rest, least, gap, room);
                     (v.join("\n"), least)
                 }
