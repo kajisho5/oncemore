@@ -14124,8 +14124,10 @@ something on the way and ends without an error. The sound, padded to the title's
   has is told as a warning, with the file's name. It costs a few reads, so the check stays quick. A
   transport stream names no length; the build finds that only where it can see pictures missing.
 * A part of a cut file that is there can be used: the warning stays, the build goes on.
+* In 1.6.33 the same warning in a build's log was left in English; it has its Japanese there too now
+  (`SAID_JA`).
 
-`tests/test_title_end_488.py`.
+`tests/test_title_end_488.py`, `tests/test_said_in_japanese_476.py`.
 
 ## 490. A Mac runs every test that needs no page
 
@@ -14145,11 +14147,11 @@ the same day.
 
 `tests/test_ci_needs.py`.
 
-## 491. 1.6.32 and 1.6.33 are released with 2.0.0, and the app runs on the Rust engine
+## 491. 2.0.0: the app runs on the Rust engine, and what is new comes with it
 
-Everything made after 1.6.31 (§482–§490, and §480, §481 of the 2.0 branch) comes in one release, 2.0.0,
-together with the engine in Rust and the new things below. Three releases one after another would have
-meant three rounds of the same tests, and for a user three updates in a week.
+What was made after 1.6.31 (§482–§490) was to come in 2.0.0, in one release with the engine in Rust and the
+new things below. A user's disc ended before its video did, so it came before, as 1.6.33. §480, §481 and what
+follows here are 2.0.0's.
 
 * **Rust is the default** of `macos/build_app.sh` and of the release workflow, for a pushed tag too;
   `ONCEMORE_ENGINE=python` still builds the app as 1.x was. CI builds both: `macos-app` with Python,

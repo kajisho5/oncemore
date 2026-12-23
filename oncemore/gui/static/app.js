@@ -1708,6 +1708,7 @@ const SAID_JA = [
   [/^(.+)\.angles: an AVCHD card leaves angles out$/, (p) => `${saidAt(p)}：AVCHD のカードにはアングルを入れられないので、省きます。`],
   [/^(.+)\.angles: this oncemore's bdmvkit writes no Blu-ray angles; they are left out here$/, (p) => `${saidAt(p)}：この版では Blu-ray のアングルを書き出せないので、省きます。`],
   [/^(.+)\.audio_tracks\[(\d+)\]: (.+) has (\S+) channel\(s\); the 5\.1 track will only use the front speakers$/, (p, j, x, n) => `${saidAt(p)}：「${x}」は ${n} チャンネルなので、5.1 の音声では前のスピーカーだけが鳴ります。`],
+  [/^(.+)\.source: (.+) is cut off \(a copy or a download that stopped\): what it lacks will be missing/, (p, x) => `${saidAt(p)}：「${x}」は途中で切れています（コピーやダウンロードが途中で止まったときなど）。足りない部分はディスクに入りません。ファイルをコピーし直してください。`],
   [/^(.+)\.subtitles\[(\d+)\]: (.+) has no cues$/, (p, j, x) => `${saidAt(p)}：字幕ファイル「${x}」に字幕がありません。`],
   [/^(.+)\.subtitles\[(\d+)\]: (\S+) cue\(s\) start after the end of the video and will not show$/, (p, j, n) => `${saidAt(p)}：字幕 ${+j + 1} の ${n} 個は、映像が終わったあとの時刻なので表示されません。`],
   [/^(.+)\.subtitles\[(\d+)\]: (\S+) cue\(s\) do not fit on the picture at size (\S+) \(the first at (.+)\); they are drawn smaller$/, (p, j, n, z, at) => `${saidAt(p)}：字幕 ${+j + 1} の ${n} 個は、サイズ ${z} では画面に収まらないので小さく描きます（最初は ${at}）。`],
