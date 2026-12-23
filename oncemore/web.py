@@ -21,10 +21,10 @@ import json
 import os
 import shutil
 
-from . import encode, tools
+from . import encode, tools, writes
 from .errors import Cancelled
 from .menu import STILL_SECONDS, MenuBuilder, animated, display_width, held_picture
-from .project import FILM_FPS
+from .project import FILM_FPS, output_name
 
 PLAYER_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webplayer")
 PLAYER_FILES = ("index.html", "player.js", "player.css")
@@ -328,6 +328,7 @@ def build_web(project, out_dir, reporter, fast=False, keep_work=False):
     It is made in a hidden folder beside out_dir that takes its place when
     it is complete: a build stopped half way (the app's Cancel, Ctrl-C) or
     failed leaves the web version made before as it was (DECISIONS §188)."""
+    writes.output(out_dir, "web", project)
     tools.require(["ffmpeg", "ffprobe"], need_drawtext=bool(project.menus))
     out_dir = os.path.abspath(out_dir)
     parent, base = os.path.split(out_dir)
@@ -507,9 +508,10 @@ def export_mp4(project, out, reporter, joined=False, title_ids=None, fast=False,
     order (default: all, in the project's order)."""
     from . import build
     tools.require(["ffmpeg", "ffprobe"])
-    out = os.path.abspath(out)
-    if joined and not os.path.splitext(out)[1]:
-        out += ".mp4"           # (-o out/joined: a file players open; §363)
+    if joined:
+        writes.output(out, "file", name=f"{output_name(project.disc)}.mp4")
+        if not os.path.splitext(out)[1]:
+            out += ".mp4"       # (-o out/joined: a file players open; §363)
     ids = title_ids or [t.id for t in project.titles]
     by_id = {t.id: t for t in project.titles}
     missing = [i for i in ids if i not in by_id]
@@ -518,6 +520,8 @@ def export_mp4(project, out, reporter, joined=False, title_ids=None, fast=False,
         raise OncemoreError(f"no title {missing[0]!r} in the project",
                             code="no_such_title", params={"title": missing[0]})
     titles = [by_id[i] for i in ids]
+    writes.output(out, "file" if joined else "folder", project, () if joined else [f"{i}.mp4" for i in ids])
+    out = os.path.abspath(out)
     folder = os.path.dirname(out) if joined else out
     os.makedirs(folder, exist_ok=True)
     work = os.path.join(folder, f".{os.path.basename(out)}.work")

@@ -11,7 +11,8 @@ import tempfile
 import threading
 
 from . import (author, bdmenu, bluray, captions, clips, discimage, encode, h264disc, iso,
-               layerbreak, linkfx, lpcmfix, settings, slideshow, space, subtitles, titlebuttons, tools, videots)
+               layerbreak, linkfx, lpcmfix, settings, slideshow, space, subtitles, titlebuttons, tools, videots,
+               writes)
 from . import menu as menu_module
 from . import avchd as avchd_out
 from ._vendor.bdmvkit import pgs
@@ -21,7 +22,7 @@ from ._vendor.vtskit import __version__ as vtskit_version
 from ._vendor.vtskit import ps as vtskit_ps
 from .errors import Cancelled, OncemoreError, ProjectError, ToolFailedError, issue
 from .project import (BD_ANGLES, BD_AUDIO_TRACKS, angle_limit, audio_track_limit, button_times,
-                      parse_action, retime_thumbs, title_fps)
+                      output_name, parse_action, retime_thumbs, title_fps)
 from .menu import (MenuBuilder, check_element_fonts, display_width, find_font, link_font,
                    menu_seconds, menu_text)
 
@@ -1682,6 +1683,7 @@ def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, ca
           image_dir=None):
     """Author VIDEO_TS into out_dir. Returns a result dict. With `cache`,
     encoded titles and menus are reused from <project>/.oncemore-cache."""
+    writes.output(out_dir, "dvd", project)
     tools.require(list(tools.REQUIRED),
                   need_drawtext=bool(project.menus) or any(t.subtitles for t in project.titles))
     out_dir = os.path.abspath(out_dir)
@@ -1854,6 +1856,7 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
     in HD with its chapters, the project's playlists and "play all", first
     play and the titles' end actions, subtitles as PGS streams, menus as
     interactive titles (DECISIONS §53, §56)."""
+    writes.output(out_dir, "bluray", project)
     tools.require(["ffmpeg", "ffprobe"], need_drawtext=bool(project.menus) or
                   any(t.subtitles for t in project.titles))
     out_dir = os.path.abspath(out_dir)
@@ -2245,6 +2248,7 @@ def build_avchd(project, out_dir, reporter, fast=False, keep_work=False, cache=T
     (avchd.py, DECISIONS §243): a Blu-ray's BDMV with the picture capped at
     AVCHD's rate, moved to out_dir/PRIVATE/AVCHD/BDMV under 8.3 names.
     Copy the folder PRIVATE to the root of the card."""
+    writes.output(out_dir, "avchd", project)
     out_dir = os.path.abspath(out_dir)
     staging = os.path.join(out_dir, ".bdmv")
     if os.path.isdir(staging):
@@ -2534,11 +2538,13 @@ def _build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool
 def build_iso(project, out_iso, reporter, **kw):
     """A DVD image (VIDEO_TS, written as UDF 1.02 + ISO 9660): one build of
     the same image at a time (_ImageLock)."""
+    writes.output(out_iso, "file", project, name=f"{output_name(project.disc)}.iso")
     with _ImageLock(os.path.abspath(out_iso)):
         return _build_iso(project, out_iso, reporter, **kw)
 
 
 def build_bluray_iso(project, out_iso, reporter, **kw):
     """A Blu-ray disc image: one build of the same image at a time (_ImageLock)."""
+    writes.output(out_iso, "file", project, name=f"{output_name(project.disc)}.iso")
     with _ImageLock(os.path.abspath(out_iso)):
         return _build_bluray_iso(project, out_iso, reporter, **kw)

@@ -29,7 +29,7 @@ import threading
 import traceback
 import types
 
-from . import __version__, presets, space
+from . import __version__, presets, space, writes
 from .errors import OncemoreError, ProjectError
 from .project import PROJECT_FILENAME, build_project, read_json
 from .report import Reporter
@@ -257,8 +257,9 @@ class Server:
             d = self.project_dir(args)
             if not isinstance(args.get("patch"), dict):
                 raise ToolError("patch must be an object")
-            data = merge_patch(read_json(os.path.join(d, PROJECT_FILENAME)), args["patch"])
-            self.save(d, data)
+            with writes.alone(os.path.join(d, PROJECT_FILENAME)):     # (no change of another's in between)
+                data = merge_patch(read_json(os.path.join(d, PROJECT_FILENAME)), args["patch"])
+                self.save(d, data)
             return self.read(d)
 
         @tool("import_media", "Import media",

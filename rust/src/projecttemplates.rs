@@ -711,8 +711,7 @@ pub fn rename(root: &str, tid: &Json, name: &Json, v313: bool) -> Result<()> {
     let mut m = manifest(root, tid, v313)?;
     set(&mut m, "name", Json::Str(name))?;
     let path = join(&folder(root, tid)?, "manifest.json");
-    dump(&format!("{path}.tmp"), &m)?;
-    pyos::replace(&format!("{path}.tmp"), &path)
+    crate::writes::put(&path, &m).map(|_| ())
 }
 
 /// delete(tid)
@@ -771,6 +770,7 @@ pub fn new(root: &str, tid: &Json, target: &str, force: bool, v313: bool) -> Res
             vec![("hint", Json::str("Choose an empty folder for the new project."))],
         );
     }
+    crate::writes::folder(&join(target, "media"))?;
     pyos::makedirs(&join(target, "media"), true)?;
     let real = realpath(target);
     let mut copied = vec![];
@@ -795,8 +795,7 @@ pub fn new(root: &str, tid: &Json, target: &str, force: bool, v313: bool) -> Res
         pyos::copy(&src, &dst, true)?;
         copied.push(rel.clone());
     }
-    dump(&format!("{path}.tmp"), &data)?;
-    pyos::replace(&format!("{path}.tmp"), &path)?;
+    crate::writes::replace(&path, &data)?;
     Ok(Json::Obj(vec![
         ("project".into(), Json::Str(path)),
         ("slots".into(), slots(&data)?),

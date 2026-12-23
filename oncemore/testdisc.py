@@ -9,12 +9,11 @@ All media are made with ffmpeg's test sources, as `oncemore init`'s are
 (DECISIONS §134).
 """
 
-import json
 import os
 import shutil
 import tempfile
 
-from . import __version__, tools
+from . import __version__, tools, writes
 from .errors import OncemoreError
 from .menu import find_font
 from .project import PROJECT_FILENAME
@@ -201,6 +200,7 @@ def init(target, fmt="dvd", standard="NTSC", aspect="16:9", force=False, reporte
     if os.path.exists(project_path) and not force:
         raise OncemoreError(f"{project_path} already exists", hint="Use --force to overwrite.")
     media = os.path.join(target, "media")
+    writes.folder(media)
     os.makedirs(media, exist_ok=True)
     fps = "30000/1001" if standard == "NTSC" else "25"
     second = "ja"
@@ -303,9 +303,7 @@ def init(target, fmt="dvd", standard="NTSC", aspect="16:9", force=False, reporte
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    with open(project_path, "w", encoding="utf-8") as f:
-        json.dump(test_project(fmt, standard, aspect, second), f, indent=2, ensure_ascii=False)
-        f.write("\n")
+    writes.replace(project_path, test_project(fmt, standard, aspect, second))
     check = os.path.join(target, "TEST-CHECKLIST.md")
     with open(check, "w", encoding="utf-8") as f:
         f.write(checklist(fmt, standard))

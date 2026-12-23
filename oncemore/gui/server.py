@@ -115,11 +115,12 @@ from importlib import resources
 from .. import (__version__, build, buildqueue, burn, clipboard, clips, encode, encodepresets, graph, later, namelist,
                navscript, png4, presets, projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes,
                schemalite, settings, soundlevels, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
-               web)
+               web, writes)
 from ..errors import Cancelled, OncemoreError, ProjectError, coded
 from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, input_limits,
                        output_name, parse_time, read_json, source_at)
 from ..report import Eta, Reporter
+from ..writes import BACKUP_RE, backup_order
 
 MEDIA_EXT = {
     "video": {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".mpg", ".mpeg", ".mts", ".m2ts",
@@ -135,13 +136,6 @@ MEDIA_EXT = {
 UNDRAWN_IMAGES = {".tif", ".tiff", ".tga"}
 SKIP_DIRS = {"output", "exports", ".work", "__pycache__", "node_modules"}
 REMOVED_DIR = "removed"      # media taken out of the project (only at its top: §174)
-BACKUP_RE = re.compile(r"^project-\d{8}-\d{6}(-\d+)?\.json$")
-
-
-def backup_order(name):
-    """Oldest first: by the time in the name, then -2, -3 ... after it."""
-    m = BACKUP_RE.match(name)
-    return (name[:23], int(m.group(1)[1:]) if m and m.group(1) else 1)
 
 
 def media_kind(name):
@@ -527,11 +521,7 @@ class App:
         """The project file's revision: a hash of its bytes ("" without a
         file), so a change by anything (another window, the command line, an
         agent, a text editor) is a new revision."""
-        try:
-            with open(self.path, "rb") as f:
-                return hashlib.sha256(f.read()).hexdigest()[:20]
-        except OSError:
-            return ""
+        return writes.rev(self.path)
 
     def load_rev(self):
         """The project and the revision of the bytes it was read from."""
@@ -553,26 +543,7 @@ class App:
         """Keep the project file as it is now (the version a save is about to
         replace), at most every BACKUP_EVERY seconds; the newest BACKUP_KEEP
         are kept."""
-        if not os.path.isfile(self.path):
-            return None
-        d = self.backup_dir()
-        os.makedirs(d, exist_ok=True)
-        names = sorted((n for n in os.listdir(d) if BACKUP_RE.match(n)), key=backup_order)
-        now = time.time()
-        if names and not force and now - os.path.getmtime(os.path.join(d, names[-1])) < self.BACKUP_EVERY:
-            return None
-        name = time.strftime("project-%Y%m%d-%H%M%S.json", time.localtime(now))
-        if force:
-            # (a backup asked for keeps the one made the same second: -2, -3 ...)
-            n = 2
-            while os.path.exists(os.path.join(d, name)):
-                name = time.strftime(f"project-%Y%m%d-%H%M%S-{n}.json", time.localtime(now))
-                n += 1
-        shutil.copy2(self.path, os.path.join(d, name))      # (else the same second: replaced)
-        os.utime(os.path.join(d, name), (now, now))
-        for old in sorted(set(names) | {name}, key=backup_order)[:-self.BACKUP_KEEP]:
-            os.remove(os.path.join(d, old))
-        return name
+        return writes.backup(self.path, 0 if force else self.BACKUP_EVERY, self.BACKUP_KEEP)
 
     def backups(self):
         d = self.backup_dir()
@@ -598,8 +569,9 @@ class App:
         last (the page's last save on closing, sent before the answer to the
         one before it). `force` replaces whatever is there, a backup of it
         kept first. Written to a temporary file of its own and moved into
-        place, so two saves never share a half-written file."""
-        with self.save_lock:
+        place, so two saves never share a half-written file, and alone among
+        the programs that change it (writes.py, §517)."""
+        with self.save_lock, writes.alone(self.path):
             now = self.rev()
             if not now and not os.path.isdir(self.dir):
                 # (moved, renamed, or its disk gone: not a change made elsewhere; §459)
@@ -616,21 +588,7 @@ class App:
                 self.backup(force=bool(force and now))
             except OSError:
                 pass                # a backup that cannot be written never stops a save
-            text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-            tmp = f"{self.path}.{os.getpid()}-{secrets.token_hex(6)}.tmp"
-            try:
-                with open(tmp, "x", encoding="utf-8") as f:
-                    f.write(text)
-                    f.flush()
-                    os.fsync(f.fileno())
-                os.replace(tmp, self.path)
-            except BaseException:
-                try:
-                    os.remove(tmp)
-                except OSError:
-                    pass
-                raise
-            new = hashlib.sha256(text.encode("utf-8")).hexdigest()[:20]
+            new = writes.put(self.path, data)
             self.last_save = (tag, new) if tag else None
             return new
 

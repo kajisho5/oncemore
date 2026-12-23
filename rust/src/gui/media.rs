@@ -1455,7 +1455,7 @@ fn import_disc(ctx: &mut Ctx) -> Res<()> {
         return bad("titles is a list of numbers");
     }
     let data = project_or_empty(app, &body)?;
-    let (out, report) = app.cx().import_titles(&path, &data, &app.dir(), &numbers, true, &mut |_, _| ())?;
+    let (out, report) = app.cx().import_titles(&path, &data, &app.dir(), &numbers, true, &mut |_, _| (), &mut vec![])?;
     let m = media(app)?;
     ctx.json(&obj(vec![("project", out), ("report", report), ("media", m)]));
     Ok(())

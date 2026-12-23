@@ -8,7 +8,7 @@ import shutil
 import sys
 import tempfile
 
-from . import __version__, build, burn, graph, later, presets, scaffold, scenes, settings, testdisc, tools, web
+from . import __version__, build, burn, graph, later, presets, scaffold, scenes, settings, testdisc, tools, web, writes
 from .errors import OncemoreError, ProjectError
 from .project import PROJECT_FILENAME, load_project
 from .report import Reporter
@@ -88,14 +88,12 @@ def cmd_new(args, rep):
         if os.path.exists(path) and not args.force:
             raise OncemoreError(f"{args.folder} already has a project",
                                 hint="Choose an empty folder for the new project, or --force.")
+        writes.folder(os.path.join(args.folder, "media"))
         os.makedirs(os.path.join(args.folder, "media"), exist_ok=True)
         disc = {"label": (args.label or "").strip() or "MY_DISC",
                 "standard": args.standard or "NTSC", "aspect": args.aspect or "16:9",
                 "target": "DVD5"}
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump({"version": 1, "disc": disc, "titles": [], "menus": []}, f, indent=2,
-                      ensure_ascii=False)
-            f.write("\n")
+        writes.replace(path, {"version": 1, "disc": disc, "titles": [], "menus": []})
         res = {"project": path, "slots": [], "files": []}
     empty = ", ".join(repr(x) for x in res["slots"])
     rep.result(res, f"Created {res['project']}"
@@ -253,7 +251,7 @@ def cmd_simulate(args, rep):
 def cmd_import_psd(args, rep):
     """Add (or update) a menu from a layered Photoshop file."""
     from . import psdmenu
-    from .project import build_project, read_json
+    from .project import build_project
     path = args.project
     if os.path.isdir(path):
         path = os.path.join(path, PROJECT_FILENAME)
@@ -263,23 +261,21 @@ def cmd_import_psd(args, rep):
     psd_path = args.psd if os.path.isfile(args.psd) else os.path.join(base, args.psd)
     if not os.path.isfile(psd_path):
         raise OncemoreError(f"{args.psd}: file not found")
-    data = read_json(path)
-    menu, notes = psdmenu.import_psd(psd_path, data, args.menu,
-                                     os.path.join(base, "media", "psd"), base)
-    menus = data.setdefault("menus", [])
-    i = next((k for k, m in enumerate(menus) if m.get("id") == args.menu), None)
-    if i is None:
-        menus.append(menu)
-    else:
-        menus[i] = menu
-    if args.first_play:
-        data["disc"]["first_play"] = f"menu:{args.menu}"
-    build_project(data, path)                  # refuse to save a broken project
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    os.replace(tmp, path)
+
+    def do(data):
+        menu, notes = psdmenu.import_psd(psd_path, data, args.menu,
+                                         os.path.join(base, "media", "psd"), base)
+        menus = data.setdefault("menus", [])
+        i = next((k for k, m in enumerate(menus) if m.get("id") == args.menu), None)
+        if i is None:
+            menus.append(menu)
+        else:
+            menus[i] = menu
+        if args.first_play:
+            data["disc"]["first_play"] = f"menu:{args.menu}"
+        build_project(data, path)                  # refuse to save a broken project
+        return data, (menu, notes, i)
+    menu, notes, i = writes.change(path, do)[0]
     for n in notes:
         (rep.warn if n["level"] == "warning" else rep.info)(n["message"])
     rep.result({"menu": args.menu, "buttons": [b["id"] for b in menu["buttons"]],
@@ -384,6 +380,7 @@ def cmd_chapters(args, rep):
     from . import namelist, silencechapters
     from .project import read_json, resolve_project_path
     if args.template:
+        writes.output(args.template, "file", name="names.xlsx")
         path = namelist.write_template(args.template)
         rep.result({"template": path}, f"Wrote {path}: write the team names in column B, "
                    "one a row, then run oncemore chapters <project> --names " + shlex.quote(path))
@@ -452,31 +449,41 @@ def cmd_chapters(args, rep):
         lines.insert(0, f"  --  {silencechapters._clock(0)}  (before the first play: no name, "
                         "no button)")
     import copy
-    # (what the write changes besides the menu of names, said before it is
-    # written as well as after: DECISIONS §176)
-    trial = dict(result)
     names_menu = not getattr(args, "no_menu", False)
-    after = silencechapters.apply(copy.deepcopy(data), title["id"], trial, args.menu_id,
-                                  options=options, names_menu=names_menu)
-    result["effects"] = silencechapters.effects(data, after, title["id"], trial["menu_id"])
-    said = "".join(f"\nnote: {e['message']}" for e in result["effects"])
+
+    def effects(data):
+        # (what the write changes besides the menu of names, said before it is
+        # written as well as after: DECISIONS §176)
+        trial = dict(result)
+        after = silencechapters.apply(copy.deepcopy(data), title["id"], trial, args.menu_id,
+                                      options=options, names_menu=names_menu)
+        return silencechapters.effects(data, after, title["id"], trial["menu_id"])
+    result["effects"] = effects(data)
     if args.write:
         from .gui.server import App
         app = App(os.path.dirname(path))
         app.path = path                 # (the project file named, whatever its name)
-        was = {w if isinstance(w, str) else json.dumps(w, sort_keys=True)
-               for w in app.check(copy.deepcopy(data)).get("warnings", [])}
-        silencechapters.apply(data, title["id"], result, args.menu_id, options=options,
-                              names_menu=names_menu)
-        check = app.check(data)
-        if not check["valid"]:
-            raise ProjectError("not written: the project would not be valid", check["issues"])
-        # (what the write left unreachable: a second list's menu when the
-        # disc already starts elsewhere; said, not left to validate)
-        new = [w for w in check.get("warnings", [])
-               if (w if isinstance(w, str) else json.dumps(w, sort_keys=True)) not in was]
-        kept = app.backup(force=True)   # (every write keeps the version before it)
-        app.save(data)
+
+        def do(data):
+            # (reading the recording takes minutes: into the project as it is now; §517)
+            now = next((t for t in data.get("titles") or [] if t.get("id") == title["id"]), None)
+            if now is None or any(now.get(k) != title.get(k)
+                                  for k in ("source", "clips", "slideshow", "audio_tracks")):
+                raise OncemoreError(f"title {title['id']!r} was changed while its recording was read, so "
+                                    "nothing was written", hint="Run the command again.", code="save_conflict")
+            result["effects"] = effects(data)
+            was = {w if isinstance(w, str) else json.dumps(w, sort_keys=True)
+                   for w in app.check(copy.deepcopy(data)).get("warnings", [])}
+            silencechapters.apply(data, title["id"], result, args.menu_id, options=options,
+                                  names_menu=names_menu)
+            check = app.check(data)
+            if not check["valid"]:
+                raise ProjectError("not written: the project would not be valid", check["issues"])
+            # (what the write left unreachable: a second list's menu when the
+            # disc already starts elsewhere; said, not left to validate)
+            return data, [w for w in check.get("warnings", [])
+                          if (w if isinstance(w, str) else json.dumps(w, sort_keys=True)) not in was]
+        new, kept = writes.change(path, do)         # (every write keeps the version before it)
         how = (f"Written to {path}" + (f" (the version before is {app.BACKUP_DIR}/{kept})" if kept else "")
                + (f"; menu {result['menu_id']!r}." if result["menu_id"]
                   else "; chapters only, no menu of names."))
@@ -486,6 +493,7 @@ def cmd_chapters(args, rep):
             how += "".join(f"\nwarning: {w}" for w in result["warnings"])
     else:
         how = "Not written: run again with --write to put these chapters and the menu in the project."
+    said = "".join(f"\nnote: {e['message']}" for e in result["effects"])
     how = said.lstrip("\n") + "\n" + how if said else how
     rep.result(dict(result, title=title["id"], written=bool(args.write)),
                f"{len(names)} chapter(s) in {title['id']!r}"
@@ -580,6 +588,16 @@ def cmd_export_mp4(args, rep):
     return 0
 
 
+def _build_dir(args):
+    """A folder of its own in the one --build-dir names: a build clears and
+    removes its folder, never the one a person keeps things in (§517)."""
+    if not args.build_dir:
+        return None
+    writes.output(args.build_dir, "folder")
+    stem = os.path.splitext(os.path.basename(args.output))[0]
+    return os.path.join(args.build_dir, f".{stem}.oncemore-build")
+
+
 def cmd_iso(args, rep):
     when = later.parse_at(args.at)
     project, request = _project_of(args)
@@ -590,13 +608,13 @@ def cmd_iso(args, rep):
             raise OncemoreError("Blu-ray images are written by the built-in UDF 2.50 writer",
                                 hint="Leave out --iso-tool.")
         res = build.build_bluray_iso(project, args.output, rep, fast=args.fast,
-                                     keep_work=args.keep_work, build_dir=args.build_dir,
+                                     keep_work=args.keep_work, build_dir=_build_dir(args),
                                      cache=not args.no_cache)
         rep.result(res, f"Blu-ray image written to {res['iso']} ({_gib(res['iso_bytes'])}, "
                         "UDF 2.50)")
         return 0
     res = build.build_iso(project, args.output, rep, fast=args.fast, keep_work=args.keep_work,
-                          iso_tool=args.iso_tool, build_dir=args.build_dir,
+                          iso_tool=args.iso_tool, build_dir=_build_dir(args),
                           cache=not args.no_cache)
     if request is not None:
         _check_chapters(res, request, res["iso"], rep)
@@ -712,6 +730,7 @@ def cmd_preview(args, rep):
     from .menu import MenuBuilder
 
     project = load_project(args.project, slots=True)   # (a menu needs no title's recording: §191)
+    writes.output(args.output, "file", project, name=f"{args.menu or 'menu'}.png")
     tools.require(["ffmpeg", "ffprobe"], need_drawtext=True)
     menu_id = args.menu or (project.root_menu.id if project.root_menu else None)
     menu = project.menu(menu_id) if menu_id else None
@@ -762,14 +781,20 @@ def cmd_import_disc(args, rep):
     if folder.endswith(".json"):
         folder = os.path.dirname(folder)
     path = os.path.join(folder, PROJECT_FILENAME)
-    data = read_json(path) if os.path.exists(path) else {}
-    os.makedirs(folder, exist_ok=True)
-    data, report = discread.import_titles(args.disc, data, folder, args.title or None)
-    build_project(data, path, check_files=False)          # (never written invalid)
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    os.replace(path + ".tmp", path)
+    old = read_json(path) if os.path.exists(path) else {}
+    writes.folder(folder)
+    made = []
+    data, report = discread.import_titles(args.disc, old, folder, args.title or None, made=made)
+
+    def do(now):        # (copying takes minutes: what the project got meanwhile stays)
+        new = data if now == old else discread.added_to(now, data, report)
+        build_project(new, path, check_files=False)       # (never written invalid)
+        return new, None
+    try:
+        writes.change(path, do, new=dict)
+    except BaseException:
+        discread.take_back(made)
+        raise
     lines = []
     for t in report["titles"]:
         how = ("encoded: " + "; ".join(t["encoded"])) if t.get("encoded") else "used as it is"
@@ -798,21 +823,20 @@ def cmd_import_chapters(args, rep):
     OGM-style or Matroska XML (DECISIONS §249)."""
     import copy
     from . import chapterfile
-    from .project import build_project, read_json, resolve_project_path
+    from .project import build_project, resolve_project_path
     path = resolve_project_path(args.project)
-    data = read_json(path)
-    project = build_project(copy.deepcopy(data), path, check_files=False)
-    title = _chapter_title(project, args.title)
-    with open(args.file, "rb") as f:
-        text = chapterfile.decode(f.read())
-    found, fmt = chapterfile.parse(text, None if args.format == "auto" else args.format)
-    raw = next(x for x in data["titles"] if x.get("id") == title.id)
-    raw["chapters"] = chapterfile.entries(found, chapterfile.fps_of(project, title))
-    build_project(copy.deepcopy(data), path, check_files=False)   # (never written invalid)
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    os.replace(path + ".tmp", path)
+
+    def do(data):
+        project = build_project(copy.deepcopy(data), path, check_files=False)
+        title = _chapter_title(project, args.title)
+        with open(args.file, "rb") as f:
+            text = chapterfile.decode(f.read())
+        found, fmt = chapterfile.parse(text, None if args.format == "auto" else args.format)
+        raw = next(x for x in data["titles"] if x.get("id") == title.id)
+        raw["chapters"] = chapterfile.entries(found, chapterfile.fps_of(project, title))
+        build_project(copy.deepcopy(data), path, check_files=False)   # (never written invalid)
+        return data, (title, raw, fmt)
+    title, raw, fmt = writes.change(path, do)[0]
     lines = [f"  {k:02d}  {c['time'] if isinstance(c, dict) else c}"
              + (f"  {c['name']}" if isinstance(c, dict) else "")
              for k, c in enumerate(raw["chapters"], 1)]
@@ -827,6 +851,8 @@ def cmd_export_chapters(args, rep):
     from . import chapterfile
     project = load_project(args.project, check_files=False)
     title = _chapter_title(project, args.title)
+    if args.output:
+        writes.output(args.output, "file", project, name=f"{title.id}-chapters.txt")
     if title.clip_chapters:
         from . import clips, encode
         clips.apply_all(project, encode.probe)     # (a chapter at every clip)
@@ -910,16 +936,13 @@ def cmd_template(args, rep):
             # what it would do first, checked; the files are copied only then, so a
             # refused import leaves the project's media/ as it was (DECISIONS §198)
             parts = dict(menus=menus, disc=disc, titles=titles)
-            data, report = PT.import_parts(args.name, read_json(path), os.path.dirname(path),
-                                           write=False, **parts)
             from .project import build_project
-            build_project(data, path, check_files=False)     # (never written invalid)
-            data, report = PT.import_parts(args.name, read_json(path), os.path.dirname(path),
-                                           **parts)
-            with open(path + ".tmp", "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2, ensure_ascii=False)
-                f.write("\n")
-            os.replace(path + ".tmp", path)
+
+            def do(now):
+                data, _ = PT.import_parts(args.name, now, os.path.dirname(path), write=False, **parts)
+                build_project(data, path, check_files=False)     # (never written invalid)
+                return PT.import_parts(args.name, now, os.path.dirname(path), **parts)
+            report = writes.change(path, do)[0]
             lines = [f"Added menu(s): {', '.join(report['menus']) or 'none'}"]
             lines += [f"  {a} is now {b} (the project has a menu {a})"
                       for a, b in report["renamed"].items()]

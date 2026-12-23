@@ -872,6 +872,7 @@ class Project:
     warnings: list = field(default_factory=list)
     playlists: list = field(default_factory=list)
     scripts: dict = field(default_factory=dict)    # {id: navscript statements}
+    files = ()      # (no field: every file it names, by its full path, which no output may replace; §517)
 
     def title(self, tid):
         return next((t for t in self.titles if t.id == tid), None)
@@ -1558,6 +1559,7 @@ class _Builder:
         self.check_files = check_files
         self.issues = []
         self.warnings = []
+        self.files = []
 
     def prohibit(self, where, obj):
         """A title's or a menu's prohibited remote keys (uops.NAMES), in that order."""
@@ -1601,6 +1603,7 @@ class _Builder:
         if rel is None:
             return None
         p = os.path.normpath(os.path.join(self.base, os.path.expanduser(rel)))
+        self.files.append(p)
         exists = os.path.exists(p) if kind == "any" else os.path.isfile(p)
         if self.check_files and not exists:
             self.err(where, f"file not found: {rel}", code="file_not_found", file=rel)
@@ -1792,6 +1795,7 @@ class _Builder:
         playlists = [self.playlist(i, pl) for i, pl in enumerate(d.get("playlists", []))]
         self.unique([pl.id for pl in playlists], "playlists")
         project = Project(self.path, self.base, disc, titles, menus, self.warnings, playlists)
+        project.files = self.files
         for sid, text in d.get("scripts", {}).items():
             try:
                 project.scripts[sid] = navscript.parse(text)

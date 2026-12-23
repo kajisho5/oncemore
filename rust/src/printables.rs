@@ -542,6 +542,7 @@ pub fn make(
     let Some(pp) = paper_of(paper) else {
         return oncemore("OncemoreError", format!("paper is a4 or letter, not {}", py::repr_str(paper)), vec![]);
     };
+    crate::writes::output(out_dir, "folder", None, &[], "")?;
     pyos::makedirs(out_dir, true)?;
     let work = host.mkdtemp("oncemore-print-")?;
     let stem: String = disc_title(project)

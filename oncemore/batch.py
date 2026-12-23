@@ -28,7 +28,7 @@ import re
 import shutil
 import struct
 
-from . import __version__, build, discimage
+from . import __version__, build, discimage, writes
 from .errors import OncemoreError, ProjectError
 from .project import build_project, read_json, resolve_project_path
 
@@ -232,6 +232,7 @@ def _write_manifest(path, manifest):
 def run(template, sessions, out_dir, reporter, fast=False, cache=True):
     """Build, verify and list one image per session. Returns the manifest."""
     jobs = plan(template, sessions)
+    writes.output(out_dir, "folder")
     out_dir = os.path.abspath(out_dir)
     os.makedirs(out_dir, exist_ok=True)
     manifest_path = os.path.join(out_dir, MANIFEST)

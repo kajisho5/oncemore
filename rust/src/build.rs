@@ -551,6 +551,7 @@ pub fn build_project(
         disc: None,
         titles: vec![],
         seen: None,
+        files: vec![],
     };
     let project = b.build()?;
     if !b.issues.is_empty() {
@@ -580,6 +581,7 @@ struct Builder<'h> {
     titles: Vec<Title>,
     /// the relative paths asked for, as written (splitdisc._paths' Recorder)
     seen: Option<Vec<String>>,
+    files: Vec<String>,
 }
 
 /// splitdisc._paths' recording builder: every path (as written, a string)
@@ -602,6 +604,7 @@ pub fn recorded_files(data: &Json, path: &str, base: &str, host: &dyn Host) -> V
         disc: None,
         titles: vec![],
         seen: Some(vec![]),
+        files: vec![],
     };
     let _ = b.build();
     b.seen.take().unwrap_or_default()
@@ -639,6 +642,7 @@ pub fn made_menu_ids(data: &Json, path: &str, base: &str, host: &dyn Host) -> Op
             disc: None,
             titles: vec![],
             seen: None,
+            files: vec![],
         };
         b.build().ok().map(|p| p.menus.iter().map(|m| m.id.clone()).collect::<Vec<_>>())
     };
@@ -715,6 +719,7 @@ impl Builder<'_> {
             r.clone()
         };
         let p = normpath(&join(&self.base, &expanded));
+        self.files.push(p.clone());
         let exists = if any {
             self.host.exists(&p)
         } else {
@@ -1168,6 +1173,7 @@ impl Builder<'_> {
             warnings: vec![],
             playlists,
             scripts: vec![],
+            files: std::mem::take(&mut self.files),
         };
         for (sid, text) in items(&get_or(&d, "scripts", Json::Obj(vec![]))) {
             match navscript::parse(&str_of(&text)) {

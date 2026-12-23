@@ -590,6 +590,7 @@ impl<'e> Build<'e> {
         image_dir: Option<&str>,
         avchd: bool,
     ) -> Result<Json> {
+        crate::writes::output(out_dir, "bluray", Some(p), &[], "")?;
         let drawtext = !p.menus.is_empty() || p.titles.iter().any(|t| !t.subtitles.is_empty());
         self.call(
             "tools.require",
@@ -808,6 +809,7 @@ impl<'e> Build<'e> {
 
     /// build_avchd(project, out_dir, reporter, fast, keep_work, cache)
     pub fn build_avchd(&mut self, p: &mut Project, out_dir: &str, fast: bool, keep_work: bool, cache: bool) -> Result<Json> {
+        crate::writes::output(out_dir, "avchd", Some(p), &[], "")?;
         let out_dir = abspath(out_dir);
         let staging = join(&out_dir, ".bdmv");
         if pyos::isdir(&staging) {
@@ -863,6 +865,7 @@ impl<'e> Build<'e> {
         build_dir: Option<&str>,
         cache: bool,
     ) -> Result<Json> {
+        crate::writes::output(out_iso, "file", Some(p), &[], &format!("{}.iso", crate::buildqueue::output_name(&p.disc)))?;
         let full = abspath(out_iso);
         let lock = join(&dirname(&full), &format!(".{}.oncemore-lock", crate::pypath::splitext(&basename(&full)).0));
         let mine = image_lock(&lock, self.env.ids().0)?;

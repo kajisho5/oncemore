@@ -995,10 +995,7 @@ pub fn split(s: &Split, path: &str, into: Option<&str>, texts: &Json, force: boo
         let folder = &folders[side];
         std::fs::create_dir_all(folder).map_err(|e| pypath::os_error(&e, folder))?;
         let target = pypath::join(folder, filename);
-        let mut out = String::new();
-        crate::presets::indented(&half, 0, &mut out);
-        out.push('\n');
-        std::fs::write(&target, out).map_err(|e| pypath::os_error(&e, &target))?;
+        crate::writes::put(&target, &half)?;
         let titles = list(half.get("titles"));
         let tids: Vec<String> = titles.iter().map(id_of).collect::<Result<_>>()?;
         let secs = match cut {

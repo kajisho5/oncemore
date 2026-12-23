@@ -4,7 +4,7 @@
 
 use crate::errors::{oncemore, Result};
 use crate::json::Json;
-use crate::projecttemplates::{dump, PROJECT_FILENAME};
+use crate::projecttemplates::PROJECT_FILENAME;
 use crate::pyos;
 use crate::pypath::{abspath, join};
 use crate::scaffold::{ff, link_font, s, Fonts};
@@ -529,7 +529,7 @@ pub fn init(
     })();
     pyos::rmtree(&tmp);
     r?;
-    dump(&project_path, &test_project(fmt, standard, aspect, second, version))?;
+    crate::writes::replace(&project_path, &test_project(fmt, standard, aspect, second, version))?;
     let check = join(&target, "TEST-CHECKLIST.md");
     pyos::write(&check, checklist(fmt, standard).as_bytes())?;
     let mut list: Vec<String> = pyos::listdir(&media)?.iter().map(|n| join(&media, n)).collect();
