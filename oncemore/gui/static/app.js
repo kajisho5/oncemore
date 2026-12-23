@@ -7772,8 +7772,9 @@ const stageNode = (k) => document.querySelector(`#stage .el[data-kind="${k.kind}
 // did nothing the first time, a pulled size was lost, and a guide left the words open; §511)
 $("#main").addEventListener("pointerdown", (ev) => {
   const n = ev.target, a = document.activeElement;
-  if (!n.closest?.("#stage")) return;
+  if (!n.closest?.("#stage:not(.gen)")) return;      // (a made chapter menu is clicked, not dragged)
   if (n.isConnected && a && !a.contains(n) && (a.isContentEditable || a.matches(TYPED))) a.blur();
+  drawLeft();
   if (n.isConnected) return;
   ev.stopPropagation(); ev.preventDefault();
   const name = (x) => "." + [...x.classList].filter((c) => /^(el|thumb-pv|hl-area|hl-grip|rz|thumb|rz-h|uguide|routing)$/.test(c)).join(".") + Object.entries(x.dataset).map(([k, v]) => `[data-${k}="${v}"]`).join("");
@@ -14506,7 +14507,8 @@ $("#modal").addEventListener("keydown", (e) => {
 window.addEventListener("keydown", (e) => {
   // (Enter or Esc while an input method composes: the composition's, not the app's)
   if (imeComposing(e)) return;
-  const inField = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+  const inField = (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable)
+    && !["undo", "redo"].some((id) => keyMatches(COMMANDS[id].key, e) && window.oncemoreIdle(id));
   if (e.key === "Escape") { closeModal(); closePopups(); }
   if (inField || !$("#modal").hidden && e.key !== "?") return;
   if (document.activeElement?.closest?.("#sim-screen")) return;     // the simulator's remote keys
@@ -14537,15 +14539,72 @@ window.addEventListener("resize", () => { if (S.sel.view === "menu") renderMain(
 // which then fails ("the node to be removed is no longer a child"). A render
 // asked for by such an event is therefore run just after the current one.
 let renderDepth = 0, eventInRender = false;
+// A field left for something else, by a press or with Tab: what was typed is in the project at once, and the page
+// is drawn when the press is over. Drawn right then, the thing gone to was replaced under the mouse and the keys:
+// its click did nothing, and what was typed next went nowhere (§511). left: the draws that wait
+let left = null, pressed = null;
 for (const type of ["change", "blur", "focusout"]) {
-  document.addEventListener(type, () => {
-    if (renderDepth && !eventInRender) { eventInRender = true; queueMicrotask(() => { eventInRender = false; }); }
+  document.addEventListener(type, (ev) => {
+    if (renderDepth) { if (!eventInRender) { eventInRender = true; queueMicrotask(() => { eventInRender = false; }); } return; }
+    const n = ev.target, typed = type === "change" ? ev.isTrusted && document.activeElement !== n && n.matches?.(TYPED) : type === "blur" && n.isContentEditable;
+    if (typed && !n.closest("#modal")) left = left || new Map();
+    if (left && !pressed) setTimeout(drawLeft, 0);
   }, true);
 }
-const outsideRender = (fn) => function (...args) {
+const outsideRender = (fn) => function me(...args) {
+  if (left && !renderDepth) { left.set(me, args); return undefined; }
   if (renderDepth && eventInRender) { queueMicrotask(() => outsideRender(fn)(...args)); return undefined; }
   renderDepth++;
   try { return fn.apply(this, args); } finally { renderDepth--; }
+};
+function drawLeft() {
+  if (!left) return;
+  const todo = left, a = document.activeElement, twin = a && a !== document.body ? twinOf(a) : null;
+  const caret = a?.matches?.(TYPED) ? [a.selectionStart, a.selectionEnd] : null;
+  left = null;
+  if (todo.has(renderAll)) renderAll(); else todo.forEach((args, draw) => draw(...args));
+  const now = twin && !a.isConnected ? twin() : null;
+  now?.focus({ preventScroll: true });
+  if (now && caret) { if (caret[0] === null) now.select(); else now.setSelectionRange(...caret); }     // (a number's caret is not told: all of it)
+}
+// what stands for a thing of the page once it is drawn again: the same one of those that are like it
+function twinOf(n) {
+  const named = (x) => Object.keys(x.dataset || {}).length;
+  let e = n;
+  while (e && !e.id && !named(e) && !e.matches("button, a, label, summary, input, select, textarea")) e = e.parentElement;
+  if (!e || e.id) return () => (e ? document.getElementById(e.id) : null);
+  const like = e.tagName + Object.entries(e.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}="${CSS.escape(v)}"]`).join("");
+  const all = () => [...document.querySelectorAll(like)].filter((x) => named(e) || x.textContent === e.textContent), was = all();
+  return () => { const now = all(); return now.length === was.length ? now[was.indexOf(e)] : null; };
+}
+window.addEventListener("pointerdown", (ev) => { pressed = ev.target; }, true);
+for (const what of ["pointerup", "pointermove", "dragend", "drop"]) {
+  window.addEventListener(what, (ev) => {
+    if (!pressed || (what === "pointermove" && ev.buttons)) return;
+    const list = pressed.closest?.("select"), wait = left;
+    pressed = null;
+    if (left && !list) setTimeout(drawLeft, 0);
+    // (a list that is open would close: its panel waits until something is chosen in it, or it is left)
+    else if (left && !list.closest("#main")) { left = null; renderMain(); left = wait; }
+  }, true);
+}
+window.addEventListener("click", (ev) => {
+  const n = ev.target;
+  if (!left || n.closest?.("select")) return;
+  const twin = twinOf(n);
+  drawLeft();
+  if (n.isConnected) return;
+  ev.stopImmediatePropagation(); ev.preventDefault();
+  twin()?.dispatchEvent(new MouseEvent("click", ev));
+}, true);
+// A field nothing was typed in since it got the focus has nothing of its own to take back: Undo is the project's
+// then, as it was when the focus was lost on the way to it. (The Mac app asks as well: main.swift)
+let typedIn = null;
+document.addEventListener("input", (ev) => { typedIn = ev.target; }, true);
+document.addEventListener("focusin", () => { typedIn = null; }, true);
+window.oncemoreIdle = (id) => {
+  const a = document.activeElement;
+  return /^(undo|redo)$/.test(id) && !!a && a !== typedIn && !a.isContentEditable && !a.closest("#modal") && (!a.matches(TYPED) || a.value === a.defaultValue);
 };
 renderAll = outsideRender(renderAll);
 renderMain = outsideRender(renderMain);
@@ -14553,4 +14612,12 @@ renderInspector = outsideRender(renderInspector);
 renderSidebar = outsideRender(renderSidebar);
 renderLeft = outsideRender(renderLeft);
 renderLayers = outsideRender(renderLayers);
+renderMenubar = outsideRender(renderMenubar);
+renderTopbar = outsideRender(renderTopbar);
+renderToolbar = outsideRender(renderToolbar);
+renderWorkspaces = outsideRender(renderWorkspaces);
+renderCenterHead = outsideRender(renderCenterHead);
+renderTimeline = outsideRender(renderTimeline);
+renderStatus = outsideRender(renderStatus);
+renderAssist = outsideRender(renderAssist);
 boot();
