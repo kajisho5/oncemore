@@ -374,23 +374,40 @@ jobs:
 
           @section
           def whip_app(wk):
+              """A chapter's row dragged onto a button, and then, the first press after it, a pick whip."""
               s = sample()
               wk(do="open", url=f"{s.base}/#token={s.app.token}"); say(wk.until("document.querySelector('.nav-item[data-view=title][data-id=t1]')"))
               wk.js("document.querySelector('.nav-item[data-view=title][data-id=t1]').click();1"); time.sleep(1); wk.js("document.querySelector('.nav-item[data-view=menu][data-id=main]').click();1"); time.sleep(1); wk.js("document.querySelector('#left-tabs [data-lt=timelines]').click();1")
               say(wk.until("document.querySelector(\".crow[data-link='chapter:t1:2']\")")); wk.js(LOG + ";1")
               mid = lambda q, dx=None: (lambda r: (r["x"] + (r["width"] / 2 if dx is None else dx), r["y"] + r["height"] / 2))(wk.js(f"JSON.stringify(document.querySelector({json.dumps(q)}).getBoundingClientRect())"))
-              act = lambda: wk.js("JSON.stringify(S.project.menus[0].buttons.map((b) => b.action))")
-              wk.drag(mid(".crow[data-link='chapter:t1:2']", 20), mid(".stage .el.button[data-i='1']"), steps=20); time.sleep(1.5); say("a row dragged onto a button:", wk.js(TAKE), act())
-              wk.click(*mid(".stage .el.button[data-i='2']")); time.sleep(1.5); say("button chosen:", wk.js(TAKE), wk.js("JSON.stringify(S.element)"))
-              for turn in (1, 2):
-                  wk.drag(mid("#inspector .whip[data-whip=action]"), mid(".crow[data-link='chapter:t1:3']", 20)); time.sleep(0.6); say(f"whip {turn}:", wk.js(TAKE), act(), "held:", wk.js("!!hand.free"))
-              # the marks and colours of Properties, pressed
-              for q in ("#snap", "#inspector input[type=color]"):
-                  was = wk.js(f"JSON.stringify([document.querySelector({json.dumps(q)}).checked, document.querySelector({json.dumps(q)}).value])")
-                  wk.click(*mid(q)); time.sleep(1.2)
-                  say("pressed", q, "was", was, "is", wk.js(f"JSON.stringify([document.querySelector({json.dumps(q)}).checked, document.querySelector({json.dumps(q)}).value])"), wk.js(TAKE), [w for w in wk(do="windows") if w["visible"]])
-              say("shot", wk(do="shot", file=f"{OUT}/colour-app.png")); wk(do="key", code=53)
+              act = lambda: wk.js("JSON.stringify(S.project.menus[0].buttons.map((b) => b.action))"); say("before:", act())
+              for turn, n in ((1, 2), (2, 3)):
+                  wk.drag(mid(f".crow[data-link='chapter:t1:{n}']", 20), mid(".stage .el.button[data-i='1']"), steps=20); time.sleep(1.5); say(f"chapter {n}'s row dragged onto button 1:", act(), "chosen", wk.js("JSON.stringify(S.element)"))
+                  wk.js(TAKE); wk.drag(mid("#inspector .whip[data-whip=action]"), mid(".crow[data-link='chapter:t1:1']", 20)); time.sleep(0.8); say("the pick whip to chapter 1, the first press after it:", act(), wk.js(TAKE)[:6], "held:", wk.js("!!hand.free"))
               s.close()
+
+
+          NAMES = "document.activeElement ? [document.activeElement.tagName, document.activeElement.id, document.activeElement.className].join(' ') : null"
+
+
+          @section
+          def focus_app(wk):
+              """select() alone: does the field get the keys? And the app's dialogs that open with a field."""
+              wk(do="open", html=SMALL); say("select() alone, then:", wk.js(f"txt.value = 'abc'; txt.select(); JSON.stringify([{NAMES}, getSelection().toString()])"))
+              s = sample()
+              wk(do="open", url=f"{s.base}/#token={s.app.token}"); say(wk.until("document.querySelector('.nav-item[data-view=title][data-id=t1]')")); wk.click(5, 5)
+              wk.js("document.querySelector('.nav-item[data-view=menu][data-id=main]').click();1"); time.sleep(1.5)
+              now = lambda field: wk.js("JSON.stringify([" + NAMES + ", document.querySelector('" + field + "')?.value ?? null])")
+              for name, js, field in (("Rename a menu", "renameBox()", "#rn-id"), ("New guide", "newGuideBox()", "#g-pos"), ("Save as a template", "runCommand('save_template')", "#tpl-name"), ("Save the project as a template", "runCommand('save_project_template')", "#ptpl-name"), ("askText", "typeof askText === 'function' && void askText('Style name', 'My style').then((x) => { window.__said = x; })", "#ask-text")):
+                  wk.js(js + ";1"); time.sleep(0.6); was = now(field); wk(do="key", code=7); time.sleep(0.4)      # (x typed)
+                  say(name, "| focus and value:", was, "| x typed:", now(field)); wk.js("closeModal();1"); time.sleep(0.3)
+              s.close()
+
+
+          @section
+          def focus_playwright():
+              with sync_playwright() as p:
+                  b = p.webkit.launch(); pg = b.new_page(); pg.set_content(SMALL); say("select() alone in Playwright's:", pg.evaluate("txt.value = 'abc'; txt.select(); [" + NAMES + ", getSelection().toString()]")); b.close()
 
 
           @section
@@ -481,8 +498,8 @@ jobs:
               """The app's own drags with a real mouse, as they are and with copy in place of link."""
               act = lambda: wk.js("JSON.stringify([S.project.menus[0].buttons.map((b) => b.action), S.project.disc.first_play, S.project.titles.map((x) => x.end_action || null)])")
               mid = lambda q, dx=None: (lambda r: (r["x"] + (r["width"] / 2 if dx is None else dx), r["y"] + r["height"] / 2))(wk.js(f"JSON.stringify(document.querySelector({json.dumps(q)}).getBoundingClientRect())"))
-              for copy in (False, True):
-                  s = sample(); say("== link as the page says it" if not copy else "== copy in its place")
+              for copy in ((False, True) if os.environ.get('ASK_COPY') else (False,)):
+                  s = sample(); say("== as the page says it" if not copy else "== copy in its place")
                   wk(do="open", url=f"{s.base}/#token={s.app.token}"); say(wk.until("document.querySelector('.nav-item[data-view=title][data-id=t2]')"))
                   if copy: wk.js("""(() => { for (const [k, v] of [["dropEffect", "copy"], ["effectAllowed", "copyLink"]]) { const d = Object.getOwnPropertyDescriptor(DataTransfer.prototype, k); Object.defineProperty(DataTransfer.prototype, k, { get: d.get, set(x) { d.set.call(this, x === "link" ? v : x); } }); } })();1""")
                   wk.js("document.querySelector('.nav-item[data-view=menu][data-id=main]').click();1"); time.sleep(2); say("before", act())
@@ -509,8 +526,8 @@ jobs:
 
           if __name__ == "__main__":
               want = sys.argv[1:]
-              parts = {f.__name__: f for f in (small_playwright, times_playwright, flowline_playwright, whip_playwright, pressed_playwright, coords_playwright)}
-              apps = {f.__name__: f for f in (small_app, times_app, whip_app, effects_app, drags_app, files_app)}
+              parts = {f.__name__: f for f in (small_playwright, times_playwright, flowline_playwright, whip_playwright, pressed_playwright, coords_playwright, focus_playwright)}
+              apps = {f.__name__: f for f in (small_app, times_app, whip_app, effects_app, drags_app, files_app, focus_app)}
               if WK and os.path.exists(WK) and (not want or any(w in apps for w in want)):
                   wk = Wk()
                   for n, f in apps.items():
@@ -521,10 +538,13 @@ jobs:
           PY
           swiftc -O "$D/wk.swift" -o "$D/wk" || true
           export WK="$D/wk" ASK_OUT="$D/out" ONCEMORE_TEST_ENGINE="$PWD/rust/target/debug/oncemore-core" ONCEMORE_TEST_BROWSER=webkit
-          python "$D/ask.py" effects_app drags_app files_app coords_playwright
+          python "$D/ask.py" drags_app whip_app focus_app focus_playwright
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: ask
           path: ${{ runner.temp }}/ask/out
           if-no-files-found: ignore
+      - name: test
+        if: always()
+        run: python tools/test_part.py --webkit --engine rust/target/debug/oncemore-core tests.test_classic_drag tests.test_classic_flow tests.test_live_checks_178 tests.test_touch_471

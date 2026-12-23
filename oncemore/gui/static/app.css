@@ -754,7 +754,7 @@ input.tc-amber:focus { background: var(--c-field); color: var(--c-text-field); t
 .tl-label .tl-ico { display: inline-flex; color: var(--c-text); }
 .tl-label .tl-ico svg { width: 13px; height: 13px; }
 .tl-label b { font-weight: 700; }
-.tl-row.tl-top .tl-label, .tl-label.tl-tcs { background: var(--c-bg-1); align-items: flex-start; gap: var(--sp-3); padding-top: 2px; font-size: var(--fs-xs); line-height: 1.25; }
+.tl-row.tl-top .tl-label, .tl-label.tl-tcs { background: var(--c-bg-1); align-items: flex-start; gap: var(--sp-3); padding-top: 2px; padding-right: var(--sp-1); font-size: var(--fs-xs); line-height: 1.25; }
 .tl-tcs .tc-amber { font-size: var(--fs-2xs); font-weight: 400; text-decoration: underline dotted; text-underline-offset: 2px; }
 .tl-lane { background: var(--c-bg-1); border-bottom: 1px solid var(--c-bg-0); }
 .tl-lane.video { height: 46px; background: var(--c-bg-1); }
