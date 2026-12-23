@@ -1,6 +1,7 @@
 """The 4K Blu-ray (2.0, experimental): what goes on the disc, read back from it (DECISIONS, 2.0 uhd)."""
 
 import array
+import json
 import os
 import subprocess
 
@@ -175,7 +176,7 @@ class Uhd(Case):
         self.assertAlmostEqual(self.grey(hdr, crop="16:16:3700:2000"), 200, delta=2)
 
     def test_rates(self):
-        """30p twice, each field a picture, 25p as it is: read from the check, nothing is encoded"""
+        """30p twice, each field a picture, a film as it is, and joined ones"""
         d = self.folder()
         self.video(os.path.join(d, "p30.mp4"), 1, rate="30000/1001")
         self.video(os.path.join(d, "p24.mp4"), 2, rate="24000/1001")
@@ -248,6 +249,52 @@ class Uhd(Case):
             words = f.read()
         self.assertIn("4K Blu-ray", words)
         self.assertIn("| 13 | 4K | 本編の再生中に", words)
+
+    def test_the_assistant_builds_one(self):
+        """The MCP tool `build` takes 4K and AVCHD, and says so; asked as 1.6 it does not"""
+        d = self.folder()
+        self.flat(os.path.join(d, "a.mkv"), 500, SDR10)
+        self.write(d, self.project([{"id": "a", "source": "a.mkv"}]))
+
+        def ask(*calls, **env):
+            lines = [{"method": "initialize", "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}},
+                     *calls]
+            p = subprocess.Popen([self.engine, "cli", "mcp", "--root", d], env=dict(os.environ, **self.home(), **env), text=True,
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            self.addCleanup(p.stdout.close)
+            self.addCleanup(p.wait)
+            self.addCleanup(p.kill)
+            got = []
+            for n, line in enumerate(lines):
+                p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": n, **line}) + "\n")
+                p.stdin.flush()
+                got.append(json.loads(p.stdout.readline())["result"])
+            return p, got[1:]
+        tool = {"method": "tools/list", "params": {}}
+
+        def call(name, **arguments):
+            return {"method": "tools/call", "params": {"name": name, "arguments": {"folder": d, **arguments}}}
+
+        def formats(r):
+            return next(t for t in r["tools"] if t["name"] == "build")["inputSchema"]["properties"]["format"]["enum"]
+        p, (old, no) = ask(tool, call("build", format="uhd"), ONCEMORE_AS_1_6="1")
+        self.assertEqual(formats(old), ["dvd", "bluray", "web"])
+        self.assertTrue(no["isError"])
+        for fmt in ("avchd", "uhd"):
+            with self.subTest(fmt):
+                p, (new, begun) = ask(tool, call("build", format=fmt, fast=True))
+                self.assertIn(fmt, formats(new))
+                self.assertFalse(begun.get("isError"), begun)
+                n, done = 10, {}
+                while not done.get("done"):
+                    n += 1
+                    p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": n, **call("build_status", job=begun["structuredContent"]["job"])}) + "\n")
+                    p.stdin.flush()
+                    done = json.loads(p.stdout.readline())["result"]["structuredContent"]
+                self.assertTrue(done["ok"], done)
+                self.assertEqual(done["result"]["disc"]["format"], fmt)
+                self.assertTrue(os.path.isfile(done["result"]["iso"]))
+                p.stdin.close()
 
     def test_the_others_are_as_before(self):
         """disc.uhd in a project changes no command of its DVD and its Blu-ray"""

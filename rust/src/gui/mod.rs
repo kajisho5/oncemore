@@ -29,6 +29,7 @@ pub mod picture;
 // encode
 // avchd
 // uhd
+pub mod uhd;
 // speed
 
 use std::cell::OnceCell;

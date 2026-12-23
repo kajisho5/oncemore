@@ -600,3 +600,53 @@ mod tests {
         assert_eq!(Made::from_json(&Json::Null), None);
     }
 }
+
+// -- how long it takes ----------------------------------------------------------------------
+
+/// Fewer pictures than this say little: the start of a program is most of their time
+const TELLING: f64 = 240.0;
+
+/// The kinds of encode whose speeds are told apart
+pub fn encoder_name(hw: bool, fast: bool) -> &'static str {
+    match (hw, fast) {
+        (true, _) => "mac",
+        (_, true) => "x265-fast",
+        _ => "x265",
+    }
+}
+
+/// Seconds of work: a job's pauses are not counted
+pub fn clock() -> f64 {
+    static BEGUN: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    let now = BEGUN.get_or_init(std::time::Instant::now).elapsed().as_secs_f64();
+    crate::tools::current_token().map_or(now, |t| t.clock(None))
+}
+
+fn speeds_file() -> String {
+    crate::pypath::join(&crate::gui::sys::config_dir(), "uhd_speed.json")
+}
+
+/// What this computer took for its last 4K title is kept (pictures a second by encoder); a
+/// title of a few seconds only until a longer one was made. Nothing depends on it but the
+/// time that Build says, so that it cannot be written is no fault.
+pub fn note_speed(kind: &str, pictures: f64, seconds: f64) {
+    let speed = pictures / seconds.max(0.001);
+    let mut all = match std::fs::read_to_string(speeds_file()).ok().and_then(|t| json::parse(&t).ok()) {
+        Some(Json::Obj(o)) => o,
+        _ => vec![],
+    };
+    let long = pictures >= TELLING;
+    if !long && all.iter().any(|(k, v)| k == kind && v.get("long").is_some_and(Json::truthy)) {
+        return;
+    }
+    json::set(&mut all, kind, Json::Obj(vec![("speed".into(), Json::Float(speed)), ("long".into(), Json::Bool(long))]));
+    let path = speeds_file();
+    let _ = std::fs::create_dir_all(crate::gui::sys::config_dir());
+    let _ = std::fs::write(&path, json::dumps(&Json::Obj(all)));
+}
+
+/// Pictures a second of the last encode of the kind
+pub fn speed_of(kind: &str) -> Option<f64> {
+    let all = json::parse(&std::fs::read_to_string(speeds_file()).ok()?).ok()?;
+    all.get(kind)?.get("speed").map(Json::f).filter(|x| *x > 0.0)
+}

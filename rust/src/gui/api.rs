@@ -783,6 +783,7 @@ pub const NEW_IN_2: &[&str] = &[
     // encode
     // avchd
     // uhd
+    "get_uhd_time",
     // speed
 ];
 
@@ -876,6 +877,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
                 // encode
                 // avchd
                 // uhd
+                super::uhd::dispatch,
                 // speed
             ];
             for part in parts {

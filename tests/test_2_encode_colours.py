@@ -190,6 +190,8 @@ class Colours(Case):
         "scenes.rs": {"detect": "it looks for cuts; no picture is kept"},
         "slideshow.rs": {"framed": DRAWN},
         "subtitles.rs": {"filter": DRAWN, "image_rgba": DRAWN},
+        "titleoverlay.rs": {"drawing": DRAWN, "graph": DRAWN},
+        "uhd.rs": {"menu_steps": DRAWN, "overlay": DRAWN, "range_step": "fit_parts calls it, after untagged"},
         "web.rs": {"join_parts": "it joins what oncemore has encoded, which names its colours"},
         "work.rs": {"scale_png": DRAWN, "video": DRAWN},
         "gui/run.rs": {"sim_drawn": DRAWN},

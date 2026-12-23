@@ -847,6 +847,11 @@ const I18N = {
     no_transcode_hint_uhd: "HEVC (Main 10) of 3840×2160 goes on the disc as it is, with its own quality. If something does not fit, Check says what.", menu_px_uhd: "px (buttons scaled to 1920×1080; the TV shows them at 4K size)",
     np_transcode_uhd: "Codec: HEVC (10 bits); Dimensions: 3840 × 2160; Frame Rate: {f}; Audio: AC-3 / LPCM / DTS; Maximum Video Bitrate: 50 Mbps",
     gd_uhd_disc: "Make a 4K disc (experimental)",
+    uhd_time: "Time", uhd_time_asking: "Working out how long it takes…", uhd_time_min: "About {n} min, going by the last 4K title made on this computer.",
+    uhd_time_h: "About {n} hours, going by the last 4K title made on this computer. With “Start at” below it can run at night.",
+    uhd_time_new: "This is known after the first 4K title made on this computer. A two-hour film can take many hours; with “Start at” below it can run at night.",
+    uhd_time_none: "Every title is encoded already: only the menus and the disc are still to be made.",
+    uhd_as_is: "As the recording is", why_uhd_copied: "The recording goes on as it is, with its own colours",
     // 2.0 speed
   },
   ja: {
@@ -1684,6 +1689,11 @@ const I18N = {
     no_transcode_hint_uhd: "3840×2160 の HEVC（Main 10）を、画質を変えずにそのまま入れます。合わないところがあれば、チェックでその理由を表示します。", menu_px_uhd: "ピクセル（ボタンは 1920×1080 に拡大、テレビでは 4K の大きさ）",
     np_transcode_uhd: "コーデック：HEVC（10 ビット）、サイズ：3840 × 2160、フレームレート：{f}、音声：AC-3 / LPCM / DTS、映像の最大ビットレート：50 Mbps",
     gd_uhd_disc: "4K のディスクを作りたい（実験的）",
+    uhd_time: "かかる時間", uhd_time_asking: "かかる時間を調べています…", uhd_time_min: "約 {n} 分です（このパソコンで前回 4K のタイトルを作ったときの速さから）。",
+    uhd_time_h: "約 {n} 時間です（このパソコンで前回 4K のタイトルを作ったときの速さから）。下の「開始時刻」で、夜のあいだに作ることもできます。",
+    uhd_time_new: "このパソコンで 4K のタイトルを 1 本作ると、わかるようになります。2 時間の映像では何時間もかかることがあります。下の「開始時刻」で、夜のあいだに作ることもできます。",
+    uhd_time_none: "タイトルはどれもエンコード済みです。残りはメニューとディスクの作成だけです。",
+    uhd_as_is: "録画のまま", why_uhd_copied: "録画をそのまま入れるので、色も録画のままです",
     // 2.0 speed
   },
 };
@@ -4075,6 +4085,7 @@ function quickDiscBox(dropped) {
     <div class="hint">${esc(t("qd_hint"))}</div>
     <div class="card empty-slot" id="qd-drop"><div id="qd-files"></div><div class="row" style="margin-top:8px"><button id="qd-choose">${esc(t("qd_choose"))}</button></div></div>
     <div class="field"><span>${t("authoring_mode")}</span><span class="np-modes">${["dvd", "bluray", ...(is2() ? ["uhd"] : [])].map((v) => `<label><input type="radio" name="qd-mode" value="${v}" ${last.mode === v ? "checked" : ""}> ${t("format_" + v)}</label>`).join("")}</span></div>
+    ${is2() ? `<div class="hint warn" id="qd-uhd" role="note" hidden>${esc(t("uhd_note"))}<details><summary>${esc(t("uhd_who"))}</summary>${uhdWhoList()}</details></div>` : ""}
     <div class="field"><span>${t("standard")}</span><div class="row"><select id="qd-std" class="shrink">${opt("NTSC", "NTSC", last.standard)}${opt("PAL", "PAL", last.standard)}</select>
       <select id="qd-aspect" class="shrink" aria-label="${esc(t("aspect"))}">${opt("16:9", "16:9", last.aspect)}${opt("4:3", "4:3", last.aspect)}</select></div></div>
     <label class="field"><span>${t("qd_preset")}</span><select id="qd-preset"></select><div class="hint" id="qd-preset-desc"></div></label>
@@ -4098,6 +4109,7 @@ function quickDiscBox(dropped) {
     describe();
     $("#qd-n").hidden = $("#qd-unit").hidden = $("#qd-ch").value !== "interval";
     $("#qd-go").disabled = !files.length;
+    if ($("#qd-uhd")) $("#qd-uhd").hidden = mode() !== "uhd";
   };
   show();
   api("/api/project_templates").then((r) => { presets = r.presets || []; show(); }, () => {});
@@ -9206,6 +9218,7 @@ function renderBuild(m, jobOnly = false) {
   }).reverse().join("")}</ul></div>` : ""}
   ${logs.length ? `<div class="card" style="max-width:720px"><div class="log">${esc(logs.join("\n"))}</div></div>` : ""}`;
   const bindJob = () => {
+    uhdTime();
     $("#start").onclick = startBuild;
     $("#queue-add").onclick = () => queueAdd(null).catch((e) => alert(errText(e)));
     if ($("#cancel-job")) $("#cancel-job").onclick = async () => {
@@ -9245,7 +9258,8 @@ function renderBuild(m, jobOnly = false) {
         ${["96k", "128k", "160k", "192k", "256k", "320k"].map((v) => `<option ${(d.web?.audio_bitrate || "160k") === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_settings_hint"))}</span></div>` : ""}
       ${fmt === "avchd" ? avchdBuildHtml() : ""}
-      ${fmt === "uhd" ? `${uhdFields("b", "frow", false)}<div class="frow"><span class="fl"></span>${uhdNote()}</div>` : ""}
+      ${fmt === "uhd" ? `${uhdFields("b", "frow", false)}<div class="frow"><span class="fl">${esc(t("uhd_time"))}</span><span class="hint" id="buhd-time" role="status">${esc(uhdTimeText())}</span></div>
+      <div class="frow"><span class="fl"></span>${uhdNote()}</div>` : ""}
       ${fmt === "dvd" ? `<label class="frow"><span class="fl">${t("target")}</span><select id="dvdsize">
         ${[["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]].map(([v, l]) => `<option value="${v}" ${(d.target || "DVD5") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
       ${fmt === "bluray" ? `<label class="frow"><span class="fl">${t("bd_size")}</span><select id="bdsize">
@@ -9307,8 +9321,8 @@ function renderBuild(m, jobOnly = false) {
   $("#outfolder").onchange = (e) => commit(() => { const v = e.target.value.trim(); if (!v || v === "output") delete d.output_folder; else d.output_folder = v; });
   if ($("#burnspeed")) $("#burnspeed").onchange = (e) => commit(() => { const v = e.target.value; if (v === "__none__") delete d.burn_speed; else d.burn_speed = v === "max" ? "max" : Number(v); });
   m.querySelectorAll("input[name=mp4kind]").forEach((r) => (r.onchange = () => { S.mp4Joined = r.value === "joined"; }));
-  $("#fast").onchange = (e) => (S.buildFast = e.target.checked);
-  $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);
+  $("#fast").onchange = (e) => { S.buildFast = e.target.checked; uhdTime(); };
+  $("#nocache").onchange = (e) => { S.buildNoCache = e.target.checked; uhdTime(); };
   $("#build-at").onchange = (e) => (S.buildAt = e.target.value);     // (this start only, not saved: §233)
   bindQueue();
   bindJob();
@@ -11098,8 +11112,9 @@ function uhdRange(ti) {
 }
 const uhdNote = () => `<div class="hint warn uhd-note" role="note">${esc(t("uhd_note"))} <button class="small" data-uhd-who>${esc(t("uhd_who"))}</button></div>`;
 const bindUhdNote = (m) => m.querySelectorAll("[data-uhd-who]").forEach((b) => (b.onclick = uhdWho));
+const uhdWhoList = () => `<ul class="uhd-who">${[1, 2, 3, 4, 5, 6].map((n) => `<li>${esc(t("uhd_who_" + n))}</li>`).join("")}</ul>`;
 function uhdWho() {
-  openModal(`<h2>${esc(t("uhd_who_head"))}</h2><ul class="uhd-who">${[1, 2, 3, 4, 5, 6].map((n) => `<li>${esc(t("uhd_who_" + n))}</li>`).join("")}</ul>
+  openModal(`<h2>${esc(t("uhd_who_head"))}</h2>${uhdWhoList()}
     <div class="dlg-buttons"><span class="spacer"></span><button id="uhd-who-close" class="primary">${esc(t("ok"))}</button></div>`);
   $("#uhd-who-close").onclick = closeModal;
 }
@@ -11125,8 +11140,33 @@ function bindUhd(m) {
     if (Object.keys(u).length) p.disc.uhd = u; else delete p.disc.uhd;
   })));
 }
+// How long the build will take: what is still to be encoded, as fast as this computer's last 4K title went. Asked for
+// the saved project once for each state of it; while a build runs, its own clock says more
+const uhdTimeKey = () => JSON.stringify([S.dir, S.rev, !!S.buildFast, !!S.buildNoCache, S.job?.id || null]);
+function uhdTimeText() {
+  const r = S.uhdTime?.r;
+  if (!S.uhdTime) return t("uhd_time_asking");
+  if (r && !r.titles) return t("uhd_time_none");
+  if (r?.seconds == null) return t("uhd_time_new");
+  return r.seconds < 5400 ? t("uhd_time_min", { n: Math.max(1, Math.round(r.seconds / 60)) }) : t("uhd_time_h", { n: Math.round(r.seconds / 3600) });
+}
+async function uhdTime() {
+  if (!$("#buhd-time") || (S.job && !S.job.done) || S.uhdTimeAsks) return;
+  S.uhdTimeAsks = true;
+  try {
+    // (a change made meanwhile is asked about too)
+    while ($("#buhd-time") && (await flushSave()) && S.uhdTime?.key !== uhdTimeKey()) {
+      const key = uhdTimeKey();
+      let r = null;
+      try { r = await api("/api/uhd_time?" + new URLSearchParams({ fast: S.buildFast ? 1 : 0, anew: S.buildNoCache ? 1 : 0 })); } catch (e) { /* (what is wrong with the project, Check says) */ }
+      S.uhdTime = { key, r };
+      if ($("#buhd-time")) $("#buhd-time").textContent = uhdTimeText();
+    }
+  } finally { S.uhdTimeAsks = false; }
+}
 function uhdTitleHtml(ti) {
-  if (!canPicture(ti) || ti.transcode === false) return "";
+  if (!canPicture(ti)) return "";
+  if (ti.transcode === false) return `<label class="field"><span>${t("uhd_title")}</span><select id="ti-range" ${greyed("why_uhd_copied")}><option>${esc(t("uhd_as_is"))}</option></select><div class="hint">${esc(t("why_uhd_copied"))}</div></label>`;
   // (the plan of the last check, which was of a 4K disc)
   const sm = S.check?.summary, b = Object.values(sm?.warning_codes || {}).some((c) => c.code === "uhd_experimental") ? sm.budget?.titles?.find((x) => x.id === ti.id) : null;
   const n = b?.video_bps ? Math.round(b.video_bps / 1e6) : 0, r = uhdRange(ti), more = P().titles.some((x) => x.id !== ti.id && canPicture(x));
@@ -11166,8 +11206,6 @@ function bindAvchdTitle(el, ti) {
   if (c) c.onclick = () => titlesPicker(ti, t("uhd_title"), [], (x) => { if (ti.dynamic_range) x.dynamic_range = ti.dynamic_range; else delete x.dynamic_range; }, true);
   if (b) b.onclick = () => titlesPicker(ti, t("av_title"), [], (x) => { if (ti.avchd_video) x.avchd_video = ti.avchd_video; else delete x.avchd_video; }, true);
 }
-
-// ---------------------------------------------------------------- 2.0: uhd
 
 // ---------------------------------------------------------------- 2.0: speed
 // An answer that two places want at the same moment is asked for once: while a question goes, the same
@@ -13882,20 +13920,22 @@ const GUIDE = [
 // app takes you (`go`: the Build panel with the format and output chosen, the
 // Burn disc image dialog, or the help). A leaf's words are the app's labels.
 const GUIDE_BUILD = (f, kind) => ({ build: [f, kind], at: kind ? `input[name=kind][value=${kind}]` : "#bformat",
-  where: ["build", f === "dvd" ? "format_dvd" : "format_bluray", kind === "iso" ? "build_iso" : kind === "disc" ? (f === "dvd" ? "build_disc" : "build_bd_disc") : f === "dvd" ? "build_folder" : "build_bdmv"] });
+  where: ["build", `format_${f}`, kind === "iso" ? "build_iso" : kind === "disc" ? (f === "dvd" ? "build_disc" : "build_bd_disc") : f === "dvd" ? "build_folder" : "build_bdmv"] });
 const GUIDE_BURN = (auto) => ({ cmd: "burn_image", burnAuto: auto, at: "#fb-list", where: auto ? ["bi_copies"] : [] });
-const GUIDE_DISC = (f) => ({ id: f, label: f === "dvd" ? "format_dvd" : "format_bluray", kids: [
+const GUIDE_DISC = (f, more) => ({ id: f, label: `format_${f}`, ...more, kids: [
   { id: `${f}_iso`, label: "build_iso", kids: [{ id: `${f}_iso_go`, go: GUIDE_BUILD(f, "iso") }] },
   { id: `${f}_folder`, label: f === "dvd" ? "build_folder" : "build_bdmv", kids: [{ id: `${f}_folder_go`, go: GUIDE_BUILD(f, "folder") }] },
   { id: `${f}_disc`, label: "gd_burn_now", kids: [{ id: `${f}_disc_go`, go: GUIDE_BUILD(f, "disc") }] },
   { id: `${f}_copies`, label: "gd_copies", kids: [{ id: `${f}_copies_go`, step: 1, go: GUIDE_BUILD(f, "iso"), kids: [{ id: `${f}_copies_burn`, step: 2, go: GUIDE_BURN(true) }] }] }] });
 const GUIDE_CHART = { id: "out", label: "gd_out", kids: [
-  GUIDE_DISC("dvd"), GUIDE_DISC("bluray"),
+  GUIDE_DISC("dvd"), GUIDE_DISC("bluray"), GUIDE_DISC("uhd", { in2: true }),
   { id: "web", label: "format_web", kids: [{ id: "web_folder", label: "gd_web_folder", kids: [{ id: "web_go", go: { build: ["web", null], at: "#bformat", where: ["build", "format_web"] } }] }] },
   { id: "mp4", label: "format_mp4", kids: [
     { id: "mp4_titles", label: "mp4_titles", kids: [{ id: "mp4_titles_go", go: { build: ["mp4", null], joined: false, at: "input[name=mp4kind][value=titles]", where: ["build", "format_mp4", "mp4_titles"] } }] },
     { id: "mp4_joined", label: "mp4_joined", kids: [{ id: "mp4_joined_go", go: { build: ["mp4", null], joined: true, at: "input[name=mp4kind][value=joined]", where: ["build", "format_mp4", "mp4_joined"] } }] }] },
-  { id: "avchd", label: "gd_avchd", kids: [{ id: "avchd_card", label: "gd_avchd_card", kids: [{ id: "avchd_go", go: { manual: "avchd" }, go2: { build: ["avchd", "folder"], at: "#bavchd-motion", where: ["build", "format_avchd", "av_card"] } }] }] },
+  { id: "avchd", label: "gd_avchd", in2: false, kids: [{ id: "avchd_card", label: "gd_avchd_card", kids: [{ id: "avchd_go", go: { manual: "avchd" } }] }] },
+  { id: "avchd", label: "format_avchd", in2: true, kids: [["card", "av_card", "folder"], ["disc", "av_disc", "iso"]].map(([k, label, kind]) => ({ id: `avchd_${k}`, label,
+    kids: [{ id: k === "card" ? "avchd_go" : "avchd_disc_go", go: { build: ["avchd", kind], at: `input[name=avto][value=${kind}]`, where: ["build", "format_avchd", label] } }] })) },
   { id: "iso", label: "gd_have_iso", kids: [
     { id: "iso_one", label: "gd_one_disc", kids: [{ id: "iso_one_go", go: GUIDE_BURN(false) }] },
     { id: "iso_copies", label: "gd_copies", kids: [{ id: "iso_copies_go", go: GUIDE_BURN(true) }] }] }] };
@@ -13913,8 +13953,8 @@ function gdMenuPath(id, items = MENUBAR, path = []) {
   }
   return null;
 }
-// (go2: where 2.0 goes)
-const goOf = (n) => (is2() && n.go2) || n.go;
+// (in2: true: only with the Rust engine, false: only without it)
+const gdKids = (n) => (n.kids || []).filter((k) => k.in2 === undefined || k.in2 === is2());
 function gdWhere(go) {
   if (go.chart) return t("gd_tab_chart");
   if (go.manual) return `${t("cmd_help")} › ${helpTitleOf(go.manual)}`;
@@ -14054,7 +14094,7 @@ async function guideBox(tab, said) {
 // the chart as a grid: a node in the column of its depth, across the rows of
 // its leaves; the arrows drawn over it in SVG once the boxes are placed
 function guideNodes(n, depth = 0, row = 1, out = []) {
-  const kids = n.kids || [];
+  const kids = gdKids(n);
   let span = 0;
   for (const k of kids) span += guideNodes(k, depth + 1, row + span, out).span;
   span = Math.max(1, span);
@@ -14064,11 +14104,11 @@ function guideNodes(n, depth = 0, row = 1, out = []) {
 function gdNodeText(n) {
   if (!n.go) return esc(gdShort(n.label));
   const step = n.step ? `<span class="gd-step">${n.step}</span>` : "";
-  return `${step}${esc(gdWhere(goOf(n)))}`;
+  return `${step}${esc(gdWhere(n.go))}`;
 }
 function guideChartHtml() {
   const all = guideNodes(GUIDE_CHART), parent = {};
-  const walk = (n) => (n.kids || []).forEach((k) => { parent[k.id] = n.id; walk(k); });
+  const walk = (n) => gdKids(n).forEach((k) => { parent[k.id] = n.id; walk(k); });
   walk(GUIDE_CHART);
   const cols = Math.max(...all.map((x) => x.depth)) + 1;
   return `<div class="gd-grid" style="grid-template-columns:repeat(${cols}, minmax(140px, 1fr))">${all.sort((a, b) => a.row - b.row || a.depth - b.depth).map(({ n, depth, row, span }) =>
@@ -14100,10 +14140,10 @@ function bindGuideChart(root) {
     chart.querySelectorAll("[data-chart]").forEach((b) => { b.classList.toggle("gd-off", !!on && !on.has(b.dataset.chart)); b.classList.toggle("gd-on", b.dataset.chart === picked); b.setAttribute("aria-pressed", String(b.dataset.chart === picked)); });
     svg.querySelectorAll(".gd-line").forEach((l) => l.classList.toggle("gd-off", !!on && !on.has(l.dataset.to)));
   };
-  const find = (id, n = GUIDE_CHART) => (n.id === id ? n : (n.kids || []).map((k) => find(id, k)).find(Boolean));
+  const find = (id, n = GUIDE_CHART) => (n.id === id ? n : gdKids(n).map((k) => find(id, k)).find(Boolean));
   chart.querySelectorAll("[data-chart]").forEach((b) => (b.onclick = () => {
     const n = find(b.dataset.chart);
-    if (n.go) guideGo(n.id, goOf(n));
+    if (n.go) guideGo(n.id, n.go);
     else { picked = picked === n.id || !n.kids ? null : n.id; mark(); }
   }));
   const ro = new ResizeObserver(draw);

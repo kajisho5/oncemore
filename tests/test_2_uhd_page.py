@@ -3,20 +3,26 @@
 Needs ffmpeg and Playwright (Chromium). What the disc gets is tests/test_2_uhd.py.
 """
 
+import json
 import os
+import unittest
 
-from .engine20 import Case, main
+from . import press_all
+from .engine20 import ENGINE, Case, main
 
 
 class Page(Case):
     def open(self, fmt="uhd"):
+        return self.serve(self.open_folder(fmt))
+
+    def open_folder(self, fmt="uhd"):
         d = self.dir = self.folder()
         os.makedirs(os.path.join(d, "media"))
         self.video(os.path.join(d, "media", "a.mp4"), 1, "192x108", "24000/1001")
         self.write(d, {"version": 1, "disc": {"label": "FOURK", "standard": "NTSC", "aspect": "16:9", "format": fmt, "first_play": "title:a"},
                        "titles": [{"id": "a", "source": "media/a.mp4"}, {"id": "b", "name": "Second", "source": "media/a.mp4"}],
                        "menus": [{"id": "m", "buttons": [{"id": "p", "label": "Play", "x": 80, "y": 300, "action": "title:a"}]}]})
-        return self.serve(d)
+        return d
 
     def kept(self, page):
         self.saved(page)
@@ -103,6 +109,86 @@ class Page(Case):
             self.assertIn("お使いのプレーヤーで再生してください", page.inner_text("#uhd-next"))
             self.assertIn("4K ディスクは実験的な機能です", page.inner_text(".result-ok"))
             self.assertTrue(os.path.exists(os.path.join(self.dir, "output", "FOURK_4K.iso")))
+
+    def test_how_long_it_takes(self):
+        """Not known before the first 4K title of this computer; then from its speed; nothing to encode when all is there"""
+        server = self.serve(self.open_folder())
+        speeds = os.path.join(server.config, "uhd_speed.json")
+        with self.page(server) as page:
+            said = "() => document.querySelector('#buhd-time')?.textContent"
+            page.evaluate("() => runCommand('build_uhd')")
+            page.wait_for_function(f"{said}.startsWith('This is known after the first')")
+            os.makedirs(os.path.dirname(speeds), exist_ok=True)
+            with open(speeds, "w") as f:
+                json.dump({"x265": {"speed": 0.004, "long": True}, "x265-fast": {"speed": 0.4, "long": True}}, f)
+            # (two titles of a second at 23.976: 48 pictures; each change of the project asks again)
+            page.select_option("#buhd-target", "BD50")
+            page.wait_for_function(f"{said}.startsWith('About 3 hours')")
+            page.check("#fast")
+            page.wait_for_function(f"{said}.startsWith('About 2 min')")
+            page.click("#start")
+            page.wait_for_selector("#uhd-next, #build-error", timeout=240000)
+            self.assertEqual(page.locator("#build-error").count(), 0)
+            page.wait_for_function(f"{said}.startsWith('Every title is encoded already')")
+            # (a short title does not take the place of a long one's speed)
+            with open(speeds) as f:
+                self.assertEqual(json.load(f)["x265-fast"], {"speed": 0.4, "long": True})
+            page.check("#nocache")
+            page.wait_for_function(f"{said}.startsWith('About 2 min')")
+
+    def test_quick_disc(self):
+        """Quick disc's third choice: what is said of it, who can play it, and the 4K image it goes on to make"""
+        d = self.dir = self.folder()
+        file = self.video(os.path.join(self.folder(), "a.mp4"), 1, "192x108", "24000/1001")
+        with self.page(self.serve(d)) as page:
+            page.wait_for_selector("#np-quick")
+            page.click("#np-quick")
+            self.assertFalse(page.is_visible("#qd-uhd"))
+            with page.expect_file_chooser() as c:
+                page.click("#qd-choose")
+            c.value.set_files(file)
+            page.check("input[name=qd-mode][value=uhd]")
+            self.assertIn("Not every 4K player", page.inner_text("#qd-uhd"))
+            page.click("#qd-uhd summary")
+            self.assertTrue(page.is_visible("#qd-uhd li"))
+            page.click("#qd-go")
+            page.wait_for_function("() => S.job && P()?.disc?.format === 'uhd'")
+            self.assertEqual(page.evaluate("() => [buildFormat(), buildKind()]"), ["uhd", "iso"])
+            page.click("#cancel-job")
+            page.click("#job-ask-yes")
+            page.wait_for_function("() => S.job.done")
+        self.assertEqual(self.read(d)["disc"]["format"], "uhd")
+
+    def test_the_chart(self):
+        """The chart of the ways to write a disc has 4K's and AVCHD's, and each end opens Build so"""
+        with self.page(self.open("dvd")) as page:
+            for leaf, fmt, kind in (("uhd_iso_go", "uhd", "iso"), ("uhd_folder_go", "uhd", "folder"), ("uhd_disc_go", "uhd", "disc"),
+                                    ("avchd_go", "avchd", "folder"), ("avchd_disc_go", "avchd", "iso")):
+                with self.subTest(leaf):
+                    page.evaluate("() => guideBox('chart')")
+                    page.click(f"[data-chart={leaf}]")
+                    page.wait_for_function(f"() => S.guideLanded?.id === '{leaf}' && S.guideLanded.ok")
+                    self.assertEqual(page.evaluate("() => [buildFormat(), buildKind()]"), [fmt, kind])
+            page.evaluate("() => guideBox('chart')")
+            self.assertIn("4K Blu-ray", page.inner_text("[data-chart=uhd]"))
+
+    def test_a_copied_title(self):
+        """A title used as it is has no colour to choose, and says why"""
+        with self.page(self.open()) as page:
+            page.evaluate("() => { select('title', 'a'); commit((p) => { p.titles[0].transcode = false; }); }")
+            page.wait_for_selector("#ti-range:disabled")
+            self.assertIn("goes on as it is, with its own colours", page.inner_text("#inspector"))
+
+
+@unittest.skipUnless(ENGINE and press_all.READY, "needs the Rust engine, playwright and ffmpeg")
+class Pressed(press_all.Pressed, unittest.TestCase):
+    """What is drawn for AVCHD and 4K does something when it is pressed"""
+
+    def test_build(self):
+        self.every("avchd", "uhd")
+
+    def test_a_title_and_a_menu(self):
+        self.every("uhdtitle", "uhdmenu")
 
 
 if __name__ == "__main__":
