@@ -41,8 +41,8 @@ WRITER = re.compile(r"\.\d+-\d+(?=\.(part|tmp)\b)")
 PROC = os.path.isdir("/proc/self")      # (bytes read, processor time and memory: Linux only; the programs anywhere)
 STAND_IN = """#!/bin/sh
 {{ printf '%s\\0' {name} "$@"; printf '\\1'; pwd
-  case "$PWD" in *oncemore-*) cksum -- * 2>/dev/null;; esac
-  for a in "$@"; do case "$a" in *oncemore-*) [ -f "$a" ] && cksum < "$a";; esac; done; }} > {log}/$$.new 2>/dev/null
+  case "$PWD" in *oncemore-*) cksum -- * 2>/dev/null;; */.work/menus) cksum -- *.txt 2>/dev/null;; esac
+  for a in "$@"; do case "$a" in *oncemore-*|*.base.png) [ -f "$a" ] && cksum < "$a";; esac; done; }} > {log}/$$.new 2>/dev/null
 mv {log}/$$.new {log}/$(date +%s%N)-$$
 exec {real} "$@"
 """
