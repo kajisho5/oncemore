@@ -29,7 +29,7 @@ pub const BD_ANGLES: i64 = bdmvkit::formats::MAX_ANGLES as i64 - 1;
 /// angle_limit(fmt): 254 on a Blu-ray, 8 otherwise (an AVCHD card and the
 /// web version are checked as a DVD).
 pub fn angle_limit(fmt: &str) -> i64 {
-    if fmt == "bluray" {
+    if fmt == "bluray" || fmt == "uhd" {
         BD_ANGLES
     } else {
         DVD_ANGLES
@@ -37,7 +37,7 @@ pub fn angle_limit(fmt: &str) -> i64 {
 }
 
 pub fn title_limit(fmt: &str) -> i64 {
-    if fmt == "bluray" {
+    if fmt == "bluray" || fmt == "uhd" {
         BD_TITLES
     } else {
         DVD_TITLES
@@ -45,7 +45,7 @@ pub fn title_limit(fmt: &str) -> i64 {
 }
 
 pub fn chapter_limit(fmt: &str) -> i64 {
-    if fmt == "bluray" {
+    if fmt == "bluray" || fmt == "uhd" {
         BD_CHAPTERS
     } else {
         DVD_CHAPTERS
@@ -53,7 +53,7 @@ pub fn chapter_limit(fmt: &str) -> i64 {
 }
 
 pub fn audio_track_limit(fmt: &str) -> i64 {
-    if fmt == "bluray" {
+    if fmt == "bluray" || fmt == "uhd" {
         BD_AUDIO_TRACKS
     } else {
         DVD_AUDIO_TRACKS

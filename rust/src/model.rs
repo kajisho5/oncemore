@@ -43,6 +43,20 @@ pub fn standard(name: &str) -> Option<(i64, i64, (i64, i64))> {
     }
 }
 
+trait With {
+    fn with(self, more: Option<(&str, Json)>) -> Json;
+}
+
+impl With for Json {
+    /// One thing more in an object, when there is one
+    fn with(mut self, more: Option<(&str, Json)>) -> Json {
+        if let (Some((k, v)), Json::Obj(o)) = (more, &mut self) {
+            o.push((k.into(), v));
+        }
+        self
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Disc {
     pub label: String,
@@ -77,9 +91,25 @@ pub struct Disc {
     // 2.0 avchd
     /// disc.avchd.video: "usual" or "progressive" (1080 at 50 or 59.94p)
     pub avchd_video: String,
+    // 2.0 uhd
+    /// a 4K Blu-ray is being made (as_uhd): its settings beside those the
+    /// bluray_ fields then hold
+    pub uhd: Option<crate::uhd::Uhd>,
 }
 
 impl Disc {
+    /// The disc of a 4K build (2.0): disc.uhd's settings where the Blu-ray's
+    /// stand, so that the Blu-ray's way through the build is its way too
+    pub fn as_uhd(&mut self, set: &Json) {
+        let g = |k: &str, d: Json| set.get(k).cloned().unwrap_or(d);
+        self.bluray_video = s("2160");
+        self.bluray_target = g("target", s("BD25"));
+        self.bluray_quality = g("quality", Json::Int(18));
+        self.bluray_hardware = g("hardware_encoder", Json::Bool(false)).truthy();
+        self.bluray_end_black = g("end_black", Json::Int(8));
+        self.uhd = Some(crate::uhd::Uhd { range: g("dynamic_range", s("auto")).to_str(), aacs: g("aacs_folder", Json::Bool(false)).truthy() });
+    }
+
     pub fn width(&self) -> i64 {
         if let Some(h) = self.hd {
             return h.0;
@@ -138,6 +168,7 @@ impl Disc {
             ("output_folder", self.output_folder.clone()),
             ("burn_speed", self.burn_speed.clone()),
         ])
+        .with(self.uhd.as_ref().map(|u| ("uhd", Json::Arr(vec![s(&u.range), Json::Bool(u.aacs)]))))
     }
 }
 
@@ -385,6 +416,11 @@ pub struct Title {
     /// its picture may take; both set by build.inspect
     pub bd_video: Option<String>,
     pub bd_max_bps: Option<i64>,
+    // 2.0 uhd
+    /// titles[].dynamic_range: "hdr10", "sdr" or None (the disc's)
+    pub dynamic_range: Option<String>,
+    /// what a 4K disc gets of it, set by build.inspect
+    pub uhd: Option<crate::uhd::Made>,
 }
 
 impl Title {
@@ -402,6 +438,9 @@ impl Title {
         }
         if let Some(v) = self.bd_max_bps {
             out.push(("bd_max_bps".to_string(), Json::Int(v)));
+        }
+        if let Some(m) = &self.uhd {
+            out.push(("uhd".to_string(), m.json()));
         }
         out
     }
@@ -960,6 +999,9 @@ pub struct Menu {
     pub return_to: Json,
     pub even_frames: bool,
     pub popup_shows: Json,
+    // 2.0 uhd
+    /// menus[].dynamic_range: "hdr10", "sdr" or None (the disc's)
+    pub dynamic_range: Option<String>,
 }
 
 impl Menu {

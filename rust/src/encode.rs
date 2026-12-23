@@ -199,9 +199,17 @@ pub struct EDisc {
     pub dar: f64,
     pub aspect: String,
     pub matrix: Option<String>,
+    // 2.0 uhd
+    /// the range a 4K disc's picture has, in 10 bits; None: 8 bits, SDR
+    pub range: Option<crate::uhd::Range>,
 }
 
 impl EDisc {
+    /// The pixels its picture is made in
+    pub fn pix(&self) -> &'static str {
+        if self.range.is_some() { crate::uhd::PIX10 } else { PIX }
+    }
+
     pub fn from_json(v: &Json) -> EDisc {
         let fps = v.get("fps").and_then(|f| f.as_arr()).cloned().unwrap_or_default();
         EDisc {
@@ -212,6 +220,7 @@ impl EDisc {
             dar: v.get("dar").map_or(4.0 / 3.0, |x| x.f()),
             aspect: opt_str(v.get("aspect")).unwrap_or_else(|| "4:3".into()),
             matrix: opt_str(v.get("matrix")),
+            range: None,
         }
     }
 
@@ -343,7 +352,7 @@ fn mod360(x: f64) -> f64 {
 
 /// (rc, stdout) of subprocess.run(cmd, capture_output=True, text=True,
 /// timeout=t); None when it timed out
-fn run_text(t: &mut Tools, cmd: &[String], timeout: i64) -> Result<Option<(i64, String, String)>> {
+pub(crate) fn run_text(t: &mut Tools, cmd: &[String], timeout: i64) -> Result<Option<(i64, String, String)>> {
     match tools::capture(t.host, cmd, true, Some(Json::Int(timeout))) {
         Ok((rc, out, err)) => Ok(Some((
             rc,
@@ -1142,13 +1151,16 @@ fn overlay_part(disc: &EDisc, o: &FitOpts, from: &str) -> Option<String> {
         _ if o.ivtc => (FILM_FPS, 1),
         _ => ((n, d), 1),
     };
+    if let Some(r) = disc.range {
+        return Some(titleoverlay::graph_in(&o.over, from, rate, step, o.length, &r.overlay(), disc.pix()));
+    }
     Some(titleoverlay::graph(&o.over, from, rate, step, o.length, disc.matrix.as_deref().unwrap_or("bt601"), PIX))
 }
 
 /// fit_filter in two: up to the picture on the disc's frame, and what comes
 /// after all that is laid over it (its fields woven, its shape said).
 pub fn fit_parts(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Result<(Vec<String>, Vec<String>)> {
-    let look = o.look.steps(info, o.ivtc, PIX)?;
+    let look = o.look.steps(info, o.ivtc, disc.pix())?;
     let mut crop = String::new();
     let mut info = look.info;
     if o.fill {
@@ -1161,10 +1173,19 @@ pub fn fit_parts(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Resul
     let (w, h, px, py_) = fit_geometry(fl(&iw)?, fl(&ih)?, sar, disc.width, disc.height, disc.dar)?;
     let (num, den) = disc.fps;
     let mut parts: Vec<String> = look.first;
-    if o.tone_map && info.get("hdr").is_some_and(|x| x.truthy()) {
+    let interlaced = info.get("interlaced").is_some_and(|x| x.truthy());
+    // (a 4K disc's range; of fields once they are pictures, as it changes the colours' lines)
+    let ranged = match disc.range {
+        Some(r) => crate::uhd::range_step(t, &info, r)?,
+        None => vec![],
+    };
+    if disc.range.is_some() {
+        if !(interlaced || o.ivtc) {
+            parts.extend(ranged.iter().cloned());
+        }
+    } else if o.tone_map && info.get("hdr").is_some_and(|x| x.truthy()) {
         parts.push(tone_map_filter(t, &info)?);
     }
-    let interlaced = info.get("interlaced").is_some_and(|x| x.truthy());
     if o.mode == "interlaced" {
         if interlaced {
             parts.push("bwdif=mode=send_field".into());
@@ -1184,12 +1205,22 @@ pub fn fit_parts(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Resul
             parts.push(format!("fps={n}/{d}"));
         }
     }
+    if interlaced || o.ivtc {
+        parts.extend(ranged);
+    }
     parts.extend(look.turned);
     if !crop.is_empty() {
         parts.push(crop.trim_end_matches(',').to_string());
     }
     let matrix = disc.matrix.clone().unwrap_or_else(|| "bt601".into());
-    parts.push(format!("scale={w}:{h}:flags=bicubic:out_color_matrix={matrix}:out_range=tv"));
+    // (4K that is HDR already is not scaled at all: not one of its values changes)
+    let whole = disc.range == Some(crate::uhd::Range::Hdr10) && json::py_eq(&iw, &Json::Int(w)) && json::py_eq(&ih, &Json::Int(h));
+    if !whole {
+        parts.push(format!("scale={w}:{h}:flags=bicubic:out_color_matrix={matrix}:out_range=tv"));
+    }
+    if disc.range.is_some() {
+        parts.push(format!("format={}", disc.pix()));
+    }
     parts.extend(look.colour);
     if (w, h) != (disc.width, disc.height) {
         parts.push(format!("pad={}:{}:{px}:{py_}:color={}", disc.width, disc.height, o.pad_color));
@@ -1205,6 +1236,9 @@ pub fn fit_parts(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Resul
         return raise("ValueError", format!("not enough values to unpack (expected 2, got {})", ab.len()));
     }
     parts.push(format!("setdar={}/{}", ab[0], ab[1]));
+    if let Some(r) = disc.range {
+        parts.push(r.tags());
+    }
     Ok((head, parts))
 }
 
@@ -2209,7 +2243,8 @@ impl<'a, 'h> Encoder<'a, 'h> {
                 }
                 chains.push(format!(
                     "[{k}:v:0]setpts=PTS-STARTPTS,{fit},tpad=stop_mode=clone:stop_duration=1,trim=end_frame={frames},\
-                     setpts=PTS-STARTPTS,{fade}format=yuv420p[v{k}]"
+                     setpts=PTS-STARTPTS,{fade}format={}[v{k}]",
+                    disc.pix()
                 ));
                 pieces.push(format!("[v{k}]"));
             }

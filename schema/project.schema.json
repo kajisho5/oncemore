@@ -313,12 +313,12 @@
           "description": "Subtitles off from the start instead of leaving it to the player's language setting (a subtitle track marked default still wins). Set once at first play."
         },
         "format": {
-          "enum": [
-            "dvd",
-            "bluray"
+          "anyOf": [
+            {"enum": ["dvd", "bluray"]},
+            {"enum": ["uhd"], "since": "2.0"}
           ],
           "default": "dvd",
-          "description": "The authoring mode: what the project is made for. A build, an image and Check project make this unless told otherwise (the app's Build panel, the command line's --format)."
+          "description": "The authoring mode: what the project is made for. A build, an image and Check project make this unless told otherwise (the app's Build panel, the command line's --format). uhd: a 4K Blu-ray (experimental)."
         },
         "bluray": {
           "type": "object",
@@ -356,6 +356,47 @@
           "default": 8,
           "description": "Seconds of black after each title that goes on to a menu or stops (0: none). Some players go on as soon as they have read the end of a title and cut what they have not shown yet, up to some twenty seconds of it; with the black there, it is the black that is cut. About 5 MB a second, once for all the titles alike (DECISIONS §488)."
         }
+          }
+        },
+        "uhd": {
+          "type": "object",
+          "additionalProperties": false,
+          "since": "2.0",
+          "description": "Settings used when the project is built as a 4K Blu-ray (Ultra HD Blu-ray's layout: HEVC Main 10 at 3840x2160). Experimental: some players read such a disc, some do not.",
+          "properties": {
+            "target": {
+              "enum": ["BD25", "BD50", "BD100"],
+              "default": "BD25",
+              "description": "Disc size: 25 GB, 50 GB or 100 GB (BD-R XL; people report more trouble with it)."
+            },
+            "dynamic_range": {
+              "enum": ["auto", "hdr10", "sdr"],
+              "default": "auto",
+              "description": "auto: a title of HDR video is HDR10, any other ordinary (SDR), and menus are ordinary. hdr10 or sdr: everything."
+            },
+            "quality": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 51,
+              "default": 18,
+              "description": "The picture quality (x265 CRF, 1 to 51): lower is better and bigger; under about 14 much bigger for little to see, over about 26 visibly soft. The disc's size still caps the rate, and so does 50 Mbit/s; a fast build uses 24."
+            },
+            "hardware_encoder": {
+              "type": "boolean",
+              "default": false,
+              "description": "Encode with the Mac's own encoder (hevc_videotoolbox): much faster, at a set rate, ordinary (SDR) titles only. Each title it makes is read back and refused if it is not a 4K disc's video."
+            },
+            "end_black": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 8,
+              "description": "Seconds of black after each title that goes on to a menu or stops, as disc.bluray.end_black. About 6 MB a second."
+            },
+            "aacs_folder": {
+              "type": "boolean",
+              "default": false,
+              "description": "An empty AACS folder beside BDMV: one person's player wanted it. It protects nothing; try it only with a player that refuses the disc."
+            }
           }
         },
         "avchd": {
@@ -986,6 +1027,7 @@
           "default": "auto",
           "description": "How the picture is stored. auto: interlaced sources at the disc's frame rate and 50p / 59.94p sources stay interlaced (every field kept), 23.976p film on NTSC gets soft 3:2 pulldown, everything else is progressive. progressive: deinterlace and convert the frame rate. interlaced / pulldown force that mode. ivtc: film that was telecined to 29.97i (NTSC); its film frames are recovered (inverse telecine) and stored with soft 3:2 pulldown."
         },
+        "dynamic_range": {"enum": ["hdr10", "sdr"], "since": "2.0", "description": "This title's colours on a 4K Blu-ray, in place of disc.uhd.dynamic_range. Ordinary video made HDR10 looks as before; HDR made sdr is tone-mapped."},
         "avchd_video": {"enum": ["usual", "progressive"], "since": "2.0", "description": "This title on AVCHD, in place of disc.avchd.video. progressive: always, whatever its source has (25 and 29.97 are then shown twice; film stays film)."},
         "adjust": {"$ref": "#/$defs/look", "since": "2.0", "description": "The picture's crop and colours. A clip's own stand in place of these, one by one."},
         "rotate": {"type": "number", "minimum": -360, "maximum": 360, "since": "2.0", "description": "Degrees the recording is turned clockwise, after it is flipped: 0 (default), 90, 180 or 270."},
@@ -1536,6 +1578,7 @@
           "default": false,
           "description": "The menu plays once and then holds its last picture with its buttons working, instead of looping: until the viewer acts, or with a loop count for the menu's length each play (a DVD at most 254 s). A menu with background_video, audio, fade_in or animation plays through first (DECISIONS §219); one with nothing that moves or sounds is a one-second clip held at once. Not with loop_point, buttons_at_loop or fade_out (it would hold black). DVD, Blu-ray and the web version (DECISIONS §221). Default false."
         },
+        "dynamic_range": {"enum": ["hdr10", "sdr"], "since": "2.0", "description": "This menu's colours on a 4K Blu-ray (default: disc.uhd.dynamic_range, where auto is sdr)."},
         "return_to": {
           "$ref": "#/$defs/menu_ref",
           "description": "DVD: the menu the remote's Return key goes to from this menu (a menu id). Default: none, Return does nothing. A Blu-ray leaves it out."
