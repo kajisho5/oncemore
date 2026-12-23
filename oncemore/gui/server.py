@@ -2069,7 +2069,7 @@ class Handler(BaseHTTPRequestHandler):
         highlight overlay per button) of a menu, cached by its definition."""
         from ..menu import MenuBuilder
         # (a title's pop-up menu on a Blu-ray: drawn over nothing too, for the title's picture; §513)
-        popup = (project.disc.format == "bluray" and
+        popup = (project.disc.format != "dvd" and
                  any(t.remote_menu == menu.id for t in project.titles))
         key = json.dumps([dataclasses.asdict(menu), project.disc.standard, project.disc.aspect, popup,
                           {t.id: [t.source, t.chapters, t.aspect,

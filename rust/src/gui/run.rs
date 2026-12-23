@@ -1055,7 +1055,7 @@ pub fn base64(data: &[u8]) -> String {
 /// a title's pop-up menu on a Blu-ray: drawn over nothing too, for the title's
 /// picture (§513)
 fn sim_popup(p: &Project, m: &Menu) -> bool {
-    p.disc.format.as_str() == Some("bluray") && p.titles.iter().any(|t| t.remote_menu.as_deref() == Some(m.id.as_str()))
+    p.disc.format.as_str() != Some("dvd") && p.titles.iter().any(|t| t.remote_menu.as_deref() == Some(m.id.as_str()))
 }
 
 fn sim_drawn(mb: &mut MenuBuilder, p: &Project, m: &Menu, images: bool, work: &str) -> Result<SimMenu> {
