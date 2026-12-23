@@ -815,9 +815,9 @@ class TestDesignSystem(unittest.TestCase):
             body = css[i:css.index("\n}", i)]
             return {m[0]: " ".join(m[1].split()) for m in re.findall(r"--([\w-]+):\s*([^;]+);", body)}
         base, classic = block(":root"), block(':root[data-skin="classic"]')
-        light = block(':root[data-theme="light"]')
+        light, both = block(':root[data-theme="light"]'), block(':root[data-skin="classic"][data-theme="light"]')
         return {"modern": base, "classic": {**base, **classic}, "light": {**base, **light},
-                "classic light": {**base, **classic, **light}}
+                "classic light": {**base, **classic, **light, **both}}
 
     @staticmethod
     def luminance(value, tokens):
@@ -826,7 +826,7 @@ class TestDesignSystem(unittest.TestCase):
         m = re.match(r"var\(--([\w-]+)\)$", v)
         if m:
             return TestDesignSystem.luminance(tokens[m[1]], tokens)
-        v = re.sub(r"calc\(([\d.]+)% \+ var\(--ui-b\)\)", r"\1%", v)
+        v = re.sub(r"calc\(([\d.]+)% \+ var\(--ui-[bl]\)\)", r"\1%", v)
         if v.startswith("#"):
             rgb = [int(v[k:k + 2], 16) / 255 for k in (1, 3, 5)]
         else:
