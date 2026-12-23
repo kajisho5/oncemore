@@ -73,6 +73,9 @@ pub struct Disc {
     /// bdmenu.HDDisc (step 10b, §436): the HD frame's (width, height) and
     /// the nav_scale (kx, ky) a menu drawn on it is laid out with
     pub hd: Option<(i64, i64, f64, f64)>,
+    // 2.0 encode
+    /// disc.bluray.fit is "disc" (§501)
+    pub bluray_fit: bool,
 }
 
 impl Disc {
@@ -103,7 +106,7 @@ impl Disc {
     }
 
     pub fn to_json(&self) -> Json {
-        obj(vec![
+        let mut v = obj(vec![
             ("label", s(&self.label)),
             ("standard", s(&self.standard)),
             ("aspect", s(&self.aspect)),
@@ -133,7 +136,11 @@ impl Disc {
             ("thumbnail_offset", Json::Float(self.thumbnail_offset)),
             ("output_folder", self.output_folder.clone()),
             ("burn_speed", self.burn_speed.clone()),
-        ])
+        ]);
+        if let (true, Json::Obj(items)) = (self.bluray_fit, &mut v) {
+            items.push(("bluray_fit".into(), Json::Bool(true)));
+        }
+        v
     }
 }
 
@@ -366,6 +373,9 @@ pub struct Title {
     pub audio_peak_bps: Json,
     pub lpcm_depth: i64,
     pub lpcm_dither: Option<String>,
+    // 2.0 encode
+    /// `transcode` is "auto" in the file: buildflow/auto.rs settles it (§502)
+    pub auto: bool,
     // 2.0 reopen
     /// the clips of a disc this title is made of as they are (reopen::ready); empty: it is encoded or copied
     pub ready: Vec<bdmvkit::program::ReadyPiece>,

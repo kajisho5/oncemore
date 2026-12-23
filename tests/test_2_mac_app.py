@@ -3,7 +3,7 @@
 macos/smoke_test.sh hands macos/app_tour.js to the app, which runs it in its page: a disc made, stopped on the way,
 made to the end, and made again as a Blu-ray, on the buttons a person presses. Here the same script runs in the same
 page in a browser, so that a change of the page that breaks it is seen before a Mac has built the app. And
-macos/update_test.sh asks 1.6.31's own updater for the new app: its words and names are read here.
+macos/update_test.sh asks 1.6.33's own updater for the new app: its words and names are read here.
 """
 
 import json
@@ -14,6 +14,10 @@ import subprocess
 import unittest
 
 from .engine20 import ROOT, Case, main
+
+SHOW = {"version": 1, "disc": {"label": "OUR_SHOW", "standard": "NTSC", "aspect": "16:9", "first_play": "menu:main"},
+        "titles": [{"id": "show", "name": "Our show", "source": "media/show.mp4", "chapters": [0], "end_action": "menu:main"}],
+        "menus": [{"id": "main", "buttons": [{"id": "play", "label": "PLAY", "x": 120, "y": 220, "action": "title:show"}]}]}
 
 RUN = """(body) => { const Async = Object.getPrototypeOf(async function () {}).constructor; return new Async(body)(); }"""
 
@@ -27,12 +31,7 @@ class Tour(Case):
     def test_a_disc_made_stopped_and_made_again(self):
         folder = self.folder()
         self.video(os.path.join(folder, "media", "show.mp4"), seconds=40, size="1280x720", rate="30000/1001", picture="testsrc2")
-        self.write(folder, {"version": 1,
-                            "disc": {"label": "OUR_SHOW", "standard": "NTSC", "aspect": "16:9", "first_play": "menu:main"},
-                            "titles": [{"id": "show", "name": "Our show", "source": "media/show.mp4", "chapters": [0],
-                                        "end_action": "menu:main"}],
-                            "menus": [{"id": "main", "buttons": [{"id": "play", "label": "PLAY", "x": 120, "y": 220,
-                                                                  "action": "title:show"}]}]})
+        self.write(folder, SHOW)
         server = self.serve(folder)
         with self.page(server) as page:
             page.wait_for_selector(".nav-item")
@@ -49,7 +48,7 @@ class Tour(Case):
         self.assertRegex(self.cli("import-disc", "--list", said["dvd"]).stdout, r"^ +1 +0\.7 min +1 chapter\(s\) +NTSC 16:9 +ac3\n$")
 
     def test_the_tour_says_what_went_wrong(self):
-        folder = self.folder({"version": 1, "disc": {"label": "EMPTY"}, "titles": [], "menus": []})
+        folder = self.folder(SHOW)
         server = self.serve(folder)
         with self.page(server) as page:
             page.wait_for_function("() => !!P()")
@@ -79,7 +78,7 @@ class Scripts(unittest.TestCase):
         job = read(".github", "workflows", "ci.yml").split("\n  macos-app-rust:\n", 1)[1]
         self.assertIn("run: macos/update_test.sh dist/Oncemore.app", job)
         script = read("macos", "update_test.sh")
-        self.assertIn("OLD=1.6.31", script)
+        self.assertIn("OLD=1.6.33", script)
         # the names a release gives its files are what the old app looks for
         release = read(".github", "workflows", "release.yml")
         self.assertIn("sha256sum Oncemore-*.zip", release)

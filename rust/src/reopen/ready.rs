@@ -279,6 +279,12 @@ pub fn measure(pieces: &[ReadyPiece]) -> (f64, i64) {
     (long as f64 / TICK, bytes as i64)
 }
 
+/// The bits a second of the pieces, all of their tracks.
+pub fn bps(pieces: &[ReadyPiece]) -> f64 {
+    let (long, bytes) = measure(pieces);
+    bytes as f64 * 8.0 / long.max(1e-3)
+}
+
 /// Whether a part of the clip is so much less than all of it that cutting takes something away (cut_clip starts at the
 /// key picture at or before IN and ends at the first one a second after OUT).
 pub fn cut_needed(info: &ClipInfo, first: i64, end: i64) -> bool {

@@ -113,6 +113,7 @@ pub mod tried;
 // reopen
 pub mod reopen;
 // encode
+pub mod bdfit;
 pub mod children;
 pub mod pipe;
 // avchd

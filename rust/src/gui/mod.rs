@@ -27,6 +27,7 @@ pub mod sys;
 // reopen
 pub mod reopen;
 // encode
+pub mod encode;
 // avchd
 // uhd
 // speed

@@ -58,6 +58,11 @@ impl Events {
                 Some(Json::Obj(items)) => items.iter().map(|(k, v)| (k.clone(), v.f())).collect(),
                 _ => vec![],
             };
+            if self.weights.is_some() {
+                // (a second pass: its own work, its own time)
+                self.fractions.clear();
+                self.eta = Eta::default();
+            }
             self.weights = Some((obj.get("step").cloned().unwrap_or(Json::Null), items));
             return;
         }
@@ -317,6 +322,13 @@ mod tests {
         let left = e.eta.remaining(30.0).unwrap();
         assert!((left - 29.0 * 0.625 / 0.375).abs() < 1e-6, "{left}");
         assert_eq!(e.events.len(), 3);
+        // a second pass is timed by itself (§501)
+        let fit = |f: f64| ev(vec![("event", Json::str("progress")), ("step", Json::str("fit")), ("fraction", Json::Float(f)), ("item", Json::str("a"))]);
+        e.emit(ev(vec![("event", Json::str("work")), ("step", Json::str("fit")), ("items", Json::Obj(vec![("a".into(), Json::Int(30))]))]), 100.0);
+        assert_eq!(e.eta.remaining(100.0), None);
+        e.emit(fit(0.0), 101.0);
+        e.emit(fit(0.5), 121.0);
+        assert!((e.eta.remaining(121.0).unwrap() - 20.0).abs() < 1e-6);
     }
 
     #[test]
