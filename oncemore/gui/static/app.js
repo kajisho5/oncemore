@@ -5445,8 +5445,8 @@ async function encodePresetsBox(titleId) {
       };
     });
     $("#ep-save").onclick = async () => {
-      const name = $("#ep-name").value.trim();
-      if (!name) return refuseField($("#ep-name"), t("name_empty"));
+      const name = $("#ep-name").value.trim() || refuseField($("#ep-name"), t("name_empty"));
+      if (!name) return;
       const now = (P().titles || []).find((x) => x.id === titleId);
       try { presets = (await api("/api/save_encode_preset", { method: "POST", body: { name, title: now } })).presets; draw(); } catch (e) { alert(errText(e)); }
     };
@@ -9699,8 +9699,8 @@ function renderLayers() {
     ${count(ims) ? `<div class="layer-group">${t("pictures")} (${count(ims)})</div>${rows(ims, (x, i) => row("image", i, ICONS.picture, x.file.replace(/^media\//, "") + every(x), "", ims.length))}` : ""}
     ${count(ss) ? `<div class="layer-group">${t("shapes")} (${count(ss)})</div>${rows(ss, (x, i) => row("shape", i, ICONS.rect, `${t("rectangle")} ${i + 1}` + every(x), "", ss.length))}` : ""}
     <div class="layer-group">${t("background")}</div><div class="layer-row" ${seen("menuback", "ctx_background")}><span class="ico">${ICONS.back}</span><span class="nm">${esc(menuShown(menu).background_video || menuShown(menu).background || themed(menuShown(menu), "background_color", "#000000"))}</span></div>`;
-  rovingLayers(onRow);
   const list = elementList;
+  rovingLayers(onRow);
   const bulkEye = (hide) => {
     commit((p) => {
       const m = p.menus.find((x) => x.id === menu.id);

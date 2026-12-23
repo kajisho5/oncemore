@@ -46,9 +46,9 @@ label.field > span { display: block; color: var(--muted); font-size: max(11px, v
 .row { display: flex; gap: 8px; align-items: center; }
 .row > * { flex: 1; }
 .row > .shrink { flex: 0 0 auto; }
+.muted { color: var(--muted); }
 .row[data-item] { flex-wrap: wrap; }      /* (an item of a playlist: its title is read whole, in a narrow panel too; §515) */
 .row[data-item] > select { flex: 1 1 140px; }
-.muted { color: var(--muted); }
 .hint { color: var(--muted); font-size: max(12px, var(--fs-sm)); line-height: var(--lh-text); }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: max(12px, var(--fs-sm)); }
 h2 { font-size: 15px; margin: 0 0 14px; }
