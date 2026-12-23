@@ -170,7 +170,8 @@ class Panel(Pages):
             page.evaluate("document.querySelector('#player').playbackRate = 0.1")
             moving = [self.seen(page, x, y) for x, y in ((.25, .5), (.75, .5), (.5, .1))]
             for a, b in zip(still, moving):
-                self.assertTrue(near(a, b, 16), (still, moving))
+                # (WebKit's grey of a colour is a little off ffmpeg's: green is lighter, red darker)
+                self.assertTrue(near(a, b, 16 if page.context.browser.browser_type.name == "chromium" else 24), (still, moving))
 
 
 class Crop(Pages):
@@ -186,6 +187,9 @@ class Crop(Pages):
             page.click("#pic-crop")
             self.shown(page)
             before = page.evaluate("JSON.stringify(P())")
+            # (nothing to compare with while the whole picture is shown: greyed, and it says why; §536)
+            self.assertTrue(page.is_disabled("#look-compare"))
+            self.assertIn("End the crop first", page.get_attribute("#look-compare", "title"))
             self.drag(page, '#crop-frame [data-h="se"]', -.5, -.3)
             b = page.evaluate("S.crop.box")
             self.assertAlmostEqual(b["w"], b["h"], 5)                           # (the screen's shape kept)
