@@ -169,7 +169,7 @@ class Folder(Discs):
         env, burned = self.writer()
         for kind in ("dvd", "bluray"):
             disc = self.copy(self.built(kind), f"My {kind}")
-            self.cli("burn", disc, "--device", "/dev/sr9", **env)
+            self.cli("burn", disc, "--device", "/dev/sr9", "--no-try", **env)
             iso = os.path.join(os.path.dirname(disc), f"My {kind}.iso")
             with open(iso, "rb") as a, open(os.path.join(burned, "sr9.iso"), "rb") as b:
                 self.assertEqual(a.read(), b.read())

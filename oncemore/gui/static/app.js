@@ -10287,7 +10287,7 @@ async function importTitlesBox() {
     const ch = x.audio.map((a) => `${a.name}${a.channels === 6 ? " 5.1" : a.channels === 1 ? " 1.0" : ""}`);
     const tracks = x.joined ? `<p class="hint">${esc(t("ro_joined", { n: x.joined }))}</p>`
       : x.audio.map((a, k) => track("audio", `${t("ro_sound_n", { n: k + 1 })} · ${ch[k]}`, a, k)).join("") + x.subtitles.map((s, k) => track("subtitles", t("ro_sub_n", { n: k + 1 }), s, k)).join("");
-    return `<div class="ro-title" data-number="${x.number}"><label class="ro-head"><input type="checkbox" data-n="${x.number}" ${x.tick ? "checked" : ""}> <b>${esc(n)}</b> <span>${fmtTime(x.duration, false)} · ${esc(t("ro_chapters", { n: x.chapters.length }))} · ${esc(`${v.name} ${v.h}${v.scan}${rate}`)}</span></label>
+    return `<div class="ro-title" data-number="${x.number}"><label class="ro-head"><input type="checkbox" data-n="${x.number}" ${x.tick ? "checked" : ""}> <b>${esc(n)}</b> <span>${fmtTime(x.duration, false)} · ${esc(t("ro_chapters", { n: x.chapters.length }))} · ${esc([`${v.name} ${v.h}${v.scan}${rate}`, ...new Set(x.audio.map((a) => a.name))].join(" · "))}</span></label>
       <p class="hint">${x.untick ? `${esc(discSaid(x.untick))} · ` : ""}${esc(x.as_is ? t("ro_as_is") : t("ro_enc", { why: x.why.map(discSaid).join(LANG === "ja" ? "、" : "; ") }))}</p>
       ${x.audio.length + x.subtitles.length ? `<details><summary>${esc(t("ro_tracks"))} (${ch.length} / ${x.subtitles.length})</summary>${tracks}</details>` : ""}</div>`;
   };

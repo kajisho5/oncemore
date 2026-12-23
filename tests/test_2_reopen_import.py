@@ -140,13 +140,54 @@ class Imported(Discs):
         self.write(other, r["project"])
         self.assertTrue(self.check_of(other, t["id"])["ready"])
 
+    def test_a_template_of_it_waits_for_the_next_recording(self):
+        """A template keeps no recording and no disc subtitles: the project made of it has the title's place, with
+        nothing in it of the disc's files."""
+        to, _, _ = self.imported(self.built("bluray"), "--title", "1")
+        self.events("template", "save", to, "From a disc")
+        new = os.path.join(self.folder(), "next")
+        self.events("template", "new", "from-a-disc", new)
+        t = self.read(new)["titles"][0]
+        self.assertEqual((t.get("source"), t.get("subtitles"), t.get("audio_tracks")), (None, None, None))
+        self.cli("validate", new, "--no-media")
+        self.assertEqual([f for _, _, fs in os.walk(new) for f in fs if f.endswith((".m2ts", ".clpi", ".mpls"))], [])
+
+    def test_the_mcp_tools(self):
+        """import_disc and disc_image, asked as a program asks them."""
+        root = self.folder()
+        disc = self.copy(self.built("dvd"), "Finished")
+        p = subprocess.Popen([self.engine, "cli", "mcp", "--root", root, "--root", os.path.dirname(disc)], text=True,
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.addCleanup(p.stdout.close)
+        self.addCleanup(p.wait)
+        self.addCleanup(p.stdin.close)
+
+        def ask(method, **params):
+            p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}) + "\n")
+            p.stdin.flush()
+            return json.loads(p.stdout.readline())["result"]
+
+        def call(name, **arguments):
+            r = ask("tools/call", name=name, arguments=arguments)
+            self.assertFalse(r.get("isError"), r)
+            return json.loads(r["content"][0]["text"])
+        ask("initialize", protocolVersion="2024-11-05", capabilities={}, clientInfo={"name": "t", "version": "1"})
+        self.assertEqual(len(call("import_disc", disc=disc, list=True)["titles"]), 2)
+        to = os.path.join(root, "new")
+        call("import_disc", disc=disc, folder=to, titles=[2])
+        self.assertEqual(len(self.read(to)["titles"]), 1)
+        self.assertTrue(call("disc_image", disc=disc, check=True)["complete"])
+        iso = os.path.join(root, "a.iso")
+        call("disc_image", disc=disc, output=iso)
+        self.assertGreater(os.path.getsize(iso), 1 << 20)
+
     def test_why_a_title_is_encoded(self):
         to, d, _ = self.imported(self.built("bluray"))
         r = self.check_of(to, "t1")
         self.assertEqual((r["ready"], r["copy"], r["reasons"]), (True, True, []))
         one = d["titles"][0]
         for code, changes in (("ready_sound", {"audio": dict(one["audio"], gain_db=3, passthrough=False)}),
-                              ("ready_buttons", {"buttons": [{"id": "b", "label": "GO", "x": 100, "y": 100, "width": 200, "height": 60, "start": 1, "end": 2, "action": "title:t2"}]}),
+                              ("ready_buttons", {"buttons": [{"id": "b", "x": 100, "y": 100, "width": 200, "height": 60, "start": 1, "end": 2, "action": "title:t2"}]}),
                               ("ready_subtitles", {"subtitles": [dict(one["subtitles"][0], offset=1.5)]})):
             r = self.check_of(to, "t1", **changes)
             self.assertEqual((r["ready"], [x["code"] for x in r["reasons"]]), (False, [code]), r)
