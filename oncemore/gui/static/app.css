@@ -46,6 +46,9 @@ label.field > span { display: block; color: var(--muted); font-size: max(11px, v
 .row { display: flex; gap: 8px; align-items: center; }
 .row > * { flex: 1; }
 .row > .shrink { flex: 0 0 auto; }
+/* (a list beside something is as wide as its words, and gives way to it; §510) */
+.row > select.shrink, .monitor-bar select.shrink { width: auto; max-width: 100%; }
+.row > select.shrink { flex-shrink: 1; min-width: 60px; }
 .muted { color: var(--muted); }
 .row[data-item] { flex-wrap: wrap; }      /* (an item of a playlist: its title is read whole, in a narrow panel too; §515) */
 .row[data-item] > select { flex: 1 1 140px; }
@@ -281,6 +284,7 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .slide { border: 1px solid var(--line); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 4px; background: var(--bg); }
 .slide img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--c-picture); border-radius: var(--r-sm); }
 .slide input[type=number] { width: 70px; }
+.slide .row { flex-wrap: wrap; }
 .slide.add { justify-content: center; border-style: dashed; cursor: pointer; }
 table.cues { width: 100%; border-collapse: collapse; margin: 8px 0; }
 table.cues td { padding: 3px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -295,6 +299,14 @@ table.clips td.src { width: 100%; overflow-wrap: anywhere; }
 table.clips tr.goes { cursor: pointer; }
 table.clips input.mono { width: 112px; font-family: var(--font-mono); }
 table.clips td.act { white-space: nowrap; }
+table.clips select { min-width: 92px; }
+#clip-box { container-type: inline-size; }
+@container (max-width: 560px) {
+  table.clips, table.clips tbody { display: block; }
+  table.clips tr { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
+  table.clips td { border: 0; }
+  table.clips td.src { flex: 1 1 calc(100% - 3em); }
+}
 .template-list .template { text-align: left; padding: 10px 12px; }
 .stage .rect { position: absolute; border: 1px solid var(--c-hit); pointer-events: none; }
 .stage .exact { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -1195,6 +1207,18 @@ body.at-work :is(button.build-go.primary, #check-build, :is(.as-line, .next-step
 .modal-card:not(.fixed-buttons) > #modal-body > .dlg-buttons:last-child { position: sticky; bottom: calc(-1 * var(--card-y)); z-index: 2;
   margin: 0 calc(-1 * var(--card-x)) calc(-1 * var(--card-y)); padding: var(--sp-4) var(--card-x) var(--card-y);
   background: linear-gradient(transparent, var(--panel) var(--sp-4)); }
+/* No control lies outside its panel: a row goes on below where it does not fit (nothing in it is wider than the panel,
+   and a list to choose from keeps room for its word), and so do a chapter and a subtitle */
+#inspector .row { flex-wrap: wrap; }
+#inspector .row > .shrink { flex-shrink: 1; max-width: 100%; }
+#inspector .row > select:not(.shrink) { min-width: 96px; }
+.chapter-list li { flex-wrap: wrap; }
+#sub-editor { container-type: inline-size; }
+@container (max-width: 560px) {
+  table.cues, table.cues tbody { display: block; }
+  table.cues tr { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
+  table.cues td { border: 0; }
+}
 /* (the smallest window: New Project whole, its answer in sight) */
 @media (max-height: 660px) {
   .np-brand { padding: var(--sp-3) var(--sp-5); }
