@@ -477,8 +477,16 @@ class TestMenuEditor(unittest.TestCase):
         for n in ("c", "d"):
             shutil.copy(os.path.join(self.folder, "media", "one.mp4"), os.path.join(self.top, n + ".mp4"))
         self.fresh()
+        # (the answer to the first, which knows of one of the two files, comes after the answer to the second)
+        self.js("""() => { const send = XMLHttpRequest.prototype.send; let first = null;
+          XMLHttpRequest.prototype.send = function (body) {
+            const done = this.onload;
+            if (first) { this.onload = () => { done(); first.then((late) => late()); }; first.then(() => send.call(this, body)); }
+            else { first = new Promise((ok) => { this.onload = () => ok(done); }); send.call(this, body); }
+          }; }""")
         self.drop([os.path.join(self.top, n) for n in ("c.mp4", "d.mp4")], 600, 420)
         until(self.page, "S.project.menus[0].buttons.length === 9")
+        self.assertTrue(self.js("['c', 'd'].every((n) => S.media.some((m) => m.path === `media/${n}.mp4`))"))
         self.assertEqual(self.js("S.project.titles.length"), 5)
         self.assertEqual(sorted(x["action"] for x in self.js("S.project.menus[0].buttons.slice(7)")), sorted(f"title:{x['id']}" for x in self.js("S.project.titles.slice(3)")))
         self.can_be_made()

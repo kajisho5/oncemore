@@ -14314,6 +14314,8 @@ zoomed menu wider than the window was squeezed, and its right side was cut off (
 
 **What is dropped is there.** Of several pictures dropped together one came; all are placed now, each a little
 beside the other, and several videos get a button each. Where a menu takes only one (a sound; with Alt, a background) that is said.
+Files are sent side by side, and each answer brings the list of files as it was then: when an older one came last, a file was
+not in it and was not placed. The list is read again then (`uploadFiles`, for all that brings files in; the Quick disc had met it).
 A copy pasted again lies beside the first, and on the page it was pasted on.
 
 **A title of joined videos has its thumbnail at once.** It stayed black, and its small window had no picture, until the

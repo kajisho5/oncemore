@@ -8982,7 +8982,13 @@ function uploadFiles(files) {
     };
     xhr.onerror = () => { delete S.uploads[f.name]; S.psdAfterUpload?.delete(f.name); renderSidebar(); resolve(null); };
     xhr.send(f);
-  }))).then((paths) => paths.filter(Boolean));
+  }))).then(async (all) => {
+    const paths = all.filter(Boolean);
+    // (each answer has the files as they were when it was written, and an older one can come last: one of
+    // several dropped together was not in the list then, and was not placed; §511)
+    if (paths.some((x) => !S.media.some((m) => m.path === x))) await refreshMedia();
+    return paths;
+  });
 }
 // File > Import as …: choose files, bring them into the project, then use them
 function pickUpload(accept, multiple, then) {
