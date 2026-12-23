@@ -288,6 +288,7 @@ fn bluray_world(w: &mut World, args: &[Json]) -> Result<Json> {
                         frames: (!matches!(x(11), Json::Null)).then(|| i(&x(11))),
                         on_progress: if wants { Some(&mut on) } else { None },
                         warn: None,
+                        pass: Default::default(),
                     };
                     Json::Str(bluray::encode_title(&mut e, &title(&x(0)), &x(1), &disc(&x(2)), &x(3), &s(&x(4)), &s(&x(5)), o)?)
                 }
@@ -555,6 +556,9 @@ fn piece(v: &Json) -> bdmvkit::nav::Piece {
         angles: arr(&g("angles")).iter().map(s).collect(),
         tail: None,
         marked: true,
+        video: Default::default(),
+        ready: vec![],
+        places: vec![],
     }
 }
 

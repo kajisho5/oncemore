@@ -18,18 +18,23 @@ extern "C" {
     fn mkfifo(path: *const std::ffi::c_char, mode: Mode) -> i32;
 }
 
+/// The end for reading, opened without waiting for a writer (O_NONBLOCK).
+fn at_once(path: &str) -> Option<File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let nonblock = if cfg!(target_os = "macos") { 0x4 } else { 0x800 };
+    std::fs::OpenOptions::new().read(true).custom_flags(nonblock).open(path).ok()
+}
+
 /// A named pipe at `path`, both of its ends open; None where there is none to be had. (Our own end for writing is held
 /// until ffmpeg is done: the reader sees the end then, also when ffmpeg never opened the pipe.)
 pub fn fifo(path: &str) -> Option<(File, File)> {
-    use std::os::unix::fs::OpenOptionsExt;
     let c = std::ffi::CString::new(path).ok()?;
     // SAFETY: a path that ends in 0.
     if unsafe { mkfifo(c.as_ptr(), 0o600) } != 0 {
         return None;
     }
-    // (O_NONBLOCK: to open it does not wait for a writer, and with this one open neither of the others waits)
-    let nonblock = if cfg!(target_os = "macos") { 0x4 } else { 0x800 };
-    let _first = std::fs::OpenOptions::new().read(true).custom_flags(nonblock).open(path).ok()?;
+    // (with this one open neither of the others waits)
+    let _first = at_once(path)?;
     let held = std::fs::OpenOptions::new().write(true).open(path).ok()?;
     let read = File::open(path).ok()?;
     Some((read, held))
@@ -51,19 +56,47 @@ impl Read for ToTheEnd<'_> {
     }
 }
 
-/// `encode` run while `func` passes what comes from `read` on to the file `out`; the file is removed when either fails.
-pub fn run(read: File, held: File, out: &str, what: &str, func: Through, encode: impl FnOnce() -> Result<()>) -> Result<()> {
+/// ffmpeg let through the pipe at `path` when nobody reads it any more: a program that opens a named pipe to write
+/// waits until somebody opens it to read, so one that came after our reader had failed would wait for ever. It is let
+/// in, and its first write then fails as it should.
+fn let_in(path: &str, ended: &std::sync::atomic::AtomicBool) {
+    let ms = std::time::Duration::from_millis;
+    while !ended.load(std::sync::atomic::Ordering::SeqCst) {
+        let open = at_once(path);
+        std::thread::sleep(ms(5));
+        drop(open);
+        std::thread::sleep(ms(45));
+    }
+}
+
+/// `encode` run while `func` passes what comes from `read`, our end of the pipe at `path`, on to the file `out`; the
+/// file is removed when either fails. (It is made first: where that fails, ffmpeg need not start.)
+pub fn run(
+    (path, read, held): (&str, File, File),
+    out: &str,
+    what: &str,
+    func: Through,
+    encode: impl FnOnce() -> Result<()>,
+) -> Result<()> {
+    let mut dst = File::create(out).map_err(|e| full(pypath::os_error(&e, out), what))?;
     let over = std::sync::atomic::AtomicBool::new(false);
+    let ended = std::sync::atomic::AtomicBool::new(false);
     let job = tools::current_token();
     let (wrote, ran) = std::thread::scope(|sc| {
-        let end = &over;
+        let (end, ended) = (&over, &ended);
         let writer = sc.spawn(move || {
-            tools::cancellable(job, || {
-                let mut dst = File::create(out).map_err(|e| pypath::os_error(&e, out))?;
-                func(&mut ToTheEnd { from: read, over: end }, &mut dst)
-            })
+            let mut from = ToTheEnd { from: read, over: end };
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                tools::cancellable(job, || func(&mut from, &mut dst))
+            }));
+            drop(from);
+            if !matches!(r, Ok(Ok(()))) {
+                let_in(path, ended);
+            }
+            r.unwrap_or_else(|p| std::panic::resume_unwind(p))
         });
         let ran = encode();
+        ended.store(true, std::sync::atomic::Ordering::SeqCst);
         drop(held);
         let wrote = writer.join().unwrap_or_else(|_| {
             Err(PyErr { kind: "RuntimeError".into(), message: format!("{what}: its output could not be read") })
@@ -106,7 +139,7 @@ mod tests {
     fn goes_through_and_leaves_nothing_on_failure() {
         let (p, out) = (place("a.bin"), place("out.bin"));
         let (read, held) = fifo(&p).unwrap();
-        run(read, held, &out, "it", &mut copy, || {
+        run((&p, read, held), &out, "it", &mut copy, || {
             std::fs::write(&p, vec![7u8; 300_000]).unwrap();
             Ok(())
         })
@@ -120,7 +153,7 @@ mod tests {
             copy(r, w)?;
             Err(PyErr { kind: "ValueError".into(), message: "cut short".into() })
         };
-        let e = run(read, held, &out, "it", &mut picky, || fails("no such codec")).unwrap_err();
+        let e = run((&p, read, held), &out, "it", &mut picky, || fails("no such codec")).unwrap_err();
         assert_eq!(e.message, "no such codec");
         assert!(!pyos::lexists(&out));
         // (ours fails first: ffmpeg's broken pipe is the consequence)
@@ -129,7 +162,50 @@ mod tests {
         let mut at_once = |_: &mut dyn Read, _: &mut dyn std::io::Write| {
             Err(PyErr { kind: "OSError".into(), message: "No space left on device (os error 28)".into() })
         };
-        let e = run(read, held, &out, "it", &mut at_once, || fails("broken pipe")).unwrap_err();
+        let e = run((&p, read, held), &out, "it", &mut at_once, || fails("broken pipe")).unwrap_err();
         assert!(e.message.starts_with("the disk is full: it could not write its output"), "{}", e.message);
+    }
+
+    /// (Before: a program that opened the pipe after our reader had failed waited for ever, and the build with it.)
+    #[test]
+    fn a_reader_that_fails_first_holds_nobody() {
+        for how in ["fails", "panics"] {
+            let (p, out) = (place("d.bin"), place("out.bin"));
+            let (read, held) = fifo(&p).unwrap();
+            let (tell, told) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let gone = std::sync::atomic::AtomicBool::new(false);
+                let mut func = |_: &mut dyn Read, _: &mut dyn std::io::Write| {
+                    gone.store(true, std::sync::atomic::Ordering::SeqCst);
+                    if how == "panics" {
+                        panic!("(a panic made on purpose)");
+                    }
+                    Err(PyErr { kind: "OSError".into(), message: "No space left on device (os error 28)".into() })
+                };
+                let r = run((&p, read, held), &out, "it", &mut func, || {
+                    while !gone.load(std::sync::atomic::Ordering::SeqCst) {
+                        std::thread::yield_now();
+                    }
+                    // (well after our end was closed, as ffmpeg opens its output when it has read its inputs)
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                    std::fs::write(&p, vec![7u8; 3_000_000])
+                        .map_err(|e| PyErr { kind: "ToolFailedError".into(), message: e.to_string() })
+                });
+                let _ = tell.send((r.unwrap_err().message, pyos::lexists(&out)));
+            });
+            let (said, left) = told.recv_timeout(std::time::Duration::from_secs(60)).expect("it waits for ever");
+            let cause = if how == "panics" { "it: its output could not be read" } else { "the disk is full: it could not write" };
+            assert!(said.starts_with(cause), "{said}");
+            assert!(!left);
+        }
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_made_is_said_before_ffmpeg_starts() {
+        let p = place("e.bin");
+        let (read, held) = fifo(&p).unwrap();
+        let out = format!("{p}.no-such-folder/out.bin");
+        let e = run((&p, read, held), &out, "it", &mut copy, || panic!("ffmpeg was started")).unwrap_err();
+        assert_eq!(e.kind, "FileNotFoundError");
     }
 }
