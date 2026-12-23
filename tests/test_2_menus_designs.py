@@ -162,6 +162,16 @@ class Filled(Designed):
                 for i in range(1, n + 1):
                     self.assertTrue(n == 1 or f"title:t{i}" in linked, f"{where}: t{i} is on no menu")
 
+    def test_a_heading_is_broken_between_its_words(self):
+        # ("Winter fair" was "Winte" over "r fair": its lines are made as even as they can be, which went below the widest word)
+        d = self.made(titles(2))
+        server = self.serve(d)
+        for disc, heading in itertools.product(({"aspect": "16:9"}, {"aspect": "4:3"}), ("Winter fair", "Graduation day", "Above the clouds", "ピアノ発表会 Internationale Musiktage")):
+            project = dict(self.read(d), disc={"label": "T", "standard": "NTSC", **disc})
+            for x in self.filled(server, project, {"heading": heading, "sub": "2026", "lang": "ja" if heading[0] == "ピ" else "en"}):
+                for t in (t for m in x["set"]["menus"][:1] for t in m.get("texts", []) if t.get("role") == "heading" and not t.get("vertical")):
+                    self.assertEqual(re.findall("[A-Z]+", t["text"].upper()), re.findall("[A-Z]+", heading.upper()), f"{x['id']} {disc}: {t['text']!r}")
+
     def test_the_disc_takes_each_design_without_a_warning(self):
         for aspect, n in (("16:9", 3), ("4:3", 9)):
             d = self.made(titles(n, "第{i}部　花のワルツ"), {"aspect": aspect})

@@ -530,7 +530,9 @@ impl Fill<'_> {
         while found.is_none() && size >= least {
             // (letters far apart are for few of them)
             let wide = |s: &str| self.width(&font, s, size, gap);
-            let whole = is_ja(&words) || words.split_whitespace().all(|w| wide(w) <= room);
+            // (no word broken inside, a foreign one among Japanese words neither)
+            let least_wide = typeset::widest(&words, &wide);
+            let whole = least_wide <= room;
             let mut allowed = lines;
             if whole {
                 let broken = typeset::wrap(&words, &wide, Some(room));
@@ -541,7 +543,7 @@ impl Fill<'_> {
                 let rise = self.rise(&font, &broken, size);
                 if n <= allowed && broken.split('\n').all(|l| wide(l) <= room) && limit(n, size, rise) {
                     // (as even as they can be: the narrowest width that needs no more lines)
-                    let (mut lo, mut hi) = (room / n as f64 * 0.8, room);
+                    let (mut lo, mut hi) = ((room / n as f64 * 0.8).max(least_wide), room);
                     for _ in 0..12 {
                         let mid = (lo + hi) / 2.0;
                         let b = typeset::wrap(&words, &wide, Some(mid));
