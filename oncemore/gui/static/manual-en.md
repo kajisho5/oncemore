@@ -1514,6 +1514,14 @@ Yes. Click the button, make its **Colour** yellow in Properties and tick
 **Underline**. The **Normal colour** under **Colour set** changes every button
 of the menu. See [Menus](#menus).
 
+**How do I give the words under a thumbnail the same line as my other buttons?**
+
+Click the button and tick **Underline** in Properties. With letters of the same
+size the line is as thick, and as far below them, as the other buttons' own, in
+the app and on the disc. Before 1.6.35 the app drew it too near the letters,
+and a Blu-ray had the other buttons' lines thinner than the app showed: update
+the app, build the disc again and burn it. See [Menus](#menus).
+
 **Can I move the parts of a chapter menu one by one?**
 
 Not while the app makes it. Use **Convert to ordinary menus…** in the title's

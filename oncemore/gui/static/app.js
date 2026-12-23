@@ -8257,6 +8257,8 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
   // Normal when the menu has one (§484); the lines as thick as there, in pixels of the page
   const noColor = menu.normal_color || null, hw = Math.max(1, Number(themed(menu, "highlight_width", 3)) || 3);
   const lookOf = (i) => buttonLook(menu, menu.buttons[i], i === firstBtn ? hiColor : noColor);
+  // (words the browser draws a line under or through: app.css keeps their outline off it; §532)
+  const ruled = (e) => !!(e.under || e.strike || (e.kind === "button" && !inked(e) && lookOf(e.i).line));
   const lineCss = (c, out) => `--lc:${cssColor(c)};--ly:${hw * scale}px;--lx:${hw * sx * scale}px;--oy:${out * scale}px;--ox:${out * sx * scale}px;`;
   const pixels = (path, c) => { const u = `url('${imgUrl("file", { path })}')`; return `background:${cssColor(c)};-webkit-mask:${u} 0 0/100% 100% no-repeat;mask:${u} 0 0/100% 100% no-repeat;`; };
   const css = (e) => {
@@ -8286,11 +8288,16 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     const line = look.line && !ink;
     if (e.under || e.strike || line) st += `text-decoration-line:${[e.under || line ? "underline" : "", e.strike ? "line-through" : ""].join(" ").trim()};text-underline-position:right;`;
     if (line) st += `text-underline-offset:${3 * scale}px;text-decoration-thickness:${hw * scale}px;text-decoration-color:${cssColor(look.line)};`;
+    // (the words' own line where the disc draws it, not where the browser would: too near the letters, whose outline
+    // then covers it; oncemore/menu.py _lines, §532)
+    else if (e.under || e.strike) st += `text-underline-offset:${Math.max(1, Math.round(e.size * 0.08)) * scale}px;text-decoration-thickness:${Math.max(1, Math.round(e.size / 15)) * scale}px;`;
     if (look.frame) st += lineCss(look.frame, e.image ? Math.min(4, hw + 1) : hw + 1);
     const sh = [];
-    if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push(`${dx}px ${dy}px 0 ${cssColor(e.outline)}`); }
-    if (e.shadow) sh.push(`${e.shadow_offset * scale}px ${e.shadow_offset * scale}px 0 ${cssColor(e.shadow)}`);
-    if (sh.length) st += `text-shadow:${sh.join(",")};`;
+    if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push([dx, dy, e.outline]); }
+    if (e.shadow) sh.push([e.shadow_offset * scale, e.shadow_offset * scale, e.shadow]);
+    // (app.css puts them on the letters, or on a copy of the words that begins --ink-t lower, never on a line; §532)
+    if (sh.length) st += `--edge:${sh.map(([x, y, c]) => `${x}px ${y}px 0 ${cssColor(c)}`).join(",")};`;
+    if (sh.length && ruled(e)) st += `--edge-up:${sh.map(([x, y, c]) => `${x}px calc(${y}px - var(--ink-t)) 0 ${cssColor(c)}`).join(",")};`;
     return st;
   };
   const inner = (e) => (e.kind === "shape" ? "" : e.kind === "image"
@@ -8300,7 +8307,10 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     : e.image
     ? `<img src="${imgUrl("file", { path: e.image })}" alt="${esc(e.label)}" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px">${((c, own) => (c ? `<span class="lit-px" style="${pixels(own || e.image, c)}"></span>` : ""))(lookOf(e.i).shape || lookOf(e.i).mask, menu.buttons[e.i].highlight_image)}`
     : esc(e.label));
-  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn };
+  // the classes and the copy its words' line asks for
+  const lined = (e) => (e.kind === "button" && inked(e) && lookOf(e.i).line ? "lined" : "") + (ruled(e) ? " ruled" : "");
+  const wordsOf = (e) => (e.label && ruled(e) ? `data-words="${esc(e.label)}"` : "");
+  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, wordsOf };
 }
 function renderMenu(m) {
   const menu = curMenu();
@@ -8331,7 +8341,7 @@ function renderMenu(m) {
   let bg = "";
   if (shown.background_video) bg = `<img class="bg" src="${adjustedUrl(shown.background_video, shown.background_adjust, 960, true, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
   else if (shown.background) bg = `<img class="bg" src="${adjustedUrl(shown.background, shown.background_adjust, 960, false, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
-  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn } = menuParts(menu, shown, scale, sx);
+  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, wordsOf } = menuParts(menu, shown, scale, sx);
   // selection: S.sels (all selected), S.element (the one the inspector shows)
   if (!S.element) S.sels = [];
   else if (!(S.sels || []).some((x) => x.kind === S.element.kind && x.i === S.element.i)) S.sels = [S.element];
@@ -8363,8 +8373,8 @@ function renderMenu(m) {
         return `<div class="hl-area ${a.form === "ellipse" ? "ellipse" : ""} ${on ? "on" : ""}" data-hl="${e.i}" title="${esc(t("hl_drawn"))}"
           style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
       }).join("")}
-      ${els.map((e) => `<div class="el ${e.kind} ${e.kind === "text" || (e.kind === "button" && !e.image && !e.hl) ? "words" : ""} ${isSel(e) ? "selected" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).frame ? "framed" : ""} ${e.kind === "button" && inked(e) && lookOf(e.i).line ? "lined" : ""} ${e.bare ? "bare" : ""}"
-          data-kind="${e.kind}" data-i="${e.i}" style="${css(e)}">${inner(e)}</div>`).join("")}
+      ${els.map((e) => `<div class="el ${e.kind} ${e.kind === "text" || (e.kind === "button" && !e.image && !e.hl) ? "words" : ""} ${isSel(e) ? "selected" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).frame ? "framed" : ""} ${lined(e)} ${e.bare ? "bare" : ""}"
+          data-kind="${e.kind}" data-i="${e.i}" ${wordsOf(e)} style="${css(e)}">${inner(e)}</div>`).join("")}
       <div class="guide gx" hidden></div><div class="guide gy" hidden></div>
       ${tool === "select" ? "" : `<div class="tool-tip" role="status">${esc(t("tool_tip_" + tool, { k: IS_MAC ? "⌥" : "Alt" }))}</div>`}
       ${S.showGuides === false ? "" : guidesHtml(menu, scale, sx, "uline")}
@@ -13412,11 +13422,11 @@ const picsOf = (set, keys) => Object.fromEntries((set.files || []).map((f) => [f
 // one menu of a set, `W` pixels wide, as it looks on the disc
 function designStage(menu, W, pics) {
   const DW = displayW(), H = discH(), scale = W / DW, sx = DW / 720, px = Math.min(1280, Math.round(W * (window.devicePixelRatio || 1)));
-  const { els, css, inner, firstBtn, lookOf } = menuParts(menu, menu, scale, sx, pics);
+  const { els, css, inner, firstBtn, lined, wordsOf } = menuParts(menu, menu, scale, sx, pics);
   const own = pics[menu.background], a = menu.background_adjust;
   const bg = menu.background ? `<img class="bg" alt="" style="${edgeCss(a)}" src="${own ? own(a, px, DW) : adjustedUrl(menu.background, a, px, false, DW)}">` : "";
   return `<div class="stage dz-stage" style="width:${W}px;height:${Math.round(H * scale)}px;background:${esc(cssColor(menu.background_color || "#000000"))}">${bg}${els.map((e) =>
-    `<div class="el ${e.kind} ${e.kind === "text" || e.kind === "button" ? "words" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).line ? "lined" : ""}" style="${css(e)}">${inner(e)}</div>`).join("")}</div>`;
+    `<div class="el ${e.kind} ${e.kind === "text" || e.kind === "button" ? "words" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${lined(e)}" ${wordsOf(e)} style="${css(e)}">${inner(e)}</div>`).join("")}</div>`;
 }
 const setFonts = (set) => Promise.all((set.fonts || []).map((n) => fontIn(`media/fonts/${n}.ttf`)));
 const pagesText = (set) => { const n = set.menus.reduce((v, m) => v + (m.pages || 1), 0); return t(n === 1 ? "dz_page" : "dz_pages", { n }); };

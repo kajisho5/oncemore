@@ -270,6 +270,10 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .stage { --lc: transparent; --lx: 0px; --ly: 0px; --ox: 0px; --oy: 0px; }
 .stage .el.framed::after, .stage .thumb-pv.lit::after { content: ""; position: absolute; inset: calc(-1 * var(--oy)) calc(-1 * var(--ox)); border: solid var(--lc); border-width: var(--ly) var(--lx); pointer-events: none; }
 .stage .el .lit-px { position: absolute; inset: 0; }
+/* the outline and shadow of words are the letters' alone, as on the disc: words with a line under or through them carry
+   them on a copy behind, which the line does not reach (it is out of the flow); while they are typed, on themselves */
+.stage .el.words { text-shadow: var(--edge, none); }
+.stage .el.words.ruled:not(.editing) { text-shadow: none; isolation: isolate; }
 .stage .el.bare { display: none; }
 .stage .el.shape { outline-offset: -1px; }
 .stage .guide { position: absolute; background: var(--c-guide); pointer-events: none; z-index: 5; }
@@ -1314,6 +1318,8 @@ input.off { opacity: .45; }
 /* (the words' own height: the frame goes round the letters, not round the line box; §494) */
 .stage .el.words { --ink-t: 0px; --ink-b: 0px; --ul-l: 0px; --ul-r: 0px; --ul-t: 3px; --ul-h: 1px; --ul-c: currentColor; }
 .stage .el.words::before { content: ""; position: absolute; inset: var(--ink-t) 0 var(--ink-b); pointer-events: none; }
+/* (that box begins at the letters, --ink-t below the words' own: --edge-up is their outline that much higher; §532) */
+.stage .el.words.ruled:not(.editing)::before { content: attr(data-words); z-index: -1; color: transparent; text-shadow: var(--edge-up, none); }
 .stage .el.words, .stage .el.words:hover, .stage .el.words.selected, .stage .el.words.editing { outline-color: transparent; }
 .stage .el.words.lined::after { content: ""; position: absolute; left: var(--ul-l); right: var(--ul-r); top: calc(100% - var(--ink-b) + var(--ul-t)); height: var(--ul-h); background: var(--ul-c); pointer-events: none; }
 .stage .el.words::before { outline: 1px dashed transparent; }
