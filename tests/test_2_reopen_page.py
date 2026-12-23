@@ -80,6 +80,42 @@ class Burn(Discs):
             for lang in ("en", "ja"):
                 self.assertEqual(page.evaluate("([c, l]) => c.filter((x) => !I18N[l]['err_' + x])", [sorted(codes), lang]), [])
 
+    def test_titles_are_chosen_and_imported(self):
+        d, server = self.start()
+        with self.page(server) as page:
+            page.evaluate("runCommand('import_disc')")
+            page.click("#fb-list .fb-item:has-text('IN DRIVE')")
+            page.locator(".ro-title").first.wait_for()
+            rows = page.locator(".ro-title")
+            self.assertEqual(rows.count(), 3)
+            self.assertIn("Used as it is", rows.nth(0).inner_text())
+            self.assertIn("plays titles 1, 2 one after the other", rows.nth(2).inner_text())
+            self.assertEqual([page.is_checked(f"[data-n='{n}']") for n in (1, 2, 3)], [True, True, False])
+            page.click("#ro-none")
+            self.assertTrue(page.is_disabled("#fb-ok"))
+            page.check("[data-n='1']")
+            self.assertIn("Copy Title 1 into the project", page.inner_text("#fb-ok"))
+            page.click(".ro-title[data-number='1'] summary")
+            page.select_option(".ro-title[data-number='1'] .ro-track[data-kind=audio][data-k='1'] select", "fr")
+            page.uncheck(".ro-title[data-number='1'] .ro-track[data-kind=audio][data-k='0'] input")
+            page.click("#ro-langs")
+            before = page.evaluate("JSON.stringify(S.project)")
+            page.click("#fb-ok")
+            page.locator("h2", has_text="The titles are in the project").wait_for()
+            t = page.evaluate("P().titles.at(-1)")
+            self.assertEqual([(a["stream"], a["lang"]) for a in t["audio_tracks"]], [(1, "fr")])
+            self.assertEqual(t["subtitles"][0]["lang"], "ja")
+            page.click("#ro-ok")
+            self.saved(page)
+            self.assertEqual(self.read(d)["titles"][-1]["id"], t["id"])
+            # the title's page says that it is used as it is, and why not when it is not
+            page.evaluate("(id) => { commit((p) => { p.disc.format = 'bluray'; delete p.disc.target; }); select('title', id); }", t["id"])
+            page.locator("#ti-copy-said", has_text="Used as it is: nothing is encoded").wait_for()
+            page.evaluate("(id) => commit((p) => { p.titles.find((x) => x.id === id).audio = { codec: 'ac3', gain_db: 3 }; })", t["id"])
+            page.locator("#ti-copy-said", has_text="Encoded again, because its sound is changed").wait_for()
+            page.evaluate("undo(); undo(); undo();")          # (one step for the whole import)
+            self.assertEqual(page.evaluate("JSON.stringify(S.project)"), before)
+
 
 if __name__ == "__main__":
     unittest.main()

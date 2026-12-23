@@ -357,6 +357,7 @@ fn parts_of(v: &Json, at: &dyn Fn(&Json) -> Json) -> Parts {
             .map(|(k, l)| (k, arr(&l).iter().map(s).collect()))
             .collect(),
         tails: pairs(&g("tails"), at).into_iter().map(|(k, x)| (k, s(&x))).collect(),
+        ready: vec![],
     }
 }
 
@@ -555,6 +556,9 @@ fn piece(v: &Json) -> bdmvkit::nav::Piece {
         angles: arr(&g("angles")).iter().map(s).collect(),
         tail: None,
         marked: true,
+        video: Default::default(),
+        ready: vec![],
+        places: vec![],
     }
 }
 

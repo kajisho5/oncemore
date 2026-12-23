@@ -15,6 +15,10 @@ from .engine20 import Case
 BUILT = {}
 
 
+PART = [{"id": "part", "name": "Part", "items": ["t1:2"], "end_action": "stop"},
+        {"id": "ends", "name": "Ends", "items": ["t1:1", "t1:3"], "end_action": "stop"}]
+
+
 def project(**disc):
     """Two titles with chapters, two sound tracks and a subtitle, and a menu whose buttons do one thing each."""
     d = sample_project()
@@ -55,12 +59,13 @@ class Discs(Case):
             BUILT.update(top=top, src=src)
         return BUILT["src"]
 
-    def built(self, kind, **disc):
+    def built(self, kind, playlists=(), **disc):
         """The folder of the disc, built once: "dvd" or "bluray" (or one of its own with other settings of the disc)."""
-        key = kind + json.dumps(disc, sort_keys=True)
+        key = kind + json.dumps([playlists, disc], sort_keys=True)
         if key not in BUILT:
             src = self.source()
-            self.write(src, project(format=kind, **({"bluray": {"video": "720"}} if kind == "bluray" else {}), **disc))
+            d = project(format=kind, **({"bluray": {"video": "720"}} if kind == "bluray" else {}), **disc)
+            self.write(src, dict(d, playlists=list(playlists)) if playlists else d)
             out = os.path.join(BUILT["top"], f"disc{len(BUILT)}", "HOLIDAY")
             self.cli("build", src, "-o", out, "--fast", "--no-cache")
             BUILT[key] = out

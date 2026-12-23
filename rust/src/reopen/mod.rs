@@ -4,6 +4,8 @@
 //! What is on a disc is read by `tried` (its files and navigation). A copy-protected disc is refused before anything
 //! else is done with it, always and with one sentence.
 
+pub mod ready;
+pub mod titles;
 pub mod whole;
 
 use crate::errors::{oncemore, Result};

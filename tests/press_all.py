@@ -131,6 +131,7 @@ VIEWS = {
     # 2.0 check
     # 2.0 reopen
     "burn_finished": "burnFinishedBox()",
+    "import_titles": "importDiscBox()",
     # 2.0 encode
     # 2.0 avchd
     # 2.0 uhd
