@@ -1,0 +1,29 @@
+name: try
+on: {push: {branches: ['claude/try-*']}}
+permissions: {contents: read}
+jobs:
+  try:
+    name: try ${{ matrix.i }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy: {fail-fast: false, matrix: {include: [{"i": 0, "c": "Z2l0IGZldGNoIC1xIC0tZGVwdGggMSBvcmlnaW4gOTYyZTVhMTg1MmQzOWM3MDQ3OGQ3NTI3MjQ0MzBmNTM4MDgxZmEzMCAmJiBnaXQgY2hlY2tvdXQgLXEgOTYyZTVhMTg1MmQzOWM3MDQ3OGQ3NTI3MjQ0MzBmNTM4MDgxZmEzMCAtLSBvbmNlbW9yZSAmJiBzZWQgLWkgInMvISFmb250RmFjZUNhY2hlLmdldCgnJyk/LmxpbmUgXCZcJiAhIWNsaXBMYXlvdXQoUy5wcm9qZWN0LnRpdGxlc1xbMVxdKSBcJlwmIC8vIiB0ZXN0cy90ZXN0X21lbnVfZWRpdG9yXzUxMS5weSAmJiBnaXQgZGlmZiAtLXN0YXQgSEVBRCB8IGNhdCAmJiBncmVwIC1jIGNsaXBMYXlvdXQgdGVzdHMvdGVzdF9tZW51X2VkaXRvcl81MTEucHk7IHB5dGhvbiAtbSB1bml0dGVzdCAtdiB0ZXN0cy50ZXN0X21lbnVfZWRpdG9yXzUxMQ=="}, {"i": 1, "c": "cHl0aG9uIHRvb2xzL3Rlc3RfcGFydC5weSAtLXNsb3cgdGVzdHMudGVzdF9tZW51X2VkaXRvcl81MTEgdGVzdHMudGVzdF9saW5lc180ODQgdGVzdHMudGVzdF9wcmVzc19tZW51c180ODUgdGVzdHMudGVzdF90ZXh0c3R5bGU="}, {"i": 2, "c": "cHl0aG9uIHRvb2xzL3Rlc3RfcGFydC5weSAtLWVuZ2luZSAkRSAtLXNsb3cgdGVzdHMudGVzdF9tZW51X2VkaXRvcl81MTEgdGVzdHMudGVzdF9saW5lc180ODQgdGVzdHMudGVzdF9wcmVzc19tZW51c180ODUgdGVzdHMudGVzdF90ZXh0c3R5bGU="}, {"i": 3, "c": "cHl0aG9uIHRvb2xzL3Rlc3RfcGFydC5weSAtLW5vLXNraXAgdGVzdHMudGVzdF9ydXN0X3Bhcml0eS5SdXN0R3VpTWVkaWEudGVzdF9waWN0dXJlc19hbmRfY2hlY2tz"}, {"i": 4, "c": "cHl0aG9uIC1tIHVuaXR0ZXN0IHRlc3RzLnRlc3RfY2lfbmVlZHMgdGVzdHMudGVzdF9mYXEgdGVzdHMudGVzdF9tYW51YWxfbWVudXMgdGVzdHMudGVzdF9zaXRlIHRlc3RzLnRlc3RfcHJvamVjdCB0ZXN0cy50ZXN0X3Byb21pc2VzIHRlc3RzLnRlc3RfcG9saWN5XzIzOCB0ZXN0cy50ZXN0X3Jldmlld19maXhlcyB0ZXN0cy50ZXN0X21hY19ydXN0X2VuZ2luZSB0ZXN0cy50ZXN0X3NvdXJjZV9hcmNoaXZlIHRlc3RzLnRlc3RfdmVuZG9yIHRlc3RzLnRlc3RfYnVuZGxlZF9mZm1wZWcgdGVzdHMudGVzdF9odW50XzE3OWEgdGVzdHMudGVzdF9hcHBfMTY3IHRlc3RzLnRlc3Rfa2V5c18xNzEgdGVzdHMudGVzdF9tYWNfYmFzaWNzIHRlc3RzLnRlc3RfdXNhYmlsaXR5XzE2Ng=="}]}}
+    steps:
+      - uses: actions/checkout@v6
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.11"}
+      - name: ready
+        run: |
+          again() { for i in 1 2 3; do sudo timeout -k 10 300 "$@" && return; sudo dpkg --configure -a; done; return 1; }
+          python -m pip install -q playwright==1.56.0
+          (python -m playwright install chromium > /tmp/a 2>&1 || cat /tmp/a) & a=$!
+          (cd rust && CARGO_PROFILE_DEV_DEBUG=0 cargo build > /tmp/b 2>&1 || { tail -60 /tmp/b; exit 1; }) & b=$!
+          (again apt-get update && again apt-get install -y --no-install-recommends ffmpeg genisoimage xorriso dvdauthor libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk && python -m playwright install-deps chromium) > /tmp/c 2>&1 || { tail -30 /tmp/c; exit 1; }
+          wait $a; wait $b
+      - name: go
+        run: |
+          export E="$PWD/rust/target/debug/oncemore-core"; export ONCEMORE_RUST_BIN="$E"
+          echo "=====BEGIN"; code=0; bash -c "$(echo '${{ matrix.c }}' | base64 -d)" 2>&1 || code=$?; echo "=====END exit $code"; exit $code
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with: {name: "give-${{ matrix.i }}", path: /tmp/give, if-no-files-found: ignore}
