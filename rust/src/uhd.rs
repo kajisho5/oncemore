@@ -417,8 +417,9 @@ pub fn hardware_problems(info: &Json, gop: &Json, max_bps: &Json, made: &Made) -
         out.push(format!("the frame is {}x{}, not 3840x2160", get("width").to_str(), get("height").to_str()));
     }
     let want = made.rate.0 as f64 / made.rate.1 as f64;
-    if !((get("fps").f() - want).abs() < 0.02) {
-        out.push(format!("the frame rate is {}, not {}", crate::py::fixed(get("fps").f(), 3), crate::py::fixed(want, 3)));
+    let rate = crate::encode::fl(&get("fps")).unwrap_or(0.0);
+    if (rate - want).abs() >= 0.02 {
+        out.push(format!("the frame rate is {}, not {}", crate::py::fixed(rate, 3), crate::py::fixed(want, 3)));
     }
     if !gop.truthy() {
         out.push("its key frames cannot be found".into());
@@ -599,4 +600,54 @@ mod tests {
         assert_eq!(Made::from_json(&m.json()), Some(m));
         assert_eq!(Made::from_json(&Json::Null), None);
     }
+}
+
+// -- how long it takes ----------------------------------------------------------------------
+
+/// Fewer pictures than this say little: the start of a program is most of their time
+const TELLING: f64 = 240.0;
+
+/// The kinds of encode whose speeds are told apart
+pub fn encoder_name(hw: bool, fast: bool) -> &'static str {
+    match (hw, fast) {
+        (true, _) => "mac",
+        (_, true) => "x265-fast",
+        _ => "x265",
+    }
+}
+
+/// Seconds of work: a job's pauses are not counted
+pub fn clock() -> f64 {
+    static BEGUN: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    let now = BEGUN.get_or_init(std::time::Instant::now).elapsed().as_secs_f64();
+    crate::tools::current_token().map_or(now, |t| t.clock(None))
+}
+
+fn speeds_file() -> String {
+    crate::pypath::join(&crate::gui::sys::config_dir(), "uhd_speed.json")
+}
+
+/// What this computer took for its last 4K title is kept (pictures a second by encoder); a
+/// title of a few seconds only until a longer one was made. Nothing depends on it but the
+/// time that Build says, so that it cannot be written is no fault.
+pub fn note_speed(kind: &str, pictures: f64, seconds: f64) {
+    let speed = pictures / seconds.max(0.001);
+    let mut all = match std::fs::read_to_string(speeds_file()).ok().and_then(|t| json::parse(&t).ok()) {
+        Some(Json::Obj(o)) => o,
+        _ => vec![],
+    };
+    let long = pictures >= TELLING;
+    if !long && all.iter().any(|(k, v)| k == kind && v.get("long").is_some_and(Json::truthy)) {
+        return;
+    }
+    json::set(&mut all, kind, Json::Obj(vec![("speed".into(), Json::Float(speed)), ("long".into(), Json::Bool(long))]));
+    let path = speeds_file();
+    let _ = std::fs::create_dir_all(crate::gui::sys::config_dir());
+    let _ = std::fs::write(&path, json::dumps(&Json::Obj(all)));
+}
+
+/// Pictures a second of the last encode of the kind
+pub fn speed_of(kind: &str) -> Option<f64> {
+    let all = json::parse(&std::fs::read_to_string(speeds_file()).ok()?).ok()?;
+    all.get(kind)?.get("speed").map(Json::f).filter(|x| *x > 0.0)
 }

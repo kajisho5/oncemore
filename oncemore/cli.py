@@ -966,7 +966,7 @@ def needs_2_0(name):
 
 def later_format(args, *formats):
     """A --format that 2.0 added to this command."""
-    if args.format in formats:
+    if getattr(args, "format", None) in formats:
         needs_2_0(f"--format {args.format}")
 
 

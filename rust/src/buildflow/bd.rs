@@ -366,6 +366,7 @@ impl<'e> Build<'e> {
                 ("copy", Json::Bool(copy)),
             ]
         };
+        let begun = crate::uhd::clock();
         match self.call("bluray.encode_title", args(&vbps, t.bd_copy)) {
             Err(e) if e.kind == "CannotCopy" => {
                 // (a picture somewhere in it is unlike the first, which inspect read:
@@ -381,6 +382,10 @@ impl<'e> Build<'e> {
             }
             other => {
                 other?;
+                if let (Some(m), false) = (&t.uhd, t.bd_copy) {
+                    let pictures = d.f() * m.rate.0 as f64 / m.rate.1 as f64;
+                    crate::uhd::note_speed(crate::uhd::encoder_name(hw, r.fast), pictures, crate::uhd::clock() - begun);
+                }
             }
         }
         if popup.is_some_and(|x| !x.is_empty()) {
@@ -490,6 +495,27 @@ impl<'e> Build<'e> {
             json_set_pair(&mut out, &t.id, Json::Bool(v));
         }
         Ok(Json::Obj(out))
+    }
+
+    /// What is still to be encoded of a 4K disc: {"titles": how many, "pictures": n, "seconds": what this
+    /// computer will take for them, or null when it has made none like them yet}. `anew`: all of them.
+    pub fn uhd_time(&mut self, p: &mut Project, fast: bool, anew: bool) -> Result<Json> {
+        let (infos, plan) = self.inspect(p, false, true, false, false, None)?;
+        let status = if anew { Json::Null } else { self.bd_status(p, fast, Some((&infos, &plan)))? };
+        let (mut titles, mut pictures, mut seconds) = (0, 0.0, Some(0.0));
+        for t in p.titles.clone() {
+            let Some(m) = t.uhd.as_ref().filter(|_| !t.bd_copy && !get(&status, &t.id).truthy()) else { continue };
+            let n = get(pair(&infos, &t.id).unwrap_or(&Json::Null), "duration").f() * m.rate.0 as f64 / m.rate.1 as f64
+                * (1 + t.angles.len()) as f64;
+            let speed = crate::uhd::speed_of(crate::uhd::encoder_name(self.bd_hw(&t)?, fast));
+            (titles, pictures) = (titles + 1, pictures + n);
+            seconds = seconds.zip(speed).map(|(a, v)| a + n / v);
+        }
+        Ok(obj(vec![
+            ("titles", int(titles)),
+            ("pictures", int(pictures as i64)),
+            ("seconds", seconds.map_or(Json::Null, |x| int(x.ceil() as i64))),
+        ]))
     }
 
     /// _transcode_bluray(project, reporter, title_ids, fast)
