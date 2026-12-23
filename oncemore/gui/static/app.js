@@ -374,7 +374,8 @@ const I18N = {
     nl_has_chapters: "This title has {n} chapter(s) now. OK replaces them with the chapters found from the list: chapters and names you set by hand go; a thumbnail you chose stays with the chapter it falls in (Edit → Undo brings them back).",
     nl_fx_head: "OK also changes the following.", nl_fx_button: "button “{button}” of menu “{menu}”", nl_fx_playlist: "playlist “{id}”", nl_fx_sep: ", ", nl_fx_page: "“{id}”",
     fx_auto: "These go back to automatic: {where}.", fx_playlists_less: "It is also taken out of these playlists: {where}.",
-    fx_title: "title “{x}”", fx_menu: "menu “{x}”", fx_of: "“{what}” of {x}", links_mended: "What led to something that is gone is changed too: {where}.",
+    confirm_cut: "Cut “{x}”?", cut_back: "Paste it in this project, and what led to it leads to it again.", cut_pasted: "What led to it leads to it again.",
+    fx_title: "title “{x}”", fx_menu: "menu “{x}”", fx_of: "“{what}” of {x}", links_mended: "These led to something that is no longer there, and are changed too: {where}.",
     nl_fx_chapters_replaced: "The title's {count} chapter(s) now (and their names) are replaced; thumbnails you chose stay with the chapter they fall in.",
     nl_fx_first_play: "The disc will start on the menu of names “{menu}”, not on “{was}”. To keep “{was}”, set the disc's “When the disc starts” afterwards.",
     nl_fx_end_action: "When this title ends, the menu of names “{menu}” shows, not “{was}”.",
@@ -1207,6 +1208,7 @@ const I18N = {
     nl_has_chapters: "このタイトルには今チャプターが {n} 個あります。OK でリストから見つけたチャプターに置き換えるので、手で打ったチャプターと名前は消えます。選んだサムネイルは、その時刻を含むチャプターに残ります（編集 › 取り消す で戻せます）。",
     nl_fx_head: "OK で、ほかにも次のものが変わります：", nl_fx_button: "メニュー「{menu}」のボタン「{button}」", nl_fx_playlist: "プレイリスト「{id}」", nl_fx_sep: "、", nl_fx_page: "「{id}」",
     fx_auto: "次のものは「自動」に戻ります：{where}。", fx_playlists_less: "次のプレイリストからも外れます：{where}。",
+    confirm_cut: "「{x}」をカットしますか？", cut_back: "このプロジェクトにペーストすると、これらのリンクは元に戻ります。", cut_pasted: "ここへのリンクも元に戻しました。",
     fx_title: "タイトル「{x}」", fx_menu: "メニュー「{x}」", fx_of: "{x}の「{what}」", links_mended: "行き先がなくなった次の設定も変わりました：{where}。",
     nl_fx_chapters_replaced: "今あるチャプター {count} 個（名前も）が置き換わります。選んだサムネイルは、その時刻を含むチャプターに残ります。",
     nl_fx_first_play: "ディスクは「{was}」ではなく、名前のメニュー「{menu}」から始まります。「{was}」から始めたいときは、OK のあとディスク設定の「ディスク挿入時」を設定してください。",
@@ -2711,6 +2713,7 @@ function commit(fn, { render = true, asked = false } = {}) {
   dropLostButtonLinks(S.project, had);
   const mended = mendLinks(S.project, S.undo[S.undo.length - 1]);
   if (!asked) sayMended(mended);
+  streamsBack(S.project, mended);
   S.preview = null;
   scheduleSave();
   if (render) renderAll();
@@ -2728,20 +2731,20 @@ function putAnswer(asked, answer, opts) {
   commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, next); }, opts);
   return true;
 }
-function bothChanges(was, now, answer) {
+function bothChanges(was, now, answer, clash = () => { throw new Error("both changed"); }) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   if (same(answer, was) || same(answer, now)) return now;
   if (same(now, was)) return answer;
   const list = (x) => Array.isArray(x) && x.every((y) => y?.id), plain = (x) => x && typeof x === "object" && !Array.isArray(x);
   if (list(was || []) && list(now || []) && list(answer || [])) {
     const by = (l, id) => (l || []).find((x) => x.id === id), out = [];
-    for (const x of now || []) { const y = bothChanges(by(was, x.id), x, by(answer, x.id)); if (y !== undefined) out.push(y); }
-    for (const x of answer || []) if (!by(now, x.id) && bothChanges(by(was, x.id), undefined, x) !== undefined) out.push(x);
+    for (const x of now || []) { const y = bothChanges(by(was, x.id), x, by(answer, x.id), clash); if (y !== undefined) out.push(y); }
+    for (const x of answer || []) if (!by(now, x.id) && bothChanges(by(was, x.id), undefined, x, clash) !== undefined) out.push(x);
     return out;
   }
-  if (!plain(was) || !plain(now) || !plain(answer)) throw new Error("both changed");
+  if (!plain(was) || !plain(now) || !plain(answer)) return clash(now);
   const out = {};
-  for (const k of new Set([...Object.keys(now), ...Object.keys(answer)])) { const y = bothChanges(was[k], now[k], answer[k]); if (y !== undefined) out[k] = y; }
+  for (const k of new Set([...Object.keys(now), ...Object.keys(answer)])) { const y = bothChanges(was[k], now[k], answer[k], clash); if (y !== undefined) out[k] = y; }
   return out;
 }
 // A chapter's thumbnail chosen (or automatic again), on every menu button that
@@ -2785,7 +2788,7 @@ function everyLink(p) {
   if (!p.disc) return [];
   const out = [], nm = (x) => x.name || x.id, end = (x) => () => t("fx_end_of", { x: `“${nm(x)}”` });
   const add = (own, o, k, name, { none, pre = "", ...more } = {}) => {
-    if (o[k]) out.push({ own, at: `${own}|${k}`, to: pre + o[k], none, name, ...more, put: (a) => { if (a === undefined) delete o[k]; else o[k] = a.slice(pre.length); } });
+    if (o[k]) out.push({ own, at: `${own}|${k}`, to: pre + o[k], none, name, put: (a) => { if (a === undefined) delete o[k]; else o[k] = a.slice(pre.length); }, ...more });
   };
   const title = (x, k) => () => t("fx_of", { x: t("fx_title", { x: nm(x) }), what: t(k) }), menu = (x, k) => () => t("fx_of", { x: t("fx_menu", { x: nm(x) }), what: t(k) });
   add("disc", p.disc, "first_play", () => t("first_play"));
@@ -2795,7 +2798,7 @@ function everyLink(p) {
     const own = `title:${x.id}`, cm = x.auto_chapter_menu;
     add(own, x, "end_action", end(x), { none: "stop" });
     add(own, x, "remote_menu", title(x, "menu_key"), { pre: "menu:" });
-    if (cm && cm !== true) { add(own, cm, "back", title(x, "cm_back_to")); add(own, cm, "return_to", title(x, "return_to"), { pre: "menu:" }); }
+    if (cm && cm !== true) { add(own, cm, "back", title(x, "cm_back_to"), { cm }); add(own, cm, "return_to", title(x, "return_to"), { pre: "menu:", cm }); }
     for (const b of x.buttons || []) add(`${own}|${b.id}`, b, "action", () => t("fx_title_button", { title: nm(x), button: b.id }), { none: "stop" });
   }
   for (const m of p.menus || []) {
@@ -2805,7 +2808,7 @@ function everyLink(p) {
     add(own, m, "default_button", menu(m, "default_button"), { pre: here, inside: true });
     for (const b of m.buttons || []) {
       const me = `${own}|${b.id}`, it = () => t("nl_fx_button", { menu: nm(m), button: buttonName(b) }), its = (k) => () => t("fx_of", { x: it(), what: t(k) });
-      add(me, b, "action", it, { none: "stop", m });
+      add(me, b, "action", it, { none: "stop", m, put: (a) => setLink(b, a, true) });
       add(me, b, "override", its("override"));
       add(me, b, "audio", its("set_audio"), { pre: "audio:" });
       add(me, b, "subtitle", its("set_subtitle"), { pre: "subtitle:" });
@@ -2871,6 +2874,19 @@ function mendLinks(p, was) {
     for (const m of p.menus || []) for (const b of m.buttons || []) if (b.nav && !Object.keys(b.nav).length) delete b.nav;
     if (mine.some((l) => l.item)) p.playlists = p.playlists.filter((x) => x.items.length);        // (one left with nothing to play)
     if (p.playlists && !p.playlists.length) delete p.playlists;
+  }
+}
+// A button for the second sound or subtitles, when no title has them any more: they are known by their number, so
+// it is one for them again as soon as a title has them again (a track taken out for another one; §516)
+function streamsBack(p, mended) {
+  const lost = (S.streamsLost = S.streamsLost || new Map());
+  for (const l of mended) if (/^(audio|subtitle):/.test(l.to)) lost.set(l.at, l.to);
+  if (!lost.size) return;
+  const leads = linkLeads(p);
+  for (const [at, to] of lost) {
+    const [, menu, button, key] = at.split(/[:|]/), b = p.menus?.find((x) => x.id === menu)?.buttons?.find((x) => x.id === button);
+    if (!b || (key === "action" ? b.action !== "stop" : b[key])) lost.delete(at);        // (gone, or it does something else)
+    else if (leads({ to })) { lost.delete(at); if (key === "action") b.action = to; else b[key] = Number(to.split(":")[1]); }
   }
 }
 // (said with what is said of the edit, and with the way back beside it; alone when nothing else is)
@@ -3819,9 +3835,6 @@ function deletePage() {
       if (rest.length) mm.buttons = rest; else for (const b of mm.buttons) b.action = "stop";
     } else mm.pages = n;
     if (!mm.buttons.length) mm.buttons.push({ id: "button1", label: "BUTTON", x: 80, y: 200, action: "stop" });
-    if (mm.default_button && !mm.buttons.some((b) => b.id === mm.default_button)) delete mm.default_button;
-    for (const b of mm.buttons) if (b.nav) for (const [d, v] of Object.entries(b.nav)) if (!mm.buttons.some((x) => x.id === v)) delete b.nav[d];
-    dropLostButtonLinks(p);
   });
   showPage(curMenu(), Math.max(1, Math.min(pg, n)));
   sayNote(t("page_deleted_undo", { p: pg, n: on }), true);      // (what went, and the way back; §331)
@@ -7483,7 +7496,7 @@ function renderTitleInspector(el) {
   });
   $("#cc-file").onchange = ccSet;
   if ($("#cc-offset")) $("#cc-offset").onchange = ccSet;
-  $("#cm-on").onchange = (e) => commit((p) => { const x = find(p); if (e.target.checked) x.auto_chapter_menu = true; else delete x.auto_chapter_menu; });
+  $("#cm-on").onchange = (e) => { if (e.target.checked) startChapterMenu(ti.id); else if (!stopChapterMenu(ti.id)) e.target.checked = true; };
   const cmSet = (key, val) => CM_LOOK_KEYS.includes(key) ? cmSetLook(ti.id, null, { [key]: val }) : commit((p) => {
     const x = find(p), spec = x.auto_chapter_menu === true ? {} : x.auto_chapter_menu;
     for (const [k, v] of typeof key === "object" ? Object.entries(key) : [[key, val]])
@@ -8711,22 +8724,29 @@ function duplicateElements(fromClipboard) {
   if (!src?.length) return false;
   // (a little beside what was copied, pasted again a little further on, as Duplicate does: the second lay
   // exactly on the first; what is seen of it stays on the menu; §511)
-  const again = pageId(menu), n = 12 * (fromClipboard ? (S.clip.pasted[again] = (S.clip.pasted[again] || 0) + 1) : 1);
+  // (what was cut lies where it lay)
+  const cut = fromClipboard && S.clip.cut, again = pageId(menu), n = 12 * (fromClipboard ? (S.clip.pasted[again] = (S.clip.pasted[again] ?? (cut ? -1 : 0)) + 1) : 1);
   commit((p) => {
-    const mm = p.menus.find((x) => x.id === menu.id), added = [];
+    const mm = p.menus.find((x) => x.id === menu.id), added = [], ids = [];
     for (const [j, { kind, it }] of src.entries()) {
       const c = JSON.parse(JSON.stringify(it)), b = fromClipboard ? S.clip.boxes[j] : S.stageOps?.box(sels[j]);
       const ox = c.x, oy = c.y, on = withinFrame(c, n, n, "", b), [dx, dy] = on[0] || on[1] ? on : withinFrame(c, -n, -n, "", b);
       c.x += dx; c.y += dy;
       moveArea(c, ox, oy);
-      if (kind === "button") { c.id = uniqueId(c.id.replace(/\d+$/, "") || "button", mm.buttons.map((b) => b.id)); delete c.nav; }
+      if (kind === "button") {
+        const back = cut && !mm.buttons.some((b) => b.id === c.id);
+        if (!back) c.id = uniqueId(c.id.replace(/\d+$/, "") || "button", mm.buttons.map((b) => b.id));
+        if (!back || cut.menu !== mm.id) delete c.nav;
+        ids.push([it.id, c.id]);
+      }
       // (pasted on the page shown, from a menu of one page too; what was on every page stays so; §84, §511)
       if (pagesOf(mm) < 2) delete c.page; else if (c.page || (fromClipboard && !S.clip.paged)) c.page = curPage(menu);
       const l = elementList(mm, kind); l.push(c); added.push({ kind, i: l.length - 1 });
     }
+    if (cut && ids.length) takeBack(p, cut, { menu: mm.id, ids });
     S.sels = added; S.element = added[added.length - 1];
   });
-  if (src.length === 1 && src[0].kind === "button") sayNote(t("copy_same_link"));
+  if (!cut && src.length === 1 && src[0].kind === "button") sayNote(t("copy_same_link"));
   return true;
 }
 // menu fonts in the editor: load the element's font file so the stage looks right
@@ -8856,14 +8876,24 @@ function autoMenuActions(tid) {
   return [
     { label: t("cm_open_settings"), run: () => chapterMenuSettings(tid) },
     { label: t("cm_convert"), run: () => convertChapterMenu(tid) },
-    { label: t("cm_stop_making"), danger: true, run: () => {
-      const gone = new Set(generatedMenus().filter((g) => g.title === tid).map((g) => `menu:${g.id}`));
-      const change = (p) => { delete p.titles.find((x) => x.id === tid).auto_chapter_menu; dropRefs(p, gone, null); };
-      const fx = linkEffects(change);
-      if (!confirm(t("cm_stop_ask", { t: titleName(tid) }) + (fx.links.length ? "\n\n" + t("fx_stop", { where: fx.links.join(t("nl_fx_sep")) }) : ""))) return;
-      commit(change); select("title", tid);
-    } },
+    { label: t("cm_stop_making"), danger: true, run: () => { if (stopChapterMenu(tid, true)) select("title", tid); } },
   ];
+}
+// a title's chapter menu no more: what led to it stops, and is named in the question (`always`: one is asked in any
+// case). Made again, it has what was set for it, and those links lead to it again (§516)
+function stopChapterMenu(tid, always = false) {
+  const gone = new Set(generatedMenus().filter((g) => g.title === tid).map((g) => `menu:${g.id}`));
+  const change = (p) => { delete p.titles.find((x) => x.id === tid).auto_chapter_menu; dropRefs(p, gone, null); };
+  const fx = effectsText(linkEffects(change));
+  if ((always || fx) && !confirm(t("cm_stop_ask", { t: titleName(tid) }) + (fx && `\n\n${fx}`))) return false;
+  const was = clone(S.project);
+  commit(change, { asked: true });
+  (S.cmStopped = S.cmStopped || {})[tid] = { was, left: clone(S.project) };
+  return true;
+}
+function startChapterMenu(tid) {
+  const old = S.cmStopped?.[tid];
+  commit((p) => { if (old) takeBack(p, old); const x = p.titles.find((y) => y.id === tid); if (!x.auto_chapter_menu) x.auto_chapter_menu = true; });
 }
 // (a moment later, the title's properties drawn by then: await it before going on there)
 async function chapterMenuSettings(tid) { S.activeFrame = "props"; select("title", tid); await null; $("#ti-cm-goto")?.click(); }
@@ -11401,50 +11431,32 @@ function deleteItem(kind, id) {
     dropRefs(p, gone, kind === "title" ? id : null);
   };
   // (what else the delete changes is said in the question; §330)
-  const fx = linkEffects(change, [kind === "playlist" ? id : null]);
-  const more = [fx.links.length ? t("fx_stop", { where: fx.links.join(t("nl_fx_sep")) }) : "",
-    fx.playlists.length ? t("fx_playlists_gone", { where: fx.playlists.join(t("nl_fx_sep")) }) : ""].filter(Boolean);
-  if (!confirm(t("confirm_delete", { x: x.name || x.id }) + (more.length ? "\n\n" + more.join("\n") : ""))) return;
-  commit(change);
+  const fx = effectsText(linkEffects(change, [kind === "playlist" ? id : null]));
+  if (!confirm(t(S.cutting ? "confirm_cut" : "confirm_delete", { x: x.name || x.id }) + (fx && `\n\n${fx}${S.cutting ? `\n\n${t("cut_back")}` : ""}`))) return;
+  commit(change, { asked: true });
   select("disc");
 }
-// What a change does to the rest of the project's links, worked out on a
-// copy before it is made (§330): the links that now play something else or
-// stop (buttons, end actions, the disc's start and title key), and the
-// playlists it leaves out (but those in `own`, the one being deleted)
+// What a change does to the rest of the project's links, worked out on a copy before it is made (§330), each by what
+// the person knows it as: `links` lead somewhere else or stop, `auto` are the disc's or the menu's own choice again,
+// `playlists` go as a whole (but those in `own`, the one being deleted), `less` lose what they played (§516)
 function linkEffects(change, own = []) {
-  const before = P(), after = JSON.parse(JSON.stringify(before));
+  const before = P(), after = clone(before);
   change(after);
-  const links = [], q = (x) => `“${x}”`;
-  if ((before.disc.first_play || null) !== (after.disc.first_play || null)) links.push(t("first_play"));
-  if ((before.disc.title_key || null) !== (after.disc.title_key || null)) links.push(t("title_key"));
-  for (const m of after.menus || []) {
-    const was = (before.menus || []).find((y) => y.id === m.id);
-    if (!was) continue;
-    for (const b of m.buttons || []) {
-      const o = (was.buttons || []).find((y) => y.id === b.id);
-      if (o && (o.action !== b.action || (o.override || null) !== (b.override || null))) links.push(t("nl_fx_button", { menu: m.name || m.id, button: buttonName(o) }));
-    }
-    if ((was.end_action || null) !== (m.end_action || null)) links.push(t("fx_end_of", { x: q(m.name || m.id) }));
-  }
-  for (const k of ["titles", "playlists"]) for (const y of after[k] || []) {
-    const was = (before[k] || []).find((z) => z.id === y.id);
-    if (was && (was.end_action || null) !== (y.end_action || null)) links.push(t("fx_end_of", { x: q(y.name || y.id) }));
-  }
-  // (the buttons over a title and the scripts, said as a menu's buttons are; §380)
-  for (const y of after.titles || []) {
-    const was = (before.titles || []).find((z) => z.id === y.id);
-    for (const b of (was && y.buttons) || []) {
-      const o = (was.buttons || []).find((z) => z.id === b.id);
-      if (o && o.action !== b.action) links.push(t("fx_title_button", { title: y.name || y.id, button: b.id }));
-    }
-  }
-  for (const [k, v] of Object.entries(after.scripts || {}))
-    if ((before.scripts || {})[k] !== undefined && before.scripts[k] !== v) links.push(t("fx_script", { id: k }));
-  const kept = new Set((after.playlists || []).map((y) => y.id));
-  const playlists = (before.playlists || []).filter((y) => !kept.has(y.id) && !own.includes(y.id)).map((y) => t("nl_fx_playlist", { id: y.name || y.id }));
-  return { links, playlists };
+  mendLinks(after, JSON.stringify(before));
+  const now = new Map(everyLink(after).map((l) => [l.at, l.to])), names = (list) => [...new Set(list.map((l) => l.name()))];
+  // (what belongs to a thing that goes itself is not said)
+  const here = (l) => {
+    const [kind, id, part] = l.own.split(/[:|]/), x = kind === "disc" || kind === "script" ? after : (after[LISTS[kind]] || []).find((y) => y.id === id);
+    return !!x && (!l.cm || !!x.auto_chapter_menu) && (!part || (x.buttons || []).some((y) => y.id === part));
+  };
+  const other = everyLink(before).filter((l) => !l.item && now.get(l.at) !== l.to && here(l)), links = other.filter((l) => now.has(l.at) || l.typed);
+  const auto = other.filter((l) => !links.includes(l) && !links.some((y) => y.own === l.own && y.own.includes("|")));
+  const count = new Map((after.playlists || []).map((y) => [y.id, y.items.length])), lists = (before.playlists || []).filter((y) => !own.includes(y.id));
+  const said = (list) => list.map((y) => t("nl_fx_playlist", { id: y.name || y.id }));
+  return { links: names(links), auto: names(auto), playlists: said(lists.filter((y) => !count.has(y.id))), less: said(lists.filter((y) => count.get(y.id) < y.items.length)) };
 }
+const effectsText = (fx, links = "fx_stop") => [[links, fx.links], ["fx_auto", fx.auto], ["fx_playlists_less", fx.less], ["fx_playlists_gone", fx.playlists]]
+  .filter(([, l]) => l.length).map(([k, l]) => t(k, { where: l.join(t("nl_fx_sep")) })).join("\n");
 function dropRefs(p, gone, titleId) {
   // (a playlist the title was all of goes with it, and what plays that playlist; §513)
   gone = new Set([...gone, ...(titleId ? p.playlists || [] : []).filter((pl) => pl.items.every((it) => it.split(":")[0] === titleId)).map((pl) => `playlist:${pl.id}`)]);
@@ -11489,7 +11501,7 @@ function duplicateItem(kind, id) {
     const c = JSON.parse(JSON.stringify(p[LISTS[kind]][i]));
     c.id = nid;
     if (c.name) c.name = t("copy_of", { x: c.name });
-    if (kind === "title") delete c.auto_chapter_menu;      // its chapter menus would clash
+    if (kind === "title") delete c.auto_chapter_menu?.id;      // (its chapter menu is its own, under its own id; §516)
     p[LISTS[kind]].splice(i + 1, 0, c);
   });
   select(kind, nid);
@@ -11603,7 +11615,7 @@ const COMMANDS = {
   // -- Edit
   undo: { key: "mod+z", run: undo, when: () => S.undo.length > 0 },
   redo: { key: "mod+shift+z", run: redo, when: () => S.redo.length > 0 },
-  cut: { key: "mod+x", run: (via) => { copySelection(via); deleteSelection(); }, when: () => hasElements() || !!curItem() },
+  cut: { key: "mod+x", run: (via) => cutSelection(via), when: () => hasElements() || !!curItem() },
   copy: { key: "mod+c", run: copySelection, when: () => hasElements() || !!curItem() },
   paste: { key: "mod+v", run: pasteClipboard, when: () => (inMenu() && !!S.clip?.length) || (hasProject() && !!S.clipItem) },
   // (a file chosen in the Project panel's list: taken out of the project, the key too: §174)
@@ -11896,6 +11908,7 @@ function projectSwitched(r) {
   S.undo = []; S.redo = []; S.probes = {}; S.preview = null; S.encStatus = null; S.encPlan = null; S.job = null; S.jobEvents = [];
   S.buildFormat = null;      // (Build starts on the project's authoring mode)
   S.element = null; S.sels = []; S.clip = null; S.clipItem = null; S.psdWatch = null; S.routing = {};
+  S.cmStopped = null; S.streamsLost = null;
   // (previews and places that belong to the project left behind)
   S.clipJoins = {}; S.simMenus = {}; S.sim = null; S.pages = {}; S.playhead = {}; S.chapterNames = {};
   S.lastAuthor = S.lastTitle = S.lastMenu = S.lastPlaylist = null; S.titleSeek = null;
@@ -12527,6 +12540,30 @@ async function convertChapterMenuNow(tid) {
   } catch (e) { alert(errText(e)); return; }
   if (putAnswer(asked, r.project, { render: false })) select("menu", r.menus[0]);
 }
+// Cut: how the project was is remembered with what is cut, so that pasted in this project what led to it leads to it again (§516)
+function cutSelection(via) {
+  const old = S.clipItem || S.clip, was = clone(S.project), menu = hasElements() ? S.sel.id : null;
+  copySelection(via);
+  const clip = S.clipItem || S.clip;
+  S.cutting = true;
+  try { deleteSelection(); } finally { S.cutting = false; }
+  if (clip && clip !== old && JSON.stringify(S.project) !== JSON.stringify(was)) clip.cut = { was, left: clone(S.project), menu };
+}
+// what an edit changed (`was` before it, `left` after it) as it was, wherever it still is as the edit left it. With
+// `to`, what was cut is buttons and pasted in menu `to.menu`, `to.ids` each with its id there: what led to one follows it
+function takeBack(p, { was, left, menu }, to) {
+  const old = clone(was);
+  if (to) {
+    const mm = old.menus.find((x) => x.id === menu), rest = left.menus.find((x) => x.id === menu);
+    for (const k of Object.values(KIND_LIST)) if (mm[k]) mm[k] = k === "buttons" ? mm[k].filter((b) => rest[k].some((x) => x.id === b.id)) : clone(rest[k] || []);
+    const ids = new Map(to.ids.map(([a, b]) => [`menu:${menu}:${a}`, `menu:${to.menu}:${b}`]));
+    for (const l of everyLink(old)) if (ids.has(l.to)) l.put(l.inside && menu !== to.menu ? undefined : ids.get(l.to));
+  }
+  const now = clone(p), next = clone(bothChanges(left, p, old, (x) => x)), at = new Map(everyLink(now).map((l) => [l.at, l.to]));
+  for (const k of Object.keys(p)) delete p[k];
+  Object.assign(p, next);
+  if (everyLink(p).some((l) => at.get(l.at) !== l.to)) sayNote(t("cut_pasted"));
+}
 function deleteSelection() {
   if (hasElements()) deleteElements();
   else if (curItem()) deleteItem(S.sel.view, S.sel.id);
@@ -12547,8 +12584,10 @@ async function pasteClipboard(via) {
   commit((p) => {
     const x = clone(c.data);
     x.id = nid;
-    if (c.kind === "title" && nid !== c.data.id) delete x.auto_chapter_menu;
+    // (beside the first: a name of its own, and its own chapter menu; §516)
+    if (nid !== c.data.id) { if (x.name) x.name = t("copy_of", { x: x.name }); delete x.auto_chapter_menu?.id; }
     (p[LISTS[c.kind]] = p[LISTS[c.kind]] || []).push(x);
+    if (c.cut && nid === c.data.id) takeBack(p, c.cut);
   });
   select(c.kind, nid);
 }
@@ -12575,6 +12614,12 @@ function renameState(kind, id, nid) {
   if (S.lastAuthor?.view === kind && S.lastAuthor.id === id) S.lastAuthor = { view: kind, id: nid };
   for (const k of ["pages", "playhead", "chapterNames"]) {
     if (S[k] && id in S[k]) { S[k][nid] = S[k][id]; delete S[k][id]; }
+  }
+  // (what a cut or a tick taken away remembers knows it by its new id too; §516)
+  if (kind === "title" && S.cmStopped?.[id]) { S.cmStopped[nid] = S.cmStopped[id]; delete S.cmStopped[id]; }
+  for (const x of [S.clipItem?.cut, S.clip?.cut, ...Object.values(S.cmStopped || {})]) if (x) {
+    for (const p of [x.was, x.left]) { const o = (p[LISTS[kind]] || []).find((y) => y.id === id); if (o) o.id = nid; renameRefs(p, kind, id, nid); }
+    if (kind === "menu" && x.menu === id) x.menu = nid;
   }
 }
 function renameBox() {
@@ -12906,9 +12951,9 @@ function clearChapters() {
     }
   };
   // (the links to its chapters that will play the title from its start are said in the question; §330)
-  const fx = linkEffects(change);
-  if (!confirm(t("confirm_clear_chapters") + (fx.links.length ? "\n\n" + t("fx_from_start", { where: fx.links.join(t("nl_fx_sep")) }) : ""))) return;
-  commit(change);
+  const fx = effectsText(linkEffects(change), "fx_from_start");
+  if (!confirm(t("confirm_clear_chapters") + (fx && `\n\n${fx}`))) return;
+  commit(change, { asked: true });
 }
 // a chapter taken out, wherever it was asked for: its button on a menu goes, the links follow
 function deleteChapter(tid, i) {
@@ -12927,9 +12972,6 @@ function deleteChapter(tid, i) {
       if (!out.size) continue;
       gone += out.size;
       mm.buttons = mm.buttons.filter((b) => !own(b));
-      if (out.has(mm.default_button)) delete mm.default_button;
-      for (const b of mm.buttons) for (const d of Object.keys(b.nav || {})) if (out.has(b.nav[d])) delete b.nav[d];
-      dropRefs(p, new Set([...out].map((x) => `menu:${mm.id}:${x}`)), null);
     }
     relinkChapters(p, ti.id, (n) => (n >= k ? Math.max(1, n - 1) : n));
   });
