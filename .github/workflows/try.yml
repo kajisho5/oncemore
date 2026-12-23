@@ -1,0 +1,26 @@
+name: try
+on: {push: {branches: ['claude/try-*']}}
+permissions: {contents: read}
+jobs:
+  try:
+    name: try ${{ matrix.i }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy: {fail-fast: false, matrix: {include: [{"i": 0, "c": "Zm9yIGkgaW4gMSAyIDMgNCA1IDY7IGRvIChmb3IgayBpbiAxIDIgMzsgZG8gcHl0aG9uIC1tIHVuaXR0ZXN0IHRlc3RzLnRlc3RfYXBwXzI5Ny5UZXN0Tm9SZXBlYXRlZFJlcXVlc3RzIDI+JjEgfCBncmVwIC1FICJeKE9LfEZBSUxFRHxBc3NlcnQpIiB8IGN1dCAtYzEtMTIwOyBkb25lKSAmIGRvbmU7IHdhaXQ="}, {"i": 1, "c": "Z2l0IGZldGNoIC1xIC0tZGVwdGggMSBvcmlnaW4gMDg1MTNiNDdiMTE0ZWM5NWMwNmM1ZTc0ZWViOGRiZGIxN2FmMDdhMTsgZ2l0IHdvcmt0cmVlIGFkZCAtcSAuLi9vbGQgMDg1MTNiNDdiMTE0ZWM5NWMwNmM1ZTc0ZWViOGRiZGIxN2FmMDdhMTsgY2QgLi4vb2xkL3J1c3Q7IENBUkdPX1BST0ZJTEVfREVWX0RFQlVHPTAgY2FyZ28gYnVpbGQgMj4mMSB8IHRhaWwgLTE7IGNkIC4uOyBleHBvcnQgT05DRU1PUkVfUlVTVF9CSU49JFBXRC9ydXN0L3RhcmdldC9kZWJ1Zy9vbmNlbW9yZS1jb3JlIEU9JFBXRC9ydXN0L3RhcmdldC9kZWJ1Zy9vbmNlbW9yZS1jb3JlOyBmb3IgaSBpbiAxIDIgMyA0IDUgNjsgZG8gKGZvciBrIGluIDEgMiAzOyBkbyBweXRob24gLW0gdW5pdHRlc3QgdGVzdHMudGVzdF9hcHBfMjk3LlRlc3ROb1JlcGVhdGVkUmVxdWVzdHMgMj4mMSB8IGdyZXAgLUUgIl4oT0t8RkFJTEVEfEFzc2VydCkiIHwgY3V0IC1jMS0xMjA7IGRvbmUpICYgZG9uZTsgd2FpdA=="}]}}
+    steps:
+      - uses: actions/checkout@v6
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.11"}
+      - name: ready
+        run: |
+          again() { for i in 1 2 3; do sudo timeout -k 10 300 "$@" && return; sudo dpkg --configure -a; done; return 1; }
+          python -m pip install -q playwright==1.56.0
+          (python -m playwright install chromium > /tmp/a 2>&1 || cat /tmp/a) & a=$!
+          (cd rust && CARGO_PROFILE_DEV_DEBUG=0 cargo build > /tmp/b 2>&1 || { tail -60 /tmp/b; exit 1; }) & b=$!
+          (again apt-get update && again apt-get install -y --no-install-recommends ffmpeg genisoimage xorriso dvdauthor libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk && python -m playwright install-deps chromium) > /tmp/c 2>&1 || { tail -30 /tmp/c; exit 1; }
+          wait $a; wait $b
+      - name: go
+        run: |
+          export E="$PWD/rust/target/debug/oncemore-core"; export ONCEMORE_RUST_BIN="$E"
+          echo "=====BEGIN"; code=0; bash -c "$(echo '${{ matrix.c }}' | base64 -d)" 2>&1 || code=$?; echo "=====END exit $code"; exit $code
