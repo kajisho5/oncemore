@@ -56,7 +56,7 @@ pub fn parts(e: &PyErr) -> (String, Vec<Json>) {
 pub fn is_oncemore(kind: &str) -> bool {
     matches!(
         kind,
-        "OncemoreError" | "ProjectError" | "MissingToolsError" | "ToolFailedError" | "Cancelled"
+        "OncemoreError" | "ProjectError" | "MissingToolsError" | "ToolFailedError" | "DiscFaultsError" | "Cancelled"
     )
 }
 

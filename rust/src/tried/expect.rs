@@ -22,6 +22,8 @@ pub struct Expect {
     pub summary: Json,
     /// the encoded files that went on the disc (`made.rs`), None when the disc is tried later without them
     pub made: Option<super::made::Made>,
+    /// the project file's text as it was read for this
+    pub text: Option<String>,
 }
 
 fn text(v: &Json) -> Option<String> {
