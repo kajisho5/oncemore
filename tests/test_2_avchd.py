@@ -182,6 +182,14 @@ class Avchd(Case):
         self.assertEqual(clip[1:], ((6, 7), 3500000))
         md5 = lambda f: self.ffmpeg("-i", f, "-map", "0:v:0", "-f", "md5", "-").strip()  # noqa: E731
         self.assertEqual(md5(clip[0]), md5(os.path.join(d, "ok.mp4")))
+        # left to itself ("auto", what a new title has) it goes on as it is too, and says so
+        t["transcode"] = "auto"
+        self.write(d, self.project(d, [t], avchd={"video": "progressive"}))
+        done = self.made(d, "auto")
+        self.assertTrue(done["auto"]["a"]["copy"], done["auto"])
+        self.assertEqual(md5(self.clips(done["avchd"])[0][0]), md5(os.path.join(d, "ok.mp4")))
+        t["transcode"] = False
+        self.write(d, self.project(d, [t], avchd={"video": "progressive"}))
         # (noise at 27 Mbit/s)
         self.video(os.path.join(d, "ok.mp4"), 1.5, "1920x1080", "60000/1001",
                    video=("-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", "-level", "4.2", "-b:v", "32M", "-maxrate",
@@ -189,6 +197,12 @@ class Avchd(Case):
         r = self.cli("build", d, "--format", "avchd", "--fast", "-o", os.path.join(d, "no"), "--json", ok=False)
         self.assertIn("Mbit/s with its sound; AVCHD allows 28", r.stdout)
         self.assertIn('"avchd_copy_fast"', r.stdout)
+        # (and that one is encoded when it is left to itself, not refused)
+        t["transcode"] = "auto"
+        self.write(d, self.project(d, [t], avchd={"video": "progressive"}))
+        done = self.made(d, "auto2")
+        self.assertEqual((done["auto"]["a"]["copy"], done["auto"]["a"]["why"]), (False, "video"))
+        self.assertRegex(done["auto"]["a"]["said"][0], r"^the video bitrate is [\d.]+ Mbit/s \(at most 26\.\d\)$")
 
 
 if __name__ == "__main__":
