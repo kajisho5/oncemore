@@ -360,9 +360,10 @@ together, or a slideshow.
 
 ### Music and your voice {#music-voice}
 
-The timeline has a row for music and a row for voices.
+The timeline's last row, *Add*, has the buttons for music and voices. What you add gets a row of its own above it.
+A slideshow has them too.
 
-- **Music.** *Add music…* in the row, or drag a sound file onto the timeline. Drag the song to move it, drag an
+- **Music.** *Add music…*, or drag a sound file onto the timeline. Drag the song to move it, drag an
   edge to shorten it, and drag the right edge past its end to repeat it. The line across it is its volume; the round
   handles at its upper corners fade it in and out. *Match the speech* makes it as loud as the title's own sound.
 - **It steps back where somebody speaks.** oncemore finds those places by itself and shows them as dips in the line.
@@ -375,7 +376,7 @@ The timeline has a row for music and a row for voices.
 - **The title's own sound** has its volume, *Mute* and *Less noise* in Properties, under *Music and voice*. Less
   noise is for steady noise such as hiss or a fan; wind, coughs and echoes stay. In a title made of clips, each clip
   can have its own.
-- **Fades.** *Fade the title in and out* in Properties, or the round handles at both ends of the ruler. Choose there
+- **Fades.** *Fade the title in and out* in Properties, or the round handles at both ends of the *Video* row. Choose there
   whether the picture, the sound or both fade.
 
 *Use for other titles…* gives the noise setting, the volume and the fades to any titles you tick. The Monitor plays the title as it will be on the

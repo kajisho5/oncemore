@@ -1810,7 +1810,8 @@ has the recording's one sound track: `in` / `out` cannot go with
 The volume moves down in a quarter of a second before the first word and comes back in 0.8 seconds after the
 last. `loudness` and `gain_db` work on the whole mix. A title whose sound is copied (`passthrough`, DTS) can have
 none of it; on a DVD a picture used as it is (`"transcode": false`) cannot fade, on a Blu-ray it is encoded for it.
-A title without these fields is made as before, to the byte.
+A title without these fields is made as before, to the byte. When only the sound of a title changed since the last
+build, its picture is used again and not encoded anew (not on a Blu-ray with `bluray.fit` `disc`).
 
 ### Audio tracks and subtitles
 
