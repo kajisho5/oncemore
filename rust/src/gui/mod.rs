@@ -645,7 +645,7 @@ fn route(app: &Arc<App>, conn: &mut Conn, req: &Request) {
     if token.is_empty()
         && !ctx.query.is_empty()
         && (method == "GET" || method == "HEAD")
-        && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?"]
+        && ["/api/frame?", "/api/file?", "/api/proxy?", "/api/waveform?", "/api/title_frame?"]
             .iter()
             .any(|p| req.path.starts_with(p))
     {

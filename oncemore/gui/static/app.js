@@ -10555,8 +10555,8 @@ function overDrawn(ti, o) {
   OVER_DRAWN.set(url, e = {});
   e.wait = (async () => {
     try {
-      const r = await fetch(url);
-      if (!r.ok) throw Object.assign(new Error(), await r.json());
+      const r = await fetch(url, { headers: { "X-Oncemore-Token": S.token } });
+      if (!r.ok) { const data = await r.json(); throw Object.assign(new Error(data.error), { data, status: r.status }); }
       const at = r.headers.get("X-Box");
       e.box = !at || at === "none" ? null : at.split(",").map(Number);
       e.src = URL.createObjectURL(await r.blob());
