@@ -14531,7 +14531,8 @@ Where OK waits for a search, Enter begins the search. In a list ↑ ↓ Home End
 focus when it is filled anew. A dialog without a main button begins on ✕ as before.
 
 **What is typed in the preferences counts when the field is left**, not by a button beside it alone, and what cannot be used is
-said under the field. A number that cannot be is put back; a path stays, to be corrected.
+said under the field. A number that cannot be is put back; a path stays, to be corrected. So it is with an encoding preset
+without a name and a quick disc with chapters every 0 minutes, whose buttons had done nothing, and said nothing.
 
 **Files for computers are ticked in a list**, in any folder (`/api/dirs?files=any`, both engines). The dialog asked for
 lines typed by hand, took any, and closed; the project then had a fault nobody had been told of. A name that is not there
@@ -14546,7 +14547,8 @@ or menu is open over it. Its title never leaves the page.
 
 **A grey command says what it waits for.** A chapter menu the app makes is open, so "open a menu first" was wrong: it says that
 it is made automatically and what to press. A shadow on a picture waits for words, not for fewer things chosen. A
-submenu says what its first command waits for. A playlist could be copied and pasted, and so it is duplicated and cut too.
+submenu says what its first command waits for, in the Mac's own menu bar too. A playlist could be copied and pasted, and
+so it is duplicated and cut too.
 On such a chapter menu **View** did not open at all: the tick of one of its commands asked for a page that is not there.
 
 **The objects of a menu are chosen in Layers with the keyboard**, by the rules of the project's list (§212), and have there the
