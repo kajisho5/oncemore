@@ -504,7 +504,8 @@ what it found. Make a title first.
 * **Scenes to use**: press one to make it the main picture, ✕ leaves one out, and
   one can be dragged onto a place in the large view. **Choose the scene…**
   takes any moment of a title.
-* The buttons under the large view show the other menus: all titles, chapters,
+* The large view is the picture the disc will have. The buttons under it show
+  the other menus: all titles, chapters,
   audio and subtitles. Untick **Make chapter pages too** if you do not want them.
 * **Make these menus** adds them. One **Undo** takes them all away.
 
@@ -512,7 +513,10 @@ They are ordinary menus: move, change or delete anything on them. The bar over
 the menu has the rest: **Change…** gives another design and keeps your words,
 your buttons and what you added, for all menus made together or this one;
 **Change picture…**; the three colours; and, when you have made another title
-since, a button that puts it on the menu.
+since, a button that puts it on the menu. A menu made from a template has the
+pictures the template was made with: **Use pictures from these videos** puts
+yours in. A Blu-ray menu that opens over the film and has dark words is hard
+to read there: **Show the whole menu, with its background** mends that.
 
 A menu you made yourself can take a design too, with **Give this menu a
 design…**. Its shapes are switched off, not deleted.

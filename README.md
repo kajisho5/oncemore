@@ -1525,7 +1525,10 @@ made are ordinary menus: every element can be moved, changed or deleted.
 The pictures become files in `media/stills/`, the fonts in `media/fonts/`.
 Black, blurred and one-coloured scenes are passed over; whose face it is, or
 that somebody has just blinked, the search cannot know, so look at the
-pictures and choose the scene yourself where it matters.
+pictures and choose the scene yourself where it matters. The large view in
+the app is the picture the disc will have. The bar over a menu puts pictures
+from your videos into one that came from a template, and gives a Blu-ray menu
+that opens over the film its background where its words are dark.
 
 In a menu, a shape can fade out to one side (`"fade": {"to": "right", "hold":
 0.3}`), a picture can have its edges faded and be blurred (`"adjust":

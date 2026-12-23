@@ -2975,7 +2975,9 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         let pal = self.state_palette(menu, &color)?;
         self.write_png(&overlay, &canvas, &pal)?;
         let h = self.h();
-        let flt = format!("[0:v][1:v]overlay=0:0,scale={}:{h}:flags=lanczos,setsar=1[out]", self.dw);
+        // (in RGB: halved with what is clear beside it, the colour of a thin line went pale; §494)
+        let rgb = if crate::contract::as_1_6() { "" } else { ":format=rgb" };
+        let flt = format!("[0:v][1:v]overlay=0:0{rgb},scale={}:{h}:flags=lanczos,setsar=1[out]", self.dw);
         let abs = crate::pypath::abspath(out_png);
         let d = dirname(&abs);
         pyos::makedirs(if d.is_empty() { "." } else { &d }, true)?;

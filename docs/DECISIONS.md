@@ -14284,6 +14284,22 @@ choosing one copies it into `media/fonts/`, so the project moves whole.
 *Quick disc* takes a design too (*Any*, one of the twelve, or *Plain*, which
 is the menu it made before).
 
+**Added when the designs were tried in the app.** The large view of the
+dialog was the page's own drawing; it is the disc's picture now, made as
+`/api/preview` makes it, with nothing written into the project
+(`designs::tried`). A menu from a template keeps the template's pictures until
+the person takes new ones, and the bar says so. A pop-up menu shows its
+buttons over the film and leaves its background out, so dark words made for
+paper could not be read there: the bar offers to show the whole menu, and the
+paper comes as a panel that is nine tenths solid. The line under the chosen
+button is on the stage where the disc has it, as long as its letters and as
+thick.
+
+**A menu made larger than its frame was squeezed**, in every version until
+now: the stage was a flex item, and those shrink, so from 150 % on it grew in
+height alone. It keeps its size and the frame scrolls to every edge
+(`tests/test_gui.py`, both engines).
+
 Not known: how the choice of pictures does on hours of real footage (the
 numbers come from made films), thin letters of *Horizon* on an interlaced
 television, and the app's own window on a Mac, whose text is laid out by

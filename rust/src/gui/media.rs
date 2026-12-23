@@ -1112,7 +1112,7 @@ fn import_psd(ctx: &mut Ctx) -> Res<()> {
 }
 
 /// How the page asks for a menu's preview
-fn asked(body: &Body) -> Preview {
+pub(super) fn asked(body: &Body) -> Preview {
     Preview {
         button: Some(get(body, "button")).filter(Json::truthy).map(|b| py_str(&b)),
         state: py_str(&get_or(body, "state", s("highlight"))),
