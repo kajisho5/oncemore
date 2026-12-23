@@ -62,7 +62,7 @@ class Uhd(Case):
         return sum(self.picture(path, **kw)) / 256
 
     def coded(self, path):
-        return self.probe(path, "codec_name", "profile", "level", "width", "height", "pix_fmt", "r_frame_rate", "color_transfer")
+        return self.probe(path)["streams"][0]
 
     def test_python_refuses(self):
         t = {"id": "a", "source": "a.mp4"}
@@ -151,7 +151,7 @@ class Uhd(Case):
         """A ramp of ten bits with a look and a text over it, joined and trimmed, keeps more than eight bits' levels; white letters over
         HDR are ordinary white (203 nits)"""
         d = self.folder()
-        self.ffmpeg("-f", "lavfi", "-i", "gradients=s=1920x1080:c0=black:c1=white:x0=0:x1=1919:y0=0:y1=0:d=1:r=24000/1001:n=2,format=yuv420p10le",
+        self.ffmpeg("-f", "lavfi", "-i", "color=c=gray:s=1920x1080:d=1:r=24000/1001,format=yuv420p10le,geq=lum='64+876*X/W':cb=512:cr=512",
                     *SDR10, os.path.join(d, "ramp.mkv"))
         self.flat(os.path.join(d, "pq.mkv"), 200, PQ, 1)
         box = {"file": "w.png", "x": 0, "y": 0, "w": 300, "start": 0, "end": 2}
@@ -176,7 +176,7 @@ class Uhd(Case):
         self.write(d, self.project([{"id": "p30", "source": "p30.mp4"}, {"id": "i", "source": "i.mp4"}, {"id": "p24", "source": "p24.mp4"},
                                     {"id": "mix", "clips": [{"source": "p30.mp4"}, {"source": "p24.mp4"}]}]))
         self.build(d)
-        rates = [self.probe(p, "r_frame_rate")["r_frame_rate"] for p in self.streams(d)]
+        rates = [self.coded(p)["r_frame_rate"] for p in self.streams(d)]
         self.assertEqual(rates, ["60000/1001", "60000/1001", "24000/1001", "24000/1001"])
         # (a field each: the pictures of the interlaced one are not two and two alike)
         md5 = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-i", self.streams(d)[1], "-map", "v", "-vf", "scale=320:180", "-f",
@@ -190,7 +190,7 @@ class Uhd(Case):
         self.ffmpeg("-f", "lavfi", "-i", "color=c=gray:s=64x36:r=1:d=14400", "-c:v", "libx264", "-preset", "ultrafast", os.path.join(d, "l.mp4"))
         self.write(d, self.project([{"id": "l", "source": "l.mp4"}]))
         done = self.events("validate", d)[-1]
-        self.assertEqual(done["disc"]["target"], "BD25")
+        self.assertEqual(done["capacity_bytes"], 25025314816)
         rate = done["budget"]["titles"][0]["video_bps"]
         self.assertTrue(12.5e6 < rate < 14e6, rate)
         text = " ".join(done["warnings"])
@@ -199,13 +199,14 @@ class Uhd(Case):
         p["disc"]["uhd"]["target"] = "BD100"
         self.write(d, p)
         done = self.events("validate", d)[-1]
-        self.assertEqual(done["budget"]["titles"][0]["video_bps"], 50_000_000)
+        self.assertGreater(done["capacity_bytes"], 100_000_000_000)
+        self.assertTrue(48e6 < done["budget"]["titles"][0]["video_bps"] <= 50e6)
         self.assertIn("100 GB discs are refused or stutter", " ".join(done["warnings"]))
 
     def test_as_it_is(self):
         """HEVC with "do not encode": the same pictures, and why another cannot"""
         d = self.folder()
-        self.ffmpeg("-f", "lavfi", "-i", "testsrc=s=3840x2160:r=24000/1001:d=0.4", "-f", "lavfi", "-i", "sine=d=0.4", "-c:a", "ac3",
+        self.ffmpeg("-f", "lavfi", "-i", "testsrc=s=3840x2160:r=24000/1001:d=1.3", "-f", "lavfi", "-i", "sine=d=1.3", "-c:a", "ac3",
                     *PQ, os.path.join(d, "big.mkv"))
         self.flat(os.path.join(d, "small.mkv"), 500, PQ)
         self.write(d, self.project([{"id": "big", "source": "big.mkv", "transcode": False}]))

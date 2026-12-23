@@ -339,7 +339,8 @@ pub fn copy_problems(info: &Json, rate: (i64, i64)) -> Result<Vec<String>> {
     if (get("width").f() as i64, get("height").f() as i64) != (k.width, k.height) || sar != 1.0 {
         out.push(format!("the frame is {}x{}, not 3840x2160 with square pixels", get("width").to_str(), get("height").to_str()));
     }
-    let (fps, want) = (get("fps").f(), rate.0 as f64 / rate.1 as f64);
+    let fps = if get("fps").truthy() { crate::encode::fl(&get("fps"))? } else { 0.0 };
+    let want = rate.0 as f64 / rate.1 as f64;
     if !((fps - want).abs() <= 0.01) {
         out.push(format!("the frame rate is {}, not {}", crate::py::fixed(fps, 3), crate::py::fixed(want, 3)));
     }
