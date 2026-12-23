@@ -10897,7 +10897,7 @@ const COMMANDS = {
   new_guide: { run: newGuideBox, when: inMenu },
   snap_guides: { key: "mod+shift+;", run: () => { S.snapGuides = S.snapGuides === false; renderMain(); }, when: inMenu, on: () => S.snapGuides !== false },
   view_normal: spCmd("normal"), view_selected: spCmd("highlight"), view_activated: spCmd("select"),
-  exact_preview: { run: () => $("#exact")?.click(), when: () => inMenu() && !!$("#exact"), on: () => !!S.preview && !S.spView && S.previewFor === pageId(curMenu()) },
+  exact_preview: { run: () => $("#exact")?.click(), when: () => inMenu() && !!$("#exact"), on: () => inMenu() && !!S.preview && !S.spView && S.previewFor === pageId(curMenu()) },
   // -- Window
   ws_author: { key: "alt+shift+1", run: WS("author"), when: hasProject },
   ws_flow: { key: "alt+shift+2", run: WS("flow"), when: hasProject },
@@ -11628,6 +11628,7 @@ async function romFilesBox() {
         $("#rom-list").value = [...lines().filter((x) => bare(x) !== bare(c.dataset.rom)), ...(c.checked ? [c.dataset.rom] : [])].join("\n");
       }));
       ticks();
+      if (r.named) [...box.querySelectorAll("[data-rom]")].find((c) => c.dataset.rom === at + r.named && !c.checked)?.click();      // (a file's own path, typed; §514)
     } catch (e) { if (mine === asked && !gone()) $("#fb-err").textContent = errText(e); }
   };
   $("#rom-list").oninput = ticks;

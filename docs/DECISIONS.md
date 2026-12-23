@@ -14511,3 +14511,60 @@ it make a disc.
 * The same script runs in a browser on every computer that has the engine (`tests/test_2_mac_app.py`), so a change of the page that breaks
   it is seen before a Mac has built the app.
 * The Mac's screen is photographed on the way (`Oncemore-macOS-pictures`, kept two weeks): the only way to see the app here.
+
+## 515. Dialogs, the keyboard, the light look and small windows, as people tried them
+
+People used 1.6 with a real mouse and keyboard and wrote down what went wrong. This is the part of the dialogs, the
+menu bar, the preferences, the light look, small windows and the keyboard: 34 things, each seen again before it was
+repaired. Some were gone with the look of 2.0 (§495); those of titles, menus and links are in §511 to §513.
+
+**A list is never swapped under a double-click.** A click on a folder steps into it, and the second click fell on what lay
+there then: two folders deep, or into the `media` folder of the project somebody wanted to open, which closed the one they
+had. A row that is a project is chosen by a click, as a recording or a disc image is, and opened by two, by OK or by Enter. In
+every list of folders the second click counts only for the row the first was on. A pause before the first click counts
+would have kept the double-click too, and made every click slow.
+
+**Enter does what the main button does, and a dialog begins in its first field.** The focus was on ✕, so Enter at once closed
+what had just been opened, and Enter after a name did nothing. Its own Enter keep: a text of several lines, a path (it
+shows its folder), a word an input method is still making, and the start of a burn, which cannot be taken back
+and is pressed. Where OK waits for a search, Enter begins the search. In a list ↑ ↓ Home End go through the rows, and the
+list keeps the focus when it is filled anew. A dialog without such a button begins on ✕ as before.
+
+**What is typed in the preferences counts when the field is left**, not by a button beside it alone, and what cannot be used is
+said under the field. A number that cannot be is put back; a path stays, to be corrected.
+
+**Files for computers are ticked in a list**, in any folder (`/api/dirs?files=any`, both engines). The dialog asked for
+lines typed by hand, took any, and closed; the project then had a fault nobody had been told of. A name that is not there
+stops OK with one sentence. It asks the check every save has, so it refuses what a build would. In the disc's
+settings such a line is kept and said under the field: a file may lie on a disk that is not plugged in just now.
+
+**Undo stays where one is.** With the copy gone, what it was made from is shown, or what stands nearest, not the disc's
+settings. The preview closes to what was open before it, also when nothing was chosen since the start.
+
+**What looks like a window is one.** The preview is moved by its title, sized at its corner, and closed by Esc when no dialog
+or menu is open over it. Its title never leaves the page.
+
+**A grey command says what it waits for.** A chapter menu the app makes is open, so "open a menu first" was wrong: it says that
+it is made automatically and what to press. A shadow on a picture waits for words, not for fewer things chosen. A
+submenu says what its first command waits for. A playlist could be copied and pasted, and so it is duplicated and cut too.
+
+**The objects of a menu are chosen in Layers with the keyboard**, by the rules of the project's list (§212), and have there the
+right-click menu they have on the stage. The menu of a title, a menu and a playlist has *Rename…*. A right-click on a clip, a
+slide, a playlist's item or the Monitor's picture opens none of ours yet.
+
+**Brightness and Classic count in the light look.** Its colours were fixed and stood after both. Its greys follow the slider
+through `--ui-l`: down as far as the dark ones, up by a third, for they are near white. Classic in Light has the greys it had in 1.6
+and the amber timecode, dark enough for a light ground; its other words are a little darker than they were, for they
+could not be read on the bar at the bottom. Greying the two settings would have been less work, and *Auto* is what a new Mac has.
+At the ends of the slider the contrast is not promised, in Light as in Dark.
+
+**Words on a black plate are white in every look.** The plate is black because a picture is behind it; the words took the
+text colour, which is dark in Light.
+
+**In a small window** the rows of a playlist wrap, a menu longer than the window scrolls, the tabs in the middle shorten the names
+the person gave and keep the others whole, and a menu that fits its panel is fitted again when the panel's border was moved.
+On the start screen the menu bar lies above it and the keys of the commands that need no project work.
+
+*Left as it was.* In Classic, dark, the names of the tabs behind have 3.6:1, as in 1.6.
+
+`tests/test_early_dialogs_515.py`; `tests/test_gui.py` asks the contrasts of Classic in Light too.
