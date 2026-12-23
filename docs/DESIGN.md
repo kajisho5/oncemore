@@ -71,7 +71,13 @@ raw hex colour outside the tokens).
 | Motion | `--dur-fast` 120 ms, `--dur-med` 200 ms, `--dur-flash` ("here"). What opens over the work appears; nothing slides. With reduced motion the first two are 0 and what flashes stays lit, still |
 
 The light theme (`:root[data-theme="light"]`) redefines the colour tokens
-only; sizes and spacing never change between themes.
+only; sizes and spacing never change between themes. Its greys follow
+Brightness through `--ui-l`: darker by as much as the dark ones, lighter by
+a third, for they are near white. Classic has light values of its own
+(`:root[data-skin="classic"][data-theme="light"]`, §515).
+
+What is written on a black plate, over a picture or over the whole page, is
+`--c-on-picture` in every look: the text colour is dark in Light.
 
 **Contrast** (WCAG 2 AA), in both skins and both themes: text at 4.5:1 or
 more on the grounds it is used on, marks that carry meaning (the focus
