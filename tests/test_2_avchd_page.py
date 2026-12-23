@@ -38,7 +38,7 @@ class Page(Case):
                 page.select_option("#bformat", "avchd")
                 self.assertEqual(page.evaluate("document.querySelector('[name=avto]:checked').value"), "folder")
                 self.assertEqual(page.locator("#bavchd-note").count(), 0)
-                self.assertIn("59.94", page.inner_text("#bavchd-motion"))
+                self.assertIn("59.94", page.text_content("#bavchd-motion"))
                 page.select_option("#bavchd-motion", "progressive")
                 self.assertIn("AVCHD 2.0", page.inner_text("#bavchd-note"))
                 self.assertEqual(self.kept(page)["disc"]["avchd"], {"video": "progressive"})

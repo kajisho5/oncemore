@@ -1,6 +1,7 @@
 """What encoding does in 2.0 (DECISIONS §498 to §502), on real files with the Rust engine: nothing keeps running when
 the engine, the app or a command ends; the free space asked for is what a build takes."""
 
+import contextlib
 import json
 import os
 import re
@@ -198,7 +199,8 @@ time.sleep(60)
                 self.assertNotEqual(os.getpgid(app.pid), engine)
                 os.kill(engine, signal.SIGKILL)
                 os.killpg(engine, signal.SIGTERM)
-                os.killpg(engine, signal.SIGCONT)
+                with contextlib.suppress(PermissionError, ProcessLookupError):   # (all of them gone at once: a Mac says so in this way)
+                    os.killpg(engine, signal.SIGCONT)
                 left = until(lambda: not self.running(d), 5) or self.running(d)
                 self.assertTrue(left is True or not [c for _, c in left.values() if "ffmpeg" in c], left)
 

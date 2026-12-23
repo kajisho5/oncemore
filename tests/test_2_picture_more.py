@@ -223,12 +223,17 @@ class InTheApp(Pages):
             self.title(page)
             page.click('#pic-bar [data-ov-add="text"]')
             page.wait_for_selector(".ov-type")
-            c = page.context.new_cdp_session(page)
-            c.send("Input.imeSetComposition", {"text": "はっぴょう", "selectionStart": 5, "selectionEnd": 5})
+            # (only Chromium can be made to convert: elsewhere the keys say that they belong to a conversion)
+            c = page.context.new_cdp_session(page) if page.context.browser.browser_type.name == "chromium" else None
+            if c:
+                c.send("Input.imeSetComposition", {"text": "はっぴょう", "selectionStart": 5, "selectionEnd": 5})
             for key in ("Escape", "Enter"):
                 page.evaluate("(key) => document.querySelector('.ov-type').dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, isComposing: true, bubbles: true }))", key)
                 self.assertEqual(page.locator(".ov-type").count(), 1)
-            c.send("Input.insertText", {"text": "発表会"})
+            if c:
+                c.send("Input.insertText", {"text": "発表会"})
+            else:
+                page.keyboard.insert_text("発表会")
             page.keyboard.press(mod(page) + "+Enter")
             page.wait_for_function("() => P().titles[0].overlays?.[0].text === '発表会'")
 

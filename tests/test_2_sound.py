@@ -439,7 +439,7 @@ class Fades(Sounds):
                     os.path.join(d, "media", name))
 
     def test_black_interlaced_and_film(self):
-        inter = ("-vf", "setfield=tff", "-flags", "+ilme+ildct", "-c:v", "mpeg2video", "-b:v", "3M", "-top", "1", "-c:a", "ac3")
+        inter = ("-vf", "setfield=tff", "-flags", "+ilme+ildct", "-c:v", "mpeg2video", "-b:v", "3M", "-c:a", "ac3")
         for name, vf, rate in (("i.mpg", inter, "30000/1001"), ("f.mp4", ("-c:v", "libx264", "-c:a", "aac"), "24000/1001")):
             with self.subTest(name):
                 d, p = self.show(1, title={"fade": {"in": 1, "out": 1}})
