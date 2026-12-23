@@ -383,6 +383,7 @@ pub fn init(
         );
     }
     let media = join(&target, "media");
+    crate::writes::folder(&media)?;
     pyos::makedirs(&media, true)?;
     let fps = if standard == "NTSC" { "30000/1001" } else { "25" };
     let mut second = "ja";

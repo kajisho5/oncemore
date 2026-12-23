@@ -98,6 +98,7 @@ pub fn init(
         );
     }
     let media = join(&target, "media");
+    crate::writes::folder(&media)?;
     pyos::makedirs(&media, true)?;
     let fps = if standard.as_str() == Some("NTSC") { "30000/1001" } else { "25" };
     let tmp = t.host.mkdtemp("oncemore-init-")?;

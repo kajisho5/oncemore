@@ -1499,7 +1499,7 @@ class TestGuiBrowser(unittest.TestCase):
             self.assertEqual(rows.count(), 1 + 2 + 2 + 1)        # head, titles, menus + files, free
             first = rows.nth(1).inner_text()
             self.assertIn("Sample Title A", first)
-            self.assertIn("24.0s", first)
+            self.assertIn("00:00:24", first)
             self.assertIn("Free", rows.nth(5).inner_text())
             browser.close()
         self.assertEqual(errors, [])

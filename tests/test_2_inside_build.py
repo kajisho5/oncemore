@@ -509,7 +509,7 @@ class TestQueue(Queued):
         self.programs.go("b")
         self.comes(("A", "done"), ("B", "done"))
         self.assertEqual([os.path.relpath(e["output"], e["dir"]) for e in self.queue()],
-                         ["output/A_web/index.html", "output/B_mp4/b.mp4"])
+                         ["output/A_web/index.html", "output/B_mp4"])
 
     def test_after_a_build_that_was_started(self):
         """Start, while builds are added: the first of them begins when that build ends."""

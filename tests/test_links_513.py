@@ -14,6 +14,7 @@ import unittest
 from oncemore import project as oncemore_project
 from oncemore.project import ProjectError, build_project
 from tests import test_gui
+from tests.pagekeys import mod
 from tests.test_assistant import disc_in, until
 
 try:
@@ -369,7 +370,7 @@ class TestLinks(Page):
             until(page, "document.querySelector('#flow g.node') && !document.querySelector('#flow svg').dataset.old")
             self.assertEqual(page.evaluate("document.querySelector('#main').scrollTop"), down)
             self.valid(page)
-            page.keyboard.press("Control+z")
+            page.keyboard.press(f"{mod(page)}+z")
             until(page, "!S.project.flowchart?.positions?.['menu:second~2']")
 
     def test_a_menu_is_one_box_with_all_its_buttons_and_every_title_has_a_picture(self):

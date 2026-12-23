@@ -11038,7 +11038,7 @@ async function splitDisc() {
 // and none of what a TV may cut off or, for MP4s, is said of menus and what runs them (§514)
 function titlesHtml(s) {
   return `<table class="budget-table mono"><tr><th>${t("col_name")}</th><th>${t("col_length")}</th><th></th></tr>${s.titles.map((x) =>
-    `<tr><td><span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(x.id)}"`, x.name || x.id)}>${esc(x.name || x.id)}</span></td><td>${fmtTime(x.duration, false)}</td><td class="muted">${esc(t("n_chapters", { n: x.chapters.length }))}</td></tr>`).join("")}</table>`;
+    `<tr><td><span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(x.id)}"`, x.name || x.id)}>${esc(x.name || x.id)}</span></td><td class="muted">${fmtTime(x.duration, false)}</td><td class="muted">${esc(t("n_chapters", { n: x.chapters.length }))}</td></tr>`).join("")}</table>`;
 }
 const notOfFiles = (w, fmt) => / title-safe area/.test(w) || (fmt === "mp4" && /^(menus?\b|playlists\[|scripts\.|disc\.title_key|titles\[\d+\]\.buttons)/.test(w));
 // the bit budget: a bar of the whole disc (each title, the menus, the disc's
@@ -20301,7 +20301,7 @@ window.addEventListener("keydown", (e) => {
   // (Enter or Esc while an input method composes: the composition's, not the app's)
   if (imeComposing(e)) return;
   const inField = (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable)
-    && !["undo", "redo"].some((id) => keyMatches(COMMANDS[id].key, e) && window.oncemoreIdle(id));
+    && !["undo", "redo"].some((id) => keyMatches(COMMANDS[id].key, e) && window.oncemoreIdle(id)) && !["help", "guide"].some((id) => keyMatches(COMMANDS[id].key, e));      // (no field has a use for F1)
   // (nothing open over the start screen: Esc is its way back; §510)
   if (e.key === "Escape" && $("#modal").hidden && !document.querySelector(".popup")) $("#np-back")?.click();
   if (e.key === "Escape") { closeModal(); closePopups(); }

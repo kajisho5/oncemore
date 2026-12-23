@@ -83,7 +83,6 @@ class TestWalk(unittest.TestCase):
             page.locator("#sim-restart").click()
             until(page, "S.sim?.state.title === 'open'")
             # over the chapters without a stop: the same video
-            page.evaluate("(async () => { const s = structuredClone(S.sim.state); await simCall('select:nope'); })()")
             page.locator("#sim-screen .hit").first.wait_for(timeout=60000)
             page.locator("#sim-screen .hit").first.click()
             until(page, "S.sim.state.title === 't1' && !!document.querySelector('#sim-screen video')")

@@ -147,6 +147,9 @@ class RustParity(unittest.TestCase):
         py, rs = run_both(cases)
         self.assertEqual(py.returncode, 0, py.stderr.decode())
         self.assertEqual(rs.returncode, 0, rs.stderr.decode())
+        # (a copy kept of the project file is named by the second it was made in, and that can differ)
+        for r in (py, rs):
+            r.stdout = re.sub(rb"/project-\d{8}-\d{6}(?=[-.])", b"/project-DATE-TIME", r.stdout)
         a, b = py.stdout.splitlines(), rs.stdout.splitlines()
         self.assertEqual(len(a), len(cases))
         self.assertEqual(len(b), len(cases))

@@ -17,6 +17,7 @@ import unittest.mock
 from oncemore import author, encode, project, subtitles
 from oncemore._vendor.dvdcc import captions
 from tests import test_gui, test_said_in_japanese_476 as said_476, test_seen_469
+from tests.helpers import small_image
 from tests.test_assistant import until
 
 try:
@@ -228,8 +229,7 @@ class TestBurn(Page):
         super().setUpClass()
         cls.iso = os.path.join(cls.dir, "output", "one.iso")
         os.makedirs(os.path.dirname(cls.iso))
-        with open(cls.iso, "wb") as f:
-            f.write(b"x" * 5000)
+        small_image(cls.iso)               # (a burn takes no file that is not one; §517)
 
     @classmethod
     def writes(cls, mode):
