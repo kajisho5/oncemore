@@ -825,8 +825,6 @@ impl<'e> Build<'e> {
         let compensated = self.compensated();
         issues.extend(self.script_issues(p, bd)?);
         auto::begin(p);
-        // (where the first loop was with each title: what the second one says of it goes there)
-        let mut spots: Vec<(usize, (usize, usize, usize))> = vec![];
         if !bd {
             for (i, pl) in p.playlists.iter().enumerate() {
                 if pl.order != s("sequential") {
@@ -1273,7 +1271,9 @@ impl<'e> Build<'e> {
                 continue;
             }
             let duration = get(&info, "duration").f();
-            spots.push((ti, (issues.len(), warnings.len(), codes.len())));
+            if !t.auto {
+                self.copied_picture(p, ti, &mut info, (bd, web, avchd), &mut issues, &mut warnings, &mut codes)?;
+            }
             let t = p.titles[ti].clone();
             for j in 0..t.subtitles.len() {
                 let c = cues.iter().rev().find(|(k, _)| k.0 == t.id && k.1 == j).map(|(_, v)| v.clone()).unwrap_or_default();
@@ -1321,15 +1321,6 @@ impl<'e> Build<'e> {
             }
             json_set_pair(&mut infos, &t.id, info);
         }
-        // the second loop: which pictures are used as they are (every title is known now; §502)
-        let mut whys: Vec<(String, auto::Why)> = vec![];
-        let mut moved = (0, 0, 0);
-        for (ti, at) in spots {
-            let mut said = auto::Said::default();
-            self.copied_picture(p, ti, &mut infos, (bd, web, avchd), &mut said, &mut whys)?;
-            said.into(at, &mut moved, (&mut issues, &mut warnings, &mut codes));
-        }
-        auto::close(p);
         let menus = p.menus.clone();
         for m in &menus {
             for (what, path) in [("background", &m.background), ("audio", &m.audio), ("background_video", &m.background_video)] {
@@ -1439,6 +1430,8 @@ impl<'e> Build<'e> {
         if !issues.is_empty() {
             return media_check(issues);
         }
+        // (every title is known: which of the pictures left to themselves are used as they are; §502)
+        let mut whys = self.auto_titles(p, &infos, bd, web, avchd)?;
         let mut tr_parts = vec![];
         for k in p.link_transitions() {
             let info = self.probe(&k.as_arr().unwrap()[0].to_str())?;
@@ -1603,41 +1596,29 @@ impl<'e> Build<'e> {
         Ok((infos, Plan { d: plan, probes: self.probes.clone(), cues }))
     }
 
-    /// A title's picture used as it is, or not: what `transcode` false may be, and "auto" as far as the room of the disc
-    /// allows (`auto_room`)
+    /// What `transcode: false` comes to: the picture is copied (bd_copy, bd_headers), encoded anyway, or it cannot be
+    #[allow(clippy::too_many_arguments)]
     fn copied_picture(
         &mut self,
         p: &mut Project,
         ti: usize,
-        infos: &mut Vec<(String, Json)>,
+        info: &mut Json,
         (bd, web, avchd): (bool, bool, bool),
-        said: &mut auto::Said,
-        whys: &mut Vec<(String, auto::Why)>,
+        issues: &mut Vec<Json>,
+        warnings: &mut Vec<String>,
+        codes: &mut Vec<(String, Json)>,
     ) -> Result<()> {
         let where_ = format!("titles[{ti}]");
         let t = p.titles[ti].clone();
-        let mut info = pair(infos, &t.id).cloned().unwrap_or(Json::Null);
-        let source = t.source.clone().unwrap_or_default();
-        if t.auto {
-            match self.auto_rules(p, &t, &info, bd, web, avchd)? {
-                Err(why) => whys.push((t.id, why)),
-                Ok(headers) => {
-                    p.titles[ti].transcode = Json::Bool(false);
-                    p.titles[ti].bd_copy = bd;
-                    p.titles[ti].bd_headers = headers;
-                }
-            }
-            return Ok(());
-        }
         if !t.transcode.truthy() && bd {
-            let (why, whole) = self.bd_copy_reasons(p, &t, &info, !web && !avchd)?;
+            let (why, whole) = self.bd_copy_reasons(p, &t, info, !web && !avchd)?;
             p.titles[ti].bd_copy = why.is_empty();
             p.titles[ti].bd_headers = why.is_empty() && whole;
             let room = self.call("bluray.title_max_bps", vec![("title", title_state(&p.titles[ti]))])?;
             if p.titles[ti].bd_copy && p.titles[ti].audio_peak_bps.truthy() {
-                let sv = encode::source_video_bps(&info, true)?;
+                let sv = encode::source_video_bps(info, true)?;
                 if cmp_gt(&sv, &room) {
-                    said.warnings.push(format!(
+                    warnings.push(format!(
                         "{where_}.audio: the copied picture ({} Mbit/s) and the DTS-HD sound (up to {}) may be more than a player reads; set transcode to encode the picture at up to {} Mbit/s",
                         fixed(sv.f() / 1e6, 1),
                         fixed(p.titles[ti].audio_peak_bps.f() / 1e6, 1),
@@ -1646,31 +1627,30 @@ impl<'e> Build<'e> {
                 }
             }
             if !why.is_empty() {
-                said.warnings.push(format!("{where_}.transcode: the picture is encoded for the Blu-ray anyway: {}", why.join("; ")));
+                warnings.push(format!("{where_}.transcode: the picture is encoded for the Blu-ray anyway: {}", why.join("; ")));
             }
         } else if !t.transcode.truthy() {
             let t = p.titles[ti].clone();
             let abps = self.dvd_audio_bps(&t)?;
-            let gop = self.call("encode.longest_gop", vec![("path", s(&source))])?;
-            set(&mut info, "gop", gop);
+            let gop = self.call("encode.longest_gop", vec![("path", os_(&t.source))])?;
+            set(info, "gop", gop);
             let ed = edisc(&disc_for(p, &t));
-            let mut reasons = encode::dvd_compliance(&info, &ed, abps)?;
+            let mut reasons = encode::dvd_compliance(info, &ed, abps)?;
             let also = auto::also(&t);
             if !reasons.is_empty()
                 && t.audio_codec == s("lpcm")
                 && t.lpcm_depth == 24
                 && t.lpcm_bits == s("auto")
-                && encode::dvd_compliance(&info, &ed, abps.div_euclid(24) * 16)?.is_empty()
+                && encode::dvd_compliance(info, &ed, abps.div_euclid(24) * 16)?.is_empty()
             {
                 reasons = vec![];
-                let w = self.lpcm_to_16(p, ti, &where_, &mut said.codes, "lpcm_rate_16")?;
-                said.warnings.push(w);
+                let w = self.lpcm_to_16(p, ti, &where_, codes, "lpcm_rate_16")?;
+                warnings.push(w);
             }
             for why in reasons.into_iter().chain(also) {
-                said.issues.push(plain_issue(format!("{where_}.transcode"), format!("cannot use the picture as it is: {why}")));
+                issues.push(plain_issue(format!("{where_}.transcode"), format!("cannot use the picture as it is: {why}")));
             }
         }
-        json_set_pair(infos, &t.id, info);
         Ok(())
     }
 

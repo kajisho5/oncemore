@@ -70,27 +70,6 @@ type Seen = Vec<(String, (Vec<String>, bool))>;
 /// What the start of each file said (it is read for some seconds, and the answer stays while the file does)
 static SEEN: Mutex<Seen> = Mutex::new(vec![]);
 
-/// The places of a first loop over the titles where a second one puts in what it has to say of each
-#[derive(Default)]
-pub(super) struct Said {
-    pub issues: Vec<Json>,
-    pub warnings: Vec<String>,
-    pub codes: Vec<(String, Json)>,
-}
-
-impl Said {
-    /// Put this title's in where the first loop was with it (`at`: how many there were of each), moved by what went in
-    /// before
-    pub fn into(self, at: (usize, usize, usize), moved: &mut (usize, usize, usize), to: (&mut Vec<Json>, &mut Vec<String>, &mut Vec<(String, Json)>)) {
-        let n = (self.issues.len(), self.warnings.len(), self.codes.len());
-        let (i, w, c) = (at.0 + moved.0, at.1 + moved.1, at.2 + moved.2);
-        to.0.splice(i..i, self.issues);
-        to.1.splice(w..w, self.warnings);
-        to.2.splice(c..c, self.codes);
-        *moved = (moved.0 + n.0, moved.1 + n.1, moved.2 + n.2);
-    }
-}
-
 /// Before anything is looked at: what an earlier look decided is open again
 pub(super) fn begin(p: &mut Project) {
     for t in &mut p.titles {
@@ -107,11 +86,6 @@ fn encode_it(t: &mut Title) {
     t.transcode = Json::Bool(true);
     t.bd_copy = false;
     t.bd_headers = false;
-}
-
-/// A setting makes the encode, or nothing could be said of the file: no title is left open
-pub(super) fn close(p: &mut Project) {
-    p.titles.iter_mut().filter(|t| t.transcode == s("auto")).for_each(encode_it);
 }
 
 /// {title id: {"copy", "why", "said", "bps"}} of the titles that are left to themselves; None: there are none
@@ -131,6 +105,34 @@ pub(super) fn told(p: &Project, infos: &[(String, Json)], whys: &[(String, Why)]
 }
 
 impl<'e> Build<'e> {
+    /// `settle_auto`, all but the room: each open title is true or false after it, and why true
+    pub(super) fn auto_titles(&mut self, p: &mut Project, infos: &[(String, Json)], bd: bool, web: bool, avchd: bool) -> Result<Vec<(String, Why)>> {
+        let mut whys = vec![];
+        for i in 0..p.titles.len() {
+            let t = p.titles[i].clone();
+            // (a title without its facts has an issue, and the project is refused for it)
+            let Some(info) = pair(infos, &t.id).filter(|_| t.auto) else {
+                if t.auto {
+                    encode_it(&mut p.titles[i]);
+                }
+                continue;
+            };
+            match self.auto_rules(p, &t, info, bd, web, avchd)? {
+                Ok(headers) => {
+                    let t = &mut p.titles[i];
+                    t.transcode = Json::Bool(false);
+                    t.bd_copy = bd;
+                    t.bd_headers = headers;
+                }
+                Err(why) => {
+                    encode_it(&mut p.titles[i]);
+                    whys.push((t.id, why));
+                }
+            }
+        }
+        Ok(whys)
+    }
+
     /// Whether the picture of an open title may go on the disc as it is, room aside, and whether its headers get a Blu-ray's clock (`bd_headers`); or why not
     pub(super) fn auto_rules(&mut self, p: &Project, t: &Title, info: &Json, bd: bool, web: bool, avchd: bool) -> Result<std::result::Result<bool, Why>> {
         let why = |code: &'static str| Ok(Err(Why { code, said: vec![] }));

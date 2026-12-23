@@ -127,6 +127,13 @@ class Auto(Case):
         self.assertTrue(got["ok"], got)
         self.assertNotEqual(self.packets(self.mp4(d)), self.packets(os.path.join(d, "good.mp4")))
 
+    def test_avchd_takes_it_too(self):
+        d = self.project([("good.mp4", {"transcode": "auto"}), ("long.mp4", {"transcode": "auto"})])
+        got = self.events("build", d, "-o", os.path.join(d, "card"), "--format", "avchd")[-1]
+        self.assertEqual({k: (v["copy"], v.get("why")) for k, v in got["auto"].items()}, {"t1": (True, None), "t2": (False, "video")})
+        stream = next(os.path.join(a, f) for a, _, fs in os.walk(os.path.join(d, "card")) for f in sorted(fs) if f.lower() in ("00001.mts", "00001.m2ts"))
+        self.assertEqual(self.packets(stream), self.packets(os.path.join(d, "good.mp4")))
+
     def test_whole_frames_that_go_on_as_1080i_are_the_persons_choice(self):
         d = self.folder()
         self.ffmpeg("-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30000/1001:duration=2", *BD[:-2], os.path.join(d, "a.mp4"))
