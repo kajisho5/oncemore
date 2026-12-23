@@ -465,7 +465,8 @@ impl Env for ProdEnv<'_, '_> {
         // the Rust modules', so the two never share a cache entry)
         let mut h = crate::sha256::Sha256::new();
         for text in [include_str!("encode.rs"), include_str!("menu.rs"), include_str!("lpcmfix.rs"), include_str!("bluray.rs"),
-                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"), include_str!("pipe.rs")] {
+                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"), include_str!("pipe.rs"),
+                     include_str!("bdfit.rs")] {
             h.update(text.as_bytes());
         }
         h.hex()[..16].to_string()
@@ -841,7 +842,8 @@ impl ProdEnv<'_, '_> {
                 let t = self.state_title(arg(a, "title"))?;
                 // (the plan's peak once there is one; inspect asks with the most)
                 let most = match &self.plan {
-                    Some(pl) => pl.get("max_bps").clone(),
+                    // (a title's own, where the whole disc is used: §501)
+                    Some(pl) => pl.d.get("title_peak").unwrap_or(pl.get("max_bps")).clone(),
                     None => Json::Int(bluray::MAX_VIDEO_BPS),
                 };
                 bluray::title_max_bps(&t, &most)
@@ -897,7 +899,18 @@ impl ProdEnv<'_, '_> {
                 let item = t.e.id.split("-angle").next().unwrap_or_default().to_string();
                 let mut said = vec![];
                 let rep = &mut *self.rep;
-                let mut prog = |f: f64| rep.progress(now(), &s("encode"), f, &s(&item), &Json::Null);
+                let log = str_of("log");
+                let mut wrote = crate::bdfit::Wrote::default();
+                let first = arg(a, "pass") == &Json::Int(1);
+                let (step, pass) = match arg(a, "pass") {
+                    Json::Int(1) => ("encode", crate::bdfit::Pass::First {
+                        log: log.unwrap_or_default(), limit: arg(a, "limit").f() as i64, wrote: &mut wrote }),
+                    // (the hardware encoder is told its rate in its only pass too)
+                    Json::Int(n) => (if *n == 2 { "fit" } else { "encode" },
+                                     crate::bdfit::Pass::Second { log, rate: arg(a, "rate").f() as i64 }),
+                    _ => ("encode", crate::bdfit::Pass::One),
+                };
+                let mut prog = |f: f64| rep.progress(now(), &s(step), f, &s(&item), &Json::Null);
                 let o = bluray::TitleOpts {
                     fast: arg(a, "fast").truthy(),
                     probes: Some(probes),
@@ -906,12 +919,16 @@ impl ProdEnv<'_, '_> {
                     frames: match arg(a, "frames") { Json::Int(i) => Some(*i), _ => None },
                     on_progress: Some(&mut prog),
                     warn: Some(&mut said),
+                    pass,
                 };
                 let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
                 let r = bluray::encode_title(&mut e, &t, arg(a, "info"), &d, arg(a, "bps"), &str_of("out").unwrap_or_default(),
                                              &work, o)?;
                 for m in &said {
                     self.rep.warn(&s(m));
+                }
+                if first {
+                    return Ok(Json::Obj(vec![("bytes".into(), Json::Int(wrote.bytes)), ("over".into(), Json::Bool(wrote.over))]));
                 }
                 Ok(Json::Str(r))
             }

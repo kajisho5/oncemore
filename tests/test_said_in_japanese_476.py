@@ -131,6 +131,24 @@ def functions(tree):
         yield f, own
 
 
+def texts_of_2_0():
+    """The texts of the Rust engine, whose 2.0 parts Python does not have,
+    with their values filled in."""
+    found, named = set(), set()
+    for path in glob.glob(os.path.join(HERE, "rust", "src", "**", "*.rs"), recursive=True):
+        with open(path, encoding="utf-8") as f:
+            source = re.sub(r"\\u\{([0-9a-f]+)\}", lambda m: chr(int(m[1], 16)), f.read())
+        texts = [re.sub(r"\{[^{}]*\}", "7", text.replace('\\"', '"')) for text in
+                 re.findall(r'"((?:[^"\\\n]|\\.)*)"', source) if " " in text]
+        found.update(texts)
+        # (a check's text is said with its place before it)
+        found.update("7: " + text for text in texts)
+        named.update(re.findall(r'const \w+: &str = "([^"\\\n]* [^"\\\n]*)";', source))
+    # (and a text may end with one that has a name)
+    found.update(text[:-1] + end for text in list(found) if text.endswith(": 7") for end in named)
+    return sorted(found)
+
+
 def is_said(call):
     name = ast.unparse(call.func)
     return bool(call.args) and (
@@ -227,9 +245,10 @@ class TestSaidInJapanese(unittest.TestCase):
                 [f"{at}: {t} -> {ja}" for (t, at), ja in zip(said.items(), shown)
                  if not re.search("[ぁ-んァ-ヶ一-龠]", ja) or ENGLISH.search(ja)], [])
             # each shape is for a text there is, so that none is left behind
+            # (those of 2.0 are said by the Rust engine alone)
             unused = page.evaluate("""(l) => [...SAID_JA, ...SAID_COPY, ...SAID_CAPTION]
                 .filter(([re]) => !l.some((x) => re.test(x))).map(([re]) => String(re))""",
-                list(said) + reasons() + [re.sub(r"^cue \d+ at \S+: ", "", n) for n in noted])
+                list(said) + reasons() + [re.sub(r"^cue \d+ at \S+: ", "", n) for n in noted] + texts_of_2_0())
             self.assertEqual(unused, [])
             # and a build's log says the same
             line = page.evaluate("logLine({ level: 'warn', message: 'video bitrate limited to 7000k by the DVD rate limit' })")
