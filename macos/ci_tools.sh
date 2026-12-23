@@ -18,8 +18,11 @@ case "${1:-}" in
   install)
     brew="$(brew --prefix)"
     if [ -f "$KEPT/tools.tar" ]; then
-      tar -xf "$KEPT/tools.tar" -C "$brew"
-      if "$brew/opt/ffmpeg-full/bin/ffmpeg" -hide_banner -version > /dev/null; then
+      # (what the runner has already, as links of its own, is left as it is: tar says so and goes on)
+      tar -xf "$KEPT/tools.tar" -C "$brew" 2> /dev/null || echo "not all of what was kept was unpacked"
+      if "$brew/opt/ffmpeg-full/bin/ffmpeg" -hide_banner -version > /dev/null &&
+          "$brew/bin/xorriso" -version > /dev/null 2>&1 &&
+          [ -e "$brew/opt/libdvdnav/lib" ] && [ -e "$brew/opt/libbluray/lib" ]; then
         exit 0
       fi
       echo "what was kept does not run here: installed anew"

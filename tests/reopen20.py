@@ -87,6 +87,13 @@ class Discs(Case):
             f.write("#!/bin/sh\nfor a in \"$@\"; do case \"$a\" in *=*.iso) cp \"${a#*=}\" "
                     f"'{out}'/$(basename \"${{a%%=*}}\").iso;; esac; done\n")
         os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
+        # (a Mac's: `hdiutil burn IMAGE … -device DEVICE`; everything else it is asked is the real one's)
+        path = os.path.join(d, "hdiutil")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("#!/bin/sh\n[ \"$1\" = burn ] || exec /usr/bin/hdiutil \"$@\"\n[ \"$2\" = -list ] && exit 0\n"
+                    "image=$2; to=; while [ $# -gt 0 ]; do [ \"$1\" = -device ] && to=$2; shift; done\n"
+                    f"cp \"$image\" '{out}'/$(basename \"$to\").iso\n")
+        os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
         return {"PATH": d + os.pathsep + os.environ.get("PATH", "")}, out
 
     @staticmethod

@@ -14316,7 +14316,8 @@ function cardWide(box) {
 // draws again when the box has got another width; the answer ends it
 function drawnToWidth(box, draw) {
   let was = box.clientWidth;
-  const ro = new ResizeObserver(() => { if (box.isConnected && box.clientWidth && box.clientWidth !== was) { was = box.clientWidth; draw(); } });
+  // (in the next frame: drawn in the answer itself, WebKit reports a loop)
+  const ro = new ResizeObserver(() => requestAnimationFrame(() => { if (box.isConnected && box.clientWidth && box.clientWidth !== was) { was = box.clientWidth; draw(); } }));
   ro.observe(box);
   return () => ro.disconnect();
 }

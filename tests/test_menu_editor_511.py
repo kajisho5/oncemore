@@ -3,6 +3,7 @@ chosen, dragged, pulled, turned, typed into, stacked, pasted and dropped, and th
 import base64
 import json
 import os
+import sys
 import re
 import shutil
 import subprocess
@@ -153,6 +154,13 @@ class TestMenuEditor(unittest.TestCase):
         self.page.mouse.move(x + x2 - x1, y + y2 - y1, steps=6)
         self.page.mouse.up()
 
+    def moved(self, got, want):
+        """Where things are now. (WebKit cuts a part of a pixel off where the mouse is: one step of the disc, no more.)"""
+        self.assertEqual(len(got), len(want))
+        for a, b in zip(got, want):
+            self.assertEqual(len(a), len(b))
+            self.assertTrue(all(abs(m - n) <= (1 if sys.platform == "darwin" else 0) for m, n in zip(a, b)), (got, want))
+
     def field(self, sel, value, leave=True):
         self.page.click(sel)
         self.page.keyboard.press(f"{self.mod}+a")
@@ -179,7 +187,7 @@ class TestMenuEditor(unittest.TestCase):
         self.assertEqual(self.js("S.sels.length"), 2)
         self.page.locator(".align-tools").first.wait_for()
         self.drag(el("shape", 0), 40, 30)
-        self.assertEqual((self.place("shape", 0), self.place("image", 0)), ([340, 60], [480, 120]))
+        self.moved((self.place("shape", 0), self.place("image", 0)), ([340, 60], [480, 120]))
 
     def test_what_is_hidden_does_not_hold_the_others(self):
         row = "#layers .layer-row[data-lk=text][data-li='0']"
@@ -187,7 +195,7 @@ class TestMenuEditor(unittest.TestCase):
         self.page.click(f"{row} .nm")
         self.press(el("button", LIST), "Shift")
         self.drag(el("button", LIST), 40, 30)
-        self.assertEqual((self.place("button", LIST), self.place("text", 0)), ([100, 190], [60, 30]))
+        self.moved((self.place("button", LIST), self.place("text", 0)), ([100, 190], [60, 30]))
 
     def test_nothing_leaves_the_menu(self):
         for kind, corner, dx, dy in (("shape", "nw", -600, -500), ("shape", "se", 600, 600), ("image", "nw", -900, -700)):
@@ -236,11 +244,14 @@ class TestMenuEditor(unittest.TestCase):
         self.assertAlmostEqual(t["width"] / 150, t["size"] / 18, delta=0.05)
 
     def test_a_drawn_highlight_moves_by_itself(self):
-        for n in (1, 2):
+        at = 440, 195
+        for _ in (1, 2):
             self.drag(AREA, 30, 40)
             b = self.o("button", BEST)
             self.assertEqual((b["x"], b["y"]), (490, 200))
-            self.assertEqual((b["highlight_area"]["x"], b["highlight_area"]["y"]), (440 + 30 * n, 195 + 40 * n))
+            # (each drag may be one step off: the second begins where the first ended)
+            self.moved([[b["highlight_area"]["x"] - at[0], b["highlight_area"]["y"] - at[1]]], [[30, 40]])
+            at = b["highlight_area"]["x"], b["highlight_area"]["y"]
         self.assertEqual(self.js("S.element"), {"kind": "button", "i": BEST})
 
     # -- emptied, linked, coloured
@@ -322,7 +333,8 @@ class TestMenuEditor(unittest.TestCase):
         self.page.keyboard.press(f"{self.mod}+ArrowRight")
         self.page.keyboard.type("AB")
         self.drag(el("shape", 0), 60, 40)
-        self.assertEqual((self.o("text", 0)["text"], self.place("shape", 0)), ("WelcomeAB", [360, 70]))
+        self.assertEqual(self.o("text", 0)["text"], "WelcomeAB")
+        self.moved([self.place("shape", 0)], [[360, 70]])
         # a number, then the corner pulled: from the size typed
         self.fresh()
         self.press(el("shape", 0))
