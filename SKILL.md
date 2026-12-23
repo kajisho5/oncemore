@@ -47,9 +47,10 @@ the install hint from the output.
 | A disc from a typed build request (titles, named chapters, menu texts, subtitle tracks; `schema/build-request.schema.json`): check it and get its token | `oncemore request request.json --json` |
 | Build that request once the user has confirmed what `request` showed | `oncemore iso --request request.json --confirm <token> -o disc.iso [--fast] --json` (or `build --request ... -o out/`) |
 | Try a finished disc before it is burned (2.0) | `oncemore try disc.iso [--project DIR] [--every-picture] [--save report.html] --json` (exit 5: a fault was found) |
+| A finished VIDEO_TS or BDMV folder as a disc image, unchanged (2.0; `burn` takes such a folder too) | `oncemore disc-image <folder> [-o disc.iso] [--label NAME] [--check] --json` |
 | Burn the image (only on request) | `oncemore burn disc.iso [--device DEV ...] [--layer-break auto\|none\|SECTOR] [--copies N [--auto]] [--speed max\|1-16] [--test] [--at HH:MM] --json` |
 | A case insert and a disc label as PDF, in `exports/` | `oncemore print-files <project> [--only jacket\|label] [--case dvd\|bluray] [--paper a4\|letter] [-o DIR] --json` |
-| A DVD's titles and chapters taken back as titles of a project | `oncemore import-disc <VIDEO_TS folder \| disc.iso> [<project>] [--title N] [--list] --json` |
+| A disc's titles and chapters taken back as titles of a project (a DVD's; in 2.0 a Blu-ray's too, picture subtitles and, with `--menus`, the menus) | `oncemore import-disc <disc folder \| disc.iso> [<project>] [--title N] [--list] [--menus] --json` |
 | A title's chapters and names from a chapter file (`HH:MM:SS.mmm name` lines, `CHAPTER01=` text, Matroska XML) | `oncemore import-chapters <project> chapters.txt [--title ID] [--format auto\|text\|ogm\|xml] --json` |
 | A title's chapters written out as a chapter file | `oncemore export-chapters <project> [--title ID] [--format text\|ogm\|xml] [-o FILE] --json` |
 | The titles as MP4 to share, with chapters | `oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast] --json` (`--joined`: `-o show.mp4`, the whole show in one file) |

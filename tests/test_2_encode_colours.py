@@ -206,6 +206,7 @@ class Colours(Case):
         "linkfx.rs": {"render": DRAWN},
         "menu.rs": dict.fromkeys(("squeeze", "image_mask", "turned_mask", "masked", "encode", "preview", "soft_edges"), DRAWN),
         "psdmenu.rs": {"composite": DRAWN, "import_psd": DRAWN},
+        "reopen/menus.rs": {"alive": "it looks whether a menu's film moves; no picture is kept"},
         "scenes.rs": {"detect": "it looks for cuts; no picture is kept"},
         "slideshow.rs": {"framed": DRAWN},
         "stills.rs": {"aside": STILLS, "fitted": STILLS, "look": STILLS, "look_file": DRAWN},

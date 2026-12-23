@@ -1487,8 +1487,7 @@ impl Host for ProcessHost {
         };
         let io = |x: &Io| -> Result<Stdio> {
             Ok(match x {
-                // (the app's lifeline is not theirs: §498)
-                Io::Inherit if crate::children::has_lifeline() => Stdio::null(),
+                Io::Inherit if crate::children::input_is_mine() => Stdio::null(),
                 Io::Inherit => Stdio::inherit(),
                 Io::Pipe => Stdio::piped(),
                 Io::Stdout | Io::DevNull => Stdio::null(),

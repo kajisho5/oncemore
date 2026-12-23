@@ -22,7 +22,7 @@ const TIDY: Duration = Duration::from_millis(1000);
 static LIVE: Mutex<Vec<i32>> = Mutex::new(Vec::new());
 static JOBS: Mutex<Vec<Weak<CancelToken>>> = Mutex::new(Vec::new());
 static CLOSING: AtomicBool = AtomicBool::new(false);
-static LIFELINE: AtomicBool = AtomicBool::new(false);
+static MINE: AtomicBool = AtomicBool::new(false);
 static WORKING: AtomicUsize = AtomicUsize::new(0);
 
 extern "C" {
@@ -45,9 +45,14 @@ pub fn closing() -> bool {
     CLOSING.load(Ordering::SeqCst)
 }
 
-/// The engine's own input is the app's lifeline: no program may be given it.
-pub fn has_lifeline() -> bool {
-    LIFELINE.load(Ordering::SeqCst)
+/// The engine's own input is somebody's words: the app's lifeline (§498), or what an assistant asks (mcp.rs; an ffmpeg
+/// reads its input while it works, and a request went there and was never answered; §509). No program is given it.
+pub fn input_is_mine() -> bool {
+    MINE.load(Ordering::SeqCst)
+}
+
+pub fn keep_input() {
+    MINE.store(true, Ordering::SeqCst);
 }
 
 /// A program that was started, known to `end_all` until it is waited for.
@@ -228,7 +233,7 @@ pub fn on_signals(then: impl FnOnce(i32) + Send + 'static) {
 /// it went (a crash, Force Quit), and the engine ends with everything it runs. The engine also makes itself a group of
 /// processes, which its programs are in, so that the app can end them if it is the engine that went.
 pub fn lifeline() {
-    LIFELINE.store(true, Ordering::SeqCst);
+    keep_input();
     // SAFETY: no arguments but this process.
     unsafe { setpgid(0, 0) };
     std::thread::spawn(|| {

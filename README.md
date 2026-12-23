@@ -737,7 +737,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   a moment. Its *Writing out the disc* tab is a chart from DVD, Blu-ray, 4K Blu-ray (2.0), the
   web version, MP4, AVCHD or an image you already have, through a disc
   image, a folder, a disc burned now or several copies, to the Build panel
-  with the format and output chosen, or File > Burn disc image… (§318).
+  with the format and output chosen, or File > Burn a finished disc… (§318).
 * Everything is saved automatically to `my-disc/project.oncemore.json`;
   ⌘Z / Ctrl+Z undoes. The UI follows your browser language, with what a check and a
   build's log say (§476) (English/日本語;
@@ -2301,7 +2301,7 @@ By hand:
   and nothing when it is the only one (§477). A burn that fails after a
   build has **Burn this image again…** beside its error: nothing is built
   again.
-* **Many copies** — build the image once, then **File > Burn disc image…**
+* **Many copies** — build the image once, then **File > Burn a finished disc…**
   in the app burns it again and again: choose the `.iso` (the chooser opens
   on `output/`, and shows its size and whether it is a DVD or a Blu-ray),
   burn, then **Burn another copy** after each disc. Nothing is built again.

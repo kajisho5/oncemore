@@ -256,6 +256,33 @@ class TestWhatIsLeft(Building):
                 self.assertEqual(self.encoded(), ["b"] if "kind" in asked else ["a", "b"])
 
 
+class TestAnAssistant(Building):
+    def test_no_program_reads_what_it_asks(self):
+        """A program begun for an assistant's build is not given the engine's input: ffmpeg took the next request from it (§509)."""
+        own = "with open(os.path.join(here, 'input'), 'a') as f:\n    f.write(f'{name} {os.fstat(0).st_rdev == os.stat(os.devnull).st_rdev}\\n')\nreal()"
+        for name in ("ffmpeg", "ffprobe"):
+            self.programs.put(name, own)
+        p = subprocess.Popen([self.engine, "cli", "mcp", "--root", self.dir], text=True, env=dict(os.environ, **self.home(), TMPDIR=self.temp),
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.addCleanup(p.stdout.close)
+        self.addCleanup(p.wait)
+        self.addCleanup(p.kill)
+
+        def ask(method, **params):
+            p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}) + "\n")
+            p.stdin.flush()
+            return json.loads(p.stdout.readline())["result"]
+
+        ask("initialize", protocolVersion="2024-11-05", capabilities={}, clientInfo={"name": "t", "version": "1"})
+        job = ask("tools/call", name="build", arguments={"folder": self.dir, "fast": True})["structuredContent"]["job"]
+        done = until(lambda: next((r for r in [ask("tools/call", name="build_status", arguments={"folder": self.dir, "job": job})
+                                               ["structuredContent"]] if r.get("done")), None))
+        self.assertTrue(done["ok"], done)
+        p.stdin.close()
+        with open(os.path.join(self.programs.dir, "input"), encoding="utf-8") as f:
+            self.assertEqual({line.strip() for line in f}, {"ffmpeg True", "ffprobe True"})
+
+
 class TestOneBuildOfAnImage(Building):
     """A second build of the same image stops before it removes anything the first one is using (§201)."""
 

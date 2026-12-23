@@ -1247,6 +1247,7 @@ fn crash(kind: &str, message: &str) -> i32 {
 
 /// Server.serve on this process's stdin and stdout: its exit status.
 pub fn serve(roots: Option<Vec<String>>, env: &Env) -> i32 {
+    crate::children::keep_input();
     crate::children::on_signals(|sig| {
         crate::children::end_all();
         std::process::exit(128 + sig);

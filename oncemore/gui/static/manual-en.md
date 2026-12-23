@@ -84,7 +84,7 @@ The **Writing out the disc** tab is a chart: from what you want to make
 have) to how (a disc image, a folder, a disc burned now, several copies).
 Press a box to follow its branch; a box at the end takes you there: the
 Build panel with the format and the output already chosen, or **File >
-Burn disc image…** (with *Copies* ticked for several copies).
+Burn a finished disc…** (with *Copies* ticked for several copies).
 
 ## The workspace {#workspace}
 
@@ -902,7 +902,7 @@ The **Build** panel (next to Project) checks and builds the disc.
   first.
 * **Queue** (Build): **Add to queue** builds several projects one after another,
   as images or folders; **Add another project…** adds one that is not open.
-* **Burn speed** (Build, when the output is a disc, and Burn disc image):
+* **Burn speed** (Build, when the output is a disc, and Burn a finished disc):
   *Automatic* leaves it to the writer; a lower speed such as 4× is often more
   reliable on cheap blanks.
 * A dual-layer DVD (DVD-9) has a **layer break**: the chapter where the
@@ -916,7 +916,7 @@ The **Build** panel (next to Project) checks and builds the disc.
   The cache holds at most 50 GB per project (Preferences > Media cache, or
   `oncemore cache --limit GB`; 0 keeps everything): after a job, the encodes
   used longest ago are removed until it is under the limit.
-* **The drive** (Output: DVD disc, and **File > Burn disc image…**): the
+* **The drive** (Output: DVD disc, and **File > Burn a finished disc…**): the
   list shows the writers the Mac reports (↻ looks again); *Other* takes a
   device typed by hand.
 * **When burning fails after a build**, the disc image is made already.
@@ -984,7 +984,7 @@ In the Terminal: `oncemore try disc.iso`.
 Build the disc image once (Output: Disc image), then burn it as many times
 as you need:
 
-1. **File > Burn disc image…** and choose the `.iso` (the chooser opens on
+1. **File > Burn a finished disc…** and choose the `.iso` (the chooser opens on
    `output/`). It shows the image's size and whether it is a DVD or a
    Blu-ray.
 2. Insert a blank disc and press **Burn**. The writer ejects the disc when
@@ -1022,7 +1022,7 @@ between copies.
   it; put in the next blank disc and the burn starts without OK (oncemore
   tries every few seconds for up to 30 minutes, then stops and says there
   is no blank disc). In the Terminal: `--copies 20 --auto`.
-* **Start at** (Build, and Burn disc image): a time of day (today, or
+* **Start at** (Build, and Burn a finished disc): a time of day (today, or
   tomorrow if it has gone by). The job waits for it as the one job
   running: keep the app open, the Mac does not sleep meanwhile, and
   **Cancel** stops the wait. A build uses the project as it is saved when
@@ -1298,10 +1298,11 @@ ordinary Blu-ray as well to be safe. See [4K Blu-ray](#uhd).
 
 **My 60p recording looks less smooth on the disc. Can it stay 60p?**
 
-Yes, in two ways. **Format: AVCHD** with **Motion: Smoother** keeps 1920 × 1080
-at 59.94 pictures a second, for a player made for AVCHD 2.0 only. **Blu-ray**
-with **Picture: 1280×720** keeps the pictures too and plays on every Blu-ray
-player. See [AVCHD](#avchd).
+Yes, in two ways. In Build, choose **AVCHD (memory card, USB stick)** as the
+**Format** and the smoother of the two under **Motion**: it keeps 1920 × 1080
+at 59.94 pictures a second, for a player made for AVCHD 2.0 only. Or make a
+**Blu-ray** with a picture of 1280 × 720: it keeps the pictures too and plays
+on every Blu-ray player. See [AVCHD](#avchd).
 
 **Should I copy a recording into the project or link it?**
 
@@ -1601,7 +1602,7 @@ disc](#copies).
 
 **How do I make many copies?**
 
-Build a disc image once, then use **File > Burn disc image…** and **Burn
+Build a disc image once, then use **File > Burn a finished disc…** and **Burn
 another copy**. Several writers can burn at the same time. See [Many copies of
 one disc](#copies).
 
