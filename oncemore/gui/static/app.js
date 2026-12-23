@@ -374,6 +374,7 @@ const I18N = {
     nl_has_chapters: "This title has {n} chapter(s) now. OK replaces them with the chapters found from the list: chapters and names you set by hand go; a thumbnail you chose stays with the chapter it falls in (Edit → Undo brings them back).",
     nl_fx_head: "OK also changes the following.", nl_fx_button: "button “{button}” of menu “{menu}”", nl_fx_playlist: "playlist “{id}”", nl_fx_sep: ", ", nl_fx_page: "“{id}”",
     fx_auto: "These go back to automatic: {where}.", fx_playlists_less: "It is also taken out of these playlists: {where}.",
+    hidden_led: "While it is hidden, these open the menu itself: {where}.",
     confirm_cut: "Cut “{x}”?", cut_back: "Paste it in this project, and what led to it leads to it again.", cut_pasted: "What led to it leads to it again.",
     fx_title: "title “{x}”", fx_menu: "menu “{x}”", fx_of: "“{what}” of {x}", links_mended: "These led to something that is no longer there, and are changed too: {where}.",
     nl_fx_chapters_replaced: "The title's {count} chapter(s) now (and their names) are replaced; thumbnails you chose stay with the chapter they fall in.",
@@ -1208,6 +1209,7 @@ const I18N = {
     nl_has_chapters: "このタイトルには今チャプターが {n} 個あります。OK でリストから見つけたチャプターに置き換えるので、手で打ったチャプターと名前は消えます。選んだサムネイルは、その時刻を含むチャプターに残ります（編集 › 取り消す で戻せます）。",
     nl_fx_head: "OK で、ほかにも次のものが変わります：", nl_fx_button: "メニュー「{menu}」のボタン「{button}」", nl_fx_playlist: "プレイリスト「{id}」", nl_fx_sep: "、", nl_fx_page: "「{id}」",
     fx_auto: "次のものは「自動」に戻ります：{where}。", fx_playlists_less: "次のプレイリストからも外れます：{where}。",
+    hidden_led: "非表示の間、次のリンクはこのボタンの代わりにメニューを開きます：{where}。",
     confirm_cut: "「{x}」をカットしますか？", cut_back: "このプロジェクトにペーストすると、これらのリンクは元に戻ります。", cut_pasted: "ここへのリンクも元に戻しました。",
     fx_title: "タイトル「{x}」", fx_menu: "メニュー「{x}」", fx_of: "{x}の「{what}」", links_mended: "行き先がなくなった次の設定も変わりました：{where}。",
     nl_fx_chapters_replaced: "今あるチャプター {count} 個（名前も）が置き換わります。選んだサムネイルは、その時刻を含むチャプターに残ります。",
@@ -1836,6 +1838,7 @@ const SAID_JA = [
   [/^disc\.layer_break is for a dual-layer disc/, () => "2 層の切り替え位置の設定は DVD-9 用なので、使いません。"],
   [/^disc\.title_key needs at least one menu; ignored$/, () => "タイトルキーの設定にはメニューが必要なので、使いません。"],
   [/^scripts\.(\S+) is not run by any button, time-out or end action$/, (x) => `スクリプト「${x}」は、どのボタン・時間切れ・再生終了後からも使われていません。`],
+  [/^(.+): button '(.+)' of menu '(.+)' is hidden, so this opens the menu$/, (p, b, m) => `${saidAt(p)}：行き先のメニュー「${m}」のボタン「${b}」は非表示なので、代わりにメニュー「${m}」が開きます。`],
   [/^(.+): no title has (\S+) angles \(the most is (\S+)\); a title with fewer plays its first angle$/, (p, a, b) => `${saidAt(p)}：アングルが ${a} 個あるタイトルはありません（いちばん多くて ${b} 個）。足りないタイトルでは 1 つ目のアングルを再生します。`],
   [/^menu (.+): return_to is for a DVD; a Blu-ray remote's Return key/, (m) => `メニュー${saidQ(m)}：「戻る」キーの行き先は DVD 用です。Blu-ray ではリモコンの「戻る」キーに割り当てられないので、メニューに戻るボタンを付けてください。`],
   [/^menu (.+), button (.+): (\S+) picks an angle, which a Blu-ray button cannot do/, (m, b) => `メニュー${saidQ(m)}のボタン${saidQ(b)}：Blu-ray ではボタンでアングルを選べないので、このボタンは何もしません（リモコンのアングルキーを使います）。`],
@@ -2892,9 +2895,17 @@ function streamsBack(p, mended) {
 // (said with what is said of the edit, and with the way back beside it; alone when nothing else is)
 function sayMended(links) {
   if (!links.length) return;
-  const names = [...new Set(links.map((l) => l.name()))];
-  S.mended = t("links_mended", { where: names.slice(0, 4).join(t("nl_fx_sep")) + (names.length > 4 ? t("chg_more", { n: names.length - 4 }) : "") });
+  S.mended = t("links_mended", { where: linkNames(links) });
   setTimeout(() => { if (S.mended) sayNote(""); }, 0);
+}
+function linkNames(links) {
+  const names = [...new Set(links.map((l) => l.name()))];
+  return names.slice(0, 4).join(t("nl_fx_sep")) + (names.length > 4 ? t("chg_more", { n: names.length - 4 }) : "");
+}
+// (buttons switched off in Layers: what leads to one opens its menu meanwhile, on the disc too; §45, §516)
+function sayHidden(menu, ids) {
+  const to = new Set(ids.map((i) => `menu:${menu}:${i}`)), from = everyLink(P()).filter((l) => !l.inside && to.has(l.to));
+  if (from.length) sayNote(t("hidden_led", { where: linkNames(from) }), true);
 }
 // "menu:<menu>:<button>" of each button the project has
 const menuButtonLinks = (p) => new Set((p?.menus || []).flatMap((m) => (m.buttons || []).map((b) => `menu:${m.id}:${b.id}`)));
@@ -10389,6 +10400,7 @@ function renderLayers() {
     });
     if (!hide) { S.element = null; S.sels = []; }
     S.preview = null; renderMain(); renderInspector();
+    if (hide) sayHidden(menu.id, onThis.filter(([k, i]) => k === "button" && !sel(k, i)).map(([, i]) => menu.buttons[i].id));
   };
   $("#layers-show-all").onclick = () => bulkEye(false);
   $("#layers-hide-others").onclick = () => bulkEye(true);
@@ -10422,6 +10434,7 @@ function renderLayers() {
       ev.stopPropagation();
       commit((p) => { const it = list(p.menus.find((x) => x.id === menu.id), k)[i]; if (it.hidden) delete it.hidden; else it.hidden = true; });
       S.element = null; S.sels = []; S.preview = null; renderMain(); renderInspector();
+      if (k === "button" && curMenu().buttons[i].hidden) sayHidden(menu.id, [menu.buttons[i].id]);
     };
     // (as Delete: a menu keeps one button, which is said; what goes is said
     // with the way back, Undo; §331)

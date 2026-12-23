@@ -798,8 +798,60 @@ impl Builder<'_> {
 
     // -- the whole project -------------------------------------------------------
 
+    /// `x`, the project as written, with a link to a button that is hidden (`hidden`: menu:<menu>:<button> of
+    /// each) taken as one to its menu, and that said: the button is not on the disc (project.py shown_links; §516)
+    fn shown_links(&mut self, x: &Json, hidden: &[String], at: &str, key: &str) -> Json {
+        let t = match x {
+            Json::Obj(l) => {
+                let one = |(k, v): &(String, Json)| {
+                    let at = if at.is_empty() { k.clone() } else { format!("{at}.{k}") };
+                    (k.clone(), self.shown_links(v, hidden, &at, k))
+                };
+                return Json::Obj(l.iter().map(one).collect());
+            }
+            Json::Arr(l) => {
+                let one = |(i, v)| self.shown_links(v, hidden, &format!("{at}[{i}]"), key);
+                return Json::Arr(l.iter().enumerate().map(one).collect());
+            }
+            Json::Str(t)
+                if ["action", "override", "end_action", "back"].contains(&key) || at.starts_with("scripts.") => t,
+            _ => return x.clone(),
+        };
+        let (b, word) = (t.as_bytes(), |c: u8| c.is_ascii_alphanumeric() || c == b'_');
+        let id = |from: usize| from + b[from..].iter().take_while(|&&c| word(c) || c == b'-').count();
+        let (mut out, mut i) = (String::new(), 0);
+        while let Some(k) = t[i..].find("menu:") {
+            let (start, mid) = (i + k, id(i + k + 5));
+            let end = if b.get(mid) == Some(&b':') { id(mid + 1) } else { mid };
+            let link = &t[start..end];
+            if (start == 0 || !word(b[start - 1])) && b.get(end) != Some(&b':') && hidden.iter().any(|h| h == link) {
+                self.warn_once(format!(
+                    "{at}: button {} of menu {} is hidden, so this opens the menu",
+                    repr(&t[mid + 1..end]),
+                    repr(&t[start + 5..mid])
+                ));
+                out.push_str(&t[i..mid]);
+                i = end;
+            } else {
+                out.push_str(&t[i..start + 5]);
+                i = start + 5;
+            }
+        }
+        out.push_str(&t[i..]);
+        Json::Str(out)
+    }
+
     fn build(&mut self) -> Result<Project> {
-        let d = self.data.clone();
+        let mut d = self.data.clone();
+        let mut hidden = Vec::new();
+        for m in arr_of(d.get("menus")) {
+            for b in arr_of(m.get("buttons")).iter().filter(|b| truthy(b, "hidden")) {
+                hidden.push(format!("menu:{}:{}", str_of(&getn(&m, "id")), str_of(&getn(b, "id"))));
+            }
+        }
+        if !hidden.is_empty() {
+            d = self.shown_links(&d, &hidden, "", "");
+        }
         let dd = getn(&d, "disc");
         let written_label = str_of(&getn(&dd, "label"));
         let label = normalize_label(&written_label);

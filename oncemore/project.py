@@ -1617,8 +1617,32 @@ class _Builder:
             self.err(where, f"file not found: {rel}", code="file_not_found", file=rel)
         return p
 
+    def shown_links(self, x, hidden, at="", key=""):
+        """`x`, the project as written, with a link to a button that is hidden
+        (`hidden`: menu:<menu>:<button> of each) taken as one to its menu, and
+        that said: the button is not on the disc (§45, §516)."""
+        if isinstance(x, dict):
+            return {k: self.shown_links(v, hidden, f"{at}.{k}" if at else k, k) for k, v in x.items()}
+        if isinstance(x, list):
+            return [self.shown_links(v, hidden, f"{at}[{i}]", key) for i, v in enumerate(x)]
+        if not isinstance(x, str) or not (key in ("action", "override", "end_action", "back")
+                                          or at.startswith("scripts.")):
+            return x
+
+        def menu(m):
+            if m[0] not in hidden:
+                return m[0]
+            _, mid, bid = m[0].split(":")
+            self.warn(f"{at}: button {bid!r} of menu {mid!r} is hidden, so this opens the menu")
+            return f"menu:{mid}"
+        return re.sub(r"(?<![A-Za-z0-9_])menu:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+(?![A-Za-z0-9_:-])", menu, x)
+
     def build(self):
         d = self.data
+        hidden = {f"menu:{m['id']}:{b['id']}" for m in d.get("menus", []) for b in m["buttons"]
+                  if b.get("hidden")}
+        if hidden:
+            d = self.shown_links(d, hidden)
         dd = d["disc"]
         label = normalize_label(dd["label"])
         name = disc_name(dd["label"])
