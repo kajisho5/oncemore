@@ -24,7 +24,7 @@ NOTHING_NEW = {
     "playlist": "order", "slideshow": "advance audio_fade background_color fit fit_to_audio manual_seconds pan_zoom",
 }
 # (but for these in 2.0, where press_all.more puts them in the sample)
-IN_2 = {"title": {"transcode", "adjust", "rotate", "flip", "overlays", "angle_looks", "fade"}}
+IN_2 = {"title": {"transcode", "adjust", "rotate", "flip", "overlays", "angle_looks", "audio", "fade"}}
 
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
