@@ -14057,3 +14057,20 @@ the same day.
   cache: no title is encoded, and the disc is byte for byte the one made
   without a cache. The entry is for this release alone; the next change of
   that code takes it away.
+
+## 532. The line under a button's words is drawn in the app where the disc has it
+
+(1.6.35. The numbers between are kept for 2.0.)
+
+* A person ticked **Underline** for the words under a thumbnail. In the app the
+  line ran against the letters, and their black outline covered half of it; it
+  looked nothing like the line of the buttons beside it. On the disc it was
+  whole, with room above it.
+* The stage left the line to the browser, which puts it where the font says.
+  The disc draws it 8 % of the size below the letters, a fifteenth of the size
+  thick. The stage does the same now, for texts and buttons. At the size of a
+  usual button that is the line of the highlight, to the pixel.
+* Only the picture in the app changes. No disc does, and nothing is encoded
+  again.
+* `tests/test_own_line_532.py` compares the stage with what the disc's drawing
+  asks ffmpeg for.

@@ -7040,6 +7040,9 @@ function renderMenu(m) {
     if (e.vertical ? e.boxH : e.boxW) st += (e.vertical ? `height:${e.boxH * scale}px;` : `width:${e.boxW * sx * scale}px;`) + "white-space:pre-wrap;line-break:strict;overflow-wrap:anywhere;";
     if (e.under || e.strike || look.line) st += `text-decoration-line:${[e.under || look.line ? "underline" : "", e.strike ? "line-through" : ""].join(" ").trim()};text-underline-position:right;`;
     if (look.line) st += `text-underline-offset:${3 * scale}px;text-decoration-thickness:${hw * scale}px;text-decoration-color:${cssColor(look.line)};`;
+    // (the words' own line where the disc draws it, not where the browser would: too near the letters, whose outline
+    // then covers it; oncemore/menu.py _lines, §532)
+    else if (e.under || e.strike) st += `text-underline-offset:${Math.max(1, Math.round(e.size * 0.08)) * scale}px;text-decoration-thickness:${Math.max(1, Math.round(e.size / 15)) * scale}px;`;
     if (look.frame) st += lineCss(look.frame, e.image ? Math.min(4, hw + 1) : hw + 1);
     const sh = [];
     if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push(`${dx}px ${dy}px 0 ${cssColor(e.outline)}`); }

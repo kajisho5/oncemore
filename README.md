@@ -1436,7 +1436,9 @@ punctuation and brackets take their vertical forms where the font has them,
 and `height` breaks the columns the same way. `underline` and
 `strikethrough` draw a line under (beside, when vertical) or through each
 line, of a text and of a button's label (whose own underline then lights up in
-place of the line `highlight: underline` adds).
+place of the line `highlight: underline` adds). The line is 8 % of the size
+below the letters and a fifteenth of it thick, in the app as on the disc
+(1.6.35, DECISIONS §532).
 A menu with `pages` (2 or more) shows its buttons, texts, rectangles and
 pictures with a `page` on that page only and the rest on every page; the
 actions `page:next`, `page:prev` and `page:<n>` turn the pages (next from the

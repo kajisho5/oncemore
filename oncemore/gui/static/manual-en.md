@@ -1204,6 +1204,12 @@ Yes. Click the button, make its **Colour** yellow in Properties and tick
 **Underline**. The **Normal colour** under **Colour set** changes every button
 of the menu. See [Menus](#menus).
 
+**How do I give the words under a thumbnail the same line as my other buttons?**
+
+Click the button and tick **Underline** in Properties. The line of the other
+buttons is their highlight's, which is made another way: tick **Underline** for
+them too, and all of them have the same line on the disc. See [Menus](#menus).
+
 **Can I move the parts of a chapter menu one by one?**
 
 Not while the app makes it. Use **Convert to ordinary menus…** in the title's
