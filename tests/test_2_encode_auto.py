@@ -154,6 +154,9 @@ class Auto(Case):
         self.assertEqual(self.packets(stream), self.packets(os.path.join(d, "film.mp4")))
         v = next(x for x in self.probe(stream)["streams"] if x["codec_type"] == "video")
         self.assertEqual((v["width"], v["height"], v["r_frame_rate"]), (1920, 1080, "24000/1001"))
+        # the title's Properties ask of it alone, and are told the same
+        said = self.serve(d).call("/api/copy_check", "POST", {"project": self.read(d), "title": "t1", "auto": True})[1]["check"]
+        self.assertEqual((said["copy"], said.get("why")), (True, None))
 
     def test_chapters_that_move_are_told(self):
         """A copied picture is entered at its own key frames: 2.5 s is none of them. Who sets `false` or `true` is not told."""
