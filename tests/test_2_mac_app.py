@@ -3,7 +3,7 @@
 macos/smoke_test.sh hands macos/app_tour.js to the app, which runs it in its page: a disc made, stopped on the way,
 made to the end, and made again as a Blu-ray, on the buttons a person presses. Here the same script runs in the same
 page in a browser, so that a change of the page that breaks it is seen before a Mac has built the app. And
-macos/update_test.sh asks 1.6.31's own updater for the new app: its words and names are read here.
+macos/update_test.sh asks 1.6.33's own updater for the new app: its words and names are read here.
 """
 
 import json
@@ -78,7 +78,7 @@ class Scripts(unittest.TestCase):
         job = read(".github", "workflows", "ci.yml").split("\n  macos-app-rust:\n", 1)[1]
         self.assertIn("run: macos/update_test.sh dist/Oncemore.app", job)
         script = read("macos", "update_test.sh")
-        self.assertIn("OLD=1.6.31", script)
+        self.assertIn("OLD=1.6.33", script)
         # the names a release gives its files are what the old app looks for
         release = read(".github", "workflows", "release.yml")
         self.assertIn("sha256sum Oncemore-*.zip", release)
