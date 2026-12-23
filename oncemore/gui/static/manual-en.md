@@ -114,9 +114,14 @@ between the default layout, the flowchart, the Project Preview and the build
 layout (⌥⇧1 to ⌥⇧4); *Reset workspace* puts every panel back. The **Window**
 menu brings any panel to the front.
 
+**What is yellow.** A solid yellow button is the next step; there is one at a time,
+and it is grey until it can be pressed. A yellow line or a faint yellow ground is
+what you have chosen. A white ring is where the keyboard is.
+
 **Edit > Preferences…** sets the language (English or Japanese), the
-brightness, the light or dark theme, the skin (*Modern* or *Classic*: mid-grey
-panels and amber timecode) and where the media cache lives.
+brightness, the theme (*Dark*, *Light*, or *Auto*, as the Mac or system has it),
+the skin (*Modern* or *Classic*: mid-grey panels, amber timecode and lower rows)
+and where the media cache lives.
 
 ## Projects and saving {#projects}
 
@@ -324,6 +329,9 @@ together, or a slideshow.
 * A video shot upright on a phone (one that carries a rotation) is shown
   the right way up, with bars at the sides, or filling the frame when the
   title's fit is *Fill*.
+* The **colours** of an HD video that does not say which it has (many
+  screen recordings and exports) are taken as a player takes them. Before
+  2.0 they came out a little off; a disc built again has the right ones.
 * A phone's **HDR** video (HLG or PQ) is tone-mapped to SDR, so it does not
   look washed out on the disc (the title's *Tone-map HDR to SDR*, on).
 * **Sound out of step, or too quiet**: in the title's Properties, *Sound
@@ -756,6 +764,12 @@ The **Build** panel (next to Project) checks and builds the disc.
   fast movement can look blocky: with stereo AC-3 sound that is after about 2
   hours on a DVD-5 (4.7 GB) and 3 and a half on a DVD-9 (8.5 GB). A DVD-9 needs
   a dual-layer blank. **Disc size** is in **Build** and in the disc's Properties.
+* **A long Blu-ray**: with **Use the whole disc for picture quality** (the disc's
+  Properties; on in a new Blu-ray project) the busiest scenes get up to
+  40 Mbit/s. When the titles do not all fit they are encoded a second time to
+  fit, which takes up to about twice as long; the progress says so. A short disc
+  has the best rate throughout and is made in one go. In an older project,
+  **Build** offers it where it helps.
 * **Split into two discs…** appears in the check when a DVD is too full or its
   picture would be too thin. It makes two new projects beside this one
   (`-disc1` and `-disc2`) and leaves this one as it is.
@@ -798,8 +812,12 @@ The **Build** panel (next to Project) checks and builds the disc.
   titles still to encode (in the media cache) and the folder and image
   (in `output/`), as the bit budget estimates them. When a disk has less
   than that, the build stops at once and says how much is needed and how
-  much is free; with less than 10 % to spare it warns. Importing a file
-  checks the space for it too.
+  much is free; with less than 10 % to spare it warns. A title that is
+  already encoded is not counted again, and a video used as it is counts
+  at its own size. What is left is checked again after each title, so a
+  disk that something else fills stops the build with the same message.
+  A media cache on another disk than the project needs room for the titles
+  on both. Importing a file checks the space for it too.
 * While a job runs the Mac does not go to sleep by itself, and quitting or
   closing the window asks first. When the job ends in the background, a
   notification says so (allow notifications for Oncemore in System Settings)
@@ -887,20 +905,31 @@ at HD size with highlights in any colour and opacity; Play All and playlists
 work as on the DVD, and a title's Menu-key menu becomes its pop-up menu.
 Angles go on too, but changing angle has a short break (on a DVD it has
 none). The disc size (BD-25 or BD-50) caps the video rate so the titles fit.
-A title that goes back to a menu, or stops, has eight seconds of black after
-it. A player was seen to go to the menu before the last seconds of a title
-were shown; with the black there, it is the black that is cut. *Black after
-each title* in the disc's Properties sets how long, and 0 leaves it out.
+A video that goes back to a menu, or stops, has eight seconds of black after
+it. A player was seen to go to the menu before the last seconds of a video
+were shown; with the black there, it is the black that is cut. *Black added to
+the end of a video* in the disc's Properties sets how long, and 0 leaves it out.
 Buttons over a title, closed captions and navigation scripts are DVD-only:
 in a project made for a Blu-ray their settings say so.
 
 ### Without encoding again {#bd-copy}
 
 H.264 exported from an editor can go on the Blu-ray as it is, with nothing
-lost. Select the title and tick **Don't encode again (the picture goes on the
-disc as it is)** in its properties. The line below it says whether the file can
-go on so. When it cannot, the line says why, and that title is encoded. Without
-the tick, oncemore encodes any file.
+lost, and so can a DVD's MPEG-2 on a DVD. A new title does so by itself when
+the file is right for the disc, no setting changes its picture, and there is
+room. **How the picture goes on the disc** in the title's properties has the
+choice, and the line below it says what happens and why:
+
+* **Automatic**: as it is where that loses nothing; otherwise it is encoded.
+* **Encode it**: always encoded.
+* **Use it as it is**: also when there is less room for the other titles, or
+  when a 29.97p file has to be marked as 1080i.
+
+**Use for other titles…** beside it gives the choice to any others at once. In
+the list of titles, *Goes on as it is* leads to the same choice. The chapters
+of a picture used as it is start at its own key frames, up to a second from
+where they are set; **Encode it** puts them exactly there. A title from an older
+project is encoded until you choose.
 
 What to export (the names are DaVinci Resolve's):
 
@@ -1281,9 +1310,27 @@ things move, the disc is too full: see the question above. If you ticked
 
 **Can I put my editor's export on a Blu-ray without encoding it again?**
 
-Yes. Tick **Don't encode again (the picture goes on the disc as it is)** in the
+Yes, and a new title does so by itself. The choice is **How the picture goes on the disc** in the
 title's properties. The line below it says whether your file can go on so. For
 what to export, see [Without encoding again](#bd-copy).
+
+**I quit while a build was running. Is something left behind?**
+
+No. The encoding stops with oncemore, also when it was paused, and what was
+half written is removed. Titles that were finished are kept and used by the
+next build. See [Checking and building](#build).
+
+**I built an old project again and the colours are a little different. Why?**
+
+They are right now. An HD video that does not say which colours it has was
+taken for an SD one before 2.0, and its reds and greens came out a little off.
+
+**How much free space does a build need?**
+
+About the size of the disc for the encoded titles and once more for the
+image; for a DVD also once for its folder. oncemore works it out and says it before it
+starts when there is too little. A second build needs less, because the
+titles are kept. See [Checking and building](#build).
 
 **I changed one menu. Is everything encoded again?**
 
@@ -1353,14 +1400,14 @@ open the disc's folder or one of its `.m2ts` files. Open the `.iso` with VLC, or
 use the Project Preview (only with a DVD, VLC skips the first video and starts
 on the menu). See [Checking and building](#build) and [Project Preview](#preview).
 
-**A title goes back to the menu before its end. Why?**
+**The end of my video is cut off, and the menu comes. Why?**
 
 A player reads the disc ahead of what it shows. It seems that some go to the
-menu as soon as they have read a title to its end, and drop what they have not
-shown yet. On a Blu-ray, eight seconds of black follow the title, so that it is
-the black that is cut. If that is not enough, make **Black after each title**
-longer in the disc's properties and build again (a disc made with oncemore
-1.6 has no black). See [Blu-ray](#bluray).
+menu as soon as they have read a video to its end, and drop what they have not
+shown yet. On a Blu-ray, eight seconds of black follow the video, so that it is
+the black that is cut. If that is not enough, make **Black added to the end of a
+video** longer in the disc's properties and build again (a disc made with oncemore
+1.6.31 or before has no black). See [Blu-ray](#bluray).
 
 **Why are there black bars, or a stretched picture?**
 
@@ -1479,6 +1526,13 @@ templates are not inside it either. See [Projects and saving](#projects).
 **Which version do I have?**
 
 Choose **Help > About oncemore**. **Help > Check for Updates…** shows it too.
+
+**How do I get the light or the old look back?**
+
+In *Edit > Preferences…*. *Theme* has *Light*, and *Auto*, which goes with the
+Mac's own appearance. *Skin* has *Classic*, the mid-grey look with blue for what is
+chosen; its rows are lower, so a list shows more of them. Both are kept, and
+neither changes the disc.
 
 **What does the app ask the first time?**
 

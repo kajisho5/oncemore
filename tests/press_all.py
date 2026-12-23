@@ -32,8 +32,9 @@ QUIET = {
     # (what is pressed there is the menu's buttons, the video and the remote's keys; two presses on the
     # picture open what is on the screen)
     "the television of the Simulator: its picture, the line over it, the body of the remote": ["#sim-screen > .base", "#sim-osd", "#remote"],
+    # (.monitor-screen: the ground round the Monitor's picture, as .stage-wrap is round a menu's; it has a grey of its own since §495)
     "the empty part of a panel, a bar or a list": [
-        "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-bar",
+        "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-screen", ".monitor-bar",
         ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", "#as-panel", ".next-step", ".panel-foot",
         ".job-ask", ".fw-title", ".fw-body", ".chapter-list li", "#flow", "svg.flow-svg", ".stage-wrap", ".insp-foot", "#statusbar", "#stage", "#stage > .bg", ".tl-empty .tl-ruler", ".group", ".row", "hr", ".sim-screen"],
 }
@@ -104,6 +105,9 @@ def more(d, fmt, media, ff):
     # 2.0 check
     # 2.0 reopen
     # 2.0 encode
+    d["titles"][0]["transcode"] = "auto"
+    if fmt == "bluray":
+        d["disc"].setdefault("bluray", {})["fit"] = "disc"
     # 2.0 avchd
     # 2.0 uhd
     # 2.0 speed

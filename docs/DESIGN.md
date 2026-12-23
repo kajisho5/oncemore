@@ -10,19 +10,25 @@ the app's address (e.g. `http://127.0.0.1:PORT/styleguide.html`).
    (Edit > Preferences: Skin, light theme, Brightness). Menus and video sit
    on black, never on a tinted surface, so colours are judged against what a
    TV shows.
-2. **Two skins, one layout.** *Modern* (the default): dark panels on a darker
-   ground, dark fields, flat controls, underlined tabs, blue for the panel in
-   use, for timecode and for selection. *Classic*: the classic disc
-   authoring look — mid-grey panels, light fields with dark text, raised
-   controls, boxed tabs with grips, amber outline and amber timecode. Only
-   tokens and a short block of Classic-only rules differ; components are
-   shared. The DVD highlight colours (yellow, orange) stay for what is on
-   the disc in both.
-3. **Every kind of object has one colour, everywhere.** Menus are yellow,
+2. **Yellow says two things, and nothing else is yellow.** A *solid yellow
+   button* is the one next step: one on the screen at a time, and grey until it
+   can be pressed. A *yellow line or wash* is what is chosen, or on. So the
+   keyboard's place is a white ring, a warning is orange, and progress, links
+   and headings have the text's colour (DECISIONS §495).
+3. **Two skins, one layout.** *Modern* (the default, dark until a person
+   chooses Light or Auto): near-black panels on a black ground, hair lines, flat
+   controls, underlined tabs. *Classic*: the classic disc authoring look with
+   1.6's values: mid-grey panels, light fields with dark text, raised
+   controls, boxed tabs with grips, blue for what is chosen, amber outline and
+   amber timecode. Tokens differ, and the few rules under
+   `:root[data-skin="classic"]` or `:root:not([data-skin="classic"])`; the
+   parts are shared.
+4. **Every kind of object has one colour, everywhere.** Menus are straw,
    titles green, playlists purple, remote-control and system entries blue,
    audio teal, subtitles pink, chapters orange: in the project panel, the
-   flowchart, the timeline and the layers panel alike.
-4. **The workspace is the classic one.** The layout (both skins) and the
+   flowchart, the timeline and the layers panel alike. (Menus were yellow
+   before 2.0, and looked chosen everywhere.)
+5. **The workspace is the classic one.** The layout (both skins) and the
    Classic skin's palette and controls follow the professional disc
    authoring app people learned on: a menu bar, a Tools
    panel with the Workspace menu, a Project frame (Project · Menus ·
@@ -32,10 +38,10 @@ the app's address (e.g. `http://127.0.0.1:PORT/styleguide.html`).
    box, light text fields, right-aligned labels. The greys were measured from
    that app's published help. Icons and wording are our own; no names, icons,
    artwork or screenshots of other products are used.
-5. **Nothing is hidden behind modes.** Every setting of the selected object
+6. **Nothing is hidden behind modes.** Every setting of the selected object
    is in the Properties panel; the editor shows the disc exactly (exact
    preview, simulator) rather than an approximation.
-6. **Two languages, same layout.** Every string exists in English and
+7. **Two languages, same layout.** Every string exists in English and
    Japanese; layouts are checked with the longer of the two.
 
 ## Tokens
@@ -46,20 +52,23 @@ raw hex colour outside the tokens).
 
 | Group | Tokens |
 |---|---|
-| Surfaces | `--c-bg-0` gaps between frames, `--c-bg-1` panels, `--c-bg-2` tab strips / bars, `--c-bg-3` selected rows, `--c-bg-4` raised (headers, buttons, back tabs), `--c-bg-5` track headers, `--c-field` text fields, `--c-line`, `--c-line-strong`, `--c-scrim` |
+| Surfaces | `--c-bg-0` the ground between frames, `--c-bg-1` panels, `--c-bg-2` tab strips / bars, `--c-bg-3` the wash of a chosen row, `--c-bg-4` a button, `--c-bg-5` a button under the pointer, `--c-hover` a row under the pointer, `--c-surround` around a picture (no tint), `--c-field` text fields, `--c-edge` the edge of a frame, a button, a dialog, `--c-line`, `--c-line-strong`, `--c-etch` (the light side of Classic's engraved lines), `--c-scrim` |
 | Text | `--c-text`, `--c-text-2` (labels, hints), `--c-text-field` (in text fields), `--c-text-on-accent`, `--c-text-on-ui`, `--c-text-on-danger` |
 | Skin | `--raised`, `--raised-hi` (controls, headers), `--bevel`, `--field-shadow`, `--c-field-border`, `--r-field`, `--foot-h`; `:root[data-skin="classic"]` redefines these and the colours, type sizes, radii and bar heights |
-| Working | `--c-active-panel` (outline of the panel in use), `--c-timecode`, `--c-playhead`, `--c-clip`, `--c-clip-head`, `--c-clip-audio`, `--c-clip-text` (timeline clips), `--c-ui`, `--c-ui-soft` |
-| Accent | `--c-accent` (highlight yellow), `--c-accent-2` (activated orange), `--c-accent-text` (the accent as text on panels), `--c-focus` |
+| The next step | `--primary-bg`, `-hover`, `-press`, `-line`, `-text` (one button's; never used by a part directly) |
+| What is chosen | `--c-ui` (lines), `--c-bg-3` (washes), `--c-ui-soft`, `--on-bg`, `--on-text`, `--on-shadow` (a tool or a small button that is on), `--c-check` (ticks and sliders: light grey, a setting is not what is being worked on) |
+| Working | `--c-focus` (the keyboard: white), `--c-active-panel` (outline of the panel in use), `--c-timecode`, `--c-playhead`, `--c-clip`, `--c-clip-head`, `--c-clip-audio`, `--c-clip-sub`, `--c-clip-text` (timeline clips, in their kind's dark colour) |
+| Accent | `--c-accent` (highlight yellow), `--c-accent-2` (activated orange), `--c-accent-text` (the accent as text on panels) |
 | Brand | `--brand-highlight`, `--brand-activated`, `--brand-ink`, `--brand-paper` (the logo and its ground; the same in every skin and theme) |
 | Status | `--c-success`, `--c-warning`, `--c-danger` |
 | Kinds | `--c-kind-menu`, `-title`, `-playlist`, `-remote`, `-audio`, `-subtitle`, `-chapter` |
-| Picture | `--c-picture` (black), `--c-on-picture`, `--c-guide` (snapping), `--c-menu-guide` (guides placed on a menu), `--c-hit` (hit areas) |
-| Type | `--font-ui`, `--font-mono`, `--fs-2xs` 11 / `-xs` 12 / `-sm` 13 / `-md` 14 / `-lg` 15 / `-xl` 18, `--lh` |
+| Picture | `--c-picture` (black), `--c-on-picture`, `--c-select-line` with `--c-select-edge` either side and `--c-handle` (a chosen object: a white line with a dark edge, as a yellow one would look like the disc's highlight), `--c-guide` (snapping), `--c-menu-guide` (guides placed on a menu), `--c-hit` (hit areas) |
+| Type | `--font-ui`, `--font-mono`, `--fs-2xs` 11 / `-xs` 12 / `-sm` 13 / `-md` 14 / `-lg` 15 / `-xl` 18; weights 400, `--fw-med` 500 (a tab, a chosen name), `--fw-strong` 600 (headings, the next step); `--lh` one line, `--lh-text` sentences |
+| Headings, fields | `--head-bg`, `--head-text` (a list's columns, a group, Properties), `--label-text`, `--label-w`, `--field-gap` |
 | Space | `--sp-1` 2 … `--sp-7` 32 (4 px grid) |
-| Shape | `--r-sm` 4, `--r-md` 6, `--r-lg` 10, `--r-pill`, `--shadow-1`, `--shadow-2` |
-| Workspace | `--panel-head-h`, `--left-w`, `--right-w`, `--timeline-h`, `--splitter` (the three sizes follow the splitters and are remembered per browser) |
-| Motion | `--dur-fast` 120 ms, `--dur-med` 200 ms (0 when the system asks for reduced motion) |
+| Shape | `--r-sm` 5, `--r-md` 7, `--r-lg` 10, `--r-field` 6, `--r-pill`, `--shadow-1`, `--shadow-2` (under what floats, nowhere else); `--ctl-h`, `--row-h` 24 px (the least that is easy to press) |
+| Workspace | `--gap` (round every frame), `--bar-h`, `--panel-head-h`, `--left-w`, `--right-w`, `--timeline-h`, `--splitter` (the three sizes follow the splitters and are remembered per browser) |
+| Motion | `--dur-fast` 120 ms, `--dur-med` 200 ms, `--dur-flash` ("here"). What opens over the work appears; nothing slides. With reduced motion the first two are 0 and what flashes stays lit, still |
 
 The light theme (`:root[data-theme="light"]`) redefines the colour tokens
 only; sizes and spacing never change between themes.
@@ -68,7 +77,8 @@ only; sizes and spacing never change between themes.
 more on the grounds it is used on, marks that carry meaning (the focus
 outline, a field's border or fill, the kind colours) at 3:1. The pairs are
 listed in `tests/test_gui.py` (`TestDesignSystem.test_contrast`), which
-fails when a token change breaks one. Where one hue cannot serve two
+fails when a token change breaks one; the pairs 2.0 added are asked of Modern,
+dark and light (Classic keeps its mid grey). Where one hue cannot serve two
 grounds, it gets a second token: `--c-accent-text` for the accent as text
 (the Light theme's yellow is too pale to read), `--c-text-on-danger` for
 text on the danger colour. One known exception: on Classic's mid-grey
@@ -76,10 +86,50 @@ panels no blue carries white text and also stands 3:1 off the panel, so
 there `--c-ui` only has to carry its text (Classic's tabs are boxed, so
 the underline is not what tells them apart).
 
+## A new control: which classes it takes
+
+A new part of the app gives its controls these classes and colours nothing
+itself. `test_yellow_says_chosen_or_next` fails for a new yellow rule in
+`app.css` until it is in the test's list with its reason, and `test_targets`
+for a button too small to press.
+
+| It is | It takes | It looks |
+|---|---|---|
+| the answer of a dialog | `button.primary` in `.dlg-buttons` (or `.actions`), last, at the right; `disabled` until it can be pressed | solid yellow |
+| the next step anywhere else | nothing: the assistant (`.as-line`), a job's question (`.job-ask`), a chapter being edited (`.ch-edit`), the first file of an empty project (`.open-list`) and Build (`button.build-go`) have it, and `app.css` keeps all but one quiet | solid yellow |
+| the main button of a panel or a section | `button.primary`, anywhere else | a stronger grey: quiet by itself |
+| any other button | `button`; `.small` in a row or beside a field | grey |
+| one that deletes | `.danger` | red words |
+| a sign alone | `<button class="small" title="…" aria-label="…">${ICONS.name}</button>` | an icon in the text's colour |
+| on / off, one of a few | `.on` with `aria-pressed`, or `.seg > button.on` | yellow words on the wash |
+| a setting | `<label><input type="checkbox"> …</label>`; the sentence hangs beside the tick by itself | light grey tick |
+| a field in Properties | `label.field > span + input`, or `div.field` when it has more than one control; `.frow` for a row of its own | the name right-aligned in `--label-w`, quieter than what is in it |
+| settings that belong together | `fieldset.group > legend` | a filled section with its name over it |
+| a row that can be chosen | `.layer-row(.selected)`, `.nav-item(.active)`; a new list: the same two properties, `background: var(--c-bg-3)` and `box-shadow: inset 2px 0 0 var(--c-ui)`, and `color: var(--c-text)` | a yellow bar and a wash |
+| a row under the pointer | `background: var(--c-hover)` | a shade lighter |
+| words that explain | `.hint` | grey, 1.5 lines apart |
+| a warning, a fault, all well | `.warn`, `.err`, or `--c-warning`, `--c-danger`, `--c-success`, always with a sign or a word | orange, red, green |
+| a dialog | `.dialog` with `.dlg-title`, `.dlg-page`, `.dlg-buttons` (`openModal`) | |
+| something a drag can fall on | `.drop-on` or `.reorder-to` | a yellow line where it will go |
+
+* **Icons** are `ICONS` in `app.js`: a 16-unit grid, lines of 1.4 with round
+  ends, `currentColor`; filled only for play, pause, steps and small dots. A new
+  one is drawn the same way with `svg()`. No letter and no emoji is used as a
+  button's sign: each system draws those in its own way. (The remote's keys keep
+  theirs: they are what is printed on one.)
+* **States** come with the classes; do not write them again:
+
+| | Rest | Pointer | Pressed | Keyboard | Disabled |
+|---|---|---|---|---|---|
+| the next step | `--primary-bg` | `--primary-hover` | `--primary-press` | white ring, a gap | grey: no yellow until it can be pressed |
+| a button | `--c-bg-4` | `--c-bg-5` | `--c-bg-2` | white ring | dimmed |
+| a tool, a toggle | – | `--c-bg-4` | – | white ring | dimmed |
+| a row | – | `--c-hover` | – | white ring inside | – |
+
 ## Brand
 
 * **The mark** is a disc whose rim turns into a loop arrow: play it once
-  more. `--brand-highlight` (the DVD highlight yellow) on `--brand-ink`,
+  more. The rim's end and the arrowhead's corners are round. `--brand-highlight` (the DVD highlight yellow) on `--brand-ink`,
   never on a light ground (it does not reach 3:1 there); on light grounds
   use the app icon, which carries its own tile.
 * **The wordmark** is `oncemore`, always lower case, set in Outfit SemiBold
@@ -87,7 +137,7 @@ the underline is not what tells them apart).
   `--brand-paper` on dark grounds, `--brand-ink` on light ones. The app
   itself never loads Outfit; its interface uses the system font.
 * **Files**: `docs/images/logo/` (mark, app icon, lockup, wordmarks, and
-  `make_logo.py` that draws them), `oncemore/gui/static/favicon.svg` and
+  `make_logo.py` that draws them; without the font it keeps the word's outlines), `oncemore/gui/static/favicon.svg` and
   `brand-lockup.svg` (served by the app; the New Project dialog shows the
   lockup on `--brand-ink`), `macos/AppIcon.png` (`appicon.svg` at 1024 px,
   the Mac app's icon on macOS 15 and earlier) and `macos/AppIcon.icon` (the

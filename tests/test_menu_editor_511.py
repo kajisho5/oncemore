@@ -9,8 +9,6 @@ import subprocess
 import tempfile
 import unittest
 
-from oncemore import project as project_module
-
 from tests import pagekeys, test_gui
 from tests.test_assistant import until
 
@@ -165,8 +163,10 @@ class TestMenuEditor(unittest.TestCase):
             self.page.keyboard.press("Tab")
 
     def can_be_made(self):
-        """Nothing in the project, as it is in the page, stops the disc."""
-        project_module.build_project(self.js("S.project"), "/virtual/project.oncemore.json", check_files=False)
+        """Nothing in the project, as it is in the page, stops the disc. (The engine the page runs on is asked: a
+        video dropped there has a key of 2.0.)"""
+        status, answer = self.server.call("/api/graph", "POST", {"project": self.js("S.project")})
+        self.assertEqual(status, 200, answer)
 
     def place(self, kind, i):
         o = self.o(kind, i)

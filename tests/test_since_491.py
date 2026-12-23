@@ -122,7 +122,7 @@ class TestPythonRefuses(unittest.TestCase):
         for path, _ in marks(whole):
             part = whole
             for k in path[:path.index("properties", -2 if path[-2] == "properties" else 0)
-                          if path[-2] == "properties" else -3]:
+                          if path[-2] == "properties" else -4]:   # (a value: [..., "properties", key, "anyOf", n])
                 part = part[k]
             # the object the key belongs to, with the key alone (what is required may be missing)
             key = path[-1] if path[-2] == "properties" else path[-3]
@@ -239,6 +239,16 @@ class TestTheRustEngine(unittest.TestCase):
             with self.subTest(name):
                 self.assertRegex(self.ask(server, method.upper(), rest, token=False)[:13], rb"^HTTP/1\.0 401 ")
                 self.assertRegex(self.ask(server, method.upper(), rest)[:13], rb"^HTTP/1\.0 (200|4\d\d) ")
+
+    def test_every_parity_file_asks_as_1_6(self):
+        """A parity file whose tests are run by themselves (tools/test_part.py) says so by itself."""
+        for name in sorted(os.listdir(os.path.join(ROOT, "tests"))):
+            if re.fullmatch(r"(test_)?rust_\w*parity\w*\.py", name):
+                with open(os.path.join(ROOT, "tests", name), encoding="utf-8") as f:
+                    src = f.read()
+                if re.search(r"^class \w+\(.*TestCase\):", src, re.M):
+                    with self.subTest(name):
+                        self.assertRegex(src, r"(?m)^(def|from .* import .*\b) ?setUpModule\b")
 
     def test_the_tools(self):
         """The MCP server's tools: 2.0's are there, and not when it is asked as 1.6."""

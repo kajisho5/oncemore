@@ -1,15 +1,16 @@
-/* oncemore's site. The brand's colours (docs/DESIGN.md, Brand): the DVD
-   highlight yellow on the brand ink; one dark look, like the app. */
+/* oncemore's site: the app's look (docs/DESIGN.md, oncemore/gui/static/tokens.css). Black
+   ground, fine lines, and yellow for the one thing to press next on the screen, nothing else.
+   No font is fetched: the system's own, as in the app. */
 :root {
-  --ink: #181b22;          /* brand-ink: the ground */
-  --ink-2: #20242d;        /* raised surfaces */
-  --ink-3: #2c313c;        /* lines */
+  --ink: #0b0b0d;          /* brand-ink: the ground */
+  --ink-2: #141417;        /* raised surfaces */
+  --ink-3: #2a2a2f;        /* lines */
+  --line-strong: #6f6f78;  /* the edge of what is pressed or typed in (3.9:1 on --ink) */
   --paper: #f2f2f2;        /* brand-paper: text */
-  --muted: #a9afbb;        /* secondary text (7.4:1 on --ink) */
+  --muted: #a6a6ad;        /* secondary text (8.1:1 on --ink) */
   --highlight: #ffd400;    /* brand-highlight */
-  --activated: #ff5a00;    /* brand-activated */
   --on-highlight: #111111;
-  --font-display: "Outfit", "Avenir Next", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --font-display: var(--font-body);
   --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
     "Hiragino Sans", "Noto Sans JP", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -24,8 +25,9 @@ body {
   font: 16px/1.6 var(--font-body);
 }
 img { max-width: 100%; height: auto; display: block; }
-a { color: var(--highlight); }
-a:focus-visible, .button:focus-visible { outline: 3px solid var(--highlight); outline-offset: 3px; }
+a { color: var(--paper); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+a:focus-visible, .button:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
 .wrap { max-width: 1120px; margin: 0 auto; padding-inline: 24px; }
 
 /* header */
@@ -39,30 +41,27 @@ a:focus-visible, .button:focus-visible { outline: 3px solid var(--highlight); ou
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center;
         padding-block: 56px 72px; }
 .hero h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(38px, 5.4vw, 64px);
-           line-height: 1.04; letter-spacing: -0.01em; margin: 0 0 20px; text-wrap: balance; }
-.hero h1 em { font-style: normal; color: var(--highlight); }
+           line-height: 1.04; letter-spacing: -0.035em; margin: 0 0 20px; text-wrap: balance; }
+.hero h1 em { font-style: normal; }
 .nb { white-space: nowrap; }
-.hero h1.ja { font-size: clamp(30px, 4vw, 48px); line-height: 1.25; }
+.hero h1.ja { font-size: clamp(30px, 4vw, 48px); line-height: 1.25; letter-spacing: -0.01em; }
 .hero p.lead { color: var(--muted); font-size: 18px; max-width: var(--measure); margin: 0 0 28px; }
 .actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.button { display: inline-block; padding: 12px 22px; border-radius: 999px; font-weight: 600;
-          text-decoration: none; border: 2px solid var(--highlight); color: var(--highlight); }
-.button.primary { background: var(--highlight); color: var(--on-highlight); }
+.button { display: inline-block; padding: 11px 20px; border-radius: 9px; font-weight: 600; font-size: 15px;
+          text-decoration: none; border: 1px solid var(--line-strong); color: var(--paper); }
+.button.primary { background: var(--highlight); border-color: var(--highlight); color: var(--on-highlight); }
+.button.primary:hover { background: #ffe04d; border-color: #ffe04d; }
 .button:hover { border-color: var(--paper); }
-/* the screenshot sits inside a yellow frame: a disc menu's highlight */
-.frame { border: 5px solid var(--highlight); border-radius: 18px; padding: 10px; }
-.frame img { border-radius: 9px; }
+/* the screenshot: the app's window, a hair line round it */
+.frame { border: 1px solid var(--ink-3); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 90px -20px #000; }
 
 /* sections */
 section { padding-block: 64px; border-top: 1px solid var(--ink-3); }
 h2 { font-family: var(--font-display); font-weight: 600; font-size: clamp(28px, 3.4vw, 40px);
-     line-height: 1.1; margin: 0 0 12px; text-wrap: balance; }
+     line-height: 1.12; letter-spacing: -0.03em; margin: 0 0 12px; text-wrap: balance; }
 .intro { color: var(--muted); max-width: var(--measure); margin: 0 0 36px; }
 .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 28px 32px; }
 .features h3 { font-size: 17px; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
-/* the dot is the remote's selection: the item a viewer would press */
-.features h3::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--activated);
-                       flex: none; }
 .features p { margin: 0; color: var(--muted); font-size: 15px; }
 .screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
 .screens figure { margin: 0; }
@@ -70,7 +69,7 @@ h2 { font-family: var(--font-display); font-weight: 600; font-size: clamp(28px, 
 .screens figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; }
 .promises { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; padding: 0;
             list-style: none; margin: 0; }
-.promises li { background: var(--ink-2); border-radius: 12px; padding: 18px 20px; }
+.promises li { background: var(--ink-2); border: 1px solid var(--ink-3); border-radius: 12px; padding: 18px 20px; }
 .promises strong { display: block; font-family: var(--font-display); font-weight: 600; font-size: 19px; }
 .promises span { color: var(--muted); font-size: 15px; }
 .install { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
@@ -83,10 +82,10 @@ code { font-family: var(--font-mono); font-size: .92em; }
 /* share: small links under the buttons */
 .share { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; margin-top: 20px; font-size: 14px; }
 .share span { color: var(--muted); }
-.share a, .share button { color: var(--paper); background: none; border: 1px solid var(--ink-3); border-radius: 999px;
+.share a, .share button { color: var(--paper); background: none; border: 1px solid var(--line-strong); border-radius: 9px;
                           padding: 6px 14px; font: inherit; text-decoration: none; cursor: pointer; }
-.share a:hover, .share button:hover { border-color: var(--highlight); }
-.share button:focus-visible { outline: 3px solid var(--highlight); outline-offset: 3px; }
+.share a:hover, .share button:hover { border-color: var(--paper); }
+.share button:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
 
 footer { border-top: 1px solid var(--ink-3); padding-block: 32px 48px; color: var(--muted); font-size: 14px; }
 footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; }
@@ -104,9 +103,9 @@ footer nav { display: flex; gap: 18px; margin-left: auto; flex-wrap: wrap; }
 .help [hidden] { display: none; }
 .help-cols { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 48px; align-items: start; }
 .help-toc { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
-.help-toc input { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--muted);
+.help-toc input { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line-strong);
                   background: var(--ink-2); color: var(--paper); font: inherit; margin-bottom: 12px; }
-.help-toc input:focus-visible { outline: 3px solid var(--highlight); outline-offset: 1px; }
+.help-toc input:focus-visible { outline: 2px solid var(--paper); outline-offset: 1px; }
 .help-toc ul { list-style: none; margin: 0; padding: 0; }
 .help-toc a { display: block; padding: 6px 0; color: var(--muted); text-decoration: none; font-size: 15px; }
 .help-toc a:hover { color: var(--paper); }

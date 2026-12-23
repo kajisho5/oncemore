@@ -1009,6 +1009,9 @@ fn post_new(ctx: &mut Ctx) -> Res<()> {
         ]);
         save(app, &data, None, None, None, false)?;
     }
+    if get(&body, "bluray_fit").as_str() == Some("disc") {
+        super::encode::whole_disc(app)?;
+    }
     let s = state_of(app, app)?;
     ctx.json(&s);
     Ok(())
@@ -1432,11 +1435,10 @@ fn get_file(ctx: &mut Ctx) -> Res<()> {
         ctx.send(200, &data, "image/png", &[]);
         return Ok(());
     }
-    let data = std::fs::read(&full).map_err(|e| os_fail(&e, &full))?;
     let ctype =
         super::mime::guess_type(&full, app.py.minor).unwrap_or_else(|| "application/octet-stream".into());
-    ctx.send(200, &data, &ctype, &[]);
-    Ok(())
+    std::fs::File::open(&full).map_err(|e| os_fail(&e, &full))?;
+    Ok(ctx.send_file(&full, &ctype)?)
 }
 
 // -- jobs and the queue -----------------------------------------------------------------
