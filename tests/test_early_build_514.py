@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -557,6 +558,47 @@ class TestSaid(Page):
             self.assertIn("タイトル「Quiz」の「再エンコードしない」\n元の動画の開始から終了までを使うタイトルには、「再エンコードしない」を設定できません。", self.check(page))
             self.assertEqual(self.errors, [])
 
+    def test_what_fills_no_disc_is_not_measured_as_one(self):
+        with sync_playwright() as p:
+            page = self.page(p)
+            page.evaluate("commit((p) => { p.menus[1].end_action = 'menu:main'; })")    # (said of a menu that never ends)
+            until(page, "S.saveState === 'saved'")
+            page.click("[data-lt=build]")
+            for fmt, menus in (("mp4", False), ("web", True)):
+                with self.subTest(fmt):
+                    page.evaluate("closeModal()")
+                    page.select_option("#bformat", fmt)
+                    told = self.check(page)
+                    self.assertIn("ビルドできます", told)
+                    for disc in ("推定サイズ", "空き", "割合", "Mbit/s", "AC-3", "セーフエリア"):
+                        self.assertNotIn(disc, told)
+                    self.assertRegex(told, "Concert\\s+00:00:12\\s+2 チャプター")
+                    self.assertEqual("メニュー「" in told, menus, told)
+                    page.locator("#modal-body td span", has_text="Quiz").click()     # (a title in the list opens)
+                    self.assertEqual(page.evaluate("S.sel"), {"view": "title", "id": "t4"})
+                    page.click("[data-lt=build]")
+            self.assertEqual(self.errors, [])
+
+    def test_what_decides_comes_first(self):
+        """Seven hours on one DVD: the picture will break into blocks, which is said before anything else, with the way out."""
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=navy:s=64x36:r=1", "-t", "12605", "-c:v", "mpeg4",
+                        os.path.join(self.dir, "media", "long.mp4")], check=True)
+        with sync_playwright() as p:
+            page = self.page(p)
+            page.evaluate("""commit((p) => { p.titles[1] = { id: 't2', name: 'Morning', source: 'media/long.mp4', chapters: ['0', '30:00', '1:00:00'] };
+                p.titles[2] = { id: 't3', name: 'Evening', source: 'media/long.mp4' }; })""")
+            until(page, "S.saveState === 'saved'")
+            told = self.check(page)
+            says = "Mbit/s しかなく、映像がブロック状に崩れて見えます"
+            self.assertEqual(told.count(says), 1)
+            self.assertLess(told.index(says), told.index("推定サイズ"), told)
+            self.assertLess(told.index("2 枚のディスクに分ける"), told.index("推定サイズ"), told)
+            self.assertLess(told.index("推定サイズ"), told.index("セーフエリア"), told)
+            self.assertRegex(told, "Morning\\s+03:30:05\\s.*\\s3 チャプター · AC-3")
+            page.click("#split-disc")
+            page.locator("#split-go").wait_for()
+            self.assertEqual(self.errors, [])
+
 
 def steps():
     """[(step, text, where)]: what a build can say it is doing."""
@@ -577,6 +619,7 @@ class TestQueue(TestSaid):
     """The build queue: what went wrong there, the way on from it, and where the disc is."""
     test_every_refusal_is_in_the_page_s_language = test_a_check_leads_to_what_it_found = None
     test_a_file_that_cannot_be_read = test_a_picture_that_cannot_be_copied = None
+    test_what_fills_no_disc_is_not_measured_as_one = test_what_decides_comes_first = None
 
     def row(self, page, i, state):
         until(page, f"document.querySelectorAll('#queue-box .queue-item')[{i}]?.matches('.q-{state}')")
@@ -652,7 +695,7 @@ class TestQueue(TestSaid):
                 for press in ("[data-q-reveal]", ".q-detail [data-seen]"):
                     with page.expect_response("**/api/reveal"):
                         self.row(page, i, "done").locator(press).click()
-                self.assertEqual(asked[-2:], [(200, output)] * 2)
+                self.assertEqual(asked[-2:], [(200, os.path.realpath(output))] * 2)
             # (and no other place of another project)
             code, _ = self.server.call("/api/reveal", "POST", {"path": os.path.join(other, "media", "two.mp4")})
             self.assertEqual(code, 403)

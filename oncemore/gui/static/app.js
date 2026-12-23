@@ -168,7 +168,7 @@ const I18N = {
     sp_normal: "Normal", sp_selected: "Selected", sp_activated: "Activated", overlap_hint: "This button's area overlaps another button: the remote may not reach one of them",
     whip_hint: "Drag to a title, menu or playlist (project panel or flowchart) to link it", flow_link_hint: "Drag from an item to another to link it: first play, “When it ends”, a button of a menu.", flow_move_hint: "{k}-drag a box to move it; the project keeps where it goes.", flow_reset: "Reset layout",
     pick_button: "Which button links there?", unused: "Not used",
-    type_clips: "Timeline (clips)", type_timeline: "Timeline", type_chapter_menu: "Chapter menu", n_buttons: "{n} buttons", n_items: "{n} items", kind_video: "Video", kind_audio: "Audio", kind_image: "Still image", kind_subtitle: "Subtitles", kind_design: "Photoshop design", kind_font: "Font", col_name: "Name", col_type: "Type", col_duration: "Duration", col_buttons: "Buttons", col_first: "First play", fp_mark: "Played when the disc starts", col_chapters: "Chapters", col_transcode: "Encoding", buttons_of: "Buttons of {m}", chapters_of: "Chapters of {t}", status_transcoded: "Encoded", status_untranscoded: "At build", add_menu_short: "+ Menu", add_playlist_short: "+ Playlist", panel_menu: "Panel menu", menu_viewer: "Menu Viewer", layers_hint: "Open a menu to see its layers.", layers_made: "The app makes this menu, so it has no layers. Converted to ordinary menus, each picture and button has one.", timelines: "Timelines", preferences: "Preferences", cmd_preferences: "Preferences…", appearance: "Appearance", brightness: "Brightness", brightness_hint: "Lighter or darker interface greys (the menu and video pictures are not changed).", darker: "Darker", lighter: "Lighter", default: "Default", welcome: "Welcome", new_project_basic: "Basic", authoring_mode: "Authoring mode",
+    type_clips: "Timeline (clips)", type_timeline: "Timeline", type_chapter_menu: "Chapter menu", n_chapters: "{n} chapter(s)", n_buttons: "{n} buttons", n_items: "{n} items", kind_video: "Video", kind_audio: "Audio", kind_image: "Still image", kind_subtitle: "Subtitles", kind_design: "Photoshop design", kind_font: "Font", col_name: "Name", col_type: "Type", col_duration: "Duration", col_buttons: "Buttons", col_first: "First play", fp_mark: "Played when the disc starts", col_chapters: "Chapters", col_transcode: "Encoding", buttons_of: "Buttons of {m}", chapters_of: "Chapters of {t}", status_transcoded: "Encoded", status_untranscoded: "At build", add_menu_short: "+ Menu", add_playlist_short: "+ Playlist", panel_menu: "Panel menu", menu_viewer: "Menu Viewer", layers_hint: "Open a menu to see its layers.", layers_made: "The app makes this menu, so it has no layers. Converted to ordinary menus, each picture and button has one.", timelines: "Timelines", preferences: "Preferences", cmd_preferences: "Preferences…", appearance: "Appearance", brightness: "Brightness", brightness_hint: "Lighter or darker interface greys (the menu and video pictures are not changed).", darker: "Darker", lighter: "Lighter", default: "Default", welcome: "Welcome", new_project_basic: "Basic", authoring_mode: "Authoring mode",
     m_file: "File", m_edit: "Edit", m_disc: "Disc", m_help: "Help",
     cmd_import_files: "Import files…", cmd_import_psd: "Import Photoshop design…", cmd_check: "Check project",
     cmd_build: "Build disc…", cmd_reveal: "Show project folder", cmd_undo: "Undo", cmd_redo: "Redo",
@@ -959,7 +959,7 @@ const I18N = {
     sp_normal: "通常", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
     whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、「再生終了後」、メニューのボタン。", flow_move_hint: "{k} を押しながら箱をドラッグすると動かせます。置いた場所はプロジェクトに保存されます。", flow_reset: "配置を自動に戻す",
     pick_button: "どのボタンからリンクしますか？", unused: "未使用",
-    type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", fp_mark: "ディスク挿入時に再生", col_chapters: "チャプター", col_transcode: "変換", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "変換済み", status_untranscoded: "ビルド時に変換", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", layers_made: "アプリが自動で作るメニューなので、レイヤーはありません。通常のメニューに変換すると、画像やボタンごとのレイヤーが出ます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
+    type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_chapters: "{n} チャプター", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", fp_mark: "ディスク挿入時に再生", col_chapters: "チャプター", col_transcode: "変換", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "変換済み", status_untranscoded: "ビルド時に変換", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", layers_made: "アプリが自動で作るメニューなので、レイヤーはありません。通常のメニューに変換すると、画像やボタンごとのレイヤーが出ます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
     m_file: "ファイル", m_edit: "編集", m_disc: "ディスク", m_help: "ヘルプ",
     cmd_import_files: "ファイルを読み込む…", cmd_import_psd: "Photoshop デザインを読み込む…", cmd_check: "プロジェクトをチェック",
     cmd_build: "ディスクをビルド…", cmd_reveal: "プロジェクトのフォルダーを表示", cmd_undo: "取り消す", cmd_redo: "やり直す",
@@ -9118,12 +9118,17 @@ async function runCheck() {
     keepFound(null);
     if (S.leftTab !== "build") renderSidebar();
     renderAssist();
+    // (a picture that will break into blocks decides whether the disc is worth making: it is said first; §514)
+    const low = (w) => /^low_rate/.test(s.warning_codes?.[w]?.code) || VERY_LOW_RE.test(w), thin = s.warnings.filter(low);
+    const files = fmt === "web" || fmt === "mp4", rest = s.warnings.filter((w) => !low(w) && !(files && notOfFiles(w, fmt)));
+    const list = (ws) => `<ul class="issues">${ws.map((w) => warnLi(w, s.warning_codes)).join("")}</ul>`;
     openModal(`<h2>✓ ${t("check_ok")}</h2>
-      <p>${t("estimated")}: <b>${fmtBytes(s.estimated_bytes)}</b> ${t("of")} ${fmtBytes(s.capacity_bytes)}</p>
+      ${thin.length ? `<div id="check-thin">${list(thin)}${fmt === "dvd" ? `<p>${splitButtonHtml()}</p>` : ""}</div>` : ""}
+      ${files ? titlesHtml(s) : `<p>${t("estimated")}: <b>${fmtBytes(s.estimated_bytes)}</b> ${t("of")} ${fmtBytes(s.capacity_bytes)}</p>
       ${budgetHtml(s)}
-      <p>${t(fmt === "dvd" ? "video_avg" : "video_peak")}: <b>${(s.video_bps / 1e6).toFixed(2)} Mbit/s</b></p>
-      ${s.warnings.length ? `<h3>${t("warnings")}</h3><ul class="issues">${s.warnings.map((w) => warnLi(w, s.warning_codes)).join("")}</ul>` : ""}
-      <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${fmt === "dvd" && (Object.values(s.warning_codes || {}).some((c) => /^low_rate/.test(c.code)) || (s.warnings || []).some((w) => VERY_LOW_RE.test(w))) ? splitButtonHtml() : ""}${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
+      <p>${t(fmt === "dvd" ? "video_avg" : "video_peak")}: <b>${(s.video_bps / 1e6).toFixed(2)} Mbit/s</b></p>`}
+      ${rest.length ? `<h3>${t("warnings")}</h3>${list(rest)}` : ""}
+      <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
     const go = $("#check-build");
     if (go) go.onclick = () => { closeModal(); runCommand("ws_build"); };
     bindSplitButton();
@@ -9172,6 +9177,13 @@ async function splitDisc() {
     }
   };
 }
+// a web version and MP4s fill no disc, and how big they get is not known before they are made: what they are made of,
+// and none of what a TV may cut off or, for MP4s, is said of menus and what runs them (§514)
+function titlesHtml(s) {
+  return `<table class="budget-table mono"><tr><th>${t("col_name")}</th><th>${t("col_length")}</th><th></th></tr>${s.titles.map((x) =>
+    `<tr><td><span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(x.id)}"`, x.name || x.id)}>${esc(x.name || x.id)}</span></td><td>${fmtTime(x.duration, false)}</td><td class="muted">${esc(t("n_chapters", { n: x.chapters.length }))}</td></tr>`).join("")}</table>`;
+}
+const notOfFiles = (w, fmt) => / title-safe area/.test(w) || (fmt === "mp4" && /^(menus?\b|playlists\[|scripts\.|disc\.title_key|titles\[\d+\]\.buttons)/.test(w));
 // the bit budget: a bar of the whole disc (each title, the menus, the disc's
 // own files, what is left) and each title's rates and size, before encoding
 function budgetHtml(s) {
@@ -9184,8 +9196,8 @@ function budgetHtml(s) {
     `<div class="seg ${x.cls}" style="width:${pct(x.bytes)}%" title="${esc(x.name)} · ${fmtBytes(x.bytes)}"></div>`).join("")}</div>
     ${rateTimelineHtml(s)}
     <table class="budget-table mono"><tr><th>${t("col_name")}</th><th>${t("col_length")}</th><th>${t("budget_video")}</th><th>${t("budget_audio")}</th><th>${t("budget_size")}</th><th>${t("budget_share")}</th><th></th></tr>
-      ${b.titles.map((x) => row(x.name || x.id, `${x.seconds.toFixed(1)}s`, `${(x.video_bps / 1e6).toFixed(2)}`, `${Math.round(x.audio_bps / 1000)}k`, x.bytes,
-        `<td class="muted">${info[x.id] ? `${info[x.id].chapters.length} ch · ${esc(info[x.id].audio)}` : ""}</td>`, x.id)).join("")}
+      ${b.titles.map((x) => row(x.name || x.id, fmtTime(x.seconds, false), `${(x.video_bps / 1e6).toFixed(2)}`, `${Math.round(x.audio_bps / 1000)}k`, x.bytes,
+        `<td class="muted">${info[x.id] ? `${esc(t("n_chapters", { n: info[x.id].chapters.length }))} · ${esc({ ac3: "AC-3", lpcm: "LPCM", dts: "DTS" }[info[x.id].audio] || info[x.id].audio)}` : ""}</td>`, x.id)).join("")}
       ${b.menus ? row(t("budget_menus"), "", "", "", b.menus) : ""}
       ${b.other ? row(t("budget_other"), "", "", "", b.other) : ""}
       ${row(t("budget_free"), "", "", "", b.free)}</table>`;
