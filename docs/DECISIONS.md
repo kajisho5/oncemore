@@ -14530,6 +14530,10 @@ path (it shows the folder) and while an input method makes a word; and it never 
 Where OK waits for a search, Enter begins the search. In a list ↑ ↓ Home End go through the rows, and the list keeps the
 focus when it is filled anew. A dialog without a main button begins on ✕ as before.
 
+**What is drawn again and again keeps the focus.** While something is built, burned or in the queue, that part of the page is
+drawn anew every moment, and the focus went with it: Tab came no further than the first button, and with the keyboard nothing
+could be paused or cancelled. What had the focus has it again, found by its name.
+
 **What is typed in the preferences counts when the field is left**, not by a button beside it alone, and what cannot be used is
 said under the field. A number that cannot be is put back; a path stays, to be corrected. So it is with an encoding preset
 without a name and a quick disc with chapters every 0 minutes, whose buttons had done nothing, and said nothing.

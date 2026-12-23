@@ -308,6 +308,30 @@ class TestPlaces(Page):
                 page.keyboard.press("Escape")
             self.fine()
 
+    def test_what_a_job_draws_anew_keeps_the_focus(self):
+        # (drawn every moment while a build, the queue or a burn runs: Tab came no further than its first button)
+        stays = '''(q) => { const was = document.querySelector(q); was.focus(); %s;
+                   const now = document.activeElement; return now !== was && now.matches(q); }'''
+        with sync_playwright() as p:
+            page = self.page(p)
+            page.evaluate('''() => { S.job = { id: 'x', done: false, pausable: true }; select('build');
+                             S.jobEvents = [{ event: 'step', step: 'encode', item: 't1', message: '' }]; renderSidebar(); }''')
+            for draw, places in (("renderBuild($('#sidebar'), true)", ["#pause-job", "#cancel-job"]),
+                                 ("renderSidebar()", ["#pause-job", "#cancel-job", "#bformat", "[name=kind][value=folder]"])):
+                for q in places:
+                    self.assertTrue(page.evaluate(stays % draw, q), (draw, q))
+            page.evaluate("() => { $('#cancel-job').focus(); jobAskStop(false); renderBuild($('#sidebar'), true); }")
+            page.keyboard.press("Escape")                            # (Go on: Cancel has the focus again)
+            until(page, "document.activeElement.id === 'cancel-job'")
+            page.evaluate("() => { S.transcoding = { id: 'y', kind: 'transcode', text: 'Concert', pausable: true }; renderStatus(); }")
+            for q in ("#st-pause", "#st-cancel", "#st-issues"):
+                self.assertTrue(page.evaluate(stays % "renderStatus()", q), q)
+            queue = "queueShow(%s)" % json.dumps([{"id": k, "name": f"Disc {k}", "dir": "/x", "format": "dvd", "kind": "iso", "state": s}
+                                                 for k, s in enumerate(("running", "waiting", "waiting", "waiting"))])
+            for q in ("[data-q-cancel='0']", "[data-q-down='2']", "[data-q-remove='3']", "#queue-other"):
+                self.assertTrue(page.evaluate("(q) => { %s; return (%s)(q); }" % (queue, stays % queue), q), q)
+            self.fine()
+
     def test_every_grey_command_says_what_it_waits_for(self):
         grey = "[...document.querySelectorAll('.popup button[disabled]')].map((b) => [b.querySelector('.lbl').textContent, b.title])"
         with sync_playwright() as p:
