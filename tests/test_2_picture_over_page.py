@@ -85,6 +85,19 @@ class Over(Pages):
             page.wait_for_function("() => Math.abs(P().titles[0].overlays[0].fade_in - .5) < .11")
             self.assertTrue(page.evaluate("!!document.querySelector('#over-panel') && pieceOver() === P().titles[0].overlays[0]"))
 
+    def test_the_rows_words_choose_the_first(self):
+        s = self.begin()
+        with self.page(s) as page:
+            self.title(page)
+            page.click(".lane-over .ov-words")
+            page.wait_for_selector("#over-panel")
+            self.assertEqual(page.evaluate("[S.piece.title, S.piece.lane, S.piece.i]"), ["t1", "overlays", 0])
+            page.click('.lane-over [data-ov-add="text"]')          # (the button in the row is its own)
+            page.wait_for_function("() => P().titles[0].overlays.length === 2")
+            page.evaluate("select('title', 't2')")
+            page.click('.lane-over .ov-words[data-id="t2"]')
+            self.assertEqual(page.evaluate("[document.activeElement.dataset.ovAdd, (P().titles[1].overlays || []).length]"), ["text", 0])
+
     def test_the_corner_keeps_the_corner_opposite(self):
         s = self.begin()
         with self.page(s) as page:

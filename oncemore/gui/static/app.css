@@ -1167,6 +1167,7 @@ input.off { opacity: .45; }
 .ov-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-add { display: inline-flex; gap: var(--sp-1); flex: none; }
 .tl-row.lane-over .tl-label { flex-wrap: wrap; }
+.ov-words { display: inline-flex; gap: var(--sp-2); flex: 1 0 100%; }
 .tl-row.lane-over .tl-lane { height: auto; min-height: 46px; }
 .tl-ovs { position: relative; display: block; pointer-events: none; }
 .tl-over { position: absolute; height: 20px; line-height: 18px; overflow: hidden; font-size: var(--fs-xs); white-space: nowrap; background: var(--c-clip); color: var(--c-clip-text); border: 1px solid var(--c-line-strong); cursor: grab; touch-action: none; pointer-events: auto; }

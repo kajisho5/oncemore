@@ -35,7 +35,7 @@ QUIET = {
     # (.monitor-screen: the ground round the Monitor's picture, as .stage-wrap is round a menu's; it has a grey of its own since §495)
     "the empty part of a panel, a bar or a list": [
         "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-screen", ".monitor-bar",
-        ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", "#as-panel", ".next-step", ".panel-foot",
+        ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-row.lane-over > .tl-label", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", "#as-panel", ".next-step", ".panel-foot",
         ".job-ask", ".fw-title", ".fw-body", ".chapter-list li", "#flow", "svg.flow-svg", ".stage-wrap", ".insp-foot", "#statusbar", "#stage", "#stage > .bg", ".tl-empty .tl-ruler", ".group", ".row", "hr", ".sim-screen"],
 }
 
@@ -99,7 +99,7 @@ def make(folder, fmt="dvd"):
 def more(d, fmt, media, ff):
     """What 2.0 can show besides, put into the sample where the Rust engine runs (DECISIONS §491)."""
     # 2.0 picture
-    d["titles"][0].update({"rotate": 180, "adjust": {"brightness": 0.1, "crop": {"x": 0.1, "y": 0.1, "w": 0.8, "h": 0.8}},
+    d["titles"][0].update({"rotate": 180, "flip": "horizontal", "angle_looks": [{"flip": "none"}], "adjust": {"brightness": 0.1, "crop": {"x": 0.1, "y": 0.1, "w": 0.8, "h": 0.8}},
                            "overlays": [{"text": "Opening", "x": 90, "y": 360, "size": 30, "outline": "#000000", "start": 1, "end": 6, "fade_in": 0.5, "fade_out": 0.5},
                                         {"file": "media/logo.png", "x": 560, "y": 40, "w": 80, "start": 0, "end": 4}]})
     # 2.0 sound
