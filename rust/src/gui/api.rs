@@ -1826,8 +1826,11 @@ fn get_dirs(ctx: &mut Ctx) -> Res<()> {
         return Err(Fail::NotFound(path));
     }
     let files_q = ctx.q("files").map(String::from);
-    if !matches!(files_q.as_deref(), None | Some("" | "iso" | "media")) {
-        return Err(Fail::Bad("files is iso or media".into()));
+    if !matches!(
+        files_q.as_deref(),
+        None | Some("" | "iso" | "media" | "any")
+    ) {
+        return Err(Fail::Bad("files is iso, media or any".into()));
     }
     let mut names: Vec<String> = match std::fs::read_dir(&path) {
         Ok(r) => r
@@ -1842,10 +1845,10 @@ fn get_dirs(ctx: &mut Ctx) -> Res<()> {
     let want_files = files_q.as_deref().is_some_and(|f| !f.is_empty());
     for n in names {
         let full = join(&path, &n);
-        let want = if files_q.as_deref() == Some("iso") {
-            n.to_lowercase().ends_with(".iso")
-        } else {
-            media_kind(&n).is_some()
+        let want = match files_q.as_deref() {
+            Some("iso") => n.to_lowercase().ends_with(".iso"),
+            Some("any") => true, // (File > DVD-ROM content; §515)
+            _ => media_kind(&n).is_some(),
         };
         if want_files && !n.starts_with('.') && want && sys::isfile(&full) && files.len() < 500 {
             let size = std::fs::metadata(&full).map(|m| m.len() as i64).unwrap_or(0);

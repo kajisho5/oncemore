@@ -140,6 +140,9 @@ const I18N = {
     dts_copy: "DTS (copy)", dts_hint: "DTS is copied from the sources as it is: a Blu-ray keeps DTS-HD whole (48, 96 or 192 kHz), a DVD takes the 48 kHz DTS core. Channels: Stereo for a stereo source, 5.1 for 5.1 or more.",
     layer_break: "Layer break", layer_break_hint: "Where a dual-layer disc goes on to its second layer: the start of a chapter past the middle of the disc. The built-in ISO writer puts it on an ECC block, and burning on Linux passes it to the writer (on a Mac, hdiutil chooses the place itself).", layer_break_at: "{t}, chapter {n}",
     rom_files: "Files for computers", rom_hint: "Files or folders (one per line, relative to the project) put next to VIDEO_TS (BDMV on a Blu-ray) for computers.",
+    rom_pick: "Tick the files and folders in the list, or type them here, one per line. One outside the project's folder is taken from where it is when the disc is made: leave it there.",
+    rom_gone: "Not found: {x}. Tick it in the list, or correct its line.", rom_gone_line: "Not found: {x}. Correct its line, or choose it with {f} > {c}.",
+    rom_own: "oncemore makes the folders VIDEO_TS and AUDIO_TS itself: take them out.",
     no_cache: "Encode everything again (ignore the cache)", fast_cache_hint: "Fast encoding is for a trial disc. Encode everything again when an encoded title or menu looks wrong. Both are for this session only: they are off again when oncemore starts.",
     sub_bottom: "Bottom", sub_top: "Top", sub_color: "Own colour",
     add_slideshow: "+ Slideshow", slideshow: "Slideshow", slideshow_hint: "A title made from pictures",
@@ -251,7 +254,8 @@ const I18N = {
     step_probe: "Checking sources", step_menu: "Rendering menu “{i}”", step_encode: "Encoding title “{i}”",
     step_subtitles: "Subtitles for “{i}”", step_author: "Writing the disc's files", step_iso: "Writing the disc image",
     media_cache: "Media cache", cache_folder: "Folder", cache_in_project: "In the project folder (.oncemore-cache)", cache_use: "Use",
-    cache_in_project_short: "In the project", cache_now: "This project's: {p}",
+    cache_in_project_short: "In the project", cache_now: "This project's: {p}", cache_path_bad: "Type the folder's whole path: it begins with /.",
+    cache_limit_bad: "Type a number from 1, or 0 to keep everything.", enc_threads_bad: "Type a number from 1, or 0 for all of them.",
     cache_limit: "Keep at most", cache_limit_unit: "GB per project", cache_limit_hint: "When a build or a transcode ends, the encoded titles and menus used longest ago are removed while the project's encode cache is over this (0 keeps everything). This project's holds {n} GB now.",
     cache_hint: "Encoded titles and menus, rendered slideshows and playback copies are kept here so builds go fast. A folder for every project (e.g. on a larger or faster drive): each project gets its own folder in it.",
     check_ok: "Ready to build", estimated: "Estimated size", of: "of", video_avg: "Average video bitrate", video_peak: "Video bitrate up to",
@@ -477,7 +481,8 @@ const I18N = {
     cmd_sponsor: "Support oncemore (GitHub Sponsors)…", sponsor_text: "oncemore is free. If it helps you, you can support its development through GitHub Sponsors.",
     folder: "Folder", shadow_offset: "Shadow distance", outline_width: "Stroke width",
     no_recent: "No recent projects", folders: "Folders", fb_up: "Up one folder", fb_home: "Home", fb_empty: "No folders in here.",
-    fb_hint_open: "Choose the project's folder (◉ marks folders with a project). A folder without one starts a new project.",
+    fb_hint_open: "Choose the project's folder (◉ marks folders with a project); a double-click opens it. A folder without one starts a new project.",
+    fb_hint_quick: "First the disc's name, and the place for its folder. You choose the videos next, and the titles, chapters and menu are made from them.",
     fb_hint_new: "The project gets a folder of its own here: the project file, and the media you bring in.",
     fb_hint_save_as: "The project and its media are copied to a new folder here, which you then work in (builds and caches are not copied).",
     cmd_burn_image: "Burn disc image…", fb_hint_burn: "Choose a disc image (.iso) made before. It is written as it is: nothing is built again.",
@@ -536,6 +541,7 @@ const I18N = {
     why_choose_text: "Click a text on the menu first.", why_choose_label: "Click a button with text on the menu first.", why_is_first: "The disc already starts with this.", why_choose_item: "Choose a title, menu, file or object first.",
     why_choose_three: "Select three or more objects on the menu first (Shift-click).", why_choose_one: "Select one object only.", why_choose_object: "Click an object on the menu first.",
     why_no_sub_file: "Import a subtitle file first (File > Import as).", why_no_subs: "This timeline has no subtitles.", why_not_slideshow: "Not for a slideshow.", why_not_now: "Not for what is chosen now.",
+    why_auto_menu: "This menu is made automatically. To change it, first press “Convert to ordinary menus” in Properties.", why_choose_words: "Click a text or a button on the menu first.",
     why_no_project: "Open a project first.", why_no_timeline: "Open a timeline first (the Timelines tab).", why_slideshow: "Not for a slideshow, whose chapters are its slides.",
     why_no_recording: "This timeline has no recording yet.", why_clips: "Only for a timeline of one recording, not one made of clips.", why_no_length: "The recording is still being read.",
     why_no_chapters: "This timeline has no chapter points to clear.", why_no_titles: "The project has no timeline yet.", why_no_chaptered: "No timeline has chapter points yet.", why_join: "Choose two or more videos in the Project panel first: Cmd-click (Ctrl-click) each, in the order they are to play.",
@@ -924,6 +930,9 @@ const I18N = {
     dts_copy: "DTS（コピー）", dts_hint: "DTS は素材からそのままコピーします。Blu-ray では DTS-HD を丸ごと（48／96／192kHz）、DVD では 48kHz の DTS コア部分を収録します。チャンネル：ステレオの素材はステレオ、5.1ch 以上の素材は 5.1ch。",
     layer_break: "レイヤーブレーク", layer_break_hint: "2 層ディスクが 2 層目へ移る位置です。ディスクの中ほどより後のチャプターの先頭に置きます。内蔵の ISO 作成が ECC ブロック境界に合わせ、Linux での書き込みではドライブへ渡します（Mac では hdiutil が位置を自分で決めます）。", layer_break_at: "{t}、チャプター {n}",
     rom_files: "パソコン向けのファイル", rom_hint: "パソコン向けに VIDEO_TS（Blu-ray では BDMV）と並べて入れるファイル／フォルダー（1 行に 1 つ、プロジェクトからの相対パス）。",
+    rom_pick: "一覧で、入れるファイルやフォルダーにチェックを付けます。ここに 1 行に 1 つずつ入力してもかまいません。プロジェクトのフォルダーの外にあるものは、ディスクを作るときに今の場所から入れるので、動かさないでください。",
+    rom_gone: "見つかりません：{x}。一覧でチェックを付けるか、その行を直してください。", rom_gone_line: "見つかりません：{x}。その行を直すか、「{f}」›「{c}」で選んでください。",
+    rom_own: "VIDEO_TS と AUDIO_TS のフォルダーは oncemore が作るので、外してください。",
     no_cache: "すべてエンコードし直す（キャッシュを使わない）", fast_cache_hint: "高速エンコードは試しに作るディスク向けです。エンコード済みのタイトルやメニューがおかしいときは、すべてエンコードし直してください。どちらも今回の起動中だけの設定で、oncemore を起動し直すとオフに戻ります。",
     sub_bottom: "下", sub_top: "上", sub_color: "色を指定",
     add_slideshow: "＋スライドショー", slideshow: "スライドショー", slideshow_hint: "写真から作るタイトル",
@@ -1035,7 +1044,8 @@ const I18N = {
     step_probe: "素材をチェック", step_menu: "メニュー「{i}」を作成", step_encode: "タイトル「{i}」をエンコード",
     step_subtitles: "「{i}」の字幕を作成", step_author: "ディスクのファイルを作成", step_iso: "ディスクイメージを作成",
     media_cache: "メディアキャッシュ", cache_folder: "フォルダー", cache_in_project: "プロジェクトフォルダー内（.oncemore-cache）", cache_use: "使う",
-    cache_in_project_short: "プロジェクト内", cache_now: "このプロジェクトの場所：{p}",
+    cache_in_project_short: "プロジェクト内", cache_now: "このプロジェクトの場所：{p}", cache_path_bad: "フォルダーの場所を、「/」から始めて全部入力してください。",
+    cache_limit_bad: "1 以上の数か、0（すべて残す）を入力してください。", enc_threads_bad: "1 以上の数か、0（すべて使う）を入力してください。",
     cache_limit: "上限", cache_limit_unit: "GB（プロジェクトごと）", cache_limit_hint: "ビルドやトランスコードが終わったとき、プロジェクトのエンコードキャッシュがこれを超えていれば、使ってから一番時間のたったエンコード済みのタイトルとメニューから消します（0 ならすべて残します）。このプロジェクトの今の量は {n} GB です。",
     cache_hint: "エンコード済みのタイトルとメニュー、レンダリングしたスライドショー、再生用のコピーをここに置き、ビルドを速くします。全プロジェクト共通のフォルダー（容量の大きいドライブや速いドライブなど）を選ぶと、その中にプロジェクトごとのフォルダーを作ります。",
     check_ok: "ビルドできます", estimated: "推定サイズ", of: "／", video_avg: "平均映像ビットレート", video_peak: "映像ビットレートの上限",
@@ -1257,7 +1267,8 @@ const I18N = {
     cmd_sponsor: "oncemore を支援（GitHub Sponsors）…", sponsor_text: "oncemore は無料です。役に立ったら GitHub Sponsors から開発を支援できます。",
     folder: "フォルダー", shadow_offset: "影の距離", outline_width: "境界線の幅",
     no_recent: "最近使用したプロジェクトはありません", folders: "フォルダー", fb_up: "1 つ上のフォルダー", fb_home: "ホーム", fb_empty: "フォルダーがありません。",
-    fb_hint_open: "プロジェクトのフォルダーを選びます（◉ はプロジェクトのあるフォルダー）。プロジェクトのないフォルダーでは新しいプロジェクトを始めます。",
+    fb_hint_open: "プロジェクトのフォルダーを選びます（◉ はプロジェクトのあるフォルダー）。ダブルクリックでも開けます。プロジェクトのないフォルダーでは新しいプロジェクトを始めます。",
+    fb_hint_quick: "まず、ディスクの名前と、そのフォルダーを置く場所を決めます。次の画面で動画を選ぶと、タイトル、チャプター、メニューを作ります。",
     fb_hint_new: "ここにプロジェクト専用のフォルダーを作ります（プロジェクトファイルと、読み込んだ素材が入ります）。",
     fb_hint_save_as: "プロジェクトと素材をここの新しいフォルダーにコピーし、以後はそちらで作業します（ビルド結果とキャッシュはコピーしません）。",
     cmd_burn_image: "ディスクイメージを書き込む…", fb_hint_burn: "前に作ったディスクイメージ（.iso）を選びます。そのまま書き込むので、ビルドはやり直しません。",
@@ -1316,6 +1327,7 @@ const I18N = {
     why_choose_text: "先にメニューの上のテキストをクリックしてください。", why_choose_label: "先にメニューの上の、文字のあるボタンをクリックしてください。", why_is_first: "すでに、ディスクの最初に再生されます。", why_choose_item: "先にタイトル・メニュー・ファイルなどを選んでください。",
     why_choose_three: "先にメニューの上のものを 3 つ以上選んでください（Shift＋クリック）。", why_choose_one: "1 つだけ選んでください。", why_choose_object: "先にメニューの上のものをクリックしてください。",
     why_no_sub_file: "先に字幕ファイルを読み込んでください（ファイル › 読み込み）。", why_no_subs: "このタイムラインには字幕がありません。", why_not_slideshow: "スライドショーには使えません。", why_not_now: "今選んでいるものには使えません。",
+    why_auto_menu: "このメニューは自動で作られています。変えるには、先にプロパティの「通常のメニューに変換」を押してください。", why_choose_words: "先にメニューの上のテキストかボタンをクリックしてください。",
     why_no_project: "先にプロジェクトを開いてください。", why_no_timeline: "先にタイムラインを開いてください（「タイムライン」タブ）。", why_slideshow: "スライドショーでは使えません（スライドがそのままチャプターになります）。",
     why_no_recording: "このタイムラインにはまだ動画がありません。", why_clips: "1 本の動画でできたタイムラインでのみ使えます（クリップをつないだものは対象外です）。", why_no_length: "動画を読み込んでいる途中です。",
     why_no_chapters: "このタイムラインには消去するチャプターポイントがありません。", why_no_titles: "プロジェクトにまだタイムラインがありません。", why_no_chaptered: "チャプターポイントのあるタイムラインがまだありません。", why_join: "先にプロジェクトパネルで動画を 2 つ以上選んでください（Cmd／Ctrl を押しながら、再生する順にクリック）。",
@@ -1769,7 +1781,7 @@ function schemaText(m) {
     [/^missing required property '(.+)'$/, (h) => t("err_schema_required", { key: h[1] })],
     [/^unknown property$/, () => t("err_schema_unknown")],
     [/^('.*') does not match /, (h) => t("err_schema_pattern", { value: h[1] })],
-    [/^must be a number \(not NaN/, () => t("err_schema_nan")]];
+    [/^must be a number \(not NaN/, () => t("err_schema_nan")], [/^VIDEO_TS \/ AUDIO_TS are made/, () => t("rom_own")]];
   for (const [re, say] of shapes) { const h = re.exec(m || ""); if (h) return say(h); }
   return null;
 }
@@ -2602,9 +2614,19 @@ function stepTo(from, to, said) {
   const was = S.project;
   S.chOffer = null; to.push(JSON.stringify(was));
   S.project = JSON.parse(from.pop());
-  S.preview = null; scheduleSave(); renderAll();
+  S.preview = null; scheduleSave();
+  if (!openStays(was)) renderAll();
   const what = changedText(was, S.project);
   if (what) sayNote(t(said, { what }));
+}
+// what was open went with the step: what it was made from is opened (a copy stands just after it), or what
+// stands nearest, never the disc's settings (§515); the same place in a list as long as before: only its id is another
+function openStays(was) {
+  const { view, id } = S.sel, k = LISTS[view], old = (k && was[k]) || [], now = (k && S.project[k]) || [], i = old.findIndex((x) => x.id === id);
+  if (i < 0 || now.some((x) => x.id === id)) return false;
+  const near = now.length === old.length ? now[i] : [...old.slice(0, i).reverse(), ...old.slice(i + 1)].find((x) => now.some((y) => y.id === x.id));
+  if (near) select(view, near.id);
+  return !!near;
 }
 function undo() { stepTo(S.undo, S.redo, "undone"); }
 function redo() { stepTo(S.redo, S.undo, "redone"); }
@@ -3042,8 +3064,9 @@ function sayNote(text, undoable = false) {
 // when `was` is undefined) and says why under it until it is typed in again (§332)
 function refuseField(inp, text, was) {
   if (was !== undefined) inp.value = was;
-  let n = inp.nextElementSibling?.classList.contains("field-err") ? inp.nextElementSibling : null;
-  if (!n) { n = document.createElement("div"); n.className = "hint warn field-err"; inp.insertAdjacentElement("afterend", n); }
+  const at = inp.parentElement.matches(".row") ? inp.parentElement : inp;       // (under the field, not between it and its button)
+  let n = at.nextElementSibling?.classList.contains("field-err") ? at.nextElementSibling : null;
+  if (!n) { n = document.createElement("div"); n.className = "hint warn field-err"; at.insertAdjacentElement("afterend", n); }
   n.textContent = text;
   inp.addEventListener("input", () => n.remove(), { once: true });
 }
@@ -3095,9 +3118,14 @@ function openModal(html, cls) {
   if (cls) $("#modal .modal-card").classList.add(cls);
   // (focus in the dialog, not left on the app behind it, which Tab reached
   // and changed while a dialog was waiting to put its result in; §155)
-  const first = modalFocusables()[0];
-  if (first && !$("#modal").contains(document.activeElement)) first.focus({ preventScroll: true });
+  $("#modal-body #fb-list")?.setAttribute("tabindex", "-1");      // (a list has the focus while its rows come)
+  const first = modalField() || modalFocusables()[0];
+  if (first && !$("#modal-body").contains(document.activeElement)) { first.focus({ preventScroll: true }); if (first.tagName === "INPUT") first.select(); }
 }
+// Where a dialog with a button that does something begins: in the first of its fields, so that it can be
+// typed in at once; a file dialog in its list, for a folder is looked for there. Else on its ✕ (null; §515)
+const modalMain = (box = $("#modal-body")) => [...box.querySelectorAll(".dlg-buttons .primary, .actions .primary")].find((b) => b.offsetParent !== null);
+const modalField = () => (modalMain() && modalFocusables().find((x) => x.matches("#modal-body :is(input, select, textarea):not(#fb-path)") && (x.type !== "radio" || x.checked))) || $("#modal-body #fb-list");
 function modalFocusables() {
   return [...$("#modal").querySelectorAll("button, input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])")]
     .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null && el.type !== "file");
@@ -3556,8 +3584,26 @@ function renderPreviewWindow() {
   $("#pv-title").textContent = t("project_preview");
   $("#pv-close").title = t("preview_close");
   $("#pv-close").onclick = () => { const last = S.lastAuthor || { view: "disc" }; select(last.view, last.id); };
+  if (w.style.left) placePreview(w.offsetLeft, w.offsetTop);
   renderSim(body);
 }
+// the preview is a window (§515): moved by its title, sized by its corner (app.css), closed by Esc; it stays where and as
+// large as it was put, and its title never leaves the page
+function placePreview(x, y) {
+  const w = $("#pv-window");
+  w.style.left = `${Math.max(100 - w.offsetWidth, Math.min(x, innerWidth - 100))}px`;
+  w.style.top = `${Math.max(0, Math.min(y, innerHeight - 30))}px`;
+}
+$("#pv-window .fw-title").addEventListener("pointerdown", (e) => {
+  if (e.button || e.target.closest("button")) return;
+  const w = $("#pv-window"), bar = e.currentTarget, x = w.offsetLeft - e.clientX, y = w.offsetTop - e.clientY;
+  bar.setPointerCapture(e.pointerId);
+  bar.onpointermove = (m) => placePreview(x + m.clientX, y + m.clientY);
+  bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; };
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !imeComposing(e) && !$("#pv-window").hidden && $("#modal").hidden && !document.querySelector(".popup")) $("#pv-close").click();
+});
 // a key pressed while an input method (Japanese) is composing: Enter there
 // chooses the words, Esc cancels them; neither is the app's
 const imeComposing = (e) => e.isComposing || e.keyCode === 229;
@@ -4084,7 +4130,7 @@ function renderDisc(m) {
     </div>
     <div class="hint">${esc(t("disc_audio_hint"))}</div>
     <div class="row" style="margin:6px 0" data-nobind><button class="small" id="disc-levels">${t("cmd_compare_levels")}</button></div>
-    <label class="field" data-nobind><span>${t("rom_files")}</span><textarea id="rom-files" rows="3" placeholder="extras/">${esc((d.rom_files || []).join("\n"))}</textarea><div class="hint">${esc(t("rom_hint"))}</div></label>
+    <label class="field" data-nobind><span>${t("rom_files")}</span><textarea id="rom-files" rows="3" placeholder="extras/">${esc((d.rom_files || []).join("\n"))}</textarea>${romBad(S.check?.issues) ? `<div class="hint warn field-err">${esc(romBad(S.check.issues, "rom_gone_line"))}</div>` : ""}<div class="hint">${esc(t("rom_hint"))}</div></label>
     <h3>${t("theme")}</h3><div class="hint">${esc(t("theme_hint"))}</div>
     <div class="grid2">
       ${[["highlight_color", "highlight", "#FFD400"], ["select_color", "select_color", "#FF5A00"], ["text_color", "text_color", "#FFFFFF"], ["background_color", "background_color", "#000000"]].map(([k, l, ph]) =>
@@ -4196,10 +4242,20 @@ function renderDisc(m) {
     },
   });
   $("#disc-levels").onclick = soundLevelsBox;
-  $("#rom-files").onchange = (e) => commit((p) => {
-    const list = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean);
-    if (list.length) p.disc.rom_files = list; else delete p.disc.rom_files;
-  });
+  $("#rom-files").onchange = async (e) => {
+    commit((p) => {
+      const list = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean);
+      if (list.length) p.disc.rom_files = list; else delete p.disc.rom_files;
+    });
+    await flushSave();
+    const text = romBad(S.check?.issues, "rom_gone_line"), inp = $("#rom-files");
+    if (inp && text) refuseField(inp, text); else inp?.parentElement.querySelector(".field-err")?.remove();
+  };
+}
+// what of the files for computers cannot be put on the disc, in a sentence for their field and their dialog (§515)
+function romBad(issues, gone = "rom_gone") {
+  const bad = (issues || []).filter((i) => /^disc\.rom_files\b/.test(i.path)), lost = bad.filter((i) => i.code === "file_not_found").map((i) => i.params.file);
+  return lost.length ? t(gone, { x: lost.join(t("clip_list_sep")), f: t("m_file"), c: t("cmd_rom_folder").replace(/…$/, "") }) : bad.length ? errText(bad[0]) : "";
 }
 
 // -- navigation scripts (DVD): {id: text}, run by links commands:<id>
@@ -9577,6 +9633,24 @@ async function renderLibrary() {
 }
 
 // -- layers: every element of the menu, top first, synced with the stage selection
+// the objects of the menu with the keyboard (§515), as the rows of the project (§212): Tab comes to the chosen one,
+// ↑ ↓ Home End choose another, Enter and Space the one with focus, which stays on the row when it is drawn again
+const LAYER_ROWS = "#layers .layer-row[data-lk]";
+function rovingLayers(refocus) {
+  const rows = [...document.querySelectorAll(LAYER_ROWS)], cur = rows.find((r) => r.classList.contains("selected")) || rows[0];
+  for (const r of rows) { r.tabIndex = r === cur ? 0 : -1; r.setAttribute("role", "button"); r.setAttribute("aria-pressed", String(r.classList.contains("selected"))); }
+  if (refocus && cur) { cur.focus({ preventScroll: true }); cur.scrollIntoView({ block: "nearest" }); }
+}
+$("#layers").addEventListener("keydown", (e) => {
+  const row = e.target;
+  if (!row.matches?.(LAYER_ROWS) || imeComposing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+  const rows = [...document.querySelectorAll(LAYER_ROWS)], at = rows.indexOf(rows.find((r) => r.classList.contains("selected")));
+  if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && !row.classList.contains("selected")) return row.click();      // (its menu follows; §212)
+  const to = { ArrowDown: Math.min(at + 1, rows.length - 1), ArrowUp: Math.max(at - 1, 0), Home: 0, End: rows.length - 1, Enter: rows.indexOf(row), " ": rows.indexOf(row) }[e.key];
+  if (to === undefined || e.shiftKey) return;
+  e.preventDefault(); e.stopPropagation();
+  rows[to].click();
+});
 function renderLayers() {
   const panel = $("#p-layers"), body = $("#layers"), lib = $("#library");
   panel.hidden = !P();
@@ -9614,6 +9688,7 @@ function renderLayers() {
   for (const k of ["button", "text", "image", "shape"]) listOfKind(k).forEach((x, i) => { if (onPage(menu, x)) onThis.push([k, i, x]); });
   const anyHidden = onThis.some(([, , x]) => x.hidden), anyOther = onThis.some(([k, i, x]) => !x.hidden && !sel(k, i));
   const picked = onThis.some(([k, i]) => sel(k, i));
+  const onRow = !!document.activeElement?.matches?.(LAYER_ROWS);
   body.innerHTML = `<div class="layer-bulk"><button class="small" id="layers-show-all" ${anyHidden ? "" : greyed("why_none_hidden")}>${esc(t("layers_show_all"))}</button> <button class="small" id="layers-hide-others" ${picked && anyOther ? "" : greyed("why_choose_layer")}>${esc(t("layers_hide_others"))}</button></div>
     ${paged ? `<div class="layer-group">${esc(t("page_of", { n: curPage(menu), m: pagesOf(menu) }))}</div>` : ""}
     <div class="layer-group">${t("buttons")} (${count(bs)})</div>${rows(bs, (b, i) => row("button", i, b.image || (b.thumbnail && !b.label) ? ICONS.image : b.label ? ICONS.button : ICONS.area, buttonName(b) + every(b), linkName(b.action), bs.length))}
@@ -9621,6 +9696,7 @@ function renderLayers() {
     ${count(ims) ? `<div class="layer-group">${t("pictures")} (${count(ims)})</div>${rows(ims, (x, i) => row("image", i, ICONS.picture, x.file.replace(/^media\//, "") + every(x), "", ims.length))}` : ""}
     ${count(ss) ? `<div class="layer-group">${t("shapes")} (${count(ss)})</div>${rows(ss, (x, i) => row("shape", i, ICONS.rect, `${t("rectangle")} ${i + 1}` + every(x), "", ss.length))}` : ""}
     <div class="layer-group">${t("background")}</div><div class="layer-row" ${seen("menuback", "ctx_background")}><span class="ico">${ICONS.back}</span><span class="nm">${esc(menuShown(menu).background_video || menuShown(menu).background || themed(menuShown(menu), "background_color", "#000000"))}</span></div>`;
+  rovingLayers(onRow);
   const list = elementList;
   const bulkEye = (hide) => {
     commit((p) => {
@@ -9944,7 +10020,7 @@ function initSplitters() {
         else if (which === "right") { v = Math.max(240, Math.min(560, start.v - (e.clientX - start.x))); root.style.setProperty("--right-w", v + "px"); store.set("right-w", v); }
         else { v = Math.max(90, Math.min(window.innerHeight * 0.6, start.v - (e.clientY - start.y))); root.style.setProperty("--timeline-h", v + "px"); store.set("timeline-h", v); }
       };
-      sp.onpointerup = () => { sp.onpointermove = sp.onpointerup = null; sp.classList.remove("dragging"); if (which !== "timeline" && S.sel.view === "title") renderTimeline(); };
+      sp.onpointerup = () => { sp.onpointermove = sp.onpointerup = null; sp.classList.remove("dragging"); if (S.sel.view === "menu") renderMain(); else if (which !== "timeline" && S.sel.view === "title") renderTimeline(); };
     };
   });
 }
@@ -9980,8 +10056,10 @@ function preferencesBox() {
     ${updateAtStartHtml("pref-update-start")}`);
   wireUpdateAtStart("pref-update-start");
   // the media cache: in the project folder, or one folder for every project
+  let now = {};
   const showCache = (r) => {
     if (!$("#pref-cache")) return;
+    now = r; $("#modal-body").querySelectorAll(".field-err").forEach((x) => x.remove());
     $("#pref-cache").value = r.cache_dir || "";
     $("#pref-cache-hint").textContent = `${t("cache_hint")} ${t("cache_now", { p: r.project_cache })}`;
     $("#pref-cache-limit").value = r.cache_limit_gb;
@@ -9993,16 +10071,22 @@ function preferencesBox() {
     $("#pref-threads-unit").textContent = t("enc_threads_unit", { n: r.cpus || 1 });
     $("#pref-low").checked = !!r.low_priority;
   };
-  const putCache = (v) => api("/api/settings", { method: "PUT", body: { cache_dir: v } }).then(showCache).catch((e) => alert(errText(e)));
+  // (what is typed counts when it is entered or left, as in every field, not by the button alone; and what cannot
+  // be used is said under its field, never dropped without a word; one after another: the last one counts; §515)
+  let work = Promise.resolve();
+  const refused = (id, text, was) => { if ($(id)) refuseField($(id), text, was); else alert(text); };
+  const putCache = (v) => (v && !/^(\/|~|[A-Za-z]:[\\/])/.test(v) ? refused("#pref-cache", t("cache_path_bad"))
+    : work = work.then(() => api("/api/settings", { method: "PUT", body: { cache_dir: v } })).then(showCache).catch((e) => refused("#pref-cache", errText(e))));
   api("/api/settings").then(showCache).catch(() => {});
-  $("#pref-cache-set").onclick = () => putCache($("#pref-cache").value.trim() || null);
+  $("#pref-cache").onchange = $("#pref-cache-set").onclick = () => putCache($("#pref-cache").value.trim() || null);
   $("#pref-cache-def").onclick = () => putCache(null);
   const putLimit = (v) => api("/api/settings", { method: "PUT", body: { cache_limit_gb: v } }).then(showCache).catch((e) => alert(errText(e)));
-  $("#pref-cache-limit").onchange = (e) => { const v = Number(e.target.value); if (e.target.value !== "" && v >= 0) putLimit(v); };
+  $("#pref-cache-limit").onchange = (e) => { const v = Number(e.target.value); if (e.target.value !== "" && (v >= 1 || v === 0)) putLimit(v); else refused("#pref-cache-limit", t("cache_limit_bad"), now.cache_limit_gb); };
   $("#pref-cache-limit-def").onclick = () => putLimit(null);
   // (a whole number from 0, empty or 0: no limit; §316)
   $("#pref-threads").onchange = (e) => {
-    const v = Number(e.target.value), n = e.target.value.trim() === "" || !Number.isFinite(v) ? 0 : Math.max(0, Math.round(v));
+    const v = Number(e.target.value), n = e.target.value.trim() === "" || !Number.isFinite(v) ? 0 : Math.round(v);
+    if (v < 0 || e.target.validity.badInput) return refused("#pref-threads", t("enc_threads_bad"), now.encoder_threads || "");
     api("/api/settings", { method: "PUT", body: { encoder_threads: n } }).then(showCache).catch((err) => alert(errText(err)));
   };
   $("#pref-low").onchange = (e) => api("/api/settings", { method: "PUT", body: { low_priority: e.target.checked } }).then(showCache).catch((err) => alert(errText(err)));
@@ -10091,7 +10175,7 @@ async function boot() {
   try { applyState(await api("/api/state")); refreshEncodeStatus(); loadRecent(); }
   catch (e) { document.body.innerHTML = `<div class="empty"><h2>oncemore</h2><p>${esc(errText(e))}</p><p class="hint">Open the URL printed by <code>oncemore gui</code>.</p></div>`; return; }
   const first = P()?.menus?.[0];
-  S.sel = first ? { view: "menu", id: first.id } : { view: "disc" };
+  S.sel = S.lastAuthor = first ? { view: "menu", id: first.id } : { view: "disc" };
   if (first) S.lastMenu = first.id;
   renderAll();
   resumeJob(S.runningJob);
@@ -10714,14 +10798,14 @@ const COMMANDS = {
   // -- Edit
   undo: { key: "mod+z", run: undo, when: () => S.undo.length > 0 },
   redo: { key: "mod+shift+z", run: redo, when: () => S.redo.length > 0 },
-  cut: { key: "mod+x", run: (via) => { copySelection(via); deleteSelection(); }, when: () => hasElements() || (!!curItem() && S.sel.view !== "playlist") },
+  cut: { key: "mod+x", run: (via) => { copySelection(via); deleteSelection(); }, when: () => hasElements() || !!curItem() },
   copy: { key: "mod+c", run: copySelection, when: () => hasElements() || !!curItem() },
   paste: { key: "mod+v", run: pasteClipboard, when: () => (inMenu() && !!S.clip?.length) || (hasProject() && !!S.clipItem) },
   // (a file chosen in the Project panel's list: taken out of the project, the key too: §174)
   delete: { key: "delete", run: (via) => (mediaChosen() ? removeMedia(mediaChoice()) : hasElements() ? deleteElements() : via !== "key" ? deleteItem(S.sel.view, S.sel.id) : sayNote(t("why_delete_key"))),
     when: () => mediaChosen() || hasElements() || editing() },
   duplicate: { key: "mod+d", run: () => (hasElements() ? duplicateElements(false) : duplicateItem(S.sel.view, S.sel.id)),
-    when: () => hasElements() || (editing() && S.sel.view !== "playlist") },
+    when: () => hasElements() || editing() },
   select_all: { key: "mod+a", run: selectAllElements, when: () => inMenu() && menuElements().length > 0 },
   deselect_all: { key: "mod+shift+a", run: () => { S.element = null; S.sels = []; renderMain(); renderInspector(); }, when: hasElements },
   rename: { run: renameBox, when: () => !!curItem() },
@@ -10919,7 +11003,8 @@ function menuItems(ids) {
     if (Array.isArray(id)) {
       const [label, sub] = id, items = sub === "@recent" ? recentItems() : menuItems(sub);
       if (!items.length) continue;       // (all of it is 2.0's, and this is not its engine)
-      out.push({ label: t(label), sub: items, disabled: !items.some((x) => x !== "-" && !x.disabled) });
+      const off = !items.some((x) => x !== "-" && !x.disabled);
+      out.push({ label: t(label), sub: items, disabled: off, why: off ? items.find((x) => x.why)?.why : "" });       // (what its first item waits for; §515)
       continue;
     }
     if ((COMMANDS[id].app && !IN_APP) || !cmdHere(id)) continue;
@@ -10932,8 +11017,8 @@ function menuItems(ids) {
 }
 function recentItems() {
   // (each opens the project it names, also when the list comes anew while the menu is open; §462)
-  const list = (S.recent || []).slice(0, 10).map((r, i) => ({ ...cmdItem(`recent_${i + 1}`), run: () => openRecent(r) }));
-  return list.length ? list : [{ label: t("no_recent"), disabled: true, run: () => {} }];
+  const list = (S.recent || []).slice(0, 10).map((r, i) => { const it = cmdItem(`recent_${i + 1}`); return { ...it, why: cmdWhy(it), run: () => openRecent(r) }; });
+  return list.length ? list : [{ label: t("no_recent"), disabled: true, why: t("no_recent"), run: () => {} }];
 }
 // -- the Mac app's menu bar is made from the same list (posted when it changes)
 window.oncemoreMenuSpec = () => MENUBAR.map(([label, ids]) => ({ title: t(label), role: MENU_ROLES[label] || "", items: specItems(menuItems(ids)) }));
@@ -11010,7 +11095,7 @@ function projectSwitched(r) {
   S.clipJoins = {}; S.simMenus = {}; S.sim = null; S.pages = {}; S.playhead = {}; S.chapterNames = {};
   S.lastAuthor = S.lastTitle = S.lastMenu = S.lastPlaylist = null; S.titleSeek = null;
   const first = P()?.menus?.[0];
-  S.sel = first ? { view: "menu", id: first.id } : { view: "disc" };
+  S.sel = S.lastAuthor = first ? { view: "menu", id: first.id } : { view: "disc" };
   if (first) S.lastMenu = first.id;
   renderAll(); refreshEncodeStatus(); loadRecent();
   window.webkit?.messageHandlers?.oncemoreProject?.postMessage(S.dir);
@@ -11049,11 +11134,11 @@ async function folderBox(mode, then) {
   const start = S.dir ? parent(S.dir) : "";
   const named = mode !== "open" && mode !== "queue";
   // (the dialog is named as its command is: New project, Open project, Save as)
-  openModal(`<h2>${t({ new: "cmd_new_project", open: "cmd_open_project" }[mode] || "cmd_" + mode).replace(/…$/, "")}</h2>
+  openModal(`<h2>${t({ new: then ? "cmd_quick_disc" : "cmd_new_project", open: "cmd_open_project" }[mode] || "cmd_" + mode).replace(/…$/, "")}</h2>
     ${named ? `<label class="field"><span>${t("name")}</span><input id="fb-name" value="${esc(mode === "save_as" ? `${S.dir.split(/[\\/]/).pop()} copy` : "My Disc")}"></label>` : ""}
     <label class="field"><span>${t(named ? "location" : "folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
     <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
-    <div class="hint">${esc(t("fb_hint_" + mode))}</div>
+    <div class="hint">${esc(t("fb_hint_" + (then ? "quick" : mode)))}</div>
     <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary">${t(mode === "open" ? "open" : "ok")}</button></div>`);
   const list = $("#fb-list"), gone = () => !list.isConnected;      // (closed, or another dialog is there; §366)
   let cur = null, asked = 0;
@@ -11070,12 +11155,19 @@ async function folderBox(mode, then) {
       const field = $("#fb-path");
       cur = r; if (field.value === typed && document.activeElement !== field) field.value = r.path;
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
-      $("#fb-list").innerHTML = r.dirs.length ? r.dirs.map((d) => `<button class="fb-item ${d.project ? "is-project" : ""}" data-dir="${esc(d.name)}">${d.project ? "◉" : "▸"} ${esc(d.name)}</button>`).join("")
+      $("#fb-list").innerHTML = r.dirs.length ? r.dirs.map((d) => `<button class="fb-item ${d.project ? "is-project" : ""}" data-dir="${esc(d.name)}"${d.project && !named ? ' role="option" aria-selected="false"' : ""}>${d.project ? "◉" : "▸"} ${esc(d.name)}</button>`).join("")
         : `<div class="hint">${esc(t("fb_empty"))}</div>`;
       $("#fb-list").querySelectorAll("[data-dir]").forEach((b) => {
         const full = r.path.replace(/[\\/]$/, "") + "/" + b.dataset.dir;
         b.onclick = () => show(full);
-        b.ondblclick = () => { if (mode === "open" || mode === "queue") go(full); };
+        // (a project is chosen by a click, and opened by a second or by OK: stepped into, it was not there
+        // any more for the second, which fell on what lies in it; §515)
+        if (!b.matches("[aria-selected]")) return;
+        b.onclick = () => {
+          ++asked; field.value = full; $("#fb-err").textContent = "";
+          list.querySelectorAll("[aria-selected]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+        };
+        b.ondblclick = () => go(full);
       });
     } catch (e) { if (mine === asked && !gone()) $("#fb-err").textContent = errText(e); }
   };
@@ -11505,25 +11597,52 @@ async function renderSlideshows() {
 }
 // File > DVD-ROM content: folders and files put next to VIDEO_TS
 async function romFilesBox() {
-  const late = dialogLate();
-  let dirs = [];
-  try { dirs = (await api("/api/dirs?" + new URLSearchParams({ path: S.dir }))).dirs.map((d) => d.name).filter((n) => !["media", "output", "exports"].includes(n)); } catch (e) { dirs = []; }
+  const late = dialogLate(), cur = P().disc.rom_files || [], dirs = (path) => api("/api/dirs?" + new URLSearchParams({ path, files: "any" }));
+  let first = null;
+  try { first = await dirs(S.dir); } catch (e) { /* (the list says it) */ }
   if (late()) return;
-  const cur = P().disc.rom_files || [];
-  openModal(`<h2>${t("cmd_rom_folder")}</h2><div class="hint">${esc(t("rom_hint"))}</div>
-    ${dirs.length ? `<div class="fb-list">${dirs.map((d) => `<label class="fb-item"><input type="checkbox" data-rom="${esc(d + "/")}" ${cur.includes(d + "/") || cur.includes(d) ? "checked" : ""}> ${esc(d)}/</label>`).join("")}</div>` : ""}
-    <label class="field"><span>${t("rom_files")}</span><textarea id="rom-list" rows="4" class="mono">${esc(cur.join("\n"))}</textarea></label>
-    <div class="dlg-buttons"><span class="spacer"></span><button id="rom-ok" class="primary">OK</button></div>`);
-  document.querySelectorAll("[data-rom]").forEach((c) => (c.onchange = () => {
-    const lines = $("#rom-list").value.split("\n").map((x) => x.trim()).filter(Boolean).filter((x) => x !== c.dataset.rom && x !== c.dataset.rom.slice(0, -1));
-    if (c.checked) lines.push(c.dataset.rom);
-    $("#rom-list").value = lines.join("\n");
-  }));
-  $("#rom-ok").onclick = () => {
-    const list = $("#rom-list").value.split("\n").map((x) => x.trim()).filter(Boolean);
-    closeModal();
-    commit((p) => { if (list.length) p.disc.rom_files = list; else delete p.disc.rom_files; });
+  openModal(`<h2>${t("cmd_rom_folder")}</h2>
+    <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
+    <div class="fb-list" id="fb-list" aria-label="${esc(t("folders"))}"></div>
+    <label class="field"><span>${t("rom_files")}</span><textarea id="rom-list" rows="4" class="mono">${esc(cur.join("\n"))}</textarea><div class="hint">${esc(t("rom_pick"))}</div></label>
+    <div class="dlg-buttons"><span class="hint warn" id="fb-err"></span><span class="spacer"></span><button id="rom-ok" class="primary">OK</button></div>`);
+  // (files and folders anywhere, as recordings are linked from anywhere: the list goes through the folders, a tick takes
+  // the file or the whole folder; §515)
+  const box = $("#fb-list"), gone = () => !box.isConnected, lines = () => $("#rom-list").value.split("\n").map((x) => x.trim()).filter(Boolean);
+  const bare = (x) => x.replace(/\/$/, ""), ticks = () => box.querySelectorAll("[data-rom]").forEach((c) => (c.checked = lines().some((x) => bare(x) === bare(c.dataset.rom))));
+  let asked = 0;
+  const show = async (path, got) => {
+    const mine = ++asked, typed = $("#fb-path").value;
+    try {
+      const r = got || await dirs(path);
+      if (mine !== asked || gone()) return;
+      const base = r.path.replace(/[\\/]$/, "") + "/", at = base.startsWith(S.dir + "/") ? base.slice(S.dir.length + 1) : base, own = at ? [] : ["media", "output", "exports"];
+      if ($("#fb-path").value === typed) $("#fb-path").value = r.path;
+      $("#fb-err").textContent = ""; $("#fb-up").disabled = !r.parent; $("#fb-up").onclick = () => show(r.parent); $("#fb-home").onclick = () => show(r.home);
+      const tick = (n) => `<input type="checkbox" data-rom="${esc(at + n)}" aria-label="${esc(n)}">`, files = r.files.filter((f) => at || f.name !== "project.oncemore.json");
+      box.innerHTML = r.dirs.map((d) => `<div class="fb-row">${own.includes(d.name) ? "" : tick(d.name + "/")}<button class="fb-item" data-dir="${esc(d.name)}">▸ ${esc(d.name)}</button></div>`).join("")
+        + files.map((f) => `<label class="fb-row">${tick(f.name)}<span class="fb-item">${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></span></label>`).join("")
+        || `<div class="hint">${esc(t("fb_empty"))}</div>`;
+      box.querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => show(base + b.dataset.dir)));
+      box.querySelectorAll("[data-rom]").forEach((c) => (c.onchange = () => {
+        $("#rom-list").value = [...lines().filter((x) => bare(x) !== bare(c.dataset.rom)), ...(c.checked ? [c.dataset.rom] : [])].join("\n");
+      }));
+      ticks();
+    } catch (e) { if (mine === asked && !gone()) $("#fb-err").textContent = errText(e); }
   };
+  $("#rom-list").oninput = ticks;
+  $("#fb-path").onchange = () => show($("#fb-path").value.trim());
+  $("#rom-ok").onclick = async () => {
+    const list = lines(), put = (p) => { if (list.length) p.disc.rom_files = list; else delete p.disc.rom_files; }, next = clone(S.project), ok = $("#rom-ok");
+    put(next); ok.disabled = true;
+    // (what is not there is said here, by the check every save has, not by a count in the status bar afterwards)
+    const bad = await api("/api/encode_status", { method: "POST", body: { project: next } }).then(() => "", (e) => romBad(e.data?.issues));
+    if (gone()) return;
+    ok.disabled = false;
+    if (bad) { $("#fb-err").textContent = bad; return; }
+    closeModal(); commit(put);
+  };
+  await show(S.dir, first);
 }
 function buildAs(format, kind) { S.buildFormat = format; S.buildKind = kind; select("build"); }
 
@@ -14051,7 +14170,9 @@ const cmdItem = (id) => {
     checkable: !!c.on, checked: c.on ? !!c.on() : undefined, disabled: c.app ? false : c.when ? !c.when() : false, run: () => runCommand(id) };
 };
 // (a greyed command that can say why does, in its tooltip; §193)
-const cmdWhy = (it) => { const c = COMMANDS[it.id], k = !it.disabled || !c ? null : (c.why && c.why()) || whyGrey(it.id, c); return k ? t(k) : ""; };
+const cmdWhy = (it) => { const c = COMMANDS[it.id], k = !it.disabled || !c ? null : (c.why && c.why()) || whyGrey(it.id, c); return k ? t(autoMenuOpen() && /^why_(no_menu|choose_)/.test(k) ? "why_auto_menu" : k) : ""; };
+// (a chapter menu is open on the stage, but nothing on it is chosen or changed before it is converted; §515)
+const autoMenuOpen = () => S.sel.view === "menu" && !!P() && !curMenu() && generatedMenus().some((g) => g.id === S.sel.id);
 // Why any other command is greyed (DECISIONS §467): no project, no menu or
 // timeline open, nothing chosen, or what the command itself needs
 function whyGrey(id, c) {
@@ -14068,6 +14189,7 @@ function whyGrey(id, c) {
     paste: () => "why_not_copied", edit_original: () => "why_choose_file", edit_psd: () => (inMenu() ? "why_no_psd" : "why_no_menu"),
     delete_page: () => (inMenu() ? "why_one_page" : "why_no_menu"), clear_guides: () => (inMenu() ? "why_no_guides" : "why_no_menu"),
     set_link: () => "why_choose_button", default_button: () => (b ? "why_is_default" : "why_choose_button"),
+    drop_shadow: () => (inMenu() ? "why_choose_words" : "why_no_menu"), convert: () => (!inMenu() ? "why_no_menu" : (S.sels?.length || 0) > 1 ? "why_choose_one" : "why_choose_words"),
     convert_button: () => "why_choose_text", convert_object: () => (b && curMenu().buttons.length <= 1 ? "why_last_button" : "why_choose_label"),
     set_first_play: () => (curItem() ? "why_is_first" : "why_choose_item"),
     distribute_h: () => (inMenu() ? "why_choose_three" : "why_no_menu"), distribute_v: () => (inMenu() ? "why_choose_three" : "why_no_menu"),
@@ -14119,7 +14241,8 @@ function itemMenu(kind, id) {
   if (i < 0) return null;
   return [
     { label: t("open"), run: () => select(kind, id) },
-    ...(kind !== "playlist" ? [{ label: t("cmd_duplicate"), run: () => duplicateItem(kind, id) }] : []),
+    { label: t("cmd_duplicate"), run: () => duplicateItem(kind, id) },
+    { label: t("cmd_rename"), run: () => { select(kind, id); renameBox(); } },
     ...(kind === "title" ? [{ label: t("cmd_transcode_title"), disabled: !!S.transcoding, run: () => transcode([id]) }] : []),
     "-",
     { label: t("move_up"), disabled: i === 0, run: () => moveItem(kind, id, -1) },
@@ -14191,7 +14314,7 @@ function contextItems(target) {
   if (chapter) return chapter;
   const gen = target.closest(".stage.gen") && generatedMenus().find((g) => g.id === S.sel.id);
   if (gen) return [{ label: t("ctx_background"), run: chapterMenuBack }, ...autoMenuActions(gen.title)];
-  const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), pic = target.closest(".stage .thumb-pv, .stage .hl-area"), el = pic ? { dataset: { kind: "button", i: pic.dataset.thumb ?? pic.dataset.hl } } : target.closest(".stage .el[data-kind]");
+  const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), pic = target.closest(".stage .thumb-pv, .stage .hl-area"), lay = target.closest(LAYER_ROWS), el = pic ? { dataset: { kind: "button", i: pic.dataset.thumb ?? pic.dataset.hl } } : lay ? { dataset: { kind: lay.dataset.lk, i: lay.dataset.li } } : target.closest(".stage .el[data-kind]");
   return nav && LISTS[nav.dataset.view] ? itemMenu(nav.dataset.view, nav.dataset.id) : media ? mediaMenu(media.dataset.media) : el ? stageMenu(el)
     : target.closest(".stage") && curMenu() ? [{ label: t("ctx_add_button"), run: addMenuButton }, { label: t("paste"), key: keyLabel("mod+v"), disabled: !S.clip?.length, run: () => duplicateElements(true) }] : null;
 }
@@ -14203,7 +14326,7 @@ function contextKeys(e) {
   if (!(e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey && plain))) return false;
   const a = document.activeElement;
   if (a?.closest?.(".popup")) return false;
-  let target = a?.closest?.(PROJECT_ROWS) || a?.closest?.("[data-spot], .chapter-list li") || null;
+  let target = a?.closest?.(PROJECT_ROWS) || a?.closest?.(`[data-spot], .chapter-list li, ${LAYER_ROWS}`) || null;
   if (!target && S.activeFrame === "left") target = chosenRow([...$("#sidebar").querySelectorAll(PROJECT_ROWS)]);
   if (!target && S.sel.view === "menu" && S.element) target = document.querySelector(`.stage .el[data-kind="${S.element.kind}"][data-i="${S.element.i}"]`);
   const items = target && contextItems(target);
@@ -14309,6 +14432,44 @@ $("#modal").addEventListener("mousedown", (e) => { modalDown = e.target; });
 $("#modal").addEventListener("click", (e) => {
   if (e.target.closest(".modal-close") || (e.target.id === "modal" && modalDown === e.target)) closeModal();
   modalDown = null;
+});
+// A row of a file dialog steps into its folder at the first click, and other rows are drawn: the second click of
+// a double-click, and the double-click, are only for the row the first was on, never for what came under it (§515)
+let rowClicked = null, rowByMouse = false;
+for (const type of ["click", "dblclick"]) $("#modal").addEventListener(type, (e) => {
+  const row = e.target.closest?.("button.fb-item");
+  if (e.detail < 2) { rowClicked = row; rowByMouse = e.detail === 1; row?.focus({ preventScroll: true }); }
+  else if (row && row !== rowClicked) e.stopPropagation();
+}, true);
+// (the row that had the focus gone with the folder it was in: its list keeps it, on the first row for the keyboard)
+new MutationObserver(() => {
+  const l = $("#modal-body #fb-list"), a = document.activeElement;
+  if (l && (!a || a === document.body || a === l)) (!rowByMouse && l.querySelector("button.fb-item") || l).focus({ preventScroll: true });
+}).observe($("#modal-body"), { subtree: true, childList: true });
+// Enter in a field of a dialog, or of the start screen, does what its main button does (§515): a name typed and Enter
+// had done nothing, and said nothing. On what is chosen in a file dialog too; ↑ and ↓ go through its rows. (A text of
+// several lines keeps Enter, a path typed shows its folder, and a disc is burned by its button alone)
+const ENTER_OWN = { "ep-name": "#ep-save", "np-template": "#np-from-template" };      // (a field with a button of its own)
+document.addEventListener("keydown", (e) => {
+  const el = e.target, box = el.closest?.("#modal-body, .np-dialog"), list = box?.querySelector("#fb-list");
+  if (!box) return;
+  rowByMouse = false;
+  if (list && /^(ArrowDown|ArrowUp|Home|End)$/.test(e.key) && el.matches("#fb-list, button.fb-item")) {
+    const rows = [...list.querySelectorAll("button.fb-item")], i = rows.indexOf(el);
+    e.preventDefault(); e.stopPropagation();
+    rows[{ ArrowDown: Math.min(i + 1, rows.length - 1), ArrowUp: Math.max(i - 1, 0), Home: 0, End: rows.length - 1 }[e.key]]?.focus();
+    return;
+  }
+  if (e.key !== "Enter" || e.repeat || e.defaultPrevented || imeComposing(e)) return;
+  if (!el.matches("input:not([type=color], [type=file], [type=search], #fb-path), select, button.fb-item[aria-selected='true']")
+      && !(el === list && ($("#fb-name") || list.querySelector("[aria-selected='true']")))) return;
+  const main = ENTER_OWN[el.id] ? $(ENTER_OWN[el.id]) : modalMain(box);
+  if (!main || main.id === "bi-go" || $("#qd-burn")?.checked) return;
+  e.preventDefault(); e.stopPropagation();
+  if (el.matches("input, select")) el.blur();       // (what a field does when it is left comes first, as before a press)
+  const find = $("#sc-find, #nl-find");             // (OK waits for Find: that is what comes next)
+  (find && main.disabled && find.textContent !== t("stop") ? find : main).click();
+  if (el.isConnected && el.offsetParent !== null && document.activeElement === document.body) el.focus({ preventScroll: true });
 });
 $("#modal").addEventListener("keydown", (e) => {
   if (e.key !== "Tab") return;
