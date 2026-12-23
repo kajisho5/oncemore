@@ -123,6 +123,9 @@ VIEWS = {
     "menus": "select('menu','main');S.leftTab='menus';renderSidebar()", "timelines": "select('menu','main');S.lastTitle='t1';S.leftTab='timelines';renderSidebar()",
     "assistant": "select('menu','main');S.assistOpen=true;renderAssist()",
     "untitled": "S.lastTitle=null;select('playlist','best')",        # (no title opened yet: the empty timeline)
+    # (a disc begins: the start screen with a project left for it, and Quick disc with a recording; §510)
+    "start": "S.cameFrom='/x/Last year';S.recent=[{path:'/x/Wedding',exists:true}];S.project=null",
+    "quick": "S.project=null;renderAll();quickDiscBox([new File(['x'],'a.mp4')])",
     # (what only 2.0 has: for tests that run with the Rust engine; DECISIONS §491)
     # 2.0 picture
     # 2.0 sound
