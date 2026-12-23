@@ -156,6 +156,9 @@ jobs:
                            "system": ProcessInfo.processInfo.operatingSystemVersionString]
                       }
                       out(a)
+                  case "look":
+                      onMain { self.window.appearance = NSAppearance(named: (c["dark"] as? Bool ?? true) ? .darkAqua : .aqua) }
+                      out(true)
                   case "pick":
                       onMain { self.pick = c["file"] as? String; self.pickWait = self.num(c, "wait", 0) }
                       out(true)
@@ -603,10 +606,94 @@ jobs:
               s.close()
 
 
+          STOP = """() => { const e = document.activeElement; if (!e || e === document.body || e === document.documentElement) return null;
+            const s = getComputedStyle(e), ring = getComputedStyle(document.documentElement).getPropertyValue("--c-focus").trim();
+            const probe = document.createElement("i"); probe.style.color = ring; document.body.append(probe); const want = getComputedStyle(probe).color; probe.remove();
+            window.__been ||= new WeakSet(); const again = __been.has(e); __been.add(e);
+            const part = e.closest("#modal-body, .popup, #topbar, #toolbar, #assist, #sidebar, #main, #inspector, #library, #layers, #timeline, #statusbar");
+            return [(e.localName + (e.id ? "#" + e.id : e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\\s+/).join(".") : "")) + (part ? " in " + (part.id || part.className) : "") + (e.getAttribute("tabindex") !== null ? " tabindex" : ""),
+              s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2 && s.outlineColor === want, `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`, again]; }"""
+
+
+          @section
+          def tabs_playwright():
+              """Every stop of the Tab key, once round the page: which have no ring of the app's own."""
+              d = os.path.realpath(tempfile.mkdtemp(prefix="tabs-")); press_all.make(d, "dvd"); s = test_gui.GuiServer(d)
+              kind = os.environ.get("ONCEMORE_TEST_BROWSER", "chromium")
+              with sync_playwright() as p:
+                  b = getattr(p, kind).launch(); say(kind, b.version); without = {}
+                  pg = b.new_page(viewport={"width": 1440, "height": 900}, locale="en-US")
+                  pg.goto(f"{s.base}/#token={s.app.token}"); pg.wait_for_function("() => S.project && S.project.titles.length === 4", timeout=120000)
+                  for view, js in press_all.VIEWS.items():
+                      pg.evaluate("() => { try { closeModal(); closePopups(); } catch (e) {} S.showRouting = false; S.element = null; S.sels = []; S.leftTab = 'project'; S.assistOpen = false; renderAll(); }")
+                      pg.evaluate("() => {" + js + "}"); pg.wait_for_timeout(1000); pg.evaluate("() => { window.__been = new WeakSet(); }")
+                      n = nones = 0; names = set(); t = time.time()
+                      for _ in range(700):
+                          pg.keyboard.press("Tab"); g = pg.evaluate(STOP)
+                          if not g: nones += 1; continue
+                          if g[3]: break
+                          n += 1; names.add(g[0])
+                          if not g[1]: without.setdefault((g[0], g[2]), []).append(view)
+                      say(f"{view}: {n} stops, {nones} times nowhere, {time.time() - t:.1f} s")
+                      if view == "button": say("   ", sorted(names))
+                  for k, v in without.items(): say("NO RING", *k, "|", len(v), v[:4])
+                  b.close()
+              s.close()
+
+
+          LOOKS = {"none": "", "line": "input[type=range] { background: linear-gradient(var(--c-edge), var(--c-edge)) center / 100% 2px no-repeat; }",
+                   "own": "input[type=range] { appearance: none; height: 16px; background: linear-gradient(var(--c-edge-2, #777), var(--c-edge-2, #777)) center / 100% 4px no-repeat; } input[type=range]::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--c-text-2); }"}
+          SLIDER = "JSON.stringify((() => { const e = [...document.querySelectorAll('input[type=range]')].filter((x) => x.offsetParent)[0], r = e.getBoundingClientRect(), s = getComputedStyle(e); return { x: r.x, y: r.y, w: r.width, h: r.height, scheme: s.colorScheme, dark: matchMedia('(prefers-color-scheme: dark)').matches, look: s.appearance }; })())"
+
+
+          @section
+          def look_app(wk):
+              """The app's sliders and times in the real web view, dark and light; with a line behind them, and drawn by the page."""
+              d = os.path.realpath(tempfile.mkdtemp(prefix="look-")); press_all.make(d, "dvd"); s = test_gui.GuiServer(d)
+              wk(do="look", dark=True); wk(do="open", url=f"{s.base}/#token={s.app.token}"); say(wk.until("window.S && S.project && S.project.titles.length === 4"))
+              wk.js("(() => { const st = document.createElement('style'); st.id = 'trial'; document.head.append(st); return 1; })()")
+              for theme in ("dark", "light"):
+                  wk(do="look", dark=theme == "dark"); wk.js(f"(() => {{ store.set('theme', '{theme}'); applyTheme(); return 1; }})()")
+                  for view in ("t1", "image"):
+                      wk.js("(() => { " + press_all.VIEWS[view] + "; return 1; })()"); time.sleep(2.5)
+                      for name, css in LOOKS.items():
+                          wk.js(f"(() => {{ document.querySelector('#trial').textContent = {json.dumps(css)}; return 1; }})()"); time.sleep(0.5)
+                          say("look", theme, view, name, wk.js(SLIDER), "snap", wk(do="snap", file=f"{OUT}/look-{theme}-{view}-{name}.png"))
+              wk.js("(() => { document.querySelector('#trial').textContent = ''; store.set('theme', 'dark'); applyTheme(); select('title', 't1'); return 1; })()"); time.sleep(1.5)
+              say("shot", wk(do="shot", file=f"{OUT}/look-screen.png"))
+              # the Tab key, as a Mac has it when nothing is set: which stops there are
+              wk.js("(() => { window.__been = new WeakSet(); " + press_all.VIEWS["button"] + "; return 1; })()"); time.sleep(1.5); got = []
+              for _ in range(90):
+                  wk(do="key", code=48); g = wk.js("JSON.stringify((" + STOP + ")())")
+                  if g and g[3]: break
+                  got.append(g)
+              say("tab in the real web view:", len(got)); [say("   ", g) for g in got]
+              s.close()
+
+
+          FILM = """(() => { window.__film = []; const t0 = performance.now(); let was = ""; const look = () => { const scr = document.querySelector("#sim-screen"), v = scr?.querySelector("video"), i = scr?.querySelector("img.base"), b = document.querySelector("#sim-video");
+              const now = [i ? (i.complete ? "picture " + i.naturalWidth : "picture coming") : "no picture", v ? `film ready ${v.readyState} ${v.paused ? "paused" : "playing"} ${v.muted ? "muted" : "sound"} at ${v.currentTime.toFixed(1)}` : "no film", b ? (b.disabled ? "button grey" : "button live") : "-", document.querySelector("#sim-still")?.textContent || ""].join(", ");
+              if (now !== was) { was = now; __film.push(Math.round(performance.now() - t0) + " ms: " + now); } if (performance.now() - t0 < 9000) setTimeout(look, 40); };
+            select("sim"); look(); return 1; })()"""
+
+
+          @section
+          def film_app(wk):
+              """The simulator starts a title's film: how long the screen is black."""
+              d = os.path.realpath(tempfile.mkdtemp(prefix="film-")); press_all.make(d, "dvd"); s = test_gui.GuiServer(d)
+              wk(do="look", dark=True); wk(do="open", url=f"{s.base}/#token={s.app.token}"); say(wk.until("window.S && S.project && S.project.titles.length === 4"))
+              for k in ("first time", "again"):
+                  wk.js("(() => { select('disc'); return 1; })()"); time.sleep(1); wk.js(FILM)
+                  for i in range(6): time.sleep(0.5); wk(do="snap", file=f"{OUT}/film-{k.split()[0]}-{i}.png")
+                  time.sleep(7); say(k); [say("   ", x) for x in wk.js("JSON.stringify(__film)") or []]
+              s.close()
+
+
+
           if __name__ == "__main__":
               want = sys.argv[1:]
-              parts = {f.__name__: f for f in (small_playwright, times_playwright, flowline_playwright, whip_playwright, pressed_playwright, coords_playwright, focus_playwright, views_playwright)}
-              apps = {f.__name__: f for f in (small_app, times_app, whip_app, effects_app, drags_app, files_app, focus_app, clip_app)}
+              parts = {f.__name__: f for f in (small_playwright, times_playwright, flowline_playwright, whip_playwright, pressed_playwright, coords_playwright, focus_playwright, views_playwright, tabs_playwright)}
+              apps = {f.__name__: f for f in (small_app, times_app, whip_app, effects_app, drags_app, files_app, focus_app, clip_app, look_app, film_app)}
               if WK and os.path.exists(WK) and (not want or any(w in apps for w in want)):
                   wk = Wk()
                   for n, f in apps.items():
@@ -617,7 +704,7 @@ jobs:
           PY
           swiftc -O "$D/wk.swift" -o "$D/wk" || true
           export WK="$D/wk" ASK_OUT="$D/out" ONCEMORE_TEST_ENGINE="$PWD/rust/target/debug/oncemore-core" ONCEMORE_TEST_BROWSER=webkit
-          python "$D/ask.py" views_playwright
+          python "$D/ask.py" look_app film_app tabs_playwright
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -626,4 +713,4 @@ jobs:
           if-no-files-found: ignore
       - name: test
         if: always()
-        run: python tools/test_part.py --webkit --engine rust/target/debug/oncemore-core tests.test_2_engine tests.test_2_look tests.test_2_mac_app tests.test_2_speed tests.test_dialogs_470 tests.test_app_297 tests.test_touch_471
+        run: python tools/test_part.py --webkit --engine rust/target/debug/oncemore-core tests.test_2_encode_page tests.test_2_engine tests.test_2_look tests.test_2_mac_app tests.test_2_speed tests.test_webkit_507 tests.test_copy_478 tests.test_said_in_japanese_476 tests.test_dialogs_470 tests.test_press_menus_485
