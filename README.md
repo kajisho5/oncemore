@@ -2440,7 +2440,8 @@ By hand:
   its place). A burn stopped half way says the disc may be unusable. The app
   shows the time gone by and, once the encoding has got 5 % or 20 seconds
   in, *about N min left*, from the encoding's progress (each title weighted
-  by its length), smoothed so it does not jump. A burn's progress is read
+  by its length), smoothed so it does not jump. It ends with the encoding: the image and the
+  burn after it are not in it, and a burn says how long one takes (§534). A burn's progress is read
   from the writer's output when it gives a percentage; otherwise the app
   shows *Burning…* with the time gone by. Under the bar the app shows what
   else the writer says (growisofs: the speed, the bytes written, and how

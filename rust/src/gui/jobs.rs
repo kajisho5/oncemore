@@ -55,6 +55,21 @@ impl Events {
 
     fn estimate(&mut self, obj: &Json, now: f64) {
         let event = obj.get("event").and_then(Json::as_str).unwrap_or("");
+        // (the encoding's time left is said no more once it is over: the image and the burn after it are not in it, and
+        // a person took its "less than a minute" for the burn's, which takes most of an hour; §534)
+        if event == "step" && !crate::contract::as_1_6() {
+            let step = obj.get("step").and_then(Json::as_str).unwrap_or("");
+            let over = self.weights.as_ref().is_some_and(|(s, w)| {
+                s.as_str() != Some(step) && w.iter().all(|(k, _)| self.fractions.iter().any(|(f, x)| f == k && *x >= 1.0))
+            });
+            if ["try", "burn", "burn_check"].contains(&step) {
+                self.own = step.to_string();
+                self.eta = Eta::default();
+            } else if over && self.own.is_empty() {
+                self.eta = Eta::default();
+            }
+            return;
+        }
         if event == "work" {
             let items = match obj.get("items") {
                 Some(Json::Obj(items)) => items.iter().map(|(k, v)| (k.clone(), v.f())).collect(),
@@ -73,7 +88,7 @@ impl Events {
         }
         let fraction = obj.get("fraction").map_or(0.0, Json::f);
         let step = obj.get("step").and_then(Json::as_str).unwrap_or("");
-        if step == "try" || !self.own.is_empty() && step == "burn" {
+        if step == "try" || step == "burn_check" || !self.own.is_empty() && step == "burn" {
             if self.own != step {
                 self.own = step.to_string();
                 self.eta = Eta::default();
@@ -302,6 +317,32 @@ mod tests {
         assert!(!t.paused());
         t.cancel();
         assert!(!t.pause());
+    }
+
+    #[test]
+    fn a_burn_is_not_given_the_encodings_time_left() {
+        let ev = |pairs: Vec<(&str, Json)>| pairs.into_iter().map(|(k, v)| (k.to_string(), v)).collect::<Vec<_>>();
+        let step = |s: &str| ev(vec![("event", Json::str("step")), ("step", Json::str(s))]);
+        let far = |s: &str, f: f64| ev(vec![("event", Json::str("progress")), ("step", Json::str(s)), ("fraction", Json::Float(f)), ("item", Json::str("a"))]);
+        let mut e = Events::default();
+        e.emit(ev(vec![("event", Json::str("work")), ("step", Json::str("encode")), ("items", Json::Obj(vec![("a".into(), Json::Int(30))]))]), 0.0);
+        e.emit(step("encode"), 0.0);
+        e.emit(far("encode", 0.0), 1.0);
+        e.emit(far("encode", 0.5), 100.0);
+        assert!(e.eta.remaining(100.0).is_some());
+        e.emit(step("menu"), 101.0); // (made while a title is encoded)
+        assert!(e.eta.remaining(101.0).is_some());
+        e.emit(far("encode", 1.0), 200.0);
+        e.emit(step("iso"), 201.0);
+        assert_eq!(e.eta.remaining(201.0), None);
+        e.emit(step("burn"), 300.0);
+        assert_eq!(e.eta.remaining(1500.0), None);
+        // (its own, when the writer says how far it is, and that of the reading back)
+        e.emit(far("burn", 0.0), 300.0);
+        e.emit(far("burn", 0.5), 900.0);
+        assert!((500.0..700.0).contains(&e.eta.remaining(900.0).unwrap()));
+        e.emit(step("burn_check"), 1500.0);
+        assert_eq!(e.eta.remaining(1500.0), None);
     }
 
     #[test]

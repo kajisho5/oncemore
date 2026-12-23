@@ -846,6 +846,28 @@ pub fn verifies(cmd: &[String]) -> bool {
         && !cmd.iter().any(|c| c == "-testburn")
 }
 
+/// What a Mac's writer is at: the writing or, after it, the reading back of the whole disc (§534)
+#[derive(Default)]
+struct At {
+    top: f64,
+    wrote: bool,
+    back: bool,
+}
+
+impl At {
+    /// Whether the reading back begins with this line: it says so after the writing, or the count starts anew at its end
+    fn turns(&mut self, text: &str, f: Option<f64>) -> bool {
+        let low = text.to_lowercase();
+        let end = self.top >= 0.9;
+        let begins = end && f.is_some_and(|f| f < 0.5) || low.contains("verif") && (end || self.wrote);
+        self.wrote |= ["writing", "closing", "finishing"].iter().any(|w| low.contains(w));
+        self.top = self.top.max(f.unwrap_or(0.0));
+        let turns = begins && !self.back;
+        self.back |= turns;
+        turns
+    }
+}
+
 // -- the burn -------------------------------------------------------------------------
 
 /// burn's keyword arguments.
@@ -1006,12 +1028,23 @@ fn run_(t: &mut Tools, sys: &dyn BurnSys, cmd: &[String], iso: &str, device: Opt
     let start = sys.monotonic();
     let size = pyos::getsize(iso).unwrap_or(0);
     let mut bad: Result<()> = Ok(());
+    let mut at = At::default();
+    let reads_back = verifies(cmd) && !crate::contract::as_1_6();
     let mut output = |text: &str| {
         if bad.is_err() {
             return;
         }
         let r = (|| -> Result<()> {
-            let Some(f) = progress_of(text)? else { return Ok(()) };
+            let f = progress_of(text)?;
+            if reads_back && at.turns(text, f) {
+                let what = format!("Reading the disc back{}", item.map_or(String::new(), |i| format!(" ({i})")));
+                rep.step("burn_check", &what, item);
+            }
+            let Some(f) = f else { return Ok(()) };
+            if at.back {
+                rep.progress("burn_check", f, item, None);
+                return Ok(());
+            }
             let mut detail = detail_of(text)?;
             let took = sys.monotonic() - start;
             let done = match detail.iter().find(|(k, _)| k == "written") {
@@ -1222,5 +1255,25 @@ mod four_k {
         size(60_000_000_000, b"INDX0200");
         assert!(super::check_size(iso, Some("bluray"), None).unwrap_err().message.contains("BD50"));
         std::fs::remove_file(&path).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod at_tests {
+    use super::At;
+
+    fn run(lines: &[(&str, Option<f64>)]) -> Vec<bool> {
+        let mut at = At::default();
+        lines.iter().map(|(t, f)| at.turns(t, *f)).collect()
+    }
+
+    #[test]
+    fn the_reading_back_begins_once() {
+        // (by its words, by the count alone where a Mac says them in its own language, and never before the writing)
+        assert_eq!(run(&[("Verifying image", None), ("Writing track", None), ("Closing session", None), ("Verifying burn", None), ("Verifying", None)]),
+                   [false, false, false, true, false]);
+        assert_eq!(run(&[("PERCENT:-1", None), ("PERCENT:40", Some(0.4)), ("PERCENT:100", Some(1.0)), ("PERCENT:-1", None), ("PERCENT:1", Some(0.01)), ("PERCENT:9", Some(0.09))]),
+                   [false, false, false, false, true, false]);
+        assert_eq!(run(&[("PERCENT:30", Some(0.3)), ("PERCENT:10", Some(0.1))]), [false, false]);
     }
 }

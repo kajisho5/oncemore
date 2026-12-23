@@ -561,6 +561,9 @@ const I18N = {
     cancel_burn_confirm: "Stop burning? The disc being written will probably be unusable.",
     job_ask_stop: "Stop", job_ask_keep: "Keep going",
     job_elapsed: "{t} elapsed", job_left_min: "about {n} min left", job_left_less: "less than a minute left",
+    step_going: "in progress", step_burn_check: "Reading the disc back",
+    burn_back: "After writing, the drive reads the whole disc back and compares it, which takes about as long again.",
+    burn_long: "Writing a full 25 GB Blu-ray takes about 25 minutes at 4×. Leave the disc in and the cable plugged in until it is done.",
     pause_job: "Pause", resume_job: "Resume", job_paused: "Paused",
     burn_no_pause: "A burn cannot be paused: a disc whose writing stops half way is ruined. The build before it can be.",
     err_pause_burn: "A burn cannot be paused: a disc whose writing stops half way is ruined.",
@@ -1621,6 +1624,9 @@ const I18N = {
     cancel_burn_confirm: "書き込みを止めますか？ 書きかけのディスクはおそらく使えなくなります。",
     job_ask_stop: "止める", job_ask_keep: "続ける",
     job_elapsed: "経過 {t}", job_left_min: "残り約{n}分", job_left_less: "残り1分未満",
+    step_going: "進行中", step_burn_check: "書いたディスクを読み返して確認",
+    burn_back: "書いたあと、ドライブがディスク全体を読み返して確かめます。書き込みと同じくらいの時間がかかります。",
+    burn_long: "25 GB いっぱいの Blu-ray は、4 倍速で書き込みに 25 分ほどかかります。終わるまで、ディスクを出したりケーブルを抜いたりしないでください。",
     pause_job: "一時停止", resume_job: "再開", job_paused: "一時停止中",
     burn_no_pause: "ディスクへの書き込みは一時停止できません。書き込みを途中で止めるとディスクが使えなくなります。その前のビルドは一時停止できます。",
     err_pause_burn: "ディスクへの書き込みは一時停止できません。書き込みを途中で止めるとディスクが使えなくなります。",
@@ -11144,12 +11150,13 @@ function renderBuild(m, jobOnly = false) {
     const failed = i === steps.length - 1 && !!job && job.done && (job.ok === false || !!error);
     const done = !failed && (i < steps.length - 1 || (job && job.done));
     // (a burner that says nothing of its progress: "…" and the time gone by; §188)
-    const unknown = !done && !failed && f === undefined && ["burn", "wait"].includes(s.step);
+    const unknown = !done && !failed && f === undefined && ["burn", "burn_check", "wait"].includes(s.step);
     const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
     const label = stepText(s);
     // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
     const more = !done && !failed && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
-    return `<li${failed ? ' class="step-failed"' : ""}><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${failed ? "✕" : done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
+    const long = !done && !failed && /^burn/.test(s.step) ? burnLong() : "";
+    return `<li${failed ? ' class="step-failed"' : ""}><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${failed ? "✕" : done ? "✓" : unknown ? t("step_going") : pct + "%"}</span></div><div class="progress${unknown ? " unknown" : ""}"><div style="width:${pct}%"></div></div>${long ? `<div class="hint burn-long">${esc(long)}</div>` : ""}${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
   }).reverse().join("")}</ul></div>` : ""}
   ${logs.length ? `<div class="card" style="max-width:720px"><div class="log">${esc(logs.join("\n"))}</div></div>` : ""}`;
   const bindJob = () => {
@@ -11157,7 +11164,7 @@ function renderBuild(m, jobOnly = false) {
     $("#start").onclick = startBuild;
     $("#queue-add").onclick = () => queueAdd(null).catch((e) => alert(errText(e)));
     if ($("#cancel-job")) $("#cancel-job").onclick = async () => {
-      if (await cancelJob(steps.at(-1)?.step === "burn") && S.job) { S.job.cancelling = true; renderSidebar(); }
+      if (await cancelJob(/^burn/.test(steps.at(-1)?.step || "")) && S.job) { S.job.cancelling = true; renderSidebar(); }
     };
     if ($("#pause-job")) $("#pause-job").onclick = async () => {
       const r = await pauseJob(!S.job.paused);
@@ -11330,6 +11337,8 @@ function burnDetailText(ev) {
   if (d.written != null && d.total) parts.push(t("wd_written", { a: fmtBytes(d.written), b: fmtBytes(d.total) }));
   return parts.join(" · ");
 }
+// how long a burn takes, said while it runs: a person took a full bar for a burn that hung (§534)
+const burnLong = () => (IS_MAC ? t("burn_back") + (LANG === "ja" ? "" : " ") : "") + t("burn_long");
 function jobTimes(j) {
   if (!j || j.elapsed == null) return "";
   const parts = [t("job_elapsed", { t: fmtClock(j.elapsed) })];
@@ -16982,8 +16991,8 @@ const burnRunning = () => !!S.burnImage?.lanes?.some((L) => L.job && !L.job.done
 function burnSays() {
   const B = S.burnImage, L = B?.lanes.find((x) => x.job && !x.job.done);
   if (!L) return !B?.unseen ? "" : B.lanes.some((x) => x.events.some((e) => e.event === "error")) ? `✕ ${t(`ended_${burnKind(B.lanes[0])}_fail`)}` : `✓ ${t(`ended_${burnKind(B.lanes[0])}_ok`)}`;
-  const step = L.events.filter((e) => e.event === "step").at(-1), at = L.events.filter((e) => e.event === "progress" && e.step === "burn").at(-1);
-  return (step && step.step !== "burn" ? stepText(step) : t(L.test ? "bi_testing" : "busy_burn") + (at ? ` ${Math.round(at.fraction * 100)}%` : ""))
+  const step = L.events.filter((e) => e.event === "step").at(-1), at = L.events.filter((e) => e.event === "progress" && e.step === step?.step).at(-1);
+  return (step && step.step !== "burn" ? stepText(step) + (step.step === "burn_check" && at ? ` ${Math.round(at.fraction * 100)}%` : "") : t(L.test ? "bi_testing" : "busy_burn") + (at ? ` ${Math.round(at.fraction * 100)}%` : ""))
     + (L.job.elapsed != null ? ` · ${jobTimes(L.job)}` : "");
 }
 const burnKind = (L) => (L.test ? "burn_test" : "burn");      // (a test write burns nothing)
@@ -17009,12 +17018,12 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     const step = L.events.filter((e) => e.event === "step").at(-1);
     // (the burner's own progress when its output says it, else none: §188)
     const last = L.events.filter((e) => e.event === "progress" && e.step === step?.step).at(-1);
-    const pct = ["burn", "try"].includes(step?.step) && last ? Math.round(last.fraction * 100) : null;
+    const pct = ["burn", "burn_check", "try"].includes(step?.step) && last ? Math.round(last.fraction * 100) : null;
     const id = (x) => (solo ? `id="${x}"` : "");
     const kept = result?.image && !busy ? `<p class="hint" ${id("bi-kept")}><span ${seen("reveal", "seen_reveal", `data-path="${esc(relPath(result.image))}"`)}>${esc(t("ro_kept", { f: relPath(result.image), size: fmtBytes(result.image_bytes) }))}</span></p>` : "";
-    const doing = step?.step === "try" ? t("step_try") : step?.step === "wait" ? t("step_wait", { i: step.item }) : step?.step === "wait_disc" ? t("step_wait_disc") : step?.step === "look" ? t("ro_looking") : step?.step === "iso" ? t("ro_making")
+    const doing = ["try", "burn_check"].includes(step?.step) ? t(`step_${step.step}`) : step?.step === "wait" ? t("step_wait", { i: step.item }) : step?.step === "wait_disc" ? t("step_wait_disc") : step?.step === "look" ? t("ro_looking") : step?.step === "iso" ? t("ro_making")
       : t(L.test ? "bi_testing" : "bi_burning");
-    return `${busy && L.lost ? `<p class="hint warn" ${id("bi-lost")}>${esc(t("job_lost"))}</p>` : ""}${busy ? `<p ${id("bi-state")} class="bi-lane-state">${esc(doing)}${pct !== null ? ` ${pct}%` : ""}</p><div class="progress"><div style="width:${pct ?? 100}%"></div></div>${pct !== null && burnDetailText(last) ? `<p class="hint burn-detail" ${id("bi-detail")}>${esc(burnDetailText(last))}</p>` : ""}<p class="hint" ${id("job-times")}>${esc(jobTimes(L.job))}</p>` : ""}
+    return `${busy && L.lost ? `<p class="hint warn" ${id("bi-lost")}>${esc(t("job_lost"))}</p>` : ""}${busy ? `<p ${id("bi-state")} class="bi-lane-state">${esc(doing)}${pct !== null ? ` ${pct}%` : ""}</p><div class="progress${pct === null ? " unknown" : ""}"><div style="width:${pct ?? 100}%"></div></div>${!L.test && /^burn/.test(step?.step || "burn") ? `<p class="hint" ${id("bi-long")}>${esc(burnLong())}</p>` : ""}${pct !== null && burnDetailText(last) ? `<p class="hint burn-detail" ${id("bi-detail")}>${esc(burnDetailText(last))}</p>` : ""}<p class="hint" ${id("job-times")}>${esc(jobTimes(L.job))}</p>` : ""}
       ${L.copies && !busy ? `<p ${id("bi-state")} class="bi-lane-state">✓ ${esc(t(L.copies === 1 ? "bi_done_1" : "bi_done_n", { n: L.copies }))}</p>` : ""}
       ${result && !busy && result.verified ? `<p ${id("bi-verified")} class="bi-verified">✓ ${esc(t("bi_verified"))}</p>` : ""}
       ${kept}

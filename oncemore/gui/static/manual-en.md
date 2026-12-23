@@ -1770,6 +1770,17 @@ import a disc's titles.
 Yes. The button in the status bar, at the bottom of the window, says how far it
 is. Press it to see the dialog again, or to stop the burn there.
 
+**It has been "Burning the disc" for a long time. Has it stopped?**
+
+It is most likely still at work: after writing, the drive reads the whole disc
+back and compares it. A full 25 GB Blu-ray takes about 25 minutes to write at
+4×, and about as long again to read back. When the burn began is the time the
+disc image (.iso) was modified, which the Finder shows. While the drive's lamp
+blinks or the disc can be heard turning, wait: taking the disc out or the cable
+off spoils it. If more than two hours have gone by and both lamp and sound
+have stopped, press **Cancel**, put a new disc in, and burn the image again with
+**File > Burn a finished disc…**. Nothing is encoded again.
+
 **Is the burned disc checked?**
 
 Yes, on a Mac: the writer reads every disc back and compares it with the

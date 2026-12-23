@@ -15728,3 +15728,22 @@ Found by pressing the buttons of built discs with libbluray
   player comes to neither way; it was refused at the very end of the build. A
   menu that does not remember its button says that it opens on the first one;
   the player kept the number used in the menu before.
+
+## 534. A burn is not given the encoding's time left
+
+A person's build said "less than a minute left" over a full yellow bar for most
+of an hour, and they took the burn for hung. The estimate is the encoding's
+(§188): it had come to its end and stayed at nothing left, while hdiutil wrote
+the disc and read it back, saying no percentage; and a bar that means "not
+known" was drawn as one that is full.
+
+* The estimate ends with the encoding (`Events.estimate`, `rust/src/gui/jobs.rs`):
+  the first step after it, and the burn, begin without one. A burn that says how
+  far it is, and the reading back, have their own.
+* A bar of a step that says nothing is pale, with *in progress* beside it, not
+  yellow with "…".
+* Under a burn: how long one takes, that a Mac's drive reads the whole disc back
+  after it, and that the disc and the cable stay where they are.
+* The reading back is a step of its own, `burn_check` (`burn::At`): it begins
+  when the writer says so after the writing or, where its words are in another
+  language, when its count starts anew after the end.
