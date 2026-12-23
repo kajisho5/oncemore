@@ -63,6 +63,7 @@ API (all JSON unless noted):
   GET  /api/recent                   recently opened project folders
   GET  /api/dirs?path=ABS            the folders in a folder (folder chooser);
                                      &files=iso: and the disc images in it
+                                     (a file's path: its folder, and `named`)
   GET  /api/disc_image?path=P        a disc image's size and kind (DVD or Blu-ray)
   GET  /api/drives                   the disc writers the system reports
   POST /api/burn_image               burn a disc image already made (job; File >
@@ -2756,6 +2757,10 @@ class Handler(BaseHTTPRequestHandler):
         """The folders in a folder (the page's folder chooser); with
         files=iso, also the disc images in it (File > Burn disc image)."""
         path = self._folder_arg(q.get("path") or os.path.dirname(self.app.dir))
+        # (a file's own path, typed or pasted: its folder, and which file it is; §514)
+        named = None
+        if os.path.isfile(path):
+            path, named = os.path.split(path)
         if not os.path.isdir(path):
             raise FileNotFoundError(path)
         if q.get("files") not in (None, "", "iso", "media"):
@@ -2783,6 +2788,8 @@ class Handler(BaseHTTPRequestHandler):
                "home": os.path.expanduser("~")}
         if q.get("files"):
             out["files"] = files
+        if named:
+            out["named"] = named
         self.json(out)
 
     # -- File > Burn disc image ---------------------------------------------------

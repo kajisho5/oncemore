@@ -481,7 +481,10 @@ const I18N = {
     fb_hint_new: "The project gets a folder of its own here: the project file, and the media you bring in.",
     fb_hint_save_as: "The project and its media are copied to a new folder here, which you then work in (builds and caches are not copied).",
     cmd_burn_image: "Burn disc image…", fb_hint_burn: "Choose a disc image (.iso) made before. It is written as it is: nothing is built again.",
-    fb_empty_iso: "No folders or disc images in here.", bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "Disc image",
+    fb_empty_iso: "No folders or disc images in here.", fb_not_image: "“{file}” is not a disc image. Choose a file whose name ends in .iso.",
+    fb_image_else: "“{file}” is not in this folder. Open the folder it is in, and it is chosen.", fb_not_media: "“{file}” cannot be used in a project. Choose a video, a sound or a picture in the list.",
+    fb_image_what: "This is a disc image. What do you want to do with it?", fb_image_open: "“{file}” is a disc image. Close this window first, then drop it again.",
+    bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "Disc image",
     m_print: "Print files", cmd_print_jacket: "Case insert (PDF)", cmd_print_label: "Disc label (PDF)",
     cmd_import_disc: "Import from disc…", dk_hint: "Choose a VIDEO_TS folder, a disc's folder or a DVD image (.iso). The titles you tick are copied into media/ with their chapters; a picture a DVD takes as it is is used without encoding again.",
     dk_titles: "Titles on the disc", dk_none: "Not a DVD-Video folder or image.", dk_copying: "Copying the titles…", dk_ok: "Import",
@@ -517,7 +520,7 @@ const I18N = {
     low_priority: "Lower priority", low_priority_hint: "Builds and transcodes run their programs at a lower priority, so that other work comes first. Turned on during a job, it applies at once; turned off, from the next program. A burn keeps its priority.",
     no_space: "Not enough free space: about {need} is needed on the disk of {folder}, and {free} is free.",
     bp_too_big: "The image is bigger than any disc of its kind holds. Build the disc smaller (shorter titles or a lower bitrate).",
-    bp_other: "Try another blank disc, at a lower speed. The full log is in burn.log.",
+    bp_other: "Try another blank disc, at a lower speed. The full log is in the file named below.",
     bi_hint: "Insert a blank disc (DVD, or BD for a Blu-ray image) before you burn. After each disc you can burn another copy of the same image.",
     id_taken: "That id is empty or already used.", export: "Export", exported_to: "Saved in the project folder:",
     rendering_n: "Rendering {i} of {n}: {t}…", rendered_n: "{n} slideshows rendered.", this_title: "this title",
@@ -591,7 +594,8 @@ const I18N = {
     err_too_many_chapters: "This title has {n} chapters; a title on this disc has at most {max} (a Blu-ray title 999).", err_too_many_titles: "The project has {n} titles; this disc has at most {max} (a Blu-ray 999).",
     err_folder_read_only: "Cannot write in {path}: the folder is read-only.", err_folder_read_only_hint: "Choose an output folder you may write in (or change this folder's permissions), then build again.",
     err_library_failed: "Writing the disc failed in {library} ({detail}).",
-    err_burn_failed: "Burning the disc failed.",
+    err_burn_failed: "Burning the disc failed.", err_no_burner: "No disc writer was found.", err_no_burner_hint: "Connect the writer and switch it on, then try again.",
+    err_image_too_big: "“{file}” is {size}, more than the largest disc of its kind ({disc}) holds ({capacity}).",
     err_not_fit_full: "It does not fit on the disc: the sound, the menus and the titles with their own bitrate already take all of it.",
     warn_low_rate: "the picture gets {rate} Mbit/s on average ({hours} hours of video on one disc). Below about {min} Mbit/s, fast movement can look blocky on a TV. For a clearer picture, split the show over two discs.",
     warn_low_rate_bigger: "the picture gets {rate} Mbit/s on average ({hours} hours of video on one disc). Below about {min} Mbit/s, fast movement can look blocky on a TV. For a clearer picture, use a {bigger} disc or split the show over two discs.",
@@ -1261,7 +1265,10 @@ const I18N = {
     fb_hint_new: "ここにプロジェクト専用のフォルダーを作ります（プロジェクトファイルと、読み込んだ素材が入ります）。",
     fb_hint_save_as: "プロジェクトと素材をここの新しいフォルダーにコピーし、以後はそちらで作業します（ビルド結果とキャッシュはコピーしません）。",
     cmd_burn_image: "ディスクイメージを書き込む…", fb_hint_burn: "前に作ったディスクイメージ（.iso）を選びます。そのまま書き込むので、ビルドはやり直しません。",
-    fb_empty_iso: "フォルダーもディスクイメージもありません。", bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "ディスクイメージ",
+    fb_empty_iso: "フォルダーもディスクイメージもありません。", fb_not_image: "「{file}」はディスクイメージではありません。名前が .iso で終わるファイルを選んでください。",
+    fb_image_else: "「{file}」はこのフォルダーにありません。入っているフォルダーを開くと、選ばれます。", fb_not_media: "「{file}」はプロジェクトで使えません。一覧から映像・音声・画像を選んでください。",
+    fb_image_what: "ディスクイメージです。どうしますか？", fb_image_open: "「{file}」はディスクイメージです。このウインドウを閉じてから、もう一度ドロップしてください。",
+    bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "ディスクイメージ",
     m_print: "印刷用ファイル", cmd_print_jacket: "ケースのジャケット（PDF）", cmd_print_label: "ディスクのレーベル（PDF）",
     cmd_import_disc: "ディスクから読み込む…", dk_hint: "VIDEO_TS フォルダー、ディスクのフォルダー、または DVD イメージ（.iso）を選びます。チェックしたタイトルをチャプターごと media/ にコピーします。DVD にそのまま入る映像は、エンコードし直さずに使います。",
     dk_titles: "ディスクのタイトル", dk_none: "DVD-Video のフォルダーやイメージではありません。", dk_copying: "タイトルをコピーしています…", dk_ok: "読み込む",
@@ -1297,7 +1304,7 @@ const I18N = {
     low_priority: "優先度を下げる", low_priority_hint: "ビルドとトランスコードのプログラムを低い優先度で動かし、ほかの作業を優先させます。ジョブの途中でオンにするとすぐに効き、オフにすると次のプログラムから元に戻ります。ディスクへの書き込みの優先度は変えません。",
     no_space: "空き容量が足りません。{folder} のあるディスクに約{need}必要ですが、空きは{free}です。",
     bp_too_big: "イメージがその種類のディスクに入る大きさを超えています。タイトルを短くするかビットレートを下げて、小さくビルドしてください。",
-    bp_other: "別の空のディスクで、速度を落として試してください。詳しい記録は burn.log にあります。",
+    bp_other: "別の空のディスクで、速度を落として試してください。詳しい記録は、下に書いてあるファイルにあります。",
     bi_hint: "書き込む前に空のディスク（Blu-ray のイメージなら BD）を入れてください。1 枚ごとに、同じイメージをもう 1 枚書き込めます。",
     id_taken: "ID が空か、すでに使われています。", export: "書き出し", exported_to: "プロジェクトのフォルダーに保存しました：",
     rendering_n: "{n} 件中 {i} 件目をレンダリング中：{t}…", rendered_n: "{n} 件のスライドショーをレンダリングしました。", this_title: "このタイトル",
@@ -1371,7 +1378,8 @@ const I18N = {
     err_too_many_chapters: "このタイトルのチャプターは {n} 個です。このディスクでは 1 タイトル {max} 個までです（Blu-ray は 999 個）。", err_too_many_titles: "プロジェクトのタイトルは {n} 個です。このディスクでは {max} 個までです（Blu-ray は 999 個）。",
     err_folder_read_only: "{path} に書き込めません。このフォルダは読み出し専用です。", err_folder_read_only_hint: "書き込めるフォルダを出力先に選ぶか、このフォルダのアクセス権を変えてから、もう一度ビルドしてください。",
     err_library_failed: "ディスクの書き出しが {library} で失敗しました（{detail}）。",
-    err_burn_failed: "ディスクへの書き込みに失敗しました。",
+    err_burn_failed: "ディスクへの書き込みに失敗しました。", err_no_burner: "ドライブが見つかりません。", err_no_burner_hint: "ドライブをつないで電源を入れてから、もう一度試してください。",
+    err_image_too_big: "「{file}」は {size} あり、同じ種類でいちばん大きいディスク（{disc}）に入る {capacity} を超えています。",
     err_not_fit_full: "ディスクに入りません。音声、メニュー、ビットレートを決めたタイトルだけでディスクがいっぱいです。タイトルを短くするか、容量の大きいディスクにしてください。",
     warn_low_rate: "映像の平均ビットレートは {rate} Mbit/s です（1 枚に {hours} 時間分の映像）。{min} Mbit/s を下回ると、動きの速い場面がテレビでブロック状に崩れて見えることがあります。きれいに残すには、2 枚のディスクに分けてください。",
     warn_low_rate_bigger: "映像の平均ビットレートは {rate} Mbit/s です（1 枚に {hours} 時間分の映像）。{min} Mbit/s を下回ると、動きの速い場面がテレビでブロック状に崩れて見えることがあります。きれいに残すには、{bigger} のディスクを使うか、2 枚のディスクに分けてください。",
@@ -8785,6 +8793,8 @@ window.addEventListener("drop", (e) => {
   // (recordings dropped on the New project dialog: Quick disc with them; §301)
   if (!P() && S.dir && $("#modal").hidden && [...(e.dataTransfer?.files || [])].some((f) => QD_VIDEO.test(f.name))) return quickDiscBox(e.dataTransfer.files);
   if (!P() || !e.dataTransfer?.files?.length) return;
+  // (a disc image is no file of the project: it is burned, or its titles are brought in; §514)
+  if ([...e.dataTransfer.files].some((f) => /\.iso$/i.test(f.name))) return droppedImage([...e.dataTransfer.files].find((f) => /\.iso$/i.test(f.name)));
   // a layered Photoshop file dropped in becomes a menu, as in the classic apps; with Alt (⌥) it is just a picture
   const files = [...e.dataTransfer.files];
   // (added to those still on their way: a second drop keeps the first's; §275)
@@ -8986,6 +8996,7 @@ function renderBuild(m, jobOnly = false) {
       ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(warnText(w, S.check?.summary?.warning_codes || {}))}</li>`).join("")}</ul>` : ""}</div>` : ""}
   ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2>${error.cancelled && errFields(error).message === "Stopped" ? "" : `<p id="build-error">${esc(jobError(error))}</p>`}
       ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
+      ${error.log && error.code === "burn_failed" ? `<p class="hint mono" id="build-error-log">${esc(error.log)}</p>` : ""}
       ${error.image ? `<button id="burn-again" title="${esc(t("burn_again_hint"))}">${esc(t("burn_again"))}</button>` : ""}
       ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li>${pathHtml(i.path)} ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
       ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
@@ -11056,8 +11067,9 @@ async function folderBox(mode, then) {
 }
 // File > Burn disc image: an image made before, burned again and again
 // (one copy after another) without building it again. The image is chosen
-// as File > Open chooses a folder; output/ first.
-async function burnImageBox() {
+// as File > Open chooses a folder; output/ first. (dropped: an image dropped
+// on the window, chosen as soon as its folder is shown; droppedImage)
+async function burnImageBox(dropped = null) {
   const out = `${S.dir}/output`;
   openModal(`<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
     <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
@@ -11069,17 +11081,28 @@ async function burnImageBox() {
   // (an answer that comes after the dialog was closed, or replaced, writes
   // into nothing: the dialog it was asked for is gone; §366)
   const list = $("#fb-list"), gone = () => !list.isConnected;
-  const choose = async (path) => {
+  list.takes = (f) => { ask(); dropped = f; pickImage(list, f.name, f.size); };
+  // (nothing is chosen from the moment another image or folder is asked for:
+  // OK burned the one chosen before it, which was no longer shown; and only
+  // the answer to what was asked for last counts; §514)
+  const ask = () => {
     chosen = null; $("#fb-ok").disabled = true;
+    $("#bi-info").textContent = $("#fb-err").textContent = "";
+    list.querySelectorAll("[data-iso]").forEach((x) => x.setAttribute("aria-selected", "false"));
+    return ++asked;
+  };
+  const choose = async (path) => {
+    const mine = ask();
+    dropped = null;
     try {
       const info = await api("/api/disc_image?" + new URLSearchParams({ path }));
-      if (gone()) return;
+      if (mine !== asked || gone()) return;
       chosen = info; $("#fb-ok").disabled = false;
       $("#bi-info").textContent = `${t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other")} · ${fmtBytes(info.bytes)}`;
-    } catch (e) { if (!gone()) $("#fb-err").textContent = errText(e); }
+    } catch (e) { if (mine === asked && !gone()) $("#fb-err").textContent = errText(e); }
   };
   const show = async (path, fallback) => {
-    const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
+    const mine = ask(), typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
     try {
       const r = await api("/api/dirs?" + new URLSearchParams({ path, files: "iso" }));
       if (mine !== asked || gone()) return;
@@ -11088,16 +11111,14 @@ async function burnImageBox() {
       const base = r.path.replace(/[\\/]$/, "") + "/";
       $("#fb-list").innerHTML = r.dirs.length || r.files.length
         ? r.dirs.map((d) => `<button class="fb-item" data-dir="${esc(d.name)}">▸ ${esc(d.name)}</button>`).join("")
-          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-iso="${esc(f.name)}">◎ ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
+          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-iso="${esc(f.name)}" data-bytes="${f.bytes}">◎ ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
         : `<div class="hint">${esc(t("fb_empty_iso"))}</div>`;
       $("#fb-list").querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => show(base + b.dataset.dir)));
       $("#fb-list").querySelectorAll("[data-iso]").forEach((b) => {
-        b.onclick = () => {
-          $("#fb-list").querySelectorAll("[data-iso]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-          choose(base + b.dataset.iso);
-        };
+        b.onclick = () => { choose(base + b.dataset.iso); b.setAttribute("aria-selected", "true"); };
         b.ondblclick = async () => { await choose(base + b.dataset.iso); if (chosen) burnImageRun(chosen); };
       });
+      if (r.named || dropped) pickImage(list, r.named || dropped.name, r.named ? null : dropped.size);
     } catch (e) {
       if (mine !== asked || gone()) return;
       if (fallback) return show(fallback);
@@ -11111,6 +11132,26 @@ async function burnImageBox() {
   $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
   $("#fb-ok").onclick = () => chosen && burnImageRun(chosen);
   await show(out, S.dir);
+}
+// An image named in one of the two choosers of images (burn, and import from
+// disc): its path typed, or the file dropped, of which a page is told the name
+// and the size but not where it is. Chosen when the folder shown has it, else
+// the dialog says what to do (§514).
+function pickImage(list, name, bytes = null) {
+  const b = [...list.querySelectorAll("[data-iso]")].find((x) => x.dataset.iso.normalize() === name.normalize() && (bytes === null || Number(x.dataset.bytes) === bytes));
+  if (b) { b.click(); b.scrollIntoView({ block: "nearest" }); }
+  else $("#fb-err").textContent = t(/\.iso$/i.test(name) ? "fb_image_else" : "fb_not_image", { file: name });
+}
+// A disc image dropped on the window: it goes to the chooser that is open, or
+// the person says what it is for. (It is no file to bring into the project.)
+function droppedImage(f) {
+  const open = !$("#modal").hidden, takes = open && $("#fb-list")?.takes;
+  if (takes) return takes(f);
+  if (open) return alert(t("fb_image_open", { file: f.name }));
+  openModal(`<h2>${esc(f.name)}</h2><p>${esc(t("fb_image_what"))}</p>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="di-import">${t("cmd_import_disc")}</button><button id="di-burn" class="primary">${t("cmd_burn_image")}</button></div>`);
+  $("#di-import").onclick = () => importDiscBox(f);
+  $("#di-burn").onclick = () => (burnRunning() ? S.burnImage.show() : burnImageBox(f));
 }
 // The drive field (the Build panel's and the burn dialog's): the writers the
 // system reports (GET /api/drives; asked once, and again with ↻), the first
@@ -11179,10 +11220,13 @@ async function linkFilesBox(start) {
   };
   const show = async (path, fallback) => {
     const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
+    // (nothing is chosen from the moment another folder is asked for: §514)
+    chosen = null; $("#fb-ok").disabled = true;
+    list.querySelectorAll("[data-file]").forEach((x) => x.setAttribute("aria-selected", "false"));
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path, files: "media" } : { files: "media" }));
       if (mine !== asked || gone()) return;
-      cur = r; chosen = null; $("#fb-ok").disabled = true; if ($("#fb-path").value === typed) $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      cur = r; if ($("#fb-path").value === typed) $("#fb-path").value = r.path; $("#fb-err").textContent = "";
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
       const base = r.path.replace(/[\\/]$/, "") + "/";
       $("#fb-list").innerHTML = r.dirs.length || r.files.length
@@ -11193,10 +11237,13 @@ async function linkFilesBox(start) {
       $("#fb-list").querySelectorAll("[data-file]").forEach((b) => {
         b.onclick = () => {
           $("#fb-list").querySelectorAll("[data-file]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-          chosen = base + b.dataset.file; $("#fb-ok").disabled = false;
+          chosen = base + b.dataset.file; $("#fb-ok").disabled = false; $("#fb-err").textContent = "";
         };
         b.ondblclick = () => link(base + b.dataset.file);
       });
+      // (a file's own path typed: that file)
+      const named = r.named && [...list.querySelectorAll("[data-file]")].find((x) => x.dataset.file === r.named);
+      if (named) { named.click(); named.scrollIntoView({ block: "nearest" }); } else if (r.named) $("#fb-err").textContent = t("fb_not_media", { file: r.named });
     } catch (e) {
       if (mine !== asked || gone()) return;
       if (fallback) return show(fallback);
@@ -11702,7 +11749,7 @@ function paperSize() {
 }
 // File > Import from disc (§240): a DVD's titles (a VIDEO_TS folder or an
 // .iso) as titles of this project, with their chapters; one undo step
-async function importDiscBox() {
+async function importDiscBox(dropped = null) {
   openModal(`<h2>${t("cmd_import_disc").replace(/…$/, "")}</h2>
     <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
     <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
@@ -11711,9 +11758,16 @@ async function importDiscBox() {
     <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled data-why="${esc(t("why_dlg_disc"))}">${t("dk_ok")}</button></div>`);
   const list = $("#fb-list"), gone = () => !list.isConnected;      // (as folderBox)
   let cur = null, asked = 0, disc = null;
+  list.takes = (f) => { ask(); $("#dk-titles").textContent = t("dk_none"); dropped = f; pickImage(list, f.name, f.size); };
+  // (no disc is chosen from the moment another is asked for, and only the
+  // last one's answer counts, as in burnImageBox; §514)
+  const ask = () => {
+    disc = null; $("#fb-ok").disabled = true; $("#fb-err").textContent = "";
+    list.querySelectorAll("[data-iso]").forEach((x) => x.setAttribute("aria-selected", "false"));
+    return ++asked;
+  };
   const look = async (path) => {
-    const mine = asked;
-    disc = null; $("#fb-ok").disabled = true;
+    const mine = ask();
     let r;
     try { r = await api("/api/disc_titles?" + new URLSearchParams({ path })); } catch (e) { r = null; }
     if (mine !== asked || gone()) return;
@@ -11724,7 +11778,7 @@ async function importDiscBox() {
     $("#fb-ok").disabled = false;
   };
   const show = async (path, fallback) => {
-    const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
+    const mine = ask(), typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path, files: "iso" } : { files: "iso" }));
       if (mine !== asked || gone()) return;
@@ -11733,25 +11787,23 @@ async function importDiscBox() {
       const base = r.path.replace(/[\\/]$/, "") + "/";
       $("#fb-list").innerHTML = r.dirs.length || r.files.length
         ? r.dirs.map((d) => `<button class="fb-item" data-dir="${esc(d.name)}">▸ ${esc(d.name)}</button>`).join("")
-          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-iso="${esc(f.name)}">◎ ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
+          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-iso="${esc(f.name)}" data-bytes="${f.bytes}">◎ ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
         : `<div class="hint">${esc(t("fb_empty_iso"))}</div>`;
       $("#fb-list").querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => show(base + b.dataset.dir)));
       $("#fb-list").querySelectorAll("[data-iso]").forEach((b) => {
-        b.onclick = () => {
-          $("#fb-list").querySelectorAll("[data-iso]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-          look(base + b.dataset.iso);
-        };
+        b.onclick = () => { dropped = null; look(base + b.dataset.iso); b.setAttribute("aria-selected", "true"); };
       });
       look(r.path);
+      if (r.named || dropped) pickImage(list, r.named || dropped.name, r.named ? null : dropped.size);
     } catch (e) {
       if (mine !== asked || gone()) return;
       if (fallback) return show(fallback);
-      $("#fb-err").textContent = errText(e);
+      $("#dk-titles").textContent = t("dk_none"); $("#fb-err").textContent = errText(e);
     }
   };
   $("#fb-path").onchange = () => {
     const v = $("#fb-path").value.trim();
-    if (/\.iso$/i.test(v)) { ++asked; look(v); } else show(v);
+    if (/\.iso$/i.test(v)) look(v); else show(v);
   };
   $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
   $("#fb-ok").onclick = async () => {

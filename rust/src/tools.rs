@@ -1319,6 +1319,7 @@ extern "C" {
     fn kill(pid: i32, sig: i32) -> i32;
     fn getpriority(which: i32, who: u32) -> i32;
     fn setpriority(which: i32, who: u32, prio: i32) -> i32;
+    fn dup2(old: i32, new: i32) -> i32;
 }
 
 impl Running {
@@ -1474,8 +1475,8 @@ impl Host for ProcessHost {
         let io = |x: &Io| -> Result<Stdio> {
             Ok(match x {
                 Io::Inherit => Stdio::inherit(),
-                Io::Pipe | Io::Stdout => Stdio::piped(),
-                Io::DevNull => Stdio::null(),
+                Io::Pipe => Stdio::piped(),
+                Io::Stdout | Io::DevNull => Stdio::null(),
                 Io::File(p) => Stdio::from(file(p)?),
             })
         };
@@ -1496,6 +1497,14 @@ impl Host for ProcessHost {
             c.env(k, v);
         }
         c.stdin(io(&s.stdin)?).stdout(io(&s.stdout)?).stderr(io(&s.stderr)?);
+        // (stderr=STDOUT, as in Python: one pipe for both, so that what a
+        // disc writer says there is heard, and is in the log in its order. It
+        // went to a pipe of its own that nobody read; §514)
+        if s.stderr == Io::Stdout {
+            use std::os::unix::process::CommandExt;
+            // SAFETY: dup2 may be called between fork and exec; it changes the new program's own descriptors only.
+            unsafe { c.pre_exec(|| if dup2(1, 2) < 0 { Err(std::io::Error::last_os_error()) } else { Ok(()) }) };
+        }
         // (the time limits do not count a job's pauses; its Cancel and
         // Pause reach the program: DECISIONS §188, §236)
         let token = if s.alone { None } else { current_token() };
@@ -1594,6 +1603,26 @@ mod tests {
         assert_eq!(quote("a/b.mp4"), "a/b.mp4");
         assert_eq!(quote("it's"), "'it'\\''s'");
         assert_eq!(quote(""), "''");
+    }
+
+    #[test]
+    fn what_is_said_on_stderr_is_heard_in_its_order() {
+        let says = "echo a; echo b >&2; echo c; echo d >&2; exit 3";
+        let dir = std::env::temp_dir().join(format!("oncemore-514-{}", std::process::id()));
+        let log = dir.join("burn.log").to_string_lossy().into_owned();
+        for log in [None, Some(log)] {
+            let mut host = ProcessHost::new("");
+            let mut t = Tools::new(&mut host);
+            let mut heard = String::new();
+            let mut on = |p: &str| heard.push_str(p);
+            let cmd: Vec<String> = ["sh", "-c", says].iter().map(|x| x.to_string()).collect();
+            let e = run(&mut t, &cmd, RunOpts { log: log.clone(), on_output: Some(&mut on), ..Default::default() }).err().unwrap();
+            assert_eq!((e.kind.as_str(), heard.as_str()), ("ToolFailedError", "a\nb\nc\nd\n"));
+            if let Some(log) = log {
+                assert!(std::fs::read_to_string(log).unwrap().ends_with("a\nb\nc\nd\n"));
+            }
+        }
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
