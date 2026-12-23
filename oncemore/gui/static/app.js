@@ -2409,6 +2409,48 @@ function setHighlight(o, kind, i) {
   o.highlight_area = { x: x0, y: y0, w: Math.max(4, Math.min(720 - x0, Math.round(w + 16))), h: Math.max(4, Math.min(H - y0, Math.round(h + 12))) };
 }
 
+// Several chosen on a menu: the lettering of the texts and text buttons among them (`its`) and how the buttons
+// (`btns`) are shown when chosen, for all of them at once. A box half ticked: some have it (§513)
+function severalHtml(its, btns) {
+  const tick = (l, k, on = (o) => o[k]) => `<input type="checkbox" data-ms="${k}" ${l.every(on) ? "checked" : l.some(on) ? "data-some" : ""}>`, box = (l, k, tag = "span", on) => `<label>${tick(l, k, on)} <${tag}>${t(k)}</${tag}></label>`;
+  const row = (a) => `<label class="field"><span></span><span class="row">${a}</span></label>`, ls = its[0]?.letter_spacing || 0, one = its.every((o) => (o.letter_spacing || 0) === ls);
+  const edge = (k, n, d, lo, hi) => { const o = its.find((x) => x[k]) || {}; return `<label class="field"><span>${tick(its, k)} ${t(k)}</span><span class="row"><input type="color" data-ms-of="${k}" title="${esc(t(k))}" value="${esc((o[k] || "#000000").slice(0, 7))}"><input type="number" data-ms-of="${k}" title="${esc(t(k))}" min="${lo}" max="${hi}" value="${o[n] ?? d}" style="width:56px"></span></label>`; };
+  const styled = !!hlStyleSet(), kind = (b) => (styled && !b.highlight && !b.highlight_area ? "__none__" : highlightOf(b)), k0 = btns.length && btns.every((b) => kind(b) === kind(btns[0])) ? kind(btns[0]) : "";
+  const kinds = [...(k0 ? [] : [["", t("multi_mixed")]]), ...(styled ? [["__none__", t("hl_menu_default", { k: t("hl_" + hlDefault(btns[0] || {})) })]] : []), ...["underline", "shape", "frame", "drawn"].filter((k) => k !== "underline" || !btns.some((b) => b.image)).map((k) => [k, t("hl_" + k)])];
+  return `<div id="several" data-nobind>${its.length ? `<div class="grid2">${edge("outline", "outline_width", 2, 1, 150)}${edge("shadow", "shadow_offset", 3, 0, 720)}</div>
+      ${row(box(its, "bold", "b") + box(its, "italic", "i"))}
+      <label class="field"><span>${t("letter_spacing")}</span><input type="number" id="ms-tracking" min="-720" max="720" value="${one ? ls : ""}" placeholder="${one ? "" : esc(t("multi_mixed"))}"></label>
+      ${row(box(its, "underline", "u") + box(its, "strikethrough", "s"))}
+      ${row(box(its, "kerning", "span", (o) => o.kerning !== false))}` : ""}
+    ${btns.length ? `<h3>${t("buttons")}</h3><div class="hint">${esc(t("multi_btn_hint", { n: btns.length }))}</div>
+      <label class="field"><span>${t("highlight_style")}</span>${selectHtml("ms-highlight", kinds, k0, 'id="ms-highlight"')}</label>
+      ${row(box(btns, "auto_activate"))}` : ""}</div>`;
+}
+function bindSeveral(el, its, each, eachBtn) {
+  el.querySelectorAll("[data-ms]").forEach((b) => {
+    const k = b.dataset.ms;
+    b.indeterminate = "some" in b.dataset;
+    if (!/^(outline|shadow)$/.test(k)) b.onchange = () => (k === "auto_activate" ? eachBtn : each)((o) => { if (b.checked === (k === "kerning")) delete o[k]; else o[k] = b.checked; });
+  });
+  const ls = $("#ms-tracking"), hl = $("#ms-highlight");
+  if (ls) ls.onchange = () => { const v = clampSay(Number(ls.value) || 0, -720, 720, true, t("letter_spacing")); each((o) => { if (v) o.letter_spacing = v; else delete o.letter_spacing; }); };
+  if (hl) hl.onchange = () => { if (hl.value) eachBtn((o, i) => setHighlight(o, hl.value === "__none__" ? null : hl.value, i)); };
+  // (a face one of their fonts has not: as for one text)
+  if (ls) Promise.all([...new Set(its.map((o) => o.font))].map((f) => fontFaces(f))).then((all) => [["bold", "italic"], ["italic", "bold"]].forEach(([k, other]) => {
+    const b = el.querySelector(`[data-ms="${k}"]`), has = (f) => !f || (f.faces[k] && (!its.some((o) => o[other]) || f.faces.bold_italic));
+    if (b && !b.checked && !b.indeterminate && !all.every(has)) { b.disabled = true; b.parentElement.title = t("no_face"); }
+  }));
+  for (const [k, n, d, lo, hi] of [["outline", "outline_width", 2, 1, 150], ["shadow", "shadow_offset", 3, 0, 720]]) {
+    const on = el.querySelector(`[data-ms="${k}"]`), of = [...el.querySelectorAll(`[data-ms-of="${k}"]`)];
+    if (!on) return;
+    const set = () => {
+      const w = clampSay(of[1].value === "" ? d : Number(of[1].value), lo, hi, true, t(k)) ?? d;
+      each((o) => { delete o[k]; delete o[n]; if (!on.checked) return; o[k] = of[0].value.toUpperCase() + (k === "shadow" ? "B0" : ""); if (w !== d) o[n] = w; });
+    };
+    on.onchange = set;
+    of.forEach((x) => (x.onchange = () => { on.checked = true; set(); }));
+  }
+}
 // a chapter menu's page number: {p} and {pages} (with a format such as
 // {p:02d}), braces doubled to be kept, and no other {...} (project.py)
 const pageFormatOk = (v) => !/[{}]/.test(String(v).replace(/\{\{|\}\}/g, "").replace(/\{(p|pages)(:[^{}]*)?\}/g, ""));
@@ -4989,13 +5031,16 @@ function editChapterLabel(tid, i, spot, button = null) {
   const { auto, next } = chapterShot(ti, i, all, len);
   const at = c.poster ?? auto, pic = !ti.slideshow && !!frameAt(ti, at);
   const span = { from: Math.min(c.time, at), till: all[i + 1] || len > 0 ? Math.max(next - 1 / PIC_FPS(), at) : Infinity, auto, poster: c.poster };
+  // (left empty, the chapter menu has words of its own there: which, and how to have none, said here; §513)
+  const cm = { ...P().disc.chapter_menu, ...cmOf(ti) }, given = ti.auto_chapter_menu && cm.labels !== false && !button ? (cm.label_format || "Chapter {n}").replace(/\{n(?::0(\d+)d)?\}/g, (_, w) => String(i + 1).padStart(Number(w) || 0, "0")) : "";
   const box = document.createElement("div");
   box.id = "ch-edit"; box.className = "ch-edit"; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "ch-edit-head");
   box.innerHTML = `<div class="ch-edit-top"><button class="small shrink" data-ch-go="-1" title="${esc(t("prev_ch"))}" ${i ? "" : "disabled"}>◀</button>
       <label id="ch-edit-head" for="ch-edit-text">${esc(t("chapter_label", { n: i + 1 }))}</label>
       <button class="small shrink" data-ch-go="1" title="${esc(t("next_ch"))}" ${i + 1 < all.length ? "" : "disabled"}>▶</button></div>
-    <textarea id="ch-edit-text" rows="2" placeholder="${esc(t("cm_edit_empty"))}">${esc(c.broken || c.name)}</textarea>
+    <textarea id="ch-edit-text" rows="2" placeholder="${esc(given || t("cm_edit_empty"))}">${esc(c.broken || c.name)}</textarea>
     <div class="hint">${esc(t("cm_edit_hint"))}</div>
+    ${given ? `<div class="hint" id="ch-edit-none">${esc(t("cm_edit_none", { x: given }))} <button class="linky" id="ch-edit-labels">${esc(t("cm_edit_none_go"))}</button></div>` : ""}
     ${pic ? pictureHtml(span, ti.auto_chapter_menu ? `<button class="small shrink" id="ch-edit-all" title="${esc(t("pic_all_hint"))}">${esc(t("pic_all"))}</button>` : "") : ""}
     <label class="check" id="ch-edit-follow" hidden><input type="checkbox" id="ch-edit-numbers"> <span></span></label>
     <div class="row"><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
@@ -5045,6 +5090,10 @@ function editChapterLabel(tid, i, spot, button = null) {
   document.addEventListener("pointerdown", outside, true);
   $("#ch-edit-no").onclick = close; $("#ch-edit-ok").onclick = save;
   // (every thumbnail that is automatic, moved at once: the chapter menu's own setting; §455)
+  if ($("#ch-edit-labels")) $("#ch-edit-labels").onclick = async () => {
+    await save(); await chapterMenuSettings(tid);
+    $("#cm-labels")?.scrollIntoView({ block: "center" }); $("#cm-labels")?.focus();
+  };
   if ($("#ch-edit-all")) $("#ch-edit-all").onclick = async () => {
     await save(); await chapterMenuSettings(tid);
     const f = $("#inspector [data-cmf=thumbnail_offset]");
@@ -6713,7 +6762,7 @@ function cmSelectionHtml(cmo, dcm, labels) {
 // A chapter menu's background, music, heading and colours, for all its pages
 // or for one of them (auto_chapter_menu.pages; §471). `k`: the page, from 0;
 // null: all.
-const CM_LOOK_KEYS = ["background", "background_color", "background_video", "audio", "title", "highlight_color", "select_color", "normal_color"];
+const CM_LOOK_KEYS = ["background", "background_color", "text_color", "background_video", "audio", "title", "highlight_color", "select_color", "normal_color"];
 const cmOf = (ti) => (ti && typeof ti.auto_chapter_menu === "object" && ti.auto_chapter_menu) || {};
 const cmOwn = (ti, k) => (k == null ? null : cmOf(ti).pages?.[k]) || {};
 // what page `k` shows (project.py's page_spec)
@@ -6746,12 +6795,13 @@ function cmSetLook(tid, k, vals) {
   });
   if (others) sayNote(t("cm_pages_same"));
 }
-const cmLookHtml = (ti, k) => lookHtml(k != null, k != null ? cmOwn(ti, k) : cmOf(ti), cmShown(ti, null), cmShown(ti, k), P().disc.chapter_menu || {}, cmOf(ti).pages);
+const cmLookHtml = (ti, k) => lookHtml(k != null, k != null ? cmOwn(ti, k) : cmOf(ti), cmShown(ti, null), cmShown(ti, k), P().disc.chapter_menu || {}, cmOf(ti).pages, true);
 const bindCmLook = (root, tid, k) => bindLook(root, k != null, P().disc.chapter_menu || {}, (vals) => cmSetLook(tid, k, vals));
 // The background, its colour, its music and the video behind it, for a menu
 // made of pages (§471). `one`: for a page; `src`: what is set there; `all`:
-// what every page has; `now`: what is shown; `disc`: what the disc gives
-function lookHtml(one, src, all, now, disc, pages) {
+// what every page has; `now`: what is shown; `disc`: what the disc gives;
+// `words`: the menu has one colour for its words (a chapter menu; §513)
+function lookHtml(one, src, all, now, disc, pages, words = false) {
   const file = (key, label, kind, id) => {
     const nm = (v) => (v ? v.split("/").pop() : t("none"));
     const first = one ? [["__same__", t("cm_as_all", { x: nm(all[key]) })], ["__none__", t("none")]]
@@ -6764,6 +6814,7 @@ function lookHtml(one, src, all, now, disc, pages) {
   return `${file("background", "background", "image", "cm-bg")}
       <label class="field"><span>${t("background_color")}</span><span class="row"><input type="color" id="cm-bgc" value="${esc(colour)}">${given ? `<button type="button" class="small shrink" id="cm-bgc-same">${esc(t(one ? "cm_same_all" : "auto"))}</button>` : ""}</span>
       ${now.background || now.background_video ? `<div class="hint">${esc(t("cm_colour_under"))}</div>` : ""}</label>
+      ${words ? `<label class="field"><span>${t("text_color")}</span><span class="row"><input type="color" id="cm-ink" value="${esc(String(now.text_color ?? themed(null, "text_color", "#FFFFFF")).slice(0, 7))}">${"text_color" in src ? `<button type="button" class="small shrink" id="cm-ink-same">${esc(t(one ? "cm_same_all" : "auto"))}</button>` : ""}</span></label>` : ""}
       ${file("audio", "music", "audio", "cm-audio")}
       ${file("background_video", "motion_bg", "video", "cm-bgv")}`;
 }
@@ -6774,9 +6825,11 @@ function bindLook(root, one, disc, set) {
     // (None, where the disc's settings give one)
     if (sel) sel.onchange = () => set({ [key]: sel.value === "__none__" && disc[key] ? null : val(sel.value) });
   }
-  const c = root.querySelector("#cm-bgc"), same = root.querySelector("#cm-bgc-same");
-  if (c) c.onchange = () => set({ background_color: c.value.toUpperCase() });
-  if (same) same.onclick = (e) => { e.preventDefault(); set({ background_color: undefined }); };
+  for (const [id, key] of [["cm-bgc", "background_color"], ["cm-ink", "text_color"]]) {
+    const c = root.querySelector(`#${id}`), same = root.querySelector(`#${id}-same`);
+    if (c) c.onchange = () => set({ [key]: c.value.toUpperCase() });
+    if (same) same.onclick = (e) => { e.preventDefault(); set({ [key]: undefined }); };
+  }
 }
 // An ordinary menu's pages: what each has of its own (page_looks; §471)
 const LOOK_OF_PAGE = ["background", "background_color", "background_video", "audio"];
@@ -7260,9 +7313,9 @@ function renderPlaylist(m) {
         <label class="shrink">${t("to_chapter")} ${selectHtml("b", [["0", t("to_end")], ...chs], String(it.b && it.b < n ? it.b : 0), 'class="shrink"')}</label>
         <button class="small shrink" data-item-move="-1" ${i ? "" : greyed("why_first")}>▲</button>
         <button class="small shrink" data-item-move="1" ${i + 1 < pl.items.length ? "" : greyed("why_last")}>▼</button>
-        <button class="small danger shrink" data-item-del ${pl.items.length > 1 ? "" : "disabled"}>✕</button></div>`;
+        <button class="small danger shrink" data-item-del ${pl.items.length > 1 ? "" : greyed("why_only_item")}>✕</button></div>`;
     }).join("")}
-    <button class="small" id="add-item" ${titles.length ? "" : "disabled"}>${t("add_item")}</button>
+    <button class="small" id="add-item" ${pl.items.length >= PL_MOST ? `disabled title="${esc(t("limit_reached", { n: PL_MOST }))}"` : titles.length ? "" : "disabled"}>${t("add_item")}</button>
     <label class="field" style="margin-top:12px"><span>${t("playlist_order")}</span>${selectHtml("order", [["sequential", t("order_sequential")], ...["random", "shuffle"].map((o) => [o, isBD() ? t("order_" + o) : t("order_dvd", { o: t("order_" + o) })])], pl.order || "sequential")}<div class="hint">${esc(t("order_hint"))}</div></label>
     <label class="field"><span>${t("playlist_end")}</span>${selectHtml("end_action", ends, pl.end_action || "stop")}</label>
     <h3></h3><button class="danger" id="del-playlist">${t("delete")}</button></div>`;
@@ -7290,6 +7343,7 @@ function renderPlaylist(m) {
   });
   dragReorder([...m.querySelectorAll("[data-item]")].map((el) => ({ el, at: Number(el.dataset.item) })),
     (a, b) => commit((p) => spliceMove(find(p).items, a, b)));
+  bindPlaylistDrop(m.querySelector(".card"), pl.id);
   // (a project with no title left, written by hand: nothing to add; §275)
   $("#add-item").onclick = () => { if (titles.length) commit((p) => { find(p).items.push(titles[0].id); }); };
   $("#del-playlist").onclick = () => deleteItem("playlist", pl.id);
@@ -8045,10 +8099,10 @@ function bindColourSet(root, menu, set) {
   // (a colour or its opacity set turns it on: it was greyed until the box beside it was ticked; §470)
   const turnOn = (k) => { const on = root.querySelector(`[data-cs-on="${k}"]`); if (on) on.checked = true; root.querySelectorAll(`[data-cs="${k}"], [data-cs-a="${k}"]`).forEach((x) => x.classList.remove("off")); };
   // (a colour chosen for one that was off is seen whole: it started at the 40% of the empty box, and
-  // looked as if it did nothing; §484)
+  // looked as if it did nothing; §484. So is one chosen after the box was ticked: the 40% is nobody's; §513)
   root.querySelectorAll("[data-cs]").forEach((x) => (x.onchange = () => {
-    const k = x.dataset.cs, on = root.querySelector(`[data-cs-on="${k}"]`);
-    if (on && !on.checked) root.querySelector(`[data-cs-a="${k}"]`).value = 100;
+    const k = x.dataset.cs, on = root.querySelector(`[data-cs-on="${k}"]`), a = root.querySelector(`[data-cs-a="${k}"]`);
+    if (on && (!on.checked || (x.defaultValue === "#ffffff" && a.defaultValue === "40" && a.value === "40"))) a.value = 100;
     turnOn(k); write(k);
   }));
   root.querySelectorAll("[data-cs-a]").forEach((x) => {
@@ -8361,7 +8415,7 @@ function renderMenuInspector(el) {
         <label class="field"><span>${t("size")}</span><input type="number" id="ms-size" min="2" max="576" value="${size ?? ""}" placeholder="${size === undefined ? esc(t("multi_mixed")) : themed(menu, "font_size", 32)}"></label>
         <label class="field"><span>${t("color")}</span><input type="color" id="ms-color" value="${esc(String(color || themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>
       </div>
-      <label class="field" data-nobind><span>${t("font")}</span>${selectHtml("ms-font", font === undefined && its.some((it) => it.font) ? [["", t("multi_mixed")], ...fonts] : fonts, font === undefined && its.some((it) => it.font) ? "" : font || "__none__", 'id="ms-font"')}</label>` : ""}`;
+      <label class="field" data-nobind><span>${t("font")}</span>${selectHtml("ms-font", font === undefined && its.some((it) => it.font) ? [["", t("multi_mixed")], ...fonts] : fonts, font === undefined && its.some((it) => it.font) ? "" : font || "__none__", 'id="ms-font"')}</label>` : ""}${severalHtml(its, S.sels.filter((x) => x.kind === "button").map((x) => menu.buttons[x.i]).filter(Boolean))}`;
     const each = (fn) => commit((p) => { const mm = find(p); for (const x of lettered) fn(mm[KIND_LIST[x.kind]][x.i]); });
     if ($("#ms-size")) {
       $("#ms-size").onchange = (e) => {
@@ -8371,6 +8425,7 @@ function renderMenuInspector(el) {
       $("#ms-color").onchange = (e) => each((o) => { o.color = e.target.value.toUpperCase(); });
       $("#ms-font").onchange = (e) => { const v = e.target.value; if (v) each((o) => { if (v === "__none__") delete o.font; else o.font = v; }); };
     }
+    bindSeveral(el, its, each, (fn) => commit((p) => S.sels.forEach((x) => { const b = x.kind === "button" && find(p).buttons[x.i]; if (b) fn(b, x.i); })));
     return;
   }
   if (sel && sel.kind === "image") {
@@ -10534,12 +10589,31 @@ function bindLinkSources(root) {
     if (!["title", "menu", "playlist"].includes(kind)) return;
     el.draggable = true;
     el.ondragstart = (e) => { e.dataTransfer.setData(LINK_TYPE, `${kind}:${el.dataset.id}`); e.dataTransfer.effectAllowed = "link"; };
+    if (kind === "playlist") bindPlaylistDrop(el, el.dataset.id);
   });
   // a chapter (Timelines panel): dropped on a button, the button plays from it
   root.querySelectorAll(".crow[data-link]").forEach((el) => {
     el.draggable = true;
     el.ondragstart = (e) => { e.dataTransfer.setData(LINK_TYPE, el.dataset.link); e.dataTransfer.effectAllowed = "link"; };
   });
+}
+// a title or a chapter dropped into a playlist: before the row it is dropped on, else at the end; `el` is the
+// playlist's page or its row in the Project panel (§513)
+const PL_MOST = 99;            // (the items of a playlist, project.schema.json)
+function bindPlaylistDrop(el, id) {
+  const isLink = (e) => [...(e.dataTransfer?.types || [])].includes(LINK_TYPE), rowAt = (e) => e.target.closest?.("[data-item]");
+  const clear = () => [el, ...el.querySelectorAll(".drop-on")].forEach((x) => x.classList.remove("drop-on"));
+  el.ondragover = (e) => { if (!isLink(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "link"; clear(); (rowAt(e) || el).classList.add("drop-on"); };
+  el.ondragleave = (e) => { if (!el.contains(e.relatedTarget)) clear(); };
+  el.ondrop = (e) => {
+    if (!isLink(e)) return;
+    e.preventDefault(); e.stopPropagation(); clear();
+    const action = e.dataTransfer.getData(LINK_TYPE), pl = P().playlists.find((x) => x.id === id), at = rowAt(e) ? Number(rowAt(e).dataset.item) : pl.items.length;
+    if (!/^(title|chapter):/.test(action)) return sayNote(t("pl_takes"));
+    if (pl.items.length >= PL_MOST) return sayNote(t("limit_reached", { n: PL_MOST }));
+    commit((p) => { p.playlists.find((x) => x.id === id).items.splice(at, 0, action.replace(/^\w+:/, "")); });
+    sayNote(t("pl_added", { x: actionLabel(action), p: pl.name || id, n: at + 1 }), true);
+  };
 }
 function linkLabel(action) {
   const [kind, id, n] = action.split(":");
@@ -10707,6 +10781,8 @@ function linkEffects(change, own = []) {
   return { links, playlists };
 }
 function dropRefs(p, gone, titleId) {
+  // (a playlist the title was all of goes with it, and what plays that playlist; §513)
+  gone = new Set([...gone, ...(titleId ? p.playlists || [] : []).filter((pl) => pl.items.every((it) => it.split(":")[0] === titleId)).map((pl) => `playlist:${pl.id}`)]);
   // (a link to a button of a menu that goes, menu:<id>:<button>, goes with it; §380)
   const dead = (a) => !!a && (gone.has(a) || gone.has(a.replace(/^(menu:[^:]+):.*$/, "$1")) || (titleId && a.startsWith(`chapter:${titleId}:`)));
   // (a script's play of what goes plays stop instead, as a button's link does; §380)
@@ -12110,7 +12186,11 @@ function clearChapters() {
     for (const ti of p.titles || []) {
       if (ti.end_action) ti.end_action = fix(ti.end_action);
       if (ti.auto_chapter_menu && typeof ti.auto_chapter_menu === "object" && ti.auto_chapter_menu.back) ti.auto_chapter_menu.back = fix(ti.auto_chapter_menu.back);
+      for (const b of ti.buttons || []) b.action = fix(b.action);
     }
+    // (in a script too; a layer break at a chapter that is gone is the disc's to choose again; §513)
+    for (const k of Object.keys(p.scripts || {})) p.scripts[k] = p.scripts[k].replace(/\bchapter:([A-Za-z0-9_-]+):\d+/g, (a) => fix(a));
+    if (p.disc.layer_break?.startsWith(`${tid}:`)) delete p.disc.layer_break;
     for (const m of p.menus || []) {
       if (m.end_action) m.end_action = fix(m.end_action);
       for (const b of m.buttons || []) { b.action = fix(b.action); if (b.override) b.override = fix(b.override); }

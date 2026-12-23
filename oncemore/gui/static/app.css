@@ -441,6 +441,8 @@ table.shortcuts td.mono { font-family: var(--font-mono); text-align: right; whit
 .stage svg.routing .bnum circle { fill: var(--c-kind-remote); }
 .stage svg.routing .bnum text { fill: var(--c-bg-1); font: 600 11px var(--font-ui); }
 .stage svg.routing marker path { fill: var(--c-kind-remote); stroke: none; }
+.nav-item.drop-on, .card.drop-on { outline: 2px dashed var(--c-kind-remote); outline-offset: -2px; }
+.row.drop-on { box-shadow: 0 -2px 0 var(--c-kind-remote); }
 .stage.drop-on { outline: 2px dashed var(--c-kind-remote); outline-offset: 2px; }
 .stage .el.drop-target { outline: 2px solid var(--c-kind-remote); background: var(--c-scrim); }
 .nav-item[draggable="true"] { cursor: grab; }
