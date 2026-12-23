@@ -14276,7 +14276,8 @@ People made discs with a real mouse and keyboard and wrote down what went wrong 
 * **A file taken out of the project is a step of Undo.** It was none, so Undo took the edit before it: the
   photo stayed away and a title went. The step is there once the question is answered, as Undo is pressed
   while files are still being moved too. Undo asks the engine to move them back (`/api/media_restore`, from
-  `removed/` to `media/`, beside a file that has the name by now), Redo takes them out again. §174 and §335
+  `removed/` to `media/`, beside a file that has the name by now), Redo takes them out again. One that somebody
+  has deleted from `removed/` since is named, and the others come back all the same. §174 and §335
   hold: one question, and nothing is deleted. A linked recording could not be taken out at all; its link is
   moved, the recording stays.
 * **What the start screen shows is what is made.** Blu-ray ticked with a DVD preset below made a DVD. The

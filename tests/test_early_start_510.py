@@ -462,10 +462,25 @@ class TestEarlyStart(unittest.TestCase):
             page.click("#st-undo")
             until(page, "S.media.length === 3")
             self.assertEqual(on_disk(), "film.mp4,photo.png,tune.wav")
+            # one of two that somebody has deleted since does not keep the other away
+            page.locator(".media-item[data-media]").first.click()
+            page.locator(".media-item[data-media]").last.click(modifiers=["Shift"])
+            page.keyboard.press("Delete")
+            until(page, "S.media.length === 1 && S.undo[S.undo.length - 1].files?.length === 2")
+            first, other = [x["to"] for x in page.evaluate("S.undo[S.undo.length - 1].files")]
+            os.remove(os.path.join(self.dir, first))
+            asked = len(self.said)
+            page.keyboard.press(f"{mod(page)}+z")
+            until(page, "S.media.length === 2")
+            self.when(page, lambda: len(self.said) > asked)
+            gone = re.escape(os.path.basename(first))
+            self.assertEqual(len(self.said), asked + 1, self.said)
+            self.assertRegex(self.said[-1], f"^{gone} cannot be put back")
+            self.assertEqual(on_disk(), ",".join(sorted(["film.mp4", os.path.basename(other)])))
             # the title is the step before
             page.keyboard.press(f"{mod(page)}+z")
             until(page, "!S.project.titles.length")
-            self.assertEqual(names(), "film.mp4,photo.png,tune.wav")
+            self.assertEqual(len(names().split(",")), 2)
             self.done(page)
 
     def test_a_video_that_cannot_be_read_is_a_problem(self):

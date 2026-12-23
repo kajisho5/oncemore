@@ -334,7 +334,7 @@ const I18N = {
     search_none: "Nothing in the project matches “{q}”.", search_clear: "Clear the search",
     drop_no_title: "Open a title first, then drop the sound or subtitles on it.", drop_manual: "This slideshow is advanced by hand, so it has no music.", drop_image_title: "A picture goes on a menu or into a slideshow. Open one of these and drop it there.",
     took_audio: "“{x}” is now a sound track of “{t}”.", took_music: "“{x}” is now the music of “{t}”.", took_subtitle: "“{x}” is now subtitles of “{t}”.", took_image: "“{x}” is now a slide of “{t}”.",
-    media_removed: "Removed from the project: {x}", chg_files: "file “{n}”", remove_media_linked: "A linked recording itself stays where it is.",
+    media_removed: "Removed from the project: {x}", restore_gone: "{x} cannot be put back: it is no longer in the \"removed\" folder of the project.", chg_files: "file “{n}”", remove_media_linked: "A linked recording itself stays where it is.",
     cmd_quick_disc: "Quick disc…", qd_hint: "Drop a recording (one or more video files) and choose DVD or Blu-ray: oncemore makes the project, a title of each file, chapters and a chapter menu, then builds the disc. The project is an ordinary one afterwards, to change as you like.",
     qd_drop: "Drop video files here", qd_choose: "Choose files…", qd_preset: "Preset", qd_basic_hint: "Basic: a title of each file, each with a chapter menu, and a top menu from the Classic template.", qd_preset_hint: "A built-in preset is listed when it has as many titles as there are files.",
     qd_every: "Every few minutes", qd_scenes: "At scene changes", qd_burn: "Burn a disc when it is built", qd_make: "Make the disc",
@@ -1133,7 +1133,7 @@ const I18N = {
     search_none: "「{q}」に合うものはありません。", search_clear: "検索をやめる",
     drop_no_title: "先にタイトルを開いてから、音声や字幕をドロップしてください。", drop_manual: "このスライドショーは手動で送るため、音楽は入れられません。", drop_image_title: "画像は、メニューかスライドショーに入れます。どちらかを開いて、そこにドロップしてください。",
     took_audio: "「{x}」を「{t}」の音声トラックに追加しました。", took_music: "「{x}」を「{t}」の音楽にしました。", took_subtitle: "「{x}」を「{t}」の字幕に追加しました。", took_image: "「{x}」を「{t}」のスライドに追加しました。",
-    media_removed: "プロジェクトから削除しました：{x}", chg_files: "ファイル「{n}」", remove_media_linked: "リンクした動画そのものは、元の場所に残ります。",
+    media_removed: "プロジェクトから削除しました：{x}", restore_gone: "{x} は戻せません。プロジェクトの「removed」フォルダーに、もうありません。", chg_files: "ファイル「{n}」", remove_media_linked: "リンクした動画そのものは、元の場所に残ります。",
     cmd_quick_disc: "クイックディスク…", qd_hint: "録画（1 つまたは複数の動画ファイル）をドロップして DVD か Blu-ray を選ぶと、プロジェクト、ファイルごとのタイトル、チャプター、チャプターメニューを作り、そのままディスクをビルドします。できたプロジェクトは通常のものと同じで、あとから自由に変更できます。",
     qd_drop: "ここに動画ファイルをドロップ", qd_choose: "ファイルを選択…", qd_preset: "プリセット", qd_basic_hint: "基本：ファイルごとにタイトルを作り、それぞれにチャプターメニューを付け、トップメニューはクラシックのテンプレートで作ります。", qd_preset_hint: "組み込みのプリセットは、タイトルの数がファイルの数と同じものだけが表示されます。",
     qd_every: "数分ごと", qd_scenes: "シーンチェンジで", qd_burn: "ビルド後にディスクに書き込む", qd_make: "ディスクを作成",
@@ -2662,16 +2662,19 @@ function filesStep(from, to, said) {
   to.push(step);
   return filesTurn(async () => {
     // (what is taken out again is checked against the project saved)
-    const go = S.dir === dir && (back || await savedOrSay()) ? was.files : [];
-    try {
-      for (const x of go) {
-        const r = await api(back ? "/api/media_restore" : "/api/media_remove", { method: "POST", body: back ? { path: x.to, to: x.path } : { path: x.path } });
-        if (S.dir !== dir) return;
-        S.media = r.media; delete S.probes[x.path];
-        step.files.push(back ? { path: r.to, to: x.to } : { path: x.path, to: r.to });
-      }
-    } catch (e) { alert(errText(e)); }
+    const go = S.dir === dir && (back || await savedOrSay()) ? was.files : [], failed = [];
+    for (const x of go) {
+      let r = null;
+      try { r = await api(back ? "/api/media_restore" : "/api/media_remove", { method: "POST", body: back ? { path: x.to, to: x.path } : { path: x.path } }); }
+      // (one that somebody has deleted since does not keep the others away)
+      catch (e) { failed.push(back && errFields(e).code === "not_found" ? t("restore_gone", { x: x.path.replace(/^media\//, "") }) : errText(e)); }
+      if (S.dir !== dir) return;
+      if (!r) continue;
+      S.media = r.media; delete S.probes[x.path];
+      step.files.push(back ? { path: r.to, to: x.to } : { path: x.path, to: r.to });
+    }
     if (S.dir !== dir) return;
+    if (failed.length) alert(failed.join("\n"));
     // (none could be moved, its folder emptied by hand: no step, so the one before is within reach)
     if (!step.files.length && to.includes(step)) to.splice(to.indexOf(step), 1);
     S.mediaSels = (S.mediaSels || []).filter((x) => S.media.some((m) => m.path === x));
@@ -14374,6 +14377,7 @@ async function removeMedia(paths, unusedOnly = false) {
       if (S.dir !== dir) return;
       try { r = await api("/api/media_remove", { method: "POST", body: { path } }); }
       catch (e) { alert(errText(e)); break; }
+      if (S.dir !== dir) return;
       S.media = r.media; delete S.probes[path]; gone.push({ path, to: r.to });
       if (S.selectedMedia === path) S.selectedMedia = null;
       S.mediaSels = (S.mediaSels || []).filter((x) => x !== path);
