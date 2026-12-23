@@ -35,6 +35,8 @@ pub fn dispatch(ctx: &mut Ctx, key: &str) -> Option<Res<()>> {
         "post_reopen_disc" => make_or_burn(ctx),
         "get_reopen_titles" => titles(ctx),
         "post_reopen_import" => import(ctx),
+        "post_reopen_pictures" => pictures(ctx),
+        "get_reopen_picture" => one_picture(ctx),
         _ => return None,
     })
 }
@@ -228,5 +230,58 @@ fn import(ctx: &mut Ctx) -> Res<()> {
         fmt: None,
     })?;
     ctx.json(&obj(vec![("job", s(&job.id))]));
+    Ok(())
+}
+
+/// POST reopen_pictures {track, clips}: the pictures of a picture subtitle, with their times in the title. `track` is the
+/// project's own entry; `clips` ([{source, in, duration}]) when the title is made of several.
+fn pictures(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let app = ctx.app;
+    let track = get(&body, "track");
+    let of = |v: &Json, k: &str| v.get(k).cloned().unwrap_or(Json::Null);
+    let file = resolve(app, of(&track, "file").as_str())?;
+    let mut clips = vec![];
+    for c in get(&body, "clips").as_arr().into_iter().flatten() {
+        clips.push(crate::model::Clip {
+            source: Some(resolve(app, of(c, "source").as_str())?), start: of(c, "in").f(), end: None, duration: Some(of(c, "duration").f()),
+            hold: None, fit: Json::Null, transition: Json::Null, transition_duration: 0.0,
+        });
+    }
+    let stream = of(&track, "stream").f() as i64;
+    if !(1..=32).contains(&stream) {
+        return Err(Fail::Bad("stream is 1 to 32".into()));
+    }
+    let sub = crate::model::SubtitleTrack {
+        file: Some(file), lang: Json::Null, default: false, position: Json::Null, color: Json::Null, offset: 0.0, forced: false, style: Json::Null,
+        stream: Some(stream), palette: of(&track, "palette").as_arr().into_iter().flatten().map(Json::to_str).collect(), pictures: of(&track, "pictures"),
+    };
+    let cache = crate::settings::cache_dir(&crate::settings::ProcessEnv, &app.dir())?;
+    let cx = app.cx();
+    let (about, rows) = cx.tools(|t| reopen::pictures::rows(t, &cache, &sub, &clips))?;
+    let key = |x: &Json| {
+        let path = x.get("image").and_then(Json::as_str).unwrap_or("").to_string();
+        format!("{}/{}", sys::basename(&sys::dirname(&path)), sys::basename(&path))
+    };
+    let rows = rows.into_iter().map(|mut x| {
+        let k = key(&x);
+        if let Json::Obj(o) = &mut x { json::set(o, "image", s(&k)); }
+        x
+    }).collect();
+    ctx.json(&obj(vec![("frame", of(&about, "frame")), ("pictures", Json::Arr(rows))]));
+    Ok(())
+}
+
+/// GET reopen_picture?key=<folder>/<file>: one of them, as POST reopen_pictures named it
+fn one_picture(ctx: &mut Ctx) -> Res<()> {
+    let key = ctx.q("key").unwrap_or("").to_string();
+    let good = key.split_once('/').is_some_and(|(a, b)| {
+        a.len() == 24 && a.bytes().all(|c| c.is_ascii_hexdigit()) && b.strip_suffix(".png").is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
+    });
+    let path = join(&join(&crate::settings::cache_dir(&crate::settings::ProcessEnv, &ctx.app.dir())?, "pictures"), &key);
+    match std::fs::read(&path) {
+        Ok(data) if good => ctx.send(200, &data, "image/png", &[("Cache-Control", "private, max-age=600".into())]),
+        _ => return Err(Fail::NotFound(key)),
+    }
     Ok(())
 }

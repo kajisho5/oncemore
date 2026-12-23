@@ -461,10 +461,10 @@ pub fn make_parser() -> Parser {
 
     let x = p.add_parser(
         "import-disc",
-        Some("a DVD's titles (a VIDEO_TS folder or an .iso) as titles of a project, with their chapters"),
+        Some("a DVD's or a Blu-ray's titles (its folder or an .iso) as titles of a project, with their chapters"),
         common(),
     );
-    x.add(Action::arg(&["disc"]).help("a VIDEO_TS folder, a folder holding one, or a DVD .iso"));
+    x.add(Action::arg(&["disc"]).help("a VIDEO_TS or BDMV folder, a folder holding one, or an .iso"));
     x.add(
         Action::arg(&["project"])
             .optional()

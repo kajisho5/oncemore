@@ -257,7 +257,32 @@ pub fn look(disc: &Disc, format: &str) -> Result<Json> {
     ]))
 }
 
+/// One picture subtitle of a DVD's title: the number its packs carry (from 0), its language, the disc's 16 colours
+struct DvdSub {
+    packs: u8,
+    lang: Json,
+    palette: Vec<Json>,
+}
+
+/// The picture subtitles the disc says title `number` has
+fn dvd_subs(dvd: &crate::tried::dvdnav::Dvd, number: i64) -> Vec<DvdSub> {
+    let found = (|| {
+        let title = dvd.manager.titles.get(number as usize - 1)?;
+        let set = dvd.sets.get(title.set as usize - 1)?;
+        let (chain, _) = set.chapters.get(title.number as usize - 1)?.first()?;
+        Some((set, &set.chains.get(*chain as usize - 1)?.chain))
+    })();
+    let Some((set, chain)) = found else { return vec![] };
+    let palette: Vec<Json> = chain.colours().iter().map(|c| Json::Str(format!("#{:02X}{:02X}{:02X}", c[0], c[1], c[2]))).collect();
+    chain.subtitles.iter().enumerate().filter_map(|(k, x)| {
+        let x = (*x)?;
+        let lang = set.streams.subtitles.get(k).map(|a| a.lang.trim().to_lowercase()).filter(|l| crate::bluray::lang3(&s(l)).is_ok_and(|x| x != "und"));
+        Some(DvdSub { packs: if set.streams.video.wide { x.wide } else { x.normal }, lang: lang.map_or(Json::Null, |l| s(&l)), palette: palette.clone() })
+    }).collect()
+}
+
 fn dvd_titles(disc: &Disc, format: &str) -> Result<Vec<Json>> {
+    let dvd = crate::tried::dvdnav::read(&disc.files).ok();
     let mut out = crate::discread::read_disc(&disc.path)?;
     let longest = out.iter().map(|t| t.get("duration").map_or(0.0, Json::f)).fold(0.0, f64::max);
     for t in &mut out {
@@ -276,7 +301,9 @@ fn dvd_titles(disc: &Disc, format: &str) -> Result<Vec<Json>> {
         json::set(o, "audio", Json::Arr(audio));
         json::set(o, "video", obj(vec![("name", s("MPEG-2")), ("w", Json::Int(720)), ("h", Json::Int(if pal { 576 } else { 480 })), ("scan", s("i")),
                                       ("rate", Json::Float(if pal { 25.0 } else { 30000.0 / 1001.0 }))]));
-        json::set(o, "subtitles", Json::Arr(vec![]));
+        let number = o.iter().find(|x| x.0 == "number").map_or(0, |x| x.1.f() as i64);
+        let subs = dvd.as_ref().map_or(vec![], |d| dvd_subs(d, number));
+        json::set(o, "subtitles", Json::Arr(subs.into_iter().map(|x| obj(vec![("lang", x.lang)])).collect()));
         json::set(o, "tick", Json::Bool(!short));
         json::set(o, "untick", if short { said("title_short", "shorter than 10 seconds", vec![]) } else { Json::Null });
         json::set(o, "as_is", Json::Bool(why.is_empty()));
@@ -406,6 +433,28 @@ fn import_dvd(cx: &Cx, disc: &Disc, data: &Json, dir: &str, want: Option<&[Want]
                 json::set(o, "audio_tracks", Json::Arr(chosen));
             }
         }
+    }
+    // (its picture subtitles: those the disc names and the copied film has)
+    let dvd = crate::tried::dvdnav::read(&disc.files).ok();
+    for t in &notes {
+        let number = t.get("number").map_or(0, |n| n.f() as i64);
+        let subs = dvd.as_ref().map_or(vec![], |d| dvd_subs(d, number));
+        let Some(Json::Arr(titles)) = at_mut(&mut data, "titles") else { continue };
+        let Some(entry) = titles.iter_mut().find(|x| x.get("id").is_some() && x.get("id") == t.get("id")) else { continue };
+        let source = entry.get("source").and_then(Json::as_str).unwrap_or("").to_string();
+        if subs.is_empty() || source.is_empty() { continue; }
+        let there = super::pictures::numbers(&join(dir, &source))?;
+        let chosen = want.and_then(|w| w.iter().find(|w| w.number == number)).and_then(|w| w.subtitles.clone())
+            .unwrap_or_else(|| (0..subs.len()).map(|k| (k, subs[k].lang.clone())).collect());
+        let list: Vec<Json> = chosen.iter().filter_map(|(k, lang)| {
+            let x = subs.get(*k)?;
+            let stream = there.iter().position(|n| *n == x.packs)? as i64 + 1;
+            let lang = if lang.truthy() { lang } else { &x.lang };
+            let mut e = vec![("file", s(&source)), ("stream", Json::Int(stream)), ("palette", Json::Arr(x.palette.clone()))];
+            if lang.truthy() { e.push(("lang", lang.clone())); }
+            Some(obj(e))
+        }).collect();
+        if let (Json::Obj(o), false) = (entry, list.is_empty()) { json::set(o, "subtitles", Json::Arr(list)); }
     }
     if let Some(Json::Arr(titles)) = at_mut(&mut report, "titles") {
         for t in titles {

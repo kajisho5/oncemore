@@ -794,9 +794,11 @@ const I18N = {
     err_disc_no_image: "A folder has no image.",
     err_disc_protected: "This disc is copy-protected, so oncemore does not open it.",
     // 2.0 reopen
+    ro_pic_n: "Pictures from the disc {n}", ro_pic_row: "Picture {n}", ro_pic_reading: "Reading the pictures of this subtitle…", ro_pic_none: "This subtitle has no pictures.",
+    ro_pic_hint: "These subtitles are pictures: their words cannot be changed. Each one can be shown at another time, or not at all.", ro_pic_remove: "Take out", ro_pic_back: "Put back",
     ro_titles: "Titles on the disc", ro_no_disc: "Choose a disc's folder, a disc in the drive or a disc image (.iso) above.", ro_reading: "Reading the disc's titles…",
     ro_hint_import: "The titles you tick are copied into the project with their chapters, sound tracks and subtitles. A title that can go on the new disc as it is is not encoded again: nothing is lost, and it is quick.",
-    ro_title_n: "Title {n}", ro_chapters: "{n} chapters", ro_tracks: "Tracks and languages", ro_sound_n: "Sound {n}", ro_sub_n: "Subtitles {n}", ro_as_is: "Used as it is", ro_enc: "Encoded again: {why}", ro_joined: "This title is made of {n} joined parts: all its tracks come along.",
+    ro_title_n: "Title {n}", ro_chapters: "{n} chapters", ro_tracks: "Tracks and languages", ro_sound_n: "Sound {n}", ro_sub_n: "Subtitles {n}", ro_as_is: "Used as it is", ro_used: "Used as it is", ro_enc: "Encoded again: {why}", ro_joined: "This title is made of {n} joined parts: all its tracks come along.",
     ro_n_titles: "{n} titles", ro_all: "All", ro_none: "None", ro_same_langs: "These languages for all titles", ro_same_langs_hint: "Gives the tracks of the other titles the languages of the first ticked one, track by track", ro_import: "Copy {n} into the project ({size})", ro_import_none: "Tick a title first.",
     ro_copying: "Copying title", ro_imported: "The titles are in the project", ro_open_title: "Open", ro_ready_will: "Used as it is: nothing is encoded ({n} Mbit/s with its sound).", ro_ready_can: "This title can go on the disc as it is, with its sound and subtitles: tick this and nothing is encoded.", ro_ready_not: "Encoded again, because {why}.", ro_format_other: "The disc's settings are for {x}: a title is then encoded again. (Disc settings > Format)",
     busy_import_disc: "Copying titles from a disc", ended_import_disc_ok: "The disc's titles are in the project", ended_import_disc_fail: "The titles were not copied",
@@ -1613,9 +1615,11 @@ const I18N = {
     err_disc_no_image: "フォルダーにはイメージがありません。",
     err_disc_protected: "コピー防止のかかったディスクなので、oncemore では開きません。",
     // 2.0 reopen
+    ro_pic_n: "ディスクの画像字幕 {n}", ro_pic_row: "画像 {n}", ro_pic_reading: "字幕の画像を読み込んでいます…", ro_pic_none: "この字幕には画像がありません。",
+    ro_pic_hint: "この字幕は画像なので、文字は変えられません。1 枚ずつ、表示する時刻を変えたり、表示しないようにしたりできます。", ro_pic_remove: "表示しない", ro_pic_back: "元に戻す",
     ro_titles: "ディスクのタイトル", ro_no_disc: "上の一覧で、ディスクのフォルダー、ドライブのディスク、ディスクイメージ（.iso）のどれかを選んでください。", ro_reading: "タイトルを読み取っています…",
     ro_hint_import: "チェックしたタイトルを、チャプター、音声、字幕ごとプロジェクトにコピーします。新しいディスクにそのまま入るタイトルは、エンコードし直しません。画質も音質も変わらず、すぐに終わります。",
-    ro_title_n: "タイトル {n}", ro_chapters: "チャプター {n} 個", ro_tracks: "音声・字幕と言語", ro_sound_n: "音声 {n}", ro_sub_n: "字幕 {n}", ro_as_is: "そのまま使えます", ro_enc: "エンコードし直します：{why}", ro_joined: "このタイトルは {n} 個の部分をつないだものです。音声と字幕はすべて入ります。",
+    ro_title_n: "タイトル {n}", ro_chapters: "チャプター {n} 個", ro_tracks: "音声・字幕と言語", ro_sound_n: "音声 {n}", ro_sub_n: "字幕 {n}", ro_as_is: "そのまま使えます", ro_used: "そのまま使います", ro_enc: "エンコードし直します：{why}", ro_joined: "このタイトルは {n} 個の部分をつないだものです。音声と字幕はすべて入ります。",
     ro_n_titles: "{n} 個のタイトル", ro_all: "すべて選ぶ", ro_none: "選択を外す", ro_same_langs: "この言語をすべてのタイトルに", ro_same_langs_hint: "チェックした最初のタイトルの言語を、ほかのタイトルの同じ番号の音声と字幕にも設定します", ro_import: "{n} をプロジェクトにコピー（{size}）", ro_import_none: "先にタイトルをチェックしてください。",
     ro_copying: "コピーしているタイトル", ro_imported: "タイトルをプロジェクトに入れました", ro_open_title: "開く", ro_ready_will: "そのまま使います。エンコードはしません（音声と合わせて {n} Mbit/s）。", ro_ready_can: "このタイトルは、音声と字幕も含めてそのままディスクに入ります。チェックするとエンコードしません。", ro_ready_not: "エンコードし直します。理由：{why}。", ro_format_other: "このプロジェクトは {x} 用なので、タイトルはエンコードし直します。（ディスク設定の「形式」で変えられます）",
     busy_import_disc: "ディスクのタイトルをコピー中", ended_import_disc_ok: "ディスクのタイトルをプロジェクトに入れました", ended_import_disc_fail: "タイトルをコピーできませんでした",
@@ -5311,9 +5315,16 @@ async function renderSubEditor(ti, playhead, seek) {
   const tracks = ti.subtitles || [];
   S.subTrack = Math.min(S.subTrack || 0, Math.max(0, tracks.length - 1));
   const head = `<h3>${t("subtitle_editor")}</h3>
-    <div class="row">${tracks.length ? selectHtml("subtrack", tracks.map((x, i) => [String(i), `${i + 1}: ${x.file.replace(/^media\//, "")}${x.lang ? " (" + x.lang + ")" : ""}`]), String(S.subTrack), 'id="sub-track"') : `<span class="hint">${esc(t("no_sub_tracks"))}</span>`}
+    <div class="row">${tracks.length ? selectHtml("subtrack", tracks.map((x, i) => [String(i), `${i + 1}: ${x.stream ? t("ro_pic_n", { n: x.stream }) : x.file.replace(/^media\//, "")}${x.lang ? " (" + x.lang + ")" : ""}`]), String(S.subTrack), 'id="sub-track"') : `<span class="hint">${esc(t("no_sub_tracks"))}</span>`}
       <button class="small shrink" id="sub-new">${t("new_srt")}</button></div>`;
   if (!tracks.length) { box.innerHTML = head; bindNew(); return; }
+  if (tracks[S.subTrack].stream) {
+    await pictureRows(ti, S.subTrack, box, head, seek);
+    if (!box.isConnected) return;
+    $("#sub-track", box).onchange = (e) => { S.subTrack = Number(e.target.value); renderSubEditor(ti, playhead, seek); };
+    bindNew();
+    return;
+  }
   const path = tracks[S.subTrack].file, offset = tracks[S.subTrack].offset ?? "";
   let data, failed;
   try { data = await api("/api/subtitles?" + new URLSearchParams({ path, offset })); }
@@ -6849,7 +6860,7 @@ function renderTitleInspector(el) {
     ${anglesHtml(ti)}
     ${titleButtonsHtml(ti)}
     <h3>${t("subtitles")}</h3>
-    ${subs.map((s, i) => `<div class="row" style="margin:6px 0 4px" data-sub="${i}" data-nobind>
+    ${subs.map((s, i) => s.stream ? pictureSubHtml(s, i, langs) : `<div class="row" style="margin:6px 0 4px" data-sub="${i}" data-nobind>
         ${selectHtml("file", mediaOf("subtitle").filter((f) => !/\.scc$/i.test(f)).map((f) => [f, f.replace(/^media\//, "")]), s.file)}
         <button class="small danger shrink" data-del-sub="${i}" aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>
         <div class="row" style="margin:0 0 4px" data-sub="${i}" data-nobind>
@@ -9992,7 +10003,7 @@ async function renderTimeline() {
   // subtitle cues as clips
   subs.forEach(async (s, k) => {
     let data;
-    try { data = await api("/api/subtitles?" + new URLSearchParams({ path: s.file, offset: s.offset ?? "" })); } catch (e) { return; }
+    try { data = s.stream ? { cues: (await picturesOf(ti, s)).pictures.filter((c) => !c.removed) } : await api("/api/subtitles?" + new URLSearchParams({ path: s.file, offset: s.offset ?? "" })); } catch (e) { return; }
     const host = box.querySelector(`[data-subk="${k}"]`);
     if (!host) return;
     host.outerHTML = data.cues.map((c) => `<div class="tl-clip sub" data-cue="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, (c.end - c.start) * pps)}px" title="${esc(c.image || c.text)}">${c.image ? "▣ " + esc(c.image.split("/").pop()) : esc(c.text.split("\n")[0])}</div>`).join("");
@@ -10287,7 +10298,7 @@ async function importTitlesBox() {
     const ch = x.audio.map((a) => `${a.name}${a.channels === 6 ? " 5.1" : a.channels === 1 ? " 1.0" : ""}`);
     const tracks = x.joined ? `<p class="hint">${esc(t("ro_joined", { n: x.joined }))}</p>`
       : x.audio.map((a, k) => track("audio", `${t("ro_sound_n", { n: k + 1 })} · ${ch[k]}`, a, k)).join("") + x.subtitles.map((s, k) => track("subtitles", t("ro_sub_n", { n: k + 1 }), s, k)).join("");
-    return `<div class="ro-title" data-number="${x.number}"><label class="ro-head"><input type="checkbox" data-n="${x.number}" ${x.tick ? "checked" : ""}> <b>${esc(n)}</b> <span>${fmtTime(x.duration, false)} · ${esc(t("ro_chapters", { n: x.chapters.length }))} · ${esc(`${v.name} ${v.h}${v.scan}${rate}`)}</span></label>
+    return `<div class="ro-title" data-number="${x.number}"><label class="ro-head"><input type="checkbox" data-n="${x.number}" ${x.tick ? "checked" : ""}> <b>${esc(n)}</b> <span>${fmtTime(x.duration, false)} · ${esc(t("ro_chapters", { n: x.chapters.length }))} · ${esc([`${v.name} ${v.h}${v.scan}${rate}`, ...new Set(x.audio.map((a) => a.name))].join(" · "))}</span></label>
       <p class="hint">${x.untick ? `${esc(discSaid(x.untick))} · ` : ""}${esc(x.as_is ? t("ro_as_is") : t("ro_enc", { why: x.why.map(discSaid).join(LANG === "ja" ? "、" : "; ") }))}</p>
       ${x.audio.length + x.subtitles.length ? `<details><summary>${esc(t("ro_tracks"))} (${ch.length} / ${x.subtitles.length})</summary>${tracks}</details>` : ""}</div>`;
   };
@@ -10346,7 +10357,7 @@ REOPEN_JOBS.import_disc = { title: "cmd_import_disc", steps: { copy: "ro_copying
   done: (r) => {
     if (!r.put) return closeModal();
     openModal(`<h2>${t("ro_imported")}</h2><div class="ro-titles">${r.report.titles.map((x) => `<div class="ro-title"><p><span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(x.id)}"`)}>${esc(t("ro_title_n", { n: x.number }))}</span> <span class="muted">${esc(x.source)}</span></p>
-      <p class="hint">${esc(x.as_is ? t("ro_as_is") : t("ro_enc", { why: (x.why || []).map(discSaid).concat(x.encoded || []).join(LANG === "ja" ? "、" : "; ") }))}</p>${(x.notes || []).map((n) => `<p class="hint">${esc(discSaid(n))}</p>`).join("")}</div>`).join("")}</div>
+      <p class="hint">${esc(x.as_is ? t("ro_used") : t("ro_enc", { why: (x.why || []).map(discSaid).concat(x.encoded || []).join(LANG === "ja" ? "、" : "; ") }))}</p>${(x.notes || []).map((n) => `<p class="hint">${esc(discSaid(n))}</p>`).join("")}</div>`).join("")}</div>
       <div class="dlg-buttons"><span class="spacer"></span><button id="ro-ok" class="primary">OK</button></div>`);
     $("#ro-ok").onclick = closeModal;
   } };
@@ -10355,6 +10366,58 @@ const discClips = (ti) => is2() && isBD() && !!ti.clips?.length && ti.clips.ever
 // what the title page says of a title of a disc's own clips (null: it is none)
 const readySaid = (ti, r) => (!r || r.ready === undefined ? null : r.ready ? t(ti.transcode === false ? "ro_ready_will" : "ro_ready_can", { n: (r.bps / 1e6).toFixed(1) })
   : r.copy ? null : t("ro_ready_not", { why: r.reasons.map(discSaid).join(LANG === "ja" ? "、" : "; ") }));
+
+// a picture subtitle of a title: whose it is, its language, when it is shown
+const pictureSubHtml = (s, i, langs) => `<div class="row" style="margin:6px 0 4px" data-sub="${i}" data-nobind>
+    <span title="${esc(s.file)}">${esc(t("ro_pic_n", { n: s.stream }))}</span>
+    <button class="small danger shrink" data-del-sub="${i}" aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>
+    <div class="row" style="margin:0 0 4px" data-sub="${i}" data-nobind>
+    ${selectHtml("lang", langs, s.lang || "", 'class="shrink" style="width:90px"')}
+    <label title="${t("default_on")}"><input type="checkbox" data-k="default" ${s.default ? "checked" : ""}> ${t("default_on")}</label>
+    <label class="shrink" title="${esc(t("sub_forced_hint"))}"><input type="checkbox" data-k="forced" ${s.forced ? "checked" : ""}> ${t("sub_forced")}</label></div>
+    <div class="row" style="margin:0 0 10px" data-sub="${i}" data-nobind><span class="shrink hint">${t("sub_offset")}</span>
+    <input class="mono" data-k="offset" value="${esc(s.offset ?? "")}" placeholder="0" title="${esc(t("sub_offset_hint"))}"></div>`;
+// its pictures, with their times in the title (its offset taken off, as everywhere)
+async function picturesOf(ti, s) {
+  const join = ti.clips?.some((c) => c.source === s.file) ? clipJoinNow(ti) : null;
+  const clips = join ? ti.clips.map((c, i) => ({ source: c.source, in: c.in != null ? parseTime(c.in) : 0, duration: join.clips[i].duration })) : [];
+  const r = await api("/api/reopen_pictures", { method: "POST", body: { track: { file: s.file, stream: s.stream, palette: s.palette || null, pictures: s.pictures || null }, clips } });
+  const off = s.offset ? parseTime(s.offset) : 0;
+  r.pictures = r.pictures.map((x) => ({ ...x, start: x.start - off, end: x.end - off, from: x.from + off, text: t("ro_pic_row", { n: x.number }) }));
+  return r;
+}
+// the rows under the preview: a picture can be shown at another time, or not at all (its words cannot be changed)
+async function pictureRows(ti, k, box, head, seek) {
+  const s = ti.subtitles[k];
+  let r = null, failed = null;
+  box.innerHTML = `${head}<p class="hint" role="status">${esc(t("ro_pic_reading"))}</p>`;
+  try { r = await picturesOf(ti, s); } catch (e) { failed = e; }
+  if (!box.isConnected) return;
+  if (failed) { box.innerHTML = `${head}<p class="hint warn">${esc(errText(failed))}</p>`; return; }
+  const rows = r.pictures;
+  box.innerHTML = `${head}<p class="hint">${esc(t(rows.length ? "ro_pic_hint" : "ro_pic_none"))}</p><table class="cues ro-pictures"><tbody>${rows.map((c, i) => `<tr data-picture="${i}"${c.removed ? ' class="ro-gone"' : ""}>
+      <td><input class="mono" data-f="start" aria-label="${esc(t("trim_start"))}" value="${fmtTime(Math.max(0, c.start))}" ${c.removed ? "disabled" : ""}></td>
+      <td><input class="mono" data-f="end" aria-label="${esc(t("trim_end"))}" value="${fmtTime(Math.max(0, c.end))}" ${c.removed ? "disabled" : ""}></td>
+      <td class="ro-thumb"><img loading="lazy" alt="${esc(c.text)}" src="${imgUrl("reopen_picture", { key: c.image })}"></td>
+      <td><button class="small" data-go="${i}" title="${esc(t("playhead"))}">▶</button><button class="small" data-gone="${i}">${esc(t(c.removed ? "ro_pic_back" : "ro_pic_remove"))}</button></td></tr>`).join("")}</tbody></table>`;
+  const change = (c, how) => commit((p) => {
+    const x = p.titles.find((y) => y.id === ti.id).subtitles[k], list = (x.pictures || []).filter((y) => y.number !== c.number);
+    const own = { ...(x.pictures || []).find((y) => y.number === c.number), number: c.number, ...how };
+    for (const f of Object.keys(own)) if (own[f] === null || own[f] === false) delete own[f];
+    if (Object.keys(own).length > 1) list.push(own);
+    if (list.length) x.pictures = list.sort((a, b) => a.number - b.number); else delete x.pictures;
+  });
+  box.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => seek(rows[+b.dataset.go].start)));
+  box.querySelectorAll("[data-gone]").forEach((b) => (b.onclick = () => change(rows[+b.dataset.gone], { removed: !rows[+b.dataset.gone].removed })));
+  box.querySelectorAll("tr[data-picture] [data-f]").forEach((inp) => (inp.onchange = () => {
+    const c = rows[+inp.closest("tr").dataset.picture];
+    let v = NaN;
+    try { v = parseTime(inp.value); } catch (e) { /* said below */ }
+    const [a, b] = inp.dataset.f === "start" ? [v, c.end] : [c.start, v];
+    if (!(Number.isFinite(v) && v >= 0 && b > a)) { refuseField(inp, t("cue_bad_time", { n: c.number })); inp.focus(); return; }
+    change(c, { start: fmtTime(a + c.from), end: fmtTime(b + c.from) });
+  }));
+}
 
 // ---------------------------------------------------------------- 2.0: encode
 
@@ -11093,8 +11156,8 @@ const COMMANDS = {
     const path = paths.find((x) => /\.(srt|vtt|ass|ssa|txt)$/i.test(x));
     if (path) /\.txt$/i.test(path) ? textScriptBox(curTitle().id, path) : addSubtitleTrack(curTitle().id, path);
   }), when: inTitle },
-  export_subtitles: { run: () => exportSubtitlesBox("srt"), when: () => inTitle() && (curTitle().subtitles || []).length > 0 },
-  export_subtitles_script: { run: () => exportSubtitlesBox("script"), when: () => inTitle() && (curTitle().subtitles || []).length > 0 },
+  export_subtitles: { run: () => exportSubtitlesBox("srt"), when: () => inTitle() && (curTitle().subtitles || []).some((x) => !x.stream) },
+  export_subtitles_script: { run: () => exportSubtitlesBox("script"), when: () => inTitle() && (curTitle().subtitles || []).some((x) => !x.stream) },
   add_chapter: { key: "*", run: () => $("#add-ch")?.click(), when: () => S.sel.view === "title" && !!$("#add-ch"), why: () => whyChapter() },
   chapters_interval: { run: chaptersAtIntervals, when: () => inTitle() && !curTitle().slideshow && titleLength(curTitle()) > 0, why: () => whyChapter("length") },
   chapters_scenes: { run: chaptersAtScenes, when: () => inTitle() && !curTitle().slideshow && titleLength(curTitle()) > 0, why: () => whyChapter("length") },
@@ -12261,7 +12324,7 @@ function addSubtitleTrackBox() {
 // Timeline > Export subtitles ▸ SubRip / Text script: a track (asked for
 // when the title has several), timed as the title shows it
 function exportSubtitlesBox(format) {
-  const subs = curTitle().subtitles;
+  const subs = curTitle().subtitles.filter((x) => !x.stream);
   const body = (s) => ({ kind: "subtitles", path: s.file, offset: s.offset || "", format });
   const go = (s) => exportFile(body(s));
   if (subs.length === 1) return go(subs[0]);

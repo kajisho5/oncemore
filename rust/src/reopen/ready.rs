@@ -182,7 +182,7 @@ pub fn pieces(p: &Project, t: &Title) -> Result<Option<std::result::Result<Vec<R
     if gain || !copied || (t.clips.is_empty() && t.audio_tracks.iter().any(|a| a.source.as_deref() != Some(&own))) {
         no("ready_sound", "its sound is changed, or is another file's".into(), vec![]);
     }
-    if t.subtitles.iter().any(|x| x.stream.is_none() || x.file.as_deref() != Some(&own) || x.offset != 0.0) {
+    if t.subtitles.iter().any(|x| x.stream.is_none() || x.file.as_deref() != Some(&own) || x.offset != 0.0 || x.pictures.truthy()) {
         no("ready_subtitles", "a subtitle comes from another file or is moved in time".into(), vec![]);
     }
     let mut out: Vec<ReadyPiece> = vec![];

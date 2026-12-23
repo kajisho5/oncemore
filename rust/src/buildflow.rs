@@ -1209,7 +1209,9 @@ impl<'e> Build<'e> {
             for (j, sub) in t.subtitles.iter().enumerate() {
                 let file = sub.file.clone().unwrap_or_default();
                 if sub.stream.is_some() {
-                    cues.push(((t.id.clone(), j), vec![]));        // (2.0 reopen: pictures, not words)
+                    // (2.0 reopen: pictures, not words; none are read for a title that is used as it is)
+                    let list = if t.ready.is_empty() { self.call("reopen.pictures", vec![("title", s(&t.id)), ("track", int(j as i64)), ("bluray", Json::Bool(bd))])? } else { Json::Arr(vec![]) };
+                    cues.push(((t.id.clone(), j), shifted(list.as_arr().cloned().unwrap_or_default(), sub.offset)));
                     continue;
                 }
                 let loaded = self.call("subtitles.load_subtitles", vec![("path", s(&file)), ("standard", s(&p.disc.standard))])?;
