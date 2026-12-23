@@ -198,9 +198,9 @@ const I18N = {
     clips: "Clips", add_clip: "Add a clip…", clip_in: "In", clip_out: "Out", clip_end: "end",
     clips_hint: "The clips play one after another as one title. Without chapters of its own, every clip starts a chapter.",
     clip_add_drops: "Joined clips have one sound track, encoded again. This title would lose {what}. Join the clip anyway?", clip_list_sep: ", ",
-    clip_drop_tracks: "its sound tracks ({n})", clip_drop_angles: "its angles ({n})", clip_drop_copy: "the AC-3 copy", clip_drop_dts: "the DTS sound (made AC-3)",
+    clip_drop_tracks: "its sound tracks ({n})", clip_drop_angles: "its angles ({n})", clip_drop_copy: "the AC-3 copy", clip_drop_video: "the setting that puts its picture on the disc as it is (it is encoded)", clip_drop_dts: "the DTS sound (made AC-3)",
     probe_failed: "{f} could not be read.", probe_retry: "Read it again",
-    joining: "Joining the clips…", clip_whole: "whole file", clips_n: "{n} clips", clip_source_hint: "Add a clip to join more videos and still pictures into this title.",
+    joining: "Joining the clips…", clip_whole: "whole file", clips_n: "{n} clips", clip_source_hint: "Add a clip to join more videos and still pictures into this title.", clip_sound_no: "Clips go into a title made from a video, and this one is made from a sound. Make a title from the video, and add the clips there.",
     clip_still: "still", clip_duration: "Seconds the picture is shown", fit: "Scaling", fit_fit: "Fit (whole picture, bars around)", fit_fill: "Fill (crop the edges)", fit_own: "Slideshow's scaling", fit_title_own: "Title's scaling",
     pic_fit: "Another shape", pic_fit_hint: "A picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). Fit shows all of it with bars around; Fill scales it up to fill the frame and crops the edges. Still pictures among the clips follow it unless they have their own.", bars_color: "Bar colour",
     clip_join: "To the next clip", clip_cut: "Cut", clip_fade: "Fade through black", clip_fade_secs: "Seconds of the fade (half out, half in; 0.1 or more, a clip too short for it shares what it has)", apply_all_short: "To all", clip_join_all_hint: "Use this join between every two clips", clip_still_all_hint: "Use these seconds for every picture", bd_quality: "Quality (CRF; lower is better)",
@@ -1007,9 +1007,9 @@ const I18N = {
     clips: "クリップ", add_clip: "クリップを追加…", clip_in: "イン", clip_out: "アウト", clip_end: "最後",
     clips_hint: "クリップは順番に続けて 1 つのタイトルとして再生されます。チャプターを指定しなければ、クリップごとにチャプターになります。",
     clip_add_drops: "つないだクリップの音声は 1 トラックで、エンコードし直します。このタイトルの{what}はなくなります。クリップをつなぎますか？", clip_list_sep: "、",
-    clip_drop_tracks: "音声トラック（{n} 本）", clip_drop_angles: "アングル（{n} 個）", clip_drop_copy: "AC-3 のそのままコピー", clip_drop_dts: "DTS 音声（AC-3 にします）",
+    clip_drop_tracks: "音声トラック（{n} 本）", clip_drop_angles: "アングル（{n} 個）", clip_drop_copy: "AC-3 のそのままコピー", clip_drop_video: "映像をそのまま入れる設定（エンコードします）", clip_drop_dts: "DTS 音声（AC-3 にします）",
     probe_failed: "{f} を読み込めませんでした。", probe_retry: "もう一度読み込む",
-    joining: "クリップをつないでいます…", clip_whole: "ファイル全体", clips_n: "{n} クリップ", clip_source_hint: "クリップを追加すると、複数の動画や静止画を 1 つのタイトルにつなげられます。",
+    joining: "クリップをつないでいます…", clip_whole: "ファイル全体", clips_n: "{n} クリップ", clip_source_hint: "クリップを追加すると、複数の動画や静止画を 1 つのタイトルにつなげられます。", clip_sound_no: "クリップを追加できるのは、動画から作ったタイトルだけです。このタイトルは音声から作ったものなので、動画から新しいタイトルを作って、そこに追加してください。",
     clip_still: "静止画", clip_duration: "静止画の表示秒数", fit: "拡大・縮小", fit_fit: "全体を表示（周囲に帯）", fit_fill: "画面いっぱい（端を切り抜き）", fit_own: "スライドショーの設定に従う", fit_title_own: "タイトルの設定に従う",
     pic_fit: "形の違う映像", pic_fit_hint: "タイトルと形の違う映像（16:9 のディスクに入れる 4:3 の録画、スマートフォンの動画）の扱いです。「全体を表示」は全体を見せて周囲に帯を付け、「画面いっぱい」は拡大して画面を埋め、はみ出す端を切り抜きます。クリップの静止画は個別に指定しなければこの設定に従います。", bars_color: "帯の色",
     clip_join: "次のクリップへ", clip_cut: "カット", clip_fade: "黒を挟んでフェード", clip_fade_secs: "フェードの秒数（半分でフェードアウト、半分でフェードイン。0.1 以上で、クリップが短ければその長さを分け合います）", apply_all_short: "すべてに", clip_join_all_hint: "このつなぎ方をすべてのつなぎ目に適用", clip_still_all_hint: "この秒数をすべての静止画に適用", bd_quality: "画質（CRF。小さいほど高画質）",
@@ -2016,10 +2016,10 @@ function clipJoinNow(ti) {
 const STILL_RE = /\.(png|jpe?g|bmp|tiff?|webp|gif|tga)$/i;
 const isStill = (c) => STILL_RE.test(c.source || "");
 function clipEditorHtml(ti, join) {
-  const list = ti.clips || [];
+  const list = ti.clips || [], sound = !list.length && soundOnly(ti.source);      // (a sound is no clip: refused; §512)
   const add = selectHtml("addclip", [["", t("add_clip")], ...mediaOf("video").map((v) => [v, v.replace(/^media\//, "")]),
-    ...mediaOf("image").filter((v) => STILL_RE.test(v)).map((v) => [v, `${v.replace(/^media\//, "")} (${t("clip_still")})`])], "", 'id="clip-add" class="shrink"');
-  if (!list.length) return `<h3>${t("clips")}</h3><div class="hint">${esc(t("clip_source_hint"))}</div><div class="row clip-add-row">${add}</div>`;
+    ...mediaOf("image").filter((v) => STILL_RE.test(v)).map((v) => [v, `${v.replace(/^media\//, "")} (${t("clip_still")})`])], "", `id="clip-add" class="shrink" ${sound ? greyed("clip_sound_no") : ""}`);
+  if (!list.length) return `<h3>${t("clips")}</h3><div class="hint">${esc(t(sound ? "clip_sound_no" : "clip_source_hint"))}</div><div class="row clip-add-row">${add}</div>`;
   return `<h3>${t("clips")} (${list.length})</h3><div class="hint">${esc(t("clips_hint"))}</div>
     <table class="clips"><tbody>${list.map((c, i) => {
       const j = join && join.clips[i];
@@ -2053,13 +2053,14 @@ function bindClipEditor(m, ti, seek) {
     const drops = cur.clips ? [] : [
       (cur.audio_tracks || []).length && t("clip_drop_tracks", { n: cur.audio_tracks.length }),
       (cur.angles || []).length && t("clip_drop_angles", { n: cur.angles.length }),
-      au.passthrough && au.codec !== "dts" && t("clip_drop_copy"),
+      cur.transcode === false && t("clip_drop_video"), au.passthrough && au.codec !== "dts" && t("clip_drop_copy"),
       au.codec === "dts" && t("clip_drop_dts")].filter(Boolean);
     if (v && drops.length && !confirm(t("clip_add_drops", { what: drops.join(t("clip_list_sep")) }))) { add.value = ""; return; }
     if (v) edit((x) => {
       if (!x.clips) {
         // the title's own video becomes the first clip; joined clips have one sound track
         x.clips = [{ source: x.source }]; delete x.source; delete x.audio_tracks; delete x.angles;   // (angles need one video)
+        if (x.transcode === false) delete x.transcode;        // (so does a picture used as it is: refused, with no field to change it; §512)
         // (DTS is copied from the source: joined clips are encoded again, as AC-3)
         if (x.audio?.codec === "dts") delete x.audio.codec;
         // a title's start and end become its first clip's in and out; its
@@ -5281,9 +5282,16 @@ const trimOf = (ti) => ({ a: ti.in != null ? parseTime(ti.in) : 0, b: ti.out != 
 // where the times are set; what adds one of them to such a title is off, with `why_trimmed` (§512)
 const isTrimmed = (ti) => !!ti?.source && (ti.in != null || ti.out != null);
 function trimClash(ti) {
-  const what = [ti.audio_tracks && "audio_tracks", ti.angles && "angles", ti.transcode === false && "no_transcode",
+  const what = [ti.audio_tracks && "audio_tracks", ti.angles && "angles", ti.transcode === false && (is2() ? "enc_false" : "no_transcode"),
     ti.audio?.codec === "dts" ? "dts_copy" : ti.audio?.passthrough && "passthrough", ti.picture && "sound_picture"].filter((k) => k && !ti.clips);
   return what.length ? t("trim_clash", { what: what.map((k) => t(k)).join(t("clip_list_sep")) }) : "";
+}
+// (DTS is copied as it is, which such a title cannot be: refused before it is taken)
+function noDtsCut(root, ti) {
+  const codec = root.querySelector('[data-k="audio.codec"]'), was = codec?.value;
+  codec?.addEventListener("change", (ev) => {
+    if (codec.value === "dts" && isTrimmed(ti)) { ev.stopImmediatePropagation(); refuseField(codec, t("why_trimmed"), was); }
+  });
 }
 // chapters outside the kept part (the build drops them; the one playing at the start moves to it)
 function trimDropped(ti) {
@@ -7059,11 +7067,7 @@ function renderTitleInspector(el) {
   el.querySelector("#cm-thumb-disc").onclick = (e) => { e.preventDefault(); gotoDiscField("thumbnail_offset"); };
   const cmOpen = el.querySelector("#ti-cm-open");
   if (cmOpen) cmOpen.onclick = () => { const g = generatedMenus().find((x) => x.title === ti.id); if (g) select("menu", g.id); };
-  // (DTS is copied as it is, which a title with a start and an end cannot be: refused before it is taken; §512)
-  const codec = el.querySelector('[data-k="audio.codec"]');
-  codec.addEventListener("change", (ev) => {
-    if (codec.value === "dts" && isTrimmed(ti)) { ev.stopImmediatePropagation(); refuseField(codec, t("why_trimmed"), own.codec || (dA.codec ? "__none__" : "ac3")); }
-  });
+  noDtsCut(el, ti);
   bindFields(el, find, {
     numeric: ["audio.channels", "audio.delay_ms", "audio.gain_db", "audio.lpcm_bits"],
     onAfter: (p, key, val) => {   // LPCM is stereo only; 2 (DTS: 6) is the default anyway
@@ -9099,13 +9103,13 @@ async function filesOnTitle({ id, at, name }, files, paths = []) {
     return end(hand && sounds.length ? "drop_show_hand" : "drop_show_no");
   }
   if (isSlot(ti)) {
-    const [first] = of("video", "audio");
+    const [first] = [...of("video"), ...of("audio")];
     if (!first) return end("drop_slot_no");
     use([first]); fillSlot(id, first);
   }
   // (a picture is what a title that is a sound shows; else videos and pictures are joined, as from its own list
   // of clips, which says what joined clips cannot keep)
-  const sound = soundOnly(find(P()).source), [still] = sound ? of("image") : [], clips = of("video", ...(sound ? [] : ["image"]));
+  const sound = soundOnly(find(P()).source), [still] = sound ? of("image") : [], clips = sound ? [] : of("video", "image");
   if (still) { use([still]); commit((p) => { find(p).picture = still; }); }
   if (clips.length) {
     const list = document.createElement("div"), had = (find(P()).clips || []).length;
@@ -9115,6 +9119,7 @@ async function filesOnTitle({ id, at, name }, files, paths = []) {
     if ((find(P()).clips || []).length > had) { use(clips); renderSidebar(); renderInspector(); } else seenTo.push(...clips);      // (or the person said no)
   }
   const now = find(P()), subs = of("subtitle").filter((x) => !/\.scc$/i.test(x)), sounds = of("audio"), no = (l) => seenTo.push(...l.splice(0));
+  if (sound && of("video").length) { alert(t("clip_sound_no")); no(of("video")); }
   if (subs.length && refuseAtLimit("subtitles", (now.subtitles || []).length + subs.length - 1)) no(subs);
   if (sounds.length && (now.clips || isTrimmed(now))) { alert(t(now.clips ? "tracks_clips" : "why_trimmed")); no(sounds); }
   if (sounds.length && refuseAtLimit("audio_tracks", (now.audio_tracks || [{}]).length + sounds.length - 1)) no(sounds);
@@ -10457,14 +10462,18 @@ function encFieldBind(root, id, ti, again) {
   if (!sel) return;
   root.querySelectorAll("[data-copy-how]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); openHelp("bd-copy"); }));
   encSay(box, ti);
-  sel.onchange = () => { commit((p) => encSet(p.titles.find((x) => x.id === ti.id), sel.value)); if (again) again(); };
+  sel.onchange = () => {
+    // (a title with a start or an end is encoded: refused before it is taken; §512)
+    if (sel.value === "false" && isTrimmed(ti)) { refuseField(sel.parentElement, t("why_trimmed")); sel.value = encValue(ti); return; }
+    commit((p) => encSet(p.titles.find((x) => x.id === ti.id), sel.value)); if (again) again();
+  };
   root.querySelector(`#${id}-others`).onclick = () => encOthers(ti);
 }
 // the choice given to other titles, in one step
 function encOthers(ti) {
   const others = P().titles.filter((x) => x.id !== ti.id && encodable(x)), v = encValue(ti);
   openModal(`<h2>${esc(t("enc_how"))}: ${esc(t("enc_" + v))}</h2>
-    ${others.length ? `<div class="field"><span>${esc(t("enc_others_which"))}</span><div>${others.map((x) => `<label style="display:block"><input type="checkbox" data-other="${esc(x.id)}" checked> ${esc(x.name || x.id)}</label>`).join("")}</div></div>`
+    ${others.length ? `<div class="field"><span>${esc(t("enc_others_which"))}</span><div>${others.map((x) => `<label style="display:block"><input type="checkbox" data-other="${esc(x.id)}" ${v === "false" && isTrimmed(x) ? greyed("why_trimmed") : "checked"}> ${esc(x.name || x.id)}</label>`).join("")}</div></div>`
     : `<p>${esc(t("enc_others_none"))}</p>`}
     <div class="dlg-buttons"><span class="spacer"></span><button id="enc-use" class="primary">${others.length ? esc(t("enc_others_use")) : "OK"}</button></div>`);
   $("#enc-use").onclick = () => {
@@ -11922,7 +11931,7 @@ function titleFieldsBox(which) {
   const scan = copy ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`;
   const body = which === "interpret_footage"
     ? `<label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>${scan}`
-    : `${ti.clips ? "" : is2() ? encFieldHtml(ti, "tf-enc") : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("tf-copy")}</label>`}
+    : `${ti.clips ? "" : is2() ? encFieldHtml(ti, "tf-enc") : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : isTrimmed(ti) ? greyed("why_trimmed") : ""}> ${t("no_transcode")}</label>${copyHint("tf-copy")}</label>`}
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
       <label class="field"><span>${t("web_quality_title")}</span><input type="number" id="tf-webq" min="1" max="51" step="1" style="width:90px" value="${ti.web_quality ?? ""}" placeholder="${P().disc.web?.quality ?? 21}"><div class="hint">${esc(t("web_quality_title_hint"))}</div></label>
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [...(dA.codec ? [["__none__", t("disc_audio_codec_own", { c: dA.codec === "lpcm" ? "LPCM" : "AC-3" })]] : []), ["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], own.codec || (dA.codec ? "__none__" : "ac3"))}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
@@ -11931,6 +11940,7 @@ function titleFieldsBox(which) {
   openModal(`<h2>${t("cmd_" + which).replace(/…$/, "")}: ${esc(ti.name || ti.id)}</h2>${body}
     <div class="dlg-buttons"><span class="spacer"></span><button id="tf-ok" class="primary">OK</button></div>`);
   const root = $("#modal-body"), id = ti.id, find = (p) => p.titles.find((x) => x.id === id);
+  noDtsCut(root, ti);
   bindFields(root, find, {
     numeric: ["audio.channels"],
     onAfter: (p, key, val) => {

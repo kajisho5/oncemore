@@ -14605,6 +14605,11 @@ again before anything was changed. This is what was wrong with titles.
   *+ Subtitle file* and the dialog of Timeline > Add audio track… choose the next one too.
 * **A start or an end, and several sounds, angles, or sound and video copied as they are, exclude each other**
   (§205). Each is off beside the other, with the reason there; before, only the check at the foot of the window said it.
+  So it is in Properties, in Transcode settings… and in 2.0's choice of how the picture goes on the disc (§502), which is not given to
+  a cut title with the others either.
+* **A clip joined to a title takes everything away that joined clips cannot have**, and asks first (§260). A picture used as
+  it is stayed set: the engine refused the title, and no field was left to change it. A title made from a sound takes no clips (the
+  engine refuses one with no picture): its list of clips is off and says so.
 * **The Monitor's time field refuses what is no time.** It went to "NaN", and the next chapter was put somewhere.
 * **A title with a fault took the preview from the others**: joined clips and a slideshow are read alone, and what
   is wrong with one is said with its file.

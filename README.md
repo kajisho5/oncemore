@@ -259,7 +259,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   changes, not for the sound's settings), the timeline shows each clip, and every
   clip starts a chapter unless you set chapters yourself. Joined clips have
   one sound track, encoded again: a title with more sound tracks, angles,
-  its AC-3 copied or DTS sound is asked about first, naming what goes. An
+  its picture used as it is, its AC-3 copied or DTS sound is asked about first,
+  naming what goes. A title made from a sound takes no clips. An
   in or out that is not a time is refused, as a title's start and end are.
 * **Start and end**: under a title's picture, *Set start here* and *Set end
   here* (or Timeline > Set start / end at playhead, or typed times) keep only

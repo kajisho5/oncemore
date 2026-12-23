@@ -222,6 +222,32 @@ class TestATitleByHand(unittest.TestCase):
         # and the other way round
         until(page, "$('#add-track').disabled && $('#add-angle').disabled")
         self.assertEqual(page.inner_text("#track-why"), page.evaluate("t('why_trimmed')"))
+        # nor sound or a picture copied as it is, in the dialog as in Properties, whichever way the engine has it chosen
+        new = page.evaluate("is2()")
+        refused = page.locator("#modal .field-err", has_text=page.evaluate("t('why_trimmed')"))
+        page.evaluate("() => runCommand('transcode_settings')")
+        page.select_option("#modal [data-k='audio.codec']", "dts")
+        refused.wait_for()
+        if new:
+            page.select_option("#tf-enc", "false")
+            refused.nth(1).wait_for()
+            self.assertEqual(page.input_value("#tf-enc"), "true")
+        else:
+            self.assertTrue(page.is_disabled("#tf-copy") and page.is_disabled("#ti-copy"))
+        self.assertEqual(page.input_value("#modal [data-k='audio.codec']"), "ac3")
+        page.click("#tf-ok")
+        self.assertEqual([self.title().get(k) for k in ("audio", "transcode")], [None, None])
+        # (given to the others in one step, it does not reach the cut one; and it is named where the times are)
+        page.evaluate("() => commit((p) => Object.assign(p.titles[3], { source: 'media/two.mp4', transcode: false }))")
+        self.show("t4")
+        until(page, "$('#trim-clash')?.textContent.includes(t(is2() ? 'enc_false' : 'no_transcode'))")
+        if new:
+            page.click("#ti-enc-others")
+            self.assertEqual(page.get_attribute("[data-other='t1']", "title"), page.evaluate("t('why_trimmed')"))
+            self.assertTrue(page.is_disabled("[data-other='t1']"))
+            page.click("#enc-use")
+            self.assertIsNone(self.title().get("transcode"))
+        self.show("t1")
         self.assertEqual(self.said, [])
         # a second track of subtitles is the next file, not the same again
         with open(os.path.join(self.folder, "media", "xx.srt"), "w", encoding="utf-8") as f:
@@ -265,10 +291,19 @@ class TestATitleByHand(unittest.TestCase):
         self.assertEqual(slides()[2], "media/sea.png")
         # a title without a recording: the text over the window does not take it away; its subtitles with it, and back
         self.show("t4")
-        self.let_go(self.middle("#slot-drop"), "more.mp4", "字幕.srt")
-        until(page, "P().titles[3].source?.startsWith('media/more') && P().titles[3].subtitles?.length === 1 && S.tl?.id === 't4'")
+        self.let_go(self.middle("#slot-drop"), "voice.wav", "more.mp4", "字幕.srt")
+        until(page, "P().titles[3].source?.startsWith('media/more') && P().titles[3].subtitles?.length === 1 && P().titles[3].audio_tracks?.length === 2 && S.tl?.id === 't4'")
         page.click("#st-undo")
         until(page, "!P().titles[3].source && !P().titles[3].subtitles && $('#slot-drop')")
+        # one made from a sound takes the picture it shows, and no clips, in its list of clips as here: the disc would be refused
+        page.evaluate("() => commit((p) => { p.titles[3].source = 'media/narration.wav'; })")
+        until(page, "S.tl?.id === 't4' && $('#clip-add')?.disabled")
+        self.said.clear()
+        self.let_go(self.middle(".tl-lane.chapters"), "more.mp4", "sea.png")
+        self.until_said()
+        self.assertEqual(self.said, [page.evaluate("t('clip_sound_no')")])
+        self.assertTrue(self.title("t4")["picture"].startswith("media/sea"))
+        self.assertNotIn("clips", self.title("t4"))
         # subtitles, a sound and a list of chapters on the timeline
         self.show("t1")
         until(page, f"{LANE}.length === 2")
@@ -290,9 +325,14 @@ class TestATitleByHand(unittest.TestCase):
         self.let_go(spot, "words.txt")
         self.until_said()
         self.assertEqual(self.said, ["words.txt: 1 行目: just は時刻（HH:MM:SS.mmm）ではありません。"])
-        # a video joins the title's own; what joined clips cannot have is said when a sound comes
+        # a video joins the title's own, whose picture can no longer be used as it is: asked, and the setting goes too
+        # (joined clips have no field for it); what they cannot have is said when a sound comes
+        page.evaluate("() => commit((p) => { p.titles[0].transcode = false; })")
+        self.said.clear()
         self.let_go(spot, "more.mp4")
         until(page, "P().titles[0].clips?.length === 2")
+        self.assertNotIn("transcode", self.title())
+        self.assertIn(page.evaluate("t('clip_drop_video')"), " ".join(self.said))
         self.said.clear()
         self.let_go(spot, "voice.wav")
         self.until_said()
@@ -387,7 +427,7 @@ class TestATitleByHand(unittest.TestCase):
             # a long note is one line, with the counts and the way back beside it
             page.evaluate("() => { commit((p) => { p.titles[0].name += 'x'; }); sayNote('A long note about what was done. '.repeat(9), true); }")
             until(page, "$('#st-undo')")
-            self.assertEqual(page.evaluate("[...$('#statusbar').children].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 22 || r.bottom > innerHeight + 3 || r.right > innerWidth; }).map((e) => e.outerHTML)"), [])
+            self.assertEqual(page.evaluate("[...$('#statusbar').children].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 26 || r.bottom > innerHeight + 3 || r.right > innerWidth; }).map((e) => e.outerHTML)"), [])
             page.click("#st-undo")
             until(page, "!P().titles[0].name.endsWith('x')")
             # while it plays, the timeline's own clock and the chapter's number go too

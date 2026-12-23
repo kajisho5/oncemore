@@ -389,7 +389,8 @@ different sizes, frame rates and sound (or none). A picture is shown for the
 seconds you set, whole (*Fit*, with bars around) or filling the frame (*Fill*, the edges cropped). Every clip
 starts a chapter unless you set chapters yourself. Clips, like slides and
 playlist items, are put in another order by dragging them. Videos and pictures
-dropped on the title's timeline are added at the end.
+dropped on the title's timeline are added at the end. A title made from a sound
+takes no clips: a picture dropped on its timeline is what it shows.
 
 ### Start and end, and files joined {#trim}
 
