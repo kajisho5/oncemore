@@ -7068,7 +7068,8 @@ function renderTitleInspector(el) {
   $("#ti-presets").onclick = () => encodePresetsBox(ti.id);
   bindAngles(el, find);
   bindTitleButtons(el, find);
-  $("#add-sub").onclick = () => { if (!refuseAtLimit("subtitles", (find(P()).subtitles || []).length)) commit((p) => { const x = find(p); (x.subtitles = x.subtitles || []).push({ file: mediaOf("subtitle").find((f) => !/\.scc$/i.test(f)) }); }); };
+  $("#add-sub").onclick = () => { if (!refuseAtLimit("subtitles", (find(P()).subtitles || []).length)) commit((p) => { const x = find(p), all = mediaOf("subtitle").filter((f) => !/\.scc$/i.test(f)), had = (x.subtitles || []).map((y) => y.file);
+    (x.subtitles = x.subtitles || []).push({ file: all.find((f) => !had.includes(f)) || all[0] }); }); };      // (one it has not yet, as an angle's; §512)
   // closed captions: a file, or {file, offset}
   const ccSet = () => commit((p) => {
     const x = find(p), file = $("#cc-file").value, off = $("#cc-offset")?.value.trim();
