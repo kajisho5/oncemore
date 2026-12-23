@@ -29,7 +29,7 @@ extern "C" {
     fn kill(pid: i32, sig: i32) -> i32;
     fn setpgid(pid: i32, group: i32) -> i32;
     fn signal(sig: i32, handler: usize) -> usize;
-    fn write(fd: i32, bytes: *const u8, n: usize) -> isize;
+    fn write(fd: i32, bytes: *const std::ffi::c_void, n: usize) -> isize;
 }
 
 const TERM: i32 = 15;
@@ -183,7 +183,7 @@ static WAKE: AtomicI32 = AtomicI32::new(-1);
 extern "C" fn came(sig: i32) {
     let b = sig as u8;
     // SAFETY: write may be called in a signal handler; the descriptor stays open for the life of the process.
-    unsafe { write(WAKE.load(Ordering::SeqCst), &b, 1) };
+    unsafe { write(WAKE.load(Ordering::SeqCst), std::ptr::addr_of!(b).cast(), 1) };
 }
 
 /// From now on SIGTERM, SIGINT and SIGHUP are given to `then` (on a thread of its own, once) and not to the system. A
