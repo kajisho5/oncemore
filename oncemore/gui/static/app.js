@@ -794,14 +794,14 @@ const I18N = {
     gd_picture_bars: "Remove black bars, or cut the picture's edges", gd_picture_turn: "Turn a picture that lies on its side", gd_picture_bright: "Make a dark recording brighter, or change its colours",
     pic_adjust: "Adjust picture", pic_crop: "Crop", pic_head: "Adjust picture", cmd_adjust_picture: "Adjust picture", cmd_crop_picture: "Crop picture",
     pic_ask: "Encode this title again?", pic_ask_text: "This picture goes on the disc as it was recorded. To change it, it has to be encoded again: that takes time, a little quality is lost, and its size changes. The sound settings stay as they are.",
-    pic_ask_yes: "Encode it and change", pic_ask_no: "Leave it as it is", pic_scope: "What to adjust", pic_scope_title: "The whole title", pic_scope_clip: "This clip only ({n}: {f})",
+    pic_ask_yes: "Encode it and change", pic_ask_no: "Leave it as it is", pic_scope: "What to adjust", pic_scope_title: "The whole title", pic_scope_clip: "This clip only ({n}: {f})", pic_all_angles: "All angles", pic_angle_only: "Angle {n} only ({f})", ctx_angle_adjust: "Adjust this angle's picture…", ctx_angle_crop: "Crop this angle…",
     crop_keep: "Keep the screen's shape", crop_bars: "Find black bars", crop_fill: "Fill the screen", crop_reset: "Reset", crop_ok: "Crop", crop_hint: "Drag the frame, a corner or a side. Return crops, Esc cancels.",
     crop_wider: "This picture is wider than the screen, so the disc has bars above and below it. To have none, its sides are cut: Fill the screen.", crop_taller: "This picture is narrower than the screen, so the disc has bars at its sides. To have none, its top and bottom are cut: Fill the screen.",
     crop_small: "Only {w} × {h} of the recording is left: it will look soft.", bars_looking: "Looking for black bars…", bars_none: "No black bars found.", bars_found: "Black bars found: {x}. Drag the frame if it is not right.", list_sep: ", ",
     side_top: "top", side_bottom: "bottom", side_left: "left", side_right: "right",
     look_brightness: "Brightness %", look_contrast: "Contrast %", look_saturation: "Saturation %", look_warmth: "Warmth %", look_tint: "Tint %", look_warmth_ends: "Cooler|Warmer", look_tint_ends: "Greener|Pinker",
     look_strong: "Over 100 % is a strong colour cast.", look_white: "Pick something white", look_compare: "Compare with the original (hold)", look_left: "Turn left", look_right: "Turn right", look_fx: "Flip horizontal", look_fy: "Flip vertical",
-    look_cropped: "Cropped.", look_turned: "Turned or mirrored: {x}.", look_reset: "Reset", look_others: "Use for other titles…", why_look_plain: "The picture is as it was recorded", why_look_alone: "There is no other title to use it for", look_angles: "Used for every angle of the title.",
+    look_cropped: "Cropped.", look_turned: "Turned or mirrored: {x}.", look_reset: "Reset", look_others: "Use for other titles…", why_look_plain: "The picture is as it was recorded", why_look_alone: "There is no other title to use it for", look_angles: "While it plays, the Monitor shows angle 1. Texts and pictures are over every angle.",
     drop_hint: "Click something in the picture that should be white or grey", drop_dark: "Pick a white spot that is a little brighter", drop_bright: "Pick a white spot that is a little darker",
     others_what: "What to use", others_which: "For these titles", others_all: "Select all", others_use: "Use", others_shape: "(another shape)", others_copied: "(copied now: it will be encoded)", others_done: "Used for {n} titles.", why_choose_title: "Choose a title first",
     part_colour: "Colour", part_crop: "Crop", part_turn: "Turn and flip",
@@ -1599,14 +1599,14 @@ const I18N = {
     gd_picture_bars: "黒帯を消したい、映像の端を切りたい", gd_picture_turn: "横向きになった映像の向きを直したい", gd_picture_bright: "暗い録画を明るくしたい、色を直したい",
     pic_adjust: "映像を調整", pic_crop: "切り抜き", pic_head: "映像の調整", cmd_adjust_picture: "映像を調整", cmd_crop_picture: "映像を切り抜く",
     pic_ask: "このタイトルを作り直しますか？", pic_ask_text: "この映像は、いまは録画のままディスクに入ります。映像を変えるには作り直しが必要です。時間がかかり、画質が少し下がり、サイズが変わります。音声の設定は変わりません。",
-    pic_ask_yes: "作り直して変更する", pic_ask_no: "そのままにする", pic_scope: "調整する範囲", pic_scope_title: "タイトル全体", pic_scope_clip: "このクリップだけ（{n}：{f}）",
+    pic_ask_yes: "作り直して変更する", pic_ask_no: "そのままにする", pic_scope: "調整する範囲", pic_scope_title: "タイトル全体", pic_scope_clip: "このクリップだけ（{n}：{f}）", pic_all_angles: "すべてのアングル", pic_angle_only: "アングル {n} だけ（{f}）", ctx_angle_adjust: "このアングルの映像を調整…", ctx_angle_crop: "このアングルを切り抜く…",
     crop_keep: "画面の形を保つ", crop_bars: "黒帯を探す", crop_fill: "画面いっぱいにする", crop_reset: "元に戻す", crop_ok: "切り抜く", crop_hint: "枠の中・角・辺をドラッグします。Return で切り抜き、Esc でやめます。",
     crop_wider: "この映像は画面より横長なので、ディスクでは上下に帯が付きます。帯なしにするには「画面いっぱいにする」で左右を切ります。", crop_taller: "この映像は画面より縦長なので、ディスクでは左右に帯が付きます。帯なしにするには「画面いっぱいにする」で上下を切ります。",
     crop_small: "残るのは {w} × {h} です。ぼやけて見えます。", bars_looking: "黒帯を探しています…", bars_none: "黒帯は見つかりませんでした。", bars_found: "黒帯が見つかりました。{x}。違っていたら枠をドラッグしてください。", list_sep: "、",
     side_top: "上", side_bottom: "下", side_left: "左", side_right: "右",
     look_brightness: "明るさ %", look_contrast: "コントラスト %", look_saturation: "彩度 %", look_warmth: "色の暖かさ %", look_tint: "色合い %", look_warmth_ends: "青く|赤く", look_tint_ends: "緑|ピンク",
     look_strong: "100 % を超えると、かなり強く色が付きます。", look_white: "白い所を指定", look_compare: "元の映像と比べる（押している間）", look_left: "左へ回す", look_right: "右へ回す", look_fx: "左右反転", look_fy: "上下反転",
-    look_cropped: "切り抜いています。", look_turned: "向きを変えています（{x}）。", look_reset: "リセット", look_others: "他のタイトルにも使う…", why_look_plain: "映像は録画のままです", why_look_alone: "ほかに使えるタイトルがありません", look_angles: "このタイトルのすべてのアングルに使います。",
+    look_cropped: "切り抜いています。", look_turned: "向きを変えています（{x}）。", look_reset: "リセット", look_others: "他のタイトルにも使う…", why_look_plain: "映像は録画のままです", why_look_alone: "ほかに使えるタイトルがありません", look_angles: "再生中のモニターにはアングル 1 が出ます。文字と画像は、すべてのアングルに入ります。",
     drop_hint: "映像の中で、白か灰色のはずの所をクリックしてください", drop_dark: "もう少し明るい白い所を選んでください", drop_bright: "もう少し暗い白い所を選んでください",
     others_what: "使うもの", others_which: "使うタイトル", others_all: "すべて選ぶ", others_use: "使う", others_shape: "（形が違います）", others_copied: "（いまは録画のまま。作り直しになります）", others_done: "{n} 個のタイトルに使いました。", why_choose_title: "先にタイトルを選んでください",
     part_colour: "色", part_crop: "切り抜き", part_turn: "向き",
@@ -2048,7 +2048,7 @@ function bindClipEditor(m, ti, seek) {
     if (v) edit((x) => {
       if (!x.clips) {
         // the title's own video becomes the first clip; joined clips have one sound track
-        x.clips = [{ source: x.source }]; delete x.source; delete x.audio_tracks; delete x.angles;   // (angles need one video)
+        x.clips = [{ source: x.source }]; delete x.source; delete x.audio_tracks; delete x.angles; delete x.angle_looks;   // (angles need one video)
         // (DTS is copied from the source: joined clips are encoded again, as AC-3)
         if (x.audio?.codec === "dts") delete x.audio.codec;
         // a title's start and end become its first clip's in and out; its
@@ -3616,7 +3616,7 @@ function renderInspector() {
   if (!el.dataset.tips) { el.dataset.tips = "1"; new MutationObserver(() => tipFieldLabels(el)).observe(el, { childList: true, subtree: true }); }
   if (!P()) { el.innerHTML = ""; return; }
   // (another item: its properties from the top, not where the last one's stood; §458)
-  const what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia]);
+  const what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia, S.piece && [S.piece.title, S.piece.lane, S.piece.i]]);
   if (el.dataset.what !== what) { el.dataset.what = what; el.scrollTop = 0; }
   if (S.selectedMedia) return renderMediaInspector(el);
   const v = S.sel.view;
@@ -6093,7 +6093,7 @@ async function renderSimScreen() {
     // (a title with angles: the one playing, of how many; the Angle key steps through them, §403)
     const angleNow = (way) => (ti.angles > 1 ? ` · <span class="sim-angle-now" ${way}>${esc(t("angle_of", { n: ti.angle, m: ti.angles }))}</span>` : "");
     const own = (P().titles || []).find((x) => x.id === ti.id) || {}, still = soundOnly(ti.source) ? own.picture : null;
-    const seenAt = canPicture(own) && framed(own) && !(ti.angle > 1) ? pictureAt(own, ti.time ?? start) : null;
+    const seenAt = canPicture(own) && framed(own) ? pictureAt(own, ti.time ?? start, ti.angle > 1 ? `a${ti.angle - 2}` : null) : null;
     const shown = seenAt ? titleFrameUrl(own, seenAt, 720) : soundOnly(ti.source) ? (still ? imgUrl("file", { path: still }) : "") : imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 });
     scr.innerHTML = `${shown ? `<img class="base" src="${shown}" alt="">` : ""}
       ${simButtonsHtml(ti, sw, sh, s.button)}
@@ -6238,6 +6238,7 @@ async function simVideo(sim, on = false) {
     scr.querySelector(".sim-msg")?.remove();
     const pic = scr.querySelector("img.base");
     if (pic) pic.insertAdjacentElement("afterend", video); else scr.prepend(video);
+    simPicture(own, video, ti.angle, ti.duration || Infinity, scr);
     // (started by no press, where the browser wants one for sound: without sound)
     try { await video.play(); } catch (e) {
       if (e.name !== "NotAllowedError") throw e;
@@ -6322,9 +6323,10 @@ function bindAngles(el, find) {
   el.querySelectorAll("[data-angle-up]").forEach((b) => (b.onclick = () => commit((p) => {
     const a = find(p).angles, i = Number(b.dataset.angleUp);
     [a[i - 1], a[i]] = [a[i], a[i - 1]];
+    angleLooks(find(p), (l) => { [l[i - 1], l[i]] = [l[i], l[i - 1]]; });
   })));
   el.querySelectorAll("[data-del-angle]").forEach((b) => (b.onclick = () => commit((p) => {
-    const x = find(p); x.angles.splice(Number(b.dataset.delAngle), 1); if (!x.angles.length) delete x.angles;
+    const x = find(p); angleLooks(x, (l) => l.splice(Number(b.dataset.delAngle), 1)); x.angles.splice(Number(b.dataset.delAngle), 1); if (!x.angles.length) delete x.angles;
   })));
   const add = el.querySelector("#add-angle");
   if (add) add.onclick = () => commit((p) => {
@@ -9814,7 +9816,8 @@ async function renderTimeline() {
   // (asked for as they come into view, not all at once; §286)
   const thumbW = 78, nThumb = Math.ceil(width / thumbW);
   // (one more than the room takes: the first starts before it)
-  const stripUrl = (path, t) => (path === src && is2() && hasLook(ti) ? shotUrl(ti, pictureAt(ti, t), 160) : imgUrl("frame", { path, t: t.toFixed(2), w: 160 }));
+  const angleAt = (path) => (join || !is2() ? -1 : (ti.angles || []).indexOf(path));
+  const stripUrl = (path, t) => (angleAt(path) >= 0 && !lookPlain(lookOf(ti, `a${angleAt(path)}`)) ? titleFrameUrl(ti, pictureAt(ti, t, `a${angleAt(path)}`), 160) : path === src && is2() && hasLook(ti) ? shotUrl(ti, pictureAt(ti, t), 160) : imgUrl("frame", { path, t: t.toFixed(2), w: 160 }));
   const thumbsAt = (from, path) => Array.from({ length: 201 }, (_, k) => Math.floor(from / thumbW) + k).filter((k) => k < nThumb)
     .map((k) => `<img loading="lazy" src="${stripUrl(path, Math.min(dur - 0.05, (k + 0.5) * thumbW / pps))}" style="width:${thumbW}px;left:${k * thumbW}px" alt="">`).join("");
   const startAt = (x) => Math.max(0, Math.min(width - 200 * Math.min(thumbW, step * pps), x - 50 * Math.min(thumbW, step * pps)));
@@ -10092,7 +10095,13 @@ const looked = (o, under) => {
   if (o?.flip) { l.fx = /horizontal|both/.test(o.flip); l.fy = /vertical|both/.test(o.flip); }
   return l;
 };
-const lookOf = (ti, i) => { const own = looked(ti); return i != null && ti.clips?.[i] ? looked(ti.clips[i], own) : own; };
+// (`i`: a clip's number, or "a0" for the title's angle 2, "a-1" for its angle 1 alone)
+const angleNo = (i) => (typeof i === "string" ? Number(i.slice(1)) : null);
+const angleFile = (ti, i) => (angleNo(i) != null && angleNo(i) >= 0 ? ti.angles?.[angleNo(i)] : null);
+const lookOf = (ti, i) => {
+  const own = looked(ti), k = angleNo(i), one = k != null ? ti.angle_looks?.[k] : i != null ? ti.clips?.[i] : null;
+  return one ? looked(one, own) : own;
+};
 const lookPlain = (l) => !l.crop && !l.turn && !l.fx && !l.fy && LOOK_KEYS.every((k) => l[k] === LOOK_NONE[k]);
 const hasLook = (ti) => !lookPlain(looked(ti)) || (ti.clips || []).some((c, i) => !lookPlain(lookOf(ti, i)));
 // it has something of its own over the recording: it cannot go on a disc as it was recorded
@@ -10117,9 +10126,11 @@ function clipIndexAt(ti, time) {
   const i = join.clips.findIndex((c) => time < c.start + c.duration - 1e-6);
   return i < 0 ? ti.clips.length - 1 : i;
 }
-const picScope = (ti) => (ti.clips && S.picClip === ti.id ? clipIndexAt(ti, S.playhead[ti.id] || 0) : null);
+const picScope = (ti) => (ti.clips ? (S.picClip === ti.id ? clipIndexAt(ti, S.playhead[ti.id] || 0) : null)
+  : S.picAngle?.id === ti.id && S.picAngle.k < (ti.angles || []).length && ti.angles?.length ? `a${S.picAngle.k}` : null);
 // the recording seen at a time of the title, and its place in it: { path, t, clip }
-function pictureAt(ti, time) {
+function pictureAt(ti, time, scope = null) {
+  if (angleFile(ti, scope)) return { path: angleFile(ti, scope), t: time, clip: scope };
   if (!ti.clips) return soundOnly(ti.source) ? (ti.picture ? { path: ti.picture, t: 0, clip: null } : null) : { path: ti.source, t: time, clip: null };
   const i = clipIndexAt(ti, time);
   if (i == null) return null;
@@ -10128,7 +10139,7 @@ function pictureAt(ti, time) {
 }
 // what the server is told of the frame and the look (`over`: values of the look put in their place)
 function frameSpec(ti, clip, over) {
-  const d = P().disc, c = clip != null ? ti.clips[clip] : null, l = { ...lookOf(ti, clip), ...over }, o = {};
+  const d = P().disc, c = clip != null && ti.clips ? ti.clips[clip] : null, l = { ...lookOf(ti, clip), ...over }, o = {};
   writeLook(o, l);
   return JSON.stringify({ format: isBD() ? "bluray" : "dvd", standard: d.standard, video: String(d.bluray_video || "1080"), aspect: ti.aspect || d.aspect,
     fit: (c && isStill(c) && c.fit) || ti.fit, background_color: ti.background_color, tone_map: ti.tone_map, ...o });
@@ -10142,9 +10153,9 @@ function shotUrl(ti, f, w, path = f?.path) {
 // the frame's own shape: a Blu-ray's is always 16:9, a 4:3 title standing inside it
 const frameAspect = (ti) => (is2() && isBD() ? "16:9" : ti.aspect || P().disc.aspect);
 // what the Monitor shows at a time
-const framed = (ti) => changedPicture(ti) || !!ti.fit || !!ti.background_color || S.crop?.id === ti.id || S.lookLive?.id === ti.id;
+const framed = (ti) => (!ti.clips && picScope(ti) != null) || changedPicture(ti) || !!ti.fit || !!ti.background_color || S.crop?.id === ti.id || S.lookLive?.id === ti.id;
 function monitorUrl(ti, src, time) {
-  const at = canPicture(ti) && framed(ti) ? pictureAt(ti, time) : null;
+  const at = canPicture(ti) && framed(ti) ? pictureAt(ti, time, picScope(ti)) : null;
   if (!at) return imgUrl("frame", { path: src, t: time.toFixed(3), w: 960 });
   if (S.crop?.id === ti.id) return titleFrameUrl(ti, at, 960, { crop: null });
   if (S.lookLive?.id === ti.id) return titleFrameUrl(ti, at, 960, S.lookLive.plain ? looked({}) : LOOK_NONE);
@@ -10200,8 +10211,23 @@ function changePicture(ti, fn, after = () => {}) {
   $("#pic-leave").onclick = closeModal;
   $("#pic-encode").onclick = () => { done = true; closeModal(); put(); };
 }
+// the looks of a title's angles follow them when one is moved or taken out
+function angleLooks(x, fn) {
+  if (!x.angle_looks) return;
+  const l = x.angles.map((_, j) => x.angle_looks[j] || {});
+  fn(l);
+  if (l.some((o) => Object.keys(o).length)) x.angle_looks = l; else delete x.angle_looks;
+}
 function setLook(ti, clip, l, after) {
-  changePicture(ti, (x) => writeLook(clip == null ? x : x.clips[clip], l, clip == null ? null : looked(x)), after);
+  const k = angleNo(clip);
+  if (k == null) return changePicture(ti, (x) => writeLook(clip == null ? x : x.clips[clip], l, clip == null ? null : looked(x)), after);
+  // (angle 1 is the title's own picture: alone, the others keep the look they had)
+  const had = ti.angles.map((_, j) => lookOf(ti, `a${j}`));
+  changePicture(ti, (x) => {
+    if (k < 0) writeLook(x, l); else had[k] = l;
+    x.angle_looks = had.map((h) => { const o = {}; writeLook(o, h, looked(x)); return o; });
+    if (x.angle_looks.every((o) => !Object.keys(o).length)) delete x.angle_looks;
+  }, after);
 }
 
 // -- the Monitor: the row of buttons under the picture, the frame of the crop
@@ -10214,7 +10240,7 @@ function picBarHtml(ti) {
       <span class="spacer"></span><button id="crop-cancel" class="small">${esc(t("cancel"))}</button><button id="crop-ok" class="small primary">${esc(t("crop_ok"))}</button></div>
       <div class="hint pic-say" id="crop-say" role="status"></div>`;
   }
-  return `<div class="monitor-bar pic-bar" id="pic-bar"><button id="pic-adjust" class="small">${esc(t("pic_adjust"))}</button><button id="pic-crop" class="small">${esc(t("pic_crop"))}</button>${overAddHtml()}</div>`;
+  return `<div class="monitor-bar pic-bar" id="pic-bar">${angleNo(picScope(ti)) != null ? `<span class="shrink hint" id="pic-angle-now">${esc(t("angle_n", { n: angleNo(picScope(ti)) + 2 }))}</span>` : ""}<button id="pic-adjust" class="small">${esc(t("pic_adjust"))}</button><button id="pic-crop" class="small">${esc(t("pic_crop"))}</button>${overAddHtml()}</div>`;
 }
 function bindPicBar(m, ti) {
   if (!$("#pic-bar")) return;
@@ -10250,7 +10276,7 @@ function cropPicture() {
 const cropEnd = () => { S.crop = null; renderMain(); renderInspector(); };
 function bindCrop(m, ti) {
   const s = S.crop, viewer = m.querySelector(".viewer"), l = { ...lookOf(ti, s.clip), crop: null };
-  const clip = s.clip == null ? null : ti.clips[s.clip], path = clip ? clip.source : soundOnly(ti.source || "") ? ti.picture : ti.source || ti.clips[clipIndexAt(ti, S.playhead[ti.id] || 0)].source;
+  const clip = s.clip == null || !ti.clips ? null : ti.clips[s.clip], path = clip ? clip.source : angleFile(ti, s.clip) ? angleFile(ti, s.clip) : soundOnly(ti.source || "") ? ti.picture : ti.source || ti.clips[clipIndexAt(ti, S.playhead[ti.id] || 0)].source;
   const info = S.probes[path];
   if (!info) { probe(path).then(() => S.crop === s && renderMain()); return; }
   // (the clip it is for is the one in front, wherever the playhead is put meanwhile)
@@ -10352,7 +10378,7 @@ function pictureKeys(e) {
 
 // -- the dropper: a click on something that should be white sets warmth and tint
 function dropper(ti) {
-  const viewer = $("#main .viewer"), time = S.playhead[ti.id] || 0, at = pictureAt(ti, time), clip = picScope(ti);
+  const viewer = $("#main .viewer"), time = S.playhead[ti.id] || 0, clip = picScope(ti), at = pictureAt(ti, time, clip);
   if (!at) return;
   viewer.insertAdjacentHTML("beforeend", `<div class="drop-layer" id="drop-layer"><span>${esc(t("drop_hint"))}</span></div>`);
   const im = new Image();
@@ -10388,6 +10414,8 @@ function picLookHtml(ti) {
   return `<h3 id="ti-look">${esc(t("pic_head"))}</h3><div data-nobind id="look-panel">
     ${ti.clips ? `<div class="field"><span>${esc(t("pic_scope"))}</span><label><input type="radio" name="pic-scope" value="title" ${i == null ? "checked" : ""}> ${esc(t("pic_scope_title"))}</label>
       <label><input type="radio" name="pic-scope" value="clip" ${i == null ? "" : "checked"}> ${esc(t("pic_scope_clip", { n: (k ?? 0) + 1, f: (ti.clips[k ?? 0]?.source || "").replace(/^.*\//, "") }))}</label></div>` : ""}
+    ${!ti.clips && ti.angles?.length ? `<label class="field"><span>${esc(t("pic_scope"))}</span><select id="pic-angle"><option value="">${esc(t("pic_all_angles"))}</option>${
+      [ti.source, ...ti.angles].map((a, j) => `<option value="${j - 1}" ${i === `a${j - 1}` ? "selected" : ""}>${esc(t("pic_angle_only", { n: j + 1, f: String(a).replace(/^.*\//, "") }))}</option>`).join("")}</select></label>` : ""}
     ${LOOK_ROWS.map(([key, a, b, na, nb]) => `<div class="field look-row"><span>${esc(t("look_" + key))}</span><div class="look-line"><input type="range" data-look-range="${key}" min="${a}" max="${b}" value="${pc(l[key])}" aria-label="${esc(t("look_" + key))}">
       <input type="number" data-look-num="${key}" min="${na}" max="${nb}" value="${pc(l[key])}" aria-label="${esc(t("look_" + key))} %"></div>${["warmth", "tint"].includes(key) ? `<div class="look-ends hint"><span>${esc(t("look_" + key + "_ends").split("|")[0])}</span><span>${esc(t("look_" + key + "_ends").split("|")[1])}</span></div>` : ""}</div>`).join("")}
     ${Math.abs(l.warmth) > 1 || Math.abs(l.tint) > 1 ? `<div class="hint">${esc(t("look_strong"))}</div>` : ""}
@@ -10403,7 +10431,7 @@ function bindPicLook(el, ti) {
   const clip = picScope(ti), now = lookOf(ti, clip), img = $("#frame"), time = S.playhead[ti.id] || 0;
   // while a slider moves: the picture without its colours, with the filter over it
   const live = (l) => {
-    const at = pictureAt(ti, S.playhead[ti.id] || 0);
+    const at = pictureAt(ti, S.playhead[ti.id] || 0, clip);
     if (!at || !img?.isConnected || S.crop) return;
     if (S.lookLive?.id !== ti.id || S.lookLive.plain) S.lookLive = { id: ti.id };
     S.lookLive.look = l;
@@ -10425,6 +10453,8 @@ function bindPicLook(el, ti) {
     n.onchange = () => save({ ...now, [key]: n.value === "" ? LOOK_NONE[key] : val(n) });
   }
   box.querySelectorAll("[name=pic-scope]").forEach((x) => (x.onchange = () => { S.picClip = x.value === "clip" ? ti.id : null; renderInspector(); renderMain(); }));
+  const angle = box.querySelector("#pic-angle");
+  if (angle) angle.onchange = () => { S.picAngle = angle.value === "" ? null : { id: ti.id, k: Number(angle.value) }; renderMain(); renderInspector(); $("#pic-angle")?.focus({ preventScroll: true }); };
   box.querySelectorAll("[data-look-do]").forEach((b) => (b.onclick = () => {
     const k = b.dataset.lookDo, l = { ...now };
     // (seen on the screen: a mirror after a quarter turn is the other one of the recording)
@@ -10432,7 +10462,7 @@ function bindPicLook(el, ti) {
     else { const m = l.turn % 180 ? { fx: "fy", fy: "fx" }[k] : k; l[m] = !l[m]; }
     save(l);
   }));
-  box.querySelector("#look-reset").onclick = () => save(clip == null ? looked({}) : looked({}));
+  box.querySelector("#look-reset").onclick = () => save(looked({}));
   box.querySelector("#look-crop").onclick = () => runCommand("crop_picture", "button");
   box.querySelector("#look-white").onclick = () => { S.drop = S.drop === ti.id ? null : ti.id; S.crop = null; renderMain(); renderInspector(); };
   box.querySelector("#look-others").onclick = () => lookToOthers(ti, clip);
@@ -10479,8 +10509,8 @@ function lookToOthers(ti, clip) {
     if (what.crop) to.crop = l.crop;
     if (what.turn) Object.assign(to, { turn: l.turn, fx: l.fx, fy: l.fy });
     writeLook(x, to);
-    // (a title of clips: what a clip said of its own gives way)
-    for (const c of x.clips || []) {
+    // (what a clip or an angle said of its own gives way)
+    for (const c of [...(x.clips || []), ...(x.angle_looks || [])]) {
       const own = looked(c, to);
       if (what.colour) for (const k of LOOK_KEYS) own[k] = to[k];
       if (what.crop) own.crop = to.crop;
@@ -10491,18 +10521,19 @@ function lookToOthers(ti, clip) {
 }
 
 // -- playing: the recording as the disc places it, with its colours by the filter
-function picturePlays(ti, video, time) {
+function picturePlays(ti, video, time, scope = null) {
   const box = video.parentElement;
   if (!box?.classList.contains("play-box")) return;
-  const at = framed(ti) ? pictureAt(ti, time) : null, key = at ? `${at.clip}|${JSON.stringify(P().titles.find((x) => x.id === ti.id))}` : "";
+  // (the Monitor plays angle 1)
+  const at = framed(ti) || scope ? pictureAt(ti, time, scope) : null, key = at ? `${at.clip}|${JSON.stringify(P().titles.find((x) => x.id === ti.id))}` : "";
   if (box.dataset.for === key) return;
   const info = at && S.probes[at.path];
   if (at && !info) { probe(at.path); return; }
   box.dataset.for = key;
   if (!at || info.error) { box.removeAttribute("style"); video.removeAttribute("style"); return; }
-  const c = at.clip == null ? null : ti.clips[at.clip], fit = (c && isStill(c) && c.fit) || ti.fit, l = lookOf(ti, at.clip), R = pictureBox(ti, info, l, fit);
+  const c = at.clip == null || !ti.clips ? null : ti.clips[at.clip], fit = (c && isStill(c) && c.fit) || ti.fit, l = lookOf(ti, at.clip), R = pictureBox(ti, info, l, fit);
   // (a joined title plays as it was joined: each clip stands in its frame there)
-  const own = at.clip == null ? { x: 0, y: 0, w: 1, h: 1 } : pictureBox(ti, info, looked({}), fit), k = l.crop || { x: 0, y: 0, w: 1, h: 1 };
+  const own = !c ? { x: 0, y: 0, w: 1, h: 1 } : pictureBox(ti, info, looked({}), fit), k = l.crop || { x: 0, y: 0, w: 1, h: 1 };
   const part = { x: own.x + own.w * k.x, y: own.y + own.h * k.y, w: own.w * k.w, h: own.h * k.h }, turned = l.turn % 180;
   Object.assign(box.style, { inset: "auto", left: R.x * 100 + "%", top: R.y * 100 + "%", width: R.w * 100 + "%", height: R.h * 100 + "%" });
   Object.assign(video.style, { position: "absolute", left: "50%", top: "50%", maxWidth: "none", maxHeight: "none", objectFit: "fill", transformOrigin: "0 0",
@@ -10514,7 +10545,11 @@ function picturePlays(ti, video, time) {
 function pictureContext(target) {
   const over = overContext(target);
   if (over) return over;
-  const n = target.closest?.(".tl-clip.clip"), ti = curTitle();
+  const n = target.closest?.(".tl-clip.clip"), ti = curTitle(), lane = target.closest?.(".tl-lane.angle");
+  if (lane && inTitle() && ti?.angles) {
+    const k = [...lane.parentElement.parentElement.querySelectorAll(".tl-lane.angle")].indexOf(lane), to = (fn) => () => { S.picAngle = { id: ti.id, k }; renderMain(); fn(); };
+    return k < 0 ? null : [{ label: t("ctx_angle_adjust"), run: to(adjustPicture) }, { label: t("ctx_angle_crop"), run: to(cropPicture) }];
+  }
   if (!n || !inTitle() || !ti?.clips) return null;
   const i = [...n.parentElement.querySelectorAll(".tl-clip.clip")].indexOf(n);
   const go = (fn) => () => { S.picClip = ti.id; S.titleSeek?.(Number(n.dataset.cstart)); fn(); };
@@ -10928,14 +10963,33 @@ function overContext(target) {
 }
 // the pictures of the moment over a still of the title, as the simulator shows it
 function overStills(ti, time, dur, host) {
-  host.querySelectorAll(".ov-still").forEach((n) => n.remove());
-  for (const o of overs(ti)) {
+  let at = host.querySelector(".play-box") || host.querySelector("img.base, video");
+  overs(ti).forEach((o, i) => {
     const a = overAlpha(o, time, dur);
-    if (!a) continue;
-    const im = document.createElement("img"), e = overDrawn(ti, o);
-    im.className = "ov-still"; im.alt = ""; im.style.opacity = a; host.append(im);
-    e.wait.then(() => { if (!e.src || !e.box) return im.remove(); im.src = e.src; ["left", "top", "width", "height"].forEach((k, j) => (im.style[k] = e.box[j] * 100 + "%")); });
-  }
+    let im = host.querySelector(`.ov-still[data-still="${i}"]`);
+    if (!a) return im?.remove();
+    if (!im) {
+      const e = overDrawn(ti, o);
+      im = document.createElement("img"); im.className = "ov-still"; im.dataset.still = i; im.alt = "";
+      // (over the picture and under the title's buttons, which the player draws)
+      if (at) at.after(im); else host.prepend(im);
+      const n = im;
+      e.wait.then(() => { if (!e.src || !e.box) { n.hidden = true; return; } n.src = e.src; ["left", "top", "width", "height"].forEach((k, j) => (n.style[k] = e.box[j] * 100 + "%")); });
+    }
+    im.style.opacity = a; at = im;
+  });
+}
+// the simulator plays a changed title as the Monitor does: its video as the disc has it, texts and pictures in their time
+function simPicture(ti, video, angle, dur, host) {
+  if (!canPicture(ti)) return;
+  const box = document.createElement("div"); box.className = "play-box";
+  video.replaceWith(box); box.append(video);
+  const go = () => {
+    if (!video.isConnected) return;
+    picturePlays(ti, video, video.currentTime, angle > 1 ? `a${angle - 2}` : null); overStills(ti, video.currentTime, dur, host);
+    if (!video.paused && !video.ended) requestAnimationFrame(go);
+  };
+  video.addEventListener("playing", go); video.addEventListener("seeked", go);
 }
 
 // ---------------------------------------------------------------- 2.0: sound
