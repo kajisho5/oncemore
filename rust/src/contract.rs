@@ -6,7 +6,7 @@ use crate::tools::REQUIRED;
 
 /// oncemore.__version__ (the Python package's; tests/test_rust_parity.py
 /// compares the contract, which carries it)
-pub const VERSION: &str = "2.0.0";
+pub const VERSION: &str = "2.0.1";
 
 /// ONCEMORE_AS_1_6=1, set by the parity tests alone: what 2.0 does otherwise
 /// for an old project too (a correction, a word in an answer) is left out,

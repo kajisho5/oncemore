@@ -1555,6 +1555,10 @@ with thumbnails shows the new one by itself. A menu of names, or a menu you
 made, gets no button for it: add one, or make the list again. See
 [Chapters](#chapters).
 
+**Where does a chapter of a slideshow begin?**
+
+Where the transition into its picture is over and the picture is all there, so that choosing it in the menu shows that picture at once. Without a transition it begins where the picture changes.
+
 **How many chapters can a title have?**
 
 99 on a DVD, 999 on a Blu-ray. The numbers for titles are the same. A list of
