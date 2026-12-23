@@ -189,6 +189,12 @@ fn spu(unit: &[u8], at: f64, palette: &[[u8; 3]]) -> Option<Shown> {
     rgba.chunks_exact(4).any(|c| c[3] > 0).then(|| Shown { start: (at + start.unwrap_or(0.0)).max(0.0), end: end.map(|e| at + e), x: x0, y: y0, w, h, rgba })
 }
 
+/// The first unit of a menu's film, as its four codes: where they are, and which
+pub fn codes(path: &str) -> Result<Option<std::collections::BTreeMap<(i64, i64), u8>>> {
+    let Some((ids, units)) = packs(path)? else { return Ok(None) };
+    Ok(units.iter().find(|u| Some(&u.0) == ids.first()).and_then(|u| vtskit::spu::decode(&u.1).ok()).map(|(_, px, _)| px.into_iter().map(|(at, c)| (at, c as u8 & 3)).collect()))
+}
+
 fn pts(d: &[u8]) -> Option<f64> {
     let b: [u8; 5] = d.get(..5)?.try_into().ok()?;
     let v = ((b[0] as u64 >> 1) & 7) << 30 | (b[1] as u64) << 22 | (b[2] as u64 >> 1) << 15 | (b[3] as u64) << 7 | b[4] as u64 >> 1;
@@ -335,10 +341,15 @@ pub fn read(t: &mut Tools, cache: &str, file: &str, stream: i64, palette: &[Stri
     let name = hash(&crate::json::dumps(&key));
     let folder = join(&join(cache, "pictures"), &name);
     let list = join(&folder, "pictures.json");
-    if let Ok(text) = std::fs::read_to_string(&list) {
-        if let Ok(v) = crate::json::parse(&text) {
-            return Ok(v);
-        }
+    let kept = || std::fs::read_to_string(&list).ok().and_then(|text| crate::json::parse(&text).ok());
+    if let Some(v) = kept() {
+        return Ok(v);
+    }
+    // (the page asks for a track's rows and its lane at once: the second waits for what the first reads)
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(v) = kept() {
+        return Ok(v);
     }
     let half = format!("{folder}.{}", std::process::id());
     let _ = std::fs::remove_dir_all(&half);

@@ -758,6 +758,8 @@ def cmd_import_disc(args, rep):
     from .project import build_project, read_json
     if os.path.isdir(os.path.join(args.disc, "BDMV")):
         needs_2_0("reading a Blu-ray's titles")
+    if getattr(args, "menus", False):
+        needs_2_0("--menus")
     if args.list:
         found = discread.read_disc(args.disc)
         lines = [f"{t['number']:>3}  {t['duration'] / 60:6.1f} min  {len(t['chapters']):>3} "
@@ -1351,6 +1353,8 @@ def make_parser():
     s.add_argument("--title", type=int, action="append", metavar="N",
                    help="only this title, as players number them (repeat for several)")
     s.add_argument("--list", action="store_true", help="only list the disc's titles")
+    s.add_argument("--menus", action="store_true",
+                   help="bring the disc's menus too, their buttons doing what they did (2.0)")
     s.set_defaults(func=cmd_import_disc)
 
     s = sub.add_parser("import-chapters", parents=[common],

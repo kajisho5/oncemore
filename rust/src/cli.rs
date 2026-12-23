@@ -479,6 +479,7 @@ pub fn make_parser() -> Parser {
             .help("only this title, as players number them (repeat for several)"),
     );
     x.add(Action::arg(&["--list"]).store_true().help("only list the disc's titles"));
+    x.add(Action::arg(&["--menus"]).store_true().help("bring the disc's menus too, their buttons doing what they did (2.0)"));
     cmd(x, "import-disc");
 
     let x = p.add_parser(

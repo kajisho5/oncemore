@@ -664,7 +664,7 @@ impl<'a> Server<'a> {
                 let d = if list { ".".to_string() } else { self.path(&get("folder"), "folder")? };
                 let titles = if get("titles").truthy() { get("titles") } else { Json::Null };
                 self.run_cli("cmd_import_disc",
-                             vec![("disc", s(&disc)), ("project", s(&d)), ("title", titles), ("list", Json::Bool(list))])
+                             vec![("disc", s(&disc)), ("project", s(&d)), ("title", titles), ("list", Json::Bool(list)), ("menus", Json::Bool(flag("menus")))])
             }
             "disc_image" => {
                 let disc = self.path(&get("disc"), "disc")?;

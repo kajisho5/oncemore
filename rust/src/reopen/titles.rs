@@ -171,6 +171,58 @@ fn found(disc: &Disc, d: &Bluray) -> Vec<Found> {
     out
 }
 
+/// The playlists of the disc's titles, in the order they are numbered.
+pub(super) fn numbers(disc: &Disc, d: &Bluray) -> Vec<u32> {
+    found(disc, d).iter().map(|x| x.number).collect()
+}
+
+pub(super) fn has_popup(disc: &Disc, list: &Playlist) -> bool {
+    let Some(i) = list.items.first() else { return false };
+    let Some(b) = i.of(StreamKind::Buttons).next() else { return false };
+    bdnav::stream_file(&disc.files, &disc.folder, i.clip()).ok().flatten()
+        .is_some_and(|p| bdnav::menu(&disc.files, &p, b.pid, 64 << 20).ok().flatten().is_some_and(|m| m.popup))
+}
+
+/// `import`, and with `menus` the disc's menus too, their buttons doing what they did.
+pub fn import_all(cx: &Cx, disc: &Disc, data: &Json, dir: &str, want: Option<&[Want]>, menus: bool, rep: &mut Reporter) -> Result<(Json, Json)> {
+    let (mut project, mut report) = import(cx, disc, data, dir, want, rep)?;
+    if !menus {
+        return Ok((project, report));
+    }
+    let list = |r: &Json, k: &str| r.get(k).and_then(Json::as_arr).cloned().unwrap_or_default();
+    let ids: Vec<(i64, String)> = list(&report, "titles").iter().map(|t| (t.get("number").map_or(0, |n| n.f() as i64), t.get("id").map(Json::to_str).unwrap_or_default())).collect();
+    let all: Vec<i64> = if disc.kind == Kind::Dvd { vec![] } else {
+        found(disc, &bdnav::read(&disc.files, &disc.folder)?).iter().enumerate()
+            .filter(|(_, x)| x.untick.as_ref().is_some_and(|u| u.get("code") == Some(&s("title_all")))).map(|(k, _)| k as i64 + 1).collect()
+    };
+    rep.step(&s("menus"), &s("Reading the menus"), &Json::Null);
+    let mut written = Written(vec![]);
+    let made = super::menus::import(cx, disc, &mut project, dir, &ids, &all, &mut written.0);
+    let said = match made {
+        Ok(x) => x,
+        Err(e) => {
+            // (nothing of the import stays, its films neither)
+            for t in list(&report, "titles") {
+                let files = list(&t, "files");
+                for f in files.iter().chain(t.get("source")) {
+                    let p = join(dir, &f.to_str());
+                    let stem = splitext(&p).0;
+                    written.0.extend([p, format!("{stem}.clpi"), format!("{stem}.mpls")]);
+                }
+            }
+            written.undo();
+            return Err(e);
+        }
+    };
+    if let Json::Obj(o) = &mut report {
+        let mut notes = o.iter().find(|x| x.0 == "notes").and_then(|x| x.1.as_arr()).cloned().unwrap_or_default();
+        notes.extend(list(&said, "notes"));
+        json::set(o, "menus", said.get("menus").cloned().unwrap_or(Json::Null));
+        json::set(o, "notes", Json::Arr(notes));
+    }
+    Ok((project, report))
+}
+
 fn track(x: &bdnav::Stream) -> Json {
     let channels = match x.format { 1 => 1, 3 => 2, 6 | 12 => 6, _ => 2 };
     let lang = crate::bluray::lang2(&x.lang).map_or(if x.lang.is_empty() || x.lang == "und" { Json::Null } else { s(&x.lang) }, s);
@@ -433,6 +485,16 @@ fn import_dvd(cx: &Cx, disc: &Disc, data: &Json, dir: &str, want: Option<&[Want]
                 json::set(o, "audio_tracks", Json::Arr(chosen));
             }
         }
+    }
+    // (a title set names the sound tracks of all its titles: those this title's film has not are left out)
+    for t in &notes {
+        let Some(Json::Arr(titles)) = at_mut(&mut data, "titles") else { continue };
+        let Some(entry) = titles.iter_mut().find(|x| x.get("id").is_some() && x.get("id") == t.get("id")) else { continue };
+        let source = entry.get("source").cloned().unwrap_or(Json::Null);
+        let Some(Json::Arr(tracks)) = at_mut(entry, "audio_tracks") else { continue };
+        if tracks.len() < 2 { continue; }
+        let has = cx.probe(&join(dir, &source.to_str()))?.get("audio").and_then(Json::as_arr).map_or(0, |a| a.len());
+        tracks.retain(|x| x.get("source") != Some(&source) || (x.get("stream").map_or(0.0, Json::f) as usize) < has.max(1));
     }
     // (its picture subtitles: those the disc names and the copied film has)
     let dvd = crate::tried::dvdnav::read(&disc.files).ok();
@@ -711,7 +773,7 @@ fn take(disc: &Disc, d: &Bluray, r: &Range, item: &bdnav::PlayItem, to: &str, wr
 }
 
 /// A stream copied out of the disc, every unit of it looked at on the way.
-fn copy(disc: &Disc, from: &str, to: &str, told: &mut dyn FnMut(f64) -> Result<()>) -> Result<()> {
+pub(super) fn copy(disc: &Disc, from: &str, to: &str, told: &mut dyn FnMut(f64) -> Result<()>) -> Result<()> {
     use std::io::Write;
     let size = disc.files.size(from)?;
     let mut out = std::fs::File::create(to).or_else(|e| crate::lpcmfix::os_error(e, to))?;
