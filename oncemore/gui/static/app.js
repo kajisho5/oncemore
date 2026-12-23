@@ -99,7 +99,7 @@ const I18N = {
     seen_audio: "This sound's settings", seen_subs: "These subtitles' settings", seen_chapters: "The list of chapters", seen_angle: "The angles' settings", seen_out: "Change the output folder", seen_first: "Choose what plays when the disc starts",
     seen_path: "Go there", seen_reveal: "Show it in its folder", seen_cmd: "Do this now", seen_revert: "Revert to this version", seen_apply: "Apply", seen_frame: "The picture at this time",
     seen_media: "Only this file", seen_open_disc: "Open this project",
-    why_first: "It is the first.", why_last: "It is the last.", why_only_clip: "A title made of clips has one at least.", why_only_picture: "A slideshow has one picture at least.",
+    why_first: "It is the first.", why_last: "It is the last.", why_only_clip: "A title made of clips has one at least.", why_only_item: "A playlist has one item at least.", why_only_picture: "A slideshow has one picture at least.",
     why_no_video2: "Import another video first.", why_no_music: "Choose music first.", why_not_moved: "No box was moved by hand.", why_needs_motion: "Choose a motion background first.", why_none_hidden: "Nothing is hidden.",
     why_choose_layer: "Choose a layer first (and there must be another to hide).", why_bars: "Only with bars: choose another Fit.", why_tbtn_subs: "A title has either subtitles or buttons over its video.", why_tbtn_bd: "For a DVD only.",
     why_dlg_file: "Choose a file in the list first.", why_dlg_image: "Choose a disc image (.iso) first.", why_dlg_disc: "Open the folder or image of a disc and tick a title.",
@@ -168,6 +168,20 @@ const I18N = {
     sp_normal: "Normal", sp_selected: "Selected", sp_activated: "Activated", overlap_hint: "This button's area overlaps another button: the remote may not reach one of them",
     whip_hint: "Drag to a title, menu or playlist (project panel or flowchart) to link it", flow_link_hint: "Drag from an item to another to link it: first play, “When it ends”, a button of a menu.", flow_move_hint: "{k}-drag a box to move it; the project keeps where it goes.", flow_reset: "Reset layout",
     pick_button: "Which button links there?", unused: "Not used",
+    // (§513)
+    flow_no_start: "No link starts here. Drag from the disc, a title, a playlist or one of a menu's buttons.",
+    flow_first_page: "The disc's start and the Title key open the first page of a menu. Drag to that page.",
+    flow_first_what: "The disc's start and the Title key open a menu, a title or a playlist. Drag to one of those.",
+    flow_page_empty: "Page {n} of “{m}” has no button of its own to open it by. Add a button to that page first.",
+    flow_auto_menu: "Its buttons follow the title's chapters. Only BACK can lead somewhere else.",
+    flow_after_list: "When the playlist “{p}” ends, it goes to {a}. To put that in the list instead, drop it on the playlist in the Project panel.",
+    pl_takes: "A playlist takes titles and chapters. Drag one of those here.", pl_added: "“{x}” is number {n} of the playlist “{p}”.",
+    flow_box_stop: "The disc stops here. To change that, click a line that leads here.",
+    flow_box_lastmenu: "Back to the menu shown last. To change that, click a line that leads here.",
+    flow_box_playall: "Plays every title, in the order of the Project panel. Move the titles there to change it.",
+    cm_edit_none: "Left empty, the menu says “{x}” here.", cm_edit_none_go: "Pictures without any names…",
+    multi_btn_hint: "Changes the {n} buttons among them.",
+    flow_rest: "{n} more", flow_fewer: "Fewer", flow_go: "Open where it is set", flow_auto: "Back to automatic", flow_cut: "Take the link away",
     type_clips: "Timeline (clips)", type_timeline: "Timeline", type_chapter_menu: "Chapter menu", n_buttons: "{n} buttons", n_items: "{n} items", kind_video: "Video", kind_audio: "Audio", kind_image: "Still image", kind_subtitle: "Subtitles", kind_design: "Photoshop design", kind_font: "Font", col_name: "Name", col_type: "Type", col_duration: "Duration", col_buttons: "Buttons", col_first: "First play", fp_mark: "Played when the disc starts", col_chapters: "Chapters", col_transcode: "Encoding", buttons_of: "Buttons of {m}", chapters_of: "Chapters of {t}", status_transcoded: "Encoded", status_untranscoded: "At build", add_menu_short: "+ Menu", add_playlist_short: "+ Playlist", panel_menu: "Panel menu", menu_viewer: "Menu Viewer", layers_hint: "Open a menu to see its layers.", layers_made: "The app makes this menu, so it has no layers. Converted to ordinary menus, each picture and button has one.", timelines: "Timelines", preferences: "Preferences", cmd_preferences: "Preferences…", appearance: "Appearance", brightness: "Brightness", brightness_hint: "Lighter or darker interface greys (the menu and video pictures are not changed).", darker: "Darker", lighter: "Lighter", default: "Default", welcome: "Welcome", new_project_basic: "Basic", authoring_mode: "Authoring mode",
     m_file: "File", m_edit: "Edit", m_disc: "Disc", m_help: "Help",
     cmd_import_files: "Import files…", cmd_import_psd: "Import Photoshop design…", cmd_check: "Check project",
@@ -734,7 +748,7 @@ const I18N = {
     pic_step_second: "{n} s",
     pic_play_hint: "Play from here; press again to take the picture in view", pic_time_hint: "The picture's time in the title: type one, such as 1:23:45", pic_auto: "Automatic",
     sim_video: "Play the video",
-    sim_from_menu: "Start at “{m}”", sim_idle: "Left alone, in {s} s: {a}", sim_quiet: "Its moving background and music are not played here. They are on the disc.",
+    sim_from_menu: "Start at “{m}”", sim_idle: "Left alone, in {s} s: {a}", sim_quiet: "Its moving background and music are not played here. They are on the disc.", sim_pop: "On the disc the film goes on behind these buttons.",
     sim_no_sound: "The sound here is the video's own, not the audio track chosen for the disc.", sim_no_subs: "Subtitles are not shown here. They are on the disc.",
     sim_sound_only: "The sound is not played here. The preview goes on when it would end.", sim_held: "This picture is held until ▶ or ⏭, as on the disc.", sim_muted: "Playing without sound: press ▶ for sound.", sim_still: "A still of where the chapter starts: black when it starts in the dark. ▶ plays the video.",
     ch_offer_name: "Name chapter {n} and choose its thumbnail…",
@@ -743,6 +757,7 @@ const I18N = {
     cm_page_prev: "Previous page",
     cm_page_next: "Next page",
     as_lost_chapters: "No way to the chapter menu “{m}”: nothing on the disc opens it.", as_lost_menu: "No way to the menu “{m}”: nothing on the disc opens it.",
+    as_lost_page: "Nothing turns to page {n} of the menu “{m}”.", as_fix_turn: "Add a button to page {n}", as_tip_turn: "Puts a button on page {n} that turns to it; drag it where you like.",
     as_two_lists: "“{t}” has two menus for choosing a chapter: “{a}” (names) and “{b}” (pictures). One is enough.",
     as_fix_button: "Add a button to “{m}”", as_fix_menu_key: "Open it with the Menu key", as_fix_pictures: "Keep only the pictures", as_fix_names: "Keep only the names", as_fix_drop: "Do without it",
     as_tip_button: "Puts a button on “{m}” that opens it; drag it where you like.", as_tip_menu_key: "The remote's Menu key opens it while “{t}” plays.",
@@ -885,7 +900,7 @@ const I18N = {
     seen_audio: "この音声の設定", seen_subs: "この字幕の設定", seen_chapters: "チャプターの一覧", seen_angle: "アングルの設定", seen_out: "出力フォルダーを変える", seen_first: "ディスクを入れたときに再生するものを選ぶ",
     seen_path: "そこへ移動", seen_reveal: "フォルダーで表示", seen_cmd: "今すぐ実行", seen_revert: "この版に戻す", seen_apply: "適用", seen_frame: "この時刻の映像を見る",
     seen_media: "このファイルだけを選ぶ", seen_open_disc: "このプロジェクトを開く",
-    why_first: "いちばん上です。", why_last: "いちばん下です。", why_only_clip: "クリップは 1 つ以上必要です。", why_only_picture: "画像は 1 枚以上必要です。",
+    why_first: "いちばん上です。", why_last: "いちばん下です。", why_only_clip: "クリップは 1 つ以上必要です。", why_only_item: "プレイリストには 1 つ以上必要です。", why_only_picture: "画像は 1 枚以上必要です。",
     why_no_video2: "先に別の動画を読み込んでください。", why_no_music: "先に音楽を選んでください。", why_not_moved: "手で動かした箱はありません。", why_needs_motion: "先に背景の動画を選んでください。", why_none_hidden: "非表示のものはありません。",
     why_choose_layer: "先にレイヤーを 1 つ選んでください（ほかに隠すものが必要です）。", why_bars: "黒帯が出る合わせ方のときだけ使います。", why_tbtn_subs: "字幕と動画の上のボタンは、どちらか一方だけ使えます。", why_tbtn_bd: "DVD だけの機能です。",
     why_dlg_file: "先に、一覧からファイルを選んでください。", why_dlg_image: "先に、ディスクイメージ（.iso）を選んでください。", why_dlg_disc: "ディスクのフォルダーかイメージを開き、タイトルに印を付けてください。",
@@ -952,6 +967,20 @@ const I18N = {
     sp_normal: "通常", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
     whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、「再生終了後」、メニューのボタン。", flow_move_hint: "{k} を押しながら箱をドラッグすると動かせます。置いた場所はプロジェクトに保存されます。", flow_reset: "配置を自動に戻す",
     pick_button: "どのボタンからリンクしますか？", unused: "未使用",
+    // (§513)
+    flow_no_start: "ここから始まるリンクはありません。ディスク、タイトル、プレイリスト、メニューのボタンからドラッグしてください。",
+    flow_first_page: "ディスク挿入時とタイトルキーで開けるのは、メニューの 1 ページ目です。1 ページ目までドラッグしてください。",
+    flow_first_what: "ディスク挿入時とタイトルキーで開けるのは、メニュー・タイトル・プレイリストです。そのどれかまでドラッグしてください。",
+    flow_page_empty: "「{m}」の {n} ページ目には、そのページだけのボタンがないため、リンクできません。先にそのページへボタンを追加してください。",
+    flow_auto_menu: "ボタンはタイトルのチャプターに合わせて作られます。行き先を選べるのは BACK だけです。",
+    flow_after_list: "プレイリスト「{p}」の再生終了後は「{a}」に進みます。リストに入れるときは、プロジェクトパネルのプレイリストにドロップしてください。",
+    pl_takes: "プレイリストに入れられるのは、タイトルとチャプターです。", pl_added: "「{x}」をプレイリスト「{p}」の {n} 番目に入れました。",
+    flow_box_stop: "ここで再生が止まります。変えるときは、ここへつながる線をクリックしてください。",
+    flow_box_lastmenu: "最後に表示していたメニューに戻ります。変えるときは、ここへつながる線をクリックしてください。",
+    flow_box_playall: "すべてのタイトルを順に再生します。順番を変えるときは、プロジェクトパネルでタイトルを並べ替えてください。",
+    cm_edit_none: "空欄にすると、メニューには「{x}」と表示されます。", cm_edit_none_go: "名前を付けず、画像だけにする…",
+    multi_btn_hint: "選択中のボタン {n} 個をまとめて変更します。",
+    flow_rest: "ほか {n} 個", flow_fewer: "折りたたむ", flow_go: "設定する場所を開く", flow_auto: "自動に戻す", flow_cut: "リンクを外す",
     type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", fp_mark: "ディスク挿入時に再生", col_chapters: "チャプター", col_transcode: "変換", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "変換済み", status_untranscoded: "ビルド時に変換", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", layers_made: "アプリが自動で作るメニューなので、レイヤーはありません。通常のメニューに変換すると、画像やボタンごとのレイヤーが出ます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
     m_file: "ファイル", m_edit: "編集", m_disc: "ディスク", m_help: "ヘルプ",
     cmd_import_files: "ファイルを読み込む…", cmd_import_psd: "Photoshop デザインを読み込む…", cmd_check: "プロジェクトをチェック",
@@ -1514,7 +1543,7 @@ const I18N = {
     pic_step_second: "{n} 秒動かす",
     pic_play_hint: "ここから再生。もう一度押すと、見えている場面をサムネイルにします", pic_time_hint: "サムネイルの時刻（タイトルの中の時刻）。1:23:45 のように入力できます", pic_auto: "自動に戻す",
     sim_video: "動画を再生",
-    sim_from_menu: "「{m}」から始める", sim_idle: "操作しないと、あと {s} 秒で「{a}」へ進みます", sim_quiet: "動く背景と音楽は、ここでは再生しません。ディスクには入ります。",
+    sim_from_menu: "「{m}」から始める", sim_idle: "操作しないと、あと {s} 秒で「{a}」へ進みます", sim_quiet: "動く背景と音楽は、ここでは再生しません。ディスクには入ります。", sim_pop: "ディスクでは、このボタンの後ろで映像の再生が続きます。",
     sim_no_sound: "ここで鳴るのは動画そのものの音です。ディスクでは、選んだ音声トラックが鳴ります。", sim_no_subs: "字幕はここでは表示しません。ディスクでは表示されます。",
     sim_sound_only: "音はここでは鳴りません。音が終わる時間になると次へ進みます。", sim_held: "ディスクと同じように、▶ か ⏭ を押すまでこの写真で止まります。", sim_muted: "音なしで再生中です。▶ を押すと音が出ます。", sim_still: "いまの画は、チャプターの始まりの静止画です。暗転から始まるチャプターは黒く見えます。▶ で動画を再生します。",
     ch_offer_name: "チャプター {n} の名前とサムネイルを決める…",
@@ -1523,6 +1552,7 @@ const I18N = {
     cm_page_prev: "前のページ",
     cm_page_next: "次のページ",
     as_lost_chapters: "チャプターメニュー「{m}」を開く方法がありません。どこからもつながっていません。", as_lost_menu: "メニュー「{m}」を開く方法がありません。どこからもつながっていません。",
+    as_lost_page: "メニュー「{m}」の {n} ページ目を開くボタンがありません。", as_fix_turn: "{n} ページ目にボタンを追加", as_tip_turn: "{n} ページ目に、そのページを開くボタンを置きます。好きな場所にドラッグできます。",
     as_two_lists: "「{t}」のチャプターを選ぶメニューが 2 つあります。「{a}」（名前）と「{b}」（画像付き）です。1 つで足ります。",
     as_fix_button: "「{m}」にボタンを追加", as_fix_menu_key: "メニューキーで開く", as_fix_pictures: "画像付きだけにする", as_fix_names: "名前だけにする", as_fix_drop: "使わない",
     as_tip_button: "「{m}」に、これを開くボタンを置きます。好きな場所にドラッグできます。", as_tip_menu_key: "「{t}」の再生中に、リモコンのメニューキーで開くようにします。",
@@ -1787,7 +1817,7 @@ function pathText(path) {
   if ((m = /^titles\[(\d+)\]/.exec(s))) { owner = p.titles?.[+m[1]]; parts.push(t("err_at_title", { x: owner?.name || owner?.id || +m[1] + 1 })); }
   else if ((m = /^title:(.+)$/.exec(s))) { const x = byId(p.titles, m[1]); parts.push(t("err_at_title", { x: x?.name || m[1] })); }
   else if ((m = /^menus\[(\d+)\]/.exec(s))) { owner = p.menus?.[+m[1]]; parts.push(t("err_at_menu", { x: owner?.id || +m[1] + 1 })); }
-  else if ((m = /^menu '([^']*)'/.exec(s)) || (m = /^menu:(.+)$/.exec(s))) { owner = byId(p.menus, m[1]); parts.push(t("err_at_menu", { x: m[1] })); }
+  else if ((m = /^menu '([^']*)'/.exec(s)) || (m = /^menu:(.+)$/.exec(s))) { owner = byId(p.menus, m[1]); parts.push(t("err_at_menu", { x: m[1].includes("~") ? menuName(m[1]) : m[1] })); }
   else if ((m = /^playlists\[(\d+)\]/.exec(s))) parts.push(t("err_at_playlist", { x: p.playlists?.[+m[1]]?.id || +m[1] + 1 }));
   else if ((m = /^playlist:(.+)$/.exec(s))) parts.push(t("err_at_playlist", { x: m[1] }));
   else if ((m = /^disc(?=\.|$)/.exec(s))) parts.push(t("err_at_disc"));
@@ -2132,7 +2162,8 @@ const allMenuIds = () => [...(P()?.menus || []).map((m) => m.id), ...generatedMe
 // its name. The id stays as a tooltip or in Properties.
 function menuName(id) {
   if ((P()?.menus || []).some((m) => m.id === id)) return id;
-  const all = generatedMenus(), g = all.find((x) => x.id === id);
+  const all = generatedMenus(), g = all.find((x) => x.id === id), page = pageAt(id);
+  if (page) return `${page.menu.id} ${page.n}/${pagesOf(page.menu)}`;
   if (!g) return id;
   const pages = all.filter((x) => x.title === g.title);
   return t("cm_menu_name", { t: titleName(g.title) }) + (pages.length > 1 ? ` ${pages.indexOf(g) + 1}/${pages.length}` : "");
@@ -2163,6 +2194,7 @@ function actionLabel(a) {
   let k = /^audio:(\d+)$/.exec(a); if (k) return t("audio_item", { n: k[1] });
   k = /^subtitle:(\d+)$/.exec(a); if (k) return t("subtitle_item", { n: k[1] });
   k = /^angle:(\d+)$/.exec(a); if (k) return t("angle_item", { n: k[1] });
+  k = /^page:(\w+)$/.exec(a); if (k) return pageName(k[1]);
   return a;
 }
 // what the disc starts with: chosen, or what project.py takes (the first menu, else the first title; §482)
@@ -2467,6 +2499,8 @@ function renameRefs(p, kind, oldId, newId) {
     const mv = (a, b) => { if (a in ps) { ps[b] = ps[a]; delete ps[a]; } };
     if (kind === "title") for (const [a, b] of menus) mv(`menu:${a}`, `menu:${b}`);
     mv(`${kind}:${oldId}`, `${kind}:${newId}`);
+    // (its pages, shown each for itself; §513)
+    if (kind === "menu") for (const k of Object.keys(ps)) if (k.startsWith(`menu:${oldId}~`)) mv(k, `menu:${newId}${k.slice(5 + oldId.length)}`);
   }
 }
 const mediaOf = (kind) => S.media.filter((m) => m.kind === kind).map((m) => m.path);
@@ -2574,7 +2608,11 @@ function dropLostButtonLinks(p, had) {
     p.scripts[k] = p.scripts[k].replace(/\bmenu:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+(?![A-Za-z0-9_:-])/g, (a) => (had.has(a) ? fix(a) : a));
   p.disc.first_play = fix(p.disc.first_play);
   if (p.disc.title_key) p.disc.title_key = fix(p.disc.title_key);
-  for (const ti of p.titles || []) if (ti.end_action) ti.end_action = fix(ti.end_action);
+  for (const ti of p.titles || []) {
+    if (ti.end_action) ti.end_action = fix(ti.end_action);
+    for (const b of ti.buttons || []) if (b.action) b.action = fix(b.action);
+    if (ti.auto_chapter_menu?.back) ti.auto_chapter_menu.back = fix(ti.auto_chapter_menu.back);
+  }
   for (const pl of p.playlists || []) if (pl.end_action) pl.end_action = fix(pl.end_action);
   for (const m of p.menus || []) {
     if (m.end_action) m.end_action = fix(m.end_action);
@@ -3382,6 +3420,17 @@ const pagesOf = (menu) => Math.max(1, Number(menu?.pages) || 1);
 const curPage = (menu) => Math.min(pagesOf(menu), (S.pages || {})[menu?.id] || 1);
 const onPage = (menu, x) => pagesOf(menu) === 1 || !x.page || x.page === curPage(menu);
 const pageId = (menu) => (curPage(menu) > 1 ? `${menu.id}~${curPage(menu)}` : menu.id);
+// "<id>~<n>" is the disc's name for a page, not the project's: its menu, and the page (§513)
+const pageAt = (id) => { const [m, n] = String(id).split("~"), menu = (P()?.menus || []).find((x) => x.id === m); return menu ? { menu, n: Number(n) || 1 } : null; };
+// a link to a page as the project holds it: page:<n> from a button of the menu itself (`from`), else the
+// menu, and for a later page one of the buttons of that page alone; null when it has none. Others stay
+function pageLink(action, from = null) {
+  const at = /^menu:[^:]+$/.test(action) ? pageAt(action.slice(5)) : null;
+  if (!at || pagesOf(at.menu) < 2) return action;
+  if (at.menu.id === from) return `page:${at.n}`;
+  const own = at.menu.buttons.filter((b) => b.page === at.n && !b.hidden), b = own.find((x) => x.id === at.menu.default_button) || own[0];
+  return at.n === 1 ? `menu:${at.menu.id}` : b ? `menu:${at.menu.id}:${b.id}` : null;
+}
 const newOnPage = (menu) => (pagesOf(menu) > 1 ? { page: curPage(menu) } : {});
 const pageName = (n) => (n === "next" ? t("page_next") : n === "prev" ? t("page_prev") : t("page_item", { n }));
 function showPage(menu, n) {
@@ -5574,12 +5623,24 @@ function flowFit(text, room) {
   for (const c of text) { sum += w(c); if (sum > room - 8 && out.length < text.length - 1) return out + "…"; out += c; }
   return out;
 }
+// a picture of a title for the panels: its recording, its first clip or the first picture of its slideshow (§513)
+// (`at`: what it shows then)
+function titlePic(ti, w = 160, at = null) {
+  const f = at != null && !ti.slideshow && frameAt(ti, at);
+  if (f) return imgUrl("frame", { path: f.path, t: f.t.toFixed(3), w });
+  const c = ti?.clips?.[0], path = c ? c.source : ti?.source, still = ti?.slideshow ? (at != null ? slideAt(ti, { thumbnail: { time: at } }) : ti.slideshow.slides?.[0])?.image : soundOnly(path) ? ti.picture : c && isStill(c) ? path : "";
+  if (still || !path || ti.slideshow || soundOnly(path)) return still ? imgUrl("file", { path: still }) : "";
+  const from = (c || ti).in;
+  return imgUrl("frame", { path, t: (from != null ? parseTime(from) : 0) + 1, w });
+}
 async function renderFlow(m) {
-  // (drawn again after an edit: the flowchart stays scrolled where it was)
-  const was = $("#flow"), scroll = was ? [was.scrollLeft, was.scrollTop] : null;
+  // (drawn again after an edit: the flowchart stays scrolled where it was, and the Monitor's panel, in which
+  // it is as high as it needs; §513)
+  const was = $("#flow"), scroll = was ? [was.scrollLeft, was.scrollTop, m.scrollTop] : null, high = was?.offsetHeight;
   const placed = P().flowchart?.positions || {};
   m.innerHTML = `<div class="card"><h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_link_hint"))} ${esc(t("flow_move_hint", { k: IS_MAC ? "⌥" : "Alt" }))}</div>
     <div class="row" style="margin:6px 0"><button class="small shrink" id="flow-reset" ${Object.keys(placed).length ? "" : greyed("why_not_moved")}>${t("flow_reset")}</button>${Object.keys(menuPages()).length ? `<label class="shrink"><input type="checkbox" id="flow-pages" ${S.flowPages ? "checked" : ""}> ${esc(t("flow_pages"))}</label>` : ""}</div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
+  if (scroll) { $("#flow").style.minHeight = `${high}px`; m.scrollTop = scroll[2]; }
   let r;
   try { r = await api("/api/graph", { method: "POST", body: { project: S.project } }); }
   catch (e) { const f = $("#flow"); if (f) f.innerHTML = `<div class="hint">${esc(errText(e))}</div>`; return; }
@@ -5605,18 +5666,27 @@ async function renderFlow(m) {
   // its buttons under an orange band. First play is the disc itself.
   const W = 132, H = 74, CW = 200, RH = 150, PAD = 24;
   const pos = {};
+  // a menu's buttons under its box: of many the first seven, and a row that shows the rest. A box is as high
+  // as they need (they went on behind the box below; §513)
+  const buttonsOf = (n) => {
+    const at = n.kind === "menu" && pageAt(n.id.slice(5));
+    return !at ? [] : (at.menu.buttons || []).map((b, i) => ({ b, i })).filter((x) => !x.b.hidden && (!S.flowPages || !x.b.page || x.b.page === at.n)).map((x) => ({ label: buttonName(x.b), i: x.i }));
+  };
+  const listed = (n) => { const bs = buttonsOf(n); return bs.length > 8 && !S.flowOpen?.has(n.id) ? bs.slice(0, 7) : bs; };
+  const tall = (n) => { const k = buttonsOf(n).length; return Math.max(RH, k ? H + 22 + (listed(n).length + (k > 8 ? 1 : 0)) * 15 + 36 : 0); };
   // items nothing leads to go in their own row at the bottom, as unused
   const unused = new Set((r.unused || []).filter((id) => { const l = r.graph.nodes.filter((n) => rep(n.id) === rep(id)); return l.every((n) => r.unused.includes(n.id)); }).map(rep));
   const used = nodes.filter((n) => !unused.has(n.id));
-  used.forEach((n) => (pos[n.id] = { x: PAD + n.col * CW, y: PAD + n.row * RH }));
-  const usedRows = used.length ? Math.max(...used.map((n) => n.row)) + 1 : 0;
-  const spareY = PAD + usedRows * RH + (unused.size ? 40 : 0);
-  nodes.filter((n) => unused.has(n.id)).forEach((n, k) => (pos[n.id] = { x: PAD + k * CW, y: spareY }));
+  const down = {};
+  [...used].sort((a, b) => a.row - b.row).forEach((n) => { const y = down[n.col] ?? PAD; pos[n.id] = { x: PAD + n.col * CW, y }; down[n.col] = y + tall(n); });
+  const usedH = Math.max(PAD, ...Object.values(down)), spare = nodes.filter((n) => unused.has(n.id));
+  const spareY = usedH + (unused.size ? 40 : 0);
+  spare.forEach((n, k) => (pos[n.id] = { x: PAD + k * CW, y: spareY }));
   // a box moved by hand stays where it was put (flowchart.positions; §350)
   nodes.forEach((n) => { const at = placed[n.id]; if (Array.isArray(at)) pos[n.id] = { x: at[0], y: at[1] }; });
-  const far = (k) => Math.max(...nodes.filter((n) => Array.isArray(placed[n.id])).map((n) => pos[n.id][k]));
+  const far = (k) => Math.max(...nodes.filter((n) => Array.isArray(placed[n.id])).map((n) => pos[n.id][k] + (k === "y" ? tall(n) : 0)));
   const width = Math.max(PAD * 2 + Math.max(...used.map((n) => n.col + 1), unused.size, 1) * CW, far("x") + CW + PAD);
-  const height = Math.max((unused.size ? spareY + RH : PAD + usedRows * RH) + PAD, far("y") + RH + PAD);
+  const height = Math.max((unused.size ? spareY + Math.max(...spare.map(tall)) : usedH) + PAD, far("y") + PAD);
   const level = {};
   r.notes.forEach((x) => { const at = rep(x.path); if (x.level === "warning" || !level[at]) level[at] = x.level; });
   const label = (n) => ({ first_play: t("fp"), title_key: t("title_key_node"), stop: t("stop_node"), playall: t("play_all"), last_menu: t("last_menu") }[n.kind]
@@ -5634,7 +5704,7 @@ async function renderFlow(m) {
     if ((m = /^override \(([^/]+)\/(.+)\)$/.exec(x))) return t("edge_override", { m: menuName(m[1]), b: m[2] });
     if ((m = /^script (.+)$/.exec(x))) return t("simlog_script", { s: m[1] });
     if (e.kind === "button" && e.from.startsWith("menu:")) {
-      const b = (P().menus || []).find((y) => "menu:" + y.id === e.from)?.buttons?.find((y) => y.id === x);
+      const b = pageAt(e.from.slice(5))?.menu.buttons?.find((y) => y.id === x);
       if (b) return buttonName(b);
     }
     return x;
@@ -5643,33 +5713,29 @@ async function renderFlow(m) {
   const thumb = (n) => {
     const [kind, ...rest] = n.id.split(":"), id = rest.join(":");
     if (kind === "menu") {
-      const mm = (P().menus || []).find((x) => x.id === id);
+      const at = pageAt(id), mm = at && menuShown(at.menu, at.n);
       if (mm?.background) return imgUrl("file", { path: mm.background });
       if (mm?.background_video) return imgUrl("frame", { path: mm.background_video, t: 0, w: 160 });
       // a generated chapter menu: its title's picture
-      const g = !mm && generatedMenus().find((x) => x.id === id), gt = g && (P().titles || []).find((x) => x.id === g.title);
-      if (gt?.source && !gt.slideshow) return imgUrl("frame", { path: gt.source, t: 1, w: 160 });
+      const g = !mm && generatedMenus().find((x) => x.id === id);
+      return g ? titlePic((P().titles || []).find((x) => x.id === g.title)) : "";
     }
-    if (kind === "title") {
-      const ti = (P().titles || []).find((x) => x.id === id);
-      if (ti?.source && !ti.slideshow) return imgUrl("frame", { path: ti.source, t: 1, w: 160 });
-    }
-    return "";
+    return kind === "title" ? titlePic((P().titles || []).find((x) => x.id === id)) : "";
   };
-  const buttonsOf = (n) => n.kind !== "menu" ? [] : ((P().menus || []).find((x) => "menu:" + x.id === n.id)?.buttons || []).map((b, i) => ({ b, i })).filter((x) => !x.b.hidden).map((x) => ({ label: buttonName(x.b), i: x.i }));
   const card = (n) => {
     if (n.kind === "first_play") {
       return `<circle cx="${W / 2}" cy="${H / 2 - 2}" r="30" class="disc-ico"/><circle cx="${W / 2}" cy="${H / 2 - 2}" r="8" class="disc-hole"/>
         <rect class="lbl" y="${H}" width="${W}" height="18" rx="2"/><text x="6" y="${H + 13}" class="nl">${esc((P().disc.label || label(n)).slice(0, 20))}</text>`;
     }
-    const src = thumb(n), bs = buttonsOf(n);
+    const src = thumb(n), bs = listed(n), all = buttonsOf(n).length;
     const pic = src ? `<image href="${esc(src)}" x="3" y="3" width="${W - 6}" height="${H - 6}" preserveAspectRatio="xMidYMid slice"/>`
       : `<text x="${W / 2}" y="${H / 2 + 6}" text-anchor="middle" class="ph">${esc({ title_key: "TITLE", playall: "▶▶", stop: "■", playlist: "≡" }[n.kind] || "")}</text>`;
     const np = pagesIn(n).length;
     return `${np > 1 ? `<rect class="page-behind" x="8" y="-8" width="${W}" height="${H}" rx="2"/><rect class="page-behind" x="4" y="-4" width="${W}" height="${H}" rx="2"/>` : ""}<rect width="${W}" height="${H}" rx="2"/>${pic}${np > 1 ? `<rect class="page-n" x="${W - 58}" y="4" width="54" height="16" rx="8"/><text x="${W - 31}" y="16" text-anchor="middle" class="nb">${esc(t("flow_n_pages", { n: np }))}</text>` : ""}
       <rect class="lbl" y="${H}" width="${W}" height="18" rx="2"/><text x="6" y="${H + 13}" class="nl">${esc(flowFit(label(n), W - 12))}<title>${esc(label(n))}</title></text>
       ${n.kind === "title" || n.kind === "playlist" ? `<text x="6" y="${H + 30}" class="ns">${esc(sub(n))}</text>` : ""}
-      ${bs.length ? `<rect class="band" y="${H + 18}" width="${W}" height="4"/>${bs.slice(0, 4).map((b, k) => `<g class="bro" data-btn="${b.i}"><rect class="brow" y="${H + 22 + k * 15}" width="${W}" height="15"/><text x="8" y="${H + 33 + k * 15}" class="nb">${esc(String(b.label).slice(0, 20))}</text></g>`).join("")}${bs.length > 4 ? `<text x="8" y="${H + 33 + 4 * 15}" class="nb">…</text>` : ""}` : ""}`;
+      ${bs.length ? `<rect class="band" y="${H + 18}" width="${W}" height="4"/>${bs.map((b, k) => `<g class="bro" data-btn="${b.i}"><rect class="brow" y="${H + 22 + k * 15}" width="${W}" height="15"/><text x="8" y="${H + 33 + k * 15}" class="nb">${esc(flowFit(String(b.label), W - 4))}<title>${esc(b.label)}</title></text></g>`).join("")}${all > 8
+        ? `<g data-more><rect class="brow" y="${H + 22 + bs.length * 15}" width="${W}" height="15"/><text x="8" y="${H + 33 + bs.length * 15}" class="nb">${esc(all > bs.length ? `▾ ${t("flow_rest", { n: all - bs.length })}` : `▴ ${t("flow_fewer")}`)}</text></g>` : ""}` : ""}`;
   };
   const path = (e, k) => {
     const a = pos[e.from], b = pos[e.to];
@@ -5700,9 +5766,12 @@ async function renderFlow(m) {
       return `menus[${mi}].buttons[${P().menus[mi].buttons.findIndex((b) => b.id === bid)}]`;
     }
     if (mi >= 0) return `menus[${mi}].end_action`;
+    const ob = m?.[1] === "title" && e.kind === "button" ? (P().titles.find((x) => x.id === m[2])?.buttons || []).findIndex((b) => b.id === String(e.label || "").split(" · ")[0]) : -1;
+    if (ob >= 0) return `title:${m[2]}.buttons[${ob}]`;
     if (m?.[1] === "title") return `title:${m[2]}.${{ end: "end_action", menu_key: "remote_menu", playall: "end_action" }[e.kind] || "name"}`;
     return m?.[1] === "playlist" ? `playlist:${m[2]}` : null;
   };
+  const edgeName = (e) => `${nodeText(e.from)} → ${nodeText(e.to)}${e.label ? ` (${edgeText(e)})` : ""}`;
   const svg = `<svg class="flow-svg" width="${width}" height="${height + 40}" viewBox="0 0 ${width} ${height + 40}">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
     ${edges.map((e, k) => `<path class="edge-hit" d="${path(e, k)}" data-edge="${k}"/><path class="edge ${e.kind}${e.transition ? " via-transition" : ""}" d="${path(e, k)}" data-from="${esc(e.from)}" data-to="${esc(e.to)}" data-links="${e.all.length}" marker-end="url(#arr)"><title>${esc(nodeText(e.from))} → ${esc(nodeText(e.to))}${e.all.length > 1 ? " (" + esc(t("flow_n_links", { n: e.all.length }) + ": " + [...new Set(e.all.slice(0, 12).map(edgeText))].filter(Boolean).join(", ") + (e.all.length > 12 ? "…" : "")) + ")" : e.label ? " (" + esc(edgeText(e)) + ")" : ""}${e.transition ? ` · ${esc(t("transition"))}: ${esc(e.transition)}` : ""}</title></path>`).join("")}
@@ -5716,13 +5785,14 @@ async function renderFlow(m) {
     const light = (on) => { $("#flow")?.classList.toggle("lit", on); m.querySelectorAll("#flow path.edge").forEach((x) => x.classList.toggle("on", on && (x.dataset.from === g.dataset.node || x.dataset.to === g.dataset.node))); };
     g.onpointerenter = () => light(true); g.onpointerleave = () => light(false);
   });
-  if (scroll) [$("#flow").scrollLeft, $("#flow").scrollTop] = scroll;
+  if (scroll) { [$("#flow").scrollLeft, $("#flow").scrollTop] = scroll; m.scrollTop = scroll[2]; $("#flow").style.minHeight = ""; }
   const edgeEls = [...m.querySelectorAll("#flow path.edge")], hitEls = [...m.querySelectorAll("#flow path.edge-hit")];
   hitEls.forEach((el, k) => {
     const e = edges[k], to = edgePath(e.all[0]), gen = /^menu:/.test(e.from) && !to;
     if (!to && !gen) { el.classList.add("idle"); return; }
     el.innerHTML = `<title>${esc(nodeText(e.from))} → ${esc(nodeText(e.to))}\n${esc(t("flow_edge"))}</title>`;
     el.go = () => (gen ? select("menu", e.from.slice(5)) : gotoPath(to));
+    el.items = () => e.all.map((x) => ({ label: edgeName(x), sub: [{ label: t("flow_go"), run: () => { const at = edgePath(x); if (at) gotoPath(at); else el.go(); } }, ...cutLink(x, edgePath(x))] }));
     // (lines on top of each other: which one is asked)
     el.onclick = (ev) => {
       const here = document.elementsFromPoint(ev.clientX, ev.clientY).filter((x) => x.go);
@@ -5740,6 +5810,7 @@ async function renderFlow(m) {
     const [kind, ...rest] = node.split(":"), id = rest.join(":");
     if (kind === "menu" || kind === "title" || kind === "playlist") select(kind, id);
     else if (kind === "fp" || kind === "title_key") select("disc");
+    else sayNote(t("flow_box_" + kind));
   };
   // (the whole of a note, not its first words only; §487)
   m.querySelectorAll("#flow-notes [data-node]").forEach((g) => (g.onclick = () => open(g.dataset.node)));
@@ -5747,17 +5818,20 @@ async function renderFlow(m) {
   // pick whip works everywhere else, so moving takes the key (§350). Kept in the
   // project on release, one step of Undo; an Alt-click without moving opens it.
   const moveNode = (ev, g) => {
-    const id = g.dataset.node, p0 = { ...pos[id] }, x0 = ev.clientX, y0 = ev.clientY;
-    let moved = false;
-    const stop = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", cancel); g.classList.remove("moving"); };
+    const id = g.dataset.node, p0 = { ...pos[id] }, x0 = ev.clientX, y0 = ev.clientY, at0 = [$("#flow").scrollLeft, m.scrollTop];
+    let moved = false, last = ev;
+    const edge = edgeScroll("#flow", () => mv(last));
+    const stop = () => { edge.stop(); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", cancel); g.classList.remove("moving"); };
     const place = (x, y) => {
       pos[id] = { x, y };
       g.setAttribute("transform", `translate(${x},${y})`);
       edges.forEach((e, k) => { if ((e.from === id || e.to === id) && edgeEls[k]) for (const el of [edgeEls[k], hitEls[k]]) el.setAttribute("d", path(e, k)); });
     };
     const mv = (e) => {
-      const dx = e.clientX - x0, dy = e.clientY - y0;
+      const dx = e.clientX - x0 + $("#flow").scrollLeft - at0[0], dy = e.clientY - y0 + m.scrollTop - at0[1];
+      last = e;
       if (!moved && Math.hypot(dx, dy) < 4) return;
+      edge.at(e.clientX, e.clientY);
       moved = true; g.classList.add("moving");
       place(Math.max(0, Math.round(p0.x + dx)), Math.max(0, Math.round(p0.y + dy)));
     };
@@ -5768,8 +5842,8 @@ async function renderFlow(m) {
       commit((p) => {
         const ps = ((p.flowchart ||= {}).positions ||= {});
         ps[id] = at;
-        // (an item deleted since leaves no place behind)
-        for (const k of Object.keys(ps)) if (/^(menu|title|playlist):/.test(k) && !byId[k]) delete ps[k];
+        // (an item deleted since leaves no place behind; a page not shown for itself now keeps its own)
+        for (const k of Object.keys(ps)) if (/^(menu|title|playlist):/.test(k) && !r.graph.nodes.some((n) => n.id === k)) delete ps[k];
       });
     };
     const cancel = () => { stop(); if (moved) place(p0.x, p0.y); };
@@ -5785,15 +5859,15 @@ async function renderFlow(m) {
       if (secondaryClick(ev)) return;
       ev.preventDefault();                        // (no text selection while dragging)
       if (ev.altKey) return moveNode(ev, g);
-      const x0 = ev.clientX, y0 = ev.clientY, src = g.dataset.node, row = ev.target.closest("[data-btn]");
+      const x0 = ev.clientX, y0 = ev.clientY, src = g.dataset.node, row = ev.target.closest("[data-btn]"), more = ev.target.closest("[data-more]");
       const move = (e) => {
         if (Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
         window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-        startWhip(e, (action) => flowLink(src, action, e, row ? Number(row.dataset.btn) : null), row || g);
+        startWhip(e, (action, at) => flowLink(src, action, at, row ? Number(row.dataset.btn) : null), row || g, (action) => linkWhy(src, action));
       };
       const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-        const mi = row ? (P().menus || []).findIndex((x) => "menu:" + x.id === src) : -1;
-        if (mi >= 0) gotoPath(`menus[${mi}].buttons[${row.dataset.btn}]`); else open(src); };
+        if (more) { (S.flowOpen ||= new Set()).delete(src) || S.flowOpen.add(src); return renderFlow(m); }
+        if (row) gotoPath(`${menuPath(src)}.buttons[${row.dataset.btn}]`); else open(src); };
       window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
     };
   });
@@ -5815,34 +5889,90 @@ async function renderFlow(m) {
     if (!isLink(e)) return;
     e.preventDefault(); clear();
     const node = e.target.closest?.("g.node[data-node]"), row = e.target.closest?.("[data-btn]");
-    if (node) flowDrop(node.dataset.node, row ? Number(row.dataset.btn) : null, e.dataTransfer.getData(LINK_TYPE));
+    if (node) flowDrop(node.dataset.node, row ? Number(row.dataset.btn) : null, e.dataTransfer.getData(LINK_TYPE), e);
   };
 }
-function flowDrop(target, btn, action) {
-  const [kind, ...rest] = target.split(":"), id = rest.join(":");
+const menuPath = (node) => `menus[${(P().menus || []).indexOf(pageAt(node.slice(5))?.menu)}]`;
+function flowDrop(target, btn, action, ev) {
+  const [kind, ...rest] = target.split(":"), at = kind === "menu" && pageAt(rest.join(":")), menu = at?.menu;
   if (target === action) return;
-  if (kind !== "menu") return flowLink(target, action);
-  const menu = (P().menus || []).find((x) => x.id === id);
-  if (!menu || action === target) return;
-  if (btn != null) return flowLink(target, action, null, btn);
-  commit((p) => {                                 // a new button under the last one
-    const mm = p.menus.find((x) => x.id === id), last = mm.buttons[mm.buttons.length - 1];
+  if (btn != null || !menu) {
+    flowLink(target, action, ev, btn);
+    // (the two things it can mean, said: §98 has it follow the playlist)
+    if (kind === "playlist" && /^(title|chapter):/.test(action)) sayNote(t("flow_after_list", { a: actionLabel(action), p: P().playlists.find((x) => `playlist:${x.id}` === target)?.name || rest.join(":") }), true);
+    return;
+  }
+  if (action === `menu:${menu.id}` && (at.n === 1 || pagesOf(menu) < 2)) return;
+  const link = pageLink(action, menu.id);
+  commit((p) => {                                 // a new button under the last one, of the page it is dropped on
+    const mm = p.menus.find((x) => x.id === menu.id), page = S.flowPages && pagesOf(mm) > 1 ? at.n : null;
+    const on = mm.buttons.filter((b) => !page || !b.page || b.page === page), last = on[on.length - 1];
     const bid = uniqueId(action.split(":")[1].replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 30) + "_btn", mm.buttons.map((b) => b.id));
-    mm.buttons.push({ id: bid, label: linkLabel(action), x: last?.x ?? 120, y: Math.min(discH() - 40, (last?.y ?? 160) + 60), action, ...(last?.page != null ? { page: last.page } : {}) });
+    mm.buttons.push({ id: bid, label: linkLabel(action), ...freePlace({ buttons: on }), action: link, ...(page || last?.page != null ? { page: page || last.page } : {}) });
   });
+}
+// what takes a line of the flowchart away: the setting at `path` it comes from goes back to automatic, or its
+// link goes (§513)
+function cutLink(e, path) {
+  const at = pathPlace(path), [, key = "", i] = /^\.(\w+)(?:\[(\d+)\])?/.exec(at?.rest || "") || [];
+  if (!at || e.kind === "playall" || key === "name") return [];
+  const own = (p) => (at.view === "disc" ? p.disc : p[LISTS[at.view]].find((x) => x.id === at.id)), k = key || "end_action";
+  const n = e.kind === "item" ? parseInt(e.label, 10) - 1 : Number(i), x = own(P());
+  const set = e.kind === "item" ? x.items.length > 1 : key !== "buttons" ? x[k] != null : e.kind === "override" || x.buttons[n].action !== "stop";
+  return [{ label: t(/^(first_play|title_key|remote_menu)$/.test(k) || (at.view === "title" && k === "end_action") ? "flow_auto" : "flow_cut"), disabled: !set, run: () => commit((p) => {
+    const o = own(p), b = key === "buttons" && o.buttons[n], name = b && buttonName(b);
+    if (e.kind === "item") o.items.splice(n, 1);
+    else if (e.kind === "override") delete b.override;
+    else if (b) {
+      b.action = "stop"; for (const y of ["thumbnail", "override", "transition", "transition_effect", "transition_duration"]) delete b[y];
+      if (at.view === "menu" && !b.label && !b.image && !b.highlight_image) b.label = name;
+    } else delete o[k];
+  }) }];
+}
+// the flowchart's right-click menus: a box as its row in the Project panel has it, one of a menu's buttons, the
+// lines under the pointer, and the chart itself (§513)
+function flowItems(target, x, y) {
+  const row = target.closest("[data-btn]"), node = target.closest("g.node[data-node]")?.dataset.node, [kind, id = ""] = String(node).split(":");
+  if (row) {
+    const at = `${menuPath(node)}.buttons[${row.dataset.btn}]`;
+    return [{ label: t("open"), run: () => gotoPath(at) }, { label: t("choose_link"), run: () => { gotoPath(at); $("#inspector select[data-k=action]")?.focus(); } }, "-", ...cutLink({ kind: "button" }, at)];
+  }
+  if (kind === "fp" || kind === "title_key") {
+    const at = `disc.${kind === "fp" ? "first_play" : kind}`;
+    return [{ label: t("flow_go"), run: () => gotoPath(at) }, "-", ...cutLink({ kind }, at)];
+  }
+  if (LISTS[kind]) return itemMenu(kind, id.split("~")[0]);
+  if (node) return null;
+  const lines = document.elementsFromPoint(x, y).filter((el) => el.items).flatMap((el) => el.items());
+  if (lines.length) return lines.length === 1 ? [{ label: lines[0].label, disabled: true, run: () => {} }, "-", ...lines[0].sub] : lines;
+  const pages = $("#flow-pages"), reset = $("#flow-reset");
+  return [{ label: t("flow_reset"), disabled: reset.disabled, why: reset.title, run: () => reset.click() }, ...(pages ? [{ label: t("flow_pages"), run: () => pages.click() }] : [])];
+}
+// why no link goes from a box of the flowchart to `action`, with what to do instead ("": it can; §513)
+function linkWhy(src, action) {
+  const [kind, id] = src.split(":"), to = pageLink(action, kind === "menu" ? id.split("~")[0] : null), at = pageAt(action.slice(5));
+  if (!/^(fp|title_key|title|menu|playlist)$/.test(kind)) return t("flow_no_start");
+  if (/^(fp|title_key)$/.test(kind) && !/^(menu:[^:]+|(title|playlist):.+|playall)$/.test(to || "")) return t(at && action.startsWith("menu:") ? "flow_first_page" : "flow_first_what");
+  return to ? "" : t("flow_page_empty", { m: at.menu.id, n: at.n });
 }
 
 // a link made in the flowchart: from first play, the Title key, a title's or
 // playlist's end, or a menu button (asked) to the dropped item
 function flowLink(src, action, ev, btn = null) {
-  const [kind, ...rest] = src.split(":"), id = rest.join(":");
+  const [kind, ...rest] = src.split(":"), id = rest.join(":").split("~")[0], why = src !== action && linkWhy(src, action);
   if (src === action) return;
+  if (why) return sayNote(why);
+  action = pageLink(action, kind === "menu" ? id : null);
   if (kind === "fp") return commit((p) => { p.disc.first_play = action; });
   if (kind === "title_key") return commit((p) => { p.disc.title_key = action; });
   if (kind === "title") return commit((p) => { p.titles.find((x) => x.id === id).end_action = action; });
   if (kind === "playlist") return commit((p) => { p.playlists.find((x) => x.id === id).end_action = action; });
   if (kind === "menu") {
-    const menu = (P().menus || []).find((x) => x.id === id);
+    const menu = (P().menus || []).find((x) => x.id === id), auto = !menu && generatedMenus().find((g) => g.id === id);
+    // (the app's own chapter menu follows the chapters: its BACK alone leads where one likes; §513)
+    if (auto) return openPopup(ev.clientX, ev.clientY, [{ label: t("flow_auto_menu"), disabled: true, run: () => {} }, "-",
+      { label: `${t("cm_back_to")}${t("as_colon")} ${actionLabel(action)}`, run: () => commit((p) => { const x = p.titles.find((y) => y.id === auto.title); x.auto_chapter_menu = { ...(x.auto_chapter_menu === true ? {} : x.auto_chapter_menu), back: action }; }) },
+      ...autoMenuActions(auto.title).slice(0, 2)]);
     if (!menu || action === `menu:${id}`) return;
     if (btn != null) return commit((p) => { p.menus.find((x) => x.id === id).buttons[btn].action = action; });
     openPopup(ev.clientX, ev.clientY, [{ label: t("pick_button"), disabled: true, run: () => {} }, "-",
@@ -10156,7 +10286,27 @@ function dragReorder(rows, move) {
   }));
 }
 const spliceMove = (l, from, to) => { const [x] = l.splice(from, 1); l.splice(to, 0, x); };
-function startWhip(ev, apply, origin) {
+// Held at the edge of a panel, it scrolls on by itself: `within` names the panels, and what scrolls is the
+// nearest thing round the pointer that can go that way (the flowchart goes down in the Monitor's panel). (§513)
+function edgeScroll(within, moved) {
+  let x = -1, y = -1;
+  const timer = setInterval(() => {
+    const el = document.elementFromPoint(x, y)?.closest?.(within);
+    let did = false;
+    for (const [k, size, over] of el ? [["Left", "Width", "overflowX"], ["Top", "Height", "overflowY"]] : []) {
+      let s = el;
+      while (s && !(s[`scroll${size}`] > s[`client${size}`] + 1 && /auto|scroll/.test(getComputedStyle(s)[over]))) s = s.parentElement;
+      if (!s) continue;
+      const r = s.getBoundingClientRect(), at = k === "Left" ? x : y, was = s[`scroll${k}`];
+      if (at > (k === "Left" ? r.right : r.bottom) - 32) s[`scroll${k}`] += 14; else if (at < (k === "Left" ? r.left : r.top) + 32) s[`scroll${k}`] -= 14;
+      did ||= s[`scroll${k}`] !== was;
+    }
+    if (did) moved();
+  }, 30);
+  return { at: (a, b) => { x = a; y = b; }, stop: () => clearInterval(timer) };
+}
+// (`why`: what keeps it from being linked there, "" when nothing does: a place it cannot go is not lit; §513)
+function startWhip(ev, apply, origin, why = () => "") {
   ev.preventDefault();
   const from = origin.getBoundingClientRect();
   const x0 = from.left + from.width / 2, y0 = from.top + from.height / 2;
@@ -10179,28 +10329,36 @@ function startWhip(ev, apply, origin) {
     }
     return null;
   };
-  let cur = null;
+  let cur = null, last = ev;
+  // near the edge of the flowchart or the project panel: scroll it, the line's start with it
+  const edge = edgeScroll("#flow, #sidebar", () => {
+    const r = origin.getBoundingClientRect();
+    line.setAttribute("x1", r.left + r.width / 2); line.setAttribute("y1", r.top + r.height / 2);
+    move(last);
+  });
   const move = (e) => {
+    last = e;
     line.setAttribute("x2", e.clientX); line.setAttribute("y2", e.clientY);
     dot.setAttribute("cx", e.clientX); dot.setAttribute("cy", e.clientY);
-    // near the edge of the flowchart or the project panel: scroll it
-    const sc = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("#flow, #sidebar");
-    if (sc) {
-      const r = sc.getBoundingClientRect();
-      if (e.clientX > r.right - 24) sc.scrollLeft += 16; else if (e.clientX < r.left + 24) sc.scrollLeft -= 16;
-      if (e.clientY > r.bottom - 24) sc.scrollTop += 16; else if (e.clientY < r.top + 24) sc.scrollTop -= 16;
-    }
+    edge.at(e.clientX, e.clientY);
     const tg = targetAt(e.clientX, e.clientY);
-    if (cur?.el !== tg?.el) { cur?.el.classList.remove("whip-target"); tg?.el.classList.add("whip-target"); }
+    if (cur?.el !== tg?.el) { cur?.el.classList.remove("whip-target"); if (tg && !why(tg.action)) tg.el.classList.add("whip-target"); }
     cur = tg;
+  };
+  const end = () => {
+    edge.stop();
+    window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", end);
+    svg.remove(); cur?.el.classList.remove("whip-target");
   };
   const up = (e) => {
     move(e);                                // (where it is let go, whatever moves the browser left out)
-    window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-    svg.remove(); cur?.el.classList.remove("whip-target");
-    if (cur) apply(cur.action);
+    end();
+    // (the click that ends the drag is no press: it closed the question a menu's box asks as it opened; §513)
+    const still = (c) => c.stopPropagation();
+    window.addEventListener("click", still, true); setTimeout(() => window.removeEventListener("click", still, true));
+    if (cur) apply(cur.action, e);
   };
-  window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", end);
 }
 const whipHtml = (key) => `<span class="whip" data-whip="${key}" title="${esc(t("whip_hint"))}" role="button" tabindex="-1">◎</span>`;
 // Object menu: stacking order and converting texts and buttons
@@ -10351,7 +10509,8 @@ function linkLabel(action) {
   }
   if (kind === "title") { const x = P().titles.find((y) => y.id === id); return (x?.name || id).toUpperCase(); }
   if (kind === "playlist") { const x = (P().playlists || []).find((y) => y.id === id); return (x?.name || id).toUpperCase(); }
-  return id.toUpperCase();
+  if (kind === "page") return pageName(id).toUpperCase();
+  return (id || actionLabel(action)).toUpperCase();
 }
 // a picture of the app's that takes a file of the project's dropped on it
 function bindMediaDrop(el, take) {
@@ -12253,6 +12412,8 @@ function menuPages(p = P()) {
     const prev = (p.menus || []).find((y) => y.id === before);
     if (prev && (prev.buttons || []).some((b) => b.action === `menu:${m.id}`) && (n === 2 || out[before])) { out[x[1]] = x[1]; out[m.id] = x[1]; }
   }
+  // (a menu with pages, which the disc has as <id>~2, <id>~3…; §513)
+  for (const m of p?.menus || []) if (pagesOf(m) > 1) { out[m.id] ||= m.id; for (let n = 2; n <= pagesOf(m); n++) out[`${m.id}~${n}`] = out[m.id]; }
   return out;
 }
 const menuGroup = (id, p = P()) => { const g = menuPages(p), f = g[id] || id; const l = Object.keys(g).filter((k) => g[k] === f); return l.length ? l : [id]; };
@@ -12270,7 +12431,7 @@ function namesMenuOf(tid, p = P()) {
 // the disc's own menu, where a new button goes: the first a viewer meets that is not a list
 function homeMenu(p = P()) {
   const g = menuPages(p), names = new Set((p.titles || []).map((x) => namesMenuOf(x.id, p)).filter(Boolean));
-  const fits = (m) => m && !g[m.id] && !names.has(m.id);
+  const fits = (m) => m && (!g[m.id] || (pagesOf(m) > 1 && g[m.id] === m.id)) && !names.has(m.id);
   const fp = /^menu:([^:]+)/.exec(p.disc?.first_play || "");
   return [(p.menus || []).find((m) => m.id === fp?.[1]), ...(p.menus || [])].find(fits)?.id || null;
 }
@@ -12325,18 +12486,34 @@ const ASSIST_FIX = {
   },
   // a button on the disc's own menu that opens it
   button: (pr) => {
-    const home = homeMenu(), action = pr.action;
+    const home = homeMenu(), action = pageLink(pr.action);
     let i = 0;
     commit((p) => {
-      const mm = p.menus.find((x) => x.id === home), last = (mm.buttons ||= [])[mm.buttons.length - 1];
+      // (on a menu with pages: on the first, which the viewer meets and is shown here; §513)
+      const mm = p.menus.find((x) => x.id === home), on = (mm.buttons ||= []).filter((b) => pagesOf(mm) < 2 || !b.page || b.page === 1), last = on[on.length - 1];
       const bid = uniqueId("to_" + action.split(":")[1].replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 30), mm.buttons.map((b) => b.id));
-      mm.buttons.push({ id: bid, label: pr.kind === "chapters" ? t("as_btn_chapters") : linkLabel(action), ...freePlace(mm), action,
-        ...(last?.size != null ? { size: last.size } : {}), ...(last?.page != null ? { page: last.page } : {}) });
+      mm.buttons.push({ id: bid, label: pr.kind === "chapters" ? t("as_btn_chapters") : linkLabel(action), ...freePlace({ buttons: on }), action,
+        ...(last?.size != null ? { size: last.size } : {}), ...(pagesOf(mm) > 1 ? { page: 1 } : {}) });
       i = mm.buttons.length - 1;
     });
-    select("menu", home);
+    select("menu", `${home}~1`);
     S.element = { kind: "button", i }; S.sels = [S.element]; renderMain(); renderInspector();
     return t("as_did_button", { m: home });
+  },
+  // a page of a menu that nothing turns to: NEXT on the page before it (BACK on page 2, for the first), as
+  // Menu > Add New Page makes them (§513)
+  turn: (pr) => {
+    const { menu, n } = pageAt(pr.id), at = n > 1 ? n - 1 : 2, fwd = n > 1;
+    let i = 0;
+    commit((p) => {
+      const mm = p.menus.find((x) => x.id === menu.id), on = mm.buttons.filter((b) => !b.page || b.page === at);
+      mm.buttons.push({ id: uniqueId(fwd ? "next" : "back", mm.buttons.map((b) => b.id)), label: fwd ? "NEXT" : "BACK", ...freePlace({ buttons: on }), action: fwd ? "page:next" : "page:prev", page: at,
+        ...(on[0]?.size != null ? { size: on[0].size } : {}) });
+      i = mm.buttons.length - 1;
+    });
+    select("menu", `${menu.id}~${at}`);
+    S.element = { kind: "button", i }; S.sels = [S.element]; renderMain(); renderInspector();
+    return t("as_did_button", { m: menuName(`${menu.id}~${at}`) });
   },
   // the button that still needs its link: chosen, its list in Properties focused
   link: (pr) => {
@@ -12439,6 +12616,12 @@ function assistProblems(notes, p = P()) {
       if (lost) done.add(first);
       const auto = gen.find((x) => x.id === at), names = auto ? namesMenuOf(auto.title, p) : null;
       const pr = { kind: auto ? "chapters" : "menu", id: at, node: `menu:${at}`, action: `menu:${at}`, title: auto?.title, names, label: lost ? groupName(at) : menuName(at), warn: true };
+      const page = !lost && pageAt(at);                // (one page of a menu that is reached: turned to, not opened; §513)
+      if (page && pagesOf(page.menu) > 1) {
+        pr.on = page.n > 1 ? page.n - 1 : 2; pr.text = t("as_lost_page", { m: page.menu.id, n: page.n }); pr.fixes = ["turn"];
+        out.push(pr);
+        continue;
+      }
       pr.text = t(auto ? "as_lost_chapters" : "as_lost_menu", { m: pr.label, n: all.length });
       pr.fixes = [...(home && home !== at && !full("menu_buttons", (p.menus.find((m) => m.id === home).buttons || []).length) ? ["button"] : []), ...(auto ? ["menu_key"] : []), ...(names ? ["pictures"] : []), ...(lost ? ["drop"] : [])];
       out.push(pr);
@@ -12560,7 +12743,7 @@ function renderAssist() {
   // first a title to work on, then what is broken, then the next step
   const first = bad.length && !(n && n.id === "title") ? bad[0] : null;
   const said = S.assistSaid && S.assistSaid.of === JSON.stringify(S.project) ? S.assistSaid.text : "";
-  const fixes = (pr, i) => pr.fixes.map((f, k) => `<button class="small${k ? "" : " primary"}" data-fix="${i}:${f}" title="${esc(t("as_tip_" + f, { m: homeMenu() || "", t: pr.title ? titleName(pr.title) : pr.kind === "title" ? titleName(pr.id) : "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.names || "" }))}">${esc(t("as_fix_" + f, { m: homeMenu() || "", x: f === "after" ? titleName(mainTitle(pr.id)) : "" }))}</button>`).join("");
+  const fixes = (pr, i) => pr.fixes.map((f, k) => `<button class="small${k ? "" : " primary"}" data-fix="${i}:${f}" title="${esc(t("as_tip_" + f, { m: homeMenu() || "", t: pr.title ? titleName(pr.title) : pr.kind === "title" ? titleName(pr.id) : "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.on || pr.names || "" }))}">${esc(t("as_fix_" + f, { m: homeMenu() || "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.on || "" }))}</button>`).join("");
   const tip = nextStepHtml();
   const line = S.assistBusy ? `<span class="as-text" role="status">${esc(S.assistBusy)}</span>` : said ? `<span class="as-text ok" role="status">✓ ${esc(said)}</span><button class="small" data-as="undo">${esc(t("cmd_undo"))}</button>`
     : first ? `<span class="as-text" ${seen("problem", "as_see", 'data-n="0"')}><b class="warn">⚠</b> ${esc(first.text)}</span>${fixes(first, 0)}${bad.length > 1 ? `<button class="linky" data-as="more">${esc(t("as_more_problems", { n: bad.length - 1 }))}</button>` : ""}`
@@ -14193,7 +14376,7 @@ document.addEventListener("contextmenu", (ev) => {
       return;
     }
   }
-  const items = contextItems(ev.target);
+  const items = contextItems(ev.target, ev.clientX, ev.clientY);
   if (!items) {
     if (IN_APP) ev.preventDefault();      // (not the web view's Reload / Back menu in a Mac app)
     return;
@@ -14207,7 +14390,8 @@ document.addEventListener("pointerdown", (ev) => {
   const w = ev.target.closest?.("[data-whip]");
   if (!w || !P() || secondaryClick(ev)) return;
   const key = w.dataset.whip, view = S.sel.view, id = S.sel.id, el = S.element;
-  startWhip(ev, (action) => commit((p) => {
+  const from = key === "first_play" ? "fp" : `${view}:${id}`, why = (a) => linkWhy(from, a);
+  startWhip(ev, (to, at, action = pageLink(to, view === "menu" ? id : null)) => why(to) ? sayNote(why(to)) : commit((p) => {
     if (key === "first_play") p.disc.first_play = action;
     else if (key === "end_action" && view === "title") p.titles.find((x) => x.id === id).end_action = action;
     else if (key === "action" && view === "menu" && el?.kind === "button") {
@@ -14215,7 +14399,7 @@ document.addEventListener("pointerdown", (ev) => {
       if (action === `menu:${mm.id}`) return;                     // not to itself
       mm.buttons[el.i].action = action;
     }
-  }), w);
+  }), w, why);
 });
 window.addEventListener("blur", closePopups);
 // A file replaced while the person was in another app: what was read of it is
