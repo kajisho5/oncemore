@@ -187,7 +187,7 @@ pub fn load_project(l: &Loader, path: &str, fmt: Option<&str>) -> Result<Box<Pro
 }
 
 fn is_oncemore(kind: &str) -> bool {
-    matches!(kind, "OncemoreError" | "ProjectError" | "MissingToolsError" | "ToolFailedError" | "Cancelled")
+    matches!(kind, "OncemoreError" | "ProjectError" | "MissingToolsError" | "ToolFailedError" | "DiscFaultsError" | "Cancelled")
 }
 
 /// run(projects, rep, kind, fmt, fast, cache): {"builds", "failed"}

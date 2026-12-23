@@ -590,9 +590,12 @@ impl Run<'_> {
                 json::set(r, "verified", obj(vec![("chapters", got)]));
             }
         }
+        if self.flag("try") && !self.flag("no_try") {
+            crate::tried::job::after_build(&cx, &mut self.rep, &mut res)?;
+        }
         let g = |k: &str| text_of(&at(&res, k));
         let bytes = |k: &str| gib(at(&res, k).f());
-        let human = match what {
+        let mut human = match what {
             "bluray_iso" => format!("Blu-ray image written to {} ({}, UDF 2.50)", g("iso"), bytes("iso_bytes")),
             "iso" => {
                 let mut msg = format!("ISO written to {} ({}, {})", g("iso"), bytes("iso_bytes"), g("iso_tool"));
@@ -615,7 +618,12 @@ impl Run<'_> {
             "bluray" => format!("BDMV written to {} ({})", g("bdmv"), bytes("bytes")),
             _ => format!("VIDEO_TS written to {} ({})", g("video_ts"), bytes("bytes")),
         };
-        self.result(res, human)
+        let tried = at(&res, "tried");
+        if tried.truthy() {
+            human += &format!("\n{}", crate::tried::report::said(tried.get("line"), "en"));
+        }
+        self.result(res, human)?;
+        Ok(if at(&tried, "faults").f() > 0.0 { 5 } else { 0 })
     }
 
     pub(super) fn export_mp4(&mut self) -> Result<i32> {
@@ -696,6 +704,33 @@ impl Run<'_> {
         Ok(if failed > 0 { 1 } else { 0 })
     }
 
+    /// try: a disc is tried (2.0). It ends with 5 when faults were found.
+    pub(super) fn try_disc(&mut self) -> Result<i32> {
+        use crate::tried::{job, report, run};
+        let path = run::disc_path(&self.str("path").unwrap_or_default());
+        let expect = match self.str("project").filter(|p| !p.is_empty()) {
+            Some(project) => {
+                let bluray = !crate::tried::files::Files::open(&path)?.discs().iter().any(|d| d.0 == crate::tried::files::Kind::Dvd);
+                let p = self.load(&project, true, Some(if bluray { "bluray" } else { "dvd" }))?;
+                let cx = self.cx();
+                Some(job::from_project(&cx, &mut self.rep, p, bluray)?)
+            }
+            None => None,
+        };
+        let cx = self.cx();
+        let every = self.flag("every_picture");
+        let project = expect.as_ref().map(|e| e.project.base_dir.clone());
+        let r = job::try_disc(&cx, &mut self.rep, &path, expect, every, None)?;
+        if let Some(out) = self.str("save").filter(|f| !f.is_empty()) {
+            let folder = job::find(&path, project.as_deref())?.map_or(String::new(), |f| f.1);
+            std::fs::write(&out, report::html(&r, &folder, "en")).map_err(|e| pypath::os_error(&e, &out))?;
+        }
+        let faults = report::faults(&r);
+        let human = report::lines(&r, "en");
+        self.result(r, human)?;
+        Ok(if faults > 0 { 5 } else { 0 })
+    }
+
     pub(super) fn burn(&mut self) -> Result<i32> {
         use std::io::IsTerminal;
         let layer_break = match self.str("layer_break").as_deref() {
@@ -740,6 +775,15 @@ impl Run<'_> {
             iso = text_of(&at(&made, "iso"));
         } else {
             crate::reopen::whole::may_burn(&iso)?;
+        }
+        if !self.flag("no_try") {
+            use crate::tried::job;
+            let anyway = self.flag("burn_anyway").then_some(job::ANYWAY);
+            let tried = job::before_burn(&cx, &mut self.rep, &iso, anyway, None)?;
+            if tried.truthy() {
+                let line = crate::tried::report::said(tried.get("line"), "en");
+                self.rep.step(&s("try"), &s(&line), &Json::Null);
+            }
         }
         let mut res = Json::Null;
         for n in 1..=copies {

@@ -150,6 +150,11 @@ impl<'a> Player<'a> {
         Player { files, dvd, state, draw: None, drawn_from: 0, left: 0, vobs: HashMap::new(), highlights: HashMap::new() }
     }
 
+    /// The disc is taken out and all is forgotten.
+    pub fn reset(&mut self) {
+        self.state = Player::new(self.files, self.dvd).state;
+    }
+
     /// The disc goes in.
     pub fn start(&mut self) -> Answer<Seen> {
         self.left = MOST_COMMANDS;
@@ -166,6 +171,39 @@ impl<'a> Player<'a> {
             self.state = before;
         }
         answer
+    }
+
+    fn sent(&mut self, step: Step) -> Answer<Seen> {
+        self.left = MOST_COMMANDS;
+        self.run(step)?;
+        self.seen()
+    }
+
+    /// The player is put into a chain, whether a key leads there or not.
+    pub fn put(&mut self, area: Area, chain: u16, cell: usize) -> Answer<Seen> {
+        self.sent(Step::Enter(area, chain, cell))
+    }
+
+    /// Put into a chapter of a set's title.
+    pub fn chapter_of(&mut self, set: u8, title: u8, chapter: u16) -> Answer<Seen> {
+        let step = self.set_title(set, title, chapter)?;
+        self.sent(step)
+    }
+
+    /// This button chosen, as if the arrows had led to it.
+    pub fn choose(&mut self, button: u8) {
+        self.state.system[8] = (button as u16) << 10;
+    }
+
+    /// A button's command carried out here (one shown for a while over a title).
+    pub fn carry_out(&mut self, command: &[u8; 8]) -> Answer<Seen> {
+        let Some(at) = self.state.at else { return self.seen() };
+        self.left = MOST_COMMANDS;
+        if let Some(go) = self.commands(std::slice::from_ref(command))? {
+            let step = self.resolve(go, at)?;
+            self.run(step)?;
+        }
+        self.seen()
     }
 
     pub fn seen(&mut self) -> Answer<Seen> {

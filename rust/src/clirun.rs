@@ -1440,7 +1440,7 @@ fn not_ported<T>(command: &str, needs: &str) -> Result<T> {
 }
 
 /// contract.COMMANDS: capability, command, description
-const COMMANDS: [(&str, &str, &str); 15] = [
+const COMMANDS: [(&str, &str, &str); 16] = [
     ("disc.create_project", "init", "create a sample project"),
     ("disc.test_disc", "testdisc", "create a disc project for testing a set-top player"),
     ("disc.validate", "validate", "check project, media and size"),
@@ -1455,6 +1455,7 @@ const COMMANDS: [(&str, &str, &str); 15] = [
         "request",
         "check a typed build request (titles, chapters, menu texts, subtitle tracks) and give the token build / iso --request --confirm need",
     ),
+    ("disc.try", "try", "try a disc image, folder or disc: its keys pressed and all of it read, faults named"),
     ("disc.burn", "burn", "write a disc image to a blank DVD or BD"),
     ("disc.chapter_suggestions", "scenes", "find the scene changes in a video: chapter suggestions"),
     (
@@ -1598,6 +1599,7 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         "cmd_queue" => r.queue(),
         "cmd_burn" => r.burn(),
         "cmd_disc_image" => r.disc_image(),
+        "cmd_try" => r.try_disc(),
         "cmd_transcode" => r.transcode(),
         "cmd_preview" => r.preview(),
         "cmd_print_files" => r.print_files(),
