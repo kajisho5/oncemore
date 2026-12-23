@@ -151,6 +151,13 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
         raise("KeyError", py::repr_str(id))
     }
 
+    /// Where texts and pictures over titles are kept from one build to the
+    /// next: the project's cache (2.0, §492)
+    fn drawn_in(&self) -> Option<String> {
+        let base = &self.project.as_ref()?.base_dir;
+        crate::settings::cache_dir(&crate::settings::ProcessEnv, base).ok().map(|d| join(&d, "overlays"))
+    }
+
     fn mb(&mut self) -> Result<&mut MenuBuilder<'a, 'h>> {
         match self.mb.as_mut() {
             Some(m) => Ok(m),
@@ -215,14 +222,19 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
                 let two = arg(a, "two_pass").truthy();
                 let frames = match arg(a, "frames") { Json::Int(i) => Some(*i), _ => None };
                 let tid = t.id.clone();
+                let drawn = self.drawn_in();
                 let rep = &mut *self.rep;
                 let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
+                e.drawn = drawn;
                 let mut prog = |f: f64| {
                     // (the reporter's progress, as Python's on_progress)
                     rep.progress(now(), &s("encode"), f, &s(&tid), &Json::Null);
                 };
-                e.encode_title(&et, &info, &disc, &bps, &out, &work, two, Some(&mut prog), Some(&probes), frames)
-                    .map(Json::Str)
+                let r = e.encode_title(&et, &info, &disc, &bps, &out, &work, two, Some(&mut prog), Some(&probes), frames).map(Json::Str);
+                for m in std::mem::take(&mut e.outside) {
+                    self.rep.warn(&Json::Str(m));
+                }
+                r
             }
             "encode.check_end" => {
                 let t = self.title(&str_of("title").unwrap_or_default(), arg(a, "source"))?;
@@ -246,6 +258,7 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
             )?)),
             "menu.check_element_fonts" => {
                 menu::check_element_fonts(self.p()?, str_of("font").as_deref(), &crate::gui::sys::SysFc)?;
+                crate::titleoverlay::check_fonts(self.p()?, self.env_font.as_deref(), &self.candidates)?;
                 Ok(Json::Null)
             }
             "menu.link_font" => Ok(Json::Str(menu::link_font(&str_of("font").unwrap_or_default(),
@@ -464,8 +477,8 @@ impl Env for ProdEnv<'_, '_> {
         // (the encoding modules' own text, as build._code_signature: here
         // the Rust modules', so the two never share a cache entry)
         let mut h = crate::sha256::Sha256::new();
-        for text in [include_str!("encode.rs"), include_str!("menu.rs"), include_str!("lpcmfix.rs"), include_str!("bluray.rs"),
-                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"), include_str!("pipe.rs")] {
+        for text in [include_str!("encode.rs"), include_str!("menu.rs"), include_str!("lpcmfix.rs"), include_str!("bluray.rs"), include_str!("uhd.rs"),
+                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"), include_str!("pipe.rs"), include_str!("look.rs"), include_str!("titleoverlay.rs"), include_str!("bdkind.rs")] {
             h.update(text.as_bytes());
         }
         h.hex()[..16].to_string()
@@ -834,7 +847,10 @@ impl ProdEnv<'_, '_> {
             "bluray.copy_compliance" => {
                 let fps = arg(a, "fps").as_arr().cloned().unwrap_or_default();
                 let fps = (fps.first().map_or(0, |x| x.f() as i64), fps.get(1).map_or(1, |x| x.f() as i64));
-                let video = video_of(self.p()?);
+                let video = match arg(a, "video") {
+                    Json::Str(v) => v.clone(),
+                    _ => video_of(self.p()?),
+                };
                 Ok(Json::Arr(bluray::copy_compliance(arg(a, "info"), fps, &video)?.into_iter().map(Json::Str).collect()))
             }
             "bluray.title_max_bps" => {
@@ -842,7 +858,7 @@ impl ProdEnv<'_, '_> {
                 // (the plan's peak once there is one; inspect asks with the most)
                 let most = match &self.plan {
                     Some(pl) => pl.get("max_bps").clone(),
-                    None => Json::Int(bluray::MAX_VIDEO_BPS),
+                    None => Json::Int(if t.uhd.is_some() { crate::bdkind::known("2160").max_bps } else { bluray::MAX_VIDEO_BPS }),
                 };
                 bluray::title_max_bps(&t, &most)
             }
@@ -856,7 +872,7 @@ impl ProdEnv<'_, '_> {
                 Ok(Json::Bool(bluray::hardware_for(self.t, &t, &d)?))
             }
             "bluray.hd_frame" => {
-                let hd = bluray::hd_frame(&self.bd_disc()?, None)?;
+                let hd = graphics_frame(&self.p()?.disc)?;
                 Ok(Json::Obj(vec![("height".into(), Json::Int(hd.height)), ("dar".into(), Json::Float(hd.dar))]))
             }
             "bluray.plan" => {
@@ -877,8 +893,9 @@ impl ProdEnv<'_, '_> {
                     Json::Null => None,
                     v => Some(v.f() as i64),
                 };
-                let mut out = bluray::plan(&items, capacity, arg(a, "menu_seconds"), arg(a, "other_bytes").f() as i64,
-                                           arg(a, "bigger").as_str(), max, compensated)?;
+                let kind = bluray::PlanOpts::of(if arg(a, "uhd").truthy() { "2160" } else { "1080" });
+                let mut out = bluray::plan_of(&items, capacity, arg(a, "menu_seconds"), arg(a, "other_bytes").f() as i64,
+                                              arg(a, "bigger").as_str(), max, &kind, compensated)?;
                 if inf {
                     if let Json::Obj(o) = &mut out {
                         crate::json::set(o, "capacity", s("inf"));
@@ -896,6 +913,7 @@ impl ProdEnv<'_, '_> {
                 let probes = Json::Obj(self.probes());
                 let item = t.e.id.split("-angle").next().unwrap_or_default().to_string();
                 let mut said = vec![];
+                let drawn = self.drawn_in();
                 let rep = &mut *self.rep;
                 let mut prog = |f: f64| rep.progress(now(), &s("encode"), f, &s(&item), &Json::Null);
                 let o = bluray::TitleOpts {
@@ -908,8 +926,10 @@ impl ProdEnv<'_, '_> {
                     warn: Some(&mut said),
                 };
                 let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
+                e.drawn = drawn;
                 let r = bluray::encode_title(&mut e, &t, arg(a, "info"), &d, arg(a, "bps"), &str_of("out").unwrap_or_default(),
                                              &work, o)?;
+                said.append(&mut e.outside);
                 for m in &said {
                     self.rep.warn(&s(m));
                 }
@@ -923,10 +943,16 @@ impl ProdEnv<'_, '_> {
                                               bluray::ReadBack { probe: None, gop: None, slices: None })
             }
             "bluray.picture_count" => bluray::picture_count(self.t, &str_of("path").unwrap_or_default()),
+            "uhd.facts" => crate::uhd::facts(self.t, &str_of("path").unwrap_or_default()),
+            "uhd.peak" => Ok(Json::Float(crate::uhd::peak_bps(self.t, &str_of("path").unwrap_or_default())?)),
             "bluray.encode_transition" => {
-                let d = self.bd_disc()?;
+                let mut d = self.bd_disc()?;
                 let work = self.work.clone().unwrap_or_default();
                 let path = str_of("path").unwrap_or_default();
+                if self.p()?.disc.uhd.is_some() {
+                    d.fps = bluray::bd_fps(d.fps, &d.video);
+                    d.made = Some(crate::uhd::Made::plain(d.fps, crate::uhd::transition_range(self.p()?, &path)));
+                }
                 let name = crate::pypath::basename(&path);
                 let rep = &mut *self.rep;
                 let mut prog = |f: f64| rep.progress(now(), &s("menu"), f, &s(&name), &Json::Null);
@@ -936,7 +962,10 @@ impl ProdEnv<'_, '_> {
                                                        Some(&mut prog))?))
             }
             "bluray.encode_black" => {
-                let d = self.bd_disc()?;
+                let mut d = self.bd_disc()?;
+                if let t @ Json::Obj(_) = arg(a, "title") {
+                    d = d.for_title(&self.state_title(t)?);
+                }
                 let fps = arg(a, "fps").as_arr().map_or(d.fps, |v| (v[0].f() as i64, v[1].f() as i64));
                 let work = self.work.clone().unwrap_or_default();
                 let cap = match arg(a, "cap") { Json::Null => None, v => Some(v.f() as i64) };
@@ -999,6 +1028,16 @@ impl ProdEnv<'_, '_> {
     }
 }
 
+/// The frame a Blu-ray's subtitles and buttons are drawn for: 1920x1080 on a
+/// 4K disc too
+fn graphics_frame(d: &crate::model::Disc) -> Result<crate::encode::EDisc> {
+    let mut hd = bluray::hd_frame(&BdDisc::of(d), None)?;
+    if hd.height > 1080 {
+        (hd.width, hd.height) = (1920, 1080);
+    }
+    Ok(hd)
+}
+
 /// build.bluray_subtitles(project, title, plan, work, reporter): the
 /// title's subtitle tracks as PGS streams for the HD frame; the .sup paths
 #[allow(clippy::too_many_arguments)]
@@ -1017,7 +1056,7 @@ pub fn bluray_subtitles(
     use bdmvkit::py::Num;
     let subdir = join(&join(work, "subs"), &title.id);
     pyos::makedirs(&subdir, true)?;
-    let hd = bluray::hd_frame(&BdDisc::of(&p.disc), None)?;
+    let hd = graphics_frame(&p.disc)?;
     let k = hd.height as f64 / p.disc.height() as f64;
     let mut style = match &p.disc.subtitle_style {
         Json::Obj(o) => o.clone(),
@@ -1111,10 +1150,11 @@ pub fn build_any(what: &str, p: &mut Project, out: &str, rep: &mut Reporter, fas
     env.sees(p, None, &[]);
     let mut b = crate::buildflow::Build::new(&mut env);
     match what {
-        "bluray" => b.build_bluray(p, out, fast, keep_work, None, cache, None, false),
+        "bluray" | "uhd" => b.build_bluray(p, out, fast, keep_work, None, cache, None, false),
         "avchd" => b.build_avchd(p, out, fast, keep_work, cache),
+        "avchd_iso" => b.build_avchd_iso(p, out, fast, keep_work, build_dir, cache),
         "iso" => b.build_iso(p, out, fast, keep_work, iso_tool, build_dir, cache),
-        "bluray_iso" => b.build_bluray_iso(p, out, fast, keep_work, build_dir, cache),
+        "bluray_iso" | "uhd_iso" => b.build_bluray_iso(p, out, fast, keep_work, build_dir, cache),
         _ => b.build(p, out, fast, keep_work, None, cache, None),
     }
 }

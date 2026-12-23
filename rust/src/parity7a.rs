@@ -1028,6 +1028,7 @@ fn encode_call(name: &str, w: &mut World, args: &[Json]) -> Result<Json> {
                         &s(&x(5)),
                         &s(&x(6)),
                         fit.as_ref(),
+                        &Default::default(),
                     )?)
                 }
                 other => return raise("ValueError", other.to_string()),

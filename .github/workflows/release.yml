@@ -91,7 +91,9 @@ jobs:
       - name: Tools to build the app's ffmpeg
         if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
         run: |
-          brew install ninja pkgconf nasm
+          brew install ninja pkgconf nasm autoconf automake libtool
+          # (the runners have cmake; brew may refuse to put its own over it)
+          command -v cmake > /dev/null || brew install cmake
           python3 -m venv "$RUNNER_TEMP/meson"
           "$RUNNER_TEMP/meson/bin/pip" install --quiet meson
           echo "$RUNNER_TEMP/meson/bin" >> "$GITHUB_PATH"

@@ -105,6 +105,8 @@ pub mod buildflow;
 pub mod prodenv;
 // what 2.0 added (DECISIONS §491)
 // picture
+pub mod look;
+pub mod titleoverlay;
 // sound
 // menus
 // look
@@ -115,5 +117,7 @@ pub mod children;
 pub mod pipe;
 // avchd
 // uhd
+pub mod bdkind;
+pub mod uhd;
 // speed
 pub mod kept;

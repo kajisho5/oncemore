@@ -117,7 +117,7 @@ pub fn make_parser() -> Parser {
         common(),
     );
     x.add(Action::arg(&["dir"]));
-    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray"]).default(s("dvd")));
+    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray", "uhd"]).default(s("dvd")));
     x.add(standard());
     x.add(aspect());
     x.add(force("overwrite an existing project file"));
@@ -126,8 +126,8 @@ pub fn make_parser() -> Parser {
     let x = p.add_parser("validate", Some("check project, media and size"), common());
     x.add(proj());
     x.add(Action::arg(&["--no-media"]).store_true().help("only check the JSON (no file checks, no ffprobe)"));
-    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray", "web", "avchd"]).help(
-        "check for a DVD, a Blu-ray, the web version or an AVCHD card (default: the project's disc.format)",
+    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray", "web", "avchd", "uhd"]).help(
+        "check for a DVD, a Blu-ray, the web version, an AVCHD card or a 4K Blu-ray (uhd) (default: the project's disc.format)",
     ));
     cmd(x, "validate");
 
@@ -205,8 +205,8 @@ pub fn make_parser() -> Parser {
     x.add(proj().optional());
     request_opts(x);
     x.add(Action::arg(&["-o", "--output"]).required().help("output directory"));
-    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray", "web", "avchd"]).help(
-        "dvd = VIDEO_TS; bluray = BDMV in HD; web = a folder a browser plays as the disc (index.html, MP4 titles, the menus); avchd = the Blu-ray as PRIVATE/AVCHD/BDMV for an SD card or USB stick. Default: the project's disc.format (dvd unless it says bluray)",
+    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray", "web", "avchd", "uhd"]).help(
+        "dvd = VIDEO_TS; bluray = BDMV in HD; web = a folder a browser plays as the disc (index.html, MP4 titles, the menus); avchd = the Blu-ray as PRIVATE/AVCHD/BDMV for an SD card or USB stick; uhd = a 4K Blu-ray's BDMV (experimental: not every player reads it). Default: the project's disc.format (dvd unless it says bluray)",
     ));
     build_opts(x);
     cmd(x, "build");
@@ -238,8 +238,8 @@ pub fn make_parser() -> Parser {
             .help("auto = the built-in writer (UDF 1.02 + ISO 9660, nothing to install)"),
     );
     x.add(Action::arg(&["--build-dir"]).help("where to author VIDEO_TS or BDMV (default: next to the ISO)"));
-    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray"]).help(
-        "dvd or bluray: a Blu-ray image (UDF 2.50, built-in writer). Default: the project's disc.format",
+    x.add(Action::arg(&["--format"]).choices(&["dvd", "bluray", "avchd", "uhd"]).help(
+        "dvd, bluray: a Blu-ray image (UDF 2.50, built-in writer), avchd: AVCHD on a Blu-ray disc, in an image to burn, or uhd: a 4K Blu-ray image (experimental). Default: the project's disc.format",
     ));
     build_opts(x);
     cmd(x, "iso");
@@ -270,7 +270,7 @@ pub fn make_parser() -> Parser {
     );
     x.add(
         Action::arg(&["--format"])
-            .choices(&["dvd", "bluray", "web", "mp4"])
+            .choices(&["dvd", "bluray", "avchd", "uhd", "web", "mp4"])
             .help("the same for every project (default: each project's disc.format)"),
     );
     x.add(Action::arg(&["--fast"]).store_true().help("quicker encoding, as build --fast"));

@@ -421,7 +421,14 @@ impl Cx {
         let mut ins = Inspected { rep: &rep, quiet: Some(quiet), heard, found: Some(found) };
         self.tools(|mt| {
             let mut menus = WebMenus { p, rep: &rep, t: Some(mt), cx: self, mb: None, out: String::new(), work: String::new(), fast: false };
-            self.encoder(|e| f(e, p, &mut Says(&rep), &mut ins, &mut menus))
+            self.encoder(|e| {
+                e.drawn = crate::settings::cache_dir(&crate::settings::ProcessEnv, &p.base_dir).ok().map(|d| crate::pypath::join(&d, "overlays"));
+                let r = f(e, p, &mut Says(&rep), &mut ins, &mut menus);
+                for m in &e.outside {
+                    rep.borrow_mut().warn(&Json::str(m));
+                }
+                r
+            })
         })
     }
 
@@ -856,7 +863,7 @@ impl discread::Host for DiscHost<'_> {
             fps: if ntsc { (30000, 1001) } else { (25, 1) },
             dar: if g("aspect") == "16:9" { 16.0 / 9.0 } else { 4.0 / 3.0 },
             aspect: g("aspect"),
-            matrix: None,
+            matrix: None, range: None,
         };
         Ok(Json::Arr(crate::encode::dvd_compliance(info, &d, 0)?.into_iter().map(Json::Str).collect()))
     }
@@ -911,6 +918,12 @@ impl crate::buildqueue::Builds for Make<'_, '_> {
     }
     fn build_bluray_iso(&mut self, p: &Project, out: &str, fast: bool, cache: bool) -> Result<Json> {
         self.any("bluray_iso", p, out, fast, false, cache, "auto", None)
+    }
+    fn build_avchd(&mut self, p: &Project, out: &str, image: bool, fast: bool, cache: bool) -> Result<Json> {
+        self.any(if image { "avchd_iso" } else { "avchd" }, p, out, fast, false, cache, "auto", None)
+    }
+    fn build_uhd(&mut self, p: &Project, out: &str, image: bool, fast: bool, cache: bool) -> Result<Json> {
+        self.any(if image { "uhd_iso" } else { "uhd" }, p, out, fast, false, cache, "auto", None)
     }
     fn build_iso(&mut self, p: &Project, out: &str, fast: bool, cache: bool) -> Result<Json> {
         self.any("iso", p, out, fast, false, cache, "auto", None)

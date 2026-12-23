@@ -105,9 +105,9 @@ If something is missing, oncemore says what and prints the install command.
 **Oncemore.app** wraps the same authoring UI in a normal Mac window: double-click
 to start, *File › New Project… / Open Project…*, and it reopens your last
 project. Nothing else needs installing: Python and its own ffmpeg and ffprobe
-are inside the app (FFmpeg 9 with x264, FreeType and HarfBuzz, built by
-`macos/build_ffmpeg.sh` from pinned sources; GPL, with the sources attached to
-each release). The command line and the browser app still use the ffmpeg you
+are inside the app (FFmpeg 9 with x264, x265, zimg, FreeType, HarfBuzz and the
+Mac's own encoders, built by `macos/build_ffmpeg.sh` from pinned sources; GPL,
+with the sources attached to each release). The command line and the browser app still use the ffmpeg you
 install (below).
 
 While a build, a transcode or a burn runs, the app keeps the Mac from
@@ -247,6 +247,15 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   one sound track, encoded again: a title with more sound tracks, angles,
   its AC-3 copied or DTS sound is asked about first, naming what goes. An
   in or out that is not a time is refused, as a title's start and end are.
+* **The picture**: under a title's picture, *Adjust picture* (Timeline > Adjust picture) turns
+  and mirrors it and changes its brightness, contrast, colour strength, warmth and tint, for the
+  whole title or one clip of it. *Crop* takes its edges off; *Find black bars* finds the bars that
+  were recorded with it. The Monitor shows the picture the disc gets, and *Use for other titles…*
+  gives it to the others.
+* **Text and pictures over a title**: *＋ Text* and *＋ Picture* under a title's picture put a
+  caption or a logo over the video. Move it, take a corner to make it larger, double-click a text
+  to type; the *Text and pictures* track of the timeline sets when it comes, goes and fades. A
+  title used as it was recorded asks once whether it may be encoded for this.
 * **Start and end**: under a title's picture, *Set start here* and *Set end
   here* (or Timeline > Set start / end at playhead, or typed times) keep only
   the part of the recording between them — the empty stage before and after
@@ -799,7 +808,7 @@ sources — nothing large lives in this repository.
 ```
 oncemore init <dir> [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]
 oncemore testdisc <dir> [--format dvd|bluray] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # a disc for trying a set-top player, with a checklist
-oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd]   # schema + references + media + size estimate
+oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd|uhd]   # schema + references + media + size estimate
 oncemore split-disc <project> [--into DIR] [--even-if-fits] [--next-text T] [--prev-text T] [--back-text T]   # a DVD too full for one disc as two projects beside it (<folder>-disc1, -disc2)
 oncemore build <project> -o out/               # out/VIDEO_TS (and out/AUDIO_TS), or out/BDMV for a Blu-ray project
 oncemore build <project> -o out/ --format bluray  # writes out/BDMV (Blu-ray, HD)
@@ -1222,7 +1231,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, the fields of an interlaced, 50p or 59.94p source kept; film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
 | `bluray.quality` | 1–51: the Blu-ray titles' quality (x264 CRF; lower is better and bigger; 0 is lossless, which the High profile of Blu-ray video does not take; under about 16 the titles grow a lot for little to see, over about 28 the picture shows blocks, and the app says so under the field: §315). The disc's size still caps the rate, so a long show may get less than it asks for; a fast build uses 24; menus keep 19 | `19` |
 | `bluray.end_black` | whole seconds from 0: black after each title that goes on to a menu or stops. A set-top player was seen to leave a show of 8 Mbit/s 17 s before its end, probably because it goes on when it has read the title to its end and drops what it has not shown yet; with the black there, it is the black that is dropped. It is nearly as much data as a Blu-ray lets pass, about 5 MB a second, once for all the titles alike. `0`: none (§488) | `8` |
-| `bluray.hardware_encoder` | `true`: the titles' picture is encoded by the Mac's hardware encoder (ffmpeg's `h264_videotoolbox`, when the ffmpeg in use has it: `ffmpeg -encoders`), which is faster. It has none of x264's Blu-ray settings, so oncemore asks it for High profile level 4.1, a key frame at least every second and at each chapter, no B-frames, an average of 3/4 of the peak rate with the peak as its limit (not `quality`), and reads each title back: one that is not Blu-ray video (profile, level, frame, key frames, rate) stops the build, and fewer than x264's 4 slices a picture is a warning. Only progressive pictures use it (1080p 23.976 film, 720p); a 1080i title, a copied picture and an ffmpeg without it use x264, with a warning. Menus always use x264 | `false` |
+| `bluray.hardware_encoder` | `true`: the titles' picture is encoded by the Mac's hardware encoder (ffmpeg's `h264_videotoolbox`, when the ffmpeg in use has it: `ffmpeg -encoders`; the Mac app's has it from 2.0 on), which is faster. It has none of x264's Blu-ray settings, so oncemore asks it for High profile level 4.1, a key frame at least every second and at each chapter, no B-frames, an average of 3/4 of the peak rate with the peak as its limit (not `quality`), and reads each title back: one that is not Blu-ray video (profile, level, frame, key frames, rate) stops the build, and fewer than x264's 4 slices a picture is a warning. Only progressive pictures use it (1080p 23.976 film, 720p); a 1080i title, a copied picture and an ffmpeg without it use x264, with a warning. Menus always use x264 | `false` |
 | `web.height` | `480` \| `720` \| `1080`: the web version's titles, in lines (the width follows the aspect). `1080` only from a source of 1080 lines or more; a smaller one gets 720 | `720` |
 | `web.quality` | 1–51: the web version's quality (x264 CRF; lower is better and bigger; as `bluray.quality`, §315); a fast build uses 26 | `21` |
 | `web.audio_bitrate` | 64k–320k: the web version's AAC sound | `160k` |
@@ -1256,7 +1265,9 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `picture` | a still shown for the whole title when its `source` is a sound file (music); without it the screen is black | none |
 | `fit` | `fit` \| `fill`: a picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). `fit` shows all of it with bars around; `fill` scales it up to fill the frame and crops the edges. DVD, Blu-ray, the web version and the menu thumbnails of the title; still pictures among its `clips` follow it unless they have their own `fit`. Not for a slideshow (it has its own) | `fit` |
 | `background_color` | `#RRGGBB`: the colour of the bars of `fit` | black |
-| `tone_map` | a phone's HDR recording (HLG or PQ, BT.2020) is tone-mapped to SDR BT.709 for the DVD, the Blu-ray, the web version and the thumbnails, so it does not look washed out (ffmpeg's `zscale`, from zimg; an ffmpeg without it only converts the colours, with a warning). `false`: converted as any other picture. Other video is not touched | `true` |
+| `adjust`, `rotate`, `flip` | the title's own picture (2.0): `adjust` `{crop: {x, y, w, h}, brightness, contrast, saturation, warmth, tint}` (`crop` in fractions of the recording's picture; `warmth` and `tint` -1 to 1), `rotate` 90 \| 180 \| 270, `flip` `horizontal` \| `vertical` \| `both` \| `none`. A clip of `clips` can have its own over the title's | none |
+| `overlays[]` | text and pictures over the title (2.0), the last in front: `{text or file, x, y, start, end, fade_in, fade_out, opacity, rotate, flip, hidden}` with the keys of a menu's text (`size`, `color`, `font`, `outline`, …) or, for a picture, `w`, `h`, `adjust`. Places are on the menus' grid (720 × 480 or 576), times the title's. The title is encoded for it | none |
+| `tone_map` | a phone's HDR recording (HLG or PQ, BT.2020) is tone-mapped to SDR BT.709 for the DVD, the Blu-ray, the web version and the thumbnails, so it does not look washed out (ffmpeg's `zscale`, from zimg, which the Mac app's ffmpeg has from 2.0 on; an ffmpeg without it only converts the colours, with a warning). `false`: converted as any other picture. Other video is not touched | `true` |
 | `transcode` | `false`: the source already is DVD video (MPEG-2 at the disc's frame size and rate or NTSC 23.976 film, the disc's aspect, at most 9.8 Mbit/s) and its picture goes on the disc as it is; the sound is still made to the title's settings, chapters start at key frames of the source (GOP starts), not exactly at their times. On a Blu-ray the same setting copies an H.264 picture that already is Blu-ray video (High or Main profile up to level 4.1, 4:2:0, 1920x1080 square pixels or 1440x1080 with 4:3 pixels as AVCHD cameras record, 23.976 progressive or 25 / 29.97 as 1080i: coded for fields, or whole frames, whose headers then say 1080i while the picture's data stays as it is; on a `720` disc 1280x720 at 50 / 59.94, a key frame at least every second, at most 40 Mbit/s); any other picture is encoded with a warning saying why | `true` |
 | `audio.channels` | `2` (stereo, sources are down-mixed) \| `6` (5.1; with DTS, 5.1 or more). Left out, a surround source is warned about as it is mixed to stereo (§363) | `2` |
 | `end_action` | `menu:<id>` \| `title:<id>` \| `chapter:<title id>:<n>` \| `playlist:<id>` \| `playall` \| `lastmenu` (back to the menu shown last) \| `stop` | first-play menu, else `stop` |
@@ -1925,6 +1936,41 @@ through the title end actions, and menus driven with the remote's keys
 (which button lights up in which colour, where each key goes); images are
 also read file by file with libudfread.
 
+### 4K Blu-ray (experimental)
+
+2.0, in the app: Build, Format: 4K Blu-ray (experimental); on the command line
+`oncemore iso <project> --format uhd -o film.iso` (or `build --format uhd -o out/`
+for the `BDMV` folder). `"format": "uhd"` in `disc` makes it the project's own.
+It is HEVC Main 10 at 3840x2160 with the index, playlists and clip files of
+version 0300, and menus, pop-up menus, subtitles and sound as on a Blu-ray.
+
+**Not every 4K player reads a home-made 4K disc.** Some do, some refuse it, no
+maker promises it, and nobody here has seen one play under a TV: libbluray, VLC
+and mpv open it. It needs an Ultra HD Blu-ray player. Try one disc first:
+`oncemore testdisc <folder> --format uhd` makes the player test disc for it.
+People report 25 and 50 GB discs to do better than 100 GB ones.
+
+`disc.uhd` holds its settings; the DVD and the Blu-ray of the same project do
+not change by them:
+
+| Key | |
+|---|---|
+| `target` | `BD25` (default), `BD50` or `BD100` (BD-R XL) |
+| `dynamic_range` | `auto` (default): a title with HDR video is HDR10, any other ordinary (SDR), and so are the menus; `hdr10` or `sdr`: everything. `titles[].dynamic_range` and `menus[].dynamic_range` (`hdr10`, `sdr`) are one's own answer |
+| `quality` | x265's CRF, 1 to 51, 18 by default; at most 50 Mbit/s, and less where the disc's size asks for it |
+| `hardware_encoder` | `true`: the Mac's own HEVC encoder for ordinary titles, much faster; what it makes is read back and refused if it does not keep to the disc's rules. Not tried on a Mac yet |
+| `end_black` | seconds of black after a title that goes on to a menu or stops (8) |
+| `aacs_folder` | `true`: an empty `AACS` folder beside `BDMV`, which one player was reported to want. It protects nothing |
+
+* The rates are 23.976, 25, 50 and 59.94. 30p goes on at 59.94 with each picture
+  shown twice, and each field of interlaced video becomes a picture of its own.
+* Ten bits are kept from a ten-bit source, with a look, text and pictures over
+  it. HLG becomes HDR10; Dolby Vision's and HDR10+'s own data are left out.
+  Ordinary video in an HDR10 title keeps its look (white at 203 nits).
+* `transcode: false` puts HEVC on the disc as it is when it fits (Main 10,
+  3840x2160, level 5.1 at most, a key frame every second); the check says why not.
+* x265 at this size takes many hours for a long film.
+
 ### AVCHD: an SD card or a USB stick
 
 `oncemore build <project> -o card/ --format avchd` writes the Blu-ray for a
@@ -1934,8 +1980,19 @@ with 8.3 names (`INDEX.BDM`, `MOVIEOBJ.BDM`, `PLAYLIST/00001.MPL`,
 `PRIVATE` to the root of an SD card or a USB stick; many televisions and
 Blu-ray players play it. `validate --format avchd` checks the project for it.
 For a player that reads a Blu-ray folder from a USB stick instead, copy the
-`BDMV` folder of `--format bluray`.
+`BDMV` folder of `--format bluray`. In 2.0 the app makes it too: Build,
+Format: AVCHD.
 
+* 2.0: `"avchd": {"video": "progressive"}` in `disc` gives 1080 at 59.94 (PAL:
+  50) full pictures a second, as AVCHD 2.0 ("AVCHD Progressive") has it:
+  H.264 at level 4.2, at most 28 Mbit/s with its sound. **Experimental**: only a
+  player made for AVCHD 2.0 shows it, and nobody here has tried one. It is given
+  to titles of 50p, 60p or fields (each field its own picture); film and
+  25/29.97p titles and the menus stay as they are. `titles[].avchd_video`
+  (`usual` or `progressive`) is one title's own answer.
+* 2.0: `oncemore iso <project> --format avchd -o card.iso` puts the same titles
+  in an image for a Blu-ray disc, with a Blu-ray's own file names and
+  `BDMV` at the top (`bluray.target` is its size).
 * The picture is capped so that picture and sound stay under AVCHD's
   24 Mbit/s on memory media (21.6 Mbit/s less the loudest title's sound);
   there is no disc size, so nothing has to fit.
@@ -2351,10 +2408,11 @@ own folder in it, named after the project folder.
   web version and in the app. There is nothing to set. Up to 1.6 it was taken for
   SD's BT.601, so reds and greens were a little off; such a disc built again
   has other, right, colours (§500).
-* Every output is SDR: no UHD Blu-ray (2160p, HEVC) and no HDR10, HLG or
-  Dolby Vision on any disc or in the web version. An HDR recording is
-  tone-mapped to SDR (`tone_map`). The policy is in
-  [docs/ROADMAP.md](docs/ROADMAP.md) under *Not planned* (§238).
+* Every output is SDR but the 4K Blu-ray (2.0, experimental), which can be
+  HDR10; HLG, HDR10+ and Dolby Vision are written nowhere. On a DVD, a Blu-ray,
+  AVCHD and in the web version an HDR recording is tone-mapped to SDR
+  (`tone_map`). The policy is in
+  [docs/ROADMAP.md](docs/ROADMAP.md) under *Not planned* (§238, §504).
 * On a Blu-ray, changing angle has a short break; on a DVD it has none.
   A seamless Blu-ray angle change needs the angles cut into interleaved
   units laid on the disc in turn, and the public descriptions of the

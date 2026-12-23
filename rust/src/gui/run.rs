@@ -208,16 +208,23 @@ fn program(t: &mut Tools, name: &str) -> Result<String> {
 }
 
 /// subprocess.run(cmd, capture_output=True, timeout=...): (rc, out, err as text)
-fn grab_run(t: &mut Tools, cmd: Vec<String>, timeout: Option<i64>) -> Result<(i64, Vec<u8>, String)> {
+pub(super) fn grab_run(t: &mut Tools, cmd: Vec<String>, timeout: Option<i64>) -> Result<(i64, Vec<u8>, String)> {
     let (rc, out, err) = tools::capture(t.host, &cmd, false, timeout.map(Json::Int))?;
     Ok((rc, out, String::from_utf8_lossy(&err).into_owned()))
 }
 
-fn no_picture<T>(message: &str, err: &str) -> Result<T> {
+pub(super) fn no_picture<T>(message: &str, err: &str) -> Result<T> {
     oncemore("OncemoreError", message, vec![("details", obj(vec![("output", Json::Str(tools::tail(err, 25)))]))])
 }
 
 const FF: [&str; 4] = ["-hide_banner", "-nostdin", "-v", "error"];
+
+/// "format must be dvd, bluray, ... or mp4"
+pub fn format_words() -> String {
+    let all = buildqueue::formats();
+    let (last, rest) = all.split_last().expect("there are formats");
+    format!("format must be {} or {last}", rest.join(", "))
+}
 
 impl App {
     /// What the ported modules are given of this computer
@@ -467,8 +474,8 @@ impl App {
         if !buildqueue::KINDS.contains(&kind.as_str()) {
             return Err(Fail::Bad("kind must be iso or folder".into()));
         }
-        if fmt.is_some_and(|f| !buildqueue::FORMATS.contains(&f)) {
-            return Err(Fail::Bad("format must be dvd, bluray, web or mp4".into()));
+        if fmt.is_some_and(|f| !buildqueue::formats().contains(&f)) {
+            return Err(Fail::Bad(format_words()));
         }
         if matches!(fmt, Some("web" | "mp4")) {
             kind = "folder".into();
@@ -551,7 +558,7 @@ impl App {
     // -- frames, waveforms ------------------------------------------------------------------
 
     /// os.path.getmtime(full) as a cache's key has it
-    fn mtime(&self, full: &str) -> Res<String> {
+    pub(super) fn mtime(&self, full: &str) -> Res<String> {
         let m = std::fs::metadata(full).map_err(|e| api::os_fail(&e, full))?;
         Ok(Json::Float(sys::mtime_of(&m)).to_str())
     }
@@ -575,7 +582,7 @@ impl App {
 
     /// `make`'s picture for `key`, kept; the oldest dropped past
     /// FRAME_CACHE_BYTES
-    fn cached(&self, key: String, make: impl FnOnce() -> Res<Vec<u8>>) -> Res<Arc<Vec<u8>>> {
+    pub(super) fn cached(&self, key: String, make: impl FnOnce() -> Res<Vec<u8>>) -> Res<Arc<Vec<u8>>> {
         let kept = self.kept();
         if let Some((_, d)) = lock(&kept.frames).0.iter().find(|(k, _)| *k == key) {
             return Ok(d.clone());
@@ -621,7 +628,7 @@ impl App {
 
     /// App._grab: (one picture of `full` at `t` through `vf`, ffmpeg's last
     /// words); at or after the end, the last picture there is (§193)
-    fn grab(&self, full: &str, t: f64, vf: &str, codec: &[&str]) -> Res<(Vec<u8>, String)> {
+    pub(super) fn grab(&self, full: &str, t: f64, vf: &str, codec: &[&str]) -> Res<(Vec<u8>, String)> {
         let t = py::max2(0.0, t);
         let cx = self.cx();
         let (rc, out, err) = cx.tools(|tl| {

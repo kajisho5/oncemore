@@ -1,10 +1,12 @@
-"""The Mac app carries its own ffmpeg and ffprobe (DECISIONS §130): built from
+"""The Mac app carries its own ffmpeg and ffprobe (DECISIONS §130, §504): built from
 pinned sources, put inside the app, used before any other, tested without
 Homebrew, and released with its sources."""
 
+import glob
 import os
 import re
 import stat
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -61,17 +63,73 @@ class TestFind(unittest.TestCase):
         self.assertFalse(found and found.startswith(self.tmp.name))
 
 
+def words(script, name):
+    """The words of the list `name` in the build script."""
+    return re.search(rf'^{name}="([^"$]*)"', script, re.M).group(1).split()
+
+
 class TestBuild(unittest.TestCase):
     def test_built_from_pinned_sources(self):
         script = read("macos", "build_ffmpeg.sh")
         sources = [l.split() for l in script.split('SOURCES="', 1)[1].split('"', 1)[0].splitlines()
                    if l.strip()]
-        self.assertEqual([s[0].split("-")[0] for s in sources],
-                         ["ffmpeg", "x264", "freetype", "harfbuzz"])
+        self.assertEqual([re.split("[-_]", s[0])[0] for s in sources],
+                         ["ffmpeg", "x264", "x265", "zimg", "freetype", "harfbuzz"])
         for file, sha, url in sources:
             self.assertRegex(sha, r"^[0-9a-f]{64}$")
             self.assertTrue(url.startswith("https://"), url)
         self.assertIn('[ "$got" = "$sum" ]', script)
+
+    def test_each_licence_is_in_the_app(self):
+        # every library that is built in leaves its licence, and is named in README.txt
+        script = read("macos", "build_ffmpeg.sh")
+        readme = script.split('/README.txt" <<EOF', 1)[1].split("\nEOF", 1)[0]
+        for name, licence in (("FFmpeg", "FFmpeg-COPYING.GPLv2"), ("x264", "x264-COPYING"),
+                              ("x265", "x265-COPYING"), ("zimg", "zimg-COPYING"),
+                              ("FreeType", "FreeType-GPLv2.TXT"), ("HarfBuzz", "HarfBuzz-COPYING")):
+            self.assertRegex(script, rf'cp "\$B/[^\n]*" "\$L/{re.escape(licence)}"')
+            self.assertIn(name, readme)
+        page = read("macos", "Credits.html")
+        for name in ("x264", "x265", "zimg", "FreeType", "HarfBuzz"):
+            self.assertIn(name, page)
+
+    def test_the_macs_encoders_and_4k(self):
+        # (DECISIONS §504) --disable-autodetect left VideoToolbox out, so the app's
+        # "Mac's hardware encoder" had no encoder; x265 only with 10 bits; the disc's
+        # rules are looked for in the log, where x265 says that it dropped them
+        script = read("macos", "build_ffmpeg.sh")
+        for text in ("--enable-libx265", "--enable-libzimg", "--enable-videotoolbox",
+                     "-DHIGH_BIT_DEPTH=ON", "h264_videotoolbox hevc_videotoolbox",
+                     "uhd-bd=1", 'grep -i "disabled"', "STL_LIBS=-lc++"):
+            self.assertIn(text, script)
+        self.assertLessEqual({"libx264", "libx265", "mpeg2video", "ac3"},
+                             set(words(script, "ENCODERS")))
+        # a wrong name in the list of what must be there ends the build
+        self.assertRegex(script, r'echo "ffmpeg has no \$what:\$missing" >&2; exit 1')
+
+    def test_every_filter_the_engine_names_is_looked_for(self):
+        """A new filter in the Rust engine has to be in the build's check list, or an
+        ffmpeg without it would only be noticed by a person making a disc."""
+        script = read("macos", "build_ffmpeg.sh")
+        listed = words(script, "FILTERS")
+        self.assertEqual(len(listed), len(set(listed)))
+        shown = subprocess.run([tools.find("ffmpeg"), "-hide_banner", "-filters"],
+                               capture_output=True, text=True, check=True).stdout
+        known = {l.split()[1] for l in shown.splitlines() if "->" in l and len(l.split()) > 2}
+        self.assertIn("scale", known)
+        # words of the engine that are also a filter's name, but mean something else there
+        other = {"copy", "field", "join", "noise", "subtitles"}
+        used = {}
+        for path in glob.glob(os.path.join(ROOT, "rust", "src", "**", "*.rs"), recursive=True):
+            with open(path, encoding="utf-8") as f:
+                # in a graph: after a quote, a comma, a semicolon or a pad's name; before = or ,
+                for name in re.findall(r'(?:["\],;])([a-z][a-z0-9_]{1,})(?==[a-z0-9{\'-]|\[|,[a-z0-9]+=)',
+                                       f.read()):
+                    if name in known and name not in other:
+                        used.setdefault(name, os.path.relpath(path, ROOT))
+        self.assertGreater(len(used), 40)
+        missing = {n: p for n, p in used.items() if n not in listed}
+        self.assertEqual(missing, {}, "put these in FILTERS of macos/build_ffmpeg.sh")
 
     def test_what_oncemore_needs_and_nothing_from_outside(self):
         script = read("macos", "build_ffmpeg.sh")
@@ -115,6 +173,11 @@ class TestBuild(unittest.TestCase):
             self.assertLess(cache, tools, wf)
             self.assertIn("if: steps.ffmpeg-cache.outputs.cache-hit != 'true'",
                           text[tools:tools + 200])
+            # (every job that builds it has what x265 and zimg are built with)
+            self.assertEqual(text.count("autoconf automake libtool"),
+                             text.count("name: Tools to build the app's ffmpeg"), wf)
+            self.assertEqual(text.count("command -v cmake > /dev/null || brew install cmake"),
+                             text.count("name: Tools to build the app's ffmpeg"), wf)
             self.assertIn('"$RUNNER_TEMP/meson/bin/pip" install --quiet meson', text)
 
     def test_released_with_its_sources(self):

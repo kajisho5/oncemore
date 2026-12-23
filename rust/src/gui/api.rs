@@ -772,6 +772,9 @@ pub const PORTED: [&str; 99] = [
 /// The endpoints 2.0 added, which the Python server does not have (DECISIONS §491)
 pub const NEW_IN_2: &[&str] = &[
     // picture
+    "get_title_frame",
+    "get_black_bars",
+    "get_overlay",
     // sound
     // menus
     // look
@@ -864,6 +867,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
                 super::media::dispatch,
                 // what 2.0 added, each part's in a file of its own (§491)
                 // picture
+                super::picture::dispatch,
                 // sound
                 // menus
                 // look
@@ -981,7 +985,7 @@ fn post_new(ctx: &mut Ctx) -> Res<()> {
         pick("format", "dvd"),
     );
     let is = |v: &Json, opts: &[&str]| v.as_str().is_some_and(|s| opts.contains(&s));
-    if !is(&standard, &["NTSC", "PAL"]) || !is(&aspect, &["4:3", "16:9"]) || !is(&fmt, &["dvd", "bluray"]) {
+    if !is(&standard, &["NTSC", "PAL"]) || !is(&aspect, &["4:3", "16:9"]) || !(is(&fmt, &["dvd", "bluray"]) || (is(&fmt, &["uhd"]) && !crate::contract::as_1_6())) {
         return Err(Fail::Bad("bad standard/aspect/format".into()));
     }
     if get(&body, "preset").truthy() {
@@ -998,8 +1002,8 @@ fn post_new(ctx: &mut Ctx) -> Res<()> {
             ("aspect".to_string(), aspect),
             ("target".to_string(), Json::str("DVD5")),
         ];
-        if fmt.as_str() == Some("bluray") {
-            disc.push(("format".into(), Json::str("bluray")));
+        if is(&fmt, &["bluray", "uhd"]) {
+            disc.push(("format".into(), fmt.clone()));
         }
         let data = obj(vec![
             ("version", Json::Int(1)),

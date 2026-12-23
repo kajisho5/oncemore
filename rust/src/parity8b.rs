@@ -555,6 +555,9 @@ fn piece(v: &Json) -> bdmvkit::nav::Piece {
         angles: arr(&g("angles")).iter().map(s).collect(),
         tail: None,
         marked: true,
+        video: Default::default(),
+        ready: vec![],
+        places: vec![],
     }
 }
 

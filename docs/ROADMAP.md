@@ -540,17 +540,11 @@ pages, read page by page against the code; most important first)
 - BD-J (Java) Blu-ray menus; the classic apps did not make them either.
 - Stereoscopic 3D Blu-ray: it needs an MVC encoder, which ffmpeg does not
   have.
-- UHD Blu-ray and HDR output (2160p, HEVC 10-bit, HDR10, HLG or Dolby
-  Vision), for now. Every output is SDR: a DVD (MPEG-2) and a Blu-ray
-  (H.264, 1920×1080 or 1280×720) are BT.709 by their formats, and the web
-  version and the MP4s are 8-bit H.264. An HDR recording (PQ or HLG,
-  BT.2020) is tone-mapped to SDR so that it does not look washed out
-  (`tone_map`, on by default since 1.6.7, §200). A UHD disc is another
-  format (HEVC streams and its own additions to the playlists and clip
-  files) that bdmvkit does not write, on 66 or 100 GB discs for UHD players;
-  the discs oncemore is for (a recital, a wedding, a season of talks) play
-  on DVD and Blu-ray players and in browsers. It would start in bdmvkit
-  (§105) if people ask for it (§238).
+- HLG, HDR10+ and Dolby
+  Vision on any disc, and HDR anywhere but on a 4K Blu-ray. UHD Blu-ray with HDR10 is made since 2.0, as an experiment
+  (§504); HLG is changed to HDR10 there, and the other two lose their own data. A DVD, a Blu-ray and AVCHD are
+  BT.709 (or BT.601) by their formats, and the web version and the MP4s are 8-bit H.264: an HDR recording is
+  tone-mapped to SDR there (`tone_map`, §200, §238).
 - Writing Dolby TrueHD. A Blu-ray's lossless sound is LPCM (16 or 24 bits,
   48 kHz; §216) or DTS-HD Master Audio copied whole from the source. A
   TrueHD source is decoded and encoded as the title's `audio.codec` says:
