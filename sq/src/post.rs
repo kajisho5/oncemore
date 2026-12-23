@@ -1,7 +1,7 @@
 use crate::{font::Font, math::*, rt::Out};
 use std::ffi::{c_char, c_int, c_void, CString};
-#[derive(Clone, Copy)] pub struct Look { pub exp: f32, pub bloom: f32, pub streak: f32, pub shaft: Option<(f32, f32, f32, f32)>, pub ca: f32, pub vig: f32, pub grain: f32, pub sat: f32, pub tint: V3, pub fade: f32, pub flash: f32, pub halo: f32, pub low: f32, pub lowr: f32, pub lows: (f32, f32), pub high: f32, pub split: f32 }
-pub const LOOK: Look = Look { exp: 1., bloom: 0.10, streak: 0.05, shaft: None, ca: 0.0012, vig: 0.42, grain: 0.022, sat: 1.06, tint: V3::ONE, fade: 1., flash: 0., halo: 0.05, low: 0., lowr: 0.75, lows: (0.72, 0.96), high: 0., split: 0.65 };
+#[derive(Clone, Copy)] pub struct Look { pub exp: f32, pub bloom: f32, pub streak: f32, pub shaft: Option<(f32, f32, f32, f32)>, pub ca: f32, pub vig: f32, pub grain: f32, pub sat: f32, pub tint: V3, pub fade: f32, pub flash: f32, pub halo: f32, pub low: f32, pub lowr: f32, pub lows: (f32, f32), pub high: f32, pub highs: (f32, f32), pub split: f32 }
+pub const LOOK: Look = Look { exp: 1., bloom: 0.10, streak: 0.05, shaft: None, ca: 0.0012, vig: 0.42, grain: 0.022, sat: 1.06, tint: V3::ONE, fade: 1., flash: 0., halo: 0.05, low: 0., lowr: 0.75, lows: (0.72, 0.96), high: 0., highs: (0.30, 0.02), split: 0.65 };
 /// words over the picture; x, y (the baseline) and size (of the capitals) on a 1920 x 1080 frame; al: -1 from x, 0 round x, 1 up to x
 #[derive(Clone)] pub struct Label { pub f: usize, pub s: String, pub x: f32, pub y: f32, pub size: f32, pub track: f32, pub col: V3, pub a: f32, pub al: i8 }
 
@@ -65,7 +65,7 @@ pub fn finish(o: &Out, lk: &Look, labels: &[Label], fonts: &[Font], w: usize, h:
         if lk.halo > 0. { let g = ha.at(u * ha.w as f32, w0 * ha.h as f32); c += v(1., 0.28, 0.05) * (g.lum().min(6.) * lk.halo) }
         c = c * (1. - lk.bloom) + bl.at(u * bl.w as f32, w0 * bl.h as f32) * lk.bloom;
         if lk.streak > 0. { let s = st.at(u * st.w as f32, w0 * st.h as f32); c += s * v(1., 0.86, 0.55) * lk.streak; } if sh.w > 1 { c += sh.at(u * sh.w as f32, w0 * sh.h as f32) }
-        c = c * ((1. - lk.vig * smooth(0.12, 0.95, rr)) * (1. - lk.low * smooth(lk.lows.0, lk.lows.1, w0) * (1. - lk.lowr * smooth(0.30, 0.62, u))) * (1. - lk.high * smooth(0.30, 0.02, w0))) * lk.tint; if lk.flash > 0. { let q = lk.flash; c = c * (1. + q * 5.) + v(1., 0.90, 0.72) * (0.9 * q * q + 0.10 * q) }
+        c = c * ((1. - lk.vig * smooth(0.12, 0.95, rr)) * (1. - lk.low * smooth(lk.lows.0, lk.lows.1, w0) * (1. - lk.lowr * smooth(0.30, 0.62, u))) * (1. - lk.high * smooth(lk.highs.0, lk.highs.1, w0))) * lk.tint; if lk.flash > 0. { let q = lk.flash; c = c * (1. + q * 5.) + v(1., 0.90, 0.72) * (0.95 * q * q * smooth(0.22, 0.85, q)) }
         // a print's colours: what is dark a little cold, what is light a little warm
         let l = (c.lum() + 1e-5).log2(); let m = c.maxc().max(1e-6); let ye = smooth(0.35, 0.85, 1. - c.z / m) * smooth(0.22, 0.42, c.y / c.x.max(1e-6)); // (yellow goes to amber in the dark, not to olive)
         c.y *= 1. - 0.20 * ye * (1. - smooth(-3.6, -0.2, l)); let c1 = mix3(v(0.89, 0.985, 1.14), v(1.02, 1.0, 0.965), smooth(-6.0, 0.3, l)); c = c * mix3(V3::ONE, c1, lk.split * (1. - 0.85 * ye)); let l = c.lum(); c = (V3::ONE * l + (c - V3::ONE * l) * lk.sat).max(V3::O); let m = c.maxc(); if m > 0. { let h = c * (film(m) / m); let p1 = v(film(c.x), film(c.y), film(c.z)); let w = smooth(1.6, 14., m); c = mix3(mix3(h, p1, 0.22), V3::ONE * film(m), w * 0.80); } c = c * lk.fade; *p = v(srgb(c.x), srgb(c.y), srgb(c.z)); });
