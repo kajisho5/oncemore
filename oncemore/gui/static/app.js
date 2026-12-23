@@ -483,6 +483,7 @@ const I18N = {
     no_recent: "No recent projects", folders: "Folders", fb_up: "Up one folder", fb_home: "Home", fb_empty: "No folders in here.",
     fb_hint_open: "Choose the project's folder (◉ marks folders with a project); a double-click opens it. A folder without one starts a new project.",
     fb_hint_quick: "First the disc's name, and the place for its folder. You choose the videos next, and the titles, chapters and menu are made from them.",
+    qd_every_bad: "Type a number above 0.",
     fb_hint_new: "The project gets a folder of its own here: the project file, and the media you bring in.",
     fb_hint_save_as: "The project and its media are copied to a new folder here, which you then work in (builds and caches are not copied).",
     cmd_burn_image: "Burn disc image…", fb_hint_burn: "Choose a disc image (.iso) made before. It is written as it is: nothing is built again.",
@@ -1269,6 +1270,7 @@ const I18N = {
     no_recent: "最近使用したプロジェクトはありません", folders: "フォルダー", fb_up: "1 つ上のフォルダー", fb_home: "ホーム", fb_empty: "フォルダーがありません。",
     fb_hint_open: "プロジェクトのフォルダーを選びます（◉ はプロジェクトのあるフォルダー）。ダブルクリックでも開けます。プロジェクトのないフォルダーでは新しいプロジェクトを始めます。",
     fb_hint_quick: "まず、ディスクの名前と、そのフォルダーを置く場所を決めます。次の画面で動画を選ぶと、タイトル、チャプター、メニューを作ります。",
+    qd_every_bad: "0 より大きい数を入力してください。",
     fb_hint_new: "ここにプロジェクト専用のフォルダーを作ります（プロジェクトファイルと、読み込んだ素材が入ります）。",
     fb_hint_save_as: "プロジェクトと素材をここの新しいフォルダーにコピーし、以後はそちらで作業します（ビルド結果とキャッシュはコピーしません）。",
     cmd_burn_image: "ディスクイメージを書き込む…", fb_hint_burn: "前に作ったディスクイメージ（.iso）を選びます。そのまま書き込むので、ビルドはやり直しません。",
@@ -4004,6 +4006,8 @@ function quickDiscBox(dropped) {
   });
   $("#qd-preset").onchange = describe;
   $("#qd-ch").onchange = show;
+  // (chapters every 0 minutes: Make had done nothing, and said nothing; §515)
+  $("#qd-n").onchange = $("#qd-ch").oninput = () => { const n = $("#qd-n"), ok = $("#qd-ch").value !== "interval" || Number(n.value.normalize("NFKC")) > 0; n.dispatchEvent(new Event("input")); if (!ok) refuseField(n, t("qd_every_bad")); };
   for (const r of document.querySelectorAll("input[name=qd-mode]")) r.onchange = show;
   $("#qd-go").onclick = () => {
     const o = { files, format: mode(), standard: $("#qd-std").value, aspect: $("#qd-aspect").value, preset: $("#qd-preset").value,
@@ -5442,7 +5446,7 @@ async function encodePresetsBox(titleId) {
     });
     $("#ep-save").onclick = async () => {
       const name = $("#ep-name").value.trim();
-      if (!name) return;
+      if (!name) return refuseField($("#ep-name"), t("name_empty"));
       const now = (P().titles || []).find((x) => x.id === titleId);
       try { presets = (await api("/api/save_encode_preset", { method: "POST", body: { name, title: now } })).presets; draw(); } catch (e) { alert(errText(e)); }
     };
@@ -5523,7 +5527,7 @@ function renderSlideshow(m, ti) {
       <div class="field"><span>${t("music")}</span><div>${music.map((x, i) => `<div class="row ss-music"><span class="mono" ${seen("media", "seen_media", `data-path="${esc(x)}"`)}>${esc(x.replace(/^media\//, ""))}</span><span class="spacer"></span><button class="small danger" data-rmmusic="${i}" aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>`).join("")}
         ${selectHtml("addmusic", [["", t("add_music")], ...mediaOf("audio").map((x) => [x, x.replace(/^media\//, "")])], "", 'id="ss-audio"')}
         <label><input type="checkbox" id="ss-fitaudio" ${sh.fit_to_audio ? "checked" : ""} ${music.length ? "" : greyed("why_no_music")}> ${t("fit_to_music")}</label>
-        <label class="row" title="${esc(t("audio_fade_hint"))}">${t("audio_fade")} <input type="number" id="ss-afade" min="0" step="0.5" style="width:70px" value="${sh.audio_fade ?? ""}" placeholder="2" ${music.length ? "" : "disabled"}> s</label></div></div>
+        <label class="row" title="${esc(t("audio_fade_hint"))}">${t("audio_fade")} <input type="number" id="ss-afade" min="0" step="0.5" style="width:70px" value="${sh.audio_fade ?? ""}" placeholder="2" ${music.length ? "" : greyed("why_no_music")}> s</label></div></div>
       <label class="field"><span></span><span><label><input type="checkbox" id="ss-pz" ${sh.pan_zoom ? "checked" : ""}> ${t("pan_zoom")}</label>
         ${sh.pan_zoom ? `<span class="row">${t("pz_amount")} <input type="number" id="ss-pza" min="0.1" max="900" step="1" style="width:60px" title="${esc(t("pz_amount_hint"))}" value="${typeof sh.pan_zoom === "object" && sh.pan_zoom.amount != null ? Math.round(sh.pan_zoom.amount * 1000) / 10 : ""}" placeholder="10"> % ${selectHtml("pzd", [["alternate", t("pz_alternate")], ["in", t("pz_in")], ["out", t("pz_out")]], (typeof sh.pan_zoom === "object" && sh.pan_zoom.direction) || "alternate", 'id="ss-pzd"')}</span>` : ""}</span></label>
       <label class="field"><span>${t("fit")}</span>${selectHtml("fit", [["fit", t("fit_fit")], ["fill", t("fit_fill")]], sh.fit || "fit", 'id="ss-fit"')}</label>
@@ -8409,7 +8413,7 @@ function renderMenuInspector(el) {
           `<label class="field"><span>${k === "w" ? t("width") : k === "h" ? t("height") : k.toUpperCase()}</span><input type="number" data-th="${k}" min="${k === "w" || k === "h" ? 1 : 0}" max="${k === "y" || k === "h" ? discH() : 720}" value="${it.thumbnail[k]}"></label>`).join("")}
           <label class="field"><span>${t("thumb_time")}</span><input type="number" data-th="time" min="0" step="0.1" value="${it.thumbnail.time ?? ""}" placeholder="${it.thumbnail.offset ?? P().disc?.thumbnail_offset ?? 1}"></label></div><div class="hint">${esc(t("thumb_size_hint"))}</div>
           ${thumbBars(it.thumbnail) ? `<div class="hint warn" id="th-bars">${esc(t("thumb_bars"))} <button class="small" id="th-fit">${esc(t("thumb_fit"))}</button></div>` : ""}
-          <label class="field"><span></span><label><input type="checkbox" id="th-anim" ${it.thumbnail.animated ? "checked" : ""} ${menuShown(menu).background_video ? "" : "disabled"}> ${t("thumb_anim")}</label></label>
+          <label class="field"><span></span><label><input type="checkbox" id="th-anim" ${it.thumbnail.animated ? "checked" : ""} ${menuShown(menu).background_video ? "" : greyed("why_needs_motion")}> ${t("thumb_anim")}</label></label>
           <label class="field"><span>${t("thumb_mask")}</span>${selectHtml("th-mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")], ...(it.thumbnail.animated || !mediaOf("image").length ? [] : [["picture", t("mask_picture")]])], it.thumbnail.mask_image ? "picture" : it.thumbnail.mask || "rectangle", 'id="th-mask"')}</label>
           ${it.thumbnail.mask_image !== undefined ? `<label class="field"><span>${t("thumb_mask_image")}</span>${selectHtml("th-mask-image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], it.thumbnail.mask_image || "__none__", 'id="th-mask-image"')}<div class="hint">${esc(t("thumb_mask_hint"))}</div></label>` : ""}` : ""}</div>` : ""}
       ${sel.kind === "button" ? highlightHtml(it) : ""}
@@ -10897,7 +10901,7 @@ const COMMANDS = {
   new_guide: { run: newGuideBox, when: inMenu },
   snap_guides: { key: "mod+shift+;", run: () => { S.snapGuides = S.snapGuides === false; renderMain(); }, when: inMenu, on: () => S.snapGuides !== false },
   view_normal: spCmd("normal"), view_selected: spCmd("highlight"), view_activated: spCmd("select"),
-  exact_preview: { run: () => $("#exact")?.click(), when: () => inMenu() && !!$("#exact"), on: () => !!S.preview && !S.spView && S.previewFor === pageId(curMenu()) },
+  exact_preview: { run: () => $("#exact")?.click(), when: () => inMenu() && !!$("#exact"), on: () => inMenu() && !!S.preview && !S.spView && S.previewFor === pageId(curMenu()) },
   // -- Window
   ws_author: { key: "alt+shift+1", run: WS("author"), when: hasProject },
   ws_flow: { key: "alt+shift+2", run: WS("flow"), when: hasProject },
@@ -11432,7 +11436,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     }));
     $("#bi-test").onchange = (e) => { S.burnTest = e.target.checked; render(); };
     $("#bi-auto").onchange = (e) => { S.burnAuto = e.target.checked; render(); };
-    if ($("#bi-copies")) $("#bi-copies").onchange = (e) => (S.burnCopies = Math.max(1, Math.round(Number(e.target.value)) || 2));
+    if ($("#bi-copies")) $("#bi-copies").onchange = (e) => (e.target.value = S.burnCopies = Math.max(1, Math.round(Number(e.target.value)) || 2));
     $("#bi-at").onchange = (e) => (S.burnAt = e.target.value);
     const cancel = async (L) => { if (await cancelJob(true, L.job.id)) { L.job.cancelling = true; render(); } };
     if ($("#cancel-job")) $("#cancel-job").onclick = () => cancel(B.lanes[0]);
@@ -11628,6 +11632,7 @@ async function romFilesBox() {
         $("#rom-list").value = [...lines().filter((x) => bare(x) !== bare(c.dataset.rom)), ...(c.checked ? [c.dataset.rom] : [])].join("\n");
       }));
       ticks();
+      if (r.named) [...box.querySelectorAll("[data-rom]")].find((c) => c.dataset.rom === at + r.named && !c.checked)?.click();      // (a file's own path, typed; §514)
     } catch (e) { if (mine === asked && !gone()) $("#fb-err").textContent = errText(e); }
   };
   $("#rom-list").oninput = ticks;
