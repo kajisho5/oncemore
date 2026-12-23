@@ -23,7 +23,7 @@ const press = async (selector) => {
   }, 20);
   e.scrollIntoView({ block: "center" });
   const r = e.getBoundingClientRect(), on = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-  if (!on || !(e === on || e.contains(on))) throw new Error(`${selector} is under ${on ? on.outerHTML.slice(0, 120) : "nothing"}`);
+  if (!on || !(e === on || e.contains(on))) throw new Error(`${selector} is under ${on ? `${on.outerHTML.slice(0, 80)} … ${on.innerText.trim().slice(0, 400)}` : "nothing"}`);
   e.click();
 };
 const choose = async (selector, value) => {

@@ -74,6 +74,7 @@ p["disc"]["label"] = "OUR SHOW"
 json.dump(p, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 EOF2
   unset ONCEMORE_GUI_STATIC ONCEMORE_FFMPEG ONCEMORE_FFPROBE   # the app sets its own
+  ONCEMORE_CONFIG="$TMP/config" ONCEMORE_UPDATE_AT_START=0 \
   ONCEMORE_PROJECT="$TMP/Our Show" ONCEMORE_SMOKE_RESULT="$TMP/result.json" ONCEMORE_SMOKE_SCRIPT="$ROOT/macos/app_tour.js" \
     "$APP/Contents/MacOS/Oncemore" > "$TMP/app.log" 2>&1 &
   PID=$!
