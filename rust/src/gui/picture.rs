@@ -125,7 +125,8 @@ fn overlay(ctx: &mut Ctx) -> Res<()> {
     };
     // (when it is shown does not change how it looks)
     over.retain(|(k, _)| !["start", "end", "fade_in", "fade_out", "hidden"].contains(&k.as_str()));
-    let mut disc = vec![];
+    let aspect = if get("aspect").truthy() { get("aspect") } else { Json::str("16:9") };
+    let mut disc = vec![("label".to_string(), Json::str("T")), ("aspect".to_string(), aspect.clone())];
     for k in ["format", "standard", "font"] {
         if get(k).truthy() {
             disc.push((k.to_string(), get(k)));
@@ -135,7 +136,7 @@ fn overlay(ctx: &mut Ctx) -> Res<()> {
     let title = Json::Obj(vec![
         ("id".into(), Json::str("t")),
         ("source".into(), Json::Str(path)),
-        ("aspect".into(), if get("aspect").truthy() { get("aspect") } else { Json::str("16:9") }),
+        ("aspect".into(), aspect),
         ("overlays".into(), Json::Arr(vec![Json::Obj(over)])),
     ]);
     let data = Json::Obj(vec![("version".into(), Json::Int(1)), ("disc".into(), Json::Obj(disc)), ("titles".into(), Json::Arr(vec![title]))]);

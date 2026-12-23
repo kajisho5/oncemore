@@ -1529,7 +1529,8 @@ impl Builder<'_> {
             let mut kept = Vec::new();
             for (j, ov) in arr_of(Some(list)).iter().enumerate() {
                 let mut o = items(ov);
-                let time = |k: &str| getn(ov, k).truthy().then(|| parse_time(&getn(ov, k))).transpose();
+                // (0 is a time too: the beginning of the recording)
+                let time = |k: &str| (!matches!(getn(ov, k), Json::Null)).then(|| parse_time(&getn(ov, k))).transpose();
                 let (Ok(s), Ok(e)) = (time("start"), time("end")) else {
                     kept.push(ov.clone());
                     continue;

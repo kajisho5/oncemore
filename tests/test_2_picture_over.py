@@ -110,7 +110,7 @@ class When(Over):
                 {"file": "logo.png", "x": 400, "y": 300, "w": 100}]
         p = self.show([{"id": "t1", "source": "film.mp4", "in": 1, "out": 3, "overlays": over}])
         self.write(d, p)
-        r = self.cli("check", d, "--json", ok=None)
+        r = self.cli("validate", d, "--json", ok=None)
         self.assertIn("titles[0].overlays[2]: it is outside the part of the title that plays", r.stdout + r.stderr)
         s = self.disc(d)[0]
         v = self.lums(s, (120, 110, 50, 30))
@@ -203,7 +203,9 @@ class Place(Over):
         want = self.ffmpeg("-i", os.path.join(d, "film.mp4"), "-frames:v", "1", "-filter_complex",
                            "scale=1440:1080,pad=1920:1080:240:0,format=rgb24,"
                            f"drawtext=fontfile={os.path.join(d, 'f.ttf')}:text=Recital:x=420:y=375:fontsize=150:fontcolor=0xFFE000@0.502:"
-                           "borderw=6:bordercolor=0x200040:shadowcolor=0x000000@0.627:shadowx=11:shadowy=11,scale=480:270:flags=area,format=rgb24", "-f", "rawvideo", "-")
+                           "borderw=6:bordercolor=0x200040:shadowcolor=0x000000@0.627:shadowx=11:shadowy=11,"
+                           # (its colours a quarter as fine as its light, as a disc's are)
+                           "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,scale=480:270:flags=area:in_color_matrix=bt709:in_range=tv,format=rgb24", "-f", "rawvideo", "-")
         self.assertTrue(tools.find("ffmpeg"))
         far = [abs(a - b) for a, b in zip(got, want)]
         self.assertLess(sum(far) / len(far), 3)
@@ -253,7 +255,7 @@ class Refused(Over):
         self.write(d, self.show([{"id": "t1", "source": "film.mp4", "overlays": [
             {"x": 1, "y": 1}, {"x": 1, "y": 1, "text": "a", "file": "logo.png", "w": 4}, {"x": 1, "y": 1, "text": "a", "start": 2, "end": 1},
             {"x": 1, "y": 1, "file": "logo.png"}]}]))
-        r = json.loads(self.cli("check", d, "--json", ok=False).stdout)
+        r = json.loads(self.cli("validate", d, "--json", ok=False).stdout)
         codes = [(i["path"], i.get("code")) for i in r["issues"]] if "issues" in r else r
         self.assertEqual(codes, [("titles[0].overlays[0]", "overlay_what"), ("titles[0].overlays[1]", "overlay_what"),
                                  ("titles[0].overlays[2].end", "overlay_time"), ("titles[0].overlays[3].w", "overlay_width")])
@@ -262,7 +264,7 @@ class Refused(Over):
         d = self.folder()
         self.film(d, seconds=1)
         self.write(d, self.show([{"id": "t1", "source": "film.mp4", "transcode": False, "overlays": [{"x": 1, "y": 1, "text": "a"}]}]))
-        r = self.cli("check", d, "--json", ok=False)
+        r = self.cli("validate", d, "--json", ok=False)
         self.assertIn("copy_changed", r.stdout + r.stderr)
 
 
