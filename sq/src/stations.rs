@@ -1,4 +1,6 @@
 // ten things, each done once by Python and N times by Rust in the same bar: Python's at the left, Rust's in the middle, how many times at the right
+/// when the number meets the floor: one frame after the beat
+const LAND: f32 = 0.034;
 fn pop(t: f32, t0: f32, d: f32) -> f32 { out_back(lin(t0, t0 + d, t), 1.6) }
 fn number() -> Mat { if let Ok(e) = std::env::var("NUM") { let q: Vec<f32> = e.split(' ').map(|x| x.parse().unwrap()).collect(); mat(YEL * v(1., q[6], 1.), q[0], q[1]).coat(1., q[2]).kind(4).gem(q[3], q[4]).emit(YEL * q[5]) } else { mat(YEL * v(1., 1.02, 1.), 0.2, 0.30).coat(1., 0.03).kind(4).gem(0.10, 0.02).emit(YEL * 0.16) } }
 fn steel(b: f32) -> Mat { mat(v(b, b, b * 1.02), 1., 0.34).kind(7).bev(0.006) }
@@ -35,13 +37,13 @@ const SUBS: [&str; 30] = ["Good evening.", "Thank you for coming.", "Please find
         // the number: its foot on the floor, one edge where the margin is, and the stage right behind it
         let w0 = self.id[&format!("n{i}")].1; let px = 292f32.min(930. * 0.62 / w0); let hw = px * w0 / 0.62 * 0.5; let nc = ground(&rc, if left { MX + 4. + hw } else { 1012. - hw }, 836., 0.); let sc = px / (0.62 * proj(&rc, nc + V3::Y * 0.35).unwrap().2); let yaw = (p.x - nc.x).atan2(p.z - nc.z) + if left { 0.13 } else { -0.13 };
         let zf = nc.z - 0.11 * sc - w0 * sc * 0.5 * yaw.sin().abs() - 0.05; let zb = -2.7;
-        let whip = if left { 1. } else { -1. } * (-4.2 * (-t * 14.).exp() + 4.4 * in_cubic((t - 1.40) / 0.20)); let j = jolt(t, 0.05, 0.045, 100 + i as u32) + jolt(t, 0.8, 0.012, 200 + i as u32); let w = V3::X * whip; let dr = v(if left { 0.42 } else { -0.38 }, 0.05, -0.46) * (t - 0.8);
+        let whip = if left { 1. } else { -1. } * (enter(t) + 4.4 * in_cubic((t - 1.40) / 0.20)); let j = jolt(t, LAND, 0.045, 100 + i as u32) + jolt(t, 0.8, 0.012, 200 + i as u32); let w = V3::X * whip; let dr = v(if left { 0.42 } else { -0.38 }, 0.05, -0.46) * (t - 0.8);
         let mut s = base(cam(p + dr + w + j + hand(t) * 0.7, at + w + dr * 0.30 + j * 0.5, roll, 34., 0.013, (nc - p).len() + 0.45));
-        s.fog = (v(0.0042, 0.0044, 0.0050), 0.018); s.vol = 0.03; s.wind = v(i as f32 * 1.7 + t * 0.2, 0., 0.); s.look.vig = 0.40; s.look.streak = 0.05; s.look.bloom = 0.09; s.look.exp = 1.14; s.look.low = 0.88; s.look.lowr = 0.; s.look.lows = (0.755, 0.90); if he.kind == "rail" { s.look.high = 0.94; s.look.highs = (0.31, 0.19) } else { s.look.high = 0.62 } s.look.flash = 0.10 * hit(t, 0.05, 15.);
-        let d = t - 0.05; let y = if d < 0. { -d * 34. } else { 0.035 * (-d * 13.).exp() * (d * 36.).sin().abs() }; self.me(&mut s, &format!("n{i}"), nc + V3::Y * y, M3::ry(yaw).mm(&M3::rx(-LEAN)), v(sc, sc, sc), number().par(v(i as f32 * 3.1, 0., 0.)));
+        s.fog = (v(0.0042, 0.0044, 0.0050), 0.018); s.vol = 0.03; s.wind = v(i as f32 * 1.7 + t * 0.2, 0., 0.); s.look.vig = 0.40; s.look.streak = 0.05; s.look.bloom = 0.09; s.look.exp = 1.14; s.look.low = 0.88; s.look.lowr = 0.; s.look.lows = (0.755, 0.90); if he.kind == "rail" { s.look.high = 0.94; s.look.highs = (0.31, 0.19) } else { s.look.high = 0.62 } s.look.flash = 0.16 * hit(t, LAND, 15.);
+        let d = t - LAND; let y = if d < 0. { -d * 34. } else { 0.035 * (-d * 13.).exp() * (d * 36.).sin().abs() }; self.me(&mut s, &format!("n{i}"), nc + V3::Y * y, M3::ry(yaw).mm(&M3::rx(-LEAN)), v(sc, sc, sc), number().par(v(i as f32 * 3.1, 0., 0.)));
         for k in 0..110u32 { let a = hf2(k, 4) * TAU; let sp = 0.5 + 2.2 * hf2(k, 5); let z = 0.005 + 0.014 * hf2(k, 6).powi(3); let (q, m) = toss(k, v(nc.x + a.cos() * w0 * sc * 0.45, 0.02, nc.z + 0.14 + a.sin().abs() * 0.12), v(a.cos() * sp, 0.8 + 1.6 * hf2(k, 7), a.sin().abs() * sp), z, d); s.bx(if d < 0. { v(q.x, -1., q.z) } else { q }, m, v(z, z, z), if k % 6 == 0 { gloss().bev(0.003) } else { black() }) }
         // the stage, a line of light along its edge
-        let pu = 0.55 + 1.3 * hit(t, 0.05, 5.) + 0.9 * hit(t, 0.8, 6.); s.bx(v(0., TOP * 0.5, (zf + zb) * 0.5), M3::I, v(9., TOP * 0.5, (zf - zb) * 0.5), black().bev(0.016)); s.bx(v(0., TOP - 0.050, zf + 0.001), M3::I, v(9., 0.0065, 0.004), mat(V3::O, 0., 1.).emit(v(9., 4.6, 0.10) * pu));
+        let pu = 0.55 + 1.3 * hit(t, LAND, 5.) + 0.9 * hit(t, 0.8, 6.); s.bx(v(0., TOP * 0.5, (zf + zb) * 0.5), M3::I, v(9., TOP * 0.5, (zf - zb) * 0.5), black().bev(0.016)); s.bx(v(0., TOP - 0.050, zf + 0.001), M3::I, v(9., 0.0065, 0.004), mat(V3::O, 0., 1.).emit(v(9., 4.6, 0.10) * pu));
         match he.kind.as_str() { "engine" => self.engine(&mut s, &rc, u, n), "rail" => self.launch(&mut s, &rc, t, n), "discs" => self.discs(&mut s, &rc, t, n), "domino" => self.domino(&mut s, &rc, t, n), "wave" => self.wave(&mut s, &rc, t, n), "ring" => self.ring(&mut s, &rc, t, n), "panels" => self.panels(&mut s, &rc, t, n), "flags" => self.flags(&mut s, &rc, t, n), "stairs" => self.stack(&mut s, &rc, t, n), _ => self.checks(&mut s, &rc, t, n) }
         self.stage(&mut s, |p| p.z > nc.z + 1.75 || p.z < zb - 1.0, |_| 0., v(0.20, 0.20, 0.21)); self.studio(&mut s, 0.42);
         // a strip of light goes by in front, and its reflection runs across the faces of the number
@@ -109,7 +111,7 @@ const SUBS: [&str; 30] = ["Good evening.", "Thank you for coming.", "Please find
     fn scale(&self, t: f32) -> Scene {
         let (mp, mr) = (self.mem.0, self.mem.1); let cnt = [mp.round() as i32, mr.round() as i32]; let b = t >= BAR; let u = if b { t - BAR } else { t };
         let c = if !b { cam(v(-1.5 + 0.40 * t, 0.95, 6.35 - 0.30 * t), v(0.0, 0.92, 0.), 0.012, 34., 0.014, 6.2) } else { cam(v(1.05, 1.42, 5.75), v(0.10, 0.86, 0.), -0.014, 34., 0.013, 5.2) }; let dr = if b { v(-0.42, 0.05, -0.40) * (u - 0.8) } else { V3::O };
-        let w = if b { 0. } else { -4.2 * (-t * 14.).exp() } + 4.4 * in_cubic((t - 3.0) / 0.20); let mut s = base(cam(c.p + dr + V3::X * w + jolt(u, 0., if b { 0.055 } else { 0.04 }, 300) + hand(t), c.at + dr * 0.3 + V3::X * w, c.roll, c.fov, c.lens, c.focus));
+        let w = if b { 0. } else { enter(t) } + 4.4 * in_cubic((t - 3.0) / 0.20); let mut s = base(cam(c.p + dr + V3::X * w + jolt(u, 0., if b { 0.055 } else { 0.04 }, 300) + hand(t), c.at + dr * 0.3 + V3::X * w, c.roll, c.fov, c.lens, c.focus));
         // the beam swings after what has landed so far
         let start = |k: usize, i: i32| if k == 0 { 0.03 + 1.12 * i as f32 / cnt[0] as f32 } else { 0.10 + 0.80 * i as f32 / cnt[1] as f32 }; let (mut th, mut om, mut x) = (0f32, 0f32, 0f32); const DT: f32 = 1. / 240.;
         while x < t { let on = |k: usize| (0..cnt[k]).filter(|i| x > start(k, *i) + 0.13).count() as f32; let goal = 0.27 * ((on(0) - on(1)) / 11.).tanh(); om += ((goal - th) * 62. - om * 5.0) * DT; th += om * DT; x += DT }

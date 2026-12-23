@@ -19,7 +19,10 @@ fn fit_len(c: &Cam) -> f32 { (c.at - c.p).len() }
 /// a smooth way through points in time, at rest at both ends
 fn key(t: f32, k: &[(f32, V3)]) -> V3 { let n = k.len(); if t <= k[0].0 { return k[0].1 } if t >= k[n - 1].0 { return k[n - 1].1 } let i = (0..n - 1).find(|&i| t < k[i + 1].0).unwrap(); let m = |j: usize| if j == 0 || j == n - 1 { V3::O } else { (k[j + 1].1 - k[j - 1].1) / (k[j + 1].0 - k[j - 1].0) };
     let h = k[i + 1].0 - k[i].0; let s = (t - k[i].0) / h; let (s2, s3) = (s * s, s * s * s); k[i].1 * (2. * s3 - 3. * s2 + 1.) + m(i) * (h * (s3 - 2. * s2 + s)) + k[i + 1].1 * (3. * s2 - 2. * s3) + m(i + 1) * (h * (s3 - s2)) }
-fn hit(t: f32, t0: f32, k: f32) -> f32 { if t < t0 { 0. } else { (-(t - t0) * k).exp() } }
+// (a frame on the beat can lie a hair before it: 1248 / 30 - 41.6 is not quite 0)
+fn hit(t: f32, t0: f32, k: f32) -> f32 { if t < t0 - 0.002 { 0. } else { (-(t - t0).max(0.) * k).exp() } }
+/// a camera that comes in sideways: nearly there on the beat, at rest three frames later
+fn enter(t: f32) -> f32 { -4.2 * (-(t + 0.10) * 14.).exp() }
 fn jolt(t: f32, t0: f32, amp: f32, s: u32) -> V3 { v(wob(t * 27., s), wob(t * 33., s + 1), wob(t * 24., s + 2)) * (amp * hit(t, t0, 8.5)) }
 fn hand(t: f32) -> V3 { v(wob(t * 1.1, 41), wob(t * 0.9, 42), wob(t * 0.7, 43)) * 0.012 }
 /// a thing thrown over the floor: where it is and how it lies after t seconds (it ends on a flat side)
