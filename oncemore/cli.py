@@ -545,6 +545,7 @@ def _check_chapters(res, request, image, rep):
 
 
 def cmd_build(args, rep):
+    no_try(args)
     when = later.parse_at(args.at)
     project, _ = _project_of(args)
     later.wait_until(when, rep)          # (checked first, built at that time: §233)
@@ -581,6 +582,7 @@ def cmd_export_mp4(args, rep):
 
 
 def cmd_iso(args, rep):
+    no_try(args)
     when = later.parse_at(args.at)
     project, request = _project_of(args)
     later.wait_until(when, rep)
@@ -645,6 +647,7 @@ def _copies_arg(v):
 
 
 def cmd_burn(args, rep):
+    no_try(args)
     lb = args.layer_break
     lb = None if lb == "none" else lb if lb == "auto" else int(lb)
     copies = args.copies
@@ -945,6 +948,14 @@ def cmd_mcp(args, rep):
     return serve(args.root)
 
 
+def no_try(args):
+    """The options of 2.0 that try a disc; --no-try is what 1.6 does anyway."""
+    if args.try_:
+        needs_2_0("--try")
+    if getattr(args, "burn_anyway", False):
+        needs_2_0("--burn-anyway")
+
+
 def in_2_0(name):
     """The handler of a command 2.0 added. The Rust engine alone has it (DECISIONS §491); it is
     declared here too, so that both print the same help and the same contract, and this
@@ -1069,6 +1080,10 @@ def make_parser():
         sp.add_argument("--at", metavar="HH:MM",
                         help="start at this time of day (24-hour; tomorrow when it has gone "
                              "by), after checking the project now")
+        sp.add_argument("--try", action="store_true", dest="try_",
+                        help="try the disc when it is made (`oncemore try`); ends with 5 when faults are found")
+        sp.add_argument("--no-try", action="store_true",
+                        help="do not try it (as when --try is not given)")
 
     def request_opts(sp):
         sp.add_argument("--request", help="build a confirmed build request (request.json) instead "
@@ -1151,6 +1166,18 @@ def make_parser():
     s.add_argument("--no-cache", action="store_true", help="encode everything again")
     s.set_defaults(func=cmd_queue)
 
+    # (2.0: the disc is tried)
+    s = sub.add_parser("try", parents=[common],
+                       help="try a disc: press its keys and read it to its end, and say what is wrong "
+                            "(nothing on it changes)")
+    s.add_argument("path", help="a disc image, a folder with VIDEO_TS or BDMV, or a disc in the drive")
+    s.add_argument("--project", metavar="PROJECT",
+                   help="the project it was made from: what comes is compared with what the project asks for")
+    s.add_argument("--every-picture", action="store_true",
+                   help="open every picture too, not only the first, the last and each chapter's (slow)")
+    s.add_argument("--save", metavar="FILE", help="write the report as one HTML file with its pictures inside")
+    s.set_defaults(func=in_2_0("try"))
+
     s = sub.add_parser("burn", parents=[common], help="write a disc image to a blank DVD or BD")
     s.add_argument("iso", help="the .iso made by `oncemore iso`")
     s.add_argument("--device", action="append",
@@ -1177,6 +1204,13 @@ def make_parser():
     s.add_argument("--at", metavar="HH:MM",
                    help="start at this time of day (24-hour; tomorrow when it has gone by). "
                         "Keep the Mac awake until then, e.g. caffeinate -i oncemore burn ...")
+    s.add_argument("--try", action="store_true", dest="try_",
+                   help="try the image first (it is, unless --no-try is given; an image already tried is "
+                        "not tried again)")
+    s.add_argument("--no-try", action="store_true", help="burn without trying the image first")
+    s.add_argument("--burn-anyway", action="store_true",
+                   help="burn even when faults are found (without it nothing is burned then, and it "
+                        "ends with 5)")
     s.set_defaults(func=cmd_burn)
 
     s = sub.add_parser("clean", parents=[common],

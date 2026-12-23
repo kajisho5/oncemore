@@ -67,11 +67,12 @@ enum Stop {
     Internal(String, String),
 }
 
-const ONCEMORE: [&str; 8] = [
+const ONCEMORE: [&str; 9] = [
     "OncemoreError",
     "ProjectError",
     "MissingToolsError",
     "ToolFailedError",
+    "DiscFaultsError",
     "Cancelled",
     "PsdError",
     "SaveConflict",
