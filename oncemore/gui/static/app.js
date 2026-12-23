@@ -14318,8 +14318,10 @@ function contextItems(target) {
   const chapter = chapterAt(target);
   if (chapter) return chapter;
   const gen = target.closest(".stage.gen") && generatedMenus().find((g) => g.id === S.sel.id);
+  const lay = target.closest(LAYER_ROWS);       // (an object's row in Layers has the menu it has on the stage; §515)
+  if (lay) return stageMenu({ dataset: { kind: lay.dataset.lk, i: lay.dataset.li } });
   if (gen) return [{ label: t("ctx_background"), run: chapterMenuBack }, ...autoMenuActions(gen.title)];
-  const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), pic = target.closest(".stage .thumb-pv, .stage .hl-area"), lay = target.closest(LAYER_ROWS), el = pic ? { dataset: { kind: "button", i: pic.dataset.thumb ?? pic.dataset.hl } } : lay ? { dataset: { kind: lay.dataset.lk, i: lay.dataset.li } } : target.closest(".stage .el[data-kind]");
+  const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), pic = target.closest(".stage .thumb-pv, .stage .hl-area"), el = pic ? { dataset: { kind: "button", i: pic.dataset.thumb ?? pic.dataset.hl } } : target.closest(".stage .el[data-kind]");
   return nav && LISTS[nav.dataset.view] ? itemMenu(nav.dataset.view, nav.dataset.id) : media ? mediaMenu(media.dataset.media) : el ? stageMenu(el)
     : target.closest(".stage") && curMenu() ? [{ label: t("ctx_add_button"), run: addMenuButton }, { label: t("paste"), key: keyLabel("mod+v"), disabled: !S.clip?.length, run: () => duplicateElements(true) }] : null;
 }
