@@ -3191,7 +3191,7 @@ function renderSidebar() {
   const prev = S.selectedMedia ? S.media.find((m) => m.path === S.selectedMedia) : null;
   const selMenu = v.view === "menu" ? (P().menus || []).find((x) => x.id === v.id) : null;
   const thumbPath = prev ? (prev.kind === "image" ? imgUrl("file", { path: prev.path }) : prev.kind === "video" ? imgUrl("frame", { path: prev.path, t: 1, w: 160 }) : "")
-    : sel && sel.source && !sel.slideshow ? imgUrl("frame", { path: sel.source, t: 1, w: 160 })
+    : sel ? titlePic(sel)
     : selMenu && selMenu.background ? imgUrl("file", { path: selMenu.background })
     : selMenu && selMenu.background_video ? imgUrl("frame", { path: selMenu.background_video, t: 0, w: 160 }) : "";
   const name = prev ? prev.path.replace(/^media\//, "") : v.view === "disc" ? P().disc.label : sel ? sel.name || sel.id : (v.id || P().disc.label);
@@ -4069,10 +4069,19 @@ function thumbAt(b) {
   const off = Number(b.thumbnail.offset ?? P().disc?.thumbnail_offset ?? 1), next = chs[k + 1] ?? start + 2 * Math.max(1, off);
   return start + Math.min(off, (next - start) / 2);
 }
+// the picture of a slideshow a thumbnail button shows: of the time set, else of its chapter (each is one; §513)
+function slideAt(ti, b) {
+  const sh = ti.slideshow, by = sh.advance === "manual" ? sh.manual_seconds || 1 : 0, n = (b.action || "").split(":")[2];
+  if (b.thumbnail.time == null) return sh.slides[(n || 1) - 1];
+  let end = 0;
+  return sh.slides.find((s) => (end += by || Number(s.duration) || 5) > parseTime(b.thumbnail.time)) || sh.slides[sh.slides.length - 1];
+}
 // a frame of what a thumbnail button plays (its title's source, else nothing)
 function thumbSrc(b) {
   const [kind, tid] = (b.action || "").split(":");
   const ti = (P().titles || []).find((x) => x.id === tid);
+  // (of a slideshow: the picture seen then; §513)
+  if (ti?.slideshow && /^(title|chapter)$/.test(kind)) { const s = slideAt(ti, b); return s?.image ? imgUrl("file", { path: s.image }) : ""; }
   if (!ti || ti.slideshow || !/^(title|chapter)$/.test(kind)) return "";
   const f = frameAt(ti, b.thumbnail.time != null ? parseTime(b.thumbnail.time) : thumbAt(b));
   return f ? imgUrl("frame", { path: f.path, t: f.t.toFixed(3), w: 240 }) : "";
@@ -5581,17 +5590,8 @@ function renderSlideshow(m, ti) {
     const here = () => S.sel.view === "title" && S.sel.id === ti.id && document.body.contains(video);
     btn.disabled = true; msg.hidden = false; msg.textContent = btn.title = t("rendering");
     try {
-      await save();
-      // rendered as a job: its progress and Cancel in the status bar (§281);
-      // while another job runs, here as before
-      if (!busyKind()) {
-        const job = await api("/api/slideshows", { method: "POST", body: { titles: [ti.id] } });
-        const end = await followTranscode(job.job, "slideshows");
-        if (!here()) return;
-        if (!end.ok) { msg.textContent = end.error || t("build_cancelled"); return; }
-      }
-      const r = await api("/api/slideshow", { method: "POST", body: { title: ti.id, project: S.project } });
-      if (!here()) return;
+      const r = await slideshowReady(ti.id, here);
+      if (!r) return;
       // fitted to the music: the seconds each picture got
       if (sh.fit_to_audio) (r.durations || []).forEach((d, i) => {
         const el = m.querySelector(`[data-slide="${i}"] [data-fitted]`);
@@ -6000,7 +6000,7 @@ function simHold() {
   clearTimeout(S.simIdle);
   const v = $("#sim-screen video"), st = S.sim?.state;
   if (!v || st?.domain !== "title" || v.dataset.over) return;
-  st.time = Math.round(v.currentTime * 1000) / 1000;
+  st.time = Math.round(Math.max(0, v.currentTime - Number(v.dataset.from || 0)) * 1000) / 1000;
   v.dataset.over = "1"; v.pause();
 }
 function simRestart() {
@@ -6023,7 +6023,12 @@ async function simSend(key, gen) {
   catch (e) { err = errText(e); }
   clearTimeout(slow);
   if (gen !== (S.simGen || 0)) return;        // (restarted meanwhile)
-  if (err === null) { S.sim = r; S.simError = null; } else S.simError = err;
+  if (err === null) {
+    // (a title's pop-up menu on a Blu-ray, for as long as it is up: its buttons over the film; §513)
+    const was = body.state, now = r.state, of = now.resume && (P().titles || []).find((x) => x.id === now.resume.title);
+    S.simPop = isBD() && now.domain === "menu" && of?.remote_menu === now.menu && (was?.domain === "title" ? key === "menu" : was?.menu === now.menu && !!S.simPop);
+    S.sim = r; S.simError = null;
+  } else S.simError = err;
   if (S.sel.view === "sim") renderSimScreen(); else simBusyEnd();
 }
 // The screen while the player prepares (the disc read, a menu drawn, a
@@ -6070,7 +6075,8 @@ async function renderSim(m) {
     <div class="sim-status" id="sim-status"></div></div>`;
   // (▶ in a title plays its video, or pauses it)
   const press = (key) => (key === "play" && S.sim?.state?.domain === "title" && $("#sim-video") ? simVideo(S.sim) : simCall(key));
-  m.querySelectorAll("[data-key]").forEach((b) => (b.onclick = () => press(b.dataset.key)));
+  // (pressed with the mouse, the keyboard is the remote's still: Enter too; §513)
+  m.querySelectorAll("[data-key]").forEach((b) => (b.onclick = (e) => { press(b.dataset.key); if (e.detail) $("#sim-screen").focus({ preventScroll: true }); }));
   // (the menus drawn are drawn again: one that failed is asked for once more; §265)
   $("#sim-restart").onclick = () => { simRestart(); };
   // (what is on the screen, opened to edit: the button, or two presses on its empty part; §471)
@@ -6128,8 +6134,8 @@ async function renderSimScreen() {
   if (s.domain !== "title") S.simPlay = true;
   if (s.domain === "menu") {
     let mm;
-    const nameOf = (id) => { const pb = (P().menus || []).find((x) => x.id === s.menu)?.buttons?.find((x) => x.id === id); return pb ? buttonName(pb) : id; };
-    const menuNow = `${t("menu")} ${lead("menu", s.menu, esc(menuName(s.menu)))}${menuName(s.menu) !== s.menu ? ` <span class="mono muted">${esc(s.menu)}</span>` : ""}`;
+    const nameOf = (id) => { const pb = pageAt(s.menu)?.menu.buttons?.find((x) => x.id === id); return pb ? buttonName(pb) : id; };
+    const menuNow = `${t("menu")} ${lead("menu", s.menu, esc(menuName(s.menu)))}${menuName(s.menu) !== s.menu && !pageAt(s.menu) ? ` <span class="mono muted">${esc(s.menu)}</span>` : ""}`;
     st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(flags)}${log}`;
     if (!scr.dataset.menu || scr.dataset.menu !== s.menu) { scr.innerHTML = ""; scr.dataset.menu = ""; simBusy(t("sim_drawing_menu", { m: menuName(s.menu) })); }
     try { mm = await simMenu(s.menu); } catch (e) { simBusyEnd(); scr.innerHTML = `<div class="sim-msg">${esc(errText(e))}</div>`; return; }
@@ -6138,13 +6144,15 @@ async function renderSimScreen() {
     const b = mm.buttons[s.button - 1];
     const [sw, sh] = mm.storage;
     scr.dataset.menu = s.menu;
-    scr.innerHTML = `<img class="base" src="${mm.image}" alt="">${b ? `<img class="hl" src="${mm.overlays[b.id]}" alt="">` : ""}
+    // (over the film, a pop-up menu is its buttons, or all but its background; §248, §513)
+    const film = S.simPop && mm.popup && (P().titles || []).find((x) => x.id === s.resume.title), rects = pageAt(s.menu)?.menu.popup_shows === "all" ? [[0, 0, sw, sh]] : mm.buttons.map((x) => x.rect);
+    scr.innerHTML = `${film ? `<img class="base film" src="${titlePic(film, 720, s.resume.time + simCut(film).a)}" alt=""><svg class="pop" viewBox="0 0 ${sw} ${sh}" preserveAspectRatio="none"><clipPath id="sim-pop">${rects.map(([x0, y0, x1, y1]) => `<rect x="${x0}" y="${y0}" width="${x1 - x0 + 1}" height="${y1 - y0 + 1}"/>`).join("")}</clipPath><image href="${mm.popup}" width="${sw}" height="${sh}" preserveAspectRatio="none" clip-path="url(#sim-pop)"/></svg>` : `<img class="base" src="${mm.image}" alt="">`}${b ? `<img class="hl" src="${mm.overlays[b.id]}" alt="">` : ""}
       ${mm.buttons.map((x, i) => `<div class="hit" data-hit="${i + 1}" style="left:${x.rect[0] / sw * 100}%;top:${x.rect[1] / sh * 100}%;width:${(x.rect[2] - x.rect[0]) / sw * 100}%;height:${(x.rect[3] - x.rect[1]) / sh * 100}%" title="${esc(nameOf(x.id))} → ${esc(actionLabel(x.action))}"></div>`).join("")}`;
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
     const [, mid, mpage] = /^(.*?)(?:~(\d+))?$/.exec(s.menu), base = (P().menus || []).find((x) => x.id === mid), own = base && menuShown(base, Number(mpage) || 1);
     // (what the picture here leaves out is said, not left to be wondered at; §458)
     const quiet = own && (own.background_video || own.audio || (own.buttons || []).some((x) => x.thumbnail?.animated)) || generatedMoves(s.menu);
-    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(b ? nameOf(b.id) : "—")} · ${esc(flags)}<div class="hint" id="sim-idle"></div>${quiet ? `<div class="hint" id="sim-quiet">${esc(t("sim_quiet"))}</div>` : ""}${log}`;
+    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(b ? nameOf(b.id) : "—")} · ${esc(flags)}<div class="hint" id="sim-idle"></div>${film || quiet ? `<div class="hint" id="sim-quiet">${esc(t(film ? "sim_pop" : "sim_quiet"))}</div>` : ""}${log}`;
     simWait(sim, own);
   } else if (s.domain === "title") {
     simBusyEnd();
@@ -6157,11 +6165,11 @@ async function renderSimScreen() {
     const angleNow = (way) => (ti.angles > 1 ? ` · <span class="sim-angle-now" ${way}>${esc(t("angle_of", { n: ti.angle, m: ti.angles }))}</span>` : "");
     const own = (P().titles || []).find((x) => x.id === ti.id) || {}, still = soundOnly(ti.source) ? own.picture : null;
     const shown = soundOnly(ti.source) ? (still ? imgUrl("file", { path: still }) : "") : imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 });
-    scr.innerHTML = `${shown ? `<img class="base" src="${shown}" alt="">` : ""}
+    scr.innerHTML = `${shown ? `<img class="base${mediaOf("image").includes(still || ti.frame.path) ? " photo" : ""}" src="${shown}" alt="">` : ""}
       ${simButtonsHtml(ti, sw, sh, s.button)}
       <div class="sim-osd" id="sim-osd">${esc(ti.name)} — ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${name ? " · " + esc(name) : ""}${angleNow(seen("simangle", "sim_angle_key"))}</div>`;
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
-    const end = ti.duration || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
+    const cut = simCut(own), end = ti.duration || Math.max(0, (cut.b ?? titleLength(own)) - cut.a) || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
     st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${lead("title", ti.id, esc(ti.name || ti.id))}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · <span id="sim-chapter" ${own.id ? seen("simchapter", "seen_edit", `data-id="${esc(ti.id)}"`) : ""}>${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}</span>${angleNow(seen("simangle", "sim_angle_key"))} · ${esc(flags)}
       ${ti.times ? `<div class="row sim-seek"><span class="shrink hint">${t("sim_time")}</span><input type="range" id="sim-seek" min="0" max="${end}" step="0.1" value="${ti.time}"><span class="shrink mono">${fmtTime(ti.time)}</span></div>` : ""}
       <div class="row sim-play"><button class="small primary shrink" id="sim-video">▶ ${esc(t("sim_video"))}</button><span class="hint" id="sim-still">${esc(t("sim_still"))}</span></div>
@@ -6173,7 +6181,12 @@ async function renderSimScreen() {
     const pic = scr.querySelector("img.base");
     if (pic && !pic.complete && !S.simPlay) { simBusy(t("sim_loading_picture")); pic.onload = pic.onerror = () => { if (S.sim === sim) simBusyEnd(); }; }
     const seekEl = $("#sim-seek");
-    if (seekEl) seekEl.onchange = () => simCall("seek:" + seekEl.value);
+    if (seekEl) {
+      seekEl.onchange = () => simCall("seek:" + seekEl.value);
+      // (it goes with the video, but while it is held; §513)
+      seekEl.oninput = () => { seekEl.nextElementSibling.textContent = fmtTime(Number(seekEl.value)); };
+      seekEl.onpointerdown = () => { seekEl.dataset.held = "1"; window.addEventListener("pointerup", () => { delete seekEl.dataset.held; }, { once: true }); };
+    }
   } else {
     simBusyEnd();
     scr.innerHTML = `<div class="sim-msg">■ ${esc(t("stopped"))}</div>`;
@@ -6220,6 +6233,19 @@ async function simWait(sim, menu) {
   };
   tick();
 }
+// A slideshow as a video, made first when it is not there: a job with its progress and Cancel in the status
+// bar (while another job runs, without; §281). null when `here` says it is no longer wanted (§513)
+async function slideshowReady(id, here) {
+  await save();
+  if (!busyKind()) {
+    const job = await api("/api/slideshows", { method: "POST", body: { titles: [id] } });
+    const end = await followTranscode(job.job, "slideshows");
+    if (!here()) return null;
+    if (!end.ok) throw new Error(end.error || t("build_cancelled"));
+  }
+  const r = await api("/api/slideshow", { method: "POST", body: { title: id, project: S.project } });
+  return here() ? r : null;
+}
 // A recording's playable copy, made when there is none: its format, or null when
 // `here` says it is no longer wanted (§455)
 async function proxyReady(path, here, tell) {
@@ -6234,6 +6260,9 @@ async function proxyReady(path, here, tell) {
     if (!here()) return null;
   }
 }
+// A recording trimmed by its title's start and end: where in the file its preview begins and ends (the player's
+// times, as the disc's, count from its start; §513)
+const simCut = (ti) => (trimmable(ti) ? trimOf(ti) : { a: 0, b: null });
 // The title played in the preview, from where it stands (§453, §458): the small
 // copy the Monitor plays too (a title made of clips: the clips joined). It
 // plays on over the chapters; where the disc goes elsewhere (the title's end,
@@ -6260,6 +6289,12 @@ async function simVideo(sim, on = false) {
       path = (await clipJoin(own)).path;
       if (!here()) return;
     }
+    if (own.slideshow && path !== ti.source) {      // (not made yet: its picture stands there; §513)
+      note.textContent = t("rendering");
+      const r = await slideshowReady(own.id, here);
+      if (!r) return;
+      path = r.path;
+    }
     if (soundOnly(path)) {
       // (a sound with a picture: the picture for as long as the sound lasts)
       if (!S.probes[path]) await probe(path);
@@ -6271,16 +6306,16 @@ async function simVideo(sim, on = false) {
     const format = await proxyReady(path, here, (p) => { note.textContent = t("preparing", { p }); });
     if (!format) return;
     note.textContent = "";
-    const video = document.createElement("video");
+    const video = document.createElement("video"), cut = simCut(own);
     video.playsInline = true; video.src = imgUrl("proxy", { path, format });
-    video.currentTime = start;
+    video.currentTime = start + cut.a; video.dataset.from = cut.a;
     // the disc goes on: a playlist's item, a picture held, the title's end
     const ask = () => { if (!video.dataset.over && here()) { video.dataset.over = "1"; video.pause(); simCall("play", sim); } };
     const held = own.slideshow?.advance === "manual";
     let from = start, passed = 0;
     const on = () => {
       if (video.dataset.over || !here()) return;
-      const now = video.currentTime;
+      const now = Math.max(0, video.currentTime - cut.a);
       while (ti.chapter < n && now >= ti.chapters[ti.chapter] - 0.02) {
         if (s.playlist && s.item_end === ti.chapter) { ask(); return; }
         if (held && passed !== ti.chapter) { passed = ti.chapter; S.simPlay = false; video.pause(); note.textContent = t("sim_held"); return; }
@@ -6290,10 +6325,15 @@ async function simVideo(sim, on = false) {
         if (osd) osd.textContent = `${ti.name} — ${t("chapter_n", { n: ti.chapter, m: n })}${name ? " · " + oneLine(name) : ""}`;
         const line = $("#sim-chapter"); if (line) line.textContent = t("chapter_n", { n: ti.chapter, m: n });
       }
+      const bar = $("#sim-seek");
+      if (bar && !bar.dataset.held) { bar.value = now; bar.nextElementSibling.textContent = fmtTime(now); }
       simTitleButtons(sim, own, now);
+      if (cut.b != null && now >= cut.b - cut.a) end();
     };
+    const end = () => { if (video.dataset.over || !here()) return; if (held) { S.simPlay = false; note.textContent = t("sim_held"); label(false); return; } s.chapter = n; ask(); };
     video.ontimeupdate = on;
-    video.onended = () => { on(); if (video.dataset.over || !here()) return; if (held) { S.simPlay = false; note.textContent = t("sim_held"); label(false); return; } s.chapter = n; ask(); };
+    video.onloadedmetadata = () => { const bar = $("#sim-seek"), l = Math.min(cut.b ?? Infinity, video.duration) - cut.a; if (bar && l > 0 && l < Infinity) bar.max = l; };
+    video.onended = () => { on(); end(); };
     video.onplay = () => label(true); video.onpause = () => label(false);
     video.onerror = () => { if (here()) { S.simPlay = false; note.textContent = t("play_err"); video.remove(); label(false); } };
     scr.querySelector(".sim-msg")?.remove();
@@ -6312,7 +6352,7 @@ const simButtonsHtml = (ti, sw, sh, on) => (ti.buttons || []).map((x, i) => `<di
 function simTitleButtons(sim, own, now) {
   const ti = sim.title;
   if (!(own.buttons || []).length) return;
-  const up = own.buttons.filter((b) => (b.start != null ? parseTime(b.start) : 0) <= now && (b.end == null || now < parseTime(b.end)));
+  const { a } = simCut(own), up = own.buttons.filter((b) => (b.start != null ? parseTime(b.start) : 0) <= now + a && (b.end == null || now + a < parseTime(b.end)));
   if (String(up.map((b) => b.id)) === String((ti.buttons || []).map((b) => b.id))) return;
   sim.state.time = now;
   ti.buttons = up.map((b) => ({ id: b.id, action: b.action, rect: [b.x, b.y, b.x + b.width, b.y + b.height] }));
@@ -14457,7 +14497,13 @@ window.addEventListener("keydown", (e) => {
   const inField = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
   if (e.key === "Escape") { closeModal(); closePopups(); }
   if (inField || !$("#modal").hidden && e.key !== "?") return;
-  if (document.activeElement?.closest?.("#sim-screen")) return;     // the simulator's remote keys
+  const at = document.activeElement;
+  if (at?.closest?.("#sim-screen")) return;     // the simulator's remote keys
+  // (theirs wherever in its window was pressed last: an arrow went on to the Project panel, which closed it; §513)
+  if (S.sel.view === "sim" && $("#sim-screen") && (!at || at === document.body || at.closest("#pv-window")) && !(["Enter", " "].includes(e.key) && at?.matches?.("button, [role=button]"))) {
+    $("#sim-screen").onkeydown(e);
+    if (e.defaultPrevented) return;
+  }
   // (Esc puts a tool down, as its words on the stage say; §484)
   if (e.key === "Escape" && P() && S.sel.view === "menu" && (S.tool || "select") !== "select") { setTool("select"); return; }
   if (P() && contextKeys(e)) return;

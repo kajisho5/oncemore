@@ -333,6 +333,7 @@ table.clips td.act { white-space: nowrap; }
 .sim-screen img, .sim-screen video { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sim-screen video { cursor: pointer; }
 .sim-screen img.hl { image-rendering: auto; }
+.sim-screen svg.pop { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sim-screen .hit { position: absolute; cursor: pointer; }
 .sim-screen .hit:hover { outline: 1px dashed rgba(255,255,255,.35); }
 .sim-osd { position: absolute; left: 12px; top: 10px; background: rgba(0,0,0,.6); color: var(--c-on-picture); padding: 4px 10px; border-radius: var(--r-sm); font-size: var(--fs-md); }
@@ -1061,7 +1062,7 @@ input.off { opacity: .45; }
 #ch-edit-time { flex: 1; min-width: 0; text-align: center; font-size: var(--fs-sm, 11px); }
 .ch-edit-screen { position: relative; }
 .ch-edit-screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--c-picture); }
-.sim-screen video { object-fit: contain; background: var(--c-picture); }
+.sim-screen video, .sim-screen img.photo { object-fit: contain; background: var(--c-picture); }
 .sim-play { margin: 6px 0; align-items: center; }
 .ch-edit input#ch-edit-text { width: 100%; box-sizing: border-box; }
 .ch-edit-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
