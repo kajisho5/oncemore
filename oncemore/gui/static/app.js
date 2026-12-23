@@ -10336,6 +10336,7 @@ async function designBox() {
       if (gone || ask !== D.ask) return;           // (a later letter has been typed: its answer comes)
       D.sets = r.designs; D.id = D.id || order()[0]?.id;
       cards(); view();
+      if (D.all) $("#dz-strip").dataset.found = "all";       // (the pictures stay now but for what the person does)
     }, wait);
   };
   const find = async (quick) => {
@@ -10346,6 +10347,7 @@ async function designBox() {
     D.keys = r.keys;
     // (the second look only keeps blinks and flashes out; what the person has chosen since then stays)
     if (!D.touched) { D.stills = r.stills; strip(); fill(0); }
+    if (!quick) { D.all = true; if (D.touched) $("#dz-strip").dataset.found = "all"; }
     return true;
   };
   const make = async () => {

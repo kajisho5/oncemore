@@ -49,7 +49,9 @@ class Sheet(Designed):
         d = self.made(titles(2, "Act {i}"))
         with self.page(self.serve(d)) as pg:
             self.opened(pg)
-            pg.wait_for_function("() => document.querySelectorAll('#dz-strip [data-still]').length >= 2")
+            pg.locator("#dz-strip[data-found=all]").wait_for()
+            self.drawn(pg)
+            self.assertGreaterEqual(pg.locator("#dz-strip [data-still]").count(), 2)
             pg.locator("[data-design=postcards]").click()
             src = "(q) => document.querySelector(q)?.src || ''"
             places = "() => [...document.querySelectorAll('#dz-view .el.image img, #dz-view .el.image')].filter((x) => x.src).map((x) => new URL(x.src).searchParams.get('key') + new URL(x.src).searchParams.get('time'))"
@@ -96,8 +98,9 @@ class Sheet(Designed):
             pg.evaluate("(() => { const i = document.querySelector('[data-db=accent]'); i.value = '#00ff00'; i.dispatchEvent(new Event('change', { bubbles: true })); })()")
             pg.wait_for_function("() => curMenu().highlight_color === '#00FF00'")
             pg.locator("#db-pictures").click()
+            was = pg.evaluate("curMenu().design.pictures[0].time")
             pg.locator("#dz-strip [data-still]").nth(1).click()
-            pg.wait_for_function("() => !document.querySelector('#dz-strip')")
+            pg.wait_for_function("(t) => curMenu().design.pictures[0].time !== t", arg=was)
             self.saved(pg)
             self.assertEqual(self.read(d)["menus"][0]["design"]["id"], "night")
 

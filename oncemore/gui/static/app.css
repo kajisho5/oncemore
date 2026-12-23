@@ -1116,7 +1116,7 @@ input.off { opacity: .45; }
 .dz-first { margin: var(--sp-3) 0; }
 .panel-foot + .dz-first, .proj-table + .dz-first { padding: 0 var(--sp-3); }
 .ch-edit.over-modal { z-index: 70; }
-.design-bar { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); }
+.design-bar { padding: 0 var(--sp-2); display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); }
 .design-bar .db-colours { display: flex; gap: var(--sp-1); align-items: center; }
 .design-bar .db-colours input { width: 30px; height: 24px; padding: 0; }
 @media (max-width: 820px) { .dz-top { grid-template-columns: minmax(0, 1fr); } .dz-cards { justify-content: space-around; } }

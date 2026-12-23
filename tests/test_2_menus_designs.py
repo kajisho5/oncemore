@@ -183,7 +183,7 @@ class Filled(Designed):
             self.cli("design", "make", d, "--design", design, "--heading", "Spring", "--sub", "May 2026")
             m = self.set_of(d)[0]
             bare = dict(self.read(d))
-            bare["menus"] = [dict(x, texts=[], buttons=[dict(b, x=20, y=10, size=14, label="I") for b in x["buttons"]]) if x is m or x["id"] == m["id"] else x for x in bare["menus"]]
+            bare["menus"] = [dict(x, texts=[], buttons=[dict(b, x=20 + 60 * i, y=10, size=14, label="I") for i, b in enumerate(x["buttons"])]) if x is m or x["id"] == m["id"] else x for x in bare["menus"]]
             self.write(d, bare)
             out = os.path.join(d, "bare.png")
             self.cli("preview-menu", d, "--menu", m["id"], "-o", out)
