@@ -232,6 +232,42 @@ def _gb(n):
     return f"{n / 1e9:.1f} GB"
 
 
+def image_bytes(iso):
+    """How many bytes a disc image says it has: its ISO 9660 volume, else its UDF partition's end. None: it says
+    neither, so it is no disc image."""
+    S = layerbreak.SECTOR
+    with open(iso, "rb") as f:
+        def sector(n):
+            f.seek(n * S)
+            return f.read(S)
+        pvd = sector(16)
+        if len(pvd) == S and pvd[1:6] == b"CD001":
+            return struct.unpack_from("<I", pvd, 80)[0] * S if pvd[0] == 1 else 0
+        avdp = sector(256)
+        if len(avdp) < S or struct.unpack_from("<H", avdp, 0)[0] != 2:
+            return None
+        length, loc = struct.unpack_from("<II", avdp, 16)
+        for i in range(min(max(1, length // S), 64)):
+            d = sector(loc + i)
+            if len(d) == S and struct.unpack_from("<H", d, 0)[0] == 5:      # (a Partition Descriptor, ECMA-167 3/10.5)
+                start, n = struct.unpack_from("<II", d, 188)
+                return (start + n) * S
+        return 0
+
+
+def check_whole(iso):
+    """Refuse what would only use up a blank disc: a file that is no disc image, and an image that was copied by half
+    (§517). A drive reads a disc a few sectors short at its end, so that much may be missing."""
+    from .discread import cut_off
+    need = image_bytes(iso)
+    if need is None:
+        name = os.path.basename(iso)
+        raise OncemoreError(f"{name} is not a disc image", hint="Choose the .iso file a disc build made, or another "
+                            "disc image, then try again.", code="burn_no_image", params={"file": name})
+    if need - 150 * layerbreak.SECTOR > os.path.getsize(iso):
+        raise cut_off(iso, need)
+
+
 def check_size(iso, kind, rep=None):
     """Refuse an image bigger than the largest disc of its kind (DVD9,
     BD50: the project's own targets); warn when it needs the dual-layer one."""
@@ -409,7 +445,11 @@ def burn(iso, rep, device=None, log=None, layer_break="auto", speed=None, test=F
     iso = os.path.abspath(iso)
     if not os.path.isfile(iso):
         raise OncemoreError(f"no disc image at {iso}", code="file_not_found", params={"file": iso})
+    check_whole(iso)
     check_size(iso, image_kind(iso), rep)
+    if isinstance(layer_break, int) and layer_break * layerbreak.SECTOR >= os.path.getsize(iso):
+        raise OncemoreError(f"--layer-break {layer_break}: the image ends before it "
+                            f"({os.path.getsize(iso) // layerbreak.SECTOR} sectors)")
     if layer_break == "auto":
         layer_break = find_layer_break(iso, rep)
     if layer_break and tools.is_macos():

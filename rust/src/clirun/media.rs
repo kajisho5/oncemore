@@ -215,8 +215,9 @@ impl Run<'_> {
         let rel = Self::shown_rel(&res);
         let base = pypath::basename(&pypath::abspath(&dir));
         let human = format!(
-            "Created {rel}\n\nNext:\n  oncemore iso {rel} -o {}.iso",
-            if base.is_empty() { "disc" } else { &base }
+            "Created {rel}\n\nNext:\n  oncemore iso {} -o {}",
+            shlex_quote(&rel),
+            shlex_quote(&format!("{}.iso", if base.is_empty() { "disc" } else { &base }))
         );
         self.result(res, human)
     }
@@ -243,9 +244,10 @@ impl Run<'_> {
         let rel = Self::shown_rel(&res);
         let base = pypath::basename(&pypath::abspath(&dir));
         let human = format!(
-            "Created {rel} and {}\n\nNext:\n  oncemore iso {rel} -o {}.iso\nthen burn it, play it on a set-top player and follow the checklist.",
+            "Created {rel} and {}\n\nNext:\n  oncemore iso {} -o {}\nthen burn it, play it on a set-top player and follow the checklist.",
             Self::rel_to_here(&text_of(&at(&res, "checklist"))),
-            if base.is_empty() { "player-test" } else { &base }
+            shlex_quote(&rel),
+            shlex_quote(&format!("{}.iso", if base.is_empty() { "player-test" } else { &base }))
         );
         self.result(res, human)
     }
@@ -608,7 +610,7 @@ impl Run<'_> {
         }
         lines.push(format!("  estimated size: {} of {}", gib(at(&sm, "estimated_bytes").f()), gib(at(&sm, "capacity_bytes").f())));
         lines.push(String::new());
-        lines.push(format!("To build it: oncemore iso --request {given} --confirm {tok} -o disc.iso"));
+        lines.push(format!("To build it: oncemore iso --request {} --confirm {tok} -o disc.iso", shlex_quote(&given)));
         self.result(sm, lines.join("\n"))
     }
 
@@ -811,6 +813,10 @@ impl Run<'_> {
         let cx = self.cx();
         let every = self.flag("every_picture");
         let project = expect.as_ref().map(|e| e.project.base_dir.clone());
+        if let Some(out) = self.str("save").filter(|f| !f.is_empty()) {
+            writes::output(&out, "file", expect.as_ref().map(|e| &e.project), &[], "report.html")?;
+            writes::output_of_disc(&out, &path, "report.html")?;
+        }
         let r = job::try_disc(&cx, &mut self.rep, &path, expect, every, None)?;
         if let Some(out) = self.str("save").filter(|f| !f.is_empty()) {
             let folder = job::find(&path, project.as_deref())?.map_or(String::new(), |f| f.1);
@@ -1114,7 +1120,7 @@ impl Run<'_> {
         if !crate::contract::as_1_6() {
             match crate::reopen::open(&disc) {
                 Ok(d) if d.kind != crate::tried::files::Kind::Dvd || !self.flag("list") => return self.import_bluray(&d),
-                Err(e) if crate::tried::code_of(&e) == "disc_protected" => return Err(e),
+                Err(e) if matches!(crate::tried::code_of(&e).as_str(), "disc_protected" | "disc_cut_off") => return Err(e),
                 _ => {}
             }
         }

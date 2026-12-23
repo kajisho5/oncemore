@@ -11,6 +11,7 @@ from oncemore import burn, tools
 from oncemore.errors import ToolFailedError
 from oncemore.report import Reporter
 from tests import test_gui
+from tests.helpers import small_image
 from tests.test_assistant import until
 
 try:
@@ -34,8 +35,7 @@ class TestTheWriter(unittest.TestCase):
         self.dir = tempfile.mkdtemp(prefix="oncemore-drive-")
         self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
         self.iso = os.path.join(self.dir, "MY_DISC_BD.iso")
-        with open(self.iso, "wb") as f:
-            f.write(b"\0" * 4096)
+        small_image(self.iso)
 
     def test_the_list(self):
         self.assertEqual(burn.parse_hdiutil_list(TWO), [
@@ -90,8 +90,7 @@ class TestBurnAgain(unittest.TestCase):
         server.call("/api/new", "POST", {"sample": True})
         iso = os.path.join(folder, "output", "MY_DISC.iso")
         os.makedirs(os.path.dirname(iso), exist_ok=True)
-        with open(iso, "wb") as f:
-            f.write(b"\0" * 4096)
+        small_image(iso)
         with sync_playwright() as p:
             browser = test_gui.TestGuiBrowser.launch(None, p)
             page = browser.new_page(viewport={"width": 1400, "height": 900}, locale="ja-JP")

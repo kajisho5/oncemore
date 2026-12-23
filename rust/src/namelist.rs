@@ -471,7 +471,7 @@ fn unescape(text: &str) -> Result<String> {
             let v = u32::from_str_radix(&c[i + 2..i + 6].iter().collect::<String>(), 16).unwrap();
             match char::from_u32(v) {
                 Some(ch) => out.push(ch),
-                None => return raise("NotPorted", "a lone surrogate in a cell"),
+                None => return value_error(format!("a cell has a damaged character (_x{v:04X}_)")),
             }
             i += 7;
             continue;
@@ -503,7 +503,7 @@ fn parse(data: &[u8]) -> Result<Element> {
 fn int_of(s: &str) -> Result<i64> {
     match crate::py::int_of(s)? {
         crate::json::Json::Int(i) => Ok(i),
-        _ => raise("NotPorted", "an int past 64 bits"),
+        _ => value_error(format!("a number is too large: {}...", s.chars().take(20).collect::<String>())),
     }
 }
 
@@ -634,7 +634,7 @@ fn col(r: &str) -> Result<i64> {
         return value_error(format!("cell reference {} has no column", crate::py::repr_str(r)));
     }
     if letters.len() > 6 {
-        return raise("NotPorted", "a column this far");
+        return value_error(format!("cell {r} is past the last column of a workbook (XFD)"));
     }
     let mut n = 0i64;
     for c in letters.chars() {
@@ -762,8 +762,8 @@ fn xlsx_rows(path: &str) -> Result<Vec<Vec<Cell>>> {
             }
         }
         if let Some(max) = cells.iter().map(|x| x.0).max() {
-            if max > 100_000 {
-                return raise("NotPorted", "a row this long");
+            if max >= 16_384 {
+                return value_error("a cell is past the last column of a workbook (XFD)");
             }
             rows.push(
                 (0..=max)

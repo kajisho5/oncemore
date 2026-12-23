@@ -1605,6 +1605,13 @@ player has its own ways. Try the first disc in yours before you burn many.
 **Automatic** is fine for good blanks. If discs fail or stutter, choose a
 slower **Burn speed**, such as 4×. See [Checking and building](#build).
 
+**It says my disc image is incomplete. Why?**
+
+The file ends before the disc does: a copy or a download was not finished, or
+the disk was full. The message says how much of it is there. Copy it again, or
+build the image again; no blank disc is used up. The same is said where you
+import a disc's titles.
+
 **I closed the burn dialog. Is the disc still being written?**
 
 Yes. The button in the status bar, at the bottom of the window, says how far it
@@ -1752,6 +1759,13 @@ buttons say what to take out first. To add one of these to a title that has a
 start or an end, press **Keep all** under **Start and end** first. See [Start
 and end](#trim).
 
+**One subtitle does not show. Why?**
+
+Use **File > Check project**. A subtitle that ends before it starts, or starts
+after the end of the video, is never shown, and the check says at what time the
+first one is. Correct its time in **Subtitle cues**. See [Sound and
+subtitles](#audio-subtitles).
+
 ### Projects and files {#faq-project}
 
 **I dropped a file on the window, but it is not in my title. Why?**
@@ -1766,6 +1780,13 @@ outlined while you hold the file. See [Titles](#titles).
 Drag a title up or down in the Project panel. Menus and playlists move the same
 way. If the list is sorted by one of its heads, click that head until its arrow
 is gone first. See [Titles](#titles).
+
+**Can a build replace one of my recordings by mistake?**
+
+No. When the name or the folder you choose for a disc, an image or an MP4 is
+one of the project's own files, or would replace a folder with one of them in
+it, nothing is made and the message says which file it is. Choose another name
+or folder. See [Checking and building](#build).
 
 **Do I have to save?**
 

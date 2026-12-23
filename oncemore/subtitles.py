@@ -370,6 +370,40 @@ PARSERS = {".srt": parse_srt, ".vtt": parse_vtt, ".ass": parse_ass, ".ssa": pars
            ".txt": parse_text_script}
 
 
+def backwards(path):
+    """The start times of the cues (SRT, WebVTT, ASS) that end before or as they start: no reader shows them, and
+    nothing said so (§517). [] for a file that cannot be read, which load_subtitles says."""
+    ext = os.path.splitext(path)[1].lower()
+    try:
+        with open(path, "rb") as f:
+            raw = f.read()
+    except OSError:
+        return []
+    for enc in _encodings(raw) if ext != ".txt" else ():
+        try:
+            text = raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+        if ext == ".vtt":
+            text = _VTT_TIME.sub(lambda m: "00:" + m.group(0), text)
+        out, fmt = [], None
+        for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+            times = []
+            if ext in (".ass", ".ssa"):
+                key, _, val = line.strip().partition(":")
+                if key == "Format":
+                    fmt = [x.strip().lower() for x in val.split(",")]
+                elif key == "Dialogue" and fmt:
+                    f = dict(zip(fmt, [x.strip() for x in val.split(",", len(fmt) - 1)]))
+                    times = [_TIME.match(f.get(k, "").replace(".", ",") + "0") for k in ("start", "end")]
+            elif "-->" in line:
+                times = [_TIME.match(":".join(x[:3]) + "," + x[3]) for x in _TIME.findall(line)[:2]]
+            if len(times) == 2 and all(times) and _t(times[1]) <= _t(times[0]):
+                out.append(_t(times[0]))
+        return out
+    return []
+
+
 def load_subtitles(path, standard="NTSC"):
     """Cues of a subtitle file (timecodes of a text script are the disc
     `standard`'s)."""

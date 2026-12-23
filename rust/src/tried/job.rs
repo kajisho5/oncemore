@@ -88,6 +88,7 @@ pub fn from_build(res: &Json) -> Option<Expect> {
 
 /// The step. `every`: every picture is decoded.
 pub fn try_disc(cx: &Cx, rep: &mut Reporter, path: &str, expect: Option<Expect>, every: bool, base: Option<&str>) -> Result<Json> {
+    crate::burn::whole_if_image(path)?;
     rep.step(&s("try"), &s("Trying the disc"), &Json::Null);
     let cache = match (&expect, base) {
         (Some(e), _) => cache(&e.project.base_dir),
@@ -284,6 +285,7 @@ pub fn before_burn(cx: &Cx, rep: &mut Reporter, image: &str, accepted: Option<&s
     }
     // (what no disc holds is refused before the time a try takes)
     if crate::pyos::isfile(image) {
+        crate::burn::check_whole(image)?;
         crate::burn::check_size(image, crate::burn::image_kind(image)?, None)?;
     }
     // (several writers burning the same image: one tries it, the others wait and use its report)

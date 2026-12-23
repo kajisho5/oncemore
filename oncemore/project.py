@@ -470,6 +470,7 @@ CM_OWN_KEYS = ("id", "title", "back", "return_to", "thumbnail_offset", "pages")
 
 @dataclass
 class Disc:
+    words = ""      # (no field: the characters its menus may draw, which choose the font its labels are measured with; §517)
     label: str
     standard: str
     aspect: str
@@ -1074,7 +1075,7 @@ def resolve_project_path(path):
 
 def read_json(path):
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:       # (the mark some editors begin a file with; §517)
             data, long = schemalite.loads(f.read())
     except FileNotFoundError:
         raise ProjectError(f"Project file not found: {path}", code="project_not_found",
@@ -1082,6 +1083,9 @@ def read_json(path):
     except json.JSONDecodeError as e:
         raise ProjectError(f"{path}: invalid JSON at line {e.lineno} column {e.colno}: {e.msg}",
                            code="bad_json", params={"line": e.lineno, "column": e.colno})
+    except RecursionError:
+        raise ProjectError(f"{path}: invalid JSON: nested too deeply", code="bad_json",
+                           params={"line": 1, "column": 1}) from None
     except UnicodeDecodeError:
         # (a project file is JSON, which is UTF-8: one saved in another
         # encoding, or not text at all, is said, not a traceback; §401)
@@ -1181,12 +1185,36 @@ def _label_font(disc):
     from .errors import OncemoreError
     if hasattr(disc, "label_font"):           # (read by the caller; silencechapters.relabel_pictures)
         return disc.label_font
-    if disc.font not in _LABEL_FONTS:
-        try:
-            _LABEL_FONTS[disc.font] = fontfaces.font(menu.find_font(disc.font))
-        except (OncemoreError, OSError, fontfaces.FontError):
-            _LABEL_FONTS[disc.font] = None
-    return _LABEL_FONTS[disc.font]
+    # (the font that draws them: a sign the first font lacks makes the menus use another, a wider one, and labels
+    # measured with the first ran into each other; §517)
+    key = disc.font or ("", disc.words)
+    if key not in _LABEL_FONTS:
+        for words in ("",) if disc.font else (disc.words, ""):
+            try:
+                _LABEL_FONTS[key] = fontfaces.font(menu.find_font(disc.font, words))
+                break
+            except (OncemoreError, OSError, fontfaces.FontError):
+                _LABEL_FONTS[key] = None
+    return _LABEL_FONTS[key]
+
+
+def _drawn(data):
+    """The characters of the words a project's menus may draw, sorted: its names, labels and texts, but for those with
+    a font of their own."""
+    out = set()
+
+    def walk(v):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if not isinstance(x, str):
+                    walk(x)
+                elif k in ("name", "label", "text", "heading") and not v.get("font"):
+                    out.update(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+    walk(data)
+    return "".join(sorted(out))
 
 
 def _fit_label(text, width, size, disc):
@@ -1663,6 +1691,7 @@ class _Builder:
             output_folder=dd.get("output_folder"),
             burn_speed=dd.get("burn_speed"),
         )
+        disc.words = _drawn(d)
         # the disc's theme: what a menu, a generated one too, and its buttons
         # take when they say nothing (DECISIONS §163)
         self._theme = dict(dd.get("theme") or {})

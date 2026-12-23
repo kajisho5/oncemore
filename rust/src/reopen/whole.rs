@@ -351,6 +351,9 @@ pub fn make_image(udf: &dyn Udf, disc: &Disc, out_dir: &str, out: Option<&str>, 
     }
     let label = label.map(str::trim).filter(|l| !l.is_empty()).map_or_else(|| disc.label(), String::from);
     let kind = disc.kind_name();
+    if let Some(o) = out {
+        crate::writes::output_of_disc(o, &disc.path, &format!("{label}.iso"))?;
+    }
     let files = goes_along(disc, out_dir)?;
     let of = made_of(disc, &label, &files);
     let done = |iso: &str, bytes: i64, made: bool| {

@@ -105,7 +105,10 @@ def plan(template, sessions, check_files=True):
     out, issues, names = [], [], {}
     for n, row in enumerate(rows, 1):
         where = f"row {n} ({row['name'] or 'no name'})"
-        if not _NAME.fullmatch(row["name"]):
+        if len(row["name"]) > 100:
+            issues.append({"path": f"row {n} ({row['name'][:20]}...).name",
+                           "message": f"the name is too long ({len(row['name'])} letters; at most 100)"})
+        elif not _NAME.fullmatch(row["name"]):
             issues.append({"path": f"{where}.name", "message": "a file name of letters, digits, "
                            "'.', '_' and '-' (not starting with '.' or '-')"})
         elif row["name"].lower() in names:

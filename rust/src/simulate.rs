@@ -782,7 +782,7 @@ impl<'a> Simulator<'a> {
         let time = get(s, "time").f();
         let shown = self.title_buttons(t, time);
         let dirs = navigation::DIRECTIONS.contains(&k);
-        if (dirs || k == "select" || k == "number" || k == "enter") && shown.is_empty() {
+        if (dirs || k == "enter") && shown.is_empty() {
             return Ok(());
         }
         if dirs {

@@ -13,7 +13,7 @@ from oncemore import project as P
 from oncemore.errors import ProjectError, ToolFailedError
 from oncemore.scaffold import sample_project
 
-from .helpers import have
+from .helpers import have, small_image
 
 
 def chaptered(n=6, width=None, own=None):
@@ -149,9 +149,7 @@ class TestBurnHint(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp, True)
         folder = os.path.join(tmp, "Busy Bees 2026")
         os.makedirs(folder)
-        iso = os.path.join(folder, "show.iso")
-        with open(iso, "wb") as f:
-            f.write(b"\0" * 2048 * 20)
+        iso = small_image(os.path.join(folder, "show.iso"))
         log = os.path.join(tmp, "burn.log")
 
         def run(cmd, log=None, **kw):

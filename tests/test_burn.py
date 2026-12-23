@@ -9,7 +9,7 @@ from unittest import mock
 from oncemore import burn, tools
 from oncemore.errors import MissingToolsError, OncemoreError
 
-from .helpers import json_lines, run_cli
+from .helpers import json_lines, run_cli, small_image
 
 
 class TestBurnCommand(unittest.TestCase):
@@ -61,8 +61,7 @@ class TestBurnCli(unittest.TestCase):
                         f"json.dump(sys.argv[1:], open({self.args!r}, 'w'))\n")
             os.chmod(path, 0o755)
         self.iso = os.path.join(self.tmp, "MY_DISC.iso")
-        with open(self.iso, "wb") as f:
-            f.write(b"\0" * 2048)
+        small_image(self.iso)
 
     def test_burn(self):
         env = {"PATH": self.bin + os.pathsep + os.environ.get("PATH", "")}

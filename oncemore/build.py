@@ -457,6 +457,10 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                 issues.append({"path": f"{where}.transcode",
                                "message": f"cannot use the picture as it is: {why}"})
         for j in range(len(t.subtitles)):
+            back = subtitles.backwards(t.subtitles[j].file)
+            if back:
+                warnings.append(f"{where}.subtitles[{j}]: {len(back)} cue(s) end before or as they start (the first "
+                                f"at {subtitles._ts(min(back))}) and will not show")
             late = [c for c in cues[(t.id, j)] if c.start >= info["duration"]]
             if late:
                 warnings.append(f"{where}.subtitles[{j}]: {len(late)} cue(s) start after the "

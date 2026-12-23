@@ -427,7 +427,8 @@ impl App {
         tries: Option<Option<String>>,
     ) -> Res<Arc<Job>> {
         let kind = burn::image_kind(iso)?;
-        burn::check_size(iso, kind, None)?; // (refused now, before a job: too big)
+        burn::check_whole(iso)?; // (refused now, before a job: cut off, too big)
+        burn::check_size(iso, kind, None)?;
         let speed = burn::check_speed(speed)?;
         let when = work::parse_at(at)?;
         crate::reopen::whole::may_burn(iso)?;

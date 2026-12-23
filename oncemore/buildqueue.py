@@ -12,7 +12,7 @@ and the result lists each project with its outcome. The app's queue
 
 import os
 
-from . import build, burn, web
+from . import build, burn, tools, web
 from .errors import Cancelled, OncemoreError, ProjectError, coded
 from .project import load_project, output_name, resolve_project_path
 
@@ -109,7 +109,9 @@ def run(projects, rep, kind="iso", fmt=None, fast=False, cache=True):
             raise
         except ProjectError as e:
             entry.update(ok=False, error=e.message, issues=e.issues, **coded(e))
-        except OncemoreError as e:
+        except (OncemoreError, OSError) as e:
+            # (an error of the disk is that project's own: the next ones are still built; §517)
+            e = e if isinstance(e, OncemoreError) else tools.os_failure(e) or OncemoreError(str(e))
             entry.update(ok=False, error=e.message, **coded(e))
         if not entry["ok"]:
             rep.warn(f"{entry['project']}: {entry['error']}")

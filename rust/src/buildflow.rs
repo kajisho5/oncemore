@@ -1454,6 +1454,14 @@ impl<'e> Build<'e> {
             let t = p.titles[ti].clone();
             for j in 0..t.subtitles.len() {
                 let c = cues.iter().rev().find(|(k, _)| k.0 == t.id && k.1 == j).map(|(_, v)| v.clone()).unwrap_or_default();
+                let back = t.subtitles[j].file.as_deref().map(crate::subtitles::backwards).unwrap_or_default();
+                if let Some(first) = back.iter().copied().reduce(f64::min) {
+                    warnings.push(format!(
+                        "{where_}.subtitles[{j}]: {} cue(s) end before or as they start (the first at {}) and will not show",
+                        back.len(),
+                        ts(first)
+                    ));
+                }
                 let late = c.iter().filter(|x| get(x, "start").f() >= duration).count();
                 if late > 0 {
                     warnings.push(format!(

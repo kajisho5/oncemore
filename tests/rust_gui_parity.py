@@ -46,6 +46,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARGO = shutil.which("cargo")
 ADDRESS = re.compile(r"http://127\.0\.0\.1:([0-9]+)/#token=([A-Za-z0-9_-]+)")
 
+sys.path.insert(0, ROOT)
+from tests.helpers import small_image  # noqa: E402
+
 try:
     from playwright.sync_api import sync_playwright
     PLAYWRIGHT = True
@@ -495,8 +498,7 @@ class RustGuiParity(unittest.TestCase):
         with open(os.path.join(media, "words.srt"), "wb") as f:
             f.write(SRT)
         os.makedirs(os.path.join(self.folder, "sub"))
-        with open(os.path.join(self.folder, "disc.iso"), "wb") as f:
-            f.write(b"\0" * 2048)
+        small_image(os.path.join(self.folder, "disc.iso"))
         self.outside = os.path.join(self.tmp, "outside.png")
         with open(self.outside, "wb") as f:
             f.write(PNG)
@@ -775,8 +777,7 @@ class RustGuiMedia(unittest.TestCase):
                 (b"06,000", b"07,000", b"C"), (b"06,040", b"08,000", b"D")])))
         with open(os.path.join(media, "script.txt"), "w") as f:
             f.write("1\t00;00;01;00\t00;00;02;15\tHello\n2\t00;01;00;02\t00;01;02;00\tA\nB\n")
-        with open(os.path.join(cls.template, "disc.iso"), "wb") as f:
-            f.write(b"\0" * 2048)
+        small_image(os.path.join(cls.template, "disc.iso"))
         run = lambda *a: subprocess.run(["ffmpeg", "-hide_banner", "-v", "error", "-y", *a], check=True)  # noqa: E731
         run("-f", "lavfi", "-i", "testsrc=s=64x48", "-frames:v", "1", os.path.join(media, "still.tif"))
         run("-f", "lavfi", "-i", "testsrc=s=320x240", "-frames:v", "1", os.path.join(media, "slide.png"))

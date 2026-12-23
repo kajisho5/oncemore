@@ -56,6 +56,20 @@ class _Folder:
             return f.read() if length is None else f.read(length)
 
 
+def _bytes(n, most):
+    return f"{n / 1e9:.2f} GB" if most >= 1e9 else f"{n / 1e6:.1f} MB"
+
+
+def cut_off(path, need):
+    """The error of an image whose file ends before the disc does: half copied, and its last title would only be
+    shorter (§517)."""
+    name, have = os.path.basename(path), os.path.getsize(path)
+    have, need = _bytes(have, need), _bytes(need, need)
+    return OncemoreError(f"{name} is incomplete: the file ends before the disc does ({have} of {need})",
+                         hint="Copy or make the image again, then try again.", code="disc_cut_off",
+                         params={"file": name, "have": have, "need": need})
+
+
 class _Iso:
     """The VIDEO_TS directory of an ISO 9660 file system (ECMA-119): the
     primary volume descriptor at sector 16, its root directory record at
@@ -86,6 +100,9 @@ class _Iso:
                                     hint="Only a DVD-Video image can be read.",
                                     code="disc_no_video_ts")
             self.names = {k: v for k, v in self._entries(f, sub[0], sub[1]).items() if not v[2]}
+        need = max((lba * SECTOR + size for lba, size, _ in self.names.values()), default=0)
+        if need > os.path.getsize(path):
+            raise cut_off(path, need)
 
     @staticmethod
     def _extent(rec):
@@ -172,11 +189,29 @@ def seconds_of(frames, rate):
 AUDIO_CODECS = {0: "ac3", 2: "mp2", 3: "mp2", 4: "lpcm", 6: "dts"}
 
 
+def _ifo(src, name, read):
+    """read(bytes) of an IFO; where that is damaged, of the copy every disc has of it (.BUP; §517)."""
+    first = None
+    for n in (name, name[:-3] + "BUP"):
+        if n in src.names:
+            try:
+                return read(src.read(n), name)
+            except (struct.error, IndexError, KeyError):
+                first = first or OncemoreError(f"{name} is damaged", hint="Copy the disc again, then try again.",
+                                               code="disc_bad_ifo")
+            except OncemoreError as e:
+                first = first or e
+    raise first
+
+
 def _vts(src, n):
     name = f"VTS_{n:02d}_0.IFO"
     if name not in src.names:
         raise OncemoreError(f"{name} is missing", code="disc_bad_ifo")
-    d = src.read(name)
+    return _ifo(src, name, _title_set)
+
+
+def _title_set(d, name):
     if d[:12] != b"DVDVIDEO-VTS":
         raise OncemoreError(f"{name} is not a title set's IFO", code="disc_bad_ifo")
     v = d[0x200]
@@ -215,6 +250,16 @@ def _vts(src, n):
     return info
 
 
+def _titles(vmg, name):
+    """The entry of each title in the video manager's IFO."""
+    if vmg[:12] != b"DVDVIDEO-VMG":
+        raise OncemoreError(f"{name} is not a video manager's IFO", code="disc_bad_ifo")
+    tt = _u32(vmg, 0xC4) * SECTOR
+    out = [vmg[tt + 8 + 12 * k:tt + 20 + 12 * k] for k in range(_u16(vmg, tt))]
+    [e[7] for e in out]             # (whole, or the IFO is cut: IndexError)
+    return out
+
+
 def read_disc(path):
     """The disc's titles as players number them: dicts with `number`, `vts`,
     `chapters` (seconds from the title's start), `duration`, `angles`,
@@ -222,13 +267,8 @@ def read_disc(path):
     `ranges` (the sectors of VTS_nn_1.VOB... that are the title) and
     `bytes`."""
     src = open_disc(path)
-    vmg = src.read("VIDEO_TS.IFO")
-    if vmg[:12] != b"DVDVIDEO-VMG":
-        raise OncemoreError("VIDEO_TS.IFO is not a video manager's IFO", code="disc_bad_ifo")
-    tt = _u32(vmg, 0xC4) * SECTOR
     sets, out = {}, []
-    for k in range(_u16(vmg, tt)):
-        e = vmg[tt + 8 + 12 * k:tt + 20 + 12 * k]
+    for k, e in enumerate(_ifo(src, "VIDEO_TS.IFO", _titles)):
         vtsn, ttn = e[6], e[7]
         if vtsn not in sets:
             sets[vtsn] = _vts(src, vtsn)

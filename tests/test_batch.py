@@ -96,7 +96,7 @@ class TestSessions(unittest.TestCase):
         path = self.write("name,label,speaker,talk,video\nok,A,X,T,bad.mp4\n")
         with self.assertRaises(ProjectError) as cm:
             batch.plan(self.dir, path)
-        self.assertEqual([i["path"] for i in cm.exception.issues], ["row 1 (ok)"])
+        self.assertEqual([i["path"] for i in cm.exception.issues], ["row 1 (ok): titles[0].source"])
         self.assertIn("bad.mp4", cm.exception.issues[0]["message"])
 
     def _media(self, name):

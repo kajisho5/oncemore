@@ -51,6 +51,8 @@ pub struct Disc {
 
 /// A disc by its folder (also VIDEO_TS or BDMV itself, or a folder with one of them in it) or its image.
 pub fn open(path: &str) -> Result<Disc> {
+    // (an image copied by half: its folders may be in the half that is missing; §517)
+    crate::burn::whole_if_image(path)?;
     let files = Files::open(path)?;
     let Some((kind, folder)) = files.discs().into_iter().next() else {
         // (half a disc: which file it lacks is the better answer)

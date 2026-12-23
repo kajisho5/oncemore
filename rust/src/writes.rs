@@ -195,6 +195,24 @@ pub fn folder(path: &str) -> Result<()> {
     refuse(format!("{at} is a file, not a folder"), "Choose a folder, then try again.".into(), "not_a_folder", vec![("path", &at)])
 }
 
+/// output() of a file made from the disc `disc` (its image or its folder): never over a part of that disc. (2.0 only)
+pub fn output_of_disc(path: &str, disc: &str, name: &str) -> Result<()> {
+    output(path, "file", None, &[], name)?;
+    let own = basename(disc.trim_end_matches('/')).to_uppercase();
+    let top = if matches!(own.as_str(), "VIDEO_TS" | "BDMV") { dirname(&abspath(disc)) } else { disc.to_string() };
+    let parts = ["VIDEO_TS", "AUDIO_TS", "BDMV", "CERTIFICATE", "PRIVATE"];
+    let part = |n: &String| parts.contains(&n.to_uppercase().as_str()) && inside(path, &join(&top, n));
+    if same(path, disc) || pyos::isdir(&top) && pyos::listdir(&top)?.iter().any(part) {
+        return refuse(
+            format!("{path} is part of the disc, so it is not written over"),
+            "Choose another name or folder, then try again.".into(),
+            "disc_file",
+            vec![("path", path)],
+        );
+    }
+    Ok(())
+}
+
 /// output(path, what, project, takes, name): whether `path` may be written
 /// as an output (of `project`), asked before anything is made. `what`:
 /// "file", or into a folder "dvd", "bluray", "avchd", "web" or "folder";

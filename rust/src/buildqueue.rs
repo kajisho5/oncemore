@@ -281,8 +281,13 @@ pub fn run(
                 entry.push(("output".into(), output_of(&res)));
                 entry.push(("result".into(), res));
             }
-            Err(e) if e.kind == "Cancelled" || !is_oncemore(&e.kind) => return Err(e),
+            Err(e) if e.kind == "Cancelled" || !is_oncemore(&e.kind) && !crate::clirun::is_os(&e.kind) => return Err(e),
             Err(e) => {
+                // (an error of the disk is that project's own: the next ones are still built; §517)
+                let e = match is_oncemore(&e.kind) {
+                    true => e,
+                    false => crate::clirun::os_said(&e).unwrap_or_else(|| crate::errors::oncemore::<()>("OncemoreError", e.message.clone(), vec![]).unwrap_err()),
+                };
                 let (message, extra) = decode(&e);
                 entry.push(("ok".into(), Json::Bool(false)));
                 entry.push(("error".into(), Json::str(&message)));

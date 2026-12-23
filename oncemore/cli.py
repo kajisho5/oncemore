@@ -62,8 +62,8 @@ def cmd_init(args, rep):
     rel = os.path.relpath(res["project"])
     if rel.startswith(".."):
         rel = res["project"]
-    rep.result(res, f"Created {rel}\n\nNext:\n  oncemore iso {rel} -o "
-                    f"{os.path.basename(os.path.abspath(args.dir)) or 'disc'}.iso")
+    name = os.path.basename(os.path.abspath(args.dir)) or "disc"
+    rep.result(res, f"Created {rel}\n\nNext:\n  oncemore iso {shlex.quote(rel)} -o {shlex.quote(name + '.iso')}")
     return 0
 
 
@@ -111,7 +111,7 @@ def cmd_testdisc(args, rep):
         rel = res["project"]
     name = os.path.basename(os.path.abspath(args.dir)) or "player-test"
     rep.result(res, f"Created {rel} and {os.path.relpath(res['checklist'])}\n\nNext:\n"
-                    f"  oncemore iso {rel} -o {name}.iso\n"
+                    f"  oncemore iso {shlex.quote(rel)} -o {shlex.quote(name + '.iso')}\n"
                     "then burn it, play it on a set-top player and follow the checklist.")
     return 0
 
@@ -245,7 +245,9 @@ def cmd_simulate(args, rep):
             angle = f", angle {s['angle'][0]} of {s['angle'][1]}" if "angle" in s else ""
             return f"title {v[1]}, chapter {v[2]}{angle}"
         return "stopped"
-    lines = [f"{'start' if s['key'] is None else s['key']:>8}  {show(s)}" for s in steps]
+    # (with what the player says of the key, "no button 99 here", as --json has it; §517)
+    lines = [f"{'start' if s['key'] is None else s['key']:>8}  {show(s)}"
+             + (f"  ({'; '.join(s['log'])})" if s["log"] else "") for s in steps]
     rep.result({"steps": steps, "state": state}, "\n".join(lines))
     return 0
 
@@ -307,6 +309,9 @@ def cmd_clean(args, rep):
     if not os.path.exists(path) or not os.path.isfile(os.path.join(base, PROJECT_FILENAME)):
         raise OncemoreError(f"{args.project}: project file not found")
     cache = settings.cache_dir(base)
+    if not os.path.isdir(cache):
+        rep.result({"removed": None, "bytes": 0}, f"There is no cache at {cache}: nothing to remove")
+        return 0
     size = 0
     for root, _, files in os.walk(cache):
         for f in files:
@@ -538,7 +543,7 @@ def cmd_request(args, rep):
     for t, n in zip(request["titles"], s["chapters"]):
         lines.append(f"  {t['name']}: {n} chapter(s), {len(t.get('subtitles') or [])} subtitle track(s)")
     lines += [f"  estimated size: {_gib(s['estimated_bytes'])} of {_gib(s['capacity_bytes'])}", "",
-              f"To build it: oncemore iso --request {args.request} --confirm {tok} -o disc.iso"]
+              f"To build it: oncemore iso --request {shlex.quote(args.request)} --confirm {tok} -o disc.iso"]
     rep.result(s, "\n".join(lines))
     return 0
 

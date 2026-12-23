@@ -464,6 +464,64 @@ pub fn blanks(kind: Option<&str>, uhd: bool) -> Vec<(&'static str, i64)> {
     v
 }
 
+/// image_bytes(iso): how many bytes a disc image says it has; None: it says nothing, so it is no disc image
+pub fn image_bytes(iso: &str) -> Result<Option<i64>> {
+    let s = layerbreak::SECTOR;
+    let mut f = pypath::open_rb(iso)?;
+    let mut sector = |n: i64| read(&mut f, n * s, s);
+    let pvd = sector(16)?;
+    if pvd.len() as i64 == s && pvd[1..6] == *b"CD001" {
+        return Ok(Some(if pvd[0] == 1 { le32(&pvd, 80) * s } else { 0 }));
+    }
+    let avdp = sector(256)?;
+    if (avdp.len() as i64) < s || le16(&avdp, 0) != 2 {
+        return Ok(None);
+    }
+    let (length, loc) = (le32(&avdp, 16), le32(&avdp, 20));
+    for i in 0..(length / s).max(1).min(64) {
+        let d = sector(loc + i)?;
+        // (a Partition Descriptor, ECMA-167 3/10.5)
+        if d.len() as i64 == s && le16(&d, 0) == 5 {
+            return Ok(Some((le32(&d, 188) + le32(&d, 192)) * s));
+        }
+    }
+    Ok(Some(0))
+}
+
+/// check_whole(iso): what would only use up a blank disc is refused, a file that is no disc image and one copied by half
+/// (§517). A drive reads a disc a few sectors short at its end, so that much may be missing.
+pub fn check_whole(iso: &str) -> Result<()> {
+    let Some(need) = image_bytes(iso)? else {
+        let name = pypath::basename(iso);
+        return oncemore(
+            "OncemoreError",
+            format!("{name} is not a disc image"),
+            vec![
+                ("hint", Json::str("Choose the .iso file a disc build made, or another disc image, then try again.")),
+                ("code", Json::str("burn_no_image")),
+                ("params", obj(vec![("file", Json::Str(name))])),
+            ],
+        );
+    };
+    not_cut_off(iso, need)
+}
+
+/// check_whole() of what may be no image at all, or a folder: those are for others to say. (2.0 only)
+pub fn whole_if_image(path: &str) -> Result<()> {
+    if !pyos::isfile(path) {
+        return Ok(());
+    }
+    image_bytes(path)?.map_or(Ok(()), |need| not_cut_off(path, need))
+}
+
+/// An image that says it holds `need` bytes and is shorter was copied by half.
+pub fn not_cut_off(iso: &str, need: i64) -> Result<()> {
+    if need - 150 * layerbreak::SECTOR > pyos::getsize(iso)? {
+        return Err(crate::discread::cut_off(iso, need)?);
+    }
+    Ok(())
+}
+
 /// check_size(iso, kind, rep)
 pub fn check_size(iso: &str, kind: Option<&str>, rep: Option<&dyn Rep>) -> Result<i64> {
     check_bytes(&pypath::basename(iso), pyos::getsize(iso)?, kind, &|| is_4k(iso), rep)
@@ -833,7 +891,18 @@ pub fn burn(t: &mut Tools, sys: &dyn BurnSys, iso: &str, rep: &dyn Rep, o: &Burn
             vec![("code", Json::str("file_not_found")), ("params", obj(vec![("file", Json::str(&iso))]))],
         );
     }
+    check_whole(&iso)?;
     check_size(&iso, image_kind(&iso)?, Some(rep))?;
+    let sectors = pyos::getsize(&iso)? as f64 / layerbreak::SECTOR as f64;
+    if let Json::Int(_) | Json::Big(_) = o.layer_break {
+        if o.layer_break.to_str().parse::<f64>().is_ok_and(|n| n >= sectors) {
+            return oncemore(
+                "OncemoreError",
+                format!("--layer-break {}: the image ends before it ({} sectors)", o.layer_break.to_str(), sectors as i64),
+                vec![],
+            );
+        }
+    }
     let mut layer_break = o.layer_break.clone();
     if layer_break == Json::str("auto") {
         layer_break = find_layer_break(&iso, Some(rep))?.map_or(Json::Null, Json::Int);

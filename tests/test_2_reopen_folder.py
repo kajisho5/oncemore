@@ -49,6 +49,47 @@ class Folder(Discs):
             r = self.check(out)
             self.assertEqual((r["kind"], r["complete"], r["image"], r["bytes"]), (kind, True, True, os.path.getsize(out)))
 
+    def said_of(self, *args):
+        """What a command is refused with"""
+        r = self.cli(*args, "--json", ok=False)
+        last = [json.loads(x) for x in r.stdout.splitlines() if x.startswith("{")][-1]
+        self.assertEqual((last["event"], last["ok"]), ("error", False), last)
+        return last["message"]
+
+    def test_an_image_copied_by_half(self):
+        # (§517: what it holds may be in the half that is missing)
+        for kind in ("dvd", "bluray"):
+            whole = os.path.join(self.folder(), "whole.iso")
+            self.cli("disc-image", self.built(kind), "-o", whole)
+            half = os.path.join(self.folder(), "half.iso")
+            with open(whole, "rb") as f, open(half, "wb") as g:
+                g.write(f.read(os.path.getsize(whole) // 2))
+            to = os.path.join(self.folder(), "new")
+            for command in (("import-disc", half, "--list"), ("import-disc", half, to), ("disc-image", half, "--check"),
+                            ("try", half), ("burn", half, "--device", "/dev/null"), ("burn", half, "--device", "/dev/null", "--no-try")):
+                self.assertIn("half.iso is incomplete: the file ends before the disc does", self.said_of(*command), (kind, command))
+            self.assertFalse(os.path.exists(to))
+
+    def test_a_disc_is_not_written_over(self):
+        # (§517: asked before anything is made)
+        for kind, name in (("dvd", "VIDEO_TS/VIDEO_TS.IFO"), ("bluray", "BDMV/index.bdmv")):
+            disc = self.copy(self.built(kind))
+            was = self.tree(disc)
+            inside = os.path.join(disc, os.path.dirname(name), "new.iso")
+            for path in (disc, os.path.join(disc, os.path.dirname(name))):
+                for out in (os.path.join(disc, name), inside):
+                    for command in (("disc-image", path, "-o", out), ("try", path, "--save", out)):
+                        self.assertEqual(self.said_of(*command), f"{out} is part of the disc, so it is not written over")
+                for command in (("disc-image", path, "-o", disc), ("try", path, "--save", disc)):
+                    self.assertEqual(self.said_of(*command), f"{disc} is a folder, and one file is written")
+            self.assertEqual(self.tree(disc), was)
+            self.assertFalse(os.path.exists(inside))
+            image = os.path.join(self.folder(), "x.iso")
+            self.cli("disc-image", disc, "-o", image)
+            size = os.path.getsize(image)
+            self.assertEqual(self.said_of("try", image, "--save", image), f"{image} is part of the disc, so it is not written over")
+            self.assertEqual(os.path.getsize(image), size)
+
     def test_only_the_films_of_a_chosen_films_folder(self):
         disc = self.copy(self.built("dvd"))
         with open(os.path.join(disc, "letter.txt"), "w") as f:

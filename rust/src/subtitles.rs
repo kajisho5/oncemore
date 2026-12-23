@@ -742,6 +742,49 @@ pub fn shifted(cues: Vec<Cue>, offset: f64) -> Vec<Cue> {
     .collect()
 }
 
+/// backwards(path): the start times of the cues (SRT, WebVTT, ASS) that end before or as they start: no reader shows them,
+/// and nothing said so (§517). None for a file that cannot be read, which load_subtitles says.
+pub fn backwards(path: &str) -> Vec<f64> {
+    let ext = lower(&crate::pypath::splitext(path).1);
+    let Ok(data) = std::fs::read(path) else { return vec![] };
+    let r = res();
+    for enc in if ext == ".txt" { vec![] } else { encodings(&data) } {
+        let Some(mut text) = decode(&data, enc) else { continue };
+        if ext == ".vtt" {
+            text = r.vtt_time.sub(&text, &mut |c, s| format!("00:{}", group(s, c, 0).unwrap_or_default()));
+        }
+        let (mut out, mut fmt): (Vec<f64>, Option<Vec<String>>) = (vec![], None);
+        for line in text.replace("\r\n", "\n").replace('\r', "\n").split('\n') {
+            let mut times: Vec<Option<f64>> = vec![];
+            if ext == ".ass" || ext == ".ssa" {
+                let line = unicode::strip(line);
+                let (key, val) = line.split_once(':').unwrap_or((line, ""));
+                if key == "Format" {
+                    fmt = Some(val.split(',').map(|x| lower(unicode::strip(x))).collect());
+                } else if let ("Dialogue", Some(ff)) = (key, fmt.as_ref().filter(|f| !f.is_empty())) {
+                    let f = zip_dict(ff, split_most(val, ff.len() - 1));
+                    for k in ["start", "end"] {
+                        let t = matched(&r.time, &(dget(&f, k).unwrap_or("").replace('.', ",") + "0"));
+                        times.push(t.and_then(|t| t_of(&t).ok()));
+                    }
+                }
+            } else if line.contains("-->") {
+                for t in r.time.findall_groups(line).iter().take(2) {
+                    let g: Vec<Option<String>> = std::iter::once(None).chain(t.iter().cloned().map(Some)).collect();
+                    times.push(t_of(&g).ok());
+                }
+            }
+            if let [Some(a), Some(b)] = times[..] {
+                if b <= a {
+                    out.push(a);
+                }
+            }
+        }
+        return out;
+    }
+    vec![]
+}
+
 /// load_subtitles(path, standard): the cues of a subtitle file
 pub fn load_subtitles(path: &str, standard: &str) -> Result<Vec<Cue>> {
     let ext = lower(&crate::pypath::splitext(path).1);

@@ -15257,6 +15257,46 @@ On the start screen the menu bar lies above it and the keys of the commands that
 
 `tests/test_early_dialogs_515.py`; `tests/test_gui.py` asks the contrasts of Classic in Light too.
 
+## 517. Nothing takes the place of a person's work, and a bad file is said for what it is
+
+People used 1.6 from the command line, as an agent and with bad files, and wrote down what went wrong: 35 things, each seen
+again before it was repaired. Both engines were repaired, but for what only 2.0 has.
+
+**A project file is changed by one at a time.** Two chapter imports at the same moment both said "Written", and one was lost;
+a chapter search of minutes put the project back as it was when the search began. Every command that changes a project now
+reads, changes and writes it while the others wait (a lock beside it), whole or not at all, with the version it replaces kept
+in `.oncemore-backup/`; a search puts what it found into the project as it is by then. A project file that is a link stays
+one: what it leads to is written. In the app too.
+
+**No output takes the place of a file the project uses.** `-o` with the name of a source, of the menu's picture or of the
+project wiped that file without a word. Every output is looked at before anything is made (`writes.output`): one of the
+project's own files or a folder that has one in it, a folder where a file is written, a file where a folder is, a card with
+recordings of a camera, a web version's folder with other files in it. In 2.0 the image of a finished disc and the report of
+a try are not written over a part of that disc either. A name list that is filled in is not made empty by `--template`.
+
+**An image copied by half is refused.** It was read, and burned, as a disc whose last title is shorter. The image says how long
+it is (its ISO 9660 volume, else its UDF partition), and its films say where they end. A drive reads a disc a few sectors
+short at its end, so that much may be missing where an image is burned. A file that is no disc image uses up no blank disc.
+A damaged IFO is read from the copy every disc has of it (`.BUP`). What an import wrote before it failed is taken away.
+
+**A text nested without end is a bad file, not the end of the app.** Each level of a list in a list is a call of its own, and
+a chapter file or a request with a thousand of them ended the program with all that was open. At most 200 are read; a
+project has about ten.
+
+**An error of the disk is said by what it means**: the folder that does not exist, a folder given for a file, a name that is
+too long, a link that leads back to itself, a disk that gives errors. Its advice ends in "try again", since what failed need
+not be a build. In a queue it ends that project alone, and the next ones are built.
+
+**What was refused though it was good**: a project file with the mark some editors begin a file with (a byte order mark); a
+folder with `%d` in its name, which ffmpeg takes for a row of numbered pictures (it is told not to, only for such a name);
+chapter names with a heart in them, whose menus use a wider font than the one their labels were measured with, so the
+buttons ran into each other; a project divided over two discs when a button is only a picture (it gets the name of what it
+opened as its label, since nothing would show it on the other disc).
+
+**What passed without a word is said**: a subtitle that ends before it starts, a key that does nothing in `simulate`, `clean`
+without a cache, a row of a batch whose name is too long (it was called a name with bad characters). The command to type next
+is written so that it works for a folder with a space in its name.
+
 ## 518. Builds and burns are asked of the Rust engine from outside
 
 The tests of 1.x for burning and for builds that break replace parts of the Python package, so on the Rust engine they are skipped.

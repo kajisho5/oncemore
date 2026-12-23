@@ -110,6 +110,8 @@ struct CliHost<'a> {
     env: &'a Env,
     /// disc.font as the build resolves it (None: not given)
     disc_font: Option<String>,
+    /// the characters the menus may draw (project.Disc.words)
+    words: String,
     /// the font's words, to measure: every character of the project
     text: Vec<String>,
     font: OnceCell<Option<labels::Font>>,
@@ -140,7 +142,27 @@ impl<'a> CliHost<'a> {
         };
         let mut text = vec![];
         strings(data, &mut text);
-        CliHost { env, disc_font, text, font: OnceCell::new() }
+        let mut words = std::collections::BTreeSet::new();
+        drawn(data, &mut words);
+        CliHost { env, disc_font, text, words: words.into_iter().collect(), font: OnceCell::new() }
+    }
+}
+
+/// project._drawn(data): the characters of the words a project's menus may draw, but for those with a font of their own
+fn drawn(v: &Json, out: &mut std::collections::BTreeSet<char>) {
+    match v {
+        Json::Arr(xs) => xs.iter().for_each(|x| drawn(x, out)),
+        Json::Obj(items) => {
+            let own = v.get("font").is_some_and(Json::truthy);
+            for (k, x) in items {
+                match x {
+                    Json::Str(s) if !own && ["name", "label", "text", "heading"].contains(&k.as_str()) => out.extend(s.chars()),
+                    Json::Str(_) => {}
+                    x => drawn(x, out),
+                }
+            }
+        }
+        _ => {}
     }
 }
 
@@ -173,15 +195,18 @@ impl Host for CliHost<'_> {
                 // project._LABEL_FONTS keeps it, and measured once for each
                 // text: the MCP server builds many times; DECISIONS §422)
                 if !KEEP_FONTS.load(std::sync::atomic::Ordering::Relaxed) {
-                    let path = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home)?;
+                    let path = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home, &self.words)?;
                     return measured(&path, &self.text);
                 }
                 let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
-                let given = self.disc_font.clone();
+                let given = Some(self.disc_font.clone().unwrap_or_else(|| format!("\0{}", self.words)));
                 let path = match kept.0.iter().find(|(k, _)| *k == given) {
                     Some((_, p)) => p.clone(),
                     None => {
-                        let p = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home);
+                        let p = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home, &self.words);
+                        if kept.0.len() >= 64 {
+                            kept.0.remove(0);
+                        }
                         kept.0.push((given, p.clone()));
                         p
                     }
@@ -432,22 +457,25 @@ pub fn font_candidates(home: &str) -> menu::Candidates {
     menu::Candidates::new(mac.into_iter().flat_map(in_folder).chain(globs.into_iter().flat_map(|g| glob(&g))).chain(asked))
 }
 
-/// menu.find_font(explicit) with no text: the font's path (None where
-/// find_font raises).
-fn find_font(explicit: Option<&str>, home: &str) -> Option<String> {
+/// The font labels are measured with: menu.find_font(explicit, words), or with no text where that raises (None where it
+/// raises then too). It is the font that draws them: a sign the first font lacks makes the menus use another (§517).
+fn find_font(explicit: Option<&str>, home: &str, words: &str) -> Option<String> {
     if let Some(e) = explicit {
         return if pyos::isfile(e) { Some(e.to_string()) } else { None };
     }
     let mut seen = std::collections::HashSet::new();
+    let mut first = None;
     for p in font_candidates(home).each() {
         if !seen.insert(p.clone()) {
             continue;
         }
-        if fontcheck::missing(&p, "").is_ok() {
-            return Some(p);
+        match fontcheck::missing(&p, words) {
+            Ok(lack) if lack.is_empty() => return Some(p),
+            Ok(_) => first = first.or(Some(p)),
+            Err(_) => {}
         }
     }
-    None
+    first
 }
 
 /// The font's advances and kerning for what the labels can hold: every
@@ -587,15 +615,23 @@ fn os_failure(errno: i64, path: &str) -> Option<Raised> {
     crate::tools::os_failure(&host, errno, Some(path)).map(|f| taken_apart(&f))
 }
 
+/// An OSError as the sentence os_failure has for it (None: another error, or an OSError without one)
+pub(crate) fn os_said(e: &PyErr) -> Option<PyErr> {
+    let r = taken_apart(e);
+    let (n, path) = is_os(&r.class).then(|| os_parts(&r.message)).flatten()?;
+    crate::tools::os_failure(&crate::tools::ProcessHost::new(""), n, Some(&path))
+}
+
+/// The classes of Python's OSError
+pub(crate) fn is_os(class: &str) -> bool {
+    matches!(class, "OSError" | "FileNotFoundError" | "PermissionError" | "IsADirectoryError" | "NotADirectoryError" | "FileExistsError")
+}
+
 /// main()'s except clauses: the exit status, the error said.
 fn failed(e: &PyErr, rep: &mut Reporter) -> i32 {
     let mut r = taken_apart(e);
     if !ONCEMORE_ERRORS.contains(&r.class.as_str()) {
-        let os = matches!(
-            r.class.as_str(),
-            "OSError" | "FileNotFoundError" | "PermissionError" | "IsADirectoryError" | "NotADirectoryError" | "FileExistsError"
-        );
-        match os.then(|| os_parts(&r.message)).flatten().and_then(|(n, p)| os_failure(n, &p)) {
+        match is_os(&r.class).then(|| os_parts(&r.message)).flatten().and_then(|(n, p)| os_failure(n, &p)) {
             Some(x) => r = x,
             None => {
                 // (an error Python does not catch: its traceback, the last line the same)
@@ -895,7 +931,10 @@ impl Run<'_> {
                 Some(Json::Str(k)) => k.clone(),
                 _ => "start".into(),
             };
-            lines.push(format!("{}  {shown}", pad(&key, 8, true)));
+            // (with what the player says of the key, "no button 99 here", as --json has it; §517)
+            let log: Vec<String> = st.get("log").and_then(Json::as_arr).into_iter().flatten().map(Json::to_str).collect();
+            let log = if log.is_empty() { String::new() } else { format!("  ({})", log.join("; ")) };
+            lines.push(format!("{}  {shown}{log}", pad(&key, 8, true)));
         }
         let data = obj(vec![("steps", Json::Arr(steps)), ("state", Json::Obj(state))]);
         self.result(data, lines.join("\n"))
@@ -1098,6 +1137,12 @@ impl Run<'_> {
             if let Ok(m) = std::fs::metadata(&f) {
                 size += m.len() as i64;
             }
+        }
+        if !pyos::isdir(&cache) {
+            return self.result(
+                obj(vec![("removed", Json::Null), ("bytes", Json::Int(0))]),
+                format!("There is no cache at {cache}: nothing to remove"),
+            );
         }
         pyos::rmtree(&cache);
         let mib = py::fixed(size as f64 / (1u64 << 20) as f64, 1);

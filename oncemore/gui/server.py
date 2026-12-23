@@ -907,7 +907,8 @@ class App:
         (the copies burned by themselves) and `at`: a time to start at (§233).
         Burns on different writers, each named, run at the same time (§232)."""
         kind = burn.image_kind(iso)
-        burn.check_size(iso, kind)          # (refused now, before a job: too big)
+        burn.check_whole(iso)               # (refused now, before a job: cut off, too big)
+        burn.check_size(iso, kind)
         speed = burn.check_speed(speed)
         when = later.parse_at(at)
         # (only what is asked is passed: a burn as before is called as it was)

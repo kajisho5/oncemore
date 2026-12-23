@@ -344,7 +344,11 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   elsewhere since the window read it (a second window, the command line, an
   agent), the window saves nothing over it: the bar offers **Reload** (what
   this window had is one Undo away) or **Save this window's version** (the
-  other is kept as a backup). A project that cannot be opened leaves the
+  other is kept as a backup). Every command that changes a project (`chapters
+  --write`, `import-chapters`, `convert-chapter-menu` and the others) reads and
+  writes it while the others wait, keeps the version before, and puts what took
+  it minutes into the project as it is by then; a project file that is a link
+  stays one (2.0, §517). A project that cannot be opened leaves the
   one you have open, and a link in `media/` to a file that is not there (a
   drive not connected) is listed as a missing file, not an error.
 * **Layers**: the eye switches an element off — it stays in the project but is
@@ -911,6 +915,23 @@ with `python contract/generate.py` after a contract change or a version bump; a 
 * An output folder that may not be written in stops the build before
   anything is encoded, with exit code 1 and the folder named (not oncemore's
   hidden work folder inside it; §362).
+* No output takes the place of a file the project uses (2.0, §517): before
+  anything is made, `-o` is refused when it names a source, a picture or the
+  project itself, a folder that has one of them in it (or a folder where one
+  file is written), a card with a camera's recordings, and for a web version a
+  folder with other files in it. `disc-image` and `try --save` write over no
+  part of the disc either.
+* A disc image that ends before the disc does (copied by half) is refused by
+  `import-disc`, `disc-image`, `try` and `burn`, with how much of it is there,
+  and `burn` takes no file that is no disc image. A DVD's damaged IFO is read
+  from its copy (`.BUP`). An import that fails leaves nothing behind (2.0,
+  §517).
+* An error of the disk is said by what it means: the folder that does not
+  exist, a folder given for a file, a name that is too long, a link that leads
+  back to itself, a disk that gives errors; `queue` goes on with the next
+  project. Lists nested more than 200 deep are a bad file. A project file may
+  begin with a byte order mark, and a folder may have `%d` in its name. A
+  subtitle that ends before it starts is named by `validate` (2.0, §517).
 * Input that is not what it should be stops with oncemore's own message,
   never a Python error (§401): `simulate`'s `seek` with no seconds (it is
   `seek:<seconds>`) and `select:` with a character that is a digit but not a

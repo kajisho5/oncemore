@@ -26,7 +26,7 @@ from oncemore import build as B
 from oncemore.errors import OncemoreError, ProjectError
 from oncemore.project import build_project
 
-from .helpers import have
+from .helpers import have, small_image
 from .test_gui import GuiServer
 
 try:
@@ -469,7 +469,7 @@ class TestAppApi(unittest.TestCase):
         seen = []
         iso = os.path.join(self.dir, "output", "x.iso")
         os.makedirs(os.path.dirname(iso), exist_ok=True)
-        open(iso, "wb").close()
+        small_image(iso)
         with mock.patch.object(burn, "burn", lambda *a, **k: seen.append(k) or {"burned": iso}):
             code, r = self.s.call("/api/burn_image", "POST", {"path": "output/x.iso",
                                                               "speed": "max"})

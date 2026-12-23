@@ -572,6 +572,48 @@ pub fn still_input(path: &str) -> Vec<String> {
     }
 }
 
+/// The command of ffmpeg or ffprobe as it is started: a picture whose path has "%d" in it (a folder named "100%done")
+/// is one file, not a numbered row of them, which is what ffmpeg takes it for (§517). Its other names are read by
+/// another reader, which does not know the option: only where it is needed.
+pub fn as_named(cmd: &[String]) -> std::borrow::Cow<'_, [String]> {
+    const PICTURES: [&str; 14] =
+        ["png", "jpg", "jpeg", "jps", "mpo", "gif", "bmp", "tif", "tiff", "tga", "webp", "jp2", "jxl", "psd"];
+    let program = cmd.first().map(|c| crate::pypath::basename(c)).unwrap_or_default();
+    if !program.starts_with("ffmpeg") && !program.starts_with("ffprobe") {
+        return cmd.into();
+    }
+    let row = |p: &str| {
+        let ext = crate::pypath::splitext(p).1.trim_start_matches('.').to_ascii_lowercase();
+        // (one "%d" or "%03d", and no "%" but "%%" beside it, is a row to ffmpeg; two are a name again)
+        let mut found = false;
+        let mut c = p.chars();
+        while let Some(x) = c.next() {
+            if x == '%' {
+                match c.find(|x| !x.is_ascii_digit()) {
+                    Some('%') => {}
+                    Some('d') if !found => found = true,
+                    _ => return false,
+                }
+            }
+        }
+        found && PICTURES.contains(&ext.as_str())
+    };
+    let probed = program.starts_with("ffprobe") && !cmd.iter().any(|x| x == "-i");
+    let named = |i: usize| i > 0 && row(&cmd[i]) && (cmd[i - 1] == "-i" || probed && i + 1 == cmd.len());
+    if !(0..cmd.len()).any(named) {
+        return cmd.into();
+    }
+    let mut out: Vec<String> = vec![];
+    for (i, x) in cmd.iter().enumerate() {
+        if named(i) {
+            let at = if cmd[i - 1] == "-i" { out.len() - 1 } else { out.len() };
+            out.splice(at..at, ["-pattern_type".to_string(), "none".to_string()]);
+        }
+        out.push(x.clone());
+    }
+    out.into()
+}
+
 /// tail(text, lines)
 pub fn tail(text: &str, lines: usize) -> String {
     crate::scenes::tail(text, lines)
@@ -599,14 +641,24 @@ pub const ENOTDIR: i64 = 20;
 pub const EROFS: i64 = 30;
 pub const EEXIST: i64 = 17;
 pub const ENOSPC: i64 = 28;
+pub const EIO: i64 = 5;
+pub const EISDIR: i64 = 21;
+#[cfg(target_os = "macos")]
+pub const ENAMETOOLONG: i64 = 63;
+#[cfg(not(target_os = "macos"))]
+pub const ENAMETOOLONG: i64 = 36;
+#[cfg(target_os = "macos")]
+pub const ELOOP: i64 = 62;
+#[cfg(not(target_os = "macos"))]
+pub const ELOOP: i64 = 40;
 #[cfg(target_os = "macos")]
 pub const EDQUOT: i64 = 69;
 #[cfg(not(target_os = "macos"))]
 pub const EDQUOT: i64 = 122;
 
 const MAKE_ROOM: &str = "Make room on the disk (the output folder, the media cache \
-and the temporary folder are on it), then build again.";
-const PUT_BACK: &str = "Put the file back, or choose it again, then build again.";
+and the temporary folder are on it), then try again.";
+const PUT_BACK: &str = "Put the file back, or choose it again, then try again.";
 
 fn obj(pairs: Vec<(&str, Json)>) -> Json {
     Json::Obj(pairs.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
@@ -630,6 +682,18 @@ pub fn os_failure(host: &dyn Host, errno: i64, filename: Option<&str>) -> Option
                 ("params", obj(vec![("tool", Json::str("oncemore"))])),
             ],
         ));
+    }
+    let said = |message: String, hint: &str, code: &str, params: Vec<(&str, Json)>| {
+        Some(coded("OncemoreError", message, vec![("hint", Json::str(hint)), ("code", Json::str(code)), ("params", obj(params))]))
+    };
+    let folder = crate::pypath::dirname(path);
+    if errno == ENOENT && !folder.is_empty() && !crate::pyos::lexists(&folder) {
+        return said(
+            format!("the folder {folder} does not exist"),
+            "Make the folder, or choose another one, then try again.",
+            "folder_missing",
+            vec![("path", Json::Str(folder))],
+        );
     }
     if errno == ENOENT {
         return Some(coded(
@@ -658,6 +722,39 @@ pub fn os_failure(host: &dyn Host, errno: i64, filename: Option<&str>) -> Option
             ],
         ));
     }
+    if !path.is_empty() && errno == EISDIR {
+        return said(
+            format!("{path} is a folder, not a file"),
+            "Choose a file, then try again.",
+            "not_a_file",
+            vec![("path", Json::str(path))],
+        );
+    }
+    if !path.is_empty() && errno == ENAMETOOLONG {
+        let name: String = crate::pypath::basename(path).chars().take(40).chain("...".chars()).collect();
+        return said(
+            format!("the name is too long: {name}"),
+            "Choose a shorter name, then try again.",
+            "name_too_long",
+            vec![("name", Json::Str(name))],
+        );
+    }
+    if !path.is_empty() && errno == ELOOP {
+        return said(
+            format!("{path} is a link that leads back to itself"),
+            "Choose the file or folder itself, then try again.",
+            "link_loop",
+            vec![("path", Json::str(path))],
+        );
+    }
+    if !path.is_empty() && errno == EIO {
+        return said(
+            format!("{path} could not be read or written: the disk it is on gives an error"),
+            "Check that disk and its cable (a scratched disc: clean it), then try again.",
+            "disk_error",
+            vec![("path", Json::str(path))],
+        );
+    }
     // (a disk that only reads, a DVD or a shared one, as a folder that may not be written: §514)
     if errno == EACCES || errno == EPERM || errno == EROFS {
         let mut wher = path.to_string();
@@ -672,7 +769,7 @@ pub fn os_failure(host: &dyn Host, errno: i64, filename: Option<&str>) -> Option
                     (
                         "hint",
                         Json::str(
-                            "Choose an output folder you may write in (or change this folder's permissions), then build again.",
+                            "Choose an output folder you may write in (or change this folder's permissions), then try again.",
                         ),
                     ),
                     ("code", Json::str("folder_read_only")),
@@ -1534,8 +1631,9 @@ impl Host for ProcessHost {
             }
             crate::kept::Asked::Start(a) => a,
         };
-        let mut c = Command::new(&s.cmd[0]);
-        c.args(&s.cmd[1..]);
+        let cmd = as_named(&s.cmd);
+        let mut c = Command::new(&cmd[0]);
+        c.args(&cmd[1..]);
         if let Some(d) = &s.cwd {
             c.current_dir(d);
         }

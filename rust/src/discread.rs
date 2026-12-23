@@ -272,10 +272,14 @@ fn iso(path: &str) -> Result<Disc> {
             ],
         );
     };
-    let names = entries(&mut f, lba, size)?
+    let names: Vec<_> = entries(&mut f, lba, size)?
         .into_iter()
         .filter(|(_, v)| !v.2)
         .collect();
+    let need = names.iter().map(|(_, (lba, size, _))| lba * SECTOR + size).max().unwrap_or(0);
+    if need > pyos::getsize(path)? {
+        return Err(cut_off(path, need)?);
+    }
     Ok(Disc::Iso {
         path: path.to_string(),
         names,
@@ -327,7 +331,60 @@ pub fn open_disc(path: &str) -> Result<Disc> {
     Ok(src)
 }
 
+/// The error of an image whose file ends before the disc does: half copied, and its last title would only be shorter
+/// (§517).
+pub fn cut_off(path: &str, need: i64) -> Result<crate::errors::PyErr> {
+    let say = |n: i64| match need >= 1_000_000_000 {
+        true => format!("{} GB", crate::py::fixed(n as f64 / 1e9, 2)),
+        false => format!("{} MB", crate::py::fixed(n as f64 / 1e6, 1)),
+    };
+    let (name, have, whole) = (basename(path), say(pyos::getsize(path)?), say(need));
+    Ok(oncemore::<()>(
+        "OncemoreError",
+        format!("{name} is incomplete: the file ends before the disc does ({have} of {whole})"),
+        vec![
+            ("hint", Json::str("Copy or make the image again, then try again.")),
+            ("code", Json::str("disc_cut_off")),
+            (
+                "params",
+                Json::Obj(vec![
+                    ("file".into(), Json::Str(name)),
+                    ("have".into(), Json::Str(have)),
+                    ("need".into(), Json::Str(whole)),
+                ]),
+            ),
+        ],
+    )
+    .unwrap_err())
+}
+
 // -- the IFOs ------------------------------------------------------------------------
+
+/// read(bytes) of an IFO; where that is damaged, of the copy every disc has of it (.BUP; §517)
+fn ifo<T>(src: &Disc, name: &str, read: impl Fn(&[u8], &str) -> Result<T>) -> Result<T> {
+    let mut first = None;
+    for n in [name.to_string(), format!("{}BUP", &name[..name.len() - 3])] {
+        if !src.has(&n) {
+            continue;
+        }
+        match read(&src.read(&n, 0, None)?, name) {
+            Ok(x) => return Ok(x),
+            Err(e) if matches!(e.kind.as_str(), "error" | "IndexError" | "KeyError") => {
+                first = first.or_else(|| {
+                    oncemore::<()>(
+                        "OncemoreError",
+                        format!("{name} is damaged"),
+                        vec![("hint", Json::str("Copy the disc again, then try again.")), ("code", Json::str("disc_bad_ifo"))],
+                    )
+                    .err()
+                })
+            }
+            Err(e) if e.kind == "OncemoreError" => first = first.or(Some(e)),
+            Err(e) => return Err(e),
+        }
+    }
+    Err(first.unwrap())
+}
 
 fn bad_ifo<T>(message: String) -> Result<T> {
     oncemore(
@@ -376,7 +433,10 @@ fn vts(src: &Disc, n: i64) -> Result<Vts> {
     if !src.has(&name) {
         return bad_ifo(format!("{name} is missing"));
     }
-    let d = src.read(&name, 0, None)?;
+    ifo(src, &name, title_set)
+}
+
+fn title_set(d: &[u8], name: &str) -> Result<Vts> {
     if d.get(..12) != Some(b"DVDVIDEO-VTS") {
         return bad_ifo(format!("{name} is not a title set's IFO"));
     }
@@ -460,15 +520,22 @@ fn vts(src: &Disc, n: i64) -> Result<Vts> {
 /// read_disc(path): the disc's titles as players number them
 pub fn read_disc(path: &str) -> Result<Vec<Json>> {
     let src = open_disc(path)?;
-    let vmg = src.read("VIDEO_TS.IFO", 0, None)?;
-    if vmg.get(..12) != Some(b"DVDVIDEO-VMG") {
-        return bad_ifo("VIDEO_TS.IFO is not a video manager's IFO".into());
-    }
-    let tt = u32(&vmg, 0xC4)? * SECTOR;
+    // the entry of each title in the video manager's IFO
+    let entries = ifo(&src, "VIDEO_TS.IFO", |vmg, name| {
+        if vmg.get(..12) != Some(b"DVDVIDEO-VMG") {
+            return bad_ifo(format!("{name} is not a video manager's IFO"));
+        }
+        let tt = u32(vmg, 0xC4)? * SECTOR;
+        let out: Vec<Vec<u8>> = (0..u16(vmg, tt)?).map(|k| slice(vmg, tt + 8 + 12 * k, tt + 20 + 12 * k).to_vec()).collect();
+        for e in &out {
+            at(e, 7)?;
+        }
+        Ok(out)
+    })?;
     let mut sets: Vec<(i64, Vts)> = vec![];
     let mut out = vec![];
-    for k in 0..u16(&vmg, tt)? {
-        let e = slice(&vmg, tt + 8 + 12 * k, tt + 20 + 12 * k);
+    for (k, e) in entries.iter().enumerate() {
+        let k = k as i64;
         let (vtsn, ttn) = (at(e, 6)?, at(e, 7)?);
         if !sets.iter().any(|(n, _)| *n == vtsn) {
             let v = vts(&src, vtsn)?;

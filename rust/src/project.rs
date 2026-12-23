@@ -852,6 +852,8 @@ pub fn read_json(path: &str, v313: bool) -> Result<std::result::Result<Json, Jso
         }
         Err(e) => return Err(e),
     };
+    // (the mark some editors begin a file with; §517)
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text).to_string();
     match crate::pyjson::loads_long(&text, v313)? {
         Ok((v, long)) if long.is_empty() => Ok(Ok(v)),
         Ok((_, long)) => refused(
