@@ -117,7 +117,7 @@ from .. import (__version__, build, buildqueue, burn, clipboard, clips, encode, 
                web)
 from ..errors import Cancelled, OncemoreError, ProjectError, coded
 from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, input_limits,
-                       output_name, parse_time, read_json, source_at)
+                       output_name, parse_time, read_json, slide_at, source_at)
 from ..report import Eta, Reporter
 
 MEDIA_EXT = {
@@ -2068,7 +2068,10 @@ class Handler(BaseHTTPRequestHandler):
         """Layout (and with `images`, the picture without highlights plus one
         highlight overlay per button) of a menu, cached by its definition."""
         from ..menu import MenuBuilder
-        key = json.dumps([dataclasses.asdict(menu), project.disc.standard, project.disc.aspect,
+        # (a title's pop-up menu on a Blu-ray: drawn over nothing too, for the title's picture; §513)
+        popup = (project.disc.format == "bluray" and
+                 any(t.remote_menu == menu.id for t in project.titles))
+        key = json.dumps([dataclasses.asdict(menu), project.disc.standard, project.disc.aspect, popup,
                           {t.id: [t.source, t.chapters, t.aspect,
                                  [[c.source, c.start, c.end] for c in t.clips]]
                           for t in project.titles}],
@@ -2099,6 +2102,17 @@ class Handler(BaseHTTPRequestHandler):
                                "-frames:v", "1", png], what="ffmpeg (preview)")
                 with open(png, "rb") as f:
                     out["image"] = "data:image/png;base64," + base64.b64encode(f.read()).decode()
+                if popup and geoms:
+                    inputs, drawn = mb.compose(menu, transparent=True)
+                    over = os.path.join(work, "popup.png")
+                    tools.run([mb.ffmpeg, "-hide_banner", "-nostdin", "-y"] + inputs +
+                              ["-filter_complex", f"{drawn};[out]unpremultiply=inplace=1,"
+                               f"scale={mb.dw}:{project.disc.height},setsar=1,format=rgba[over]",
+                               "-map", "[over]", "-frames:v", "1", over],
+                              cwd=mb.work, what="ffmpeg (preview)", timeout=600)
+                    with open(over, "rb") as f:
+                        out["popup"] = ("data:image/png;base64," +
+                                        base64.b64encode(f.read()).decode())
                 # one picture per selected button: that button highlighted, the
                 # others in the menu's normal colour (if it has one)
                 palette = mb.state_palette(menu, menu.highlight_color)
@@ -2123,6 +2137,9 @@ class Handler(BaseHTTPRequestHandler):
         project = self._project_from(body)
         layouts = {m.id: self._sim_menu(project, m)["buttons"] for m in project.menus}
         clips.apply_all(project, encode.probe)
+        for t in project.titles:        # (one fitted to its music: its chapters and its render; §513)
+            if t.slideshow:
+                slideshow.apply(t, project.disc_for(t), encode.probe)
         sim = simulate.Simulator(project, layouts)
         state = body.get("state")
         if state and (not isinstance(state, dict) or
@@ -2148,7 +2165,9 @@ class Handler(BaseHTTPRequestHandler):
             start = t.chapters[k - 1] if 0 < k <= len(t.chapters) else 0.0
             # (where seek: put it; else half a second into the chapter)
             now = state.get("time", start)
-            path, at = source_at(t, now + 0.5 if abs(now - start) < 1e-6 else now)
+            when = now + 0.5 if abs(now - start) < 1e-6 else now
+            slide = slide_at(t, when)
+            path, at = (slide.image, 0.0) if slide else source_at(t, when)
             # (the angle playing: its own video, at the same time; §403)
             angle = sim.angle(state, t)
             if angle > 1:

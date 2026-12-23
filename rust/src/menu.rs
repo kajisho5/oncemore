@@ -1003,6 +1003,23 @@ pub fn source_at(t: &Title, time: f64) -> (Option<String>, f64) {
     (c.source.clone(), c.start + (time - starts[k]))
 }
 
+/// project.slide_at(title, time): the picture of a slideshow seen then, as
+/// long as the slideshow is not rendered (§513)
+pub fn slide_at(t: &Title, time: f64) -> Option<&crate::model::Slide> {
+    let show = t.slideshow.as_ref().filter(|x| !x.slides.is_empty())?;
+    if pyos::isfile(t.source.as_deref().unwrap_or("")) {
+        return None;
+    }
+    let (mut k, mut start) = (0, 0.0);
+    for (i, slide) in show.slides.iter().enumerate() {
+        if py::round_to(start, 3) <= time + 1e-6 {
+            k = i;
+        }
+        start += slide.duration;
+    }
+    Some(&show.slides[k])
+}
+
 fn opt_path(v: &Option<String>) -> String {
     v.clone().unwrap_or_else(|| "None".into())
 }
@@ -2221,9 +2238,15 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             }
             let title = self.p.titles[ti].clone();
             let et = ETitle::from_json(&title.to_json());
-            let fit = encode::title_fit(&et);
+            let mut fit = encode::title_fit(&et);
             let disc = edisc(&self.p.disc, title.aspect.as_deref());
-            let (source, at) = source_at(&title, t.time);
+            let (mut source, mut at) = source_at(&title, t.time);
+            if let Some(slide) = slide_at(&title, t.time) {
+                let show = title.slideshow.as_ref().unwrap();
+                (source, at) = (slide.image.clone(), 0.0);
+                fit.fill = (if slide.fit.truthy() { &slide.fit } else { &show.fit }).as_str() == Some("fill");
+                fit.pad_color = encode::pad_color(show.background_color.as_str());
+            }
             let source = opt_path(&source);
             let info = self.probe(&source)?;
             let size = ((round(iv(&t.w) as f64 * self.sx / 2.0)) * 2, iv(&t.h));
