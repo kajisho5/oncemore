@@ -125,16 +125,14 @@ impl<'e> Build<'e> {
         if self.fit.is_none() {
             return 0;
         }
-        let pictures: f64 = todo
+        let fps = p.disc.fps();
+        let seconds: f64 = todo
             .iter()
             .map(|&i| &p.titles[i])
             .filter(|t| !t.bd_copy)
-            .map(|t| {
-                let (n, d) = title_fps(t, p);
-                get(pair(infos, &t.id).unwrap_or(&Json::Null), "duration").f() * (1 + t.angles.len()) as f64 * n as f64 / d.max(1) as f64
-            })
+            .map(|t| get(pair(infos, &t.id).unwrap_or(&Json::Null), "duration").f() * (1 + t.angles.len()) as f64)
             .sum();
-        pictures as i64 * bdfit::NOTES
+        (seconds * fps.0 as f64 / fps.1.max(1) as f64) as i64 * bdfit::NOTES
     }
 
     /// The pictures of a title whose file was not kept

@@ -1,0 +1,29 @@
+name: try
+on: {push: {branches: ['claude/try-*']}}
+permissions: {contents: read}
+jobs:
+  try:
+    name: try ${{ matrix.i }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy: {fail-fast: false, matrix: {include: [{"i": 0, "c": "cHl0aG9uIC1tIHVuaXR0ZXN0IC12IHRlc3RzLnRlc3RfMl9lbmNvZGVfYXV0by5BdXRvLnRlc3RfZmlsbV9nb2VzX29uX2FfMTA4MF9saW5lX2Rpc2NfYXNfaXRfaXMgdGVzdHMudGVzdF8yX2VuY29kZV9hdXRvLkF1dG8udGVzdF9jaGFwdGVyc190aGF0X21vdmVfYXJlX3RvbGQgdGVzdHMudGVzdF8yX2VuY29kZV9maXQuV2hvbGVEaXNjLnRlc3RfYV9zZWNvbmRfcGFzc193aGVuX2l0X2RvZXNfbm90X2ZpdCB0ZXN0cy50ZXN0XzJfZW5jb2RlX2ZpdC5XaG9sZURpc2MudGVzdF90aGVfcm9vbV9mb3JfdGhlX25vdGVzX2dvZXNfYnlfdGhlX3RpdGxlc19vd25fcGljdHVyZXMgdGVzdHMudGVzdF8yX2VuY29kZV9wYWdlLldob2xlRGlzY1BhZ2UudGVzdF9hbl9vbGRfbG9uZ19wcm9qZWN0X2lzX29mZmVyZWRfdGhlX3dob2xlX2Rpc2MgdGVzdHMudGVzdF8yX2VuY29kZV9wYWdlLldob2xlRGlzY1BhZ2UudGVzdF93aGF0X3RoZV9lbmdpbmVfc2F5c19pc19pbl9qYXBhbmVzZSB0ZXN0cy50ZXN0XzJfZW5jb2RlX3BhZ2UuQXNJdElzUGFnZS50ZXN0X3RoZV9jaG9pY2VfYW5kX3RoZV9saXN0X2Nhbl9iZV9yZWFkIHRlc3RzLnRlc3RfMl9lbmNvZGVfcGFnZS5Bc0l0SXNQYWdlLnRlc3RfdGhlX2xpc3Rfc2F5c193aGF0X3dpbGxfYmVfbm90X3doYXRfaXNfc2V0IHRlc3RzLnRlc3RfMl9lbmNvZGVfcGFnZS5Bc0l0SXNQYWdlLnRlc3RfdGhlX2NoYXB0ZXJzX29mX2FfcGljdHVyZV91c2VkX2FzX2l0X2lzIHRlc3RzLnRlc3RfMl9lbmNvZGVfcGFnZS5Bc0l0SXNQYWdlLnRlc3Rfd2hhdF9kb2VzX25vdF9maXRfaXNfc2FpZF9pbl93b3Jkc190aGlzX3BhZ2VfaGFz"}]}}
+    steps:
+      - uses: actions/checkout@v6
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.11"}
+      - name: ready
+        run: |
+          again() { for i in 1 2 3; do sudo timeout -k 10 300 "$@" && return; sudo dpkg --configure -a; done; return 1; }
+          python -m pip install -q playwright==1.56.0
+          (python -m playwright install chromium > /tmp/a 2>&1 || cat /tmp/a) & a=$!
+          (cd rust && CARGO_PROFILE_DEV_DEBUG=0 cargo build > /tmp/b 2>&1 || { tail -60 /tmp/b; exit 1; }) & b=$!
+          (again apt-get update && again apt-get install -y --no-install-recommends ffmpeg genisoimage xorriso dvdauthor libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk && python -m playwright install-deps chromium) > /tmp/c 2>&1 || { tail -30 /tmp/c; exit 1; }
+          wait $a; wait $b
+      - name: go
+        run: |
+          export E="$PWD/rust/target/debug/oncemore-core"; export ONCEMORE_RUST_BIN="$E"
+          echo "=====BEGIN"; code=0; bash -c "$(echo '${{ matrix.c }}' | base64 -d)" 2>&1 || code=$?; echo "=====END exit $code"; exit $code
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with: {name: "give-${{ matrix.i }}", path: /tmp/give, if-no-files-found: ignore}

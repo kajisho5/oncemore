@@ -486,7 +486,7 @@ impl<'e> Build<'e> {
         }
         // (its keys hold the plan's rate, as the build's do)
         self.env.sees_plan(&plan);
-        self.tell(p, &plan);
+        self.tell(&plan);
         let store = self.encode_cache_dir(p);
         let mut out: Vec<(String, Json)> = vec![];
         for t in p.titles.clone() {
@@ -640,16 +640,6 @@ impl<'e> Build<'e> {
         let est = plan.get("estimated_bytes").f();
         if avchd {
             self.info(format!("    video up to {} Mbit/s (AVCHD), about {} GiB", fixed(max / 1e6, 1), gib(est)));
-        } else if fit::on(&plan) {
-            // (the whole disc: the plan's rate is what there is on average, not the most a scene may use; §501)
-            self.info(format!(
-                "    video at most {} Mbit/s on average and {} in the busiest scenes, at most {} of {} GiB ({})",
-                fixed(max / 1e6, 1),
-                fixed(plan.get("title_peak").f() / 1e6, 1),
-                gib(est),
-                gib(capacity),
-                p.disc.bluray_target.to_str()
-            ));
         } else {
             self.info(format!(
                 "    video up to {} Mbit/s, at most {} of {} GiB ({})",
