@@ -14443,4 +14443,8 @@ an engine whether a step before it builds that file.
 The disk's free space was compared at two moments, and on a machine that writes all the time they never agreed in
 fifty tries: Python is asked before and after now, and Rust's answer lies between.
 
+The tests that press everything (§485) put the app back after each press, but not what the app remembers: the × of the
+assistant put it away for good, and every press after it met an empty place and was passed over. The settings go back
+too, and the whole panel is pressed.
+
 `python tools/test_part.py --webkit [--engine <oncemore-core>]`, `tests/test_ci_needs.py`.
