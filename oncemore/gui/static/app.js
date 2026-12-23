@@ -104,7 +104,7 @@ const I18N = {
     seen_media: "Only this file", seen_open_disc: "Open this project",
     why_first: "It is the first.", why_last: "It is the last.", why_only_clip: "A title made of clips has one at least.", why_only_item: "A playlist has one item at least.", why_only_picture: "A slideshow has one picture at least.",
     why_no_video2: "Import another video first.", why_no_music: "Choose music first.", why_not_moved: "No box was moved by hand.", why_needs_motion: "Choose a motion background first.", why_none_hidden: "Nothing is hidden.",
-    why_choose_layer: "Choose a layer first (and there must be another to hide).", why_bars: "Only with bars: choose another Fit.", why_tbtn_subs: "A title has either subtitles or buttons over its video.", why_tbtn_bd: "For a DVD only.",
+    why_choose_layer: "Choose a layer first (and there must be another to hide).", why_bars: "Only with bars: choose another Fit.", why_compare: "While you crop, the whole picture is shown already. End the crop first.", why_tbtn_subs: "A title has either subtitles or buttons over its video.", why_tbtn_bd: "For a DVD only.",
     why_dlg_file: "Choose a file in the list first.", why_dlg_image: "Choose a disc image (.iso) first.", why_dlg_disc: "Open the folder or image of a disc and tick a title.",
     why_dlg_newfile: "Choose the new file first.", why_dlg_video: "Choose a recording first.", why_dlg_picture: "Choose a picture first.", why_dlg_tick: "Tick what to bring in.",
     why_dlg_find: "Press “{b}” first.", why_dlg_nothing: "Nothing to add: change the settings and press “{b}” again.", why_dlg_wait: "Wait until this is done.",
@@ -1173,7 +1173,7 @@ const I18N = {
     seen_media: "このファイルだけを選ぶ", seen_open_disc: "このプロジェクトを開く",
     why_first: "いちばん上です。", why_last: "いちばん下です。", why_only_clip: "クリップは 1 つ以上必要です。", why_only_item: "プレイリストには 1 つ以上必要です。", why_only_picture: "画像は 1 枚以上必要です。",
     why_no_video2: "先に別の動画を読み込んでください。", why_no_music: "先に音楽を選んでください。", why_not_moved: "手で動かした箱はありません。", why_needs_motion: "先に背景の動画を選んでください。", why_none_hidden: "非表示のものはありません。",
-    why_choose_layer: "先にレイヤーを 1 つ選んでください（ほかに隠すものが必要です）。", why_bars: "黒帯が出る合わせ方のときだけ使います。", why_tbtn_subs: "字幕と動画の上のボタンは、どちらか一方だけ使えます。", why_tbtn_bd: "DVD だけの機能です。",
+    why_choose_layer: "先にレイヤーを 1 つ選んでください（ほかに隠すものが必要です）。", why_bars: "黒帯が出る合わせ方のときだけ使います。", why_compare: "切り抜き中は、元の映像の全体がもう出ています。先に切り抜きを終えてください。", why_tbtn_subs: "字幕と動画の上のボタンは、どちらか一方だけ使えます。", why_tbtn_bd: "DVD だけの機能です。",
     why_dlg_file: "先に、一覧からファイルを選んでください。", why_dlg_image: "先に、ディスクイメージ（.iso）を選んでください。", why_dlg_disc: "ディスクのフォルダーかイメージを開き、タイトルに印を付けてください。",
     why_dlg_newfile: "先に、新しいファイルを選んでください。", why_dlg_video: "先に、録画を選んでください。", why_dlg_picture: "先に、画像を選んでください。", why_dlg_tick: "読み込むものに印を付けてください。",
     why_dlg_find: "先に「{b}」を押してください。", why_dlg_nothing: "追加できるものがありません。設定を変えて、もう一度「{b}」を押してください。", why_dlg_wait: "終わるまでお待ちください。",
@@ -12596,7 +12596,7 @@ function picLookHtml(ti) {
     ${LOOK_ROWS.map(([key, a, b, na, nb]) => `<div class="field look-row"><span>${esc(t("look_" + key))}</span><div class="look-line"><input type="range" data-look-range="${key}" min="${a}" max="${b}" value="${pc(l[key])}" aria-label="${esc(t("look_" + key))}">
       <input type="number" data-look-num="${key}" min="${na}" max="${nb}" value="${pc(l[key])}" aria-label="${esc(t("look_" + key))} %"></div>${["warmth", "tint"].includes(key) ? `<div class="look-ends hint"><span>${esc(t("look_" + key + "_ends").split("|")[0])}</span><span>${esc(t("look_" + key + "_ends").split("|")[1])}</span></div>` : ""}</div>`).join("")}
     ${Math.abs(l.warmth) > 1 || Math.abs(l.tint) > 1 ? `<div class="hint">${esc(t("look_strong"))}</div>` : ""}
-    <div class="row"><button class="small shrink" id="look-white" ${S.drop === ti.id ? 'aria-pressed="true"' : ""}>${esc(t("look_white"))}</button><button class="small shrink" id="look-compare">${esc(t("look_compare"))}</button></div>
+    <div class="row"><button class="small shrink" id="look-white" ${S.drop === ti.id ? 'aria-pressed="true"' : ""}>${esc(t("look_white"))}</button><button class="small shrink" id="look-compare" ${S.crop ? greyed("why_compare") : ""}>${esc(t("look_compare"))}</button></div>
     <div class="row"><button class="small shrink" data-look-do="left">${esc(t("look_left"))}</button><button class="small shrink" data-look-do="right">${esc(t("look_right"))}</button><button class="small shrink" data-look-do="fx" aria-pressed="${l.fx}">${esc(t("look_fx"))}</button><button class="small shrink" data-look-do="fy" aria-pressed="${l.fy}">${esc(t("look_fy"))}</button></div>
     <div class="hint" id="look-now">${esc([l.crop ? t("look_cropped") : "", turned ? t("look_turned", { x: turned.trim() }) : ""].filter(Boolean).join(" "))}</div>
     <div class="row"><button class="small shrink" id="look-crop">${esc(t("pic_crop"))}</button><button class="small shrink" id="look-reset" ${lookPlain(l) ? greyed("why_look_plain") : ""}>${esc(t("look_reset"))}</button><button class="small shrink" id="look-others" ${P().titles.filter((x) => x.id !== ti.id && canPicture(x)).length ? "" : greyed("why_look_alone")}>${esc(t("look_others"))}</button></div>

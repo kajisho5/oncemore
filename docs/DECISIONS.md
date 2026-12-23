@@ -15762,3 +15762,9 @@ the choice itself read *Menu: …*, as on a DVD, where the key leaves the title.
 On a Blu-ray the choices now read *Over the picture (pop-up menu): …*, and the
 hint says what to choose to go back to the menu screen instead. What the disc
 does is unchanged.
+
+## 536. Comparing is greyed while a picture is cropped
+
+*Compare with the original (while held)* did nothing while the crop frame was
+open, and looked as if it would (found by the pressed views of §485, in WebKit
+on a Mac). The whole picture is shown then: the button is greyed and says so.
