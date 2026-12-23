@@ -742,8 +742,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   (*Selected colour*, *Activated colour*), and *Highlight* is only the
   shape; the three menu lengths (Disc theme, a menu, a title's chapter
   menu) are each *Menu length (s)* and say what an empty one takes. The
-  Project panel's encoding column says *Encoded* / *At build* / *Used as it
-  is*; the quality fields say *lower is better* in their labels, and the
+  Project panel's encoding column says *Encoded* / *At build* / *As it
+  is*, by what the build will do and not by what is set (§502); the quality fields say *lower is better* in their labels, and the
   scene threshold *lower finds more*.
 * **The dialogs too** (§470): an OK that is grey says beside it what it waits for.
   A problem in the check's list leads to the field, button or chapter it is about,

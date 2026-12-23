@@ -144,6 +144,38 @@ class Auto(Case):
                        "menus": [], "titles": [{"id": "t1", "source": "a.mp4", "transcode": "auto"}]})
         self.assertEqual(self.settings(d), {"t1": (False, "headers")})
 
+    def test_film_goes_on_a_1080_line_disc_as_it_is(self):
+        """The disc's rate is 29.97, which is 1080i, and the title's 23.976, which is not. The picture's size is left out, as in most projects."""
+        d = self.folder()
+        self.ffmpeg("-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=24000/1001:duration=2", "-f", "lavfi", "-i", "sine=duration=2",
+                    *BD, "-b:v", "5M", "-maxrate", "5M", "-bufsize", "5M", "-shortest", os.path.join(d, "film.mp4"))
+        self.write(d, {"version": 1, "disc": {"label": "AUTO", "standard": "NTSC", "aspect": "16:9", "format": "bluray", "bluray": {"end_black": 0}},
+                       "menus": [], "titles": [{"id": "t1", "source": "film.mp4", "transcode": "auto"}]})
+        got = self.build(d)
+        self.assertEqual((got["auto"]["t1"]["copy"], got["auto"]["t1"].get("why")), (True, None))
+        stream = os.path.join(d, "out", "BDMV", "STREAM", "00001.m2ts")
+        self.assertEqual(self.packets(stream), self.packets(os.path.join(d, "film.mp4")))
+        v = next(x for x in self.probe(stream)["streams"] if x["codec_type"] == "video")
+        self.assertEqual((v["width"], v["height"], v["r_frame_rate"]), (1920, 1080, "24000/1001"))
+
+    def test_chapters_that_move_are_told(self):
+        """A copied picture is entered at its own key frames: 2.5 s is none of them. Who sets `false` or `true` is not told."""
+        chapters = {"chapters": ["0", "2.5"]}
+        d = self.project([("good.mp4", {"transcode": "auto", "name": "One", **chapters}), ("good.mp4", {"transcode": "auto"}), ("long.mp4", {"transcode": "auto", **chapters}),
+                          ("good.mp4", {"transcode": False, **chapters})])
+        told = lambda: [w for w in self.events("validate", d)[-1]["warnings"] if "chapters start at" in w]
+        self.assertEqual(len(told()), 1)
+        self.assertIn("1 title(s) go on the disc as they are (One)", told()[0])
+        self.assertIn(told()[0], [e.get("message") for e in self.events("build", d, "-o", os.path.join(d, "out"), "--format", "bluray") if e.get("event") == "log"])
+        p = self.read(d)
+        p["titles"][1].update(chapters)
+        self.write(d, p)
+        self.assertIn("2 title(s) go on the disc as they are (One, ...)", told()[0])
+        for t in p["titles"]:
+            t.pop("chapters", None)
+        self.write(d, p)
+        self.assertEqual(told(), [])
+
     def test_the_app_asks_of_one_title(self):
         d = self.project([("good.mp4", {"transcode": "auto"}), ("long.mp4", {}), ("dvd.mpg", {}), (None, {"clips": [{"source": "good.mp4"}]})])
         server = self.serve(d)
