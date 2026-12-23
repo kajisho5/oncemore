@@ -486,6 +486,34 @@ impl Ctx<'_> {
         let _ = self.conn.respond(status, &h, body);
     }
 
+    /// A file as the answer, read and written in pieces, as `send` answers its bytes
+    pub fn send_file(&mut self, path: &str, ctype: &str) -> crate::errors::Result<()> {
+        let mut f = crate::pypath::open_rb(path)?;
+        let size = f.metadata().map_err(|e| crate::pypath::os_error(&e, path))?.len();
+        let head = [
+            ("Content-Type", ctype.to_string()),
+            ("Content-Length", size.to_string()),
+            ("Cache-Control", "no-store".to_string()),
+            ("X-Content-Type-Options", "nosniff".to_string()),
+        ];
+        if self.conn.respond_head(200, &head).is_ok() && self.method != "HEAD" {
+            self.pieces(&mut f, size);
+        }
+        Ok(())
+    }
+
+    /// The next `left` bytes of a file, 64 KB at a time (the page may leave them)
+    pub fn pieces(&mut self, f: &mut std::fs::File, mut left: u64) {
+        let mut buf = vec![0u8; 1 << 16];
+        while left > 0 {
+            let want = left.min(buf.len() as u64) as usize;
+            match std::io::Read::read(f, &mut buf[..want]) {
+                Ok(n) if n > 0 && self.conn.write_more(&buf[..n]).is_ok() => left -= n as u64,
+                _ => break,
+            }
+        }
+    }
+
     /// Handler.json
     pub fn json(&mut self, obj: &Json) {
         self.json_status(obj, 200);
@@ -756,8 +784,8 @@ pub fn note_recent(path: &str) {
 /// `oncemore-core gui [project] [--port N] [--no-browser] [--json] [-v]`,
 /// as `oncemore gui` takes them; the exit status.
 pub fn main(args: &[String]) -> i32 {
-    let usage = "usage: oncemore-core gui [-h] [--json] [-v] [--port PORT] [--no-browser] [project]";
-    let (mut project, mut port, mut browser, mut json_mode) = (None::<String>, 0u16, true, false);
+    let usage = "usage: oncemore-core gui [-h] [--json] [-v] [--port PORT] [--no-browser] [--lifeline] [project]";
+    let (mut project, mut port, mut browser, mut json_mode, mut lifeline) = (None::<String>, 0u16, true, false, false);
     let mut i = 0;
     while i < args.len() {
         let a = &args[i];
@@ -775,6 +803,8 @@ pub fn main(args: &[String]) -> i32 {
             }
             "--no-browser" => browser = false,
             "--json" => json_mode = true,
+            // (the app: its engine ends when its input does; DECISIONS §498)
+            "--lifeline" => lifeline = true,
             "-v" | "--verbose" => {}
             _ if a == "--port" || a.starts_with("--port=") => {
                 let Some(v) = value(&mut i) else {
@@ -804,6 +834,13 @@ pub fn main(args: &[String]) -> i32 {
         }
         i += 1;
     }
+    if lifeline {
+        crate::children::lifeline();
+    }
+    crate::children::on_signals(|sig| {
+        crate::children::end_all();
+        std::process::exit(128 + sig);
+    });
     let mut path = crate::pypath::abspath(project.as_deref().unwrap_or("."));
     if sys::isfile(&path) {
         path = sys::dirname(&path);
@@ -846,6 +883,7 @@ pub fn main(args: &[String]) -> i32 {
         let url = url.clone();
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_millis(500));
+            // (the browser is the person's: it stays when oncemore ends, §498)
             let _ = std::process::Command::new(opener)
                 .arg(url)
                 .stdout(std::process::Stdio::null())

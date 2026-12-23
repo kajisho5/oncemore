@@ -796,6 +796,16 @@ class TestDesignSystem(unittest.TestCase):
         [(f"c-kind-{k}", "c-bg-1") for k in ("menu", "title", "playlist", "remote", "audio",
                                               "subtitle", "chapter")]
 
+    # pairs of the look of 2.0 (Modern in Dark and Light; Classic keeps 1.6's values, its mid grey among them): rows
+    # under the pointer or chosen, the next step's three states, the subtitles' clip, status on a button (§495)
+    NEW_TEXT_PAIRS = [("c-text", "c-bg-0"), ("c-text", "c-hover"), ("c-text", "c-surround"), ("c-text", "c-ui-soft"),
+                      ("c-text-2", "c-bg-0"), ("c-text-2", "c-hover"), ("c-text-2", "c-bg-3"), ("c-text-2", "c-bg-4"), ("c-text-2", "c-surround"),
+                      ("primary-text", "primary-bg"), ("primary-text", "primary-hover"), ("primary-text", "primary-press"), ("on-text", "on-bg"),
+                      ("head-text", "head-bg"), ("label-text", "c-bg-1"), ("label-text", "c-bg-2"),
+                      ("c-clip-text", "c-clip-sub"), ("c-danger", "c-bg-3"), ("c-danger", "c-bg-4"), ("c-warning", "c-bg-1"), ("c-success", "c-bg-1")]
+    NEW_MARK_PAIRS = [("c-ui", "c-bg-2"), ("c-ui", "c-bg-3"), ("c-check", "c-bg-1"), ("c-playhead", "c-bg-1"), ("c-playhead", "c-clip"), ("c-playhead", "c-clip-audio")] + \
+        [(f"c-kind-{k}", "c-bg-3") for k in ("menu", "title", "playlist", "remote", "audio", "subtitle", "chapter")]
+
     def skins(self):
         """Every token's value in each skin and theme (at the default Brightness)."""
         css = self.read("tokens.css")
@@ -833,7 +843,8 @@ class TestDesignSystem(unittest.TestCase):
         the underline is not what tells them apart)."""
         bad = []
         for skin, tokens in self.skins().items():
-            for pairs, need in ((self.TEXT_PAIRS, 4.5), (self.MARK_PAIRS, 3.0)):
+            new = [] if skin.startswith("classic") else [(self.NEW_TEXT_PAIRS, 4.5), (self.NEW_MARK_PAIRS, 3.0)]
+            for pairs, need in [(self.TEXT_PAIRS, 4.5), (self.MARK_PAIRS, 3.0)] + new:
                 for fg, bg in pairs:
                     if skin.startswith("classic") and skin != "classic light" and fg == "c-ui":
                         continue
@@ -846,6 +857,59 @@ class TestDesignSystem(unittest.TestCase):
                         bad.append(f"{skin}: {fg} on {bg} {best:.2f}:1")
         self.assertEqual(bad, [])
 
+    # what is yellow, and which of the two things it says (§495). A new one is added here with its reason, or
+    # it is not yellow: a control of a new part takes .primary in .dlg-buttons, .on, .active or .selected
+    YELLOW = {
+        "the next step": ["button.primary:not(:disabled)", "button.primary:hover:not(:disabled)", "button.primary:active:not(:disabled)",
+                          "button.build-go.primary:not(:disabled)", "button.build-go.primary:hover:not(:disabled)", "button.build-go.primary:active:not(:disabled)"],
+        "chosen, on, in front": [".tab.active", ".selected", ".nav-item.active", ".prow.active", ".on", '[aria-selected="true"]', '[aria-pressed="true"]',
+                                 ".proj-preview.active .thumb", ".help-toc a.on", ".gd-node.gd-on"],
+        "where what is dragged will go": ["#drop-overlay", ".reorder-to", ".drop-on"],
+        "here: what a search or a task took you to": ["@keyframes flash", "@keyframes guide-flash", "@keyframes lit"],
+        "drawn by hand on the picture (automatic: blue)": ["path.manual", "line.route-drag"],
+        "the ends of the chart": [".gd-go:hover"],
+        "the picture's number in the order chosen": [".ss-pick-n"],
+    }
+
+    def test_yellow_says_chosen_or_next(self):
+        css = re.sub(r"/\*.*?\*/", "", self.read("app.css"), flags=re.S)
+        allowed = [e for es in self.YELLOW.values() for e in es]
+        used, bad = set(), []
+        for m in re.finditer(r"(@keyframes [\w-]+)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}|([^{};]+)\{([^{}]*)\}", css):
+            sel, body = (m[1], m[0]) if m[1] else (m[2].strip(), m[3])
+            if sel == ":root" or not re.search(r"var\(--(c-ui|c-ui-soft|c-accent|c-accent-text|accent|c-bg-3|primary-\w+|on-(bg|text))\)", body):
+                continue
+            for one in ([sel] if m[1] else re.split(r",\s*(?![^()]*\))", sel)):
+                hits = [e for e in allowed if e in one]
+                used.update(hits)
+                if not hits:
+                    bad.append(one)
+        self.assertEqual(bad, [], "yellow, and not said why")
+        self.assertEqual(set(allowed) - used, set(), "in the list, and not in app.css")
+        # and app.js colours nothing yellow by itself but what is on the disc (its default highlight)
+        self.assertEqual(re.findall(r"[^\n]*(?:background|color|border)[^\n;]*var\(--(?:c-ui|c-accent)\)[^\n]*", self.read("app.js")), [])
+
+    def test_icons_draw(self):
+        """Every icon is seen on any ground: a line or a fill of the text's own colour, no other, on one grid."""
+        js = self.read("app.js")
+        at = js.index("const svg = (d")
+        body = js[at:js.index("\n};\n", at)]
+        frame = body.splitlines()[0]
+        self.assertIn('viewBox="0 0 16 16"', frame)
+        self.assertIn('stroke="currentColor"', frame)
+        self.assertIn('fill="none"', frame)
+        icons = re.findall(r"^  (\w+): svg\((.*)\),$", body, re.M)
+        self.assertGreater(len(icons), 40)
+        for name, d in icons:
+            self.assertEqual(set(re.findall(r'(?:fill|stroke)="([^"]*)"', d)) - {"currentColor", "none"}, set(), name)
+            self.assertNotIn("viewBox", d, name)
+            self.assertRegex(d, r"<(path|rect|circle)", name)
+        used = set(re.findall(r"\bICONS\.(\w+)", js))
+        self.assertEqual(used - {n for n, _ in icons}, set())
+        # no button's sign is a letter of a font, which each system draws in its own way (the remote's keys are words of it)
+        for m in re.finditer(r"<button((?:(?!<button).)*?)>(✕|×|▲|▼|⇤|↔|⇥|⤒|↕|⤓|⇹|⇳)</button>", js):
+            self.assertIn("data-key", m[1], m[0][-60:])
+
     def test_brand_files(self):
         """The logo files the app serves: the brand colours, outlined (no
         fonts needed), and linked from the pages."""
@@ -854,7 +918,7 @@ class TestDesignSystem(unittest.TestCase):
             svg = self.read(name)
             self.assertNotIn("<text", svg)
             for colour in re.findall(r"#[0-9a-f]{6}", svg):
-                self.assertIn(colour, tokens, f"{name}: {colour} is not a brand token")
+                self.assertTrue(colour in tokens, f"{name}: {colour} is not a brand token")
         for page in ("index.html", "styleguide.html"):
             self.assertIn('rel="icon" href="favicon.svg"', self.read(page))
         self.assertIn("brand-lockup.svg", self.read("app.js"))

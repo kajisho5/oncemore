@@ -996,7 +996,7 @@ fn check_merged(doc: &Document) -> Result<()> {
 pub fn read_path(path: &str) -> Result<Document> {
     let data = match std::fs::metadata(path) {
         Ok(m) if m.is_dir() => return psd_error(format!("cannot read {path}: Is a directory")),
-        _ => match std::fs::read(path) {
+        _ => match bytes_of(path) {
             Ok(d) => d,
             Err(e) => {
                 let text = e.to_string();
@@ -1005,7 +1005,15 @@ pub fn read_path(path: &str) -> Result<Document> {
             }
         },
     };
-    read_bytes(&data)
+    read_bytes(data.base())
+}
+
+/// The file's bytes: mapped, as only the pictures used are looked at in it (§505); what cannot be mapped is read
+pub(crate) fn bytes_of(path: &str) -> std::io::Result<vtskit::mapped::Buffer> {
+    match vtskit::mapped::Buffer::map(path) {
+        Ok(m) => Ok(m),
+        Err(_) => std::fs::read(path).map(vtskit::mapped::Buffer::Mem),
+    }
 }
 
 /// read_psd(bytes)
