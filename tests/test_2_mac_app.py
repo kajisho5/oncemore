@@ -45,7 +45,7 @@ class Tour(Case):
             self.assertTrue(said[kind].startswith(folder), said)
             self.assertGreater(os.path.getsize(said[kind]), 1 << 20, said)
         # what the app made is read back as a disc with its title
-        self.assertIn("1 title", self.cli("import-disc", "--list", said["dvd"]).stdout)
+        self.assertRegex(self.cli("import-disc", "--list", said["dvd"]).stdout, r"^ +1 +0\.7 min +1 chapter\(s\) +NTSC 16:9 +ac3\n$")
 
     def test_the_tour_says_what_went_wrong(self):
         folder = self.folder({"version": 1, "disc": {"label": "EMPTY"}, "titles": [], "menus": []})
