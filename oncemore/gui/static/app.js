@@ -3566,7 +3566,7 @@ function select(view, id) {
     (S.pages = S.pages || {})[base] = Number(n);
     id = base;
   }
-  S.sel = { view, id }; S.element = null; S.selectedMedia = null; S.preview = null;
+  S.sel = { view, id }; S.element = null; S.selectedMedia = null; S.preview = null; S.tbox = null;
   if (workspaceOf(view) === "author") S.lastAuthor = { view, id };
   if (view === "title") S.lastTitle = id;
   if (view === "menu") S.lastMenu = id;
@@ -3775,7 +3775,8 @@ function gotoPath(path) {
   }
   if (to.view === "title") {
     if (key === "chapters" || key === "clips") { select("title", to.id); SEEN[key](); return; }
-    gotoTitleField(to.id, key === "audio_tracks" && i ? `[data-track="${i}"]` : key === "subtitles" && i ? `[data-sub="${i}"]` : key === "angles" ? "#add-angle"
+    if (key === "buttons" && i) S.playhead[to.id] = Number(P().titles.find((x) => x.id === to.id).buttons?.[i]?.start) || 0;
+    gotoTitleField(to.id, key === "buttons" && i ? `[data-tbtn="${i}"]` : key === "audio_tracks" && i ? `[data-track="${i}"]` : key === "subtitles" && i ? `[data-sub="${i}"]` : key === "angles" ? "#add-angle"
       : key === "auto_chapter_menu" ? "#cm-bg" : `[data-k="${key || "name"}"]`);
     return;
   }
@@ -4432,8 +4433,8 @@ function renderTitle(m) {
       <span class="tc" id="tc" ${seen("time", "seen_time")}>${fmtTime(ph)}</span><span class="proxy-msg" id="proxy-msg" hidden></span></div></div>
     <div class="timeline" id="timeline">
       ${chapters.map((c, i) => `<div class="marker" data-ch="${i}" title="${esc(t("chapter_at", { n: i + 1 }))} ${fmtTime(c)}" style="left:${dur ? (c / dur) * 100 : 0}%"></div>`).join("")}
-      ${dur ? (ti.buttons || []).map((b) => { const a = Math.min(dur, Number(b.start) || 0), e = b.end == null ? dur : Math.min(dur, Number(b.end));
-        return `<div class="tbtn-bar" data-tbar="${b.start}" title="${esc(b.id)} ${fmtTime(a)}–${fmtTime(e)}" style="left:${a / dur * 100}%;width:${Math.max(0, e - a) / dur * 100}%"></div>`; }).join("") : ""}
+      ${dur ? (ti.buttons || []).map((b, i) => { const a = Math.min(dur, Number(b.start) || 0), e = b.end == null ? dur : Math.min(dur, Number(b.end));
+        return `<div class="tbtn-bar" data-tbar="${b.start}" data-n="${i}" title="${esc(b.id)} ${fmtTime(a)}–${fmtTime(e)}" style="left:${a / dur * 100}%;width:${Math.max(0, e - a) / dur * 100}%"></div>`; }).join("") : ""}
       ${trimShades(ti, dur, "%")}
       <input type="range" id="scrub" min="0" max="${dur}" step="${(1 / fps).toFixed(5)}" value="${ph}">
     </div>
@@ -4539,7 +4540,7 @@ function renderTitle(m) {
   m.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => seek(Number(scrub.value) + Number(b.dataset.step))));
   m.querySelectorAll("[data-seek]").forEach((el) => (el.onclick = () => seek(Number(el.dataset.seek))));
   m.querySelectorAll(".marker").forEach((el) => (el.onclick = () => seek(chapters[Number(el.dataset.ch)])));
-  m.querySelectorAll("[data-tbar]").forEach((el) => (el.onclick = () => seek(Number(el.dataset.tbar))));
+  m.querySelectorAll("[data-tbar]").forEach((el) => (el.onclick = () => { seek(Number(el.dataset.tbar)); chooseTbox(Number(el.dataset.n)); }));
   $("#tc-input").onchange = (e) => seek(parseTime(e.target.value));
   // (typed and entered: the keys are the timeline's again, as ＊ for a chapter there; §470)
   $("#tc-input").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) e.target.blur(); };
@@ -6496,7 +6497,7 @@ function titleButtonsHtml(ti) {
     <div class="hint">${esc(t("tbtn_hint"))}</div>
     ${subs ? `<div class="hint warn">${esc(t("tbtn_subs"))}</div>` : ""}
     ${isBD() ? `<div class="hint warn">${esc(t("tbtn_bd"))}</div>` : ""}
-    ${list.map((b, i) => `<div class="tbtn-row" data-tbtn="${i}" data-nobind>
+    ${list.map((b, i) => `<div class="tbtn-row${S.tbox === i ? " on" : ""}" data-tbtn="${i}" data-nobind>
       <div class="row"><input class="mono shrink" style="width:90px" data-k="id" value="${esc(b.id)}" title="${esc(t("id"))}">
         ${selectHtml("action", acts, b.action)}
         <button class="small danger shrink" data-del-tbtn="${i}">✕</button></div>
@@ -6543,10 +6544,8 @@ function bindTitleButtons(el, find) {
       x.buttons[i][h.dataset.here] = now;
     })));
   });
-  el.querySelectorAll("[data-del-tbtn]").forEach((b) => (b.onclick = () => commit((p) => {
-    const x = find(p); x.buttons.splice(Number(b.dataset.delTbtn), 1);
-    if (!x.buttons.length) { delete x.buttons; delete x.button_colors; }
-  })));
+  el.querySelectorAll("[data-del-tbtn]").forEach((b) => (b.onclick = () => deleteTbox(Number(b.dataset.delTbtn))));
+  el.querySelectorAll("[data-tbtn]").forEach((row) => row.addEventListener("focusin", () => chooseTbox(Number(row.dataset.tbtn), false)));
   el.querySelectorAll("[data-tbtn-color]").forEach((c) => (c.onchange = () => commit((p) => {
     const x = find(p); (x.button_colors = x.button_colors || {})[c.dataset.tbtnColor] = c.value.toUpperCase();
   })));
@@ -6561,6 +6560,23 @@ function bindTitleButtons(el, find) {
     list.push({ id: "b" + n, start, end: start + 5, x: (W - w) / 2, y: H - h - 60, width: w, height: h, action: first ? first[0] : "stop" });
   });
 }
+// The button chosen on the picture: its box and its row in Properties are lit, and Delete takes out that
+// one. (The whole title was asked for: the Project panel's row still had the keys; §513.) i null: none
+const chosenTbox = () => $("#tbtn-layer .tbtn-box.on");
+function chooseTbox(i, show = true) {
+  S.tbox = i;
+  if (i != null && S.selectedMedia) { S.selectedMedia = null; renderSidebar(); }
+  document.querySelectorAll("[data-tbox], [data-tbtn]").forEach((x) => x.classList.toggle("on", i != null && Number(x.dataset.tbox ?? x.dataset.tbtn) === i));
+  if (show && i != null) $(`#inspector [data-tbtn="${i}"]`)?.scrollIntoView({ block: "nearest" });
+}
+function deleteTbox(i) {
+  const tid = S.sel.id;
+  S.tbox = null;
+  commit((p) => {
+    const x = p.titles.find((y) => y.id === tid); x.buttons.splice(i, 1);
+    if (!x.buttons.length) { delete x.buttons; delete x.button_colors; }
+  });
+}
 // the buttons over a title shown at `time`, as boxes on the picture
 // (percentages of the disc's frame); drag to move, the corner to resize
 function titleButtonLayer(ti, time) {
@@ -6568,12 +6584,14 @@ function titleButtonLayer(ti, time) {
   if (!layer) return;
   const W = 720, H = P().disc.standard === "PAL" ? 576 : 480;
   const shown = (ti.buttons || []).map((b, i) => [b, i]).filter(([b]) => (Number(b.start) || 0) <= time + 1e-6 && (b.end == null || time < Number(b.end)));
-  layer.innerHTML = shown.map(([b, i]) => `<div class="tbtn-box" data-tbox="${i}" title="${esc(b.id)} → ${esc(b.action)}"
+  layer.innerHTML = shown.map(([b, i]) => `<div class="tbtn-box${S.tbox === i ? " on" : ""}" data-tbox="${i}" title="${esc(b.id)} → ${esc(actionLabel(b.action))}"
     style="left:${b.x / W * 100}%;top:${b.y / H * 100}%;width:${b.width / W * 100}%;height:${b.height / H * 100}%">
     <span class="tbtn-name">${esc(b.id)}</span><i class="tbtn-corner"></i></div>`).join("");
   layer.querySelectorAll("[data-tbox]").forEach((box) => (box.onpointerdown = (e) => {
     e.preventDefault();
     const i = Number(box.dataset.tbox), b = ti.buttons[i], rect = layer.getBoundingClientRect();
+    chooseTbox(i);
+    if (secondaryClick(e)) return;
     const corner = e.target.classList.contains("tbtn-corner");
     const x0 = e.clientX, y0 = e.clientY, sx = W / rect.width, sy = H / rect.height;
     const from = { x: b.x, y: b.y, width: b.width, height: b.height };
@@ -10942,7 +10960,7 @@ const COMMANDS = {
   copy: { key: "mod+c", run: copySelection, when: () => hasElements() || !!curItem() },
   paste: { key: "mod+v", run: pasteClipboard, when: () => (inMenu() && !!S.clip?.length) || (hasProject() && !!S.clipItem) },
   // (a file chosen in the Project panel's list: taken out of the project, the key too: §174)
-  delete: { key: "delete", run: (via) => (mediaChosen() ? removeMedia(mediaChoice()) : hasElements() ? deleteElements() : via !== "key" ? deleteItem(S.sel.view, S.sel.id) : sayNote(t("why_delete_key"))),
+  delete: { key: "delete", run: (via) => (mediaChosen() ? removeMedia(mediaChoice()) : hasElements() ? deleteElements() : chosenTbox() ? deleteTbox(S.tbox) : via !== "key" ? deleteItem(S.sel.view, S.sel.id) : sayNote(t("why_delete_key"))),
     when: () => mediaChosen() || hasElements() || editing() },
   duplicate: { key: "mod+d", run: () => (hasElements() ? duplicateElements(false) : duplicateItem(S.sel.view, S.sel.id)),
     when: () => hasElements() || (editing() && S.sel.view !== "playlist") },
@@ -14438,9 +14456,17 @@ function stageMenu(el) {
   ];
 }
 // the right-click menu of a row of the panels, a file or an object of the menu
-function contextItems(target) {
-  const chapter = chapterAt(target);
+function contextItems(target, x = -1, y = -1) {
+  const chapter = chapterAt(target), tb = target.closest("[data-tbox]");
   if (chapter) return chapter;
+  if (target.closest("#flow")) return flowItems(target, x, y);
+  const item = target.closest("#main [data-item]");
+  if (item) return [["[data-item-move='-1']", "move_up"], ["[data-item-move='1']", "move_down"], ["[data-item-del]", "delete"]].map(([sel, k]) => {
+    const b = item.querySelector(sel);
+    return { label: t(k), disabled: b.disabled, why: b.title, danger: k === "delete", run: () => b.click() };
+  });
+  if (tb) return [{ label: t("choose_link"), run: () => $(`#inspector [data-tbtn="${tb.dataset.tbox}"] select[data-k=action]`)?.focus() }, "-",
+    { label: t("delete"), key: keyLabel("delete"), danger: true, run: () => deleteTbox(Number(tb.dataset.tbox)) }];
   const gen = target.closest(".stage.gen") && generatedMenus().find((g) => g.id === S.sel.id);
   if (gen) return [{ label: t("ctx_background"), run: chapterMenuBack }, ...autoMenuActions(gen.title)];
   const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), pic = target.closest(".stage .thumb-pv, .stage .hl-area"), el = pic ? { dataset: { kind: "button", i: pic.dataset.thumb ?? pic.dataset.hl } } : target.closest(".stage .el[data-kind]");
@@ -14472,7 +14498,9 @@ function contextKeys(e) {
 document.addEventListener("pointerdown", (ev) => {
   S.keyMenuAt = 0;
   // (a row of the Project panel no longer takes the keys: Delete is for what is chosen on the menu; §451)
-  if (ev.target.closest?.(".stage") && document.activeElement?.matches?.(PROJECT_ROWS)) document.activeElement.blur();
+  // (nor for what is pressed anywhere else: a button over the video, a line of the timeline, a box of the flowchart; §513)
+  if (!ev.target.closest?.("#sidebar, .popup, #menubar") && document.activeElement?.matches?.(PROJECT_ROWS)) document.activeElement.blur();
+  if (chosenTbox() && ev.target.closest?.(".monitor-screen") && !ev.target.closest(".tbtn-box")) chooseTbox(null);
   // (and one on the timeline leaves a field: its drags keep the focus where it was, so
   // Home, the arrows and Space went on into the field; §470)
   if (ev.target.closest?.("#tl") && !ev.target.closest(TYPED) && document.activeElement?.matches?.(TYPED)) document.activeElement.blur();

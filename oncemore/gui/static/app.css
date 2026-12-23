@@ -938,6 +938,8 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 /* buttons over a title: boxes on the picture (drag to move, the corner to resize) and bars on the timeline */
 .tbtn-layer { position: absolute; inset: 0; pointer-events: none; }
 .tbtn-box { position: absolute; border: 2px solid var(--c-accent); border-radius: 2px; pointer-events: auto; cursor: move; box-sizing: border-box; }
+.tbtn-box.on { box-shadow: 0 0 0 2px var(--c-on-picture); }
+.tbtn-row.on { background: var(--c-bg-3); box-shadow: -4px 0 0 var(--c-accent); }
 .tbtn-box .tbtn-name { position: absolute; left: 2px; top: 1px; font-size: var(--fs-sm); color: var(--c-on-picture); text-shadow: 0 0 2px var(--c-picture); }
 .tbtn-box .tbtn-corner { position: absolute; right: -5px; bottom: -5px; width: 10px; height: 10px; background: var(--c-accent); cursor: nwse-resize; }
 .tbtn-bar { position: absolute; bottom: 0; height: 4px; background: var(--c-accent); opacity: .7; cursor: pointer; }
