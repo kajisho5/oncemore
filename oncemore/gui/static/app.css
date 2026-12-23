@@ -1182,6 +1182,7 @@ input.off { opacity: .45; }
 /* 2.0 check */
 /* 2.0 reopen */
 /* 2.0 encode */
+.rate-timeline .rt-peak { stroke: var(--c-kind-title); stroke-width: 1; vector-effect: non-scaling-stroke; }
 /* 2.0 avchd */
 /* 2.0 uhd */
 /* 2.0 speed */

@@ -216,7 +216,7 @@ const I18N = {
     pic_fit: "Another shape", pic_fit_hint: "A picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). Fit shows all of it with bars around; Fill scales it up to fill the frame and crops the edges. Still pictures among the clips follow it unless they have their own.", bars_color: "Bar colour",
     clip_join: "To the next clip", clip_cut: "Cut", clip_fade: "Fade through black", clip_fade_secs: "Seconds of the fade (half out, half in; 0.1 or more, a clip too short for it shares what it has)", apply_all_short: "To all", clip_join_all_hint: "Use this join between every two clips", clip_still_all_hint: "Use these seconds for every picture", bd_quality: "Quality (CRF; lower is better)",
     bd_quality_hint: "Lower is better and bigger (1 to 51, 19 if empty; 0, lossless, is not Blu-ray video). Under about 16 the titles grow a lot for little to see; over about 28 the picture shows blocks. The disc's size still limits a long show.",
-    bd_end_black: "Black after each title (seconds)", bd_end_black_hint: "Some players go to the menu before the last seconds of a title are shown. With black after the title, it is the black that is cut. 0: none.",
+    bd_end_black: "Black added to the end of a video (seconds)", bd_end_black_hint: "Some players go to the menu before the last seconds of a video are shown. With black after it, it is the black that is cut. 0: none.",
     bd_hw: "Encode with the Mac's hardware encoder", bd_hw_hint: "Faster, using the Mac's video encoder (VideoToolbox) when the ffmpeg in use has it; otherwise x264 is used, with a warning. It encodes at a set rate (3/4 of the peak) rather than at the quality above, and only progressive pictures (23.976 film, 720p): 1080i titles use x264. Each title it makes is checked to be Blu-ray video before it is kept.",
     warn_bd_hw_missing: "This ffmpeg has no hardware H.264 encoder (VideoToolbox, on a Mac), so the titles are encoded with x264.",
     warn_bd_hw_interlaced: "Title “{title}” goes on the disc as 1080i, which the hardware encoder cannot make, so it is encoded with x264.",
@@ -804,6 +804,24 @@ const I18N = {
     // 2.0 check
     // 2.0 reopen
     // 2.0 encode
+    bd_fit: "Use the whole disc for picture quality",
+    bd_fit_hint: "For a long disc: the busiest scenes get up to 40 Mbit/s, and when the titles do not all fit they are encoded a second time to fit. That takes up to about twice as long. A short disc has the best rate throughout and is made in one go.",
+    fit_long: "The busiest scenes get up to 40 Mbit/s. If it does not all fit, the titles are encoded a second time to fit; that takes up to about twice as long.",
+    fit_offer: "This disc has room for a better picture.", fit_use: "Use the whole disc",
+    fit_fast: "A fast build is made in one go, so it does not use the whole disc.",
+    step_fit: "Second pass of “{i}”", fit_second: "Second pass: {a} GB made to fit {b} GB",
+    rt_peak: "The line at the top: the most the busiest scenes may use ({m} Mbit/s)",
+    enc_how: "How the picture goes on the disc", enc_auto: "Automatic", enc_true: "Encode it", enc_false: "Use it as it is",
+    enc_hint: "Automatic uses a file that is right for the disc as it is, when there is room and no setting of the title changes the picture. Everything else is encoded.",
+    enc_copy: "Goes on the disc as it is, with nothing lost ({n} Mbit/s).", enc_not: "Is encoded: {why}.", enc_cannot: "This file cannot go on the disc as it is: {why}. Choose Automatic or Encode it.",
+    enc_status: "Goes on as it is", enc_goto: "Choose how the picture goes on the disc",
+    enc_others: "Use for other titles…", enc_others_which: "Titles", enc_others_use: "Use", enc_others_done: "{n} title(s) changed.", enc_others_none: "There is no other title of one video.",
+    au_clips: "it is cut or joined from parts", au_slideshow: "it is a slideshow", au_angles: "its angles have to change at the same places", au_still: "its picture is a still",
+    au_fill: "it is cut to fill the frame", au_scan: "progressive or interlaced is chosen by hand", au_bitrate: "it has a bitrate of its own",
+    au_kind: "this kind of disc or file always has a picture of its own", au_hdr: "it is HDR, and the disc is not", au_rate: "how much data it has a second could not be read",
+    au_headers: "it goes on a Blu-ray as 1080i, which the file does not say (Use it as it is changes that, and leaves the picture)", au_sound: "with this sound it is more than a player reads",
+    au_captions: "a film's captions are written as it is encoded", au_room: "as it is, there would be too little room for the others",
+    gd_as_it_is: "Put a finished Blu-ray or DVD video on the disc as it is",
     // 2.0 avchd
     // 2.0 uhd
     // 2.0 speed
@@ -1016,7 +1034,7 @@ const I18N = {
     pic_fit: "形の違う映像", pic_fit_hint: "タイトルと形の違う映像（16:9 のディスクに入れる 4:3 の録画、スマートフォンの動画）の扱いです。「全体を表示」は全体を見せて周囲に帯を付け、「画面いっぱい」は拡大して画面を埋め、はみ出す端を切り抜きます。クリップの静止画は個別に指定しなければこの設定に従います。", bars_color: "帯の色",
     clip_join: "次のクリップへ", clip_cut: "カット", clip_fade: "黒を挟んでフェード", clip_fade_secs: "フェードの秒数（半分でフェードアウト、半分でフェードイン。0.1 以上で、クリップが短ければその長さを分け合います）", apply_all_short: "すべてに", clip_join_all_hint: "このつなぎ方をすべてのつなぎ目に適用", clip_still_all_hint: "この秒数をすべての静止画に適用", bd_quality: "画質（CRF。小さいほど高画質）",
     bd_quality_hint: "小さいほど高画質で容量が増えます（1〜51、空欄なら 19。0 は可逆圧縮で、Blu-ray の映像になりません）。16 くらいより小さいと、見た目はほとんど変わらずに容量が大きく増えます。28 くらいより大きいとブロックが見えます。長い公演はディスク容量による上限がかかります。",
-    bd_end_black: "タイトルのあとの黒い画面（秒）", bd_end_black_hint: "タイトルの最後の数秒を映さずに、メニューへ進んでしまうプレーヤーがあります。後ろに黒い画面があれば、切れるのは黒い画面で済みます。0 で付けません。",
+    bd_end_black: "動画の最後に足す黒い画面（秒）", bd_end_black_hint: "動画の最後の数秒を映さずに、メニューへ進んでしまうプレーヤーがあります。後ろに黒い画面があれば、切れるのは黒い画面で済みます。0 で付けません。",
     bd_hw: "Mac のハードウェアエンコーダーでエンコード", bd_hw_hint: "使っている ffmpeg に Mac の映像エンコーダー（VideoToolbox）があれば、それで速くエンコードします。なければ x264 を使い、警告を出します。上の画質ではなく決まったビットレート（上限の 3/4）でエンコードし、プログレッシブの映像（23.976 のフィルム、720p）だけが対象です。1080i のタイトルは x264 を使います。作ったタイトルは Blu-ray の映像になっているかを確かめてから残します。",
     warn_bd_hw_missing: "この ffmpeg には H.264 のハードウェアエンコーダー（Mac の VideoToolbox）がないため、タイトルは x264 でエンコードします。",
     warn_bd_hw_interlaced: "タイトル「{title}」はディスクに 1080i で入り、ハードウェアエンコーダーでは作れないため、x264 でエンコードします。",
@@ -1600,6 +1618,24 @@ const I18N = {
     // 2.0 check
     // 2.0 reopen
     // 2.0 encode
+    bd_fit: "ディスクの容量を画質にいっぱい使う",
+    bd_fit_hint: "長いディスク向けです。動きの激しい場面には最大 40 Mbit/s を使い、全部入りきらないときは、入るようにもう一度エンコードします。そのときの時間は最大で約 2 倍です。短いディスクは、はじめから最高のレートで 1 回で作ります。",
+    fit_long: "動きの激しい場面には最大 40 Mbit/s を使います。全部入りきらないときは、入るようにもう一度エンコードします。そのときの時間は最大で約 2 倍です。",
+    fit_offer: "このディスクには、もっと高画質で入れる余裕があります。", fit_use: "ディスクをいっぱいまで使う",
+    fit_fast: "高速ビルドは 1 回で作るため、ディスクいっぱいまでは使いません。",
+    step_fit: "「{i}」の 2 回目のエンコード", fit_second: "2 回目：{a} GB を {b} GB に収めます",
+    rt_peak: "上の線は、動きの激しい場面が使える上限です（{m} Mbit/s）",
+    enc_how: "映像の入れ方", enc_auto: "自動", enc_true: "エンコードする", enc_false: "そのまま入れる",
+    enc_hint: "「自動」では、ディスクの決まりに合うファイルをそのまま入れます。容量に余裕があり、映像を変える設定がないときだけです。ほかはエンコードします。",
+    enc_copy: "画質を変えずに、そのまま入ります（{n} Mbit/s）。", enc_not: "エンコードします。理由：{why}。", enc_cannot: "このファイルはそのままでは入れられません。理由：{why}。「自動」か「エンコードする」を選んでください。",
+    enc_status: "そのまま入ります", enc_goto: "映像の入れ方を選ぶ",
+    enc_others: "ほかのタイトルにも使う…", enc_others_which: "タイトル", enc_others_use: "使う", enc_others_done: "{n} 個のタイトルを変更しました。", enc_others_none: "1 本の動画でできたタイトルが、ほかにありません。",
+    au_clips: "切り取りやつなぎ合わせがあります", au_slideshow: "スライドショーです", au_angles: "アングルの切り替え位置をそろえる必要があります", au_still: "映像が静止画です",
+    au_fill: "画面いっぱいに広げる設定があります", au_scan: "「走査方式」を手で選んでいます", au_bitrate: "このタイトルだけのビットレートがあります",
+    au_kind: "この種類のディスクやファイルでは、映像をいつも作り直します", au_hdr: "HDR の映像です（ディスクは SDR）", au_rate: "1 秒あたりのデータ量を読み取れません",
+    au_headers: "Blu-ray では 1080i として入れる映像ですが、ファイルの記録が違います（「そのまま入れる」を選ぶと、映像は変えずに記録だけ直します）", au_sound: "この音声と合わせると、プレーヤーが読み取れる量を超えます",
+    au_captions: "映画の字幕データは、エンコードしながら書き込みます", au_room: "そのまま入れると、ほかのタイトルの容量が足りなくなります",
+    gd_as_it_is: "完成した Blu-ray・DVD 用の映像を、そのままディスクに入れる",
     // 2.0 avchd
     // 2.0 uhd
     // 2.0 speed
@@ -1684,6 +1720,13 @@ const SAID_COPY = [
   [/^its key frames cannot be found$/, () => "キーフレームを見つけられません"],
   [/^a group of pictures is (.+) frames long \(a key frame at least every second\)$/, (x) => `キーフレームの間隔が ${x} フレームあります（1 秒以内にします）`],
   [/^the video bitrate is (.+) Mbit\/s \(at most 40\)$/, (x) => `映像のビットレートが ${x} Mbit/s です（40 まで）`],
+  // 2.0 encode (a DVD's; the rate of any disc)
+  [/^the video is (.+), not MPEG-2$/, (x) => `映像が MPEG-2 ではなく ${x} です`],
+  [/^the frame is (\S+), not (\S+)$/, (a, b) => `画面の大きさが ${b} ではなく ${a} です`],
+  [/^the picture is (.+):1, not (.+)$/, (a, b) => `画面の縦横比が ${b} ではなく ${a}:1 です`],
+  [/^a group of pictures is (.+) frames long \(at most (\d+) on a DVD\)$/, (x, n) => `キーフレームの間隔が ${x} フレームあります（DVD では ${n} まで）`],
+  [/^the video bitrate is (.+) Mbit\/s \(at most (.+)\)$/, (x, n) => `映像のビットレートが ${x} Mbit/s です（${n} まで）`],
+  [/^the video \((.+) Mbit\/s\) and the sound \((.+) Mbit\/s\) are more than the 10\.08 Mbit\/s a DVD reads$/, (a, b) => `映像（${a} Mbit/s）と音声（${b} Mbit/s）の合計が、DVD で読み取れる 10.08 Mbit/s を超えています`],
 ];
 const SAID_JA = [
   [/^(.+?): (.+) is outside the title-safe area \(x (.+) to (.+), y (.+) to (.+)\); a TV may cut it off$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}がセーフエリアの外にはみ出しています。テレビによっては端が切れます。`],
@@ -1774,6 +1817,9 @@ const SAID_JA = [
   // 2.0 check
   // 2.0 reopen
   // 2.0 encode
+  [/^\s*Everything fits: no second pass$/, () => "全部入りました。2 回目のエンコードは不要です。"],
+  [/^cannot use the picture as it is: (.+)$/, (why) => `映像をそのまま入れられません：${saidBy(SAID_COPY, why) ?? why}`],
+  [/^\s*More than the disc holds: the build encodes the titles a second time, to fit$/, () => "ディスクに入る量を超えているので、ビルドのときに、入るようにもう一度エンコードします。"],
   // 2.0 avchd
   // 2.0 uhd
   // 2.0 speed
@@ -2848,12 +2894,13 @@ function refreshEncodeStatus() {
   clearTimeout(S.encTimer);
   S.encTimer = setTimeout(async () => {
     // (a Blu-ray project's titles too: Transcode now makes them as its build does; §234)
-    if (!P() || S.check?.issues?.length) { S.encStatus = null; if (!P() || S.leftTab !== "build") renderSidebar(); return; }
+    if (!P() || S.check?.issues?.length) { S.encStatus = null; S.encPlan = null; if (!P() || S.leftTab !== "build") renderSidebar(); return; }
     // (the project as saved, when the page has nothing more: the server reads
     // its own file, not the whole project sent again after each save; §297)
     const saved = S.saveState === "saved" && !S.saving && !S.saveProblem;
-    try { S.encStatus = (await api("/api/encode_status", { method: "POST", body: saved ? { dir: S.dir } : { project: S.project } })).titles; }
-    catch (e) { S.encStatus = null; }
+    try { const r = await api("/api/encode_status", { method: "POST", body: saved ? { dir: S.dir } : { project: S.project } }); S.encStatus = r.titles; S.encPlan = r.plan; }
+    catch (e) { S.encStatus = null; S.encPlan = null; }
+    fitLineDraw(); encDraw();
     // (the Build panel shows none of it: left as it is, with what is typed there; §260)
     if (S.leftTab !== "build") renderSidebar();
   }, 800);
@@ -3454,7 +3501,7 @@ function renderTimelinesPanel(sb) {
       ${listHead("timelines", "col_name", "col_chapters", "col_transcode")}
       ${sortRows("timelines", ts.map((ti) => `<div class="nav-item prow ${v.view === "title" && v.id === ti.id ? "active" : ""}" data-view="title" data-id="${esc(ti.id)}">
         <span class="c-name"><span class="ico k-title">${ICONS.timeline}</span>${esc(ti.name || ti.id)}</span><span class="c-type">${chaptersOf(ti).length}</span>
-        <span class="c-len">${isSlot(ti) ? `<span class="slot-tag">${esc(t("status_slot"))}</span>` : ti.transcode === false ? t("status_no_transcode") : S.encStatus && ti.id in S.encStatus ? t(S.encStatus[ti.id] ? "status_transcoded" : "status_untranscoded") : ""}</span></div>`).join(""))}
+        <span class="c-len">${isSlot(ti) ? `<span class="slot-tag">${esc(t("status_slot"))}</span>` : encSaid(ti) ?? (ti.transcode === false ? t("status_no_transcode") : S.encStatus && ti.id in S.encStatus ? t(S.encStatus[ti.id] ? "status_transcoded" : "status_untranscoded") : "")}</span></div>`).join(""))}
     </div>
     ${cur ? `<div class="sub-head" title="${esc(t("chapters_of", { t: cur.name || cur.id }))}">${esc(t("chapters_of", { t: cur.name || cur.id }))}</div><div class="proj-table">
       ${chapterEntries(cur).map((c, i) => `<div class="prow crow" data-ct="${c.time}" data-link="chapter:${esc(cur.id)}:${i + 1}"><span class="c-name"><span class="ico k-chapter">◆</span>${i + 1}${c.name ? " · " + esc(c.name) : ""}</span><span class="c-type mono">${fmtTime(c.time)}</span><span class="c-len"></span></div>`).join("")}</div>` : ""}
@@ -3746,6 +3793,8 @@ const SEEN = {
     select("title", ti.id); },
   simangle: () => $("#sim-angle")?.click(),
   problem: (el) => gotoProblem(S.assistProblems[Number(el.dataset.n)]),
+  // (a title's picture that goes on as it is: the choice; §502)
+  encoding: (el) => gotoTitleField(el.dataset.id, "#ti-enc"),
   // (in the dialogs; DECISIONS §470)
   path: (el) => gotoPath(el.dataset.path),
   cmd: (el) => runCommand(el.dataset.cmd),
@@ -3956,7 +4005,7 @@ function renderWelcome(m) {
   for (const r of document.querySelectorAll("input[name=np-mode]")) r.onchange = () => { $("#np-tx").textContent = tx(); };
   const go = async (sample) => {
     let r;
-    try { r = await api("/api/new", { method: "POST", body: { sample, label: $("#np-label").value, standard: $("#np-std").value, aspect: $("#np-aspect").value, format: mode() } }); }
+    try { r = await api("/api/new", { method: "POST", body: { sample, label: $("#np-label").value, standard: $("#np-std").value, aspect: $("#np-aspect").value, format: mode(), ...newFit() } }); }
     catch (e) { alert(errText(e)); return; }
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (sample === "testdisc") alert(t("testdisc_done", { path: S.dir }));
@@ -3982,7 +4031,7 @@ function renderWelcome(m) {
   $("#np-from-template").onclick = async () => {
     let r;
     const v = $("#np-template").value, label = $("#np-label").value.trim() === "MY_DISC" ? "" : $("#np-label").value;
-    const body = v.startsWith("preset:") ? { preset: v.slice(7), label, standard: $("#np-std").value, aspect: $("#np-aspect").value }
+    const body = v.startsWith("preset:") ? { preset: v.slice(7), label, standard: $("#np-std").value, aspect: $("#np-aspect").value, ...newFit() }
       : { template: v, label };
     try { r = await api("/api/new", { method: "POST", body }); }
     catch (e) { alert(errText(e)); return; }
@@ -4069,8 +4118,8 @@ async function quickDiscRun(o) {
   try {
     // 1. the project, as File > New project makes it (a preset's, or OK's)
     step("qd_step_project");
-    const r = await api("/api/new", { method: "POST", body: o.preset ? { preset: o.preset, standard: o.standard, aspect: o.aspect }
-      : { standard: o.standard, aspect: o.aspect, format: o.format } });
+    const r = await api("/api/new", { method: "POST", body: o.preset ? { preset: o.preset, standard: o.standard, aspect: o.aspect, ...newFit() }
+      : { standard: o.standard, aspect: o.aspect, format: o.format, ...newFit() } });
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (full("titles", o.files.length - 1)) return stop(limitText("titles"));
     // 2. the files, brought in as a drop brings them
@@ -4085,7 +4134,7 @@ async function quickDiscRun(o) {
     const slots = (P().titles || []).filter(isSlot).map((x) => x.id), ids = [];
     commit((p) => paths.forEach((path, i) => {
       const x = slots[i] && p.titles.find((y) => y.id === slots[i]);
-      if (x) { x.source = path; if (!x.chapters) x.chapters = ["00:00:00"]; ids.push(x.id); return; }
+      if (x) { x.source = path; if (!x.chapters) x.chapters = ["00:00:00"]; autoCopy(x); ids.push(x.id); return; }
       const id = addTitleFrom(p, path);
       p.titles.find((y) => y.id === id).auto_chapter_menu = true;
       ids.push(id);
@@ -4167,6 +4216,7 @@ function renderDisc(m) {
       ${bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
       <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>
       <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="1" max="51" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>
+      ${fitFieldHtml(d)}
       <label class="field"><span>${t("bd_end_black")}</span><input type="number" data-k="bluray.end_black" min="0" step="1" style="width:90px" value="${d.bluray?.end_black ?? ""}" placeholder="8"><div class="hint">${esc(t("bd_end_black_hint"))}</div></label>
       <label class="field"><span></span><label><input type="checkbox" id="bd-hw" data-k="bluray.hardware_encoder" ${d.bluray?.hardware_encoder ? "checked" : ""}> ${t("bd_hw")}</label><div class="hint">${esc(t("bd_hw_hint"))}</div></label>` :
       `<label class="field"><span>${t("target")}</span>${selectHtml("target", [["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]], d.target || "DVD5")}</label>
@@ -4298,6 +4348,7 @@ function renderDisc(m) {
       if (p.disc.bluray && !Object.keys(p.disc.bluray).length) delete p.disc.bluray;
     },
   });
+  if ($("#bd-fit")) $("#bd-fit").onchange = (e) => setFit(e.target.checked);
   $("#disc-levels").onclick = soundLevelsBox;
   $("#rom-files").onchange = (e) => commit((p) => {
     const list = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -4388,6 +4439,7 @@ function fillSlot(id, path) {
     const x = p.titles.find((y) => y.id === id);
     x.source = path;
     if (!x.chapters) x.chapters = ["00:00:00"];
+    autoCopy(x);
   });
   takeSourceChapters(id);
 }
@@ -6982,7 +7034,7 @@ function renderTitleInspector(el) {
     ${canTrim(ti) ? `<div class="field"><span>${t("trim")}</span><div class="row" data-nobind><button class="small shrink" id="ti-trim-goto" title="${esc(t("trim_goto_hint"))}">${esc(trimSaid(ti))}</button></div></div>` : ""}
     ${mediaOf("audio").includes(ti.source) ? `<label class="field"><span>${t("sound_picture")}</span>${selectHtml("picture", [["__none__", t("black")], ...mediaOf("image").map((v) => [v, v.replace(/^media\//, "")])], ti.picture || "__none__")}<div class="hint">${esc(t("sound_picture_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>
-    ${ti.slideshow || ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("ti-copy")}</label>`}
+    ${ti.slideshow || ti.clips ? "" : is2() ? encFieldHtml(ti, "ti-enc") : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("ti-copy")}</label>`}
     ${ti.transcode === false ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`}
     ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
     <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? greyed("why_bars") : ""}></label>
@@ -7116,6 +7168,7 @@ function renderTitleInspector(el) {
   // the picture used as it is: nothing about its encoding applies
   const copy = el.querySelector("#ti-copy");
   copySaid(el, "ti-copy", ti);
+  encFieldBind(el, "ti-enc", ti);
   levelsHere(el, ti);
   if (copy) copy.onchange = () => commit((p) => {
     const x = find(p);
@@ -8951,6 +9004,7 @@ async function renderMediaInspector(el) {
 function addTitleFrom(p, path) {
   const id = uniqueId("t", (p.titles || []).map((x) => x.id));
   (p.titles = p.titles || []).push({ id, name: path.split("/").pop().replace(/\.[^.]+$/, ""), source: path, chapters: ["00:00:00"] });
+  autoCopy(p.titles[p.titles.length - 1]);
   return id;
 }
 // chapter markers the file brings with it become the title's chapters
@@ -9215,7 +9269,8 @@ function budgetHtml(s) {
 function rateTimelineHtml(s) {
   const ts = s.budget.titles, total = ts.reduce((a, x) => Math.max(a, (x.start ?? 0) + x.seconds), 0);
   if (!(total > 0)) return "";
-  const W = 1000, H = 120, top = Math.max(...ts.map((x) => x.video_bps + x.audio_bps), s.video_bps) * 1.15;
+  const peak = s.title_peak || 0;       // (a scene may have more than the average: §501)
+  const W = 1000, H = 120, top = Math.max(...ts.map((x) => x.video_bps + x.audio_bps), s.video_bps, peak) * 1.15;
   const X = (sec) => (sec / total) * W, Y = (bps) => H - (bps / top) * H;
   const info = Object.fromEntries(s.titles.map((x) => [x.id, x]));
   const bars = ts.map((x, i) => {
@@ -9227,8 +9282,8 @@ function rateTimelineHtml(s) {
   }).join("");
   return `<div class="rate-timeline"><div class="muted">${esc(t("rt_heading"))}</div>
     <svg id="rate-timeline" viewBox="0 -2 ${W} ${H + 10}" preserveAspectRatio="none" role="img" aria-label="${esc(t("rt_heading"))}">${bars}
-      <line class="rt-avg" x1="0" x2="${W}" y1="${Y(s.video_bps).toFixed(1)}" y2="${Y(s.video_bps).toFixed(1)}"/></svg>
-    <div class="rt-axis mono muted"><span>0:00:00</span><span>${esc(t("rt_scale", { m: (top / 1e6).toFixed(1) }))}</span><span>${fmtTime(total, false)}</span></div></div>`;
+      <line class="rt-avg" x1="0" x2="${W}" y1="${Y(s.video_bps).toFixed(1)}" y2="${Y(s.video_bps).toFixed(1)}"/>${peak ? `<line class="rt-peak" x1="0" x2="${W}" y1="${Y(peak).toFixed(1)}" y2="${Y(peak).toFixed(1)}"/>` : ""}</svg>
+    <div class="rt-axis mono muted"><span>0:00:00</span><span>${esc(t("rt_scale", { m: (top / 1e6).toFixed(1) }))}</span><span>${fmtTime(total, false)}</span></div>${peak ? `<div class="muted">${esc(t("rt_peak", { m: (peak / 1e6).toFixed(0) }))}</div>` : ""}</div>`;
 }
 // (jobOnly: a job's progress, from its polling: only the buttons at the top
 // and the job's cards are drawn again, so what is being typed or chosen in
@@ -9270,8 +9325,8 @@ function renderBuild(m, jobOnly = false) {
     const unknown = !done && !failed && f === undefined && ["burn", "wait"].includes(s.step);
     const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
     // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
-    const item = s.item == null ? "" : s.step === "encode" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
-    const label = I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
+    const item = s.item == null ? "" : s.step === "encode" || s.step === "fit" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
+    const label = s.step === "fit" && s.item == null ? fitStepText(s) : I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
     // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
     const more = !done && !failed && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
     return `<li${failed ? ' class="step-failed"' : ""}><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${failed ? "✕" : done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
@@ -9336,6 +9391,7 @@ function renderBuild(m, jobOnly = false) {
       <div class="frow"><span class="fl"></span><span class="hint mono" id="outpath" ${seen("out", "seen_out", "", outputDir())}>${esc(outputDir())}</span></div></fieldset>
     <fieldset class="group"><legend>${t("settings")}</legend>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="fast" ${S.buildFast ? "checked" : ""}> ${t("fast")}</span></label>
+      <div id="fit-box"></div>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="nocache" ${S.buildNoCache ? "checked" : ""}> ${t("no_cache")}</span></label>
       <div class="frow"><span class="fl"></span><span class="hint" id="fast-hint">${esc(t("fast_cache_hint"))}</span></div>
       <label class="frow"><span class="fl">${t("start_at")}</span><input type="time" id="build-at" value="${esc(S.buildAt || "")}"></label>
@@ -9374,7 +9430,8 @@ function renderBuild(m, jobOnly = false) {
   $("#outfolder").onchange = (e) => commit(() => { const v = e.target.value.trim(); if (!v || v === "output") delete d.output_folder; else d.output_folder = v; });
   if ($("#burnspeed")) $("#burnspeed").onchange = (e) => commit(() => { const v = e.target.value; if (v === "__none__") delete d.burn_speed; else d.burn_speed = v === "max" ? "max" : Number(v); });
   m.querySelectorAll("input[name=mp4kind]").forEach((r) => (r.onchange = () => { S.mp4Joined = r.value === "joined"; }));
-  $("#fast").onchange = (e) => (S.buildFast = e.target.checked);
+  fitLineDraw();
+  $("#fast").onchange = (e) => { S.buildFast = e.target.checked; fitLineDraw(); };
   $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);
   $("#build-at").onchange = (e) => (S.buildAt = e.target.value);     // (this start only, not saved: §233)
   bindQueue();
@@ -10290,6 +10347,102 @@ function applyTheme() {
 // ---------------------------------------------------------------- 2.0: reopen
 
 // ---------------------------------------------------------------- 2.0: encode
+
+// a long Blu-ray that uses the whole disc (disc.bluray.fit; DECISIONS §501): the Build panel's line, from the plan that
+// came with the titles' status (S.encPlan)
+function fitLineHtml() {
+  const plan = S.encPlan, b = P().disc.bluray || {};
+  if (!is2() || P().disc.format !== "bluray" || buildFormat() !== "bluray" || !plan || !(plan.video_bps < 40e6)) return "";
+  if (b.fit !== "disc") return `<p class="hint" id="fit-line">${esc(t("fit_offer"))} <button class="small" id="fit-use">${esc(t("fit_use"))}</button></p>`;
+  return `<p class="hint" id="fit-line">${esc(t(S.buildFast ? "fit_fast" : "fit_long"))}</p>`;
+}
+function fitLineDraw() {
+  const box = $("#fit-box");
+  if (!box) return;
+  box.innerHTML = fitLineHtml();
+  if ($("#fit-use")) $("#fit-use").onclick = () => setFit(true);
+}
+// (a new Blu-ray project uses the whole disc)
+const newFit = () => (is2() ? { bluray_fit: "disc" } : {});
+function setFit(on) {
+  commit((p) => {
+    const b = { ...(p.disc.bluray || {}) };
+    if (on) b.fit = "disc"; else delete b.fit;
+    if (Object.keys(b).length) p.disc.bluray = b; else delete p.disc.bluray;
+  });
+}
+// Disc settings: the switch
+const fitFieldHtml = (d) => !is2() ? "" : `<label class="field"><span></span><label><input type="checkbox" id="bd-fit" data-nobind ${d.bluray?.fit === "disc" ? "checked" : ""}> ${esc(t("bd_fit"))}</label><div class="hint">${esc(t("bd_fit_hint"))}</div></label>`;
+// a job's second pass (its step without a title says how much there is to save)
+const fitStepText = (s) => { const x = /([\d.]+) GB made to fit ([\d.]+)/.exec(s.message || ""); return x ? t("fit_second", { a: x[1], b: x[2] }) : s.message; };
+
+// A video that is right for the disc goes on as it is (`transcode: "auto"`; DECISIONS §502). A new title of one video is
+// left to it; a file known to be of neither kind of disc keeps the key away, and the project one that 1.6 opens.
+function autoCopy(x) {
+  const codec = S.probes[x.source]?.codec;
+  if (is2() && x.transcode === undefined && !mediaOf("audio").includes(x.source) && (!codec || ["h264", "mpeg2video"].includes(codec))) x.transcode = "auto";
+}
+const encodable = (ti) => !!ti.source && !ti.clips && !ti.slideshow && !mediaOf("audio").includes(ti.source);
+const encValue = (ti) => (ti.transcode === "auto" || ti.transcode === false ? String(ti.transcode) : "true");
+function encSet(x, v) {
+  if (v === "true") delete x.transcode; else x.transcode = v === "auto" ? "auto" : false;
+  if (v === "false") { delete x.scan; delete x.video_bitrate; }
+}
+// (the list of titles: one that goes on as it is; undefined: as before)
+const encSaid = (ti) => (is2() && (ti.transcode === false || (ti.transcode === "auto" && S.encPlan?.auto?.[ti.id]?.copy))
+  ? `<span ${seen("encoding", "enc_goto", `data-id="${esc(ti.id)}"`)}>${esc(t("enc_status"))}</span>` : undefined);
+const encFieldHtml = (ti, id) => (!encodable(ti) ? "" : `<div class="field"><span>${esc(t("enc_how"))}</span><div class="row" data-nobind>
+    ${selectHtml("transcode", ["auto", "true", "false"].map((v) => [v, t("enc_" + v)]), encValue(ti), `id="${id}" aria-label="${esc(t("enc_how"))}" aria-describedby="${id}-said"`)}
+    <button class="small shrink" id="${id}-others">${esc(t("enc_others"))}</button></div>
+    <div class="hint" id="${id}-said" role="status"></div>
+    <div class="hint">${esc(t("enc_hint"))}${isBD() ? ` <a href="#bd-copy" data-copy-how>${esc(t("copy_how"))}</a>` : ""}</div></div>`);
+const encWhy = (r) => (r.why === "video" ? r.said.map((x) => (LANG === "ja" ? saidBy(SAID_COPY, x) ?? x : x)).join(LANG === "ja" ? "、" : "; ") : t("au_" + r.why));
+async function encSay(box, ti) {
+  const key = JSON.stringify(["2", S.dir, S.media.find((m) => m.path === ti.source) || null, { ...ti, name: "", chapters: 0 }, P().disc]);
+  let r = COPY_SAID.get(key);
+  if (r === undefined) {
+    box.textContent = t("copy_asking");
+    try { r = (await api("/api/copy_check", { method: "POST", body: { project: P(), title: ti.id, auto: true } })).check; COPY_SAID.set(key, r); } catch (e) { r = false; }
+  }
+  // (the file alone could: whether there is room with the other titles, the plan knows)
+  const plan = ti.transcode === "auto" && S.encPlan?.auto?.[ti.id];
+  if (r?.copy && plan && ["room", "sound", "captions"].includes(plan.why)) r = plan;
+  if (!box.isConnected) return;
+  // (1080i's headers are written anew when the person says so: it can go on)
+  const copy = r && (r.copy || (ti.transcode !== "auto" && r.why === "headers")), n = ((r && r.bps) / 1e6).toFixed(1);
+  box.classList.toggle("warn", !!r && !copy && ti.transcode === false);
+  box.textContent = r === false ? t("copy_unknown") : !r ? "" : copy ? t({ auto: "enc_copy", true: "copy_can", false: "copy_will" }[encValue(ti)], { n })
+    : ti.transcode === false && !isBD() ? t("enc_cannot", { why: encWhy(r) }) : encValue(ti) === "auto" ? t("enc_not", { why: encWhy(r) })
+    : r.why === "video" ? t("copy_cannot", { why: encWhy(r) }) : "";
+}
+function encFieldBind(root, id, ti, again) {
+  const sel = root.querySelector("#" + id), box = root.querySelector(`#${id}-said`);
+  if (!sel) return;
+  root.querySelectorAll("[data-copy-how]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); openHelp("bd-copy"); }));
+  encSay(box, ti);
+  sel.onchange = () => { commit((p) => encSet(p.titles.find((x) => x.id === ti.id), sel.value)); if (again) again(); };
+  root.querySelector(`#${id}-others`).onclick = () => encOthers(ti);
+}
+// the choice given to other titles, in one step
+function encOthers(ti) {
+  const others = P().titles.filter((x) => x.id !== ti.id && encodable(x)), v = encValue(ti);
+  openModal(`<h2>${esc(t("enc_how"))}: ${esc(t("enc_" + v))}</h2>
+    ${others.length ? `<div class="field"><span>${esc(t("enc_others_which"))}</span><div>${others.map((x) => `<label style="display:block"><input type="checkbox" data-other="${esc(x.id)}" checked> ${esc(x.name || x.id)}</label>`).join("")}</div></div>`
+    : `<p>${esc(t("enc_others_none"))}</p>`}
+    <div class="dlg-buttons"><span class="spacer"></span><button id="enc-use" class="primary">${others.length ? esc(t("enc_others_use")) : "OK"}</button></div>`);
+  $("#enc-use").onclick = () => {
+    const ids = [...document.querySelectorAll("#modal-body [data-other]:checked")].map((b) => b.dataset.other);
+    closeModal();
+    if (!ids.length) return;
+    commit((p) => { for (const x of p.titles) if (ids.includes(x.id)) encSet(x, v); });
+    sayNote(t("enc_others_done", { n: ids.length }), true);
+  };
+}
+// (the plan came: what Properties say of the title open, with the room known)
+function encDraw() {
+  const ti = S.sel.view === "title" && curTitle(), box = $("#ti-enc-said");
+  if (ti && box) encSay(box, ti);
+}
 
 // ---------------------------------------------------------------- 2.0: avchd
 
@@ -11301,7 +11454,7 @@ function projectSwitched(r) {
   clearTimeout(S.saveTimer); S.saveTimer = null;     // (nothing of the project left behind is saved into this one)
   applyState(r);
   S.saveState = "saved"; S.saveProblem = null;
-  S.undo = []; S.redo = []; S.probes = {}; S.preview = null; S.encStatus = null; S.job = null; S.jobEvents = [];
+  S.undo = []; S.redo = []; S.probes = {}; S.preview = null; S.encStatus = null; S.encPlan = null; S.job = null; S.jobEvents = [];
   S.buildFormat = null;      // (Build starts on the project's authoring mode)
   S.element = null; S.sels = []; S.clip = null; S.clipItem = null; S.psdWatch = null; S.routing = {};
   // (previews and places that belong to the project left behind)
@@ -11752,7 +11905,7 @@ function titleFieldsBox(which) {
   const scan = copy ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`;
   const body = which === "interpret_footage"
     ? `<label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>${scan}`
-    : `${ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("tf-copy")}</label>`}
+    : `${ti.clips ? "" : is2() ? encFieldHtml(ti, "tf-enc") : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("tf-copy")}</label>`}
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
       <label class="field"><span>${t("web_quality_title")}</span><input type="number" id="tf-webq" min="1" max="51" step="1" style="width:90px" value="${ti.web_quality ?? ""}" placeholder="${P().disc.web?.quality ?? 21}"><div class="hint">${esc(t("web_quality_title_hint"))}</div></label>
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [...(dA.codec ? [["__none__", t("disc_audio_codec_own", { c: dA.codec === "lpcm" ? "LPCM" : "AC-3" })]] : []), ["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], own.codec || (dA.codec ? "__none__" : "ac3"))}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
@@ -11780,6 +11933,7 @@ function titleFieldsBox(which) {
   });
   const cp = $("#tf-copy");
   copySaid(root, "tf-copy", ti);
+  encFieldBind(root, "tf-enc", ti, () => titleFieldsBox(which));
   if (cp) cp.onchange = () => { commit((p) => { const x = find(p); if (cp.checked) { x.transcode = false; delete x.scan; delete x.video_bitrate; } else delete x.transcode; }); titleFieldsBox(which); };
   root.querySelector("[data-k='audio.codec']")?.addEventListener("change", () => setTimeout(() => titleFieldsBox(which), 0));
   $("#tf-ok").onclick = closeModal;
@@ -13056,6 +13210,7 @@ const GUIDE = [
   // 2.0 check
   // 2.0 reopen
   // 2.0 encode
+  { id: "as_it_is", group: "write", in2: true, go: { need: "recording", at: "#ti-enc", where: ["properties", "prop_title", "enc_how"] } },
   // 2.0 avchd
   // 2.0 uhd
   // 2.0 speed
