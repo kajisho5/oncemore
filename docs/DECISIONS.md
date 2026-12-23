@@ -14191,7 +14191,63 @@ pressed there opens that title's loudness (`tests/test_dialogs_470.py`).
 
 ## 495. The look of 2.0
 
-(2.0, look: being made)
+Nothing in 1.6 said where to begin: every main button was grey, and yellow was
+on progress bars, links, headings, menus and what was chosen alike. A chosen row
+could not be read in Light (1.6:1), a subtitle's words on its clip neither
+(2.1:1), and the picture tool's icon was black on dark.
+
+**Yellow says two things.** A solid yellow button is the one next step; a yellow
+line or wash is what is chosen. Everything else gave its yellow up. What follows:
+
+* The keyboard's ring is white, or it would be taken for what is chosen.
+* A warning is orange, or it would be taken for the next step.
+* Menus are straw instead of yellow: they looked chosen in every list. Somebody
+  who knew them by the yellow has the same icon and the word.
+* A chosen object on the picture has a white line with a dark edge. A yellow line
+  there is the disc's highlight.
+* One yellow button at a time, in CSS alone (`:has`): the assistant's is quiet
+  while the Build panel's says the same, both while a job asks something or a
+  chapter is being edited. A dialog covers the page, so what is behind it does not
+  count. A step that cannot be pressed yet is grey.
+
+**Near-black, not mid grey.** The panels have a trace of blue; what lies round a
+picture has none, as pictures are judged there. Brightness still moves every
+grey. The type sizes of §463 stay; what tells a heading from a name from a hint
+is weight and grey now. Buttons, fields and rows are 24 px high (19 to 22
+before), so a list shows about one row in five fewer. Classic keeps 1.6's values,
+rows of 19 px among them, for whoever wants more on the screen. It takes the new
+rules that are not values, so it is not 1.6 to the pixel.
+
+**Dark when nothing was chosen.** It was Auto: on a Mac set to Light a person
+opening 2.0 would never have seen the look it was made for. A theme already
+chosen, Auto among them, is kept. The cost: who never chose, on a light Mac, sees
+the app turn dark. The Mac's title bar follows the page (`oncemoreLook`), not the
+system; with Auto the window has no look of its own, or the page in it would be
+told the window's as the system's.
+
+**One hand for the icons**, and icons where a letter or an emoji stood in
+(✕ ▲ ▼ ◎ ⇤ …). Kept as letters: the remote's keys, the build steps' ✓ and ✕, and
+the sentence of the folder chooser.
+
+**The mark** has round ends and a slimmer rim on the new black (`--brand-ink`
+#0b0b0d; yellow on it is 13.7:1). No glow and no glass: macOS 26 lights a layered
+icon itself, older ones show the flat picture. Beside the word it is drawn at nine
+tenths, as the arrowhead stands out over the rim. `make_logo.py` runs without the
+font now and keeps the word's outlines.
+
+**The site** has the same black and one yellow button, and asks no other server
+for anything (it fetched a font).
+
+Seen in a browser and put right after the values were chosen: the frames stood
+apart unevenly; Properties was a wall of bars, so its headings are quiet words and
+its groups filled sections; the ticks' sentences ran under their ticks; the four
+tabs did not fit in Japanese at 960 px, nor the play button at 960 x 572, where an
+old rule for narrow windows also left a dead area under Properties; the timecode on
+the picture could not be read in Light.
+
+Not known: how the title bar, the Dock's icon and the system's own ticks look on a
+Mac (this was made on Linux). At the ends of the Brightness slider six pairs fall
+under the contrast asked for; the name or the icon says the same there.
 
 ## 496. The disc is tried before it is burned
 
@@ -14359,7 +14415,106 @@ Not known: a file that keeps to every rule that is asked and is wrong further in
 
 ## 505. Faster, smaller, nothing done twice
 
-(2.0, speed: being made)
+For the Rust engine and the page. The Python engine is as it was, and what is
+answered, written and drawn is the same byte for byte (the parity tests).
+
+**Counted first.** `tools/count_work.py` puts a stand-in for each program in
+PATH that notes its words (and what is in the temporary files they name) and
+becomes the real one, and drives the app's page through a disc of 10 menus and
+30 titles. Before (`08513b4`) and after, one after the other on one machine with
+nothing else on it (4 cores, Linux, debug builds; "again": started before with
+the same words and the same files):
+
+| action | ffmpeg | ffprobe | of them again | MB read | processor s |
+|---|---|---|---|---|---|
+| open the project | 8 → 8 | 58 → 32 | 29 → 0 | 172 → 129 | 4.1 → 4.0 |
+| the page read again | 1 → 0 | 11 → 0 | 9 → 0 | 44.7 → 1.5 | 0.6 → 0.2 |
+| a label changed (its check) | 3 → 1 | 49 → 0 | 50 → 0 | 144 → 21 | 3.3 → 0.9 |
+| a title's name changed | 1 → 0 | 13 → 0 | 14 → 0 | 43.9 → 0.1 | 0.7 → 0.2 |
+| a menu's preview | 8 → 5 | 57 → 0 | 59 → 0 | 101 → 23 | 2.9 → 0.5 |
+| the same preview again | 7 → 0 | 33 → 0 | 40 → 0 | 74.0 → 0.4 | 1.8 → 0.1 |
+| another menu's preview | 6 → 2 | 30 → 0 | 32 → 0 | 115 → 21 | 1.6 → 0.3 |
+| two titles and the flowchart, the first time (their pictures) | 58 → 58 | 0 | 0 | 18.6 → 18.6 | 3.6 → 3.8 |
+| the simulator, back to the menu, the disc, the flowchart, the simulator | 23 → 1 | 3 → 0 | 13 → 0 | 406 → 1.0 | 1.8 → 0.5 |
+| the Monitor plays, the first time | 4 → 4 | 0 | 0 | 1.5 → 1.5 | 0.9 → 0.5 |
+| a build on the command line | 106 → 96 | 74 → 62 | 48 → 34 | 367 → 290 | 23.2 → 22.3 |
+| the same build again | 14 → 4 | 32 → 32 | 46 → 36 | 152 → 113 | 3.9 → 3.7 |
+
+(A build on the command line is a process of its own, so what the app had asked
+before counts as asked again.)
+
+**What a program answered is kept** (`rust/src/kept.rs`). Python keeps some
+answers for the process; the Rust engine made its caches new at each request.
+Rather than one cache more for each caller, the question is known where every
+program is started (`tools::ProcessHost`): what ffprobe says of a file, what an
+ffmpeg can do, a measurement of a file (`-f null -`) and one picture
+(`-frames:v 1`). The key is the program, its words and the files they name: a
+file by its device, number, size and both its times, one in the folder a menu is
+drawn in by its content (the folder has another name each time). So a file put
+in another's place under the same name, size and date is asked about again. Not
+kept: a file written less than two seconds ago (it may change again with nothing
+of that changing), a list that names other files, a pass or a filter that leaves
+a file, a program that failed. Two who ask the same at once wait for one answer.
+At most 32 MB, what was used longest ago first; an answer over 4 MB is not kept.
+Pictures drawn for measuring are nearly all black and are kept as runs (a frame
+of 415 KB in about 3 KB).
+
+The labels of all menus are drawn by one ffmpeg (§481); each of its pictures is
+kept as if it had been drawn alone, so after an edit only the label that changed
+is drawn, and a build does not measure what its own check has measured.
+
+**A font** for Japanese is some 20 MB and was read whole by every look at its
+tables, four times a preview. The engine reads it but for the tables with the
+letters' shapes, which it never looks at, once while the file stays as it is
+(24 MB at most).
+
+**Memory.** Read in pieces or mapped now, no longer whole: an encoded title whose
+flags are set (`pulldown`; a title of hours is gigabytes) or
+whose pictures are counted (angles), a Blu-ray's subtitle streams for the cache's
+key, a Photoshop file, the two files a template compares, a font or picture given
+to the page. The pictures of the check come 30 to 60 at a time and are now taken
+one by one. Limits where there was none: what is known of files (2,000) and of
+their sound (200). The most memory, in MB (debug builds, 10 menus and 30 titles;
+the long title is one of 4 minutes in 24p with an angle, a disc of 477 MB):
+
+| | before | after |
+|---|---|---|
+| at the start | 18.6 | 20.2 |
+| the first check of the menus | 60.4 | 50.4 |
+| a menu's preview | 39.3 | 30.9 |
+| between them, at rest | 20 to 22 | 31 to 36 |
+| a video of 94 MB brought in | 21.7 | 30.9 |
+| a build of the long title: its own memory | 241.0 | 24.8 |
+| the same, with the mapped files, which the system takes back when it needs them | 500.7 | 500.9 |
+
+So the engine holds some 10 MB more at rest, the font and the answers, for the work
+not done again; bringing a video in was in pieces before.
+
+**The page.** Each view was gone round seven times: 206 to 210 listeners, 1,520
+nodes each time, nothing is drawn while nothing happens, and a video left while
+it plays is stopped and freed, so nothing was changed there. Asked for once now: what a file is, when two places want it at the
+same moment, and the ways through the disc, which the flowchart asked for each
+time it was opened and the assistant once more (13 KB each).
+
+**The app.** The engine carried the parity tests' driver: without it
+(`--no-default-features`) the binary is 11.5 MB instead of 13.2 (Linux, x86_64,
+symbols stripped). Left out of the bundle: the web player's files, which are in
+the engine, and the style guide (28 KB). Link-time optimisation of the whole engine takes
+another 0.04 MB (0.4 %) and two thirds more processor time for each release build (276 s,
+not 167), so it is not used.
+
+**Looked at and left.** Reading and checking the project at each request: 0.02 s
+of a debug build for 10 menus and 30 titles, less than keeping it would risk. The
+15 pictures of a title's timeline are 15 starts of ffmpeg, each a seek; one
+program for all would read a long recording from end to end. A command line's
+build again asks ffprobe about each file once, as it is a process of its own; an
+answer kept on the disk would have to be trusted over versions of ffprobe.
+Functions nothing calls any more in `rust/` are taken out when all parts of 2.0
+are together.
+
+**Not known.** Nothing of this was measured on a Mac. There the time a file's
+attributes changed also moves when Finder or Spotlight writes one: the file is
+then asked about once more, which costs a start and no wrong answer.
 
 ## 506. The page is tried in the Mac app's own browser, on the app's own engine
 
@@ -14391,3 +14546,23 @@ assistant put it away for good, and every press after it met an empty place and 
 too, and the whole panel is pressed.
 
 `python tools/test_part.py --webkit [--engine <oncemore-core>]`, `tests/test_ci_needs.py`.
+
+## 508. The released app makes a disc on CI's Mac, and takes the place of 1.6.31
+
+Nobody working on oncemore has a Mac at hand. The app with the Rust engine, the one that is released from 2.0 on, was
+only started there: its smoke test was written when its server answered little (§418), and stayed so. Nobody had seen
+it make a disc.
+
+* `macos/smoke_test.sh` now asks of it what it asked of the Python one (the engine's own tools, a DVD and a Blu-ray with the
+  app's ffmpeg, the project's name, the menu bar), and then has a disc made in the app itself: `macos/app_tour.js` is run in its page
+  and presses what a person presses. A DVD is started, stopped once it is under way, made to the end, and made
+  again as a Blu-ray. The DVD is read back. When the app has quit, nothing of it may still run (§498).
+* The script reaches the app through the environment (`ONCEMORE_SMOKE_SCRIPT`), and only in a smoke test
+  (`ONCEMORE_SMOKE_RESULT`). Who can set a program's environment can already run anything as that person.
+* `macos/update_test.sh` does what somebody with 1.6.31 will do. The released 1.6.31 is fetched and opens a project; its own
+  *Check for Updates* is asked for this app, given to it as a release gives it (the zip's name, `SHA256SUMS`), and downloads it;
+  the app takes the old one's place, opens the project that was open last without being told, and saves a change; and 1.6.31, put back, opens that
+  project again.
+* The same script runs in a browser on every computer that has the engine (`tests/test_2_mac_app.py`), so a change of the page that breaks
+  it is seen before a Mac has built the app.
+* The Mac's screen is photographed on the way (`Oncemore-macOS-pictures`, kept two weeks): the only way to see the app here.

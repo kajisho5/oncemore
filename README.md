@@ -706,8 +706,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * Everything is saved automatically to `my-disc/project.oncemore.json`;
   ⌘Z / Ctrl+Z undoes. The UI follows your browser language, with what a check and a
   build's log say (§476) (English/日本語;
-  Edit > Preferences switches it, sets the brightness and the theme: Auto,
-  the default, follows the system's light or dark appearance). Preferences
+  Edit > Preferences switches it, sets the brightness and the theme: Dark,
+  the default, Light, or Auto, which follows the system's appearance; the Mac app's title bar goes with it). Preferences
   are kept in `prefs.json` in the config folder (`ONCEMORE_CONFIG`), so they
   stay whatever address the page has; one changed just before the page goes
   is sent as it goes, and one the config folder did not take is kept by the
@@ -766,9 +766,11 @@ panel (selection, text, zoom, new button / rectangle, Photoshop, Preview) with
 the **Workspace** menu and a search field; **Project · Menus · Timelines ·
 Build** on the left, **Monitor · Menu Viewer · Flowchart** in the middle, the
 **Timeline** across the bottom of both, **Properties** and **Library ·
-Layers** on the right. Two skins (Edit > Preferences): **Modern**, the
-default, and **Classic** — mid-grey panels, light text fields, an amber outline
-on the panel you are working in, amber timecode; both use the Mac's own
+Layers** on the right. Yellow says two things (§495): a solid yellow button
+is the one next step, a yellow line or wash is what is chosen; the keyboard's place is a white ring.
+Two skins (Edit > Preferences): **Modern**, the
+default, near-black, and **Classic** — mid-grey panels, light text fields, an amber outline
+on the panel you are working in, amber timecode, lower rows; both use the Mac's own
 typeface (§463). What you change while a disc or a template is imported stays
 (§462). Panels are resized by dragging their edges. The design rules are in [docs/DESIGN.md](docs/DESIGN.md) and the
 app shows them at `/styleguide.html`.
@@ -2431,6 +2433,24 @@ Every day `.github/workflows/library-updates.yml` looks on PyPI for a newer
 release of each library oncemore carries and opens a draft pull request that
 takes it, with CI run on it; merging it is still a person's call
 (`python tools/vendor.py --outdated` shows the same list).
+
+### What the app starts and reads (for contributors)
+
+`tools/count_work.py` makes a disc of 10 menus and 30 titles, opens it in the
+app with stand-ins for ffmpeg, ffprobe and the other programs that count and
+pass on, and prints for each action (opening it, the check after an edit, a
+menu's preview, each view, the Monitor, a build made twice) the programs
+started, how many of them asked again about something that had not changed, the
+bytes read, the processor time, the most memory and the page's requests (§505):
+
+```sh
+python tools/count_work.py --engine rust/target/debug/oncemore-core            # the table
+python tools/count_work.py --engine ENGINE --detail --no-build --menus 3 --titles 5   # what was done again, by name
+```
+
+The Rust engine keeps what a program answered about a file, and the pictures
+drawn from it, until the file changes; `tests/test_2_speed.py` fails when a
+program is started again for something that did not.
 
 ### Reference outputs and timings (for contributors)
 

@@ -8,6 +8,9 @@ file; oncemore itself does not:
     pip install fonttools
     python docs/images/logo/make_logo.py path/to/Outfit-SemiBold.ttf
 
+Without a font (`python docs/images/logo/make_logo.py`) the word keeps the
+outlines it has in the files here, and the mark and the colours are made anew.
+
 Writes the files next to this script, the two the app serves
 (oncemore/gui/static/favicon.svg, brand-lockup.svg) and the Mac app's
 layered icon, macos/AppIcon.icon (`--icon` writes that alone). macos/
@@ -17,12 +20,17 @@ AppIcon.png, the icon of macOS 15 and earlier, is appicon.svg rendered at
 
 import math
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "..", "..", "..", "oncemore", "gui", "static")
 # the brand colours (tokens.css: --brand-highlight, --brand-ink, --brand-paper)
-HIGHLIGHT, INK, PAPER = "#ffd400", "#181b22", "#f2f2f2"
+HIGHLIGHT, INK, PAPER = "#ffd400", "#0b0b0d", "#f2f2f2"
+CX = CY = 50
+R, SW, DOT = 36, 11, 8                     # the rim, its thickness, the hole
+TIP, HALF, ROUND = 17, 14.5, 2.5           # the arrowhead: its length, half its base, its corners' radius
+A0, A1 = math.radians(340), math.radians(630)   # clockwise, from 340 to 270 degrees
 
 
 def svg(w, h, body, title, view=None):
@@ -31,22 +39,27 @@ def svg(w, h, body, title, view=None):
             f'{body}</svg>\n')
 
 
-def mark():
-    """A disc whose rim is a loop arrow (play it once more), on a 100 x 100 grid."""
-    cx = cy = 50
-    r, sw = 33, 13
-    a0, a1 = math.radians(340), math.radians(-90)          # clockwise from 340 to 270 degrees
-    p0 = (cx + r * math.cos(a0), cy + r * math.sin(a0))
-    p1 = (cx + r * math.cos(a1), cy + r * math.sin(a1))
-    tx, ty = -math.sin(a1), math.cos(a1)                   # the direction it runs at the end
+def pt(radius, a, cx=CX, cy=CY):
+    return cx + radius * math.cos(a), cy + radius * math.sin(a)
+
+
+def head():
+    """The arrowhead's three corners, before they are rounded (clockwise on the screen)."""
+    x, y = pt(R, A1)
+    tx, ty = -math.sin(A1), math.cos(A1)
     nx, ny = -ty, tx
-    tip = (p1[0] + tx * 17, p1[1] + ty * 17)
-    b1 = (p1[0] + nx * 15 - tx, p1[1] + ny * 15 - ty)
-    b2 = (p1[0] - nx * 15 - tx, p1[1] - ny * 15 - ty)
-    return (f'<path d="M{p0[0]:.2f} {p0[1]:.2f} A{r} {r} 0 1 1 {p1[0]:.2f} {p1[1]:.2f}" '
-            f'fill="none" stroke="{HIGHLIGHT}" stroke-width="{sw}"/>'
-            f'<path d="M{tip[0]:.2f} {tip[1]:.2f} L{b1[0]:.2f} {b1[1]:.2f} L{b2[0]:.2f} {b2[1]:.2f} Z" '
-            f'fill="{HIGHLIGHT}"/><circle cx="{cx}" cy="{cy}" r="9" fill="{HIGHLIGHT}"/>')
+    return [(x + tx * TIP, y + ty * TIP), (x + nx * HALF - tx, y + ny * HALF - ty),
+            (x - nx * HALF - tx, y - ny * HALF - ty)]
+
+
+def mark(dot=DOT):
+    """A disc whose rim is a loop arrow (play it once more), on a 100 x 100 grid, ends and corners round."""
+    (x0, y0), (x1, y1) = pt(R, A0), pt(R, A1)
+    h = " L".join(f"{x:.2f} {y:.2f}" for x, y in head())
+    return (f'<path d="M{x0:.2f} {y0:.2f} A{R} {R} 0 1 1 {x1:.2f} {y1:.2f}" fill="none" stroke="{HIGHLIGHT}" '
+            f'stroke-width="{SW}" stroke-linecap="round"/>'
+            f'<path d="M{h} Z" fill="{HIGHLIGHT}" stroke="{HIGHLIGHT}" stroke-width="{2 * ROUND}" stroke-linejoin="round"/>'
+            f'<circle cx="{CX}" cy="{CY}" r="{dot}" fill="{HIGHLIGHT}"/>')
 
 
 def wordmark(font_path, size, x0, baseline, track=-0.01):
@@ -66,44 +79,41 @@ def wordmark(font_path, size, x0, baseline, track=-0.01):
     return " ".join(parts), x - track * size - x0
 
 
+def arc(radius, start, end, cx=CX, cy=CY):
+    """Cubic pieces of at most 90 degrees from `start` to `end` on a circle."""
+    parts = max(1, math.ceil(abs(end - start) / (math.pi / 2) - 1e-9))
+    step, out = (end - start) / parts, []
+    k = 4 / 3 * math.tan(step / 4)
+    for i in range(parts):
+        s, e = start + i * step, start + (i + 1) * step
+        p, q = pt(radius, s, cx, cy), pt(radius, e, cx, cy)
+        out.append(f"C{p[0] - k * radius * math.sin(s):.3f} {p[1] + k * radius * math.cos(s):.3f} "
+                   f"{q[0] + k * radius * math.sin(e):.3f} {q[1] - k * radius * math.cos(e):.3f} {q[0]:.3f} {q[1]:.3f}")
+    return " ".join(out)
+
+
 def mark_outlined():
-    """The mark as filled outlines of cubic curves alone (no arcs, no
-    strokes): the same shapes as mark(), as Icon Composer reads them (its
-    SVG import draws arcs and strokes as straight pieces)."""
-    cx = cy = 50
-    r, sw = 33, 13
-    outer, inner = r + sw / 2, r - sw / 2
-    a0, a1 = math.radians(340), math.radians(630)       # clockwise, as mark() draws it
-
-    def pt(radius, a):
-        return cx + radius * math.cos(a), cy + radius * math.sin(a)
-
-    def arc(radius, start, end, parts=4):
-        """Cubic pieces from `start` to `end` (radians) on a circle."""
-        out = []
-        step = (end - start) / parts
-        k = 4 / 3 * math.tan(step / 4)
-        for i in range(parts):
-            s, e = start + i * step, start + (i + 1) * step
-            p0, p3_ = pt(radius, s), pt(radius, e)
-            c1 = (p0[0] - k * radius * math.sin(s), p0[1] + k * radius * math.cos(s))
-            c2 = (p3_[0] + k * radius * math.sin(e), p3_[1] - k * radius * math.cos(e))
-            out.append(f"C{c1[0]:.3f} {c1[1]:.3f} {c2[0]:.3f} {c2[1]:.3f} {p3_[0]:.3f} {p3_[1]:.3f}")
-        return " ".join(out)
-    o0, i1 = pt(outer, a0), pt(inner, a1)
-    ring = (f"M{o0[0]:.3f} {o0[1]:.3f} {arc(outer, a0, a1)} L{i1[0]:.3f} {i1[1]:.3f} "
-            f"{arc(inner, a1, a0)} Z")
-    c0 = pt(9, 0)
-    dot = f"M{c0[0]:.3f} {c0[1]:.3f} {arc(9, 0, 2 * math.pi)} Z"
-    # the arrowhead, as mark() places it
-    p1 = pt(r, a1)
-    tx, ty = -math.sin(a1), math.cos(a1)
-    nx, ny = -ty, tx
-    tip = (p1[0] + tx * 17, p1[1] + ty * 17)
-    b1 = (p1[0] + nx * 15 - tx, p1[1] + ny * 15 - ty)
-    b2 = (p1[0] - nx * 15 - tx, p1[1] - ny * 15 - ty)
-    head = f"M{tip[0]:.3f} {tip[1]:.3f} L{b1[0]:.3f} {b1[1]:.3f} L{b2[0]:.3f} {b2[1]:.3f} Z"
-    return f'<path d="{ring} {dot} {head}" fill="{HIGHLIGHT}"/>'
+    """The same shapes as filled cubic curves alone (no arcs, no strokes), as Icon Composer reads them. Three
+    paths and not one: where two overlap in one path, their directions could cut a hole."""
+    outer, inner, cap = R + SW / 2, R - SW / 2, SW / 2
+    p = pt(outer, A0)
+    ring = (f"M{p[0]:.3f} {p[1]:.3f} {arc(outer, A0, A1)} {arc(cap, A1, A1 + math.pi, *pt(R, A1))} "
+            f"{arc(inner, A1, A0)} {arc(cap, A0 + math.pi, A0 + 2 * math.pi, *pt(R, A0))} Z")
+    c = pt(DOT, 0)
+    dot = f"M{c[0]:.3f} {c[1]:.3f} {arc(DOT, 0, 2 * math.pi)} Z"
+    # the arrowhead: each side moved out by ROUND, an arc about each corner between them
+    h, parts = head(), []
+    turn = (h[1][0] - h[0][0]) * (h[2][1] - h[0][1]) - (h[1][1] - h[0][1]) * (h[2][0] - h[0][0])
+    if turn < 0:
+        h.reverse()
+    side = [math.atan2(h[(i + 1) % 3][1] - h[i][1], h[(i + 1) % 3][0] - h[i][0]) for i in range(3)]
+    for i, (x, y) in enumerate(h):
+        s, e = side[i - 1] - math.pi / 2, side[i] - math.pi / 2
+        while e < s:
+            e += 2 * math.pi
+        a = pt(ROUND, s, x, y)
+        parts.append(f"{'L' if i else 'M'}{a[0]:.3f} {a[1]:.3f} {arc(ROUND, s, e, x, y)}")
+    return "".join(f'<path d="{d}" fill="{HIGHLIGHT}"/>' for d in (ring, dot, " ".join(parts) + " Z"))
 
 
 def p3(hex_colour):
@@ -130,10 +140,10 @@ def icon_bundle(folder):
     take AppIcon.png (macos/build_app.sh)."""
     assets = os.path.join(folder, "Assets")
     os.makedirs(assets, exist_ok=True)
-    k = 600 / 824 * 1024 / 100                     # the mark's share of the tile, as before
+    k = 540 / 824 * 1024 / 100                     # the mark's share of the tile, as on appicon.svg
     off = (1024 - 100 * k) / 2
     layer = svg(1024, 1024,
-                f'<g transform="translate({off:g} {off:g}) scale({k:g})">{mark_outlined()}</g>',
+                f'<g transform="translate({off:g} {off + 4 * k / 5.4:g}) scale({k:g})">{mark_outlined()}</g>',
                 "oncemore")
     with open(os.path.join(assets, "mark.svg"), "w") as f:
         f.write(layer)
@@ -155,26 +165,38 @@ def icon_bundle(folder):
         f.write("\n")
 
 
-def main(font_path):
+def drawn(name):
+    """The word's outlines and the width of a file made earlier."""
+    with open(os.path.join(HERE, name)) as f:
+        text = f.read()
+    return re.findall(r'<path d="([^"]+)" fill="#[0-9a-f]+"/>', text)[-1], int(re.search(r' width="(\d+)"', text)[1])
+
+
+def main(font_path=None):
     def save(path, text):
         with open(path, "w") as f:
             f.write(text)
     m = mark()
-    save(os.path.join(HERE, "mark.svg"), svg(100, 100, m, "oncemore"))
+    # (alone and beside the word: a little smaller, for the arrowhead stands out over the rim and would be cut)
+    small = f'<g transform="translate(4 7) scale(.9)">{m}</g>'
+    save(os.path.join(HERE, "mark.svg"), svg(100, 100, small, "oncemore"))
     tile = f'<rect x="100" y="100" width="824" height="824" rx="185" fill="{INK}"/>'
-    icon = tile + f'<g transform="translate(212 212) scale(6)">{m}</g>'
-    save(os.path.join(HERE, "appicon.svg"), svg(1024, 1024, icon, "oncemore"))
+    on_tile = lambda m: tile + f'<g transform="translate(242 246) scale(5.4)">{m}</g>'      # (lower by 4: the arrowhead stands out at the top)
+    save(os.path.join(HERE, "appicon.svg"), svg(1024, 1024, on_tile(m), "oncemore"))
     icon_bundle(os.path.join(HERE, "..", "..", "..", "macos", "AppIcon.icon"))
-    # the favicon: the tile without the margin macOS icons keep
-    save(os.path.join(STATIC, "favicon.svg"), svg(64, 64, icon, "oncemore", view="100 100 824 824"))
-    wm, width = wordmark(font_path, 64, 112, 66)
-    w = round(112 + width + 8)
-    lockup = svg(w, 100, f'<rect width="{w}" height="100" fill="{INK}"/>' + m +
+    # the favicon: the tile without the margin macOS icons keep, the hole larger (a pixel and a half at 16 px)
+    save(os.path.join(STATIC, "favicon.svg"), svg(64, 64, on_tile(mark(dot=10)), "oncemore", view="100 100 824 824"))
+    if font_path:
+        wm, width = wordmark(font_path, 64, 112, 66)
+        w = round(112 + width + 8)
+    else:
+        wm, w = drawn("lockup-dark.svg")
+    lockup = svg(w, 100, f'<rect width="{w}" height="100" fill="{INK}"/>' + small +
                  f'<path d="{wm}" fill="{PAPER}"/>', "oncemore")
     save(os.path.join(HERE, "lockup-dark.svg"), lockup)
     save(os.path.join(STATIC, "brand-lockup.svg"), lockup)
     for tone, fill in (("light", PAPER), ("ink", INK)):
-        wm, width = wordmark(font_path, 96, 0, 96 * 0.78)
+        wm, width = wordmark(font_path, 96, 0, 96 * 0.78) if font_path else drawn(f"wordmark-{tone}.svg")
         save(os.path.join(HERE, f"wordmark-{tone}.svg"),
              svg(round(width), 96, f'<path d="{wm}" fill="{fill}"/>', "oncemore"))
 
@@ -183,4 +205,4 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--icon"]:          # the layered macOS icon alone (no font needed)
         icon_bundle(os.path.join(HERE, "..", "..", "..", "macos", "AppIcon.icon"))
     else:
-        main(sys.argv[1])
+        main(*sys.argv[1:2])

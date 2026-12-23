@@ -351,8 +351,21 @@ jobs:
         run: macos/build_app.sh
         env:
           ONCEMORE_ENGINE: rust
-      - name: Smoke test (the Rust engine and the app starting it)
+      - name: Smoke test (the Rust engine, and a disc made, stopped and made again in the app)
         run: macos/smoke_test.sh dist/Oncemore.app
+        env:
+          ONCEMORE_SMOKE_PICTURES: ${{ runner.temp }}/pictures
+      - name: The app as the Mac's screen showed it
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: Oncemore-macOS-pictures
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: warn
+          retention-days: 14
+      # 1.6.31's own updater finds this app, which takes its place; and back (§508)
+      - name: Update test (from the released 1.6.31 to this app, and back)
+        run: macos/update_test.sh dist/Oncemore.app
       - uses: actions/upload-artifact@v6
         with:
           name: Oncemore-macOS-arm64-rust
