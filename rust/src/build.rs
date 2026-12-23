@@ -2255,6 +2255,7 @@ impl Builder<'_> {
             look,
             mix: Json::Null,
             fade: Json::Null,
+            angle_looks: vec![],
             overlays: self.overlays(&at, t)?,
         };
         self.title_sound(&at, t, &audio, &mut title)?;
@@ -2284,6 +2285,12 @@ impl Builder<'_> {
                 angles.push(self.file(&format!("{at}.angles[{j}]"), a));
             }
             title.angles = angles;
+            title.angle_looks = arr_of(t.get("angle_looks"))
+                .iter()
+                .take(title.angles.len())
+                .enumerate()
+                .map(|(j, l)| self.look(&format!("{at}.angle_looks[{j}]"), l, &title.look))
+                .collect();
             if !clips.is_empty() || show.is_some() {
                 self.err(
                     &format!("{at}.angles"),

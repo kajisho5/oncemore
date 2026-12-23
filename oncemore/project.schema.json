@@ -1062,6 +1062,7 @@
         "adjust": {"$ref": "#/$defs/look", "since": "2.0", "description": "The picture's crop and colours. A clip's own stand in place of these, one by one."},
         "rotate": {"type": "number", "minimum": -360, "maximum": 360, "since": "2.0", "description": "Degrees the recording is turned clockwise, after it is flipped: 0 (default), 90, 180 or 270."},
         "flip": {"enum": ["horizontal", "vertical", "both"], "since": "2.0", "description": "The recording mirrored left-right, top-bottom or both, before it is turned."},
+        "angle_looks": {"type": "array", "maxItems": 254, "since": "2.0", "description": "A look of its own for an angle, in the order of angles: the first is angle 2's. What one leaves out is the title's; {} changes nothing.", "items": {"type": "object", "additionalProperties": false, "properties": {"adjust": {"$ref": "#/$defs/look"}, "rotate": {"type": "number", "minimum": -360, "maximum": 360}, "flip": {"enum": ["horizontal", "vertical", "both", "none"]}}}},
         "overlays": {"type": "array", "maxItems": 999, "since": "2.0", "items": {"$ref": "#/$defs/overlay"}, "description": "Texts and pictures over the title, drawn into its picture (a viewer cannot switch them off: that is what subtitles are for). The last one is in front."}
       }
     },

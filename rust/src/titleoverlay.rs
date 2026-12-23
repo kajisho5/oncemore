@@ -189,18 +189,6 @@ pub fn outside_time(at: &str) -> String {
     format!("{at}: it is outside the part of the title that plays, so it is not shown")
 }
 
-/// The files a title's overlays need: pictures and fonts (to copy them with
-/// a title, or to say that one is missing).
-pub fn files(t: &crate::model::Title) -> Vec<String> {
-    t.overlays
-        .iter()
-        .filter_map(|o| match &o.what {
-            What::Text(x) => x.style.font.clone(),
-            What::Picture(p) => p.file.clone(),
-        })
-        .collect()
-}
-
 /// The font a text is drawn with: its own, else the disc's, else one of this
 /// computer's that has its letters. Refused as the menus refuse it.
 fn font_of(o: &TitleOverlay, t: &Text, env: Option<&str>, candidates: &Candidates) -> Result<String> {

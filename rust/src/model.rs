@@ -376,11 +376,18 @@ pub struct Title {
     // 2.0 sound (soundmix.rs): Null for a title without them
     pub mix: Json,
     pub fade: Json,
+    /// that of each of `angles`, over the title's
+    pub angle_looks: Vec<Look>,
     /// 2.0 picture: text and pictures over it (hidden ones left out)
     pub overlays: Vec<crate::titleoverlay::TitleOverlay>,
 }
 
 impl Title {
+    /// The look of angle `k` + 2 (2.0, §492).
+    pub fn angle_look(&self, k: usize) -> Look {
+        self.angle_looks.get(k).cloned().unwrap_or_else(|| self.look.clone())
+    }
+
     /// Its picture on the disc is not the recording's own (2.0, §492).
     pub fn changed(&self) -> bool {
         !self.look.plain() || !self.overlays.is_empty() || self.clips.iter().any(|c| !c.look.plain())
