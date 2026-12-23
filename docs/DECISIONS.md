@@ -15413,6 +15413,34 @@ On the start screen the menu bar lies above it and the keys of the commands that
 
 `tests/test_early_dialogs_515.py`; `tests/test_gui.py` asks the contrasts of Classic in Light too.
 
+## 516. Everything that leads to something is in one list, and no edit leaves a link to what is gone
+
+People tried the whole app and wrote down what could not be set for one thing alone, and what was lost on the way. Half of it was
+links: a menu cut and pasted to move it down the list came back with every way to it on *stop*; a deleted button that another
+button's arrow key, or its menu's *first chosen*, still pointed at, or one moved to another page, left a project no disc
+could be made from; the question before a title goes did not name the playlist it was an item of.
+
+**One list** (`everyLink`): each place of the project that leads to something, with where it leads, what the person knows it by, and
+how another target is written there. Each edit used to have a list of its own, and each of those had forgotten something. A new
+kind of link is added there, and in `renameRefs`.
+
+* **After every edit** (`commit` → `mendLinks`) a link that did lead somewhere, or is new, and now leads to nothing goes to
+  what is left of its target: a button's menu, a chapter's title. Else it stops, or is taken out. It is named beside *Undo*. A
+  link that led nowhere before the edit is the person's own and is left alone, as are the words of a script.
+* **The questions** of Delete, Cut and *stop making this chapter menu* come from the same list, worked out on a copy: what goes back to
+  *automatic* is named too, and the playlists that lose an item.
+* **Cut and paste.** Cut keeps the project as it was before and after; Paste in the same project puts back what the cut changed, wherever it
+  still is as the cut left it, so a link changed in between stays changed. The tick of the chapter menu does the same: set again, it has its settings
+  and what led to it. Both are kept while the project is open, not in its file.
+* **A copy of a title** has its chapter menu, under its own id.
+
+**A button that is hidden** (the eye in Layers, §45) is not on the disc. A link to it was an error, so hiding a button a title went
+to at its end stopped the build. The link opens the button's menu, in both engines (`shown_links`), with a warning, and
+the page says so at once. It stays written as it is: shown again, the button is led to again. Changing the link
+would have lost it.
+
+`tests/test_each_516.py`.
+
 ## 517. Nothing takes the place of a person's work, and a bad file is said for what it is
 
 People used 1.6 from the command line, as an agent and with bad files, and wrote down what went wrong: 35 things, each seen

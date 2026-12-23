@@ -161,7 +161,7 @@ class TestPreviewEngine(unittest.TestCase):
 
 
 @unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
-class TestLinks(unittest.TestCase):
+class Page(unittest.TestCase):
     """The page, with the mouse and the keys"""
 
     NODE = '#flow g.node[data-node="%s"]'
@@ -270,6 +270,8 @@ class TestLinks(unittest.TestCase):
         """a row of the menu that is open"""
         page.locator(".popup button:enabled").filter(has_text=page.evaluate(words)).first.click()
 
+
+class TestLinks(Page):
     # ---- what is over a video ----
 
     def test_delete_takes_the_button_that_was_pressed_not_its_title(self):

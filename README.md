@@ -353,15 +353,19 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   one you have open, and a link in `media/` to a file that is not there (a
   drive not connected) is listed as a missing file, not an error.
 * **Layers**: the eye switches an element off — it stays in the project but is
-  not on the disc (a button's routes to it go too). On a menu with pages, ▲/▼
+  not on the disc (a button's routes to it go too, and a link to a button that is off opens its menu meanwhile: hiding it says which,
+  §516). On a menu with pages, ▲/▼
   move a layer past the next one of its kind on the page shown. ✕ deletes
   a layer (Undo brings it back, as the status bar says), but never a menu's
   last button (§331).
 * **What a change takes with it is said first** (§330, §331): deleting a
   title, menu or playlist names the buttons (a menu's, or over a title), end
-  actions and scripts whose links to it will stop, and the playlists left
+  actions and scripts whose links to it will stop, the playlists that lose an item, and those left
   empty (renaming one makes every link follow, a title's chapter menus
-  named after it too, §380); *Clear chapter points* names the links that
+  named after it too, §380). No edit leaves a link to what is gone: a button deleted or moved to another page, a chapter taken
+  out: what led there goes to what is left of it (the button's menu, the chapter's title), or stops, and the status bar names it
+  beside *Undo*. A menu, title or button that is cut and pasted in the same project is led to as before, and a chapter menu
+  switched off and on again has its settings and its links (§516). *Clear chapter points* names the links that
   will play the title from its start; ticking *Advance by hand* names the
   music, transitions, seconds and pan & zoom (the slideshow's, or a slide's
   own) it drops (§384). A key or button that does

@@ -710,7 +710,8 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
   width** for that). **My styles**
   in the Library saves a look under a name for any project.
 * **Layers**: the eye switches an object off; it stays in the project but is
-  not on the disc.
+  not on the disc. A link to a button that is off opens the button's menu
+  meanwhile.
 * **View**: zoom (+ / −, ⌘0 fits; the Zoom tool, Z, enlarges the place you
   click), the safe area, snapping, guides (⌘; shows
   them, *New guide…* adds one), and *Show button routing*.
@@ -1379,6 +1380,18 @@ See [Getting started](#start).
 Links to it become *Stop*. oncemore lists them before it deletes, and **Edit >
 Undo** brings everything back. Afterwards **File > Check project** shows what
 leads nowhere. See [Links and navigation](#links).
+
+**I cut a menu to move it in the list. Do its links come back when I paste it?**
+
+Yes. Pasted in the same project, everything that led to it before the cut leads
+to it again; a link you changed yourself in between stays as you left it. A
+title and a menu's button do the same. To change the order alone, drag its row
+in the Project panel: that is quicker. See [Menus](#menus).
+
+**I unticked a title's chapter menu. Is everything I set for it lost?**
+
+No. Tick it again before you close the project, and its settings (background,
+colours and the rest) and the links to it are back. See [Menus](#menus).
 
 **Why can I not delete the menu "Chapters (title) 1/5"?**
 
