@@ -2,6 +2,7 @@
 keyboard is on, what can be read and what can be pressed. The rules in the files themselves (tokens, contrast,
 yellow, icons) are tests/test_gui.py: TestDesignSystem."""
 
+import colorsys
 import os
 import re
 import shutil
@@ -225,8 +226,9 @@ class TestLook(Case):
         self.assertRegex(swift, r'message\.name == "oncemoreLook"[^}]*setLook\(')
         # its ground is the page's
         with open(os.path.join(ROOT, "oncemore", "gui", "static", "tokens.css"), encoding="utf-8") as f:
-            light = re.search(r'data-theme="light"\] \{\s*--c-bg-0: #(\w\w)(\w\w)(\w\w);', f.read())
-        self.assertIn("srgbRed: 0x%s / 255.0, green: 0x%s / 255.0, blue: 0x%s / 255.0" % light.groups(), swift)
+            h, s, li = map(float, re.search(r'data-theme="light"\] \{[^}]*?--c-bg-0: hsl\((\S+) (\S+)% calc\((\S+)% \+', f.read()).groups())
+        light = tuple(round(x * 255) for x in colorsys.hls_to_rgb(h / 360, li / 100, s / 100))
+        self.assertIn("srgbRed: 0x%02x / 255.0, green: 0x%02x / 255.0, blue: 0x%02x / 255.0" % light, swift)
 
 
 if __name__ == "__main__":
