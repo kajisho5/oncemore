@@ -90,7 +90,8 @@ class FilesOfADisc(Read):
 
     def made(self, *more):
         iso = os.path.join(self.folder(), "x.iso")
-        self.run_tool("genisoimage", "-quiet", "-V", "VOLUME", *more, "-o", iso, self.src)
+        # (Homebrew has it under the name it had first)
+        self.run_tool("genisoimage" if shutil.which("genisoimage") else "mkisofs", "-quiet", "-V", "VOLUME", *more, "-o", iso, self.src)
         return iso
 
     def same_as_libudfread(self, iso, got):
