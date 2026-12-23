@@ -35,10 +35,13 @@ class Pages(Picture):
 
     def seen(self, page, fx, fy):
         """The colour on the screen at a place of the Monitor's frame."""
+        return self.spot(page, ".viewer", fx, fy)
+
+    def spot(self, page, where, fx, fy):
         import io                                       # (the screenshot is a PNG; ffmpeg reads it)
         import subprocess
         from oncemore import tools
-        r = page.evaluate("(() => { const r = document.querySelector('.viewer').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()")
+        r = page.evaluate("(w) => { const r = document.querySelector(w).getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }", where)
         png = page.screenshot(clip={"x": r[0] + r[2] * fx - 3, "y": r[1] + r[3] * fy - 3, "width": 6, "height": 6})
         raw = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-i", "-", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                              input=io.BytesIO(png).getvalue(), capture_output=True, check=True).stdout
