@@ -5,6 +5,9 @@
 const I18N = {
   en: {
     check: "Check", build: "Build", drop_here: "Drop files to add them to the project",
+    drop_title: "Drop here to add to “{t}”", dropped_title: "Added to “{t}”: {f}.", order_sorted: "The list is sorted by one of its heads. Click that head until the arrow is gone, then drag to change the disc's order.",
+    drop_show_no: "A slideshow takes pictures and music. In the project: {f}.", drop_title_no: "A title takes videos, pictures, sounds, subtitles and lists of chapters. In the project: {f}.", drop_slot_no: "A title without a recording takes a video or a sound first. In the project: {f}.",
+    drop_show_hand: "A slideshow advanced by hand has no music. In the project: {f}.", n_pics: "{n} pictures",
     disc: "Disc", titles: "Titles", menus: "Menus", media: "Media", generated: "generated",
     add: "+ Add", add_files: "Drop files here or click to add",
     saved: "Saved", saving: "Saving…", unsaved: "Unsaved", save_error: "Save failed",
@@ -388,6 +391,7 @@ const I18N = {
     sc_hint: "Finds the cuts in the picture and puts a chapter at each, at least the given seconds apart.", cmd_replace_asset: "Replace asset…", cmd_project_settings: "Project settings…",
     cmd_edit_psd: "Edit menu in Photoshop", cmd_win_project: "Project", cmd_win_menus: "Menus", cmd_win_timelines: "Timelines", cmd_win_build: "Build",
     cmd_win_monitor: "Monitor", cmd_win_flowchart: "Flowchart", cmd_win_properties: "Properties", cmd_win_layers: "Layers", cmd_win_library: "Library",
+    ci_zero: "Type a number above 0.", ch_time_hint: "When this chapter starts. Click to go there, or type another time.", ch_time_range: "Chapter {n} stays between the chapters beside it: type a time after {a} and before {b}.",
     ci_every: "A chapter every", ci_minutes: "minutes", ci_seconds: "seconds", ci_replace: "Remove the chapters there are now (the first stays)",
     ci_preview: "{n} chapters on {d}.", ch_capped: "A title on this disc can have at most {max} chapters: {n} of the points are left out, and those kept are spread over the title.", cmd_chapters_from_source: "Import chapter markers from the source",
     cmd_import_chapters: "Import chapters from a file…", cmd_export_chapters: "Export chapters to a file…", ch_import: "Import…", ch_export: "Export…",
@@ -797,6 +801,9 @@ const I18N = {
   },
   ja: {
     check: "チェック", build: "ビルド", drop_here: "ファイルをドロップしてプロジェクトに追加",
+    drop_title: "ここにドロップすると「{t}」に追加します", dropped_title: "「{t}」に追加しました：{f}。", order_sorted: "一覧が見出しの順に並んでいます。見出しの矢印が消えるまでその見出しをクリックすると、ドラッグでディスクの順番を変えられます。",
+    drop_show_no: "スライドショーに追加できるのは写真と音楽です。プロジェクトには入っています：{f}。", drop_title_no: "タイトルに追加できるのは、動画・写真・音声・字幕・チャプターの一覧です。プロジェクトには入っています：{f}。", drop_slot_no: "まだ動画のないタイトルには、先に動画か音声を追加してください。プロジェクトには入っています：{f}。",
+    drop_show_hand: "手動で送るスライドショーには音楽を付けられません。プロジェクトには入っています：{f}。", n_pics: "写真 {n} 枚",
     disc: "ディスク", titles: "タイトル", menus: "メニュー", media: "素材", generated: "自動生成",
     add: "＋追加", add_files: "ここにファイルをドロップ、またはクリックして追加",
     saved: "保存済み", saving: "保存中…", unsaved: "未保存", save_error: "保存に失敗",
@@ -1179,6 +1186,7 @@ const I18N = {
     err_chapter_file_text: "チャプターファイルが UTF-8・UTF-16・Shift_JIS のテキストではありません。", err_chapter_file_time: "{where}: {value} は時刻（HH:MM:SS.mmm）ではありません。",
     err_chapter_file_line: "{where}: CHAPTERnn= か CHAPTERnnNAME= の行ではないか、時刻がありません。", err_chapter_file_xml: "チャプター XML を Matroska のチャプターとして読めません（{why}）。",
     err_chapter_file_empty: "チャプターファイルにチャプターがありません。", no_source_chapters: "ソースにチャプターマーカーがありません。",
+    ci_zero: "0 より大きい数を入力してください。", ch_time_hint: "このチャプターの始まる時刻です。クリックするとそこへ移り、入力すると時刻を変えられます。", ch_time_range: "チャプター {n} は前後のチャプターの間に置きます。{a} より後で {b} より前の時刻を入力してください。",
     ci_every: "チャプターの間隔", ci_minutes: "分", ci_seconds: "秒", ci_replace: "今あるチャプターを消す（最初のチャプターは残します）",
     ci_preview: "{d} の中にチャプターが {n} 個になります。", ch_capped: "このディスクでは 1 つのタイトルにチャプターを {max} 個までしか入れられません。{n} 個を省き、残りをタイトル全体に均等に配置します。", ra_what: "置き換えるファイル", ra_with: "新しいファイル", ra_uses: "プロジェクト内で {n} か所で使われています。", ra_missing: "見つかりません",
     ra_hint: "プロジェクト内のすべての使用箇所（タイトル、クリップ、音声・字幕トラック、メニューの背景、ボタン、スライドショー、BGM）が新しいファイルを指すようになります。",
@@ -1981,7 +1989,8 @@ function bindClipEditor(m, ti, seek) {
     if (x.clips && x.clips.length === 1 && x.clips[0].in == null && x.clips[0].out == null && !isStill(x.clips[0])) { x.source = x.clips[0].source; delete x.clips; }
   });
   const add = m.querySelector("#clip-add");
-  if (add) add.onchange = () => {
+  // (`more`: the others of the files let go on the title's timeline, in the same step of Undo; §512)
+  if (add) add.onchange = (_e, more = []) => {
     const v = add.value;
     // (what a title from one video has and clips cannot: said first, kept when the person says no; §260)
     const cur = (P().titles || []).find((y) => y.id === ti.id) || ti, au = cur.audio || {};
@@ -2011,7 +2020,7 @@ function bindClipEditor(m, ti, seek) {
         // only the start marked: let every clip start a chapter instead
         if ((x.chapters || []).every((c) => typeof c !== "object" && parseTime(c) === 0)) delete x.chapters;
       }
-      x.clips.push({ source: v });
+      x.clips.push({ source: v }, ...more.map((source) => ({ source })));
     });
   };
   m.querySelectorAll("tr[data-clip]").forEach((row) => {
@@ -3140,6 +3149,16 @@ function morphKids(a, b) {
     } else if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue;
   });
 }
+// How long a title plays, for the lists: a slideshow's pictures or the music they are fitted to, the clips one
+// after another, the recording (empty: not known yet, or its pictures are turned by hand; §512)
+function lenOf(ti) {
+  const sh = ti.slideshow, of = (path) => S.probes[path]?.duration ?? NaN, sum = (l, f) => (l || []).reduce((a, x) => a + f(x), 0);
+  const cut = (c) => (c.out != null ? parseTime(c.out) : of(c.source)) - parseTime(c.in ?? 0);
+  const secs = sh ? (sh.advance === "manual" ? 0 : sh.fit_to_audio ? sum([sh.audio].flat(), of) : sum(sh.slides, (x) => x.duration || 5))
+    : ti.clips ? clipJoinNow(ti)?.duration ?? sum(ti.clips, (c) => (isStill(c) ? parseTime(c.duration ?? 5) : cut(c))) : cut(ti);
+  return secs > 0 ? fmtTime(secs, false) : "";
+}
+const typeOf = (ti) => t(ti.slideshow ? "slideshow" : ti.clips ? "type_clips" : "type_timeline");
 function renderSidebar() {
   const sb = $("#sidebar");
   if (!P()) { sb.innerHTML = ""; return; }
@@ -3156,7 +3175,7 @@ function renderSidebar() {
       <span class="c-name"><span class="ico k-${view}">${ICONS[ico] || ico}</span>${mark}<span class="name">${esc(label)}</span></span><span class="c-type">${esc(type)}</span><span class="c-len">${esc(len)}</span></div>`;
   const len = (path) => { const pr = path && S.probes[path]; return pr && pr.duration ? fmtTime(pr.duration, false) : ""; };
   const titles = (P().titles || []).map((ti) => row("title", ti.id, ti.slideshow ? "slideshow" : "timeline", ti.name || ti.id,
-    t(ti.slideshow ? "slideshow" : ti.clips ? "type_clips" : "type_timeline"), isSlot(ti) ? t("status_slot") : len(ti.source), enc(ti.id))).join("");
+    typeOf(ti), isSlot(ti) ? t("status_slot") : lenOf(ti), enc(ti.id))).join("");
   const names = namesPages();
   const menus = (P().menus || []).map((m) => row("menu", m.id, "menu", m.id, names[m.id] || t("menu"), t("n_buttons", { n: (m.buttons || []).length }))).join("");
   const gen = generatedMenus().map((g) => row("menu", g.id, "menu", menuName(g.id), t("type_chapter_menu"), "", "", `title="${esc(g.id)}"`)).join("");
@@ -3169,13 +3188,17 @@ function renderSidebar() {
   const sel = (P().titles || []).find((x) => v.view === "title" && x.id === v.id);
   const prev = S.selectedMedia ? S.media.find((m) => m.path === S.selectedMedia) : null;
   const selMenu = v.view === "menu" ? (P().menus || []).find((x) => x.id === v.id) : null;
+  // (a title's first picture or clip, and what it has itself, not all that is in the project; §512)
+  const face = sel && (sel.slideshow ? sel.slideshow.slides?.[0]?.image : sel.clips ? sel.clips[0]?.source : sel.picture || sel.source);
   const thumbPath = prev ? (prev.kind === "image" ? imgUrl("file", { path: prev.path }) : prev.kind === "video" ? imgUrl("frame", { path: prev.path, t: 1, w: 160 }) : "")
-    : sel && sel.source && !sel.slideshow ? imgUrl("frame", { path: sel.source, t: 1, w: 160 })
+    : face ? (STILL_RE.test(face) ? imgUrl("file", { path: face }) : imgUrl("frame", { path: face, t: 1, w: 160 }))
     : selMenu && selMenu.background ? imgUrl("file", { path: selMenu.background })
     : selMenu && selMenu.background_video ? imgUrl("frame", { path: selMenu.background_video, t: 0, w: 160 }) : "";
   const name = prev ? prev.path.replace(/^media\//, "") : v.view === "disc" ? P().disc.label : sel ? sel.name || sel.id : (v.id || P().disc.label);
   const count = (P().titles || []).length + (P().menus || []).length + (P().playlists || []).length + S.media.length;
-  const durOf = sel && !sel.slideshow ? len(sel.source) : prev ? len(prev.kind === "video" || prev.kind === "audio" ? prev.path : null) : "";
+  const durOf = prev ? len(prev.kind === "video" || prev.kind === "audio" ? prev.path : null) || fmtBytes(prev.bytes)
+    : sel ? [sel.slideshow ? t("n_pics", { n: (sel.slideshow.slides || []).length }) : sel.clips && t("clips_n", { n: sel.clips.length }), isSlot(sel) ? t("status_slot") : lenOf(sel)].filter(Boolean).join(" · ") || " "
+    : selMenu ? t("n_buttons", { n: (selMenu.buttons || []).length }) : v.view === "playlist" ? t("n_items", { n: (P().playlists || []).find((x) => x.id === v.id)?.items.length ?? 0 }) : v.view === "menu" ? " " : "";
   const pi = prev ? S.probes[prev.path] : sel ? S.probes[sel.source] : null;
   const dims = pi && pi.width ? `${pi.width}×${pi.height}` : "";
   // (drawn again in place: a row that stays keeps its element, so the one
@@ -3185,7 +3208,7 @@ function renderSidebar() {
     <div class="proj-preview nav-item ${v.view === "disc" && !prev ? "active" : ""}" data-view="disc" data-id="" title="${esc(t("prop_disc"))}">
       <span class="disclose" aria-hidden="true">▾</span>
       <div class="thumb" ${sel && !prev ? seen("play", "play") : ""}>${thumbPath ? `<img src="${thumbPath}" alt="">` : `<div class="ph">${ICONS.disc}</div>`}${sel && !prev ? `<span class="tplay" aria-hidden="true">${ICONS.play}</span>` : ""}</div>
-      <div class="info"><b ${prev ? "" : seen(sel ? "name" : v.view === "menu" ? "menuid" : v.view === "playlist" ? "listname" : "disc", v.view === "disc" ? "seen_disc" : "seen_name", "", name)}>${esc(name)}</b><span>${esc(prev ? t("kind_" + prev.kind) : t(v.view === "title" ? "type_timeline" : v.view === "menu" ? "menu" : v.view === "playlist" ? "playlist" : "disc"))}${dims ? ", " + dims : ""}</span>
+      <div class="info"><b ${prev ? "" : seen(sel ? "name" : v.view === "menu" ? "menuid" : v.view === "playlist" ? "listname" : "disc", v.view === "disc" ? "seen_disc" : "seen_name", "", name)}>${esc(name)}</b><span>${esc(prev ? t("kind_" + prev.kind) : sel ? typeOf(sel) : t(v.view === "menu" ? "menu" : v.view === "playlist" ? "playlist" : "disc"))}${dims ? ", " + dims : ""}</span>
       <span>${esc(durOf || t("n_items", { n: count }))}</span></div></div>
     <div class="proj-table" role="listbox" aria-label="${esc(t("project"))}">
       ${listHead("project", "col_name", "col_type", "col_duration")}
@@ -4293,17 +4316,6 @@ function renderSlot(m, ti) {
   const id = ti.id;
   if ($("#slot-file")) $("#slot-file").onchange = (e) => e.target.value && fillSlot(id, e.target.value);
   $("#slot-choose").onclick = () => pickUpload("video/*,audio/*,.mts,.m2ts,.vob,.m2v,.mkv", false, (paths) => fillSlot(id, paths[0]));
-  const box = $("#slot-drop");
-  box.addEventListener("dragover", (e) => { e.preventDefault(); box.classList.add("drop-on"); });
-  box.addEventListener("dragleave", () => box.classList.remove("drop-on"));
-  box.addEventListener("drop", async (e) => {
-    e.preventDefault(); e.stopPropagation();
-    dragDepth = 0; $("#drop-overlay").hidden = true; box.classList.remove("drop-on");
-    const f = [...(e.dataTransfer?.files || [])][0];
-    if (!f) return;
-    const paths = await uploadFiles([f]);
-    if (paths.length) fillSlot(id, paths[0]);
-  });
 }
 
 function renderTitle(m) {
@@ -4377,7 +4389,8 @@ function renderTitle(m) {
     <div id="clip-box">${clipEditorHtml(ti, join)}</div>
     <h3>${t("chapters")} (${chapters.length})${ti.slideshow ? "" : ` <button class="small" id="ch-import" title="${esc(t("cmd_import_chapters"))}">${esc(t("ch_import"))}</button> <button class="small" id="ch-export" title="${esc(t("cmd_export_chapters"))}">${esc(t("ch_export"))}</button>`}</h3>
     ${chapterOfferHtml(ti)}${namesStaleHtml(ti.id)}
-    <ul class="chapter-list">${chapterEntries(ti).map((c, i) => `<li><span class="n" data-seek="${c.time}">${i + 1}</span><span class="t" data-seek="${c.time}">${fmtTime(c.time)}</span>
+    <ul class="chapter-list">${chapterEntries(ti).map((c, i) => `<li><span class="n" data-seek="${c.time}">${i + 1}</span>${!i || ti.slideshow ? `<span class="t" data-seek="${c.time}">${fmtTime(c.time)}</span>`
+      : `<input class="t" data-seek="${c.time}" data-ch-time="${i}" value="${fmtTime(c.time)}" title="${esc(t("ch_time_hint"))}">`}
       <input class="ch-name" data-ch-name="${i}" value="${esc(c.name)}" placeholder="${esc(t("chapter_at", { n: i + 1 }))}" title="${esc(t("chapter_name"))}">
       <button class="small ${c.poster != null ? "on" : ""}" data-poster="${i}" title="${esc(t("poster_hint"))}">🖼 ${c.poster != null ? fmtTime(c.poster) : t("poster")}</button>
       ${i ? `<button class="small danger" data-del="${i}" title="${esc(t("del_chapter", { n: i + 1 }))}" aria-label="${esc(t("del_chapter", { n: i + 1 }))}">✕</button>` : ""}</li>`).join("")}</ul>
@@ -4460,6 +4473,44 @@ function renderTitle(m) {
   m.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => seek(Number(scrub.value) + Number(b.dataset.step))));
   m.querySelectorAll("[data-seek]").forEach((el) => (el.onclick = () => seek(Number(el.dataset.seek))));
   m.querySelectorAll(".marker").forEach((el) => (el.onclick = () => seek(chapters[Number(el.dataset.ch)])));
+  // (a chapter's mark is moved here too, the picture going with it, and its time can be typed in the list,
+  // between the chapters beside it; §512)
+  const room = (i) => [chapters[i - 1] + 1 / fps, (chapters[i + 1] ?? dur) - 1 / fps];
+  if (!ti.slideshow) m.querySelectorAll(".marker").forEach((el) => {
+    const i = Number(el.dataset.ch);
+    if (!i || !dur) return;
+    el.classList.add("moves");
+    el.onpointerdown = (ev) => {
+      if (secondaryClick(ev)) return;
+      ev.preventDefault();
+      const w = el.parentElement.getBoundingClientRect().width, was = chapters[i], [lo, hi] = room(i);
+      let time = was, moved = false;
+      const end = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; el.classList.remove("dragging"); };
+      try { el.setPointerCapture(ev.pointerId); } catch (e) { /* (a pointer already gone) */ }
+      el.onpointermove = (e) => {
+        if (!moved && Math.abs(e.clientX - ev.clientX) < 3) return;
+        if (!moved) noClick();
+        moved = true; el.classList.add("dragging");
+        time = Math.max(lo, Math.min(hi, snap(was + (e.clientX - ev.clientX) / w * dur)));
+        el.style.left = `${time / dur * 100}%`; seek(time);
+      };
+      el.onpointercancel = () => { end(); el.style.left = `${was / dur * 100}%`; };
+      el.onpointerup = () => {
+        end();
+        if (!moved || Math.abs(time - was) < 1e-6) return;
+        moveChapter(ti.id, i, time); S.titleSeek?.(time);
+      };
+    };
+  });
+  m.querySelectorAll("[data-ch-time]").forEach((inp) => {
+    inp.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) inp.blur(); };
+    inp.onchange = () => {
+      const i = Number(inp.dataset.chTime), time = parseTime(inp.value), [lo, hi] = room(i), ok = time >= lo - 1e-3 && time <= hi + 1e-3;
+      if (ok && Math.abs(time - chapters[i]) >= 1e-3) { moveChapter(ti.id, i, time); S.titleSeek?.(time); return; }
+      if (!ok && inp.value.trim()) alert(Number.isFinite(time) ? t("ch_time_range", { n: i + 1, a: fmtTime(chapters[i - 1]), b: fmtTime(chapters[i + 1] ?? dur) }) : t("trim_bad_time"));
+      inp.value = fmtTime(chapters[i]);
+    };
+  });
   m.querySelectorAll("[data-tbar]").forEach((el) => (el.onclick = () => seek(Number(el.dataset.tbar))));
   // (what is no time is said, and the time stays; emptied, it comes back; §512)
   $("#tc-input").onchange = (e) => {
@@ -8895,12 +8946,103 @@ function pickUpload(accept, multiple, then) {
   inp.onchange = async () => { const paths = await uploadFiles([...inp.files]); if (paths.length) then(paths); };
   inp.click();
 }
+// Where a title takes files let go on it, of the computer's or of the Project panel's (§512): a slideshow anywhere
+// in its view, a title without a recording too, any other on its timeline. (What is under the pointer, not what the
+// mouse is over: that is the text over the window while files are held.) `at`: the picture they go before.
+function dropSpot(e) {
+  if (!P() || !$("#modal").hidden) return null;
+  const under = document.elementsFromPoint(e.clientX, e.clientY), on = (q) => under.find((n) => n.matches(q)), tl = on("#tl"), open = S.sel.view === "title";
+  const ti = (P().titles || []).find((x) => x.id === (open ? S.sel.id : tl && S.lastTitle));
+  const el = ti && (tl || (open && on("#main") ? (ti.slideshow ? $("#main") : isSlot(ti) ? $("#slot-drop") : null) : null)), card = el && on("[data-slide]"), r = card?.getBoundingClientRect();
+  return el ? { el, id: ti.id, name: ti.name || ti.id, at: card ? Number(card.dataset.slide) + (e.clientX > r.left + r.width / 2 ? 1 : 0) : undefined } : null;
+}
+// (the place that takes what is held is outlined, and the text over the window names the title)
+let dropLit = null;
+function lightDrop(e) {
+  const kinds = [...(e?.dataTransfer?.types || [])], spot = kinds.includes("Files") || kinds.includes(MEDIA_TYPE) ? dropSpot(e) : null, over = $("#drop-overlay");
+  if (dropLit === (spot?.el || null)) return;
+  dropLit?.classList.remove("drop-on"); dropLit = spot?.el || null; dropLit?.classList.add("drop-on");
+  over.classList.toggle("at", !!spot); over.firstElementChild.textContent = spot ? t("drop_title", { t: spot.name }) : t("drop_here");
+}
+// a subtitle script has lines with a start and an end, a list of chapters has one time and a name
+const SCRIPT_RE = /\d\d[:;]\d\d[:;]\d\d[:;.,]\d+[ \t,]+\d\d[:;]\d\d[:;]\d\d[:;.,]\d+/;
+const isChapterList = async (name, blob) => /\.(txt|xml|chapters)$/i.test(name) && !SCRIPT_RE.test((await blob.text()).replace(/\0/g, ""));
+async function filesOnTitle({ id, at, name }, files, paths = []) {
+  const find = (p) => p?.titles?.find((x) => x.id === id), names = (l) => l.map((x) => x.replace(/^media\//, "")).join(t("clip_list_sep"));
+  // (a list of chapters is read, and is no file of the project's)
+  const lists = [], seenTo = [], was = find(P());
+  let script = null;
+  if (was.source || was.clips) for (const f of files) if (await isChapterList(f.name, f)) lists.push(f);
+  paths = [...paths, ...await uploadFiles(files.filter((f) => !lists.includes(f)))];
+  if (!was.slideshow) for (const path of paths) {
+    if (!/\.txt$/i.test(path)) continue;
+    const b = await (await fetch(imgUrl("file", { path }))).blob();
+    if (await isChapterList(path, b)) lists.push(b); else script = script || path;
+    seenTo.push(path);
+  }
+  const ti = find(P());
+  if (!ti) return;                       // (deleted meanwhile)
+  if (script) seenTo.push(...paths.filter((x) => STILL_RE.test(x)));      // (its pictures)
+  const steps = S.undo.length, used = [], of = (...k) => paths.filter((x) => ![...used, ...seenTo].includes(x) && k.includes(S.media.find((m) => m.path === x)?.kind));
+  const use = (l) => { used.push(...l); S.selectedMedia = null; };        // (Properties: the title's)
+  const end = (key) => {
+    const rest = paths.filter((x) => ![...used, ...seenTo].includes(x) && !/\.ps[db]$/i.test(x));      // (a layered picture opens as a menu)
+    if (used.length) sayNote(t("dropped_title", { t: name, f: names(used) }), S.undo.length === steps + 1);
+    if (rest.length) alert(t(key, { f: names(rest) }));
+  };
+  if (ti.slideshow) {
+    const hand = ti.slideshow.advance === "manual", pics = of("image"), sounds = of("audio"), music = hand ? [] : sounds;
+    if (pics.length + music.length) {
+      use([...pics, ...music]);
+      commit((p) => {
+        const x = find(p).slideshow, all = [x.audio || [], music].flat();
+        x.slides.splice(at ?? x.slides.length, 0, ...pics.map((image) => ({ image })));
+        if (music.length) x.audio = all.length === 1 ? all[0] : all;
+      });
+    }
+    return end(hand && sounds.length ? "drop_show_hand" : "drop_show_no");
+  }
+  if (isSlot(ti)) {
+    const [first] = of("video", "audio");
+    if (!first) return end("drop_slot_no");
+    use([first]); fillSlot(id, first);
+  }
+  // (a picture is what a title that is a sound shows; else videos and pictures are joined, as from its own list
+  // of clips, which says what joined clips cannot keep)
+  const sound = soundOnly(find(P()).source), [still] = sound ? of("image") : [], clips = of("video", ...(sound ? [] : ["image"]));
+  if (still) { use([still]); commit((p) => { find(p).picture = still; }); }
+  if (clips.length) {
+    const list = document.createElement("div"), n = S.undo.length;
+    list.innerHTML = selectHtml("addclip", clips.map((x) => [x, x]), clips[0], 'id="clip-add"');
+    bindClipEditor(list, find(P()));
+    list.firstElementChild.onchange(null, clips.slice(1));
+    if (S.undo.length > n) { use(clips); renderSidebar(); renderInspector(); } else seenTo.push(...clips);      // (or the person said no)
+  }
+  const now = find(P()), subs = of("subtitle").filter((x) => !/\.scc$/i.test(x)), sounds = of("audio"), no = (l) => seenTo.push(...l.splice(0));
+  if (subs.length && refuseAtLimit("subtitles", (now.subtitles || []).length + subs.length - 1)) no(subs);
+  if (sounds.length && (now.clips || isTrimmed(now))) { alert(t(now.clips ? "tracks_clips" : "why_trimmed")); no(sounds); }
+  if (sounds.length && refuseAtLimit("audio_tracks", (now.audio_tracks || [{}]).length + sounds.length - 1)) no(sounds);
+  if (subs.length + sounds.length) {
+    use([...subs, ...sounds]);
+    commit((p) => {
+      const x = find(p);
+      if (subs.length) x.subtitles = [...(x.subtitles || []), ...subs.map((file) => ({ file }))];
+      for (const f of sounds) soundTracks(x).push(soundTrack(f, 0, langOf(S.probes[f]?.audio?.[0])));
+    });
+  }
+  for (const b of lists) await takeChaptersFile(find(P()), b);
+  end("drop_title_no");
+  if (script) textScriptBox(id, script);
+}
 let dragDepth = 0;
 window.addEventListener("dragenter", (e) => { if (P() && e.dataTransfer?.types?.includes("Files")) { dragDepth++; $("#drop-overlay").hidden = false; } });
-window.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("#drop-overlay").hidden = true; } });
-window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("#drop-overlay").hidden = true; lightDrop(null); } });
+window.addEventListener("dragover", (e) => { e.preventDefault(); lightDrop(e); });
+window.addEventListener("dragend", () => lightDrop(null));
 window.addEventListener("drop", (e) => {
-  e.preventDefault(); dragDepth = 0; $("#drop-overlay").hidden = true;
+  const spot = dropSpot(e), own = e.dataTransfer?.getData(MEDIA_TYPE);
+  e.preventDefault(); dragDepth = 0; $("#drop-overlay").hidden = true; lightDrop(null);
+  if (spot && own) return void filesOnTitle(spot, [], mediaChoice().includes(own) ? mediaChoice() : [own]);
   // (recordings dropped on the New project dialog: Quick disc with them; §301)
   if (!P() && S.dir && $("#modal").hidden && [...(e.dataTransfer?.files || [])].some((f) => QD_VIDEO.test(f.name))) return quickDiscBox(e.dataTransfer.files);
   if (!P() || !e.dataTransfer?.files?.length) return;
@@ -8908,6 +9050,7 @@ window.addEventListener("drop", (e) => {
   const files = [...e.dataTransfer.files];
   // (added to those still on their way: a second drop keeps the first's; §275)
   if (!e.altKey) S.psdAfterUpload = new Set([...(S.psdAfterUpload || []), ...files.filter((f) => /\.ps[db]$/i.test(f.name)).map((f) => f.name)]);
+  if (spot) return void filesOnTitle(spot, files);
   // (dropped on a menu's picture: brought in, then used there as one of the
   // project's files dropped on it is; §471)
   const stage = S.sel.view === "menu" && document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.id === "stage"), at = S.sel.id;
@@ -9919,7 +10062,17 @@ async function renderTimeline() {
   box.querySelectorAll(".tl-lane.video").forEach((el) => (el.onpointerdown = scrubFrom(el)));
   // the empty part of the other tracks, and the room under them, does the same (§471)
   box.querySelectorAll(".tl-lane:not(.video)").forEach((el) => (el.onpointerdown = (ev) => { if (ev.target === el || ev.target.matches(".tl-wave")) scrubFrom(el)(ev); }));
+  // (the playhead's line can be taken hold of over a sound, a subtitle or a clip too: moved from there it
+  // follows the mouse, and a click stays the clip's; §512)
+  const onLine = (ev) => !!ev.target.closest(".tl-clip") && Math.abs(ev.clientX - $("#tl-ruler").getBoundingClientRect().left - (S.playhead[ti.id] || 0) * pps) <= 4;
+  let held = null;
+  box.onpointermove = (ev) => {
+    if (held && !(ev.buttons & 1)) held = null;
+    if (held && Math.abs(ev.clientX - held.clientX) > 2) { held = null; noClick(); scrubFrom($("#tl-ruler"))(ev); }
+    box.classList.toggle("on-line", !!held || onLine(ev));
+  };
   box.onpointerdown = (ev) => {
+    held = ev.button === 0 && !secondaryClick(ev) && !ev.defaultPrevented && onLine(ev) ? ev : null;
     const r = box.getBoundingClientRect();
     if (ev.target !== box && !ev.target.matches(".tl") || ev.clientX - r.left < LABEL || ev.clientX - r.left > box.clientWidth || ev.clientY - r.top > box.clientHeight) return;
     scrubFrom($("#tl-ruler"))(ev);
@@ -9969,15 +10122,7 @@ async function renderTimeline() {
         mk.onpointermove = mk.onpointerup = mk.onpointercancel = null;
         mk.classList.remove("dragging");
         if (Math.abs(time - entries[i].time) < 1e-6) { seek(time); edit(); return; }
-        const lost = [];
-        commit((p) => { const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x); 
-          // (a thumbnail that was in its chapter and is now in the one beside it: automatic again; §455)
-          const end = (k) => list[k + 1]?.time ?? Infinity, inside = (k) => list[k].poster != null && list[k].poster >= list[k].time - 0.0005 && list[k].poster < end(k) - 0.0005;
-          const kept = [i - 1, i].filter(inside);
-          list[i].time = time;
-          for (const k of kept) if (!inside(k)) { list[k].poster = null; lost.push(k + 1); }
-          setChapters(x, list); });
-        if (lost.length) sayNote(t("poster_lost", { n: lost.join(", ") }));
+        moveChapter(ti.id, i, time);
         renderMain(); seek(time);
       };
     };
@@ -10010,7 +10155,7 @@ async function renderTimeline() {
     try { data = await api("/api/subtitles?" + new URLSearchParams({ path: s.file, offset: s.offset ?? "" })); } catch (e) { return; }
     const host = box.querySelector(`[data-subk="${k}"]`);
     if (!host) return;
-    host.outerHTML = data.cues.map((c) => `<div class="tl-clip sub" data-cue="${c.start}" data-cuetrack="${k}" style="left:${c.start * pps}px;width:${Math.max(3, (c.end - c.start) * pps)}px" title="${esc(`${c.image || c.text}\n${t("cue_tip")}`)}">${c.image ? "▣ " + esc(c.image.split("/").pop()) : esc(c.text.split("\n")[0])}</div>`).join("");
+    host.outerHTML = data.cues.map((c) => `<div class="tl-clip sub" data-cue="${c.start}" data-cuetrack="${k}" style="left:${c.start * pps}px;width:${Math.max(3, (c.end - c.start) * pps)}px" title="${esc((c.image || c.text) + (data.editable ? `\n${t("cue_tip")}` : ""))}">${c.image ? "▣ " + esc(c.image.split("/").pop()) : esc(c.text.split("\n")[0])}</div>`).join("");
     box.querySelectorAll(".tl-clip.sub").forEach((c) => {
       c.onclick = () => seek(Number(c.dataset.cue));
       c.ondblclick = () => openCue(ti.id, Number(c.dataset.cuetrack), Number(c.dataset.cue));      // (its words, under the picture; §512)
@@ -10243,6 +10388,12 @@ async function checkOverlaps(stage, menu, scale, sx) {
 // Drag a row (by a part that is not a field or a button) to another row's place to move it
 // there, as in the classic apps' panels; ▲ / ▼ stay for the keyboard. rows: [{el, at}] in
 // order (at: its index in the list); move(from, to) with list indices
+// (the click that ends a drag is no press on what the drag began on: a clip, a sound, a chapter's mark; §512)
+function noClick() {
+  const stop = (e) => { e.stopPropagation(); e.preventDefault(); }, end = () => { for (const k of ["pointerup", "pointercancel"]) window.removeEventListener(k, end, true); setTimeout(() => window.removeEventListener("click", stop, true)); };
+  window.addEventListener("click", stop, true);
+  for (const k of ["pointerup", "pointercancel"]) window.addEventListener(k, end, true);
+}
 function dragReorder(rows, move) {
   const moveBy = (from, to) => { const l = rows.map((r) => r.at); return [l[from], l[to]]; };
   rows.forEach((r, k) => r.el.addEventListener("pointerdown", (ev) => {
@@ -10452,12 +10603,36 @@ async function drawRouting(stage, menu, scale, sx) {
 // it, or onto an empty part of the menu to make a new button for it.
 const LINK_TYPE = "application/x-oncemore-link";
 const MEDIA_TYPE = "application/x-oncemore-media";      // an asset of the Project panel being dragged
+let rowHeld = null;      // the title, menu or playlist held: what a drag carries cannot be read before it is let go
 function bindLinkSources(root) {
   root.querySelectorAll(".nav-item[data-view]").forEach((el) => {
     const kind = el.dataset.view;
     if (!["title", "menu", "playlist"].includes(kind)) return;
     el.draggable = true;
-    el.ondragstart = (e) => { e.dataTransfer.setData(LINK_TYPE, `${kind}:${el.dataset.id}`); e.dataTransfer.effectAllowed = "link"; };
+    el.ondragstart = (e) => { rowHeld = { kind, id: el.dataset.id }; e.dataTransfer.setData(LINK_TYPE, `${kind}:${el.dataset.id}`); e.dataTransfer.effectAllowed = "linkMove"; };
+    // (let go between the others of its kind it takes that place, as a slide or a clip does; a line shows where; §512)
+    const unmark = () => el.classList.remove("drop-before", "drop-after");
+    const place = (e) => {
+      const ids = (P()[LISTS[kind]] || []).map((x) => x.id), from = rowHeld?.kind === kind ? ids.indexOf(rowHeld.id) : -1, at = ids.indexOf(el.dataset.id), r = el.getBoundingClientRect();
+      const after = e.clientY > r.top + r.height / 2;
+      return from < 0 || at < 0 || from === at ? null : { from, after, to: at + (after ? 1 : 0) - (from < at ? 1 : 0) };
+    };
+    const sorted = () => S.sort?.[S.leftTab || "project"];
+    el.ondragend = () => { rowHeld = null; };
+    el.ondragleave = unmark;
+    el.ondragover = (e) => {
+      const w = place(e);
+      if (!w) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "move";
+      if (!sorted()) { el.classList.toggle("drop-before", !w.after); el.classList.toggle("drop-after", w.after); }
+    };
+    el.ondrop = (e) => {
+      const w = place(e);
+      unmark();
+      if (!w) return;
+      e.preventDefault(); e.stopPropagation();
+      if (sorted()) alert(t("order_sorted")); else if (w.to !== w.from) commit((p) => spliceMove(p[LISTS[kind]], w.from, w.to));
+    };
   });
   // a chapter (Timelines panel): dropped on a button, the button plays from it
   root.querySelectorAll(".crow[data-link]").forEach((el) => {
@@ -12104,7 +12279,23 @@ function chapterItems(tid, i, el) {
     ...(c.poster != null ? [{ label: t("ch_poster_auto"), run: () => commit((p) => { const x = p.titles.find((y) => y.id === tid), list = chapterEntries(x); list[i].poster = null; setChapters(x, list); }) }] : []),
     "-", { label: t("del_chapter", { n: i + 1 }), danger: true, disabled: !i, why: i ? "" : t("ch_first_stays"), run: () => deleteChapter(tid, i) }];
 }
+// A chapter moved to `time`: in the timeline, over the Monitor's slider, or its time typed
+function moveChapter(id, i, time) {
+  const lost = [];
+  commit((p) => {
+    const x = p.titles.find((y) => y.id === id), list = chapterEntries(x);
+    // (a thumbnail that was in its chapter and is now in the one beside it: automatic again; §455)
+    const end = (k) => list[k + 1]?.time ?? Infinity, inside = (k) => list[k].poster != null && list[k].poster >= list[k].time - 0.0005 && list[k].poster < end(k) - 0.0005;
+    const kept = [i - 1, i].filter(inside);
+    list[i].time = time;
+    for (const k of kept) if (!inside(k)) { list[k].poster = null; lost.push(k + 1); }
+    setChapters(x, list);
+  });
+  if (lost.length) sayNote(t("poster_lost", { n: lost.join(", ") }));
+}
 function chapterAt(target) {
+  const point = target?.closest?.(".marker[data-ch]");      // (over the Monitor's slider)
+  if (point && curTitle() && !curTitle().slideshow) return chapterItems(curTitle().id, Number(point.dataset.ch), point);
   const spot = target?.closest?.("[data-spot]"), mark = target?.closest?.(".tl-chapter[data-tlch]"), row = target?.closest?.(".chapter-list li");
   const gen = spot && generatedMenus().find((g) => g.id === S.sel.id);
   if (gen) return chapterItems(gen.title, Number(spot.dataset.spot), spot);
@@ -13249,9 +13440,12 @@ function importChaptersFile() {
   const ti = curTitle();
   const inp = document.createElement("input");
   inp.type = "file"; inp.accept = ".txt,.xml,.chapters,text/plain,text/xml,application/xml";
-  inp.onchange = async () => {
-    const f = inp.files[0];
-    if (!f || !(await savedOrSay())) return;
+  inp.onchange = () => inp.files[0] && takeChaptersFile(ti, inp.files[0]);
+  inp.click();
+}
+// (chosen there, or let go on the title's timeline: §512)
+async function takeChaptersFile(ti, f) {
+    if (!(await savedOrSay())) return;
     try {
       const r = await api(`/api/chapter_file?title=${encodeURIComponent(ti.id)}`, { method: "POST", raw: f });
       const dur = titleLength(ti);
@@ -13266,8 +13460,6 @@ function importChaptersFile() {
       commit((p) => replaceChapters(p, ti.id, list));
       alert(t("chf_imported", { n: list.length, f: t(`chf_${r.format}`) }) + (left ? `\n${t("chf_left_out", { n: left })}` : ""));
     } catch (e) { alert(errText(e)); }
-  };
-  inp.click();
 }
 // Timeline > Export chapters to a file…: the title's chapters (as the page has
 // them: clip starts too) in exports/, in the form chosen
@@ -13330,6 +13522,9 @@ function chaptersAtIntervals() {
   const step = () => Number($("#ci-n").value) * Number($("#ci-unit").value);
   const planned = () => chaptersWith($("#ci-replace").checked ? chapterEntries(ti).slice(0, 1) : chapterEntries(ti), everyTimes(step(), dur), dur, limitOf("chapters"));
   const upd = () => {
+    const bad = !(step() > 0);              // (0 and nothing: no OK, and the line says why; §512)
+    $("#ci-ok").disabled = bad; $("#ci-ok").dataset.why = t("ci_zero");
+    if (bad) { $("#ci-preview").textContent = t("ci_zero"); return; }
     const pl = planned();
     $("#ci-preview").textContent = [t("ci_preview", { n: pl.list.length, d: fmtTime(dur, false) }), chaptersDroppedText(pl.dropped)].filter(Boolean).join(" ");
   };
