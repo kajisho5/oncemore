@@ -6397,7 +6397,10 @@ function bindTitleButtons(el, find) {
         else if (k === "end") { if (inp.value.trim()) b.end = parseTime(inp.value); else delete b.end; }
         else if (k === "id") b.id = inp.value.trim();
         else if (k === "action") b.action = inp.value;
-        else b[k] = Math.max(k === "width" || k === "height" ? 2 : 0, Math.round(Number(inp.value) || 0));
+        else {      // (inside the picture whole, as the disc takes it and the drag keeps it; said when brought there; §511)
+          const lim = { x: [0, 720 - b.width], y: [0, discH() - b.height], width: [2, 720 - b.x], height: [2, discH() - b.y] }[k];
+          b[k] = clampSay(inp.value === "" ? undefined : Number(inp.value), lim[0], Math.max(...lim), true, { x: "X", y: "Y" }[k] || t(k)) ?? b[k];
+        }
       });
     }));
     row.querySelectorAll("[data-here]").forEach((h) => (h.onclick = () => commit((p) => {

@@ -14291,8 +14291,9 @@ rectangle without a place: each made a project no disc can be made of, with noth
 What was there before comes back, and one sentence says so and how to take the thing away (`keepPlace`, `keepSeen`,
 `wordsTyped`). There are six ways to link a button (Properties, two kinds of drop, the pick whip, the
 Flowchart, a title deleted) and only the first took away what the new link cannot have: all go through
-`setLink` now. Places and sizes are kept on the menu's picture, typed or dragged (the disc's format, §310), and of a
-thing dragged into the corner 24 pixels stay in sight: before, a single one did, and it could not be found again.
+`setLink` now. Places and sizes are kept on the menu's picture, typed or dragged (the disc's format, §310), those typed
+for a button over a title's picture as well, and of a thing dragged into the corner 24 pixels stay in sight: before, a
+single one did, and it could not be found again.
 
 **A thing is what is drawn of it** (§483, §485), also for what is dropped, for the arrows of the remote, for the
 right-click menu and for the list of what lies under the pointer: a thumbnail or a drawn highlight is its

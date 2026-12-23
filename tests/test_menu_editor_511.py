@@ -3,6 +3,7 @@ chosen, dragged, pulled, turned, typed into, stacked, pasted and dropped, and th
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -10,7 +11,7 @@ import unittest
 
 from oncemore import project as project_module
 
-from tests import test_gui
+from tests import pagekeys, test_gui
 from tests.test_assistant import until
 
 try:
@@ -102,6 +103,7 @@ class TestMenuEditor(unittest.TestCase):
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         self.page.goto(f"{self.server.base}/#token={self.server.app.token}")
         until(self.page, "typeof S === 'object' && S.project && S.project.menus.length === 2")
+        self.mod = pagekeys.mod(self.page)
         self.fresh()
 
     def tearDown(self):
@@ -136,12 +138,12 @@ class TestMenuEditor(unittest.TestCase):
         x, y, w, h = self.rect(sel)
         return x + w / 2, y + h / 2
 
-    def press(self, sel, key=None, **more):
+    def press(self, sel, *keys, **more):
         x, y = self.middle(sel) if isinstance(sel, str) else self.at(*sel)
-        if key:
+        for key in keys:
             self.page.keyboard.down(key)
         self.page.mouse.click(x, y, **more)
-        if key:
+        for key in keys:
             self.page.keyboard.up(key)
 
     def drag(self, sel, dx, dy):
@@ -155,7 +157,7 @@ class TestMenuEditor(unittest.TestCase):
 
     def field(self, sel, value, leave=True):
         self.page.click(sel)
-        self.page.keyboard.press("Control+a")
+        self.page.keyboard.press(f"{self.mod}+a")
         self.page.keyboard.press("Delete")
         if value:
             self.page.keyboard.type(value)
@@ -217,6 +219,13 @@ class TestMenuEditor(unittest.TestCase):
         self.field("#inspector [data-k=x]", "")
         self.assertEqual(self.o("text", 0)["x"], 60)
         self.can_be_made()
+        # the same for a button over a title's picture
+        self.js("""() => { commit((p) => { p.titles[0].buttons = [{ id: "b1", start: 0, end: 5, x: 260, y: 380, width: 200, height: 60, action: "menu:main" }]; });
+          select("title", "t1"); }""")
+        for key, typed, kept in (("x", "5000", 520), ("width", "900", 200), ("height", "", 60), ("y", "-5", 0), ("x", "100", 100)):
+            self.field(f"[data-tbtn='0'] [data-k={key}]", typed)
+            self.assertEqual(self.js("S.project.titles[0].buttons[0]")[key], kept, (key, typed))
+        self.can_be_made()
 
     def test_a_text_box_grows_with_its_words(self):
         self.press(el("text", 2))
@@ -250,7 +259,7 @@ class TestMenuEditor(unittest.TestCase):
             self.fresh()
             self.press(el(kind, i), click_count=2)
             self.page.locator(".stage .el.editing").wait_for()
-            self.page.keyboard.press("Control+a")
+            self.page.keyboard.press(f"{self.mod}+a")
             self.page.keyboard.press("Delete")
             self.press((600, 440))
             until(self.page, "!document.querySelector('.stage .el.editing')")
@@ -310,7 +319,7 @@ class TestMenuEditor(unittest.TestCase):
         # another thing dragged at once
         self.press(el("text", 0))
         self.page.click("#text-body")
-        self.page.keyboard.press("End")
+        self.page.keyboard.press(f"{self.mod}+ArrowRight")
         self.page.keyboard.type("AB")
         self.drag(el("shape", 0), 60, 40)
         self.assertEqual((self.o("text", 0)["text"], self.place("shape", 0)), ("WelcomeAB", [360, 70]))
@@ -348,7 +357,7 @@ class TestMenuEditor(unittest.TestCase):
                 until(self.page, "document.activeElement?.dataset.k === 'y' && !document.querySelector('#inspector input[data-k=x]').matches(':focus')")
                 self.assertEqual(self.o("text", 0)["x"], 77)
                 # nothing typed here yet: Undo is the project's
-                self.page.keyboard.press("Control+z")
+                self.page.keyboard.press(f"{self.mod}+z")
                 self.assertEqual(self.place("text", 0), [60, 30])
                 self.field(x, "77", leave=False)
                 if how == "Tab":
@@ -359,6 +368,23 @@ class TestMenuEditor(unittest.TestCase):
                 self.page.keyboard.type("5")
                 self.page.keyboard.press("Tab")
                 self.assertEqual(self.place("text", 0), [77, 5])
+
+    def test_undo_in_the_mac_apps_menu_bar(self):
+        """What Edit > Undo runs in the page (main.swift webEdit): the project's step back in a field nothing
+        was typed in, the typing's own in one that is being typed in."""
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "macos", "Oncemore", "main.swift"), encoding="utf-8") as f:
+            undo = re.search(r'func webEdit\(.*?"""\n(.*?)"""', f.read(), re.S).group(1).replace("\\(what)", "undo").replace("\\(command)", "undo")
+        x = "#inspector input[data-k=x]"
+        self.press(el("text", 0))
+        self.field(x, "77")
+        until(self.page, "document.activeElement?.dataset.k === 'y'")
+        self.js(undo)
+        self.assertEqual(self.place("text", 0), [60, 30])
+        self.field(x, "88")
+        self.field(x, "99", leave=False)
+        self.js(undo)
+        self.assertNotEqual(self.page.input_value(x), "99")
+        self.assertEqual(self.o("text", 0)["x"], 88)
 
     def test_what_is_pressed_after_typing_does_what_it_does(self):
         # (all of Properties in sight: typing scrolls to the field that is typed in)
@@ -402,7 +428,7 @@ class TestMenuEditor(unittest.TestCase):
     def test_in_front_of_its_own_kind_only(self):
         self.drag(el("image", 0), -380, -60)              # (over Welcome, whose words the disc draws in front)
         was = self.js("JSON.stringify(S.project)")
-        self.page.keyboard.press("Control+Shift+]")
+        self.page.keyboard.press(f"{self.mod}+Shift+]")
         self.assertTrue(self.note())
         self.assertEqual(self.js("JSON.stringify(S.project)"), was)
 
@@ -418,19 +444,19 @@ class TestMenuEditor(unittest.TestCase):
     # -- pasted, dropped
     def test_each_copy_beside_the_last(self):
         self.press(el("text", 0))
-        self.page.keyboard.press("Control+c")
+        self.page.keyboard.press(f"{self.mod}+c")
         self.js("select('menu', 'second')")
-        self.page.keyboard.press("Control+v")
-        self.page.keyboard.press("Control+v")
+        self.page.keyboard.press(f"{self.mod}+v")
+        self.page.keyboard.press(f"{self.mod}+v")
         until(self.page, "S.project.menus[1].texts?.length === 2")
         self.assertEqual([(x["x"], x["y"]) for x in self.js("S.project.menus[1].texts")], [(72, 42), (84, 54)])
 
     def test_a_copy_stays_on_the_page_it_was_pasted_on(self):
         self.press(el("text", 0))
-        self.page.keyboard.press("Control+c")
+        self.page.keyboard.press(f"{self.mod}+c")
         self.js("select('menu', 'second')")
         self.page.click("[data-page='2']")
-        self.page.keyboard.press("Control+v")
+        self.page.keyboard.press(f"{self.mod}+v")
         until(self.page, "S.project.menus[1].texts?.length === 1")
         self.assertEqual(self.js("S.project.menus[1].texts[0].page"), 2)
 
@@ -491,7 +517,7 @@ class TestMenuEditor(unittest.TestCase):
         self.page.keyboard.press("Escape")
         # what lies under the pointer: the picture, and the thumbnail it lies on
         self.drag(el("image", 0), -330, 170)
-        self.press((140, 280), "Control", button="right")
+        self.press((140, 280), *(["Meta", "Control"] if pagekeys.is_mac(self.page) else pagekeys.CONTROL), button="right")
         words = self.page.locator(".popup button").all_inner_texts()
         self.assertTrue(any("JOINED" in x for x in words) and any("logo.png" in x for x in words), words)
 
