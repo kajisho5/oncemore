@@ -211,6 +211,7 @@ fn import(ctx: &mut Ctx) -> Res<()> {
     let app = ctx.app;
     let path = disc_path(get(&body, "path").as_str())?;
     let want = reopen::titles::wanted(&get(&body, "titles"))?;
+    let menus = get(&body, "menus").truthy();
     if want.as_ref().is_some_and(|w| w.is_empty()) {
         return Err(Fail::Bad("no title is chosen".into()));
     }
@@ -220,7 +221,7 @@ fn import(ctx: &mut Ctx) -> Res<()> {
     let job = app.start_job(Start {
         kind: "import_disc".into(),
         work: Box::new(move |cx, _, rep| {
-            let (project, report) = reopen::titles::import(cx, &reopen::open(&from)?, &data, &me.dir(), want.as_deref(), rep)?;
+            let (project, report) = reopen::titles::import_all(cx, &reopen::open(&from)?, &data, &me.dir(), want.as_deref(), menus, rep)?;
             Ok(obj(vec![("project", project), ("report", report), ("media", media(&me).map_err(super::run::py_of)?)]))
         }),
         project: None,

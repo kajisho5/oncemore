@@ -962,7 +962,7 @@ impl Run<'_> {
         }
         let want = titles::wanted(&numbers)?;
         let cx = self.cx();
-        let (data, report) = titles::import(&cx, disc, &data, &folder, want.as_deref(), &mut self.rep)?;
+        let (data, report) = titles::import_all(&cx, disc, &data, &folder, want.as_deref(), self.flag("menus"), &mut self.rep)?;
         self.build(&data, &path, false, None)?;
         write_json(&path, &data, true)?;
         let mut lines: Vec<String> = list(&report, "titles").iter().map(|t| {
@@ -971,6 +971,11 @@ impl Run<'_> {
             format!("title {} -> {} ({}, {} chapter(s)): {how}", g("number"), g("id"), g("source"), g("chapters"))
         }).collect();
         lines.extend(list(&report, "titles").iter().flat_map(|t| list(t, "notes")).map(|x| text_of(&at(&x, "message"))));
+        lines.extend(list(&report, "menus").iter().map(|m| {
+            let g = |k: &str| text_of(&at(m, k));
+            format!("menu {}: {} button(s){}{}", g("id"), g("buttons"), if at(m, "moves").truthy() { ", moving" } else { "" }, if at(m, "sounds").truthy() { ", with sound" } else { "" })
+        }));
+        lines.extend(list(&report, "notes").iter().map(|x| text_of(&at(x, "message"))));
         let mut res = vec![("project".to_string(), s(&path))];
         if let Json::Obj(items) = report {
             res.extend(items);

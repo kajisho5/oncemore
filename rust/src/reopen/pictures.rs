@@ -189,6 +189,12 @@ fn spu(unit: &[u8], at: f64, palette: &[[u8; 3]]) -> Option<Shown> {
     rgba.chunks_exact(4).any(|c| c[3] > 0).then(|| Shown { start: (at + start.unwrap_or(0.0)).max(0.0), end: end.map(|e| at + e), x: x0, y: y0, w, h, rgba })
 }
 
+/// The first unit of a menu's film, as its four codes: where they are, and which
+pub fn codes(path: &str) -> Result<Option<std::collections::BTreeMap<(i64, i64), u8>>> {
+    let Some((ids, units)) = packs(path)? else { return Ok(None) };
+    Ok(units.iter().find(|u| Some(&u.0) == ids.first()).and_then(|u| vtskit::spu::decode(&u.1).ok()).map(|(_, px, _)| px.into_iter().map(|(at, c)| (at, c as u8 & 3)).collect()))
+}
+
 fn pts(d: &[u8]) -> Option<f64> {
     let b: [u8; 5] = d.get(..5)?.try_into().ok()?;
     let v = ((b[0] as u64 >> 1) & 7) << 30 | (b[1] as u64) << 22 | (b[2] as u64 >> 1) << 15 | (b[3] as u64) << 7 | b[4] as u64 >> 1;
