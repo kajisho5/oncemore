@@ -76,6 +76,27 @@ pub fn count(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
+/// How a report ends. `burned`: a burned disc was held against its image.
+pub fn end_of(faults: bool, burned: bool) -> Say {
+    match (faults, burned) {
+        (true, true) => say("The disc was burned badly, or it is dirty or scratched. Clean it and try again, or burn another one from the image: the image is not at fault.",
+                            "書き込みがうまくいかなかったか、ディスクに汚れや傷があります。拭いてからもう一度試すか、イメージからもう 1 枚書き込んでください。イメージに問題はありません。"),
+        (true, false) => say("This is a mistake of oncemore or damage to the disc, not a mistake of yours. Save the report, and send it with the project file. Building again with \"Encode everything again\" ticked may put it right.",
+                             "これは oncemore の誤りか、ディスクの傷みによるもので、操作の誤りではありません。結果を保存し、プロジェクトのファイルといっしょに送ってください。「すべてエンコードし直す」に印を付けて、もう一度ビルドすると直ることがあります。"),
+        _ => say("Nothing wrong was found in what was looked at. What was not looked at is listed below. A player may still behave in its own way: try the first disc in yours.",
+                 "調べた範囲では問題は見つかりませんでした。見ていないものは下にあります。プレーヤーによって動きが違うことがあるので、最初の 1 枚はお使いのプレーヤーで試してください。"),
+    }
+}
+
+/// A report that says nothing yet.
+pub fn empty(path: &str, kind: super::files::Kind) -> Json {
+    let dvd = kind == super::files::Kind::Dvd;
+    Whole {
+        path, kind: if dvd { "dvd" } else { "bluray" }, kind_name: (if dvd { "DVD" } else { "Blu-ray" }).into(), size: 0, names: &Names::default(),
+        compared: false, walked: Default::default(), judged: Default::default(), menus: vec![], first: Spot::Stopped, pictures: vec![],
+    }.json()
+}
+
 impl Whole<'_> {
     pub fn json(&self) -> Json {
         let all: Vec<&Item> = self.judged.items.iter().chain(&self.walked.items).collect();
@@ -90,13 +111,7 @@ impl Whole<'_> {
             let n = faults.len();
             say(format!("{} found on the disc.", count(n, "fault was", "faults were")), format!("ディスクに問題が {n} 件見つかりました。"))
         };
-        let end = if faults.is_empty() {
-            say("Nothing wrong was found in what was looked at. What was not looked at is listed below. A player may still behave in its own way: try the first disc in yours.",
-                "調べた範囲では問題は見つかりませんでした。見ていないものは下にあります。プレーヤーによって動きが違うことがあるので、最初の 1 枚はお使いのプレーヤーで試してください。")
-        } else {
-            say("This is a mistake of oncemore or damage to the disc, not a mistake of yours. Save the report, and send it with the project file. Building again with \"Build everything again\" may put it right.",
-                "これは oncemore の誤りか、ディスクの傷みによるもので、操作の誤りではありません。結果を保存し、プロジェクトのファイルといっしょに送ってください。「すべて作り直す」でもう一度ビルドすると直ることがあります。")
-        };
+        let end = end_of(!faults.is_empty(), false);
         let menus = self.menus.iter().map(|m| {
             let buttons = m.buttons.iter().map(|(id, r)| {
                 let came = self.walked.buttons.get(&(m.id.clone(), id.clone()));

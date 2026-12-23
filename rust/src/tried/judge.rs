@@ -116,14 +116,14 @@ pub fn cells_of(chain: &Chain, angle: usize) -> Vec<usize> {
 }
 
 /// A title of the disc: its set, its chain, its chapters' first cells.
-struct TitleAt<'a> {
-    set: &'a super::dvdnav::TitleSet,
-    chain: &'a Chain,
+pub(super) struct TitleAt<'a> {
+    pub set: &'a super::dvdnav::TitleSet,
+    pub chain: &'a Chain,
     /// the first cell of each chapter, from 0
     chapters: Vec<usize>,
 }
 
-fn title_at(dvd: &Dvd, k: usize) -> Option<TitleAt<'_>> {
+pub(super) fn title_at(dvd: &Dvd, k: usize) -> Option<TitleAt<'_>> {
     let t = dvd.manager.titles.get(k)?;
     let set = dvd.sets.iter().find(|s| s.number == t.set)?;
     let list = set.chapters.get(t.number as usize - 1)?;

@@ -64,7 +64,7 @@ fn parts(e: &PyErr) -> (String, Json) {
 }
 
 fn is_oncemore(kind: &str) -> bool {
-    matches!(kind, "OncemoreError" | "ProjectError" | "MissingToolsError" | "ToolFailedError" | "Cancelled")
+    matches!(kind, "OncemoreError" | "ProjectError" | "MissingToolsError" | "ToolFailedError" | "DiscFaultsError" | "Cancelled")
 }
 
 fn is_os_error(kind: &str) -> bool {

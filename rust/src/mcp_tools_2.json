@@ -1,1 +1,40 @@
-[]
+[
+ {
+  "name": "try_disc",
+  "title": "Try a finished disc",
+  "description": "Try a disc image (.iso) or a folder with VIDEO_TS or BDMV as a player would, before it is burned: every button and chapter is pressed, every title is read to its end, and what comes is compared with the project. Returns what was found when the disc was tried already and has not changed since (a build tries its disc by itself); else it starts trying in the background and returns a job id: follow it with build_status, then ask again. Say plainly what was not looked at; a disc with faults should not be burned.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "disc": {
+     "type": "string",
+     "description": "The image or folder (absolute path, or one under the project folder)."
+    },
+    "compare": {
+     "type": "boolean",
+     "default": false,
+     "description": "Compare it with this project as it is now (a disc this project built is compared with it anyway)."
+    },
+    "every_picture": {
+     "type": "boolean",
+     "default": false,
+     "description": "Decode every picture too (slow)."
+    }
+   },
+   "required": [
+    "folder",
+    "disc"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ }
+]

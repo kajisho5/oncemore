@@ -88,6 +88,11 @@ pub struct Walked {
 
 impl Walked {
     fn add(&mut self, names: &Names, from: &Spot, key: Press, o: &Outcome) {
+        // (what comes at a title's end is the title's, whatever chapter it was watched from)
+        let from = &match (from, key) {
+            (Spot::Title { id, .. }, Press::End) => Spot::Title { id: id.clone(), chapter: 0 },
+            (s, _) => s.clone(),
+        };
         let at = names.place(from);
         let (w, d) = (names.spot(from), did(&key));
         let start = |tail_en: String, tail_ja: String| {
@@ -101,7 +106,13 @@ impl Walked {
             Outcome::Right => return,
             Outcome::Wrong { want, got } => {
                 let same = matches!((want, got), (Spot::Menu { id: a, .. }, Spot::Menu { id: b, .. }) if a == b);
-                let (want, got) = (names.spot(want), names.spot(got));
+                let other = matches!((want, got), (Spot::Title { id: a, .. }, Spot::Title { id: b, .. }) if a == b);
+                // (a title's beginning is the title)
+                let name = |s: &Spot| match s {
+                    Spot::Title { id, chapter: 1 } if !other => names.title(id),
+                    s => names.spot(s),
+                };
+                let (want, got) = (name(want), name(got));
                 (if same { "try_wrong_light" } else { "try_wrong_place" }, Weight::Fault,
                  start(format!("Should come: {}. Came: {}.", want.en, got.en), format!("出るはずのもの：{}。出たもの：{}。", want.ja, got.ja)))
             }
