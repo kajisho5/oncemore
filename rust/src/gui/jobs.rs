@@ -24,7 +24,9 @@ pub fn clock() -> f64 {
 /// tools.CancelToken(low): what stops, pauses or lowers the programs of a
 /// job (or of a request that can be stopped)
 pub fn token(low: bool) -> Arc<CancelToken> {
-    Arc::new(CancelToken::new(low, Box::new(clock)))
+    let t = Arc::new(CancelToken::new(low, Box::new(clock)));
+    crate::children::job(&t);
+    t
 }
 
 /// A job's reporter: the events, the weights of its work and the estimate.
@@ -239,30 +241,27 @@ pub fn busy(kind: &str) -> (String, String) {
 
 /// keep_awake(): on macOS, `caffeinate -i -w <this process>` while a job
 /// runs (it also ends with the server); nothing elsewhere.
-pub fn keep_awake() -> Option<std::process::Child> {
+pub fn keep_awake() -> Option<crate::children::Kid> {
     if !cfg!(target_os = "macos") {
         return None;
     }
     let exe = super::sys::which("caffeinate").unwrap_or_else(|| "/usr/bin/caffeinate".into());
-    std::process::Command::new(exe)
-        .args(["-i", "-w", &std::process::id().to_string()])
+    let mut c = std::process::Command::new(exe);
+    c.args(["-i", "-w", &std::process::id().to_string()])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .ok()
+        .stderr(std::process::Stdio::null());
+    crate::children::spawn(&mut c).ok()
 }
 
 /// awake_while(fn): fn run with keep_awake() held around it
 pub fn awake_while(f: impl FnOnce()) {
-    struct Awake(Option<std::process::Child>);
+    struct Awake(Option<crate::children::Kid>);
     impl Drop for Awake {
         fn drop(&mut self) {
             if let Some(c) = &mut self.0 {
                 // (terminate(): SIGTERM; the child is waited for so it is no zombie)
-                let _ = std::process::Command::new("kill")
-                    .arg(c.id().to_string())
-                    .status();
+                c.terminate();
                 let _ = c.wait();
             }
         }

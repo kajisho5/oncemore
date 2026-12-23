@@ -29,10 +29,7 @@ fn ref_target(store: &str, r: &str) -> Option<String> {
 
 /// _digest(path): the file's SHA-256
 fn digest(path: &str) -> Result<String> {
-    let b = std::fs::read(path).or_else(|e| crate::lpcmfix::os_error(e, path))?;
-    let mut h = Sha256::new();
-    h.update(&b);
-    Ok(h.hex())
+    crate::sha256::file_hex(path).or_else(|e| crate::lpcmfix::os_error(e, path))
 }
 
 /// repr(cues): subtitles.Cue's dataclass repr
@@ -521,11 +518,7 @@ impl<'e> Build<'e> {
         let size = |i: &usize| pair(&sizes, &p.titles[*i].id).cloned().unwrap_or(Json::Int(0));
         let total = add_all(todo.iter().map(size), self.compensated());
         let most = todo.iter().map(size).fold(Json::Int(0), |a, b| if b.f() > a.f() { b } else { a });
-        let tmp = self.env.gettempdir();
-        self.space_check(vec![
-            (store.clone(), total, "the encoded titles".into()),
-            (tmp, most, "the title being encoded".into()),
-        ])?;
+        self.room_ahead(&store, total, most)?;
         let mut done: Vec<(String, Json)> = vec![];
         let work = self.env.mkdtemp("oncemore-transcode-")?;
         self.env.sees(p, Some(&work), &plan.probes);
@@ -630,8 +623,13 @@ impl<'e> Build<'e> {
         let cache = if cache { Some(store.clone()) } else { None };
         // (_to_encode with no rates: every title, a Blu-ray's key holding its
         // subtitles' pictures, made during the build)
-        let all: Vec<usize> = (0..p.titles.len()).collect();
-        self.plan_job(p, &infos, &plan, &all, &store, Some(out_dir), image_dir)?;
+        // (2.0 asks as the page does which are encoded: only the others need room and time, §499)
+        let mut todo: Vec<usize> = (0..p.titles.len()).collect();
+        if cache.is_some() && !crate::contract::as_1_6() {
+            let status = self.bd_status(p, fast, Some((&infos, &plan)))?;
+            todo.retain(|&i| !get(&status, &p.titles[i].id).truthy());
+        }
+        self.plan_job(p, &infos, &plan, &todo, &store, Some(out_dir), image_dir)?;
         self.env.sees(p, Some(work), &plan.probes);
         self.env.sees_plan(&plan);
         pyos::makedirs(&join(work, "titles"), true)?;
@@ -642,7 +640,7 @@ impl<'e> Build<'e> {
         let with_angles = BD_ANGLES && !avchd;
         let run = TitleRun { work, fast, cache: cache.as_deref(), store: &store, ahead: false };
         let mut ready: Vec<(String, Vec<bdmvkit::program::ReadyPiece>)> = vec![];
-        for t in p.titles.clone() {
+        for (i, t) in p.titles.clone().into_iter().enumerate() {
             if !t.ready.is_empty() {
                 ready.push((t.id.clone(), self.bd_ready(&t, work)?));       // (2.0 reopen)
                 continue;
@@ -650,6 +648,7 @@ impl<'e> Build<'e> {
             let (out, _) = self.bd_title(p, &t, &infos, &plan, &run, &popups, if with_angles { Some(&mut angles) } else { None })?;
             clips.retain(|(k, _)| *k != t.id);
             clips.push((t.id.clone(), out));
+            self.room_left(i)?;
         }
         let mut menus: Vec<(String, Json)> = vec![];
         if !p.menus.is_empty() {
@@ -686,6 +685,9 @@ impl<'e> Build<'e> {
             }
             kv.push(("max_bps", plan.get("max_bps").clone()));
             kv.push(("fast", Json::Bool(fast)));
+            if self.names_no_colours(&Json::Null, [s(path)].into_iter()) {
+                kv.push(("colours", s("709")));
+            }
             let key = self.cache_key("bluray-transition", kv)?;
             if self.cache_get(cache.as_deref(), &key, &out)? {
                 self.step("menu", format!("Transition '{name}' unchanged (cached)"), Some(&name))?;
