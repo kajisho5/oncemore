@@ -228,9 +228,11 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .chapter-list li button.on { color: var(--c-accent-text); }
 
 /* menu editor */
-.stage-wrap { display: flex; justify-content: center; }
+/* (its own size when zoomed in, and scrolled to from its left edge: it was squeezed into the panel, its
+   right side cut off; centred by its margins; §511) */
+.stage-wrap { display: flex; }
 .stage {
-  position: relative; overflow: hidden; background: var(--c-picture); box-shadow: 0 0 0 1px var(--line);
+  flex: none; margin: 0 auto; position: relative; overflow: hidden; background: var(--c-picture); box-shadow: 0 0 0 1px var(--line);
   user-select: none; -webkit-user-select: none; touch-action: none;
 }
 .stage .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -434,7 +436,7 @@ table.shortcuts td.mono { font-family: var(--font-mono); text-align: right; whit
 .stage svg.routing .bnum text { fill: var(--c-picture); font: 600 11px var(--font-ui); }
 .stage svg.routing marker path { fill: var(--c-kind-remote); stroke: none; }
 .stage.drop-on { outline: 2px dashed var(--c-kind-remote); outline-offset: 2px; }
-.stage .el.drop-target { outline: 2px solid var(--c-kind-remote); background: var(--c-scrim); }
+.stage .el.drop-target, .stage .thumb-pv.drop-target, .stage .hl-area.drop-target { outline: 2px solid var(--c-kind-remote); background: var(--c-scrim); }
 .nav-item[draggable="true"] { cursor: grab; }
 
 /* transcode status in the project panel; waveforms on the timeline */

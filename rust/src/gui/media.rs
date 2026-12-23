@@ -218,8 +218,13 @@ fn font_faces(ctx: &mut Ctx) -> Res<()> {
             }
         }
     };
-    let read = crate::fontfaces::faces(&full, &sys::SysFc).and_then(|f| Ok((f, crate::fontfaces::Font::open(&full)?.family)));
-    let (found, family) = match read {
+    // (its faces, and how far apart its lines are, in sizes; §511)
+    let read = crate::fontfaces::faces(&full, &sys::SysFc).and_then(|f| {
+        let font = crate::fontfaces::Font::open(&full)?;
+        let line = font.line_height()?;
+        Ok((f, font.family, line))
+    });
+    let (found, family, line) = match read {
         Ok(x) => x,
         Err(e) if matches!(e.kind.as_str(), "FontError" | "OSError" | "FileNotFoundError" | "PermissionError" | "IsADirectoryError") => {
             return bad(format!("cannot read the font: {}", e.message))
@@ -237,7 +242,7 @@ fn font_faces(ctx: &mut Ctx) -> Res<()> {
             faces.push((name, obj(vec![("path", path)])));
         }
     }
-    ctx.json(&obj(vec![("family", Json::Str(family)), ("faces", obj(faces))]));
+    ctx.json(&obj(vec![("family", Json::Str(family)), ("faces", obj(faces)), ("line", Json::Float(line))]));
     Ok(())
 }
 

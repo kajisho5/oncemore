@@ -1366,7 +1366,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_get_font_faces(self, q):
         """Which faces the family of a font has (none given: the disc's
-        font), and, for those in the project folder, where they are."""
+        font), for those in the project folder where they are, and how far
+        apart its lines are, in sizes (§511)."""
         from .. import fontfaces
         from ..menu import find_font
         rel = q.get("path")
@@ -1382,7 +1383,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
         try:
             found = fontfaces.faces(full)
-            family = fontfaces.font(full).family
+            font = fontfaces.font(full)
+            family, line = font.family, font.line_height()
         except (OSError, fontfaces.FontError) as e:
             raise ValueError(f"cannot read the font: {e}")
         inside = self.app.dir + os.sep
@@ -1394,7 +1396,7 @@ class Handler(BaseHTTPRequestHandler):
             if path:
                 real = os.path.realpath(path)
                 faces[name] = {"path": self.app.rel(real) if real.startswith(inside) else None}
-        self.json({"family": family, "faces": faces})
+        self.json({"family": family, "faces": faces, "line": line})
 
     def api_get_settings(self, q):
         store = os.path.join(settings.cache_dir(self.app.dir), "encode")
