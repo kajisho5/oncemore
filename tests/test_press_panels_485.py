@@ -13,6 +13,9 @@ class TestPanelsPressed(press_all.Pressed, unittest.TestCase):
     def test_lists(self):
         self.every("timelines", "assistant", "untitled")
 
+    def test_beginning(self):
+        self.every("start", "quick")
+
 
 if __name__ == "__main__":
     unittest.main()
