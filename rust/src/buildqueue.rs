@@ -27,6 +27,10 @@ pub trait Builds {
     fn build(&mut self, p: &Project, out: &str, fast: bool, cache: bool) -> Result<Json>;
     /// burn.burn(iso, rep, device=, log=, layer_break=, **speed)
     fn burn(&mut self, iso: &Json, device: &Json, log: &str, layer_break: &Json, speed: Option<&Json>) -> Result<Json>;
+    /// what was made is tried (2.0); an error stops the burn that would follow
+    fn try_disc(&mut self, _p: &Project, _res: &mut Json, _burn: bool) -> Result<()> {
+        Ok(())
+    }
     fn step(&mut self, step: &str, message: &str, item: &str);
     fn warn(&mut self, message: &str);
 }
@@ -110,10 +114,13 @@ pub fn build_output(
         return b.build_web(project, &join(&outdir, &format!("{name}_web")), fast);
     }
     if fmt == "bluray" && kind == "folder" {
-        return b.build_bluray(project, &join(&outdir, &format!("{name}_BD")), fast, cache);
+        let mut res = b.build_bluray(project, &join(&outdir, &format!("{name}_BD")), fast, cache)?;
+        b.try_disc(project, &mut res, false)?;
+        return Ok(res);
     }
     if fmt == "bluray" {
         let mut res = b.build_bluray_iso(project, &join(&outdir, &format!("{name}_BD.iso")), fast, cache)?;
+        b.try_disc(project, &mut res, kind == "disc")?;
         if kind == "disc" {
             let iso = item(&res, "iso")?;
             let more = b.burn(&iso, device, &log, &Json::Null, speed)?;
@@ -123,6 +130,7 @@ pub fn build_output(
     }
     if kind == "iso" || kind == "disc" {
         let mut res = b.build_iso(project, &join(&outdir, &format!("{name}.iso")), fast, cache)?;
+        b.try_disc(project, &mut res, kind == "disc")?;
         if kind == "disc" {
             let lb = res.get("layer_break").filter(|v| v.truthy()).cloned().unwrap_or(Json::Obj(vec![]));
             let lb = match &lb {
@@ -135,7 +143,9 @@ pub fn build_output(
         }
         return Ok(res);
     }
-    b.build(project, &join(&outdir, &name), fast, cache)
+    let mut res = b.build(project, &join(&outdir, &name), fast, cache)?;
+    b.try_disc(project, &mut res, false)?;
+    Ok(res)
 }
 
 fn item(v: &Json, k: &str) -> Result<Json> {

@@ -294,6 +294,7 @@ impl App {
             let res = tools::cancellable(Some(job.token.clone()), || {
                 let p = match &project {
                     Some(path) => {
+                        crate::tried::made::began(path);
                         let data = match crate::project::read_json(path, self.py.v313())? {
                             Ok(d) => d,
                             Err(r) => return convertmenu::refused(&r),
@@ -342,6 +343,7 @@ impl App {
         fmt: Option<String>,
         joined: bool,
         at: &Json,
+        tries: bool,
     ) -> Res<Arc<Job>> {
         let when = work::parse_at(at)?;
         let (k, f) = (kind.to_string(), fmt.clone());
@@ -350,7 +352,7 @@ impl App {
             work: Box::new(move |cx, p, rep| {
                 work::wait_until(when.as_ref(), rep)?;
                 let p = p.expect("a build has its project");
-                buildqueue::build_output(&p, &k, f.as_deref(), &mut Make { cx, rep }, fast, cache, &device, joined, &cx.home)
+                buildqueue::build_output(&p, &k, f.as_deref(), &mut Make { cx, rep, tries }, fast, cache, &device, joined, &cx.home)
             }),
             project: Some(self.path()),
             path: None,
@@ -386,7 +388,8 @@ impl App {
         })
     }
 
-    /// App.start_burn: an image already made, written to a blank disc
+    /// App.start_burn: an image already made, written to a blank disc. `tries`: it is tried first (2.0), and burned with
+    /// faults only when the report named in it has them
     pub fn start_burn(
         self: &Arc<App>,
         iso: &str,
@@ -396,6 +399,7 @@ impl App {
         wait_blank: bool,
         at: &Json,
         run: Vec<(String, Json)>,
+        tries: Option<Option<String>>,
     ) -> Res<Arc<Job>> {
         let kind = burn::image_kind(iso)?;
         burn::check_size(iso, kind, None)?; // (refused now, before a job: too big)
@@ -428,9 +432,17 @@ impl App {
         let job = self.start_job(Start {
             kind: "burn_image".into(),
             work: Box::new(move |cx, _, rep| {
+                let tried = match &tries {
+                    Some(accepted) => crate::tried::job::before_burn(cx, rep, &image, accepted.as_deref(), Some(&me.dir()))?,
+                    None => Json::Null,
+                };
                 work::wait_until(when.as_ref(), rep)?;
                 let log = join(&api::output_dir(&me).map_err(py_of)?, &name);
-                cx.burn(rep, &image, &burn::BurnOpts { log: Some(log), ..opts })
+                let mut res = cx.burn(rep, &image, &burn::BurnOpts { log: Some(log), ..opts })?;
+                if let (Json::Obj(o), true) = (&mut res, tried.truthy()) {
+                    json::set(o, "tried", tried);
+                }
+                Ok(res)
             }),
             project: None,
             path: Some(iso.into()),
@@ -445,7 +457,7 @@ impl App {
     // -- the queue (DECISIONS §237) ---------------------------------------------------------
 
     /// App.queue_add: the entry's id
-    pub fn queue_add(self: &Arc<App>, folder: &str, kind: &Json, fmt: Option<&str>, fast: bool, no_cache: bool, joined: bool) -> Res<String> {
+    pub fn queue_add(self: &Arc<App>, folder: &str, kind: &Json, fmt: Option<&str>, fast: bool, no_cache: bool, joined: bool, tries: bool) -> Res<String> {
         let folder = sys::realpath(folder);
         let path = join(&folder, PROJECT_FILENAME);
         if !pyos::isfile(&path) {
@@ -507,6 +519,10 @@ impl App {
             ]) else {
                 unreachable!()
             };
+            let mut entry = entry;
+            if !tries {
+                entry.push(("try".into(), Json::Bool(false)));
+            }
             j.queue.push(entry);
         }
         self.queue_next();
@@ -522,6 +538,7 @@ impl App {
         let Some(e) = j.queue.iter().find(|e| field(e, "state").as_str() == Some("waiting")).cloned() else { return };
         let on = |k: &str| field(&e, k).truthy();
         let (fast, cache, joined) = (on("fast"), !on("no_cache"), on("joined"));
+        let tries = field(&e, "try") != &Json::Bool(false);
         let (kind, fmt, id) = (field(&e, "kind").to_str(), field(&e, "format").to_str(), field(&e, "id").to_str());
         let k = kind.clone();
         let started = self.start_locked(
@@ -530,7 +547,7 @@ impl App {
                 kind,
                 work: Box::new(move |cx, p, rep| {
                     let p = p.expect("a queued build has its project");
-                    buildqueue::build_output(&p, &k, Some(&fmt), &mut Make { cx, rep }, fast, cache, &Json::Null, joined, &cx.home)
+                    buildqueue::build_output(&p, &k, Some(&fmt), &mut Make { cx, rep, tries }, fast, cache, &Json::Null, joined, &cx.home)
                 }),
                 project: Some(join(&field(&e, "dir").to_str(), PROJECT_FILENAME)),
                 path: None,
@@ -1105,6 +1122,9 @@ fn queue_finished(e: &mut Vec<(String, Json)>, job: &Job, ok: bool, cancelled: b
     if ok {
         json::set(e, "state", s("done"));
         json::set(e, "output", buildqueue::output_of(res));
+        if let Some(t) = res.get("tried") {
+            json::set(e, "tried", t.clone());
+        }
     } else {
         let err = {
             let r = job.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner);

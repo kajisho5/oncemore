@@ -36,6 +36,8 @@ pub struct Events {
     pub eta: Eta,
     weights: Option<(Json, Vec<(String, f64)>)>,
     fractions: Vec<(String, f64)>,
+    /// the step that tells its own share: `try` or `burn`, each with an estimate of its own
+    own: String,
 }
 
 impl Events {
@@ -65,6 +67,15 @@ impl Events {
             return;
         }
         let fraction = obj.get("fraction").map_or(0.0, Json::f);
+        let step = obj.get("step").and_then(Json::as_str).unwrap_or("");
+        if step == "try" || !self.own.is_empty() && step == "burn" {
+            if self.own != step {
+                self.own = step.to_string();
+                self.eta = Eta::default();
+            }
+            self.eta.update(now, fraction);
+            return;
+        }
         let done = if let Some((step, w)) = &self.weights {
             let total: f64 = w.iter().map(|(_, n)| n).sum();
             let item = obj.get("item").and_then(Json::as_str);
@@ -231,6 +242,7 @@ pub fn busy(kind: &str) -> (String, String) {
         "transcode" => ("a transcode is already running", "busy_transcode"),
         "slideshows" => ("slideshows are being rendered", "busy_slideshows"),
         "burn_image" => ("a burn is already running", "busy_burn"),
+        "try_disc" => ("a disc is being tried", "busy_try"),
         "disc" => ("a build and burn is already running", "busy_build_burn"),
         _ => ("a build is already running", "busy"),
     };
