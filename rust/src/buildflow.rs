@@ -2370,7 +2370,10 @@ impl<'e> Build<'e> {
     fn encode_or_mux(&mut self, how: &str, args: Vec<(&str, Json)>, cache: Option<&str>, picture: Option<&str>) -> Result<Json> {
         let made = cache.zip(picture).and_then(|(c, k)| {
             let name = std::fs::read_to_string(picture_note(c, k)).ok()?;
-            Some(join(c, &format!("{}.mpg", basename(name.trim())))).filter(|f| pyos::isfile(f))
+            // (the size it had: a file that was cut short since is not the title. A Blu-ray's is the disc's own file too,
+            // and was filled up to a whole number of its 6144 bytes there)
+            let (name, size) = name.trim().split_once(' ')?;
+            Some(join(c, &format!("{}.mpg", basename(name)))).filter(|f| pyos::getsize(f).is_ok_and(|n| size.parse().is_ok_and(|was: i64| (was..was + 6144).contains(&n))))
         });
         if let Some(made) = made {
             let mut again = args.clone();
@@ -2394,7 +2397,8 @@ impl<'e> Build<'e> {
     fn note_picture(&self, store: &str, picture: Option<&str>, key: &str) {
         if let Some(k) = picture {
             // (what is only a hint: without it the title is encoded)
-            let _ = crate::soundmix::keep(&picture_note(store, k), key.as_bytes());
+            let Ok(size) = pyos::getsize(&join(store, &format!("{key}.mpg"))) else { return };
+            let _ = crate::soundmix::keep(&picture_note(store, k), format!("{key} {size}").as_bytes());
         }
     }
 

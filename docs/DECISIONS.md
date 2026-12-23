@@ -14271,7 +14271,13 @@ point. New keys, all "since 2.0" and all from the Rust engine (`rust/src/soundmi
   sets the difference. A new voice takes the title down by 9 dB.
 * **One selection** (`S.piece`) for what lies on these rows; Delete asks it first. Each drag is one Undo.
 
-Not done: when only the sound of a title changes, its picture is encoded again with it.
+* **When only the sound changed, the picture is not encoded again.** Volume, music, voices, noise, tracks and a fade of
+  the sound alone leave the picture as it was, so it is taken out of the title encoded before (`-c:v copy`) and only the
+  sound is made. A note in the `sound` folder says which file has that picture; the result is used when its picture is as
+  long and as far from its sound as before, else the title is encoded. Not for film that a DVD player repeats pictures of,
+  closed captions, and Blu-rays set to fill the disc (§501): there the picture is encoded again.
+* **The timeline's rows** for texts, music and voices are there once they hold something. Until then, and for more, one
+  low row has all the buttons that add (three empty rows pushed the sound out of the panel).
 
 `tests/test_2_sound.py` (what is on the discs), `tests/test_2_sound_page.py` (the app, with a browser's false microphone).
 

@@ -434,6 +434,25 @@ class Fades(Sounds):
                 self.write(d, p)
                 self.fades(self.lumas(self.picture(self.made(d))))
 
+    def test_a_text_goes_dark_too(self):
+        """Joined clips, interlaced, a text over them: the fade is the last of all (REVIEW C1)."""
+        d, p = self.show(4)
+        for name, hz in (("one.mpg", 300), ("two.mpg", 400)):
+            self.ffmpeg("-f", "lavfi", "-i", "color=c=gray:size=720x480:rate=60000/1001", "-f", "lavfi", "-i", f"sine=frequency={hz}", "-t", "4", "-vf", "interlace=scan=tff,setfield=tff",
+                        "-c:v", "mpeg2video", "-flags", "+ildct+ilme", "-q:v", "3", "-c:a", "mp2", os.path.join(d, "media", name))
+        t = p["titles"][0]
+        del t["source"]
+        t.update(clips=[{"source": "media/one.mpg"}, {"source": "media/two.mpg", "transition": "fade", "transition_duration": 1}], fade={"in": 1, "out": 1},
+                 overlays=[{"text": "WORDS", "x": 100, "y": 200, "size": 80, "color": "#FFFFFF"}])
+        self.write(d, p)
+        out = self.made(d, "--fast")
+        raw = self.ffmpeg("-i", self.picture(out), "-vf", "crop=600:200:60:160,format=gray", "-f", "rawvideo", "-")
+        most = [max(raw[i:i + 120000]) for i in range(0, len(raw) - 119999, 120000)]
+        self.assertAlmostEqual(len(most), 240, delta=2)
+        self.assertLessEqual(max(most[0], most[-1]), 24, "the text or the picture is seen in the black")
+        self.assertGreaterEqual(min(most[45:195]), 200, "the text is not seen")
+        self.assertTrue(60 < most[-15] < 200, most[-30:])
+
     def test_joined_clips_and_what(self):
         """Sound only: the picture stays; joined clips fade at the title's ends, not where they meet."""
         d, p = self.show(3, extra=WHITE)
@@ -465,6 +484,89 @@ def fetch(server, url, body=None, headers=None, method=None, raw=False):
     except urllib.error.HTTPError as e:
         got, status, head = e.read(), e.code, e.headers
     return status, head, got if raw else json.loads(got or b"null")
+
+
+class SoundAlone(Sounds):
+    """Only the sound of a title changed: its picture is not made again, and is on the disc as if it had been."""
+    SAID = "only the sound changed"
+
+    def packets(self, path):
+        """Each packet of the picture: what is in it, and when it is shown, counted from the first sound."""
+        r = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_packets", "-show_data_hash", "md5", "-of", "json", path], check=True, capture_output=True, text=True).stdout)
+        all_, start = r["packets"], min(float(x["pts_time"]) for x in r["packets"] if x["codec_type"] == "audio")
+        return [(x["data_hash"], round(float(x["pts_time"]) - start, 3) if "pts_time" in x else None) for x in all_ if x["codec_type"] == "video"]
+
+    def built(self, d, *more):
+        """The made folder, and whether its picture was taken from the one before."""
+        out = self.folder()
+        r = self.cli("build", d, "-o", os.path.join(out, "disc"), "--fast", "--json", "--verbose", *more)
+        return os.path.join(out, "disc"), self.SAID in r.stdout + r.stderr
+
+    def check(self, d, p, start=1.0, end=3.0):
+        first, again = self.built(d)
+        self.assertFalse(again)
+        p["titles"][0]["audio"].update(own_db=-6, denoise_db=0)
+        self.write(d, p)
+        second, again = self.built(d)
+        self.assertTrue(again, "the picture was encoded again")
+        whole, again = self.built(d, "--no-cache")
+        self.assertFalse(again)
+        a, b, c = [self.packets(self.picture(x)) for x in (first, second, whole)]
+        self.assertEqual([x[0] for x in a], [x[0] for x in b])
+        self.assertEqual(b, c)
+        x, y, z = self.hear(first), self.hear(second), self.hear(whole)
+        self.assertAlmostEqual(tone(y, 300, start, end) - tone(x, 300, start, end), -6, delta=0.2)
+        self.assertAlmostEqual(tone(y, 300, start, end), tone(z, 300, start, end), delta=0.05)
+        self.assertAlmostEqual(len(y), len(z), delta=HZ * 0.05)
+        return second
+
+    def test_on_a_dvd(self):
+        d, p = self.show(6)
+        self.check(d, p)
+        # a fade of the sound alone is the sound's, one of the picture is not
+        p["titles"][0]["fade"] = {"out": 1, "what": "sound"}
+        self.write(d, p)
+        self.assertTrue(self.built(d)[1])
+        p["titles"][0]["fade"] = {"out": 1}
+        self.write(d, p)
+        self.assertFalse(self.built(d)[1])
+
+    def test_joined_clips(self):
+        d, p = self.show(4)
+        self.video(os.path.join(d, "media", "two.mp4"), 4, "320x180", "30000/1001", sound="sine=frequency=300")
+        del p["titles"][0]["source"]
+        p["titles"][0]["clips"] = [{"source": "media/film.mp4", "in": 1}, {"source": "media/two.mp4", "out": 3, "transition": "fade", "transition_duration": 1}]
+        self.write(d, p)
+        self.check(d, p)
+
+    def test_interlaced(self):
+        d, p = self.show(4)
+        self.ffmpeg("-f", "lavfi", "-i", "testsrc2=size=720x480:rate=60000/1001", "-f", "lavfi", "-i", "sine=frequency=300", "-t", "4", "-vf", "interlace=scan=tff,setfield=tff",
+                    "-c:v", "mpeg2video", "-flags", "+ildct+ilme", "-q:v", "3", "-c:a", "mp2", os.path.join(d, "media", "tape.mpg"))
+        p["titles"][0]["source"] = "media/tape.mpg"
+        self.write(d, p)
+        self.check(d, p)
+
+    def test_on_a_blu_ray(self):
+        d, p = self.show(4, disc={"format": "bluray"})
+        with open(os.path.join(d, "media", "words.srt"), "w", encoding="utf-8") as f:
+            f.write("1\n00:00:01,000 --> 00:00:02,000\nHello there\n")
+        p["titles"][0]["subtitles"] = [{"file": "media/words.srt", "lang": "en"}]
+        self.write(d, p)
+        second = self.check(d, p)
+        shown = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", self.picture(second)], check=True, capture_output=True, text=True).stdout
+        self.assertIn("hdmv_pgs_subtitle", shown)
+
+    def test_a_picture_that_is_gone_is_made_again(self):
+        d, p = self.show(4)
+        whole = self.packets(self.picture(self.built(d)[0]))
+        for path in glob.glob(os.path.join(self.home()["ONCEMORE_CACHE"], "**", "*.mpg"), recursive=True):
+            os.truncate(path, 100_000)          # (cut short, as a full disk leaves it)
+        p["titles"][0]["audio"] = {"own_db": -6}
+        self.write(d, p)
+        out, again = self.built(d)
+        self.assertFalse(again)
+        self.assertEqual(self.packets(self.picture(out)), whole)
 
 
 class Preview(Sounds):
