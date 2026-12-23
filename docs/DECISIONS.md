@@ -14587,3 +14587,30 @@ and what was said at last was that ffmpeg had stopped answering.
 It was seen because `rust/tools/speed.py` does the parity cases many times over: one run stood for an hour. The parity tests
 themselves run the engine as 1.6 had it (`ONCEMORE_AS_1_6`), without the pipe, and could not see it. The tool does so too
 now, since it compares with Python; the pipe has its own tests (`rust/src/pipe.rs`).
+
+## 530. CI's parts take as long as each other
+
+A pull request of 1.6 took 27 minutes, and the first of 2.0 more than an hour. The tests were cut into two
+halves by their number: one had a file of 17 minutes in it, and everything waited for that. The page's tests in
+WebKit (§506) all ran on one of the five Macs, the others long done.
+
+* **Dealt out by the time they take** (`tools/test_part.py`: `TIMES`, `dealt`). The longest goes first, each to
+  the part that has least. A file of more than two minutes is run in pieces, on several machines if need be; a
+  class that makes something once for all its tests stays whole. The seconds are those of one CI run and need
+  not be exact.
+* **More machines.** GitHub runs 20 jobs of a public repository at a time, five of them on a Mac. A pull request
+  starts 15 and 5: five for the suite, two for the comparison of the two engines, five for the app's tests on
+  the Rust engine, three for the late answers (§460).
+* **The five Macs share all that runs on a Mac** (`--on-mac`): what needs no page (§490), the comparison, what
+  2.0 added, and the page in WebKit. The job that makes the app gets as much less as the app takes (`APP`).
+* **What Homebrew pours is kept** (`macos/ci_tools.sh`): 68 packages, three minutes in every Mac job. The files
+  are packed under the name of the runner's image and the week, and unpacked in seconds; a new image or a new
+  week has them poured anew, so a new ffmpeg is still met.
+* **Built faster, not as it ships**: `CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16` in the jobs that only test. The app
+  is built as `rust/Cargo.toml` says, in the job that starts it.
+* **Not twice**: the job with late answers ran the changed files at normal speed too, which other jobs do.
+* **The app on the Python engine** is made at night and by hand. It is not what is released (§491).
+* A pull request that changes the app's own files has the Intel app made too (release.yml): a sixth Mac job of
+  five minutes, which waits for a place or makes one wait.
+
+`tests/test_ci_needs.py` runs the parts' lists through and compares: every test once, on Linux and on the Macs.
