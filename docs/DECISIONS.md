@@ -14383,8 +14383,8 @@ An editor's H.264 that keeps to a Blu-ray's rules, or a DVD's MPEG-2, was encode
 * **`transcode: "auto"`**, beside `true` and `false`. New titles of one video get it in the app. A project without it is as before.
 * **Settled in one place**, `buildflow/auto.rs`, while the project is looked at: every `"auto"` is true or false afterwards, in
   memory and never in the file. So nothing else knows of it, the names in the cache are those of true and false, and one
-  project is settled for a DVD and for a Blu-ray each for itself. It took a second loop over the titles: whether a picture is copied is decided
-  when all of them are known.
+  project is settled for a DVD and for a Blu-ray each for itself. The titles left to
+  themselves are settled after the loop over all of them, when each is known; a title with `false` is asked inside it, in 1.6's order.
 * **As it is only when nothing is lost by it**: the disc's rules hold (the same that `false` asks), the disc is one that takes
   such a file (not the web version, not 4K), and there is room. Room: from the lowest rate up, one is taken when the plan still holds and the titles
   that are encoded keep 20 Mbit/s (720 lines: 10; a DVD: 6), or as much as they had without it.
