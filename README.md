@@ -113,6 +113,11 @@ install (below).
 While a build, a transcode or a burn runs, the app keeps the Mac from
 sleeping when idle, and ⌘Q, closing the window or opening another project
 first asks *A build is running. Quit and stop it?* (Cancel is the default).
+Nothing keeps running afterwards: the encoder ends with the app, also one
+that was paused, and also when the app crashed or was forced to quit; what
+was half written is removed (2.0, DECISIONS §498). A command ends in the same
+way on Ctrl-C, `kill` and a closed terminal, and the MCP server when the
+program that asks it is gone.
 Before the window goes (⌘Q, closing it, opening another project) the app
 waits a few seconds for the page to save what is not saved yet; if it
 cannot, it asks: **Keep Window Open** (the default) or **Quit Anyway**.
@@ -701,8 +706,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * Everything is saved automatically to `my-disc/project.oncemore.json`;
   ⌘Z / Ctrl+Z undoes. The UI follows your browser language, with what a check and a
   build's log say (§476) (English/日本語;
-  Edit > Preferences switches it, sets the brightness and the theme: Auto,
-  the default, follows the system's light or dark appearance). Preferences
+  Edit > Preferences switches it, sets the brightness and the theme: Dark,
+  the default, Light, or Auto, which follows the system's appearance; the Mac app's title bar goes with it). Preferences
   are kept in `prefs.json` in the config folder (`ONCEMORE_CONFIG`), so they
   stay whatever address the page has; one changed just before the page goes
   is sent as it goes, and one the config folder did not take is kept by the
@@ -761,9 +766,11 @@ panel (selection, text, zoom, new button / rectangle, Photoshop, Preview) with
 the **Workspace** menu and a search field; **Project · Menus · Timelines ·
 Build** on the left, **Monitor · Menu Viewer · Flowchart** in the middle, the
 **Timeline** across the bottom of both, **Properties** and **Library ·
-Layers** on the right. Two skins (Edit > Preferences): **Modern**, the
-default, and **Classic** — mid-grey panels, light text fields, an amber outline
-on the panel you are working in, amber timecode; both use the Mac's own
+Layers** on the right. Yellow says two things (§495): a solid yellow button
+is the one next step, a yellow line or wash is what is chosen; the keyboard's place is a white ring.
+Two skins (Edit > Preferences): **Modern**, the
+default, near-black, and **Classic** — mid-grey panels, light text fields, an amber outline
+on the panel you are working in, amber timecode, lower rows; both use the Mac's own
 typeface (§463). What you change while a disc or a template is imported stays
 (§462). Panels are resized by dragging their edges. The design rules are in [docs/DESIGN.md](docs/DESIGN.md) and the
 app shows them at `/styleguide.html`.
@@ -2190,7 +2197,10 @@ By hand:
   the burn started, which oncemore works out; hdiutil says none of these. Before a build or a transcode
   encodes anything, the free space is checked against the bit budget (the
   titles not in the cache yet, the folder and the image): too little stops
-  it with both numbers, less than 10 % to spare is a warning. Importing a
+  it with both numbers, less than 10 % to spare is a warning. A title is
+  counted once, though it is in the cache and in the disc's folder (a hard
+  link; twice when those are on two disks), a title that is in the cache
+  already not again, one used as it is at the size of its picture, and what is left is asked again after each title (§499). Importing a
   file into `media/` checks its size the same way. A build that fails
   removes its work folder (an image's `.NAME.oncemore-build/` and
   `.NAME.part.iso`) unless `--keep-work`; the log the error names is moved
@@ -2336,6 +2346,11 @@ own folder in it, named after the project folder.
   of the player's graphics memory. 4:3 titles and menus are
   pillarboxed in the 16:9 HD frame. Burning a BD uses the same tools as a DVD; growisofs
   documents BD media, `hdiutil burn` with a BD writer has not been tried.
+* An HD recording that does not say which colours it has (many screen recordings
+  and exports) is taken for BT.709, as players do: on every disc, in menus, in the
+  web version and in the app. There is nothing to set. Up to 1.6 it was taken for
+  SD's BT.601, so reds and greens were a little off; such a disc built again
+  has other, right, colours (§500).
 * Every output is SDR: no UHD Blu-ray (2160p, HEVC) and no HDR10, HLG or
   Dolby Vision on any disc or in the web version. An HDR recording is
   tone-mapped to SDR (`tone_map`). The policy is in
@@ -2417,6 +2432,24 @@ Every day `.github/workflows/library-updates.yml` looks on PyPI for a newer
 release of each library oncemore carries and opens a draft pull request that
 takes it, with CI run on it; merging it is still a person's call
 (`python tools/vendor.py --outdated` shows the same list).
+
+### What the app starts and reads (for contributors)
+
+`tools/count_work.py` makes a disc of 10 menus and 30 titles, opens it in the
+app with stand-ins for ffmpeg, ffprobe and the other programs that count and
+pass on, and prints for each action (opening it, the check after an edit, a
+menu's preview, each view, the Monitor, a build made twice) the programs
+started, how many of them asked again about something that had not changed, the
+bytes read, the processor time, the most memory and the page's requests (§505):
+
+```sh
+python tools/count_work.py --engine rust/target/debug/oncemore-core            # the table
+python tools/count_work.py --engine ENGINE --detail --no-build --menus 3 --titles 5   # what was done again, by name
+```
+
+The Rust engine keeps what a program answered about a file, and the pictures
+drawn from it, until the file changes; `tests/test_2_speed.py` fails when a
+program is started again for something that did not.
 
 ### Reference outputs and timings (for contributors)
 
@@ -2544,12 +2577,13 @@ cache, a disk's free space), both are given the same recorded answers or
 the same real files. The crate uses the standard library only and is not
 published.
 
-`oncemore-core gui <folder> [--no-browser] [--port N]` is the GUI server's
+`oncemore-core gui <folder> [--no-browser] [--port N] [--lifeline]` is the GUI server's
 frame in Rust (DECISIONS §416): the same address line, token, Host check,
 headers, static files, error answers and job registry as `oncemore gui`,
 with every one of its handlers (DECISIONS §437). `tests/rust_gui_parity.py`
 starts both servers on the same project and compares every answer byte for
-byte.
+byte. With `--lifeline`, which the Mac app gives it, the server ends when its
+standard input does (DECISIONS §498).
 
 `oncemore-core cli mcp [--root DIR]` is the MCP server in Rust (DECISIONS
 §422): the same JSON-RPC on stdio, the same tool list and schemas, and the
