@@ -55,7 +55,8 @@ class SlowMachine(unittest.TestCase):
             said.append((names, slow))
             return ["x"] if slow else []
         with mock.patch.object(test_part, "run", run), mock.patch.object(test_part, "changed_files", lambda: {"tests/test_assistant.py"}), \
-                contextlib.redirect_stdout(io.StringIO()):
+                mock.patch.dict(os.environ), contextlib.redirect_stdout(io.StringIO()):
+            os.environ.pop("CI", None)
             self.assertEqual(test_part.main(["--slow", "--changed"]), 1)
         self.assertEqual([s for _, s in said], [test_part.SLOW_MS, 0])
         self.assertTrue(said[0][0])
@@ -72,7 +73,7 @@ class SlowMachine(unittest.TestCase):
             self.assertEqual(len(found), len(set(found)))
             self.assertEqual(test_part.reached({"oncemore/menu.py", "tests/test_faq.py"}), ["tests.test_faq"])
             os.environ["CI"] = "true"     # (its other jobs run them)
-            self.assertEqual(test_part.reached({"oncemore/gui/static/app.js"}), [])
+            self.assertEqual(test_part.reached({"oncemore/gui/static/app.js", "tests/test_faq.py"}), [])
 
 
 class ATemporaryFolderAsAMacs(unittest.TestCase):
@@ -103,19 +104,19 @@ class CiNeeds(unittest.TestCase):
     def test_there_are_no_skip_steps_to_check(self):
         # the check above passes trivially if it finds no step to check
         jobs = ci_needs.ci_jobs(ci_text())
-        steps = {j: len(ci_needs.NO_SKIP.findall(b)) for j, b in jobs.items()}
-        self.assertGreaterEqual(steps.get("ubuntu-rust", 0), 1, steps)
-        self.assertGreaterEqual(steps.get("macos-rust", 0), 1, steps)
+        self.assertRegex(jobs["ubuntu-rust"], ci_needs.NO_SKIP)
+        for job in ("macos", "macos-app-rust"):
+            self.assertRegex(jobs[job], ci_needs.ON_MAC)
 
     def test_a_missing_install_is_found(self):
         # the macOS job before §424: no Playwright, so the Rust GUI test skipped
         text = ci_text()
-        start = text.index("\n  macos-rust:\n")
+        start = text.index("\n  macos:\n")
         end = text.index("\n  macos-app:\n")
         mac = text[start:end]
         without = "\n".join(l for l in mac.splitlines() if "playwright" not in l.lower())
         found = ci_needs.problems(text[:start] + without + text[end:])
-        self.assertTrue(any(f.startswith("macos-rust:") and "playwright" in f for f in found), found)
+        self.assertTrue(any(f.startswith("macos:") and "playwright" in f for f in found), found)
         self.assertFalse(any(f.startswith("ubuntu") for f in found), found)
 
     def test_a_missing_early_check_is_found(self):
@@ -130,7 +131,7 @@ class CiNeeds(unittest.TestCase):
     def test_the_rust_cores_own_tests_run(self):
         # (they were written and never run in CI until §440)
         jobs = ci_needs.ci_jobs(ci_text())
-        for job in ("ubuntu-rust", "macos-rust"):
+        for job in ("ubuntu-rust", "macos"):
             self.assertIn("cargo test --release --lib --manifest-path rust/Cargo.toml", jobs[job], job)
         self.assertIn("test_part.py --engine rust/target/release/oncemore-core", jobs["ubuntu-app-rust"])
 
@@ -145,32 +146,83 @@ class CiNeeds(unittest.TestCase):
     def test_the_full_suites_have_room(self):
         # step 7 (#289): macOS was cut with the suite unfinished (§426)
         jobs = ci_needs.ci_jobs(ci_text())
-        for job in ("ubuntu", "ubuntu-2", "ubuntu-rust", "ubuntu-app-rust", "macos", "macos-app", "macos-rust"):
+        for job in ("ubuntu", "ubuntu-rust", "ubuntu-app-rust", "ubuntu-slow", "macos", "macos-app", "macos-app-rust"):
             m = re.search(r"timeout-minutes: (\d+)", jobs[job])
             self.assertGreaterEqual(int(m.group(1)), 90, job)
 
+    def runs(self, job):
+        """What a job's steps run, for each of its parts: [the words after tools/test_part.py]."""
+        return [run.split() for text in ci_needs.parts(ci_needs.ci_jobs(ci_text())[job])
+                for run in re.findall(r"run: python tools/test_part\.py ([^\n$]*)$", text, re.M)]
+
+    def listed(self, *words):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(test_part.main([*words, "--list"]), 0)
+        return out.getvalue().splitlines()
+
     def test_every_test_runs_once_in_the_parts(self):
-        # §445: the parts together are every test file, each once; on a Mac all
-        # but the classes that drive the page in a browser, which are there at
-        # night (§457, §490)
-        jobs = ci_needs.ci_jobs(ci_text())
-        for system in ("ubuntu", "macos"):
-            ran = []
-            for name, body in jobs.items():
-                if name.split("-")[0] == system:
-                    for n, of, rest in re.findall(r"run: python tools/test_part\.py (\d+) (\d+)(.*)", body):
-                        ran += test_part.part(int(n), int(of), "--mac" in rest)
-                        if "--mac" in rest:
-                            self.assertEqual(system, "macos")
-                            self.assertIn("github.event_name != 'schedule' && '--mac'", rest)
-                    if ci_needs.NO_SKIP.search(body):
-                        ran.append(test_part.ALONE)
-            want = [test_part.without_page(m) if system == "macos" and test_part.browser_only(m) else m
-                    for m in test_part.modules()]
-            self.assertEqual(sorted(ran), sorted(x for x in want if x), system)
+        """The parts of a job together are every test once (§445, §530): the whole suite, the Rust port's
+        comparison, the app's tests on the Rust engine."""
+        with tempfile.NamedTemporaryFile() as engine:
+            for job, whole in (("ubuntu", ["1", "1"]), ("ubuntu-rust", ["--no-skip", test_part.ALONE]),
+                               ("ubuntu-app-rust", ["--engine", engine.name])):
+                runs = [r for r in self.runs(job) if "--slow" not in r]
+                self.assertEqual([r[-2:] for r in runs], [[str(n + 1), str(len(runs))] for n in range(len(runs))], job)
+                ran = [t for r in runs for name in self.listed(*(whole[:-2] if job == "ubuntu" else whole), *r[-2:])
+                       for t in test_part.tests_of(name.split())]
+                want = [t for m in ([m for m in test_part.modules() if m != test_part.ALONE] if job == "ubuntu" else self.listed(*whole))
+                        for t in test_part.tests_of(m.split())]
+                self.assertEqual(sorted(ran), sorted(want), job)
+        self.assertGreater(len(self.runs("ubuntu")), 1)
         self.assertIn("schedule:", ci_text())
         self.assertFalse(test_part.browser_only("tests.test_e2e"))
         self.assertFalse(test_part.browser_only("tests.test_burn"))
+
+    def test_a_mac_runs_all_of_its_own_once(self):
+        """The five Mac jobs' parts together: what needs no page, the comparison with no skip, what 2.0 added on the
+        engine, the page in WebKit on the engine (the changed files' in a pull request); at night those of the page
+        in Chromium too (§457, §490, §506, §530)."""
+        jobs = ci_needs.ci_jobs(ci_text())
+        asked = [re.sub(r"\s+", " ", m) for j in ("macos", "macos-app-rust") for text in ci_needs.parts(jobs[j])
+                 for m in re.findall(r"run: >-\n\s+python tools/test_part\.py (--on-mac [^\n]+\n[^\n]+\n[^\n]+)$", text, re.M)]
+        self.assertEqual([a.split()[-2:] for a in asked], [[str(n + 1), "5"] for n in range(5)])
+        for a in asked:
+            self.assertIn("github.event_name == 'pull_request' && '--changed'", a)
+            self.assertIn("github.event_name == 'schedule' && '--page'", a)
+        plain = [test_part.without_page(m) if test_part.browser_only(m) else m for m in test_part.modules() if m != test_part.ALONE]
+        page = [m for m in test_part.modules() if test_part.in_webkit(m) and (test_part.of_2_0(m) or test_part.asks_server(m))]
+        new = [x for m in test_part.modules() if test_part.of_2_0(m) for x in [test_part.without_page(m)] if x]
+
+        def tests(names):
+            return sorted(t for n in names if n for t in test_part.tests_of(n.split()))
+        for how, first, last in (({}, plain, page), ({"only": ["tests.test_gui", "tests.test_burn"]}, plain, ["tests.test_gui"]),
+                                 ({"page": True}, [m for m in test_part.modules() if m != test_part.ALONE], page)):
+            ran = [u for n in range(5) for u in test_part.on_mac("/engine", n + 1, 5, **how)]
+            self.assertEqual(tests(n for n, h in ran if not h), tests(first), how)
+            self.assertEqual(sorted(n for n, h in ran if h == {"no_skip": True}), sorted(test_part.tests_of([test_part.ALONE])))
+            self.assertEqual(tests(n for n, h in ran if h == {"engine": "/engine"}), tests(new))
+            self.assertEqual(tests(n for n, h in ran if h == {"engine": "/engine", "webkit": True}), tests(last), how)
+            self.assertEqual(len(ran), sum(h in ({}, {"no_skip": True}, {"engine": "/engine"}, {"engine": "/engine", "webkit": True})
+                                           for _, h in ran))
+
+    def test_the_parts_take_as_long_as_each_other(self):
+        """One part of two took 23 minutes and the other 20, with one file of 17 among them (§530): a file that takes
+        long is run in pieces, its classes that make something for all their tests whole."""
+        took = {name: s for s, name in test_part.suite()}
+        for of in (2, 5, 8):
+            sums = [sum(took[n] for n in test_part.part(k + 1, of)) for k in range(of)]
+            self.assertLess(max(sums) - min(sums), test_part.PIECE, of)
+        self.assertLessEqual(max(took.values()), 2 * test_part.PIECE)
+        gui, e2e = test_part.pieces("tests.test_gui"), test_part.pieces("tests.test_e2e")
+        self.assertGreater(len(gui), 4)
+        self.assertGreater(len(e2e), 2)
+        once = {c for c, o in test_part.classes("tests.test_e2e").items() if o}
+        self.assertTrue(once)
+        for name in (x for _, names in e2e for x in names.split()):
+            self.assertFalse(name.count(".") == 3 and name.split(".")[2] in once, name)      # (such a class is named whole)
+        # what the job with the app gets is as much less as the app takes
+        load = [sum(test_part.seconds(n) if " " not in n else 0 for n, _ in test_part.on_mac("/engine", k + 1, 5)) for k in range(5)]
+        self.assertLess(load[4], min(load[:4]))
 
     def test_a_mac_runs_what_needs_no_page(self):
         # §490: the black after a title was empty with a Mac's ffmpeg, and its
@@ -200,17 +252,15 @@ class CiNeeds(unittest.TestCase):
         (§491)."""
         jobs = ci_needs.ci_jobs(ci_text())
         run = "python tools/test_part.py --engine rust/target/release/oncemore-core"
-        self.assertIn(run + "\n", jobs["ubuntu-app-rust"])
-        self.assertIn(run + " --slow", jobs["ubuntu-app-rust"])
-        self.assertIn(run + " --mac", jobs["macos-rust"])
+        self.assertRegex(jobs["ubuntu-app-rust"], re.escape(run) + r" \$\{\{ matrix\.part \}\} \d")
+        self.assertRegex(jobs["ubuntu-app-rust"], re.escape(run) + r" --slow \$\{\{ matrix\.part \}\} \d")
         new = [m for m in test_part.modules() if test_part.of_2_0(m)]
         self.assertTrue(new)
         with tempfile.NamedTemporaryFile() as engine:
             def listed(*more):
-                with contextlib.redirect_stdout(io.StringIO()) as out:
-                    self.assertEqual(test_part.main(["--engine", engine.name, *more, "--list"]), 0)
-                return out.getvalue().split()
-            self.assertLessEqual(set(new) | {"tests.test_gui"}, set(listed()))
+                return " ".join(self.listed("--engine", engine.name, *more)).split()
+            self.assertLessEqual(set(new) - set(listed()), {m for m in new if test_part.seconds(m) > test_part.PIECE})
+            self.assertIn("tests.test_gui.", " ".join(listed()))
             # late answers: the files with a page alone; on a Mac: the classes without one alone
             self.assertIn("tests.test_2_engine.Page.test_a_page", listed("--slow"))
             self.assertIn("tests.test_2_engine.Engine", listed("--mac"))
@@ -218,25 +268,25 @@ class CiNeeds(unittest.TestCase):
                 self.assertTrue(all(x.startswith("tests.test_2_") for x in listed(how)), how)
             self.assertFalse([x for x in listed("--mac") if ".Page" in x])
         for name, engine, fails in (("tests.test_2_x", "e", True), ("tests.test_gui", "e", False), ("tests.test_2_x", None, False)):
-            env = {**({"ONCEMORE_TEST_ENGINE": engine} if engine else {})}
             done = mock.Mock(returncode=0, stdout=b"test_a ... skipped 'no'\nRan 1 test in 0s\nOK (skipped=1)")
-            with mock.patch.object(test_part.subprocess, "run", return_value=done), contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(bool(test_part._run([name], False, 1, env)), fails, (name, engine))
+            with mock.patch.object(test_part.subprocess, "run", return_value=done), mock.patch.dict(os.environ), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                os.environ.pop("ONCEMORE_TEST_ENGINE", None)
+                self.assertEqual(bool(test_part.run([name], workers=1, engine=engine)), fails, (name, engine))
 
     def test_the_page_is_tried_in_webkit_on_the_rust_engine(self):
         """The Mac app shows its page in WebKit and runs on the Rust engine: both together, on a Mac (§506)."""
-        job = ci_needs.ci_jobs(ci_text())["macos-app-rust"]
-        self.assertIn("playwright install webkit", job)
-        self.assertIn("test_part.py --webkit --engine ", job)
-        self.assertIn("== 'pull_request' && '--changed'", job)      # (all of them at night, and when asked)
-        self.assertIn("fetch-depth: 0", job)
+        for name in ("macos", "macos-app-rust"):
+            job = ci_needs.ci_jobs(ci_text())[name]
+            self.assertIn("playwright install chromium webkit", job)
+            self.assertIn("test_part.py --on-mac ", job)
+            self.assertIn("== 'pull_request' && '--changed'", job)      # (all of them at night, and when asked)
+            self.assertIn("fetch-depth: 0", job)
         with tempfile.NamedTemporaryFile() as engine:
-            def listed(*how):
-                with contextlib.redirect_stdout(io.StringIO()) as out:
-                    self.assertEqual(test_part.main([*how, "--list"]), 0)
-                return set(out.getvalue().split())
-            webkit = listed("--webkit", "--engine", engine.name)
-            rust = listed("--engine", engine.name)
+            def files(*how):
+                return {".".join(x.split(".")[:2]) for line in self.listed(*how) for x in line.split()}
+            webkit = files("--webkit", "--engine", engine.name)
+            rust = files("--engine", engine.name)
         # a file that drives the app's page and is in neither list is a page test that the app as it is
         # released never sees: these have no server of the app (the player of the web sample, two readers of texts)
         none = {"tests.test_angles_app", "tests.test_ci_needs", "tests.test_pagekeys", "tests.test_web", "tests.test_web_still"}
@@ -259,7 +309,7 @@ class CiNeeds(unittest.TestCase):
         self.assertIn('cp "$CARGO_TARGET_DIR/$RUST_TARGET/release/oncemore-core" ', app)
         named = []
         for name, job in ci_needs.ci_jobs(ci_text()).items():
-            for m in re.finditer(r"--engine (\S+)", job):
+            for m in re.finditer(r"--(?:engine|on-mac) (\S+)", job):
                 before, built = job[:m.start()], set()
                 if "cargo build --release --manifest-path rust/Cargo.toml" in before or "--no-skip tests.test_rust_parity" in before:
                     built.add("rust/target/release/oncemore-core")
@@ -267,15 +317,29 @@ class CiNeeds(unittest.TestCase):
                     built.add("rust/target/aarch64-apple-darwin/release/oncemore-core")
                 self.assertIn(m.group(1), built, name)
                 named.append(name)
-        self.assertEqual(set(named), {"ubuntu-app-rust", "macos-rust", "macos-app-rust"})
+        self.assertEqual(set(named), {"ubuntu-app-rust", "macos", "macos-app-rust"})
 
-    def test_the_mac_jobs_fit_at_the_same_time(self):
-        # GitHub runs five Mac jobs at a time on this plan (§457)
+    def test_the_jobs_fit_at_the_same_time(self):
+        """GitHub runs 20 jobs at a time on this plan, five of them on a Mac (§457): what a pull request starts. The
+        Intel app, made when the app's own files change, takes five minutes of a Mac besides (§530)."""
         with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as fh:
             rel = fh.read()
-        on_pr = json.loads(re.search(r"'pull_request' && '(\[.*?\])'", rel).group(1))
-        macs = [j for j, b in ci_needs.ci_jobs(ci_text()).items() if "runs-on: macos" in b]
-        self.assertLessEqual(len(macs) + len(on_pr), 5, macs)
+        self.assertEqual(len(json.loads(re.search(r"'pull_request' && '(\[.*?\])'", rel).group(1))), 1)
+        jobs = {n: b for n, b in ci_needs.ci_jobs(ci_text()).items() if "if: github.event_name != 'pull_request'" not in b.split("steps:")[0]}
+        macs = sum(len(ci_needs.parts(b)) for b in jobs.values() if "runs-on: macos" in b)
+        self.assertEqual(macs, 5)
+        self.assertLessEqual(sum(len(ci_needs.parts(b)) for b in jobs.values()), 20)
+
+    def test_what_a_mac_needs_is_kept(self):
+        """Homebrew took three minutes of every Mac job to pour what it had poured in the run before (§530)."""
+        with open(os.path.join(ROOT, "macos", "ci_tools.sh"), encoding="utf-8") as fh:
+            script = fh.read()
+        self.assertIn("ffmpeg-full xorriso libdvdnav libbluray", script)
+        for name in ("macos", "macos-app-rust"):
+            job = ci_needs.ci_jobs(ci_text())[name]
+            self.assertLess(job.index("actions/cache/restore@v4"), job.index("macos/ci_tools.sh install"))
+            self.assertLess(job.index("macos/ci_tools.sh install"), job.index("actions/cache/save@v4"))
+            self.assertLess(job.index("actions/cache/save@v4"), job.index("python -m oncemore doctor"))
 
     def test_a_failure_and_a_skip_fail_the_run(self):
         with tempfile.TemporaryDirectory() as d:
