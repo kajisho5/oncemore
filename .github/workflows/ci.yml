@@ -14,11 +14,17 @@ concurrency:
   cancel-in-progress: true
 
 # The suite runs in parts at the same time, several test files at a time in
-# each (tools/test_part.py), and the Rust port's comparison once, in jobs of
-# its own (DECISIONS §445, §457). Five Mac jobs run at a time at most.
+# each, and a part takes about as long as every other (tools/test_part.py;
+# DECISIONS §445, §457, §530). GitHub runs 20 jobs at a time, five of them on
+# a Mac: a pull request starts 15 and 5. The Rust port's comparison has jobs
+# of its own on Linux, and may skip nothing.
 jobs:
   ubuntu:
     timeout-minutes: 90   # a part took 36 min at most of the 106 of the whole (§445)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
     # Pinned: Ubuntu 26.04 has no libbluray2 package.
     runs-on: ubuntu-24.04
     steps:
@@ -42,9 +48,10 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
-      - name: Unit + end-to-end + GUI tests, part 1 of 2
-        run: python tools/test_part.py 1 2
+      - name: Unit + end-to-end + GUI tests, a part of them
+        run: python tools/test_part.py ${{ matrix.part }} 5
       - name: Completion check (init + iso, no edits)
+        if: matrix.part == 1
         run: |
           cd "$RUNNER_TEMP"
           python -m oncemore init demo
@@ -53,40 +60,19 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
       - name: Package installs and runs
+        if: matrix.part == 1
         run: |
           python -m pip install .
           cd "$RUNNER_TEMP" && oncemore --version && oncemore validate --no-media "$GITHUB_WORKSPACE/examples/basic"
 
-  ubuntu-2:
-    timeout-minutes: 90   # a part took 36 min at most of the 106 of the whole (§445)
-    # Pinned: Ubuntu 26.04 has no libbluray2 package.
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.11"
-      - name: Install external tools
-        run: |
-          # (an install that hangs is stopped and tried again: one held a run for 30 min, §470)
-          again() { for i in 1 2 3; do sudo timeout -k 10 300 "$@" && return; sudo dpkg --configure -a; done; return 1; }
-          again apt-get update
-          again apt-get install -y --no-install-recommends \
-            ffmpeg genisoimage xorriso libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk
-      - name: Browser test dependencies (Playwright, test-only)
-        run: |
-          python -m pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
-      - run: python -m oncemore doctor
-      - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §396)
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-      - name: Unit + end-to-end + GUI tests, part 2 of 2
-        run: python tools/test_part.py 2 2
-
   ubuntu-rust:
     timeout-minutes: 90   # a part took 36 min at most of the 106 of the whole (§445)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    env:
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"   # built in a third of the time; the app that ships is built as Cargo.toml says
     # Pinned: Ubuntu 26.04 has no libbluray2 package.
     runs-on: ubuntu-24.04
     steps:
@@ -113,13 +99,20 @@ jobs:
       - name: Nothing in the no-skip step would be skipped here (tools/ci_needs.py, §424)
         run: python tools/ci_needs.py tests.test_rust_parity
       - name: Rust port against the Python package (every case runs; none may be skipped)
-        run: python tools/test_part.py --no-skip tests.test_rust_parity
+        run: python tools/test_part.py --no-skip tests.test_rust_parity ${{ matrix.part }} 2
       - name: The Rust core's own tests
+        if: matrix.part == 1
         run: cargo test --release --lib --manifest-path rust/Cargo.toml
 
   # the app's own tests with the Rust engine in the Python server's place (§440)
   ubuntu-app-rust:
     timeout-minutes: 90   # a part took 36 min at most of the 106 of the whole (§445)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    env:
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"   # built in a third of the time; the app that ships is built as Cargo.toml says
     # Pinned: Ubuntu 26.04 has no libbluray2 package.
     runs-on: ubuntu-24.04
     steps:
@@ -146,14 +139,18 @@ jobs:
       - name: The Rust engine
         run: cargo build --release --manifest-path rust/Cargo.toml
       - name: The app's tests on the Rust engine, and those of what 2.0 added (§491)
-        run: python tools/test_part.py --engine rust/target/release/oncemore-core
+        run: python tools/test_part.py --engine rust/target/release/oncemore-core ${{ matrix.part }} 5
       - name: What 2.0 added, with the app's answers late and out of order (§460)
-        run: python tools/test_part.py --engine rust/target/release/oncemore-core --slow
+        run: python tools/test_part.py --engine rust/target/release/oncemore-core --slow ${{ matrix.part }} 5
 
   # the page's tests with the app's answers late and out of order (§460): those
   # a pull request changes, and all of them at night
   ubuntu-slow:
     timeout-minutes: 90   # a part took 36 min at most of the 106 of the whole (§445)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     # Pinned: Ubuntu 26.04 has no libbluray2 package.
     runs-on: ubuntu-24.04
     steps:
@@ -176,71 +173,85 @@ jobs:
           python -m playwright install --with-deps chromium
       - run: python -m oncemore doctor
       - name: Page tests as on a busy machine
-        run: python tools/test_part.py --slow ${{ github.event_name != 'schedule' && '--changed' || '' }}
+        run: python tools/test_part.py --slow ${{ github.event_name != 'schedule' && '--changed' || '' }} ${{ matrix.part }} 3
 
+  # All that runs on a Mac, dealt out to five jobs (tools/test_part.py --on-mac; the
+  # fifth is macos-app-rust, once the app is made): the tests that need no page, and at
+  # night those of the page too; the Rust port's comparison, with no skip; what 2.0
+  # added, on the engine; and the page in WebKit, which the Mac app shows it in, on the
+  # engine the app runs on (§506): of the test files a pull request changes, and all of
+  # them at night or when the run is started by hand.
   macos:
     timeout-minutes: 90   # a part took 36 min at most of the 106 of the whole (§445)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     runs-on: macos-latest
+    env:
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"   # built in a third of the time; the app that ships is built as Cargo.toml says
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0    # (what changed since main is asked of git)
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install external tools (Homebrew)
-        run: brew install ffmpeg-full xorriso libdvdnav libbluray
+      # Homebrew pours 68 packages in three minutes; what it put there is kept, and unpacked in seconds
+      - name: Where the external tools are kept
+        id: tools-key
+        run: echo "key=$(macos/ci_tools.sh key)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: tools
+        with:
+          path: ~/oncemore-tools
+          key: ${{ steps.tools-key.outputs.key }}
+      - name: Install external tools (Homebrew's ffmpeg-full xorriso libdvdnav libbluray)
+        run: macos/ci_tools.sh install
+      - uses: actions/cache/save@v4
+        if: steps.tools.outputs.cache-hit != 'true'
+        continue-on-error: true   # (another job was first)
+        with:
+          path: ~/oncemore-tools
+          key: ${{ steps.tools-key.outputs.key }}
       - run: python -m oncemore doctor
-      - name: Browser test dependencies (Playwright, test-only; the Rust GUI server's page, §416)
+      - name: Browser test dependencies (Playwright, test-only)
         run: |
           python -m pip install playwright==1.56.0
-          python -m playwright install chromium
+          python -m playwright install chromium webkit
       - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §396)
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
-      # (the tests that only drive the page in a browser run on Linux, and here at night;
-      # the job macos-app has the other half, §490)
-      - name: Unit + end-to-end tests (ISO via hdiutil)
-        run: python tools/test_part.py 1 2 ${{ github.event_name != 'schedule' && '--mac' || '' }}
+      - name: The Rust engine
+        run: cargo build --release --manifest-path rust/Cargo.toml
+      - name: Nothing that may not be skipped would be skipped here (tools/ci_needs.py, §424)
+        run: python tools/ci_needs.py tests.test_rust_parity
+      - name: A part of what runs on a Mac (ISO via hdiutil)
+        run: >-
+          python tools/test_part.py --on-mac rust/target/release/oncemore-core
+          ${{ github.event_name == 'pull_request' && '--changed' || '' }}
+          ${{ github.event_name == 'schedule' && '--page' || '' }} ${{ matrix.part }} 5
       # this Mac's answers for the harness's builds (§387): added to
       # tests/golden/manifest.json with `python tools/golden.py merge FILE`
       - name: Reference outputs for this ffmpeg (tools/golden.py)
+        if: matrix.part == 1
         run: python tools/golden.py record --builds-only --out golden-builds-macos.json
       - uses: actions/upload-artifact@v6
+        if: matrix.part == 1
         with:
           name: golden-builds-macos
           path: golden-builds-macos.json
           if-no-files-found: error
-
-  macos-rust:
-    timeout-minutes: 90   # a part took 36 min at most of the 106 of the whole (§445)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - name: Install external tools (Homebrew)
-        run: brew install ffmpeg-full xorriso libdvdnav libbluray
-      - run: python -m oncemore doctor
-      - name: Browser test dependencies (Playwright, test-only; the Rust GUI server's page, §416)
-        run: |
-          python -m pip install playwright==1.56.0
-          python -m playwright install chromium
-      - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §396)
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-      - name: Nothing in the no-skip step would be skipped here (tools/ci_needs.py, §424)
-        run: python tools/ci_needs.py tests.test_rust_parity
-      - name: Rust port against the Python package (every case runs; none may be skipped)
-        run: python tools/test_part.py --no-skip tests.test_rust_parity
       - name: The Rust core's own tests
+        if: matrix.part == 2
         run: cargo test --release --lib --manifest-path rust/Cargo.toml
-      - name: What 2.0 added, with the Mac's ffmpeg (what needs no page; §491)
-        run: python tools/test_part.py --engine rust/target/release/oncemore-core --mac
 
+  # The app as 1.x was, on the Python engine: at night and by hand, as the one that is
+  # released is macos-app-rust's (DECISIONS §491)
   macos-app:
-    timeout-minutes: 90   # the first build of the app's ffmpeg, before the cache; half of the tests
+    if: github.event_name != 'pull_request'
+    timeout-minutes: 90   # the first build of the app's ffmpeg, before the cache
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v6
@@ -276,7 +287,6 @@ jobs:
         run: macos/build_app.sh
         env:
           GH_TOKEN: ${{ github.token }}
-          # (the app as 1.x was; the one that is released is macos-app-rust's: DECISIONS §491)
           ONCEMORE_ENGINE: python
       - name: Smoke test (launch the app on a sample project)
         run: macos/smoke_test.sh dist/Oncemore.app
@@ -292,30 +302,13 @@ jobs:
           name: Oncemore-macOS-arm64
           path: dist/Oncemore-*.zip
           if-no-files-found: error
-      # The other half of the tests on a Mac (§490). Here, as the app is done in two
-      # minutes and GitHub runs five Mac jobs at a time (§457).
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - name: Install external tools (Homebrew)
-        run: brew install ffmpeg-full xorriso libdvdnav libbluray
-      - name: Browser test dependencies (Playwright, test-only)
-        run: |
-          python -m pip install playwright==1.56.0
-          python -m playwright install chromium
-      - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §396)
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-      - name: Unit + end-to-end tests, the other half
-        run: python tools/test_part.py 2 2 ${{ github.event_name != 'schedule' && '--mac' || '' }}
 
   # The app on the Rust engine (ONCEMORE_ENGINE=rust; DECISIONS §418): the
   # same build without Python, the Rust binary in its place. Its smoke test
   # checks what the Rust server already answers: the startup line, the
   # token, a static file, one API, and that the app starts it.
   macos-app-rust:
-    timeout-minutes: 120   # the page's tests in WebKit took 51 min, all of them (§506)
+    timeout-minutes: 120   # the page's tests in WebKit took 51 min, all of them on one Mac (§506)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v6
@@ -375,19 +368,36 @@ jobs:
           name: Oncemore-macOS-arm64-rust
           path: dist/Oncemore-*.zip
           if-no-files-found: error
-      # The page in WebKit, which this app shows it in, on the engine this app runs on
-      # (§506): the test files a pull request changes, and all of them at night or when
-      # the run is started by hand. Here, as GitHub runs five Mac jobs at a time (§457).
+      # the fifth part of what runs on a Mac
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install external tools (Homebrew)
-        run: brew install ffmpeg-full xorriso libdvdnav libbluray
+      # Homebrew pours 68 packages in three minutes; what it put there is kept, and unpacked in seconds
+      - name: Where the external tools are kept
+        id: tools-key
+        run: echo "key=$(macos/ci_tools.sh key)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: tools
+        with:
+          path: ~/oncemore-tools
+          key: ${{ steps.tools-key.outputs.key }}
+      - name: Install external tools (Homebrew's ffmpeg-full xorriso libdvdnav libbluray)
+        run: macos/ci_tools.sh install
+      - uses: actions/cache/save@v4
+        if: steps.tools.outputs.cache-hit != 'true'
+        continue-on-error: true   # (another job was first)
+        with:
+          path: ~/oncemore-tools
+          key: ${{ steps.tools-key.outputs.key }}
+      - run: python -m oncemore doctor
       - name: Browser test dependencies (Playwright, test-only)
         run: |
           python -m pip install playwright==1.56.0
-          python -m playwright install webkit
-      - name: The page's tests in WebKit, on the Rust engine
+          python -m playwright install chromium webkit
+      - name: Nothing that may not be skipped would be skipped here (tools/ci_needs.py, §424)
+        run: python tools/ci_needs.py tests.test_rust_parity
+      - name: A part of what runs on a Mac, with the engine of the app
         run: >-
-          python tools/test_part.py --webkit --engine rust/target/aarch64-apple-darwin/release/oncemore-core
+          python tools/test_part.py --on-mac rust/target/aarch64-apple-darwin/release/oncemore-core
           ${{ github.event_name == 'pull_request' && '--changed' || '' }}
+          ${{ github.event_name == 'schedule' && '--page' || '' }} 5 5
