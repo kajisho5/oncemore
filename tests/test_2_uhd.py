@@ -43,8 +43,8 @@ class Uhd(Case):
                     *codec, path)
         return path
 
-    def build(self, d, *more, command="build", out="out"):
-        done = self.events(command, d, "--format", "uhd", "--fast", "-o", os.path.join(d, out), *more)
+    def build(self, d, *more, command="build", out="out", fast=True):
+        done = self.events(command, d, "--format", "uhd", *(["--fast"] if fast else []), "-o", os.path.join(d, out), *more)
         self.assertNotIn("error", done[-1], done[-1])
         return done[-1], [e.get("message", "") for e in done]
 
@@ -158,16 +158,16 @@ class Uhd(Case):
         """Sixteen greys one step of ten bits apart, with a look and a text over them, joined and trimmed, stay sixteen (eight bits have four); white letters over
         HDR are ordinary white (203 nits)"""
         d = self.folder()
-        self.ffmpeg("-f", "lavfi", "-i", "color=c=gray:s=1920x1080:d=1:r=24000/1001,format=yuv420p10le,geq=lum='500+floor(16*X/W)':cb=512:cr=512",
-                    *SDR10, os.path.join(d, "ramp.mkv"))
-        self.flat(os.path.join(d, "pq.mkv"), 200, PQ, 1)
+        self.ffmpeg("-f", "lavfi", "-i", "color=c=gray:s=960x540:d=0.6:r=24000/1001,format=yuv420p10le,geq=lum='500+floor(16*X/W)':cb=512:cr=512",
+                    "-c:v", "ffv1", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", os.path.join(d, "ramp.mkv"))
+        self.flat(os.path.join(d, "pq.mkv"), 200, PQ, 0.3)
         box = {"file": "w.png", "x": 0, "y": 0, "w": 300, "start": 0, "end": 2}
         self.ffmpeg("-f", "lavfi", "-i", "color=c=white:s=64x64", "-frames:v", "1", os.path.join(d, "w.png"))
         self.write(d, self.project(
-            [{"id": "r", "clips": [{"source": "ramp.mkv", "in": 0.2, "out": 0.6}, {"source": "ramp.mkv", "in": 0.1, "out": 0.4}],
+            [{"id": "r", "clips": [{"source": "ramp.mkv", "in": 0.2, "out": 0.4}, {"source": "ramp.mkv", "in": 0.1, "out": 0.3}],
               "adjust": {"contrast": 0.05}, "overlays": [{"text": "x", "x": 5, "y": 5, "start": 0, "end": 0.4}]},
-             {"id": "h", "source": "pq.mkv", "overlays": [box]}]))
-        self.build(d)
+             {"id": "h", "source": "pq.mkv", "overlays": [box]}], uhd={"quality": 1}))
+        self.build(d, fast=False)
         ramp, hdr = self.streams(d)
         greys = [self.grey(ramp, crop=f"16:16:{240 * n + 112}:1500") for n in range(16)]
         self.assertTrue(all(b - a > 0.5 for a, b in zip(greys, greys[1:])), greys)
