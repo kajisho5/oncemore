@@ -15655,6 +15655,25 @@ WebKit (§506) all ran on one of the five Macs, the others long done.
 
 `tests/test_ci_needs.py` runs the parts' lists through and compares: every test once, on Linux and on the Macs.
 
+## 531. An update keeps every encoded video
+
+Every version made all of a person's videos again, hours for a long disc: the
+names of what the cache keeps had the text of the encoding modules in them, so
+a comment was enough.
+
+* The names have a number instead, `RECIPE` in `rust/src/prodenv.rs`. It is
+  raised by hand when the same project gives other bytes.
+* `python tools/recipe.py --engine <oncemore-core>` makes ten reference titles
+  and compares what the cache keeps of them with `tests/golden/recipe.json`.
+  The same: it notes the modules' text there. Not the same: it says so, and the
+  number is raised. `tests/test_same_encodes_531.py` fails while a module was
+  changed and nobody looked.
+* What 1.6.33, 1.6.34 and 1.6.35 encoded is used as it is: their titles are the
+  same bytes as those of 2.0 (compared for both formats, with sound as AC-3 and
+  LPCM, clips and subtitles). Not used again: a source that names no colours
+  (2.0 reads HD as BT.709 then) and, on a Blu-ray, a title with a pop-up menu
+  (§533).
+
 ## 532. The line under a button's words is the same in the app and on the disc
 
 (1.6.35. The numbers between are kept for 2.0.)
@@ -15686,3 +15705,16 @@ WebKit (§506) all ran on one of the five Macs, the others long done.
 * The outline of a stage's words (`--edge`) has its first value in the style
   too: the variables of the style are all defined there (`tests/test_gui.py`,
   `test_variables_defined`). 1.6.35 went out without it; it looks the same.
+
+## 533. A Blu-ray's menus answer as a person expects
+
+Found by pressing the buttons of built discs with libbluray
+(`tests/test_2_bluray_keys.py`).
+
+* The pop-up menu did not come when the film was started at a chapter: its
+  buttons were in the stream at the start only. They are there once more at
+  every chapter, half a picture behind its key frame (as a menu's loop, §519).
+* In a menu with music or a moving background the lit button went back to the
+  first at each repeat. The buttons take the lit one from the player now, and
+  the menu is told which one it opens on: one of the links to it names its
+  button in what bdmvkit gets.

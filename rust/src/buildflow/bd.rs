@@ -54,6 +54,31 @@ pub(super) fn bd_titles(p: &Project) -> Vec<BdTitle> {
 }
 
 /// The kind of picture a title has: its own, else the disc's
+/// A title's pop-up menu (.sup): its buttons are in the stream at the start and once more at every chapter, for a film
+/// that is started there (§533)
+fn popup_at_chapters(p: &Project, t: &Title, work: &str, sup: &str) -> Result<String> {
+    let titles = bd_titles(p);
+    let Some(of) = titles.iter().find(|x| x.e.id == t.id) else { return Ok(sup.to_string()) };
+    let disc = bluray::BdDisc::of(&p.disc);
+    let disc = disc.for_title(of);
+    let rate = bluray::bd_fps(bluray::title_fps(of, &disc), &disc.video);
+    let times = bluray::key_times(&of.e.chapters, rate)?;
+    if times.is_empty() {
+        return Ok(sup.to_string());
+    }
+    let buttons = std::fs::read(sup).map_err(|e| crate::pypath::os_error(&e, sup))?;
+    let mut all = buttons.clone();
+    for at in times {
+        // (half a picture behind the chapter's key frame, where a player begins to read; as a menu's loop, §519)
+        all.extend(crate::bdmenu::again_at(&buttons, at + 0.5 * rate.1 as f64 / rate.0 as f64));
+    }
+    let folder = join(work, "titles");
+    pyos::makedirs(&folder, true)?;
+    let out = join(&folder, &format!("{}.popup.sup", t.id));
+    pyos::write(&out, &all)?;
+    Ok(out)
+}
+
 fn frame_of(p: &Project, t: &Title) -> Json {
     t.bd_video.as_ref().map_or_else(|| p.disc.bluray_video.clone(), |v| s(v))
 }
@@ -279,7 +304,10 @@ impl<'e> Build<'e> {
         } else {
             vec![]
         };
-        let popup = nonempty(&t.remote_menu).and_then(|m| popups.iter().find(|(k, _)| k == m)).map(|(_, v)| v.clone());
+        let mut popup = nonempty(&t.remote_menu).and_then(|m| popups.iter().find(|(k, _)| k == m)).map(|(_, v)| v.clone());
+        if let Some(sup) = popup.as_mut().filter(|_| !crate::contract::as_1_6()) {
+            *sup = popup_at_chapters(p, t, r.work, sup)?;
+        }
         let Some(info) = pair(infos, &t.id).cloned() else { return raise("KeyError", py::repr_str(&t.id)) };
         let reference = self.bd_ref_key(p, t, &info, plan, r.fast)?;
         let how = self.bd_encode(p, t, &info, plan, r, &sups, popup.as_deref(), &out, reference.as_deref(), None, None)?;
@@ -465,7 +493,7 @@ impl<'e> Build<'e> {
                 let cache = self.encode_cache_dir(p);
                 let mut found = ref_key(&cache, &r);
                 // (or the note an older version that encoded the same left; §531)
-                for older in crate::prodenv::SAME_ENCODES.iter().filter(|_| !crate::contract::as_1_6()) {
+                for older in crate::prodenv::SAME_ENCODES.iter().filter(|_| !crate::contract::as_1_6() && nonempty(&t.remote_menu).is_none()) {
                     if found.is_none() {
                         self.as_if = Some(older);
                         let named = self.bd_ref_key(p, t, info, plan, fast);

@@ -456,7 +456,7 @@ fn shape_in(c: &Json, shape: &[u8]) -> Result<Option<Vec<u8>>> {
 /// again_at(sup, seconds): the buttons `sup` (igs.ig_stream) once more,
 /// `seconds` into the clip, as an acquisition point: all of them again for a
 /// player that comes in there, and nothing new for one that plays on
-fn again_at(sup: &[u8], seconds: f64) -> Vec<u8> {
+pub(crate) fn again_at(sup: &[u8], seconds: f64) -> Vec<u8> {
     let pts = (py::round_i(seconds * 90000.0) as u32).to_be_bytes();
     let (mut out, mut i) = (Vec::with_capacity(sup.len()), 0);
     while i < sup.len() {
@@ -664,7 +664,8 @@ pub fn encode_menu(
     // there again, or there only (buttons_at_loop)
     let again = (menu.loop_point != 0.0 && !held).then(|| loop_start(menu, (num, den)));
     let sup = join(&mb.work, &format!("{}.ig.sup", menu.id));
-    let follow = mb.p.entry_buttons()?.iter().any(|(k, _)| *k == menu.id);
+    // (a repeat reads the buttons again: they take the lit one from the player, or it would be the first each time; §533)
+    let follow = mb.p.entry_buttons()?.iter().any(|(k, _)| *k == menu.id) || (!held && !crate::contract::as_1_6());
     let data = ig_stream(menu, &geoms, &canvas, commands, frame_rate, follow, None, again.filter(|_| !menu.buttons_at_loop))?;
     crate::pyos::write(&sup, &data)?;
     let some = |p: &Option<String>| p.as_deref().filter(|x| !x.is_empty()).map(str::to_string);

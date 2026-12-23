@@ -2033,7 +2033,7 @@ pub fn program(project: &Project, titles: &[BdTitle], parts: &Parts) -> Result<P
             end: Some(x.end_action.clone()),
         })
         .collect();
-    Ok(Program {
+    let mut made = Program {
         titles: out_titles,
         playlists,
         menus,
@@ -2042,7 +2042,30 @@ pub fn program(project: &Project, titles: &[BdTitle], parts: &Parts) -> Result<P
         fps: Some((Num::Int(own.fps.0), Num::Int(own.fps.1))),
         video: own.video.clone(),
         transitions: parts.transitions.clone(),
-    })
+    };
+    if !crate::contract::as_1_6() {
+        keep_lit(project, &mut made);
+    }
+    Ok(made)
+}
+
+/// A menu that repeats reads its buttons again each time, which take the lit one from the player (bdmenu.encode_menu);
+/// so it has to be told the first one when the menu opens, as it is as soon as one link to the menu names its button (§533)
+fn keep_lit(project: &Project, made: &mut Program) {
+    for m in project.menus.iter().filter(|m| !m.still && !crate::bdmenu::plays_still(m) && m.buttons.len() > 1) {
+        let button = m.default_button.as_str().filter(|b| !b.is_empty()).map_or_else(|| m.buttons[0].id.clone(), str::to_string);
+        let (plain, named) = (format!("menu:{}", m.id), format!("menu:{}:{button}", m.id));
+        let mut links: Vec<&mut String> = made.first_play.iter_mut().collect();
+        links.extend(made.titles.iter_mut().filter_map(|t| t.end.as_mut()));
+        links.extend(made.playlists.iter_mut().filter_map(|t| t.end.as_mut()));
+        for menu in made.menus.iter_mut() {
+            links.extend(menu.end.as_mut());
+            links.extend(menu.buttons.iter_mut().filter_map(|b| b.action.as_mut()));
+        }
+        if let Some(link) = links.into_iter().find(|x| **x == plain) {
+            *link = named;
+        }
+    }
 }
 
 /// write_bdmv(project, clips, out_dir, ...): the BDMV folder (the streams

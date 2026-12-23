@@ -2508,8 +2508,9 @@ By hand:
 
 Encoded titles and menus are kept in `<project>/.oncemore-cache/encode`, keyed
 by their sources (path, size, modification time), settings, bitrate, the ffmpeg
-version and oncemore's own encoding code. A rebuild after a menu tweak only
-renders that menu. Use `--no-cache` (or *Encode everything again* in the app)
+version and a number that goes up only when oncemore encodes in another way: an
+update of oncemore alone encodes nothing again, and what 1.6.33 to 1.6.35
+encoded is used too. A rebuild after a menu tweak only renders that menu. Use `--no-cache` (or *Encode everything again* in the app)
 to encode everything again (the cache is refreshed with the new encodes), and
 `oncemore clean <project>` to delete the cache and reclaim the space (it is
 all made again by the next build).

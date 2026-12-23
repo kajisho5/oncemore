@@ -1721,6 +1721,11 @@ titles are kept. See [Checking and building](#build).
 No. Titles and menus that did not change are used again. See [Checking and
 building](#build).
 
+**Is everything encoded again after I update oncemore?**
+
+No. What an earlier version encoded is used as it is (from 1.6.33 on). Only
+when oncemore encodes in another way is it done once more.
+
 ### Burning and copies {#faq-burn}
 
 **Which blank discs do I buy?**
