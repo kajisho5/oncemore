@@ -25,11 +25,14 @@ task is done: see [What do you want to do?](#guide).
    empty. *Player test disc* makes a disc for trying a set-top player:
    every title says what you should see and hear, and TEST-CHECKLIST.md in
    the project folder lists what to press and what should happen. Build it,
-   burn it and follow the list.
+   burn it and follow the list. To open a project you already have, use
+   *Open project…* or one of the names at the top of this dialog; *Back* (or
+   Esc) returns to the project you came from.
 2. Drop your video files onto the window (or **File > Import as > Import
    files…**). They appear in the **Project** panel.
-3. Make a title from a video: select it and choose *Add as title*, or
-   **Timeline > New title from a video…**. Add chapters where scenes start.
+3. Make a title from a video: double-click it, or drag it onto the Monitor
+   or the Timeline. (*Add as title* in Properties and **Timeline > New title
+   from a video…** do the same.) Add chapters where scenes start.
 4. Make a menu: **Menu > New menu…** starts from a blank page or a template.
    Add buttons and link each one to a title, a chapter or another menu.
 5. Press **Try the disc (Project Preview)** (⇧Space) to play the disc with an on-screen remote.
@@ -38,8 +41,9 @@ task is done: see [What do you want to do?](#guide).
 
 **File > Quick disc…** does all of this in one go: drop the recordings and
 choose DVD or Blu-ray, and it makes a project with a title for each file,
-chapters, chapter menus and a top menu, then builds the disc. The project is
-an ordinary one afterwards.
+chapters, chapter menus and a top menu, then builds the disc. It begins with
+the name and the settings of the New Project dialog. Files you drop later are
+added, and × takes one out. The project is an ordinary one afterwards.
 
 Everything you change is saved by itself in `project.oncemore.json` in the
 project folder. Undo (⌘Z / Ctrl+Z) goes back step by step.
@@ -129,7 +133,8 @@ titles and menus, made again when needed) and `.oncemore-backup/`.
 * **File > Open project…** and **Open recent project** switch projects;
   **Save as…** copies the whole project folder to a new place and opens the
   copy; built discs, the cache and the backups are not copied, and a linked
-  recording stays a link.
+  recording stays a link. The new folder must be outside this project, with
+  nothing in it yet.
 * **From the Finder** (the Mac app): a project folder whose name ends in
   `.oncemore` (`Wedding.oncemore`) shows as one document, and a double-click
   opens it; *Show Package Contents* opens it as a folder. Any project folder,
@@ -155,11 +160,16 @@ titles and menus, made again when needed) and `.oncemore-backup/`.
   next disc like it (next year's show, the same venue): the menus with
   copies of their pictures, fonts and music, the disc settings and the
   titles' settings. Recordings, chapters, subtitles and the menus a list of
-  names made are not kept.
+  names made are not kept. When there is one of the same name, oncemore asks
+  whether to replace it.
 * **File > New project…** > **Create from template** starts a project from
-  one. Its titles are empty slots: drop the recording on the dashed frame in
-  the monitor. A project with an empty slot is not built.
-* The same list starts with the **built-in presets**, for the discs people
+  one. Its titles are empty slots: open one and drop the recording on the
+  dashed frame in the monitor, from the Finder or from the Project panel's
+  list. A project with an empty slot is not built. The dialog shows the mode,
+  standard and aspect the template was made with; change them there if this
+  disc is to be another.
+* The same list starts with the **built-in presets** for the authoring mode you
+  chose, for the discs people
   often make: a recital or stage show (DVD), a wedding or event (Blu-ray), a
   concert with high-fidelity sound (uncompressed 24-bit LPCM, on a Blu-ray or a
   DVD) and home movies or a slideshow (DVD). Each comes with its menu,
@@ -191,7 +201,18 @@ project's assets; they live in `media/`.
 * Drop files onto the window, or use **File > Import as**: *Import files…*,
   *Menu…* (a picture or a layered Photoshop file becomes a menu),
   *Timeline…* (a video becomes a title), *Slideshow…* (pictures become a
-  slideshow) and *Pop-up menu…* (Blu-ray).
+  slideshow) and *Pop-up menu…* (Blu-ray). A kind of file that cannot be used
+  is said, with what to do: save a photo or a PDF page as JPEG or PNG, take a
+  disc image in with **File > Import from disc…**, drop the files in a folder
+  instead of the folder.
+* **Drag a file from the list to where you want it.** On the Monitor or the
+  Timeline, a video becomes a title (or opens the title it is), and sound and
+  subtitles go to the title that is open. On an open slideshow, pictures become
+  slides and sound its music. On a menu, see [Menus](#menus). Sound or
+  subtitles dropped on a title's Timeline from the Finder go to that title too.
+* **Choose several files** with ⌘-click (Ctrl), or Shift-click for all between
+  two; with the list in use, **Edit > Select all** (⌘A) takes every file it
+  shows.
 * An imported file is copied into `media/`. A recording too big to copy:
   **File > Import as > Link a recording…** keeps it where it is and puts a
   link to it in `media/` (marked ⇢ in the Project panel). The project then
@@ -204,9 +225,10 @@ project's assets; they live in `media/`.
   missing ones first.
 * **Remove from project** (right-click a file in the Project panel) and **File >
   Remove unused files…** take files the project does not use out of `media/`.
-  They are moved to `removed/` in the project folder, not deleted; move one
-  back to `media/` to have it again. A file in use is refused: replace it
-  first.
+  They are moved to `removed/` in the project folder, not deleted. **Edit >
+  Undo** puts them back; later, drop the file from `removed/` onto the window.
+  Of a linked recording only the link is taken out. A file in use is refused:
+  replace it first.
 * **File > Interpret footage…** sets a title's aspect ratio and how its
   picture is scanned (progressive, interlaced, film with pulldown, or
   telecined film to recover).
@@ -1065,6 +1087,12 @@ No. The file stays in `media/`. To take it out too, right-click it in the
 Project panel and choose **Remove from project**: it is moved to the folder
 `removed`, not deleted. See [Assets](#assets).
 
+**I took a file out of the project by mistake. How do I get it back?**
+
+Choose **Edit > Undo**, or press *Undo* beside the message at the bottom of the
+window. If you closed the project since, the file is in the folder `removed`
+of the project: drop it onto the window. See [Assets](#assets).
+
 **May I delete the original video after I import it?**
 
 Yes, if it was copied (dropped onto the window): the project has its own copy
@@ -1388,6 +1416,24 @@ plays the sound later. See [Sound and subtitles](#audio-subtitles).
 
 ### Projects and files {#faq-project}
 
+**How do I open the project I made before?**
+
+oncemore opens the last one by itself. For another, choose **File > Open recent
+project** or **File > Open project…**; the New Project dialog has both at its
+top too. See [Projects and saving](#projects).
+
+**I gave a new project the name of an old one. Is the old one gone?**
+
+No. oncemore says that a project of this name is there and changes nothing.
+Type another name, or press *Open that project*. See [Projects and
+saving](#projects).
+
+**Why can I not add my photo or my PDF?**
+
+Some kinds of file cannot be used, such as PDF and the photos some phones take
+(HEIC). Open the file on your Mac, export it as JPEG or PNG, and drop that onto
+the window. See [Assets](#assets).
+
 **Do I have to save?**
 
 No. Every change is saved by itself. If a save fails, a red bar at the top
@@ -1472,6 +1518,9 @@ and building](#build).
 
 * **A file is missing**: the Project panel lists it first; **File > Locate
   asset…** points the project to it again.
+* **A video cannot be read**: the line at the bottom of the window and the
+  Assistant name it. It is damaged or was not copied to its end: copy it again
+  from the camera or the card, or use another file.
 * **Buttons overlap**: move them apart until the red outline goes; Check
   project names them.
 * **There is a menu `program` you did not make**: it is the list made from a
