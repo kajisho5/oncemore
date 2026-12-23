@@ -118,7 +118,8 @@ assert not tour.get("failed"), tour
 assert "Stopped" in (tour.get("stoppedWith") or ""), tour
 for kind in ("dvd", "bluray"):
     size = os.path.getsize(tour[kind])
-    assert tour[kind].startswith(sys.argv[2]) and size > 1 << 20, (tour[kind], size)
+    # (macOS says /private/var for /var)
+    assert os.path.realpath(tour[kind]).startswith(os.path.realpath(sys.argv[2]) + os.sep) and size > 1 << 20, (tour[kind], size)
     print(kind, tour[kind], size)
 print("smoke test passed: the app started the Rust engine, showed the page its server serves, and made its discs")
 EOF2
