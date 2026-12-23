@@ -16,7 +16,7 @@ class TestABlurayPressed(press_all.Pressed, unittest.TestCase):
         self.every("t1", "t4")
 
     def test_the_rest(self):
-        self.every("disc", "flow", "build")
+        self.every("disc", "flow", "build", "simpop")
 
 
 if __name__ == "__main__":
