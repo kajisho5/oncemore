@@ -11038,7 +11038,7 @@ async function splitDisc() {
 // and none of what a TV may cut off or, for MP4s, is said of menus and what runs them (§514)
 function titlesHtml(s) {
   return `<table class="budget-table mono"><tr><th>${t("col_name")}</th><th>${t("col_length")}</th><th></th></tr>${s.titles.map((x) =>
-    `<tr><td><span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(x.id)}"`, x.name || x.id)}>${esc(x.name || x.id)}</span></td><td class="muted">${fmtTime(x.duration, false)}</td><td class="muted">${esc(t("n_chapters", { n: x.chapters.length }))}</td></tr>`).join("")}</table>`;
+    `<tr><td><span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(x.id)}"`, x.name || x.id)}>${esc(x.name || x.id)}</span></td><td><span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(x.id)}"`, x.name || x.id)}>${fmtTime(x.duration, false)}</span></td><td class="muted">${esc(t("n_chapters", { n: x.chapters.length }))}</td></tr>`).join("")}</table>`;
 }
 const notOfFiles = (w, fmt) => / title-safe area/.test(w) || (fmt === "mp4" && /^(menus?\b|playlists\[|scripts\.|disc\.title_key|titles\[\d+\]\.buttons)/.test(w));
 // the bit budget: a bar of the whole disc (each title, the menus, the disc's
@@ -11048,7 +11048,7 @@ function budgetHtml(s) {
   const parts = [...b.titles.map((x, i) => ({ cls: `title${i % 2 ? " alt" : ""}`, bytes: x.bytes, name: x.name || x.id })),
     { cls: "menus", bytes: b.menus, name: t("budget_menus") }, { cls: "other", bytes: b.other, name: t("budget_other") }];
   const info = Object.fromEntries(s.titles.map((x) => [x.id, x]));
-  const row = (name, len, video, audio, bytes, extra = "", id = null) => `<tr><td>${id == null ? esc(name) : `<span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(id)}"`, name)}>${esc(name)}</span>`}</td><td>${len}</td><td>${video}</td><td>${audio}</td><td>${fmtBytes(bytes)}</td><td>${pct(bytes).toFixed(1)}%</td>${extra}</tr>`;
+  const row = (name, len, video, audio, bytes, extra = "", id = null) => `<tr><td>${id == null ? esc(name) : `<span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(id)}"`, name)}>${esc(name)}</span>`}</td><td>${id == null || !len ? len : `<span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(id)}"`, name)}>${len}</span>`}</td><td>${video}</td><td>${audio}</td><td>${fmtBytes(bytes)}</td><td>${pct(bytes).toFixed(1)}%</td>${extra}</tr>`;
   return `<div class="budget" id="budget" role="img" aria-label="${esc(t("budget"))}">${parts.filter((x) => x.bytes > 0).map((x) =>
     `<div class="seg ${x.cls}" style="width:${pct(x.bytes)}%" title="${esc(x.name)} · ${fmtBytes(x.bytes)}"></div>`).join("")}</div>
     ${rateTimelineHtml(s)}

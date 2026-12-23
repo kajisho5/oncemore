@@ -233,9 +233,9 @@ class TestJapaneseErrors(unittest.TestCase):
             page.keyboard.press("Escape")
             page.click("[data-lt=build]")
             page.click("#start")
-            page.wait_for_selector(".result-err", timeout=120000)
-            text = page.inner_text(".result-err")
-            self.assertIn("プロジェクトに問題があります。", text)
+            # (it does not begin what cannot be finished, and says why: §514)
+            page.wait_for_function("() => document.body.innerText.includes('このままではビルドできません')", timeout=120000)
+            text = page.inner_text("body")
             self.assertIn("ファイルが見つかりません（media/gone.mp4）。", text)
             self.assertNotIn("invalid project", text)
             # the shapes of the schema's messages, an API error and a path of a button

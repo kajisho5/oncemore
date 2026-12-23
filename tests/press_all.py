@@ -23,6 +23,7 @@ READY = bool(sync_playwright and shutil.which("ffmpeg"))
 # what may do nothing when pressed: words that explain or name, and the empty parts of the panels.
 # Never one whose pointer says it can be pressed (see dead())
 QUIET = {
+    "the strip a dialog's buttons stand on": [".dlg-buttons"],
     "words that explain, name or count": [
         ".hint", "h2", "h3", "legend", ".seg-label", ".sub-head", ".layer-group", ".muted", ".fl", "label", "label > span", "div.field > span", ".empty",
         ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",

@@ -106,7 +106,7 @@ class TestCut(unittest.TestCase):
             self.assertEqual(page.evaluate("chapterEntries(S.project.titles[1])[0].name"), "X")
             page.evaluate("commit((p) => { p.titles.reverse(); }); undo()")
             self.assertIn("並び順", note())
-            page.evaluate("commit((p) => { p.disc.label = 'OTHER'; p.menus.pop(); }); undo()")
+            page.evaluate("commit((p) => { p.disc.label = 'OTHER'; p.menus[0].background_color = '#010203'; }); undo()")
             self.assertRegex(note(), "メニュー「.*」、ディスクの設定")
             self.assertEqual(errors, [])
             browser.close()

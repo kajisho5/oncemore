@@ -442,6 +442,7 @@ class TestSaid(Page):
                     **raised(subtitles, "timecode_seconds"),
                     **raised(subtitles, "parse_srt", "parse_vtt", "parse_ass", "parse_text_script", "parse_fab_script", before="/media/7.srt: "),
                     **raised(captions, "parse_scc", before="/media/7.scc: "), **{"/media/7.srt: cannot decode subtitle file": "subtitles.load_subtitles"})
+        said["a slideshow advanced by hand has no music or voice"] = "build.rs, title_sound"          # (2.0's alone: §491)
         with sync_playwright() as p:
             page = self.page(p)
             ask = "(l) => l.map((x) => errText({ path: 'titles[0].source', message: x }))"
@@ -764,7 +765,7 @@ class TestBuild(Page):
             page = self.page(p)
             page.click("[data-lt=build]")
             told = self.start(page)
-            self.assertRegex(told, re.escape(f"空き容量が足りません。{self.dir}") + r"(/output)? のあるディスクに約[\d.]+ MiB必要ですが、空きは1.9 MiBです。")
+            self.assertRegex(told, re.escape(f"空き容量が足りません。{os.path.realpath(self.dir)}") + r"(/output)? のあるディスクに約[\d.]+ MiB必要ですが、空きは1.9 MiBです。")
             self.assertIn("ゴミ箱を空にする", told)
             self.assertNotRegex(told, r"/\.|Trash")
             # a file brought in: the same sentence

@@ -78,7 +78,7 @@ impl Scan {
             '"' => return self.string(idx + 1),
             '{' | '[' => {
                 // (each level is a call of its own: a file of a thousand would end the whole app; §517)
-                if self.depth.get() >= json::DEEPEST {
+                if self.depth.get() >= json::DEEPEST && !crate::contract::as_1_6() {
                     return Err(Fail::Decode("nested too deeply", idx));
                 }
                 self.depth.set(self.depth.get() + 1);

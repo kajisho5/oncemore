@@ -219,7 +219,7 @@ impl Parser<'_> {
 
     fn value(&mut self) -> Result<Json> {
         self.depth += 1;
-        if self.depth > DEEPEST + 1 {
+        if self.depth > DEEPEST + 1 && !crate::contract::as_1_6() {
             return self.bad("nested too deeply");
         }
         let v = self.value_();

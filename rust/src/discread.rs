@@ -383,7 +383,14 @@ fn ifo<T>(src: &Disc, name: &str, read: impl Fn(&[u8], &str) -> Result<T>) -> Re
             Err(e) => return Err(e),
         }
     }
-    Err(first.unwrap())
+    Err(first.unwrap_or_else(|| {
+        oncemore::<()>(
+            "OncemoreError",
+            format!("{name} is damaged"),
+            vec![("hint", Json::str("Copy the disc again, then try again.")), ("code", Json::str("disc_bad_ifo"))],
+        )
+        .unwrap_err()
+    }))
 }
 
 fn bad_ifo<T>(message: String) -> Result<T> {

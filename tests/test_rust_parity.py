@@ -96,6 +96,8 @@ import sys
 import tempfile
 import unittest
 
+from tests.helpers import small_image
+
 from tests import rust_parity_cases
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1366,8 +1368,7 @@ class RustCommandLine(unittest.TestCase):
                         f"    print(*sys.argv[1:], file=f)\n")
             os.chmod(os.path.join(bin_, name), 0o755)
         os.makedirs(os.path.join(ws, "home"))
-        with open(os.path.join(ws, "disc.iso"), "wb") as f:
-            f.write(b"\0" * 2048)
+        small_image(os.path.join(ws, "disc.iso"))
         both = lambda *a: [list(a), list(a) + ["--json"]]
         dev = ["--device", "/dev/sr9"]
         runs = (both("burn", "disc.iso", *dev) + both("burn", "none.iso", *dev) + both("burn", "disc.iso", *dev, "--test")

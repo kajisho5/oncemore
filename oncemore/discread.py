@@ -201,7 +201,7 @@ def _ifo(src, name, read):
                                                code="disc_bad_ifo")
             except OncemoreError as e:
                 first = first or e
-    raise first
+    raise first or OncemoreError(f"{name} is damaged", hint="Copy the disc again, then try again.", code="disc_bad_ifo")
 
 
 def _vts(src, n):
