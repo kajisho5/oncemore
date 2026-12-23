@@ -161,11 +161,15 @@ time.sleep(60)
         self.addCleanup(app.stdout.close)
         self.addCleanup(app.wait)
         self.addCleanup(app.kill)
-        said = ""
-        while not said.startswith("engine"):
+        # (two write to the one pipe: an engine that is quick says its address before the app says its number)
+        engine = where = None
+        while not (engine and where):
             said = app.stdout.readline() or self.fail("no engine")
-        engine = int(said.split()[1])
-        return app, engine, self.address(app.stdout)
+            if said.startswith("engine "):
+                engine = int(said.split()[1])
+            elif "/#token=" in said:
+                where = self.address([said])
+        return app, engine, where
 
     def test_the_app_is_gone(self):
         """The app is killed with -9: the engine sees the end of its input and ends what it runs, paused or not."""
