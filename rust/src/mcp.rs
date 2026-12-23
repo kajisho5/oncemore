@@ -1307,7 +1307,8 @@ mod tests {
     #[test]
     fn the_tools_and_their_presets() {
         let tools = tool_list();
-        assert_eq!(tools.as_arr().map(Vec::len), Some(17));
+        let since_2 = json::parse(TOOLS_2).unwrap();
+        assert_eq!(tools.as_arr().map(Vec::len), Some(17 + since_2.as_arr().unwrap().len()));
         let ids = presets::list_presets(None);
         let preset = tools.as_arr().unwrap()[1]
             .get("inputSchema")

@@ -177,11 +177,17 @@ class Filled(Designed):
                     self.assertEqual(said, whole, f"{x['id']} {disc}: {t['text']!r}")
 
     def test_the_disc_takes_each_design_without_a_warning(self):
-        for aspect, n in (("16:9", 3), ("4:3", 9)):
-            d = self.made(titles(n, "第{i}部　花のワルツ"), {"aspect": aspect})
+        # (letters that go under the line, one below the other: what lights of one may not reach the next)
+        english = titles(3, "{i}. Gypsy jig, played by Peggy"), "Happy playing", "Springtime, Gyeongju", ["--lang", "en"]
+        for aspect, n, (ts, heading, sub, more) in (
+            ("16:9", 3, (titles(3, "第{i}部　花のワルツ"), "発表会", "第24回　2026年", [])),
+            ("4:3", 9, (titles(9, "第{i}部　花のワルツ"), "発表会", "第24回　2026年", [])),
+            ("16:9", 3, english), ("4:3", 3, english),
+        ):
+            d = self.made(ts, {"aspect": aspect})
             for design in DESIGNS:
                 self.write(d, dict(self.read(d), menus=[]))
-                self.cli("design", "make", d, "--design", design, "--heading", "発表会", "--sub", "第24回　2026年")
+                self.cli("design", "make", d, "--design", design, "--heading", heading, "--sub", sub, *more)
                 r = self.cli("validate", d, ok=None)
                 bad = [line for line in (r.stdout + r.stderr).splitlines() if re.search(r"menu|font|button", line) and re.search(r"warn|error", line)]
                 self.assertEqual(bad, [], f"{design} {aspect}")

@@ -22,7 +22,7 @@ use crate::{fontcheck, typeset};
 const DESIGNS: &str = include_str!("../../oncemore/designs.json");
 pub const OCCASIONS: [&str; 9] = ["recital", "wedding", "travel", "birthday", "graduation", "film", "sport", "seasons", "company"];
 /// No words above this line of 480 (title-safe)
-const TOP: f64 = 46.0;
+const TOP: f64 = 49.0;
 
 pub fn all() -> Vec<Json> {
     let d = json::parse(DESIGNS).expect("designs.json");
@@ -326,6 +326,20 @@ fn suits(design: &Json, titles: usize, pictures: &[Picture], best: f64) -> f64 {
     v
 }
 
+/// The colour of words on a light sky
+const NIGHT: &str = "#16233F";
+
+/// What a picture loses to the veil that light words over it would need, in a design that has one only when it must
+/// (a clear sky keeps all of itself, light or dark)
+fn veiled(view: &Json, (lo, hi): (f64, f64)) -> f64 {
+    let spare = list(view, "layers").iter().any(|l| text(l, "is") == "spare");
+    let sky = view.get("sky").is_some_and(Json::truthy) && looks::contrast(looks::light(looks::colour(NIGHT).0), lo) >= 4.8;
+    if !spare || sky || hi <= 0.17 {
+        return 0.0;
+    }
+    0.4 * (1.0 - 0.17 / hi)
+}
+
 /// fill(design, project, words, pictures): the menus of the design for this disc
 pub fn fill(design: &Json, project: &Json, pictures: &[Picture], words: &Words, fonts: &Fonts) -> Result<Set> {
     filling(design, project, pictures, words, fonts).make()
@@ -451,6 +465,16 @@ impl Fill<'_> {
         f.and_then(|f| f.ink_top(first).map(|t| t as f64 / f.upem as f64)).unwrap_or(0.8) * size
     }
 
+    /// From one line of buttons to the next, so that what lights of one (its letters, the line under them and the
+    /// room the disc leaves round them) ends before the next begins
+    fn apart(&self, font: &Option<String>, labels: &[String], size: f64) -> f64 {
+        let all: String = labels.concat();
+        let (low, high) = self.metrics(font).and_then(|f| f.ink(&all).map(|(a, b)| (a as f64 / f.upem as f64, b as f64 / f.upem as f64))).unwrap_or((-0.25, 0.8));
+        let hl = self.design.get("highlight").cloned().unwrap_or(Json::Null);
+        let line = if text(&hl, "style") == "underline" { 3.0 + num(&hl, "width", 2.0) } else { 0.0 };
+        (size * (high - low) + (line + 11.0) / self.k).ceil()
+    }
+
     fn cut_to(&mut self, font: &Option<String>, words: &str, size: f64, space: f64, room: f64) -> String {
         if self.width(font, words, size, space) <= room {
             return words.to_string();
@@ -541,7 +565,9 @@ impl Fill<'_> {
                     allowed = allowed.max(words.split('\n').count().min(4));
                 }
                 let rise = self.rise(&font, &broken, size);
-                if n <= allowed && broken.split('\n').all(|l| wide(l) <= room) && limit(n, size, rise) {
+                // (words on two lines are smaller where they would hide the picture)
+                let small = n < 2 || size <= self.script_value(spec, "two", script, f64::MAX);
+                if small && n <= allowed && broken.split('\n').all(|l| wide(l) <= room) && limit(n, size, rise) {
                     // (as even as they can be: the narrowest width that needs no more lines)
                     let (mut lo, mut hi) = ((room / n as f64 * 0.8).max(least_wide), room);
                     for _ in 0..12 {
@@ -690,9 +716,15 @@ impl Fill<'_> {
         if items.len() > num(spec, "most", 4.0) as usize {
             return None;
         }
-        let (font, size) = self.fitting(spec, items, num(spec, "w", 240.0))?;
+        let (font, mut size) = self.fitting(spec, items, num(spec, "w", 240.0))?;
         let base = num(spec, "base", 310.0) + if items.len() == 1 { 24.0 } else { 0.0 };
-        let pitch = num(spec, "pitch", 36.0);
+        let labels: Vec<String> = items.iter().map(|e| e.label.clone()).collect();
+        let room = |pitch: f64| base + (items.len() as f64 - 1.0) * pitch <= 432.0;
+        let mut pitch = self.apart(&font, &labels, size).max(num(spec, "pitch", 36.0));
+        while !room(pitch) && size > 15.0 {
+            size -= 1.0;
+            pitch = self.apart(&font, &labels, size).max(num(spec, "pitch", 36.0));
+        }
         Some(items.iter().enumerate().map(|(i, e)| self.button(e, &font, &e.label.clone(), num(spec, "x", 84.0), base + i as f64 * pitch, size, None, "item")).collect())
     }
 
@@ -793,7 +825,8 @@ impl Fill<'_> {
                         if x1 - x0 < 0.02 || y1 - y0 < 0.02 {
                             p.score - 0.1
                         } else {
-                            p.score - looks::busy(&p.look.img, [x0, y0, x1 - x0, y1 - y0]) / 10.0
+                            let under = [x0, y0, x1 - x0, y1 - y0];
+                            p.score - looks::busy(&p.look.img, under) / 10.0 - veiled(&view, looks::light_range(&p.look.img, under))
                         }
                     }
                     None => p.score - 0.2,
@@ -809,9 +842,21 @@ impl Fill<'_> {
         }
     }
 
-    /// The pictures' order in the design's places: the main one, then the best of the others
+    /// The pictures' order in the design's places: the main one, then the best of the others, a title that is not
+    /// shown yet before a second of one that is (what the person has put in order stays so)
     fn order(&self, main: Option<usize>) -> Vec<usize> {
-        main.into_iter().chain((0..self.pictures.len()).filter(|i| Some(*i) != main)).collect()
+        let mut out: Vec<usize> = main.into_iter().collect();
+        let mut left: Vec<usize> = (0..self.pictures.len()).filter(|i| Some(*i) != main).collect();
+        if self.words.picked {
+            out.extend(left);
+            return out;
+        }
+        while !left.is_empty() {
+            let shown = |i: usize| out.iter().filter(|o| self.pictures[**o].title == self.pictures[i].title).count();
+            let next = (0..left.len()).min_by_key(|k| shown(left[*k])).unwrap_or(0);
+            out.push(left.remove(next));
+        }
+        out
     }
 
     fn shape(&self, at: [f64; 4], color: &str, alpha: f64, role: &str) -> Vec<(String, Json)> {
@@ -920,6 +965,9 @@ impl Fill<'_> {
             json::set(&mut m, "pages", Json::Int(pages as i64));
         }
         let mut m = Json::Obj(m);
+        if view.get("sky").is_some_and(Json::truthy) && main.is_some() {
+            self.night_words(&mut m);
+        }
         self.guard(&mut m);
         menus.push((m, "top"));
         if index {
@@ -1272,7 +1320,12 @@ impl Fill<'_> {
         let two = items.len() > 7 && self.fitting(&spec, items, 258.0).is_some();
         let (cols, each) = if two { (2, 14) } else { (1, 7) };
         let pages = items.len().div_ceil(each).max(1);
-        let (font, size, labels) = self.names(&spec, items, if two { 258.0 } else { 552.0 });
+        let (font, mut size, labels) = self.names(&spec, items, if two { 258.0 } else { 552.0 });
+        // (seven rows end over the row at the foot)
+        while self.apart(&font, &labels, size) > 39.0 && size > 15.0 {
+            size -= 1.0;
+        }
+        let pitch = self.apart(&font, &labels, size).clamp(36.0, 39.0);
         let lined = self.design.get("rules").is_some_and(Json::truthy) || text(self.design, "id") == "tracklist";
         let mut buttons = vec![];
         let mut texts = vec![];
@@ -1297,12 +1350,12 @@ impl Fill<'_> {
             for (j, i) in some.clone().enumerate() {
                 let (col, row) = (j / 7, j % 7);
                 let x = 84.0 + col as f64 * 294.0;
-                buttons.push(self.button(&items[i], &font, &labels[i], x, 150.0 + row as f64 * 36.0, size, on, "item"));
+                buttons.push(self.button(&items[i], &font, &labels[i], x, 150.0 + row as f64 * pitch, size, on, "item"));
             }
             if lined {
                 let rows = some.len().min(7);
                 for j in 0..=rows {
-                    let mut s = self.shape([84.0, 126.0 + j as f64 * 36.0, 552.0, 1.0], "ink", 0.18, "rule");
+                    let mut s = self.shape([84.0, 126.0 + j as f64 * pitch, 552.0, 1.0], "ink", 0.18, "rule");
                     if let Some(n) = on {
                         s.push(("page".into(), Json::Int(n as i64)));
                     }
@@ -1458,8 +1511,27 @@ impl Fill<'_> {
         });
     }
 
+    /// Dark words on a light sky, where every one of them can be read without a veil
+    fn night_words(&self, m: &mut Json) {
+        let px = self.drawn(m);
+        let night = looks::light(looks::colour(NIGHT).0);
+        let readable = self.word_boxes(m).iter().filter(|w| !w.3).all(|(at, _, big, _)| {
+            let mut light: Vec<f64> = cells(*at, 480.0 * self.k).into_iter().map(|i| looks::light(px[i])).collect();
+            light.sort_by(f64::total_cmp);
+            looks::contrast(night, light[light.len() / 50]) >= if *big { 3.4 } else { 4.8 }
+        });
+        let Json::Obj(items) = m else { return };
+        if let (true, Some((_, Json::Arr(texts)))) = (readable, items.iter_mut().find(|(k, _)| k == "texts")) {
+            for t in texts {
+                if let Json::Obj(t) = t {
+                    json::set(t, "color", Json::str(NIGHT));
+                }
+            }
+        }
+    }
+
     /// Every word on the menu can be read: where it cannot, the veil under it is made thicker, then longer, then
-    /// wider; a spare veil that nothing needs is taken out (a sky stays a sky, with dark words when it is light)
+    /// wider; a spare veil that nothing needs is taken out
     fn guard(&mut self, m: &mut Json) {
         let words = self.word_boxes(m);
         let accent = text(m, "highlight_color");

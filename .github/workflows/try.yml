@@ -1,0 +1,29 @@
+name: try
+on: {push: {branches: ['claude/try-*']}}
+permissions: {contents: read}
+jobs:
+  try:
+    name: try ${{ matrix.i }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy: {fail-fast: false, matrix: {include: [{"i": 0, "c": "cHl0aG9uIHRvb2xzL3Rlc3RfcGFydC5weSAtLWVuZ2luZSAkRSB0ZXN0cy50ZXN0XzJfbWVudXNfZGVzaWducyB0ZXN0cy50ZXN0XzJfbWVudXNfZGVzaWduc19hcHA="}, {"i": 1, "c": "cHl0aG9uIHRvb2xzL3Rlc3RfcGFydC5weSAtLWVuZ2luZSAkRSB0ZXN0cy50ZXN0X2d1aSB0ZXN0cy50ZXN0X2NvbnRyYWN0X2ZpbGUgdGVzdHMudGVzdF9tYW51YWxfbWVudXMgdGVzdHMudGVzdF9kaWFsb2dzXzQ3MCB0ZXN0cy50ZXN0X3ByZXNzX21lbnVzXzQ4NQ=="}, {"i": 2, "c": "Y2QgcnVzdCAmJiBjYXJnbyB0ZXN0IDI+JjEgfCB0YWlsIC00MA=="}]}}
+    steps:
+      - uses: actions/checkout@v6
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.11"}
+      - name: ready
+        run: |
+          again() { for i in 1 2 3; do sudo timeout -k 10 300 "$@" && return; sudo dpkg --configure -a; done; return 1; }
+          python -m pip install -q playwright==1.56.0
+          (python -m playwright install chromium > /tmp/a 2>&1 || cat /tmp/a) & a=$!
+          (cd rust && CARGO_PROFILE_DEV_DEBUG=0 cargo build > /tmp/b 2>&1 || { tail -60 /tmp/b; exit 1; }) & b=$!
+          (again apt-get update && again apt-get install -y --no-install-recommends ffmpeg genisoimage xorriso dvdauthor libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk && python -m playwright install-deps chromium) > /tmp/c 2>&1 || { tail -30 /tmp/c; exit 1; }
+          wait $a; wait $b
+      - name: go
+        run: |
+          export E="$PWD/rust/target/debug/oncemore-core"; export ONCEMORE_RUST_BIN="$E"
+          echo "=====BEGIN"; code=0; bash -c "$(echo '${{ matrix.c }}' | base64 -d)" 2>&1 || code=$?; echo "=====END exit $code"; exit $code
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with: {name: "give-${{ matrix.i }}", path: /tmp/give, if-no-files-found: ignore}

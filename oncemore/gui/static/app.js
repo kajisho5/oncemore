@@ -10325,7 +10325,7 @@ async function designBox() {
     return fits(b) - fits(a);
   });
   const strip = () => {
-    $("#dz-strip").innerHTML = D.stills ? D.stills.map((s, i) => `<span class="dz-pic"><button data-still="${i}" draggable="true" aria-pressed="${D.picked && !i}" title="${esc(`${P().titles.find((x) => x.id === s.title)?.name || s.title} ${fmtTime(s.time)}`)}"><img alt="" src="${stillUrl(s.key, s.time, null, 160)}"></button><button class="dz-out" data-still-out="${i}" title="${esc(t("dz_leave_out"))}" aria-label="${esc(t("dz_leave_out"))}">✕</button></span>`).join("") || `<span class="hint">${esc(t("dz_no_pictures"))}</span>`
+    $("#dz-strip").innerHTML = D.stills ? D.stills.map((s, i) => `<span class="dz-pic"><button data-still="${i}" draggable="true" aria-pressed="${D.picked && !i}" title="${esc(`${P().titles.find((x) => x.id === s.title)?.name || s.title} ${fmtTime(s.time)}`)}"><img alt="" src="${stillUrl(s.key, s.time, null, 160)}"></button><button class="dz-out" data-still-out="${i}" title="${esc(t("dz_leave_out"))}" aria-label="${esc(t("dz_leave_out"))}">${ICONS.close}</button></span>`).join("") || `<span class="hint">${esc(t("dz_no_pictures"))}</span>`
       : `<span class="hint">${esc(t("dz_looking"))}</span>`;
     $("#dz-strip").querySelectorAll("[data-still]").forEach((b) => {
       b.onclick = () => useStill(Number(b.dataset.still), 0);

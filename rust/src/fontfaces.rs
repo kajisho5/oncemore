@@ -340,23 +340,30 @@ impl Font {
     /// How high the tallest letter of `text` stands over the baseline, in font units: its glyphs' own yMax. None: the
     /// font keeps its outlines in another table (§494).
     pub fn ink_top(&self, text: &str) -> Option<i64> {
+        self.ink(text).map(|v| v.1)
+    }
+
+    /// The lowest and the highest place of `text`'s letters, from the baseline up
+    pub fn ink(&self, text: &str) -> Option<(i64, i64)> {
         let (glyf, loca, head) = (self.table(b"glyf")?, self.table(b"loca")?, self.table(b"head")?);
         let d = &self.data;
         let long = i16_(d, head + 50).ok()? != 0;
         let at = |g: i64| if long { u32_(d, loca + 4 * g) } else { u16_(d, loca + 2 * g).map(|v| v * 2) };
         // (out of the file itself: the bytes kept of a font leave the letters' shapes out, `kept::font_bytes`)
         let file = std::fs::File::open(&self.path).ok()?;
-        let mut top: Option<i64> = None;
+        let mut reach: Option<(i64, i64)> = None;
         for c in text.chars() {
             let g = self.glyph(c).ok()?;
             let (a, b) = (at(g).ok()?, at(g + 1).ok()?);
             if b > a {
-                let mut high = [0u8; 2];
-                std::os::unix::fs::FileExt::read_exact_at(&file, &mut high, u64::try_from(glyf + a + 8).ok()?).ok()?;
-                top = top.max(Some(i64::from(i16::from_be_bytes(high))));
+                // (its box: yMin, xMax, yMax)
+                let mut v = [0u8; 6];
+                std::os::unix::fs::FileExt::read_exact_at(&file, &mut v, u64::try_from(glyf + a + 4).ok()?).ok()?;
+                let (low, high) = (i64::from(i16::from_be_bytes([v[0], v[1]])), i64::from(i16::from_be_bytes([v[4], v[5]])));
+                reach = Some(reach.map_or((low, high), |r| (r.0.min(low), r.1.max(high))));
             }
         }
-        top
+        reach
     }
 
     /// (ascender, descender) as fractions of the font size
