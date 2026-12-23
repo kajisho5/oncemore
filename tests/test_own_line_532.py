@@ -80,7 +80,15 @@ class TestOwnLine(unittest.TestCase):
             for style in (".stage .el.words { text-decoration-line: none !important; }",
                           ".stage .el.words.ruled { text-shadow: var(--edge, none) !important; } .stage .el.words::before { text-shadow: none !important; }"):
                 page.add_style_tag(content=style)
-                shots.append(stage.screenshot(path=os.path.join(folder, f"{len(shots)}.png")))
+                # (until it is drawn: a busy Mac had not finished, and two pictures of one state differed)
+                last = None
+                for _ in range(60):
+                    now = stage.screenshot(path=os.path.join(folder, f"{len(shots)}.png"))
+                    if now == last:
+                        break
+                    last = now
+                    page.wait_for_timeout(250)
+                shots.append(now)
             copy, own = (read_rgba_png(os.path.join(folder, f"{k}.png"))[2] for k in range(2))
             page.locator("#stage .words", has_text="MENU").dblclick()
             page.locator("#stage .words.editing").wait_for()

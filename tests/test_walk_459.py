@@ -1,6 +1,7 @@
 """What the walk through files, saving and building found (DECISIONS §459)."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import unittest
@@ -111,22 +112,26 @@ class TestFiles(unittest.TestCase):
     def test_a_path_typed_before_the_folders_come_stays(self):
         with sync_playwright() as p:
             browser, page, errors = self.open(p)
+            folders = re.compile(r"/api/(reopen_)?dirs\?")      # (2.0 lists a disc to burn with the discs in the folders)
             for command in ("import_disc", "link_files", "burn_image"):
                 with self.subTest(command):
                     first = []
-                    page.route("**/api/dirs?*", lambda route: first.append(route) if not first else route.continue_())
+                    page.route(folders, lambda route: first.append(route) if not first else route.continue_())
                     page.evaluate(f"void runCommand('{command}')")
                     page.locator("#fb-path").wait_for()
                     until(page, "true")
                     page.fill("#fb-path", self.dir)
-                    while not first:
+                    for _ in range(1200):
+                        if first:
+                            break
                         page.wait_for_timeout(50)
+                    self.assertTrue(first, "no folder was asked for")
                     first[0].continue_()
                     page.locator("#fb-list [data-dir]").first.wait_for()
                     self.assertEqual(page.input_value("#fb-path"), self.dir)
                     page.press("#fb-path", "Enter")
                     page.locator("#fb-list [data-dir=media]").wait_for()
-                    page.unroute("**/api/dirs?*")
+                    page.unroute(folders)
                     page.evaluate("closeModal()")
             self.assertEqual(errors, [])
             browser.close()
