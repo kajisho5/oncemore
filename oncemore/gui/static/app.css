@@ -1219,6 +1219,10 @@ body.at-work :is(button.build-go.primary, #check-build, :is(.as-line, .next-step
   table.cues tr { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
   table.cues td { border: 0; }
 }
+/* (a sign beside a button's words: SIGNS in app.js) */
+.sign { pointer-events: none; }
+button:has(> svg:only-child) { gap: 4px; }
+.sign > svg, [data-seen="sort"] > svg { width: 14px; height: 14px; vertical-align: -3px; }
 /* (the smallest window: New Project whole, its answer in sight) */
 @media (max-height: 660px) {
   .np-brand { padding: var(--sp-3) var(--sp-5); }

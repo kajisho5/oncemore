@@ -148,7 +148,7 @@ const I18N = {
     add_slideshow: "+ Slideshow", slideshow: "Slideshow", slideshow_hint: "A title made from pictures",
     slideshow_need_images: "Add some pictures to the project first (drop them onto the window).",
     slideshow_preview_hint: "Render & play shows the slideshow as it will be on the disc.",
-    render_play: "Render the slideshow & play", rendering: "Rendering…", ss_add_picture: "+ Add a picture…", seconds: "Seconds on screen",
+    render_play: "Render the slideshow & play", rendering: "Rendering…", ss_add_picture: "Add a picture…", seconds: "Seconds on screen",
     ss_transition: "Transition", crossfade: "Cross-fade", cut: "Cut", transition_duration: "Transition length (s)",
     tr_dissolve: "Dissolve", tr_fadeblack: "Through black", tr_fadewhite: "Through white", tr_wipeleft: "Wipe left", tr_wiperight: "Wipe right", tr_wipeup: "Wipe up", tr_wipedown: "Wipe down",
     tr_slideleft: "Slide left", tr_slideright: "Slide right", tr_slideup: "Slide up", tr_slidedown: "Slide down", tr_circleopen: "Circle open", tr_circleclose: "Circle close", tr_radial: "Radial", tr_pixelize: "Pixelate", tr_random: "Random", tr_own: "Slideshow's transition", tr_next: "To the next picture",
@@ -236,7 +236,7 @@ const I18N = {
     background_color: "Background colour", music: "Music", duration: "Menu length (s)", duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s, which share one file that must stay under 1 GiB). Empty: the music's or the video's length; a still menu with neither takes the disc's Menu length (Disc, Theme), else 5 s.",
     sound_picture: "Picture", black: "Black", sound_picture_hint: "The source is sound only: this still is shown while it plays.",
     advance_manual: "Advance by hand (each picture stays until Next / Play)", manual_seconds: "Plays before it is held (s)", manual_seconds_hint: "How long each picture plays before it stays on screen (0.5 s or more; empty: 1).",
-    add_music: "+ Add music…", fit_to_music: "Fit the pictures to the music (their seconds become proportions)", fitted_to: "Fitted: {d}",
+    add_music: "Add music…", fit_to_music: "Fit the pictures to the music (their seconds become proportions)", fitted_to: "Fitted: {d}",
     font_size: "Text size", text_color: "Text colour", highlight: "Selected colour", select_color: "Activated colour", add_button: "+ Button", add_text: "+ Text", exact_preview: "Show as on the disc", hide_preview: "Hide the disc picture", preview_stop: "Stop rendering ({s} s)",
     safe_area: "Safe area", button: "Button", text: "Text", action: "Action", size: "Size", color: "Colour",
     nav: "Remote navigation", nav_auto: "auto", none: "None", stop: "Stop",
@@ -737,7 +737,6 @@ const I18N = {
     copy_same_link: "The copy goes where the first button goes: change its link in Properties.",
     gd_after_end: "Choose what happens after a video ends",
     cm_edit_pic: "Thumbnail",
-    pic_step_frame: "One frame",
     pic_step_second: "{n} s",
     pic_play_hint: "Play from here; press again to take the picture in view", pic_time_hint: "The picture's time in the title: type one, such as 1:23:45", pic_auto: "Automatic",
     sim_video: "Play the video",
@@ -793,6 +792,8 @@ const I18N = {
     // 2.0 menus
     // 2.0 look
     build_why: "The project cannot be built yet. Put this right first:",
+    slide_back: "Move this picture earlier", slide_on: "Move this picture later",
+    key_up: "Up", key_down: "Down", key_left: "Left", key_right: "Right",
     // 2.0 check
     // 2.0 reopen
     // 2.0 encode
@@ -958,7 +959,7 @@ const I18N = {
     add_slideshow: "＋スライドショー", slideshow: "スライドショー", slideshow_hint: "写真から作るタイトル",
     slideshow_need_images: "先に写真をプロジェクトに読み込んでください（ウィンドウにドロップ）。",
     slideshow_preview_hint: "「書き出して再生」でディスクと同じ見え方を確認できます。",
-    render_play: "スライドショーを書き出して再生", rendering: "書き出し中…", ss_add_picture: "＋写真を追加…", seconds: "表示秒数",
+    render_play: "スライドショーを書き出して再生", rendering: "書き出し中…", ss_add_picture: "写真を追加…", seconds: "表示秒数",
     ss_transition: "切り替え", crossfade: "クロスフェード", cut: "カット", transition_duration: "切り替えの長さ（秒）",
     tr_dissolve: "ディゾルブ", tr_fadeblack: "黒を経由", tr_fadewhite: "白を経由", tr_wipeleft: "ワイプ（左へ）", tr_wiperight: "ワイプ（右へ）", tr_wipeup: "ワイプ（上へ）", tr_wipedown: "ワイプ（下へ）",
     tr_slideleft: "スライド（左へ）", tr_slideright: "スライド（右へ）", tr_slideup: "スライド（上へ）", tr_slidedown: "スライド（下へ）", tr_circleopen: "円形（開く）", tr_circleclose: "円形（閉じる）", tr_radial: "放射状", tr_pixelize: "ピクセル化", tr_random: "ランダム", tr_own: "スライドショーの設定に従う", tr_next: "次の写真への切り替え",
@@ -1045,7 +1046,7 @@ const I18N = {
     background_color: "背景色", music: "BGM", duration: "メニューの長さ（秒）", duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒までです。すべてのメニューが 1 GiB 未満の 1 つのファイルに入るため）。空欄は音楽や動画の長さ。どちらもない静止メニューはディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。",
     sound_picture: "画像", black: "黒", sound_picture_hint: "素材が音声のみなので、再生中はこの静止画を表示します。",
     advance_manual: "手動で送る（次へ／再生を押すまで写真を表示）", manual_seconds: "止まるまでの秒数", manual_seconds_hint: "各写真が静止するまでに再生する秒数（0.5 秒以上。空欄は 1 秒）。",
-    add_music: "＋BGM を追加…", fit_to_music: "写真の表示時間を BGM の長さに合わせる（秒数は比率になります）", fitted_to: "調整後：{d}",
+    add_music: "BGM を追加…", fit_to_music: "写真の表示時間を BGM の長さに合わせる（秒数は比率になります）", fitted_to: "調整後：{d}",
     font_size: "文字サイズ", text_color: "文字色", highlight: "選択中の色", select_color: "決定時の色",
     add_button: "＋ボタン", add_text: "＋テキスト", exact_preview: "ディスクと同じ画で表示", hide_preview: "ディスクの画を閉じる", preview_stop: "レンダリングを中止（{s} 秒）",
     safe_area: "セーフエリア", button: "ボタン", text: "テキスト", action: "リンク先", size: "サイズ", color: "色",
@@ -1543,7 +1544,6 @@ const I18N = {
     copy_same_link: "複製したボタンの行き先は、元のボタンと同じです。プロパティで変えられます。",
     gd_after_end: "動画が終わったあとの動きを決める",
     cm_edit_pic: "サムネイルの場面",
-    pic_step_frame: "1 コマ動かす",
     pic_step_second: "{n} 秒動かす",
     pic_play_hint: "ここから再生。もう一度押すと、見えている場面をサムネイルにします", pic_time_hint: "サムネイルの時刻（タイトルの中の時刻）。1:23:45 のように入力できます", pic_auto: "自動に戻す",
     sim_video: "動画を再生",
@@ -1599,6 +1599,8 @@ const I18N = {
     // 2.0 menus
     // 2.0 look
     build_why: "このままではビルドできません。先に次の問題を直してください。",
+    slide_back: "この画像を前へ", slide_on: "この画像を後ろへ",
+    key_up: "上", key_down: "下", key_left: "左", key_right: "右",
     // 2.0 check
     // 2.0 reopen
     // 2.0 encode
@@ -3019,6 +3021,15 @@ const ICONS = {
   // 2.0 sound
   // 2.0 menus
   // 2.0 look
+  left: svg('<path d="M10 4L6 8l4 4"/>'),
+  right: svg('<path d="M6 4l4 4-4 4"/>'),
+  clock: svg('<circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.2 1.5"/>'),
+  pencil: svg('<path d="M10.6 3l2.4 2.4-7.2 7.2-3 .6.6-3zM9.2 4.4l2.4 2.4"/>'),
+  plus: svg('<path d="M8 3.6v8.8M3.6 8h8.8"/>'),
+  stop: svg(`<rect x="3.4" y="3.4" width="9.2" height="9.2" rx="1.2" ${FILL}/>`),
+  rec: svg(`<circle cx="8" cy="8" r="4.6" ${FILL}/>`),
+  toend: svg(`<path d="M2.4 3.8v8.4L7 8zM7.2 3.8v8.4L11.8 8z" ${FILL}/><path d="M13.4 3.8v8.4"/>`),
+  folder: svg('<path d="M1.8 12.2V4.4a1.2 1.2 0 0 1 1.2-1.2h3.2l1.6 1.8H13a1.2 1.2 0 0 1 1.2 1.2v6a1.2 1.2 0 0 1-1.2 1.2H3a1.2 1.2 0 0 1-1.2-1.2z"/>'),
   // 2.0 check
   // 2.0 reopen
   // 2.0 encode
@@ -3408,7 +3419,7 @@ function bindNextStep(root) {
 // list: nothing of the project changes.
 const listHead = (list, ...cols) => `<div class="prow phead" role="presentation">${["c-name", "c-type", "c-len"].map((c, i) => {
   const s = S.sort?.[list], on = s?.col === c;
-  return `<span class="${c}" ${seen("sort", "seen_sort", `data-list="${list}" data-col="${c}" aria-pressed="${on}"`)}>${esc(t(cols[i]))}${on ? (s.down ? " ▾" : " ▴") : ""}</span>`; }).join("")}</div>`;
+  return `<span class="${c}" ${seen("sort", "seen_sort", `data-list="${list}" data-col="${c}" aria-pressed="${on}"`)}>${esc(t(cols[i]))}${on ? ` ${ICONS[s.down ? "down" : "up"]}` : ""}</span>`; }).join("")}</div>`;
 function sortBy(list, col) {
   const s = S.sort?.[list];
   S.sort = { ...S.sort, [list]: s?.col !== col ? { col, down: false } : s.down ? null : { col, down: true } };
@@ -4983,8 +4994,8 @@ function pictureHtml({ from, till, auto, poster }, more = "") {
   const at = poster ?? auto, fps = PIC_FPS();
   return `<div id="ch-edit-pic"><span>${esc(t("cm_edit_pic"))}</span><div class="ch-edit-screen" id="ch-edit-screen"><img id="ch-edit-img" alt=""></div>
       <input type="range" id="ch-edit-at" min="${from}" max="${Math.max(from, Number.isFinite(till) ? till : at)}" step="any" value="${at}" aria-label="${esc(t("cm_edit_pic"))}">
-      <div class="row pic-row">${[[-3, "◀ 3s"], [3, "3s ▶"], [-1, "−1s"], [1, "+1s"], [-1 / fps, "◀"], [1 / fps, "▶"]].map(([d, l]) => `<button class="small shrink" data-pic-step="${d}" title="${esc(t(Math.abs(d) < 1 ? "pic_step_frame" : "pic_step_second", { n: Math.abs(d) }))}">${LANG === "ja" ? l.replace("s", "秒") : l}</button>`).join("")}</div>
-      <div class="row pic-row"><button class="small shrink" id="ch-edit-play" title="${esc(t("pic_play_hint"))}">▶</button><input class="mono" id="ch-edit-time" title="${esc(t("pic_time_hint"))}" aria-label="${esc(t("pic_time_hint"))}"><button class="small shrink" id="ch-edit-auto">${esc(t("pic_auto"))}</button></div>
+      <div class="row pic-row">${[[-3, "−3s"], [3, "+3s"], [-1, "−1s"], [1, "+1s"], [-1 / fps, ICONS.stepb], [1 / fps, ICONS.stepf]].map(([d, l]) => `<button class="small shrink" data-pic-step="${d}" title="${esc(t(Math.abs(d) >= 1 ? "pic_step_second" : d < 0 ? "step_back" : "step_fwd", { n: Math.abs(d) }))}">${LANG === "ja" ? l.replace(/s$/, "秒") : l}</button>`).join("")}</div>
+      <div class="row pic-row"><button class="small shrink" id="ch-edit-play" title="${esc(t("pic_play_hint"))}">${ICONS.play}</button><input class="mono" id="ch-edit-time" title="${esc(t("pic_time_hint"))}" aria-label="${esc(t("pic_time_hint"))}"><button class="small shrink" id="ch-edit-auto">${esc(t("pic_auto"))}</button></div>
       <div class="row pic-row"><button class="small shrink" id="ch-edit-bright" title="${esc(t("pic_bright_hint"))}">${esc(t("pic_bright"))}</button></div>${more}</div>`;
 }
 // its rows made to work; {take} gives the time chosen (null: automatic), {end} stops it all
@@ -5024,7 +5035,7 @@ function bindPicture(box, ti, { from, till, auto, poster }) {
   };
   $("#ch-edit-time").onchange = () => readTime();
   // the recording played here; the picture is where it is stopped (§455)
-  const btn = $("#ch-edit-play"), label = (on) => { btn.textContent = on ? "❚❚" : "▶"; };
+  const btn = $("#ch-edit-play"), label = (on) => { btn.innerHTML = on ? ICONS.pause : ICONS.play; };
   stopVideo = () => {
     asked++; btn.disabled = false; label(false);
     if (!video) return;
@@ -5575,7 +5586,7 @@ function renderSlideshow(m, ti) {
         <div class="row">${selectHtml("sfit", [["", t("fit_own")], ["fit", t("fit_fit")], ["fill", t("fit_fill")]], s.fit || "", `data-f="fit" title="${esc(t("fit"))}"`)}</div>
         ${manual ? "" : `<div class="row">${selectHtml("spz", [["", t("pz_own")], ["on", t("pz_on")], ["in", t("pz_in_pic")], ["out", t("pz_out_pic")], ["off", t("pz_off")]], slidePz(s), `data-f="pan_zoom" title="${esc(t("pan_zoom"))}"`)}</div>`}
         ${i + 1 < slides.length && !manual ? `<div class="row">${selectHtml("str", [["", t("tr_own")], ...transitionOptions()], s.transition || "", `data-f="transition" title="${esc(t("tr_next"))}"`)}</div>` : ""}
-        <div class="row"><button class="small" data-mv="-1" ${i ? "" : greyed("why_first")}>◀</button><button class="small" data-mv="1" ${i + 1 < slides.length ? "" : greyed("why_last")}>▶</button><button class="small danger" data-rm ${slides.length > 1 ? "" : greyed("why_only_picture")} aria-label="${esc(t("delete"))}">${ICONS.close}</button></div></div>`).join("")}
+        <div class="row"><button class="small" data-mv="-1" aria-label="${esc(t("slide_back"))}" ${i ? "" : greyed("why_first")}>${ICONS.left}</button><button class="small" data-mv="1" aria-label="${esc(t("slide_on"))}" ${i + 1 < slides.length ? "" : greyed("why_last")}>${ICONS.right}</button><button class="small danger" data-rm ${slides.length > 1 ? "" : greyed("why_only_picture")} aria-label="${esc(t("delete"))}">${ICONS.close}</button></div></div>`).join("")}
       <div class="slide add">${selectHtml("addimg", [["", t("ss_add_picture")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], "", 'id="ss-add"')}</div></div>
     <label style="display:block;margin-top:12px"><input type="checkbox" id="ss-manual" ${manual ? "checked" : ""}> ${t("advance_manual")}</label>
     ${manual ? `<label class="field" title="${esc(t("manual_seconds_hint"))}"><span>${t("manual_seconds")}</span><input type="number" id="ss-manual-s" min="0.5" step="0.5" style="width:90px" value="${sh.manual_seconds ?? ""}" placeholder="1"></label>` : ""}
@@ -6070,12 +6081,12 @@ async function renderSim(m) {
     <div class="sim-wrap">
       <div class="sim-screen" id="sim-screen" tabindex="0" style="aspect-ratio:${P().disc.aspect.replace(":", " / ")}"></div>
       <div class="remote" id="remote">
-        <div class="pad"><span></span><button data-key="up" title="▲">▲</button><span></span>
-          <button data-key="left">◀</button><button data-key="enter" class="ok">OK</button><button data-key="right">▶</button>
-          <span></span><button data-key="down">▼</button><span></span></div>
+        <div class="pad"><span></span><button data-key="up" title="${esc(t("key_up"))}">${ICONS.up}</button><span></span>
+          <button data-key="left" title="${esc(t("key_left"))}">${ICONS.left}</button><button data-key="enter" class="ok">OK</button><button data-key="right" title="${esc(t("key_right"))}">${ICONS.right}</button>
+          <span></span><button data-key="down" title="${esc(t("key_down"))}">${ICONS.down}</button><span></span></div>
         <div class="keys"><button data-key="menu">MENU</button><button data-key="title">TITLE</button></div>
-        <div class="keys"><button data-key="prev" title="⏮">⏮</button><button data-key="play" title="${esc(t("sim_video"))}">▶</button><button data-key="next" title="⏭">⏭</button></div>
-        <div class="keys"><button data-key="end" title="${esc(t("sim_to_end"))}">⏭⏭</button><button data-key="timeout" title="${esc(t("time_out"))}">⏱</button></div>
+        <div class="keys"><button data-key="prev" title="${esc(t("prev_ch"))}">${ICONS.stepb}</button><button data-key="play" title="${esc(t("sim_video"))}">${ICONS.play}</button><button data-key="next" title="${esc(t("next_ch"))}">${ICONS.stepf}</button></div>
+        <div class="keys"><button data-key="end" title="${esc(t("sim_to_end"))}">${ICONS.toend}</button><button data-key="timeout" title="${esc(t("time_out"))}">${ICONS.clock}</button></div>
         <div class="keys"><button data-key="angle" id="sim-angle" title="${esc(t("sim_angle_key"))}">ANGLE</button></div>
       </div>
     </div>
@@ -10227,6 +10238,46 @@ async function stillFaulty() {
   if (l.length) showIssues(l);
   return l.length > 0;
 }
+// A button's sign is an icon: each system draws a letter of a font in its own way, some of them as an emoji. A letter
+// that a line of code puts before or after a button's words, or alone, is taken for its icon here, so one written
+// tomorrow is drawn too. And a button that is only a sign says what it does twice, to the pointer (title) and to a
+// screen reader (aria-label), whichever of the two its line gives (§495)
+const SIGNS = { "▶": "play", "❚❚": "pause", "■": "stop", "●": "rec", "◀": "left", "▲": "up", "▴": "up", "↑": "up", "▼": "down", "▾": "down", "↓": "down",
+  "⟲": "rotate", "↻": "rotate", "⏱": "clock", "✎": "pencil", "＋": "plus", "+": "plus", "♪": "audio", "◉": "whip", "▸": "folder" };
+const SIGN_ALONE = { "▶": "right", "▸": "right" };      // (before words ▶ plays and ▸ is a folder; alone both lead on)
+const SIGN_AT = [/^\s*(❚❚|[▶■●◀▲▴↑▼▾↓⟲↻⏱✎♪◉▸+](?!\S)|＋)\s*/, /\s(❚❚|[▶◀▲▴▼▾▸])\s*$/];
+const SIGN_NAMED = new WeakMap();                       // (which of its two names was given here, and with what words)
+function drawSigns(b) {
+  for (let i = 0, l = [...b.childNodes]; i < l.length; i++) {
+    const n = l[i];
+    if (n.nodeType === 1 && n.namespaceURI !== "http://www.w3.org/2000/svg") l.push(...n.childNodes);
+    const m = n.nodeType === 3 && (SIGN_AT[0].exec(n.data) || SIGN_AT[1].exec(n.data));
+    if (!m) continue;
+    const alone = n.parentNode.textContent.trim() === m[1], box = document.createElement("span");
+    box.className = "sign"; box.innerHTML = ICONS[(alone && SIGN_ALONE[m[1]]) || SIGNS[m[1]]];
+    if (alone) { n.replaceWith(box.firstChild); continue; }
+    n[m.index ? "after" : "before"](box);
+    n.data = m.index ? n.data.slice(0, m.index) + " " : " " + n.data.slice(m[0].length);
+  }
+}
+function nameSign(b) {
+  if (/[\p{L}\p{N}]/u.test(b.textContent)) return;
+  for (const [a, from] of [["title", "aria-label"], ["aria-label", "title"]]) {
+    const is = b.getAttribute(a), other = b.getAttribute(from), [mine, was] = SIGN_NAMED.get(b) || [];
+    if (other && other !== is && (!is || (mine === a && was === is))) { SIGN_NAMED.set(b, [a, other]); b.setAttribute(a, other); }
+  }
+}
+const signsIn = (l) => l.forEach((b) => { if (b.localName === "button") drawSigns(b); nameSign(b); });
+new MutationObserver((l) => {
+  const all = new Set(), BUTTON = "button, summary, [role=button]";
+  for (const r of l) {
+    const own = r.target.closest(BUTTON);
+    if (own) all.add(own);
+    for (const n of r.addedNodes) if (n.nodeType === 1) { if (n.matches(BUTTON)) all.add(n); n.querySelectorAll(BUTTON).forEach((b) => all.add(b)); }
+  }
+  signsIn(all);
+}).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["title", "aria-label"] });
+signsIn(document.querySelectorAll("button"));
 
 // ---------------------------------------------------------------- 2.0: check
 
