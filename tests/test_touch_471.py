@@ -106,8 +106,10 @@ class TestTouch(unittest.TestCase):
         subprocess.run(ff + ["-f", "lavfi", "-i", "testsrc=s=160x90:r=25:d=9", "-f", "lavfi", "-i", "sine=440:duration=9",
                              "-c:v", "mpeg4", "-g", "25", "-c:a", "aac", os.path.join(media, "one.mp4")], check=True)
         self.pics = {}
+        # (a folder of a set name: a list is sorted with the numbers in a name by their size, and a random one had two such now and then)
+        os.makedirs(os.path.join(self.dir, "pictures"))
         for name, colour in (("red", "red"), ("green", "lime")):
-            self.pics[name] = os.path.join(tempfile.mkdtemp(dir=self.dir), f"{name}.png")
+            self.pics[name] = os.path.join(self.dir, "pictures", f"{name}.png")
             subprocess.run(ff + ["-f", "lavfi", "-i", f"color=c={colour}:s=320x180", "-frames:v", "1", self.pics[name]], check=True)
         with open(os.path.join(self.dir, "project.oncemore.json"), "w", encoding="utf-8") as f:
             json.dump(project(), f)

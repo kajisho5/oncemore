@@ -14268,8 +14268,8 @@ too, and the whole panel is pressed.
 
 All 116 files that drive the page ran in WebKit on the Rust engine for the first time (§506), and eight failed. What the page
 is told there was asked on one of GitHub's Macs, in the tests' own WebKit and in a web view set up as the app's, with the
-mouse really moved and pressed. The second showed two faults no test had: a drag made by the tests does not pass through the
-Mac, and a question of the browser's is answered by them.
+mouse really moved and pressed. The second showed two faults that no test here can see: a drag made by the tests does not pass
+through the Mac, and a question of the browser's own is answered by the tests.
 
 **Put right in the page.**
 
