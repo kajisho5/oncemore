@@ -14263,3 +14263,94 @@ assistant put it away for good, and every press after it met an empty place and 
 too, and the whole panel is pressed.
 
 `python tools/test_part.py --webkit [--engine <oncemore-core>]`, `tests/test_ci_needs.py`.
+
+## 513. Buttons and links: a press is for what it meets, and a link goes where a disc can go
+
+The app was used with the mouse and the keys, as somebody making the disc of a school play would, and each
+step that went wrong was done again by a second person: 24 faults in buttons and links, and 11 more beside
+them. Those of the menu's own stage (its drawing, its words, its thumbnails) are §511.
+
+**What lost work**
+
+* *Delete took the title when a button over its video was meant.* A row of the Project panel kept the keys
+  wherever was pressed next; only the menu's stage took them away (§451). Every press outside the panel, its
+  menus and the menu bar takes them now. A button over the video is chosen by a press on its box or in its
+  row: both are lit, and Delete, the right-click menu and ✕ take out that button alone (one function,
+  `deleteTbox`). With none chosen Delete says how a title is deleted, as before.
+* *The Assistant broke the project, or offered to throw a menu away, for a page nothing turned to.* It wrote
+  a link to `menu:second~2`, which the project format has not, so that nothing opened or built until Undo.
+  Such a page is now said to be one that nothing turns to, and its one repair is a button that turns to it
+  (NEXT on the page before; BACK, for a first page).
+* *A chart that was moved could not be saved*, for the same reason: `flowchart.positions` had no word for a
+  page's box. It takes `menu:<id>~<n>` now, and a menu that is renamed takes its pages' places along.
+* *Clear All Chapters* and deleting a title left links behind to what was gone (from a button over a video, a
+  script, the layer break; a playlist that was all of the title). The project was refused at the next save.
+
+**A page is not a menu.** `<id>~<n>` is the disc's name of a page (§84) and the chart's; the project says
+`page:<n>` from a button of the same menu, and from anywhere else `menu:<id>:<button>`, which opens the page
+its button is on. `pageLink` translates, in one place, for the chart, the pick whip and the Assistant: the
+default button if it is on that page, else the page's first of its own. What cannot be is refused by one
+sentence that says what to do, and is not lit while it is dragged over (`linkWhy`): the disc's start and the
+Title key open a first page only, a page needs a button of its own, and what no link starts from says where
+one does. The formats could take more here (a button before the first play); that is a feature, not a repair.
+
+**The flowchart**
+
+* The question which of a menu's buttons is meant stays until it is answered. The click that ends a drag
+  closed it in the moment it opened, so a drag from a menu seemed to do nothing.
+* All of a menu's buttons are in its box (more than eight: seven, and a row that shows the rest), and the boxes
+  of a column stand below each other as high as they are. The rows went on behind the next box before, where
+  no press reached them, and the fifth button and those after it were nowhere.
+* A menu with `pages` (§84) is one box with its number of pages, as every menu made in pages (§446: that knew
+  the app's own chapter menus and those named `-2`, `-3`…). Titles made of clips and slideshows have their
+  picture.
+* The chart scrolls on by itself where a drag is held at its edge, in the panel that really scrolls (the
+  Monitor's), and stays where it was after an edit.
+* A right-click opens a menu on everything in it: what the Project panel has for a title, menu or playlist;
+  *Open where it is set* and *Take the link away* (or *Back to automatic*) on a button and on a line; the
+  chart's own two settings on an empty place. The boxes for stop, the last menu and play all say what they are
+  when pressed: they looked like the others and did nothing.
+* The app's own chapter menu took no link and said nothing. Its buttons follow the chapters; the drag offers
+  what can be chosen: where its BACK goes, its settings, and to make an ordinary menu of it.
+* A title dropped on a playlist's box is what follows the playlist (§98), and now that is said, with the way
+  to put it in the list instead.
+
+**Playlists** take a title or a chapter dropped on them, before the item it is dropped on, on the page and on
+the row in the Project panel; a menu is refused by a sentence. Ninety-nine items at most, as the schema has it.
+The rows have a right-click menu.
+
+**The preview**
+
+* A slideshow that was not rendered yet stood still on an error, and its thumbnail was black on the menu, in
+  the exact preview and in the preview's menus. `slide_at` (both engines) gives the picture seen at a time as
+  long as there is no rendered file; a build renders first, so a disc is what it was. The preview makes the
+  slideshow the first time it plays, as its own page does, with its progress and Cancel.
+* A Blu-ray's pop-up menu hid the film behind a whole menu. The engines draw such a menu over nothing too
+  (`popup` in the answer of `sim_menu`), and the page puts its buttons, or all but its background (§248), over
+  the picture that plays. The film stands still behind it here, and the line below says that it goes on on the
+  disc. A menu the preview begins with is no pop-up: there is no film.
+* The slider and the time of a title go with its video, but while the slider is held. They stood at 0.
+* The keys are the remote's wherever in the preview was pressed last. An arrow after a press on the remote on
+  the screen went to the Project panel, which opened another item and closed the preview.
+* A title with a start and an end of its own was played whole, with the file's times. It plays from the one to
+  the other, in the disc's times. A slideshow fitted to its music has the chapters it will have.
+
+**For all, and for one**
+
+* The words of a chapter menu have a colour, for all pages or one (`text_color`, which the project had and the
+  page did not show).
+* Several objects of a menu are set at once in all that one has: outline, shadow, bold, italic, underline,
+  strikethrough, spacing and kerning for those with words, how it is shown and *Press by itself* for the
+  buttons. A box half ticked is one that some of them have.
+* A colour chosen just after its box was ticked was seen at 40 %, the opacity of a colour nobody had chosen
+  (§484 repaired the other order). It is seen whole; 40 % set by hand stays.
+* A chapter without a name is called *Chapter 2* on the menu. The box says so while it is empty, and leads to
+  the setting that takes the names of all away. One chapter alone without words is a setting neither the format
+  nor the two engines have; left for later.
+
+One report was no fault: the pictures of the app's own chapter menu do not move one by one. The line above it,
+the pointer and both panels beside it say so, with *Convert to ordinary menus…* there.
+
+`tests/test_links_513.py` (the page with the mouse and the keys, and the engine's answers), and both engines
+compared in `tests/rust_gui_parity.py`: the thumbnail and the preview of a slideshow that is not rendered,
+fitted, or without its music, and a pop-up menu.
