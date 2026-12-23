@@ -15033,6 +15033,40 @@ too, and the whole panel is pressed.
 
 `python tools/test_part.py --webkit [--engine <oncemore-core>]`, `tests/test_ci_needs.py`.
 
+## 507. What did nothing in the Mac app, and why the tests had not said so
+
+All 116 files that drive the page ran in WebKit on the Rust engine for the first time (§506), and eight failed. What the page
+is told there was asked on one of GitHub's Macs, in the tests' own WebKit and in a web view set up as the app's, with the
+mouse really moved and pressed. The second showed two faults that no test here can see: a drag made by the tests does not pass
+through the Mac, and a question of the browser's own is answered by the tests.
+
+**Put right in the page.**
+
+* **The first press after a drag did nothing.** After a title, a menu, a chapter or a file was dragged by the browser's own
+  drag, WebKit goes on as if the mouse were held: the next press comes as a `pointermove` whose button went down, and there is
+  no `pointerdown`, which a button on the menu, a mark on the timeline and the pick whip listen to. The page makes one of such
+  a move, before anything else hears it.
+* **What was dragged to be linked was not taken.** A title, menu, playlist or chapter dragged onto a button, onto the menu or
+  onto the flowchart said it was a *link*, and the app's web view gives such a drop to nobody, whatever the drag allows. It is
+  a *copy* now, as a file of the project always was, and that one worked.
+* **A name was never asked for.** The browser's `prompt()` is shown only by an app that draws it itself. In this one it answered
+  "nothing" at once, so *Save selection as style…* and the new name of a project template did nothing. The page asks in a
+  dialog of its own (`askText`).
+* **⏭ after the last chapter** did nothing, in Chromium too. It says why now, and so do PgDn, and ⏮ and PgUp at the start.
+* **The two times beside the timeline** are wider in the Mac's own figures, and ran into the edge of their box.
+
+**Put right in the tests.**
+
+* Chromium gives a pressed button, tick box or slider the focus, and WebKit does not. The focus was taken for an answer, so a
+  dead button passed in Chromium: the line around it was all that came of it. It counts now only where something is typed or a
+  list opens. What it had stood for is looked at itself: what a field holds (a tick; a slider, whose knob is dragged), a
+  question of the browser's, the colours it opens over the page. Chromium finds ⏭ as well since then.
+* One of each kind is pressed, and it was the first. Where that was the chosen one of two, or greyed, none of the kind was
+  pressed: the first that can be is taken now.
+* WebKit puts a press on a whole pixel. A line of the flowchart was looked for at 307.9 and pressed at 307, beside it.
+
+`tests/test_webkit_507.py`, `tests/press_all.py`, `tests/test_touch_471.py`.
+
 ## 508. The released app makes a disc on CI's Mac, and takes the place of 1.6.31
 
 Nobody working on oncemore has a Mac at hand. The app with the Rust engine, the one that is released from 2.0 on, was

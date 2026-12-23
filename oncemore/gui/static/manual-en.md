@@ -256,7 +256,7 @@ together, or a slideshow.
 * **▶ Play** (Space) plays it; the first time a small preview copy is made.
   Drag the playhead in the ruler (or its line anywhere in the timeline), or use
   ← / → for a frame, Home / End, and PgUp / PgDn for the previous and next
-  chapter. A time typed into the clock under the picture goes there.
+  chapter (the status bar says so when there is none). A time typed into the clock under the picture goes there.
 * **Files dropped on a title** go into it, from a folder or from the Project
   panel. On a slideshow, pictures go in where you drop them, and a sound becomes
   its music. A title without a recording takes the video. On any other title, drop

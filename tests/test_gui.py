@@ -3151,12 +3151,14 @@ class TestGuiBrowser(unittest.TestCase):
             page = browser.new_page(viewport={"width": 1440, "height": 900}, locale="en-US")
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.on("dialog", lambda d: d.accept("Big title"))
+            page.on("dialog", lambda d: (errors.append("dialog: " + d.message), d.dismiss()))
             page.goto(f"{self.s.base}/#token={self.s.app.token}")
             page.click(".nav-item[data-view=menu][data-id=main]", timeout=120000)
             page.locator(".stage .el.text").first.click()
             page.evaluate("window.oncemoreCommand('win_library')")
             page.click("#save-style")
+            page.fill("#ask-text", "Big title")            # (asked in the page: the Mac app shows no prompt(); §507)
+            page.click("#ask-ok")
             page.locator("#library [data-ustyle=big_title]").wait_for(timeout=30000)
             text = self.project()["menus"][0]["texts"][0]
             page.locator(".stage .el.button").first.click()

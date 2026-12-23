@@ -230,11 +230,15 @@ SEEN = r"""([quiet, skip]) => {
     const path = []; for (let k = e; k && k !== document.documentElement; k = k.parentElement) { if (k.id && !/\d/.test(k.id)) { path.unshift("#" + CSS.escape(k.id)); break; } path.unshift(`${k.localName}:nth-child(${[...k.parentElement.children].indexOf(k) + 1})`); }
     const [x, y] = pts[0], hit = document.elementFromPoint(x, y), says = getComputedStyle(hit).cursor;
     const key = [name(e.parentElement?.parentElement), name(e.parentElement), name(e)].filter(Boolean).join(" > ");
-    if (out.has(key)) continue;
+    // (one of each kind, and never one that is chosen already or greyed while another is not: of the tabs only the
+    // chosen one would be looked at, of the rows' arrows only the first row's, which is greyed; §507)
+    const had = out.get(key);
+    if (had && !had.already && !had.grey) continue;
     // (what is chosen already, the field the cursor is in, and what is greyed, changes nothing when it is pressed again; the words of a
     // box that cannot be ticked are greyed too, or they look as if they could be pressed)
-    const already = !!hit.closest(".active, .on, .selected, .sel, [aria-pressed=true], [aria-selected=true], [aria-checked=true]") && !hit.closest(".stage .el, .stage .thumb-pv") || hit === document.activeElement && hit.localName === "input", of = hit.closest("label"), grey = !!hit.closest(":disabled, [aria-disabled=true]") || !!of?.control?.disabled && parseFloat(getComputedStyle(of).opacity) < 1;
-    out.set(key, { x, y, path: path.join(" > "), dx: x - r.x, dy: y - r.y, key, says, already, grey, words: own.replace(/\s+/g, " ").slice(0, 40), quiet: !/^(auto|default|text)$/.test(says) ? "" : e.localName === "td" && !own ? "the rule under a row of a table" : Object.keys(quiet).find((why) => e.matches(quiet[why].join(","))) || "" });
+    const already = !!hit.closest(".active, .on, .selected, .sel, [aria-pressed=true], [aria-selected=true], [aria-checked=true], input[type=radio]:checked") && !hit.closest(".stage .el, .stage .thumb-pv") || hit === document.activeElement && hit.localName === "input", of = hit.closest("label"), grey = !!hit.closest(":disabled, [aria-disabled=true]") || !!of?.control?.disabled && parseFloat(getComputedStyle(of).opacity) < 1;
+    if (had && (already || grey)) continue;
+    out.set(key, { x, y, path: path.join(" > "), dx: x - r.x, dy: y - r.y, key, says, already, grey, slider: hit.matches("input[type=range]"), words: own.replace(/\s+/g, " ").slice(0, 40), quiet: !/^(auto|default|text)$/.test(says) ? "" : e.localName === "td" && !own ? "the rule under a row of a table" : Object.keys(quiet).find((why) => e.matches(quiet[why].join(","))) || "" });
   }
   return [...out.values()];
 }"""
@@ -245,11 +249,21 @@ WATCH = r"""() => {
   // (a panel pressed is the one in use, and says so with its edge: that is not an answer to the press)
   w.obs = new MutationObserver((l) => { w.n += l.filter((m) => !(m.type === "attributes" && (m.attributeName === "title" || m.target.classList?.contains("frame"))) && !m.target.closest?.("#save-state")).length; });
   w.obs.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
-  w.scrolled = 0; if (!w.listens) { w.listens = 1; addEventListener("scroll", () => { w.scrolled += 1; }, true); }
+  w.scrolled = 0; w.colours = 0;
+  if (!w.listens) {
+    w.listens = 1; addEventListener("scroll", () => { w.scrolled += 1; }, true);
+    // (the browser opens its colours over the page, which is not told: the field was pressed, and nothing kept the press from it)
+    addEventListener("click", (e) => { if (!e.defaultPrevented && e.target.matches?.("input[type=color]:enabled")) w.colours += 1; });
+  }
+  // (a tick, a slider's knob: they change what a field holds and nothing in the page's tree)
+  w.holds = () => JSON.stringify([...document.querySelectorAll("input, select, textarea")].map((e) => /^(checkbox|radio)$/.test(e.type) ? e.checked : e.value)); w.held = w.holds();
   w.focus = document.activeElement; w.at = JSON.stringify([S.sel, S.element, S.sels, S.time, S.playhead, S.tool]);
 }"""
 ANSWER = r"""() => { const w = window.__press, a = document.activeElement;
-  return w.n > 0 || w.scrolled > 0 || (a !== w.focus && a !== document.body) || w.at !== JSON.stringify([S.sel, S.element, S.sels, S.time, S.playhead, S.tool]); }"""
+  // (the focus answers where something is typed or a list opens. On a button it does not: WebKit, and so the Mac app, gives a
+  // button or a tick box that is pressed no focus at all, and in Chromium the line around it was all that came of a dead one; §507)
+  const typed = a !== w.focus && !!a?.matches("input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button]), textarea, select, [contenteditable=true]");
+  return w.n > 0 || w.scrolled > 0 || w.colours > 0 || typed || w.held !== w.holds() || w.at !== JSON.stringify([S.sel, S.element, S.sels, S.time, S.playhead, S.tool]); }"""
 FRESH = r"""(js) => {
   try { closeChapterEdit?.(); } catch (e) {}
   try { closeModal(); closePopups(); } catch (e) {}
@@ -273,8 +287,8 @@ class Presser:
         self.file = os.path.join(folder, "project.oncemore.json")
         with open(self.file, encoding="utf-8") as f:
             self.first = f.read()
-        # (what is not saved yet is left behind; any other question is answered No)
-        page.on("dialog", lambda d: d.accept() if d.type == "beforeunload" else d.dismiss())
+        # (what is not saved yet is left behind; any other question is answered No, and is an answer to the press)
+        page.on("dialog", lambda d: d.accept() if d.type == "beforeunload" else (self._heard(), d.dismiss()))
         # (a file asked for, a folder opened in the Finder: an answer the page itself does not show)
         page.on("filechooser", lambda c: self._heard())
         page.on("request", lambda r: self._heard() if r.method == "POST" and "/api/project" not in r.url else None)
@@ -349,14 +363,15 @@ class Presser:
                 # (what the app still answers is drawn too, and would be taken for an answer to the press)
                 self.fresh(js, REST.get(view, 60), not os.environ.get("ONCEMORE_TEST_SLOW"))
             clean = self.press(i, drag) is False
-            if clean and drag:
-                clean = self.press(i) is False
+            # (and a slider's knob pressed where it stands moves nothing: it is dragged)
+            if clean and (drag or i["slider"]):
+                clean = self.press(i, not drag) is False
             if clean:
                 # (once more in the app opened anew, and waited for: a zoom left by another press, or a
                 # slow machine, is not a dead button)
                 self.open()
                 self.fresh(js, 500, True)
-                clean = self.press(i, drag, 800) is False
+                clean = self.press(i, drag or i["slider"], 800) is False
                 if clean:
                     out.append(i)
         return found, out

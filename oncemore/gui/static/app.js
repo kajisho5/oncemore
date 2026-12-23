@@ -853,7 +853,7 @@ const I18N = {
     stack_back: "It cannot go further back. From the back: rectangles, pictures, thumbnails, words.",
     drop_one: "A menu takes one of these, so the first was used. The others are in the Project panel.",
     page_deleted_undo: "Deleted page {p} and the {n} object(s) on it. Edit > Undo brings them back.",
-    why_chapter_near: "Not added: there is a chapter point within half a second of the playhead.", name_empty: "Type a name first.",
+    why_chapter_near: "Not added: there is a chapter point within half a second of the playhead.", why_no_next_ch: "There is no chapter point after the playhead.", why_at_start: "The playhead is at the start.", name_empty: "Type a name first.",
     why_delete_key: "The Delete key does not delete a title, menu or playlist. Use Edit > Delete, the trash button or the right-click menu.",
     still_off_hint: "Not used while the menu holds its picture.",
     job_lost: "The app's server is not answering. The job may still be running; this keeps asking, and opening the page again picks the job up again.",
@@ -1913,7 +1913,7 @@ const I18N = {
     stack_back: "これより後ろには下げられません。奥から順に、長方形、画像、サムネイル、文字と重なります。",
     drop_one: "メニューに使えるのは 1 つなので、最初のものを使いました。ほかはプロジェクトパネルにあります。",
     page_deleted_undo: "ページ {p} とその上の {n} 個のオブジェクトを削除しました。「編集」＞「取り消す」で戻せます。",
-    why_chapter_near: "追加しませんでした：再生位置から 0.5 秒以内にチャプターポイントがあります。", name_empty: "先に名前を入力してください。",
+    why_chapter_near: "追加しませんでした：再生位置から 0.5 秒以内にチャプターポイントがあります。", why_no_next_ch: "再生位置より後ろにチャプターポイントはありません。", why_at_start: "再生位置は先頭です。", name_empty: "先に名前を入力してください。",
     why_delete_key: "Delete キーではタイトル・メニュー・プレイリストは削除しません。「編集」＞「削除」、ゴミ箱ボタン、または右クリックメニューを使ってください。",
     still_off_hint: "絵を止めて見せるメニューでは使いません。",
     job_lost: "アプリのサーバーが応答しません。処理は続いている可能性があります。このまま問い合わせを続けます。ページを開き直すと処理につなぎ直します。",
@@ -4304,6 +4304,21 @@ function openModal(html, cls) {
 // typed in at once; a file dialog in its list, for a folder is looked for there. Else on its ✕ (null; §515)
 const modalMain = (box = $("#modal-body")) => [...box.querySelectorAll(".dlg-buttons .primary, .actions .primary")].find((b) => b.offsetParent !== null);
 const modalField = () => (modalMain() && modalFocusables().find((x) => x.matches("#modal-body :is(input, select, textarea):not(#fb-path)") && (x.type !== "radio" || x.checked))) || $("#modal-body #fb-list");
+// one line of text asked for: what was typed, or null (the browser's own prompt() is not
+// shown in the Mac app, whose web view has none: what asked with it did nothing; §507)
+function askText(title, value) {
+  return new Promise((answer) => {
+    let text = null;
+    openModal(`<h2>${esc(title)}</h2><input id="ask-text" aria-label="${esc(title)}" value="${esc(value)}">
+      <div class="dlg-buttons"><span class="spacer"></span><button id="ask-no">${esc(t("cancel"))}</button><button id="ask-ok" class="primary">${esc(t("ok"))}</button></div>`);
+    S.onModalGone = () => answer(text);
+    const inp = $("#ask-text"), ok = () => { text = inp.value; closeModal(); };
+    $("#ask-no").onclick = () => closeModal();
+    $("#ask-ok").onclick = ok;
+    inp.onkeydown = (e) => { if (e.key === "Enter" && !imeComposing(e)) { e.preventDefault(); ok(); } };
+    inp.select();
+  });
+}
 function modalFocusables() {
   return [...$("#modal").querySelectorAll("button, input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])")]
     .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null && el.type !== "file");
@@ -11673,7 +11688,7 @@ async function renderLibrary() {
   }));
   el.querySelectorAll("[data-ptpl-ren]").forEach((b) => (b.onclick = async () => {
     const x = S.projectTemplates.find((y) => y.id === b.dataset.ptplRen);
-    const name = x && prompt(t("ptpl_new_name", { x: x.name }), x.name);
+    const name = x && await askText(t("ptpl_new_name", { x: x.name }), x.name);
     if (!name || !name.trim()) return;
     const same = sameNamed(S.projectTemplates.filter((y) => y.id !== x.id), name);
     if (!same) return;
@@ -11712,7 +11727,7 @@ async function renderLibrary() {
   const save = el.querySelector("#save-style");
   if (save) save.onclick = async () => {
     const k = anyEl[0], it = menu[KIND_LIST[k.kind]][k.i];
-    const name = prompt(t("ustyle_name"), it.label || it.text || t("ustyle_default_name"));
+    const name = await askText(t("ustyle_name"), it.label || it.text || t("ustyle_default_name"));
     if (!name) return;
     const same = sameNamed(S.userStyles, name);
     if (!same) return;
@@ -15915,7 +15930,7 @@ function bindLinkSources(root) {
     const kind = el.dataset.view;
     if (!["title", "menu", "playlist"].includes(kind)) return;
     el.draggable = true;
-    el.ondragstart = (e) => { rowHeld = { kind, id: el.dataset.id }; e.dataTransfer.setData(LINK_TYPE, `${kind}:${el.dataset.id}`); e.dataTransfer.effectAllowed = "all"; };
+    el.ondragstart = (e) => { rowHeld = { kind, id: el.dataset.id }; e.dataTransfer.setData(LINK_TYPE, `${kind}:${el.dataset.id}`); e.dataTransfer.effectAllowed = "copyMove"; };
     // (let go between the others of its kind it takes that place, as a slide or a clip does; a line shows where; §512)
     const unmark = () => el.classList.remove("drop-before", "drop-after");
     const place = (e) => {
@@ -15955,7 +15970,7 @@ function bindPlaylistDrop(el, id) {
   // (what a row of the Project panel has taken already, for its own order, is not for the list)
   const isLink = (e) => !e.defaultPrevented && [...(e.dataTransfer?.types || [])].includes(LINK_TYPE), rowAt = (e) => e.target.closest?.("[data-item]");
   const clear = () => [el, ...el.querySelectorAll(".drop-on")].forEach((x) => x.classList.remove("drop-on"));
-  el.addEventListener("dragover", (e) => { if (!isLink(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "link"; clear(); (rowAt(e) || el).classList.add("drop-on"); });
+  el.addEventListener("dragover", (e) => { if (!isLink(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; clear(); (rowAt(e) || el).classList.add("drop-on"); });
   el.addEventListener("dragleave", (e) => { if (!el.contains(e.relatedTarget)) clear(); });
   el.addEventListener("drop", (e) => {
     if (!isLink(e)) return;
@@ -19797,7 +19812,8 @@ function projectKeys(e) {
 function jumpChapter(dir) {
   const ti = curTitle(), chapters = chaptersOf(ti), now = S.playhead[ti.id] || 0;
   const to = dir > 0 ? chapters.find((c) => c > now + 0.01) : [...chapters].reverse().find((c) => c < now - 0.01);
-  if (to != null) S.titleSeek(to); else if (dir < 0) S.titleSeek(0);
+  if (to != null) S.titleSeek(to); else if (dir < 0 && now > 0.01) S.titleSeek(0);
+  else sayNote(t(dir > 0 ? "why_no_next_ch" : "why_at_start"));
 }
 function zoomMenu(dir) {
   const steps = [0.5, 1, 1.5, 2, 3], cur = S.menuZoom || 1;

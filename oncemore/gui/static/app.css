@@ -589,6 +589,7 @@ select { background: var(--raised); color: var(--c-text); border: 1px solid var(
          padding: 1px 6px; min-height: var(--ctl-h); font-size: var(--fs-sm); box-shadow: var(--bevel); }
 select option { background: var(--c-bg-1); color: var(--c-text); }
 input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
+[role=button]:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }   /* (the two of the status bar: Chromium's own ring is black; §507) */
 /* (inside what cuts off its edges, the ring lies within) */
 .tabbar .tab:focus-visible, .popup button:focus-visible, .fb-item:focus-visible, .tools .tool:focus-visible { outline-offset: -2px; }
 label.field { margin: 0 0 var(--sp-2); }
@@ -707,6 +708,7 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
 .prow:focus-visible, .proj-preview:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -2px; }
 .prow .c-type, .prow .c-len { color: var(--c-text); padding-left: var(--sp-2); }
 .prow .c-len { text-align: left; font-variant-numeric: tabular-nums; }
+.prow.crow .c-type { overflow: visible; }      /* (a chapter's time is read whole, into the empty column beside it; §507) */
 .prow .c-name { display: flex; align-items: center; gap: var(--sp-2); }
 .prow .ico { width: 16px; height: 16px; text-align: center; color: var(--c-text-2); flex: 0 0 16px; font-size: var(--fs-xs); display: inline-flex; align-items: center; justify-content: center; }
 .prow .ico svg { width: 14px; height: 14px; }
@@ -782,6 +784,7 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
 .modal-card { border-radius: var(--r-md); background: var(--c-bg-1); border: 1px solid var(--c-edge); box-shadow: var(--shadow-2); }
 .tc-amber { color: var(--c-timecode); font-family: var(--font-mono); font-weight: var(--fw-med); }
 input.tc-amber { background: none; border: 0; box-shadow: none; width: 104px; text-align: right; text-decoration: underline dotted; text-underline-offset: 3px; cursor: ew-resize; }
+input.tc-amber { padding-left: 0; }      /* (its last figure was cut in half in the Mac's own; §507) */
 input.tc-amber:focus { background: var(--c-field); color: var(--c-text-field); text-decoration: none; cursor: text; }
 
 /* the Monitor and the Menu Viewer: the picture on black, a control bar under it */
@@ -829,6 +832,7 @@ input.tc-amber:focus { background: var(--c-field); color: var(--c-text-field); t
 .tl-ruler .ch-name { position: absolute; bottom: 0; padding: 0 3px; font-size: var(--fs-xs); line-height: 1.4;
   color: var(--c-text); background: var(--c-bg-2); border-left: 2px solid var(--c-kind-chapter); white-space: nowrap; pointer-events: none; }
 .tl-row { align-items: stretch; }
+.tl-label.tl-tcs { padding-right: var(--sp-1); }       /* (its two times are wider in the Mac's own figures; §507) */
 .tl-label { height: auto; align-items: flex-start; padding-top: 3px; }
 .tl-label { width: 184px; background: var(--c-bg-2); color: var(--c-text); font-size: var(--fs-sm); border-right: 1px solid var(--c-edge);
             border-bottom: 1px solid var(--c-edge); gap: var(--sp-2); }

@@ -73,6 +73,7 @@ DIALOGS = {
     "backupsBox": [("backupsBox()", "[data-backup]")],
     "saveTemplateBox": [(MAIN + "saveTemplateBox()", "#tpl-name")],
     "saveProjectTemplateBox": [("saveProjectTemplateBox()", "#modal input")],
+    "askText": [("askText(t('ustyle_name'), 'House')", "#ask-text"), ("askText(t('ptpl_new_name', { x: 'House' }), 'House')", "#ask-text")],
     "importTemplateBox": [("importTemplateBox()", "#imp-what p")],
     "chapterIndexBox": [("chapterIndexBox()", "#modal select")],
     "exportChaptersBox": [(T1 + "exportChaptersBox()", "#modal button")],
