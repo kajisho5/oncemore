@@ -1187,6 +1187,9 @@ input.off { opacity: .45; }
 .ro-track { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0 var(--sp-1) var(--sp-4); }
 .ro-track label { flex: 1; min-width: 0; }
 .ro-track select { width: auto; }
+.ro-pictures .ro-thumb { width: 100%; }
+.ro-pictures img { display: block; max-height: 48px; max-width: 100%; background: var(--c-line-strong); padding: 2px; }
+.ro-gone img { opacity: 0.35; }
 /* 2.0 encode */
 /* 2.0 avchd */
 /* 2.0 uhd */

@@ -20,7 +20,7 @@ pub const SKILL_ID: &str = "oncemore";
 pub const CONTRACT_VERSION: &str = "1.0";
 
 /// COMMANDS: capability id -> (command, what it does)
-pub const COMMANDS: [(&str, &str, &str); 16] = [
+pub const COMMANDS: [(&str, &str, &str); 17] = [
     ("disc.create_project", "init", "create a sample project"),
     ("disc.test_disc", "testdisc", "create a disc project for testing a set-top player"),
     ("disc.validate", "validate", "check project, media and size"),
@@ -35,6 +35,7 @@ pub const COMMANDS: [(&str, &str, &str); 16] = [
         "request",
         "check a typed build request (titles, chapters, menu texts, subtitle tracks) and give the token build / iso --request --confirm need",
     ),
+    ("disc.folder_image", "disc-image", "make a disc image of a finished disc's folder, or say whether all of it is there"),
     ("disc.try", "try", "try a disc image, folder or disc: its keys pressed and all of it read, faults named"),
     ("disc.burn", "burn", "write a disc image to a blank DVD or BD"),
     ("disc.chapter_suggestions", "scenes", "find the scene changes in a video: chapter suggestions"),

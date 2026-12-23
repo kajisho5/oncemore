@@ -243,9 +243,12 @@ class TestImportDisc(unittest.TestCase):
             page.fill("#fb-path", self.disc)
             page.press("#fb-path", "Enter")
             page.wait_for_selector("#dk-titles input[data-n='2']", timeout=60000)
-            self.assertIn("タイトル 1：00:00:14、チャプター 3 個、ac3",
-                          page.inner_text("#dk-titles"))
+            # (2.0 says more of each title: its picture too)
+            line = ("タイトル 1 00:00:14 · チャプター 3 個 · MPEG-2 480i 59.94 · AC-3" if page.evaluate("is2()")
+                    else "タイトル 1：00:00:14、チャプター 3 個、ac3")
+            self.assertIn(line, page.inner_text("#dk-titles"))
             page.uncheck("#dk-titles input[data-n='1']")
+            page.check("#dk-titles input[data-n='2']")          # (2.0 does not tick a title this short)
             page.click("#fb-ok")
             page.wait_for_function(
                 "() => S.project.titles.some((x) => x.id === 'disc_t2')", timeout=60000)
