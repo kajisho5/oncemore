@@ -260,6 +260,11 @@ WATCH = r"""() => {
   w.holds = () => JSON.stringify([...document.querySelectorAll("input, select, textarea")].map((e) => /^(checkbox|radio)$/.test(e.type) ? e.checked : e.value)); w.held = w.holds();
   w.focus = document.activeElement; w.at = JSON.stringify([S.sel, S.element, S.sels, S.time, S.playhead, S.tool]);
 }"""
+# what stood there when a press did nothing: for the report, since on another day it is answered (§540)
+STOOD = r"""(i) => { const e = document.querySelector(i.path), r = e?.getBoundingClientRect(); if (!r) return "gone";
+  const x = r.x + i.dx, y = r.y + i.dy, n = (k) => k ? k.localName + (k.id ? "#" + k.id : "") + [...k.classList].map((c) => "." + c).join("") : "nothing";
+  const above = []; for (let k = e; k && k !== document.body; k = k.parentElement) for (let b = k.previousElementSibling; b; b = b.previousElementSibling) { const q = b.getBoundingClientRect(); if (q.height && q.width && q.bottom <= r.y && !b.closest("#stage")) above.push(`${n(b)} ${Math.round(q.y)}+${Math.round(q.height)}`); }
+  return JSON.stringify({ box: [r.x, r.y, r.width, r.height].map(Math.round), pressed: [Math.round(x), Math.round(y)], hit: n(document.elementFromPoint(x, y)), chosen: S.element, tool: S.tool, focus: n(document.activeElement), above }); }"""
 ANSWER = r"""() => { const w = window.__press, a = document.activeElement;
   // (the focus answers where something is typed or a list opens. On a button it does not: WebKit, and so the Mac app, gives a
   // button or a tick box that is pressed no focus at all, and in Chromium the line around it was all that came of a dead one; §507)
@@ -374,6 +379,7 @@ class Presser:
                 self.fresh(js, 500, True)
                 clean = self.press(i, drag or i["slider"], 800) is False
                 if clean:
+                    i["stood"] = self.page.evaluate(STOOD, i)
                     out.append(i)
         return found, out
 
@@ -414,7 +420,7 @@ class Pressed:
                 found, nothing = q.dead(view)
                 self.assertEqual(q.ghosts, [], f"{view}: marked hidden, and shown")
                 self.assertGreater(len(found), FEW.get(view, 12), view)      # (the view opened, and was looked at)
-                dead += [f"{view}: {i['key']} “{i['words']}” ({i['says']}) at {i['x']},{i['y']}" for i in nothing]
+                dead += [f"{view}: {i['key']} “{i['words']}” ({i['says']}) at {i['x']},{i['y']}; {i['stood']}" for i in nothing]
             self.assertEqual(dead, [], "\nseen, and nothing happens when pressed:\n" + "\n".join(dead))
             self.assertEqual(self.errors, [])
             browser.close()

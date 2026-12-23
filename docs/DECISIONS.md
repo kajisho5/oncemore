@@ -15809,3 +15809,12 @@ for it. One was written with another ffmpeg than CI's, which draws no text:
 its answer said nothing. `tools/mac_probe.py` writes the workflow now, with
 the steps of CI's own job as they stand in `ci.yml`, its check for missing
 tools among them, so a try that lacks one stops before it says anything.
+
+## 540. A press that did nothing says what stood there
+
+Once, on a Mac in WebKit, the button CHAPTERS did nothing when it was pressed
+(§485's views), with the stage 30 pixels lower than it is at rest. It was not
+met again in 100 presses of that button on two Macs with CI's tools, and the
+report did not say why. **It is not explained.** The report now carries the
+button's box, what lay under the press, what was chosen, and what stood above
+the stage with its height.
