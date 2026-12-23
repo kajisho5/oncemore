@@ -715,8 +715,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * Everything is saved automatically to `my-disc/project.oncemore.json`;
   ⌘Z / Ctrl+Z undoes. The UI follows your browser language, with what a check and a
   build's log say (§476) (English/日本語;
-  Edit > Preferences switches it, sets the brightness and the theme: Auto,
-  the default, follows the system's light or dark appearance). Preferences
+  Edit > Preferences switches it, sets the brightness and the theme: Dark,
+  the default, Light, or Auto, which follows the system's appearance; the Mac app's title bar goes with it). Preferences
   are kept in `prefs.json` in the config folder (`ONCEMORE_CONFIG`), so they
   stay whatever address the page has; one changed just before the page goes
   is sent as it goes, and one the config folder did not take is kept by the
@@ -775,9 +775,11 @@ panel (selection, text, zoom, new button / rectangle, Photoshop, Preview) with
 the **Workspace** menu and a search field; **Project · Menus · Timelines ·
 Build** on the left, **Monitor · Menu Viewer · Flowchart** in the middle, the
 **Timeline** across the bottom of both, **Properties** and **Library ·
-Layers** on the right. Two skins (Edit > Preferences): **Modern**, the
-default, and **Classic** — mid-grey panels, light text fields, an amber outline
-on the panel you are working in, amber timecode; both use the Mac's own
+Layers** on the right. Yellow says two things (§495): a solid yellow button
+is the one next step, a yellow line or wash is what is chosen; the keyboard's place is a white ring.
+Two skins (Edit > Preferences): **Modern**, the
+default, near-black, and **Classic** — mid-grey panels, light text fields, an amber outline
+on the panel you are working in, amber timecode, lower rows; both use the Mac's own
 typeface (§463). What you change while a disc or a template is imported stays
 (§462). Panels are resized by dragging their edges. The design rules are in [docs/DESIGN.md](docs/DESIGN.md) and the
 app shows them at `/styleguide.html`.
