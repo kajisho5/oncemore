@@ -11,11 +11,13 @@ use crate::captions::{self, Dvdcc};
 use crate::clips::FILM_FPS;
 use crate::errors::{oncemore, raise, PyErr, Result};
 use crate::json::{self, Json};
+use crate::look::{Look, PIX};
 use crate::project::{self, Shown};
 use crate::py;
 use crate::pypath;
 use crate::pyos;
 use crate::settings;
+use crate::titleoverlay::{self, EOverlay, TitleOverlay};
 use crate::tools::{self, Io, Spawn, Tools};
 use crate::unicode;
 
@@ -56,6 +58,8 @@ pub struct EClip {
     pub fit: Option<String>,
     pub transition: String,
     pub transition_duration: f64,
+    /// its own over its title's (2.0, §492)
+    pub look: Look,
 }
 
 impl EClip {
@@ -94,6 +98,10 @@ pub struct ETitle {
     pub dither: Option<String>,
     pub lpcm_depth: i64,
     pub lpcm_dither: Option<String>,
+    /// the look of a title of one recording (2.0, §492)
+    pub look: Look,
+    /// text and pictures over it, drawn when it is encoded (2.0, §492)
+    pub overlays: Vec<TitleOverlay>,
 }
 
 fn opt_str(v: Option<&Json>) -> Option<String> {
@@ -138,6 +146,7 @@ impl ETitle {
                     fit: opt_str(c.get("fit")),
                     transition: opt_str(c.get("transition")).unwrap_or_else(|| "cut".into()),
                     transition_duration: c.get("transition_duration").map_or(0.5, |x| x.f()),
+                    look: Look::from_json(c.get("look")),
                 })
                 .collect(),
             video_mode: opt_str(v.get("video_mode")),
@@ -157,6 +166,8 @@ impl ETitle {
             dither: opt_str(v.get("dither")),
             lpcm_depth: v.get("lpcm_depth").map_or(16, |x| x.f() as i64),
             lpcm_dither: opt_str(v.get("lpcm_dither")),
+            look: Look::from_json(v.get("look")),
+            overlays: vec![],
         }
     }
 
@@ -389,6 +400,12 @@ pub struct Encoder<'a, 'h> {
     pub t: &'a mut Tools<'h>,
     pub cc: &'a mut dyn Dvdcc,
     pub caches: &'a mut Caches,
+    /// 2.0 picture: where drawn texts and pictures are kept (None: only
+    /// for this encode), those of the title being encoded, and the ones no
+    /// part of which is on the disc's frame
+    pub drawn: Option<String>,
+    pub over: Vec<EOverlay>,
+    pub outside: Vec<String>,
 }
 
 /// What ffmpeg's output passes through on its way to its file
@@ -527,7 +544,15 @@ pub fn chapters_of(info: &Json) -> Result<Json> {
 
 impl<'a, 'h> Encoder<'a, 'h> {
     pub fn new(t: &'a mut Tools<'h>, cc: &'a mut dyn Dvdcc, caches: &'a mut Caches) -> Self {
-        Encoder { t, cc, caches }
+        Encoder { t, cc, caches, drawn: None, over: vec![], outside: vec![] }
+    }
+
+    /// Before a title is encoded: what is laid over it, drawn for `disc`
+    pub fn overlays(&mut self, title: &ETitle, disc: &EDisc, work: &str) -> Result<()> {
+        let (over, outside) = titleoverlay::ready(self.t, &title.overlays, disc, work, self.drawn.as_deref())?;
+        self.over = over;
+        self.outside.extend(outside);
+        Ok(())
     }
 
     /// probe(path): the first video and audio stream of a file
@@ -1068,15 +1093,29 @@ pub struct FitOpts {
     pub ivtc: bool,
     pub fill: bool,
     pub tone_map: bool,
+    pub look: Look,
+    /// drawn over the picture, and how long that is (2.0, §492)
+    pub over: Vec<EOverlay>,
+    pub length: f64,
 }
 
 impl Default for FitOpts {
     fn default() -> FitOpts {
-        FitOpts { pad_color: "black".into(), fps: true, mode: "progressive".into(), ivtc: false, fill: false, tone_map: true }
+        FitOpts { pad_color: "black".into(), fps: true, mode: "progressive".into(), ivtc: false, fill: false, tone_map: true, look: Look::default(), over: vec![], length: 0.0 }
     }
 }
 
 impl FitOpts {
+    pub fn with_over(mut self, over: &[EOverlay], length: f64) -> FitOpts {
+        (self.over, self.length) = (over.to_vec(), length);
+        self
+    }
+
+    pub fn with_look(mut self, look: &Look) -> FitOpts {
+        self.look = look.clone();
+        self
+    }
+
     fn with_fit(mut self, f: &Fit) -> FitOpts {
         self.fill = f.fill;
         self.pad_color = f.pad_color.clone();
@@ -1087,8 +1126,34 @@ impl FitOpts {
 
 /// fit_filter(info, disc, ...): the -vf chain to the disc's format
 pub fn fit_filter(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Result<String> {
+    let (mut head, tail) = fit_parts(t, info, disc, o)?;
+    head.extend(overlay_part(disc, o, ""));
+    head.extend(tail);
+    Ok(head.join(","))
+}
+
+/// The overlays of a title over the picture as fit_parts' head leaves it:
+/// nothing without any (2.0, §492).
+fn overlay_part(disc: &EDisc, o: &FitOpts, from: &str) -> Option<String> {
+    if o.over.is_empty() {
+        return None;
+    }
+    let (n, d) = disc.fps;
+    let (rate, step) = match o.mode.as_str() {
+        "interlaced" => ((2 * n, d), 2),
+        "pulldown" => (FILM_FPS, 1),
+        _ if o.ivtc => (FILM_FPS, 1),
+        _ => ((n, d), 1),
+    };
+    Some(titleoverlay::graph(&o.over, from, rate, step, o.length, disc.matrix.as_deref().unwrap_or("bt601"), PIX))
+}
+
+/// fit_filter in two: up to the picture on the disc's frame, and what comes
+/// after all that is laid over it (its fields woven, its shape said).
+pub fn fit_parts(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Result<(Vec<String>, Vec<String>)> {
+    let look = o.look.steps(info, o.ivtc, PIX)?;
     let mut crop = String::new();
-    let mut info = info.clone();
+    let mut info = look.info;
     if o.fill {
         let (c, i2) = fill_crop(&info, disc.dar)?;
         crop = c;
@@ -1103,6 +1168,7 @@ pub fn fit_filter(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Resu
     if !untagged(&info).is_empty() {
         parts.push(untagged(&info).trim_end_matches(',').into());
     }
+    parts.extend(look.first);
     if o.tone_map && info.get("hdr").is_some_and(|x| x.truthy()) {
         parts.push(tone_map_filter(t, &info)?);
     }
@@ -1126,17 +1192,20 @@ pub fn fit_filter(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Resu
             parts.push(format!("fps={n}/{d}"));
         }
     }
+    parts.extend(look.turned);
     if !crop.is_empty() {
         parts.push(crop.trim_end_matches(',').to_string());
     }
     let matrix = disc.matrix.clone().unwrap_or_else(|| "bt601".into());
     parts.push(format!("scale={w}:{h}:flags=bicubic:out_color_matrix={matrix}:out_range=tv"));
+    parts.extend(look.colour);
     if (w, h) != (disc.width, disc.height) {
         parts.push(format!("pad={}:{}:{px}:{py_}:color={}", disc.width, disc.height, o.pad_color));
     }
+    let head = std::mem::take(&mut parts);
     if o.mode == "interlaced" {
         let same = json::py_eq(&iw, &Json::Int(w)) && json::py_eq(&ih, &Json::Int(h));
-        let lowpass = if !same { "complex" } else { "off" };
+        let lowpass = if !same || !o.over.is_empty() { "complex" } else { "off" };
         parts.push(format!("interlace=scan=tff:lowpass={lowpass},setfield=tff"));
     }
     let ab: Vec<&str> = disc.aspect.split(':').collect();
@@ -1144,7 +1213,7 @@ pub fn fit_filter(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Resu
         return raise("ValueError", format!("not enough values to unpack (expected 2, got {})", ab.len()));
     }
     parts.push(format!("setdar={}/{}", ab[0], ab[1]));
-    Ok(parts.join(","))
+    Ok((head, parts))
 }
 
 // -- bitrate planning -----------------------------------------------------------
@@ -2116,6 +2185,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
         let (num, den) = title_fps(title, disc);
         let tf = title_fit(title);
         let fades = clip_fades(title);
+        let mut after = None;
         for (k, c) in title.clips.iter().enumerate() {
             let info = need(probes, &c.source)?.clone();
             let Some(dur) = c.duration else {
@@ -2129,15 +2199,36 @@ impl<'a, 'h> Encoder<'a, 'h> {
                 inputs.extend(strs(&["-ss", &fx(c.start, 6), "-t", &fx(dur, 6), "-i", &c.source]));
             }
             if video {
-                let frames = py::round_i(dur * num as f64 / den as f64);
-                let fit = if c.still() {
+                let mut frames = py::round_i(dur * num as f64 / den as f64);
+                let fit = if c.still() && !c.look.plain() {
+                    // (a look of its own is cut and turned before it is filled)
+                    let fill = c.fit.clone().filter(|f| !f.is_empty()).unwrap_or_else(|| title.fit.clone()) == "fill";
+                    let o = FitOpts { mode: mode.into(), pad_color: tf.pad_color.clone(), fill, look: c.look.clone(), ..Default::default() };
+                    fit_filter(self.t, &info, disc, &o)?
+                } else if c.still() {
                     let fill = c.fit.clone().filter(|f| !f.is_empty()).unwrap_or_else(|| title.fit.clone()) == "fill";
                     let (crop, pic) = if fill { fill_crop(&info, disc.dar)? } else { (String::new(), info.clone()) };
                     let o = FitOpts { mode: mode.into(), pad_color: tf.pad_color.clone(), ..Default::default() };
                     crop + &fit_filter(self.t, &pic, disc, &o)?
                 } else {
-                    let o = FitOpts { mode: mode.into(), ivtc: is_ivtc(title), ..Default::default() }.with_fit(&tf);
+                    let o = FitOpts { mode: mode.into(), ivtc: is_ivtc(title), look: c.look.clone(), ..Default::default() }.with_fit(&tf);
                     fit_filter(self.t, &info, disc, &o)?
+                };
+                let fit = if self.over.is_empty() {
+                    fit
+                } else {
+                    // (woven once, after what is laid over the joined clips)
+                    let fill = c.still().then(|| c.fit.clone().filter(|f| !f.is_empty())).flatten().unwrap_or_else(|| title.fit.clone()) == "fill";
+                    let mut o = FitOpts { mode: mode.into(), ivtc: !c.still() && is_ivtc(title), look: c.look.clone(), ..Default::default() }.with_fit(&tf);
+                    (o.fill, o.tone_map) = (fill, o.tone_map || c.still());
+                    let whole = title.clips.iter().map(|c| c.duration.unwrap_or(0.0)).sum();
+                    let o = o.with_over(&self.over, whole);
+                    let (head, tail) = fit_parts(self.t, &info, disc, &o)?;
+                    after = overlay_part(disc, &o, "[cv]").map(|p| format!("{p},{}[v]", tail.join(",")));
+                    if mode == "interlaced" {
+                        frames *= 2;
+                    }
+                    head.join(",") + ",setsar=1"
                 };
                 let mut fade = String::new();
                 if fin != 0.0 {
@@ -2171,7 +2262,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
         }
         let mut outs = String::new();
         if video {
-            outs += "[v]";
+            outs += if after.is_some() { "[cv]" } else { "[v]" };
         }
         if audio {
             outs += "[cat]";
@@ -2183,6 +2274,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
             video as i64,
             audio as i64
         ));
+        chains.extend(after);
         let mut labels = if video { vec!["[v]".to_string()] } else { vec![] };
         if audio {
             let tail = if title.audio_codec == "lpcm" { lpcm_filter(title, bd) } else { String::new() };
@@ -2314,6 +2406,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
         probes: Option<&Json>,
         frames: Option<i64>,
     ) -> Result<String> {
+        self.overlays(title, disc, work)?;
         self.encode_title_inner(title, info, disc, video_bps, out_path, work, two_pass, on_progress, probes, frames)?;
         if title.transcode {
             // (pulldown.rs raises the message alone, which its own parity
@@ -2429,7 +2522,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
             inputs.extend(still_input(info, disc.fps, duration, (disc.width, disc.height))?);
             vin = format!("{}:v:0", inputs.iter().filter(|a| *a == "-i").count() - 1);
         }
-        let o = FitOpts { mode: mode.clone(), ivtc: is_ivtc(title), ..Default::default() }.with_fit(&title_fit(title));
+        let o = FitOpts { mode: mode.clone(), ivtc: is_ivtc(title), look: title.look.clone(), ..Default::default() }.with_fit(&title_fit(title)).with_over(&self.over, duration);
         let mut video = vec!["-map".to_string(), vin, "-vf".into(), fit_filter(self.t, info, disc, &o)?];
         video.extend(self.video_args(title, disc, video_bps, target, &mode)?);
         if let Some(f) = frames.filter(|f| *f != 0) {
@@ -2653,6 +2746,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
         out_path: &str,
         log: &str,
         fit: Option<&Fit>,
+        look: &Look,
     ) -> Result<String> {
         let end = match info.get("duration").filter(|d| d.truthy()) {
             Some(d) => fl(d)?,
@@ -2660,7 +2754,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
         };
         let t = py::max2(0.0, py::min2(time, end - 0.2));
         let (w, h) = size;
-        let mut o = FitOpts { fps: false, ..Default::default() };
+        let mut o = FitOpts { fps: false, look: look.clone(), ..Default::default() };
         if let Some(f) = fit {
             o = o.with_fit(f);
         }

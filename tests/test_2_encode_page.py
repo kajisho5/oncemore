@@ -1,10 +1,12 @@
 """The page of what encoding does in 2.0 (DECISIONS §501, §502), in a browser on the Rust engine."""
 
+import json
 import os
+import re
 import unittest
 import unittest.mock
 
-from .engine20 import Case
+from .engine20 import ROOT, Case
 
 DISC = {"version": 1, "disc": {"label": "P", "standard": "NTSC", "aspect": "16:9", "format": "bluray"}, "menus": []}
 
@@ -43,6 +45,10 @@ class WholeDiscPage(Case):
                 # the check draws the most a scene may use
                 pg.locator("#btn-check").click()
                 pg.locator("#rate-timeline .rt-peak").wait_for(state="attached")
+                # and calls the disc's rate what it is there, an average
+                told = pg.locator("#modal-body").inner_text()
+                self.assertIn({"en-US": "Average video bitrate:", "ja-JP": "平均映像ビットレート:"}[lang], told)
+                self.assertNotIn({"en-US": "Video bitrate up to", "ja-JP": "映像ビットレートの上限"}[lang], told)
                 pg.keyboard.press("Escape")
                 # one Undo takes it back
                 pg.evaluate("undo()")
@@ -85,6 +91,25 @@ class WholeDiscPage(Case):
                 self.assertEqual(self.serve(d).call("/api/new", "POST", {"format": "bluray", **body})[0], 200)
                 self.assertEqual(self.read(d)["disc"].get("bluray", {}).get("fit"), want)
 
+    def test_what_the_engine_says_is_in_japanese(self):
+        """Little free space, its kinds of file named, and the log's line of the rates."""
+        d = self.long_disc(fit="disc")
+        run = lambda free, **more: self.cli("build", d, "-o", os.path.join(d, "out"), "--format", "bluray", "--json", ONCEMORE_TEST_FREE_SPACE=str(free), **more)
+        need = next(e["needed"] for e in map(json.loads, run(1000, ok=False).stdout.splitlines()) if e.get("problem") == "no_space")
+        said = [e.get("message", "") for e in map(json.loads, run(int(need * 1.02)).stdout.splitlines())]
+        little = next(x for x in said if x.startswith("little free space"))
+        self.assertIn("the notes for a second pass", little)
+        rates = next(x for x in said if "in the busiest scenes" in x)
+        with open(os.path.join(ROOT, "rust", "src", "buildflow.rs"), encoding="utf-8") as f, open(os.path.join(ROOT, "rust", "src", "space.rs"), encoding="utf-8") as g:
+            kinds = set(re.findall(r'"(the [a-z ]+)"\.(?:into|to_string)\(\)\)', f.read() + g.read()))
+        self.assertGreaterEqual(kinds, {"the encoded titles", "the menus", "the disc folder", "the notes for a second pass", "the title being encoded"})
+        with self.page(self.serve(d), lang="ja-JP") as pg:
+            self.assertEqual(pg.evaluate("(k) => k.filter((x) => !SAID_SPACE[x])", sorted(kinds)), [])
+            for x in (little, rates):
+                ja = pg.evaluate("(x) => saidJa(x)", x)
+                self.assertNotRegex(ja.split("（/")[0], r"\b(the|and|for|average|scenes)\b", ja)
+            self.assertIn("映像は平均で最大", pg.evaluate("(x) => saidJa(x)", rates))
+
     def test_the_second_pass_is_shown(self):
         d = self.long_disc(fit="disc")
         # (noise: more than the disc holds)
@@ -122,9 +147,9 @@ class AsItIsPage(Case):
 
     def test_the_choice_and_what_it_leads_to(self):
         d = self.project()
-        words = {"en-US": ("This file can go on the disc without being encoded again", "Goes on the disc as it is, with nothing lost", "Is encoded: it is cut to fill the frame.", "Goes on as it is",
+        words = {"en-US": ("This file can go on the disc without being encoded again", "Goes on the disc as it is, with nothing lost", "Is encoded: it is cut to fill the frame.", "As it is",
                            "Is encoded: a group of pictures is"),
-                 "ja-JP": ("このファイルは、再エンコードせずに入れられます", "画質を変えずに、そのまま入ります", "エンコードします。理由：画面いっぱいに広げる設定があります。", "そのまま入ります",
+                 "ja-JP": ("このファイルは、再エンコードせずに入れられます", "画質を変えずに、そのまま入ります", "エンコードします。理由：画面いっぱいに広げる設定があります。", "そのまま",
                            "エンコードします。理由：キーフレームの間隔が")}
         before = self.read(d)
         for lang, (can, goes, fill, listed, long) in words.items():
@@ -157,6 +182,72 @@ class AsItIsPage(Case):
                 pg.evaluate("undo()")
                 self.saved(pg)
                 self.assertEqual({k: v for k, v in self.read(d)["titles"][1].items() if k in ("transcode", "scan")}, {"transcode": "auto", "scan": "progressive"})
+
+    def test_the_choice_and_the_list_can_be_read(self):
+        """The select beside its button, and the words of the list's narrow column, at the usual and at the smallest window."""
+        d = self.project(transcode="auto")
+        for lang, size in ((lang, size) for lang in ("en-US", "ja-JP") for size in ((1400, 900), (960, 572))):
+            with self.subTest(lang=lang, size=size), self.page(self.serve(d), lang=lang, size=size) as pg:
+                pg.evaluate("S.leftTab='timelines';select('title','a')")
+                pg.locator('[data-seen=encoding][data-id=a]').wait_for()
+                wide = pg.evaluate("""() => { const s = document.querySelector('#ti-enc'), c = document.createElement('canvas').getContext('2d');
+                    c.font = getComputedStyle(s).font;
+                    return [s.clientWidth, Math.max(...[...s.options].map((o) => c.measureText(o.text).width))]; }""")
+                self.assertGreater(wide[0], wide[1] + 20)     # (its longest answer, and the arrow)
+                pg.wait_for_function("() => [...document.querySelectorAll('.nav-item[data-view=title] .c-len')].every((x) => x.textContent)")
+                cells = pg.evaluate("[...document.querySelectorAll('.nav-item[data-view=title] .c-len')].map((x) => [x.innerText, x.scrollWidth <= x.clientWidth])")
+                self.assertEqual([x for x in cells if not x[1]], [], cells)
+
+    def test_the_list_says_what_will_be_not_what_is_set(self):
+        """A file that breaks the rules is encoded, set to be used as it is or not: the list and Properties say the same."""
+        d = self.project(transcode=False)
+        p = self.read(d)
+        p["titles"][1] = {"id": "b", "source": "long.mp4", "transcode": False}
+        self.write(d, p)
+        for lang, words in (("en-US", ["As it is", "At build", "At build"]), ("ja-JP", ["そのまま", "ビルド時", "ビルド時"])):
+            with self.subTest(lang), self.page(self.serve(d), lang=lang) as pg:
+                pg.evaluate("S.leftTab='timelines';select('title','b')")
+                pg.wait_for_function("(w) => JSON.stringify([...document.querySelectorAll('.nav-item[data-view=title] .c-len')].map((x) => x.innerText)) === JSON.stringify(w)", arg=words)
+                self.says(pg, {"en-US": "so it is encoded", "ja-JP": "エンコードします"}[lang])
+
+    def test_the_chapters_of_a_picture_used_as_it_is(self):
+        """They can start elsewhere: said under the choice and where they are set, and that leads to the choice."""
+        d = self.project(transcode="auto", chapters=["0", "2.5"])
+        for lang, said in (("en-US", "its chapters may start up to a second from where they are set"), ("ja-JP", "設定した時刻から最大 1 秒ずれる")):
+            with self.subTest(lang), self.page(self.serve(d), lang=lang) as pg:
+                pg.evaluate("select('title','a')")
+                self.says(pg, said)
+                self.says(pg, said, "#ch-moves")
+                pg.locator("#ch-moves [data-seen=encoding]").click()
+                pg.wait_for_function("() => document.activeElement?.id === 'ti-enc'")
+                pg.locator("#ti-enc").select_option("true")
+                pg.wait_for_function("() => !document.querySelector('#ch-moves').textContent")
+                pg.evaluate("undo()")
+                self.says(pg, said, "#ch-moves")
+                # without a chapter there is nothing to say
+                pg.evaluate("commit((p) => { delete p.titles[0].chapters; })")
+                pg.wait_for_function("() => !document.querySelector('#ch-moves').textContent && !document.querySelector('#ti-enc-said').textContent.includes('1 秒') && !document.querySelector('#ti-enc-said').textContent.includes('a second')")
+                pg.evaluate("undo()")
+                self.saved(pg)
+                # the check says it in the page's language
+                pg.evaluate("select('build')")
+                pg.locator("#btn-check").click()
+                pg.locator("#modal-body .issues").wait_for()
+                self.assertTrue([x for x in pg.locator("#modal-body .issues li").all_inner_texts() if {"en-US": "up to a second from where they are set", "ja-JP": said}[lang] in x])
+                pg.keyboard.press("Escape")
+
+    def test_what_does_not_fit_is_said_in_words_this_page_has(self):
+        """Titles used as they are that are more than the disc: the way out is the choice, not the tick that 1.6 had."""
+        d = self.project(transcode=False)
+        for lang, way, tick in (("en-US", "to encode them", "Don't encode again"), ("ja-JP", "タイトルのプロパティで、エンコードするように", "「再エンコードしない」")):
+            with self.subTest(lang), unittest.mock.patch.dict(os.environ, {"ONCEMORE_TEST_BD_CAPACITY": "1000000"}), \
+                    self.page(self.serve(d), lang=lang) as pg:
+                pg.evaluate("select('build')")
+                pg.locator("#btn-check").click()
+                pg.wait_for_function("() => /GB/.test(document.querySelector('#modal-body')?.innerText)")
+                told = pg.locator("#modal-body").inner_text()
+                self.assertIn(way, told)
+                self.assertNotIn(tick, told + pg.evaluate("t('err_not_fit_copy')"))
 
     def test_several_titles_in_one_step(self):
         d = self.project(transcode="auto")

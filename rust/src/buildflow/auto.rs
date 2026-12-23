@@ -31,6 +31,7 @@ const fn row(code: &'static str, has: fn(&Title) -> bool, said: &'static str) ->
 /// words. Only what changes the picture: a copied picture's sound is mixed, faded and set to any volume all the same.
 const SETTINGS: &[Setting] = &[
     // 2.0 picture
+    row("changed", Title::changed, "it is adjusted or has text or pictures over it"),
     // 2.0 sound
 ];
 
@@ -102,6 +103,25 @@ pub(super) fn told(p: &Project, infos: &[(String, Json)], whys: &[(String, Why)]
         out.push((t.id.clone(), obj(v)));
     }
     Ok((!out.is_empty()).then_some(Json::Obj(out)))
+}
+
+/// The titles left to themselves that go on as they are and have chapters: these move, since a copied picture can only
+/// be entered at its own key frames. (Who sets `transcode: false` has chosen it, and is told as in 1.6.)
+pub(super) fn moved_chapters(p: &Project) -> Option<(String, Json)> {
+    let names: Vec<String> = p
+        .titles
+        .iter()
+        .filter(|t| t.auto && !t.transcode.truthy() && t.chapters.iter().any(|c| *c > 0.0))
+        .map(|t| if t.name.truthy() { t.name.to_str() } else { t.id.clone() })
+        .collect();
+    let first = names.first()?.clone();
+    let n = names.len() as i64;
+    let w = format!(
+        "{n} title(s) go on the disc as they are ({first}{}), so their chapters start at the picture's own key frames, up to a second from where they are set; choose Encode it (transcode: true) to have them exactly there",
+        if n > 1 { ", ..." } else { "" }
+    );
+    let params = obj(vec![("n", int(n)), ("title", Json::Str(first))]);
+    Some((w, obj(vec![("code", s(if n > 1 { "chapters_move_n" } else { "chapters_move" })), ("params", params)])))
 }
 
 impl<'e> Build<'e> {
@@ -184,7 +204,8 @@ impl<'e> Build<'e> {
         if !said.is_empty() {
             return Ok(Err(Why { code: "video", said }));
         }
-        if whole && crate::bluray::interlaced_format(fps, &v.to_str())? {
+        // (by the title's own rate: film on a disc of 29.97 stays 23.976)
+        if whole && crate::bluray::interlaced_format(title_fps(t, p), &v.to_str())? {
             // (whole frames that a Blu-ray shows as 1080i: its headers would say of each picture what it is not made as.
             // The person's own choice, §478. At the other rates they only get the clock a Blu-ray has.)
             return why("headers");

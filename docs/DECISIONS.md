@@ -14185,7 +14185,56 @@ pressed there opens that title's loudness (`tests/test_dialogs_470.py`).
 
 ## 492. A title's own picture: cut, turned, brighter; text and pictures over it
 
-(2.0, picture: being made)
+In 1.6 a title went on the disc as it was recorded, only fitted to the frame:
+a phone's video on its side, bars recorded with the picture or a dark hall
+could not be put right in oncemore, and a caption or a logo needed another
+program.
+
+* **The look** of a title (`adjust`, `rotate`, `flip`; `$defs/look`) is not
+  the menus' `$defs/adjust`: the two grow apart. A clip or an angle has its own over the
+  title's, key by key. `warmth` and `tint` were added to both.
+* **The order** is one list in `fit_filter`: cut, tone map, deinterlace, turn,
+  scale, colours, bars, text and pictures, fields. A progressive picture is cut first (less
+  to work on); an interlaced one after it is made whole, as cutting at an
+  odd line would swap its fields. Colours come before the bars, which keep theirs.
+* **Text and pictures** (`overlays`) are drawn once, on black and on white; how
+  much shows through is the difference of the two. So the menus' own
+  drawing is used, and a text over a title looks as on a menu. They are
+  drawn for the frame of the disc, kept in the cache's `overlays`, and laid
+  on by ffmpeg, over a clip join too. Interlaced titles take them before the fields
+  are made, at twice the rate, so that a fade is even.
+* **What is seen is what is made**: the Monitor asks the engine for the
+  picture (`/api/title_frame`) and for each text (`/api/overlay`). While a
+  slider moves or the title plays, the page does the same sums itself.
+* A title that is copied to the disc as recorded (`transcode: false`) cannot
+  have any of it. It is asked about once, and saying yes makes both changes in one step:
+  it is then `"auto"` (§502), so it is copied again when the changes are taken away.
+* A chapter's thumbnail shows the look and not the texts: a caption of one
+  scene would stand in its small picture as a mistake.
+* An old project gives the same commands and the same cache names as before.
+
+Tried and left: ffmpeg's `drawtext` straight in the title's filter (another
+drawing than the menus', and no fade of an outline with its letters), and
+cutting by `cropdetect` alone (it takes a dark scene for bars; places all
+through the recording are looked at and only what is black in all of them goes).
+
+* **Angles**: `angles` stays a list of files, as 1.6 reads it; a look of
+  its own is in `angle_looks` beside it, in the same order. The texts are
+  over every angle: they belong to the title. While it plays, the Monitor
+  shows angle 1, the simulator the angle chosen.
+* **A copied title, a template and a replaced file** take the pictures and
+  fonts of its overlays along: these walks look at every file named in the
+  project, so nothing was added for them.
+* **One thing is chosen at a time.** A text chosen over a title takes the
+  title's place in Properties; a press on another row's name in the timeline, or on a line
+  of the check, brings the title's back. The name of the row chooses the first.
+* **The player test disc** has a title with all of it: a black frame cut off,
+  small thin letters and a logo that fades.
+
+Not known: how it plays on a Mac's WebKit (the filter over the playing
+video is checked in Chromium), and how small letters look on a tube TV.
+A logo narrower than about 20 of 640 dots alone in a black bar is taken for
+part of the bar by *Find black bars*: the frame can be moved before it is used.
 
 ## 493. Music that steps back for a voice, a voice recorded in the app, less noise, fades
 
@@ -14367,11 +14416,14 @@ disc empty, and the scene that needed more did not get it.
 * **Not kept beyond use.** A first pass that is sure not to fit stops writing its picture when it has passed the whole disc and goes on for its
   numbers alone, so it never takes more than one disc. The numbers of a title are about 16 kB for each picture of
   1080 lines and lie beside it in the cache. They are kept as long as the title is, so another length needs the second pass alone.
+  The room asked for them goes by each title's own pictures: 23.976 a second for a film on a disc of 29.97.
 * **The Mac's encoder** has no second pass. With `"disc"` it is given the average that fits, where it had the ceiling as its
   aim; the key in the cache has `average`.
 * **Fast** builds are one pass, and the Build panel says so. AVCHD and 4K leave `fit` out.
 * **What it came to**: five seconds of noise on a disc of 16 MB: the first pass made 29.3 MB, the second 15.3 MB of
   the 15.5 there are.
+* **The rate is called what it is.** With `"disc"` the plan's `video_bps` is an average and `title_peak` the most a scene may
+  use. Check Project says "Average video bitrate" and the log both numbers; with `"peak"` both say "up to", as in 1.6.
 * **The cache.** It also held sounds, stills, readers' notes and overlays that nothing ever took away. They count and go now,
   oldest first, but for those used in the last ten minutes: a build under way may be about to read them.
 * **A fault of before**, put right for every project: a long Blu-ray's status in the list and Transcode now
@@ -14399,12 +14451,16 @@ An editor's H.264 that keeps to a Blu-ray's rules, or a DVD's MPEG-2, was encode
   the app has its sentence, `au_<code>`. A setting of the sound is not in it: the sound is made anew beside a copied picture.
 * **29.97p and 25p of whole frames** go on a Blu-ray as 1080i, and their headers are written anew to say so (§478). That stays the person's own
   choice: "auto" encodes them, says why, and that `false` keeps the picture. At 23.976, and at 50 and 59.94 on a 720 disc, the headers
-  only get the clock that a Blu-ray has; without that nothing from an editor could ever be right.
+  only get the clock that a Blu-ray has; without that nothing from an editor could ever be right. It is the title's rate that is
+  asked, not the disc's: a film on a disc of 29.97 is 23.976.
 * **What is said**: the plan has `auto: {title: {copy, bps}}` or `{copy: false, why, said}`; the title's Properties say it under the choice, and
-  the list of titles says "Goes on as it is", which leads to the choice. `/api/copy_check` with `auto` answers for one title,
-  also on a DVD.
+  the list of titles says "As it is", which leads to the choice. The list goes by the plan, for `false` too (`as_it_is` beside the
+  titles' status): a file that breaks the rules is encoded whatever is set, and is listed so. `/api/copy_check` with `auto` answers for one title,
+  also on a DVD. Titles that are used as they are and do not fit are said in words that hold for the tick of 1.6's page and for this
+  choice: they can be encoded, which is set in a title's Properties.
 * **Its price**: the chapters of a copied picture land on its own key frames, up to a second away on a Blu-ray and half a
-  second on a DVD. "Encode it" puts them where they were set.
+  second on a DVD. "Encode it" puts them where they were set. It is said under the choice, over the title's chapters, and in a warning of
+  the check and the build for titles left to themselves; one with `false` has been chosen, and gets no new warning.
 * The app writes the key only when the file is, or may be, H.264 or MPEG-2, so a project of other files is still one
   that 1.6 opens.
 

@@ -21,7 +21,7 @@ use crate::discimage::{self, Udf};
 use crate::encode::{self, EDisc, ETitle, PlanItem};
 use crate::errors::{issue, oncemore, raise, PyErr, Result};
 use crate::json::{self, py_eq, Json};
-use crate::model::{Disc, Menu, Project, Title};
+use crate::model::{with_look, Disc, Menu, Project, Title};
 use crate::py;
 use crate::pyos;
 use crate::pypath::{abspath, basename, dirname, join};
@@ -224,7 +224,7 @@ pub fn etitle(t: &Title) -> ETitle {
         .clips
         .iter()
         .map(|c| {
-            obj(vec![
+            with_look(&c.look, obj(vec![
                 ("source", os_(&c.source)),
                 ("start", Json::Float(c.start)),
                 ("duration", c.duration.map_or(Json::Null, Json::Float)),
@@ -232,7 +232,7 @@ pub fn etitle(t: &Title) -> ETitle {
                 ("fit", c.fit.clone()),
                 ("transition", c.transition.clone()),
                 ("transition_duration", Json::Float(c.transition_duration)),
-            ])
+            ]))
         })
         .collect();
     let buttons = t
@@ -240,7 +240,7 @@ pub fn etitle(t: &Title) -> ETitle {
         .iter()
         .map(|b| obj(vec![("start", Json::Float(b.start)), ("end", b.end.map_or(Json::Null, Json::Float))]))
         .collect();
-    ETitle::from_json(&obj(vec![
+    let mut e = ETitle::from_json(&with_look(&t.look, obj(vec![
         ("id", s(&t.id)),
         ("source", os_(&t.source)),
         ("chapters", Json::Arr(t.chapters.iter().map(|c| Json::Float(*c)).collect())),
@@ -267,7 +267,9 @@ pub fn etitle(t: &Title) -> ETitle {
         ("dither", t.dither.clone()),
         ("lpcm_depth", Json::Int(t.lpcm_depth)),
         ("lpcm_dither", os_(&t.lpcm_dither)),
-    ]))
+    ])));
+    e.overlays = t.overlays.clone();
+    e
 }
 
 /// The titles of a Blu-ray's plan: the rates of those whose picture is copied, and each one's length and sound (and that
@@ -566,6 +568,7 @@ impl<'e> Build<'e> {
                 obj(vec![("code", s("title_very_short")), ("params", obj(vec![("title", name.clone()), ("seconds", Json::Str(sec))]))]),
             ));
         }
+        out.extend(crate::titleoverlay::notes(t, d));
         if t.audio_codec == s("ac3")
             && py_eq(&t.audio_channels, &Json::Int(2))
             && !t.audio_channels_given
@@ -1578,6 +1581,10 @@ impl<'e> Build<'e> {
         if let Some(v) = auto::told(p, &infos, &whys)? {
             set(&mut plan, "auto", v);
         }
+        if let Some((w, code)) = auto::moved_chapters(p) {
+            codes.push((w.clone(), code));
+            warnings.push(w);
+        }
         set(&mut plan, "font", font.clone());
         set(&mut plan, "subtitle_font", if sub_font.truthy() { sub_font } else { font });
         let mut all = warnings.iter().map(|w| s(w)).collect::<Vec<_>>();
@@ -1647,8 +1654,11 @@ impl<'e> Build<'e> {
                 let w = self.lpcm_to_16(p, ti, &where_, codes, "lpcm_rate_16")?;
                 warnings.push(w);
             }
-            for why in reasons.into_iter().chain(also) {
+            for why in reasons {
                 issues.push(plain_issue(format!("{where_}.transcode"), format!("cannot use the picture as it is: {why}")));
+            }
+            for why in also {
+                issues.push(coded(format!("{where_}.transcode"), format!("cannot use the picture as it is: {why}"), "copy_changed", vec![]));
             }
         }
         Ok(())
@@ -2049,7 +2059,7 @@ impl<'e> Build<'e> {
         let d = disc_for(p, t);
         let mut payload: Vec<(&str, Json)> = vec![
             ("source", file_sig(t.source.as_deref())),
-            ("clips", Json::Arr(t.clips.iter().map(|c| crate::clips::clip_key(c, file_sig(c.source.as_deref()))).collect())),
+            ("clips", Json::Arr(t.clips.iter().map(|c| crate::look::clip_key(c, file_sig(c.source.as_deref()))).collect())),
         ];
         let pk = crate::clips::picture_key(t);
         let pk: Vec<(String, Json)> = pk;
@@ -2119,6 +2129,12 @@ impl<'e> Build<'e> {
         if let Some(still) = info.get("still") {
             payload2.push(("still".into(), if still.truthy() { file_sig(still.as_str()) } else { s("black") }));
         }
+        if let Some(look) = crate::look::title_key(t) {
+            payload2.push(("look".into(), look));
+        }
+        if let Some(over) = crate::titleoverlay::title_key(t) {
+            payload2.push(("overlays".into(), over));
+        }
         let mut all: Vec<(&str, Json)> = payload.drain(..).collect();
         for (k, v) in &payload2 {
             all.push((k.as_str(), v.clone()));
@@ -2163,7 +2179,7 @@ impl<'e> Build<'e> {
             if let Some(th) = &b.thumb {
                 let t = p.title(&th.title_id).unwrap();
                 let mut x = vec![
-                    Json::Arr(t.clips.iter().map(|c| crate::clips::clip_key(c, file_sig(c.source.as_deref()))).collect()),
+                    Json::Arr(t.clips.iter().map(|c| crate::look::clip_key(c, file_sig(c.source.as_deref()))).collect()),
                     match nonempty(&t.picture) {
                         Some(pic) => file_sig(Some(pic)),
                         None => Json::Null,
@@ -2172,6 +2188,9 @@ impl<'e> Build<'e> {
                 let pk = crate::clips::picture_key(t);
                 if !pk.is_empty() {
                     x.push(Json::Obj(pk));
+                }
+                if let Some(look) = crate::look::title_key(t) {
+                    x.push(Json::Arr(vec![s("look"), look]));
                 }
                 thumbs.push(Json::Arr(x));
             }
@@ -3300,6 +3319,7 @@ impl<'e> Build<'e> {
                 let mut v = t.clone();
                 v.id = format!("{}-angle{}", t.id, k + 2);
                 v.source = Some(path.clone());
+                v.look = t.angle_look(k);
                 let pr = plan.probes.iter().find(|(x, _)| *x == path).map(|(_, v)| v.clone()).filter(Json::truthy);
                 let mut info = match pr {
                     Some(v) => v,
@@ -3788,9 +3808,11 @@ impl<'e> Build<'e> {
     }
 
     /// What the page shows of the plan beside each title's status: the picture's rate, the most a scene may have where
-    /// the whole disc is used (§501)
-    fn tell(&mut self, plan: &Plan) {
-        let mut told = vec![("video_bps", plan.get("video_bps").clone())];
+    /// the whole disc is used (§501), and the titles set to `transcode: false` whose picture does go on as it is
+    fn tell(&mut self, p: &Project, plan: &Plan) {
+        let bd = p.disc.format == s("bluray");
+        let kept = p.titles.iter().filter(|t| !t.auto && !t.transcode.truthy() && (t.bd_copy || !bd));
+        let mut told = vec![("video_bps", plan.get("video_bps").clone()), ("as_it_is", Json::Arr(kept.map(|t| s(&t.id)).collect()))];
         for k in ["title_peak", "auto"] {
             if let Some(v) = plan.d.get(k) {
                 told.push((k, v.clone()));
@@ -3809,7 +3831,7 @@ impl<'e> Build<'e> {
             return self.bd_status(p, fast, None);
         }
         let (infos, plan) = self.inspect(p, false, false, false, false, None)?;
-        self.tell(&plan);
+        self.tell(p, &plan);
         let cache = self.encode_cache_dir(p);
         let per = plan.get("per_title").as_arr().cloned().unwrap_or_default();
         let mut out: Vec<(String, Json)> = vec![];

@@ -607,7 +607,7 @@ const I18N = {
     lv_all_title: "How loud the titles are", lv_all_hint: "Loudness in LUFS: closer to 0 is louder, and 3 is easily heard. A disc's usual level is -23.",
     lv_col_file: "In the file", lv_col_peak: "Highest peak", lv_col_disc: "On the disc", lv_quiet: "quieter than the others", lv_loud: "louder than the others", lv_even: "The titles are about as loud as each other.",
     lv_all_to: "Make them all -23 LUFS", lv_all_to_hint: "Sets the disc's Titles' loudness to -23 LUFS and takes away what titles say themselves. Sound copied as it is stays.", lv_copied: "copied as it is", lv_none: "No title has sound of its own to measure.",
-    err_not_fit_copy: "It does not fit on the disc: the titles that are not encoded again take {size} GB of its {disc} GB. Export them at a lower bitrate, or take the tick from “Don't encode again”.",
+    err_not_fit_copy: "It does not fit on the disc: the titles that are not encoded again take {size} GB of its {disc} GB. Export them at a lower bitrate, or have them encoded: that is set in a title's Properties.",
     err_not_fit: "It does not fit on the disc: {minutes} min would need {rate} Mbit/s of video (at least {min}). Use shorter titles or a larger disc.",
     err_estimate_too_big: "The disc would be about {gib} GB, more than it holds ({max} GB).",
     split_disc: "Split into two discs…", split_disc_hint: "Two new projects beside this one's folder, the titles shared between them so each fits",
@@ -782,6 +782,31 @@ const I18N = {
     remove_media_kept: "These are used in the project and stay: {x}", remove_media_all_used: "The {n} files chosen are all used in the project, so none is removed. Point their uses at other files first with File > Replace asset….",
     remove_unused_none: "Every file in the list is used in the project.",
     // 2.0 picture
+    ov_text: "Text", ov_new_text: "Text", ov_head_text: "Text over the title", ov_head_picture: "Picture over the title", ov_back: "‹ The title's properties", ov_lane: "Text and pictures", seen_overs: "Choose the first of them", seen_overs_none: "Add a text or a picture over the title",
+    cmd_add_title_text: "Add text over the title", cmd_add_title_picture: "Add a picture over the title…", gd_picture_text: "Put text or a logo over the video",
+    ov_no_pictures: "The project has no picture yet. Put one in with File › Import as › Import files…, then add it here.", ov_only_pictures: "Only a picture can be laid over a title. This file is not one.",
+    ov_size: "Size", ov_color: "Colour", ov_bold: "Bold", ov_italic: "Italic", ov_edge: "Edge", ov_outline: "Outline", ov_shadow: "Shadow", ov_turn: "Turn (degrees)",
+    ov_when: "When it is shown", ov_from: "From", ov_to: "To", ov_now: "Playhead", ov_fade_in: "Fade in (s)", ov_fade_out: "Fade out (s)", ov_whole: "The whole title", ov_hidden: "Hide it (not on the disc)",
+    ov_type: "Edit the text", ov_from_now: "Start at the playhead", ov_to_now: "End at the playhead", ov_duplicate: "Duplicate", ov_delete: "Delete", ov_hide: "Hide", ov_show: "Show",
+    why_ov_whole: "It is shown for the whole title already.", why_ov_front: "It is in front of the others already.", why_ov_back: "It is behind the others already.", why_over_many: "A title takes up to 999 texts and pictures.",
+    ov_outside: "It is outside the picture: nothing of it is seen. Give it another place.", ov_outside_time: "It starts after the title ends: it is never seen. Give it another time.",
+    ov_unsafe: "It reaches the edge of the picture. Some TVs cut the edges off.", ov_tiny: "Letters this small are hard to read on a TV.", ov_many: "{n} texts and pictures: encoding this title takes longer.", ov_subtitles: "Subtitles stand at the bottom too: they may cover it.",
+    gd_picture_bars: "Remove black bars, or cut the picture's edges", gd_picture_turn: "Turn a picture that lies on its side", gd_picture_bright: "Make a dark recording brighter, or change its colours",
+    pic_adjust: "Adjust picture", pic_crop: "Crop", pic_head: "Adjust picture", cmd_adjust_picture: "Adjust picture", cmd_crop_picture: "Crop picture",
+    pic_ask: "Encode this title again?", pic_ask_text: "This picture goes on the disc as it was recorded. To change it, it has to be encoded again: that takes time, a little quality is lost, and its size changes. The sound settings stay as they are.",
+    pic_ask_yes: "Encode it and change", pic_ask_no: "Leave it as it is", pic_scope: "What to adjust", pic_scope_title: "The whole title", pic_scope_clip: "This clip only ({n}: {f})", pic_all_angles: "All angles", pic_angle_only: "Angle {n} only ({f})", ctx_angle_adjust: "Adjust this angle's picture…", ctx_angle_crop: "Crop this angle…",
+    crop_keep: "Keep the screen's shape", crop_bars: "Find black bars", crop_fill: "Fill the screen", crop_reset: "Reset", crop_ok: "Crop", crop_hint: "Drag the frame, a corner or a side. Return crops, Esc cancels.",
+    crop_wider: "This picture is wider than the screen, so the disc has bars above and below it. To have none, its sides are cut: Fill the screen.", crop_taller: "This picture is narrower than the screen, so the disc has bars at its sides. To have none, its top and bottom are cut: Fill the screen.",
+    crop_small: "Only {w} × {h} of the recording is left: it will look soft.", bars_looking: "Looking for black bars…", bars_none: "No black bars found.", bars_found: "Black bars found: {x}. Drag the frame if it is not right.", list_sep: ", ",
+    side_top: "top", side_bottom: "bottom", side_left: "left", side_right: "right",
+    look_brightness: "Brightness %", look_contrast: "Contrast %", look_saturation: "Saturation %", look_warmth: "Warmth %", look_tint: "Tint %", look_warmth_ends: "Cooler|Warmer", look_tint_ends: "Greener|Pinker",
+    look_strong: "Over 100 % is a strong colour cast.", look_white: "Pick something white", look_compare: "Compare with the original (hold)", look_left: "Turn left", look_right: "Turn right", look_fx: "Flip horizontal", look_fy: "Flip vertical",
+    look_cropped: "Cropped.", look_turned: "Turned or mirrored: {x}.", look_reset: "Reset", look_others: "Use for other titles…", why_look_plain: "The picture is as it was recorded", why_look_alone: "There is no other title to use it for", look_angles: "While it plays, the Monitor shows angle 1. Texts and pictures are over every angle.",
+    drop_hint: "Click something in the picture that should be white or grey", drop_dark: "Pick a white spot that is a little brighter", drop_bright: "Pick a white spot that is a little darker",
+    others_what: "What to use", others_which: "For these titles", others_all: "Select all", others_use: "Use", others_shape: "(another shape)", others_copied: "(copied now: it will be encoded)", others_done: "Used for {n} titles.", why_choose_title: "Choose a title first",
+    part_colour: "Colour", part_crop: "Crop", part_turn: "Turn and flip",
+    ctx_clip_adjust: "Adjust this clip's picture…", ctx_clip_crop: "Crop this clip…", ctx_clip_plain: "As the rest of the title", why_clip_same: "This clip has nothing of its own", au_changed: "it is adjusted, or has text or pictures over it", why_copy_changed: "The picture is adjusted, or has text or pictures over it: it has to be encoded",
+    adj_warmth: "Warmth %", adj_tint: "Tint %",
     // 2.0 sound
     // 2.0 menus
     // 2.0 look
@@ -798,13 +823,16 @@ const I18N = {
     enc_how: "How the picture goes on the disc", enc_auto: "Automatic", enc_true: "Encode it", enc_false: "Use it as it is",
     enc_hint: "Automatic uses a file that is right for the disc as it is, when there is room and no setting of the title changes the picture. Everything else is encoded.",
     enc_copy: "Goes on the disc as it is, with nothing lost ({n} Mbit/s).", enc_not: "Is encoded: {why}.", enc_cannot: "This file cannot go on the disc as it is: {why}. Choose Automatic or Encode it.",
-    enc_status: "Goes on as it is", enc_goto: "Choose how the picture goes on the disc",
+    enc_status: "As it is", enc_status_long: "Goes on the disc as it is", enc_goto: "Choose how the picture goes on the disc",
     enc_others: "Use for other titles…", enc_others_which: "Titles", enc_others_use: "Use", enc_others_done: "{n} title(s) changed.", enc_others_none: "There is no other title of one video.",
     au_clips: "it is cut or joined from parts", au_slideshow: "it is a slideshow", au_angles: "its angles have to change at the same places", au_still: "its picture is a still",
     au_fill: "it is cut to fill the frame", au_scan: "progressive or interlaced is chosen by hand", au_bitrate: "it has a bitrate of its own",
     au_kind: "this kind of disc or file always has a picture of its own", au_hdr: "it is HDR, and the disc is not", au_rate: "how much data it has a second could not be read",
     au_headers: "it goes on a Blu-ray as 1080i, which the file does not say (Use it as it is changes that, and leaves the picture)", au_sound: "with this sound it is more than a player reads",
     au_captions: "a film's captions are written as it is encoded", au_room: "as it is, there would be too little room for the others",
+    enc_moves: "A picture used as it is can only be entered at certain points, so its chapters may start up to a second from where they are set. “Encode it” has them exactly there.",
+    warn_chapters_move: "“{title}” goes on the disc as it is, so its chapters may start up to a second from where they are set. “Encode it” under “How the picture goes on the disc” has them exactly there.",
+    warn_chapters_move_n: "{n} titles (“{title}” and others) go on the disc as they are, so their chapters may start up to a second from where they are set. “Encode it” under “How the picture goes on the disc” has them exactly there.",
     gd_as_it_is: "Put a finished Blu-ray or DVD video on the disc as it is",
     // 2.0 avchd
     // 2.0 uhd
@@ -970,7 +998,7 @@ const I18N = {
     sp_normal: "通常", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
     whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、「再生終了後」、メニューのボタン。", flow_move_hint: "{k} を押しながら箱をドラッグすると動かせます。置いた場所はプロジェクトに保存されます。", flow_reset: "配置を自動に戻す",
     pick_button: "どのボタンからリンクしますか？", unused: "未使用",
-    type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", fp_mark: "ディスク挿入時に再生", col_chapters: "チャプター", col_transcode: "変換", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "変換済み", status_untranscoded: "ビルド時に変換", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", layers_made: "アプリが自動で作るメニューなので、レイヤーはありません。通常のメニューに変換すると、画像やボタンごとのレイヤーが出ます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
+    type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", fp_mark: "ディスク挿入時に再生", col_chapters: "チャプター", col_transcode: "変換", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "変換済み", status_untranscoded: "ビルド時", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", layers_made: "アプリが自動で作るメニューなので、レイヤーはありません。通常のメニューに変換すると、画像やボタンごとのレイヤーが出ます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
     m_file: "ファイル", m_edit: "編集", m_disc: "ディスク", m_help: "ヘルプ",
     cmd_import_files: "ファイルを読み込む…", cmd_import_psd: "Photoshop デザインを読み込む…", cmd_check: "プロジェクトをチェック",
     cmd_build: "ディスクをビルド…", cmd_reveal: "プロジェクトのフォルダーを表示", cmd_undo: "取り消す", cmd_redo: "やり直す",
@@ -1405,7 +1433,7 @@ const I18N = {
     lv_all_title: "タイトルの音の大きさ", lv_all_hint: "単位は LUFS です。0 に近いほど大きく、3 違うとはっきり分かります。ディスクでは -23 が目安です。",
     lv_col_file: "ファイル", lv_col_peak: "いちばん大きい所", lv_col_disc: "ディスク", lv_quiet: "ほかより小さい", lv_loud: "ほかより大きい", lv_even: "どのタイトルも、だいたい同じ大きさです。",
     lv_all_to: "すべて -23 LUFS にそろえる", lv_all_to_hint: "ディスクの「タイトルのラウドネス」を -23 LUFS にして、タイトルごとの設定を外します。そのままコピーする音声は変わりません。", lv_copied: "そのままコピー", lv_none: "音を測れるタイトルがありません。",
-    err_not_fit_copy: "ディスクに入りません。再エンコードしないタイトルだけで {size} GB あります（ディスクは {disc} GB）。低いビットレートで書き出し直すか、タイトルの「再エンコードしない」を外してください。",
+    err_not_fit_copy: "ディスクに入りません。再エンコードしないタイトルだけで {size} GB あります（ディスクは {disc} GB）。低いビットレートで書き出し直すか、タイトルのプロパティで、エンコードするように変えてください。",
     err_not_fit: "ディスクに入りません。{minutes} 分の映像には {rate} Mbit/s しか使えず、最低の {min} Mbit/s に足りません。タイトルを短くするか、容量の大きいディスクにしてください。",
     err_estimate_too_big: "ディスクの中身が約 {gib} GB になり、入る量（{max} GB）を超えます。",
     split_disc: "2 枚のディスクに分ける…", split_disc_hint: "このプロジェクトのフォルダの隣に新しいプロジェクトを 2 つ作り、それぞれ 1 枚に入るようにタイトルを分けます",
@@ -1580,6 +1608,31 @@ const I18N = {
     remove_media_kept: "次のファイルはプロジェクトで使われているため残します：{x}", remove_media_all_used: "選んだ {n} 個のファイルはすべてプロジェクトで使われているため、削除しません。先に「ファイル」＞「アセットを置き換え…」で別のファイルに置き換えてください。",
     remove_unused_none: "一覧のファイルはすべてプロジェクトで使われています。",
     // 2.0 picture
+    ov_text: "文字", ov_new_text: "文字", ov_head_text: "映像の上の文字", ov_head_picture: "映像の上の画像", ov_back: "‹ タイトルのプロパティへ", ov_lane: "文字と画像", seen_overs: "最初の文字か画像を選ぶ", seen_overs_none: "映像の上に文字か画像を置く",
+    cmd_add_title_text: "映像の上に文字を追加", cmd_add_title_picture: "映像の上に画像を追加…", gd_picture_text: "映像の上に文字やロゴを出したい",
+    ov_no_pictures: "プロジェクトに画像がまだありません。「ファイル › 読み込み › ファイルを読み込む…」で入れてから、ここで追加してください。", ov_only_pictures: "映像の上に置けるのは画像だけです。このファイルは画像ではありません。",
+    ov_size: "大きさ", ov_color: "色", ov_bold: "太字", ov_italic: "斜体", ov_edge: "ふち", ov_outline: "ふち取り", ov_shadow: "影", ov_turn: "回転（度）",
+    ov_when: "表示する時間", ov_from: "開始", ov_to: "終了", ov_now: "再生位置", ov_fade_in: "フェードイン（秒）", ov_fade_out: "フェードアウト（秒）", ov_whole: "最初から最後まで", ov_hidden: "隠す（ディスクに入れない）",
+    ov_type: "文字を書き直す", ov_from_now: "再生位置から表示する", ov_to_now: "再生位置で終わる", ov_duplicate: "複製", ov_delete: "削除", ov_hide: "隠す", ov_show: "表示する",
+    why_ov_whole: "すでに最初から最後まで表示しています。", why_ov_front: "すでに一番手前にあります。", why_ov_back: "すでに一番奥にあります。", why_over_many: "1 つのタイトルに置ける文字と画像は 999 個までです。",
+    ov_outside: "映像の外にあるので、見えません。位置を変えてください。", ov_outside_time: "タイトルが終わったあとに始まるので、見えません。時間を変えてください。",
+    ov_unsafe: "映像の端まで届いています。テレビによっては端が切れます。", ov_tiny: "文字が小さいので、テレビでは読みにくくなります。", ov_many: "文字と画像が {n} 個あります。このタイトルのエンコードに時間がかかります。", ov_subtitles: "字幕も画面の下に出るので、重なることがあります。",
+    gd_picture_bars: "黒帯を消したい、映像の端を切りたい", gd_picture_turn: "横向きになった映像の向きを直したい", gd_picture_bright: "暗い録画を明るくしたい、色を直したい",
+    pic_adjust: "映像を調整", pic_crop: "切り抜き", pic_head: "映像の調整", cmd_adjust_picture: "映像を調整", cmd_crop_picture: "映像を切り抜く",
+    pic_ask: "このタイトルを作り直しますか？", pic_ask_text: "この映像は、いまは録画のままディスクに入ります。映像を変えるには作り直しが必要です。時間がかかり、画質が少し下がり、サイズが変わります。音声の設定は変わりません。",
+    pic_ask_yes: "作り直して変更する", pic_ask_no: "そのままにする", pic_scope: "調整する範囲", pic_scope_title: "タイトル全体", pic_scope_clip: "このクリップだけ（{n}：{f}）", pic_all_angles: "すべてのアングル", pic_angle_only: "アングル {n} だけ（{f}）", ctx_angle_adjust: "このアングルの映像を調整…", ctx_angle_crop: "このアングルを切り抜く…",
+    crop_keep: "画面の形を保つ", crop_bars: "黒帯を探す", crop_fill: "画面いっぱいにする", crop_reset: "元に戻す", crop_ok: "切り抜く", crop_hint: "枠の中・角・辺をドラッグします。Return で切り抜き、Esc でやめます。",
+    crop_wider: "この映像は画面より横長なので、ディスクでは上下に帯が付きます。帯なしにするには「画面いっぱいにする」で左右を切ります。", crop_taller: "この映像は画面より縦長なので、ディスクでは左右に帯が付きます。帯なしにするには「画面いっぱいにする」で上下を切ります。",
+    crop_small: "残るのは {w} × {h} です。ぼやけて見えます。", bars_looking: "黒帯を探しています…", bars_none: "黒帯は見つかりませんでした。", bars_found: "黒帯が見つかりました。{x}。違っていたら枠をドラッグしてください。", list_sep: "、",
+    side_top: "上", side_bottom: "下", side_left: "左", side_right: "右",
+    look_brightness: "明るさ %", look_contrast: "コントラスト %", look_saturation: "彩度 %", look_warmth: "色の暖かさ %", look_tint: "色合い %", look_warmth_ends: "青く|赤く", look_tint_ends: "緑|ピンク",
+    look_strong: "100 % を超えると、かなり強く色が付きます。", look_white: "白い所を指定", look_compare: "元の映像と比べる（押している間）", look_left: "左へ回す", look_right: "右へ回す", look_fx: "左右反転", look_fy: "上下反転",
+    look_cropped: "切り抜いています。", look_turned: "向きを変えています（{x}）。", look_reset: "リセット", look_others: "他のタイトルにも使う…", why_look_plain: "映像は録画のままです", why_look_alone: "ほかに使えるタイトルがありません", look_angles: "再生中のモニターにはアングル 1 が出ます。文字と画像は、すべてのアングルに入ります。",
+    drop_hint: "映像の中で、白か灰色のはずの所をクリックしてください", drop_dark: "もう少し明るい白い所を選んでください", drop_bright: "もう少し暗い白い所を選んでください",
+    others_what: "使うもの", others_which: "使うタイトル", others_all: "すべて選ぶ", others_use: "使う", others_shape: "（形が違います）", others_copied: "（いまは録画のまま。作り直しになります）", others_done: "{n} 個のタイトルに使いました。", why_choose_title: "先にタイトルを選んでください",
+    part_colour: "色", part_crop: "切り抜き", part_turn: "向き",
+    ctx_clip_adjust: "このクリップの映像を調整…", ctx_clip_crop: "このクリップを切り抜く…", ctx_clip_plain: "タイトルのほかの部分と同じにする", why_clip_same: "このクリップだけの調整はありません", au_changed: "映像の調整、または上に置いた文字や画像があります", why_copy_changed: "映像の調整、または文字や画像があるので、作り直しが必要です",
+    adj_warmth: "色の暖かさ %", adj_tint: "色合い %",
     // 2.0 sound
     // 2.0 menus
     // 2.0 look
@@ -1596,13 +1649,16 @@ const I18N = {
     enc_how: "映像の入れ方", enc_auto: "自動", enc_true: "エンコードする", enc_false: "そのまま入れる",
     enc_hint: "「自動」では、ディスクの決まりに合うファイルをそのまま入れます。容量に余裕があり、映像を変える設定がないときだけです。ほかはエンコードします。",
     enc_copy: "画質を変えずに、そのまま入ります（{n} Mbit/s）。", enc_not: "エンコードします。理由：{why}。", enc_cannot: "このファイルはそのままでは入れられません。理由：{why}。「自動」か「エンコードする」を選んでください。",
-    enc_status: "そのまま入ります", enc_goto: "映像の入れ方を選ぶ",
+    enc_status: "そのまま", enc_status_long: "そのままディスクに入ります", enc_goto: "映像の入れ方を選ぶ",
     enc_others: "ほかのタイトルにも使う…", enc_others_which: "タイトル", enc_others_use: "使う", enc_others_done: "{n} 個のタイトルを変更しました。", enc_others_none: "1 本の動画でできたタイトルが、ほかにありません。",
     au_clips: "切り取りやつなぎ合わせがあります", au_slideshow: "スライドショーです", au_angles: "アングルの切り替え位置をそろえる必要があります", au_still: "映像が静止画です",
     au_fill: "画面いっぱいに広げる設定があります", au_scan: "「走査方式」を手で選んでいます", au_bitrate: "このタイトルだけのビットレートがあります",
     au_kind: "この種類のディスクやファイルでは、映像をいつも作り直します", au_hdr: "HDR の映像です（ディスクは SDR）", au_rate: "1 秒あたりのデータ量を読み取れません",
     au_headers: "Blu-ray では 1080i として入れる映像ですが、ファイルの記録が違います（「そのまま入れる」を選ぶと、映像は変えずに記録だけ直します）", au_sound: "この音声と合わせると、プレーヤーが読み取れる量を超えます",
     au_captions: "映画の字幕データは、エンコードしながら書き込みます", au_room: "そのまま入れると、ほかのタイトルの容量が足りなくなります",
+    enc_moves: "映像をそのまま入れるため、チャプターの始まりが、設定した時刻から最大 1 秒ずれることがあります。ずらしたくないときは「エンコードする」を選びます。",
+    warn_chapters_move: "「{title}」は映像をそのまま入れるため、チャプターの始まりが、設定した時刻から最大 1 秒ずれることがあります。ずらしたくないときは、「映像の入れ方」で「エンコードする」を選びます。",
+    warn_chapters_move_n: "「{title}」など {n} 個のタイトルは映像をそのまま入れるため、チャプターの始まりが、設定した時刻から最大 1 秒ずれることがあります。ずらしたくないときは、「映像の入れ方」で「エンコードする」を選びます。",
     gd_as_it_is: "完成した Blu-ray・DVD 用の映像を、そのままディスクに入れる",
     // 2.0 avchd
     // 2.0 uhd
@@ -1663,7 +1719,8 @@ const saidQ = (x) => `「${String(x).replace(/^(['"])([\s\S]*)\1$/, "$2")}」`;
 const saidWhat = (x) => saidBy(SAID_WHAT, x) ?? x;
 // (a place is at the head of most: the title, menu or playlist, then its field)
 const saidAt = (x) => { const p = pathText(x); return p === x ? x : p; };
-const SAID_SPACE = { "the encoded titles": "エンコードしたタイトル", "the menus": "メニュー", "the disc folder": "ディスクのフォルダー", "the disc image": "ディスクイメージ", "the imported file": "読み込むファイル" };
+const SAID_SPACE = { "the encoded titles": "エンコードしたタイトル", "the menus": "メニュー", "the disc folder": "ディスクのフォルダー", "the disc image": "ディスクイメージ", "the imported file": "読み込むファイル",
+  "the notes for a second pass": "2 回目のエンコードに使う記録", "the title being encoded": "エンコード中のタイトル" };
 const saidBy = (shapes, x) => { for (const [re, say] of shapes) { const h = re.exec(x); if (h) return say(...h.slice(1)); } return null; };
 const SAID_CAPTION = [
   [/^shown (\S+)s late/, (x) => `は ${x} 秒遅れて表示されます（前の字幕からの間が短く、文字が多すぎます）。`],
@@ -1675,6 +1732,7 @@ const SAID_CAPTION = [
   [/^is written vertically/, () => "は縦書きですが、横書きで送ります。"],
 ];
 const SAID_COPY = [
+  [/^it is adjusted or has text or pictures over it$/, () => "映像の調整、または上に置いた文字や画像があります"],
   [/^the video is (.+), not H\.264$/, (x) => `映像が H.264 ではなく ${x} です`],
   [/^the H\.264 profile is (.+), not High or Main$/, (x) => `H.264 のプロファイルが High か Main ではなく ${x} です`],
   [/^the H\.264 level is (.+) \(at most 4\.1\)$/, (x) => `H.264 のレベルが ${x} です（4.1 まで）`],
@@ -1780,12 +1838,23 @@ const SAID_JA = [
   [/^Encode cache: removed (\S+) entr(?:y|ies) used longest ago \((\S+) GB\) to keep it under (\S+) GB$/, (n, a, b) => `エンコード済みの古いファイルを ${n} 個（${a} GB）消して、${b} GB 以内にしました。`],
   [/^(.+)\.source: (.+) is cut off \(a copy or a download that stopped\): what it lacks will be missing on the disc\. Copy the file again$/, (p, x) => `${saidAt(p)}：「${x}」が途中で切れています（コピーやダウンロードが止まったなど）。足りない部分はディスクに入りません。ファイルをコピーし直してください。`],
   // 2.0 picture
+  [/^(.+): a title's picture turns by 90, 180 or 270 degrees$/, (p) => `${saidAt(p)}：タイトルの映像は 90・180・270 度で回せます。`],
+  [/^a title's picture turns by 90, 180 or 270 degrees$/, () => "タイトルの映像は 90・180・270 度で回せます。"],
+  [/^the recording could not be read$/, () => "録画を読めませんでした。"],
+  [/^(.+): give a text or a picture \(text or file\), one of the two$/, (p) => `${saidAt(p)}：文字か画像の、どちらか 1 つを入れてください。`],
+  [/^(.+): it ends before it starts$/, (p) => `${saidAt(p)}：終了が開始より前になっています。`],
+  [/^(.+): a picture over a title needs its width$/, (p) => `${saidAt(p)}：映像の上の画像には、幅が必要です。`],
+  [/^(.+): it is outside the part of the title that plays, so it is not shown$/, (p) => `${saidAt(p)}：タイトルの再生する部分の外にあるので、表示されません。`],
+  [/^(.+): it is outside the picture, so it is not seen$/, (p) => `${saidAt(p)}：映像の外にあるので、見えません。`],
+  [/^(.+): cannot read (.+) as a picture$/, (p, f) => `${saidAt(p)}：「${f}」を画像として読めません。`],
   // 2.0 sound
   // 2.0 menus
   // 2.0 look
   // 2.0 check
   // 2.0 reopen
   // 2.0 encode
+  [/^\s*video at most (\S+) Mbit\/s on average and (\S+) in the busiest scenes, at most (\S+) of (\S+) GiB \((.+)\)$/, (a, m, b, c, d) => `映像は平均で最大 ${a} Mbit/s（動きの激しい場面は ${m} Mbit/s まで）、多くても ${c} GiB のうち ${b} GiB（${d}）`],
+  [/^(\d+) title\(s\) go on the disc as they are \((.+?)(?:, \.\.\.)?\), so their chapters start at .+$/, (n, x) => t(n === "1" ? "warn_chapters_move" : "warn_chapters_move_n", { n, title: x })],
   [/^\s*Everything fits: no second pass$/, () => "全部入りました。2 回目のエンコードは不要です。"],
   [/^cannot use the picture as it is: (.+)$/, (why) => `映像をそのまま入れられません：${saidBy(SAID_COPY, why) ?? why}`],
   [/^\s*More than the disc holds: the build encodes the titles a second time, to fit$/, () => "ディスクに入る量を超えているので、ビルドのときに、入るようにもう一度エンコードします。"],
@@ -1898,7 +1967,7 @@ function adjustedUrl(path, a, w, video = false) {
   if (!a) return video ? imgUrl("frame", { path, t: 0, w }) : imgUrl("file", { path });
   const c = a.crop;
   return imgUrl("adjusted", { path, t: 0, w, crop: c ? [c.x, c.y, c.w, c.h].join(",") : "",
-    b: a.brightness ?? 0, c: a.contrast ?? 1, s: a.saturation ?? 1 });
+    b: a.brightness ?? 0, c: a.contrast ?? 1, s: a.saturation ?? 1, ...(a.warmth ? { wm: a.warmth } : {}), ...(a.tint ? { tn: a.tint } : {}) });
 }
 // the Adjust section of a picture's or a menu background's Properties
 function adjustHtml(a) {
@@ -1910,6 +1979,7 @@ function adjustHtml(a) {
     <label class="field"><span>${t("adj_brightness")}</span><input type="range" data-adj="brightness" min="-100" max="100" value="${pc(a.brightness ?? 0)}"></label>
     <label class="field"><span>${t("adj_contrast")}</span><input type="number" data-adj="contrast" min="-1000" max="1000" step="0.05" style="width:90px" value="${a.contrast ?? 1}"><div class="hint">${esc(t("adj_contrast_hint"))}</div></label>
     <label class="field"><span>${t("adj_saturation")}</span><input type="range" data-adj="saturation" min="0" max="300" value="${pc(a.saturation ?? 1)}"></label>
+    ${is2() ? ["warmth", "tint"].map((k) => `<label class="field"><span>${t("adj_" + k)}</span><input type="range" data-adj="${k}" min="${Math.min(-100, pc(a[k] || 0))}" max="${Math.max(100, pc(a[k] || 0))}" value="${pc(a[k] || 0)}"></label>`).join("") : ""}
     <button class="small" data-adj-reset>${t("adj_reset")}</button></div>`;
 }
 // its fields write `key` of the object find(p) returns (left out when it leaves the picture as it is)
@@ -1928,6 +1998,7 @@ function bindAdjust(el, find, key) {
     if (val("brightness")) a.brightness = val("brightness");
     if (val("contrast") !== 1) a.contrast = val("contrast");
     if (val("saturation") !== 1) a.saturation = val("saturation");
+    if (is2()) for (const k of ["warmth", "tint"]) if (val(k)) a[k] = val(k);
     if (Object.keys(a).length) o[key] = a; else delete o[key];
   });
   box.querySelectorAll("[data-adj]").forEach((i) => (i.onchange = save));
@@ -2033,7 +2104,7 @@ function bindClipEditor(m, ti, seek) {
     if (v) edit((x) => {
       if (!x.clips) {
         // the title's own video becomes the first clip; joined clips have one sound track
-        x.clips = [{ source: x.source }]; delete x.source; delete x.audio_tracks; delete x.angles;   // (angles need one video)
+        x.clips = [{ source: x.source }]; delete x.source; delete x.audio_tracks; delete x.angles; delete x.angle_looks;   // (angles need one video)
         // (DTS is copied from the source: joined clips are encoded again, as AC-3)
         if (x.audio?.codec === "dts") delete x.audio.codec;
         // a title's start and end become its first clip's in and out; its
@@ -3224,7 +3295,7 @@ function renderSidebar() {
   const prev = S.selectedMedia ? S.media.find((m) => m.path === S.selectedMedia) : null;
   const selMenu = v.view === "menu" ? (P().menus || []).find((x) => x.id === v.id) : null;
   const thumbPath = prev ? (prev.kind === "image" ? imgUrl("file", { path: prev.path }) : prev.kind === "video" ? imgUrl("frame", { path: prev.path, t: 1, w: 160 }) : "")
-    : sel && sel.source && !sel.slideshow ? imgUrl("frame", { path: sel.source, t: 1, w: 160 })
+    : sel && sel.source && !sel.slideshow ? shotUrl(sel, { path: sel.source, t: 1 }, 160)
     : selMenu && selMenu.background ? imgUrl("file", { path: selMenu.background })
     : selMenu && selMenu.background_video ? imgUrl("frame", { path: selMenu.background_video, t: 0, w: 160 }) : "";
   const name = prev ? prev.path.replace(/^media\//, "") : v.view === "disc" ? P().disc.label : sel ? sel.name || sel.id : (v.id || P().disc.label);
@@ -3420,7 +3491,7 @@ function renderTimelinesPanel(sb) {
       ${listHead("timelines", "col_name", "col_chapters", "col_transcode")}
       ${sortRows("timelines", ts.map((ti) => `<div class="nav-item prow ${v.view === "title" && v.id === ti.id ? "active" : ""}" data-view="title" data-id="${esc(ti.id)}">
         <span class="c-name"><span class="ico k-title">${ICONS.timeline}</span>${esc(ti.name || ti.id)}</span><span class="c-type">${chaptersOf(ti).length}</span>
-        <span class="c-len">${isSlot(ti) ? `<span class="slot-tag">${esc(t("status_slot"))}</span>` : encSaid(ti) ?? (ti.transcode === false ? t("status_no_transcode") : S.encStatus && ti.id in S.encStatus ? t(S.encStatus[ti.id] ? "status_transcoded" : "status_untranscoded") : "")}</span></div>`).join(""))}
+        <span class="c-len">${isSlot(ti) ? `<span class="slot-tag">${esc(t("status_slot"))}</span>` : encSaid(ti) ?? (ti.transcode === false && !is2() ? t("status_no_transcode") : S.encStatus && ti.id in S.encStatus ? t(S.encStatus[ti.id] ? "status_transcoded" : "status_untranscoded") : "")}</span></div>`).join(""))}
     </div>
     ${cur ? `<div class="sub-head" title="${esc(t("chapters_of", { t: cur.name || cur.id }))}">${esc(t("chapters_of", { t: cur.name || cur.id }))}</div><div class="proj-table">
       ${chapterEntries(cur).map((c, i) => `<div class="prow crow" data-ct="${c.time}" data-link="chapter:${esc(cur.id)}:${i + 1}"><span class="c-name"><span class="ico k-chapter">◆</span>${i + 1}${c.name ? " · " + esc(c.name) : ""}</span><span class="c-type mono">${fmtTime(c.time)}</span><span class="c-len"></span></div>`).join("")}</div>` : ""}
@@ -3625,7 +3696,7 @@ function renderInspector() {
   if (!el.dataset.tips) { el.dataset.tips = "1"; new MutationObserver(() => tipFieldLabels(el)).observe(el, { childList: true, subtree: true }); }
   if (!P()) { el.innerHTML = ""; return; }
   // (another item: its properties from the top, not where the last one's stood; §458)
-  const what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia]);
+  const what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia, S.piece && [S.piece.title, S.piece.lane, S.piece.i]]);
   if (el.dataset.what !== what) { el.dataset.what = what; el.scrollTop = 0; }
   if (S.selectedMedia) return renderMediaInspector(el);
   const v = S.sel.view;
@@ -3655,6 +3726,8 @@ const seen = (way, hint, data = "", whole = "") => `data-seen="${way}" role="but
 async function gotoTitleField(tid, sel) {
   S.activeFrame = "props";
   if (S.sel.view !== "title" || S.sel.id !== tid || S.selectedMedia) select("title", tid);
+  // (Properties show a text over it: the title's come back)
+  if (S.piece) { choosePiece(tid, S.piece.lane, null); renderMain(); }
   await null;
   flashField(sel);
 }
@@ -3700,6 +3773,11 @@ const SEEN = {
     if (c) S.playhead[ti.id] = c.time;
     select("title", ti.id); },
   simangle: () => $("#sim-angle")?.click(),
+  // (the timeline's row of texts and pictures over the title; with none, its buttons)
+  overs: (el) => { const id = el.dataset.id;
+    if (S.sel.view !== "title" || S.sel.id !== id) select("title", id);
+    if (P().titles.find((x) => x.id === id)?.overlays?.length) choosePiece(id, "overlays", 0);
+    else { const add = $("#tl .ov-add"); add?.classList.remove("flash"); void add?.offsetWidth; add?.classList.add("flash"); add?.querySelector("button")?.focus(); } },
   problem: (el) => gotoProblem(S.assistProblems[Number(el.dataset.n)]),
   // (a title's picture that goes on as it is: the choice; §502)
   encoding: (el) => gotoTitleField(el.dataset.id, "#ti-enc"),
@@ -3757,7 +3835,8 @@ function gotoPath(path) {
   }
   if (to.view === "title") {
     if (key === "chapters" || key === "clips") { select("title", to.id); SEEN[key](); return; }
-    gotoTitleField(to.id, key === "audio_tracks" && i ? `[data-track="${i}"]` : key === "subtitles" && i ? `[data-sub="${i}"]` : key === "angles" ? "#add-angle"
+    if (key === "overlays" && i) { S.activeFrame = "props"; select("title", to.id); choosePiece(to.id, "overlays", +i); return; }
+    gotoTitleField(to.id, ["adjust", "rotate", "flip", "angle_looks"].includes(key) && is2() ? "#ti-look" : key === "audio_tracks" && i ? `[data-track="${i}"]` : key === "subtitles" && i ? `[data-sub="${i}"]` : key === "angles" ? "#add-angle"
       : key === "auto_chapter_menu" ? "#cm-bg" : `[data-k="${key || "name"}"]`);
     return;
   }
@@ -4099,7 +4178,7 @@ function thumbSrc(b) {
   const ti = (P().titles || []).find((x) => x.id === tid);
   if (!ti || ti.slideshow || !/^(title|chapter)$/.test(kind)) return "";
   const f = frameAt(ti, b.thumbnail.time != null ? parseTime(b.thumbnail.time) : thumbAt(b));
-  return f ? imgUrl("frame", { path: f.path, t: f.t.toFixed(3), w: 240 }) : "";
+  return f ? shotUrl(ti, f, 240) : "";
 }
 
 function renderDisc(m) {
@@ -4400,14 +4479,15 @@ function renderTitle(m) {
   const dur = join ? join.duration : info.duration || 0;
   const ph = Math.min(S.playhead[ti.id] || 0, dur);
   const chapters = chaptersOf(ti);
-  const ar = ti.aspect || P().disc.aspect;
+  const ar = is2() ? frameAspect(ti) : ti.aspect || P().disc.aspect;
   const chNow = Math.max(1, chapters.filter((c) => c <= ph + 1e-6).length);
   const zoom = S.monZoom || "fit";
   m.innerHTML = `<div class="monitor">
-    <div class="monitor-screen ${zoom === "fit" ? "fit" : ""}"><div class="viewer" style="aspect-ratio:${ar.replace(":", " / ")};${zoom === "fit" ? "" : `width:${Math.round(720 * Number(zoom))}px`}"><img id="frame" alt=""><video id="player" playsinline preload="none" hidden></video>
+    <div class="monitor-screen ${zoom === "fit" ? "fit" : ""}"><div class="viewer" style="aspect-ratio:${ar.replace(":", " / ")};${zoom === "fit" ? "" : `width:${Math.round(720 * Number(zoom))}px`}"><img id="frame" alt="">${is2() ? `<div class="play-box">` : ""}<video id="player" playsinline preload="none" hidden></video>${is2() ? "</div>" : ""}
       ${S.showSafe ? `<div class="safe-guides"><i></i><b></b></div>` : ""}
       ${(ti.buttons || []).length ? `<div class="tbtn-layer" id="tbtn-layer"></div>` : ""}
       <span class="tc" id="tc" ${seen("time", "seen_time")}>${fmtTime(ph)}</span><span class="proxy-msg" id="proxy-msg" hidden></span></div></div>
+    ${is2() ? picBarHtml(ti) : ""}
     <div class="timeline" id="timeline">
       ${chapters.map((c, i) => `<div class="marker" data-ch="${i}" title="${esc(t("chapter_at", { n: i + 1 }))} ${fmtTime(c)}" style="left:${dur ? (c / dur) * 100 : 0}%"></div>`).join("")}
       ${dur ? (ti.buttons || []).map((b) => { const a = Math.min(dur, Number(b.start) || 0), e = b.end == null ? dur : Math.min(dur, Number(b.end));
@@ -4437,7 +4517,7 @@ function renderTitle(m) {
     ${trimHtml(ti)}
     <div id="clip-box">${clipEditorHtml(ti, join)}</div>
     <h3>${t("chapters")} (${chapters.length})${ti.slideshow ? "" : ` <button class="small" id="ch-import" title="${esc(t("cmd_import_chapters"))}">${esc(t("ch_import"))}</button> <button class="small" id="ch-export" title="${esc(t("cmd_export_chapters"))}">${esc(t("ch_export"))}</button>`}</h3>
-    ${chapterOfferHtml(ti)}${namesStaleHtml(ti.id)}
+    <div class="hint" id="ch-moves">${encMovesHtml(ti)}</div>${chapterOfferHtml(ti)}${namesStaleHtml(ti.id)}
     <ul class="chapter-list">${chapterEntries(ti).map((c, i) => `<li><span class="n" data-seek="${c.time}">${i + 1}</span><span class="t" data-seek="${c.time}">${fmtTime(c.time)}</span>
       <input class="ch-name" data-ch-name="${i}" value="${esc(c.name)}" placeholder="${esc(t("chapter_at", { n: i + 1 }))}" title="${esc(t("chapter_name"))}">
       <button class="small ${c.poster != null ? "on" : ""}" data-poster="${i}" title="${esc(t("poster_hint"))}">${ICONS.image} ${c.poster != null ? fmtTime(c.poster) : t("poster")}</button>
@@ -4453,6 +4533,7 @@ function renderTitle(m) {
     tlPlayhead(time, follow);
     $("#tc").textContent = fmtTime(time); $("#tc-input").value = fmtTime(time);
     titleButtonLayer(ti, time);
+    if (is2()) overLayer(ti, time);
     const n = Math.max(1, chapters.filter((c) => c <= time + 1e-6).length), chEl = $("#mon-ch");
     if (chEl) chEl.textContent = String(n).padStart(2, "0");
     const tlTc = $("#tl-tc"); if (tlTc) tlTc.textContent = fmtTime(time);
@@ -4460,7 +4541,7 @@ function renderTitle(m) {
     pending = setTimeout(() => {
       if (Math.abs(time - last) < 1e-4) return;
       last = time;
-      img.src = imgUrl("frame", { path: src, t: time.toFixed(3), w: 960 });
+      img.src = is2() ? monitorUrl(ti, src, time) : imgUrl("frame", { path: src, t: time.toFixed(3), w: 960 });
     }, 90);
   };
   img.onerror = () => { img.alt = t("frame_err"); };
@@ -4488,6 +4569,7 @@ function renderTitle(m) {
     scrub.value = video.currentTime; S.playhead[ti.id] = video.currentTime; tlPlayhead(video.currentTime, "play");
     $("#tc").textContent = fmtTime(video.currentTime); $("#tc-input").value = fmtTime(video.currentTime);
     titleButtonLayer(ti, video.currentTime);
+    if (is2()) { picturePlays(ti, video, video.currentTime); overLayer(ti, video.currentTime, true); }
   };
   video.onerror = () => { if (video.getAttribute("src")) { msg.hidden = false; msg.textContent = t("play_err"); toFrames(null); } };
   playBtn.onclick = async () => {
@@ -4510,6 +4592,7 @@ function renderTitle(m) {
     if (video.getAttribute("src") !== url) video.src = url;
     video.currentTime = Number(scrub.value) >= dur - 0.05 ? 0 : Number(scrub.value);
     playing = true; video.hidden = false; img.hidden = true;
+    if (is2()) { picturePlays(ti, video, video.currentTime); overLayer(ti, video.currentTime, true); overPlaying(ti, video); }
     tlPlayhead(video.currentTime, "jump");
     playBtn.innerHTML = `${ICONS.pause}<span class="sr">${t("pause")}</span>`;
     video.play().catch((e) => { if (playing) { msg.hidden = false; msg.textContent = errText(e); toFrames(null); } });
@@ -4523,6 +4606,7 @@ function renderTitle(m) {
   $("#tc-input").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) e.target.blur(); };
   $("#mon-prev").onclick = () => jumpChapter(-1);
   $("#mon-next").onclick = () => jumpChapter(1);
+  if (is2()) { bindPicBar(m, ti); overLayer(ti, S.playhead[ti.id] || 0); }
   $("#mon-zoom").onchange = (e) => { S.monZoom = e.target.value; renderMain(); };
   $("#mon-safe").onclick = () => { S.showSafe = !S.showSafe; renderMain(); };
   if ($("#ch-import")) {
@@ -4930,7 +5014,7 @@ function bindPicture(box, ti, { from, till, auto, poster }) {
     if (!Number.isFinite(till)) $("#ch-edit-at").max = Math.max(from, at);
     $("#ch-edit-at").value = at; $("#ch-edit-time").value = fmtTime(at); $("#ch-edit-auto").disabled = poster == null;
     clearTimeout(timer);
-    timer = setTimeout(() => { const f = frameAt(ti, at), img = $("#ch-edit-img"); if (img && f) img.src = imgUrl("frame", { path: f.path, t: f.t.toFixed(3), w: 320 }); }, wait);
+    timer = setTimeout(() => { const f = frameAt(ti, at), img = $("#ch-edit-img"); if (img && f) img.src = shotUrl(ti, f, 320); }, wait);
   };
   const go = (x) => { stopVideo(); at = Math.round(Math.max(from, Math.min(till, x)) * 1000) / 1000; poster = at; show(150); };
   // (the range was the first second of the video until then, and a time typed past it was lost; §487)
@@ -5726,11 +5810,11 @@ async function renderFlow(m) {
       if (mm?.background_video) return imgUrl("frame", { path: mm.background_video, t: 0, w: 160 });
       // a generated chapter menu: its title's picture
       const g = !mm && generatedMenus().find((x) => x.id === id), gt = g && (P().titles || []).find((x) => x.id === g.title);
-      if (gt?.source && !gt.slideshow) return imgUrl("frame", { path: gt.source, t: 1, w: 160 });
+      if (gt?.source && !gt.slideshow) return shotUrl(gt, { path: gt.source, t: 1 }, 160);
     }
     if (kind === "title") {
       const ti = (P().titles || []).find((x) => x.id === id);
-      if (ti?.source && !ti.slideshow) return imgUrl("frame", { path: ti.source, t: 1, w: 160 });
+      if (ti?.source && !ti.slideshow) return shotUrl(ti, { path: ti.source, t: 1 }, 160);
     }
     return "";
   };
@@ -6104,10 +6188,12 @@ async function renderSimScreen() {
     // (a title with angles: the one playing, of how many; the Angle key steps through them, §403)
     const angleNow = (way) => (ti.angles > 1 ? ` · <span class="sim-angle-now" ${way}>${esc(t("angle_of", { n: ti.angle, m: ti.angles }))}</span>` : "");
     const own = (P().titles || []).find((x) => x.id === ti.id) || {}, still = soundOnly(ti.source) ? own.picture : null;
-    const shown = soundOnly(ti.source) ? (still ? imgUrl("file", { path: still }) : "") : imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 });
+    const seenAt = canPicture(own) && framed(own) ? pictureAt(own, ti.time ?? start, ti.angle > 1 ? `a${ti.angle - 2}` : null) : null;
+    const shown = seenAt ? titleFrameUrl(own, seenAt, 720) : soundOnly(ti.source) ? (still ? imgUrl("file", { path: still }) : "") : imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 });
     scr.innerHTML = `${shown ? `<img class="base" src="${shown}" alt="">` : ""}
       ${simButtonsHtml(ti, sw, sh, s.button)}
       <div class="sim-osd" id="sim-osd">${esc(ti.name)} — ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${name ? " · " + esc(name) : ""}${angleNow(seen("simangle", "sim_angle_key"))}</div>`;
+    if (seenAt) overStills(own, ti.time ?? start, ti.duration || Infinity, scr);
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
     const end = ti.duration || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
     st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${lead("title", ti.id, esc(ti.name || ti.id))}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · <span id="sim-chapter" ${own.id ? seen("simchapter", "seen_edit", `data-id="${esc(ti.id)}"`) : ""}>${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}</span>${angleNow(seen("simangle", "sim_angle_key"))} · ${esc(flags)}
@@ -6247,6 +6333,7 @@ async function simVideo(sim, on = false) {
     scr.querySelector(".sim-msg")?.remove();
     const pic = scr.querySelector("img.base");
     if (pic) pic.insertAdjacentElement("afterend", video); else scr.prepend(video);
+    simPicture(own, video, ti.angle, ti.duration || Infinity, scr);
     // (started by no press, where the browser wants one for sound: without sound)
     try { await video.play(); } catch (e) {
       if (e.name !== "NotAllowedError") throw e;
@@ -6331,9 +6418,10 @@ function bindAngles(el, find) {
   el.querySelectorAll("[data-angle-up]").forEach((b) => (b.onclick = () => commit((p) => {
     const a = find(p).angles, i = Number(b.dataset.angleUp);
     [a[i - 1], a[i]] = [a[i], a[i - 1]];
+    angleLooks(find(p), (l) => { [l[i - 1], l[i]] = [l[i], l[i - 1]]; });
   })));
   el.querySelectorAll("[data-del-angle]").forEach((b) => (b.onclick = () => commit((p) => {
-    const x = find(p); x.angles.splice(Number(b.dataset.delAngle), 1); if (!x.angles.length) delete x.angles;
+    const x = find(p); angleLooks(x, (l) => l.splice(Number(b.dataset.delAngle), 1)); x.angles.splice(Number(b.dataset.delAngle), 1); if (!x.angles.length) delete x.angles;
   })));
   const add = el.querySelector("#add-angle");
   if (add) add.onclick = () => commit((p) => {
@@ -6760,6 +6848,7 @@ function dropOnChapterMenu(gen, path) {
 function renderTitleInspector(el) {
   const ti = curTitle();
   if (!ti) { el.innerHTML = ""; return; }
+  if (is2() && pieceOver(ti)) return overInspector(el, ti, pieceOver(ti));
   const own = ti.audio || {}, audio = effAudio(ti), dA = P().disc.audio || {};
   const cm = ti.auto_chapter_menu;
   // (the chapter menu's settings, shown with the box unticked too, greyed
@@ -6795,6 +6884,7 @@ function renderTitleInspector(el) {
     ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
     <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? greyed("why_bars") : ""}></label>
     <label class="field"><span></span><label><input type="checkbox" data-k="tone_map" id="ti-tonemap" ${ti.tone_map === false ? "" : "checked"}> ${t("tone_map")}</label><div class="hint">${esc(t("tone_map_hint"))}</div></label>`}
+    ${is2() ? picLookHtml(ti) : ""}
     <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t("menu_item", { m: menuName(id) })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
     <h3>${t("audio")}</h3>
     <div class="grid2">
@@ -6922,6 +7012,7 @@ function renderTitleInspector(el) {
     },
   });
   // the picture used as it is: nothing about its encoding applies
+  if (is2()) bindPicLook(el, ti);
   const copy = el.querySelector("#ti-copy");
   copySaid(el, "ti-copy", ti);
   encFieldBind(el, "ti-enc", ti);
@@ -8948,7 +9039,7 @@ async function runCheck() {
     openModal(`<h2>✓ ${t("check_ok")}</h2>
       <p>${t("estimated")}: <b>${fmtBytes(s.estimated_bytes)}</b> ${t("of")} ${fmtBytes(s.capacity_bytes)}</p>
       ${budgetHtml(s)}
-      <p>${t(fmt === "dvd" ? "video_avg" : "video_peak")}: <b>${(s.video_bps / 1e6).toFixed(2)} Mbit/s</b></p>
+      <p>${t(fmt === "dvd" || s.title_peak ? "video_avg" : "video_peak")}: <b>${(s.video_bps / 1e6).toFixed(2)} Mbit/s</b></p>
       ${s.warnings.length ? `<h3>${t("warnings")}</h3><ul class="issues">${s.warnings.map((w) => `<li>${esc(warnText(w, s.warning_codes))}</li>`).join("")}</ul>` : ""}
       <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${fmt === "dvd" && (Object.values(s.warning_codes || {}).some((c) => /^low_rate/.test(c.code)) || (s.warnings || []).some((w) => VERY_LOW_RE.test(w))) ? splitButtonHtml() : ""}${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
     const go = $("#check-build");
@@ -9825,8 +9916,10 @@ async function renderTimeline() {
   // (asked for as they come into view, not all at once; §286)
   const thumbW = 78, nThumb = Math.ceil(width / thumbW);
   // (one more than the room takes: the first starts before it)
+  const angleAt = (path) => (join || !is2() ? -1 : (ti.angles || []).indexOf(path));
+  const stripUrl = (path, t) => (angleAt(path) >= 0 && !lookPlain(lookOf(ti, `a${angleAt(path)}`)) ? titleFrameUrl(ti, pictureAt(ti, t, `a${angleAt(path)}`), 160) : path === src && is2() && hasLook(ti) ? shotUrl(ti, pictureAt(ti, t), 160) : imgUrl("frame", { path, t: t.toFixed(2), w: 160 }));
   const thumbsAt = (from, path) => Array.from({ length: 201 }, (_, k) => Math.floor(from / thumbW) + k).filter((k) => k < nThumb)
-    .map((k) => `<img loading="lazy" src="${imgUrl("frame", { path, t: Math.min(dur - 0.05, (k + 0.5) * thumbW / pps).toFixed(2), w: 160 })}" style="width:${thumbW}px;left:${k * thumbW}px" alt="">`).join("");
+    .map((k) => `<img loading="lazy" src="${stripUrl(path, Math.min(dur - 0.05, (k + 0.5) * thumbW / pps))}" style="width:${thumbW}px;left:${k * thumbW}px" alt="">`).join("");
   const startAt = (x) => Math.max(0, Math.min(width - 200 * Math.min(thumbW, step * pps), x - 50 * Math.min(thumbW, step * pps)));
   let from = startAt(left);
   const thumbsOf = (path) => `<span class="tl-pics" data-path="${esc(path)}">${thumbsAt(from, path)}</span>`;
@@ -9844,13 +9937,15 @@ async function renderTimeline() {
   // the sound drawn under its clip (the waveform is the length of the file)
   const wave = (path, stream, len) => `<img class="tl-wave" alt="" draggable="false" style="width:${len * pps}px" src="${imgUrl("waveform", { path, s: stream, w: Math.round(Math.min(4000, Math.max(64, len * pps))), h: 48 })}">`;
   const subs = ti.subtitles || [];
-  const LANE_ICON = { title: ICONS.video, audio: ICONS.audio, chapter: ICONS.addch, subtitle: ICONS.subtitle };
-  const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${way}><span class="tl-ico">${LANE_ICON[kind] || ""}</span><b>${esc(label)}</b></span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
+  const LANE_ICON = { title: ICONS.video, audio: ICONS.audio, chapter: ICONS.addch, subtitle: ICONS.subtitle, over: ICONS.text || "T" };
+  const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${kind === "over" ? "" : way}>${kind === "over" ? `<span class="ov-words" ${way}>` : ""}<span class="tl-ico">${LANE_ICON[kind] || ""}</span><b>${esc(label)}</b>${kind === "over" ? `</span>${overAddHtml()}` : ""}</span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
+  const over = canPicture(ti) ? overLane(ti, dur, pps) : null;
   box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px">
     <div class="tl-row tl-top"><span class="tl-label tl-tcs"><span ${seen("time", "seen_time")}>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc">${fmtTime(S.playhead[ti.id] || 0)}</b></span><span ${seen("end", "seen_end")}>${esc(t("tc_source"))}:<br><b class="tc-amber" id="tl-len">${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px"><span id="tl-ticks">${ticksAt(from)}</span>${names}</div></div>
     ${lane(t("video"), "video", `<span class="vname" title="${esc(join ? ti.name || ti.id : ti.source || "")}">${esc(join ? ti.name || ti.id : (ti.source || "").replace(/^media\//, ""))}</span>` + thumbs + trimShades(ti, dur, "px", pps), "title", ti.slideshow ? seen("open", "seen_edit", `data-view="title" data-id="${esc(ti.id)}"`) : join ? seen("clips", "seen_clips") : seen("source", "seen_source"))}
     ${angleLanes()}
     ${join ? lane(t("clips"), "clips", join.clips.map((c, k) => `<div class="tl-clip clip ${k % 2 ? "alt" : ""}" data-cstart="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px" title="${esc(c.source)}">${k + 1} ${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "title", seen("clips", "seen_clips")) : ""}
+    ${over ? lane(t("ov_lane"), "overs", over.html, "over", seen("overs", ti.overlays?.length ? "seen_overs" : "seen_overs_none", `data-id="${esc(ti.id)}"`)) : ""}
     ${lane(t("chapters"), "chapters", entries.map((c, i) => `<div class="tl-chapter ${i ? "" : "first"}" data-tlch="${i}" data-link="chapter:${esc(ti.id)}:${i + 1}" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}"><span title="${esc(`${fmtTime(c.time)} ${c.name}\n${t("tl_edit_name")}`)}">${i + 1}${c.name ? " " + esc(c.name) : ""}</span></div>`).join(""), "chapter", seen("chapters", "seen_chapters"))}
     ${join ? lane(t("audio"), "", wave(join.path, 0, dur) + join.clips.map((c) => `<div class="tl-clip audio" ${seen("audio", "seen_audio", 'data-n="0"', c.source)} style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px">${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "audio", seen("audio", "seen_audio", 'data-n="0"'))
       : tracks.map((a, k) => lane(`${t("audio")} ${k + 1}${a.lang ? " · " + a.lang : ""}`, "", wave(a.source || ti.source, a.stream || 0, dur) + `<div class="tl-clip audio" ${seen("audio", "seen_audio", `data-n="${k}"`, a.source || ti.source)} style="left:0;width:${dur * pps}px">${esc((a.source || ti.source).replace(/^media\//, ""))}${a.stream ? " #" + a.stream : ""}</div>`, "audio", seen("audio", "seen_audio", `data-n="${k}"`))).join("")}
@@ -9893,6 +9988,7 @@ async function renderTimeline() {
   // drag a chapter mark (not the first) to move it, frame-accurately
   const fps = (() => { const [a, b] = String(info.fps || "30").split(/[/:]/).map(Number); return b ? a / b : a || 30; })();
   S.tl.fps = fps;
+  if (over) bindOverLane(box, ti, dur, pps, fps, [0, dur, ...entries.map((c) => c.time)]);
   // the wheel scrolls the timeline; with ⌘ / Ctrl it moves the current-time indicator a frame
   box.onwheel = (ev) => {
     if (modKey(ev)) {
@@ -10089,6 +10185,917 @@ function applyTheme() {
 }
 
 // ---------------------------------------------------------------- 2.0: picture
+// A title's own picture (§492): cut, turned, mirrored and coloured, for a title or for one
+// of its clips. `look` = its adjust + rotate + flip. The server draws the picture the disc
+// gets (/api/title_frame); while a slider moves an SVG filter shows it.
+const LOOK_NONE = { brightness: 0, contrast: 1, saturation: 1, warmth: 0, tint: 0 };
+const LOOK_KEYS = Object.keys(LOOK_NONE);
+const looked = (o, under) => {
+  const a = o?.adjust || {}, l = under ? { ...under } : { crop: null, turn: 0, fx: false, fy: false, ...LOOK_NONE };
+  if (a.crop) l.crop = a.crop.x || a.crop.y || a.crop.w < 1 || a.crop.h < 1 ? { ...a.crop } : null;
+  for (const k of LOOK_KEYS) if (a[k] != null) l[k] = a[k];
+  if (o?.rotate != null) l.turn = ((o.rotate % 360) + 360) % 360;
+  if (o?.flip) { l.fx = /horizontal|both/.test(o.flip); l.fy = /vertical|both/.test(o.flip); }
+  return l;
+};
+// (`i`: a clip's number, or "a0" for the title's angle 2, "a-1" for its angle 1 alone)
+const angleNo = (i) => (typeof i === "string" ? Number(i.slice(1)) : null);
+const angleFile = (ti, i) => (angleNo(i) != null && angleNo(i) >= 0 ? ti.angles?.[angleNo(i)] : null);
+const lookOf = (ti, i) => {
+  const own = looked(ti), k = angleNo(i), one = k != null ? ti.angle_looks?.[k] : i != null ? ti.clips?.[i] : null;
+  return one ? looked(one, own) : own;
+};
+const lookPlain = (l) => !l.crop && !l.turn && !l.fx && !l.fy && LOOK_KEYS.every((k) => l[k] === LOOK_NONE[k]);
+const hasLook = (ti) => !lookPlain(looked(ti)) || (ti.clips || []).some((c, i) => !lookPlain(lookOf(ti, i)));
+// it has something of its own over the recording: it cannot go on a disc as it was recorded
+const changedPicture = (ti) => hasLook(ti) || !!ti.overlays?.length;
+// `l` written to a title, or to a clip over what its title has (only what differs)
+function writeLook(o, l, under = null) {
+  const base = under || looked({}), a = {};
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y), r4 = (v) => +Number(v).toFixed(4);
+  if (!same(l.crop, base.crop)) a.crop = l.crop ? { x: r4(l.crop.x), y: r4(l.crop.y), w: r4(Math.min(l.crop.w, 1 - r4(l.crop.x))), h: r4(Math.min(l.crop.h, 1 - r4(l.crop.y))) } : { x: 0, y: 0, w: 1, h: 1 };
+  for (const k of LOOK_KEYS) if (l[k] !== base[k]) a[k] = l[k];
+  if (Object.keys(a).length) o.adjust = a; else delete o.adjust;
+  if (l.turn !== base.turn) o.rotate = l.turn; else delete o.rotate;
+  if (l.fx !== base.fx || l.fy !== base.fy) o.flip = l.fx && l.fy ? "both" : l.fx ? "horizontal" : l.fy ? "vertical" : "none"; else delete o.flip;
+}
+// what takes a look: a title with a picture on a timeline (not one waiting for its recording)
+const canPicture = (ti) => is2() && !!ti && !ti.slideshow && !isSlot(ti) && !(ti.source && soundOnly(ti.source) && !ti.picture);
+
+// -- which part of the title: all of it, or the clip at the playhead
+function clipIndexAt(ti, time) {
+  const join = ti.clips && clipJoinNow(ti);
+  if (!join) return null;
+  const i = join.clips.findIndex((c) => time < c.start + c.duration - 1e-6);
+  return i < 0 ? ti.clips.length - 1 : i;
+}
+const picScope = (ti) => (ti.clips ? (S.picClip === ti.id ? clipIndexAt(ti, S.playhead[ti.id] || 0) : null)
+  : S.picAngle?.id === ti.id && S.picAngle.k < (ti.angles || []).length && ti.angles?.length ? `a${S.picAngle.k}` : null);
+// the recording seen at a time of the title, and its place in it: { path, t, clip }
+function pictureAt(ti, time, scope = null) {
+  if (angleFile(ti, scope)) return { path: angleFile(ti, scope), t: time, clip: scope };
+  if (!ti.clips) return soundOnly(ti.source) ? (ti.picture ? { path: ti.picture, t: 0, clip: null } : null) : { path: ti.source, t: time, clip: null };
+  const i = clipIndexAt(ti, time);
+  if (i == null) return null;
+  const c = ti.clips[i], j = clipJoinNow(ti).clips[i];
+  return { path: c.source, clip: i, t: isStill(c) ? 0 : (c.in != null ? parseTime(c.in) : 0) + Math.max(0, time - j.start) };
+}
+// what the server is told of the frame and the look (`over`: values of the look put in their place)
+function frameSpec(ti, clip, over) {
+  const d = P().disc, c = clip != null && ti.clips ? ti.clips[clip] : null, l = { ...lookOf(ti, clip), ...over }, o = {};
+  writeLook(o, l);
+  return JSON.stringify({ format: isBD() ? "bluray" : "dvd", standard: d.standard, video: String(d.bluray_video || "1080"), aspect: ti.aspect || d.aspect,
+    fit: (c && isStill(c) && c.fit) || ti.fit, background_color: ti.background_color, tone_map: ti.tone_map, ...o });
+}
+const titleFrameUrl = (ti, at, w, over) => imgUrl("title_frame", { path: at.path, t: at.t.toFixed(3), w, spec: frameSpec(ti, at.clip, over) });
+// a picture of a title elsewhere in the app: as the disc has it when it is changed
+function shotUrl(ti, f, w, path = f?.path) {
+  if (!f || !canPicture(ti) || !hasLook(ti)) return imgUrl("frame", { path, t: (f?.t ?? 0).toFixed(3), w });
+  return titleFrameUrl(ti, { clip: null, ...f }, w);
+}
+// the frame's own shape: a Blu-ray's is always 16:9, a 4:3 title standing inside it
+const frameAspect = (ti) => (is2() && isBD() ? "16:9" : ti.aspect || P().disc.aspect);
+// what the Monitor shows at a time
+const framed = (ti) => (!ti.clips && picScope(ti) != null) || changedPicture(ti) || !!ti.fit || !!ti.background_color || S.crop?.id === ti.id || S.lookLive?.id === ti.id;
+function monitorUrl(ti, src, time) {
+  const at = canPicture(ti) && framed(ti) ? pictureAt(ti, time, picScope(ti)) : null;
+  if (!at) return imgUrl("frame", { path: src, t: time.toFixed(3), w: 960 });
+  if (S.crop?.id === ti.id) return titleFrameUrl(ti, at, 960, { crop: null });
+  if (S.lookLive?.id === ti.id) return titleFrameUrl(ti, at, 960, S.lookLive.plain ? looked({}) : LOOK_NONE);
+  return titleFrameUrl(ti, at, 960);
+}
+
+// -- where the picture stands in the frame (as encode.rs fits it), as fractions of it
+const sarOf = (info) => { const s = info?.sar; return (Array.isArray(s) ? s[0] / s[1] : typeof s === "string" && /[/:]/.test(s) ? s.split(/[/:]/).reduce((a, b) => a / b) : Number(s)) || 1; };
+function pictureBox(ti, info, l, fit = ti.fit) {
+  const c = l.crop || { x: 0, y: 0, w: 1, h: 1 }, dar = frameAspect(ti) === "4:3" ? 4 / 3 : 16 / 9;
+  let shape = (info.width * sarOf(info) * c.w) / (info.height * c.h);
+  if (l.turn % 180) shape = 1 / shape;
+  const k = shape / dar, w = (fit === "fill") === (k > 1) ? k : 1, h = w === k ? 1 : 1 / k;
+  return { x: (1 - w) / 2, y: (1 - h) / 2, w, h, shape };
+}
+// a part of the recording as it is seen, mirrored and turned; and back
+const partTurn = (c, n) => [c, { x: 1 - c.y - c.h, y: c.x, w: c.h, h: c.w }, { x: 1 - c.x - c.w, y: 1 - c.y - c.h, w: c.w, h: c.h }, { x: c.y, y: 1 - c.x - c.w, w: c.h, h: c.w }][((n % 4) + 4) % 4];
+const partFlip = (c, l) => ({ ...c, x: l.fx ? 1 - c.x - c.w : c.x, y: l.fy ? 1 - c.y - c.h : c.y });
+const partSeen = (c, l) => partTurn(partFlip(c, l), l.turn / 90);
+const partBack = (c, l) => partFlip(partTurn(c, -l.turn / 90), l);
+
+// -- the colours at once, while a slider moves or the recording plays: the engine's sums as a matrix
+function lookMatrix(l) {
+  const [kr, kb] = isBD() ? [0.2126, 0.0722] : [0.299, 0.114], kg = 1 - kr - kb, within = (v) => Math.max(-1, Math.min(1, v));
+  const Y = [kr, kg, kb], rh = within(0.2 * (l.tint + l.warmth)) * 1.0431, bh = within(0.2 * (l.tint - l.warmth)) * 1.0431;
+  const cb = [-kr / (2 - 2 * kb), -kg / (2 - 2 * kb), 0.5].map((v, i) => l.saturation * (v + bh * Y[i]));
+  const cr = [0.5, -kg / (2 - 2 * kr), -kb / (2 - 2 * kr)].map((v, i) => l.saturation * (v + rh * Y[i]));
+  const y0 = (111.5 * (1 - l.contrast) + 255 * l.brightness) / 219, row = (f) => [0, 1, 2].map((i) => f(i).toFixed(5)).concat(0, y0.toFixed(5)).join(" ");
+  const y = (i) => l.contrast * Y[i];
+  return [row((i) => y(i) + (2 - 2 * kr) * cr[i]), row((i) => y(i) - ((2 - 2 * kr) * kr * cr[i] + (2 - 2 * kb) * kb * cb[i]) / kg), row((i) => y(i) + (2 - 2 * kb) * cb[i]), "0 0 0 1 0"].join(" ");
+}
+function lookFilter(node, l) {
+  if (!node) return;
+  if (LOOK_KEYS.every((k) => l[k] === LOOK_NONE[k])) { node.style.filter = ""; return; }
+  let m = $("#look-live feColorMatrix");
+  if (!m) {
+    document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="look-live" color-interpolation-filters="sRGB"><feColorMatrix type="matrix"/></filter></svg>`);
+    m = $("#look-live feColorMatrix");
+  }
+  m.setAttribute("values", lookMatrix(l));
+  node.style.filter = "url(#look-live)";
+}
+
+// -- a change to a title's picture. One that goes on the disc as it was recorded asks first,
+// once: yes has it encoded and changes it in one step, no changes nothing.
+// (as it is again when what was changed is taken away, as "auto" sees for itself; §502)
+const toEncode = (x) => { if (x.transcode === false) x.transcode = "auto"; };
+function changePicture(ti, fn, after = () => {}) {
+  const put = () => { commit((p) => { const x = p.titles.find((y) => y.id === ti.id); toEncode(x); fn(x, p); }); after(true); };
+  if (ti.transcode !== false) return put();
+  openModal(`<h2>${esc(t("pic_ask"))}</h2><p>${esc(t("pic_ask_text"))}</p>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="pic-leave">${esc(t("pic_ask_no"))}</button><button id="pic-encode" class="primary">${esc(t("pic_ask_yes"))}</button></div>`);
+  let done = false;
+  S.onModalGone = () => { if (!done) { after(false); renderMain(); renderInspector(); } };
+  $("#pic-leave").onclick = closeModal;
+  $("#pic-encode").onclick = () => { done = true; closeModal(); put(); };
+}
+// the looks of a title's angles follow them when one is moved or taken out
+function angleLooks(x, fn) {
+  if (!x.angle_looks) return;
+  const l = x.angles.map((_, j) => x.angle_looks[j] || {});
+  fn(l);
+  if (l.some((o) => Object.keys(o).length)) x.angle_looks = l; else delete x.angle_looks;
+}
+function setLook(ti, clip, l, after) {
+  const k = angleNo(clip);
+  if (k == null) return changePicture(ti, (x) => writeLook(clip == null ? x : x.clips[clip], l, clip == null ? null : looked(x)), after);
+  // (angle 1 is the title's own picture: alone, the others keep the look they had)
+  const had = ti.angles.map((_, j) => lookOf(ti, `a${j}`));
+  changePicture(ti, (x) => {
+    if (k < 0) writeLook(x, l); else had[k] = l;
+    x.angle_looks = had.map((h) => { const o = {}; writeLook(o, h, looked(x)); return o; });
+    if (x.angle_looks.every((o) => !Object.keys(o).length)) delete x.angle_looks;
+  }, after);
+}
+
+// -- the Monitor: the row of buttons under the picture, the frame of the crop
+function picBarHtml(ti) {
+  if (!canPicture(ti)) return "";
+  if (S.crop && S.crop.id !== ti.id) S.crop = null;
+  if (S.crop) {
+    return `<div class="monitor-bar pic-bar" id="pic-bar"><label><input type="checkbox" id="crop-keep" ${S.crop.keep ? "checked" : ""}> ${esc(t("crop_keep"))}</label>
+      <button id="crop-bars" class="small">${esc(t("crop_bars"))}</button><button id="crop-fill" class="small" hidden>${esc(t("crop_fill"))}</button><button id="crop-reset" class="small">${esc(t("crop_reset"))}</button>
+      <span class="spacer"></span><button id="crop-cancel" class="small">${esc(t("cancel"))}</button><button id="crop-ok" class="small primary">${esc(t("crop_ok"))}</button></div>
+      <div class="hint pic-say" id="crop-say" role="status"></div>`;
+  }
+  return `<div class="monitor-bar pic-bar" id="pic-bar">${angleNo(picScope(ti)) != null ? `<span class="shrink hint" id="pic-angle-now">${esc(t("angle_n", { n: angleNo(picScope(ti)) + 2 }))}</span>` : ""}<button id="pic-adjust" class="small">${esc(t("pic_adjust"))}</button><button id="pic-crop" class="small">${esc(t("pic_crop"))}</button>${overAddHtml()}</div>`;
+}
+function bindPicBar(m, ti) {
+  if (!$("#pic-bar")) return;
+  if (S.crop) return bindCrop(m, ti);
+  $("#pic-adjust").onclick = () => runCommand("adjust_picture", "button");
+  $("#pic-crop").onclick = () => runCommand("crop_picture", "button");
+  m.querySelectorAll("[data-ov-add]").forEach((b) => (b.onclick = () => runCommand(b.dataset.ovAdd === "text" ? "add_title_text" : "add_title_picture", "button")));
+  const viewer = m.querySelector(".viewer");
+  bindMediaDrop(viewer, (path) => {
+    if (!mediaOf("image").includes(path)) return sayNote(t("ov_only_pictures"));
+    const g = overGrid(ti), b = viewer.getBoundingClientRect(), e = window.event;
+    putTitlePicture(path, e?.clientX ? [((e.clientX - b.left) / b.width - g.ox) / g.kx, (e.clientY - b.top) / b.height / g.ky] : null);
+  });
+  viewer.addEventListener("pointerdown", (e) => { if (S.piece && !e.target.closest(".ov-box") && !secondaryClick(e)) choosePiece(ti.id, null, null); });
+  if (S.drop === ti.id) dropper(ti);
+}
+function adjustPicture() {
+  const ti = curTitle();
+  S.element = null; if (S.piece) { S.piece = null; renderMain(); }
+  renderInspector();
+  const h = $("#ti-look");
+  if (!h) return;
+  h.scrollIntoView({ block: "start" }); h.classList.remove("flash"); void h.offsetWidth; h.classList.add("flash");
+  $("#inspector [data-look-range]")?.focus({ preventScroll: true });
+}
+function cropPicture() {
+  const ti = curTitle(), clip = picScope(ti), l = lookOf(ti, clip);
+  S.piece = null; S.drop = null; S.lookLive = null;
+  S.crop = { id: ti.id, clip, keep: true, box: partSeen(l.crop || { x: 0, y: 0, w: 1, h: 1 }, l), say: "", first: !l.crop };
+  renderMain(); renderInspector();
+  $("#crop-frame")?.focus({ preventScroll: true });
+}
+const cropEnd = () => { S.crop = null; renderMain(); renderInspector(); };
+function bindCrop(m, ti) {
+  const s = S.crop, viewer = m.querySelector(".viewer"), l = { ...lookOf(ti, s.clip), crop: null };
+  const clip = s.clip == null || !ti.clips ? null : ti.clips[s.clip], path = clip ? clip.source : angleFile(ti, s.clip) ? angleFile(ti, s.clip) : soundOnly(ti.source || "") ? ti.picture : ti.source || ti.clips[clipIndexAt(ti, S.playhead[ti.id] || 0)].source;
+  const info = S.probes[path];
+  if (!info) { probe(path).then(() => S.crop === s && renderMain()); return; }
+  // (the clip it is for is the one in front, wherever the playhead is put meanwhile)
+  const R = pictureBox(ti, info, l, "fit"), dar = frameAspect(ti) === "4:3" ? 4 / 3 : 16 / 9, ratio = dar / R.shape;   // (w / h of the frame, in fractions of the picture)
+  const say = (x, warn = false) => { s.say = x; const n = $("#crop-say"); if (n) { n.textContent = x; n.classList.toggle("warn", warn); } };
+  // the largest frame of the screen's shape in a part, about its middle
+  const shaped = (b) => { const w = Math.min(b.w, b.h * ratio), h = w / ratio; return { x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, w, h }; };
+  if (s.first) { s.first = false; s.whole = { ...s.box }; s.box = shaped(s.box); }
+  viewer.insertAdjacentHTML("beforeend", `<div class="crop-layer" style="left:${R.x * 100}%;top:${R.y * 100}%;width:${R.w * 100}%;height:${R.h * 100}%"><div class="crop-frame" id="crop-frame" tabindex="0" role="group" aria-label="${esc(t("pic_crop"))}">${
+    ["nw", "n", "ne", "e", "se", "s", "sw", "w"].map((h) => `<i data-h="${h}"></i>`).join("")}</div></div>`);
+  const layer = viewer.querySelector(".crop-layer"), frame = $("#crop-frame");
+  const draw = () => {
+    const b = s.box;
+    Object.assign(frame.style, { left: b.x * 100 + "%", top: b.y * 100 + "%", width: b.w * 100 + "%", height: b.h * 100 + "%" });
+    const part = partBack(b, l), w = Math.round(part.w * info.width), h = Math.round(part.h * info.height);
+    const shape = (b.w / b.h) * R.shape;
+    $("#crop-fill").hidden = Math.abs(shape / dar - 1) < 0.01;
+    frame.classList.toggle("small", Math.min(frame.clientWidth, frame.clientHeight) < 70);
+    const say2 = shape / dar > 1.01 ? t("crop_wider") : shape / dar < 0.99 ? t("crop_taller") : w < 320 || h < 240 ? t("crop_small", { w, h }) : "";
+    $("#crop-say").textContent = [s.say, say2].filter(Boolean).join(" ") || t("crop_hint");
+  };
+  const put = (b) => { s.box = b; draw(); };
+  const drag = (ev) => {
+    if (secondaryClick(ev)) return;
+    ev.preventDefault(); frame.focus({ preventScroll: true });
+    const hand = ev.target.dataset.h || (ev.target === frame ? "" : "se"), r = layer.getBoundingClientRect(), b0 = { ...s.box }, x0 = ev.clientX, y0 = ev.clientY;
+    frame.setPointerCapture(ev.pointerId);
+    frame.onpointermove = (e) => { s.say = ""; put(cropMoved(b0, hand, (e.clientX - x0) / r.width, (e.clientY - y0) / r.height, s.keep ? ratio : 0)); };
+    frame.onpointerup = frame.onpointercancel = () => { frame.onpointermove = frame.onpointerup = frame.onpointercancel = null; };
+  };
+  frame.onpointerdown = drag;
+  frame.onkeydown = (e) => {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!d || modKey(e)) return;
+    e.preventDefault(); e.stopPropagation();
+    const n = (e.shiftKey ? 10 : 1) / 400;
+    s.say = ""; put(cropMoved(s.box, e.altKey ? "se" : "", d[0] * n, d[1] * n, s.keep ? ratio : 0));
+  };
+  $("#crop-keep").onchange = (e) => { s.keep = e.target.checked; if (s.keep) put(shaped(s.box)); };
+  $("#crop-fill").onclick = () => { s.say = ""; put(shaped(s.box)); };
+  $("#crop-reset").onclick = () => { s.say = ""; put(s.keep ? shaped({ x: 0, y: 0, w: 1, h: 1 }) : { x: 0, y: 0, w: 1, h: 1 }); };
+  $("#crop-cancel").onclick = cropEnd;
+  $("#crop-ok").onclick = () => {
+    const b = partBack(s.box, l), all = b.x < 0.001 && b.y < 0.001 && b.w > 0.998 && b.h > 0.998;
+    const look = { ...lookOf(ti, s.clip), crop: all ? null : b };
+    S.crop = null;
+    setLook(ti, s.clip, look, (yes) => { if (!yes) S.crop = s; });
+  };
+  $("#crop-bars").onclick = async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true; say(t("bars_looking"));
+    try {
+      const part = clip || ti, q = { path };
+      if (!isStill({ source: path }) && part.in != null) q.in = parseTime(part.in);
+      if (!isStill({ source: path }) && part.out != null) q.out = parseTime(part.out);
+      const r = await api("/api/black_bars?" + new URLSearchParams(q));
+      if (S.crop !== s) return;
+      if (!r.found) { say(t("bars_none")); draw(); return; }
+      const c = r.crop, px = (v, of) => Math.round(v * of), sides = { top: px(c.y, info.height), bottom: px(1 - c.y - c.h, info.height), left: px(c.x, info.width), right: px(1 - c.x - c.w, info.width) };
+      say(t("bars_found", { x: Object.entries(sides).filter(([, v]) => v > 0).map(([k, v]) => `${t("side_" + k)} ${v}`).join(t("list_sep")) }));
+      // (the picture without its bars has a shape of its own)
+      s.keep = false; $("#crop-keep").checked = false;
+      put(partSeen(c, l));
+    } catch (err) { say(errText(err), true); }
+    finally { btn.disabled = false; }
+  };
+  draw();
+}
+// a frame moved (hand "") or taken by a handle, within the picture; ratio: its w / h is kept
+function cropMoved(b, hand, dx, dy, ratio) {
+  const min = 0.02, lim = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  if (!hand) return { ...b, x: lim(b.x + dx, 0, 1 - b.w), y: lim(b.y + dy, 0, 1 - b.h) };
+  let x1 = b.x, y1 = b.y, x2 = b.x + b.w, y2 = b.y + b.h;
+  if (hand.includes("w")) x1 = lim(x1 + dx, 0, x2 - min);
+  if (hand.includes("e")) x2 = lim(x2 + dx, x1 + min, 1);
+  if (hand.includes("n")) y1 = lim(y1 + dy, 0, y2 - min);
+  if (hand.includes("s")) y2 = lim(y2 + dy, y1 + min, 1);
+  if (!ratio) return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+  // (its shape kept: the opposite corner stays, or the middle of the side that was not taken)
+  let w = x2 - x1, h = y2 - y1;
+  if (hand === "n" || hand === "s") w = h * ratio; else if (hand === "e" || hand === "w") h = w / ratio; else if (w / ratio > h) h = w / ratio; else w = h * ratio;
+  const ax = hand.includes("w") ? 1 : hand.includes("e") ? 0 : 0.5, ay = hand.includes("n") ? 1 : hand.includes("s") ? 0 : 0.5;
+  const px = b.x + b.w * ax, py = b.y + b.h * ay;
+  const roomW = ax === 1 ? px : ax === 0 ? 1 - px : 2 * Math.min(px, 1 - px), roomH = ay === 1 ? py : ay === 0 ? 1 - py : 2 * Math.min(py, 1 - py);
+  const k = Math.min(1, roomW / w, roomH / h);
+  w *= k; h *= k;
+  return { x: px - w * ax, y: py - h * ay, w, h };
+}
+// Return crops and Esc leaves it, wherever the keys are; Esc puts the dropper down
+function pictureKeys(e) {
+  if (!inTitle() || !is2()) return false;
+  if (S.crop?.id === S.sel.id && (e.key === "Enter" || e.key === "Escape")) {
+    if (e.key === "Enter" && document.activeElement?.closest?.("#pic-bar button, #menurow")) return false;
+    e.preventDefault(); $(e.key === "Enter" ? "#crop-ok" : "#crop-cancel")?.click(); return true;
+  }
+  if (S.drop && e.key === "Escape") { e.preventDefault(); S.drop = null; renderMain(); renderInspector(); return true; }
+  return pieceKeys(e);
+}
+
+// -- the dropper: a click on something that should be white sets warmth and tint
+function dropper(ti) {
+  const viewer = $("#main .viewer"), time = S.playhead[ti.id] || 0, clip = picScope(ti), at = pictureAt(ti, time, clip);
+  if (!at) return;
+  viewer.insertAdjacentHTML("beforeend", `<div class="drop-layer" id="drop-layer"><span>${esc(t("drop_hint"))}</span></div>`);
+  const im = new Image();
+  im.src = titleFrameUrl(ti, at, 960, LOOK_NONE);
+  $("#drop-layer").onclick = async (e) => {
+    const r = e.currentTarget.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+    try { await im.decode(); } catch (err) { sayNote(t("frame_err")); return; }
+    const c = document.createElement("canvas"), n = 5; c.width = c.height = n;
+    const g = c.getContext("2d");
+    g.drawImage(im, Math.max(0, Math.min(im.naturalWidth - n, fx * im.naturalWidth - n / 2)), Math.max(0, Math.min(im.naturalHeight - n, fy * im.naturalHeight - n / 2)), n, n, 0, 0, n, n);
+    const px = g.getImageData(0, 0, n, n).data, sum = [0, 0, 0];
+    for (let i = 0; i < px.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += px[i + k] / 255 / (n * n);
+    const got = whiteAt(sum);
+    if (!got) { $("#drop-layer span").textContent = t(sum[0] + sum[1] + sum[2] < 1.5 ? "drop_dark" : "drop_bright"); return; }
+    S.drop = null;
+    setLook(ti, clip, { ...lookOf(ti, clip), ...got }, () => renderMain());
+  };
+}
+// warmth and tint that make a colour (r, g, b of 0..1) grey; null: too dark or blown out to say
+function whiteAt([r, g, b]) {
+  const [kr, kb] = isBD() ? [0.2126, 0.0722] : [0.299, 0.114], y = kr * r + (1 - kr - kb) * g + kb * b;
+  if (y < 0.2 || Math.max(r, g, b) > 0.985) return null;
+  const bh = -(b - y) / (2 - 2 * kb) / (1.0431 * y), rh = -(r - y) / (2 - 2 * kr) / (1.0431 * y), to = (v) => +Math.max(-5, Math.min(5, v / 0.4)).toFixed(2);
+  return { warmth: to(rh - bh), tint: to(rh + bh) };
+}
+
+// -- the panel, in the title's Properties: [name, slider from, to, number from, to] in %
+const LOOK_ROWS = [["brightness", -100, 100, -100, 100], ["contrast", 0, 200, -100000, 100000], ["saturation", 0, 300, 0, 300], ["warmth", -100, 100, -500, 500], ["tint", -100, 100, -500, 500]];
+function picLookHtml(ti) {
+  if (!canPicture(ti)) return "";
+  const i = picScope(ti), l = lookOf(ti, i), pc = (v) => Math.round(v * 100), k = clipIndexAt(ti, S.playhead[ti.id] || 0);
+  const turned = (l.turn ? ` ${l.turn}°` : "") + (l.fx ? " ⇋" : "") + (l.fy ? " ⇵" : "");
+  return `<h3 id="ti-look">${esc(t("pic_head"))}</h3><div data-nobind id="look-panel">
+    ${ti.clips ? `<div class="field"><span>${esc(t("pic_scope"))}</span><label><input type="radio" name="pic-scope" value="title" ${i == null ? "checked" : ""}> ${esc(t("pic_scope_title"))}</label>
+      <label><input type="radio" name="pic-scope" value="clip" ${i == null ? "" : "checked"}> ${esc(t("pic_scope_clip", { n: (k ?? 0) + 1, f: (ti.clips[k ?? 0]?.source || "").replace(/^.*\//, "") }))}</label></div>` : ""}
+    ${!ti.clips && ti.angles?.length ? `<label class="field"><span>${esc(t("pic_scope"))}</span><select id="pic-angle"><option value="">${esc(t("pic_all_angles"))}</option>${
+      [ti.source, ...ti.angles].map((a, j) => `<option value="${j - 1}" ${i === `a${j - 1}` ? "selected" : ""}>${esc(t("pic_angle_only", { n: j + 1, f: String(a).replace(/^.*\//, "") }))}</option>`).join("")}</select></label>` : ""}
+    ${LOOK_ROWS.map(([key, a, b, na, nb]) => `<div class="field look-row"><span>${esc(t("look_" + key))}</span><div class="look-line"><input type="range" data-look-range="${key}" min="${a}" max="${b}" value="${pc(l[key])}" aria-label="${esc(t("look_" + key))}">
+      <input type="number" data-look-num="${key}" min="${na}" max="${nb}" value="${pc(l[key])}" aria-label="${esc(t("look_" + key))} %"></div>${["warmth", "tint"].includes(key) ? `<div class="look-ends hint"><span>${esc(t("look_" + key + "_ends").split("|")[0])}</span><span>${esc(t("look_" + key + "_ends").split("|")[1])}</span></div>` : ""}</div>`).join("")}
+    ${Math.abs(l.warmth) > 1 || Math.abs(l.tint) > 1 ? `<div class="hint">${esc(t("look_strong"))}</div>` : ""}
+    <div class="row"><button class="small shrink" id="look-white" ${S.drop === ti.id ? 'aria-pressed="true"' : ""}>${esc(t("look_white"))}</button><button class="small shrink" id="look-compare">${esc(t("look_compare"))}</button></div>
+    <div class="row"><button class="small shrink" data-look-do="left">${esc(t("look_left"))}</button><button class="small shrink" data-look-do="right">${esc(t("look_right"))}</button><button class="small shrink" data-look-do="fx" aria-pressed="${l.fx}">${esc(t("look_fx"))}</button><button class="small shrink" data-look-do="fy" aria-pressed="${l.fy}">${esc(t("look_fy"))}</button></div>
+    <div class="hint" id="look-now">${esc([l.crop ? t("look_cropped") : "", turned ? t("look_turned", { x: turned.trim() }) : ""].filter(Boolean).join(" "))}</div>
+    <div class="row"><button class="small shrink" id="look-crop">${esc(t("pic_crop"))}</button><button class="small shrink" id="look-reset" ${lookPlain(l) ? greyed("why_look_plain") : ""}>${esc(t("look_reset"))}</button><button class="small shrink" id="look-others" ${P().titles.filter((x) => x.id !== ti.id && canPicture(x)).length ? "" : greyed("why_look_alone")}>${esc(t("look_others"))}</button></div>
+    ${ti.angles?.length ? `<div class="hint">${esc(t("look_angles"))}</div>` : ""}</div>`;
+}
+function bindPicLook(el, ti) {
+  const box = el.querySelector("#look-panel");
+  if (!box) return;
+  const clip = picScope(ti), now = lookOf(ti, clip), img = $("#frame"), time = S.playhead[ti.id] || 0;
+  // while a slider moves: the picture without its colours, with the filter over it
+  const live = (l) => {
+    const at = pictureAt(ti, S.playhead[ti.id] || 0, clip);
+    if (!at || !img?.isConnected || S.crop) return;
+    if (S.lookLive?.id !== ti.id || S.lookLive.plain) S.lookLive = { id: ti.id };
+    S.lookLive.look = l;
+    const url = titleFrameUrl(ti, at, 960, LOOK_NONE);
+    if (img.getAttribute("src") === url) { lookFilter(img, l); lookFilter($("#player"), l); return; }
+    const im = new Image();
+    im.onload = () => { if (S.lookLive?.look === l && img.isConnected) { img.src = url; lookFilter(img, l); } };
+    im.src = url;
+    lookFilter($("#player"), l);
+  };
+  const end = () => { S.lookLive = null; if (img?.isConnected) img.style.filter = ""; };
+  const save = (l) => { end(); setLook(ti, clip, l, (yes) => { if (!yes) S.titleSeek?.(S.playhead[ti.id] || 0); }); };
+  for (const [key, , , na, nb] of LOOK_ROWS) {
+    const r = box.querySelector(`[data-look-range="${key}"]`), n = box.querySelector(`[data-look-num="${key}"]`);
+    const val = (inp) => Math.max(na, Math.min(nb, Number(inp.value) || 0)) / 100;
+    r.oninput = () => { n.value = r.value; live({ ...now, [key]: val(r) }); };
+    r.onchange = () => save({ ...now, [key]: val(r) });
+    n.oninput = () => { r.value = n.value; live({ ...now, [key]: val(n) }); };
+    n.onchange = () => save({ ...now, [key]: n.value === "" ? LOOK_NONE[key] : val(n) });
+  }
+  box.querySelectorAll("[name=pic-scope]").forEach((x) => (x.onchange = () => { S.picClip = x.value === "clip" ? ti.id : null; renderInspector(); renderMain(); }));
+  const angle = box.querySelector("#pic-angle");
+  if (angle) angle.onchange = () => { S.picAngle = angle.value === "" ? null : { id: ti.id, k: Number(angle.value) }; renderMain(); renderInspector(); $("#pic-angle")?.focus({ preventScroll: true }); };
+  box.querySelectorAll("[data-look-do]").forEach((b) => (b.onclick = () => {
+    const k = b.dataset.lookDo, l = { ...now };
+    // (seen on the screen: a mirror after a quarter turn is the other one of the recording)
+    if (k === "left" || k === "right") l.turn = (l.turn + (k === "left" ? 270 : 90)) % 360;
+    else { const m = l.turn % 180 ? { fx: "fy", fy: "fx" }[k] : k; l[m] = !l[m]; }
+    save(l);
+  }));
+  box.querySelector("#look-reset").onclick = () => save(looked({}));
+  box.querySelector("#look-crop").onclick = () => runCommand("crop_picture", "button");
+  box.querySelector("#look-white").onclick = () => { S.drop = S.drop === ti.id ? null : ti.id; S.crop = null; renderMain(); renderInspector(); };
+  box.querySelector("#look-others").onclick = () => lookToOthers(ti, clip);
+  const cmp = box.querySelector("#look-compare"), show = (on) => {
+    if (!img?.isConnected || S.crop) return;
+    S.lookLive = on ? { id: ti.id, plain: true } : null;
+    img.src = monitorUrl(ti, ti.source || clipJoinNow(ti)?.path, S.playhead[ti.id] || time);
+    cmp.setAttribute("aria-pressed", on);
+  };
+  cmp.onpointerdown = (e) => { cmp.setPointerCapture(e.pointerId); show(true); };
+  cmp.onpointerup = cmp.onpointercancel = cmp.onlostpointercapture = cmp.onblur = () => S.lookLive?.plain && show(false);
+  cmp.onkeydown = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); show(true); } };
+  cmp.onkeyup = (e) => { if (e.key === " " || e.key === "Enter") show(false); };
+}
+// "Use for other titles…": which, and what of it
+function titlesPicker(ti, head, parts, use) {
+  const others = P().titles.filter((x) => x.id !== ti.id && canPicture(x));
+  const shape = (x) => { const i = S.probes[x.source || x.clips?.[0]?.source]; return i?.width ? (i.width * sarOf(i)) / i.height : null; }, own = shape(ti);
+  openModal(`<h2>${esc(head)}</h2>${parts.length ? `<div class="field"><span>${esc(t("others_what"))}</span><div class="others-what">${parts.map(([k, on]) => `<label><input type="checkbox" data-part="${k}" ${on ? "checked" : ""}> ${esc(t("part_" + k))}</label>`).join("")}</div></div>` : ""}
+    <div class="field"><span>${esc(t("others_which"))}</span><label><input type="checkbox" id="others-all"> ${esc(t("others_all"))}</label></div>
+    <div class="others-list">${others.map((x) => { const s = shape(x);
+      return `<label><input type="checkbox" data-other="${esc(x.id)}"> ${esc(x.name || x.id)}${own && s && Math.abs(s / own - 1) > 0.02 ? ` <span class="muted" data-shape hidden>${esc(t("others_shape"))}</span>` : ""}${x.transcode === false ? ` <span class="muted">${esc(t("others_copied"))}</span>` : ""}</label>`; }).join("")}</div>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="others-use" class="primary" ${greyed("why_choose_title")}>${esc(t("others_use"))}</button></div>`);
+  const body = $("#modal-body"), boxes = [...body.querySelectorAll("[data-other]")], part = (k) => body.querySelector(`[data-part="${k}"]`)?.checked;
+  const sync = () => {
+    const n = boxes.filter((b) => b.checked).length, ok = n && (!parts.length || parts.some(([k]) => part(k)));
+    $("#others-all").checked = n === boxes.length; $("#others-use").disabled = !ok; $("#others-use").title = ok ? "" : t("why_choose_title");
+    body.querySelectorAll("[data-shape]").forEach((s) => (s.hidden = !part("crop") && !part("turn")));
+  };
+  body.querySelectorAll("input").forEach((b) => (b.onchange = () => { if (b.id === "others-all") boxes.forEach((x) => (x.checked = b.checked)); sync(); }));
+  sync();
+  $("#others-use").onclick = () => {
+    const ids = boxes.filter((b) => b.checked).map((b) => b.dataset.other), what = Object.fromEntries(parts.map(([k]) => [k, part(k)]));
+    closeModal();
+    commit((p) => { for (const x of p.titles) if (ids.includes(x.id)) { toEncode(x); use(x, what); } });
+    sayNote(t("others_done", { n: ids.length }), true);
+  };
+}
+function lookToOthers(ti, clip) {
+  const l = lookOf(ti, clip), colour = LOOK_KEYS.some((k) => l[k] !== LOOK_NONE[k]);
+  titlesPicker(ti, t("look_others"), [["colour", colour || (!l.crop && !l.turn && !l.fx && !l.fy)], ["crop", !colour && !!l.crop], ["turn", false]], (x, what) => {
+    const to = looked(x);
+    if (what.colour) for (const k of LOOK_KEYS) to[k] = l[k];
+    if (what.crop) to.crop = l.crop;
+    if (what.turn) Object.assign(to, { turn: l.turn, fx: l.fx, fy: l.fy });
+    writeLook(x, to);
+    // (what a clip or an angle said of its own gives way)
+    for (const c of [...(x.clips || []), ...(x.angle_looks || [])]) {
+      const own = looked(c, to);
+      if (what.colour) for (const k of LOOK_KEYS) own[k] = to[k];
+      if (what.crop) own.crop = to.crop;
+      if (what.turn) Object.assign(own, { turn: to.turn, fx: to.fx, fy: to.fy });
+      writeLook(c, own, to);
+    }
+  });
+}
+
+// -- playing: the recording as the disc places it, with its colours by the filter
+function picturePlays(ti, video, time, scope = null) {
+  const box = video.parentElement;
+  if (!box?.classList.contains("play-box")) return;
+  // (the Monitor plays angle 1)
+  const at = framed(ti) || scope ? pictureAt(ti, time, scope) : null, key = at ? `${at.clip}|${JSON.stringify(P().titles.find((x) => x.id === ti.id))}` : "";
+  if (box.dataset.for === key) return;
+  const info = at && S.probes[at.path];
+  if (at && !info) { probe(at.path); return; }
+  box.dataset.for = key;
+  if (!at || info.error) { box.removeAttribute("style"); video.removeAttribute("style"); return; }
+  const c = at.clip == null || !ti.clips ? null : ti.clips[at.clip], fit = (c && isStill(c) && c.fit) || ti.fit, l = lookOf(ti, at.clip), R = pictureBox(ti, info, l, fit);
+  // (a joined title plays as it was joined: each clip stands in its frame there)
+  const own = !c ? { x: 0, y: 0, w: 1, h: 1 } : pictureBox(ti, info, looked({}), fit), k = l.crop || { x: 0, y: 0, w: 1, h: 1 };
+  const part = { x: own.x + own.w * k.x, y: own.y + own.h * k.y, w: own.w * k.w, h: own.h * k.h }, turned = l.turn % 180;
+  Object.assign(box.style, { inset: "auto", left: R.x * 100 + "%", top: R.y * 100 + "%", width: R.w * 100 + "%", height: R.h * 100 + "%" });
+  Object.assign(video.style, { position: "absolute", left: "50%", top: "50%", maxWidth: "none", maxHeight: "none", objectFit: "fill", transformOrigin: "0 0",
+    width: `calc(100${turned ? "cqh" : "cqw"} / ${part.w})`, height: `calc(100${turned ? "cqw" : "cqh"} / ${part.h})`,
+    transform: `rotate(${l.turn}deg) scale(${l.fx ? -1 : 1}, ${l.fy ? -1 : 1}) translate(${-(part.x + part.w / 2) * 100}%, ${-(part.y + part.h / 2) * 100}%)` });
+  lookFilter(video, l);
+}
+// the shortcut menu of a clip on the timeline
+function pictureContext(target) {
+  const over = overContext(target);
+  if (over) return over;
+  const n = target.closest?.(".tl-clip.clip"), ti = curTitle(), lane = target.closest?.(".tl-lane.angle");
+  if (lane && inTitle() && ti?.angles) {
+    const k = [...lane.parentElement.parentElement.querySelectorAll(".tl-lane.angle")].indexOf(lane), to = (fn) => () => { S.picAngle = { id: ti.id, k }; renderMain(); fn(); };
+    return k < 0 ? null : [{ label: t("ctx_angle_adjust"), run: to(adjustPicture) }, { label: t("ctx_angle_crop"), run: to(cropPicture) }];
+  }
+  if (!n || !inTitle() || !ti?.clips) return null;
+  const i = [...n.parentElement.querySelectorAll(".tl-clip.clip")].indexOf(n);
+  const go = (fn) => () => { S.picClip = ti.id; S.titleSeek?.(Number(n.dataset.cstart)); fn(); };
+  return [{ label: t("ctx_clip_adjust"), run: go(adjustPicture) }, { label: t("ctx_clip_crop"), run: go(cropPicture) }, "-",
+    { label: t("ctx_clip_plain"), disabled: !["adjust", "rotate", "flip"].some((k) => ti.clips[i]?.[k] != null), why: t("why_clip_same"),
+      run: () => changePicture(ti, (x) => { for (const k of ["adjust", "rotate", "flip"]) delete x.clips[i][k]; }) }];
+}
+
+// -- text and pictures over a title (DECISIONS §492). ti.overlays: the last of the list lies in
+// front. Places are on the menus' grid (720 x 480 or 576 of the title's own shape), times the
+// title's own. What is drawn over the Monitor is the very PNG the disc gets (/api/overlay).
+// S.piece = { title, lane, i } is what is chosen on a title: asked first by the keys and commands.
+const overs = (ti) => (canPicture(ti) && ti.overlays) || [];
+const pieceOver = (ti = curTitle()) => (S.piece?.lane === "overlays" && S.piece.title === ti?.id && inTitle() ? overs(ti)[S.piece.i] || null : null);
+const overStart = (o) => (o.start == null ? 0 : parseTime(o.start) || 0);
+const overEnd = (o, dur = S.tl?.dur ?? Infinity) => (o.end == null ? dur : parseTime(o.end));
+const overName = (o) => (o.text != null ? String(o.text).split("\n")[0] : String(o.file || "").replace(/^.*\//, ""));
+// the grid as fractions of the frame: a 4:3 title stands between bars on a Blu-ray
+const overGrid = (ti) => { const n = isBD() && (ti.aspect || P().disc.aspect) === "4:3"; return { ox: n ? 0.125 : 0, kx: (n ? 0.75 : 1) / 720, ky: 1 / discH() }; };
+// how much of it is there at a time (0 to 1): its fades, shortened to fit as the engine does
+function overAlpha(o, time, dur) {
+  const a = overStart(o), b = Math.max(a, overEnd(o, dur)), long = b - a;
+  if (o.hidden || time < a - 1e-6 || time >= b - 1e-6) return 0;
+  let fi = Number(o.fade_in) || 0, fo = Number(o.fade_out) || 0;
+  if (fi + fo > long) { const k = long / (fi + fo); fi *= k; fo *= k; }
+  return Math.max(0, Math.min(1, fi ? (time - a) / fi : 1, fo ? (b - time) / fo : 1));
+}
+const OVER_LAST = new Map();        // title and number -> the picture shown last, until the next is drawn
+const OVER_DRAWN = new Map();       // url -> { src, box: [x, y, w, h] or null (outside the picture), err }
+function overUrl(ti, o) {
+  const d = P().disc, look = { ...o };
+  for (const k of ["start", "end", "fade_in", "fade_out", "hidden"]) delete look[k];
+  return imgUrl("overlay", { path: ti.source || ti.clips?.[0]?.source || "", spec: JSON.stringify({ format: isBD() ? "bluray" : "dvd", standard: d.standard, video: String(d.bluray_video || "1080"), aspect: ti.aspect || d.aspect, font: d.font, overlay: look }) });
+}
+function overDrawn(ti, o) {
+  const url = overUrl(ti, o);
+  let e = OVER_DRAWN.get(url);
+  if (e) return e;
+  if (OVER_DRAWN.size > 300) for (const [k, v] of [...OVER_DRAWN].slice(0, 100)) { if (v.src) URL.revokeObjectURL(v.src); OVER_DRAWN.delete(k); }
+  OVER_DRAWN.set(url, e = {});
+  e.wait = (async () => {
+    try {
+      const r = await fetch(url, { headers: { "X-Oncemore-Token": S.token } });
+      if (!r.ok) { const data = await r.json(); throw Object.assign(new Error(data.error), { data, status: r.status }); }
+      const at = r.headers.get("X-Box");
+      e.box = !at || at === "none" ? null : at.split(",").map(Number);
+      e.src = URL.createObjectURL(await r.blob());
+    } catch (err) { e.err = errText(err) || t("frame_err"); }
+    e.done = true;
+  })();
+  return e;
+}
+
+// -- the layer over the Monitor's picture
+function overLayer(ti, time, playing = false) {
+  const viewer = $("#main .viewer");
+  if (!viewer || !is2()) return;
+  let layer = $("#ov-layer");
+  if (!overs(ti).length || S.crop?.id === ti.id || S.drop === ti.id) { layer?.remove(); return; }
+  if (!layer) { viewer.insertAdjacentHTML("beforeend", `<div class="ov-layer" id="ov-layer"></div>`); layer = $("#ov-layer"); }
+  if (layer.dataset.held) return;                       // (one is being moved: it is drawn when it is let go)
+  const dur = S.tl?.id === ti.id ? S.tl.dur : Infinity, keep = new Set(), g = overGrid(ti);
+  const last = (o, i) => { const x = OVER_LAST.get(`${ti.id}\n${i}`); return x && x.text === o.text && x.file === o.file ? x : null; };
+  overs(ti).forEach((o, i) => {
+    const chosen = pieceOver(ti) === o, a = overAlpha(o, time, dur);
+    if (!a && (!chosen || playing)) return;
+    const e = overDrawn(ti, o);
+    if (!e.done) { e.wait.then(() => { if (curTitle()?.id === ti.id) overLayer(curTitle(), S.playhead[ti.id] || 0); }); if (!layer.querySelector(`[data-ov="${i}"]`) && !last(o, i)) return; }
+    keep.add(String(i));
+    let n = layer.querySelector(`[data-ov="${i}"]`);
+    if (!n) {
+      n = document.createElement("div"); n.className = "ov-box"; n.dataset.ov = i; n.tabIndex = 0;
+      n.innerHTML = `<img alt="" draggable="false">${["nw", "ne", "se", "sw"].map((h) => `<i data-h="${h}"></i>`).join("")}`;
+      n.onpointerdown = (ev) => overGrab(ev, ti.id, i);
+      n.onfocus = () => { if (S.piece?.i !== i || S.piece?.lane !== "overlays") choosePiece(ti.id, "overlays", i); S.piece.at = "monitor"; };
+      n.ondblclick = () => overType(i);
+    }
+    if (n.style.zIndex !== String(i + 1)) n.style.zIndex = i + 1;
+    if (!n.parentElement) layer.append(n);
+    n.setAttribute("aria-label", overName(o));
+    // (the picture before stays until the new one is drawn, where the new one will be)
+    const im = n.firstElementChild, was = !e.done && last(o, i);
+    if (!e.done && !was) return;
+    if (e.done) OVER_LAST.set(`${ti.id}\n${i}`, { text: o.text, file: o.file, x: o.x, y: o.y, e });
+    const b = was ? was.e.box && [was.e.box[0] + (o.x - was.x) * g.kx, was.e.box[1] + (o.y - was.y) * g.ky, was.e.box[2], was.e.box[3]] || [0, 0, 0, 0] : e.box || [g.ox + o.x * g.kx, o.y * g.ky, 60 * g.kx, 30 * g.ky];
+    Object.assign(n.style, { left: b[0] * 100 + "%", top: b[1] * 100 + "%", width: b[2] * 100 + "%", height: b[3] * 100 + "%", transform: "" });
+    const src = (was ? was.e : e).src;
+    if (src && im.getAttribute("src") !== src) im.src = src;
+    im.style.opacity = a || 0.25;
+    n.classList.toggle("on", chosen); n.classList.toggle("away", !a); n.classList.toggle("lost", e.done && (!!e.err || !e.box));
+    n.title = e.err || "";
+    // (drawn anew after a change: the arrow keys still move it)
+    if (chosen && !playing && S.piece.at === "monitor" && (document.activeElement || document.body) === document.body) n.focus({ preventScroll: true });
+  });
+  layer.querySelectorAll("[data-ov]").forEach((n) => { if (!keep.has(n.dataset.ov)) n.remove(); });
+}
+// while it plays the fades go on between the video's own reports of the time
+function overPlaying(ti, video) {
+  const go = () => { if (!video.isConnected || video.hidden || video.paused) return; overLayer(ti, video.currentTime, true); requestAnimationFrame(go); };
+  if (overs(ti).length) video.addEventListener("playing", go, { once: true });
+}
+function choosePiece(title, lane, i) {
+  S.piece = i == null ? null : { title, lane, i, at: S.piece?.at || "monitor" };
+  S.element = null; S.sels = [];
+  overLayer(curTitle(), S.playhead[title] || 0);
+  document.querySelectorAll(".tl-over").forEach((n) => n.classList.toggle("on", lane === "overlays" && n.dataset.tlov === String(i)));
+  renderInspector();
+}
+// every change to one overlay: one step of Undo
+const overChange = (ti, i, fn, after) => changePicture(ti, (x, p) => fn(x.overlays[i], x, p), after);
+// where it is taken to: the middle, the edges and the safe area of the picture, the others' edges
+function overSnap(ti, i, b) {
+  const g = overGrid(ti), W = 720 * g.kx, x0 = g.ox, near = 6 * g.kx, nearY = 6 * g.ky;
+  const xs = [x0, x0 + W, x0 + W / 2, x0 + W * 0.05, x0 + W * 0.95], ys = [0, 1, 0.5, 0.05, 0.95];
+  document.querySelectorAll("#ov-layer .ov-box").forEach((n) => { if (n.dataset.ov === String(i) || n.classList.contains("away")) return;
+    const [l, u, w, h] = ["left", "top", "width", "height"].map((k) => parseFloat(n.style[k]) / 100); xs.push(l, l + w, l + w / 2); ys.push(u, u + h, u + h / 2); });
+  const best = (at, to, lim) => { let d = 0, m = lim; for (const a of at) for (const v of to) if (Math.abs(v - a) < m) { m = Math.abs(v - a); d = v - a; } return d; };
+  return [best([b[0], b[0] + b[2], b[0] + b[2] / 2], xs, near), best([b[1], b[1] + b[3], b[1] + b[3] / 2], ys, nearY)];
+}
+function overGrab(ev, id, i) {
+  if (secondaryClick(ev)) { if (S.piece?.i !== i) choosePiece(id, "overlays", i); return; }
+  if (ev.target.closest("textarea")) return;
+  ev.preventDefault();
+  const n = ev.currentTarget, layer = n.parentElement, hand = ev.target.dataset.h;
+  if (S.piece?.i !== i || S.piece?.lane !== "overlays") choosePiece(id, "overlays", i);
+  n.focus({ preventScroll: true });
+  const ti = curTitle(), o = overs(ti)[i], r = layer.getBoundingClientRect(), g = overGrid(ti), b = ["left", "top", "width", "height"].map((k) => parseFloat(n.style[k]) / 100);
+  let dx = 0, dy = 0, k = 1;
+  try { n.setPointerCapture(ev.pointerId); } catch (e) { /* (a pointer already gone) */ }
+  n.onpointermove = (e) => {
+    dx = (e.clientX - ev.clientX) / r.width; dy = (e.clientY - ev.clientY) / r.height;
+    if (!layer.dataset.held && Math.hypot(e.clientX - ev.clientX, e.clientY - ev.clientY) < 3) { dx = dy = 0; return; }
+    layer.dataset.held = "1";
+    if (hand) {
+      const sx = hand.includes("e") ? 1 : -1, sy = hand.includes("s") ? 1 : -1;
+      k = Math.max(0.05, Math.max((b[2] + sx * dx) / b[2], (b[3] + sy * dy) / b[3]));
+      n.style.transformOrigin = `${sx > 0 ? 0 : 100}% ${sy > 0 ? 0 : 100}%`; n.style.transform = `scale(${k})`;
+      return;
+    }
+    if (e.shiftKey) { if (Math.abs(e.clientX - ev.clientX) > Math.abs(e.clientY - ev.clientY)) dy = 0; else dx = 0; }
+    if (!modKey(e)) { const s = overSnap(ti, i, [b[0] + dx, b[1] + dy, b[2], b[3]]); if (!e.shiftKey || dx) dx += s[0]; if (!e.shiftKey || dy) dy += s[1]; }
+    n.style.transform = `translate(${dx * r.width}px, ${dy * r.height}px)`;
+  };
+  const end = (put) => () => {
+    n.onpointermove = n.onpointerup = n.onpointercancel = null;
+    const held = layer.dataset.held; delete layer.dataset.held;
+    if (!put || !held) { if (held) n.style.transform = ""; return; }
+    const back = (yes) => { if (!yes) overLayer(curTitle(), S.playhead[id] || 0); };
+    if (!hand) return overChange(ti, i, (x) => { x.x += Math.round(dx / g.kx); x.y += Math.round(dy / g.ky); }, back);
+    // (the corner opposite the one taken stays where it is)
+    const ax = ((hand.includes("e") ? b[0] : b[0] + b[2]) - g.ox) / g.kx, ay = (hand.includes("s") ? b[1] : b[1] + b[3]) / g.ky;
+    overChange(ti, i, (x) => overScale(x, k, ax, ay), back);
+  };
+  n.onpointerup = end(true); n.onpointercancel = end(false);
+}
+// made k times as large about a point of the grid
+function overScale(x, k, ax, ay) {
+  const cap = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
+  if (x.text != null) {
+    const was = x.size || 30; x.size = cap(was * k, 2, 576); k = x.size / was;
+    for (const [n, lo] of [["outline_width", 1], ["shadow_offset", 0], ["line_spacing", -576], ["letter_spacing", -720], ["width", 1], ["height", 1]]) if (x[n] != null) x[n] = cap(x[n] * k, lo, 2000);
+  } else { const was = x.w; x.w = cap(was * k, 1, 4000); k = x.w / was; if (x.h != null) x.h = cap(x.h * k, 1, 4000); }
+  x.x = cap(ax - k * (ax - x.x), -2000, 2000); x.y = cap(ay - k * (ay - x.y), -2000, 2000);
+}
+// typed where it stands: Return for a new line, ⌘Return or a click elsewhere when it is done
+function overType(i) {
+  const ti = curTitle(), o = overs(ti)[i], n = $(`#ov-layer [data-ov="${i}"]`);
+  if (!o || o.text == null || !n || n.querySelector("textarea")) return;
+  const area = document.createElement("textarea");
+  area.className = "ov-type"; area.value = o.text; area.setAttribute("aria-label", t("ov_text"));
+  area.style.fontSize = `${Math.max(12, (o.size || 30) * n.parentElement.clientHeight / discH())}px`;
+  n.append(area); area.focus(); area.select();
+  let done = false;
+  const end = (put) => { if (done) return; done = true; const v = area.value.replace(/\s+$/, ""); area.remove(); n.focus({ preventScroll: true }); if (put && v && v !== o.text) overChange(ti, i, (x) => { x.text = v; }); };
+  area.onblur = () => end(true);
+  area.onpointerdown = (e) => e.stopPropagation();
+  area.ondblclick = (e) => e.stopPropagation();
+  area.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.isComposing) return;
+    if (e.key === "Escape") { e.preventDefault(); end(false); } else if (e.key === "Enter" && modKey(e)) { e.preventDefault(); end(true); }
+  };
+}
+
+// -- added, copied, taken away
+const overTimes = (now, dur) => { const long = Math.min(5, dur), a = Math.max(0, Math.min(now, dur - Math.min(1, dur))), r = (v) => +v.toFixed(3); return { start: r(a), end: r(Math.min(dur, a + long)), fade_in: 0.5, fade_out: 0.5 }; };
+function overAdd(o, after = () => {}) {
+  const ti = curTitle();
+  if (!ti) return;
+  if (overs(ti).length >= 999) { sayNote(t("why_over_many")); return; }
+  const i = overs(ti).length;
+  changePicture(ti, (x) => { (x.overlays = x.overlays || []).push(o); }, (yes) => { if (yes) { choosePiece(ti.id, "overlays", i); after(i); } });
+}
+async function addTitleText() {
+  const ti = curTitle(), H = discH();
+  if (S.crop) cropEnd();
+  const size = 36, e = { text: t("ov_new_text"), x: 90, y: Math.round(H * 0.78), size, color: "#FFFFFF", outline: "#000000", outline_width: 2, ...overTimes(S.playhead[ti.id] || 0, S.tl?.dur || 5) };
+  overAdd(e, async (i) => { const d = overDrawn(curTitle(), overs(curTitle())[i]); await d.wait; overLayer(curTitle(), S.playhead[ti.id] || 0); overType(i); });
+}
+function addTitlePicture() {
+  const imgs = mediaOf("image");
+  if (S.crop) cropEnd();
+  if (!imgs.length) { sayNote(t("ov_no_pictures")); return; }
+  openModal(`<h2>${esc(t("cmd_add_title_picture"))}</h2><div class="ov-pick">${imgs.map((f) => `<button data-pick="${esc(f)}"><img alt="" loading="lazy" src="${imgUrl("file", { path: f })}"><span>${esc(f.replace(/^media\//, ""))}</span></button>`).join("")}</div>`);
+  $("#modal-body").querySelectorAll("[data-pick]").forEach((b) => { b.firstElementChild.onerror = (e) => e.target.remove(); b.onclick = () => { closeModal(); putTitlePicture(b.dataset.pick); }; });
+}
+async function putTitlePicture(file, at = null) {
+  const ti = curTitle(), info = await probe(file).catch(() => null), H = discH();
+  if (curTitle()?.id !== ti.id) return;
+  const w = Math.max(1, Math.min(200, info?.width || 160));
+  overAdd({ file, x: at ? Math.round(at[0] - w / 2) : 500, y: at ? Math.round(at[1] - 40) : Math.round(H * 0.08), w, ...overTimes(S.playhead[ti.id] || 0, S.tl?.dur || 5) });
+}
+// what the commands of the Edit and Object menus do when an overlay is chosen
+const OVER_DO = {
+  delete: (ti, i) => changePicture(ti, (x) => { x.overlays.splice(i, 1); if (!x.overlays.length) delete x.overlays; }, (yes) => { if (yes) choosePiece(ti.id, null, null); }),
+  duplicate: (ti, i) => overAdd({ ...clone(overs(ti)[i]), x: overs(ti)[i].x + 12, y: overs(ti)[i].y + 12 }),
+  copy: (ti, i) => { S.overClip = clone(overs(ti)[i]); S.clip = null; S.clipItem = null; S.clipText = null; },
+  cut: (ti, i) => { OVER_DO.copy(ti, i); OVER_DO.delete(ti, i); },
+  bring_front: (ti, i) => overOrder(ti, i, overs(ti).length - 1), send_back: (ti, i) => overOrder(ti, i, 0),
+  bring_forward: (ti, i) => overOrder(ti, i, i + 1), send_backward: (ti, i) => overOrder(ti, i, i - 1),
+  rotate_cw: (ti, i) => overTurn(ti, i, 90), rotate_ccw: (ti, i) => overTurn(ti, i, -90), rotate_180: (ti, i) => overTurn(ti, i, 180),
+  flip_h: (ti, i) => overFlip(ti, i, "horizontal"), flip_v: (ti, i) => overFlip(ti, i, "vertical"),
+  deselect_all: (ti) => choosePiece(ti.id, null, null),
+};
+function overOrder(ti, i, to) {
+  if (to < 0 || to >= overs(ti).length || to === i) return;
+  changePicture(ti, (x) => { x.overlays.splice(to, 0, x.overlays.splice(i, 1)[0]); }, (yes) => yes && choosePiece(ti.id, "overlays", to));
+}
+const overTurn = (ti, i, by) => overChange(ti, i, (x) => { const r = (((x.rotate || 0) + by) % 360 + 360) % 360; if (r) x.rotate = r; else delete x.rotate; });
+const overFlip = (ti, i, way) => overChange(ti, i, (x) => {
+  const h = /horizontal|both/.test(x.flip || "") !== (way === "horizontal"), v = /vertical|both/.test(x.flip || "") !== (way === "vertical");
+  if (h || v) x.flip = h && v ? "both" : h ? "horizontal" : "vertical"; else delete x.flip;
+});
+// a command asked of what is chosen on a title: true when it was done there
+function pieceCommand(id) {
+  const ti = curTitle();
+  if (id === "paste" && inTitle() && canPicture(ti) && S.overClip && !S.clipItem) { overAdd(clone(S.overClip)); return true; }
+  if (!OVER_DO[id] || !pieceOver(ti)) return false;
+  OVER_DO[id](ti, S.piece.i);
+  return true;
+}
+const pieceCan = (id) => is2() && inTitle() && (id === "paste" ? !!S.overClip && !S.clipItem : !!OVER_DO[id] && !!pieceOver());
+// the arrow keys move it: its place with the Monitor in use, its time in the timeline
+function pieceKeys(e) {
+  const ti = curTitle(), o = is2() && pieceOver(ti);
+  if (!o || e.target.closest?.("input, select, textarea, [contenteditable]") || modKey(e)) return false;
+  const i = S.piece.i, d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (e.key === "Escape") { e.preventDefault(); choosePiece(ti.id, null, null); return true; }
+  if (e.key === "Backspace" && !e.altKey) { e.preventDefault(); OVER_DO.delete(ti, i); return true; }
+  // (a change draws it anew: until it has the focus again the keys go to where it was moved last)
+  const on = document.activeElement?.closest?.(".ov-box, .tl-over"), free = (document.activeElement || document.body) === document.body;
+  if (!d || (!on && !free)) return false;
+  e.preventDefault();
+  const n = e.shiftKey ? 10 : 1;
+  if (on ? on.matches(".tl-over") : S.piece.at === "timeline") { if (d[0]) overShift(ti, i, d[0] * n / (S.tl.fps || 25)); return true; }
+  overChange(ti, i, (x) => { x.x += d[0] * n; x.y += d[1] * n; });
+  return true;
+}
+const r3 = (v) => +Number(v).toFixed(3);
+function overShift(ti, i, by) {
+  const o = overs(ti)[i], dur = S.tl.dur, a = overStart(o), b = overEnd(o, dur), d = Math.max(-a, Math.min(dur - b, by));
+  overChange(ti, i, (x) => { x.start = r3(a + d); x.end = r3(b + d); }, () => $(`.tl-over[data-tlov="${i}"]`)?.focus({ preventScroll: true }));
+}
+
+// -- its Properties, in place of the title's while it is chosen
+function overInspector(el, ti, o) {
+  const i = S.piece.i, text = o.text != null, dur = S.tl?.id === ti.id ? S.tl.dur : null;
+  const num = (k, label, v, min, max, step = 1) => `<label class="field"><span>${esc(label)}</span><input type="number" data-over="${k}" min="${min}" max="${max}" step="${step}" value="${v ?? ""}"></label>`;
+  const time = (k, label, v) => `<label class="field"><span>${esc(label)}</span><span class="row"><input class="mono" data-over-time="${k}" value="${esc(fmtTime(v))}"><button class="small shrink" data-over-now="${k}">${esc(t("ov_now"))}</button></span></label>`;
+  const check = (k, label, on) => `<label><input type="checkbox" data-over-on="${k}" ${on ? "checked" : ""}> ${esc(label)}</label>`;
+  const color = (k, v) => `<input type="color" data-over-color="${k}" value="${esc(String(v || "#000000").slice(0, 7).toLowerCase())}">`;
+  const fonts = [["__none__", t("disc_font")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])];
+  const others = P().titles.filter((x) => x.id !== ti.id && canPicture(x)).length;
+  el.innerHTML = `<h2>${esc(t(text ? "ov_head_text" : "ov_head_picture"))}</h2><button class="small" id="ov-back">${esc(t("ov_back"))}</button>
+    <div data-nobind id="over-panel">
+    ${text ? `<label class="field"><span>${esc(t("ov_text"))}</span><textarea data-over-text rows="3">${esc(o.text)}</textarea></label>
+      <label class="field"><span>${esc(t("font"))}</span>${selectHtml("over-font", fonts, o.font || "__none__", 'data-over-font')}</label>
+      <div class="grid2">${num("size", t("ov_size"), o.size || 30, 2, 576)}<label class="field"><span>${esc(t("ov_color"))}</span>${color("color", o.color || "#ffffff")}</label></div>
+      <div class="field"><span></span><div class="row">${check("bold", t("ov_bold"), o.bold)}${check("italic", t("ov_italic"), o.italic)}</div></div>
+      <div class="field"><span>${esc(t("ov_edge"))}</span><div class="row">${check("outline", t("ov_outline"), o.outline)}${o.outline ? color("outline", o.outline) + `<input type="number" data-over="outline_width" min="1" max="150" value="${o.outline_width || 2}" aria-label="${esc(t("outline_width"))}">` : ""}</div>
+      <div class="row">${check("shadow", t("ov_shadow"), o.shadow)}</div></div>
+      <label class="field"><span>${esc(t("para_align"))}</span>${selectHtml("over-align", [["left", t("para_left")], ["center", t("para_center")], ["right", t("para_right")]], o.align || "left", 'data-over-pick="align"')}</label>`
+      : `<div class="field"><span>${esc(t("picture"))}</span><div class="hint">${esc(o.file)}</div></div>`}
+    <div class="grid2">${num("x", "X", o.x, -2000, 2000)}${num("y", "Y", o.y, -2000, 2000)}${text ? "" : num("w", t("width"), o.w, 1, 4000) + num("h", t("height"), o.h, 1, 4000)}</div>
+    <label class="field"><span>${esc(t("opacity"))}</span><input type="range" data-over-alpha min="0" max="100" value="${Math.round((o.opacity ?? 1) * 100)}"></label>
+    ${num("rotate", t("ov_turn"), o.rotate || 0, -360, 360)}
+    <h3>${esc(t("ov_when"))}</h3>
+    ${time("start", t("ov_from"), overStart(o))}${time("end", t("ov_to"), o.end == null ? dur ?? 0 : overEnd(o))}
+    <div class="grid2">${num("fade_in", t("ov_fade_in"), o.fade_in || 0, 0, 60, 0.1)}${num("fade_out", t("ov_fade_out"), o.fade_out || 0, 0, 60, 0.1)}</div>
+    <div class="field"><span></span><div class="row"><button class="small" id="ov-whole" ${o.start == null && o.end == null ? greyed("why_ov_whole") : ""}>${esc(t("ov_whole"))}</button>${check("hidden", t("ov_hidden"), o.hidden)}</div></div>
+    <div id="ov-hints"></div>
+    <div class="row"><button class="small" id="ov-others" ${others ? "" : greyed("why_look_alone")}>${esc(t("look_others"))}</button><button class="small danger" id="ov-del">${esc(t("ov_delete"))}</button></div></div>`;
+  const q = (s) => el.querySelectorAll(s), set = (fn) => overChange(ti, i, fn, () => renderInspector());
+  $("#ov-back").onclick = () => choosePiece(ti.id, null, null);
+  $("#ov-del").onclick = () => OVER_DO.delete(ti, i);
+  $("#ov-whole").onclick = () => set((x) => { delete x.start; delete x.end; });
+  $("#ov-others").onclick = () => titlesPicker(ti, t("look_others"), [], (x) => { (x.overlays = x.overlays || []).push(clone(o)); });
+  q("[data-over-text]").forEach((n) => (n.onchange = () => { const v = n.value.replace(/\s+$/, ""); if (v) set((x) => { x.text = v; }); else renderInspector(); }));
+  q("[data-over]").forEach((n) => (n.onchange = () => {
+    const k = n.dataset.over, v = Number(n.value), whole = !k.startsWith("fade");
+    if (n.value === "" && k !== "h" || !Number.isFinite(v)) return renderInspector();
+    const c = Math.max(Number(n.min), Math.min(Number(n.max), whole ? Math.round(v) : v));
+    set((x) => { if ((k === "h" && !v) || (["rotate", "fade_in", "fade_out"].includes(k) && !v)) delete x[k]; else x[k] = c; });
+  }));
+  q("[data-over-time]").forEach((n) => (n.onchange = () => overTime(ti, i, n.dataset.overTime, parseTime(n.value))));
+  q("[data-over-now]").forEach((n) => (n.onclick = () => overTime(ti, i, n.dataset.overNow, S.playhead[ti.id] || 0)));
+  q("[data-over-on]").forEach((n) => (n.onchange = () => set((x) => { const k = n.dataset.overOn; if (n.checked) x[k] = k === "outline" ? "#000000" : k === "shadow" ? "#000000AA" : true; else delete x[k]; })));
+  q("[data-over-color]").forEach((n) => (n.onchange = () => set((x) => { const k = n.dataset.overColor; x[k] = n.value.toUpperCase() + String(x[k] || "").slice(7); })));
+  q("[data-over-font]").forEach((n) => (n.onchange = () => set((x) => { if (n.value === "__none__") delete x.font; else x.font = n.value; })));
+  q("[data-over-pick]").forEach((n) => (n.onchange = () => set((x) => { x[n.dataset.overPick] = n.value; })));
+  const a = el.querySelector("[data-over-alpha]"), im = () => $(`#ov-layer [data-ov="${i}"] img`);
+  a.oninput = () => { if (im()) im().style.opacity = a.value / Math.max(1, (o.opacity ?? 1) * 100); };
+  a.onchange = () => set((x) => { if (a.value === "100") delete x.opacity; else x.opacity = a.value / 100; });
+  overHints(ti, o);
+}
+function overTime(ti, i, k, v) {
+  const o = overs(ti)[i], dur = S.tl?.dur ?? Infinity, one = 1 / (S.tl?.fps || 25);
+  if (!Number.isFinite(v)) return renderInspector();
+  const a = overStart(o), b = overEnd(o, dur);
+  overChange(ti, i, (x) => { if (k === "start") x.start = r3(Math.max(0, Math.min(v, b - one))); else x.end = r3(Math.max(a + one, Math.min(dur, v))); }, () => renderInspector());
+}
+// what may go wrong with it on a TV: said, never refused
+function overHints(ti, o) {
+  const e = overDrawn(ti, o), host = () => $("#ov-hints");
+  const show = () => {
+    if (!host() || pieceOver(ti) !== o) return;
+    const out = [], g = overGrid(ti), b = e.box, W = 720 * g.kx, dur = S.tl?.dur ?? Infinity;
+    if (e.err) out.push(e.err);
+    else if (e.done && !b) out.push(t("ov_outside"));
+    else if (b && (b[0] < g.ox + W * 0.05 - 0.002 || b[0] + b[2] > g.ox + W * 0.95 + 0.002 || b[1] < 0.048 || b[1] + b[3] > 0.952)) out.push(t("ov_unsafe"));
+    if (overStart(o) >= dur) out.push(t("ov_outside_time"));
+    if (o.text != null && (o.size || 30) < 12) out.push(t("ov_tiny"));
+    if (overs(ti).length >= 40) out.push(t("ov_many", { n: overs(ti).length }));
+    if (b && (ti.subtitles || []).length && b[1] + b[3] > 0.8) out.push(t("ov_subtitles"));
+    host().innerHTML = out.map((x) => `<div class="hint warn">${esc(x)}</div>`).join("");
+  };
+  show(); if (!e.done) e.wait.then(show);
+}
+
+// -- the lane of the timeline: a bar for each, its ends and its fades taken by the pointer
+function overLane(ti, dur, pps) {
+  const rows = [], bars = overs(ti).map((o, i) => {
+    const a = overStart(o), b = Math.max(a, overEnd(o, dur)), w = Math.max(4, (b - a) * pps);
+    let r = rows.findIndex((end) => end <= a * pps + 0.5);
+    if (r < 0) r = rows.push(0) - 1;
+    rows[r] = a * pps + w;
+    const fi = Math.min(b - a, Number(o.fade_in) || 0) * pps, fo = Math.min(b - a, Number(o.fade_out) || 0) * pps;
+    return `<div class="tl-over ${o.text != null ? "text" : "pic"} ${o.hidden ? "hid" : ""} ${pieceOver(ti) === o ? "on" : ""}" data-tlov="${i}" tabindex="0" style="left:${a * pps}px;width:${w}px;top:${r * 22 + 1}px" title="${esc(`${overName(o)}\n${fmtTime(a)}–${fmtTime(b)}`)}"><span>${esc(overName(o))}</span>
+      <svg aria-hidden="true" preserveAspectRatio="none">${fi ? `<polygon points="0,0 ${fi},0 0,20"/>` : ""}${fo ? `<polygon points="${w},0 ${w - fo},0 ${w},20"/>` : ""}</svg>
+      <i data-e="start"></i><i data-e="end"></i>${w >= 24 ? `<b data-e="fade_in" style="left:${Math.min(w - 12, fi)}px" title="${esc(t("ov_fade_in"))}"></b><b data-e="fade_out" style="right:${Math.min(w - 12, fo)}px" title="${esc(t("ov_fade_out"))}"></b>` : ""}</div>`;
+  }).join("");
+  return { html: `<span class="tl-ovs" style="height:${Math.max(1, rows.length) * 22}px">${bars}</span>`, high: Math.max(1, rows.length) * 22 };
+}
+const overAddHtml = () => `<span class="ov-add"><button class="small" data-ov-add="text" title="${esc(t("cmd_add_title_text"))}">＋ ${esc(t("ov_text"))}</button><button class="small" data-ov-add="picture" title="${esc(t("cmd_add_title_picture"))}">＋ ${esc(t("picture"))}</button></span>`;
+function bindOverLane(box, ti, dur, pps, fps, snaps) {
+  box.querySelectorAll("[data-ov-add]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); if (S.sel.view !== "title" || S.sel.id !== ti.id) select("title", ti.id); runCommand(b.dataset.ovAdd === "text" ? "add_title_text" : "add_title_picture", "button"); }));
+  box.querySelectorAll(".tl-over").forEach((n) => {
+    const i = Number(n.dataset.tlov), o = ti.overlays[i], a0 = overStart(o), b0 = Math.max(a0, overEnd(o, dur)), frame = (v) => Math.round(v * fps) / fps;
+    const take = () => { if (S.sel.view !== "title" || S.sel.id !== ti.id) select("title", ti.id); if (S.piece?.i !== i || S.piece?.lane !== "overlays") choosePiece(ti.id, "overlays", i); S.piece.at = "timeline"; };
+    n.onfocus = take;
+    n.onpointerdown = (ev) => {
+      ev.stopPropagation();
+      if (secondaryClick(ev)) return take();
+      ev.preventDefault();
+      const e0 = ev.target.dataset.e || "";
+      let moved = false, now = null;
+      try { n.setPointerCapture(ev.pointerId); } catch (e) { /* (a pointer already gone) */ }
+      n.onpointermove = (e) => {
+        if (!moved && Math.abs(e.clientX - ev.clientX) < 3) return;
+        moved = true;
+        const d = (e.clientX - ev.clientX) / pps, near = modKey(e) ? [] : [...snaps, S.playhead[ti.id] || 0];
+        const to = (v) => near.reduce((best, s) => (Math.abs(s - v) * pps < 7 && Math.abs(s - v) < Math.abs(best - v) + (best === v ? 1e9 : 0) ? s : best), v);
+        let a = a0, b = b0;
+        if (e0 === "start") a = Math.max(0, Math.min(b0 - 1 / fps, frame(to(a0 + d))));
+        else if (e0 === "end") b = Math.min(dur, Math.max(a0 + 1 / fps, frame(to(b0 + d))));
+        else if (e0 === "fade_in" || e0 === "fade_out") {
+          const other = Number(o[e0 === "fade_in" ? "fade_out" : "fade_in"]) || 0;
+          const v = Math.max(0, Math.min(b0 - a0 - Math.min(other, b0 - a0), (Number(o[e0]) || 0) + (e0 === "fade_in" ? d : -d)));
+          now = { [e0]: +v.toFixed(1) };
+          ev.target.style[e0 === "fade_in" ? "left" : "right"] = `${v * pps}px`; n.title = `${t(e0 === "fade_in" ? "ov_fade_in" : "ov_fade_out")} ${v.toFixed(1)} s`;
+          return;
+        } else {
+          let s = to(a0 + d); if (s === a0 + d) s = to(b0 + d) - (b0 - a0);
+          a = Math.max(0, Math.min(dur - (b0 - a0), frame(s))); b = a + b0 - a0;
+        }
+        now = { start: r3(a), end: r3(b) };
+        n.style.left = `${a * pps}px`; n.style.width = `${Math.max(4, (b - a) * pps)}px`;
+      };
+      const end = (put) => () => {
+        n.onpointermove = n.onpointerup = n.onpointercancel = null;
+        take();
+        if (!moved) { n.focus?.({ preventScroll: true }); if (put && S.titleSeek && ((S.playhead[ti.id] || 0) < a0 || (S.playhead[ti.id] || 0) >= b0)) S.titleSeek(Math.min(b0 - 1 / fps, a0 + (Number(o.fade_in) || 0))); return; }
+        if (!put || !now) return renderTimeline();
+        overChange(ti, i, (x) => { for (const [k, v] of Object.entries(now)) if (v || k === "start" || k === "end") x[k] = v; else delete x[k]; }, () => renderTimeline());
+      };
+      n.onpointerup = end(true); n.onpointercancel = end(false);
+    };
+    n.ondblclick = () => { take(); overType(i); };
+  });
+}
+function overContext(target) {
+  const n = target.closest?.(".ov-box, .tl-over"), ti = curTitle();
+  if (!n || !inTitle()) return null;
+  const i = Number(n.dataset.ov ?? n.dataset.tlov), o = overs(ti)[i];
+  if (!o) return null;
+  if (pieceOver(ti) !== o) choosePiece(ti.id, "overlays", i);
+  const cmd = (id, label) => ({ label: t(label), run: () => OVER_DO[id](ti, i) }), last = overs(ti).length - 1;
+  return [...(o.text != null ? [{ label: t("ov_type"), run: () => overType(i) }] : []), { label: t("ov_from_now"), run: () => overTime(ti, i, "start", S.playhead[ti.id] || 0) }, { label: t("ov_to_now"), run: () => overTime(ti, i, "end", S.playhead[ti.id] || 0) }, "-",
+    { ...cmd("bring_front", "cmd_bring_front"), disabled: i === last, why: t("why_ov_front") }, { ...cmd("send_back", "cmd_send_back"), disabled: !i, why: t("why_ov_back") }, "-",
+    cmd("duplicate", "ov_duplicate"), { label: t(o.hidden ? "ov_show" : "ov_hide"), run: () => overChange(ti, i, (x) => { if (x.hidden) delete x.hidden; else x.hidden = true; }) }, cmd("delete", "ov_delete")];
+}
+// the pictures of the moment over a still of the title, as the simulator shows it
+function overStills(ti, time, dur, host) {
+  let at = host.querySelector(".play-box") || host.querySelector("img.base, video");
+  overs(ti).forEach((o, i) => {
+    const a = overAlpha(o, time, dur);
+    let im = host.querySelector(`.ov-still[data-still="${i}"]`);
+    if (!a) return im?.remove();
+    if (!im) {
+      const e = overDrawn(ti, o);
+      im = document.createElement("img"); im.className = "ov-still"; im.dataset.still = i; im.alt = "";
+      // (over the picture and under the title's buttons, which the player draws)
+      if (at) at.after(im); else host.prepend(im);
+      const n = im;
+      e.wait.then(() => { if (!e.src || !e.box) { n.hidden = true; return; } n.src = e.src; ["left", "top", "width", "height"].forEach((k, j) => (n.style[k] = e.box[j] * 100 + "%")); });
+    }
+    im.style.opacity = a; at = im;
+  });
+}
+// the simulator plays a changed title as the Monitor does: its video as the disc has it, texts and pictures in their time
+function simPicture(ti, video, angle, dur, host) {
+  if (!canPicture(ti)) return;
+  const box = document.createElement("div"); box.className = "play-box";
+  video.replaceWith(box); box.append(video);
+  const go = () => {
+    if (!video.isConnected) return;
+    picturePlays(ti, video, video.currentTime, angle > 1 ? `a${angle - 2}` : null); overStills(ti, video.currentTime, dur, host);
+    if (!video.paused && !video.ended) requestAnimationFrame(go);
+  };
+  video.addEventListener("playing", go); video.addEventListener("seeked", go);
+}
 
 // ---------------------------------------------------------------- 2.0: sound
 
@@ -10142,10 +11149,16 @@ function encSet(x, v) {
   if (v === "true") delete x.transcode; else x.transcode = v === "auto" ? "auto" : false;
   if (v === "false") { delete x.scan; delete x.video_bitrate; }
 }
-// (the list of titles: one that goes on as it is; undefined: as before)
-const encSaid = (ti) => (is2() && (ti.transcode === false || (ti.transcode === "auto" && S.encPlan?.auto?.[ti.id]?.copy))
-  ? `<span ${seen("encoding", "enc_goto", `data-id="${esc(ti.id)}"`)}>${esc(t("enc_status"))}</span>` : undefined);
-const encFieldHtml = (ti, id) => (!encodable(ti) ? "" : `<div class="field"><span>${esc(t("enc_how"))}</span><div class="row" data-nobind>
+// Whether a title's picture does go on as it is: the plan knows, not the setting (a file that breaks the disc's rules is
+// encoded whatever is set)
+const goesAsItIs = (ti) => is2() && !!(ti.transcode === false ? S.encPlan?.as_it_is?.includes(ti.id) : ti.transcode === "auto" && S.encPlan?.auto?.[ti.id]?.copy);
+// (the list of titles: one that goes on as it is; undefined: what its status says)
+const encSaid = (ti) => (goesAsItIs(ti)
+  ? `<span ${seen("encoding", "enc_goto", `data-id="${esc(ti.id)}"`, t("enc_status_long"))}>${esc(t("enc_status"))}</span>` : undefined);
+// (its chapters are where the picture lets them be: said where they are set too, and leads to the choice)
+const encMoves = (ti) => chapterEntries(ti).some((c) => c.time > 0);
+const encMovesHtml = (ti) => (goesAsItIs(ti) && encMoves(ti) ? `<span ${seen("encoding", "enc_goto", `data-id="${esc(ti.id)}"`)}>${esc(t("enc_moves"))}</span>` : "");
+const encFieldHtml = (ti, id) => (!encodable(ti) ? "" : `<div class="field"><span>${esc(t("enc_how"))}</span><div class="row enc-row" data-nobind>
     ${selectHtml("transcode", ["auto", "true", "false"].map((v) => [v, t("enc_" + v)]), encValue(ti), `id="${id}" aria-label="${esc(t("enc_how"))}" aria-describedby="${id}-said"`)}
     <button class="small shrink" id="${id}-others">${esc(t("enc_others"))}</button></div>
     <div class="hint" id="${id}-said" role="status"></div>
@@ -10165,7 +11178,7 @@ async function encSay(box, ti) {
   // (1080i's headers are written anew when the person says so: it can go on)
   const copy = r && (r.copy || (ti.transcode !== "auto" && r.why === "headers")), n = ((r && r.bps) / 1e6).toFixed(1);
   box.classList.toggle("warn", !!r && !copy && ti.transcode === false);
-  box.textContent = r === false ? t("copy_unknown") : !r ? "" : copy ? t({ auto: "enc_copy", true: "copy_can", false: "copy_will" }[encValue(ti)], { n })
+  box.textContent = r === false ? t("copy_unknown") : !r ? "" : copy ? t({ auto: "enc_copy", true: "copy_can", false: "copy_will" }[encValue(ti)], { n }) + (encValue(ti) !== "true" && encMoves(ti) ? (LANG === "ja" ? "" : " ") + t("enc_moves") : "")
     : ti.transcode === false && !isBD() ? t("enc_cannot", { why: encWhy(r) }) : encValue(ti) === "auto" ? t("enc_not", { why: encWhy(r) })
     : r.why === "video" ? t("copy_cannot", { why: encWhy(r) }) : "";
 }
@@ -10174,6 +11187,7 @@ function encFieldBind(root, id, ti, again) {
   if (!sel) return;
   root.querySelectorAll("[data-copy-how]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); openHelp("bd-copy"); }));
   encSay(box, ti);
+  if (changedPicture(ti)) { const o = sel.querySelector('[value="false"]'); o.disabled = true; o.title = t("why_copy_changed"); }
   sel.onchange = () => { commit((p) => encSet(p.titles.find((x) => x.id === ti.id), sel.value)); if (again) again(); };
   root.querySelector(`#${id}-others`).onclick = () => encOthers(ti);
 }
@@ -10194,8 +11208,9 @@ function encOthers(ti) {
 }
 // (the plan came: what Properties say of the title open, with the room known)
 function encDraw() {
-  const ti = S.sel.view === "title" && curTitle(), box = $("#ti-enc-said");
+  const ti = S.sel.view === "title" && curTitle(), box = $("#ti-enc-said"), moves = $("#ch-moves");
   if (ti && box) encSay(box, ti);
+  if (ti && moves) moves.innerHTML = encMovesHtml(ti);
 }
 
 // ---------------------------------------------------------------- 2.0: avchd
@@ -11000,6 +12015,10 @@ const COMMANDS = {
   about: { run: aboutBox },
   // -- 2.0 (DECISIONS §491): in2 leaves a command out of the menus, the keys and the lists without the Rust engine
   // 2.0 picture
+  adjust_picture: { in2: true, run: adjustPicture, when: () => inTitle() && canPicture(curTitle()) },
+  crop_picture: { in2: true, run: cropPicture, when: () => inTitle() && canPicture(curTitle()) },
+  add_title_text: { in2: true, run: addTitleText, when: () => inTitle() && canPicture(curTitle()) },
+  add_title_picture: { in2: true, run: addTitlePicture, when: () => inTitle() && canPicture(curTitle()) },
   // 2.0 sound
   // 2.0 menus
   // 2.0 look
@@ -11015,6 +12034,8 @@ const COMMANDS = {
 // "-", or [label, items] for a submenu. Commands marked app: true are only in
 // the Mac app's own menu bar (it does them itself).
 // (what 2.0 adds stands in MENU_2, after the item it follows)
+// (what is chosen on a title takes the Edit and Object commands first: §492)
+const cmdCan = (id) => !COMMANDS[id].when || pieceCan(id) || COMMANDS[id].when();
 const cmdHere = (id) => !COMMANDS[id].in2 || is2();
 const MENUBAR = [
   ["m_file", ["new_project", "quick_disc", "open_project", ["m_open_recent", "@recent"], "-", "save", "save_as", "revert_backup", "-", "save_project_template", "import_template", "-",
@@ -11046,6 +12067,7 @@ const MENUBAR = [
 // [the item it comes after, [items]], in the menu or submenu that has the item: a line for each part of 2.0
 const MENU_2 = [
   // 2.0 picture
+  ["trim_end", ["-", "adjust_picture", "crop_picture", "add_title_text", "add_title_picture"]],
   // 2.0 sound
   // 2.0 menus
   // 2.0 look
@@ -11686,6 +12708,8 @@ function buildAs(format, kind) { S.buildFormat = format; S.buildKind = kind; sel
 // Cut / Copy / Paste: the selected objects of a menu, else the title, menu or
 // playlist selected in the project
 function copySelection(via) {
+  if (is2() && pieceCommand("copy")) return;
+  S.overClip = null;
   if (hasElements()) { copyElements(); S.clipItem = null; }
   else {
     const it = curItem();
@@ -11756,6 +12780,7 @@ async function convertChapterMenuNow(tid) {
   if (putAnswer(asked, r.project, { render: false })) select("menu", r.menus[0]);
 }
 function deleteSelection() {
+  if (is2() && pieceCommand("delete")) return;
   if (hasElements()) deleteElements();
   else if (curItem()) deleteItem(S.sel.view, S.sel.id);
 }
@@ -11767,6 +12792,7 @@ async function pasteClipboard(via) {
     const pl = foreignPayload(await navigator.clipboard.readText().catch(() => null));
     if (pl) return pasteForeign(pl);
   }
+  if (is2() && pieceCommand("paste")) return;
   if (inMenu() && S.clip?.length) { duplicateElements(true); return; }
   const c = S.clipItem;
   if (!c) return;
@@ -12199,7 +13225,7 @@ function frameAt(ti, now) {
   if (!join) return null;
   for (const [i, c] of ti.clips.entries()) {
     const j = join.clips[i];
-    if (now < j.start + j.duration || i === ti.clips.length - 1) return isStill(c) ? null : { path: c.source, t: (c.in != null ? parseTime(c.in) : 0) + Math.max(0, now - j.start) };
+    if (now < j.start + j.duration || i === ti.clips.length - 1) return isStill(c) ? null : { path: c.source, t: (c.in != null ? parseTime(c.in) : 0) + Math.max(0, now - j.start), clip: i };
   }
   return null;
 }
@@ -12879,6 +13905,10 @@ const GUIDE = [
   { id: "copies", group: "write", go: { cmd: "burn_image", burnAuto: true, at: "#fb-list", where: ["bi_copies"] } },
   // (in2: true: only with the Rust engine; §491)
   // 2.0 picture
+  { id: "picture_bars", group: "start", in2: true, go: { need: "recording", cmd: "crop_picture", at: "#crop-bars" } },
+  { id: "picture_turn", group: "start", in2: true, go: { need: "recording", cmd: "adjust_picture", at: "#look-panel" } },
+  { id: "picture_text", group: "start", in2: true, go: { need: "recording", cmd: "add_title_text", at: "#over-panel" } },
+  { id: "picture_bright", group: "start", in2: true, go: { need: "recording", cmd: "adjust_picture", at: "#look-panel" } },
   // 2.0 sound
   // 2.0 menus
   // 2.0 look
@@ -14083,8 +15113,9 @@ function runCommand(id, via = "menu") {
 // returned (a promise for one that asks the server before its dialog opens) }
 function startCommand(id, via = "menu") {
   const c = COMMANDS[id];
-  if (!c || !c.run || !cmdHere(id) || (c.when && !c.when())) return null;
+  if (!c || !c.run || !cmdHere(id) || !cmdCan(id)) return null;
   closePopups();
+  if (is2() && pieceCommand(id)) return { ran: undefined };
   return { ran: c.run(via) };
 }
 window.oncemoreCommand = (id) => runCommand(id, "menu");
@@ -14121,7 +15152,7 @@ function commandKeys(e) {
   for (const [id, c] of Object.entries(COMMANDS)) {
     if (!c.key || c.app || !cmdHere(id) || !keyMatches(c.key, e)) continue;
     if (CLIPBOARD_KEYS.includes(id)) return true;
-    if (c.when && !c.when()) return false;
+    if (!cmdCan(id)) return false;
     e.preventDefault();
     runCommand(id, "key");
     return true;
@@ -14204,7 +15235,7 @@ function popupFrom() {
 const cmdItem = (id) => {
   const c = COMMANDS[id];
   return { id, label: c.label ? c.label() : t("cmd_" + id), key: c.key ? keyLabel(c.key) : "", spec: c.key || "",
-    checkable: !!c.on, checked: c.on ? !!c.on() : undefined, disabled: c.app ? false : c.when ? !c.when() : false, run: () => runCommand(id) };
+    checkable: !!c.on, checked: c.on ? !!c.on() : undefined, disabled: c.app ? false : !cmdCan(id), run: () => runCommand(id) };
 };
 // (a greyed command that can say why does, in its tooltip; §193)
 const cmdWhy = (it) => { const c = COMMANDS[it.id], k = !it.disabled || !c ? null : (c.why && c.why()) || whyGrey(it.id, c); return k ? t(k) : ""; };
@@ -14230,7 +15261,7 @@ function whyGrey(id, c) {
     add_subtitle_track: () => (ti ? "why_no_sub_file" : "why_no_timeline"), compare_levels: () => "why_no_titles",
     export_subtitles: () => (ti ? "why_no_subs" : "why_no_timeline"), export_subtitles_script: () => (ti ? "why_no_subs" : "why_no_timeline"),
     // (a timeline's, by what it is made of)
-    ...Object.fromEntries(["interpret_footage", "transcode_settings", "add_audio_track", "trim", "trim_start", "trim_end", "save_frame", "transcode_title", "play"]
+    ...Object.fromEntries(["interpret_footage", "transcode_settings", "add_audio_track", "trim", "trim_start", "trim_end", "adjust_picture", "crop_picture", "add_title_text", "add_title_picture", "save_frame", "transcode_title", "play"]
       .map((k) => [k, () => (!ti ? "why_no_timeline" : ti.slideshow ? "why_not_slideshow" : isSlot(ti) ? "why_no_recording" : ti.clips ? "why_clips" : "why_no_recording")])),
   }[id];
   if (own) return own();
@@ -14343,11 +15374,13 @@ function stageMenu(el) {
 }
 // the right-click menu of a row of the panels, a file or an object of the menu
 function contextItems(target) {
+  const pic = is2() && pictureContext(target);
+  if (pic) return pic;
   const chapter = chapterAt(target);
   if (chapter) return chapter;
   const gen = target.closest(".stage.gen") && generatedMenus().find((g) => g.id === S.sel.id);
   if (gen) return [{ label: t("ctx_background"), run: chapterMenuBack }, ...autoMenuActions(gen.title)];
-  const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), pic = target.closest(".stage .thumb-pv, .stage .hl-area"), el = pic ? { dataset: { kind: "button", i: pic.dataset.thumb ?? pic.dataset.hl } } : target.closest(".stage .el[data-kind]");
+  const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), thumb = target.closest(".stage .thumb-pv, .stage .hl-area"), el = thumb ? { dataset: { kind: "button", i: thumb.dataset.thumb ?? thumb.dataset.hl } } : target.closest(".stage .el[data-kind]");
   return nav && LISTS[nav.dataset.view] ? itemMenu(nav.dataset.view, nav.dataset.id) : media ? mediaMenu(media.dataset.media) : el ? stageMenu(el)
     : target.closest(".stage") && curMenu() ? [{ label: t("ctx_add_button"), run: addMenuButton }, { label: t("paste"), key: keyLabel("mod+v"), disabled: !S.clip?.length, run: () => duplicateElements(true) }] : null;
 }
@@ -14483,7 +15516,7 @@ window.addEventListener("keydown", (e) => {
   if (document.activeElement?.closest?.("#sim-screen")) return;     // the simulator's remote keys
   // (Esc puts a tool down, as its words on the stage say; §484)
   if (e.key === "Escape" && P() && S.sel.view === "menu" && (S.tool || "select") !== "select") { setTool("select"); return; }
-  if (P() && contextKeys(e)) return;
+  if (P() && (pictureKeys(e) || contextKeys(e))) return;
   if (P() && projectKeys(e)) return;
   const tool0 = S.tool || "select";
   if (P() && commandKeys(e)) {

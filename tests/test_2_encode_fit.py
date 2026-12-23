@@ -103,6 +103,9 @@ class WholeDisc(Case):
         commands = told()
         self.assertEqual(self.passes(commands), ["1", "1", "2", "2"], self.said(events))
         self.assertRegex(self.said(events), r"Second pass: 0\.0\d\d GB made to fit 0\.01[56]")
+        # (the plan's rate is an average here; the most is the format's)
+        self.assertRegex(self.said(events), r"video at most \d+\.\d Mbit/s on average and 40\.0 in the busiest scenes")
+        self.assertNotIn("video up to", self.said(events))
         # (the same x264, but for how it is told what to aim at: the limits of the format stay)
         first, second = commands[0], commands[2]
         for a in (first, second):
@@ -163,6 +166,16 @@ class WholeDisc(Case):
         # and on a disc with room for all, what was not kept is encoded, once
         self.build(d, disc=None, **env)
         self.assertEqual(self.passes(told()).count("2"), 0)
+
+    def test_the_room_for_the_notes_goes_by_the_titles_own_pictures(self):
+        """Film on a disc of 29.97 pictures a second has 23.976 to take notes of, not 29.97."""
+        def needed(fit):
+            d = self.project(fit=fit)
+            r = self.cli("build", d, "-o", os.path.join(d, "out"), "--format", "bluray", "--json", ok=False,
+                         ONCEMORE_TEST_BD_CAPACITY=str(DISC), ONCEMORE_TEST_FREE_SPACE="1000")
+            return next(e["needed"] for e in map(json.loads, r.stdout.splitlines()) if e.get("problem") == "no_space")
+        # (what one picture takes: bdfit::NOTES)
+        self.assertAlmostEqual((needed("disc") - needed(None)) / (2 * 120 * 68 + 200), 18 * 24000 / 1001, delta=2)
 
     # -- it fits
     def test_one_pass_when_it_fits(self):
