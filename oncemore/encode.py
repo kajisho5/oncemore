@@ -73,7 +73,9 @@ def probe(path):
                       # for a lossy codec, which decodes to float; §216)
                       "sample_fmt": s.get("sample_fmt"),
                       "bits": int(s.get("bits_per_raw_sample", 0) or 0)
-                      or int(s.get("bits_per_sample", 0) or 0)}
+                      or int(s.get("bits_per_sample", 0) or 0),
+                      # (the language the file says it is in: jpn, eng; §512)
+                      "lang": (s.get("tags") or {}).get("language")}
                      for s in streams if s.get("codec_type") == "audio"],
            "duration": _float(fmt.get("duration")) or (_float(v.get("duration")) if v else None),
            "bit_rate": int(fmt.get("bit_rate", 0) or 0),

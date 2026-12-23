@@ -322,6 +322,13 @@ def note_recent(path):
 # Save as copies the project folder without what can be made again
 SAVE_AS_SKIP = {"output", ".work", ".oncemore-cache", ".oncemore-backup", "__pycache__"}
 EXPORT_DIR = "exports"
+# what a title made of clips or pictures is not drawn from: what leads from it
+# and from the disc to other things, its words and its further sounds (§512)
+NOT_ITS_PICTURE = {"menus", "playlists", "scripts", "flowchart",
+                   "first_play", "title_key", "layer_break", "rom_files", "font", "subtitle_style",
+                   "theme", "chapter_menu", "output_folder",
+                   "end_action", "remote_menu", "prohibit", "buttons", "button_colors", "chapters",
+                   "auto_chapter_menu", "audio_tracks", "angles", "subtitles", "captions", "in", "out"}
 
 
 class SaveConflict(OncemoreError):
@@ -1976,8 +1983,7 @@ class Handler(BaseHTTPRequestHandler):
     def api_post_slideshow(self, q):
         """Render (or reuse) a slideshow title so the page can play it."""
         body = self.body_json()
-        project = build_project(body.get("project") or self.app.load(), self.app.path,
-                                check_files=True)
+        project = self._title_alone(body)
         t = project.title(body["title"])
         if t is None or not t.slideshow:
             raise ValueError("not a slideshow title")
@@ -1992,7 +1998,7 @@ class Handler(BaseHTTPRequestHandler):
         """A title made of clips: their lengths and where each starts, and the
         joined preview (rendered once, then cached) the page shows and plays."""
         body = self.body_json()
-        project = self._project_from(body, check_files=True)
+        project = self._title_alone(body)
         t = project.title(body["title"])
         if t is None or not t.clips:
             raise ValueError("not a title made of clips")
@@ -2050,6 +2056,20 @@ class Handler(BaseHTTPRequestHandler):
     def _project_from(self, body, check_files=False):
         return build_project(body.get("project") or self.app.load(), self.app.path,
                              check_files=check_files)
+
+    def _title_alone(self, body):
+        """The project with one title of it, `title`, for that title's
+        picture (its clips joined, its slideshow): a fault elsewhere, in
+        another title or in what this one leads to, does not take the
+        picture away (§512)."""
+        data = body.get("project") or self.app.load()
+        less = lambda d: {k: v for k, v in d.items() if k not in NOT_ITS_PICTURE}   # noqa: E731
+        if isinstance(data, dict) and isinstance(data.get("disc"), dict) \
+                and isinstance(data.get("titles"), list) and isinstance(body.get("title"), str):
+            mine = [less(t) for t in data["titles"] if isinstance(t, dict) and t.get("id") == body["title"]]
+            if mine:
+                data = dict(less(data), disc=less(data["disc"]), titles=mine[:1])
+        return build_project(data, self.app.path, check_files=True)
 
     def api_post_graph(self, q):
         project = self._project_from(self.body_json())

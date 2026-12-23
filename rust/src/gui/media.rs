@@ -21,6 +21,12 @@ type Body = [(String, Json)];
 /// SAVE_AS_SKIP: what the build makes again
 const SAVE_AS_SKIP: [&str; 5] = ["output", ".work", ".oncemore-cache", ".oncemore-backup", "__pycache__"];
 const EXPORT_DIR: &str = "exports";
+/// NOT_ITS_PICTURE: what a title made of clips or pictures is not drawn from (§512)
+const NOT_ITS_PICTURE: [&str; 26] = [
+    "menus", "playlists", "scripts", "flowchart", "first_play", "title_key", "layer_break", "rom_files", "font",
+    "subtitle_style", "theme", "chapter_menu", "output_folder", "end_action", "remote_menu", "prohibit", "buttons",
+    "button_colors", "chapters", "auto_chapter_menu", "audio_tracks", "angles", "subtitles", "captions", "in", "out",
+];
 const SYSFS: &str = "/sys/block";
 
 fn s(x: &str) -> Json {
@@ -102,6 +108,26 @@ fn title_ids(body: &Body) -> Res<Option<Vec<String>>> {
 /// Handler._project_from(body, check_files)
 fn project_from(app: &App, body: &Body, check_files: bool) -> Res<Box<Project>> {
     app.build(&project_or_saved(app, body)?, check_files, false, None)
+}
+
+/// Handler._title_alone(body): the project with one title of it, for that
+/// title's picture: a fault elsewhere does not take it away (§512)
+fn title_alone(app: &App, body: &Body) -> Res<Box<Project>> {
+    fn less(o: &Body) -> Vec<(String, Json)> {
+        o.iter().filter(|(k, _)| !NOT_ITS_PICTURE.contains(&k.as_str())).cloned().collect()
+    }
+    let mut data = project_or_saved(app, body)?;
+    let title = get(body, "title");
+    let is_it = |t: &&Json| title.as_str().is_some() && t.get("id") == Some(&title);
+    if let (Json::Obj(all), Some(Json::Obj(disc)), Some(Json::Arr(titles))) = (&data, data.get("disc"), data.get("titles")) {
+        if let Some(Json::Obj(mine)) = titles.iter().find(is_it) {
+            let mut alone = less(all);
+            json::set(&mut alone, "disc", Json::Obj(less(disc)));
+            json::set(&mut alone, "titles", Json::Arr(vec![Json::Obj(less(mine))]));
+            data = Json::Obj(alone);
+        }
+    }
+    app.build(&data, true, false, None)
 }
 
 /// Popen of a program that shows something, not waited for
@@ -886,7 +912,7 @@ fn title_of(p: &Project, body: &Body, want: impl Fn(&crate::model::Title) -> boo
 fn post_slideshow(ctx: &mut Ctx) -> Res<()> {
     let body = ctx.body_json()?;
     let app = ctx.app;
-    let mut p = project_from(app, &body, true)?;
+    let mut p = title_alone(app, &body)?;
     let ti = title_of(&p, &body, |t| t.slideshow.is_some(), "not a slideshow title")?;
     let cx = app.cx();
     cx.fit_slideshow(&mut p, ti)?; // (fitted to its music)
@@ -904,7 +930,7 @@ fn post_slideshow(ctx: &mut Ctx) -> Res<()> {
 
 fn post_clips(ctx: &mut Ctx) -> Res<()> {
     let body = ctx.body_json()?;
-    let mut p = project_from(ctx.app, &body, true)?;
+    let mut p = title_alone(ctx.app, &body)?;
     let ti = title_of(&p, &body, |t| !t.clips.is_empty(), "not a title made of clips")?;
     let out = ctx.app.clips_of(&mut p, ti)?;
     ctx.json(&out);

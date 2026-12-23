@@ -91,7 +91,7 @@ class TestConfirms330(unittest.TestCase):
             return n && n.classList.contains('field-err') ? n.textContent : null; }}""")
 
     # -- #208 -------------------------------------------------------------------
-    def test_subtitle_time_kept_and_cue_delete_asked(self):
+    def test_subtitle_time_kept_and_cue_delete_undone(self):
         with open(os.path.join(self.dir, "media", "a.srt"), "w", encoding="utf-8") as f:
             f.write(SRT)
         data = self.project()
@@ -110,25 +110,19 @@ class TestConfirms330(unittest.TestCase):
             self.assertEqual(said, [])
             with open(os.path.join(self.dir, "media", "a.srt"), encoding="utf-8") as f:
                 self.assertEqual(f.read(), SRT)                           # (not saved)
-            # deleting a cue asks first: declined, nothing changes
+            # a cue goes at once, and Undo brings it back into the file (§512: it did not, and asked)
             page.fill(end, "00:00:07")
             page.press(end, "Tab")
-            page.wait_for_timeout(500)
-            self.decline = True
-            page.click("[data-delcue='0']")
-            self.until(page, "true")
-            page.wait_for_timeout(300)
-            self.assertEqual(len(said), 1)
-            self.assertEqual(said[0][0], "confirm")
-            self.assertIn("hello", said[0][1])
-            self.assertIn("Undo does not", said[0][1])
-            self.assertEqual(page.locator("tr[data-cue]").count(), 2)
-            self.decline = False
+            self.until(page, f"document.querySelector({json.dumps(end)})?.value === '00:00:07.000' && S.undo.length === 0")
             page.click("[data-delcue='0']")
             page.locator("tr[data-cue='1']").wait_for(state="detached")
             with open(os.path.join(self.dir, "media", "a.srt"), encoding="utf-8") as f:
                 self.assertNotIn("hello", f.read())
-            self.assertEqual(errors, [])
+            page.click("#st-undo")
+            page.locator("tr[data-cue='1']").wait_for()
+            with open(os.path.join(self.dir, "media", "a.srt"), encoding="utf-8") as f:
+                self.assertIn("hello", f.read())
+            self.assertEqual((said, errors), ([], []))
             browser.close()
 
     # -- #209 -------------------------------------------------------------------
