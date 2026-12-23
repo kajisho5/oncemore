@@ -354,6 +354,8 @@ const I18N = {
     nl_fewer_match: "For fewer parts, raise the match (e.g. 0.8). Or put the list right (a name for the part before the first play).",
     nl_has_chapters: "This title has {n} chapter(s) now. OK replaces them with the chapters found from the list: chapters and names you set by hand go; a thumbnail you chose stays with the chapter it falls in (Edit → Undo brings them back).",
     nl_fx_head: "OK also changes the following.", nl_fx_button: "button “{button}” of menu “{menu}”", nl_fx_playlist: "playlist “{id}”", nl_fx_sep: ", ", nl_fx_page: "“{id}”",
+    fx_auto: "These go back to automatic: {where}.", fx_playlists_less: "It is also taken out of these playlists: {where}.",
+    fx_title: "title “{x}”", fx_menu: "menu “{x}”", fx_of: "“{what}” of {x}", links_mended: "What led to something that is gone is changed too: {where}.",
     nl_fx_chapters_replaced: "The title's {count} chapter(s) now (and their names) are replaced; thumbnails you chose stay with the chapter they fall in.",
     nl_fx_first_play: "The disc will start on the menu of names “{menu}”, not on “{was}”. To keep “{was}”, set the disc's “When the disc starts” afterwards.",
     nl_fx_end_action: "When this title ends, the menu of names “{menu}” shows, not “{was}”.",
@@ -1152,6 +1154,8 @@ const I18N = {
     nl_fewer_match: "区切りを減らすには、一致度を上げてください（例：0.8）。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
     nl_has_chapters: "このタイトルには今チャプターが {n} 個あります。OK でリストから見つけたチャプターに置き換えるので、手で打ったチャプターと名前は消えます。選んだサムネイルは、その時刻を含むチャプターに残ります（編集 › 取り消す で戻せます）。",
     nl_fx_head: "OK で、ほかにも次のものが変わります：", nl_fx_button: "メニュー「{menu}」のボタン「{button}」", nl_fx_playlist: "プレイリスト「{id}」", nl_fx_sep: "、", nl_fx_page: "「{id}」",
+    fx_auto: "次のものは「自動」に戻ります：{where}。", fx_playlists_less: "次のプレイリストからも外れます：{where}。",
+    fx_title: "タイトル「{x}」", fx_menu: "メニュー「{x}」", fx_of: "{x}の「{what}」", links_mended: "行き先がなくなった次の設定も変わりました：{where}。",
     nl_fx_chapters_replaced: "今あるチャプター {count} 個（名前も）が置き換わります。選んだサムネイルは、その時刻を含むチャプターに残ります。",
     nl_fx_first_play: "ディスクは「{was}」ではなく、名前のメニュー「{menu}」から始まります。「{was}」から始めたいときは、OK のあとディスク設定の「ディスク挿入時」を設定してください。",
     nl_fx_end_action: "このタイトルが終わると、「{was}」ではなく名前のメニュー「{menu}」が出ます。",
@@ -2529,7 +2533,7 @@ function bindOrder(el, listName, id) {
 }
 
 // ---------------------------------------------------------------- edits, undo, save
-function commit(fn, { render = true } = {}) {
+function commit(fn, { render = true, asked = false } = {}) {
   S.undo.push(JSON.stringify(S.project));
   if (S.undo.length > 200) S.undo.shift();
   S.redo = []; S.chOffer = null;
@@ -2538,6 +2542,8 @@ function commit(fn, { render = true } = {}) {
   thumbsFollow(S.project, pics);
   pagesFollow(S.project, gen);
   dropLostButtonLinks(S.project, had);
+  const mended = mendLinks(S.project, S.undo[S.undo.length - 1]);
+  if (!asked) sayMended(mended);
   S.preview = null;
   scheduleSave();
   if (render) renderAll();
@@ -2603,6 +2609,109 @@ function pagesFollow(p, before) {
     if (JSON.stringify({ ...p, flowchart: null }) !== was) moved++;
   }
   if (moved) sayNote(t("pages_followed"));
+}
+// Every place of the project that leads to something, in one list (§516): what deletes, hides, cuts, pastes, moves or
+// changes the kind of a thing asks it what led there. `at` is the place, the same before and after an edit, and `own`
+// the thing it belongs to; `to` where it leads, as an action; `put` writes another one (undefined: none); `none` what it
+// says when it leads nowhere; `name` what the person knows it by. (A new kind of link: here and in renameRefs.)
+function everyLink(p) {
+  if (!p.disc) return [];
+  const out = [], nm = (x) => x.name || x.id, end = (x) => () => t("fx_end_of", { x: `“${nm(x)}”` });
+  const add = (own, o, k, name, { none, pre = "", ...more } = {}) => {
+    if (o[k]) out.push({ own, at: `${own}|${k}`, to: pre + o[k], none, name, ...more, put: (a) => { if (a === undefined) delete o[k]; else o[k] = a.slice(pre.length); } });
+  };
+  const title = (x, k) => () => t("fx_of", { x: t("fx_title", { x: nm(x) }), what: t(k) }), menu = (x, k) => () => t("fx_of", { x: t("fx_menu", { x: nm(x) }), what: t(k) });
+  add("disc", p.disc, "first_play", () => t("first_play"));
+  add("disc", p.disc, "title_key", () => t("title_key"));
+  if (p.disc.layer_break !== "auto") add("disc", p.disc, "layer_break", () => t("layer_break"), { pre: "chapter:" });
+  for (const x of p.titles || []) {
+    const own = `title:${x.id}`, cm = x.auto_chapter_menu;
+    add(own, x, "end_action", end(x), { none: "stop" });
+    add(own, x, "remote_menu", title(x, "menu_key"), { pre: "menu:" });
+    if (cm && cm !== true) { add(own, cm, "back", title(x, "cm_back_to")); add(own, cm, "return_to", title(x, "return_to"), { pre: "menu:" }); }
+    for (const b of x.buttons || []) add(`${own}|${b.id}`, b, "action", () => t("fx_title_button", { title: nm(x), button: b.id }), { none: "stop" });
+  }
+  for (const m of p.menus || []) {
+    const own = `menu:${m.id}`, here = `${own}:`;
+    add(own, m, "end_action", end(m), { none: "stop" });
+    add(own, m, "return_to", menu(m, "return_to"), { pre: "menu:" });
+    add(own, m, "default_button", menu(m, "default_button"), { pre: here, inside: true });
+    for (const b of m.buttons || []) {
+      const me = `${own}|${b.id}`, it = () => t("nl_fx_button", { menu: nm(m), button: buttonName(b) }), its = (k) => () => t("fx_of", { x: it(), what: t(k) });
+      add(me, b, "action", it, { none: "stop", m });
+      add(me, b, "override", its("override"));
+      add(me, b, "audio", its("set_audio"), { pre: "audio:" });
+      add(me, b, "subtitle", its("set_subtitle"), { pre: "subtitle:" });
+      for (const d of Object.keys(b.nav || {})) add(me, b.nav, d, its("nav"), { pre: here, inside: true, from: b });
+    }
+  }
+  for (const pl of p.playlists || []) {
+    const own = `playlist:${pl.id}`;
+    add(own, pl, "end_action", end(pl), { none: "stop" });
+    for (const it of pl.items || []) {
+      const [id, n] = it.split(":");
+      out.push({ own, at: `${own}|${it}`, to: n ? `chapter:${id}:${n.split("-").pop()}` : `title:${id}`, name: () => t("nl_fx_playlist", { id: nm(pl) }), item: true,
+        put: (a) => { pl.items = pl.items.flatMap((x) => (x !== it ? [x] : a === undefined ? [] : [a.replace(/^title:/, "")])); } });
+    }
+  }
+  for (const [id, text] of Object.entries(p.scripts || {})) for (const to of new Set(text.match(LINK_IN_TEXT)))
+    out.push({ own: `script:${id}`, at: `script:${id}|${to}`, to, none: "stop", name: () => t("fx_script", { id }), typed: true,
+      put: (a) => { p.scripts[id] = p.scripts[id].replace(LINK_IN_TEXT, (x) => (x === to ? a : x)); } });
+  return out;
+}
+const LINK_IN_TEXT = /\b(?:menu|title|chapter|playlist):[A-Za-z0-9_:-]+/g;
+// whether where a link leads is there. (A chapter of joined clips or pictures, or a page of their chapter menu, may be
+// one the page does not know yet: it counts as there.)
+function linkLeads(p) {
+  const by = (l) => new Map((l || []).map((x) => [x.id, x])), titles = by(p.titles), menus = by(p.menus), lists = by(p.playlists), made = generatedMenus(p), counts = new Map();
+  const open = (ti) => !ti.chapters && !!(ti.clips || ti.slideshow), most = (k, n) => Math.max(n, ...(p.titles || []).map((x) => (x[k] || []).length));
+  const chapters = (ti) => { if (!counts.has(ti)) counts.set(ti, chapterEntries(ti).length); return counts.get(ti); };
+  const pages = new Set(made.map((g) => g.id)), loose = made.filter((g) => open(titles.get(g.title))).map((g) => g.id), streams = { audio: most("audio_tracks", 1), subtitle: most("subtitles", 0) };
+  return ({ to, m, from, inside }) => {
+    const [kind, id, n] = to.split(":");
+    if (kind === "menu" && menus.has(id)) {
+      const b = n && (menus.get(id).buttons || []).find((x) => x.id === n);
+      return !n || (!!b && (!inside || !from || !b.page || b.page === from.page));        // (an arrow key stays on its page)
+    }
+    if (kind === "menu") return pages.has(id) || loose.some((x) => id.startsWith(`${x}_`));
+    if (kind === "title") return titles.has(id);
+    if (kind === "chapter") return titles.has(id) && (open(titles.get(id)) || Number(n) <= chapters(titles.get(id)));
+    if (kind === "playlist") return lists.has(id);
+    if (kind === "commands") return id in (p.scripts || {});
+    if (kind === "page") return !m || (pagesOf(m) > 1 && !(Number(id) > pagesOf(m)));
+    if (kind === "lastmenu") return menus.size + pages.size > 0;
+    return !(kind in streams) || id === "off" || Number(id) <= streams[kind];
+  };
+}
+// After an edit nothing leads to what is not there: a link that did lead somewhere before it (`was`, the project as
+// text), or is new, goes to what is left of its target (the menu of a button, the title of a chapter), else says stop
+// or nothing. Returns the links it changed. (§516)
+function mendLinks(p, was) {
+  const done = [];
+  let old;
+  for (;;) {
+    const leads = linkLeads(p), lost = everyLink(p).filter((l) => !leads(l));
+    if (!lost.length) return done;
+    if (!old) { const b = JSON.parse(was), ok = linkLeads(b); old = new Map(everyLink(b).map((l) => [l.at, l.to + (ok(l) ? "" : " ")])); }
+    // (one that led nowhere before, and the words of a script, are the person's own)
+    const mine = lost.filter((l) => old.get(l.at) !== `${l.to} ` && (!l.typed || old.has(l.at)));
+    if (!mine.length) return done;
+    for (const l of mine) {
+      const [kind, id, n] = l.to.split(":"), there = { menu: p.menus, chapter: p.titles }[kind]?.some((x) => x.id === id);
+      done.push(l);
+      l.put(there && n && !l.inside && l.at !== "disc|layer_break" ? `${kind === "menu" ? kind : "title"}:${id}` : kind === "page" && pagesOf(l.m) > 1 ? `page:${pagesOf(l.m)}` : l.none);
+    }
+    for (const m of p.menus || []) for (const b of m.buttons || []) if (b.nav && !Object.keys(b.nav).length) delete b.nav;
+    if (mine.some((l) => l.item)) p.playlists = p.playlists.filter((x) => x.items.length);        // (one left with nothing to play)
+    if (p.playlists && !p.playlists.length) delete p.playlists;
+  }
+}
+// (said with what is said of the edit, and with the way back beside it; alone when nothing else is)
+function sayMended(links) {
+  if (!links.length) return;
+  const names = [...new Set(links.map((l) => l.name()))];
+  S.mended = t("links_mended", { where: names.slice(0, 4).join(t("nl_fx_sep")) + (names.length > 4 ? t("chg_more", { n: names.length - 4 }) : "") });
+  setTimeout(() => { if (S.mended) sayNote(""); }, 0);
 }
 // "menu:<menu>:<button>" of each button the project has
 const menuButtonLinks = (p) => new Set((p?.menus || []).flatMap((m) => (m.buttons || []).map((b) => `menu:${m.id}:${b.id}`)));
@@ -3082,6 +3191,7 @@ function gotoProblem(x) {
 }
 // (undoable: what went, with Undo beside the words that name it, while it is the last step; §484)
 function sayNote(text, undoable = false) {
+  if (S.mended) { text = `${text} ${S.mended}`.trim(); undoable = true; S.mended = null; }        // (what the edit took along: sayMended)
   S.pasteNote = text; S.noteUndo = undoable ? S.undo.length : 0; renderStatus();
   setTimeout(() => { if (S.pasteNote === text) { S.pasteNote = null; renderStatus(); } }, 10000);
 }
