@@ -1111,9 +1111,14 @@ mod four_k {
             f.set_len(n).unwrap();
         };
         size(60_000_000_000, b"INDX0300");
-        assert_eq!(super::check_size(iso, Some("bluray"), None).unwrap(), 60_000_000_000);
-        size(101_000_000_000, b"INDX0300");
-        assert!(super::check_size(iso, Some("bluray"), None).unwrap_err().message.contains("BD100"));
+        if crate::contract::as_1_6() {
+            // (as 1.6, which knows no 4K: the second size is the last)
+            assert!(super::check_size(iso, Some("bluray"), None).unwrap_err().message.contains("BD50"));
+        } else {
+            assert_eq!(super::check_size(iso, Some("bluray"), None).unwrap(), 60_000_000_000);
+            size(101_000_000_000, b"INDX0300");
+            assert!(super::check_size(iso, Some("bluray"), None).unwrap_err().message.contains("BD100"));
+        }
         size(60_000_000_000, b"INDX0200");
         assert!(super::check_size(iso, Some("bluray"), None).unwrap_err().message.contains("BD50"));
         std::fs::remove_file(&path).unwrap();

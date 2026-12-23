@@ -28,7 +28,30 @@ os.execv(real, [real, *a])
 """
 
 
+# An ffmpeg that writes down what it is told
+EAR = """#!{python}
+import json, os, sys
+with open({log!r}, "a") as f:
+    f.write(json.dumps(sys.argv[1:]) + "\\n")
+os.execv({real!r}, [{real!r}, *sys.argv[1:]])
+"""
+
+
 class More(Disc):
+    def told(self, d, *command, **env):
+        """What the encoders are told by a command that has nothing in the cache, but for the names of files"""
+        own = self.folder()
+        log, ear = os.path.join(own, "log"), os.path.join(own, "ffmpeg")
+        with open(ear, "w") as f:
+            f.write(EAR.format(python=sys.executable, log=log, real=tools.find("ffmpeg")))
+        os.chmod(ear, 0o755)
+        self._home = own
+        done = self.events(command[0], d, *command[1:], "-o", os.path.join(own, "out"), ONCEMORE_FFMPEG=ear, **env)[-1]
+        self.assertNotIn("error", done, done)
+        with open(log) as f:
+            all_ = [json.loads(line) for line in f]
+        return [[x for x in a if not os.path.isabs(x)] for a in all_ if {"libx264", "libx265"} & set(a)]
+
     def segments(self, path, stream):
         """The segments (kind, bytes) of a stream of pictures over the video: subtitles (0x1200) or buttons (0x1400)"""
         with open(path, "rb") as f:
@@ -121,6 +144,27 @@ class More(Disc):
         self.assertEqual([v["profile"], v["width"], v["pix_fmt"], v["color_transfer"]], ["Main 10", 3840, "yuv420p10le", "bt709"])
         with open(os.path.join(self.home()["ONCEMORE_CONFIG"], "uhd_speed.json"), encoding="utf-8") as f:
             self.assertEqual(list(json.load(f)), ["mac"])
+
+    def test_the_whole_disc_is_a_blu_ray_s(self):
+        """A project that was a Blu-ray keeps `bluray.fit`. Its 4K disc and its AVCHD for a disc are made by one pass, told the same with the key and without it,
+        where a Blu-ray with as little room is encoded twice"""
+        d = self.folder()
+        p = {"version": 1, "disc": {"label": "FIT", "standard": "NTSC", "aspect": "16:9", "format": "bluray", "uhd": {"end_black": 0}},
+             "titles": [{"id": "a", "source": "a.mp4"}], "menus": []}
+        # (its command, the encoder, the seconds of the video, the bytes of the disc, and the most this kind of disc gives a title, which does not fit)
+        for command, encoder, seconds, size, most in ((("iso", "--format", "avchd"), "libx264", 3, 5_000_000, 21e6),
+                                                      (("build", "--format", "uhd"), "libx265", 0.5, 2_000_000, 50e6)):
+            with self.subTest(command):
+                self.video(os.path.join(d, "a.mp4"), seconds, "192x108", "24000/1001")
+                got = []
+                for fit in ({}, {"fit": "disc"}):
+                    self.write(d, {**p, "disc": {**p["disc"], "bluray": {"end_black": 0, **fit}}})
+                    got.append(self.told(d, *command, ONCEMORE_TEST_BD_CAPACITY=str(size)))
+                self.assertEqual(got[0], got[1])
+                self.assertEqual([encoder in a for a in got[0]], [True])
+                self.assertNotIn("-pass", got[0][0])
+                self.assertLess(float(got[0][0][got[0][0].index("-maxrate") + 1]), most)
+        self.assertIn("-pass", self.told(d, "build", "--format", "bluray", ONCEMORE_TEST_BD_CAPACITY="800000")[0])
 
     def test_the_case(self):
         """A 4K disc's case insert has the size of a Blu-ray's: its cases are as big, only black"""

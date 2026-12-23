@@ -1542,7 +1542,8 @@ impl<'e> Build<'e> {
                 warnings.push(w.to_str());
             }
         }
-        let folder = web || avchd;
+        // (an AVCHD for a disc has that disc's room; a card has as much as it has)
+        let folder = web || (avchd && capacity.is_none());
         let mut bd_menus = int(0);
         if bd {
             let mut bd_parts = vec![];
@@ -1786,20 +1787,20 @@ impl<'e> Build<'e> {
     ) -> Result<Json> {
         let black = if folder { 0 } else { crate::bluray::black_bytes(p, &bd::bd_titles(p), None)? };
         let big = bd_bigger(target, p.disc.uhd.is_some());
-        let uhd = Json::Bool(p.disc.uhd.is_some());
+        let uhd = p.disc.uhd.is_some();
         let ask = |b: &mut Build, items: Vec<Json>| {
-            b.call(
-                "bluray.plan",
-                vec![
-                    ("items", Json::Arr(items)),
-                    ("capacity", if folder { s("inf") } else { int(bd_capacity(target)?) }),
-                    ("menu_seconds", if folder { int(0) } else { bd_menus.clone() }),
-                    ("other_bytes", int(if folder { 0 } else { rom + black })),
-                    ("bigger", big.clone()),
-                    ("max_bps", max_bps.clone()),
-                    ("uhd", uhd.clone()),
-                ],
-            )
+            let mut args = vec![
+                ("items", Json::Arr(items)),
+                ("capacity", if folder { s("inf") } else { int(bd_capacity(target)?) }),
+                ("menu_seconds", if folder { int(0) } else { bd_menus.clone() }),
+                ("other_bytes", int(if folder { 0 } else { rom + black })),
+                ("bigger", big.clone()),
+                ("max_bps", max_bps.clone()),
+            ];
+            if uhd {
+                args.push(("uhd", Json::Bool(true)));
+            }
+            b.call("bluray.plan", args)
         };
         let mut out = match ask(self, items.to_vec()) {
             Ok(v) => v,
