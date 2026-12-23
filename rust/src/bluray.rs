@@ -18,6 +18,7 @@ use bdmvkit::formats::{AUDIO_PID, CODING_AC3, CODING_DTS, CODING_DTSHD, CODING_D
 use bdmvkit::program::{self as bp, Program};
 use bdmvkit::py::Num;
 
+use crate::bdfit;
 use crate::h264disc;
 use crate::encode::{self, EDisc, ETitle, Encoder, FitOpts, Progress, Through};
 use crate::errors::{oncemore, raise, PyErr, Result};
@@ -1186,6 +1187,8 @@ pub struct TitleOpts<'a> {
     pub on_progress: Progress<'a>,
     /// warn(message)
     pub warn: Option<&'a mut Vec<String>>,
+    /// one pass, or which of two (§501)
+    pub pass: bdfit::Pass<'a>,
 }
 
 /// drop_nulls as encode's `through`
@@ -1327,6 +1330,7 @@ pub fn encode_title(
     } else {
         video_args(title, disc, max_bps, o.fast)?
     };
+    bdfit::options(&mut video, &o.pass);
     if let Some(f) = o.frames.filter(|f| *f != 0) {
         video.extend(["-frames:v".to_string(), f.to_string()]);
     }
@@ -1339,6 +1343,11 @@ pub fn encode_title(
     args.extend(m2ts_args(out_path));
     let log = pypath::join(&pypath::join(work, "logs"), &format!("title-{}-bd.log", t.id));
     let what = format!("ffmpeg (title {})", t.id);
+    if let bdfit::Pass::First { limit, wrote, .. } = o.pass {
+        let mut through = bdfit::through(wrote, limit, out_path);
+        enc.run_ffmpeg(&args, duration, &log, o.on_progress, Some(work), &what, Some(&mut through))?;
+        return Ok(out_path.into());
+    }
     if !title.bd_headers {
         let mut through = through_nulls();
         let th: Through = &mut through;

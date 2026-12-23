@@ -5,8 +5,8 @@
 Nothing else should run meanwhile. Each number is the shortest of several runs, Python and Rust in turn, so that a
 busy moment of the machine meets both.
 
-* A part: all its parity cases (tests/rust_parity_cases.py), whose answers are the same byte for byte, done by one
-  program. Its start is not counted (Python's includes importing oncemore); the cases are done as many times over as it
+* A part: all its parity cases (tests/rust_parity_cases.py), whose answers are the same byte for byte (the engine as
+  1.6 has it, as in the parity tests: `ONCEMORE_AS_1_6`), done by one program. Its start is not counted (Python's includes importing oncemore); the cases are done as many times over as it
   takes for the time to be more than the clock's noise.
 * A command: typed in a terminal, from the return key to the prompt, its start included.
 * A stream: the sound and the flags of an hour of video, as `bench.py --lpcm` and `--pulldown` do it.
@@ -78,7 +78,7 @@ def parts(only, tmp, say):
     def run(cases, runs=3):
         with open(path, "w", encoding="utf-8") as f:
             json.dump(cases, f)
-        return both(PY + [path], [BIN, "parity", path], runs)
+        return both(PY + [path], [BIN, "parity", path], runs, env={**os.environ, "ONCEMORE_AS_1_6": "1"})
 
     start = run([], 7)
     say(f"{'the start of the program':<26}{'':>8}{start[0]:>10.4f}{start[1]:>9.4f}")
