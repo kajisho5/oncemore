@@ -14237,23 +14237,27 @@ answered, written and drawn is the same byte for byte (the parity tests).
 **Counted first.** `tools/count_work.py` puts a stand-in for each program in
 PATH that notes its words (and what is in the temporary files they name) and
 becomes the real one, and drives the app's page through a disc of 10 menus and
-30 titles. Before and after, on one machine that was busy with other work, so
-only what is counted says something (debug builds; "again": started before with
+30 titles. Before (`08513b4`) and after, one after the other on one machine with
+nothing else on it (4 cores, Linux, debug builds; "again": started before with
 the same words and the same files):
 
 | action | ffmpeg | ffprobe | of them again | MB read | processor s |
 |---|---|---|---|---|---|
-| open the project | 9 → 8 | 62 → 32 | 31 → 0 | 193 → 129 | 7.3 → 6.4 |
-| the page read again | 0 → 0 | 5 → 0 | 5 → 0 | 22.6 → 1.5 | 0.6 → 0.4 |
-| a label changed (its check) | 3 → 1 | 56 → 0 | 57 → 0 | 146 → 21 | 6.5 → 2.3 |
-| a title's name changed | 1 → 0 | 5 → 0 | 6 → 0 | 41.7 → 0.1 | 0.8 → 0.3 |
-| a menu's preview | 8 → 5 | 58 → 0 | 60 → 0 | 101 → 23 | 5.6 → 0.9 |
-| the same preview again | 7 → 0 | 33 → 0 | 40 → 0 | 73.8 → 0.5 | 3.3 → 0.2 |
-| another menu's preview | 4 → 2 | 30 → 0 | 31 → 0 | 94 → 21 | 2.9 → 0.5 |
-| back to the menu, the flowchart, the disc, the simulator | 13 → 1 | 0 | 6 → 0 | 233 → 1.2 | 1.3 → 0.7 |
-| the Monitor plays | 6 → 2 | 0 | 2 → 0 | 108 → 0.5 | 0.7 → 0.1 |
-| a build (4 menus, 6 titles) | 29 → 25 | 16 → 16 | 0 → 0 | 138 → 112 | 10.4 → 10.5 |
-| the same build again | 7 → 3 | 8 → 8 | 15 → 11 | 68 → 45 | 2.0 → 2.0 |
+| open the project | 8 → 8 | 58 → 32 | 29 → 0 | 172 → 129 | 4.1 → 4.0 |
+| the page read again | 1 → 0 | 11 → 0 | 9 → 0 | 44.7 → 1.5 | 0.6 → 0.2 |
+| a label changed (its check) | 3 → 1 | 49 → 0 | 50 → 0 | 144 → 21 | 3.3 → 0.9 |
+| a title's name changed | 1 → 0 | 13 → 0 | 14 → 0 | 43.9 → 0.1 | 0.7 → 0.2 |
+| a menu's preview | 8 → 5 | 57 → 0 | 59 → 0 | 101 → 23 | 2.9 → 0.5 |
+| the same preview again | 7 → 0 | 33 → 0 | 40 → 0 | 74.0 → 0.4 | 1.8 → 0.1 |
+| another menu's preview | 6 → 2 | 30 → 0 | 32 → 0 | 115 → 21 | 1.6 → 0.3 |
+| two titles and the flowchart, the first time (their pictures) | 58 → 58 | 0 | 0 | 18.6 → 18.6 | 3.6 → 3.8 |
+| the simulator, back to the menu, the disc, the flowchart, the simulator | 23 → 1 | 3 → 0 | 13 → 0 | 406 → 1.0 | 1.8 → 0.5 |
+| the Monitor plays, the first time | 4 → 4 | 0 | 0 | 1.5 → 1.5 | 0.9 → 0.5 |
+| a build on the command line | 106 → 96 | 74 → 62 | 48 → 34 | 367 → 290 | 23.2 → 22.3 |
+| the same build again | 14 → 4 | 32 → 32 | 46 → 36 | 152 → 113 | 3.9 → 3.7 |
+
+(A build on the command line is a process of its own, so what the app had asked
+before counts as asked again.)
 
 **What a program answered is kept** (`rust/src/kept.rs`). Python keeps some
 answers for the process; the Rust engine made its caches new at each request.
@@ -14291,15 +14295,15 @@ the long title is one of 4 minutes in 24p with an angle, a disc of 477 MB):
 
 | | before | after |
 |---|---|---|
-| at the start | 20.1 | 18.3 |
-| the first check of the menus | 48.0 | 47.4 |
-| a menu's preview | 40.6 | 27.6 |
-| between them, at rest | 22 to 23 | 26 to 28 |
-| a video of 94 MB brought in | 23.0 | 27.6 |
-| a build of the long title: its own memory | 241.0 | 24.9 |
-| the same, with the mapped files, which the system takes back when it needs them | 498.6 | 500.1 |
+| at the start | 18.6 | 20.2 |
+| the first check of the menus | 60.4 | 50.4 |
+| a menu's preview | 39.3 | 30.9 |
+| between them, at rest | 20 to 22 | 31 to 36 |
+| a video of 94 MB brought in | 21.7 | 30.9 |
+| a build of the long title: its own memory | 241.0 | 24.8 |
+| the same, with the mapped files, which the system takes back when it needs them | 500.7 | 500.9 |
 
-So the engine holds about 5 MB more at rest, the font and the answers, for the work
+So the engine holds some 10 MB more at rest, the font and the answers, for the work
 not done again; bringing a video in was in pieces before.
 
 **The page.** Each view was gone round seven times: 206 to 210 listeners, 1,520
