@@ -803,7 +803,7 @@ const I18N = {
     try_go: "Try", why_dlg_disc_in: "Put the burned disc in, then press “Look again”.", why_try: "Choose an image, a folder with a disc in it, or a disc in a drive first.", try_background: "Go on working", try_running: "It goes on when this is closed. File > Try a disc… shows it again.", try_empty: "There is no folder or disc image here.",
     try_burned: "Try the burned disc…", try_burned_hint: "Put the burned disc back into the drive. Its files are read and compared with the image, piece by piece. That takes about as long as the burn did.", try_burned_go: "Compare",
     tried_title: "What was tried", tried_faults: "Faults", tried_notes: "Notes", tried_starts: "What starts first", tried_disc: "The disc", tried_unseen: "Not looked at", tried_button: "Button", tried_came: "What came", tried_right: "right", tried_wrong: "fault", tried_unpressed: "not pressed",
-    tried_open_button: "Open this button", tried_open_menu: "Open this menu", tried_open_title: "Open this title", tried_open_chapter: "Open this title at the chapter", tried_hint: "These are the pictures of the finished disc: nothing can be moved here. A button shows what came when it was pressed; from there you can open it in the project.",
+    tried_open_disc: "Open the disc's settings", tried_open_button: "Open this button", tried_open_menu: "Open this menu", tried_open_title: "Open this title", tried_open_chapter: "Open this title at the chapter", tried_hint: "These are the pictures of the finished disc: nothing can be moved here. A button shows what came when it was pressed; from there you can open it in the project.",
     tried_length: "Length on the disc", tried_wanted: "Length in the project", tried_chapters: "Chapters", tried_sound: "Sound", tried_subtitles: "Subtitles", tried_angles: "Angles", tried_busiest: "Busiest moment", tried_rate: "{at} ({r} Mbit/s)", tried_chapter: "Chapter {n} ({t})", tried_last: "Last picture",
     tried_changed: "The project was changed after this disc was built. Build again to try it as it is now.", tried_every: "Look at every picture (slow)", tried_save: "Save the report…", tried_saved: "Saved: {x}", tried_back: "Back", tried_picked: "{b}: {x}",
     busy_try: "Trying a disc", ended_try_ok: "The disc was tried", ended_try_fail: "The disc could not be tried", gd_try_disc: "Try a disc before I burn it",
@@ -1605,7 +1605,7 @@ const I18N = {
     try_go: "試す", why_dlg_disc_in: "書き込んだディスクを入れて、「もう一度探す」を押してください。", why_try: "先に、イメージ、ディスクの入ったフォルダー、ドライブのディスクのどれかを選んでください。", try_background: "作業に戻る", try_running: "閉じても続きます。「ファイル」›「ディスクを試す…」でまた表示できます。", try_empty: "ここにはフォルダーもディスクイメージもありません。",
     try_burned: "書き込んだディスクを試す…", try_burned_hint: "書き込んだディスクをドライブに入れ直してください。ファイルを読み、イメージと少しずつ比べます。書き込みと同じくらいの時間がかかります。", try_burned_go: "比べる",
     tried_title: "試した結果", tried_faults: "問題", tried_notes: "お知らせ", tried_starts: "最初に出るもの", tried_disc: "ディスク", tried_unseen: "見ていないもの", tried_button: "ボタン", tried_came: "出たもの", tried_right: "正しい", tried_wrong: "問題", tried_unpressed: "押していません",
-    tried_open_button: "このボタンを開く", tried_open_menu: "このメニューを開く", tried_open_title: "このタイトルを開く", tried_open_chapter: "このチャプターの位置でタイトルを開く", tried_hint: "できあがったディスクの映像なので、ここでは何も動かせません。ボタンを選ぶと、押したときに出たものが分かり、プロジェクトの中のそのボタンを開けます。",
+    tried_open_disc: "ディスクの設定を開く", tried_open_button: "このボタンを開く", tried_open_menu: "このメニューを開く", tried_open_title: "このタイトルを開く", tried_open_chapter: "このチャプターの位置でタイトルを開く", tried_hint: "できあがったディスクの映像なので、ここでは何も動かせません。ボタンを選ぶと、押したときに出たものが分かり、プロジェクトの中のそのボタンを開けます。",
     tried_length: "ディスクでの長さ", tried_wanted: "プロジェクトでの長さ", tried_chapters: "チャプター", tried_sound: "音声", tried_subtitles: "字幕", tried_angles: "アングル", tried_busiest: "データが最も多い場面", tried_rate: "{at}（{r} Mbit/s）", tried_chapter: "チャプター {n}（{t}）", tried_last: "最後の映像",
     tried_changed: "このディスクを作ったあとにプロジェクトが変わっています。今の内容で試すには、もう一度ビルドしてください。", tried_every: "すべての映像を調べる（時間がかかります）", tried_save: "結果を保存…", tried_saved: "保存しました：{x}", tried_back: "戻る", tried_picked: "{b}：{x}",
     busy_try: "ディスクを試しています", ended_try_ok: "ディスクを試しました", ended_try_fail: "ディスクを試せませんでした", gd_try_disc: "書き込む前にディスクを試したい",
@@ -10115,14 +10115,16 @@ function triedLineHtml(result) {
   const path = result.iso || result.video_ts || result.bdmv, r = result.tried;
   if (!is2() || !path) return "";
   return `<p id="tried-line" class="${r?.faults ? "warn" : ""}">${esc(r ? saidIn(r.line) : t("try_not"))}</p>${r?.first ? `<p class="hint" id="tried-first">${esc(t("try_first", { x: saidIn(r.first) }))}</p>` : ""}
-      <button id="tried-see">${esc(t(!r?.report ? "try_now" : r.faults ? "try_see_faults" : "try_see"))}</button>`;
+      <button id="tried-see">${esc(t(!r?.report ? "try_now" : r.faults ? "try_see_faults" : "try_see"))}</button>${result.burned && result.iso ? `
+      <button id="tried-burned">${esc(t("try_burned"))}</button>` : ""}`;
 }
 const triedStopHtml = (e) => `${e.first && LANG !== "en" ? `<p class="hint" id="tried-first">${esc(t("try_first", { x: saidIn(e.first) }))}</p>` : ""}<div class="row">
       <button class="primary" id="tried-see">${esc(t(e.code === "disc_faults" ? "try_see_faults" : "try_again"))}</button><button id="burn-anyway">${esc(t("try_anyway"))}</button></div>`;
 function triedBind(box, result, error) {
-  const see = box?.querySelector("#tried-see"), on = box?.querySelector("#burn-anyway");
+  const see = box?.querySelector("#tried-see"), on = box?.querySelector("#burn-anyway"), burned = box?.querySelector("#tried-burned");
   const path = error?.image || result?.tried?.path || result?.iso || result?.video_ts || result?.bdmv, known = error ? error.code === "disc_faults" : !!result?.tried?.report;
   if (see) see.onclick = () => (known ? openTried(path) : tryRun(path));
+  if (burned) burned.onclick = () => tryBurnedBox({ path: result.iso });
   if (on) on.onclick = () => api("/api/disc_image?" + new URLSearchParams({ path: error.image }))
     .then((info) => burnImageRun(info, 0, null, [], { accepted: error.report })).catch((e) => alert(errText(e)));
 }
@@ -10307,6 +10309,8 @@ function triedView(r, changed, back) {
     const to = changed == null ? null : triedPlace(at);
     return to ? `<button class="small" data-to="${places.push(to) - 1}">${esc(t(to.word))}</button>` : "";
   };
+  // (what starts first and the disc's name are set there)
+  const disc = () => (changed == null ? "" : `<button class="small" data-to="${places.push({ word: "tried_open_disc", go: () => select("disc") }) - 1}">${esc(t("tried_open_disc"))}</button>`);
   const pic = (k, alt) => (k ? `<img alt="${esc(alt)}" loading="lazy" src="${esc(imgUrl("try_picture", { path: r.path, key: k, v: r.id }))}">` : "");
   const says = (id, head, list) => (list.length ? `<section id="tr-${id}" class="tried-${id}"><h3>${esc(t(head))}</h3><ul>${list.map((x) => `<li><span>${esc(saidIn(x.say))}</span> ${opener(x.at)}</li>`).join("")}</ul></section>` : "");
   const menu = (m, i) => {
@@ -10329,9 +10333,9 @@ function triedView(r, changed, back) {
     <div class="tried-body" tabindex="0" role="region" aria-label="${esc(t("tried_title"))}"><h2>${esc(t("tried_title"))}</h2><p class="mono hint">${esc(r.path)}</p>
       <p id="tried-head" class="${n ? "warn" : ""}">${esc(saidIn(r.line))}</p><p>${esc(saidIn(r.end))}</p>
       ${changed ? `<p class="warn" id="tried-changed">${esc(t("tried_changed"))}</p>` : ""}${faults}
-      ${first ? `<section id="tr-first"><h3>${esc(t("tried_starts"))}</h3><figure class="tried-shot tried-one">${pic(r.first_picture, first)}<figcaption>${esc(first.charAt(0).toUpperCase() + first.slice(1))}</figcaption></figure></section>` : ""}
+      ${first ? `<section id="tr-first"><h3>${esc(t("tried_starts"))} ${disc()}</h3><figure class="tried-shot tried-one">${pic(r.first_picture, first)}<figcaption>${esc(first.charAt(0).toUpperCase() + first.slice(1))}</figcaption></figure></section>` : ""}
       ${r.menus.length ? `<p class="hint">${esc(t("tried_hint"))}</p>` : ""}${r.menus.map(menu).join("")}${r.titles.map(title).join("")}
-      <section id="tr-disc"><h3>${esc(t("tried_disc"))}</h3><table class="tried-table"><tbody>${r.disc.map((d) => `<tr><th>${esc(saidIn(d.name))}</th><td>${esc(saidIn(d.value))}</td></tr>`).join("")}</tbody></table></section>
+      <section id="tr-disc"><h3>${esc(t("tried_disc"))} ${disc()}</h3><table class="tried-table"><tbody>${r.disc.map((d) => `<tr><th>${esc(saidIn(d.name))}</th><td>${esc(saidIn(d.value))}</td></tr>`).join("")}</tbody></table></section>
       ${notes}${says("unseen", "tried_unseen", r.unseen)}</div></div>
     <div class="dlg-buttons">${back ? `<button id="tried-back">${esc(t("tried_back"))}</button>` : ""}${r.every_picture || r.image ? "" : `<button id="tried-every">${esc(t("tried_every"))}</button>`}<span class="hint" id="tried-saved" role="status"></span><span class="spacer"></span>
       <button id="tried-save">${esc(t("tried_save"))}</button><button id="tried-ok" class="primary">${esc(t("ok"))}</button></div>`, "tried-card");

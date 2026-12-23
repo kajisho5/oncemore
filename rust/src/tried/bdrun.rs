@@ -73,7 +73,8 @@ pub fn bluray(files: &Files, kind: Kind, folder: &str, e: Option<&Expect>, go_on
             let mut pair = BdPair::new(files, &disc, e)?;
             pair.start();
             let first = pair.spot();
-            let w = walk(&mut pair, &names, &e.spots(), &mut super::run::part(0.0, 0.03, go_on))?;
+            let mut w = walk(&mut pair, &names, &e.spots(), &mut super::run::part(0.0, 0.03, go_on))?;
+            w.noted(&names, true);
             aside.extend(pair.aside().iter().cloned());
             for (k, m) in e.project.menus.iter().enumerate() {
                 let name = format!("{:05}", e.project.titles.len() + 1 + k);
@@ -99,7 +100,9 @@ pub fn bluray(files: &Files, kind: Kind, folder: &str, e: Option<&Expect>, go_on
             let first = pair.spot();
             let spots: Vec<Spot> = (1..=disc.index.titles.len() as u32).filter_map(|n| bdpair::first_list(&disc, n))
                 .map(|l| Spot::Title { id: l.to_string(), chapter: 1 }).collect();
-            (walk(&mut pair, &names, &spots, &mut super::run::part(0.0, 0.03, go_on))?, first)
+            let mut w = walk(&mut pair, &names, &spots, &mut super::run::part(0.0, 0.03, go_on))?;
+            w.noted(&names, false);
+            (w, first)
         }
     };
     let facts = super::streams::read(files, &ask(&disc, e), false, &mut super::run::part(0.03, 0.95, go_on))?;

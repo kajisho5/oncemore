@@ -84,6 +84,10 @@ pub struct Walked {
     /// where Enter leads from a button: (menu, button) -> what came, whether it was right
     pub buttons: HashMap<(String, String), (Say, bool)>,
     said: HashSet<(Where, Option<Press>, &'static str)>,
+    /// each menu: whether anything but the remote's menu keys leads out of it
+    leaves: HashMap<String, bool>,
+    /// each title: whether the same one came at its end, every time
+    again: HashMap<String, bool>,
 }
 
 impl Walked {
@@ -150,6 +154,36 @@ impl Walked {
     pub fn faults(&self) -> usize {
         self.items.iter().filter(|i| i.weight == Weight::Fault).count()
     }
+
+    /// Worth knowing, and right: a menu that only the remote leads out of, a title that never ends by itself. `project`: it asks for it.
+    pub fn noted(&mut self, names: &Names, project: bool) {
+        for (id, _) in names.menus.iter().filter(|m| self.leaves.get(&m.0) == Some(&false)) {
+            let m = names.menu(id);
+            self.items.push(Item { code: "try_no_way_out", weight: Weight::Note, at: Where::menu(id),
+                say: say(format!("{}: only the remote's menu keys lead out of it.", m.en), format!("{}：リモコンのメニューキーでしか出られません。", m.ja)) });
+        }
+        for (id, t) in names.titles.iter().filter(|t| self.again.get(&t.0) == Some(&true)) {
+            let asked = if project { (", as the project asks", "プロジェクトの設定どおり、") } else { ("", "") };
+            self.items.push(Item { code: "try_loops", weight: Weight::Note, at: Where::title(id),
+                say: say(format!("{} starts again by itself for ever{}.", capital(&t.en), asked.0), format!("{} は{}くり返し再生され、自分では終わりません。", t.ja, asked.1)) });
+        }
+    }
+
+    /// what a key that is not a fault says about its place
+    fn learn(&mut self, from: &Spot, key: Press, right: bool, came: &Spot) {
+        match from {
+            Spot::Menu { id, .. } => {
+                let remote = matches!(key, Press::Menu | Press::TitleMenu | Press::Popup | Press::Return);
+                let stays = right && (remote || matches!(came, Spot::Menu { id: x, .. } if x == id));
+                *self.leaves.entry(id.clone()).or_default() |= !stays;
+            }
+            Spot::Title { id, .. } if key == Press::End => {
+                let same = right && matches!(came, Spot::Title { id: x, .. } if x == id);
+                *self.again.entry(id.clone()).or_insert(true) &= same;
+            }
+            _ => {}
+        }
+    }
 }
 
 struct Walk<'p, P: Pair> {
@@ -181,6 +215,10 @@ impl<P: Pair> Walk<'_, P> {
             let right = matches!(o, Outcome::Right);
             if right {
                 to.push(self.p.save());
+            }
+            if key == Press::End || matches!(from, Spot::Menu { .. }) {
+                let came = self.p.spot();
+                self.out.learn(from, key, right, &came);
             }
             if key == Press::Enter {
                 if let Spot::Menu { id, button: Some(b) } = from {
@@ -332,6 +370,9 @@ pub fn walk<P: Pair>(p: &mut P, names: &Names, spots: &[Spot], go_on: &mut dyn F
         }
     }
     if !w.skipped.is_empty() {
+        // (not every key of every place: nothing is said of what they would have done)
+        w.out.leaves.clear();
+        w.out.again.clear();
         let n = w.skipped.len();
         w.out.items.push(Item { code: "try_not_looked", weight: Weight::Unseen, at: Where::default(),
             say: say(format!("The keys stopped after {MOST_KEYS}: {n} places were not pressed."),

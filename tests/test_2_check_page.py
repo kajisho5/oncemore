@@ -67,6 +67,12 @@ class Page(App):
                 self.assertTrue(page.locator(f"#tr-{k}").is_visible(), k)
             page.locator("button.tried-shot").nth(1).click()
             page.wait_for_function("() => document.querySelector('#modal').hidden && S.sel.view === 'title' && S.playhead[S.sel.id] > 0")
+            # what starts first and the disc's name are set in the disc's settings
+            for part in ("#tr-first", "#tr-disc"):
+                page.evaluate("() => select('build')")
+                page.click("#tried-see")
+                page.click(f"{part} [data-to]")
+                page.wait_for_function("() => document.querySelector('#modal').hidden && S.sel.view === 'disc'")
 
     def test_saved_and_every_picture(self):
         iso = self.built()
@@ -119,6 +125,22 @@ class Page(App):
             page.click("#fb-ok")
             page.wait_for_selector("#tr-faults", timeout=120000)
             self.assertIn("is not on it", page.inner_text("#tr-faults"))
+
+    def test_a_build_that_burned(self):
+        """The card offers to hold the burned disc against its image; only then."""
+        self.app()
+        ok, r, _ = self.job("build", {"kind": "disc", "fast": True, "device": "/dev/sr0"})
+        self.assertTrue(ok, r)
+        with self.page(self.server) as page:
+            self.to_build(page)
+            show = '(e) => { S.job = { id: "0", done: true, ok: true }; S.jobEvents = [e]; renderSidebar(); jobEnded("build", true, "", null); }'
+            page.evaluate(show, {**r, "burned": False})
+            page.wait_for_selector("#tried-see")
+            self.assertEqual(page.locator("#tried-burned").count(), 0)
+            page.evaluate(show, r)
+            page.click("#tried-burned")
+            page.wait_for_selector("#td-drives")
+            self.assertIn(r["iso"], page.inner_text("#modal-body"))
 
     def test_a_build_that_was_not_burned(self):
         iso = self.built()
