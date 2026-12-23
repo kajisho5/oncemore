@@ -13972,8 +13972,9 @@ have something else there to lose.
   several clips.
 * **Not after a title that goes on to another title** (its end action, a playlist, Play all): the black
   would stand between them. Only the last one of a playlist has it.
-* **`disc.bluray.end_black`** (*Black after each title*, in the disc's Blu-ray settings): the seconds, 8 when
-  absent, 0 for none. Its data is in the plan of the disc's room.
+* **`disc.bluray.end_black`** (*Black added to the end of a video*, in the disc's Blu-ray settings): the seconds, 8
+  when absent, 0 for none. Its data is in the plan of the disc's room. The setting and the help say "video":
+  what a person sees cut is the end of their video, and タイトル reads as its name.
 * The black has no chapter of its own.
 * A DVD has nothing of the kind: none was seen to end early, and the decoder of a DVD holds 1.8 Mbit
   ahead of the picture where a Blu-ray's holds 30.

@@ -872,10 +872,10 @@ at HD size with highlights in any colour and opacity; Play All and playlists
 work as on the DVD, and a title's Menu-key menu becomes its pop-up menu.
 Angles go on too, but changing angle has a short break (on a DVD it has
 none). The disc size (BD-25 or BD-50) caps the video rate so the titles fit.
-A title that goes back to a menu, or stops, has eight seconds of black after
-it. A player was seen to go to the menu before the last seconds of a title
-were shown; with the black there, it is the black that is cut. *Black after
-each title* in the disc's Properties sets how long, and 0 leaves it out.
+A video that goes back to a menu, or stops, has eight seconds of black after
+it. A player was seen to go to the menu before the last seconds of a video
+were shown; with the black there, it is the black that is cut. *Black added to
+the end of a video* in the disc's Properties sets how long, and 0 leaves it out.
 Buttons over a title, closed captions and navigation scripts are DVD-only:
 in a project made for a Blu-ray their settings say so.
 
@@ -1313,13 +1313,13 @@ open the disc's folder or one of its `.m2ts` files. Open the `.iso` with VLC, or
 use the Project Preview (only with a DVD, VLC skips the first video and starts
 on the menu). See [Checking and building](#build) and [Project Preview](#preview).
 
-**A title goes back to the menu before its end. Why?**
+**The end of my video is cut off, and the menu comes. Why?**
 
 A player reads the disc ahead of what it shows. It seems that some go to the
-menu as soon as they have read a title to its end, and drop what they have not
-shown yet. On a Blu-ray, eight seconds of black follow the title, so that it is
-the black that is cut. If that is not enough, make **Black after each title**
-longer in the disc's properties and build again (a disc made with oncemore
+menu as soon as they have read a video to its end, and drop what they have not
+shown yet. On a Blu-ray, eight seconds of black follow the video, so that it is
+the black that is cut. If that is not enough, make **Black added to the end of a
+video** longer in the disc's properties and build again (a disc made with oncemore
 1.6.31 or before has no black). See [Blu-ray](#bluray).
 
 **Why are there black bars, or a stretched picture?**
