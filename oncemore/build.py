@@ -1061,7 +1061,7 @@ CACHE_VERSION = 2
 # A release that changes the text of the encoding code and nothing of what the cache keeps: its text counts as that of
 # the release before it, so an update from that one encodes nothing again. For one release alone: the next change of
 # that code takes the entry away, and its test (§519).
-SAME_ENCODES = {"c48bac5158375adf": "902373393aaf704a"}  # 1.6.34 as 1.6.33: only the menus of a Blu-ray changed, never kept
+SAME_ENCODES = {"59c26687bd55557e": "902373393aaf704a"}  # 1.6.35 as 1.6.33: only the menus of a Blu-ray changed, never kept
 
 
 @functools.lru_cache(maxsize=None)

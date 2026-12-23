@@ -1774,7 +1774,10 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
 
     fn layout_at(&mut self, menu: &Menu, mut overlaps: Option<&mut Vec<(String, String)>>, hw: i64) -> Result<Vec<ButtonGeom>> {
         let (w, h) = (self.w(), self.h());
-        let (out, pic) = (hw + 1, 4.min(hw + 1));
+        // (the numbers are the DVD menu's; they grow with a Blu-ray's larger frame, §532)
+        let (kx, ky) = self.nav_scale;
+        let on = |n: i64| 1.max(round(n as f64 * ky));
+        let (hw, out, pic, gap) = (on(hw), on(hw + 1), on(4.min(hw + 1)), on(3));
         let mut even: Option<(i64, i64)> = None;
         if menu.even_frames {
             let mut reach: Vec<(i64, i64)> = vec![];
@@ -1903,7 +1906,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 (x1, y1) = (x1.max(frame[2]), y1.max(frame[3]));
             } else if hl == "underline" && !b.underline {
                 // (one with a line of its own lights that one, no second line; §484)
-                let ul = [x0, y1 + 3, x1, y1 + 3 + hw];
+                let ul = [x0, y1 + gap, x1, y1 + gap + hw];
                 shapes.push(Sh::Fill(ul));
                 y1 = ul[3];
             }
@@ -1915,7 +1918,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         for (k, b) in menu.buttons.iter().enumerate().take(geoms.len()) {
             if Self::turned_button(b) && b.highlight.as_str() != Some("drawn") && (b.label.truthy() || b.thumb.is_none()) {
                 let mut g = geoms[k].clone();
-                self.turn_geom(menu, &mut g, b)?;
+                self.turn_geom(menu, &mut g, b, pic)?;
                 geoms[k] = g;
             }
         }
@@ -1949,7 +1952,6 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 }
             }
         }
-        let (kx, ky) = self.nav_scale;
         let items: Vec<(Json, navigation::Rect, Json)> = geoms
             .iter()
             .zip(menu.buttons.iter())
@@ -1969,9 +1971,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
     }
 
     /// _turn_geom: a turned button's highlight turned with it
-    fn turn_geom(&mut self, menu: &Menu, g: &mut ButtonGeom, b: &Button) -> Result<()> {
+    fn turn_geom(&mut self, menu: &Menu, g: &mut ButtonGeom, b: &Button, pic: i64) -> Result<()> {
         let (w, h) = (self.w(), self.h());
-        let pic = 4.min(g.stroke + 1);
         let frame = b.thumb.as_ref().map(|t| {
             let (tx, ty, tw, th) = (iv(&t.x), iv(&t.y), iv(&t.w), iv(&t.h));
             [tx - pic, ty - pic, tx + tw + pic, ty + th + pic]

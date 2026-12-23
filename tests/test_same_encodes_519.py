@@ -1,5 +1,5 @@
-"""1.6.34 changed how the menus of a Blu-ray are made, which are made anew at each build, and nothing of what the cache
-keeps: what 1.6.33 encoded is used again after the update (DECISIONS §519)."""
+"""1.6.34 and 1.6.35 changed how the menus of a Blu-ray are made, which are made anew at each build, and nothing of what the
+cache keeps: what 1.6.33 encoded is used again after the update (DECISIONS §519, §532)."""
 import unittest
 from unittest import mock
 

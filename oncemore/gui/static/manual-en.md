@@ -1206,9 +1206,11 @@ of the menu. See [Menus](#menus).
 
 **How do I give the words under a thumbnail the same line as my other buttons?**
 
-Click the button and tick **Underline** in Properties. The line of the other
-buttons is their highlight's, which is made another way: tick **Underline** for
-them too, and all of them have the same line on the disc. See [Menus](#menus).
+Click the button and tick **Underline** in Properties. With letters of the same
+size the line is as thick, and as far below them, as the other buttons' own, in
+the app and on the disc. Before 1.6.35 the app drew it too near the letters,
+and a Blu-ray had the other buttons' lines thinner than the app showed: update
+the app, build the disc again and burn it. See [Menus](#menus).
 
 **Can I move the parts of a chapter menu one by one?**
 

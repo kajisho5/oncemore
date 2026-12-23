@@ -14058,19 +14058,27 @@ the same day.
   without a cache. The entry is for this release alone; the next change of
   that code takes it away.
 
-## 532. The line under a button's words is drawn in the app where the disc has it
+## 532. The line under a button's words is the same in the app and on the disc
 
 (1.6.35. The numbers between are kept for 2.0.)
 
 * A person ticked **Underline** for the words under a thumbnail. In the app the
   line ran against the letters, and their black outline covered half of it; it
-  looked nothing like the line of the buttons beside it. On the disc it was
-  whole, with room above it.
-* The stage left the line to the browser, which puts it where the font says.
-  The disc draws it 8 % of the size below the letters, a fifteenth of the size
-  thick. The stage does the same now, for texts and buttons. At the size of a
-  usual button that is the line of the highlight, to the pixel.
-* Only the picture in the app changes. No disc does, and nothing is encoded
-  again.
+  looked nothing like the line of the buttons beside it.
+* **The app.** The stage left that line to the browser, which puts it where the
+  font says. The disc draws it 8 % of the size below the letters, a fifteenth of
+  the size thick. The stage does the same now, for texts and buttons. At the
+  size of a usual button that is the line of the highlight, to the pixel.
+* **A Blu-ray.** The menu is laid out for a DVD and drawn 2.25 times as large;
+  the letters and the outlines grew, but the lines and frames of the highlight
+  did not (`highlight_width`, and the room between letters and line). On a
+  Blu-ray they were 3 pixels thick, 3 below the letters, where the app showed
+  7 and 7. They grow with the frame now, frames round pictures too. Found by
+  measuring what libbluray draws for a disc made with 1.6.34.
+* The room round a button's area does not grow, so no button that was apart from
+  the next comes to overlap it.
+* A DVD does not change. A title is not encoded again: only a Blu-ray's menus
+  changed, which are never kept (`SAME_ENCODES`, §519).
 * `tests/test_own_line_532.py` compares the stage with what the disc's drawing
-  asks ffmpeg for.
+  asks ffmpeg for, and a menu on the Blu-ray's frame with the same one on the
+  DVD's.
