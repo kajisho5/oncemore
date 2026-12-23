@@ -8,7 +8,7 @@ import json
 import os
 import unittest
 
-from .test_2_sound import Sounds
+from .test_2_sound import Sounds, tone
 from . import test_gui
 
 # a page with a microphone that beeps, and one that says no
@@ -289,6 +289,43 @@ class Recorded(Pages):
             self.assertEqual(self.audio(page)["voice"], [v])
             self.assertEqual(page.evaluate("cutVoices(P().titles[0].audio.voice, 4, 4.5).map((x) => [x.start, +(x.from - P().titles[0].audio.voice[0].from).toFixed(2), x.to != null])"),
                              [[v["start"], 0, True], [4.5, round(4.5 - v["start"], 2), False]])
+
+    def test_over_a_slideshow(self):
+        """Its pictures have music and a voice as a video has: rows of their own, recorded and heard there."""
+        server = self.open(4, songs=(("song.wav", 440, 4),))
+        for n, color in ((1, "red"), (2, "blue"), (3, "green")):
+            self.ffmpeg("-f", "lavfi", "-i", f"color={color}:s=320x180", "-frames:v", "1", os.path.join(self.dir, "media", f"p{n}.png"))
+        p = self.read(self.dir)
+        p["titles"] = [{"id": "t1", "name": "Summer", "slideshow": {"transition": "cut", "slides": [{"image": f"media/p{n}.png", "duration": 4} for n in (1, 2, 3)]}}]
+        self.write(self.dir, p)
+        with self.page(server) as page:
+            self.title(page)
+            self.assertAlmostEqual(page.evaluate("S.tl.dur"), 12, delta=0.1)
+            page.click("[data-snd-add=music]")
+            page.click("#snd-ok")
+            page.wait_for_selector(self.SONG + ".selected")
+            page.evaluate("putPlayhead('t1', 1)")
+            page.click("[data-snd-rec]")
+            self.record(page, 1.5)
+            page.wait_for_selector("#rec-grow")
+            page.click("#rec-stop")
+            page.wait_for_function("() => P().titles[0].audio.voice?.length === 1", timeout=90000)
+            page.wait_for_selector('.snd-lane.voice .snd[data-snd="voice:0"]')
+            page.click("#rec-done")
+            now = self.audio(page)
+            self.assertAlmostEqual(now["voice"][0]["start"], 1, delta=0.1)
+            self.assertEqual(now["music"][0]["file"], "media/song.wav")
+            page.evaluate("putPlayhead('t1', 0)")
+            if not page.evaluate("!document.querySelector('#player').paused"):
+                page.evaluate("sndPlay().click()")
+            page.wait_for_function("() => [...S.titleSounds][0]?.sound.currentTime > 1 && !document.querySelector('#player').paused", timeout=90000)
+            self.assertTrue(page.evaluate("document.querySelector('#player').muted"))
+            page.evaluate("saveNow()")
+            page.wait_for_function("() => saveShown() === 'saved'")
+        x = self.hear(self.made(self.dir, "--fast"))
+        self.assertGreater(tone(x, 440, 0.2, 0.9), -30)
+        self.assertLess(tone(x, 440, 5, 6), -60)                          # (the song is over)
+        self.assertGreater(max(abs(a) for a in x[48000:120000]), 0.02)
 
     def test_a_no_is_said(self):
         with self.page(self.open()) as page:

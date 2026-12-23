@@ -716,6 +716,81 @@ class Voice(Sounds):
         self.assertEqual(os.listdir(os.path.join(d, "media")), before)
 
 
+class Travels(Sounds):
+    """The files of music and voices go where their title goes."""
+    AUDIO = {"own_db": -3, "speech": [[1, 2]], "music": [{"file": "media/song.wav", "volume_db": -12, "duck_db": 12}], "voice": [{"file": "media/words.wav", "start": 1, "duck_db": 9}]}
+
+    def project(self, **more):
+        d, p = self.show(6, audio=dict(self.AUDIO), title={"name": "Party", "fade": {"out": 2}})
+        self.sine(os.path.join(d, "media", "song.wav"), 440, 3)
+        self.sine(os.path.join(d, "media", "words.wav"), 660, 2)
+        p.update(more)
+        self.write(d, p)
+        return d, p
+
+    def same(self, a, b, *names):
+        for name in names:
+            with open(os.path.join(a, "media", name), "rb") as x, open(os.path.join(b, name if "/" in name else f"media/{name}"), "rb") as y:
+                self.assertEqual(x.read(), y.read(), name)
+
+    def test_copied_to_another_project(self):
+        a, p = self.project()
+        b, q = self.show(2)
+        # (another file has the name of the song there: the song gets a name of its own)
+        self.sine(os.path.join(b, "media", "song.wav"), 880, 1)
+        s = self.serve(b)
+        code, r = s.call("/api/paste", "POST", {"payload": {"type": "oncemore/clipboard", "version": 1, "kind": "title", "from": a, "items": p["titles"], "titles": []}, "project": q})
+        self.assertEqual(code, 200, r)
+        t = r["project"]["titles"][1]
+        song = t["audio"]["music"][0]["file"]
+        self.assertNotEqual(song, "media/song.wav")
+        self.assertEqual(t["audio"], {**self.AUDIO, "music": [{**self.AUDIO["music"][0], "file": song}]})
+        self.assertEqual(t["fade"], {"out": 2})
+        self.same(a, b, "words.wav")
+        with open(os.path.join(a, "media", "song.wav"), "rb") as x, open(os.path.join(b, song), "rb") as y:
+            self.assertEqual(x.read(), y.read())
+        self.write(b, r["project"])
+        self.cli("validate", b)
+
+    def test_in_a_project_template(self):
+        """The song and the settings are the house's; what was said over that recording, and where it speaks, are its own."""
+        a, p = self.project()
+        s = self.serve(a)
+        code, r = s.call("/api/save_project_template", "POST", {"name": "House", "project": p})
+        self.assertEqual(code, 200, r)
+        b = os.path.join(self.folder(), "new")
+        self.assertEqual(s.call("/api/switch", "POST", {"path": b, "create": True})[0], 200)
+        code, r = s.call("/api/new", "POST", {"template": r["id"]})
+        self.assertEqual(code, 200, r)
+        t = r["project"]["titles"][0]
+        self.assertNotIn("source", t)
+        self.assertEqual(t["fade"], {"out": 2})
+        self.assertEqual({k: v for k, v in t["audio"].items() if k != "music"}, {"own_db": -3})
+        song = t["audio"]["music"][0]
+        self.assertEqual((song["volume_db"], song["duck_db"]), (-12, 12))
+        with open(os.path.join(a, "media", "song.wav"), "rb") as x, open(os.path.join(b, song["file"]), "rb") as y:
+            self.assertEqual(x.read(), y.read())
+
+    def test_on_a_split_disc(self):
+        d, p = self.project()
+        p["titles"].append({"id": "t2", "source": "media/film.mp4", "audio": {"music": [{"file": "media/song.wav"}]}})
+        p["menus"] = [{"id": "main", "buttons": [{"id": k, "label": k, "x": 60, "y": y, "action": f"title:{k}"} for k, y in (("t1", 100), ("t2", 200))]}]
+        self.write(d, p)
+        into = self.folder()
+        r = self.cli("split-disc", d, "--into", into, "--even-if-fits", "--json")
+        discs = json.loads(r.stdout.splitlines()[-1])["discs"]
+        self.assertEqual([x["titles"] for x in discs], [["t1"], ["t2"]])
+        for x, audio in zip(discs, (self.AUDIO, {"music": [{}]})):
+            one = self.read(x["folder"])["titles"][0]["audio"]
+            self.assertEqual(sorted(one), sorted(audio))
+            for piece in one["music"] + one.get("voice", []):
+                self.assertTrue(os.path.isfile(os.path.join(x["folder"], piece["file"])), piece)
+            self.cli("validate", x["folder"])
+        # and it is heard there
+        x = self.hear(self.made(discs[1]["folder"], "--fast"))
+        self.assertGreater(tone(x, 440, 0.5, 2.5), -20)
+
+
 class Many(Sounds):
     def test_ninety_nine_of_each(self):
         """99 songs and 99 voices, with as few open files as macOS starts an app with."""
