@@ -90,12 +90,15 @@ class FilesOfADisc(Read):
 
     def made(self, *more):
         iso = os.path.join(self.folder(), "x.iso")
-        # (Homebrew has it under the name it had first, asks for the names' coding and has no limit to allow)
-        tool, coded = "genisoimage", []
-        if not shutil.which(tool):
-            tool, coded, more = "mkisofs", ["-input-charset", "utf-8"], [x for x in more if x != "-allow-limited-size"]
-        self.run_tool(tool, "-quiet", "-V", "VOLUME", *coded, *more, "-o", iso, self.src)
+        # (Homebrew has it under the name it had first, with no limit to allow)
+        tool = "genisoimage" if shutil.which("genisoimage") else "mkisofs"
+        self.run_tool(tool, "-quiet", "-V", "VOLUME", *[x for x in more if tool != "mkisofs" or x != "-allow-limited-size"], "-o", iso, self.src)
         return iso
+
+    def written(self):
+        """What such an image holds: genisoimage writes the names as they are; mkisofs on a Mac writes each byte
+        of one as a character, whatever coding it is told (each was tried), and so it has to be read."""
+        return {p if shutil.which("genisoimage") else p.encode().decode("latin-1"): h for p, h in tree(self.src).items()}
 
     def same_as_libudfread(self, iso, got):
         if LIBUDFREAD is None:
@@ -110,7 +113,7 @@ class FilesOfADisc(Read):
         iso = self.made("-udf", "-J", "-joliet-long", "-allow-limited-size")
         got, files = self.files_of(iso)
         self.assertEqual((got["system"], got["revision"], got["notes"]), ("Udf", 0x102, []))
-        self.assertEqual(files, tree(self.src))
+        self.assertEqual(files, self.written())
         self.same_as_libudfread(iso, got)
         self.assertEqual(got["discs"], [["Dvd", "VIDEO_TS"], ["Bluray", "BDMV"]])
         # the same places by the other file system of the image
@@ -146,7 +149,7 @@ class FilesOfADisc(Read):
     def test_iso_9660(self):
         got, files = self.files_of(self.made("-J", "-joliet-long"))
         self.assertEqual((got["system"], got["label"]), ("Iso9660", "VOLUME"))
-        self.assertEqual(files, tree(self.src))
+        self.assertEqual(files, self.written())
         # without the long names: those of ISO 9660, the same bytes
         iso = self.made("-iso-level", "2")
         got, files = self.files_of(iso)

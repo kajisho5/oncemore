@@ -15853,3 +15853,14 @@ for a new one, in two requests. Where the first came to the engine after the
 second, it ended the new sound: the title went on silent, or stopped. The page
 now names the sound it is done with, and the engine ends that one only. A
 sound that was made after its player had gone is ended by its name too.
+
+## 544. The tests on a Mac have every tool, and say what they measure
+
+The first run of 2.0.1's tests on GitHub's Macs failed where the app was
+right. Homebrew's ffmpeg has no `flite`: the speech is a Mac's own `say`
+there. It has no genisoimage: cdrtools' `mkisofs` makes the images, whose
+Japanese names it cannot write (every coding was tried), so the reader is
+held to the names that are there; Linux holds it to the Japanese ones. The
+distance of two lines is measured between lines of words, not the box round
+them, and a port is taken out of an answer only where it stands as a number
+of its own.
