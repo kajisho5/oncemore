@@ -233,7 +233,7 @@ class Page(Recital):
             page.fill("#fc-names", "飯田 斉\n山田 太郎\nＲｅｃｉｔａｌ\nタ\u3099ンス")
             page.wait_for_function("() => document.querySelector('#fc-compared .fc-missing')")
             self.assertEqual(page.locator("#fc-compared mark").all_inner_texts(), ["斉", "斎"])
-            self.assertEqual(page.inner_text("#fc-compared .fc-missing"), "山田 太郎")
+            self.assertEqual(page.locator("#fc-compared .fc-missing").text_content().strip(), "山田 太郎")
             self.assertTrue(page.is_visible("#fc-ok"))
             # on the menu's own page the letter is marked too, with what the list has
             page.click("#fc-compared [data-to]")

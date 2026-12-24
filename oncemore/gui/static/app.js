@@ -13272,7 +13272,7 @@ function speechFound(path, stream = 0) {
 function sndOwn(ti) {
   if (ti.slideshow || sndAudio(ti).own_db === null) return [];
   const move = (effAudio(ti).delay_ms || 0) / 1000;
-  if (ti.clips) return (clipJoinNow(ti)?.clips || []).map((c, i) => ({ c: ti.clips[i], path: c.source, stream: 0, from: sndTime(ti.clips[i]?.in), at: c.start + move, len: c.duration })).filter((o) => o.c && !isStill(o.c) && o.c.own_db !== null);
+  if (ti.clips) return (clipJoinNow(ti)?.clips || []).map((c, i) => ({ c: ti.clips[i], path: c.source, stream: 0, from: sndTime(ti.clips[i]?.in) - (is2() ? move : 0), at: c.start + (is2() ? 0 : move), len: c.duration })).filter((o) => o.c && !isStill(o.c) && o.c.own_db !== null);
   const n = (sndAudio(ti).mix_tracks || [1])[0] - 1, a = ti.audio_tracks?.[n] || {};
   return ti.source ? [{ path: a.source || ti.source, stream: a.stream || 0, from: 0, at: move, len: titleLength(ti) }] : [];
 }

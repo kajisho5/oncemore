@@ -21,7 +21,7 @@ use crate::discimage::{self, Udf};
 use crate::encode::{self, EDisc, ETitle, PlanItem};
 use crate::errors::{issue, oncemore, raise, PyErr, Result};
 use crate::json::{self, py_eq, Json};
-use crate::model::{with_look, Disc, Menu, Project, Title};
+use crate::model::{with_look, Clip, Disc, Menu, Project, Title};
 use crate::py;
 use crate::pyos;
 use crate::pypath::{abspath, basename, dirname, join};
@@ -616,6 +616,23 @@ impl<'e> Build<'e> {
         Ok(out)
     }
 
+    /// Whether a title of clips has sound where its moved sound is read (§558)
+    fn clips_heard(&mut self, t: &Title) -> Result<bool> {
+        if crate::contract::as_1_6() {
+            return Ok(false);
+        }
+        let shift = t.audio_delay.f() / 1000.0;
+        for c in t.clips.iter().filter(|c| c.hold.is_none()) {
+            let info = self.probe(c.source.as_deref().unwrap_or(""))?;
+            let ((read, before), have) = (encode::clip_reads(&info, c.start, shift), info.get("duration").map_or(0.0, Json::f));
+            let long = c.duration.unwrap_or(have - c.start);
+            if cmp_gt(info.get("audio_streams").unwrap_or(&Json::Int(0)), &Json::Int(0)) && before < long && read < have {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     /// _sound_notes(t, where, probe, codes, length)
     fn sound_notes(&mut self, t: &Title, where_: &str, codes: &mut Vec<(String, Json)>, length: &Json) -> Result<Vec<String>> {
         let mut out = vec![];
@@ -665,7 +682,7 @@ impl<'e> Build<'e> {
             );
             codes.push((w.clone(), obj(vec![("code", s("sound_none")), ("params", obj(vec![("title", name), ("keys", Json::Str(keys.join(", ")))]))])));
             out.push(w);
-        } else if length.truthy() && (t.audio_delay.f().abs() / 1000.0) >= length.f() {
+        } else if length.truthy() && (t.audio_delay.f().abs() / 1000.0) >= length.f() && !self.clips_heard(t)? {
             let w = format!(
                 "{where_}.audio.delay_ms: {} ms moves the sound out of the title ({}s long), so it has no sound",
                 t.audio_delay.to_str(),
@@ -2339,6 +2356,19 @@ impl<'e> Build<'e> {
                 "sound".into(),
                 Json::Arr(vec![t.audio_delay.clone(), Json::Float(t.audio_gain), t.loudness.map_or(Json::Null, Json::Float)]),
             ));
+        }
+        // (each clip's own sound where its picture is, §558, §559: what was kept before is made again)
+        let moved = |c: &Clip, me: &mut Self| -> Result<bool> {
+            let info = me.probe(c.source.as_deref().unwrap_or(""))?;
+            Ok(c.hold.is_none() && (t.audio_delay.truthy() || encode::clip_reads(&info, c.start, 0.0) != (c.start, 0.0)))
+        };
+        if !picture && !crate::contract::as_1_6() {
+            for c in &t.clips {
+                if moved(c, self)? {
+                    payload2.push(("clip_sound".into(), int(2)));
+                    break;
+                }
+            }
         }
         payload2.extend(crate::soundmix::cache_part(&t.mix, &t.fade, picture).into_iter().map(|(k, v)| (k.to_string(), v)));
         if truthy(info, "hdr") {

@@ -16000,3 +16000,29 @@ twice. From 2.1 on there is one:
   read it and 58,000 cases compare the engine with it. It is not shipped, and
   gets no new feature and no repair. Tests and tools stay in Python; they are
   in nothing a person installs.
+
+## 558. The sound of a cut video is moved clip by clip
+
+*Sound delay* moved the joined sound of a title as a whole. A video whose
+beginning was cut was silent for as long as the sound was delayed, although the
+recording has the sound that belongs there, just before the cut. At a join, the
+clip before went on under the next one's picture for as long.
+
+Each clip's own sound is now read as much earlier (or later) as it is moved, so
+every picture has the sound that belongs to it. Only what was never recorded is
+silent. A delay longer than the title is no longer said to leave it without
+sound when the recording has sound there. The app plays and draws it the same
+way. Videos with both cuts and a delay have their sound encoded again once;
+`RECIPE` stays.
+
+## 559. A cut recording keeps its sound where its picture is
+
+Some recordings have a sound that begins later than the picture, or a picture
+that begins later than the sound. Used whole they were right. Cut or joined,
+each clip's picture and sound were both counted from their own first piece, so
+a sound that begins half a second late came half a second early.
+
+A clip's time 0 is now its first picture, and its sound is placed from there:
+silent until the recording's sound begins. The probe says where the two begin
+(`starts`) when they are more than 20 ms from the beginning of the file. Only
+videos cut from such recordings have their sound encoded again.
