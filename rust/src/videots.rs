@@ -422,7 +422,8 @@ pub fn write(p: &Project, menu_files: &Json, title_files: &Json, dest: &str, tra
                 Some(v) => v.to_str(),
                 None => return crate::errors::key_error(&Json::str(&t.id)),
             };
-            let n_sub = t.subtitles.len();
+            // (a title with buttons over it has their shapes in as many streams as the disc has subtitles)
+            let n_sub = if t.buttons.is_empty() || crate::contract::as_1_6() { t.subtitles.len() } else { sub_langs.len() };
             vts_titles.push(VTitle {
                 stream: if angles.is_some() { None } else { Some(own.clone()) },
                 chapters: points.iter().map(|x| Num::Float(*x)).collect(),

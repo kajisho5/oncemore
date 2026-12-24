@@ -1293,7 +1293,7 @@ fn replay_oncemore_buttons(root: &str, n: i64, spec: &Json, project: Builder) ->
         v => Some(vnum(v)?),
     };
     let r = oc(oncemore_core::titlebuttons::mux(t, &mpg, (fps[0], fps[1]), length, gi(spec, "width")?,
-                                                 gi(spec, "height")?))
+                                                 gi(spec, "height")?, oncemore_core::author::button_streams(&p)))
     .map(|path| Json::str(path.rsplit('/').next().unwrap_or("")));
     let made = oncemore_core::pypath::splitext(&mpg).0 + ".buttons.mpg";
     let file = if std::path::Path::new(&made).exists() { file_digest(&made) } else { Json::Null };

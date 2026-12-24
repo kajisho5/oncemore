@@ -525,6 +525,7 @@ colour* when it is pressed.
   the box has *Choose where it goes…* and *Delete*.
 * The arrow keys go to the nearest button that way, as on a menu. A link
   to a menu can be come back from with Resume, as from the Menu key.
+* The subtitles the viewer has chosen stay on in the titles after this one.
 * The times buttons appear or go are at least a second apart, and from
   chapters. A title with buttons over it cannot have subtitles yet; a
   Blu-ray build stops on them, and the web version plays the title without them.
@@ -1967,6 +1968,20 @@ See [Sound and subtitles](#audio-subtitles).
 No, a disc shows one at a time. Write both lines into one subtitle. When two
 in a file you import start together, they are shown as one. See [Sound and
 subtitles](#audio-subtitles).
+
+**The subtitles are gone after a title with buttons over it. Why?**
+
+The DVD was made with oncemore 2.1.0 or older, where such a title switched
+the subtitles off for the rest of the disc. Build it again with a newer one
+and they stay on; the videos already encoded are used as they are. On a disc
+you burned before, choose them again in the menu or with the remote's Subtitle
+key. See [Buttons over a title](#title-buttons).
+
+**The buttons over a title do not light up in VLC. Is something wrong?**
+
+No. The disc says which one to light, and VLC does so in menus only. There
+they can still be pressed, with the arrow keys and Enter. See [Buttons over a
+title](#title-buttons).
 
 **Why are the start and the end of a title grey?**
 

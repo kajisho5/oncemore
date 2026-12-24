@@ -146,9 +146,10 @@ pub fn compile_buttons(p: &crate::model::Project, disc: &mut vtskit::lang::Disc,
 }
 
 /// mux(title, mpg, fps, length, width, height): the title's stream with
-/// the buttons' overlays in subpicture stream 0 (one forced subpicture a
-/// stretch), written beside it as <name>.buttons.mpg; its path.
-pub fn mux(t: &Title, mpg: &str, fps: (i64, i64), length: Option<Num>, width: i64, height: i64) -> Result<String> {
+/// the buttons' overlays in its subpicture streams, the same in each of
+/// `streams` (one forced subpicture a stretch), written beside it as
+/// <name>.buttons.mpg; its path.
+pub fn mux(t: &Title, mpg: &str, fps: (i64, i64), length: Option<Num>, width: i64, height: i64, streams: usize) -> Result<String> {
     use crate::videots::vt;
     let blank = vec![vec![0u8; 8]; t.buttons.len()];
     let cues = vts_buttons(t, fps, &blank)?
@@ -159,7 +160,8 @@ pub fn mux(t: &Title, mpg: &str, fps: (i64, i64), length: Option<Num>, width: i6
     let data = vt(vtskit::mapped::read(mpg))?;
     let f = std::fs::File::create(&out).map_err(|e| crate::videots::os_err(&e, &out))?;
     let mut w = std::io::BufWriter::new(f);
-    vt(vtskit::subtitles::mux(&data, &[(0, cues)], Num::Float(vtskit::subtitles::LEAD),
+    let all: Vec<_> = (0..streams.clamp(1, 32) as i64).map(|n| (n, cues.clone())).collect();
+    vt(vtskit::subtitles::mux(&data, &all, Num::Float(vtskit::subtitles::LEAD),
                               &mut vtskit::subtitles::Out::File(&mut w, &out)))?;
     std::io::Write::flush(&mut w).map_err(|e| crate::videots::os_err(&e, &out))?;
     Ok(out)
