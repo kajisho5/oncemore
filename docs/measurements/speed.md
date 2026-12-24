@@ -6,6 +6,8 @@ Measured on 2026-12-23 on GitHub's Linux machines, Python 3.11.18, with
 | | Python | Rust | |
 |---|---|---|---|
 | 55 parts of the program, 58,381 cases | 111.1 s | 15.2 s | 7.3× (geometric mean 4.2×) |
+| of these: menu rendering, 587 cases | 8.35 s | 0.704 s | 11.9× |
+| of these: DVD authoring, 3669 cases | 11.8 s | 1.56 s | 7.5× |
 | a command starts | 118 ms | 1.9 ms | |
 | check a project, its media not read | 153.5 ms | 31 ms | 4.9× |
 | check a project, its media read | 2484 ms | 1243 ms | 2.0× |

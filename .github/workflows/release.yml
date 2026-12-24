@@ -211,6 +211,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -255,3 +256,9 @@ jobs:
           # the engine and its libraries, which the GPL and the LGPL ask for)
           gh release create "$TAG" dist/Oncemore-*.zip dist/oncemore-linux-*.tar.gz dist/sources/* dist/SHA256SUMS --target "$GITHUB_SHA" \
             -R "$GITHUB_REPOSITORY" $kind "${how[@]}" --title "oncemore $TAG"
+      - name: The home pages show the new version
+        # (a release that a workflow makes starts no other workflow by itself; §560)
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main

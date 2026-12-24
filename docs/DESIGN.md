@@ -142,7 +142,8 @@ for a button too small to press.
   (SIL Open Font License) with -0.01 em tracking and converted to outlines:
   `--brand-paper` on dark grounds, `--brand-ink` on light ones. The app
   itself never loads Outfit; its interface uses the system font.
-* **Files**: `docs/images/logo/` (mark, app icon, lockup, wordmarks, and
+* **Files**: `docs/images/logo/` (mark, app icon, lockup, the lockup
+  without its ground for a black page, wordmarks, and
   `make_logo.py` that draws them; without the font it keeps the word's outlines), `oncemore/gui/static/favicon.svg` and
   `brand-lockup.svg` (served by the app; the New Project dialog shows the
   lockup on `--brand-ink`), `macos/AppIcon.png` (`appicon.svg` at 1024 px,

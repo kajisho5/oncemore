@@ -29,15 +29,19 @@ jobs:
       - uses: actions/checkout@v6
       - name: Put the site together
         # the pages, then the pictures they share with the README (one copy in the repository)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p _site/images
           cp -R site/. _site/
-          cp docs/images/*.png _site/images/
+          cp docs/images/*.png docs/images/*.webp _site/images/
           cp -R docs/images/logo _site/images/logo
           rm -f _site/images/logo/make_logo.py
           cp oncemore/gui/static/favicon.svg _site/images/
-          # the help, from the app's own manual, and what each version brought (DECISIONS §443)
-          python3 tools/site_help.py build _site
+          # the help, from the app's own manual, and what each version brought (DECISIONS §443); the
+          # latest release that is out gives the home pages its version and its two files (§560)
+          curl -sSf --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/latest" -o release.json
+          python3 tools/site_help.py build _site release.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

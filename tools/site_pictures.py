@@ -1,6 +1,8 @@
 """The pictures of the site and the README, made again from the app as it is (DECISIONS §560).
 
     python tools/site_pictures.py app <oncemore-core> [ja|en]      docs/images/app-<view>-<lang>.webp
+                                                                   and what the steps show of them, and the printed sheets
+    python tools/site_pictures.py fonts                            site/fonts/title-<lang>.woff2: the headings' letters
     python tools/site_pictures.py social                           docs/images/social-preview[-ja].png
 
 The disc in them is made up: a recital, from six pictures drawn for oncemore (docs/images/demo/), with a sound made
@@ -107,14 +109,15 @@ def app(engine, lang, views=None, folder=None):
         server = test_gui.GuiServer(folder, engine)
         with sync_playwright() as p:
             browser = test_gui.TestGuiBrowser.launch(None, p)
-            context = browser.new_context(viewport={"width": SIZE[0], "height": SIZE[1]}, device_scale_factor=2, color_scheme="dark",
-                                          bypass_csp=True, locale={"ja": "ja-JP", "en": "en-US"}[lang])
-            page = context.new_page()
-            page.goto(f"{server.base}/#token={server.app.token}")
-            page.locator(".nav-item[data-id=t1]").wait_for()
-            # (the path of a trial folder says nothing: it is left out of the picture)
-            page.add_style_tag(content="#statusbar > .mono:last-child { visibility: hidden }")
             for name in views or VIEWS:
+                wide, high = LARGER.get(name, SIZE)
+                context = browser.new_context(viewport={"width": wide, "height": high}, device_scale_factor=2 * SIZE[0] / wide, color_scheme="dark",
+                                              bypass_csp=True, locale={"ja": "ja-JP", "en": "en-US"}[lang])
+                page = context.new_page()
+                page.goto(f"{server.base}/#token={server.app.token}")
+                page.locator(".nav-item[data-id=t1]").wait_for()
+                # (the path of a trial folder says nothing: it is left out of the picture)
+                page.add_style_tag(content="#statusbar > .mono:last-child { visibility: hidden }")
                 VIEWS[name](page)
                 page.wait_for_load_state("networkidle")
                 page.wait_for_function("""() => [...document.images].every((i) => {
@@ -125,16 +128,39 @@ def app(engine, lang, views=None, folder=None):
                 path = os.path.join(above, name + ".png")
                 page.screenshot(path=path)
                 Image.open(path).convert("RGB").save(os.path.join(IMAGES, f"app-{name}-{lang}.webp"), quality=86, method=6)
+                context.close()
                 print(lang, name, flush=True)
             browser.close()
         server.close()
+        if views is None:
+            steps(lang)
+            printed(engine, lang, folder)
     finally:
         shutil.rmtree(above, True)
+
+
+#: the views that need a window larger than SIZE to be seen whole
+LARGER = {"menu": (1600, 1000), "flow": (1600, 1120)}
+
+
+def split(page, side, to):
+    """A splitter dragged: "left" to that width of the panel, "timeline" to that height"""
+    box = page.locator(f".splitter[data-split={side}]").bounding_box()
+    x, y = box["x"] + min(box["width"] / 2, 500), box["y"] + min(box["height"] / 2, 300)
+    now = page.evaluate("(s) => s === 'left' ? $('#p-left').offsetWidth : $('#p-timeline').offsetHeight", side)
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(*((x + to - now, y) if side == "left" else (x, y + now - to)), steps=5)
+    page.mouse.up()
+    page.mouse.move(700, page.viewport_size["height"] - 4)
 
 
 def menu(page):
     page.evaluate("select('menu', 'top')")
     page.locator("#stage .words").first.wait_for()
+    # a menu has no timeline: that panel is made small, and the menu is large
+    split(page, "timeline", 90)
+    split(page, "left", 330)
 
 
 def title(page):
@@ -144,11 +170,15 @@ def title(page):
 
 def flow(page):
     page.evaluate("select('flow')")
+    split(page, "timeline", 90)
+    split(page, "left", 250)
 
 
 def check(page):
     page.evaluate("finalCheckBox()")
     page.locator(".fc-tabs button").nth(1).click()
+    # (played once to its end: a picture of it stands there then)
+    page.wait_for_function("() => { const v = document.querySelector('.fc-now video'); return v && v.currentTime > 0 && v.paused; }", timeout=60000)
 
 
 def play(page):
@@ -158,15 +188,127 @@ def play(page):
 
 def designs(page):
     page.evaluate("designBox()")
-    page.locator("#modal img").first.wait_for()
+    page.locator("#dz-view .dz-exact").wait_for(timeout=60000)
+    # the dancer, who is on the screen until the second chapter, is the main picture
+    first, until = page.evaluate("[P().titles[0].name, P().titles[0].chapters[1].time]")
+    pictures = page.locator("#dz-strip button[data-still]")
+    for i in range(pictures.count()):
+        name, time = pictures.nth(i).get_attribute("title").rsplit(" ", 1)
+        if name == first and time[:12] < until[:12]:
+            pictures.nth(i).click()
+            break
+    # (each design is asked for again with it; the large view as the disc has it comes last)
+    page.wait_for_function("() => !document.querySelector('#dz-view .dz-exact')")
+    page.locator("#dz-view .dz-exact").wait_for(timeout=60000)
+    page.evaluate("document.activeElement.blur()")
 
 
 VIEWS = {"menu": menu, "title": title, "flow": flow, "play": play, "designs": designs, "check": check}
+
+
+#: the part of a window that a step of the site speaks about: (the window, the part on a computer, the part on a phone)
+STEPS = {"title": ((0, 215, 1935, 1600), (0, 1080, 1010, 1500)), "designs": ((102, 48, 2456, 1550), (140, 196, 1440, 1400)),
+         "check": ((640, 240, 2470, 1290), (1078, 300, 2296, 1190)), "menu": (None, (545, 180, 2060, 1150))}
+
+
+def steps(lang):
+    """docs/images/step-<window>[-phone]-<lang>.webp, cut out of app-<window>-<lang>.webp"""
+    from PIL import Image
+    for name, (wide, phone) in STEPS.items():
+        window = Image.open(os.path.join(IMAGES, f"app-{name}-{lang}.webp"))
+        if wide:
+            window.crop(wide).save(os.path.join(IMAGES, f"step-{name}-{lang}.webp"), quality=84, method=6)
+        window.crop(phone).save(os.path.join(IMAGES, f"step-{name}-phone-{lang}.webp"), quality=84, method=6)
+
+
+def printed(engine, lang, folder):
+    """docs/images/print-{jacket,label}-<lang>.webp: what `oncemore print-files` made of the recital, as it is printed"""
+    from PIL import Image
+    run(engine, "cli", "print-files", folder)
+    for kind in ("jacket", "label"):
+        pdf = next(x for x in sorted(os.listdir(os.path.join(folder, "exports"))) if f"-{kind}" in x)
+        run("pdftoppm", "-r", "220", "-singlefile", "-png", os.path.join(folder, "exports", pdf), os.path.join(folder, kind))
+        sheet = Image.open(os.path.join(folder, kind + ".png")).convert("RGB")
+        # what is not the white of the paper
+        x0, y0, x1, y1 = Image.eval(sheet.convert("L"), lambda v: 255 if v < 235 else 0).getbbox()
+        piece = sheet.crop((x0, y0, x1, y1))
+        piece = piece.resize((1660, round(1660 * piece.height / piece.width)) if kind == "jacket" else (760, 760), Image.LANCZOS)
+        piece.save(os.path.join(IMAGES, f"print-{kind}-{lang}.webp"), quality=86, method=6)
+        print(lang, kind, piece.size, flush=True)
+
+
+#: the fonts the headings are set in, of those the app brings for menus
+TITLES = {"ja": ("ZenOldMincho-SemiBold.ttf", "OFL-zenoldmincho.txt"), "en": ("OncemoreSerifDisplay-Medium.ttf", "OFL-playfairdisplay.txt")}
+
+
+def headings(lang):
+    """Every letter of the headings (h1, h2) of a language's pages, those made at publication as well"""
+    import re
+    from html import unescape
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import site_help
+    out = tempfile.mkdtemp(prefix="oncemore-site-")
+    try:
+        shutil.copytree(os.path.join(ROOT, "site"), out, dirs_exist_ok=True)
+        site_help.build(out)
+        text = ""
+        for folder, _, files in os.walk(out):
+            if (os.path.relpath(folder, out).split(os.sep)[0] == "ja") == (lang == "ja"):
+                for name in files:
+                    if name.endswith(".html"):
+                        with open(os.path.join(folder, name), encoding="utf-8") as f:
+                            text += "".join(re.findall(r"<h[12][^>]*>(.*?)</h[12]>", f.read(), re.S))
+    finally:
+        shutil.rmtree(out, True)
+    return set(unescape(re.sub(r"<[^>]*>|\s", "", text)))
+
+
+def closer(path):
+    """The kana and the signs of a Japanese font each as wide as they look, as a headline is set by hand: the font gives
+    every letter the same square and has no table of its own for it (`palt`)."""
+    from fontTools.ttLib import TTFont
+    font = TTFont(path)
+    glyf, hmtx = font["glyf"], font["hmtx"]
+    for code, name in font.getBestCmap().items():
+        kana, sign = 0x3041 <= code <= 0x30ff, code in (0x3001, 0x3002)
+        glyph = glyf[name]
+        if not (kana or sign) or not glyph.numberOfContours:
+            continue
+        before, after = (52, 300) if sign else (52, 52)
+        move = before - glyph.xMin
+        if glyph.isComposite():
+            for part in glyph.components:
+                part.x += move
+        else:
+            glyph.coordinates.translate((move, 0))
+        glyph.recalcBounds(glyf)
+        hmtx[name] = (glyph.xMax + after, glyph.xMin)
+    font.save(path)
+
+
+def fonts():
+    """site/fonts/title-<lang>.woff2: only the letters the headings need (fontTools and brotli); what is in it is in title-<lang>.txt"""
+    from fontTools import subset
+    out = os.path.join(ROOT, "site", "fonts")
+    os.makedirs(out, exist_ok=True)
+    for lang, (font, licence) in TITLES.items():
+        # (with the figures and Latin letters of the version numbers, and the step numbers the style sheet counts)
+        text = "".join(sorted(headings(lang) | set(map(chr, range(0x20, 0x7f)))))
+        subset.main([os.path.join(ROOT, "oncemore", "fonts", font), "--text=" + text, "--flavor=woff2", "--layout-features=palt,kern,liga,lnum",
+                     "--output-file=" + os.path.join(out, f"title-{lang}.woff2")])
+        if lang == "ja":
+            closer(os.path.join(out, f"title-{lang}.woff2"))
+        with open(os.path.join(out, f"title-{lang}.txt"), "w", encoding="utf-8") as f:
+            f.write(text + "\n")
+        shutil.copy(os.path.join(ROOT, "oncemore", "fonts", licence), out)
+        print(lang, len(text), "letters,", os.path.getsize(os.path.join(out, f"title-{lang}.woff2")), "bytes")
 
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["app"] and len(sys.argv) in (3, 4):
         for language in sys.argv[3:] or ["ja", "en"]:
             app(os.path.abspath(sys.argv[2]), language)
+    elif sys.argv[1:] == ["fonts"]:
+        fonts()
     else:
         sys.exit(__doc__)

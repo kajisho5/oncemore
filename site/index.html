@@ -3,180 +3,339 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>oncemore — DVD and Blu-ray authoring, once more</title>
-<meta name="description" content="oncemore turns your videos into DVD-Video and Blu-ray discs with real menus, chapters, playlists and subtitles. Open source, on your own Mac or in your browser.">
+<title>oncemore: a free Mac app that makes DVDs and Blu-ray discs with menus</title>
+<meta name="description" content="Make a DVD or Blu-ray disc with menus and chapters from the video of a recital, a concert or a wedding. A Mac app, free, with no account.">
+<meta name="theme-color" content="#000000">
 <link rel="canonical" href="https://kajisho5.github.io/oncemore/">
 <link rel="alternate" hreflang="en" href="https://kajisho5.github.io/oncemore/">
 <link rel="alternate" hreflang="ja" href="https://kajisho5.github.io/oncemore/ja/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="oncemore">
-<meta property="og:title" content="oncemore — DVD and Blu-ray authoring, once more">
-<meta property="og:description" content="Menus, chapters, subtitles and a disc image, on your own Mac or in your browser. Open source (GPL-3.0).">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="oncemore: a free Mac app that makes DVDs and Blu-ray discs with menus">
+<meta property="og:description" content="The day you want to see once more, on a disc you can play on the television.">
 <meta property="og:url" content="https://kajisho5.github.io/oncemore/">
 <meta property="og:image" content="https://kajisho5.github.io/oncemore/images/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="oncemore: a disc menu with its PLAY ALL button highlighted in the menu editor">
+<meta property="og:image:alt" content="A light rising over a disc that shines in the colours of the rainbow: “The day you want to see once more, on a disc.”">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/title-en.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "oncemore", "applicationCategory": "MultimediaApplication",
+ "operatingSystem": "macOS 12 or later, Linux", "inLanguage": ["en", "ja"], "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+ "url": "https://kajisho5.github.io/oncemore/", "downloadUrl": "https://github.com/kajisho5/oncemore/releases/latest",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
+</script>
 </head>
-<body>
+<body class="home">
 <header class="wrap top">
-  <a class="logo" href="./"><img src="images/logo/lockup-dark.svg" alt="oncemore" width="190" height="40"></a>
-  <nav aria-label="Sections">
-    <a href="#features">Features</a>
-    <a href="#screens">Screens</a>
-    <a href="#install">Install</a>
+  <a class="logo" href="./"><img src="images/logo/lockup-clear.svg" alt="oncemore" width="147" height="36"></a>
+  <nav aria-label="Pages">
     <a href="help/">Help</a>
-    <a href="updates/">What's new</a>
-    <a href="https://github.com/kajisho5/oncemore">GitHub</a>
-    <a href="https://github.com/sponsors/kajisho5">Sponsor</a>
+    <a class="far" href="updates/">What’s new</a>
+    <a class="far" href="https://github.com/kajisho5/oncemore">GitHub</a>
     <a href="ja/" hreflang="ja" lang="ja">日本語</a>
   </nav>
 </header>
 
 <main>
-  <div class="wrap hero">
-    <div>
-      <h1>Author DVDs and <span class="nb">Blu-ray</span> discs <em>once more.</em></h1>
-      <p class="lead">oncemore turns your videos into discs with real menus: buttons that light up
-        under the remote, chapter menus with thumbnails, playlists, subtitles, and a disc image you
-        can play, mount or burn. It runs on your own Mac or in your browser, and it is open source.</p>
-      <div class="actions">
-        <a class="button primary" href="#install">Install</a>
-        <a class="button" href="https://github.com/kajisho5/oncemore">Source on GitHub</a>
-      </div>
-      <div class="share" role="group" aria-label="Share">
-        <span>Share</span>
-        <a href="https://x.com/intent/post?text=oncemore%3A%20author%20DVDs%20and%20Blu-ray%20discs%20with%20real%20menus%2C%20chapters%20and%20subtitles%2C%20on%20your%20own%20Mac.%20Open%20source.&amp;url=https%3A%2F%2Fkajisho5.github.io%2Foncemore%2F" target="_blank" rel="noopener">Share on X</a>
-        <a href="https://bsky.app/intent/compose?text=oncemore%3A%20author%20DVDs%20and%20Blu-ray%20discs%20with%20real%20menus%2C%20chapters%20and%20subtitles%2C%20on%20your%20own%20Mac.%20Open%20source.%20https%3A//kajisho5.github.io/oncemore/" target="_blank" rel="noopener">Share on Bluesky</a>
-        <button type="button" data-copy="https://kajisho5.github.io/oncemore/" data-done="Link copied">Copy link</button>
-        <button type="button" data-share="https://kajisho5.github.io/oncemore/" data-text="oncemore: author DVDs and Blu-ray discs with real menus, chapters and subtitles, on your own Mac. Open source." hidden>Share…</button>
-      </div>
-    </div>
-    <div class="frame"><img src="images/gui-menu-en.png" alt="The menu editor: a disc menu with three buttons, PLAY ALL highlighted, and the button's properties" width="1440" height="860"></div>
+<section class="hero">
+  <picture>
+    <source media="(max-width: 760px)" srcset="art/hero-phone.webp" width="1290" height="1505">
+    <img src="art/hero.webp" width="2560" height="1600" alt="" fetchpriority="high">
+  </picture>
+  <div class="wrap">
+    <h1>The day you want to see <span class="nb">once more,</span> on a&nbsp;disc.</h1>
+    <p class="lead">oncemore is a Mac app that turns your video into a DVD or <span class="nb">Blu-ray</span> disc with menus. The recital, the concert, the wedding: on the television, chosen with the remote.</p>
+    <p class="go">
+      <a class="button next get" href="#download">Download for Mac</a>
+      <button type="button" class="button next send" data-share="https://kajisho5.github.io/oncemore/#download" data-text="oncemore: a free Mac app that makes DVDs and Blu-ray discs with menus" data-done="Link copied">Send the link to my Mac</button>
+      <span class="small">Free. Runs on macOS 12 or later.</span>
+    </p>
   </div>
+</section>
 
-  <section id="features">
-    <div class="wrap">
-      <h2>From the menu to the disc image</h2>
-      <p class="intro">Everything a disc needs, in one project you can open again next year.</p>
-      <div class="features">
-        <div><h3>Menus that behave like a disc's</h3>
-          <p>Still or motion backgrounds, highlight and activated colours, remote-control routing,
-            default and remembered buttons, a short video between a button and where it leads,
-            menus from layered Photoshop files.</p></div>
-        <div><h3>Chapters and playlists</h3>
-          <p>Chapter points on a timeline, chapter menus with thumbnails, playlists of titles and
-            chapter ranges, Play all, and what happens when each one ends.</p></div>
-        <div><h3>Sound and subtitles</h3>
-          <p>Several audio tracks, 5.1 AC-3, subtitles from SRT, WebVTT or ASS with their own look,
-            and buttons that switch streams.</p></div>
-        <div><h3>Slideshows</h3>
-          <p>Pictures with music, transitions, pan and zoom, fitted to the music or advanced by hand
-            with the remote.</p></div>
-        <div><h3>Blu-ray too</h3>
-          <p>HD titles, menus and pop-up menus, PGS subtitles, written as a BDMV folder or a
-            UDF 2.50 image.</p></div>
-        <div><h3>Check before you burn</h3>
-          <p>A flowchart of the whole disc, a project check, and a remote-control simulator that
-            plays the disc before anything is encoded.</p></div>
-        <div><h3>The disc image, built in</h3>
-          <p>oncemore writes the ISO (UDF and ISO 9660) itself. Burning it to a blank disc is an
-            optional last step.</p></div>
-        <div><h3>An app or a command</h3>
-          <p>The same authoring app in a Mac window or a browser tab, on top of a command line that
-            builds the disc from one JSON file.</p></div>
+<section id="try">
+  <div class="wrap">
+    <h2>Try it with the remote.</h2>
+    <p class="intro">These are menus of discs made with oncemore. Choose a disc, then press the arrows and OK. It does what it does on the television.</p>
+    <div class="room fresh" id="tv" data-menus="menus/" data-words='{"chosen": "The button {x} is chosen. Press OK.", "playing": "Playing {x}. The menu key takes you back.", "lost": "The menu could not be loaded. Choose a disc again."}'>
+      <div class="discs" role="group" aria-label="Choose a disc">
+        <button type="button" data-disc="curtain" aria-pressed="true"><span class="disc"><img src="menus/curtain-en/a.webp" width="1280" height="720" alt=""></span><span>Recital</span></button>
+        <button type="button" data-disc="headline" aria-pressed="false"><span class="disc"><img src="menus/headline-en/a.webp" width="1280" height="720" alt=""></span><span>Concert</span></button>
+        <button type="button" data-disc="horizon" aria-pressed="false"><span class="disc"><img src="menus/horizon-en/a.webp" width="1280" height="720" alt=""></span><span>Holiday</span></button>
+        <button type="button" data-disc="candle" aria-pressed="false"><span class="disc"><img src="menus/candle-en/a.webp" width="1280" height="720" alt=""></span><span>Birthday</span></button>
+      </div>
+      <div class="tv">
+        <img class="glow" src="menus/curtain-en/a.webp" width="1280" height="720" alt="">
+        <div class="case"><div class="screen" tabindex="0" role="group" aria-label="Television. The arrow keys and Enter work it">
+          <img class="page" src="menus/curtain-en/a.webp" width="1280" height="720" alt="The disc’s menu">
+          <i class="lit"></i>
+          <video muted playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
+          <div class="hits"></div>
+          <p class="osd" aria-hidden="true"></p>
+        </div></div>
+        <p class="say" role="status"></p>
+      </div>
+      <div class="remote" role="group" aria-label="Remote">
+        <div class="pad">
+          <button type="button" data-key="0" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+          <button type="button" data-key="2" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" data-key="ok">OK</button>
+          <button type="button" data-key="3" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button type="button" data-key="1" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+        </div>
+        <button type="button" class="menu" data-key="menu">Menu</button>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="screens">
-    <div class="wrap">
-      <h2>See the disc before it exists</h2>
-      <p class="intro">The editor shows the disc exactly: the menus as a player draws them, the
-        links between everything, and a remote control to try it.</p>
-      <div class="screens">
-        <figure><img src="images/gui-title-en.png" alt="A title on the timeline with chapter marks, an audio track and subtitles" width="1440" height="860" loading="lazy">
-          <figcaption>A title: chapters on the timeline, its audio track and subtitles.</figcaption></figure>
-        <figure><img src="images/gui-flow-en.png" alt="The flowchart: the disc's menus, titles and the links between them" width="1440" height="860" loading="lazy">
-          <figcaption>The flowchart: every menu, title and playlist, and how they connect.</figcaption></figure>
-        <figure><img src="images/gui-sim-en.png" alt="The disc simulator: a menu on screen with a remote control beside it" width="1440" height="860" loading="lazy">
-          <figcaption>The simulator: press the remote's keys and follow the disc.</figcaption></figure>
-        <figure><img src="images/gui-menu-en.png" alt="The menu editor with a button selected" width="1440" height="860" loading="lazy">
-          <figcaption>The menu editor: buttons, highlights and routing, in the disc's own pixels.</figcaption></figure>
-      </div>
+<section id="steps">
+  <div class="wrap">
+    <h2>From the video to the burned disc.</h2>
+    <ol class="steps">
+      <li>
+        <div><h3>Drop the video in</h3>
+          <p>It lies on a timeline. oncemore looks for the gaps between the pieces and puts a chapter at each, and takes all the names at once from an Excel list or a text.</p></div>
+        <picture class="shot"><source media="(max-width: 760px)" srcset="images/step-title-phone-en.webp" width="1010" height="420"><img src="images/step-title-en.webp" width="1935" height="1385" loading="lazy" alt="The timeline: a recital’s video with a named chapter for each piece"></picture>
+      </li>
+      <li>
+        <div><h3>Choose a menu</h3>
+          <p>Twelve designs come filled with scenes of your video and its names. Colours, words and buttons can all be changed and moved. A Photoshop file works too.</p></div>
+        <picture class="shot"><source media="(max-width: 760px)" srcset="images/step-designs-phone-en.webp" width="1300" height="1204"><img src="images/step-designs-en.webp" width="2354" height="1502" loading="lazy" alt="Choosing a design: sample menus with the recital’s own picture"></picture>
+      </li>
+      <li>
+        <div><h3>Look it over</h3>
+          <p>The words of the menus, where each piece begins, the last applause, where every button leads: what needs a person’s eye comes up one after another. Press Enter when it is right. A start that is off is moved by a frame on the spot.</p></div>
+        <picture class="shot"><source media="(max-width: 760px)" srcset="images/step-check-phone-en.webp" width="1218" height="890"><img src="images/step-check-en.webp" width="1830" height="1050" loading="lazy" alt="Final Check: the frames around the start of a piece, and buttons to move it by one"></picture>
+      </li>
+      <li>
+        <div><h3>Burn it, hand it over</h3>
+          <p>As many copies as you need: put in a blank disc and the next one starts. The sleeve and the label come as PDFs, ready to print.</p></div>
+        <div class="printed"><img class="sheet" src="images/print-jacket-en.webp" width="1660" height="970" loading="lazy" alt="A sleeve with the list of pieces"><img class="label" src="images/print-label-en.webp" width="760" height="760" loading="lazy" alt="The disc’s label with the same picture"></div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="does">
+  <div class="wrap">
+    <h2>All of it in this window.</h2>
+    <p class="intro">Where the buttons lead, the subtitles, the burning: one app does it. Whether it works you see before you burn, in a player with a remote.</p>
+    <picture class="shot window"><source media="(max-width: 760px)" srcset="images/step-menu-phone-en.webp" width="1515" height="970"><img src="images/app-menu-en.webp" width="2560" height="1600" loading="lazy" alt="oncemore’s window: the menu in the middle, what is in the project at the left, the settings of what is chosen at the right"></picture>
+    <div class="does">
+      <div><h3>Menus</h3><ul>
+        <li><a href="help/#designs">Made from a design</a></li>
+        <li><a href="help/#names-or-chapters">Pages of names and thumbnails</a></li>
+        <li><a href="help/#popups">A menu over the picture</a></li>
+        <li><a href="help/#highlights">How a chosen button lights</a></li>
+        <li><a href="help/#photoshop">Brought in from Photoshop</a></li></ul></div>
+      <div><h3>Picture and sound</h3><ul>
+        <li><a href="help/#clips">Several files joined to one</a></li>
+        <li><a href="help/#title-picture">Brightness, colour, words on top</a></li>
+        <li><a href="help/#music-voice">Music, and your own voice</a></li>
+        <li><a href="help/#audio-subtitles">Subtitles and sound tracks</a></li>
+        <li><a href="help/#slideshows">Slideshows of photographs</a></li></ul></div>
+      <div><h3>What you can make</h3><ul>
+        <li><a href="help/#build">DVD, single and dual layer</a></li>
+        <li><a href="help/#bluray">Blu-ray</a></li>
+        <li><a href="help/#uhd">4K Blu-ray (experimental)</a></li>
+        <li><a href="help/#avchd">AVCHD on an SD card</a></li>
+        <li><a href="help/#web">A web page that plays the disc</a></li></ul></div>
+      <div><h3>Before and after burning</h3><ul>
+        <li><a href="help/#preview">Try it with a remote</a></li>
+        <li><a href="help/#final-check">Final Check</a></li>
+        <li><a href="help/#copies">Many copies of one disc</a></li>
+        <li><a href="help/#print">Sleeves and labels</a></li>
+        <li><a href="help/#import-disc">Change a finished disc</a></li></ul></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="promises">
-    <div class="wrap">
-      <h2>Yours, for good</h2>
-      <p class="intro">These are the reasons oncemore exists. The tests guard each one, so they cannot
-        quietly go away.</p>
-      <ul class="promises">
-        <li><strong>Open source</strong><span>GPL-3.0-or-later. Read it, change it, keep it.</span></li>
-        <li><strong>No account</strong><span>No sign-in, no telemetry, no network access but the update check you ask for.</span></li>
-        <li><strong>No copy protection</strong><span>No region codes and no copy protection, ever.</span></li>
-        <li><strong>Plain files</strong><span>A project is one JSON file next to your media.</span></li>
-      </ul>
+<section id="speed">
+  <div class="wrap">
+    <h2>In 2.0, everything inside was built anew.</h2>
+    <p class="intro">The part that draws the menus and puts the disc together was rewritten from Python to Rust. How much faster it is you see when the two run side by side.</p>
+    <div class="race" id="race" data-seconds="{x} s">
+      <h3>Time to draw menus</h3>
+      <div class="lane" data-takes="8.353"><span>Before (Python)</span><div class="bar"><i style="--part: 1"></i></div><output>8.35 s</output></div>
+      <div class="lane rust" data-takes="0.704"><span>2.0 (Rust)</span><div class="bar"><i style="--part: .0843"></i></div><output>0.70 s</output></div>
+      <div class="go"><button type="button" class="button">Run them at their real speed</button><p class="won">11.9 times as fast.</p></div>
     </div>
-  </section>
+    <table class="speeds">
+      <thead><tr><th scope="col">The same work takes</th><th scope="col">Python</th><th scope="col">Rust</th><th scope="col">Faster</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Putting DVDs together</th><td>11.8 s</td><td>1.56 s</td><td>7.5×</td></tr>
+        <tr><th scope="row">The check after a change</th><td>2.76 s</td><td>0.10 s</td><td>28×</td></tr>
+        <tr><th scope="row">55 kinds of work in all</th><td>111 s</td><td>15.2 s</td><td>7.3×</td></tr>
+      </tbody>
+    </table>
+    <p class="small">2.0.0 and the version before it on the same computer. Encoding the video is ffmpeg’s work and is not in these numbers. <a href="https://github.com/kajisho5/oncemore/blob/main/docs/measurements/speed.md">How it was measured, and every result</a></p>
+  </div>
+</section>
 
-  <section id="install">
-    <div class="wrap">
-      <h2>Install</h2>
-      <p class="intro">On a Mac, download Oncemore.app, unzip it and put it in Applications. It is signed
-        and notarised, and nothing else has to be installed.</p>
-      <div class="actions">
-        <a class="button primary" href="https://github.com/kajisho5/oncemore/releases/latest">Download for Mac</a>
-        <a class="button" href="help/#start">Getting started</a>
-      </div>
-      <p class="note">M1 and later: <code>AppleSilicon.zip</code>. Intel processor: <code>Intel.zip</code>.
-        About This Mac, in the Apple menu, says which one yours is.</p>
-      <h3>Command line and browser</h3>
-      <p class="intro">The command is in the Mac app; Linux has an archive of its own and uses the ffmpeg you install. <code>oncemore gui</code> opens the same app in your
-        browser, served from your own machine; <code>oncemore doctor</code> tells you if something is missing.</p>
-      <div class="install">
-        <div><h3>macOS, with the app in Applications</h3>
-<pre><code>sudo mkdir -p /usr/local/bin
+<section id="ask">
+  <div class="wrap">
+    <h2>Ask an AI how it is done.</h2>
+    <p class="intro">Copy the text below into the AI you use, and add your question at the end.</p>
+    <div class="ask">
+      <p id="prompt">Please help me use oncemore, a Mac app that makes DVDs and Blu-ray discs. The contents of its manual are at https://kajisho5.github.io/oncemore/ai/ . Open the page there that fits my question and answer step by step, only from what it says. If something is not in it, say “that is not in the manual”. My question:</p>
+      <button type="button" class="button" data-copy-of="prompt" data-done="Copied">Copy this text</button>
+    </div>
+    <p class="small" style="margin-top:20px">For an AI that cannot open links, save <a href="ai/oncemore-manual-en.txt" download>the whole manual as a text file</a> and attach it.</p>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Download</h2>
+    <p class="intro">Unzip it and move Oncemore.app to Applications. There is nothing else to install.</p>
+    <div class="macs">
+      <a class="button next" data-asset="AppleSilicon" href="https://github.com/kajisho5/oncemore/releases/latest"><span>Mac with Apple silicon</span><small>Chip: Apple M1 and later</small></a>
+      <a class="button" data-asset="Intel" href="https://github.com/kajisho5/oncemore/releases/latest"><span>Mac with Intel</span><small>Processor: Intel</small></a>
+    </div>
+    <p class="small">Which one you have: Apple menu, About This Mac. <span data-version></span><a href="updates/">What’s new</a></p>
+    <details class="other">
+      <summary>Command line and Linux</summary>
+      <p>The command is inside the Mac app. For Linux there is an archive that uses the ffmpeg you have. <code>oncemore gui</code> opens the same window in a browser.</p>
+<pre><code># Mac (once the app is in Applications)
+sudo mkdir -p /usr/local/bin
 sudo ln -sf /Applications/Oncemore.app/Contents/MacOS/oncemore-core /usr/local/bin/oncemore
-oncemore gui my-disc</code></pre></div>
-        <div><h3>Debian / Ubuntu</h3>
-<pre><code>sudo apt-get install ffmpeg
+
+# Debian, Ubuntu
+sudo apt-get install ffmpeg
 curl -L https://github.com/kajisho5/oncemore/releases/latest/download/oncemore-linux-$(uname -m).tar.gz | sudo tar -xz -C /opt
-sudo ln -sf /opt/oncemore/bin/oncemore /usr/local/bin/oncemore
-oncemore gui my-disc</code></pre></div>
-      </div>
-    </div>
-  </section>
+sudo ln -sf /opt/oncemore/bin/oncemore /usr/local/bin/oncemore</code></pre>
+    </details>
+    <p class="yours">oncemore is free, and all of its source is public (GPL-3.0). There is no account. Nothing about what you make is sent anywhere, and no copy protection is put on your discs.</p>
+  </div>
+</section>
 </main>
 
 <footer>
   <div class="wrap">
-    <span>oncemore is free software under the GPL-3.0-or-later.</span>
     <nav aria-label="More">
-      <a href="https://github.com/kajisho5/oncemore#readme">README</a>
-      <a href="https://github.com/kajisho5/oncemore/blob/main/docs/ROADMAP.md">Roadmap</a>
-      <a href="https://github.com/kajisho5/oncemore/issues">Issues</a>
-      <a href="https://github.com/sponsors/kajisho5">Sponsor</a>
+      <a href="help/">Help</a>
+      <a href="help/#trouble">When something goes wrong</a>
+      <a href="updates/">What’s new</a>
+      <a href="https://github.com/kajisho5/oncemore">GitHub</a>
+      <a href="https://github.com/kajisho5/oncemore/issues">Report a problem</a>
+      <a href="https://github.com/sponsors/kajisho5">Support oncemore</a>
     </nav>
+    <div class="share" role="group" aria-label="Share">
+      <span>Share</span>
+      <a href="https://x.com/intent/post?text=oncemore%3A%20a%20free%20Mac%20app%20that%20makes%20DVDs%20and%20Blu-ray%20discs%20with%20menus&amp;url=https%3A%2F%2Fkajisho5.github.io%2Foncemore%2F" target="_blank" rel="noopener">Share on X</a>
+      <a href="https://bsky.app/intent/compose?text=oncemore%3A%20a%20free%20Mac%20app%20that%20makes%20DVDs%20and%20Blu-ray%20discs%20with%20menus%20https%3A%2F%2Fkajisho5.github.io%2Foncemore%2F" target="_blank" rel="noopener">Share on Bluesky</a>
+      <button type="button" data-copy="https://kajisho5.github.io/oncemore/" data-done="Copied">Copy the link</button>
+      <button type="button" data-share="https://kajisho5.github.io/oncemore/" data-text="oncemore: a free Mac app that makes DVDs and Blu-ray discs with menus" hidden>Share another way</button>
+    </div>
   </div>
 </footer>
 <script>
-// share: the page's own address (no third-party script; the links open the services' own forms)
-for (const b of document.querySelectorAll(".share [data-copy]")) {
-  b.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = b.dataset.done; }
-    catch { window.prompt("", b.dataset.copy); }
-  });
+// (the same script on both pages; its words are on the elements. No other server is asked for anything.)
+const all = (s, on = document) => [...on.querySelectorAll(s)], say = (s, x) => s.replace("{x}", x);
+
+// -- a disc in a television: its menus as a player shows them, and where each key leads on it
+const room = document.getElementById("tv"), part = (s) => room.querySelector(s), said = JSON.parse(room.dataset.words);
+const picture = part(".page"), glow = part(".glow"), lit = part(".lit"), hits = part(".hits"), film = part("video"), osd = part(".osd"), line = part(".say");
+const here = `${room.dataset.menus}`, tongue = document.documentElement.lang, discs = {};
+let disc = null, page = "a", at = 0, turn = 0, hush = 0, from = 0;
+const fetched = (name) => discs[name] ||= fetch(`${here}${name}-${tongue}/menu.json`).then((r) => r.json()).then(async (m) => {
+  m.name = name; m.dir = `${here}${name}-${tongue}/`;
+  await Promise.all("abc".split("").filter((p) => m[p]).flatMap((p) => [p, p + "-on"]).map((f) => { const i = new Image(); i.src = `${m.dir}${f}.webp`; return i.decode().catch(() => {}); }));
+  return m;
+}).catch((e) => { delete discs[name]; throw e; });
+const where = ([x, y, w, h]) => ({ left: x / 12.8 + "%", top: y / 7.2 + "%", width: w / 12.8 + "%", height: h / 7.2 + "%" });
+const tell = (words, name) => { const [a, b] = words.split("{x}"), strong = document.createElement("b"); strong.textContent = name; line.replaceChildren(a, strong, b || ""); };
+function light(n) {
+  const p = disc[page], b = p.buttons[at = n], [, , w, h] = b.at, [W, H] = p.sheet;
+  Object.assign(lit.style, where(b.at), { backgroundImage: `url("${disc.dir}${page}-on.webp")`, backgroundSize: `${W / w * 100}% ${H / h * 100}%`, backgroundPosition: `0 ${H > h ? b.y / (H - h) * 100 : 0}%` });
+  tell(said.chosen, b.label);
 }
-for (const b of document.querySelectorAll(".share [data-share]")) {
-  if (!navigator.share) continue;
+function show(p, n = disc[p].first) {
+  page = p; room.classList.remove("playing"); film.pause();
+  picture.src = `${disc.dir}${p}.webp`;
+  hits.replaceChildren(...disc[p].buttons.map((b, i) => {
+    const e = document.createElement("button");
+    e.type = "button"; e.tabIndex = -1; e.setAttribute("aria-label", b.label);
+    Object.assign(e.style, where(b.area));
+    e.onpointerenter = (ev) => { if (ev.pointerType === "mouse") light(i); };
+    e.onclick = () => { light(i); press("ok"); };
+    return e;
+  }));
+  light(n);
+}
+const sign = (text) => { osd.textContent = text; osd.classList.add("on"); clearTimeout(hush); hush = setTimeout(() => osd.classList.remove("on"), 2600); };
+function play(name, chapter) {
+  room.classList.add("playing");
+  from = chapter * 3;                                    // (a film not yet there goes to it as soon as it is known)
+  if (film.readyState) film.currentTime = from;
+  film.play().catch(() => {});
+  sign("▶ " + name); tell(said.playing, name);
+}
+film.onloadedmetadata = () => { if (room.classList.contains("playing")) film.currentTime = from; };
+film.onended = () => { if (disc) show("a"); };
+function press(key) {
+  if (!disc) return;
+  room.classList.remove("fresh");
+  if (room.classList.contains("playing")) { if (key === "menu") show(page, at); return; }
+  if (key === "menu") { if (page !== "a") show("a"); return; }
+  const b = disc[page].buttons[at];
+  if (key !== "ok") return light(b.go[key]);
+  const [what, to] = b.do.split(":");
+  if (what === "page") show(to); else play(what === "playall" ? disc.titles[0] : b.label, what === "chapter" ? +to : what === "title" ? 2 * to.slice(1) - 2 : 0);
+}
+async function insert(name) {
+  const mine = ++turn;
+  all("[data-disc]", room).forEach((b) => b.setAttribute("aria-pressed", b.dataset.disc === name));
+  let m;
+  try { m = await fetched(name); } catch { if (mine === turn) line.textContent = said.lost; return; }
+  if (mine !== turn) return;
+  film.src = `${here}${name}.mp4`; disc = m; glow.src = `${m.dir}a.webp`; show("a");
+}
+all("[data-disc]", room).forEach((b) => { b.onclick = () => insert(b.dataset.disc); b.onpointerenter = b.onfocus = () => fetched(b.dataset.disc).catch(() => {}); });
+all("[data-key]", room).forEach((b) => (b.onclick = () => press(/\d/.test(b.dataset.key) ? +b.dataset.key : b.dataset.key)));
+part(".screen").onkeydown = (e) => {
+  const key = { ArrowUp: 0, ArrowDown: 1, ArrowLeft: 2, ArrowRight: 3, Enter: "ok", " ": "ok", m: "menu", M: "menu", Backspace: "menu" }[e.key];
+  if (key !== undefined && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); press(key); }
+};
+insert("curtain");
+
+// -- the race: a second here is a second there, as it was measured
+const race = document.getElementById("race"), go = race.querySelector("button"), lanes = all(".lane", race), last = Math.max(...lanes.map((l) => +l.dataset.takes));
+go.onclick = () => {
+  const start = performance.now();
+  go.disabled = true; race.classList.add("runs");
+  const step = (now) => {
+    const t = Math.max(0, now - start) / 1000;
+    for (const l of lanes) {
+      const done = Math.min(t, +l.dataset.takes);
+      l.querySelector("i").style.setProperty("--part", done / last);
+      l.querySelector("output").textContent = say(race.dataset.seconds, done.toFixed(2));
+    }
+    if (t < last) requestAnimationFrame(step); else { go.disabled = false; race.classList.remove("runs"); }
+  };
+  requestAnimationFrame(step);
+};
+
+// -- copying and sharing: the page's own address, no third-party script
+all("[data-copy], [data-copy-of]").forEach((b) => (b.onclick = async () => {
+  const text = b.dataset.copy || document.getElementById(b.dataset.copyOf).innerText.trim(), was = b.textContent;
+  try { await navigator.clipboard.writeText(text); b.textContent = b.dataset.done; setTimeout(() => (b.textContent = was), 2500); }
+  catch { window.prompt("", text); }
+}));
+all("[data-share]").forEach((b) => {
+  if (!navigator.share && !b.classList.contains("send")) return;
   b.hidden = false;
-  b.addEventListener("click", () => navigator.share({ title: "oncemore", text: b.dataset.text, url: b.dataset.share }).catch(() => {}));
-}
+  b.onclick = () => {
+    if (navigator.share) return void navigator.share({ title: "oncemore", text: b.dataset.text, url: b.dataset.share }).catch(() => {});
+    navigator.clipboard.writeText(b.dataset.share).then(() => (b.textContent = b.dataset.done), () => window.prompt("", b.dataset.share));
+  };
+});
 </script>
 </body>
 </html>
