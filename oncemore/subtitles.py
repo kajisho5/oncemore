@@ -30,6 +30,7 @@ from xml.sax.saxutils import quoteattr
 
 from . import fontfaces, png4, tools
 from .errors import OncemoreError, ProjectError, ToolFailedError
+from .project import whole
 
 _TIME = re.compile(r"(\d+):(\d{1,2}):(\d{1,2})[,.](\d{1,3})")
 _TAG = re.compile(r"</?[a-zA-Z][^>]*>|\{\\[^}]*\}")
@@ -417,7 +418,10 @@ def load_subtitles(path, standard="NTSC"):
         raw = f.read()
     for enc in _encodings(raw):
         try:
-            return parse(raw.decode(enc))
+            cues = parse(raw.decode(enc))
+            for c in cues:
+                c.lines = [whole(x) for x in c.lines]
+            return cues
         except UnicodeDecodeError:
             continue
         except ValueError as e:

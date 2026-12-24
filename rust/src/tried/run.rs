@@ -194,6 +194,20 @@ fn over_titles(files: &Files, nav: &dvdnav::Dvd, e: &Expect, pair: &mut DvdPair,
     Ok(())
 }
 
+/// All that is said of a disc before its pictures are drawn, for the tests of damaged ones (`show.rs`).
+pub(super) fn judged(files: &Files, e: Option<&Expect>) -> Result<judge::Judged> {
+    let Some((kind, folder)) = files.discs().first().cloned() else { return not_a_disc("") };
+    let mut go = |_: f64| Ok(());
+    let mut t = match kind {
+        Kind::Dvd => dvd(files, e, &mut go)?,
+        _ => super::bdrun::bluray(files, kind, &folder, e, &mut go)?,
+    };
+    if files.image_size().is_none() {
+        judge::disc(&mut t.judged, files, "", kind, t.rules.as_ref())?;
+    }
+    Ok(t.judged)
+}
+
 /// The whole check; the report, with its number and where it is kept.
 pub fn check(t: &mut Tools, w: &Want, go_on: GoOn) -> Result<Json> {
     let path = disc_path(w.path);

@@ -2764,6 +2764,9 @@ function fmtTime(sec, ms = true) {
   const ss = ms ? s.toFixed(3).padStart(6, "0") : String(Math.floor(s)).padStart(2, "0");
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${ss}`;
 }
+// a letter and its marks as one character: a Mac gives the names on a USB stick with "が" as "か" and a mark by itself (§546)
+const whole = (s) => s.replace(/[^\p{M}\u1160-\u11ff][\p{M}\u1160-\u11ff]+/gu, (x) => x.normalize("NFC"));
+const fileStem = (path) => whole(path.split("/").pop().replace(/\.[^.]+$/, ""));
 const fmtBytes = (n) => n > 2 ** 30 ? (n / 2 ** 30).toFixed(2) + " GiB" : n > 2 ** 20 ? (n / 2 ** 20).toFixed(1) + " MiB" : Math.round(n / 1024) + " KiB";
 
 // ---------------------------------------------------------------- project model helpers
@@ -4401,7 +4404,7 @@ function renderSidebar() {
   const rowFocused = !!document.activeElement?.matches?.(PROJECT_ROWS) && sb.contains(document.activeElement);
   const v = S.sel;
   const enc = (id) => (S.encStatus && id in S.encStatus ? `<span class="enc ${S.encStatus[id] ? "ok" : ""}" title="${esc(t(S.encStatus[id] ? "transcoded" : "not_transcoded"))}"></span>` : `<span class="enc none"></span>`);
-  const q = (S.search || "").toLowerCase(), hit = (...xs) => !q || xs.some((x) => String(x || "").toLowerCase().includes(q));
+  const q = whole(S.search || "").toLowerCase(), hit = (...xs) => !q || xs.some((x) => whole(String(x || "")).toLowerCase().includes(q));
   const row = (view, id, ico, label, type, len, mark = "", extra = "") => !hit(label, id, type) ? "" :
     `<div class="nav-item prow ${(v.view === view && v.id === id) || (view === "settings" && v.view === "disc") ? "active" : ""}" data-view="${view}" data-id="${esc(id || "")}" ${extra}>
       <span class="c-name"><span class="ico k-${view}">${ICONS[ico] || ico}</span>${mark}<span class="name">${esc(label)}</span></span><span class="c-type">${esc(type)}</span><span class="c-len">${esc(len)}</span></div>`;
@@ -8963,17 +8966,23 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     const sh = [];
     if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push([dx, dy, e.outline]); }
     if (e.shadow) sh.push([e.shadow_offset * scale, e.shadow_offset * scale, e.shadow]);
-    // (app.css puts them on the letters, or on a copy of the words that begins --ink-t lower, never on a line; §532)
+    // (app.css puts them on the letters, or on a copy of the words behind them, never on a line; §532)
     if (sh.length) st += `--edge:${sh.map(([x, y, c]) => `${x}px ${y}px 0 ${cssColor(c)}`).join(",")};`;
-    if (sh.length && ruled(e)) st += `--edge-up:${sh.map(([x, y, c]) => `${x}px calc(${y}px - var(--ink-t)) 0 ${cssColor(c)}`).join(",")};`;
     return st;
   };
   // (words the page's own way: their lines as far apart as the disc's, the first where one alone would stand; §511)
-  const linesOf = (e) => { const L = pitchOf(e) * scale; return { L, up: (e.size * scale - L) / 2 }; };
+  const linesOf = (e) => { const L = wholeLine(pitchOf(e) * scale); return { L, up: (e.size * scale - L) / 2 }; };
+  // Each line in a box of its own, as far down as on the disc: WebKit makes a line a whole number of pixels high, and
+  // every further line stood higher than there (§547). Words that the browser breaks in a box are its lines.
   const wordsHtml = (e) => {
-    if (inked(e) || !/[\r\n]/.test(e.words) && !(e.vertical ? e.boxH : e.boxW)) return esc(e.words);
-    const { L, up } = linesOf(e);
-    return `<span class="set" ${ruled(e) ? `data-words="${esc(e.words)}"` : ""} style="display:block;line-height:${L}px;margin-block:${up}px">${esc(e.words)}</span>`;
+    const copy = (w) => (ruled(e) ? `data-words="${esc(w)}"` : ""), own = inked(e);
+    if (e.vertical ? e.boxH : e.boxW) {
+      const { L, up } = linesOf(e);
+      return `<span class="set" ${copy(e.words)} ${own ? "" : `style="line-height:${L}px;margin-block:${up}px"`}>${esc(e.words)}</span>`;
+    }
+    const lines = e.words.split(/\r\n|[\r\n]/), last = lines.length - 1;
+    if (!last && !ruled(e)) return esc(e.words);
+    return lines.map((w, i) => `<span class="set" ${copy(w)} ${i < last ? `style="block-size:${pitchOf(e) * scale}px"` : ""}>${esc(w)}${i < last ? "\n" : ""}</span>`).join("");
   };
   const inner = (e) => (e.kind === "shape" ? "" : e.kind === "image"
     ? `<img src="${pics[e.file]?.(e.adjust, 720, e.w * sx) || adjustedUrl(e.file, e.adjust, 720, false, e.w * sx)}" alt="" draggable="false" style="display:block;width:100%;height:100%">`
@@ -8982,10 +8991,9 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     : e.image
     ? `<img src="${imgUrl("file", { path: e.image })}" alt="${esc(e.label)}" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px">${((c, own) => (c ? `<span class="lit-px" style="${pixels(own || e.image, c)}"></span>` : ""))(lookOf(e.i).shape || lookOf(e.i).mask, menu.buttons[e.i].highlight_image)}`
     : wordsHtml(e));
-  // the classes and the copy its words' line asks for
+  // the classes its words' line asks for
   const lined = (e) => (e.kind === "button" && inked(e) && lookOf(e.i).line ? "lined" : "") + (ruled(e) ? " ruled" : "");
-  const wordsOf = (e) => (e.words && ruled(e) ? `data-words="${esc(e.words)}"` : "");
-  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, wordsOf, linesOf };
+  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf };
 }
 function renderMenu(m) {
   const menu = curMenu();
@@ -9017,7 +9025,7 @@ function renderMenu(m) {
   let bg = "";
   if (shown.background_video) bg = `<img class="bg" src="${adjustedUrl(shown.background_video, shown.background_adjust, 960, true, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
   else if (shown.background) bg = `<img class="bg" src="${adjustedUrl(shown.background, shown.background_adjust, 960, false, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
-  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, wordsOf, linesOf } = menuParts(menu, shown, scale, sx);
+  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf } = menuParts(menu, shown, scale, sx);
   // selection: S.sels (all selected), S.element (the one the inspector shows)
   if (!S.element) S.sels = [];
   else if (!(S.sels || []).some((x) => x.kind === S.element.kind && x.i === S.element.i)) S.sels = [S.element];
@@ -9050,7 +9058,7 @@ function renderMenu(m) {
           style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
       }).join("")}
       ${els.map((e) => `<div class="el ${e.kind} ${e.kind === "text" || (e.kind === "button" && !e.image && !e.hl) ? "words" : ""} ${isSel(e) ? "selected" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).frame ? "framed" : ""} ${lined(e)} ${e.bare ? "bare" : ""}"
-          data-kind="${e.kind}" data-i="${e.i}" ${wordsOf(e)} style="${css(e)}">${inner(e)}</div>`).join("")}
+          data-kind="${e.kind}" data-i="${e.i}" style="${css(e)}">${inner(e)}</div>`).join("")}
       <div class="guide gx" hidden></div><div class="guide gy" hidden></div>
       ${tool === "select" ? "" : `<div class="tool-tip" role="status">${esc(t("tool_tip_" + tool, { k: IS_MAC ? "⌥" : "Alt" }))}</div>`}
       ${S.showGuides === false ? "" : guidesHtml(menu, scale, sx, "uline")}
@@ -10564,7 +10572,7 @@ async function joinFilesBox(order, typed) {
   openModal(`<h2>${t("cmd_join_files")}</h2><div class="hint">${esc(t("join_hint"))}</div>
     <ol class="join-list">${paths.map((x, i) => `<li class="mono" draggable="true" data-join="${i}">${esc(name(x))} <button class="small" data-join-up="${i}" ${i ? "" : "disabled"} title="${esc(t("join_up"))}" aria-label="${esc(t("join_up"))}">${ICONS.up}</button></li>`).join("")}</ol>
     ${r.notes.length ? `<ul class="join-notes">${r.notes.map((n) => `<li class="hint ${n.code === "join_no_video" ? "warn" : ""}" data-note="${esc(n.code)}">${esc(note(n))}</li>`).join("")}</ul>` : `<div class="hint" data-note="none">${esc(t("join_same"))}</div>`}
-    <label class="field"><span>${t("name")}</span><input id="join-name" value="${esc(typed ?? name(paths[0]).replace(/\.[^.]+$/, ""))}"></label>
+    <label class="field"><span>${t("name")}</span><input id="join-name" value="${esc(typed ?? whole(name(paths[0]).replace(/\.[^.]+$/, "")))}"></label>
     <div class="dlg-buttons"><span class="spacer"></span><button id="join-ok" class="primary" ${r.ok ? "" : "disabled"} data-why="${esc(t("why_join_ok"))}">OK</button></div>`);
   document.querySelectorAll("[data-join-up]").forEach((b) => (b.onclick = () => {
     const i = Number(b.dataset.joinUp), next = paths.slice();
@@ -10641,7 +10649,7 @@ async function renderMediaInspector(el) {
 // a title of a video or sound file (the project `p` being changed); returns its id
 function addTitleFrom(p, path) {
   const id = uniqueId("t", (p.titles || []).map((x) => x.id));
-  (p.titles = p.titles || []).push({ id, name: path.split("/").pop().replace(/\.[^.]+$/, ""), source: path, chapters: ["00:00:00"] });
+  (p.titles = p.titles || []).push({ id, name: fileStem(path), source: path, chapters: ["00:00:00"] });
   autoCopy(p.titles[p.titles.length - 1]);
   return id;
 }
@@ -10666,7 +10674,7 @@ function addEachAsTitle() {
   select("title", ids[0]);
 }
 function mediaAction(act, path, titleId) {
-  const name = path.split("/").pop().replace(/\.[^.]+$/, "");
+  const name = fileStem(path);
   if (act === "psd") return importPsd(path, uniqueId(name.replace(/[^A-Za-z0-9_-]+/g, "_").toLowerCase() || "menu", allMenuIds()));
   if (act === "title") {
     // (a template's title waits for its video: offered first; §458)
@@ -14209,6 +14217,19 @@ const inkPen = document.createElement("canvas").getContext("2d");
 const inked = (e) => is2() && !e.image && !e.hl && !e.vertical && !!e.words?.trim();
 // (how far apart their lines are, in pixels of the menu)
 const pitchOf = (e) => Math.max(0, linePitch(e.face || e.font, e.size) + (e.ls || 0));
+// How high a line may be: WebKit makes it a whole number of pixels, up to one more or less than it is asked for, and
+// the words that wrap in a box drifted from the disc's by that much a line. The nearest, there (§547).
+let wholeLines = null;
+function wholeLine(px) {
+  if (wholeLines === null) {
+    const d = document.body.appendChild(document.createElement("div"));
+    d.style.cssText = "position:absolute;visibility:hidden;font-size:10px;line-height:20.4px";
+    d.textContent = "a";
+    wholeLines = Math.abs(d.getBoundingClientRect().height - 20.4) > 0.1;
+    d.remove();
+  }
+  return wholeLines ? Math.round(px) : px;
+}
 function inkCss(e, scale, typed = false) {
   const font = e.face || e.font, px = e.size * scale, lines = e.words.split("\n"), own = font && loadedFonts.has(font) && document.fonts.check(`20px ${fontFamily(font)}`);
   const family = own ? fontFamily(font) : `"Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif`;
@@ -14216,9 +14237,10 @@ function inkCss(e, scale, typed = false) {
   inkPen.font = `${e.italic ? "italic " : ""}${weight} ${px}px ${family}`;
   const first = inkPen.measureText(lines[0].trim() ? lines[0] : "H"), last = inkPen.measureText(lines[lines.length - 1].trim() ? lines[lines.length - 1] : "H");
   const up = first.fontBoundingBoxAscent, down = first.fontBoundingBoxDescent;
-  // (one line is as high as the font's own box; several are as far apart as the disc's, §511)
-  const L = typed || lines.length > 1 || e.boxW ? pitchOf(e) * scale : up + down, lead = (L - up - down) / 2;
-  const above = lead + up - first.actualBoundingBoxAscent, below = lead + down - last.actualBoundingBoxDescent;
+  // (a line is as high as the font's own box, and stands where the disc's does, `wordsHtml`; lines the browser breaks,
+  // and words while they are typed, are as far apart as the disc's: it puts whole pixels of the rest above the letters)
+  const L = typed || e.boxW ? wholeLine(pitchOf(e) * scale) : up + down, lead = Math.floor((L - up - down) / 2);
+  const above = lead + up - first.actualBoundingBoxAscent, below = L - up - lead - last.actualBoundingBoxDescent;
   return `font-weight:${weight};line-height:${L}px;margin-top:${-above}px;--ink-t:${above}px;--ink-b:${below}px;`;
 }
 // The line under a chosen button, as the disc has it: under the lowest letter, from the first ink to the last
@@ -14308,11 +14330,11 @@ const picsOf = (set, keys) => Object.fromEntries((set.files || []).map((f) => [f
 // one menu of a set, `W` pixels wide, as it looks on the disc
 function designStage(menu, W, pics) {
   const DW = displayW(), H = discH(), scale = W / DW, sx = DW / 720, px = Math.min(1280, Math.round(W * (window.devicePixelRatio || 1)));
-  const { els, css, inner, firstBtn, lined, wordsOf } = menuParts(menu, menu, scale, sx, pics);
+  const { els, css, inner, firstBtn, lined } = menuParts(menu, menu, scale, sx, pics);
   const own = pics[menu.background], a = menu.background_adjust;
   const bg = menu.background ? `<img class="bg" alt="" style="${edgeCss(a)}" src="${own ? own(a, px, DW) : adjustedUrl(menu.background, a, px, false, DW)}">` : "";
   return `<div class="stage dz-stage" style="width:${W}px;height:${Math.round(H * scale)}px;background:${esc(cssColor(menu.background_color || "#000000"))}">${bg}${els.map((e) =>
-    `<div class="el ${e.kind} ${e.kind === "text" || e.kind === "button" ? "words" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${lined(e)}" ${wordsOf(e)} style="${css(e)}">${inner(e)}</div>`).join("")}</div>`;
+    `<div class="el ${e.kind} ${e.kind === "text" || e.kind === "button" ? "words" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${lined(e)}" style="${css(e)}">${inner(e)}</div>`).join("")}</div>`;
 }
 const setFonts = (set) => Promise.all((set.fonts || []).map((n) => fontIn(`media/fonts/${n}.ttf`)));
 const pagesText = (set) => { const n = set.menus.reduce((v, m) => v + (m.pages || 1), 0); return t(n === 1 ? "dz_page" : "dz_pages", { n }); };
@@ -17166,7 +17188,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
   for (const L of B.lanes) if (L.job) poll(L);
 }
 function importAsMenu(path, popupFor) {
-  const name = path.split("/").pop().replace(/\.[^.]+$/, "");
+  const name = fileStem(path);
   const id = uniqueId(name.replace(/[^A-Za-z0-9_-]+/g, "_").toLowerCase().slice(0, 30) || "menu", allMenuIds());
   const done = () => { if (popupFor && allMenuIds().includes(id)) commit((p) => { p.titles.find((x) => x.id === popupFor).remote_menu = id; }); };
   if (/\.(psd|psb)$/i.test(path)) importPsd(path, id).then(done);
@@ -18757,9 +18779,13 @@ async function guideGo(id, go) {
 // the part the person was taken to: in view and lit for a moment (lit again
 // when its panel is drawn anew meanwhile, as the Build panel is when the
 // list of writers comes in)
+const GUIDE_LIGHT = { ms: 2400 };
 function guideFlash(el, sel) {
   const boxOf = (x) => x.closest("label.field, div.field, .frow") || x;
-  const box = boxOf(el), until = Date.now() + 2400;
+  const box = boxOf(el);
+  // (counted from when it is first drawn: a slow Mac was still busy with the panel when it went out; §548)
+  let until = Infinity;
+  requestAnimationFrame(() => requestAnimationFrame(() => { until = Date.now() + GUIDE_LIGHT.ms; }));
   box.scrollIntoView({ block: "center" });
   box.classList.remove("guide-flash"); void box.offsetWidth; box.classList.add("guide-flash");
   if (el.matches("input, select, textarea, button, summary") && !el.disabled) el.focus({ preventScroll: true });

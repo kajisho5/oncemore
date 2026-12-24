@@ -281,7 +281,7 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .stage .el .lit-px { position: absolute; inset: 0; }
 /* the outline and shadow of words are the letters' alone, as on the disc: words with a line under or through them carry
    them on a copy behind, which the line does not reach (it is out of the flow); while they are typed, on themselves */
-.stage .el.words { --edge: none; --edge-up: none; text-shadow: var(--edge); }
+.stage .el.words { --edge: none; text-shadow: var(--edge); }
 .stage .el.words.ruled:not(.editing) { text-shadow: none; isolation: isolate; }
 .stage .el.bare { display: none; }
 .stage .el.shape { outline-offset: -1px; }
@@ -1361,12 +1361,10 @@ input.off { opacity: .45; }
 /* (the words' own height: the frame goes round the letters, not round the line box; §494) */
 .stage .el.words { --ink-t: 0px; --ink-b: 0px; --ul-l: 0px; --ul-r: 0px; --ul-t: 3px; --ul-h: 1px; --ul-c: currentColor; }
 .stage .el.words::before { content: ""; position: absolute; inset: var(--ink-t) 0 var(--ink-b); pointer-events: none; }
-/* (that box begins at the letters, --ink-t below the words' own: --edge-up is their outline that much higher; §532) */
-.stage .el.words.ruled:not(.editing)::before { content: attr(data-words); z-index: -1; color: transparent; text-shadow: var(--edge-up); }
-/* (words set in lines the page's own way have the copy where their lines are) */
-.stage .el.words.ruled:not(.editing):has(> .set)::before { content: ""; }
-.stage .el.words.ruled:not(.editing) > .set { position: relative; }
-.stage .el.words.ruled:not(.editing) > .set::before { content: attr(data-words); position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: var(--edge); pointer-events: none; }
+/* (a line of the words in a box of its own, and the copy with their outline exactly where the words are: a part of a
+   pixel lower or higher, WebKit drew it on other pixels; §547) */
+.stage .el.words > .set { display: block; position: relative; text-decoration-thickness: inherit; }
+.stage .el.words.ruled > .set::before { content: attr(data-words); position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: var(--edge); pointer-events: none; }
 .stage .el.words, .stage .el.words:hover, .stage .el.words.selected, .stage .el.words.editing { outline-color: transparent; }
 .stage .el.words.lined::after { content: ""; position: absolute; left: var(--ul-l); right: var(--ul-r); top: calc(100% - var(--ink-b) + var(--ul-t)); height: var(--ul-h); background: var(--ul-c); pointer-events: none; }
 .stage .el.words::before { outline: 1px dashed transparent; }

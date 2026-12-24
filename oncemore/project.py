@@ -389,7 +389,7 @@ def output_name(disc):
     name = disc.name
     if not name or name.isascii():
         return disc.label
-    name = re.sub(r"[/:\\]", "_", unicodedata.normalize("NFC", name)).lstrip(". ").rstrip(". ")
+    name = re.sub(r"[/:\\]", "_", whole(name)).lstrip(". ").rstrip(". ")
     return name or disc.label
 
 
@@ -1161,6 +1161,22 @@ def page_spec(spec, p):
     return out
 
 
+def whole(text):
+    """The text with a letter and its marks as one character: a file's name
+    from a Mac may have "が" as "か" and a mark, and few fonts have the mark
+    alone (DECISIONS §546). Nothing else is changed: NFC of the whole text
+    would also give a kanji of a person's name (U+FA1B) its other form."""
+    if not isinstance(text, str) or text.isascii() or unicodedata.is_normalized("NFC", text):
+        return text
+    parts = []
+    for c in text:
+        if parts and (unicodedata.combining(c) or 0x1160 <= ord(c) <= 0x11FF):
+            parts[-1] += c
+        else:
+            parts.append(c)
+    return "".join(unicodedata.normalize("NFC", x) if len(x) > 1 else x for x in parts)
+
+
 def one_line(text):
     """A name as one line: a line break or tab in it a space, and the spaces
     at its ends left out. Names (a title's, a chapter's, a button's label,
@@ -1168,7 +1184,7 @@ def one_line(text):
     are paragraphs (DECISIONS §355)."""
     if not isinstance(text, str):
         return text
-    return _BREAKS.sub(" ", text).strip()
+    return whole(_BREAKS.sub(" ", text).strip())
 
 
 def _picture_label(text):
@@ -1674,7 +1690,7 @@ class _Builder:
                   if b.get("hidden")}
         if hidden:
             d = self.shown_links(d, hidden)
-        dd = d["disc"]
+        dd = {**d["disc"], "label": whole(d["disc"]["label"])}
         label = normalize_label(dd["label"])
         name = disc_name(dd["label"])
         if label != dd["label"]:
@@ -2422,7 +2438,7 @@ class _Builder:
         for j, (b, spec) in enumerate(zip(buttons, m["buttons"])):
             if "thumbnail" in spec:
                 b.thumb = self.thumbnail(f"{where}.buttons[{j}].thumbnail", b, spec["thumbnail"])
-        texts = [Text(text=t["text"], x=t["x"], y=t["y"], size=t.get("size", size),
+        texts = [Text(text=whole(t["text"]), x=t["x"], y=t["y"], size=t.get("size", size),
                       color=t.get("color", tcolor), align=t.get("align", "left"),
                       line_spacing=t.get("line_spacing", 0), page=t.get("page", 0),
                       width=t.get("width"), height=t.get("height"),

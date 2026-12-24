@@ -119,7 +119,7 @@ from .. import (__version__, build, buildqueue, burn, clipboard, clips, encode, 
                web, writes)
 from ..errors import Cancelled, OncemoreError, ProjectError, coded
 from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, input_limits,
-                       output_name, parse_time, read_json, slide_at, source_at)
+                       output_name, parse_time, read_json, slide_at, source_at, whole)
 from ..report import Eta, Reporter
 from ..writes import BACKUP_RE, backup_order
 
@@ -148,7 +148,7 @@ def media_kind(name):
 
 
 def safe_name(name):
-    base = os.path.basename(name.replace("\\", "/"))
+    base = whole(os.path.basename(name.replace("\\", "/")))
     base = re.sub(r"[^\w.\- ()぀-ヿ一-鿿]", "_", base).strip(" .")
     return base or "file"
 

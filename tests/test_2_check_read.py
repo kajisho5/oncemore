@@ -53,9 +53,10 @@ class Read(Case):
         got = self.tried("files", path, *system)
         return got, {f["path"]: f["sha256"] for f in got["files"]}
 
-    def damaged(self, path, rounds, seed=1, worst=5000):
-        """Copies with bytes changed or cut off: each comes back with an answer or an error."""
-        got = self.tried("damage", path, seed, rounds)
+    def damaged(self, path, rounds, seed=1, worst=5000, project=None):
+        """Copies with bytes changed or cut off: each comes back with an answer or an error. With `project`, the
+        whole of what is said of a disc too, by itself and held against its project (§547)."""
+        got = self.tried("damage", path, seed, rounds, *([project] if project else []))
         self.assertGreater(got["bad"], 0, "nothing was hurt")
         self.assertGreater(got["good"], 0)
         self.assertLess(got["slowest_ms"], worst)
@@ -389,6 +390,7 @@ class ADvd(Built):
         disc = os.path.join(self.folder(), "disc")
         self.run_tool("xorriso", "-osirrox", "on", "-indev", self.iso, "-extract", "/", disc)
         self.damaged(disc, 400)
+        self.damaged(disc, 60, seed=2, project=self.d)
 
 
 def against_libdvdnav(test, path, got):
@@ -723,6 +725,7 @@ class ABluray(Built):
                         o.write(i.read(n))
         self.assertEqual(self.tried("bluray", disc)["playlists"], self.tried("bluray", self.iso)["playlists"])
         self.damaged(disc, 300)
+        self.damaged(disc, 40, seed=2, project=self.d)
         # the same as a camera writes it on its card: names of eight and three letters
         card = os.path.join(self.folder(), "PRIVATE", "AVCHD", "BDMV")
         for top, _, names in os.walk(os.path.join(disc, "BDMV")):

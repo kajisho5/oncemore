@@ -596,7 +596,7 @@ pub fn one_line(text: &str) -> String {
             out.push(c);
         }
     }
-    unicode::strip(&out).to_string()
+    unicode::whole(unicode::strip(&out))
 }
 
 /// _picture_label(text): one line, or two.

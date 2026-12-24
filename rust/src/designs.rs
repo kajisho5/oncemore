@@ -64,7 +64,9 @@ pub fn font_names() -> Vec<String> {
 // -- reading the data ---------------------------------------------------------------------------
 
 fn text(v: &Json, k: &str) -> String {
-    v.get(k).and_then(Json::as_str).unwrap_or("").to_string()
+    let s = v.get(k).and_then(Json::as_str).unwrap_or("");
+    // (words that are drawn: a design's font has "ガ", and not "カ" and its mark by itself; §546)
+    if matches!(k, "name" | "label" | "text") { crate::unicode::whole(s) } else { s.to_string() }
 }
 
 fn num(v: &Json, k: &str, other: f64) -> f64 {

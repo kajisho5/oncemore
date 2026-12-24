@@ -290,8 +290,16 @@ pub fn play(f: &Files, keys: &str) -> Result<Json> {
     Ok(Json::Arr(out))
 }
 
+/// the project a disc is held against, read as the app reads it
+fn expected(project: &str, bluray: bool) -> Result<super::expect::Expect> {
+    let app = crate::gui::App::new(project);
+    let data = crate::json::parse(&std::fs::read_to_string(app.path()).map_err(|e| crate::pypath::os_error(&e, project))?)?;
+    let p = app.project(&data, &app.path(), false, Some(if bluray { "bluray" } else { "dvd" }))?;
+    super::job::from_project(&app.cx(), &mut crate::report::Reporter::new(true, false, false), p, bluray, None)
+}
+
 /// everything read that can be, for `damage`: how many answers were errors
-fn try_all(f: &Files) -> (usize, usize) {
+fn try_all(f: &Files, e: Option<&super::expect::Expect>) -> (usize, usize) {
     let (mut good, mut bad) = (0, 0);
     let mut count = |ok: bool| if ok { good += 1 } else { bad += 1 };
     count(f.all("").and_then(|v| v.iter().try_for_each(|(p, _)| f.read(p, 0, 4096).map(|_| ()))).is_ok());
@@ -299,6 +307,13 @@ fn try_all(f: &Files) -> (usize, usize) {
         if kind == Kind::Dvd {
             count(dvd(f).is_ok());
             count(play(f, "menu,down,enter,next,end,return,title,right,enter,prev,menu,3,end,end").is_ok());
+        }
+        if let Some(e) = e {
+            // (all that the report of a disc says, by itself and held against its project)
+            count(super::run::judged(f, None).is_ok());
+            count(super::run::judged(f, Some(e)).is_ok());
+        }
+        if kind == Kind::Dvd {
             continue;
         }
         match bdnav::read(f, &folder) {
@@ -359,13 +374,15 @@ impl Dice {
     }
 }
 
-fn damage(f: &Files, seed: u64, rounds: usize) -> Result<Json> {
+fn damage(f: &Files, seed: u64, rounds: usize, project: &str) -> Result<Json> {
+    let bluray = !f.discs().iter().any(|d| d.0 == Kind::Dvd);
+    let e = if project.is_empty() { None } else { Some(expected(project, bluray)?) };
     let mut dice = Dice(seed | 1);
     let (mut good, mut bad, mut slowest) = (0, 0, 0u128);
     let mut lost = 0;
     let mut run = |f: &Files| {
         let t = std::time::Instant::now();
-        let (g, b) = try_all(f);
+        let (g, b) = try_all(f, e.as_ref());
         slowest = slowest.max(t.elapsed().as_millis());
         (good, bad) = (good + g, bad + b);
     };
@@ -442,7 +459,7 @@ pub fn main(args: &[String]) -> i32 {
         "play" if matches!(f.discs().first(), Some((Kind::Dvd, _))) => play(&f, arg(2)),
         "play" => play_bluray(&f, arg(2)),
         "film" => film(&f, arg(2), arg(3).parse().unwrap_or(1)),
-        "damage" => damage(&f, arg(2).parse().unwrap_or(1), arg(3).parse().unwrap_or(100)),
+        "damage" => damage(&f, arg(2).parse().unwrap_or(1), arg(3).parse().unwrap_or(100), arg(4)),
         k => crate::errors::value_error(format!("tried files|dvd|bluray|play|film|damage PATH, not {k:?}")),
     });
     let (text, status) = match &answer {

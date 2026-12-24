@@ -69,8 +69,7 @@ pub fn output_name(disc: &Disc) -> String {
     let Some(name) = disc.name.as_deref().filter(|n| !n.is_empty() && !n.is_ascii()) else {
         return disc.label.clone();
     };
-    let nfc = crate::clirun::nfc(name);
-    let swapped: String = nfc.chars().map(|c| if matches!(c, '/' | ':' | '\\') { '_' } else { c }).collect();
+    let swapped: String = crate::unicode::whole(name).chars().map(|c| if matches!(c, '/' | ':' | '\\') { '_' } else { c }).collect();
     let trimmed = swapped.trim_start_matches(['.', ' ']).trim_end_matches(['.', ' ']);
     if trimmed.is_empty() {
         disc.label.clone()

@@ -194,7 +194,7 @@ pub fn media_kind(name: &str) -> Option<&'static str> {
 
 /// safe_name(name)
 pub fn safe_name(name: &str) -> String {
-    let base = sys::basename(&name.replace('\\', "/"));
+    let base = crate::unicode::whole(&sys::basename(&name.replace('\\', "/")));
     let kept = |c: char| {
         crate::unicode::word(c)
             || matches!(c, '.' | '-' | ' ' | '(' | ')')
@@ -1992,6 +1992,8 @@ mod tests {
         assert_eq!(safe_name("../a b/c?d.MP4"), "c_d.MP4");
         assert_eq!(safe_name(" . "), "file");
         assert_eq!(safe_name("日本語ファイル.mov"), "日本語ファイル.mov");
+        // (as a Mac gives the names on a USB stick: the marks by themselves; §546)
+        assert_eq!(safe_name("タ\u{3099}ンス Cafe\u{301}.mov"), "ダンス Café.mov");
         assert_eq!(media_kind("x.MP4"), Some("video"));
         assert_eq!(media_kind("x.psd"), Some("design"));
         assert_eq!(media_kind("x"), None);

@@ -12,6 +12,7 @@ import json
 import os
 import random
 import sys
+import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_SCHEMA = {"$file": os.path.join("oncemore", "project.schema.json")}
@@ -799,6 +800,17 @@ def _corpus():
         return json.load(f)
 
 
+def _marked():
+    """Letters with their marks by themselves, as a Mac gives a file's name (DECISIONS §546): every character Unicode
+    makes of two or more, alone, in a word and with a mark too many, and kanji that NFC would change."""
+    apart = [unicodedata.normalize("NFD", chr(cp)) for cp in range(0xC0, 0x10000) if not 0xD800 <= cp <= 0xDFFF]
+    apart = [x for x in apart if len(x) > 1]
+    one = [chr(cp) for cp in [*range(0xA0, 0x10000), *range(0x2F800, 0x2FA1E)] if not 0xD800 <= cp <= 0xDFFF and unicodedata.normalize("NFC", chr(cp)) != chr(cp)]
+    names = ["タ\u3099ンス発表会_ハ\u309aハ\u309a撮影.mp4", "\ufa1b田 \ufa19戸 か\u3099", "\u3099か", "e\u0323\u0301", "e\u0301\u0323", "q\u0323\u0307", "あ\u3099",
+             "\u1112\u1161\u11ab\u1100\u1173\u11af", "\uac00\u11a8", "\u1100", "\u0301", "", "a\u0315\u0300\u05ae\u0300b", "ab" * 9 + "か\u3099"]
+    return names + ["|".join(apart[i:i + 200]) for i in range(0, len(apart), 200)] + ["x".join(one[i:i + 200]) for i in range(0, len(one), 200)]
+
+
 def build_cases(rng):
     from oncemore import schemalite
     schema = _load("oncemore", "project.schema.json")
@@ -920,6 +932,9 @@ def build_cases(rng):
                                     "SAMPLE_DISC", "sample disc", "a\u3000b\u00a0c", "𠮷野家"]:
         out.append(C("project.normalize_label", text))
         out.append(C("project.disc_name", text))
+        out.append(C("project.whole", text))
+    for text in _marked():
+        out.append(C("project.whole", text))
     for tc in ["00:00:01:15", "00:00:01;15", "1:00:00:00", "00:00:00:29", "00:00:00:30", "00:00:00.29",
                "00:00:01:15\n", " 00:00:01:15", "0:0:1:5", "００:００:０１:１５", "00:61:00:00", "x"]:
         for std in ("NTSC", "PAL"):

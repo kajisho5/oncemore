@@ -991,6 +991,7 @@ FUNCTIONS = {
     "project.page_format_ok": project._page_format_ok,
     "project.normalize_label": project.normalize_label,
     "project.disc_name": project.disc_name,
+    "project.whole": project.whole,
     "subtitles.timecode_seconds": subtitles.timecode_seconds,
     "lpcmfix.fix_file": _fix_file,
     "typeset.wrap": lambda text, measure, width: typeset.wrap(text, _measure(measure), width),

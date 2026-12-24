@@ -875,7 +875,7 @@ impl Builder<'_> {
             d = self.shown_links(&d, &hidden, "", "");
         }
         let dd = getn(&d, "disc");
-        let written_label = str_of(&getn(&dd, "label"));
+        let written_label = unicode::whole(&str_of(&getn(&dd, "label")));
         let label = normalize_label(&written_label);
         let name = disc_name(&written_label);
         if label != written_label {
@@ -2895,7 +2895,7 @@ impl Builder<'_> {
             let what = if has(o, "text") {
                 let style = self.style(&at, o)?;
                 What::Text(Text {
-                    text: getn(o, "text"),
+                    text: whole_json(&getn(o, "text")),
                     x,
                     y,
                     size: get_or(o, "size", Json::Int(30)),
@@ -3321,7 +3321,7 @@ impl Builder<'_> {
             let animate = self.animate(&format!("{at}.texts[{j}].animate"), &getn(t, "animate"), false)?;
             let style = self.style(&format!("{at}.texts[{j}]"), t)?;
             texts.push(Text {
-                text: getn(t, "text"),
+                text: whole_json(&getn(t, "text")),
                 x: getn(t, "x"),
                 y: getn(t, "y"),
                 size: get_or(t, "size", size.clone()),
@@ -4841,6 +4841,13 @@ fn playlist_item(s: &str) -> Option<(String, Option<String>, Option<String>)> {
             None if digits(r) => Some((id.to_string(), Some(r.into()), None)),
             _ => None,
         },
+    }
+}
+
+fn whole_json(v: &Json) -> Json {
+    match v {
+        Json::Str(s) => Json::Str(unicode::whole(s)),
+        other => other.clone(),
     }
 }
 

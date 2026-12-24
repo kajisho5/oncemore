@@ -70,15 +70,16 @@ class TestOwnLine(unittest.TestCase):
             # the letters' outline is theirs alone, no edge of the line: on a copy of the words behind them; while they
             # are typed, when the copy would be behind the times, on the words themselves
             edges = """() => [...document.querySelectorAll('#stage .words')].map((el) => {
-                const edge = (of) => getComputedStyle(el, of).textShadow !== 'none', copy = getComputedStyle(el, '::before').content;
-                return [el.textContent.trim(), edge(), ['none', '""'].includes(copy) ? null : [JSON.parse(copy), edge('::before')]];
+                const at = el.querySelector(':scope > .set') || el;
+                const edge = (of, n = el) => getComputedStyle(n, of).textShadow !== 'none', copy = getComputedStyle(at, '::before').content;
+                return [el.textContent.trim(), edge(), ['none', '""'].includes(copy) ? null : [JSON.parse(copy), edge('::before', at)]];
             })"""
             shown = page.evaluate(edges)
             drawn = page.evaluate("[...document.querySelectorAll('#stage .words')].filter((el) => el.matches('.lined:not(.ruled)')).map((el) => el.textContent.trim())")
             # (and that copy's outline is where the words' own would be: above the line nothing changes without it)
             stage, shots = page.locator("#stage"), []
             for style in (".stage .el.words { text-decoration-line: none !important; }",
-                          ".stage .el.words.ruled { text-shadow: var(--edge, none) !important; } .stage .el.words::before { text-shadow: none !important; }"):
+                          ".stage .el.words.ruled { text-shadow: var(--edge, none) !important; } .stage .el.words > .set::before { text-shadow: none !important; }"):
                 page.add_style_tag(content=style)
                 # (until it is drawn: a busy Mac had not finished, and two pictures of one state differed)
                 last = None
