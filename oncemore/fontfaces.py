@@ -198,10 +198,11 @@ class Font:
         positive, from the table FreeType takes them from: the hhea table,
         but the OS/2 table's sTypo values when the font asks for them
         (USE_TYPO_METRICS, bit 7 of fsSelection) or hhea has none
-        (DECISIONS §545). None when neither gives any."""
+        (DECISIONS §545). An OS/2 table that is cut short counts as none, as
+        FreeType has it. None when neither gives any."""
         d, hhea, os2 = self.data, self._table(b"hhea"), self._table(b"OS/2")
         asc, desc, gap = (_i16(d, hhea + k) for k in (4, 6, 8)) if hhea is not None else (0, 0, 0)
-        if os2 is not None and (_u16(d, os2 + 62) & 0x80 or not (asc or desc)):
+        if os2 is not None and len(d) >= os2 + 78 and (_u16(d, os2 + 62) & 0x80 or not (asc or desc)):
             asc, desc, gap = (_i16(d, os2 + k) for k in (68, 70, 72))
         return (asc, abs(desc), max(0, gap)) if asc > 0 else None
 

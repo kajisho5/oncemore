@@ -131,17 +131,15 @@ class TestBuild(unittest.TestCase):
         self.assertNotIn("--entitlements", line)
 
     def test_the_data_files_copied(self):
-        # the same find as build_app.sh: what the Rust engine is given
-        r = subprocess.run(["find", "oncemore", "-path", "oncemore/_vendor", "-prune", "-o",
-                            "-type", "f", "!", "-name", "*.py", "!", "-name", "*.pyc",
-                            "!", "-path", "*/__pycache__/*", "-print"],
-                           cwd=ROOT, capture_output=True, text=True, check=True)
-        files = set(r.stdout.split())
+        # what the Rust engine is given, on a Mac and on Linux (§557)
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["sh", os.path.join(ROOT, "tools", "data_files.sh"), tmp], check=True)
+            files = {os.path.relpath(os.path.join(at, f), tmp) for at, _, names in os.walk(tmp) for f in names}
         self.assertIn("oncemore/gui/static/index.html", files)
         self.assertIn("oncemore/project.schema.json", files)
         self.assertFalse([f for f in files if f.endswith(".py") or "_vendor" in f], files)
-        self.assertIn("! -name '*.py' ! -name '*.pyc' ! -path '*/__pycache__/*' -print",
-                      read("macos", "build_app.sh"))
+        for script in (("macos", "build_app.sh"), ("tools", "linux_package.sh")):
+            self.assertRegex(read(*script), r"(?m)^\s*sh .*tools/data_files\.sh")
 
 
 class TestApp(unittest.TestCase):
@@ -188,7 +186,7 @@ class TestApp(unittest.TestCase):
         self.assertRegex(dispatch, r"engine:\n(\s+.*\n)*?\s+default: rust")
         # (a pushed tag has no inputs: its engine is Rust too, with the toolchain and the source it needs)
         self.assertNotRegex(rel, r"(?<!\()inputs\.engine ==")
-        self.assertEqual(rel.count("(inputs.engine || 'rust') == 'rust'"), 4)
+        self.assertEqual(rel.count("(inputs.engine || 'rust') == 'rust'"), 5)
 
     def test_documented(self):
         self.assertIn("ONCEMORE_ENGINE=rust", read("README.md"))

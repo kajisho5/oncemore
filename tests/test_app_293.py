@@ -24,7 +24,9 @@ STUB = """(stubs) => {
     if (!key) return real(path, opts);
     window.__calls[key] = (window.__calls[key] || 0) + 1;
     (window.__bodies[key] = window.__bodies[key] || []).push(opts?.body ?? null);
-    return Promise.resolve(stubs[key]);
+    // (a job that was told to stop says so from then on, as the engine's does)
+    const told = (window.__bodies["/api/job/cancel"] || []).some((b) => b && path.startsWith(`/api/jobs/${b.job}`));
+    return Promise.resolve(told ? { ...stubs[key], cancelling: true } : stubs[key]);
   };
 }"""
 

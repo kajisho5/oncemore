@@ -368,12 +368,13 @@ impl Font {
 
     /// (ascender, descender, line gap) in font units, the descender positive, from the table FreeType takes them from:
     /// hhea, but OS/2's sTypo values when the font asks for them (USE_TYPO_METRICS, bit 7 of fsSelection) or hhea has
-    /// none (DECISIONS §545). None when neither gives any.
+    /// none (DECISIONS §545). An OS/2 table that is cut short counts as none, as FreeType has it. None when neither
+    /// gives any.
     fn reach(&self) -> Result<Option<(i64, i64, i64)>> {
         let d = &self.data;
         let three = |at: i64| Ok((i16_(d, at)?, i16_(d, at + 2)?, i16_(d, at + 4)?));
         let mut v = self.table(b"hhea").map_or(Ok((0, 0, 0)), |t| three(t + 4))?;
-        if let Some(os2) = self.table(b"OS/2") {
+        if let Some(os2) = self.table(b"OS/2").filter(|os2| u16_(d, os2 + 76).is_ok()) {
             if u16_(d, os2 + 62)? & 0x80 != 0 || (v.0, v.1) == (0, 0) {
                 v = three(os2 + 68)?;
             }

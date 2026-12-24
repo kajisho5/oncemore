@@ -113,7 +113,7 @@ class TestSwitchAllOrNothing(Base):
                                   {"path": dest, "project": self.project()})
         self.assertEqual(code, 500, r)
         self.assertEqual(self.s.app.dir, self.dir)
-        shutil.rmtree(dest)
+        self.assertFalse(os.path.exists(dest))              # (nothing half-made is left: §552)
         data = self.project()
         data["disc"]["label"] = "COPY"
         code, r = self.s.call("/api/save_as", "POST", {"path": dest, "project": data})
