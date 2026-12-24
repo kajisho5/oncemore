@@ -37,7 +37,8 @@ if [ -x "$APP/Contents/MacOS/oncemore-core" ]; then
   [ -f "$APP/Contents/Resources/ja.lproj/InfoPlist.strings" ]
   # (an app signed for this Mac alone has no entitlements and no hardened runtime: nothing to look at)
   signed="$(codesign -d --entitlements - "$APP" 2>&1 || true)"
-  if codesign -dv "$APP" 2>&1 | grep -q 'flags=.*runtime'; then
+  about="$(codesign -dv "$APP" 2>&1 || true)"
+  if grep -q 'flags=.*runtime' <<< "$about"; then
     grep -q "com.apple.security.device.audio-input" <<< "$signed" || { echo "the app may not use the microphone"; exit 1; }
   fi
   filters="$("$APP/Contents/Resources/ffmpeg/ffmpeg" -hide_banner -filters)"
