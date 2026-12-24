@@ -16190,6 +16190,11 @@ the same seconds a change of the engine has 6,981 left of 14,178, and one of the
 manual none. Everything runs at night, and when the run is started by hand, which
 is done before a release.
 
+A drag in `tests/test_webkit_507.py` came to nothing once on Ubuntu, and nothing said
+why; some 500 more, with the page slowed, its answers held back and the layout
+moving, all arrived. The test says now what the page heard of the drag and what
+the buttons do, and asks once more, and says so, when the browser began none.
+
 The parts are dealt out by the seconds that each file takes (§530). The table was
 from before 2.0 and had none of its files: a part of Linux took 7 minutes and
 another 19. It has the seconds of two runs of today now.

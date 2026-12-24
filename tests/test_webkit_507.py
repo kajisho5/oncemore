@@ -6,6 +6,7 @@ whatever it says it is), the test sends what the Mac app's web view was seen to 
 import os
 import re
 import shutil
+import sys
 import tempfile
 import unittest
 
@@ -25,6 +26,14 @@ PRESS = """(q) => {
   const el = document.querySelector(q), r = el.getBoundingClientRect(), at = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true, composed: true };
   const point = (kind, buttons) => el.dispatchEvent(new PointerEvent(kind, { ...at, button: 0, buttons, pointerId: 1, pointerType: "mouse", isPrimary: true }));
   point("pointermove", 1); el.dispatchEvent(new MouseEvent("mousedown", { ...at, button: 0, buttons: 1 })); point("pointerup", 0);
+}"""
+
+# what a drag of the browser's comes to in the page: each step, where, and on what
+HEARD = """() => { window.__heard = [];
+  for (const k of ["pointerdown", "dragstart", "drop", "dragend", "pointerup"]) addEventListener(k, (e) => {
+    const el = e.target.closest?.("[data-i], [data-link], [data-id], [data-media], [id]"), d = el?.dataset || {};
+    __heard.push(`${k} ${e.clientX | 0},${e.clientY | 0} ${d.i ?? d.link ?? d.id ?? d.media ?? el?.id}`);
+  }, true);
 }"""
 
 
@@ -99,6 +108,7 @@ class TestInThePage(unittest.TestCase):
             browser, page = self.open(p)
             # (heard at the window, after what takes the drop has said what it is)
             page.evaluate("() => { window.__said = []; addEventListener('dragover', (e) => { if (e.defaultPrevented) __said.push(e.dataTransfer.dropEffect); }); }")
+            page.evaluate(HEARD)
             page.evaluate("commit((p) => { p.playlists = [{ id: 'best', name: 'Best', items: ['t1'] }]; })")
             row = lambda view, name: page.locator(f".nav-item[data-view={view}][data-id={name}]")
             button = lambda i: page.locator(f".stage .el.button[data-i='{i}']")
@@ -107,9 +117,17 @@ class TestInThePage(unittest.TestCase):
 
             def dragged(source, target, done, **at):
                 target.wait_for()            # (what an answer draws waits while the mouse is held: it has to be there before)
-                page.evaluate("__said = []")
-                source.drag_to(target, **at)
-                until(page, done)
+                for last in (False, True):
+                    page.evaluate("__said = []; __heard = []")
+                    source.drag_to(target, **at)
+                    if last or page.evaluate("__heard.some((x) => x.startsWith('dragstart'))"):
+                        break
+                    print("the browser began no drag, asked again:", page.evaluate("__heard"), file=sys.stderr)
+                try:
+                    until(page, done)
+                except AssertionError as e:      # (seen once, on Ubuntu: what the page heard tells why; §565)
+                    raise AssertionError(f"{e}; the page heard {page.evaluate('__heard')}, "
+                                         f"the buttons do {page.evaluate('S.project.menus[0].buttons.map((b) => b.action)')}") from None
                 self.assertLessEqual(set(page.evaluate("__said")), {"copy", "move"}, done)
                 self.assertTrue(page.evaluate("__said.length"), done)
             dragged(row("title", "t2"), button(0), "S.project.menus[0].buttons[0].action === 'title:t2'")
