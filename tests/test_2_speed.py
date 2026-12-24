@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 
 from .engine20 import ROOT, Case, main
@@ -163,8 +164,9 @@ class TestTheAppCarriesWhatItUses(Case):
         with open(os.path.join(ROOT, "macos", "build_app.sh"), encoding="utf-8") as f:
             script = f.read()
         self.assertIn("--bin oncemore-core --no-default-features", script)
-        find = script.split('(cd "$ROOT" && find ', 1)[1].split(" -print)", 1)[0].replace("\\\n", " ")
-        files = subprocess.run(["bash", "-c", f"find {find} -print"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["sh", os.path.join(ROOT, "tools", "data_files.sh"), tmp], check=True)
+            files = [os.path.relpath(os.path.join(at, f), tmp) for at, _, names in os.walk(tmp) for f in names]
         self.assertIn("oncemore/gui/static/app.js", files)
         self.assertFalse([f for f in files if "webplayer" in f or "styleguide" in f], files)
         # (the web version's player comes from the engine itself, and the driver is the default elsewhere)

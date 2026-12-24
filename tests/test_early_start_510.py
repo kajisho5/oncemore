@@ -17,6 +17,7 @@ import unittest
 
 from tests import test_gui
 from tests.pagekeys import mod
+from tests import test_assistant
 from tests.test_assistant import until
 
 try:
@@ -373,6 +374,15 @@ class TestEarlyStart(unittest.TestCase):
             page = self.page(p)
             title = lambda n=0: page.evaluate("(n) => S.project.titles[n]", n)
             drag = lambda name, to: self.row(page, name).drag_to(page.locator(to))
+            # (once on a busy runner a file dropped did not arrive: what the mouse did and the app said is told then)
+            page.evaluate("""() => { window.__hand = [];
+                for (const w of ["pointerdown", "dragstart", "drop", "dragend"]) addEventListener(w, (e) => __hand.push(`${w} ${e.target.id || e.target.className || e.target.tagName}`), true); }""")
+
+            def until(page, js):
+                try:
+                    test_assistant.until(page, js)
+                except AssertionError as e:
+                    raise AssertionError(f"{js}: {page.evaluate('[__hand, S.saveState, S.sel, document.querySelector(`#statusbar`)?.innerText]')}") from e
             # with no title: a sound says that it needs one, a video makes one
             drag("tune.wav", "#p-timeline")
             until(page, "document.querySelector('#st-paste')")

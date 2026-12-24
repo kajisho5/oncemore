@@ -15105,10 +15105,18 @@ const fcHash = (x) => {
   b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 };
-async function fcLoad() {
-  if (S.fc?.dir === S.dir) return S.fc;
-  const dir = S.dir, kept = await api("/api/final_check");
-  return (S.fc = { dir, marks: kept.marks || {}, names: kept.names || [], from: kept.from || "", spots: kept.spots || {}, at: null, menus: {} });
+// (the Build panel and the check itself ask for it at once: it is read once, so that all is marked in one place)
+let fcAsked = null;
+function fcLoad() {
+  const dir = S.dir;
+  if (S.fc?.dir === dir) return Promise.resolve(S.fc);
+  if (fcAsked?.dir === dir) return fcAsked.kept;
+  const mine = fcAsked = { dir };
+  mine.kept = api("/api/final_check").then((kept) => {
+    const fc = { dir, marks: kept.marks || {}, names: kept.names || [], from: kept.from || "", spots: kept.spots || {}, at: null, menus: {} };
+    return S.dir === dir ? (S.fc = fc) : fc;
+  }).finally(() => { if (fcAsked === mine) fcAsked = null; });
+  return mine.kept;
 }
 let fcTimer = 0;
 function fcKeep(now = false) {
