@@ -191,6 +191,7 @@ footer nav a, .share a { padding-block: 8px; }
   .hero .wrap { padding-block: 112px 0; z-index: 1; }
   .hero picture { position: relative; order: 1; margin-top: -16vw; }
   .hero picture img { position: static; height: auto; }
+  .hero picture::before { content: ""; position: absolute; inset: 0 0 auto; height: 36%; background: linear-gradient(#000, transparent); }
   .hero .go .button { width: 100%; }
   .room { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .discs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
