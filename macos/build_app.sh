@@ -145,8 +145,9 @@ if [ -z "${NO_FFMPEG:-}" ]; then
   # (what the engine has come to need since build_ffmpeg.sh was written: its own list, which takes these over the next
   # time it changes, is checked when ffmpeg is built)
   FILTERS="blackdetect freezedetect"
+  has="$("$FF/ffmpeg" -hide_banner -filters | awk '{print $2}')"
   for f in $FILTERS; do
-    "$FF/ffmpeg" -hide_banner -filters | awk '{print $2}' | grep -qx "$f" || { echo "error: the app's ffmpeg has no $f" >&2; exit 1; }
+    grep -qx "$f" <<< "$has" || { echo "error: the app's ffmpeg has no $f" >&2; exit 1; }
   done
   cp -R "$FF/licenses" "$APP/Contents/Resources/ffmpeg/licenses"
   # (the sources stay in $FF/sources: a release attaches them)

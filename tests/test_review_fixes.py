@@ -1,6 +1,7 @@
 """The findings of the October 2026 review (DECISIONS §131), each pinned by a
 test that fails without its fix."""
 
+import glob
 import json
 import os
 import re
@@ -283,7 +284,11 @@ class TestDocuments(unittest.TestCase):
 
 class TestAutomation(unittest.TestCase):
     def test_no_grep_q_at_the_end_of_a_pipe(self):
-        for path in ("macos/build_app.sh", "macos/build_ffmpeg.sh", ".claude/hooks/session-start.sh"):
+        # (with pipefail: what writes is ended when grep has found its word, and the script takes that for "not found")
+        paths = [os.path.relpath(p, ROOT) for where in ("macos/*.sh", ".claude/hooks/*.sh", ".github/workflows/*.yml")
+                 for p in glob.glob(os.path.join(ROOT, where))]
+        self.assertGreater(len(paths), 10)
+        for path in paths:
             self.assertNotRegex(read(path), r"\|\s*grep -q", path)
 
     def test_the_bundled_python_is_always_checked(self):
