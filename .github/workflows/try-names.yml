@@ -1,0 +1,53 @@
+name: File names and a pipe's end on a Mac (not for main)
+on: {push: {branches: [claude/try-names]}}
+permissions: {contents: read}
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: names
+        run: |
+          cat > n.py <<'P'
+          import os, sys, errno
+          def most(folder, letter, end):
+              n = 0
+              for k in range(1, 400):
+                  p = os.path.join(folder, letter * k + end)
+                  try:
+                      with open(p, "w"):
+                          pass
+                      os.remove(p)
+                      n = k
+                  except OSError as e:
+                      return n, len((letter * n + end).encode()), errno.errorcode[e.errno]
+              return n, "no end", ""
+          for f in sys.argv[1:]:
+              for letter in ("a", "あ", "が", "か\u3099", "🎂"):
+                  print("NAMES", f, ascii(letter), most(f, letter, ".mp4"), "os.pathconf", os.pathconf(f, "PC_NAME_MAX"))
+          P
+          mkdir -p here; python3 n.py here
+          hdiutil create -size 30m -fs ExFAT -volname EX ex.dmg >/dev/null && hdiutil attach ex.dmg >/dev/null && python3 n.py /Volumes/EX
+          hdiutil create -size 30m -fs HFS+ -volname HP hp.dmg >/dev/null && hdiutil attach hp.dmg >/dev/null && python3 n.py /Volumes/HP
+          python3 - <<'P'
+          import os
+          for f in ("here", "/Volumes/HP", "/Volumes/EX"):
+              p = os.path.join(f, "ダンス.txt"); open(p, "w").close()
+              print("LISTED", f, [ascii(x) for x in os.listdir(f) if x.endswith(".txt")])
+          P
+      - name: the pipe of an engine that is gone
+        run: |
+          cat > eof.swift <<'P'
+          import Foundation
+          let p = Process(); let pipe = Pipe(); var calls = 0
+          let fixed = CommandLine.arguments.contains("fix")
+          p.executableURL = URL(fileURLWithPath: "/bin/echo"); p.arguments = ["hi"]; p.standardOutput = pipe
+          pipe.fileHandleForReading.readabilityHandler = { h in
+              let d = h.availableData; calls += 1
+              if d.isEmpty && fixed { h.readabilityHandler = nil }
+          }
+          try p.run(); p.waitUntilExit()
+          let c0 = clock(); Thread.sleep(forTimeInterval: 2)
+          print("PIPE", fixed ? "ended at its end" : "as it is", "calls", calls, "processor s in 2 s", Double(clock() - c0) / Double(CLOCKS_PER_SEC))
+          P
+          swiftc eof.swift -o eof && ./eof && ./eof fix
