@@ -251,6 +251,7 @@ class CiNeeds(unittest.TestCase):
                           and (test_part.in_webkit(m) and test_part.asks_server(m) or test_part.suite(True, (m,)))})
         # the app's own scripts: the tests that name them
         self.assertIn(("tests.test_promises",), ran("macos/build_app.sh"))
+        self.assertIn(("tests.test_2_mac_app.Scripts", engine), ran("macos/smoke_test.sh"))
         # the engine: the comparison and what 2.0 added, whole, and nothing of the Python package's
         for file in ("rust/src/build.rs", "contract/contract.json", "oncemore/project.schema.json", "tests/rust_parity_cli.py"):
             self.assertEqual({x for x in ran(file) if len(x) > 1 or "parity" not in file},

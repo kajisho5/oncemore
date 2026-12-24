@@ -222,14 +222,14 @@ def for_mac(engine, page=False, files=None):
         return [(took, (name, tuple(how.items()))) for x in names for took, name in pieces(x)]
     mine = modules() if files is None else changed(files)
     scripts = {os.path.basename(f) for f in files or () if f.startswith("macos/")}
-    own = None if files is None or package_changed(files) else tuple(
-        m for m in modules() if m in mine or any(n in source(m) for n in scripts))
+    near = [m for m in modules() if m in mine or any(n in source(m) for n in scripts)]
+    own = None if files is None or package_changed(files) else tuple(near)
     # (the site's pages only in WebKit: the Chromium that comes with the Macs' Playwright plays no H.264; §562)
     out = [(took, (name, ())) for took, name in suite(not page, own) if not (page and of_the_site(name))]
     engine_too = files is None or engine_changed(files)
     if engine_too:
         out += [(seconds(t), (t, (("no_skip", True),))) for t in tests_of([ALONE])]
-    out += units([x for x in map(without_page, [m for m in (modules() if engine_too else mine) if of_2_0(m)]) if x], engine=engine)
+    out += units([x for x in map(without_page, [m for m in (modules() if engine_too else near) if of_2_0(m)]) if x], engine=engine)
     out += units([m for m in mine if in_webkit(m) and (of_2_0(m) or asks_server(m) or of_the_site(m))], engine=engine, webkit=True)
     return out
 
