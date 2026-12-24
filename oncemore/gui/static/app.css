@@ -1270,11 +1270,12 @@ input.off { opacity: .45; }
 .snd-wrap > button { flex: 0 1 auto; white-space: nowrap; }
 .snd-lane { overflow: hidden; overflow: clip; }   /* (hidden alone would hold its buttons back from staying in view) */
 .tl-row .tl-lane.snd-lane { height: 44px; }
-.tl-row .tl-lane.snd-lane.add { height: 32px; }
+.tl-row .tl-lane.snd-lane.add { height: auto; min-height: 32px; }
 .snd-empty.flash { animation: flash var(--dur-flash) ease-out; }
 @media (prefers-reduced-motion: reduce) { .snd-empty.flash { animation: lit 2.4s steps(1); } }
 .snd-lane.add:has(#rec-grow) .snd-empty { visibility: hidden; }
-.snd-empty { position: sticky; left: 192px; display: inline-flex; gap: var(--sp-3); align-items: center; height: 100%; padding: 0 var(--sp-3); }
+.snd-empty { position: sticky; left: 192px; display: inline-flex; flex-wrap: wrap; gap: 2px var(--sp-3); align-items: center; min-height: 31px; padding: 0 var(--sp-3); }   /* (each button on a line of its own words, in a narrow window too; §569) */
+.snd-empty button { flex: none; white-space: nowrap; }
 .tl-clip.snd { top: 2px; bottom: 2px; padding: 0; overflow: visible; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .tl-clip.snd.voice { background: var(--c-kind-remote); color: var(--c-text-on-accent); }
 .tl-clip.snd.lost { opacity: .6; border-style: dashed; overflow: hidden; }

@@ -1187,6 +1187,15 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
 
     // -- font -------------------------------------------------------------------
 
+    /// Which of these characters the font of this disc's menus does not draw (an emoji in a title's name; §569)
+    pub fn undrawn(&self, chars: &str) -> Vec<char> {
+        let env = crate::settings::Env::getenv(&*self.t.host, "ONCEMORE_FONT");
+        match menu_text(&self.p).and_then(|t| find_font(self.p.disc.font.as_deref(), &(t + chars), env.as_deref(), &self.candidates)) {
+            Ok(_) => vec![],
+            Err(e) => chars_of(&e).unwrap_or_default().into_iter().filter(|c| chars.contains(*c)).collect(),
+        }
+    }
+
     /// font(): the disc's font linked into the work folder under an ASCII name
     pub fn font(&mut self) -> Result<String> {
         if self.font_link.is_none() {

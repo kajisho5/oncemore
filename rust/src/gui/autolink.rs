@@ -28,7 +28,7 @@ fn answer(ctx: &mut Ctx) -> Res<()> {
     let lang = get(&body, "words").get("lang").and_then(Json::as_str).unwrap_or("").to_string();
     let found = stoppable(app, &body, || {
         let p = app.build(&data, false, false, None)?;
-        let plan = autolink::plan(&data, &p, lang == "ja")?;
+        let plan = autolink::plan(&data, &p, lang == "ja", &undrawn(app, &data, &p)?)?;
         let mut out = vec![
             ("steps", Json::Arr(plan.steps.iter().map(Step::to_json).collect())),
             ("left", Json::Arr(plan.left.iter().map(autolink::Left::to_json).collect())),
@@ -94,6 +94,41 @@ fn number(v: Option<&Json>) -> i64 {
         Some(Json::Int(n)) => *n,
         _ => 0,
     }
+}
+
+/// What is no letter in the names of what can be opened, and the menus' font does not have: an emoji, a sign,
+/// something nobody sees. (A letter it does not have is said, as on a button made by hand.)
+fn undrawn(app: &App, data: &Json, p: &Project) -> Res<HashSet<char>> {
+    let all = ["titles", "playlists"].into_iter().filter_map(|k| data.get(k).and_then(Json::as_arr)).flatten();
+    let sign = |c: &char| !c.is_alphanumeric() && !c.is_ascii_graphic() && !c.is_whitespace();
+    let signs: String = all.filter_map(|x| x.get("name").and_then(Json::as_str)).flat_map(|n| crate::unicode::whole(n).chars().filter(sign).collect::<Vec<_>>()).collect();
+    if signs.is_empty() {
+        return Ok(HashSet::new());
+    }
+    let work = pyos::mkdtemp("oncemore-links-")?;
+    let r = app.cx().builder(p, &work, false, |mb| Ok(mb.undrawn(&signs)));
+    pyos::rmtree(&work);
+    Ok(r?.into_iter().collect())
+}
+
+/// A button is written in the font of the one it is like, or its own. Where that has not all its letters (a Latin font,
+/// a name in kanji), it takes the font of the disc.
+fn letters(app: &App, data: &mut Json, menu: &str, ids: &[String]) -> Res<()> {
+    let all = data.get("menus").and_then(Json::as_arr).into_iter().flatten().find(|m| m.get("id").and_then(Json::as_str) == Some(menu));
+    let own = |b: &Json| b.get("font").is_some_and(Json::truthy) && b.get("id").and_then(Json::as_str).is_some_and(|id| ids.iter().any(|x| x == id));
+    if !all.and_then(|m| m.get("buttons")).and_then(Json::as_arr).into_iter().flatten().any(own) {
+        return Ok(());
+    }
+    let p = app.build(data, false, true, None)?;
+    for b in p.menus.iter().filter(|m| m.id.split('~').next() == Some(menu)).flat_map(|m| &m.buttons).filter(|b| ids.contains(&b.id)) {
+        let lacks = |f: &String| crate::fontcheck::missing(f, &b.label.to_str()).is_ok_and(|l| !l.is_empty());
+        if b.style.font.as_ref().is_some_and(lacks) {
+            if let Some(b) = autolink::button_mut(data, menu, &b.id) {
+                b.retain(|(k, _)| k != "font");
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The project with the steps in it. `write`: the pictures a design needs are written into the project as well.
@@ -199,6 +234,7 @@ fn words(app: &App, made: &mut Made, menu: &str, steps: &[&Step]) -> Res<()> {
     for page in pages {
         let mine: Vec<&&Step> = steps.iter().filter(|s| s.page.max(1) == page).collect();
         let ids: Vec<String> = mine.iter().map(|s| s.button.clone()).collect();
+        letters(app, &mut made.project, menu, &ids)?;
         let id = page_id(menu, page);
         let Some((spots, sizes)) = on_page(app, &made.project, &id, |mb, _, m| Ok((autolink::fit(mb, m, &ids)?, ids.iter().map(|b| size_in(m, b)).collect::<Vec<_>>())))? else { continue };
         for (((b, s), was), step) in ids.iter().zip(&spots).zip(sizes).zip(&mine) {
@@ -339,6 +375,7 @@ fn try_page(app: &App, data: &Json, menu: &str, page: i64, steps: &[&Step], how:
     let mut out = data.clone();
     let on: Vec<Step> = steps.iter().take(room).map(|s| Step { page, ..(*s).clone() }).collect();
     let mut ids = autolink::put(&mut out, menu, &on.iter().collect::<Vec<_>>());
+    letters(app, &mut out, menu, &ids)?;
     let got = on_page(app, &out, &page_id(menu, page), |mb, p, m| {
         // (a way to another page or out of the menu goes to the foot of it)
         let foot = matches!(on[0].what, "turn" | "back");
@@ -367,6 +404,7 @@ fn add_page(app: &App, data: &mut Json, menu: &str, last: i64, next: i64) -> Res
         ways.push((last, step("page:next", "NEXT", last)));
     }
     let ids: Vec<String> = ways.iter().map(|(_, s)| autolink::put(data, menu, &[s]).remove(0)).collect();
+    letters(app, data, menu, &ids)?;
     for ((page, s), id) in ways.iter().zip(&ids) {
         let one = std::slice::from_ref(id);
         let spot = on_page(app, data, &page_id(menu, *page), |mb, _, m| Ok(autolink::at_foot(mb, m, one, &s.to)?.pop().map(|s| (s, size_in(m, id)))))?.flatten();

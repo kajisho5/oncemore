@@ -16283,15 +16283,26 @@ take (36 at most, NEXT and BACK among them); what finds no place then is said an
 made. All pages have the same size and the same first row. A button that stands far
 from the others, STOP at the foot, is not of the list: its distance is no row height.
 Rows are even at the baseline, for a button's `y` is the top of its tallest letter and
-capitals and kanji differ in that. A menu of a design is set again in its design (§500)
-instead. That lost the way to the chapters
-when a second title got some: the design's button for one title's chapters is the one
-for all of them now.
+capitals and kanji differ in that.
+
+Names come from files, so there is anything in them. A sign the menus' font lacks (an
+emoji, a character nobody sees) is left out of the button's words, and where nothing is
+left the title's id stands there: one such name had kept all the links from being made.
+A letter it lacks is said, as on a button made by hand. A new button does not take a
+font that lacks one of its letters. Of several titles with one name a button opens the
+first that nothing opens yet.
+
+A menu of a design is set again in its design (§500) instead. That lost the way to the
+chapters when a second title got some: the design's button for one title's chapters is
+the one for all of them now.
 
 In the first picture of the list the names lay on the thumbnails: a rule for labels
 with a checkbox moved them. `tests/test_dialogs_470.py` now looks in every dialog, in
 both languages and in the app's smallest window too, for words that lie on a picture, a
-field, a button or other words (`OVER`), and says so if it saw no words at all.
+field, a button or other words (`OVER`), and says so if it saw no words at all. And the
+new button pushed the end of its row out of the panel in the smallest window:
+`tests/test_seen_469.py` looks in ten screens, in both languages, for what the edge of a
+panel cuts (`CUT`). It found the timeline's *Add* row in Japanese as well.
 
 Not made: choosing another target in the list (the flowchart and the button's own
 setting do that), and a command or MCP tool for it: it is looked at before it is kept.

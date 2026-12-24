@@ -7212,7 +7212,7 @@ async function renderFlow(m) {
   const was = $("#flow"), scroll = was ? [was.scrollLeft, was.scrollTop, m.scrollTop] : null, high = was?.offsetHeight;
   const placed = P().flowchart?.positions || {};
   m.innerHTML = `<div class="card"><h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_link_hint"))} ${esc(t("flow_move_hint", { k: IS_MAC ? "⌥" : "Alt" }))}</div>
-    <div class="row" style="margin:6px 0">${is2() ? `<button class="small shrink" id="flow-link" ${canLink() ? "" : greyed("why_no_titles")}>${esc(t("cmd_auto_link"))}</button>` : ""}<button class="small shrink" id="flow-reset" ${Object.keys(placed).length ? "" : greyed("why_not_moved")}>${t("flow_reset")}</button>${Object.keys(menuPages()).length ? `<label class="shrink"><input type="checkbox" id="flow-pages" ${S.flowPages ? "checked" : ""}> ${esc(t("flow_pages"))}</label>` : ""}</div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
+    <div class="row" style="margin:6px 0;flex-wrap:wrap">${is2() ? `<button class="small shrink" id="flow-link" ${canLink() ? "" : greyed("why_no_titles")}>${esc(t("cmd_auto_link"))}</button>` : ""}<button class="small shrink" id="flow-reset" ${Object.keys(placed).length ? "" : greyed("why_not_moved")}>${t("flow_reset")}</button>${Object.keys(menuPages()).length ? `<label class="shrink"><input type="checkbox" id="flow-pages" ${S.flowPages ? "checked" : ""}> ${esc(t("flow_pages"))}</label>` : ""}</div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
   if (scroll) { $("#flow").style.minHeight = `${high}px`; m.scrollTop = scroll[2]; }
   let r;
   try { r = await graphOf(S.project); }

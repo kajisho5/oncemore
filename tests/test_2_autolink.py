@@ -113,6 +113,12 @@ class Plans(Discs):
         self.assertEqual([(x["what"], x["label"]) for x in r["left"]], [("button", "謎")])
         self.assertEqual(leads(self.ask(server, p, write=True)["project"], "main")[:7], words + rest)
 
+    def test_titles_of_one_name_in_their_order(self):
+        # two buttons with one word, and more titles of that name: one each, and the rest after them
+        p = project([title(f"t{i}", "ダンス") for i in (1, 2, 3)], [menu("main", "発表会", button("a", "ダンス", "stop"), button("b", "ダンス", "stop", y=220))])
+        _, made = self.links(p)
+        self.assertEqual(leads(made, "main"), [("ダンス", f"title:t{i}") for i in (1, 2, 3)])
+
     def test_what_nothing_opens_gets_a_button_in_the_list(self):
         p = project([title("t1", "本編", chapters=CHAPTERS, auto_chapter_menu=True), title("t2", "MAKING"), title("t3", "インタビュー")],
                     [menu("main", "発表会", button("play", "PLAY", "title:t1")), menu("extra", "特典", button("a", "インタビュー", "title:t3"), button("b", "戻る", "stop", y=240))])
@@ -241,6 +247,25 @@ class Places(Discs):
         self.assertEqual(self.made["no_room"], [])
         self.assertTrue([x for x in of(made, "main")["buttons"] if x["label"].endswith("…")])
 
+    def test_names_no_menu_can_show(self):
+        # an emoji, what nobody sees, nothing at all, a line break: the button says what can be drawn of it, or the title's id
+        names = ["本編", "🎉 冬の発表会 🩰", "👨\u200d👩\u200d👧", "\u200b", "  ", "特典\n映像"]
+        p = project([title(f"t{i}", n) for i, n in enumerate(names)], [menu("main", "発表会", button("play", "PLAY", "title:t0"))])
+        _, made = self.links(p)
+        self.assertEqual([b["label"] for b in of(made, "main")["buttons"]], ["PLAY", "冬の発表会", "T2", "T3", "T4", "特典 映像"])
+        self.finished(made)
+
+    def test_a_font_without_the_letters_is_not_taken(self):
+        latin = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "oncemore", "fonts", "BebasNeue-Regular.ttf")
+        titles = [title("t1", "本編"), title("t2", "MAKING"), title("t3", "特典映像")]
+        _, made = self.links(project(titles, [menu("main", "発表会", button("play", "PLAY", "title:t1", font=latin))]))
+        self.assertEqual([(b["label"], b.get("font")) for b in of(made, "main")["buttons"]], [("PLAY", latin), ("MAKING", latin), ("特典映像", None)])
+        self.finished(made)
+        # nor on a button that is there and gets a title's name
+        _, made = self.links(project(titles, [menu("main", "発表会", button("a", "MAKING", "title:t2", font=latin), button("b", "BUTTON", "stop", y=220, font=latin), button("c", "本編", "title:t1", y=280))]))
+        self.assertEqual([(b["label"], b.get("font")) for b in of(made, "main")["buttons"]], [("MAKING", latin), ("特典映像", None), ("本編", None)])
+        self.finished(made)
+
     def test_no_more_than_a_menu_holds(self):
         p = project([title(f"t{i}", f"{i}曲目") for i in range(1, 41)], [menu("main", "発表会", button("play", "PLAY", "title:t1"))])
         r, made = self.links(p)
@@ -342,6 +367,13 @@ class Page(Discs):
                 self.assertGreater(page.locator(".al-row").count(), 10)
                 self.assertEqual((over(page, "#modal-body"), page.evaluate(WIDE)), ([], []), size)
                 page.locator("#al-no").click()
+
+    def test_what_stands_over_the_chart_is_whole_in_the_smallest_window(self):
+        p = project(self.DISC["titles"], [menu("main", "発表会", button("play", "PLAY", "title:t1"), button("next", "NEXT", "page:next", y=400), button("back", "BACK", "page:prev", y=400, page=2), pages=2)])
+        with self.page(self.serve(self.disc(p)), size=(960, 600)) as page:
+            self.flow(page)
+            row = page.evaluate("[...$('#flow-link').parentElement.children].map((x) => [x.textContent.trim(), x.getBoundingClientRect().right <= $('#flow').getBoundingClientRect().right])")
+            self.assertEqual(row, [["Connect automatically… (2)", True], ["Reset layout", True], ["Show each page of a menu", True]])
 
     def test_what_is_left_to_the_person(self):
         with self.page(self.serve(self.disc(self.DISC)), lang="ja-JP") as page:

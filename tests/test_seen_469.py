@@ -70,6 +70,18 @@ def make_project(folder):
         json.dump(d, f)
 
 
+# what is read or pressed and does not fit into its panel: the edge of the panel cuts it (§569)
+CUT = """() => { const out = [], seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && e.checkVisibility({ visibilityProperty: true }); };
+  for (const e of document.querySelectorAll('button, label, select, input, summary, a, h2, h3, .hint')) {
+    if (!seen(e)) continue;
+    let a = e.parentElement;
+    while (a && a !== document.body && getComputedStyle(a).overflowX === 'visible') a = a.parentElement;
+    const inside = a && a !== document.body, r = e.getBoundingClientRect(), end = inside ? a.getBoundingClientRect().left + a.clientLeft + a.clientWidth : innerWidth;
+    if (r.left < end && r.right > end + 1.5) out.push(`${(e.textContent || e.id).trim().slice(0, 50)} +${Math.round(r.right - end)} in ${inside ? a.id || a.className : 'body'}`);
+  }
+  return out; }"""
+
+
 @unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
 class TestSeen(unittest.TestCase):
     @classmethod
@@ -110,6 +122,24 @@ class TestSeen(unittest.TestCase):
                     if found:
                         dead[f"{lang} {js}"] = found
             self.assertEqual(dead, {}, json.dumps(dead, indent=1, ensure_ascii=False))
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_nothing_is_cut_at_the_edge_of_its_panel(self):
+        # in the app's smallest window (macos/Oncemore/main.swift)
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.set_viewport_size({"width": 960, "height": 600})
+            cut = {}
+            for lang in ("en", "ja"):
+                page.evaluate("(l) => { LANG = l; renderAll(); }", lang)
+                for js, there in self.VIEWS:
+                    page.evaluate("() => { " + js + " }")
+                    page.locator(there).first.wait_for(timeout=60000)
+                    found = page.evaluate(CUT)
+                    if found:
+                        cut[f"{lang} {js}"] = found
+            self.assertEqual(cut, {}, json.dumps(cut, indent=1, ensure_ascii=False))
             self.assertEqual(errors, [])
             browser.close()
 

@@ -224,6 +224,8 @@ struct Disc<'a> {
     data: &'a Json,
     p: &'a Project,
     ja: bool,
+    /// the signs in the names that no menu here can show
+    undrawn: &'a HashSet<char>,
     menus: Vec<Json>,
     titles: Vec<Json>,
     group: HashMap<String, String>,
@@ -235,10 +237,10 @@ struct Disc<'a> {
 }
 
 impl<'a> Disc<'a> {
-    fn new(data: &'a Json, p: &'a Project, ja: bool) -> Disc<'a> {
+    fn new(data: &'a Json, p: &'a Project, ja: bool, undrawn: &'a HashSet<char>) -> Disc<'a> {
         let (menus, titles) = (list(data, "menus"), list(data, "titles"));
         let group = groups(&menus);
-        let mut d = Disc { data, p, ja, menus, titles, group, names: vec![], chapters: vec![], home: None };
+        let mut d = Disc { data, p, ja, undrawn, menus, titles, group, names: vec![], chapters: vec![], home: None };
         for t in &d.titles {
             let id = text(t, "id");
             let spec = t.get("auto_chapter_menu").cloned().unwrap_or(Json::Null);
@@ -291,10 +293,19 @@ impl<'a> Disc<'a> {
 
     fn name_of(&self, title: &str) -> String {
         let name = self.titles.iter().find(|t| text(t, "id") == title).map(|t| text(t, "name")).unwrap_or_default();
-        if name.is_empty() {
-            title.to_string()
+        self.written(&name, title)
+    }
+
+    /// A name as a button says it, on a line: without what no menu here can show, an emoji; its id where nothing is
+    /// left of it
+    fn written(&self, name: &str, id: &str) -> String {
+        let name: String = unicode::whole(name).chars().map(|c| if c.is_whitespace() && c != '\u{3000}' { ' ' } else { c }).collect();
+        let kept: String = name.chars().filter(|c| !self.undrawn.contains(c)).collect();
+        let kept = if kept == name { name.trim().to_string() } else { kept.split_whitespace().collect::<Vec<_>>().join(" ") };
+        if kept.is_empty() {
+            id.to_string()
         } else {
-            unicode::whole(&name)
+            kept
         }
     }
 
@@ -318,7 +329,7 @@ impl<'a> Disc<'a> {
             Some(("title", t)) => up(self.name_of(t)),
             Some(("playlist", l)) => {
                 let name = list(self.data, "playlists").iter().find(|x| text(x, "id") == l).map(|x| text(x, "name")).unwrap_or_default();
-                up(if name.is_empty() { l.to_string() } else { name })
+                up(self.written(&name, l))
             }
             Some(("menu", m)) => match self.chapters.iter().find(|(_, c)| c == m) {
                 // (a design has one way to the chapters of all its titles)
@@ -396,7 +407,7 @@ impl<'a> Disc<'a> {
     }
 
     /// What a button's words mean: the action, or None
-    fn meant(&self, label: &str, menu: &str, page: i64) -> Option<String> {
+    fn meant(&self, label: &str, menu: &str, page: i64, edges: &[Edge]) -> Option<String> {
         let m = self.menus.iter().find(|m| text(m, "id") == menu)?;
         let raw = label.trim();
         let n = plain(raw);
@@ -422,8 +433,10 @@ impl<'a> Disc<'a> {
         let same = |x: &Json, bare: bool| own(x).iter().any(|s| !s.is_empty() && if bare { unnumbered(s) == unnumbered(&n) } else { *s == n });
         for bare in [false, true] {
             for (kind, all) in [("title", &self.titles), ("playlist", &lists)] {
-                if let Some(x) = all.iter().find(|x| same(x, bare)) {
-                    return Some(format!("{kind}:{}", text(x, "id")));
+                let mut hits = all.iter().filter(|x| same(x, bare)).map(|x| format!("{kind}:{}", text(x, "id"))).peekable();
+                // (of several with one name, the first that no button opens yet)
+                if let Some(first) = hits.peek().cloned() {
+                    return Some(hits.find(|x| !edges.iter().any(|e| e.to == *x && !e.by_all)).unwrap_or(first));
                 }
             }
         }
@@ -512,8 +525,9 @@ struct Free {
     at: (i64, i64),
 }
 
-pub fn plan(data: &Json, p: &Project, ja: bool) -> Result<Plan> {
-    let d = Disc::new(data, p, ja);
+/// `undrawn`: the signs in the names that the menus' font does not have
+pub fn plan(data: &Json, p: &Project, ja: bool, undrawn: &HashSet<char>) -> Result<Plan> {
+    let d = Disc::new(data, p, ja, undrawn);
     let mut edges = d.edges()?;
     let mut plan = Plan { home: d.home.clone(), ..Default::default() };
     let mut open: Vec<Free> = vec![];
@@ -531,7 +545,7 @@ pub fn plan(data: &Json, p: &Project, ja: bool) -> Result<Plan> {
             // (a picture without words of its own: its file's name)
             let file = image.rsplit('/').next().and_then(|f| f.rsplit_once('.')).map(|(f, _)| f.to_string()).unwrap_or_default();
             let words = if new { file } else { label.clone() };
-            let to = d.meant(&words, &menu, page).filter(|a| d.leads(a, &menu, page).is_none_or(|(n, _)| n != node(&menu, page)));
+            let to = d.meant(&words, &menu, page, &edges).filter(|a| d.leads(a, &menu, page).is_none_or(|(n, _)| n != node(&menu, page)));
             let at = (whole(b.get("y")), whole(b.get("x")));
             match to {
                 Some(to) => {
