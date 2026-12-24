@@ -16051,8 +16051,8 @@ Written anew for 2.x:
 * **A television with a remote.** Whether a menu works is what a person wants to
   know of a disc, so the page has four discs whose menus are worked with the
   arrow keys, the mouse, a finger, or the remote beside them. Their pictures are
-  drawn by the engine from its own designs, and each key leads where the app's
-  own rule for the arrow keys leads it (`site/menus/<disc>-<language>/menu.json`).
+  what a player shows of a disc built from the app's own designs, and each key
+  leads where it led there (`site/menus/<disc>-<language>/menu.json`).
   The titles play and come back to the button they were chosen with.
 * **From the video to the burned disc**, in the order it is done, then what else
   there is, with a link to its part of the help.
