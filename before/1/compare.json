@@ -1,0 +1,46 @@
+{
+  "note": "CPU seconds, 65-min test DVD, 4-core Linux. Rust rows: both versions run on the same files. Encoding (ffmpeg) not included.",
+  "python_version": "1.6.19 (Python)",
+  "rust_version": "2.0 (Rust)",
+  "steps": [
+    {
+      "label": "DVD titles: IFO & VOB packing (vtskit)",
+      "python_s": 38.7,
+      "rust_s": null,
+      "rust_note": "in progress"
+    },
+    {
+      "label": "Closed captions (dvdcc)",
+      "python_s": 8.2,
+      "rust_s": 5.3
+    },
+    {
+      "label": "LPCM audio headers (lpcmfix)",
+      "python_s": 3.7,
+      "rust_s": null,
+      "rust_note": "planned"
+    },
+    {
+      "label": "ISO image (udfkit)",
+      "python_s": 2.2,
+      "rust_s": 1.8
+    }
+  ],
+  "total": {
+    "label": "All Python work in the build",
+    "python_s": 66,
+    "rust_s": null,
+    "rust_note": "in progress"
+  },
+  "note_lines": {
+    "wide": [
+      "CPU seconds on a 65-min test DVD, 4-core Linux; encoding (ffmpeg) not included.",
+      "Where a Rust bar is shown, both versions ran on the same files."
+    ],
+    "square": [
+      "CPU seconds, 65-min test DVD, 4-core Linux;",
+      "encoding (ffmpeg) not included. Rust bars:",
+      "both versions ran on the same files."
+    ]
+  }
+}

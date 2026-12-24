@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "disc": {
+    "label": "PIANO_2026",
+    "standard": "NTSC",
+    "aspect": "16:9",
+    "target": "DVD5",
+    "first_play": "menu:main",
+    "font": null
+  },
+  "titles": [
+    {
+      "id": "t1",
+      "name": "Recital — Main Program",
+      "source": "media/recital.mp4",
+      "chapters": [
+        {
+          "time": "00:00:00",
+          "name": "Opening"
+        },
+        {
+          "time": "00:00:08",
+          "name": "Part 1"
+        },
+        {
+          "time": "00:00:16",
+          "name": "Part 2"
+        }
+      ],
+      "audio": {
+        "codec": "ac3",
+        "bitrate": "192k"
+      },
+      "subtitles": [
+        {
+          "file": "media/en.srt",
+          "lang": "en",
+          "default": true
+        }
+      ],
+      "end_action": "menu:main",
+      "auto_chapter_menu": {
+        "id": "chapters",
+        "title": "Chapters",
+        "back": "menu:main"
+      }
+    },
+    {
+      "id": "t2",
+      "name": "Encore",
+      "source": "media/encore.mp4",
+      "chapters": [
+        0
+      ],
+      "audio": {
+        "codec": "ac3",
+        "bitrate": "192k"
+      },
+      "end_action": "menu:main"
+    }
+  ],
+  "menus": [
+    {
+      "id": "main",
+      "background": "media/menu_bg.png",
+      "audio": null,
+      "texts": [
+        {
+          "text": "Piano Recital 2026",
+          "x": 110,
+          "y": 96,
+          "size": 50
+        }
+      ],
+      "buttons": [
+        {
+          "id": "play",
+          "label": "PLAY ALL",
+          "x": 120,
+          "y": 220,
+          "action": "playall"
+        },
+        {
+          "id": "ch",
+          "label": "CHAPTERS",
+          "x": 120,
+          "y": 280,
+          "action": "menu:chapters"
+        },
+        {
+          "id": "b",
+          "label": "ENCORE",
+          "x": 120,
+          "y": 340,
+          "action": "title:t2"
+        }
+      ],
+      "highlight_color": "#FFD400",
+      "select_color": "#FF5A00"
+    }
+  ]
+}

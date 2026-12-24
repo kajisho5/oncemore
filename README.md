@@ -19,3 +19,10 @@ standard library only. This branch is not for `main`.
   `Scratches003`, `Metal009`, `Concrete030`, `Rust005`,
   `SurfaceImperfections003` and `SurfaceImperfections013`, 1K, from
   [ambientCG](https://ambientcg.com).
+
+## The teasers before it
+
+`before/1`, `before/2` and `before/3` hold the code of the three teasers that
+were made before the film: flat pictures drawn by `film.py`, put together by
+`build.sh`. The songs are not kept here, nor the pictures of the app, which
+`before/1/capture/*.js` takes.

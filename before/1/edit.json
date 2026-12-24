@@ -1,0 +1,10 @@
+[
+  {"frame": 0, "kind": "product", "label": "Real menu editor: the disc menu, pulling back to the app", "line": "oncemore · DVD & Blu-ray authoring for the Mac", "role": "promise", "readable": 27, "read_until": 251},
+  {"frame": 251, "kind": "product", "label": "Build panel and the title's timeline", "line": "Today, version 1.x writes the disc in Python", "role": "context", "readable": 258, "read_until": 365},
+  {"frame": 371, "kind": "copy", "label": "Segmented grey bar of the 1.x disc-writing time fills", "line": "Next, those steps are rewritten in Rust", "role": "change", "readable": 491, "read_until": 540},
+  {"frame": 547, "kind": "brand", "label": "Drop: bar turns yellow, lands under the 2.0 lockup", "line": "Measured, step by step", "role": "promise", "readable": 613, "read_until": 700},
+  {"frame": 701, "kind": "effect", "label": "Per-step race bars, Python vs Rust", "line": "The disc-writing steps: Python 1.x vs Rust 2.0", "role": "proof", "readable": 708, "read_until": 1201},
+  {"frame": 1201, "kind": "result", "label": "Total of the disc-writing steps", "line": "The whole 1.x build took 563 s: 86% of it is ffmpeg encoding", "role": "limit", "readable": 1270, "read_until": 1450},
+  {"frame": 1450, "kind": "product", "label": "Chapter menu, then flowchart", "line": "Menus, chapter menus, subtitles, Blu-ray, ISO", "role": "proof", "readable": 1462, "read_until": 1591},
+  {"frame": 1591, "kind": "brand", "label": "End card", "line": "Coming soon · free & open source", "role": "close", "readable": 1650, "read_until": 1800}
+]
