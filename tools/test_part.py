@@ -207,7 +207,7 @@ def on_mac(engine, n, of, page=False, only=None):
     all_ = [(took, (name, ())) for took, name in suite(not page)]
     all_ += [(seconds(t), (t, (("no_skip", True),))) for t in tests_of([ALONE])]
     all_ += units([x for x in map(without_page, new) if x], engine=engine)
-    all_ += units([m for m in (modules() if only is None else only) if in_webkit(m) and (of_2_0(m) or asks_server(m))],
+    all_ += units([m for m in (modules() if only is None else only) if in_webkit(m) and (of_2_0(m) or asks_server(m) or of_the_site(m))],
                   engine=engine, webkit=True)
     return [(name, dict(how)) for name, how in dealt(all_, n, of, APP)]
 
@@ -282,6 +282,12 @@ def asks_server(module):
     text = source(module)
     lent = re.findall(r"^    setUp = (test_\w+)\.\w+\.setUp$", text, re.M) + re.findall(r"\((press_all)\.Pressed\b", text)
     return "GuiServer(" in text or any(asks_server("tests." + m) for m in lent)
+
+
+def of_the_site(module):
+    """The pages of the site (§560): they ask no engine for anything, and are read on an iPhone, whose browsers are
+    all WebKit."""
+    return module.split()[0].startswith("tests.test_site_")
 
 
 def in_webkit(module):
@@ -378,7 +384,7 @@ def main(argv):
     if "--webkit" in argv:
         engine = os.path.abspath(args.pop(0)) if "--engine" in argv and args else None
         mods = args or [m for m in (changed(changed_files()) if "--changed" in argv else modules())
-                        if in_webkit(m) and (of_2_0(m) or asks_server(m) if engine else not of_2_0(m))]
+                        if in_webkit(m) and (of_2_0(m) or asks_server(m) or of_the_site(m) if engine else not of_2_0(m))]
         mods = mine(mods)
         if "--list" in argv:
             print("\n".join(mods))

@@ -1,8 +1,8 @@
-"""The site's help pages, made from the app's own manual (DECISIONS §443),
-and the same for an AI to read (§560).
+"""The site as it is published: the pages of site/, and the help made from the app's own manual (DECISIONS §443),
+once for people and once for an AI (§560).
 
-    python tools/site_help.py build <site folder> [<release.json>]
-                                                      write the pages there
+    python tools/site_help.py build <folder> [<release.json>]
+                                                      put the site together there
     python tools/site_help.py check <new tag> [<old tag>]
                                                       refuse a release whose
                                                       app changed and whose
@@ -23,6 +23,7 @@ import html
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -398,6 +399,15 @@ def released(site, release):
 
 
 def build(site, release=None):
+    # the pages, and the pictures they share with the README (one copy in the repository)
+    images = os.path.join(site, "images")
+    shutil.copytree(os.path.join(ROOT, "site"), site, dirs_exist_ok=True)
+    shutil.copytree(os.path.join(ROOT, "docs", "images", "logo"), os.path.join(images, "logo"),
+                    ignore=shutil.ignore_patterns("*.py", "__pycache__"), dirs_exist_ok=True)
+    for name in os.listdir(os.path.join(ROOT, "docs", "images")):
+        if name.endswith((".png", ".webp")):
+            shutil.copy(os.path.join(ROOT, "docs", "images", name), images)
+    shutil.copy(os.path.join(ROOT, STATIC, "favicon.svg"), images)
     pages = {"help/index.html": help_page("en"), "ja/help/index.html": help_page("ja"),
              "updates/index.html": updates_page("en"), "ja/updates/index.html": updates_page("ja"),
              **ai_pages("en"), **ai_pages("ja"), "llms.txt": llms()}

@@ -1,4 +1,4 @@
-<p><img src="docs/images/logo/lockup-dark.svg" alt="oncemore" height="56"></p>
+<p align="center"><a href="https://kajisho5.github.io/oncemore/"><img src="docs/images/social-preview.png" alt="oncemore. The day you want to see once more, on a disc." width="100%"></a></p>
 
 # oncemore
 
@@ -6,7 +6,9 @@
 
 **Website: [kajisho5.github.io/oncemore](https://kajisho5.github.io/oncemore/)** · [日本語版 README](README.ja.md)
 
-The site has buttons to share it on X or Bluesky, or to copy its address (DECISIONS §434).
+On the site you can work the menus of four discs with a remote, read the manual, and copy a text that lets an AI
+answer from it: the same manual in short pages, one for each topic (§560). It has buttons to share it on X or
+Bluesky, or to copy its address (DECISIONS §434).
 
 oncemore turns your video files into a **DVD-Video or Blu-ray disc image with
 real menus**: a still menu with buttons, an auto-generated chapter menu with
@@ -18,7 +20,7 @@ It comes as an **authoring app that runs in your browser on your own Mac**
 (`oncemore gui`), on top of a scriptable command-line core. Nothing is uploaded
 anywhere: the app is served from your machine and works on your files.
 
-![The menu editor](docs/images/gui-menu-en.png)
+![The menu editor](docs/images/app-menu-en.webp)
 
 ## What oncemore promises
 
@@ -853,7 +855,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   button, and the issues dialog has a *Replace* button for each missing
   file; the ◉ in the Menus panel says *Played when the disc starts*.
 
-![A title with its timeline: picture, chapters, audio and subtitle tracks](docs/images/gui-title-en.png)
+![A title with its timeline: picture, chapters, audio and subtitle tracks](docs/images/app-title-en.webp)
 
 The workspace is the classic disc authoring layout: the menu bar, a **Tools**
 panel (selection, text, zoom, new button / rectangle, Photoshop, Preview) with
@@ -869,8 +871,8 @@ typeface (§463). Brightness moves the greys of both, in Dark and in Light (§51
 (§462). Panels are resized by dragging their edges. The design rules are in [docs/DESIGN.md](docs/DESIGN.md) and the
 app shows them at `/styleguide.html`.
 
-![The flowchart](docs/images/gui-flow-en.png)
-![The disc simulator](docs/images/gui-sim-en.png)
+![The flowchart](docs/images/app-flow-en.webp)
+![The disc simulator](docs/images/app-play-en.webp)
 
 The app listens on 127.0.0.1 only, with a random per-launch key in the URL;
 it reads and writes files only inside the project folder.

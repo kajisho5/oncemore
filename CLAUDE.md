@@ -47,8 +47,10 @@ to PyPI: vtskit, udfkit, bdmvkit and dvdcc.
 * What a user sees or sets changed: both manuals
   (`oncemore/gui/static/manual-en.md`, `manual-ja.md`) say so in the same
   change, with the question a user would ask in their questions and answers.
-  The site's help is made from them, and a release is refused without them
-  (`tools/site_help.py`; DECISIONS §443).
+  The site's help is made from them, once for people and once for an AI, and a
+  release is refused without them (`tools/site_help.py`; DECISIONS §443, §560).
+* The site (`site/`) is one page in two languages: change both. Its pictures and
+  the README's are made by `tools/site_pictures.py`.
 * The classic authoring apps are "the classic apps"; never name a vendor.
 
 ## Rust port

@@ -249,7 +249,6 @@ def headings(lang):
     import site_help
     out = tempfile.mkdtemp(prefix="oncemore-site-")
     try:
-        shutil.copytree(os.path.join(ROOT, "site"), out, dirs_exist_ok=True)
         site_help.build(out)
         text = ""
         for folder, _, files in os.walk(out):
@@ -304,11 +303,51 @@ def fonts():
         print(lang, len(text), "letters,", os.path.getsize(os.path.join(out, f"title-{lang}.woff2")), "bytes")
 
 
+#: what the sharing pictures say: the headline of the home page, and what oncemore is
+SOCIAL = {"ja": (["もう一度見たい一日を、", "一枚のディスクに。"], "メニュー付きのDVDとBlu-rayを作る、無料のMacアプリ", "ZenKakuGothicNew-Medium.ttf"),
+          "en": (["The day you want to see", "once more, on a disc."], "DVDs and Blu-ray discs with menus. A free Mac app.", "OncemoreArchivo-Medium.ttf")}
+
+
+def social():
+    """docs/images/social-preview[-ja].png: the opening picture of the home page with its headline, 1280 x 640 (GitHub, X, and the head
+    of the README); less than 1 MB, the most GitHub takes"""
+    import base64
+    import io
+    from PIL import Image
+
+    def data(kind, *path):
+        with open(os.path.join(ROOT, *path), "rb") as f:
+            return f"data:{kind};base64," + base64.b64encode(f.read()).decode()
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM", "/opt/pw-browsers/chromium"))
+        for lang, (words, below, font) in SOCIAL.items():
+            page = browser.new_page(viewport={"width": 1280, "height": 640})
+            page.set_content(f"""<html lang="{lang}"><style>
+@font-face {{ font-family: Title; src: url({data("font/woff2", "site", "fonts", f"title-{lang}.woff2")}); }}
+@font-face {{ font-family: Text; src: url({data("font/ttf", "oncemore", "fonts", font)}); }}
+body {{ margin: 0; width: 1280px; height: 640px; overflow: hidden; position: relative; background: #000; color: #f4f2ee; }}
+.sky {{ position: absolute; left: 0; top: -196px; width: 1600px; }}
+.logo {{ position: absolute; left: 72px; top: 56px; height: 44px; }}
+h1 {{ position: absolute; left: 72px; top: 132px; margin: 0; font: 400 {64 if lang == "ja" else 70}px/{1.38 if lang == "ja" else 1.16} Title; letter-spacing: {".03em" if lang == "ja" else "-.01em"};
+     white-space: nowrap; }}
+p {{ position: absolute; left: 74px; top: {326 if lang == "ja" else 316}px; margin: 0; font: 400 {27 if lang == "ja" else 29}px/1.4 Text; white-space: nowrap; font-feature-settings: "palt"; }}
+</style><img class="sky" src="{data("image/webp", "site", "art", "hero.webp")}"><img class="logo" src="{data("image/svg+xml", "docs", "images", "logo", "lockup-clear.svg")}">
+<h1>{"<br>".join(words)}</h1><p>{below}</p>""")
+            page.evaluate("Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())])")
+            out = os.path.join(ROOT, "docs", "images", "social-preview-ja.png" if lang == "ja" else "social-preview.png")
+            Image.open(io.BytesIO(page.screenshot())).convert("RGB").save(out, optimize=True)
+            print(os.path.basename(out), os.path.getsize(out), "bytes")
+        browser.close()
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["app"] and len(sys.argv) in (3, 4):
         for language in sys.argv[3:] or ["ja", "en"]:
             app(os.path.abspath(sys.argv[2]), language)
     elif sys.argv[1:] == ["fonts"]:
         fonts()
+    elif sys.argv[1:] == ["social"]:
+        social()
     else:
         sys.exit(__doc__)
