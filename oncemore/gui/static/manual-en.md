@@ -909,7 +909,9 @@ of the chart, and in the [assistant](#assistant).
   their names.
 * A title, menu or playlist that nothing opens gets a **new button**. It goes on
   where the buttons there end, over nothing. When a page is full, another is
-  added. A menu made from a design is set again in that design.
+  added, so that every name is read as a whole. A menu takes 36 buttons at most;
+  a line that finds no room says so. A menu made from a design is set again in
+  that design.
 * A menu one cannot leave gets *BACK*, and the pages of a menu *NEXT* and *BACK*.
 * On a disc without a menu the titles are made to play one after another.
   **Make a menu instead…** makes one from a design.
