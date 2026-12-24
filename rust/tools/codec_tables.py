@@ -68,7 +68,8 @@ def main():
             if len(parts) == 2 and unicodedata.normalize("NFC", chr(parts[0]) + chr(parts[1])) == c:
                 comp.append((parts[0], parts[1], cp))
     comp.sort()
-    out.append(f"pub const NFKD: &[(u32, &str)] = &[\n{rows(decomp, 4, lambda x: f'(0x{x[0]:X}, \"{esc(x[1])}\"),')}\n];")
+    nfkd = rows(decomp, 4, lambda x: f'(0x{x[0]:X}, "{esc(x[1])}"),')
+    out.append(f"pub const NFKD: &[(u32, &str)] = &[\n{nfkd}\n];")
     out.append(f"pub const CCC: &[(u32, u8)] = &[\n{rows(ccc, 8, lambda x: f'(0x{x[0]:X}, {x[1]}),')}\n];")
     out.append(f"pub const COMPOSE: &[(u32, u32, u32)] = &[\n{rows(comp, 4, lambda x: f'(0x{x[0]:X}, 0x{x[1]:X}, 0x{x[2]:X}),')}\n];")
     sys.stdout.write("\n".join(out) + "\n")

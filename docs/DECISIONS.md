@@ -16085,3 +16085,17 @@ the app's manual at each publication, so there is no second manual to keep.
 latest release that is out, asked of GitHub when the site is put together. A
 release starts that at its end. `python tools/site_help.py build <folder>` puts
 the whole site together as it is published, and the tests look at that.
+
+## §561 The oldest Python reads every file
+
+`pyproject.toml` promises Python 3.11, CI's Ubuntu jobs run on it, and the
+Macs and most machines have a newer one. 3.12 takes a backslash and the same
+quotes inside the braces of an f-string, 3.11 refuses the whole file: one line
+of `tools/site_help.py` passed every test on 3.13 and on a Mac, and the site's
+tests could not be imported on 3.11. `rust/tools/codec_tables.py`, which no
+test imports, had the same line for longer.
+
+A test reads every Python file of the repository with the oldest Python that is
+promised, the running one when it is that, or `python3.11` when the machine has
+it. CI has it, so a file it cannot read is found whether a test imports it or
+not.

@@ -359,7 +359,8 @@ def ai_pages(lang):
         out[own + "index.html"] = page(lang, own, x["title"], x["says"] or " ".join(x["asks"][:3]) or t["desc"], main,
                                        other + (x["id"] + "/" if x["id"] in there else ""), name=t["name"].format(title=x["title"]))
     manual = re.sub(r" \{#[\w-]+\}$", "", read(STATIC, f"manual-{lang}.md").replace("<!-- menu-reference -->", T[lang]["ref"]), flags=re.M)
-    out[root + text_file] = f'{t["about"].format(v=v)}\n{URL}{root}\n\n{re.sub(r"\]\(#([\w-]+)\)", "]", manual).strip()}\n'
+    manual = re.sub(r"\]\(#([\w-]+)\)", "]", manual).strip()
+    out[root + text_file] = f'{t["about"].format(v=v)}\n{URL}{root}\n\n{manual}\n'
     return out
 
 
