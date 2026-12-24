@@ -16119,3 +16119,132 @@ answers None for one that is gone in between: a menu's stage, drawn again about
 20 ms after it was opened, had no box once. It never left the screen. For the
 tests a box is asked again until there is one (`tests/__init__.py`), as
 Playwright does itself before a click, in every test that asks for one.
+
+## §563 A change is looked at on a disc before it is called done
+
+The worst fault is a disc that was said to be right and is wrong in somebody's
+player. A test finds what it was written for, so a change is done when a disc
+was made with it, looked at, and compared with the one from before. How is
+written down in `.claude/skills/verify/SKILL.md`, where Claude Code looks for a
+repository's skills; a person can follow it as well. It brings no program of its
+own: the disc is the sample of the press tests (`tests/press_all.py`), it is
+tried and shown by `oncemore try --save` (§496), and the engine from before is
+the last release's archive for Linux (§557). The app is not changed.
+
+Two things came out when its commands were run for the first time.
+
+* Two Blu-rays made by one engine were not the same. The show of two pictures
+  came out in other bytes six times out of six: its dissolve is noise, which
+  takes the encoder to the limit of the rate, and x264 shares a limited rate out
+  among its threads by who is ahead (as the black at the end showed before, which
+  is encoded in one thread for that). Such a disc is right each time, but nothing
+  can be compared with it. With `ONCEMORE_THREADS=1`, as `tools/golden.py` has
+  it, four out of four were the same, so the skill sets that for both discs.
+* `test_gui.GuiServer` gives every engine the repository's page. Pictures of
+  "the screen before" made with it show the screen after. The skill starts the
+  released engine itself, which has its own page beside it.
+
+`tests/test_skill.py` keeps the skill to commands, options, files and names that
+exist, and to the one thread.
+
+## §564 The app is built on its one engine
+
+Since 2.0 the app runs on the engine of `rust/` (§491), and since 2.1 the
+command does as well (§557). The build could still make the app of 1.x, on a
+Python of its own (`ONCEMORE_ENGINE=python`), the app looked for either, CI made
+both at every push to main and the release asked which. Nobody gets that app any
+more, so what chose between the two is gone from `macos/build_app.sh`,
+`macos/Oncemore/main.swift`, `macos/smoke_test.sh`, `ci.yml` and `release.yml`:
+the job `macos-app` is the one that was called `macos-app-rust`, and it makes the
+pictures of the icon when the run is not a pull request's. The build still looks
+through what it made and refuses a Python in it.
+
+The Python package stays in the repository, as what the engine is compared with
+(§557). `macos/entitlements.plist` stays as it was: two of its entries were for
+that Python, but the app and its ffmpeg are signed with them, and only an app
+signed with the hardened runtime would show whether they do without.
+
+## §565 A pull request uses the Macs for what it changes
+
+A run had ended on Linux after 19 minutes and took 44 on the Macs, which GitHub
+gives five of at a time; some of them started 20 minutes late, while the run
+before still held them. By the seconds of a push to main, the tests on a Mac
+were: the page in WebKit 12,096, the Python package's own 7,197, the comparison
+of the two engines 4,092, what 2.0 added on the engine 2,889. A pull request had
+all but the first, whatever it changed: a word in the manual as well.
+
+Linux still runs every test at every change. A Mac runs, for a pull request and
+for a push to main (compared with what main was before it):
+
+* the test files that changed, and those that use a changed file of `tests/`;
+  those with a page in WebKit on the engine, as before;
+* the comparison and what 2.0 added, when the engine changed, what it is
+  compared with, or the tools it calls;
+* the Python package's own tests, when that package changed, or what all of them
+  use. Nobody gets the package any more, and it changes no more;
+* the tests that name a script of `macos/` that changed.
+
+When that is less than the app's Mac can do beside making the app, the other four
+do not start: `tools/test_part.py --macs` says so in a job of a few seconds. By
+the same seconds a change of the engine has 6,981 left of 14,178, and one of the
+manual none. Everything runs at night, and when the run is started by hand, which
+is done before a release.
+
+A drag in `tests/test_webkit_507.py` came to nothing once on Ubuntu, and nothing said
+why; some 500 more, with the page slowed, its answers held back and the layout
+moving, all arrived. The test says now what the page heard of the drag and what
+the buttons do, and asks once more, and says so, when the browser began none.
+
+The parts are dealt out by the seconds that each file takes (§530). The table was
+from before 2.0 and had none of its files: a part of Linux took 7 minutes and
+another 19. It has the seconds of two runs of today now.
+
+## §566 The subtitles chosen stay chosen after a title with buttons
+
+A player lights a button in the subpicture stream it is on. The shapes of the
+buttons over a title were in stream 0, so the title began by choosing that
+stream, not displayed (§114, §135). But the choice is one for the whole disc: a
+person who had put the subtitles on, and then watched such a title, had none in
+the film after it. `oncemore try` found it on the player test disc: twelve
+places, all of them after that title. Only a DVD that has both was affected.
+
+The title leaves the choice alone now. Its shapes are in as many streams as the
+disc has subtitles, the same in each, under the disc's languages, so whichever
+the player is on has them. A player that is on none of them (it says 62 until
+something is chosen) is put on the first, not displayed.
+
+Not taken: to keep the choice in a register and give it back afterwards. A menu's
+button that goes to a title is one command, and the Menu key, Resume, a button
+and a script all leave the title: each would have to know of it.
+
+A DVD that is read back (§497) had a blank subtitle track for such a title, also
+one made before this. A stream whose pictures are transparent from end to end is
+no subtitle now.
+
+The build puts the shapes into a title after its encoding, so no video is encoded
+again. A disc without such a title, or without subtitles, is the same to the byte
+as from 2.1.0. VLC 3.0.20 lights buttons in menus only (its log says "not done"
+for those of a title) but presses them: that they can be lit was seen in the
+streams and through libdvdnav, not on a screen.
+
+## §567 The four libraries are 1.0.0
+
+vtskit, udfkit, bdmvkit and dvdcc say `stable` in their contracts, and their first
+number goes up from here on when a caller breaks or the same input gives other
+bytes without a fault as the reason. The code is that of 0.7.3, 0.3.4, 0.14.0 and
+0.2.2, but for one repair in vtskit that §566 needed: in a title with buttons the
+library puts one command before the title's own, and a command that goes to a line
+went to the one before it. dvdauthor, given that command by hand, writes the same
+bytes. No oncemore had such a command in such a title before.
+
+The names in the encode cache hold vtskit's version. Both engines write the one of
+when RECIPE began (0.7.3, §531) whatever library they have, or this update would
+have had every video encoded again, those of 1.6 too. A DVD of 2.1.0 made again by
+2.1.1 took its five videos and six menus from the cache.
+
+## §568 The design document names what is there
+
+Asked whether the design system had grown old, `docs/DESIGN.md` was compared with
+the app and the home page name by name: 97 variables, 79 classes, the files and
+the tests. One class, `.panel-menu`, was left from before 2.0. It is out, and
+`tests/test_design_doc.py` fails for a name that is in the document alone.

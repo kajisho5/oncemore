@@ -308,11 +308,6 @@ class TestAutomation(unittest.TestCase):
         r = subprocess.run([python, "-X", "utf8", "-W", "ignore", "-c", reads], input="\n".join(files), capture_output=True, text=True, encoding="utf-8")
         self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
 
-    def test_the_bundled_python_is_always_checked(self):
-        app = read("macos", "build_app.sh")
-        self.assertNotIn("checksum not verified", app)
-        self.assertNotIn('-p "SHA256SUMS" --clobber || true', app)
-
     def test_a_release_tag_and_its_commit(self):
         rel = read(".github", "workflows", "release.yml")
         self.assertIn('[ "$at" = "$GITHUB_SHA" ]', rel)

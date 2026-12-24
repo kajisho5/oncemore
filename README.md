@@ -196,11 +196,7 @@ same and makes the tag on the commit it ran on; with `publish` ticked as well,
 a 1.0-or-later release is published at once as the latest instead of a draft.
 The app runs on the Rust engine (`rust/`): `cargo build --release` for the
 Mac's architecture puts `oncemore-core` beside the app's executable, and the
-app carries no Python. `ONCEMORE_ENGINE=python macos/build_app.sh` builds it
-on the Python engine instead, as 1.x was (`ONCEMORE_ENGINE=rust` is the
-default); the app starts the Rust binary when it is there, else Python. CI
-builds both, and the release workflow run by hand takes `engine` (DECISIONS
-§418, §491).
+app carries no Python (DECISIONS §418, §491, §564).
 
 ## Quick start: the app in a browser
 
@@ -538,7 +534,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   DVD): areas of the picture the viewer selects and presses while the title
   plays, each from a start to an end (a "skip intro" over the opening, links
   to the next episode over the credits). The video shows them; the disc
-  lights the area. Add them at the playhead, set their link and times there,
+  lights the area, and the subtitles chosen stay on in the titles after it
+  (§566). Add them at the playhead, set their link and times there,
   and drag their boxes on the picture to place and size them. The arrow
   keys go between the buttons shown at the time; a link plays a title or
   chapter, opens a menu (Resume comes back, as from the Menu key) or
@@ -1357,7 +1354,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `clips` | a title made of parts of several videos (below) | none |
 | `in` / `out` | the part of `source` the title keeps (seconds or `HH:MM:SS(.mmm)`), below | the whole file |
 | `angles` | more views of the same scene: video files the viewer switches between with the remote's Angle key, the `source` being angle 1; each at least as long as the source, encoded with the title's settings, chapters and sound (its subtitles too). A DVD title takes up to 8 (9 angles with the source, the DVD format's limit) and changes angle without a break; a Blu-ray title takes up to 254 (255 with the source) and changes angle with a short break, and cannot also have a pop-up menu (`remote_menu`). An AVCHD card leaves them out; the web version plays each as an MP4 of its own | `[]` |
-| `buttons` | buttons over the title's picture (DVD only; not with `subtitles`): `[{id, start, end, x, y, width, height, action}]`, each an area of the picture (the disc's pixels) the viewer selects with the arrow keys and presses with Enter from `start` to `end` (seconds; no `end`: to the title's end). The video shows what they look like; the disc lights the area when selected and pressed. `action` as a menu button's, but `resume` and `page:` (a link leaves the title as its end action would; `audio:` / `subtitle:` switch and the title plays on). The times they change are at least 1 s apart, and from chapters | `[]` |
+| `buttons` | buttons over the title's picture (DVD only; not with `subtitles`): `[{id, start, end, x, y, width, height, action}]`, each an area of the picture (the disc's pixels) the viewer selects with the arrow keys and presses with Enter from `start` to `end` (seconds; no `end`: to the title's end). The video shows what they look like; the disc lights the area when selected and pressed, and the subtitles chosen stay chosen for the next title (§566). `action` as a menu button's, but `resume` and `page:` (a link leaves the title as its end action would; `audio:` / `subtitle:` switch and the title plays on). The times they change are at least 1 s apart, and from chapters | `[]` |
 | `button_colors` | `{highlight, select}` of the buttons over the title | `#FFD400`, `#FF5A00` |
 | `chapters` | list of times, or `{time, name, poster}` objects (`name` labels the chapter-menu button, `poster` is the time of its thumbnail); `0` is added if missing. Up to 99 on a DVD (and an AVCHD card), 999 on a Blu-ray (§358). An object with a wrong key is told which key it misses (`time`) | `[0]` |
 | `audio.codec` | `ac3` \| `lpcm` \| `dts` (DTS copied from the sources, never encoded; 5.1 or more unless `channels` says 2. A Blu-ray keeps DTS-HD (Master Audio or High Resolution, 48, 96 or 192 kHz, 7.1 too) whole, the picture leaving room for its peaks; a DVD takes the 48 kHz DTS core, up to 1536k) | `ac3` |
@@ -2710,6 +2707,16 @@ release of each library oncemore carries and opens a draft pull request that
 takes it, with CI run on it; merging it is still a person's call
 (`python tools/vendor.py --outdated` shows the same list).
 
+### Before a change is called done (for contributors)
+
+Tests that pass do not show that a disc is right. [`.claude/skills/verify/SKILL.md`](.claude/skills/verify/SKILL.md)
+is the way to look for oneself, written for Claude Code and as good for a
+person: make a disc with the changed engine and look at its menus and pictures,
+compare every file with the disc the last release makes, take pictures of a
+changed screen beside the one before, try to break it, and report what was
+seen and what was not looked at (§563). `tests/test_skill.py` keeps it to
+commands, options and files that exist.
+
 ### What the app starts and reads (for contributors)
 
 `tools/count_work.py` makes a disc of 10 menus and 30 titles, opens it in the
@@ -2849,7 +2856,7 @@ Step 9c connects the ported work to the Rust app server, command line and MCP se
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for
 `lpcmfix` and `pulldown`, on any byte of the files they leave); it needs
-`cargo` and is skipped without it (CI installs it). Before each CI step that allows no skip, as this one, `python tools/ci_needs.py` lists any test that would be skipped on that runner and stops the job in seconds; `tests/test_ci_needs.py` checks before anything is pushed that every such job installs the tool each skip reason names (DECISIONS §424). The Ubuntu and macOS jobs have 130 minutes, for the full suite with the parity tests (DECISIONS §426). A full disk is refused with the same hint and details in both (DECISIONS §432). The browser tests press the keys the page under test takes, ⌘ on a Mac and Ctrl elsewhere, so they run on the macOS job too (DECISIONS §433). `oncemore-core cli build` now builds a DVD itself (step 10a): the build's calls go to the Rust modules, which run ffmpeg, with the subtitles ported too; the test disc and the sample project come out byte for byte as Python builds them, and take about as long, as ffmpeg's encodes are most of the time (DECISIONS §435). Step 10b adds Blu-ray and AVCHD builds, slideshows and link transitions made by oncemore, and `oncemore-core cli iso`; the test disc on Blu-ray and AVCHD, a slideshow with link transitions on DVD, and DVD and Blu-ray images (written under the same clock) come out byte for byte as Python makes them (DECISIONS §436). Step 10c connects the rest: every command of the command line, every endpoint of the Rust app server (builds, the queue, progress and Stop, previews, playback copies, exports, burning) and every tool of the Rust MCP server run in Rust, so nothing answers "not ported" any more; both sides are asked the same with real recordings and their answers and files compared (DECISIONS §437). Where the code would
+`cargo` and is skipped without it (CI installs it). Before each CI step that allows no skip, as this one, `python tools/ci_needs.py` lists any test that would be skipped on that runner and stops the job in seconds; `tests/test_ci_needs.py` checks before anything is pushed that every such job installs the tool each skip reason names (DECISIONS §424). Linux runs every test at every change; a Mac runs what the change is about, and everything at night (DECISIONS §565). A full disk is refused with the same hint and details in both (DECISIONS §432). The browser tests press the keys the page under test takes, ⌘ on a Mac and Ctrl elsewhere, so they run on the macOS job too (DECISIONS §433). `oncemore-core cli build` now builds a DVD itself (step 10a): the build's calls go to the Rust modules, which run ffmpeg, with the subtitles ported too; the test disc and the sample project come out byte for byte as Python builds them, and take about as long, as ffmpeg's encodes are most of the time (DECISIONS §435). Step 10b adds Blu-ray and AVCHD builds, slideshows and link transitions made by oncemore, and `oncemore-core cli iso`; the test disc on Blu-ray and AVCHD, a slideshow with link transitions on DVD, and DVD and Blu-ray images (written under the same clock) come out byte for byte as Python makes them (DECISIONS §436). Step 10c connects the rest: every command of the command line, every endpoint of the Rust app server (builds, the queue, progress and Stop, previews, playback copies, exports, burning) and every tool of the Rust MCP server run in Rust, so nothing answers "not ported" any more; both sides are asked the same with real recordings and their answers and files compared (DECISIONS §437). Where the code would
 ask the computer (whether a file is there, the menu font, the slideshow
 cache, a disk's free space), both are given the same recorded answers or
 the same real files. The crate uses the standard library only and is not
@@ -2874,7 +2881,7 @@ The tests that drive the app's page run on the Rust engine too: `python tools/te
 rust/target/release/oncemore-core`, and in CI the job `ubuntu-app-rust` (§440). A request that fails
 inside the server is answered with an error (code `internal`), and the app goes on.
 With `--webkit` they run in WebKit, which the Mac app shows its page in, instead of Chromium
-(§506); CI's job `macos-app-rust` does so on a Mac, with the engine the app has.
+(§506); CI's job `macos-app` does so on a Mac, with the engine the app has.
 
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests

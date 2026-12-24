@@ -262,9 +262,34 @@ fn packs(path: &str) -> Result<Option<(Vec<u8>, Vec<(u8, Vec<u8>, f64)>)>> {
     Ok(Some((ids, units)))
 }
 
-/// The picture subtitles a DVD's own file has: the numbers its packs carry, from 0
-pub fn numbers(path: &str) -> Result<Vec<u8>> {
-    Ok(packs(path)?.map_or(vec![], |x| x.0.into_iter().map(|n| n - 0x20).collect()))
+/// Whether a unit shows nothing by itself: every colour of it is transparent all the time (the shapes of buttons over a
+/// title, which the player colours)
+fn dark(unit: &[u8]) -> bool {
+    (|| {
+        let mut seq = be16(unit, 2)?;
+        loop {
+            let (next, mut p) = (be16(unit, seq + 2)?, seq + 4);
+            loop {
+                match *unit.get(p)? {
+                    0..=2 => p += 1,
+                    3 => p += 3,
+                    4 if unit.get(p + 1..p + 3)? == [0, 0] => p += 3,
+                    5 => p += 7,
+                    6 => p += 5,
+                    0xFF => break,
+                    _ => return Some(false),
+                }
+            }
+            if next <= seq { return Some(true); }
+            seq = next;
+        }
+    })().unwrap_or(false)
+}
+
+/// The picture subtitles a DVD's own file has: the numbers its packs carry, from 0, and whether anything is ever to be seen
+pub fn numbers(path: &str) -> Result<Vec<(u8, bool)>> {
+    let Some((ids, units)) = packs(path)? else { return Ok(vec![]) };
+    Ok(ids.into_iter().map(|n| (n - 0x20, !units.iter().any(|u| u.0 == n) || units.iter().any(|u| u.0 == n && !dark(&u.1)))).collect())
 }
 
 /// The bytes ffprobe prints with -show_data

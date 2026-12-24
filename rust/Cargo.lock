@@ -4,11 +4,11 @@ version = 3
 
 [[package]]
 name = "bdmvkit"
-version = "0.14.0"
+version = "1.0.0"
 
 [[package]]
 name = "dvdcc"
-version = "0.2.2"
+version = "1.0.0"
 
 [[package]]
 name = "oncemore-core"
@@ -22,8 +22,8 @@ dependencies = [
 
 [[package]]
 name = "udfkit"
-version = "0.3.4"
+version = "1.0.0"
 
 [[package]]
 name = "vtskit"
-version = "0.7.3"
+version = "1.0.0"

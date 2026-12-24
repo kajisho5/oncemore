@@ -18,7 +18,6 @@ from . import avchd as avchd_out
 from ._vendor.bdmvkit import pgs
 from ._vendor.vtskit import VtsError
 from ._vendor.vtskit.titleset import VOB_FILE_SECTORS
-from ._vendor.vtskit import __version__ as vtskit_version
 from ._vendor.vtskit import ps as vtskit_ps
 from .errors import Cancelled, OncemoreError, ProjectError, ToolFailedError, issue
 from .project import (BD_ANGLES, BD_AUDIO_TRACKS, angle_limit, audio_track_limit, button_times,
@@ -1122,6 +1121,8 @@ def add_subtitles(project, title, mpg, plan, work, reporter, cues_id=None):
 # bitrate, ffmpeg version), so a rebuild only encodes what changed.
 # (2: a menu's stream is kept without its button subpicture, which vtskit adds)
 CACHE_VERSION = 2
+# (what 1.6.35 and the engine of rust/ have in the names, whatever library is here: DECISIONS §567)
+vtskit_version = "0.7.3"
 
 
 @functools.lru_cache(maxsize=None)

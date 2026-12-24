@@ -248,7 +248,7 @@ for a button too small to press.
 | Panel | `.panel`, `.panel-head` (`.title`, `.crumb`, `.kind-dot`), `.panel-body` |
 | Tabs | `.tabs > .tab(.active)` |
 | Tools panel, workspace menu | `.toolbar`, `.tools > .tool(.on)`, `.ws-select`, `.search` |
-| Frames | `.frame(.active-frame)`, `.tabbar` (`.grip`, `.tab .x`, `.panel-menu`), `.panel-foot .ficon` |
+| Frames | `.frame(.active-frame)`, `.tabbar` (`.grip`, `.tab .x`), `.panel-foot .ficon` |
 | Properties rows | `#inspector label.field` (label right-aligned, field after it), `fieldset.group`, `.frow > .fl` |
 | Monitor | `.monitor`, `.monitor-screen`, `.monitor-bar (.micon, .chnum, .tc-amber)` |
 | Dialogs, windows | `.dialog (.dlg-title, .dlg-tabs, .dlg-page, .dlg-buttons)`, `.float-window (.fw-title, .fw-body)` |

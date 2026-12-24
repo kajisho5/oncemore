@@ -433,7 +433,8 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
                     _ => None,
                 };
                 Ok(Json::Str(crate::titlebuttons::mux(&t, &str_of("mpg").unwrap_or_default(), fps, length,
-                                                      arg(a, "width").f() as i64, arg(a, "height").f() as i64)?))
+                                                      arg(a, "width").f() as i64, arg(a, "height").f() as i64,
+                                                      crate::author::button_streams(self.p()?))?))
             }
             "videots.write" => {
                 let p = self.p()?.clone();

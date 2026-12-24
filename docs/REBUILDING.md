@@ -31,6 +31,5 @@ and there are no other dependencies.
    codesign --force --sign - /Applications/Oncemore.app
    ```
 
-`macos/build_app.sh` with `ONCEMORE_ENGINE=rust` builds the whole app
-instead, ffmpeg included (that part does download ffmpeg's source, which each
+`macos/build_app.sh` builds the whole app instead, ffmpeg included (that part does download ffmpeg's source, which each
 release also carries).

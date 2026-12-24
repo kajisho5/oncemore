@@ -75,7 +75,7 @@ class Scripts(unittest.TestCase):
         self.assertIn("these still run after the app is gone", smoke)
 
     def test_ci_updates_the_released_app(self):
-        job = read(".github", "workflows", "ci.yml").split("\n  macos-app-rust:\n", 1)[1]
+        job = read(".github", "workflows", "ci.yml").split("\n  macos-app:\n", 1)[1]
         self.assertIn("run: macos/update_test.sh dist/Oncemore.app", job)
         script = read("macos", "update_test.sh")
         self.assertIn("OLD=1.6.33", script)

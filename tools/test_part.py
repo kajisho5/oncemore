@@ -6,6 +6,7 @@
     python tools/test_part.py --engine <oncemore-core> [--slow | --mac] [<module>...] [<part> <parts>] [--list]
     python tools/test_part.py --webkit [--engine <oncemore-core>] [--changed | <module>...] [<part> <parts>] [--list]
     python tools/test_part.py --on-mac <oncemore-core> [--changed] [--page] <part> <parts> [--list]
+    python tools/test_part.py --macs [--changed]
 
 The first form runs the test files, as many at a time as the machine has
 processors. CI's jobs run the parts at the same time. Every tests/test_*.py is
@@ -23,8 +24,13 @@ tests, on more than one machine if need be (§530). Every other form takes
 `--on-mac` is all that CI runs on a Mac, dealt out together, as GitHub runs five
 Mac jobs at a time at most: the files as with `--mac` (with `--page` whole),
 tests/test_rust_parity.py with no skip, what 2.0 added on the engine, and the
-page in WebKit on the engine (`--changed`: of the files changed). The last part
-is that of the job that has made the app before, and gets as much less (APP).
+page in WebKit on the engine. The last part is that of the job that has made the
+app before, and gets as much less (APP). With `--changed`, for a pull request or
+a push, only what the change is about (§565): the files changed, those that name
+a script of macos/ that changed, the comparison and what 2.0 added when the
+engine changed, and all of the first when the Python package did. The rest gave
+the same the night before, and Linux runs all of it every time. `--macs` says how
+many Macs that takes: five, or one, the app's.
 
 The second form runs the tests of the modules one by one, several at a time,
 and fails when one is skipped.
@@ -75,19 +81,27 @@ SLOW_MS = 700
 # minute and more, and the tests of tests/test_rust_parity.py that take long. They need
 # not be exact: the longest are started first, and the parts dealt out by them.
 TIMES = {
-    "test_gui": 1058, "test_press_menus_485": 688, "test_e2e": 488, "test_press_bluray_485": 382,
-    "test_press_panels_485": 379, "test_press_titles_485": 372, "test_bughunt_168": 350, "test_silencechapters": 296,
-    "test_testdisc": 179, "test_hunt_179a": 172, "test_late_462": 156, "test_easy_451": 136, "test_app_289": 130,
-    "test_media_basics": 130, "test_app_168": 126, "test_app_round5": 113, "test_mac_rust_engine": 107,
-    "test_menu_still_return": 106, "test_classic_drag": 105, "test_audit_263": 98, "test_app_338": 97,
-    "test_confirms_330": 97, "test_angles_gui": 94, "test_menus_subs_197": 89, "test_chapters_bugcheck": 87,
-    "test_hunt_170": 84, "test_app_281": 80, "test_app_279": 72, "test_app_167": 72, "test_job_control": 72,
-    "test_audit_259": 65, "test_app_285": 64, "test_longshow": 64, "test_app_322": 61, "test_bluray": 60,
+    "test_press_titles_485": 902, "test_press_menus_485": 838, "test_gui": 711, "test_press_bluray_485": 670,
+    "test_e2e": 538, "test_2_check_try": 484, "test_press_panels_485": 441, "test_2_uhd_page": 416,
+    "test_2_sound": 282, "test_2_uhd": 223, "test_testdisc": 208, "test_2_encode": 192, "test_silencechapters": 186,
+    "test_2_menus_designs": 164, "test_bughunt_168": 162, "test_2_menus_pressed": 152, "test_2_encode_page": 140,
+    "test_2_inside_build": 138, "test_links_513": 135, "test_2_sound_page": 132, "test_early_build_514": 131,
+    "test_late_462": 129, "test_site_pressed_560": 128, "test_bluray": 115, "test_since_491": 115,
+    "test_each_516": 115, "test_2_encode_fit": 113, "test_confirms_330": 113, "test_2_inside_burn": 111,
+    "test_2_menus_designs_app": 110, "test_2_reopen_import": 100, "test_app_289": 100, "test_easy_451": 94,
+    "test_app_round5": 90, "test_media_basics": 86, "test_2_check_jobs": 86, "test_2_check_page": 85,
+    "test_hunt_179a": 85, "test_app_279": 84, "test_longshow": 84, "test_2_picture_more": 83,
+    "test_2_reopen_menus": 82, "test_audit_263": 80, "test_2_reopen_subtitles": 80, "test_app_338": 79,
+    "test_classic_drag": 78, "test_2_uhd_more": 76, "test_2_encode_colours": 74, "test_2_mac_app": 72,
+    "test_menus_subs_197": 68, "test_2_finalcheck": 68, "test_sound_169": 68, "test_guide_318": 67,
+    "test_golden_387": 66, "test_audit_259": 66, "test_2_menus": 65, "test_chapters_bugcheck": 65,
+    "test_hunt_170": 65, "test_app_168": 62, "test_2_picture_over": 62, "test_app_167": 60,
     # tests/test_rust_parity.py
-    "test_media_commands": 276, "test_build_dvd": 235, "test_libs": 201, "test_requests_and_queue": 194,
-    "test_build_bluray": 169, "test_ported_commands": 164, "test_builds_and_queue": 146, "test_simulator_and_names": 132,
-    "test_arguments": 117, "test_build8f": 115, "test_media_tools": 80, "test_folders_and_exports": 73}
-OTHER = 15      # of a file that is not named there
+    "test_media_commands": 400, "test_libs": 338, "test_build_bluray": 334, "test_requests_and_queue": 272,
+    "test_build_dvd": 236, "test_no_free_space": 204, "test_ported_commands": 170, "test_build8f": 158,
+    "test_builds_and_queue": 138, "test_media_tools": 94, "test_rust_unit_tests": 83, "test_scenes": 76,
+    "test_folders_and_exports": 75, "test_settings": 72, "test_slideshow": 68}
+OTHER = 19      # of a file that is not named there
 PIECE = 120     # of a file that takes longer, the pieces it is run in
 APP = 1200      # of tests, that a Mac could have run while it made and tried the app
 
@@ -139,15 +153,18 @@ def seconds(name):
     return OTHER
 
 
-def pieces(module, names=None):
-    """A test file as it is run: [(seconds, the names given to unittest)]. One
-    of more than PIECE seconds is several, each with some of its tests; what a
-    class makes once for all its tests (setUpClass) is made once: such a class
-    is in one piece. `names`: only these classes of it."""
-    whole, took = names or module, seconds(module)
+def pieces(whole):
+    """A test file, or some classes of one (without_page), as it is run:
+    [(seconds, the names given to unittest)]. One of more than PIECE seconds is
+    several, each with some of its tests; what a class makes once for all its
+    tests (setUpClass) is made once: such a class is in one piece."""
+    module = ".".join(whole.split()[0].split(".")[:2])
+    took = seconds(module)
     count = -(-took // PIECE)
-    if count < 2 or names and browser_only(module):
-        return [(OTHER if names else took, whole)]
+    if whole != module and browser_only(module):
+        return [(OTHER, whole)]
+    if count < 2:
+        return [(took, whole)]
     own = [c for c, once in classes(module).items() if once]
     units = []
     for test in tests_of(whole.split()):
@@ -181,14 +198,14 @@ def dealt(units, n=1, of=1, busy=0):
 
 
 @functools.lru_cache(maxsize=None)
-def suite(mac=False):
-    """Every test file but ALONE, as it is run (pieces); on a Mac the classes
-    without the page of the files that drive it."""
+def suite(mac=False, only=None):
+    """Every test file but ALONE (`only`: these), as it is run (pieces); on a Mac
+    the classes without the page of the files that drive it."""
     units = []
-    for m in modules():
+    for m in modules() if only is None else only:
         names = without_page(m) if mac and browser_only(m) else m
         if m != ALONE and names:
-            units += pieces(m, names if names != m else None)
+            units += pieces(names)
     return units
 
 
@@ -197,20 +214,35 @@ def part(n, of, mac=False):
     return dealt(suite(mac), n, of)
 
 
-def on_mac(engine, n, of, page=False, only=None):
-    """[(name, how)] of part `n` of all that runs on a Mac (`how`: run's words).
-    `page`: with the files that only drive the page, in Chromium. `only`: these
-    files alone in WebKit."""
+def for_mac(engine, page=False, files=None):
+    """All that runs on a Mac: [(seconds, (name, how))] (`how`: run's words).
+    `page`: with the files that only drive the page, in Chromium. `files`: only
+    what a change of these files is about (§565)."""
     def units(names, **how):
-        return [(took, (name, tuple(how.items()))) for m in names for took, name in (pieces(m) if " " not in m else [(OTHER, m)])]
-    new = [m for m in modules() if of_2_0(m)]
+        return [(took, (name, tuple(how.items()))) for x in names for took, name in pieces(x)]
+    mine = modules() if files is None else changed(files)
+    scripts = {os.path.basename(f) for f in files or () if f.startswith("macos/")}
+    near = [m for m in modules() if m in mine or any(n in source(m) for n in scripts)]
+    own = None if files is None or package_changed(files) else tuple(near)
     # (the site's pages only in WebKit: the Chromium that comes with the Macs' Playwright plays no H.264; §562)
-    all_ = [(took, (name, ())) for took, name in suite(not page) if not (page and of_the_site(name))]
-    all_ += [(seconds(t), (t, (("no_skip", True),))) for t in tests_of([ALONE])]
-    all_ += units([x for x in map(without_page, new) if x], engine=engine)
-    all_ += units([m for m in (modules() if only is None else only) if in_webkit(m) and (of_2_0(m) or asks_server(m) or of_the_site(m))],
-                  engine=engine, webkit=True)
-    return [(name, dict(how)) for name, how in dealt(all_, n, of, APP)]
+    out = [(took, (name, ())) for took, name in suite(not page, own) if not (page and of_the_site(name))]
+    engine_too = files is None or engine_changed(files)
+    if engine_too:
+        out += [(seconds(t), (t, (("no_skip", True),))) for t in tests_of([ALONE])]
+    out += units([x for x in map(without_page, [m for m in (modules() if engine_too else near) if of_2_0(m)]) if x], engine=engine)
+    out += units([m for m in mine if in_webkit(m) and (of_2_0(m) or asks_server(m) or of_the_site(m))], engine=engine, webkit=True)
+    return out
+
+
+def on_mac(engine, n, of, page=False, files=None):
+    """[(name, how)] of part `n` of what `for_mac` gives."""
+    return [(name, dict(how)) for name, how in dealt(for_mac(engine, page, files), n, of, APP)]
+
+
+def macs(files=None):
+    """The Macs to run it on: the app's alone, when it is less than that one
+    could have run while it made the app."""
+    return 5 if sum(took for took, _ in for_mac("", files=files)) > APP else 1
 
 
 def tests_of(names):
@@ -243,17 +275,31 @@ def drives_page(module):
     return re.search(r"playwright|\bself\.page\(", source(module)) is not None
 
 
-def changed_files(base="origin/main"):
-    """The files that are not as in `base`, with those not committed yet."""
+def changed_files():
+    """The files that are not as in main, or as in the commit ONCEMORE_SINCE
+    names (a push to main: what it was before), with those not committed yet."""
     def git(*args):
         return subprocess.run(["git", *args], cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True).stdout
-    fork = git("merge-base", base, "HEAD").strip()
+    fork = git("merge-base", os.environ.get("ONCEMORE_SINCE") or "origin/main", "HEAD").strip()
     return set((git("diff", "--name-only", fork) + git("ls-files", "--others", "--exclude-standard")).split("\n")) - {""}
 
 
 def changed(files):
-    """The test files among them."""
-    return [m for m in modules() if m.replace(".", "/") + ".py" in files and m != ALONE]
+    """The test files among them, and those that use a changed file of tests/
+    which is not one itself (tests/press_all.py)."""
+    used = [re.compile(rf"\b{m[1]}\b") for m in (re.fullmatch(r"tests/(?!test_|__init__)(\w+)\.py", f) for f in sorted(files)) if m]
+    return [m for m in modules() if m != ALONE and (m.replace(".", "/") + ".py" in files or any(u.search(source(m)) for u in used))]
+
+
+def engine_changed(files):
+    """Did the engine change, what it is compared with, or a tool it calls?"""
+    return any(f.startswith(("rust/", "contract/", "oncemore/")) and not f.startswith("oncemore/gui/static/")
+               or re.fullmatch(r"tests/\w*parity\w*\.py|macos/ci_tools\.sh", f) for f in files)
+
+
+def package_changed(files):
+    """Did the Python package change, or what all of its tests use?"""
+    return any(re.fullmatch(r"oncemore/.*\.py|tests/__init__\.py|macos/ci_tools\.sh", f) for f in files)
 
 
 def reached(files):
@@ -357,8 +403,11 @@ def _run(units, workers, base):
 
 def main(argv):
     args = [a for a in argv if a not in ("--list", "--mac", "--no-skip", "--slow", "--changed", "--engine", "--webkit",
-                                         "--on-mac", "--page")]
+                                         "--on-mac", "--macs", "--page")]
     no_skip = "--no-skip" in argv
+    if "--macs" in argv:
+        print(macs(changed_files() if "--changed" in argv else None))
+        return 0
     share = (1, 1)
     if len(args) > 1 and args[-1].isdigit() and args[-2].isdigit():
         share, args = (int(args[-2]), int(args[-1])), args[:-2]
@@ -369,13 +418,13 @@ def main(argv):
 
     def mine(names, whole=True):
         """This part's of the names; `whole`: files, which may run in pieces."""
-        units = [u for n in names for u in (pieces(n) if whole and " " not in n else [(seconds(n), n)])]
+        units = [u for n in names for u in (pieces(n) if whole else [(seconds(n), n)])]
         return dealt(units, *share)
     if "--on-mac" in argv:
         if len(args) != 1:
             sys.exit(__doc__)
         units = on_mac(os.path.abspath(args[0]), *share, page="--page" in argv,
-                       only=changed(changed_files()) if "--changed" in argv else None)
+                       files=changed_files() if "--changed" in argv else None)
         if "--list" in argv:
             print("\n".join(" ".join([n, *(f"[{k}]" for k, v in how.items() if v)]) for n, how in units))
             return 0

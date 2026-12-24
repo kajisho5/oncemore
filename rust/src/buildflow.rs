@@ -2263,7 +2263,7 @@ impl<'e> Build<'e> {
             ("code".to_string(), Json::Str(code)),
             ("kind".to_string(), s(kind)),
             ("ffmpeg".to_string(), ffmpeg),
-            ("vtskit".to_string(), s(VTSKIT_VERSION)),
+            ("vtskit".to_string(), s(CACHE_VTSKIT)),
         ];
         for (k, v) in payload {
             json::set(&mut items, k, v);
@@ -2651,8 +2651,9 @@ impl<'e> Build<'e> {
 
 // -- what needs no Build --------------------------------------------------------------------
 
-/// vtskit.__version__ (the crate's)
-pub const VTSKIT_VERSION: &str = "0.7.3";
+/// What the cache's names say of vtskit: the version it had when RECIPE began, whatever library is here. An update of
+/// the library throws no encoded video away either (§531, §567).
+pub const CACHE_VTSKIT: &str = "0.7.3";
 
 fn pair<'a>(v: &'a [(String, Json)], k: &str) -> Option<&'a Json> {
     v.iter().find(|(x, _)| x == k).map(|(_, v)| v)

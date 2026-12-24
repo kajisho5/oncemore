@@ -776,6 +776,15 @@ pub fn first_play_command(p: &Project) -> Result<String> {
     Ok(format!("{pre}jump titleset {} title {};", t.titleset, t.number))
 }
 
+/// How many subpicture streams have the shapes of the buttons over a title: one for each subtitle a title of the disc
+/// has, so that a player lights the buttons whichever is chosen, and nothing has to be chosen for them (§566).
+pub fn button_streams(p: &Project) -> usize {
+    if crate::contract::as_1_6() {
+        return 1;
+    }
+    p.subtitle_langs().len().max(1)
+}
+
 pub fn title_pre(p: &Project, title: &Title) -> Result<Option<String>> {
     let mut cmds = Vec::new();
     if p.uses_remote_menu() {
@@ -788,8 +797,15 @@ pub fn title_pre(p: &Project, title: &Title) -> Result<Option<String>> {
     if p.uses_resume() {
         cmds.push(format!("{} = 1;", r(&resume_reg(p)?)));
     }
-    if !title.buttons.is_empty() && !p.subtitle_langs().is_empty() {
-        cmds.push("subtitle = 0;".into());
+    let n = p.subtitle_langs().len();
+    if !title.buttons.is_empty() && n > 0 {
+        cmds.push(if crate::contract::as_1_6() {
+            "subtitle = 0;".into()
+        } else {
+            // (the subtitles chosen stay chosen: their stream has the buttons' shapes. A player that is on none of the
+            // disc's streams goes to the first, not shown)
+            format!("if (subtitle >= {n}) {{ if (subtitle < 64) {{ subtitle = 0; }} }} if (subtitle >= {}) {{ subtitle = 0; }}", 64 + n)
+        });
     }
     let s = cmds.join(" ");
     Ok(if s.is_empty() { None } else { Some(s) })
