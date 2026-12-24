@@ -376,6 +376,9 @@ def _run(units, workers, base):
         begun, env = time.monotonic(), dict(base)
         if how.get("slow"):
             env["ONCEMORE_TEST_SLOW"] = str(how["slow"])
+            if not how.get("engine"):       # (one named in the shell answers at once: as in CI, the server that is late; §569)
+                for named in ("ONCEMORE_TEST_ENGINE", "ONCEMORE_RUST_BIN"):
+                    env.pop(named, None)
         if how.get("engine"):
             env["ONCEMORE_TEST_ENGINE"] = how["engine"]
         if how.get("webkit"):

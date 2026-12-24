@@ -16304,6 +16304,11 @@ new button pushed the end of its row out of the panel in the smallest window:
 `tests/test_seen_469.py` looks in ten screens, in both languages, for what the edge of a
 panel cuts (`CUT`). It found the timeline's *Add* row in Japanese as well.
 
+`OVER` also found a dialog nobody had looked at: the test took the dialog before for one
+that asks the server first. It empties it now. That came out in CI alone, for here the
+shell named an engine, which answers at once: `tools/test_part.py --slow` no longer takes
+an engine from the shell, as in CI.
+
 The README's picture of the flowchart shows the button. Making it again showed that the
 six pictures `tools/site_pictures.py` draws from were not in the repository: `.gitignore`
 kept every folder named demo out. It means the one at the root now.
