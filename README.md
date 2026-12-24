@@ -31,7 +31,7 @@ These are the reasons it exists; the tests and CI guard each of them
   VIDEO_TS folder with nothing else installed; burning it to a DVD is an
   optional last step (Build > Output: DVD disc, or `oncemore burn`).
 * **Runs in a browser** — the app is a web page served from your own machine,
-  so it also works on Linux and needs no installer beyond Python.
+  so it also works on Linux: one archive, unpacked.
 * **Open and yours** — GPL-3.0, no account, no telemetry, no network access
   but *Help › Check for Updates…* and, if you turn it on, one check at start
   (both to GitHub; the command line and the AI tools never connect),
@@ -47,7 +47,7 @@ the whole job. oncemore is that tool — with no copy protection, ever.
 
 ## Install
 
-oncemore itself is pure Python (3.11+, standard library only); the DVD-Video
+oncemore is one program, in Rust with nothing but its standard library; the DVD-Video
 structure (IFO files, navigation packs, button and subtitle subpictures) is
 written by its own copy of [vtskit](https://github.com/kajisho5/vtskit), and
 the disc images by its copy of [udfkit](https://github.com/kajisho5/udfkit) and
@@ -63,36 +63,48 @@ them installed):
 | *(nothing)* — oncemore writes the UDF + ISO 9660 disc image itself; `hdiutil`, `genisoimage`, `mkisofs` or `xorriso` (ISO 9660 only) can be chosen instead | the disc image |
 | *(optional)* `growisofs` (dvd+rw-tools; macOS uses its own `hdiutil`) | burning the disc to a DVD |
 
-### macOS (Homebrew)
+### macOS
+
+The [Mac app](#the-mac-app) has everything in it, the `oncemore` command too. With
+the app in Applications, give the command a name in the Terminal:
 
 ```sh
-brew install ffmpeg-full
-pip install git+https://github.com/kajisho5/oncemore
+sudo mkdir -p /usr/local/bin
+sudo ln -sf /Applications/Oncemore.app/Contents/MacOS/oncemore-core /usr/local/bin/oncemore
 oncemore doctor
 ```
 
-* Use **`ffmpeg-full`**, not `ffmpeg`: Homebrew's plain `ffmpeg` formula is built
-  without libfreetype, so it has no `drawtext` filter for menu text.
-  `ffmpeg-full` is keg-only (not linked into your PATH); oncemore finds it in
-  `$(brew --prefix)/opt/ffmpeg-full/bin` automatically.
-* The ISO is written by oncemore itself (UDF 1.02 + ISO 9660), so no ISO
-  tool is needed; `--iso-tool hdiutil` uses macOS's own instead.
+An update of the app updates the command. The ISO is written by oncemore itself
+(UDF 1.02 + ISO 9660); `--iso-tool hdiutil` uses macOS's own tool instead.
 
-### Debian / Ubuntu
+### Linux
+
+For Ubuntu 22.04, Debian 12 and later (x86-64 and ARM):
 
 ```sh
 sudo apt-get install ffmpeg
-pip install git+https://github.com/kajisho5/oncemore
+curl -L https://github.com/kajisho5/oncemore/releases/latest/download/oncemore-linux-$(uname -m).tar.gz | sudo tar -xz -C /opt
+sudo ln -sf /opt/oncemore/bin/oncemore /usr/local/bin/oncemore
 oncemore doctor
 ```
 
-(`genisoimage` and `dvd+rw-tools` are optional: another ISO writer, and burning.)
+`oncemore gui` opens the app in the browser. (`genisoimage` and `dvd+rw-tools`
+are optional: another ISO writer, and burning.)
 
-The package installed this way runs on the Python engine: it makes what oncemore
-1.6 made, and refuses what only 2.0 knows with a message that says so. What 2.0
-adds is in the Mac app, which runs on the Rust engine (DECISIONS §491).
+### From the source
 
-You can also run it from a checkout without installing: `python -m oncemore ...`.
+```sh
+cargo build --release --manifest-path rust/Cargo.toml
+sudo ln -sf "$PWD/rust/target/release/oncemore-core" /usr/local/bin/oncemore
+```
+
+It uses the ffmpeg that is installed. On a Mac that is Homebrew's **`ffmpeg-full`**,
+not `ffmpeg`, which is built without libfreetype and so has no `drawtext` filter for
+menu text; oncemore finds it in `$(brew --prefix)/opt/ffmpeg-full/bin`.
+
+Until 2.0 the command was a Python package. It makes what 1.6 made, knows nothing of
+2.0, and is not developed further: `pip install git+https://github.com/kajisho5/oncemore@v1.6.35`
+(DECISIONS §557). `pip uninstall oncemore` takes an old one away.
 
 Tool locations can be overridden with `ONCEMORE_FFMPEG`, `ONCEMORE_FFPROBE`,
 `ONCEMORE_GENISOIMAGE`, `ONCEMORE_MKISOFS`, `ONCEMORE_XORRISO`, and the menu
@@ -108,11 +120,11 @@ If something is missing, oncemore says what and prints the install command.
 
 **Oncemore.app** wraps the same authoring UI in a normal Mac window: double-click
 to start, *File › New Project… / Open Project…*, and it reopens your last
-project. Nothing else needs installing: Python and its own ffmpeg and ffprobe
+project. Nothing else needs installing: its engine and its own ffmpeg and ffprobe
 are inside the app (FFmpeg 9 with x264, x265, zimg, FreeType, HarfBuzz and the
 Mac's own encoders, built by `macos/build_ffmpeg.sh` from pinned sources; GPL,
-with the sources attached to each release). The command line and the browser app still use the ffmpeg you
-install (below).
+with the sources attached to each release). The `oncemore` command of a Mac is this app's engine
+([Install](#install)) and uses the same ffmpeg.
 
 While a build, a transcode or a burn runs, the app keeps the Mac from
 sleeping when idle, and ⌘Q, closing the window or opening another project
@@ -2759,8 +2771,9 @@ Measurements are in `docs/measurements/`.
 
 ### The Rust port (for contributors)
 
-The Mac app runs on the Rust engine under `rust/` since 2.0; the package that
-`pip` installs runs on Python, which the Rust engine is compared with. It has:
+oncemore is the Rust engine under `rust/`: the Mac app since 2.0, the `oncemore`
+command since 2.1. The Python package under `oncemore/`, which 1.x was, is not
+shipped any more; the tests compare the engine with it (DECISIONS §557). The engine has:
 the project schema check (`schemalite`), navigation scripts (`navscript`),
 button navigation, the remote keys a title forbids, menu text wrapping,
 the error records, the time, frame, action and chapter-menu layout

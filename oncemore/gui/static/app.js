@@ -2250,7 +2250,7 @@ const saidQ = (x) => `「${String(x).replace(/^(['"])([\s\S]*)\1$/, "$2")}」`;
 const saidWhat = (x) => saidBy(SAID_WHAT, x) ?? x;
 // (a place is at the head of most: the title, menu or playlist, then its field)
 const saidAt = (x) => { const p = pathText(x); return p === x ? x : p; };
-const SAID_SPACE = { "the encoded titles": "エンコードしたタイトル", "the menus": "メニュー", "the disc folder": "ディスクのフォルダー", "the disc image": "ディスクイメージ", "the imported file": "読み込むファイル",
+const SAID_SPACE = { "the encoded titles": "エンコードしたタイトル", "the menus": "メニュー", "the disc folder": "ディスクのフォルダー", "the disc image": "ディスクイメージ", "the imported file": "読み込むファイル", "the copy of the project": "プロジェクトのコピー",
   "the notes for a second pass": "2 回目のエンコードに使う記録", "the title being encoded": "エンコード中のタイトル" };
 const saidBy = (shapes, x) => { for (const [re, say] of shapes) { const h = re.exec(x); if (h) return say(...h.slice(1)); } return null; };
 const SAID_CAPTION = [
@@ -3953,9 +3953,10 @@ function refreshEncodeStatus() {
     if (!P() || S.check?.issues?.length) { S.encStatus = null; S.encPlan = null; if (!P() || S.leftTab !== "build") renderSidebar(); return; }
     // (the project as saved, when the page has nothing more: the server reads
     // its own file, not the whole project sent again after each save; §297)
-    const saved = S.saveState === "saved" && !S.saving && !S.saveProblem;
-    try { const r = await api("/api/encode_status", { method: "POST", body: saved ? { dir: S.dir } : { project: S.project } }); S.encStatus = r.titles; S.encPlan = r.plan; }
-    catch (e) { S.encStatus = null; S.encPlan = null; }
+    const saved = S.saveState === "saved" && !S.saving && !S.saveProblem, dir = S.dir;
+    const r = await api("/api/encode_status", { method: "POST", body: saved ? { dir } : { project: S.project } }).catch(() => null);
+    if (!P() || S.dir !== dir) return;          // (closed, or another opened, since it was asked: §556)
+    S.encStatus = r?.titles ?? null; S.encPlan = r?.plan ?? null;
     fitLineDraw(); encDraw();
     // (the Build panel shows none of it: left as it is, with what is typed there; §260)
     if (S.leftTab !== "build") renderSidebar();
@@ -15329,16 +15330,17 @@ async function fcPlayer(host, ti, a, b, here) {
 }
 // -- the dialog ------------------------------------------------------------------------------------
 async function finalCheckBox(at = null) {
-  const late = dialogLate();
+  const said = dialogLate(), dir = S.dir, late = () => said() || S.dir !== dir;
   if (!(await savedOrSay())) return;
   try { await fcLoad(); } catch (e) { return alert(errText(e)); }
+  if (late()) return;
   // (how long each is; one that cannot be read is said where it would play)
   await Promise.all((P().titles || []).map((x) => Promise.resolve(x.clips ? clipsRead(x) : x.source ? probe(x.source) : null).catch(() => {})));
   if (late()) return;
   $("#fc-back")?.remove();
   // (what plays behind it would be heard)
   for (const v of document.querySelectorAll("video, audio")) v.pause();
-  const F = S.fc, dir = S.dir;
+  const F = S.fc;
   let items = fcItems(), cur = null, player = null, shown = 0, scan = null, gone = false, moved = null, nudge = null;
   const signed = (n) => (n > 0 ? "+" : "−") + Math.abs(n);
   openModal(`<h2>${esc(t("cmd_final_check"))}</h2>
@@ -17910,7 +17912,14 @@ function copySelection(via) {
   // project's window can paste it (§205); the page's copy event puts it
   // there itself, a menu bar's Copy asks the browser
   S.clipText = clipPayloadText();
-  if (via !== "event" && S.clipText) navigator.clipboard?.writeText(S.clipText).catch(() => {});
+  if (via !== "event" && S.clipText) toClipboard(S.clipText);
+}
+// The browser takes a moment to write it, and may not let the page. What the clipboard held before (another
+// project's copy) is no copy newer than this one: Paste waits for the first and passes over the second (§555)
+function toClipboard(text) {
+  const c = navigator.clipboard;
+  S.clipOld = null;
+  S.clipSent = c?.writeText(text).catch(async () => { S.clipOld = await c.readText().catch(() => null); });
 }
 // Copy and paste between projects (§205): {type, version, from, kind, items}
 const CLIP_TYPE = "oncemore/clipboard";
@@ -17928,7 +17937,7 @@ function clipPayloadText() {
 }
 // what the system clipboard holds, when it is another project's copy (null: nothing, or this project's own)
 function foreignPayload(text) {
-  if (!text || text[0] !== "{") return null;
+  if (!text || text[0] !== "{" || text === S.clipOld) return null;
   let pl;
   try { pl = JSON.parse(text); } catch (e) { return null; }
   return pl && pl.type === CLIP_TYPE && pl.from !== S.dir ? pl : null;
@@ -18001,6 +18010,7 @@ async function pasteClipboard(via) {
   // clipboard where the browser lets the page; Cmd/Ctrl+V and the Mac app's
   // Edit menu come as the page's paste event, which has it)
   if (via !== "event" && navigator.clipboard?.readText) {
+    await S.clipSent;
     const pl = foreignPayload(await navigator.clipboard.readText().catch(() => null));
     if (pl) return pasteForeign(pl);
   }

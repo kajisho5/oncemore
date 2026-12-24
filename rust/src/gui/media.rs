@@ -14,6 +14,7 @@ use crate::py::{self, repr_str};
 use crate::report::Reporter;
 use crate::tools;
 use crate::work::WorkFonts;
+use crate::writes::{beside, numbered};
 use crate::{burn, chapterfile, clips, discread, pyos, silencechapters as sc, simulate, subtitles};
 
 type Body = [(String, Json)];
@@ -901,14 +902,14 @@ fn put_subtitles(ctx: &mut Ctx) -> Res<()> {
     // was is kept beside it; a .bak already there is never replaced (§192)
     let mut kept = None;
     if !lock(&app.subtitles_kept).contains(&full) {
-        let bak = format!("{full}.bak");
+        let bak = beside(&full, ".bak");
         if sys::isfile(&full) && !sys::lexists(&bak) {
             copy2(&full, &bak).map_err(|e| os_fail(&e, &full))?;
             kept = Some(rel(app, &bak));
         }
         lock(&app.subtitles_kept).push(full.clone());
     }
-    let tmp = format!("{full}.{}-{}.tmp", std::process::id(), sys::token_hex(6));
+    let tmp = beside(&full, &format!(".{}-{}.tmp", std::process::id(), sys::token_hex(6)));
     let written = (|| {
         use std::io::Write;
         std::fs::File::options().write(true).create_new(true).open(&tmp)?.write_all(subtitles::to_srt(&cues).as_bytes())?;
@@ -1637,6 +1638,23 @@ fn copy_tree(src: &str, dest: &str, skip: &dyn Fn(&str, &str) -> bool) -> Res<()
     Ok(())
 }
 
+/// The bytes copy_tree copies.
+fn size_of(src: &str, skip: &dyn Fn(&str, &str) -> bool) -> i64 {
+    let mut sum = 0;
+    for e in std::fs::read_dir(src).into_iter().flatten().flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if !skip(src, &name) {
+            let a = join(src, &name);
+            sum += match std::fs::symlink_metadata(&a) {
+                Ok(m) if m.is_dir() => size_of(&a, skip),
+                Ok(m) => m.len() as i64,
+                Err(_) => 0,
+            };
+        }
+    }
+    sum
+}
+
 fn save_as(ctx: &mut Ctx) -> Res<()> {
     let body = ctx.body_json()?;
     let app = ctx.app;
@@ -1659,16 +1677,27 @@ fn save_as(ctx: &mut Ctx) -> Res<()> {
         ));
     }
     let built = sys::realpath(&output_dir(app)?); // (disc.output_folder; §206)
-    copy_tree(&src, &dest, &|d, n| {
-        (d == src && SAVE_AS_SKIP.contains(&n)) || sys::realpath(&join(d, n)) == built
+    let skip = |d: &str, n: &str| (d == src && SAVE_AS_SKIP.contains(&n)) || sys::realpath(&join(d, n)) == built;
+    crate::space::check_here(&dest, size_of(&src, &skip), "the copy of the project")?;
+    let there = sys::isdir(&dest);
+    let made = (|| {
+        copy_tree(&src, &dest, &skip)?;
+        // (as a switch: the copy is written and read before the app moves to it)
+        let copy = App::new(&dest);
+        let page = get(&body, "project");
+        if matches!(page, Json::Obj(_)) {
+            save(&copy, &page, None, None, None, false)?;
+        }
+        state_of(app, &copy)
+    })();
+    // (half a copy would be "something in it already" at the next try; the folder was
+    // empty or not there: all that is in it was made here; DECISIONS §552)
+    let state = made.inspect_err(|_| {
+        let _ = std::fs::remove_dir_all(&dest);
+        if there {
+            let _ = std::fs::create_dir_all(&dest);
+        }
     })?;
-    // (as a switch: the copy is written and read before the app moves to it)
-    let copy = App::new(&dest);
-    let page = get(&body, "project");
-    if matches!(page, Json::Obj(_)) {
-        save(&copy, &page, None, None, None, false)?;
-    }
-    let state = state_of(app, &copy)?;
     app.open(&dest);
     note_recent(&app.dir());
     ctx.json(&state);
@@ -1682,9 +1711,9 @@ fn export_path(app: &App, name: &str) -> Res<String> {
     let d = join(&app.dir(), EXPORT_DIR);
     std::fs::create_dir_all(&d).map_err(|e| os_fail(&e, &d))?;
     let (stem, ext) = crate::pypath::splitext(&safe_name(name));
-    let (mut full, mut n) = (join(&d, &format!("{stem}{ext}")), 2);
+    let (mut full, mut n) = (numbered(&d, &stem, &ext, 1), 2);
     while sys::exists(&full) {
-        full = join(&d, &format!("{stem}-{n}{ext}"));
+        full = numbered(&d, &stem, &ext, n);
         n += 1;
     }
     Ok(full)

@@ -254,7 +254,9 @@ pub struct App {
 pub fn static_dir() -> String {
     match std::env::var("ONCEMORE_GUI_STATIC") {
         Ok(d) if !d.is_empty() => d,
-        _ => concat!(env!("CARGO_MANIFEST_DIR"), "/../oncemore/gui/static").to_string(),
+        // (the source tree's, where the program is not installed)
+        _ => sys::resources().map_or_else(|| concat!(env!("CARGO_MANIFEST_DIR"), "/../oncemore/gui/static").to_string(),
+                                          |d| sys::join(&d, "app/oncemore/gui/static")),
     }
 }
 

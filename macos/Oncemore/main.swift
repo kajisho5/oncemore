@@ -91,7 +91,10 @@ final class ServerProcess {
     func start() throws {
         errPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
-            guard let self = self, !data.isEmpty else { return }
+            // (nothing more comes when the engine has ended it: asked on and on
+            // for it, this handler took a whole processor; DECISIONS §554)
+            if data.isEmpty { handle.readabilityHandler = nil; return }
+            guard let self = self else { return }
             // (lossy: a character split between two reads must not drop the
             // whole read, and with it the URL the engine prints)
             let text = String(decoding: data, as: UTF8.self)

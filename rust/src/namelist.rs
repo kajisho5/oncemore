@@ -554,7 +554,7 @@ pub fn sheet_name(path: &str) -> Result<Option<String>> {
     };
     let wb = match z.read("xl/workbook.xml") {
         Ok(b) => b,
-        Err(e) if matches!(e.kind.as_str(), "KeyError" | "BadZipFile" | "OSError" | "error") => {
+        Err(e) if matches!(e.kind.as_str(), "KeyError" | "ValueError" | "BadZipFile" | "OSError" | "error") => {
             return Ok(None)
         }
         Err(e) => return Err(e),

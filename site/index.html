@@ -136,16 +136,17 @@
       <p class="note">M1 and later: <code>AppleSilicon.zip</code>. Intel processor: <code>Intel.zip</code>.
         About This Mac, in the Apple menu, says which one yours is.</p>
       <h3>Command line and browser</h3>
-      <p class="intro">Python 3.11 or newer and ffmpeg. <code>oncemore gui</code> opens the same app in your
+      <p class="intro">The command is in the Mac app; Linux has an archive of its own and uses the ffmpeg you install. <code>oncemore gui</code> opens the same app in your
         browser, served from your own machine; <code>oncemore doctor</code> tells you if something is missing.</p>
       <div class="install">
-        <div><h3>macOS (Homebrew)</h3>
-<pre><code>brew install ffmpeg-full
-pip install git+https://github.com/kajisho5/oncemore
+        <div><h3>macOS, with the app in Applications</h3>
+<pre><code>sudo mkdir -p /usr/local/bin
+sudo ln -sf /Applications/Oncemore.app/Contents/MacOS/oncemore-core /usr/local/bin/oncemore
 oncemore gui my-disc</code></pre></div>
         <div><h3>Debian / Ubuntu</h3>
-<pre><code>sudo apt-get install ffmpeg genisoimage
-pip install git+https://github.com/kajisho5/oncemore
+<pre><code>sudo apt-get install ffmpeg
+curl -L https://github.com/kajisho5/oncemore/releases/latest/download/oncemore-linux-$(uname -m).tar.gz | sudo tar -xz -C /opt
+sudo ln -sf /opt/oncemore/bin/oncemore /usr/local/bin/oncemore
 oncemore gui my-disc</code></pre></div>
       </div>
     </div>

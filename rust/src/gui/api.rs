@@ -8,6 +8,7 @@ use super::sys::{self, join};
 use super::{App, Ctx, Fail, Res, PROJECT_FILENAME};
 use crate::json::{self, Json};
 use crate::py::repr_str;
+use crate::writes::{beside, numbered};
 
 // -- Python's ways with values ----------------------------------------------------------
 
@@ -1145,9 +1146,9 @@ fn post_upload(ctx: &mut Ctx) -> Res<()> {
     let target = resolve(app, Some("media"))?;
     std::fs::create_dir_all(&target).map_err(|e| os_fail(&e, &target))?;
     let (stem, ext) = crate::pypath::splitext(&name);
-    let (mut dest, mut n) = (join(&target, &name), 2);
+    let (mut dest, mut n) = (numbered(&target, &stem, &ext, 1), 2);
     while sys::exists(&dest) {
-        dest = join(&target, &format!("{stem}-{n}{ext}"));
+        dest = numbered(&target, &stem, &ext, n);
         n += 1;
     }
     let mut remaining = ctx.content_length()?;
@@ -1163,7 +1164,7 @@ fn post_upload(ctx: &mut Ctx) -> Res<()> {
         }
         return Err(e.into());
     }
-    let part = format!("{dest}.part");
+    let part = beside(&dest, ".part");
     {
         use std::io::{Read, Write};
         let mut f = std::fs::File::create(&part).map_err(|e| os_fail(&e, &part))?;
@@ -1207,18 +1208,18 @@ fn link_media(app: &App, path: &str) -> Res<String> {
     let target = join(&app.dir(), "media");
     std::fs::create_dir_all(&target).map_err(|e| os_fail(&e, &target))?;
     let (stem, ext) = crate::pypath::splitext(&safe_name(&sys::basename(&full)));
-    let (mut dest, mut n) = (join(&target, &format!("{stem}{ext}")), 2);
+    let (mut dest, mut n) = (numbered(&target, &stem, &ext, 1), 2);
     while sys::lexists(&dest)
         && !(sys::islink(&dest) && (!sys::exists(&dest) || sys::realpath(&dest) == full))
     {
-        dest = join(&target, &format!("{stem}-{n}{ext}"));
+        dest = numbered(&target, &stem, &ext, n);
         n += 1;
     }
     if sys::islink(&dest) && sys::realpath(&dest) == full {
         return Ok(dest);
     }
     let made = if sys::islink(&dest) {
-        let tmp = format!("{dest}.{}.tmp", sys::token_hex(6));
+        let tmp = beside(&dest, &format!(".{}.tmp", sys::token_hex(6)));
         std::os::unix::fs::symlink(&full, &tmp).and_then(|_| {
             std::fs::rename(&tmp, &dest).inspect_err(|_| {
                 let _ = std::fs::remove_file(&tmp);
@@ -1802,9 +1803,9 @@ fn post_media_restore(ctx: &mut Ctx) -> Res<()> {
     let target = resolve(app, Some(if place.is_empty() { "." } else { &place }))?;
     std::fs::create_dir_all(&target).map_err(|e| os_fail(&e, &target))?;
     let (stem, ext) = crate::pypath::splitext(&back);
-    let (mut dest, mut n) = (join(&target, &back), 2);
+    let (mut dest, mut n) = (numbered(&target, &stem, &ext, 1), 2);
     while sys::lexists(&dest) {
-        dest = join(&target, &format!("{stem}-{n}{ext}"));
+        dest = numbered(&target, &stem, &ext, n);
         n += 1;
     }
     move_file(&full, &dest)?;

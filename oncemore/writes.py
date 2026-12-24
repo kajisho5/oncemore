@@ -7,6 +7,7 @@ a folder with something else in it: `output` is asked before anything is made.
 """
 
 import contextlib
+import errno
 import hashlib
 import json
 import os
@@ -15,6 +16,7 @@ import secrets
 import shutil
 import threading
 import time
+import zlib
 
 try:
     import fcntl
@@ -76,6 +78,36 @@ def alone(path):
     finally:
         held.discard(folder)
         os.close(fd)
+
+
+def fits(path):
+    """Whether the disk takes so long a name. The disk is asked: a Mac's count
+    255 letters (UTF-16 units), others 255 bytes (DECISIONS §551)."""
+    try:
+        os.lstat(path)
+    except OSError as e:
+        return e.errno != errno.ENAMETOOLONG
+    except ValueError:              # (a NUL: said where the file is opened)
+        pass
+    return True
+
+
+def beside(path, suffix):
+    """A file of ours beside `path`: its name and `suffix`, or, where that is
+    longer than the disk takes, a short one, the same one each time."""
+    if fits(path + suffix):
+        return path + suffix
+    d, name = os.path.split(path)
+    return os.path.join(d, f"{zlib.crc32(os.fsencode(name)):08x}{suffix}")
+
+
+def numbered(folder, stem, ext, n=1):
+    """stem.ext in `folder`, stem-2.ext for `n` = 2 and so on; the stem is cut
+    where the whole is longer than the disk takes."""
+    tail = ext if n < 2 else f"-{n}{ext}"
+    while stem and not fits(os.path.join(folder, stem + tail)):
+        stem = stem[:-1]
+    return os.path.join(folder, stem + tail)
 
 
 def put(path, data):

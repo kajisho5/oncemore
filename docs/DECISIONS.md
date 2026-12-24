@@ -15934,3 +15934,69 @@ A review named places where the judge of a disc could stop with an error on a
 damaged one. They are reached with bytes that the readers before it refuse.
 The tests of damaged discs now also judge every disc that can still be read,
 by itself and against its project: thousands of each kind, none stopped.
+
+## 551. A name as long as the disk takes
+
+A file's name may have 255 letters on a Mac and 255 bytes elsewhere. oncemore
+adds to names: `.part` while a file comes in, `.bak`, a temporary name while
+it saves, `-2` beside another of the same name. With a name near the limit
+that failed: the file was not imported, the subtitles were not saved. The disk
+is asked whether it takes the longer name (its answer needs no knowledge of
+which disk it is). Where it does not, a file of oncemore's own gets a short
+name, the same one each time, and a person's file has its name cut before the
+number and the ending.
+
+## 552. A copy that is not finished leaves nothing behind
+
+Save As looks whether the disk has room for what it copies, as an import and a
+build do (§188). What still fails halfway is taken away again: a half-made
+folder was "something in it already" when the person tried once more. All that
+is in the folder was made by that copy, for it had to be empty or not there.
+
+## 553. A part of a workbook is 256 MB at the most
+
+An Excel workbook is a zip whose parts unpack into memory, and a few kilobytes
+may unpack into gigabytes. A part that says that it is larger than 256 MB is
+not read, and one that unpacks into more than it says is damaged. A sheet of
+names has a few megabytes at the most.
+
+## 554. The app stops listening to an engine that has ended
+
+macOS calls the handler of a pipe that was closed again and again, with
+nothing to read. Measured on a Mac: a million calls and a whole processor for
+as long as the window stayed open after the engine had stopped. The handler
+takes itself away at the end of the pipe.
+
+## 555. Paste brings the newest copy
+
+A copy goes to the system's clipboard too, so that another project's window
+can paste it (§205). The browser takes a moment to write it and may refuse.
+Paste in between brought what lay there before, a copy of another project.
+Paste waits for the writing now, and where it was refused, what the clipboard
+held at that time is passed over: this window's copy is the newer one.
+
+## 556. An answer is for the project it was asked about
+
+Which videos are encoded is asked a moment after a change. Where another
+project was opened before the answer came, the answer was shown in that one
+until the next. Every command was tried with the engine's answers held back
+and the project left before they came (291 of them, from the disc, a video and
+a menu): the one other fault was the new *Final Check*, repaired before it was
+released.
+
+## 557. The command is the Rust engine too
+
+oncemore 2.0 had two engines: the Mac app ran on Rust, and `pip` installed the
+Python package that 1.x was, which knows nothing of 2.0. Every repair was made
+twice. From 2.1 on there is one:
+
+* On a Mac the `oncemore` command is the app's engine under another name (a
+  link). It finds the page, the fonts and the app's ffmpeg from where it
+  really is, not from where it was called.
+* For Linux each release has `oncemore-linux-<arch>.tar.gz`: the engine, the
+  page and the fonts. It is built on the oldest Ubuntu that GitHub has, whose
+  C library newer systems have too.
+* The Python package stays in the repository as 1.6 was: some 200 test files
+  read it and 58,000 cases compare the engine with it. It is not shipped, and
+  gets no new feature and no repair. Tests and tools stay in Python; they are
+  in nothing a person installs.

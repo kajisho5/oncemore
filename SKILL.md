@@ -10,9 +10,8 @@ oncemore turns video files into a DVD-Video or Blu-ray disc with menus. A
 in `oncemore/project.schema.json`) and the media it uses, usually in `media/`.
 Two ways in, the same engine behind both:
 
-* the **CLI**: `oncemore <command> ... --json` (`python -m oncemore` from a
-  checkout). Install: `pip install git+https://github.com/kajisho5/oncemore`
-  (it is not on PyPI).
+* the **CLI**: `oncemore <command> ... --json`. Install: it is in the Mac app, and
+  in one archive for Linux (README, *Install*); it is not on PyPI.
 * the **MCP server**: `oncemore mcp`, registered once with
   `claude mcp add --scope user oncemore -- oncemore mcp`. Prefer it when it is
   connected: its tools read and write the project JSON for you and refuse an

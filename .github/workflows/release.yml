@@ -179,9 +179,35 @@ jobs:
           path: dist/engine-source/*
           if-no-files-found: error
 
+  # the command and the browser app for Linux (tools/linux_package.sh; DECISIONS §557),
+  # built on the oldest Ubuntu there is, whose C library newer systems have too
+  linux:
+    if: (inputs.engine || 'rust') == 'rust'
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, ubuntu-22.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: The archive, and what is in it started
+        run: |
+          sh tools/linux_package.sh
+          tar -xzf dist/oncemore-linux-*.tar.gz -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/oncemore/bin/oncemore" --version
+          "$RUNNER_TEMP/oncemore/bin/oncemore" design list
+      - uses: actions/upload-artifact@v6
+        with:
+          name: oncemore-${{ matrix.os }}
+          path: dist/oncemore-linux-*.tar.gz
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.tag)
-    needs: app
+    needs: [app, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -196,6 +222,11 @@ jobs:
           path: dist
       - uses: actions/download-artifact@v7
         with:
+          pattern: oncemore-ubuntu-*
+          merge-multiple: true
+          path: dist
+      - uses: actions/download-artifact@v7
+        with:
           name: ffmpeg-sources
           path: dist/sources
       - uses: actions/download-artifact@v7
@@ -204,7 +235,7 @@ jobs:
           name: engine-source
           path: dist/sources
       - name: Checksums
-        run: cd dist && sha256sum Oncemore-*.zip sources/* | sed 's| sources/| |' > SHA256SUMS && cat SHA256SUMS
+        run: cd dist && sha256sum Oncemore-*.zip oncemore-linux-*.tar.gz sources/* | sed 's| sources/| |' > SHA256SUMS && cat SHA256SUMS
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -222,5 +253,5 @@ jobs:
           # (run by hand: the tag is made on the commit the workflow ran on)
           # (with the source of the app's ffmpeg and, for the Rust engine, of
           # the engine and its libraries, which the GPL and the LGPL ask for)
-          gh release create "$TAG" dist/Oncemore-*.zip dist/sources/* dist/SHA256SUMS --target "$GITHUB_SHA" \
+          gh release create "$TAG" dist/Oncemore-*.zip dist/oncemore-linux-*.tar.gz dist/sources/* dist/SHA256SUMS --target "$GITHUB_SHA" \
             -R "$GITHUB_REPOSITORY" $kind "${how[@]}" --title "oncemore $TAG"

@@ -42,14 +42,7 @@ pub fn named(id: &str) -> Result<Json> {
 
 /// The folder of the fonts the designs use: beside the page, wherever that is served from
 pub fn fonts_dir() -> String {
-    if let Ok(exe) = std::env::current_exe() {
-        // (the Mac app: Contents/MacOS/oncemore-core and Contents/Resources/app)
-        let app = exe.parent().and_then(|p| p.parent()).map(|p| p.join("Resources/app/oncemore/fonts"));
-        if let Some(d) = app.filter(|d| d.is_dir()) {
-            return d.to_string_lossy().into_owned();
-        }
-    }
-    join(&crate::gui::static_dir(), "../../fonts")
+    crate::gui::sys::resources().map_or_else(|| join(&crate::gui::static_dir(), "../../fonts"), |d| join(&d, "app/oncemore/fonts"))
 }
 
 /// The fonts there are, by name
