@@ -15815,9 +15815,15 @@ tools among them, so a try that lacks one stops before it says anything.
 Once, on a Mac in WebKit, the button CHAPTERS did nothing when it was pressed
 (§485's views), with the stage 30 pixels lower than it is at rest. It was not
 met again in 100 presses of that button on two Macs with CI's tools, and the
-report did not say why. **It is not explained.** The report now carries the
-button's box, what lay under the press, what was chosen, and what stood above
-the stage with its height.
+report did not say why. The report now carries the button's box, what lay
+under the press, what was chosen, and what stood above the stage with its
+height; and the next one that failed was explained by them.
+
+An element is found again by its place in the page and by what it is called.
+The guides and the safe area had been switched off by an earlier press when a
+menu was looked at, and were there when it was pressed: three elements more
+stood before a button, and the press went beside a text. Those switches go
+back with the rest too, and a test reads them out of `app.js`.
 
 ## 541. A copied picture has a time for every picture
 
@@ -15871,7 +15877,8 @@ drawtext puts two lines of a face apart by FreeType's height of it. That is
 the `hhea` table's, but the OS/2 table's sTypo values where the font asks for
 them (USE_TYPO_METRICS, bit 7 of fsSelection) or `hhea` has none. Both engines
 read `hhea` only, so that the lines of such a face stood elsewhere on the
-stage than on the disc.
+stage than on the disc. An OS/2 table that is cut short counts as none: a
+damaged font is a font with a default height, not an error.
 
 ## 546. A letter and its mark are one character
 
@@ -15927,6 +15934,15 @@ still.
   they were "still" at 0.0015.
 * Names are compared letter by letter. Wide and narrow letters are the same;
   an old form of a kanji is another letter, for it looks different.
+* What is written there can be pressed (§469, §470): the name of the disc, a
+  video or a menu, the words of a page, what happens at the end of a video and
+  at the menu key, and a name of the pasted list. Each goes to the field where
+  it is changed.
+* The Build panel and the check read the marks once, together. They asked at
+  the same time each, and on a slow computer the later answer took the place
+  of the marks that had been set in between.
+* The app's ffmpeg has to have `blackdetect` and `freezedetect`:
+  `macos/build_app.sh` stops without them.
 
 ## 550. Damaged discs are judged too
 

@@ -1044,6 +1044,8 @@ are left always stands at the top right.
   long video takes a while; you can go on with the other things meanwhile.
 * **Open this place** takes you to where it is changed, and **Back to the
   final check** at the foot of the window brings you back to the same thing.
+  You can also click what you see: a name, the words of a menu, or where a
+  button leads. That opens the field it is written in.
 * What you looked at and the list of names are kept in the project's folder.
   Only what you change afterwards comes back to be looked at again.
 * **Save a checklist** makes a sheet to print: what comes when the disc is put

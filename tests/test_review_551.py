@@ -1,5 +1,6 @@
 """What a review of 2.0 found (DECISIONS §551 to §556): names as long as a disk takes, a copy that cannot be finished,
 a workbook that unpacks into gigabytes, the app's pipe, and two answers that came too late."""
+import contextlib
 import json
 import os
 import re
@@ -120,8 +121,9 @@ class SaveAs(Case):
         s = self.serve(self.project())
         # (what cannot be read, for whoever runs this: a socket)
         odd = os.path.join(self.dir, "p", "media", "s")
-        with socket.socket(socket.AF_UNIX) as x:
-            x.bind(odd)
+        # (by its name alone: a Mac's folder for temporary files is longer than the path of a socket may be)
+        with socket.socket(socket.AF_UNIX) as x, contextlib.chdir(os.path.dirname(odd)):
+            x.bind("s")
         new, empty = os.path.join(self.dir, "new"), os.path.join(self.dir, "empty")
         os.makedirs(empty)
         for dest in (new, empty):
