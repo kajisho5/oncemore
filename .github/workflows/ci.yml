@@ -44,7 +44,8 @@ jobs:
             ffmpeg genisoimage xorriso libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk
       - name: Browser test dependencies (Playwright, test-only)
         run: |
-          python -m pip install playwright==1.56.0
+          # (1.57 and newer: before that its browser played no H.264, which the site's films are; §562)
+          python -m pip install playwright==1.65.3
           python -m playwright install --with-deps chromium
       - run: python -m oncemore doctor
       - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §396)
@@ -97,7 +98,7 @@ jobs:
             ffmpeg genisoimage xorriso libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk
       - name: Browser test dependencies (Playwright, test-only)
         run: |
-          python -m pip install playwright==1.56.0
+          python -m pip install playwright==1.65.3
           python -m playwright install --with-deps chromium
       - run: python -m oncemore doctor
       - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §396)
@@ -137,7 +138,7 @@ jobs:
             dvdauthor ffmpeg genisoimage xorriso libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk
       - name: Browser test dependencies (Playwright, test-only)
         run: |
-          python -m pip install playwright==1.56.0
+          python -m pip install playwright==1.65.3
           python -m playwright install --with-deps chromium
       - run: python -m oncemore doctor
       - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §396)
@@ -177,7 +178,7 @@ jobs:
             ffmpeg genisoimage xorriso libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk
       - name: Browser test dependencies (Playwright, test-only)
         run: |
-          python -m pip install playwright==1.56.0
+          python -m pip install playwright==1.65.3
           python -m playwright install --with-deps chromium
       - run: python -m oncemore doctor
       - name: Page tests as on a busy machine

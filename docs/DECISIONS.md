@@ -16099,3 +16099,23 @@ A test reads every Python file of the repository with the oldest Python that is
 promised, the running one when it is that, or `python3.11` when the machine has
 it. CI has it, so a file it cannot read is found whether a test imports it or
 not.
+
+## §562 The browser of the tests plays what the site plays, and a box is asked again
+
+Two page tests failed on CI's Ubuntu jobs only.
+
+**The films of the home page.** They are H.264, as every browser of a phone and
+of a computer sold with one plays it. CI's jobs had Playwright 1.56, whose
+Chromium is built without H.264: every film stood at 0. The tests are written on
+a machine with a newer one. From 1.57 on Playwright's browser on Linux is Chrome
+for Testing, which plays them, so the Ubuntu jobs have 1.65.3 now. The test says
+at once when a browser cannot play the films, before it presses anything. The
+Macs keep theirs: they press the same page in WebKit. At night they run the
+page's tests in their Chromium too, and leave out the site's there.
+
+**The box of what is drawn anew.** The app draws a view again and the elements
+in it are new ones. Playwright finds an element and measures it in two steps, and
+answers None for one that is gone in between: a menu's stage, drawn again about
+20 ms after it was opened, had no box once. It never left the screen. For the
+tests a box is asked again until there is one (`tests/__init__.py`), as
+Playwright does itself before a click, in every test that asks for one.

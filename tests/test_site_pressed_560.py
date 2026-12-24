@@ -124,6 +124,8 @@ class Pressed(unittest.TestCase):
         with sync_playwright() as p:
             for lang, path in (("en", ""), ("ja", "ja/")):
                 page = self.page(p, path)
+                self.assertTrue(page.evaluate("""document.createElement("video").canPlayType('video/mp4; codecs="avc1.4D401F"')"""),
+                                "this browser plays no H.264, which the films are: Playwright 1.57 or newer (§562)")
                 for name in DISCS:
                     with open(os.path.join(self.out, "menus", f"{name}-{lang}", "menu.json"), encoding="utf-8") as f:
                         menu = json.load(f)

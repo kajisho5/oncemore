@@ -181,7 +181,8 @@ class CiNeeds(unittest.TestCase):
     def test_a_mac_runs_all_of_its_own_once(self):
         """The five Mac jobs' parts together: what needs no page, the comparison with no skip, what 2.0 added on the
         engine, the page in WebKit on the engine (the changed files' in a pull request); at night those of the page
-        in Chromium too (§457, §490, §506, §530)."""
+        in Chromium too, but for the site's, whose films it does not play (§457, §490, §506, §530, §562)."""
+        self.assertTrue(any(test_part.of_the_site(m) and test_part.in_webkit(m) for m in test_part.modules()))
         jobs = ci_needs.ci_jobs(ci_text())
         asked = [re.sub(r"\s+", " ", m) for j in ("macos", "macos-app-rust") for text in ci_needs.parts(jobs[j])
                  for m in re.findall(r"run: >-\n\s+python tools/test_part\.py (--on-mac [^\n]+\n[^\n]+\n[^\n]+)$", text, re.M)]
@@ -196,7 +197,7 @@ class CiNeeds(unittest.TestCase):
         def tests(names):
             return sorted(t for n in names if n for t in test_part.tests_of(n.split()))
         for how, first, last in (({}, plain, page), ({"only": ["tests.test_gui", "tests.test_burn"]}, plain, ["tests.test_gui"]),
-                                 ({"page": True}, [m for m in test_part.modules() if m != test_part.ALONE], page)):
+                                 ({"page": True}, [m for m in test_part.modules() if m != test_part.ALONE and not test_part.of_the_site(m)], page)):
             ran = [u for n in range(5) for u in test_part.on_mac("/engine", n + 1, 5, **how)]
             self.assertEqual(tests(n for n, h in ran if not h), tests(first), how)
             self.assertEqual(sorted(n for n, h in ran if h == {"no_skip": True}), sorted(test_part.tests_of([test_part.ALONE])))

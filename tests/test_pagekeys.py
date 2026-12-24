@@ -11,6 +11,11 @@ import os
 import re
 import unittest
 
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    sync_playwright = None
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # Control pressed with a key, held, or as a click's only modifier
@@ -46,6 +51,17 @@ x.click(modifiers=["Control"])
 page.keyboard.down("Control")
 page.keyboard.press(f"{mod}+z")
 page.keyboard.press("Control+d")   # (Control on purpose: not ⌘ there)''')), 3)
+
+    @unittest.skipUnless(sync_playwright, "needs playwright")
+    def test_a_box_is_asked_again_while_the_page_draws(self):
+        """What is found may be drawn anew before it is measured; its box is asked again and never None (§562)."""
+        from tests import test_gui
+        with sync_playwright() as p:
+            page = test_gui.TestGuiBrowser.launch(self, p).new_page()
+            page.set_content("""<div id="box" style="width: 200px; height: 50px"></div><script>setInterval(() => {
+                const b = document.getElementById("box"); b.replaceWith(b.cloneNode(true)); }, 25)</script>""")
+            boxes = [page.locator("#box").bounding_box() for _ in range(80)]
+            self.assertEqual({b and b["width"] for b in boxes}, {200})
 
 
 if __name__ == "__main__":
