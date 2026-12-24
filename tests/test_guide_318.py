@@ -154,6 +154,7 @@ class TestGuideInTheApp(unittest.TestCase):
             page.click("#menubar > button:has-text('Help')")
             page.click(".popup button:has-text('What do you want to do?')")
             page.locator("#guide").wait_for()
+            page.evaluate("GUIDE_LIGHT.ms = 60000")     # (looked at below, however long that takes here; §548)
             ids = page.evaluate("GUIDE.filter((g) => !g.in2 || is2()).map((g) => [g.id, g.go.at || null])")
             self.assertEqual(page.locator("[data-guide]").count(), len(ids))
             for gid, at in ids:
@@ -169,6 +170,26 @@ class TestGuideInTheApp(unittest.TestCase):
             page.evaluate("select('title', 't2')")     # (the Preview window, left open, covers the list)
             page.keyboard.press("Shift+F1")
             page.locator("#guide").wait_for()
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_the_light_counts_from_when_it_is_seen(self):
+        """A Mac busy with drawing the place shows its light for as long as any other (DECISIONS §548)."""
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.evaluate("""() => {
+              const flash = guideFlash;
+              // (the work the browser has with the place once it is lit: longer than the light)
+              guideFlash = (el, sel) => { flash(el, sel); const t = Date.now(); while (Date.now() - t < GUIDE_LIGHT.ms + 600); window.free = Date.now(); };
+            }""")
+            self.guide(page)
+            gid, at = page.evaluate("GUIDE.filter((g) => (!g.in2 || is2()) && g.go.at).map((g) => [g.id, g.go.at])[0]")
+            page.click(f"[data-guide={gid}]")
+            self.landed(page, gid)
+            page.evaluate("() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 250))))")
+            self.assertTrue(self.lit(page, at), (gid, at))
+            page.wait_for_function("() => !document.querySelector('.guide-flash')")
+            self.assertGreater(page.evaluate("Date.now() - free"), 2400)
             self.assertEqual(errors, [])
             browser.close()
 

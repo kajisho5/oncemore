@@ -2933,7 +2933,8 @@ def _face_bytes(rng, family, sub, weight, italic, bold):
         os2 = bytearray(78)
         struct.pack_into(">H", os2, 4, weight)
         struct.pack_into(">H", os2, 62, (0x20 if bold else 0) | (rng.choice([1, 0x200, 0x201]) if italic else 0)
-                         | rng.choice([0, 0x40]))
+                         | rng.choice([0, 0x40, 0x80, 0xC0]))
+        struct.pack_into(">hhh", os2, 68, rng.choice([880, 750, 0, 1200]), rng.choice([-120, -250, 0]), rng.choice([0, 200, -30]))
         tables[b"OS/2"] = bytes(os2)
     if rng.random() < 0.92:
         tables[b"name"] = _name_table(rng, family, sub)
