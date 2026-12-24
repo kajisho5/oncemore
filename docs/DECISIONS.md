@@ -16306,3 +16306,17 @@ panel cuts (`CUT`). It found the timeline's *Add* row in Japanese as well.
 
 Not made: choosing another target in the list (the flowchart and the button's own
 setting do that), and a command or MCP tool for it: it is looked at before it is kept.
+
+## §570 The report's pictures of a Blu-ray are its own
+
+The report on a disc that was tried (§496) showed the beginning of the film for every
+chapter of a Blu-ray, often with only its first lines and the rest smeared, and menus
+with half a heading. The disc was right: every clip opens without a word from ffmpeg.
+A picture is opened from a piece cut out of the clip, with the clip's first 6144 bytes
+in front for its tables. On our discs these hold the start of the clip's first picture
+too, and `-frames:v 1` took that. Only the packets with the tables go in front now, those
+below the film's number (0x1011). A DVD's pieces have nothing in front.
+
+It was not seen because the tests asked whether there were pictures, not what was on
+them, and the example's colour bars look the same smeared. The test
+(`tests/test_2_check_try.py`) looks at the top and the foot of each picture.
