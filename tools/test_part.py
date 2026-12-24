@@ -204,7 +204,8 @@ def on_mac(engine, n, of, page=False, only=None):
     def units(names, **how):
         return [(took, (name, tuple(how.items()))) for m in names for took, name in (pieces(m) if " " not in m else [(OTHER, m)])]
     new = [m for m in modules() if of_2_0(m)]
-    all_ = [(took, (name, ())) for took, name in suite(not page)]
+    # (the site's pages only in WebKit: the Chromium that comes with the Macs' Playwright plays no H.264; §562)
+    all_ = [(took, (name, ())) for took, name in suite(not page) if not (page and of_the_site(name))]
     all_ += [(seconds(t), (t, (("no_skip", True),))) for t in tests_of([ALONE])]
     all_ += units([x for x in map(without_page, new) if x], engine=engine)
     all_ += units([m for m in (modules() if only is None else only) if in_webkit(m) and (of_2_0(m) or asks_server(m) or of_the_site(m))],

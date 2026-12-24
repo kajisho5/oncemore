@@ -16110,7 +16110,8 @@ Chromium is built without H.264: every film stood at 0. The tests are written on
 a machine with a newer one. From 1.57 on Playwright's browser on Linux is Chrome
 for Testing, which plays them, so the Ubuntu jobs have 1.65.3 now. The test says
 at once when a browser cannot play the films, before it presses anything. The
-Macs keep theirs: they press the same page in WebKit.
+Macs keep theirs: they press the same page in WebKit. At night they run the
+page's tests in their Chromium too, and leave out the site's there.
 
 **The box of what is drawn anew.** The app draws a view again and the elements
 in it are new ones. Playwright finds an element and measures it in two steps, and
