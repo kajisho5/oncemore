@@ -1,0 +1,52 @@
+name: A try on a Mac (not for main)
+on: {push: {branches: [claude/golden-mac]}}
+permissions: {contents: read}
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, matrix: {n: [1]}}
+    env:
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      ONCEMORE_RUST_BIN: ${{ github.workspace }}/rust/target/release/oncemore-core
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0    # (what changed is asked of git)
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      # Homebrew pours 68 packages in three minutes; what it put there is kept, and unpacked in seconds
+      - name: Where the external tools are kept
+        id: tools-key
+        run: echo "key=$(macos/ci_tools.sh key)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: tools
+        with:
+          path: ~/oncemore-tools
+          key: ${{ steps.tools-key.outputs.key }}
+      - name: Install external tools (Homebrew's ffmpeg-full xorriso libdvdnav libbluray)
+        run: macos/ci_tools.sh install
+      - uses: actions/cache/save@v4
+        if: steps.tools.outputs.cache-hit != 'true'
+        continue-on-error: true   # (another job was first)
+        with:
+          path: ~/oncemore-tools
+          key: ${{ steps.tools-key.outputs.key }}
+      - run: python -m oncemore doctor
+      - name: Browser test dependencies (Playwright, test-only)
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install chromium webkit
+      - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §396)
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: The Rust engine
+        run: cargo build --release --manifest-path rust/Cargo.toml
+      - name: Nothing that may not be skipped would be skipped here (tools/ci_needs.py, §424)
+        run: python tools/ci_needs.py tests.test_rust_parity
+      - name: The try
+        run: |
+          cargo build --release --manifest-path rust/Cargo.toml
+          python -W ignore tools/test_part.py --webkit --engine "$PWD/rust/target/release/oncemore-core" tests.test_2_autolink tests.test_dialogs_470
