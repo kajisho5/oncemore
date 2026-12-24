@@ -16304,6 +16304,10 @@ new button pushed the end of its row out of the panel in the smallest window:
 `tests/test_seen_469.py` looks in ten screens, in both languages, for what the edge of a
 panel cuts (`CUT`). It found the timeline's *Add* row in Japanese as well.
 
+The README's picture of the flowchart shows the button. Making it again showed that the
+six pictures `tools/site_pictures.py` draws from were not in the repository: `.gitignore`
+kept every folder named demo out. It means the one at the root now.
+
 Not made: choosing another target in the list (the flowchart and the button's own
 setting do that), and a command or MCP tool for it: it is looked at before it is kept.
 

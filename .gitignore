@@ -7,7 +7,7 @@ dist/
 # outputs of `oncemore init/build/iso` while experimenting
 *.iso
 .*.oncemore-build/
-demo/
+/demo/
 out/
 examples/*/media/
 dist/
