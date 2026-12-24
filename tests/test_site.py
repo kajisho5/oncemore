@@ -2,6 +2,7 @@
 page links only to files that will be there, the two languages are one page and point to each other, the sharing image
 is the one in the repository, and the help is the app's own, for people and for an AI."""
 
+import hashlib
 import html
 import json
 import os
@@ -200,6 +201,19 @@ class TestSite(unittest.TestCase):
             # both languages name each other
             self.assertIn(f'hreflang="en" href="{URL}"', html)
             self.assertIn(f'hreflang="ja" href="{URL}ja/"', html)
+
+    def test_what_x_shows_of_a_link(self):
+        """Every page says it in X's own words too, with the picture's address changing with the picture (§571)."""
+        for page in every_page():
+            with self.subTest(page):
+                text = built(page)
+                said = dict(re.findall(r'<meta property="og:(\w+)" content="([^"]*)">', text))
+                x = dict(re.findall(r'<meta name="twitter:(\w+)" content="([^"]*)">', text))
+                self.assertEqual(x, {"card": "summary_large_image", **{k: said[k] for k in ("title", "description", "image")}})
+                self.assertTrue(all(x.values()), x)
+                address, mark = x["image"].removeprefix(URL).split("?")
+                with open(os.path.join(OUT, *address.split("/")), "rb") as f:
+                    self.assertEqual(mark, hashlib.sha256(f.read()).hexdigest()[:8])
 
     def test_no_other_server(self):
         """The site asks no other server for anything: no script, style, font or picture from another host (§495)."""

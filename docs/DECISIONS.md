@@ -16330,3 +16330,14 @@ below the film's number (0x1011). A DVD's pieces have nothing in front.
 It was not seen because the tests asked whether there were pictures, not what was on
 them, and the example's colour bars look the same smeared. The test
 (`tests/test_2_check_try.py`) looks at the top and the foot of each picture.
+
+## 571. What X shows of a link is said in X's own words
+
+A person put the home page's address into a post on X and saw no picture. The page had the
+words of Open Graph and `twitter:card`, which X says it goes back to, and both the page and
+its picture come when X's reader (`Twitterbot`) asks for them. Why X showed none cannot be
+seen from here. What a page can do for it is done now: `tools/site_help.py` puts
+`twitter:title`, `twitter:description` and `twitter:image` on every page of the site, beside
+the ones they are taken from, and the picture's address ends in the first letters of its
+SHA-256. X keeps for about a week what it fetched from an address, so a new picture under
+the old address would not be seen either.
