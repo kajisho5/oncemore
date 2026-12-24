@@ -918,7 +918,7 @@ const I18N = {
     cmd_auto_link: "Connect automatically…", al_open_n: "Connect automatically… ({n})", gd_auto_link: "Connect everything that is not connected yet", why_all_linked: "Everything is connected.",
     al_hint: "What is not connected yet, and where it would go. What you linked yourself stays as it is. Untick what you do not want.", al_hint_row: "There is no menu, so the titles play one after another.",
     al_in_menu: "Menu “{m}”", al_btn: "Button “{b}”", al_new_btn: "New button “{b}”", al_on_page: "page {n}", al_words: "Its words become “{b}”.",
-    al_why_stops: "The disc stops there now. Leave it if you set that on purpose.", al_why_two_lists: "The menus have a list of the names already. Tick it if you want both.", al_no_room: "The menu has no room for it: it is not connected.",
+    al_why_stops: "The disc stops there now. Leave it if you set that on purpose.", al_why_two_lists: "The menus have a list of the names already. Tick it if you want both.", al_why_play_all: "“Play all titles” plays it. Tick it if it is to have a button too.", al_no_room: "The menu has no room for it: it is not connected.",
     al_left: "For you to decide", al_left_button: "Menu “{m}”, button “{b}”: its words do not say where it goes.", al_left_nothing: "Menu “{m}”, button “{b}”: nothing is left for it to open.", al_left_closed: "{x}: nothing on the disc opens it.",
     al_as_is: "The menus stay as they are.", al_drawing: "Drawing the menu…", al_view: "The menu as it will be", al_design: "This menu is set again in its design, with the new buttons.", al_mark: "Show its line in the list", al_turn: "Turns to the page that was added",
     al_go: "Connect ({n})", al_going: "Connecting…", why_none_ticked: "Tick at least one.", al_done: "Links made: {n}.", al_make_menu: "Make a menu instead…",
@@ -1998,7 +1998,7 @@ const I18N = {
     cmd_auto_link: "自動でつなぐ…", al_open_n: "自動でつなぐ…（{n}）", gd_auto_link: "つながっていない所をまとめてつなぎたい", why_all_linked: "つながっていない所はありません。",
     al_hint: "まだつながっていない所と、そのつなぎ先です。手でつないだ所は変えません。いらないものはチェックを外してください。", al_hint_row: "メニューがないので、タイトルを順番に続けて再生するようにつなぎます。",
     al_in_menu: "メニュー「{m}」", al_btn: "ボタン「{b}」", al_new_btn: "新しいボタン「{b}」", al_on_page: "{n} ページ目", al_words: "文字は「{b}」に変わります。",
-    al_why_stops: "今は、ここでディスクが止まる設定です。わざとそうしたなら、そのままにしてください。", al_why_two_lists: "メニューに曲名の一覧がすでにあります。両方いるときだけ選んでください。", al_no_room: "メニューに入りきらないので、つなぎません。",
+    al_why_stops: "今は、ここでディスクが止まる設定です。わざとそうしたなら、そのままにしてください。", al_why_two_lists: "メニューに曲名の一覧がすでにあります。両方いるときだけ選んでください。", al_why_play_all: "「全タイトルを連続再生」では再生されます。ボタンもほしいときだけ選んでください。", al_no_room: "メニューに入りきらないので、つなぎません。",
     al_left: "自分で決める所", al_left_button: "メニュー「{m}」のボタン「{b}」：文字からは行き先が分かりません。", al_left_nothing: "メニュー「{m}」のボタン「{b}」：つなぐ相手が残っていません。", al_left_closed: "{x}：ディスクのどこからも開けません。",
     al_as_is: "メニューは今のままです。", al_drawing: "メニューの絵を作っています…", al_view: "つないだあとのメニュー", al_design: "このメニューは、新しいボタンを入れて、デザインの並びに置き直します。", al_mark: "一覧のこの行を示す", al_turn: "増えたページへ行くボタンです",
     al_go: "つなぐ（{n}）", al_going: "つないでいます…", why_none_ticked: "1つ以上選んでください。", al_done: "{n} か所をつなぎました。", al_make_menu: "代わりにメニューを作る…",
@@ -7507,8 +7507,9 @@ async function countLinks() {
   try { r = await asked; } catch (e) { return; }            // (pressed, it says why)
   const b = $("#flow-link");
   if (!b || LINKS.answer !== asked) return;
-  if (r.steps.length) b.textContent = t("al_open_n", { n: r.steps.length });
-  else if (!r.left.length) { b.disabled = true; b.title = t("why_all_linked"); }
+  const n = r.steps.filter((x) => x.on).length;             // (what is only offered is not missing)
+  if (n) b.textContent = t("al_open_n", { n });
+  else if (!r.steps.length && !r.left.length) { b.disabled = true; b.title = t("why_all_linked"); }
 }
 async function autoLinkBox() {
   const late = dialogLate(), dir = S.dir, of = JSON.stringify(S.project), same = () => S.dir === dir && JSON.stringify(S.project) === of;
@@ -7533,9 +7534,9 @@ async function autoLinkBox() {
   const leftText = (x) => (x.what === "closed" ? t("al_left_closed", { x: pathText(x.node) }) : t(`al_left_${x.what}`, { m: menuName(x.node.slice(5)), b: oneLine(x.label) || x.button }));
   const looks = steps.some((x) => x.menu);
   openModal(`<h2>${esc(t("cmd_auto_link"))}</h2>${steps.length ? `<p class="hint">${esc(t("al_hint"))}${menus.length ? "" : ` ${esc(t("al_hint_row"))}`}</p>` : ""}
-    <div class="al-main${looks ? "" : " plain"}"><div class="al-list">${parts.filter(([, l]) => l.length).map(([name, l]) => `<section><h3>${esc(name)}</h3>${l.map(row).join("")}</section>`).join("")}
+    <div class="al-main${looks ? "" : " plain"}" style="--ar:${(P().disc.aspect || "16:9").replace(":", " / ")}"><div class="al-list">${parts.filter(([, l]) => l.length).map(([name, l]) => `<section><h3>${esc(name)}</h3>${l.map(row).join("")}</section>`).join("")}
       ${left.length ? `<section><h3>${esc(t("al_left"))}</h3>${left.map((x, i) => `<div class="al-left"><span>${esc(leftText(x))}</span><button class="small shrink" data-left="${i}">${esc(t(x.what === "closed" ? "open" : "choose_link"))}</button></div>`).join("")}</section>` : ""}</div>
-      ${looks ? `<div class="al-look"><div class="al-view none" id="al-view" style="--ar:${(P().disc.aspect || "16:9").replace(":", " / ")}" role="group" aria-label="${esc(t("al_view"))}"></div><div class="row" id="al-menus"></div><div class="hint" id="al-note" role="status"></div></div>` : ""}</div>
+      ${looks ? `<div class="al-look"><div class="al-view none" id="al-view" role="group" aria-label="${esc(t("al_view"))}"></div><div class="row" id="al-menus"></div><div class="hint" id="al-note" role="status"></div></div>` : ""}</div>
     <div class="dlg-buttons">${menus.length ? "" : `<button id="al-make" ${canDesign() ? "" : greyed("why_dz_title")}>${esc(t("al_make_menu"))}</button>`}<span class="hint warn" id="al-said" role="alert"></span><span class="spacer"></span><button id="al-no">${esc(t(steps.length ? "cancel" : "ok"))}</button>${steps.length ? `<button id="al-go" class="primary"></button>` : ""}</div>`, "al-card");
   $("#modal .modal-card").classList.add("fixed-buttons");
   const stopId = `al-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, rows = [...$("#modal-body").querySelectorAll("[data-step]")];
@@ -7587,8 +7588,9 @@ async function autoLinkBox() {
     x.onpointerenter = c.onfocus = () => point(c.value, true);
     x.onpointerleave = c.onblur = () => point(c.value, false);
   }
-  $("#modal-body").querySelectorAll("[data-left]").forEach((b) => (b.onclick = () => {
-    const x = left[Number(b.dataset.left)], [kind, id] = x.node.split(/:(.*)/s);
+  // (its words name a button or a title: pressed anywhere, the line leads there)
+  $("#modal-body").querySelectorAll(".al-left").forEach((line) => (line.onclick = () => {
+    const b = line.querySelector("[data-left]"), x = left[Number(b.dataset.left)], [kind, id] = x.node.split(/:(.*)/s);
     S.modalFrom = null; closeModal();
     if (x.what === "closed") return select(kind, id);
     const m = menus.findIndex((y) => y.id === id.split("~")[0]), at = `menus[${m}].buttons[${menus[m].buttons.findIndex((y) => y.id === x.button)}]`;

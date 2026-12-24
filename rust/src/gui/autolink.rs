@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use super::api::{get, obj, project_or_saved};
 use super::media::{asked, stoppable};
 use super::{App, Ctx, Res};
-use crate::autolink::{self, Spot, Step, MOST};
+use crate::autolink::{self, How, Spot, Step, MOST};
 use crate::designs::{self, Fonts};
 use crate::json::{self, Json};
 use crate::model::{Menu, Project};
@@ -70,6 +70,7 @@ fn answer(ctx: &mut Ctx) -> Res<()> {
     Ok(())
 }
 
+#[derive(Clone)]
 struct Made {
     project: Json,
     /// the menus (and pages of menus) with something new to look at, in the order they are to be seen
@@ -246,10 +247,28 @@ fn designed(app: &App, data: &Json, menu: &str, steps: &[&Step], lang: &str, wri
     Ok((out, there))
 }
 
-/// New buttons on a page of a menu made by hand, where there is room; the rest goes on to a page more
+/// New buttons on a page of a menu made by hand: whole names, on as many pages as that takes; and where a menu has not
+/// so many buttons, their names cut
 fn placed(app: &App, made: &mut Made, menu: &str, page: i64, steps: &[&Step]) -> Res<()> {
+    let out = made.no_room.len();
+    let mut best = made.clone();
+    set_out(app, &mut best, menu, page, steps, false)?;
+    if best.no_room.len() > out {
+        let mut cut = made.clone();
+        set_out(app, &mut cut, menu, page, steps, true)?;
+        if cut.no_room.len() < best.no_room.len() {
+            best = cut;
+        }
+    }
+    *made = best;
+    Ok(())
+}
+
+/// The new buttons on this page, where there is room; the rest goes on to a page more
+fn set_out(app: &App, made: &mut Made, menu: &str, page: i64, steps: &[&Step], tight: bool) -> Res<()> {
     let count = |data: &Json| data.get("menus").and_then(Json::as_arr).into_iter().flatten().find(|m| m.get("id").and_then(Json::as_str) == Some(menu)).map_or((0, 1), |m| (m.get("buttons").and_then(Json::as_arr).map_or(0, Vec::len), number(m.get("pages")).max(1)));
     let (mut at, mut rest) = (page, steps.to_vec());
+    let mut how = How { tight, ..How::default() };
     let own = |s: &&Step| s.what == "turn" || s.what == "back";
     let mut turns = vec![];
     for turn in 0..40 {
@@ -259,7 +278,7 @@ fn placed(app: &App, made: &mut Made, menu: &str, page: i64, steps: &[&Step]) ->
             return Ok(());
         }
         let id = page_id(menu, at);
-        let whole = try_page(app, &made.project, menu, at, &rest, true)?;
+        let whole = try_page(app, &made.project, menu, at, &rest, How { all: true, ..how })?;
         if let Some((project, ids)) = whole.filter(|(_, ids)| ids.len() == rest.len()) {
             made.project = project;
             made.new.extend(ids.into_iter().zip(&rest).map(|(b, s)| (id.clone(), b, s.id.clone())));
@@ -275,8 +294,17 @@ fn placed(app: &App, made: &mut Made, menu: &str, page: i64, steps: &[&Step]) ->
         let next = pages + 1;
         let mut more = made.project.clone();
         let (from, ways) = add_page(app, &mut more, menu, if turn == 0 { pages } else { at }, next)?;
-        let part = if from == at { try_page(app, &more, menu, at, &rest, false)? } else { None };
+        let part = if from == at { try_page(app, &more, menu, at, &rest, how)? } else { None };
         let n = part.as_ref().map_or(0, |(_, ids)| ids.len());
+        // (a page more on which the menu could have none of the others: they are set here without it, as many as there is room for)
+        if count(part.as_ref().map_or(&more, |(p, _)| p)).0 + 1 > MOST {
+            if let Some((project, ids)) = try_page(app, &made.project, menu, at, &rest, how)?.filter(|(_, ids)| !ids.is_empty()) {
+                made.project = project;
+                rest.drain(..ids.len()).zip(ids).for_each(|(s, b)| made.new.push((id.clone(), b, s.id.clone())));
+                seen(made, &id);
+            }
+            break;
+        }
         if let Some((project, ids)) = part.filter(|(_, ids)| !ids.is_empty()) {
             more = project;
             made.new.extend(ids.into_iter().zip(&rest).map(|(b, s)| (id.clone(), b, s.id.clone())));
@@ -290,6 +318,7 @@ fn placed(app: &App, made: &mut Made, menu: &str, page: i64, steps: &[&Step]) ->
         }
         seen(made, &id);
         rest.drain(..n);
+        how.same |= n > 0;
         at = next;
     }
     autolink::at_the_end(&mut made.project, menu, &turns);
@@ -297,14 +326,14 @@ fn placed(app: &App, made: &mut Made, menu: &str, page: i64, steps: &[&Step]) ->
     Ok(())
 }
 
-/// The steps' buttons in places of this page: the project with them, and their ids. `all`: every one, or None.
-fn try_page(app: &App, data: &Json, menu: &str, page: i64, steps: &[&Step], all: bool) -> Res<Option<(Json, Vec<String>)>> {
+/// The steps' buttons in places of this page: the project with them, and their ids
+fn try_page(app: &App, data: &Json, menu: &str, page: i64, steps: &[&Step], how: How) -> Res<Option<(Json, Vec<String>)>> {
     // (as many as the page and the menu take)
     let there = data.get("menus").and_then(Json::as_arr).into_iter().flatten().find(|m| m.get("id").and_then(Json::as_str) == Some(menu)).and_then(|m| m.get("buttons").and_then(Json::as_arr)).cloned().unwrap_or_default();
     let here = there.iter().filter(|b| matches!(number(b.get("page")), n if n == page || n == 0)).count();
     let p = app.build(data, false, true, None)?;
     let room = autolink::most_on(&p).saturating_sub(here).min(MOST.saturating_sub(there.len()));
-    if (all && room < steps.len()) || room == 0 {
+    if (how.all && room < steps.len()) || room == 0 {
         return Ok(None);
     }
     let mut out = data.clone();
@@ -313,7 +342,7 @@ fn try_page(app: &App, data: &Json, menu: &str, page: i64, steps: &[&Step], all:
     let got = on_page(app, &out, &page_id(menu, page), |mb, p, m| {
         // (a way to another page or out of the menu goes to the foot of it)
         let foot = matches!(on[0].what, "turn" | "back");
-        let spots = if foot { autolink::at_foot(mb, m, &ids, &on[0].to)? } else { autolink::place(mb, m, &ids, p.menu(menu), all)? };
+        let spots = if foot { autolink::at_foot(mb, m, &ids, &on[0].to)? } else { autolink::place(mb, m, &ids, p.menu(menu), how)? };
         Ok((spots, ids.iter().map(|b| size_in(m, b)).collect::<Vec<_>>()))
     })?;
     let Some((spots, sizes)) = got else { return Ok(None) };

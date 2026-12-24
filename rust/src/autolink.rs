@@ -67,7 +67,7 @@ pub struct Step {
     /// the action
     pub to: String,
     pub on: bool,
-    /// why it is not ticked: "stops", "two_lists"
+    /// why it is not ticked: "stops", "two_lists", "play_all"
     pub why: &'static str,
 }
 
@@ -120,6 +120,14 @@ struct Edge {
     to: String,
     /// it opens the whole of it: not one chapter, nor the menu a title goes back to
     whole: bool,
+    /// it is played there because all titles are, one after another
+    by_all: bool,
+}
+
+impl Edge {
+    fn to(from: String, to: String, whole: bool) -> Edge {
+        Edge { from, to, whole, by_all: false }
+    }
 }
 
 fn reach(edges: &[Edge], starts: &[&str], all: bool) -> HashSet<String> {
@@ -373,14 +381,14 @@ impl<'a> Disc<'a> {
                 "menu_key" => from.strip_prefix("title:").and_then(|t| self.p.title(t)).is_some_and(|t| t.remote_menu.is_some()),
                 _ => true,
             };
-            out.push(Edge { from, to, whole });
+            out.push(Edge { from, to, whole, by_all: kind == "playall" });
         }
         // ("Play all" has its place in the graph only once a button uses it)
         if !out.iter().any(|e| e.from == "playall") {
             for (i, t) in self.p.titles.iter().enumerate() {
                 let from = if i == 0 { "playall".to_string() } else { format!("playall:{i}") };
                 for to in [format!("title:{}", t.id), format!("playall:{}", i + 1)] {
-                    out.push(Edge { from: from.clone(), to, whole: true });
+                    out.push(Edge { from: from.clone(), to, whole: true, by_all: true });
                 }
             }
         }
@@ -551,7 +559,7 @@ pub fn plan(data: &Json, p: &Project, ja: bool) -> Result<Plan> {
 
 fn joined(d: &Disc, edges: &mut Vec<Edge>, menu: &str, page: i64, to: &str) {
     if let Some((n, whole)) = d.leads(to, menu, page) {
-        edges.push(Edge { from: node(menu, page), to: n, whole });
+        edges.push(Edge::to(node(menu, page), n, whole));
     }
 }
 
@@ -571,7 +579,7 @@ fn added(plan: &mut Plan, edges: &mut Vec<Edge>, d: &Disc, what: &'static str, (
 
 fn ended(plan: &mut Plan, edges: &mut Vec<Edge>, from: &str, to: &str, why: &'static str) {
     if why.is_empty() {
-        edges.push(Edge { from: from.into(), to: to.into(), whole: true });
+        edges.push(Edge::to(from.into(), to.into(), true));
     }
     plan.steps.push(Step { id: format!("end:{from}"), what: "end", from: from.into(), to: to.into(), on: why.is_empty(), why, ..Default::default() });
 }
@@ -593,7 +601,7 @@ fn start(d: &Disc, plan: &mut Plan, edges: &mut Vec<Edge>) {
     let first = text(&disc, "first_play");
     if first.is_empty() {
         if !reach(edges, &FROM, true).contains(&to) {
-            edges.push(Edge { from: "fp".into(), to: to.clone(), whole: true });
+            edges.push(Edge::to("fp".into(), to.clone(), true));
             plan.steps.push(Step { id: "first".into(), what: "first", to, on: true, ..Default::default() });
         }
         return;
@@ -707,6 +715,23 @@ fn given(d: &Disc, plan: &mut Plan, edges: &mut Vec<Edge>, mut open: Vec<Free>, 
             None => rest.push((n, why)),
         }
     }
+    // (buttons left over are for the titles no menu names yet, though "Play all" plays them: what the disc starts with
+    // last. And one that has none, where others have, is offered.)
+    // (its own chapter menu does not name it: that is one more place it is to be opened from)
+    let within = |from: &str, n: &str| d.chapters.iter().any(|(t, m)| *n == format!("title:{t}") && from.strip_prefix(&format!("menu:{m}")).is_some_and(|k| k.is_empty() || k.starts_with('_')));
+    let named = |edges: &[Edge], n: &str| edges.iter().any(|e| e.to == *n && e.from.starts_with("menu:") && !within(&e.from, n));
+    let starts = |n: &str| edges.iter().any(|e| e.from == "fp" && e.to == *n);
+    let mut bare: Vec<String> = d.titles.iter().map(|t| format!("title:{}", text(t, "id"))).filter(|n| !named(edges, n) && !rest.iter().any(|(x, _)| x == n)).collect();
+    bare.sort_by_key(|n| starts(n));
+    let all = d.titles.len();
+    for n in bare {
+        if !open.is_empty() {
+            let f = open.remove(0);
+            link(plan, edges, d, &f, &n);
+        } else if d.home.is_some() && !edges.iter().any(|e| e.to == n && !e.by_all && !within(&e.from, &n)) && (0..all).any(|i| named(edges, &format!("title:{}", text(&d.titles[i], "id")))) {
+            rest.push((n, "play_all"));
+        }
+    }
     for (n, why) in rest {
         // (the chapters of a title beside the button that plays it)
         let title = d.chapters.iter().find(|(_, m)| n == format!("menu:{m}")).map(|(t, _)| format!("title:{t}"));
@@ -743,7 +768,7 @@ fn in_a_row(d: &Disc, plan: &mut Plan, edges: &mut Vec<Edge>) {
     if let ([one], true) = (&lists[..], text(&disc, "first_play").is_empty()) {
         let to = format!("playlist:{}", text(one, "id"));
         edges.retain(|e| e.from != "fp");
-        edges.push(Edge { from: "fp".into(), to: to.clone(), whole: true });
+        edges.push(Edge::to("fp".into(), to.clone(), true));
         plan.steps.push(Step { id: "first".into(), what: "first", to, on: true, ..Default::default() });
     }
     for t in &d.titles {
@@ -909,9 +934,12 @@ pub fn put(data: &mut Json, menu: &str, steps: &[&Step]) -> Vec<String> {
     // (one of words that plays or opens something; a button that turns the page only where there is no other)
     let words = |b: &&Json| text(b, "image").is_empty() && !text(b, "label").is_empty() && !b.get("hidden").is_some_and(Json::truthy);
     let turns = |b: &&Json| text(b, "action").starts_with("page:");
-    let like = there.iter().filter(words).filter(|b| !turns(b)).next_back().or_else(|| there.iter().rfind(words)).cloned();
+    let last = there.iter().filter(words).filter(|b| !turns(b)).next_back().or_else(|| there.iter().rfind(words)).cloned();
+    let turn = there.iter().filter(words).find(turns).cloned();
     let mut ids = vec![];
     for s in steps {
+        // (NEXT and BACK are alike on every page)
+        let like = turn.clone().filter(|_| s.what == "turn").or_else(|| last.clone());
         let id = button_id(m, &s.to);
         // (with a picture of what it plays, where the others have one)
         let shows = like.as_ref().filter(|_| s.to.starts_with("title:") || s.to.starts_with("chapter:")).and_then(|b| Some((b, b.get("thumbnail").filter(|t| t.truthy())?)));
@@ -992,6 +1020,25 @@ pub struct Board {
 }
 
 const GAP: i64 = 6;
+
+/// The rows a person reads as one list: the first of the longest run among these, its last, and the step between them
+/// (0: there is one row). What stands far from the others, as a way back at the foot does, is none of it.
+fn run_of(mut rows: Vec<i64>, height: i64) -> (i64, i64, i64) {
+    rows.sort_unstable();
+    let far = (height + GAP + 2) * 22 / 10;
+    let mut runs: Vec<Vec<i64>> = vec![];
+    for y in rows {
+        match runs.last_mut().filter(|r| y - r[r.len() - 1] <= far) {
+            Some(r) => r.push(y),
+            None => runs.push(vec![y]),
+        }
+    }
+    // (of runs as long as each other the first)
+    let run = runs.into_iter().rev().max_by_key(Vec::len).unwrap_or_default();
+    let step = run.windows(2).map(|w| w[1] - w[0]).filter(|d| *d > 8).min().unwrap_or(0);
+    (run.first().copied().unwrap_or(0), run.last().copied().unwrap_or(0), step)
+}
+
 /// new buttons in the size of the others, else smaller ones
 const SIZES: [f64; 3] = [1.0, 0.85, 0.72];
 
@@ -1081,11 +1128,8 @@ impl Board {
         let row = |y: i64| self.old.iter().filter(|o| near(o.0 .1, y)).collect::<Vec<_>>();
         let col = self.old.iter().map(|o| column(o.0 .0)).max_by_key(|c| (c.len(), -c[0].0 .0));
         let line = self.old.iter().map(|o| row(o.0 .1)).max_by_key(|r| (r.len(), r[0].0 .1));
-        let step = |mut at: Vec<i64>| {
-            at.sort_unstable();
-            at.windows(2).map(|w| w[1] - w[0]).filter(|d| *d > 8).min()
-        };
-        let down = col.as_ref().and_then(|c| step(c.iter().map(|o| o.0 .1).collect())).unwrap_or(0).max(tallest + GAP + 2);
+        let (first, end, step) = col.as_ref().map_or((0, 0, 0), |c| run_of(c.iter().map(|o| o.0 .1).collect(), c.iter().map(|o| o.1[3] - o.1[1]).max().unwrap_or(0)));
+        let down = step.max(tallest + GAP + 2);
         let mut out = vec![];
         if let (Some(line), true) = (&line, line.as_ref().map_or(0, Vec::len) > col.as_ref().map_or(0, Vec::len)) {
             let mut xs: Vec<i64> = line.iter().map(|o| o.0 .0).collect();
@@ -1123,7 +1167,8 @@ impl Board {
             return Some(out);
         }
         let (x0, top, last) = match &col {
-            Some(c) => (c[0].0 .0, c.iter().map(|o| o.0 .1).min().unwrap(), if self.like { i64::MIN } else { c.iter().map(|o| o.0 .1).max().unwrap() }),
+            // (in line with the list, from the topmost button on)
+            Some(c) => (c[0].0 .0, first - (first - c.iter().map(|o| o.0 .1).min().unwrap()) / down * down, if self.like { i64::MIN } else { end }),
             None => {
                 let dy = new.first().map_or(0, |b| b.dy);
                 let dx = new.first().map_or(0, |b| b.dx);
@@ -1198,9 +1243,20 @@ fn cut(mb: &mut MenuBuilder, menu: &Menu, buttons: &mut [Button], most: &[i64]) 
     Ok(body)
 }
 
-/// Places for the new buttons of one page. `all`: every one of them or none; else as many as fit.
-/// `first`: the menu's first page, whose list goes on here where this page has none yet.
-pub fn place(mb: &mut MenuBuilder, menu: &Menu, new: &[String], first: Option<&Menu>, all: bool) -> Result<Vec<Spot>> {
+/// How new buttons are set out
+#[derive(Clone, Copy, Debug, Default)]
+pub struct How {
+    /// every one of them or none; else as many as fit
+    pub all: bool,
+    /// cut the names rather than leave one out
+    pub tight: bool,
+    /// they go on from the page before, in the size they have there
+    pub same: bool,
+}
+
+/// Places for the new buttons of one page. `first`: the menu's first page, whose list goes on here where this page has
+/// none yet.
+pub fn place(mb: &mut MenuBuilder, menu: &Menu, new: &[String], first: Option<&Menu>, how: How) -> Result<Vec<Spot>> {
     let mut board = Board::new(mb, menu, new)?;
     if let (Some(first), true) = (first.filter(|m| m.id != menu.id), board.old.is_empty()) {
         board.old = Board::new(mb, first, &[])?.old;
@@ -1213,8 +1269,8 @@ pub fn place(mb: &mut MenuBuilder, menu: &Menu, new: &[String], first: Option<&M
     let areas = board.areas(menu);
     let spots = |at: Vec<(i64, i64)>, bs: &[Button], body: &[Body]| at.into_iter().zip(bs).zip(body).map(|(((x, base), b), o)| Spot { x, y: base - o.rise, size: int(&b.size), label: b.label.to_str() }).collect::<Vec<Spot>>();
     let size = |b: &Button, f: f64| ((int(&b.size) as f64 * f).round() as i64).max(8.min(int(&b.size)));
-    // whole words in the size of the others, or a little smaller; a name far longer than the rest is cut before all
-    // the others shrink for it. Then smaller still, and in two columns or three.
+    // whole words in the size of the others, or smaller, in as many columns as they need. Only what is longer than a
+    // line is cut, and where not all find a place the rest goes on to a page more: a name is read there as a whole.
     let x0 = board.old.iter().map(|o| o.1[0]).min();
     // Buttons with pictures keep their size, and their words are as wide as the others'.
     let pictures = buttons.iter().any(|b| b.thumb.is_some());
@@ -1226,7 +1282,19 @@ pub fn place(mb: &mut MenuBuilder, menu: &Menu, new: &[String], first: Option<&M
         let ways = if pictures {
             vec![(1.0, widest, MOST, true), (1.0, i64::MAX, 0, true)]
         } else {
-            vec![(1.0, i64::MAX, 0, false), (0.85, i64::MAX, 0, false), (1.0, line, 1.max(buttons.len() / 4), false), (0.72, i64::MAX, 0, false), (0.85, line, MOST, true), (0.72, line / 2 - 24, MOST, false), (0.72, line / 3 - 24, MOST, false)]
+            const ANY: i64 = i64::MAX;
+            let two = |f: f64| [(f, line / 2 - 24, MOST, true), (f, line / 3 - 24, MOST, true)];
+            let mut ways = vec![(1.0, ANY, 0, false)];
+            if how.same {
+                ways.extend(two(1.0).into_iter().filter(|_| how.tight));
+                ways.push((1.0, line, MOST, true));
+            } else {
+                // (one name far longer than the rest: the others keep their size)
+                ways.extend([(0.85, ANY, 0, false), (0.72, ANY, 0, false), (1.0, line, 1.max(buttons.len() / 4), false)]);
+                ways.extend(two(0.72).into_iter().filter(|_| how.tight));
+                ways.extend([(0.85, line, 0, true), (0.72, line, 0, true), (0.85, line, MOST, true)]);
+            }
+            ways
         };
         for (f, limit, some, part) in ways {
             let mut bs: Vec<Button> = buttons.iter().map(|b| sized(b, size(b, f), &b.label.to_str())).collect();
@@ -1237,11 +1305,17 @@ pub fn place(mb: &mut MenuBuilder, menu: &Menu, new: &[String], first: Option<&M
             }
             if long > 0 {
                 body = cut(mb, menu, &mut bs, &vec![limit; buttons.len()])?;
+                // (names that begin alike are not to be told apart any more)
+                let alike = |i: usize, k: usize| bs[i].label == bs[k].label && buttons[i].label != buttons[k].label;
+                if !how.tight && (0..bs.len()).any(|i| (i + 1..bs.len()).any(|k| alike(i, k))) {
+                    continue;
+                }
             }
             if let Some(at) = board.places(&body, a, true) {
                 return Ok(spots(at, &bs, &body));
             }
-            if !all && part {
+            // (the first way that sets some of them; where names are cut to get them in, the one that sets the most)
+            if !how.all && part && (how.tight || most.is_empty()) {
                 let at = board.places(&body, a, false).unwrap_or_default();
                 if most.len() < at.len() {
                     most = spots(at, &bs, &body);
@@ -1249,7 +1323,7 @@ pub fn place(mb: &mut MenuBuilder, menu: &Menu, new: &[String], first: Option<&M
             }
         }
     }
-    Ok(if all { vec![] } else { most })
+    Ok(if how.all { vec![] } else { most })
 }
 
 /// The way to another page of a menu, or out of it, at the foot of the picture: on the right what goes on, on the left

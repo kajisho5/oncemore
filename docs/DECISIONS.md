@@ -16248,3 +16248,50 @@ Asked whether the design system had grown old, `docs/DESIGN.md` was compared wit
 the app and the home page name by name: 97 variables, 79 classes, the files and
 the tests. One class, `.panel-menu`, was left from before 2.0. It is out, and
 `tests/test_design_doc.py` fails for a name that is in the document alone.
+
+## §569 What is not connected is connected at once
+
+A disc of twenty pieces was linked one box at a time. The flowchart, the menu bar and
+the assistant have *Connect automatically…* now: the list of what leads nowhere, each
+line with where it would go, the menu as it would be beside it, and one button that
+does what is still ticked. It is one change, so one Undo takes it back.
+
+`rust/src/autolink.rs` plans, in this order, and never touches a link that is there:
+
+1. Buttons that stop the disc go where their words say: a title, menu or playlist of
+   that name (without its number and its file's date), or a word the menus of discs
+   have (Play, Play all, Chapters, Back, Next, No subtitles). *Stop* and *Exit* are
+   left as they are. A button that still says *BUTTON* is free.
+2. The disc's start and the end of the title it starts with, where they stop it.
+3. The pages of a menu, NEXT and BACK.
+4. What nothing opens: the fewest things that open all of it, first to the free
+   buttons as they are read, then to new ones on the disc's own menu. A chapter menu
+   goes beside the button that plays its title.
+5. BACK in a menu that is opened now, or that cannot be left.
+
+Without a menu the titles play one after another. What could be meant is listed
+unticked with its reason: a title that is set to stop the disc, chapters of which the
+menus have a list of names already, a title only *Play all* plays. A button whose
+words say nothing is listed for the person. So the number on the flowchart's button
+goes to nothing when the disc is whole, and pressing it again finds nothing.
+
+New buttons look like the last one with words, stand where the list goes on (down the
+column, along the row, in the grid of pictures, over nothing) and are measured with
+the menu's own fonts: smaller, then in columns, then a page more. A name is cut only
+if it is longer than a line, or if the menu has not so many buttons as the pages would
+take (36 at most, NEXT and BACK among them); what finds no place then is said and not
+made. All pages have the same size and the same first row. A button that stands far
+from the others, STOP at the foot, is not of the list: its distance is no row height.
+Rows are even at the baseline, for a button's `y` is the top of its tallest letter and
+capitals and kanji differ in that. A menu of a design is set again in its design (§500)
+instead. That lost the way to the chapters
+when a second title got some: the design's button for one title's chapters is the one
+for all of them now.
+
+In the first picture of the list the names lay on the thumbnails: a rule for labels
+with a checkbox moved them. `tests/test_dialogs_470.py` now looks in every dialog, in
+both languages and in the app's smallest window too, for words that lie on a picture, a
+field, a button or other words (`OVER`), and says so if it saw no words at all.
+
+Not made: choosing another target in the list (the flowchart and the button's own
+setting do that), and a command or MCP tool for it: it is looked at before it is kept.
