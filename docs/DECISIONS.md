@@ -16307,7 +16307,8 @@ panel cuts (`CUT`). It found the timeline's *Add* row in Japanese as well.
 `OVER` also found a dialog nobody had looked at: the test took the dialog before for one
 that asks the server first. It empties it now. That came out in CI alone, for here the
 shell named an engine, which answers at once: `tools/test_part.py --slow` no longer takes
-an engine from the shell, as in CI.
+an engine from the shell, as in CI. A changed module of `tools/recipe.py` now brings
+`tests/test_same_encodes_531.py` along there, which was forgotten as well (§531).
 
 The README's picture of the flowchart shows the button. Making it again showed that the
 six pictures `tools/site_pictures.py` draws from were not in the repository: `.gitignore`

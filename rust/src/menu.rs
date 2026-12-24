@@ -1229,7 +1229,6 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         face_of(&path, el.style().bold, el.style().italic, self.fc)
     }
 
-    /// font_for(el): the linked font name of a text or button
     /// How far the tallest letter of a button's words stands over their baseline: its `y` is where that letter begins
     pub fn rise(&mut self, b: &Button) -> i64 {
         let words = s(&b.label);
@@ -1239,6 +1238,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         round(b.size.f() * own.unwrap_or_else(|| words.chars().map(tall).fold(0.0, f64::max)))
     }
 
+    /// font_for(el): the linked font name of a text or button
     pub fn font_for(&mut self, el: El) -> Result<String> {
         let path = self.face_path(el)?;
         if Some(&path) == self.font_source.as_ref() && el.font().is_none() {

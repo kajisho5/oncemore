@@ -73,6 +73,8 @@ class SlowMachine(unittest.TestCase):
             self.assertIn("tests.test_faq", test_part.reached({"oncemore/gui/static/manual-ja.md"}))
             self.assertEqual(len(found), len(set(found)))
             self.assertEqual(test_part.reached({"oncemore/menu.py", "tests/test_faq.py"}), ["tests.test_faq"])
+            # (a change to what encodes: 2.2.0's was first noticed in CI; §569)
+            self.assertEqual(test_part.reached({"rust/src/menu.rs", "rust/src/graph.rs"}), ["tests.test_same_encodes_531"])
             os.environ["CI"] = "true"     # (its other jobs run them)
             self.assertEqual(test_part.reached({"oncemore/gui/static/app.js", "tests/test_faq.py"}), [])
 
