@@ -5,6 +5,9 @@ import glob
 import json
 import os
 import re
+import shutil
+import subprocess
+import sys
 import tempfile
 import types
 import unittest
@@ -290,6 +293,20 @@ class TestAutomation(unittest.TestCase):
         self.assertGreater(len(paths), 10)
         for path in paths:
             self.assertNotRegex(read(path), r"\|\s*grep -q", path)
+
+    def test_the_oldest_python_reads_every_file(self):
+        """The oldest Python in pyproject.toml, and also the files no test imports: a newer one takes what it refuses (§561)."""
+        oldest = re.search(r'requires-python = ">=([\d.]+)"', read("pyproject.toml"))[1]
+        python = sys.executable if "%d.%d" % sys.version_info[:2] == oldest else shutil.which("python" + oldest) or sys.executable
+        files = []
+        for folder, inside, names in os.walk(ROOT):
+            inside[:] = [x for x in inside if not x.startswith(".") and x not in ("target", "node_modules")]
+            files += [os.path.join(folder, n) for n in names if n.endswith(".py")]
+        self.assertGreater(len(files), 300)
+        reads = ("import sys\nfor f in sys.stdin.read().split('\\n'):\n try: compile(open(f, encoding='utf-8').read(), f, 'exec')\n"
+                 " except SyntaxError as e: print(f'{f}:{e.lineno}: {e.msg}')")
+        r = subprocess.run([python, "-X", "utf8", "-W", "ignore", "-c", reads], input="\n".join(files), capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
 
     def test_the_bundled_python_is_always_checked(self):
         app = read("macos", "build_app.sh")
