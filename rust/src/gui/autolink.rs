@@ -54,7 +54,8 @@ fn answer(ctx: &mut Ctx) -> Res<()> {
             let seen = match app.render_preview(&made.project, &Json::str(menu), &asked(&body)) {
                 Ok(Json::Obj(mut r)) => {
                     r.push(("menu".into(), Json::str(menu)));
-                    r.push(("new".into(), Json::Arr(made.new.iter().filter(|(m, _)| m == menu).map(|(_, b)| Json::str(b)).collect())));
+                    let mine = made.new.iter().filter(|(m, _, _)| m == menu);
+                    r.push(("new".into(), Json::Arr(mine.map(|(_, b, step)| obj(vec![("id", Json::str(b)), ("step", Json::str(step))])).collect())));
                     Json::Obj(r)
                 }
                 Ok(_) => Json::Null,
@@ -71,10 +72,10 @@ fn answer(ctx: &mut Ctx) -> Res<()> {
 
 struct Made {
     project: Json,
-    /// the menus (and pages of menus) that look otherwise, the first to be looked at first
+    /// the menus (and pages of menus) with something new to look at, in the order they are to be seen
     menus: Vec<String>,
-    /// (menu, button): those that are new, or have other words
-    new: Vec<(String, String)>,
+    /// (menu, button, step): those that are new, have other words, or lead somewhere now
+    new: Vec<(String, String, String)>,
     /// the steps whose button found no place
     no_room: Vec<String>,
 }
@@ -107,6 +108,12 @@ fn make(app: &App, data: &Json, steps: &[Step], lang: &str, write: bool) -> Res<
     for menu in menus {
         let mine: Vec<&Step> = steps.iter().filter(|s| s.menu == menu).collect();
         let (named, new): (Vec<&Step>, Vec<&Step>) = mine.into_iter().partition(|s| s.what == "link");
+        // (a button that keeps its words looks as it did: on the picture it is shown which it is)
+        for s in named.iter().filter(|s| s.was.is_none()) {
+            let id = page_id(&menu, s.page.max(1));
+            made.new.push((id.clone(), s.button.clone(), s.id.clone()));
+            seen(&mut made, &id);
+        }
         words(app, &mut made, &menu, &named.into_iter().filter(|s| s.was.is_some()).collect::<Vec<_>>())?;
         let (by_design, by_hand): (Vec<&Step>, Vec<&Step>) = new.into_iter().partition(|s| s.what == "button" && of_design(&made.project, &menu));
         let mut by_hand = by_hand;
@@ -189,12 +196,13 @@ fn words(app: &App, made: &mut Made, menu: &str, steps: &[&Step]) -> Res<()> {
     pages.sort_unstable();
     pages.dedup();
     for page in pages {
-        let ids: Vec<String> = steps.iter().filter(|s| s.page.max(1) == page).map(|s| s.button.clone()).collect();
+        let mine: Vec<&&Step> = steps.iter().filter(|s| s.page.max(1) == page).collect();
+        let ids: Vec<String> = mine.iter().map(|s| s.button.clone()).collect();
         let id = page_id(menu, page);
         let Some((spots, sizes)) = on_page(app, &made.project, &id, |mb, _, m| Ok((autolink::fit(mb, m, &ids)?, ids.iter().map(|b| size_in(m, b)).collect::<Vec<_>>())))? else { continue };
-        for ((b, s), was) in ids.iter().zip(&spots).zip(sizes) {
+        for (((b, s), was), step) in ids.iter().zip(&spots).zip(sizes).zip(&mine) {
             write_spot(&mut made.project, menu, b, s, was);
-            made.new.push((id.clone(), b.clone()));
+            made.new.push((id.clone(), b.clone(), step.id.clone()));
         }
         seen(made, &id);
     }
@@ -202,7 +210,7 @@ fn words(app: &App, made: &mut Made, menu: &str, steps: &[&Step]) -> Res<()> {
 }
 
 /// New buttons on a menu of a design: set again with them, as "Add them" of a design does for new titles
-fn designed(app: &App, data: &Json, menu: &str, steps: &[&Step], lang: &str, write: bool) -> Res<(Json, Vec<(String, String)>)> {
+fn designed(app: &App, data: &Json, menu: &str, steps: &[&Step], lang: &str, write: bool) -> Res<(Json, Vec<(String, String, String)>)> {
     let mut with = data.clone();
     let ids = autolink::put(&mut with, menu, steps);
     for b in &ids {
@@ -232,7 +240,9 @@ fn designed(app: &App, data: &Json, menu: &str, steps: &[&Step], lang: &str, wri
         out
     };
     let was: Vec<String> = ways(data, true).into_iter().map(|w| w.2).collect();
-    let there = ways(&out, false).into_iter().filter(|w| !was.contains(&w.2)).map(|w| (w.0, w.1)).collect();
+    // (the way to the chapters of all the titles stands for the one to a title's)
+    let of = |to: &str| steps.iter().find(|s| s.to == to).or(steps.iter().find(|s| to.starts_with("menu:") && s.to.starts_with("menu:"))).map_or(String::new(), |s| s.id.clone());
+    let there = ways(&out, false).into_iter().filter(|w| !was.contains(&w.2)).map(|w| (w.0, w.1, of(&w.2))).collect();
     Ok((out, there))
 }
 
@@ -252,7 +262,7 @@ fn placed(app: &App, made: &mut Made, menu: &str, page: i64, steps: &[&Step]) ->
         let whole = try_page(app, &made.project, menu, at, &rest, true)?;
         if let Some((project, ids)) = whole.filter(|(_, ids)| ids.len() == rest.len()) {
             made.project = project;
-            made.new.extend(ids.into_iter().map(|b| (id.clone(), b)));
+            made.new.extend(ids.into_iter().zip(&rest).map(|(b, s)| (id.clone(), b, s.id.clone())));
             autolink::at_the_end(&mut made.project, menu, &turns);
             seen(made, &id);
             return Ok(());
@@ -269,12 +279,15 @@ fn placed(app: &App, made: &mut Made, menu: &str, page: i64, steps: &[&Step]) ->
         let n = part.as_ref().map_or(0, |(_, ids)| ids.len());
         if let Some((project, ids)) = part.filter(|(_, ids)| !ids.is_empty()) {
             more = project;
-            made.new.extend(ids.into_iter().map(|b| (id.clone(), b)));
+            made.new.extend(ids.into_iter().zip(&rest).map(|(b, s)| (id.clone(), b, s.id.clone())));
         } else if turn > 0 {
             break;
         }
         made.project = more;
-        turns.extend(ways);
+        for (page, way) in ways {
+            made.new.push((page_id(menu, page), way.clone(), String::new()));
+            turns.push(way);
+        }
         seen(made, &id);
         rest.drain(..n);
         at = next;
@@ -312,8 +325,9 @@ fn try_page(app: &App, data: &Json, menu: &str, page: i64, steps: &[&Step], all:
     Ok(Some((out, ids)))
 }
 
-/// Menu > Add New Page: the page `next` after `last`, with the ways between the two. Returns `last` and those ways.
-fn add_page(app: &App, data: &mut Json, menu: &str, last: i64, next: i64) -> Res<(i64, Vec<String>)> {
+/// Menu > Add New Page: the page `next` after `last`, with the ways between the two. Returns `last` and those ways,
+/// each with its page.
+fn add_page(app: &App, data: &mut Json, menu: &str, last: i64, next: i64) -> Res<(i64, Vec<(i64, String)>)> {
     autolink::paged(data, menu, next);
     let all = data.get("menus").and_then(Json::as_arr).into_iter().flatten().find(|m| m.get("id").and_then(Json::as_str) == Some(menu)).and_then(|m| m.get("buttons").cloned());
     let turned = all.as_ref().and_then(Json::as_arr).into_iter().flatten().any(|b| b.get("action").and_then(Json::as_str) == Some("page:next") && matches!(number(b.get("page")), n if n == 0 || n == last));
@@ -331,5 +345,5 @@ fn add_page(app: &App, data: &mut Json, menu: &str, last: i64, next: i64) -> Res
             write_spot(data, menu, id, &spot, was);
         }
     }
-    Ok((last, ids))
+    Ok((last, ways.iter().map(|w| w.0).zip(ids).collect()))
 }
