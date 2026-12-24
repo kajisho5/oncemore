@@ -16237,11 +16237,10 @@ library puts one command before the title's own, and a command that goes to a li
 went to the one before it. dvdauthor, given that command by hand, writes the same
 bytes. No oncemore had such a command in such a title before.
 
-The names in the encode cache hold vtskit's version. The engine writes the one of
-when RECIPE began (0.7.3, §531) whatever library it has, or this update would have
-had every video encoded again; beside the Python engine it is the library's own.
-A test holds it. A DVD of 2.1.0 made again by 2.1.1 took its five videos and six
-menus from the cache.
+The names in the encode cache hold vtskit's version. Both engines write the one of
+when RECIPE began (0.7.3, §531) whatever library they have, or this update would
+have had every video encoded again, those of 1.6 too. A DVD of 2.1.0 made again by
+2.1.1 took its five videos and six menus from the cache.
 
 ## §568 The design document names what is there
 
