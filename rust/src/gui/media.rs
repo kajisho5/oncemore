@@ -706,9 +706,25 @@ fn post_proxy(ctx: &mut Ctx) -> Res<()> {
     if media_kind(&full) != Some("video") {
         return Err(Fail::Permission("only videos have previews".into()));
     }
-    let (st, _) = ctx.app.proxy_status(&full, ctx.q("format").unwrap_or("mp4"), true)?;
+    let fmt = ctx.q("format").unwrap_or("mp4").to_string();
+    let (st, _) = match part_of(ctx)? {
+        Some(part) => ctx.app.part_status(&full, &fmt, part, true)?,
+        None => ctx.app.proxy_status(&full, &fmt, true)?,
+    };
     ctx.json(&st);
     Ok(())
+}
+
+/// The part of a recording asked for (`from`, `to`), None for all of it (§549)
+fn part_of(ctx: &Ctx) -> Res<Option<(f64, f64)>> {
+    if ctx.q("from").is_none() && ctx.q("to").is_none() {
+        return Ok(None);
+    }
+    let (a, b) = (qf(ctx, "from", 0.0)?, qf(ctx, "to", 0.0)?);
+    if !(a >= 0.0 && b > a && b - a <= 120.0) {
+        return bad("a part is from a time to a later one, at most 120 seconds");
+    }
+    Ok(Some((a, b)))
 }
 
 /// The bytes a Range header asks of a file: (its first, its last), None for
@@ -731,7 +747,10 @@ fn get_proxy(ctx: &mut Ctx) -> Res<()> {
     use std::io::{Seek, SeekFrom};
     let full = resolve(ctx.app, ctx.q("path"))?;
     let fmt = ctx.q("format").unwrap_or("mp4").to_string();
-    let (st, out) = ctx.app.proxy_status(&full, &fmt, false)?;
+    let (st, out) = match part_of(ctx)? {
+        Some(part) => ctx.app.part_status(&full, &fmt, part, false)?,
+        None => ctx.app.proxy_status(&full, &fmt, false)?,
+    };
     let ctype = if fmt == "mp4" { "video/mp4" } else { "video/webm" };
     if st.get("state").and_then(Json::as_str) != Some("ready") {
         return Err(Fail::NotFound(out));
@@ -1759,6 +1778,13 @@ fn export(ctx: &mut Ctx) -> Res<()> {
             out
         }
         "names_template" => crate::namelist::write_template(&export_path(app, "チーム名テンプレート.xlsx")?)?,
+        "check_sheet" => {
+            // the final check's list, to print and use beside the television (§549): the page draws it
+            let Json::Str(html) = get(&body, "html") else { return bad("html is the sheet's page") };
+            let out = export_path(app, &format!("{}.html", text_or(&body, "name")))?;
+            write(&out, &html)?;
+            out
+        }
         part @ ("jacket" | "label") => {
             // File > Print files: the case insert or the disc label, a PDF (§239)
             let p = app.build(&project_or_saved(app, &body)?, true, true, None)?;

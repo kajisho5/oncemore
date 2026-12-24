@@ -55,7 +55,7 @@ class Read(Case):
 
     def damaged(self, path, rounds, seed=1, worst=5000, project=None):
         """Copies with bytes changed or cut off: each comes back with an answer or an error. With `project`, the
-        whole of what is said of a disc too, by itself and held against its project (§547)."""
+        whole of what is said of a disc too, by itself and held against its project (§550)."""
         got = self.tried("damage", path, seed, rounds, *([project] if project else []))
         self.assertGreater(got["bad"], 0, "nothing was hurt")
         self.assertGreater(got["good"], 0)

@@ -15864,3 +15864,73 @@ held to the names that are there; Linux holds it to the Japanese ones. The
 distance of two lines is measured between lines of words, not the box round
 them, and a port is taken out of an answer only where it stands as a number
 of its own.
+
+## 545. A line is as high as FreeType says
+
+drawtext puts two lines of a face apart by FreeType's height of it. That is
+the `hhea` table's, but the OS/2 table's sTypo values where the font asks for
+them (USE_TYPO_METRICS, bit 7 of fsSelection) or `hhea` has none. Both engines
+read `hhea` only, so that the lines of such a face stood elsewhere on the
+stage than on the disc.
+
+## 546. A letter and its mark are one character
+
+A USB stick (ExFAT, HFS+) gives the name "ダンス.mp4" as "タ", a mark and
+"ンス". Such a name became a title's and a menu's words, and few fonts have the
+mark by itself. Names are joined where they come in (the page, the server)
+and where they are drawn (menus, overlays, subtitles, designs). Only a letter
+and its marks are joined: NFC of the whole text would also turn a kanji of a
+person's name (U+FA1B) into its other form.
+
+## 547. The stage's lines are boxes of their own
+
+WebKit makes a line of text a whole number of points high and Chromium does
+not, so that the third line of a text stood a point away from where the disc
+has it. Every line is a box of its own now, set where drawtext sets it, and an
+outline is a second copy of the words behind them, drawn from the same place.
+
+## 548. The guide's light burns from when it is seen
+
+*What do you want to do?* lights the place it leads to for 2.4 seconds. They
+were counted from the press; a busy Mac was still drawing the panel when the
+light went out. They are counted from the second picture after it was lit.
+
+## 549. The final check
+
+A person who authors dance recitals said that the many small checks are most
+of the work. What a program can decide, oncemore checks already (§496: every
+button pressed, every chapter opened). *Final Check* is for what is left to
+the eye and the ear, in the order of a disc: the words of each page of a
+menu, the start of each chapter, the first five and last ten seconds of each
+video, where each button leads, and the places that are black, silent or
+still.
+
+* One key says "right" and brings the next: a disc of a hundred things is
+  looked at without the mouse. "To fix" takes a note. The number left is
+  always in sight.
+* What was said of a thing is kept with a sum of all it was made of (`on`),
+  and it is asked again when that has changed. A chapter's place is asked
+  again when it moves, not when its name changes; a menu's page when its words
+  or its look change, not when a chapter is moved by a picture.
+* It is kept in `oncemore.check.json` beside the project and not in it. It is
+  no part of the disc, an older oncemore opens the project as before, and
+  undoing an edit does not undo having looked. Save As takes it along.
+* The picture shown as a chapter's first is the disc's: the first at or after
+  its time (`project.frame_at`). A time the page writes is cut to the
+  millisecond below, for the one above is the next picture's.
+* A recording that a browser cannot play is made playable from two seconds
+  before to three after (`/api/proxy` with `from` and `to`), a moment's work
+  where a copy of three hours takes many minutes.
+* Black is 1 second at the least, silence 2, stillness 3. Stillness is a
+  difference of less than 0.0002 of the whole picture: a person in the
+  distance of a dark stage, 40 points of 1920 wide, moves more than that, and
+  they were "still" at 0.0015.
+* Names are compared letter by letter. Wide and narrow letters are the same;
+  an old form of a kanji is another letter, for it looks different.
+
+## 550. Damaged discs are judged too
+
+A review named places where the judge of a disc could stop with an error on a
+damaged one. They are reached with bytes that the readers before it refuse.
+The tests of damaged discs now also judge every disc that can still be read,
+by itself and against its project: thousands of each kind, none stopped.

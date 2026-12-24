@@ -1014,6 +1014,42 @@ The **Build** panel (next to Project) checks and builds the disc.
   notification says so (allow notifications for Oncemore in System Settings)
   and the Dock icon shows a badge.
 
+### Final Check {#final-check}
+
+Goes through what only a person can judge, one thing after another: the
+letters of a name, where a song begins, whether the applause is cut off. Open
+it with **File > Final Check** or **Final Check** in the **Build** panel. The
+things to look at are on the left; the picture or the video is in the middle.
+When it is right, press Enter (**Right**) and the next one comes. When it is
+not, press X (**To fix**), or write **What to fix** and press Enter. How many
+are left always stands at the top right.
+
+* **Words**: every page of the menus as the disc has it, with a list of its
+  words. Paste the names of the programme or the cast list into **Compare
+  with a list of names**, or **Open Excel / CSV**: letters that are different
+  on the disc are marked, also in names that look nearly the same. Names that
+  are nowhere on the disc are listed too.
+* **Chapter starts**: plays from two seconds before each chapter to three
+  seconds after it. The five pictures below are the ones round it, and the one
+  with the frame is the first the disc shows. Click another one and the
+  chapter starts there. The keys `,` and `.` move it by one picture (with
+  Shift by ten).
+* **Starts and ends**: plays the first five and the last ten seconds of each
+  video.
+* **Where buttons lead**: each button beside the picture of what it opens.
+  Point at a line, and its button lights on the menu. What comes when the disc
+  is put in, when a video ends and with the remote's menu key is listed too.
+* **Odd places**: **Find them** reads the videos to the end and lists what is
+  black for a second or longer, silent for two or standing still for three. A
+  long video takes a while; you can go on with the other things meanwhile.
+* **Open this place** takes you to where it is changed, and **Back to the
+  final check** at the foot of the window brings you back to the same thing.
+* What you looked at and the list of names are kept in the project's folder.
+  Only what you change afterwards comes back to be looked at again.
+* **Save a checklist** makes a sheet to print: what comes when the disc is put
+  in, every button and every chapter, each with a box to tick. Use it to try
+  the finished disc on the television.
+
 ### Try the disc before it is burned {#try}
 
 After "Writing the disc image" one more step runs by itself: **Trying the
@@ -1526,6 +1562,10 @@ button on the menu. See [Menus](#menus).
 Yes. A menu repeats until someone presses a button. Tick **Hold the picture**
 in the menu's properties: it plays once and then stays, with its buttons
 working. See [Menus](#menus).
+
+**Can I find a misspelt name before the disc is burned?**
+
+Yes. Choose **File > Final Check** and paste the names of the programme or the cast list into **Compare with a list of names**; an Excel sheet can be opened too. Letters that are different on the disc are marked, and names that are nowhere on it are listed. See [Final Check](#final-check).
 
 **How do I try the buttons before I burn?**
 

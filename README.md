@@ -2415,6 +2415,14 @@ By hand:
   while a burn runs shows the dialog with the writers burning, each one's
   count of copies and the copies still to come by themselves; an image it cannot read then is
   shown without a size, not as 0 B.
+* **Final Check** — what only a person can judge, one thing after another: the letters of the names, where each chapter
+  begins, how each video starts and ends, where every button leads. Enter says that it is right, X that there is something
+  to fix (with a note), and how many are left is always shown. The menus' words are compared with a pasted programme or
+  cast list (Excel too), and letters that differ are marked. A chapter plays from two seconds before it to three after it,
+  beside the first picture the disc shows and the ones round it, and is moved by a picture on the spot. Black, silent and
+  still places are found by reading the videos to the end. What was looked at is kept beside the project in
+  `oncemore.check.json`, and only what is changed afterwards is asked again. *Save a checklist* writes a sheet to print,
+  with a box to tick for every button and chapter. *File > Final Check…*, or the *Build* panel. (2.0, the Rust engine.)
 * **The disc is tried before it is burned** — after a build, and before an image is burned, oncemore plays the
   finished disc on paper: it reads the image itself (not what it meant to write), presses every button of every menu,
   every chapter and the remote's keys, reads each title to its end, opens the first, the last and each chapter's
