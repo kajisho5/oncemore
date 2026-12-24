@@ -15871,7 +15871,8 @@ drawtext puts two lines of a face apart by FreeType's height of it. That is
 the `hhea` table's, but the OS/2 table's sTypo values where the font asks for
 them (USE_TYPO_METRICS, bit 7 of fsSelection) or `hhea` has none. Both engines
 read `hhea` only, so that the lines of such a face stood elsewhere on the
-stage than on the disc.
+stage than on the disc. An OS/2 table that is cut short counts as none: a
+damaged font is a font with a default height, not an error.
 
 ## 546. A letter and its mark are one character
 
@@ -15927,6 +15928,15 @@ still.
   they were "still" at 0.0015.
 * Names are compared letter by letter. Wide and narrow letters are the same;
   an old form of a kanji is another letter, for it looks different.
+* What is written there can be pressed (§469, §470): the name of the disc, a
+  video or a menu, the words of a page, what happens at the end of a video and
+  at the menu key, and a name of the pasted list. Each goes to the field where
+  it is changed.
+* The Build panel and the check read the marks once, together. They asked at
+  the same time each, and on a slow computer the later answer took the place
+  of the marks that had been set in between.
+* The app's ffmpeg has to have `blackdetect` and `freezedetect`:
+  `macos/build_app.sh` stops without them.
 
 ## 550. Damaged discs are judged too
 
