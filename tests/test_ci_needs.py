@@ -190,7 +190,7 @@ class CiNeeds(unittest.TestCase):
             self.assertIn("github.event_name == 'pull_request' && '--changed'", a)
             self.assertIn("github.event_name == 'schedule' && '--page'", a)
         plain = [test_part.without_page(m) if test_part.browser_only(m) else m for m in test_part.modules() if m != test_part.ALONE]
-        page = [m for m in test_part.modules() if test_part.in_webkit(m) and (test_part.of_2_0(m) or test_part.asks_server(m))]
+        page = [m for m in test_part.modules() if test_part.in_webkit(m) and (test_part.of_2_0(m) or test_part.asks_server(m) or test_part.of_the_site(m))]
         new = [x for m in test_part.modules() if test_part.of_2_0(m) for x in [test_part.without_page(m)] if x]
 
         def tests(names):
