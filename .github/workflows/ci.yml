@@ -16,12 +16,35 @@ concurrency:
 # The suite runs in parts at the same time, several test files at a time in
 # each, and a part takes about as long as every other (tools/test_part.py;
 # DECISIONS §445, §457, §530). GitHub runs 20 jobs at a time, five of them on
-# a Mac: a pull request starts 15 and 5. The Rust port's comparison has jobs
-# of its own on Linux, and may skip nothing.
+# a Mac: a pull request starts 15, and one or five. The Rust port's comparison has
+# jobs of its own on Linux, and may skip nothing.
 permissions:
   contents: read
 
+# A pull request and a push to main run on a Mac what their change is about, and
+# everything on Linux; at night, and when started by hand, everything runs on both (§565)
+env:
+  CHANGED: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && '--changed' || '' }}
+  ONCEMORE_SINCE: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
+
 jobs:
+  # five Macs, or the app's alone: they are what a run waits for (§565)
+  what:
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    outputs:
+      macs: ${{ steps.macs.outputs.macs }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0    # (what changed is asked of git)
+      - name: The Macs this change needs
+        id: macs
+        run: |
+          macs="$(python3 tools/test_part.py --macs $CHANGED)"
+          echo "$macs"
+          echo "macs=$macs" >> "$GITHUB_OUTPUT"
+
   ubuntu:
     timeout-minutes: 90   # a part took 36 min at most of the 106 of the whole (§445)
     strategy:
@@ -165,7 +188,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0    # (what changed since main is asked of git)
+          fetch-depth: 0    # (what changed is asked of git)
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
@@ -188,9 +211,10 @@ jobs:
   # fifth is macos-app, once the app is made): the tests that need no page, and at
   # night those of the page too; the Rust port's comparison, with no skip; what 2.0
   # added, on the engine; and the page in WebKit, which the Mac app shows it in, on the
-  # engine the app runs on (§506): of the test files a pull request changes, and all of
-  # them at night or when the run is started by hand.
+  # engine the app runs on (§506).
   macos:
+    needs: what
+    if: needs.what.outputs.macs == '5'
     timeout-minutes: 90   # a part took 36 min at most of the 106 of the whole (§445)
     strategy:
       fail-fast: false
@@ -202,7 +226,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0    # (what changed since main is asked of git)
+          fetch-depth: 0    # (what changed is asked of git)
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -238,8 +262,7 @@ jobs:
         run: python tools/ci_needs.py tests.test_rust_parity
       - name: A part of what runs on a Mac (ISO via hdiutil)
         run: >-
-          python tools/test_part.py --on-mac rust/target/release/oncemore-core
-          ${{ github.event_name == 'pull_request' && '--changed' || '' }}
+          python tools/test_part.py --on-mac rust/target/release/oncemore-core $CHANGED
           ${{ github.event_name == 'schedule' && '--page' || '' }} ${{ matrix.part }} 5
       # this Mac's answers for the harness's builds (§387): added to
       # tests/golden/manifest.json with `python tools/golden.py merge FILE`
@@ -257,9 +280,10 @@ jobs:
         run: cargo test --release --lib --manifest-path rust/Cargo.toml
 
   # The app itself (macos/build_app.sh): it starts its engine, shows the page, makes
-  # discs, takes the place of 1.6.33 and gives it back. Then the fifth part of what
-  # runs on a Mac, with the engine of the app.
+  # discs, takes the place of 1.6.33 and gives it back. Then the last part of what
+  # runs on a Mac, or all of it when that is little, with the engine of the app.
   macos-app:
+    needs: what
     timeout-minutes: 120   # the page's tests in WebKit took 51 min, all of them on one Mac (§506)
     runs-on: macos-latest
     steps:
@@ -327,7 +351,7 @@ jobs:
           name: Oncemore-icon-previews
           path: dist/icon-previews
           if-no-files-found: warn
-      # the fifth part of what runs on a Mac
+      # the last part of what runs on a Mac
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -357,6 +381,6 @@ jobs:
         run: python tools/ci_needs.py tests.test_rust_parity
       - name: A part of what runs on a Mac, with the engine of the app
         run: >-
-          python tools/test_part.py --on-mac rust/target/aarch64-apple-darwin/release/oncemore-core
-          ${{ github.event_name == 'pull_request' && '--changed' || '' }}
-          ${{ github.event_name == 'schedule' && '--page' || '' }} 5 5
+          python tools/test_part.py --on-mac rust/target/aarch64-apple-darwin/release/oncemore-core $CHANGED
+          ${{ github.event_name == 'schedule' && '--page' || '' }}
+          ${{ needs.what.outputs.macs }} ${{ needs.what.outputs.macs }}

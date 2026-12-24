@@ -117,7 +117,7 @@ files, which bdmvkit does not write yet.
 
 ## 3. The switch
 
-- [ ] `ONCEMORE_ENGINE=rust` the default of `macos/build_app.sh` and `release.yml`; the Python app can still be built
+- [x] The Rust engine the default of `macos/build_app.sh` and `release.yml` (§491); the app is built on no other since §564
 - [ ] The source beside the release (§438), the licences of the four libraries in the app
 - [ ] vtskit, udfkit, bdmvkit and dvdcc 1.0.0, then vendored
 - [ ] Speed measured again, Python against Rust, on one machine: the table in `docs/measurements/`

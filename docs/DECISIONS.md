@@ -16146,3 +16146,50 @@ Two things came out when its commands were run for the first time.
 
 `tests/test_skill.py` keeps the skill to commands, options, files and names that
 exist, and to the one thread.
+
+## §564 The app is built on its one engine
+
+Since 2.0 the app runs on the engine of `rust/` (§491), and since 2.1 the
+command does as well (§557). The build could still make the app of 1.x, on a
+Python of its own (`ONCEMORE_ENGINE=python`), the app looked for either, CI made
+both at every push to main and the release asked which. Nobody gets that app any
+more, so what chose between the two is gone from `macos/build_app.sh`,
+`macos/Oncemore/main.swift`, `macos/smoke_test.sh`, `ci.yml` and `release.yml`:
+the job `macos-app` is the one that was called `macos-app-rust`, and it makes the
+pictures of the icon when the run is not a pull request's. The build still looks
+through what it made and refuses a Python in it.
+
+The Python package stays in the repository, as what the engine is compared with
+(§557). `macos/entitlements.plist` stays as it was: two of its entries were for
+that Python, but the app and its ffmpeg are signed with them, and only an app
+signed with the hardened runtime would show whether they do without.
+
+## §565 A pull request uses the Macs for what it changes
+
+A run had ended on Linux after 19 minutes and took 44 on the Macs, which GitHub
+gives five of at a time; some of them started 20 minutes late, while the run
+before still held them. By the seconds of a push to main, the tests on a Mac
+were: the page in WebKit 12,096, the Python package's own 7,197, the comparison
+of the two engines 4,092, what 2.0 added on the engine 2,889. A pull request had
+all but the first, whatever it changed: a word in the manual as well.
+
+Linux still runs every test at every change. A Mac runs, for a pull request and
+for a push to main (compared with what main was before it):
+
+* the test files that changed, and those that use a changed file of `tests/`;
+  those with a page in WebKit on the engine, as before;
+* the comparison and what 2.0 added, when the engine changed, what it is
+  compared with, or the tools it calls;
+* the Python package's own tests, when that package changed, or what all of them
+  use. Nobody gets the package any more, and it changes no more;
+* the tests that name a script of `macos/` that changed.
+
+When that is less than the app's Mac can do beside making the app, the other four
+do not start: `tools/test_part.py --macs` says so in a job of a few seconds. By
+the same seconds a change of the engine has 6,981 left of 14,178, and one of the
+manual none. Everything runs at night, and when the run is started by hand, which
+is done before a release.
+
+The parts are dealt out by the seconds that each file takes (§530). The table was
+from before 2.0 and had none of its files: a part of Linux took 7 minutes and
+another 19. It has the seconds of two runs of today now.
