@@ -19,6 +19,7 @@ lead to the page of the latest release. `check` is run by .github/workflows/rele
 """
 
 import glob
+import hashlib
 import html
 import json
 import os
@@ -399,6 +400,25 @@ def released(site, release):
             f.write(text)
 
 
+def shared(site):
+    """What X shows of a link, said in X's own words beside those of Open Graph, and an address of the picture that is another when
+    the picture is: X and others keep for days what they once fetched from an address (§571)"""
+    for folder, _, names in os.walk(site):
+        for path in (os.path.join(folder, n) for n in names if n.endswith(".html")):
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            said = dict(re.findall(r'<meta property="og:(title|description|image)" content="([^"]*)">', text))
+            card = '<meta name="twitter:card" content="summary_large_image">'
+            if "image" not in said or card not in text:
+                continue
+            with open(os.path.join(site, *said["image"].removeprefix(URL).split("/")), "rb") as f:
+                fresh = f"{said['image']}?{hashlib.sha256(f.read()).hexdigest()[:8]}"
+            text = text.replace(f'"{said["image"]}"', f'"{fresh}"')
+            own = "".join(f'\n<meta name="twitter:{k}" content="{fresh if k == "image" else said[k]}">' for k in ("title", "description", "image"))
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text.replace(card, card + own))
+
+
 def build(site, release=None):
     # the pages, and the pictures they share with the README (one copy in the repository)
     images = os.path.join(site, "images")
@@ -417,6 +437,7 @@ def build(site, release=None):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
+    shared(site)
     if release:
         with open(release, encoding="utf-8") as f:
             released(site, json.load(f))
