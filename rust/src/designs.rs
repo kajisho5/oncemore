@@ -1077,7 +1077,9 @@ impl Fill<'_> {
         if play.as_mut().is_some_and(|p| !dress(p, false)) {
             *play = None;
         }
-        extra.retain_mut(|e| dress(e, old.add && !old.only));
+        // (a way to the chapters of one title is the way to those of all, once a second has some; §569)
+        let led = old.buttons.iter().any(|b| chaptered.iter().any(|c| c.action == text(b, "action")));
+        extra.retain_mut(|e| dress(e, !old.only && (old.add || (led && e.id == "chapters"))));
         if old.only {
             chaptered.clear();
             setup.clear();

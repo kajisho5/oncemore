@@ -915,6 +915,13 @@ const I18N = {
     rec_no_recorder: "This browser cannot record. Import a sound file instead.", busy_record: "Your voice is being recorded.",
     // 2.0 menus
     cmd_design_menus: "Make menus from a design…", gd_design_menus: "Make menus with pictures from my videos", why_dz_title: "Make a title first: the pictures come from its video.",
+    cmd_auto_link: "Connect automatically…", al_open_n: "Connect automatically… ({n})", gd_auto_link: "Connect everything that is not connected yet", why_all_linked: "Everything is connected.",
+    al_hint: "What is not connected yet, and where it would go. What you linked yourself stays as it is. Untick what you do not want.", al_hint_row: "There is no menu, so the titles play one after another.",
+    al_in_menu: "Menu “{m}”", al_btn: "Button “{b}”", al_new_btn: "New button “{b}”", al_on_page: "page {n}", al_words: "Its words become “{b}”.",
+    al_why_stops: "The disc stops there now. Leave it if you set that on purpose.", al_why_two_lists: "The menus have a list of the names already. Tick it if you want both.", al_why_play_all: "“Play all titles” plays it. Tick it if it is to have a button too.", al_no_room: "The menu has no room for it: it is not connected.",
+    al_left: "For you to decide", al_left_button: "Menu “{m}”, button “{b}”: its words do not say where it goes.", al_left_nothing: "Menu “{m}”, button “{b}”: nothing is left for it to open.", al_left_closed: "{x}: nothing on the disc opens it.",
+    al_as_is: "The menus stay as they are.", al_drawing: "Drawing the menu…", al_view: "The menu as it will be", al_design: "This menu is set again in its design, with the new buttons.", al_mark: "Show its line in the list", al_turn: "Turns to the page that was added",
+    al_go: "Connect ({n})", al_going: "Connecting…", why_none_ticked: "Tick at least one.", al_done: "Links made: {n}.", al_make_menu: "Make a menu instead…",
     dz_open: "Make menus from a design…", dz_open_hint: "Twelve designs, each shown with pictures from your videos and the names of your titles.", dz_plain: "Plain layouts", dz_designs: "Designs",
     dz_for: "What is the disc for?", dz_for_any: "Any", dz_for_recital: "Recital", dz_for_wedding: "Wedding", dz_for_travel: "Travel", dz_for_birthday: "Birthday", dz_for_graduation: "Graduation",
     dz_for_film: "Film", dz_for_sport: "Sport", dz_for_seasons: "Seasons and family", dz_for_company: "Company", dz_heading: "Heading", dz_sub: "Small line", dz_sub_eg: "The 24th, 20 December 2026",
@@ -1988,6 +1995,13 @@ const I18N = {
     rec_no_recorder: "このブラウザでは録音できません。音声ファイルを読み込んでください。", busy_record: "声を録音しています。",
     // 2.0 menus
     cmd_design_menus: "デザインからメニューを作る…", gd_design_menus: "写真入りのメニューを自動で作りたい", why_dz_title: "先にタイトルを作ってください。写真はその映像から取り出します。", dz_open: "デザインから作る…",
+    cmd_auto_link: "自動でつなぐ…", al_open_n: "自動でつなぐ…（{n}）", gd_auto_link: "つながっていない所をまとめてつなぎたい", why_all_linked: "つながっていない所はありません。",
+    al_hint: "まだつながっていない所と、そのつなぎ先です。手でつないだ所は変えません。いらないものはチェックを外してください。", al_hint_row: "メニューがないので、タイトルを順番に続けて再生するようにつなぎます。",
+    al_in_menu: "メニュー「{m}」", al_btn: "ボタン「{b}」", al_new_btn: "新しいボタン「{b}」", al_on_page: "{n} ページ目", al_words: "文字は「{b}」に変わります。",
+    al_why_stops: "今は、ここでディスクが止まる設定です。わざとそうしたなら、そのままにしてください。", al_why_two_lists: "メニューに曲名の一覧がすでにあります。両方いるときだけ選んでください。", al_why_play_all: "「全タイトルを連続再生」では再生されます。ボタンもほしいときだけ選んでください。", al_no_room: "メニューに入りきらないので、つなぎません。",
+    al_left: "自分で決める所", al_left_button: "メニュー「{m}」のボタン「{b}」：文字からは行き先が分かりません。", al_left_nothing: "メニュー「{m}」のボタン「{b}」：つなぐ相手が残っていません。", al_left_closed: "{x}：ディスクのどこからも開けません。",
+    al_as_is: "メニューは今のままです。", al_drawing: "メニューの絵を作っています…", al_view: "つないだあとのメニュー", al_design: "このメニューは、新しいボタンを入れて、デザインの並びに置き直します。", al_mark: "一覧のこの行を示す", al_turn: "増えたページへ行くボタンです",
+    al_go: "つなぐ（{n}）", al_going: "つないでいます…", why_none_ticked: "1つ以上選んでください。", al_done: "{n} か所をつなぎました。", al_make_menu: "代わりにメニューを作る…",
     dz_open_hint: "12 種類のデザインを、このディスクの映像の写真とタイトル名を入れた形で見て選べます。", dz_plain: "シンプルな形", dz_designs: "デザイン", dz_for: "何のディスクですか？", dz_for_any: "おまかせ", dz_for_recital: "発表会", dz_for_wedding: "結婚式",
     dz_for_travel: "旅行", dz_for_birthday: "誕生日", dz_for_graduation: "卒業・入学", dz_for_film: "映画・ドラマ", dz_for_sport: "スポーツ", dz_for_seasons: "季節・家族", dz_for_company: "会社", dz_heading: "大きな文字",
     dz_sub: "小さな文字", dz_sub_eg: "第24回　2026年12月20日", dz_pictures: "使う写真", dz_pictures_hint: "押した写真がメインになります。", dz_scene: "場面を選ぶ…", dz_use: "この写真を使う", dz_leave_out: "この写真を使わない",
@@ -7198,7 +7212,7 @@ async function renderFlow(m) {
   const was = $("#flow"), scroll = was ? [was.scrollLeft, was.scrollTop, m.scrollTop] : null, high = was?.offsetHeight;
   const placed = P().flowchart?.positions || {};
   m.innerHTML = `<div class="card"><h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_link_hint"))} ${esc(t("flow_move_hint", { k: IS_MAC ? "⌥" : "Alt" }))}</div>
-    <div class="row" style="margin:6px 0"><button class="small shrink" id="flow-reset" ${Object.keys(placed).length ? "" : greyed("why_not_moved")}>${t("flow_reset")}</button>${Object.keys(menuPages()).length ? `<label class="shrink"><input type="checkbox" id="flow-pages" ${S.flowPages ? "checked" : ""}> ${esc(t("flow_pages"))}</label>` : ""}</div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
+    <div class="row" style="margin:6px 0;flex-wrap:wrap">${is2() ? `<button class="small shrink" id="flow-link" ${canLink() ? "" : greyed("why_no_titles")}>${esc(t("cmd_auto_link"))}</button>` : ""}<button class="small shrink" id="flow-reset" ${Object.keys(placed).length ? "" : greyed("why_not_moved")}>${t("flow_reset")}</button>${Object.keys(menuPages()).length ? `<label class="shrink"><input type="checkbox" id="flow-pages" ${S.flowPages ? "checked" : ""}> ${esc(t("flow_pages"))}</label>` : ""}</div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
   if (scroll) { $("#flow").style.minHeight = `${high}px`; m.scrollTop = scroll[2]; }
   let r;
   try { r = await graphOf(S.project); }
@@ -7411,6 +7425,7 @@ async function renderFlow(m) {
   if ($("#flow-pages")) $("#flow-pages").onchange = (e) => { S.flowPages = e.target.checked; renderFlow(m); };
   const reset = $("#flow-reset");
   if (reset) reset.onclick = () => commit((p) => { delete p.flowchart; });
+  if ($("#flow-link")) { $("#flow-link").onclick = autoLinkBox; countLinks(); }
   // click opens an item; dragging from it to another item links them (from one of a
   // menu's buttons listed under it: that button)
   m.querySelectorAll("#flow g.node[data-node]").forEach((g) => {
@@ -7470,6 +7485,133 @@ function flowDrop(target, btn, action, ev) {
     mm.buttons.push({ id: bid, label: linkLabel(action), ...freePlace({ buttons: on }), action: link, ...(page || last?.page != null ? { page: page || last.page } : {}) });
   });
 }
+// ---- what is not connected yet, all at once (§569) ----
+// The engine says what leads nowhere and where it would go (rust/src/autolink.rs); here it is shown, what is not
+// wanted is unticked, and the rest goes into the project as one change.
+const canLink = () => (P()?.titles || []).some((x) => !isSlot(x));
+const LINKS = { of: null, answer: null };
+function linksMissing() {
+  const of = JSON.stringify([S.dir, LANG, S.project]);
+  if (LINKS.of !== of) {
+    const answer = api("/api/autolink", { method: "POST", body: { project: S.project, words: { lang: LANG } } });
+    Object.assign(LINKS, { of, answer });
+    answer.catch(() => { if (LINKS.answer === answer) LINKS.of = null; });
+  }
+  return LINKS.answer;
+}
+// how many there are, on the flowchart's button; none: greyed
+async function countLinks() {
+  if (!canLink()) return;
+  const asked = linksMissing();
+  let r;
+  try { r = await asked; } catch (e) { return; }            // (pressed, it says why)
+  const b = $("#flow-link");
+  if (!b || LINKS.answer !== asked) return;
+  const n = r.steps.filter((x) => x.on).length;             // (what is only offered is not missing)
+  if (n) b.textContent = t("al_open_n", { n });
+  else if (!r.steps.length && !r.left.length) { b.disabled = true; b.title = t("why_all_linked"); }
+}
+async function autoLinkBox() {
+  const late = dialogLate(), dir = S.dir, of = JSON.stringify(S.project), same = () => S.dir === dir && JSON.stringify(S.project) === of;
+  let r;
+  try { r = await linksMissing(); } catch (e) { if (!late()) alert(errText(e)); return; }
+  if (late() || !same()) return;
+  const { steps, left } = r, menus = P().menus || [], on = new Set(steps.filter((x) => x.on).map((x) => x.id));
+  if (!steps.length && !left.length) {
+    openModal(`<h2>${esc(t("cmd_auto_link"))}</h2><p>${esc(t("why_all_linked"))}</p><div class="dlg-buttons"><span class="spacer"></span><button id="al-no">${esc(t("ok"))}</button></div>`);
+    $("#al-no").onclick = () => closeModal();
+    return;
+  }
+  const row = (x) => {
+    const page = x.page ? ` <span class="muted">${esc(t("al_on_page", { n: x.page }))}</span>` : "";
+    const from = x.what === "link" ? t("al_btn", { b: oneLine(x.was ?? x.label) }) : x.what === "first" ? t("fp") : x.what === "end" ? pathText(x.from) : t("al_new_btn", { b: oneLine(x.label) });
+    const more = [x.was != null ? t("al_words", { b: oneLine(x.label) }) : "", x.why ? t(`al_why_${x.why}`) : ""].filter(Boolean);
+    return `<label class="al-row" data-step="${esc(x.id)}"><input type="checkbox" value="${esc(x.id)}" ${x.on ? "checked" : ""}>
+      <span class="al-from"><span>${esc(from)}${page}</span>${more.map((m) => `<small>${esc(m)}</small>`).join("")}<small class="warn" hidden>${esc(t("al_no_room"))}</small></span><i aria-hidden="true">→</i><span class="al-to">${goalPic(x.to)}<span>${esc(goalSay(x.to))}</span></span></label>`;
+  };
+  // what is on the disc's start and after the titles, then each menu with its buttons
+  const parts = [[t("fp"), steps.filter((x) => x.what === "first")], ...[...new Set(steps.map((x) => x.menu).filter(Boolean))].sort((a, b) => (b === r.home) - (a === r.home)).map((m) => [t("al_in_menu", { m: menuName(m) }), steps.filter((x) => x.menu === m)]), [t("end_action"), steps.filter((x) => x.what === "end")]];
+  const leftText = (x) => (x.what === "closed" ? t("al_left_closed", { x: pathText(x.node) }) : t(`al_left_${x.what}`, { m: menuName(x.node.slice(5)), b: oneLine(x.label) || x.button }));
+  const looks = steps.some((x) => x.menu);
+  openModal(`<h2>${esc(t("cmd_auto_link"))}</h2>${steps.length ? `<p class="hint">${esc(t("al_hint"))}${menus.length ? "" : ` ${esc(t("al_hint_row"))}`}</p>` : ""}
+    <div class="al-main${looks ? "" : " plain"}" style="--ar:${(P().disc.aspect || "16:9").replace(":", " / ")}"><div class="al-list">${parts.filter(([, l]) => l.length).map(([name, l]) => `<section><h3>${esc(name)}</h3>${l.map(row).join("")}</section>`).join("")}
+      ${left.length ? `<section><h3>${esc(t("al_left"))}</h3>${left.map((x, i) => `<div class="al-left"><span>${esc(leftText(x))}</span><button class="small shrink" data-left="${i}">${esc(t(x.what === "closed" ? "open" : "choose_link"))}</button></div>`).join("")}</section>` : ""}</div>
+      ${looks ? `<div class="al-look"><div class="al-view none" id="al-view" role="group" aria-label="${esc(t("al_view"))}"></div><div class="row" id="al-menus"></div><div class="hint" id="al-note" role="status"></div></div>` : ""}</div>
+    <div class="dlg-buttons">${menus.length ? "" : `<button id="al-make" ${canDesign() ? "" : greyed("why_dz_title")}>${esc(t("al_make_menu"))}</button>`}<span class="hint warn" id="al-said" role="alert"></span><span class="spacer"></span><button id="al-no">${esc(t(steps.length ? "cancel" : "ok"))}</button>${steps.length ? `<button id="al-go" class="primary"></button>` : ""}</div>`, "al-card");
+  $("#modal .modal-card").classList.add("fixed-buttons");
+  const stopId = `al-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, rows = [...$("#modal-body").querySelectorAll("[data-step]")];
+  let gone = false, asked = 0, timer = 0, shown = "", going = false;
+  const stop = (n) => api("/api/stop", { method: "POST", body: { stop_id: `${stopId}-${n}` } }).catch(() => {});
+  S.onModalGone = () => { gone = true; clearTimeout(timer); $("#modal .modal-card").classList.remove("al-card"); if (asked) stop(asked); };
+  menuPicsIn($("#modal-body"), () => !gone);
+  const say = () => {
+    const go = $("#al-go");
+    if (!go) return;
+    go.textContent = going ? t("al_going") : t("al_go", { n: on.size });
+    go.disabled = going || !on.size; go.title = on.size ? "" : t("why_none_ticked");
+    for (const x of rows) x.querySelector("input").disabled = going;
+  };
+  // the menu as it will be, with what is new in a frame; asked for again a moment after a tick
+  const put = (x) => {
+    const box = $("#al-view"), l = x.look, tabs = $("#al-menus");
+    for (const x1 of rows) x1.querySelector(".warn").hidden = !x.no_room.includes(x1.dataset.step);
+    // (a menu that gets pages has them only then: named here by their number)
+    const tab = (m) => { const [id, n = 1] = m.split("~"); return menuName(id) + (x.changed.some((y) => y.startsWith(`${id}~`)) ? ` ${t("al_on_page", { n })}` : ""); };
+    tabs.innerHTML = x.changed.length > 1 ? x.changed.map((m) => `<button class="small shrink" data-look="${esc(m)}" aria-pressed="${m === l?.menu}">${esc(tab(m))}</button>`).join("") : "";
+    tabs.querySelectorAll("[data-look]").forEach((b) => (b.onclick = () => { shown = b.dataset.look; draw(0, () => $(`#al-menus [data-look="${CSS.escape(shown)}"]`)?.focus()); }));
+    $("#al-note").textContent = !l ? "" : l.error ? errText(l.error) : menus.find((m) => m.id === l.menu.split("~")[0])?.design && l.new.length ? t("al_design") : "";
+    box.classList.toggle("none", !l?.image);
+    if (!l?.image) { box.innerHTML = l ? "" : `<span class="hint">${esc(t("al_as_is"))}</span>`; return; }
+    const w = 720, h = discH(), at = (b) => { const [x0, y0, x1, y1] = b.rect; return `left:${(x0 / w) * 100}%;top:${(y0 / h) * 100}%;width:${((x1 - x0) / w) * 100}%;height:${((y1 - y0) / h) * 100}%`; };
+    box.innerHTML = `<img src="${l.image}" alt="${esc(tab(l.menu))}">${l.new.map((n) => { const b = l.buttons.find((y) => y.id === n.id); return !b ? "" : !n.step ? `<i class="al-mark" style="${at(b)}" title="${esc(t("al_turn"))}"></i>` : `<button class="al-mark" data-of="${esc(n.step)}" style="${at(b)}" title="${esc(t("al_mark"))}" aria-label="${esc(oneLine(b.label || n.id))}"></button>`; }).join("")}`;
+    box.querySelectorAll("[data-of]").forEach((b) => (b.onclick = () => { const x1 = rows.find((y) => y.dataset.step === b.dataset.of); x1?.scrollIntoView({ block: "nearest" }); x1?.querySelector("input").focus(); }));
+  };
+  const draw = (wait = 250, then = null) => {
+    if (!looks) return;
+    clearTimeout(timer); if (asked) stop(asked);
+    const mine = ++asked, box = $("#al-view");
+    if (!box.querySelector("img")) { box.classList.add("none"); box.innerHTML = `<span class="hint">${esc(t("al_drawing"))}</span>`; }
+    box.setAttribute("aria-busy", "true");
+    timer = setTimeout(async () => {
+      let x;
+      try { x = await api("/api/autolink", { method: "POST", body: { project: S.project, words: { lang: LANG }, on: [...on], look: shown, stop_id: `${stopId}-${mine}` } }); }
+      catch (e) { if (!gone && mine === asked) { box.removeAttribute("aria-busy"); box.classList.add("none"); box.innerHTML = `<span class="hint warn">${esc(errText(e))}</span>`; } return; }
+      if (gone || mine !== asked) return;
+      box.removeAttribute("aria-busy"); put(x); then?.();
+    }, wait);
+  };
+  // (a row and its button on the picture point at each other)
+  const point = (id, yes) => $("#al-view")?.querySelectorAll("[data-of]").forEach((b) => b.classList.toggle("on", yes && b.dataset.of === id));
+  for (const x of rows) {
+    const c = x.querySelector("input");
+    c.onchange = () => { if (c.checked) on.add(c.value); else on.delete(c.value); say(); draw(); };
+    x.onpointerenter = c.onfocus = () => point(c.value, true);
+    x.onpointerleave = c.onblur = () => point(c.value, false);
+  }
+  // (its words name a button or a title: pressed anywhere, the line leads there)
+  $("#modal-body").querySelectorAll(".al-left").forEach((line) => (line.onclick = () => {
+    const b = line.querySelector("[data-left]"), x = left[Number(b.dataset.left)], [kind, id] = x.node.split(/:(.*)/s);
+    S.modalFrom = null; closeModal();
+    if (x.what === "closed") return select(kind, id);
+    const m = menus.findIndex((y) => y.id === id.split("~")[0]), at = `menus[${m}].buttons[${menus[m].buttons.findIndex((y) => y.id === x.button)}]`;
+    gotoPath(at); $("#inspector select[data-k=action]")?.focus();
+  }));
+  $("#al-no").onclick = () => closeModal();
+  if ($("#al-make")) $("#al-make").onclick = () => designBox();
+  if ($("#al-go")) $("#al-go").onclick = async () => {
+    going = true; $("#al-said").textContent = ""; say(); clearTimeout(timer); if (asked) stop(asked);
+    const mine = ++asked;
+    let x;
+    try { x = await api("/api/autolink", { method: "POST", body: { project: S.project, words: { lang: LANG }, on: [...on], write: true, stop_id: `${stopId}-${mine}` } }); }
+    catch (e) { if (!gone) { going = false; $("#al-said").textContent = errText(e); say(); draw(0); } return; }
+    if (gone || !same()) return;
+    const text = t("al_done", { n: on.size - x.no_room.length });
+    asked = 0; closeModal(); putProject(x); mediaAgain();
+    if (!assistOn()) return sayNote(text, true);
+    S.assistSaid = { of: JSON.stringify(S.project), text }; renderAssist();
+  };
+  say(); draw(0);
+}
 // what takes a line of the flowchart away: the setting at `path` it comes from goes back to automatic, or its
 // link goes (§513)
 function cutLink(e, path) {
@@ -7504,8 +7646,8 @@ function flowItems(target, x, y) {
   if (node) return null;
   const lines = document.elementsFromPoint(x, y).filter((el) => el.items).flatMap((el) => el.items());
   if (lines.length) return lines.length === 1 ? [{ label: lines[0].label, disabled: true, run: () => {} }, "-", ...lines[0].sub] : lines;
-  const pages = $("#flow-pages"), reset = $("#flow-reset");
-  return [{ label: t("flow_reset"), disabled: reset.disabled, why: reset.title, run: () => reset.click() }, ...(pages ? [{ label: t("flow_pages"), run: () => pages.click() }] : [])];
+  const pages = $("#flow-pages"), reset = $("#flow-reset"), link = $("#flow-link");
+  return [...(link ? [{ label: link.textContent, disabled: link.disabled, why: link.title, run: autoLinkBox }] : []), { label: t("flow_reset"), disabled: reset.disabled, why: reset.title, run: () => reset.click() }, ...(pages ? [{ label: t("flow_pages"), run: () => pages.click() }] : [])];
 }
 // why no link goes from a box of the flowchart to `action`, with what to do instead ("": it can; §513)
 function linkWhy(src, action) {
@@ -15113,7 +15255,7 @@ function fcLoad() {
   if (fcAsked?.dir === dir) return fcAsked.kept;
   const mine = fcAsked = { dir };
   mine.kept = api("/api/final_check").then((kept) => {
-    const fc = { dir, marks: kept.marks || {}, names: kept.names || [], from: kept.from || "", spots: kept.spots || {}, at: null, menus: {} };
+    const fc = { dir, marks: kept.marks || {}, names: kept.names || [], from: kept.from || "", spots: kept.spots || {}, at: null };
     return S.dir === dir ? (S.fc = fc) : fc;
   }).finally(() => { if (fcAsked === mine) fcAsked = null; });
   return mine.kept;
@@ -15337,6 +15479,33 @@ async function fcPlayer(host, ti, a, b, here) {
   return { video, now, play, seek, toggle: () => (video.paused ? play() : video.pause()), again: () => play(a) };
 }
 // -- the dialog ------------------------------------------------------------------------------------
+// a menu as the disc shows it, asked for once while the project is as it is
+const MENU_PICS = { of: null, menus: {} };
+function menuPic(id) {
+  const of = JSON.stringify(S.project);
+  if (MENU_PICS.of !== of) Object.assign(MENU_PICS, { of, menus: {} });
+  const all = MENU_PICS.menus, asked = all[id] ||= api("/api/sim_menu", { method: "POST", body: { project: S.project, menu: id } });
+  asked.catch(() => { if (all[id] === asked) delete all[id]; });
+  return asked;
+}
+// where a link leads: its picture (a menu's comes later, by menuPicsIn), and its words
+function goalPic(a) {
+  const m = /^(title|chapter|menu|playlist):([^:]+)(?::(\d+))?/.exec(a || "");
+  if (m?.[1] === "menu") return `<img data-menu-pic="${esc(m[2])}" alt="">`;
+  const list = m?.[1] === "playlist" && (P().playlists || []).find((x) => x.id === m[2]);
+  const ti = m ? fcTitle(list ? String(list.items?.[0]).split(":")[0] : m[2]) : a === "playall" ? P().titles[0] : null;
+  const time = m?.[1] === "chapter" ? chapterEntries(ti || {})[Number(m[3]) - 1]?.time : null, src = ti ? titlePic(ti, 320, time) : "";
+  return src ? `<img src="${esc(src)}" alt="" loading="lazy">` : "";
+}
+function goalSay(a) {
+  if (!a) return "–";
+  const m = /^chapter:([^:]+):(\d+)$/.exec(a), c = m && chapterEntries(fcTitle(m[1]) || {})[m[2] - 1];
+  return actionLabel(a) + (c?.name ? (LANG === "ja" ? `「${oneLine(c.name)}」` : ` “${oneLine(c.name)}”`) : "");
+}
+function menuPicsIn(box, mine) {
+  box.querySelectorAll("[data-menu-pic]").forEach((im) => menuPic(im.dataset.menuPic).then((r) => { if (mine()) { im.src = r.popup || r.image; im.alt = im.dataset.alt || ""; } }, () => im.remove()));
+}
+
 async function finalCheckBox(at = null) {
   const said = dialogLate(), dir = S.dir, late = () => said() || S.dir !== dir;
   if (!(await savedOrSay())) return;
@@ -15358,13 +15527,6 @@ async function finalCheckBox(at = null) {
     <div class="fc-foot"><button id="fc-prev">${esc(t("fc_prev"))}</button><button id="fc-next">${esc(t("fc_skip"))}</button><span class="hint" id="fc-keys"></span><span class="spacer"></span><button id="fc-fix">${esc(t("fc_fix"))}</button><button id="fc-ok" class="primary">${esc(t("fc_ok"))}</button></div>`, "fc-card");
   $("#fc-now").addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) goWay(b.dataset.go); });
   const here = (n) => () => !gone && n === shown && S.dir === dir, find = (id) => items.find((x) => x.id === id);
-  const menuPic = (id) => {
-    const of = JSON.stringify(S.project);
-    if (F.of !== of) { F.of = of; F.menus = {}; }
-    const asked = F.menus[id] ||= api("/api/sim_menu", { method: "POST", body: { project: S.project, menu: id } });
-    asked.catch(() => { if (F.menus[id] === asked) delete F.menus[id]; });
-    return asked;
-  };
   const STATE = { "": "○", again: "↻", ok: "✓", fix: "！" };
   const drawList = () => {
     const n = fcCounts(items), g = cur?.g || FC.GROUPS[0];
@@ -15390,16 +15552,7 @@ async function finalCheckBox(at = null) {
     try { const p = await fcPlayer($("#fc-now"), fcTitle(x.ti), a, b, mine); if (mine()) player = p; else p?.video.pause(); }
     catch (e) { if (mine()) $("#fc-now .fc-said").textContent = errText(e); }
   };
-  // the picture a link leads to
-  const goalPic = (a) => {
-    const m = /^(title|chapter|menu):([^:]+)(?::(\d+))?/.exec(a || ""), ti = m && m[1] !== "menu" ? fcTitle(m[2]) : a === "playall" ? P().titles[0] : null;
-    if (m?.[1] === "menu") return `<img data-menu-pic="${esc(m[2])}" alt="">`;
-    const time = m?.[1] === "chapter" ? chapterEntries(ti || {})[Number(m[3]) - 1]?.time : null;
-    const src = ti ? titlePic(ti, 320, time) : "";
-    return src ? `<img src="${esc(src)}" alt="" loading="lazy">` : "";
-  };
-  const goalSay = (a) => { if (!a) return "–"; const m = /^chapter:([^:]+):(\d+)$/.exec(a || ""), c = m && chapterEntries(fcTitle(m[1]) || {})[m[2] - 1]; return actionLabel(a) + (c?.name ? (LANG === "ja" ? `「${oneLine(c.name)}」` : ` “${oneLine(c.name)}”`) : ""); };
-  const fillMenus = (mine) => $("#fc-now").querySelectorAll("[data-menu-pic]").forEach((im) => menuPic(im.dataset.menuPic).then((r) => { if (mine()) { im.src = r.popup || r.image; im.alt = im.dataset.alt || ""; } }, () => im.remove()));
+  const fillMenus = (mine) => menuPicsIn($("#fc-now"), mine);
   const VIEWS = {
     head(x) {
       const ti = fcTitle(x.ti), list = chapterEntries(ti), f = 1 / fcFps(ti), from = Math.max(0, x.time - FC.LEAD), to = Math.min(fcLong(ti) || Infinity, x.time + FC.TAIL), no = fcPicture(x.time, 1 / f), shot = (k) => { const at = frameAt(ti, fcTime(no + k, 1 / f)); return at ? shotUrl(ti, at, 240) : ""; };
@@ -17095,6 +17248,7 @@ const COMMANDS = {
   add_music: { in2: true, run: () => sndAddBox("music"), when: () => !whySound() },
   record_voice: { in2: true, run: () => recOpen(), when: () => !whySound() },
   // 2.0 menus
+  auto_link: { in2: true, run: () => autoLinkBox(), when: () => hasProject() && canLink(), why: () => "why_no_titles" },
   design_menus: { in2: true, run: designBox, when: () => hasProject() && canDesign(), why: () => "why_dz_title" },
   // 2.0 look
   // 2.0 check
@@ -17151,6 +17305,7 @@ const MENU_2 = [
   ["compare_levels", ["-", "add_music", "record_voice"]],
   // 2.0 menus
   ["new_menu", ["design_menus"]],
+  ["set_first_play", ["auto_link"]],
   // 2.0 look
   // 2.0 check
   ["burn_image", ["try_disc"]],
@@ -19046,7 +19201,7 @@ function assistStory(graph, p = P()) {
 const ASSIST_SCREEN = {
   menu: [["link_button", "names_look", "chapter_menu", "menu_template", "first_play"], ["names-or-chapters", "links", "highlights"]],
   title: [["chapters_names", "chapter_here", "cut_ends", "chapter_menu_settings", "sound_track", "subtitles", "music", "voice"], ["chapters", "trim", "audio-subtitles", "music-voice"]],
-  flow: [["first_play", "link_button", "open_chapter_menu", "preview"], ["flowchart", "links", "names-or-chapters"]],
+  flow: [["auto_link", "first_play", "link_button", "open_chapter_menu", "preview"], ["flowchart", "links", "names-or-chapters"]],
   sim: [["check", "write_out", "first_play"], ["preview", "links"]],
   build: [["check", "write_out", "burn_iso", "copies"], ["build", "copies", "trouble"]],
   disc: [["dvd_or_bd", "first_play", "thumb_disc", "write_out"], ["projects", "build", "bluray", "bd-copy"]],
@@ -19109,7 +19264,7 @@ function renderAssist() {
   const fixes = (pr, i) => pr.fixes.map((f, k) => `<button class="small${k ? "" : " primary"}" data-fix="${i}:${f}" title="${esc(t("as_tip_" + f, { m: homeMenu() || "", t: pr.title ? titleName(pr.title) : pr.kind === "title" ? titleName(pr.id) : "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.on || pr.names || "" }))}">${esc(t("as_fix_" + f, { m: homeMenu() || "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.on || "" }))}</button>`).join("");
   const tip = nextStepHtml();
   const line = S.assistBusy ? `<span class="as-text" role="status">${esc(S.assistBusy)}</span>` : said ? `<span class="as-text ok" role="status">✓ ${esc(said)}</span><button class="small" data-as="undo">${esc(t("cmd_undo"))}</button>`
-    : first ? `<span class="as-text" ${seen("problem", "as_see", 'data-n="0"')}><b class="warn">⚠</b> ${esc(first.text)}</span>${fixes(first, 0)}${bad.length > 1 ? `<button class="linky" data-as="more">${esc(t("as_more_problems", { n: bad.length - 1 }))}</button>` : ""}`
+    : first ? `<span class="as-text" ${seen("problem", "as_see", 'data-n="0"')}><b class="warn">⚠</b> ${esc(first.text)}</span>${fixes(first, 0)}${is2() && canLink() && bad.filter((x) => !x.leave).length > 1 ? `<button class="small" data-as="auto">${esc(t("cmd_auto_link"))}</button>` : ""}${bad.length > 1 ? `<button class="linky" data-as="more">${esc(t("as_more_problems", { n: bad.length - 1 }))}</button>` : ""}`
       : tip || (!problemsNow().length ? `<span class="as-text">${esc(t("as_ready"))}</span>` : (P().titles || []).length ? `<button class="small" data-as="issues">${esc(t("issues_show", { n: problemsNow().length }))}</button>`
         : mediaOf("video").length ? `<span class="as-text">${esc(emptyHint())}</span>` : `<span class="as-text">${esc(t("next_import"))}</span><button class="small primary" data-seen="cmd" data-cmd="import_files">${esc(t("cmd_import_files"))}</button>`);
   const open = !!S.assistOpen;
@@ -19133,6 +19288,7 @@ function renderAssist() {
     const what = b.dataset.as;
     if (what === "undo") { S.assistSaid = null; undo(); return; }
     if (what === "issues") { showIssues(problemsNow()); return; }
+    if (what === "auto") return autoLinkBox();
     if (what === "off") { store.set("assistant", false); renderAssist(); renderSidebar(); return; }
     if (what === "flow") { S.assistOpen = false; WS("flow")(); renderAssist(); return; }
     S.assistOpen = !S.assistOpen;
@@ -19233,6 +19389,7 @@ const GUIDE = [
   { id: "fades", group: "sound", in2: true, go: { need: "title", at: "#snd-fades", where: ["properties", "prop_title", "snd_fades"] } },
   // 2.0 menus
   { id: "design_menus", in2: true, group: "menus", go: { cmd: "design_menus", at: "#dz-cards" } },
+  { id: "auto_link", in2: true, group: "menus", go: { cmd: "auto_link" } },
   // 2.0 look
   // 2.0 check
   { id: "try_disc", group: "write", in2: true, go: { cmd: "try_disc", at: "#td-list" } },

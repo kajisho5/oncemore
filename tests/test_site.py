@@ -134,6 +134,12 @@ class TestSite(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(ROOT, "oncemore", "fonts", font)))
             self.assertTrue(os.path.isfile(os.path.join(SITE, "fonts", licence)))      # (the OFL goes with the font)
 
+    def test_the_pictures_can_be_made_again(self):
+        """What they are drawn from is in the repository: a rule for folders named demo had kept it out (§569)"""
+        import site_pictures
+        for name in {n for part in site_pictures.PARTS for n, _ in part}:
+            self.assertTrue(os.path.isfile(os.path.join(site_pictures.IMAGES, "demo", name + ".jpg")), name)
+
     def test_the_televisions_discs(self):
         """Each menu's keys lead to its own buttons, every button and page can be reached, and what they show is there."""
         page = Page(self.read("index.html"))

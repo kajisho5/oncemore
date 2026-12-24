@@ -77,6 +77,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALONE = "tests.test_rust_parity"
 SLOW_MS = 700
+LOOKED_AT = "tests.test_same_encodes_531"
 # The seconds a test file takes in CI (Linux, one of four at a time), those of a
 # minute and more, and the tests of tests/test_rust_parity.py that take long. They need
 # not be exact: the longest are started first, and the parts dealt out by them.
@@ -314,6 +315,10 @@ def reached(files):
     # a style; §477)
     read = {os.path.basename(f) for f in files if not f.endswith((".py", ".rs"))}
     mods += [m for m in modules() if m not in mods and m != ALONE and any(n in source(m) for n in read)]
+    # (what encodes was changed: the test that says whether it was looked at that it still encodes the same; §531, §569)
+    from recipe import MODULES
+    if files & {f"rust/src/{m}.rs" for m in MODULES} and LOOKED_AT not in mods:
+        mods.insert(0, LOOKED_AT)
     return mods + [m for m in modules() if page and m not in mods and m != ALONE and drives_page(m)]
 
 
@@ -376,6 +381,9 @@ def _run(units, workers, base):
         begun, env = time.monotonic(), dict(base)
         if how.get("slow"):
             env["ONCEMORE_TEST_SLOW"] = str(how["slow"])
+            if not how.get("engine"):       # (one named in the shell answers at once: as in CI, the server that is late; §569)
+                for named in ("ONCEMORE_TEST_ENGINE", "ONCEMORE_RUST_BIN"):
+                    env.pop(named, None)
         if how.get("engine"):
             env["ONCEMORE_TEST_ENGINE"] = how["engine"]
         if how.get("webkit"):

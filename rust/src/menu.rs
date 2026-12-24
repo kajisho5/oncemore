@@ -1173,11 +1173,11 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         })
     }
 
-    fn h(&self) -> i64 {
+    pub fn h(&self) -> i64 {
         self.p.disc.height()
     }
 
-    fn w(&self) -> i64 {
+    pub fn w(&self) -> i64 {
         self.p.disc.width()
     }
 
@@ -1186,6 +1186,15 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
     }
 
     // -- font -------------------------------------------------------------------
+
+    /// Which of these characters the font of this disc's menus does not draw (an emoji in a title's name; §569)
+    pub fn undrawn(&self, chars: &str) -> Vec<char> {
+        let env = crate::settings::Env::getenv(&*self.t.host, "ONCEMORE_FONT");
+        match menu_text(&self.p).and_then(|t| find_font(self.p.disc.font.as_deref(), &(t + chars), env.as_deref(), &self.candidates)) {
+            Ok(_) => vec![],
+            Err(e) => chars_of(&e).unwrap_or_default().into_iter().filter(|c| chars.contains(*c)).collect(),
+        }
+    }
 
     /// font(): the disc's font linked into the work folder under an ASCII name
     pub fn font(&mut self) -> Result<String> {
@@ -1218,6 +1227,15 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         }
         let path = own.or(self.font_source.clone()).unwrap_or_default();
         face_of(&path, el.style().bold, el.style().italic, self.fc)
+    }
+
+    /// How far the tallest letter of a button's words stands over their baseline: its `y` is where that letter begins
+    pub fn rise(&mut self, b: &Button) -> i64 {
+        let words = s(&b.label);
+        let own = self.font_of(El::Button(b), &words).ok().and_then(|f| f.ink_top(&words).map(|t| t as f64 / f.upem as f64));
+        // (a font that keeps its outlines in another table: what letters of each kind are in most)
+        let tall = |c: char| if crate::unicode::wide(c) { 0.86 } else if "acegmnopqrsuvwxyz".contains(c) { 0.55 } else { 0.74 };
+        round(b.size.f() * own.unwrap_or_else(|| words.chars().map(tall).fold(0.0, f64::max)))
     }
 
     /// font_for(el): the linked font name of a text or button

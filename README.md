@@ -737,6 +737,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   **Reset layout** places every box automatically again (see
   [Flowchart layout](#flowchart-layout)). A menu's box lists its buttons (*5 more* shows the rest), and a
   right-click opens the menu of what it meets: a box, a button, or a line, whose link can be taken away there (§513).
+  **Connect automatically…** lists what is not connected yet and where it would go: a button by its words, a title
+  or menu nothing opens by a new button that goes on where the menu's buttons end. What you keep of the list is
+  linked at once, in one step of Undo, and what you linked yourself stays as it is (§569).
 * **Simulator** plays the disc with an on-screen remote (arrows, OK, Menu,
   Title, ⏮ ⏭, play to the end, let a menu time out) before anything is
   encoded: menus are the exact previews with the real highlight, titles show

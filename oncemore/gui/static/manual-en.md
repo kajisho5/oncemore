@@ -868,6 +868,7 @@ The **Flowchart** shows the whole disc: first play, menus, titles, playlists
 and every link between them (buttons, *When it ends*, time-outs, the Menu and
 Title keys).
 
+* **Connect automatically…** links everything that is not connected yet, at once ([below](#flowchart-auto)).
 * Boxes a viewer can never reach, and menus they cannot leave, are outlined
   in red. Items nothing leads to sit in a *Not used* row at the bottom.
 * Click a line to open the setting it comes from (a button, *When it ends* …). Where lines lie on top of each other, you are asked which.
@@ -894,6 +895,33 @@ A menu of several pages is one box ("5 pages"), and links that go the same way a
 **Show each page of a menu** draws every page. Hold the pointer over a box and only its lines stand out.
 A link dragged to a later page goes to a button of that page, so the page needs one of its own. The disc's start and
 the Title key open a menu's first page.
+
+### Connect automatically {#flowchart-auto}
+
+**Connect automatically…** over the chart lists what is not connected yet, and
+where each would go. The number on the button is how many there are. It is also
+in **Menu > Connect automatically…**, in the right-click menu of an empty place
+of the chart, and in the [assistant](#assistant).
+
+* A button that leads nowhere goes where its **words** say: *Making of* to the
+  title of that name, *Back* to the first menu, *Chapters* to the chapter menu.
+  Buttons that still say *BUTTON* take the titles that are left, in order, and
+  their names.
+* A title, menu or playlist that nothing opens gets a **new button**. It goes on
+  where the buttons there end, over nothing. When a page is full, another is
+  added, so that every name is read as a whole; an emoji, which no menu text can
+  show, is left out of it. A menu takes 36 buttons at most; a line that finds no
+  room says so. A menu made from a design is set again in that design.
+* A menu one cannot leave gets *BACK*, and the pages of a menu *NEXT* and *BACK*.
+* On a disc without a menu the titles are made to play one after another.
+  **Make a menu instead…** makes one from a design.
+
+The picture on the right is the menu as it will be. The buttons that are linked
+have a frame; press one to see its line in the list. Untick what you do not want.
+What may be meant as it is (a title that stops the disc when it ends, say) is
+listed unticked, with the reason. **What you linked yourself stays as it is.**
+**Connect** links them all at once, and one **Edit > Undo** takes it back. A
+button whose words do not say where it goes is listed under **For you to decide**.
 
 ## Project Preview {#preview}
 
@@ -1546,6 +1574,10 @@ key goes back to the menu screen. See [Pop-up menus](#popups).
 In the **Flowchart**, right-click the button or the line and choose **Take the
 link away**. For the disc's start and what follows a title it is **Back to
 automatic**. See [Flowchart](#flowchart).
+
+**Linking everything one by one is tedious. Can it be done at once?**
+
+It can. Press **Connect automatically…** over the **Flowchart**: it lists what is not connected yet, and where each would go. Untick what you do not want, and press **Connect**. What you linked yourself stays as it is. See [Connect automatically](#flowchart-auto).
 
 **Can I change several buttons at once?**
 

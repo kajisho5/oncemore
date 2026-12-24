@@ -27,6 +27,53 @@ GREY = r"""(root) => [...document.querySelectorAll(root + " button, " + root + "
 WIDE = r"""() => [document.querySelector("#modal .modal-card"), ...document.querySelectorAll("#modal .dlg-scroll")]
   .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => `${e.className} ${e.scrollWidth} > ${e.clientWidth}`)"""
 
+# words that lie on a picture, a field, a button or other words, where they were not put on purpose (given a place of their
+# own on it: position absolute). What is scrolled away does not count, nor the air above and below the letters. Null
+# while a picture in sight is on its way: `over` waits for it.
+OVER = r"""(root) => {
+  const seen = (e, b) => {
+    let { left, top, right, bottom } = b;
+    for (let p = e; p && p !== document.body; p = p.parentElement) {
+      if (getComputedStyle(p).overflow === "visible") continue;
+      const c = p.getBoundingClientRect();
+      left = Math.max(left, c.left); top = Math.max(top, c.top); right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom);
+    }
+    return { left, top, right, bottom };
+  };
+  const placed = (e, up) => { for (let p = e; p && p !== up; p = p.parentElement) if (/absolute|fixed|sticky/.test(getComputedStyle(p).position)) return true; return false; };
+  const both = (a, b) => { let p = a; while (p && !p.contains(b)) p = p.parentElement; return p; };
+  const box = document.querySelector(root), words = [], things = [], out = new Set();
+  // (the dialog itself is still clear as it opens: only what is clear within it is not seen)
+  const shown = (e) => { for (let p = e; p !== box; p = p.parentElement) if (getComputedStyle(p).opacity === "0") return false; return e.checkVisibility({ visibilityProperty: true }); };
+  const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    const e = n.parentElement;
+    if (!n.data.trim() || !shown(e)) continue;
+    const at = document.createRange(); at.selectNodeContents(n);
+    for (const b of at.getClientRects()) {
+      const air = b.height / 5;
+      words.push({ n, e, s: n.data.trim().slice(0, 40), b: seen(e, { left: b.left + 1, right: b.right - 1, top: b.top + air, bottom: b.bottom - air }) });
+    }
+  }
+  for (const e of box.querySelectorAll("img, video, canvas, svg, input, select, textarea, button")) {
+    if (!shown(e)) continue;
+    const b = seen(e.parentElement, e.getBoundingClientRect());
+    if (e.tagName === "IMG" && b.right > b.left && b.bottom >= b.top && b.top < innerHeight && !(e.getAttribute("src") && e.complete)) return null;
+    things.push({ e, s: e.id || e.className?.baseVal || e.className || e.tagName, b });
+  }
+  const on = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+  words.forEach((w, i) => {
+    for (const t of things) if (!t.e.contains(w.e) && on(w.b, t.b)) { const up = both(w.e, t.e); if (!placed(w.e, up) && !placed(t.e, up)) out.add(`${w.s} | ${t.s}`); }
+    for (const x of words.slice(i + 1)) if (x.n !== w.n && on(w.b, x.b)) { const up = both(w.e, x.e); if (!placed(w.e, up) && !placed(x.e, up)) out.add(`${w.s} | ${x.s}`); }
+  });
+  return words.some((w) => w.b.right > w.b.left && w.b.bottom > w.b.top) ? [...out] : ["no words seen"];
+}"""
+
+
+def over(page, root):
+    return page.wait_for_function(OVER, arg=root).json_value()
+
+
 T1, MAIN = "select('title', 't1'); ", "select('menu', 'main'); "
 UP = "{ latest: '99.0.0', current: S.version, notes: 'x', asset: null }"
 # the function that opens it: (what is run, what is there when it is all drawn)
@@ -102,11 +149,16 @@ DIALOGS.update({
 })
 # what only 2.0 has (DECISIONS §491): opened where the Rust engine runs
 DESIGNED = "{ const m = curMenu(); m.design = { id: 'programme', view: 'left', set: 'main', part: 'top', pictures: [{ title: 't1', time: 1 }], colors: {} }; "
+LINKED = "Object.assign(LINKS, { of: JSON.stringify([S.dir, LANG, S.project]), answer: Promise.resolve({ home: 'main', steps: %s, left: %s }) }); autoLinkBox()"
+MISSING = ("[{ id: 'a', what: 'link', menu: 'main', button: 'play', label: 'Part one', was: 'BUTTON', to: 'title:t1', on: true }, { id: 'b', what: 'button', menu: 'main', label: 'Two', to: 'chapter:t1:1', on: false, why: 'play_all' }, "
+           "{ id: 'c', what: 'turn', menu: 'main', page: 2, label: 'NEXT', to: 'page:next', on: true }, { id: 'd', what: 'first', to: 'menu:main', on: true }, { id: 'e', what: 'end', from: 'title:t1', to: 'menu:main', on: false, why: 'stops' }]")
 DIALOGS_2_0 = {
     # 2.0 menus
     "designBox": [("designBox()", "#dz-cards [data-design]")],
     "changeBox": [(MAIN + "changeBox(curMenu())", "#dz-cards [data-design]")],
     "picturesBox": [(MAIN + DESIGNED + "picturesBox(m); delete m.design; }", "#dz-strip [data-still]")],
+    # 2.2 the flowchart's missing links: with some, with none left to make, and without a menu (its answers are as the engine's)
+    "autoLinkBox": [(LINKED % (MISSING, "[{ what: 'button', node: 'menu:main', button: 'play', label: '?' }, { what: 'closed', node: 'title:t1' }]"), ".al-row"), (LINKED % ("[]", "[]"), "#al-no")],
     # 2.0 reopen
     "burnFinishedBox": [("burnFinishedBox()", "#fb-list .fb-item")],
     "importTitlesBox": [("importTitlesBox()", "#fb-list .fb-item")],
@@ -161,7 +213,8 @@ class TestDialogs(unittest.TestCase):
         until(page, "S.saveState === 'saved'")
 
     def show(self, page, js, there):
-        page.evaluate("() => { S.modalFrom = null; closeModal(); }")
+        # (emptied: a dialog that asks the server first opens later, and the one before would be taken for it)
+        page.evaluate("() => { S.modalFrom = null; closeModal(); $('#modal-body').replaceChildren(); }")
         if "until_drawn = " in js:              # (a timeline's command: its length is known when it is drawn)
             before, fn = js.split("until_drawn = ")
             page.evaluate("() => { " + before + " }")
@@ -198,7 +251,12 @@ class TestDialogs(unittest.TestCase):
                     for js, there in ways:
                         self.show(page, js, there)
                         got = {"dead": page.evaluate(DEAD, self.WORDS), "grey": page.evaluate(GREY, "#modal-body"), "wide": page.evaluate(WIDE),
-                               "heading": [h for h in page.locator("#modal-body h2").all_inner_texts()[:1] if h.endswith("…")]}
+                               "heading": [h for h in page.locator("#modal-body h2").all_inner_texts()[:1] if h.endswith("…")], "over": over(page, "#modal-body")}
+                        # (and in the app's smallest window)
+                        usual = page.viewport_size
+                        page.set_viewport_size({"width": 960, "height": 600})
+                        got |= {"wide, small": page.evaluate(WIDE), "over, small": over(page, "#modal-body")}
+                        page.set_viewport_size(usual)
                         got = {k: v for k, v in got.items() if v}
                         if got:
                             wrong[f"{lang} {name} {js[-40:]}"] = got

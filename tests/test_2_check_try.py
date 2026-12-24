@@ -1,6 +1,7 @@
 """The disc is tried before it is burned (2.0, check; rust/src/tried/): a disc that is right is never said to be wrong,
 and each thing that is broken on purpose is found, at the title, menu and button it is at."""
 
+import base64
 import glob
 import json
 import os
@@ -490,6 +491,31 @@ class Report(Try):
         self.assertIsNone(re.search(r"<script", html))
         # (nobody's folders in a page that may be handed on)
         self.assertNotIn(os.path.dirname(iso), html)
+
+    def test_a_blu_rays_pictures_are_its_own(self):
+        """Every menu whole, and each chapter's own picture: the start of the clip's first picture stood in front of
+        every piece and was taken for it, smeared down to the foot (§570)."""
+        def halves(name, *colours):
+            each = "".join(f"color={c}:s=1280x360:r=24:d=2[{c}];" for c in colours)
+            both = "".join(f"[{colours[k]}][{colours[k + 1]}]vstack[v{k}];" for k in range(0, len(colours), 2))
+            self.ffmpeg("-f", "lavfi", "-i", each + both + "".join(f"[v{k}]" for k in range(0, len(colours), 2)) + f"concat=n={len(colours) // 2}",
+                        *(["-frames:v", "1"] if name.endswith("png") else ["-c:v", "libx264", "-pix_fmt", "yuv420p"]), os.path.join(self.media, name))
+        halves("halves.mp4", "red", "blue", "lime", "white")
+        halves("halves.png", "white", "red")
+        p, iso, _ = self.build({"version": 1, "disc": {"label": "HALVES", "format": "bluray", "standard": "NTSC", "aspect": "16:9"}, "titles": [{"id": "t1", "name": "One", "source": "halves.mp4", "chapters": ["0", "2"]}],
+                                "menus": [{"id": "main", "background": "halves.png", "buttons": [{"id": "b1", "label": "PLAY", "x": 300, "y": 200, "action": "title:t1"}]}]}, name="halves")
+        page = os.path.join(self.folder(), "report.html")
+        self.cli("try", iso, "--project", p, "--save", page)
+        with open(page, encoding="utf-8") as f:
+            pictures = re.findall(r'data:image/jpeg;base64,([^"]+)', f.read())
+        names = {(True, False, False): "red", (False, False, True): "blue", (False, True, False): "lime", (True, True, True): "white"}
+        seen = []
+        for x in pictures:
+            r = subprocess.run(["ffmpeg", "-v", "error", "-f", "mjpeg", "-i", "-", "-vf", "scale=1:8:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], input=base64.b64decode(x), capture_output=True)
+            seen.append([names.get(tuple(c > 128 for c in r.stdout[k:k + 3])) for k in (0, 21)])
+        menu, first, second = ["white", "red"], ["red", "blue"], ["lime", "white"]
+        # what starts first, the menu, the two chapters and the title's last picture
+        self.assertEqual(seen, [menu, menu, first, second, second])
 
     def test_a_disc_with_a_fault_is_not_burned(self):
         data = check_kinds.project("plain")

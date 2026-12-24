@@ -73,6 +73,8 @@ class SlowMachine(unittest.TestCase):
             self.assertIn("tests.test_faq", test_part.reached({"oncemore/gui/static/manual-ja.md"}))
             self.assertEqual(len(found), len(set(found)))
             self.assertEqual(test_part.reached({"oncemore/menu.py", "tests/test_faq.py"}), ["tests.test_faq"])
+            # (a change to what encodes: 2.2.0's was first noticed in CI; §569)
+            self.assertEqual(test_part.reached({"rust/src/menu.rs", "rust/src/graph.rs"}), ["tests.test_same_encodes_531"])
             os.environ["CI"] = "true"     # (its other jobs run them)
             self.assertEqual(test_part.reached({"oncemore/gui/static/app.js", "tests/test_faq.py"}), [])
 
@@ -96,6 +98,25 @@ class ATemporaryFolderAsAMacs(unittest.TestCase):
             self.assertEqual(test_part.run(["a"], workers=1, slow=700), [])
         self.assertEqual([seen[0], seen[2]], [(True, False, None), (True, False, "700")])
         self.assertFalse(os.path.exists(seen[1]) or os.path.exists(seen[3]))      # (and is taken away)
+
+
+class LateAnswersAsInCi(unittest.TestCase):
+    """A dialog's test failed in CI alone: here the shell named an engine, which answers at once, so nothing was late
+    (DECISIONS §569)."""
+
+    def test_an_engine_of_the_shell_is_not_asked(self):
+        seen = []
+
+        def child(cmd, env=None, **_):
+            seen.append([env.get(k) for k in ("ONCEMORE_TEST_SLOW", "ONCEMORE_TEST_ENGINE", "ONCEMORE_RUST_BIN")])
+            return mock.Mock(returncode=0, stdout=b"Ran 1 test in 0.1s\n\nOK\n")
+        with mock.patch.dict(os.environ, {"ONCEMORE_TEST_ENGINE": "/e", "ONCEMORE_RUST_BIN": "/e"}), mock.patch("subprocess.run", child), \
+                contextlib.redirect_stdout(io.StringIO()):
+            os.environ.pop("ONCEMORE_TEST_SLOW", None)
+            test_part.run(["a"], workers=1, slow=700)
+            test_part.run(["a"], workers=1, slow=700, engine="/other")
+            test_part.run(["a"], workers=1)
+        self.assertEqual(seen, [["700", None, None], ["700", "/other", "/e"], [None, "/e", "/e"]])
 
 
 class CiNeeds(unittest.TestCase):

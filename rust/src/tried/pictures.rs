@@ -79,7 +79,10 @@ fn cut(files: &Files, s: &Shot) -> Result<Vec<u8>> {
             vob.read(files, first as u64, n as usize)
         }
         From::Clip(path, at, n) => {
-            let mut d = files.read(path, 0, 6144)?;
+            // (of the clip's first packets only the tables, which stand below the film's number: the start of its first
+            // picture would be taken for the picture wanted; §570)
+            let tables = |p: &&[u8]| u16::from_be_bytes([p[5] & 0x1F, p[6]]) < 0x1011;
+            let mut d: Vec<u8> = files.read(path, 0, 6144)?.chunks_exact(192).filter(tables).flatten().copied().collect();
             let n = (*n).min(MOST_BYTES);
             d.extend(files.read(path, *at, n as usize)?);
             Ok(d)

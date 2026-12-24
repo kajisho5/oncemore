@@ -16248,3 +16248,85 @@ Asked whether the design system had grown old, `docs/DESIGN.md` was compared wit
 the app and the home page name by name: 97 variables, 79 classes, the files and
 the tests. One class, `.panel-menu`, was left from before 2.0. It is out, and
 `tests/test_design_doc.py` fails for a name that is in the document alone.
+
+## §569 What is not connected is connected at once
+
+A disc of twenty pieces was linked one box at a time. The flowchart, the menu bar and
+the assistant have *Connect automatically…* now: the list of what leads nowhere, each
+line with where it would go, the menu as it would be beside it, and one button that
+does what is still ticked. It is one change, so one Undo takes it back.
+
+`rust/src/autolink.rs` plans, in this order, and never touches a link that is there:
+
+1. Buttons that stop the disc go where their words say: a title, menu or playlist of
+   that name (without its number and its file's date), or a word the menus of discs
+   have (Play, Play all, Chapters, Back, Next, No subtitles). *Stop* and *Exit* are
+   left as they are. A button that still says *BUTTON* is free.
+2. The disc's start and the end of the title it starts with, where they stop it.
+3. The pages of a menu, NEXT and BACK.
+4. What nothing opens: the fewest things that open all of it, first to the free
+   buttons as they are read, then to new ones on the disc's own menu. A chapter menu
+   goes beside the button that plays its title.
+5. BACK in a menu that is opened now, or that cannot be left.
+
+Without a menu the titles play one after another. What could be meant is listed
+unticked with its reason: a title that is set to stop the disc, chapters of which the
+menus have a list of names already, a title only *Play all* plays. A button whose
+words say nothing is listed for the person. So the number on the flowchart's button
+goes to nothing when the disc is whole, and pressing it again finds nothing.
+
+New buttons look like the last one with words, stand where the list goes on (down the
+column, along the row, in the grid of pictures, over nothing) and are measured with
+the menu's own fonts: smaller, then in columns, then a page more. A name is cut only
+if it is longer than a line, or if the menu has not so many buttons as the pages would
+take (36 at most, NEXT and BACK among them); what finds no place then is said and not
+made. All pages have the same size and the same first row. A button that stands far
+from the others, STOP at the foot, is not of the list: its distance is no row height.
+Rows are even at the baseline, for a button's `y` is the top of its tallest letter and
+capitals and kanji differ in that.
+
+Names come from files, so there is anything in them. A sign the menus' font lacks (an
+emoji, a character nobody sees) is left out of the button's words, and where nothing is
+left the title's id stands there: one such name had kept all the links from being made.
+A letter it lacks is said, as on a button made by hand. A new button does not take a
+font that lacks one of its letters. Of several titles with one name a button opens the
+first that nothing opens yet.
+
+A menu of a design is set again in its design (§500) instead. That lost the way to the
+chapters when a second title got some: the design's button for one title's chapters is
+the one for all of them now.
+
+In the first picture of the list the names lay on the thumbnails: a rule for labels
+with a checkbox moved them. `tests/test_dialogs_470.py` now looks in every dialog, in
+both languages and in the app's smallest window too, for words that lie on a picture, a
+field, a button or other words (`OVER`), and says so if it saw no words at all. And the
+new button pushed the end of its row out of the panel in the smallest window:
+`tests/test_seen_469.py` looks in ten screens, in both languages, for what the edge of a
+panel cuts (`CUT`). It found the timeline's *Add* row in Japanese as well.
+
+`OVER` also found a dialog nobody had looked at: the test took the dialog before for one
+that asks the server first. It empties it now. That came out in CI alone, for here the
+shell named an engine, which answers at once: `tools/test_part.py --slow` no longer takes
+an engine from the shell, as in CI. A changed module of `tools/recipe.py` now brings
+`tests/test_same_encodes_531.py` along there, which was forgotten as well (§531).
+
+The README's picture of the flowchart shows the button. Making it again showed that the
+six pictures `tools/site_pictures.py` draws from were not in the repository: `.gitignore`
+kept every folder named demo out. It means the one at the root now.
+
+Not made: choosing another target in the list (the flowchart and the button's own
+setting do that), and a command or MCP tool for it: it is looked at before it is kept.
+
+## §570 The report's pictures of a Blu-ray are its own
+
+The report on a disc that was tried (§496) showed the beginning of the film for every
+chapter of a Blu-ray, often with only its first lines and the rest smeared, and menus
+with half a heading. The disc was right: every clip opens without a word from ffmpeg.
+A picture is opened from a piece cut out of the clip, with the clip's first 6144 bytes
+in front for its tables. On our discs these hold the start of the clip's first picture
+too, and `-frames:v 1` took that. Only the packets with the tables go in front now, those
+below the film's number (0x1011). A DVD's pieces have nothing in front.
+
+It was not seen because the tests asked whether there were pictures, not what was on
+them, and the example's colour bars look the same smeared. The test
+(`tests/test_2_check_try.py`) looks at the top and the foot of each picture.
