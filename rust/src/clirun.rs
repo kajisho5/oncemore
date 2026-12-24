@@ -263,43 +263,6 @@ const MAC_FONT_NAMES: [&str; 6] = [
     "ヒラギノ丸ゴ ProN W4.ttc",
 ];
 
-/// unicodedata.normalize("NFC", name) for what a font's file name holds:
-/// a kana and its (semi-)voiced sound mark made one character.
-pub fn nfc(name: &str) -> String {
-    let mut out: Vec<char> = vec![];
-    for c in name.chars() {
-        if let Some(&last) = out.last() {
-            let l = last as u32;
-            let voiced = c == '\u{3099}'
-                && ((0x304B..=0x3062).contains(&l) && l % 2 == 1
-                    || (0x3064..=0x3069).contains(&l) && l % 2 == 0
-                    || (0x306F..=0x307D).contains(&l) && (l - 0x306F) % 3 == 0
-                    || (0x30AB..=0x30C2).contains(&l) && l % 2 == 1
-                    || (0x30C4..=0x30C9).contains(&l) && l % 2 == 0
-                    || (0x30CF..=0x30DD).contains(&l) && (l - 0x30CF) % 3 == 0
-                    || l == 0x3046
-                    || l == 0x30A6
-                    || l == 0x309D
-                    || l == 0x30FD);
-            let semi = c == '\u{309A}'
-                && ((0x306F..=0x307D).contains(&l) && (l - 0x306F) % 3 == 0
-                    || (0x30CF..=0x30DD).contains(&l) && (l - 0x30CF) % 3 == 0);
-            if voiced || semi {
-                let to = match l {
-                    0x3046 => 0x3094,
-                    0x30A6 => 0x30F4,
-                    _ => l + if semi { 2 } else { 1 },
-                };
-                out.pop();
-                out.push(char::from_u32(to).unwrap_or(last));
-                continue;
-            }
-        }
-        out.push(c);
-    }
-    out.into_iter().collect()
-}
-
 /// fnmatch of one name (*, ?, [...]); a leading "." only by a leading ".".
 fn fnmatch(name: &[char], pat: &[char]) -> bool {
     match pat.first() {
@@ -417,11 +380,11 @@ pub fn font_candidates(home: &str) -> menu::Candidates {
         let names: Vec<(String, String)> = rd
             .filter_map(|e| e.ok())
             .map(|e| e.file_name().to_string_lossy().into_owned())
-            .map(|n| (nfc(&n), n))
+            .map(|n| (unicode::whole(&n), n))
             .collect();
         for want in MAC_FONT_NAMES {
             // (the last of the names that normalize alike, as a dict keeps it)
-            if let Some((_, real)) = names.iter().rev().find(|(k, _)| *k == nfc(want)) {
+            if let Some((_, real)) = names.iter().rev().find(|(k, _)| *k == want) {
                 out.push(pypath::join(&d, real));
             }
         }
@@ -1600,9 +1563,6 @@ mod tests {
 
     #[test]
     fn helpers() {
-        // NFD kana made one, as the Mac's file names may hold them
-        assert_eq!(nfc("ヒラキ\u{3099}ノ角コ\u{3099}シック"), "ヒラギノ角ゴシック");
-        assert_eq!(nfc("ハ\u{309A}"), "パ");
         let m = |n: &str, p: &str| fnmatch(&n.chars().collect::<Vec<_>>(), &p.chars().collect::<Vec<_>>());
         assert!(m("NotoSansCJK-Bold.ttc", "NotoSansCJK*-Bold.tt[cf]"));
         assert!(!m("NotoSansCJK-Bold.ttx", "NotoSansCJK*-Bold.tt[cf]"));

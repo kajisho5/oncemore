@@ -135,9 +135,12 @@ def render_preview(title, disc, out, log, on_progress=None):
     finally:
         title.video_mode = saved
     total = sum(c.duration for c in title.clips)
+    # (the rate is said: ffmpeg 7.1 has none after the graph, and MPEG-4 takes
+    # no time base of a millionth; DECISIONS §537)
+    num, den = title_fps(plain, disc)
     tmp = f"{out}.{os.getpid()}-{threading.get_ident()}.part"   # (one per writer)
     encode.run_ffmpeg(inputs + ["-filter_complex", graph, "-map", "[v]", "-map", "[a0]",
-                                "-c:v", "mpeg4", "-q:v", "2", "-c:a", "pcm_s16le",
+                                "-c:v", "mpeg4", "-q:v", "2", "-r", f"{num}/{den}", "-c:a", "pcm_s16le",
                                 "-t", f"{total:.3f}", "-f", "matroska", tmp],
                       total, log, on_progress, what="ffmpeg (clips)")
     os.replace(tmp, out)

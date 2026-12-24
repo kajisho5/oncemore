@@ -812,7 +812,10 @@ pub fn load_subtitles(path: &str, standard: &str) -> Result<Vec<Cue>> {
         };
         return match parsed {
             Err(e) if e.kind == "ValueError" => oncemore("ProjectError", format!("{path}: {}", e.message), vec![]),
-            r => r,
+            r => r.map(|mut cues| {
+                cues.iter_mut().flat_map(|c| &mut c.lines).for_each(|x| *x = unicode::whole(x));
+                cues
+            }),
         };
     }
     oncemore("ProjectError", format!("{path}: cannot decode subtitle file"), vec![])

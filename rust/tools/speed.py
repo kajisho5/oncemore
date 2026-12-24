@@ -149,8 +149,8 @@ def commands(show, tmp, say):
     env, rows = surroundings(tmp), []
     for name, args in (("Start", ["--version"]), ("Check a project", ["validate", show, "--no-media"]),
                        ("Check it and its media", ["validate", show]),
-                       ("Press the remote's keys", ["simulate", show, "down", "down", "enter", "down", "enter"]),
-                       ("Write a chapter file", ["export-chapters", show, "show", "-o", os.path.join(tmp, "c.txt")])):
+                       ("Press the remote's keys", ["simulate", show, "--keys", "down,down,enter,down,enter"]),
+                       ("Write a chapter file", ["export-chapters", show, "--title", "show", "-o", os.path.join(tmp, "c.txt")])):
         cmds = [sys.executable, "-m", "oncemore", *args], [BIN, "cli", *args]
         said = [subprocess.run(c, capture_output=True, env=env, cwd=ROOT) for c in cmds]
         if said[0].returncode or said[0].stdout != said[1].stdout:
@@ -208,7 +208,7 @@ def app(show, tmp, say):
         a = App(cmd + [show, "--no-browser"], env)
         a.ask("/api/state")
         row = {"start": min(starts), "memory": a.memory()}
-        for name, path in (("check after an edit", "/api/check"), ("draw the flowchart", "/api/graph")):
+        for name, path in (("check after an edit", "/api/validate"), ("draw the flowchart", "/api/graph")):
             times = []
             for n in range(25):
                 project["disc"]["label"] = f"RECITAL_{n}"          # (an edit: nothing is answered from before)

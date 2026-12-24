@@ -464,7 +464,8 @@ def words(answer, server):
     """An answer with what differs by launch put in words: the token and
     port, Date and Server, the clock's times; Content-Length checked and
     then given as N (the times change the body's length)."""
-    answer = answer.replace(server.token.encode(), b"TOKEN").replace(str(server.port).encode(), b"PORT")
+    # (the port as a number of its own: a file's size may hold its digits)
+    answer = re.sub(rb"(?<!\d)%d(?!\d)" % server.port, b"PORT", answer.replace(server.token.encode(), b"TOKEN"))
     head, sep, body = answer.partition(b"\r\n\r\n")
     if not sep or not head.startswith(b"HTTP/"):
         return answer

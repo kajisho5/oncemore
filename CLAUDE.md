@@ -24,8 +24,12 @@ to PyPI: vtskit, udfkit, bdmvkit and dvdcc.
 
 ## Conventions
 
-* Python 3.11+, standard library only. No outbound network in the package,
-  but `oncemore/update.py` (HTTPS to GitHub): Help > Check for Updates when
+* oncemore is the Rust engine (`rust/`, standard library only) and its page
+  (`oncemore/gui/static`). The Python package under `oncemore/` is what 1.6
+  was: the tests compare the engine with it. It is not shipped, and gets no
+  new feature and no repair (DECISIONS §557).
+* No outbound network in the engine,
+  but `rust/src/update.rs` (HTTPS to GitHub): Help > Check for Updates when
   the person asks (DECISIONS §145), and one check at the app's start only if
   the person turned it on (`update_at_start`, off until answered; §372). The
   command line and the MCP tools never connect.

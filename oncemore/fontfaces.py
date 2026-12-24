@@ -193,31 +193,35 @@ class Font:
             raise self._damaged()
         return _u16(d, hmtx + 4 * min(glyph, n - 1))
 
+    def _reach(self):
+        """(ascender, descender, line gap) in font units, the descender
+        positive, from the table FreeType takes them from: the hhea table,
+        but the OS/2 table's sTypo values when the font asks for them
+        (USE_TYPO_METRICS, bit 7 of fsSelection) or hhea has none
+        (DECISIONS §545). An OS/2 table that is cut short counts as none, as
+        FreeType has it. None when neither gives any."""
+        d, hhea, os2 = self.data, self._table(b"hhea"), self._table(b"OS/2")
+        asc, desc, gap = (_i16(d, hhea + k) for k in (4, 6, 8)) if hhea is not None else (0, 0, 0)
+        if os2 is not None and len(d) >= os2 + 78 and (_u16(d, os2 + 62) & 0x80 or not (asc or desc)):
+            asc, desc, gap = (_i16(d, os2 + k) for k in (68, 70, 72))
+        return (asc, abs(desc), max(0, gap)) if asc > 0 else None
+
     def extent(self):
-        """(ascender, descender) as fractions of the font size, from the
-        hhea table, the descender positive: how far above and below the
-        baseline a line of the face reaches as drawtext lays it out
-        (DECISIONS §197). (1.0, 0.3) when the table gives none."""
-        hhea = self._table(b"hhea")
-        if hhea is None:
-            return 1.0, 0.3
-        asc, desc = _i16(self.data, hhea + 4), _i16(self.data, hhea + 6)
-        if asc <= 0:
-            return 1.0, 0.3
-        return asc / self.upem, abs(desc) / self.upem
+        """(ascender, descender) as fractions of the font size, the
+        descender positive: how far above and below the baseline a line of
+        the face reaches as drawtext lays it out (DECISIONS §197).
+        (1.0, 0.3) when the font gives none."""
+        r = self._reach()
+        return (r[0] / self.upem, r[1] / self.upem) if r else (1.0, 0.3)
 
     def line_height(self):
         """How far apart drawtext puts two lines of the face, as a fraction
-        of the font size: the hhea ascender, descender and line gap (1.3
-        when the table gives none). Measured: a face with a line gap of
-        half its size (the Mac's Hiragino) sets its lines 1.5 sizes apart,
-        Noto Sans CJK (no gap) 1.448 (DECISIONS §197)."""
-        hhea = self._table(b"hhea")
-        if hhea is None or _i16(self.data, hhea + 4) <= 0:
-            return 1.3
-        asc, desc = _i16(self.data, hhea + 4), _i16(self.data, hhea + 6)
-        gap = max(0, _i16(self.data, hhea + 8))
-        return (asc + abs(desc) + gap) / self.upem
+        of the font size: its ascender, descender and line gap (1.3 when
+        the font gives none). Measured: a face with a line gap of half its
+        size (the Mac's Hiragino) sets its lines 1.5 sizes apart, Noto Sans
+        CJK (no gap) 1.448 (DECISIONS §197)."""
+        r = self._reach()
+        return sum(r) / self.upem if r else 1.3
 
     # -- kerning -----------------------------------------------------------------------
     @functools.cached_property

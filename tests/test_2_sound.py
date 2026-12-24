@@ -7,6 +7,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import time
 import unittest
@@ -318,13 +319,17 @@ class Repeats(Sounds):
 
 class Speech(Sounds):
     def say(self, path, words="The quick brown fox jumps over the lazy dog. She sells sea shells by the sea shore."):
-        self.ffmpeg("-f", "lavfi", "-i", f"flite=text='{words}':voice=slt", "-ar", HZ, "-ac", 1, path)
+        if b"flite" in self.ffmpeg("-filters"):
+            self.ffmpeg("-f", "lavfi", "-i", f"flite=text='{words}':voice=slt", "-ar", HZ, "-ac", 1, path)
+        elif shutil.which("say"):            # (a Mac's own voice, as loud as the other: Homebrew's ffmpeg has no flite)
+            subprocess.run(["say", "-o", path + ".aiff", words], check=True, timeout=120)
+            self.ffmpeg("-i", path + ".aiff", "-af", "loudnorm=I=-17", "-ar", HZ, "-ac", 1, path)
+        else:
+            self.skipTest("needs ffmpeg with flite, or a Mac's say")
         return path
 
     def test_found_and_music_steps_back(self):
         """Wind, a held chord at 4 to 7 s, two sentences at 10 s: the sentences are speech, the chord is not."""
-        if b"flite" not in self.ffmpeg("-filters"):
-            self.skipTest("needs ffmpeg with flite")
         d, p = self.show(18, None, audio={"music": [{"file": "media/song.wav", "volume_db": -12, "duck_db": 12}]})
         self.say(os.path.join(d, "said.wav"))
         self.ffmpeg("-i", os.path.join(d, "media", "film.mp4"), "-i", os.path.join(d, "said.wav"), "-f", "lavfi", "-i",
@@ -498,6 +503,82 @@ def fetch(server, url, body=None, headers=None, method=None, raw=False):
     except urllib.error.HTTPError as e:
         got, status, head = e.read(), e.code, e.headers
     return status, head, got if raw else json.loads(got or b"null")
+
+
+class Moved(Sounds):
+    """`audio.delay_ms` of a title made of cut clips: each clip has the sound that belongs to its picture (§558)."""
+
+    def film(self, clips, delay, audio=None):
+        """A recording whose tone says the second it was recorded in (300 Hz in the first, 400 in the next, …), cut."""
+        d, p = self.show(10, own="aevalsrc=exprs='0.25*sin(2*PI*(300+100*floor(t))*t)':s=48000")
+        t = p["titles"][0]
+        del t["source"]
+        t["clips"] = [{"source": "media/film.mp4", "in": a, "out": b} for a, b in clips]
+        t["audio"] = {"delay_ms": delay, **(audio or {})}
+        self.write(d, p)
+        return d, p
+
+    def second(self, x, at):
+        """Which second of the recording is heard at `at` (None: silence)."""
+        level, hz = max((tone(x, 300 + 100 * k, at, at + 0.1), k) for k in range(10))
+        return hz if level > -40 else None
+
+    def check(self, x, want, more=0.0):
+        self.assertEqual({at: self.second(x, at + more) for at in want}, want)
+
+    def test_a_cut_beginning(self):
+        """What was recorded before the cut is heard, not half a second of silence."""
+        x = self.hear(self.made(self.film([(2, 6)], 500)[0], "--fast"))
+        self.check(x, {0.1: 1, 0.3: 1, 0.7: 2, 1.3: 2, 1.7: 3, 3.7: 5})
+
+    def test_joined(self):
+        """At a join the clip before does not go on under the next one's picture."""
+        x = self.hear(self.made(self.film([(2, 4), (6, 8)], 500)[0], "--fast"))
+        self.check(x, {0.2: 1, 1.0: 2, 1.7: 3, 2.2: 5, 2.7: 6, 3.7: 7})
+
+    def test_earlier(self):
+        """The other way: the end has the sound recorded after the cut."""
+        x = self.hear(self.made(self.film([(2, 4), (6, 8)], -500)[0], "--format", "bluray", "--fast"))
+        self.check(x, {0.2: 2, 0.7: 3, 1.7: 4, 2.2: 6, 2.7: 7, 3.7: 8})
+
+    def test_before_the_recording(self):
+        """Silence only for what was never recorded."""
+        x = self.hear(self.made(self.film([(0.2, 3)], 500)[0], "--fast"))
+        self.check(x, {0.1: None, 0.4: 0, 1.1: 0, 1.4: 1})
+        x = self.hear(self.made(self.film([(1, 3)], 60000)[0], "--fast"))
+        self.assertLess(loud(x, 0.2, 1.8), -60)
+
+    def test_a_recording_whose_sound_begins_later(self):
+        """Or whose picture does: a cut keeps them together, as the whole recording is (DECISIONS §559)."""
+        d, p = self.film([(0, 4)], 0)
+        t, film = p["titles"][0], os.path.join(d, "media", "film.mp4")
+        for late, clips, want in (
+                ("1:a", [(0, 4)], {0.2: None, 0.6: 0, 1.2: 0, 1.7: 1, 3.7: 3}),
+                ("1:a", [(1, 3), (0.2, 2)], {0.2: 0, 0.7: 1, 1.7: 2, 2.1: None, 2.5: 0, 3.5: 1}),
+                ("0:v", [(0, 3)], {0.2: 0, 0.7: 1, 1.7: 2, 2.8: 3}),
+                ("0:v", [(2, 4)], {0.2: 2, 1.2: 3})):
+            offset = {"0:v": ["-itsoffset", "0.5", "-i", film, "-i", film], "1:a": ["-i", film, "-itsoffset", "0.5", "-i", film]}[late]
+            self.ffmpeg(*offset, "-map", "0:v", "-map", "1:a", "-c", "copy", os.path.join(d, "media", "late.mov"))
+            t["clips"] = [{"source": "media/late.mov", "in": a, "out": b} for a, b in clips]
+            self.write(d, p)
+            with self.subTest(late=late, clips=clips):
+                self.check(self.hear(self.made(d, "--fast")), want)
+
+    def test_with_music_and_in_the_app(self):
+        d, p = self.film([(2, 4), (6, 8)], 500, {"music": [{"file": "media/song.wav", "volume_db": -20}]})
+        self.sine(os.path.join(d, "media", "song.wav"), 2000, 5)
+        want = {0.2: 1, 1.0: 2, 1.7: 3, 2.2: 5, 2.7: 6, 3.7: 7}
+        x = self.hear(self.made(d, "--fast"))
+        self.check(x, want)
+        self.assertGreater(tone(x, 2000, 0.2, 0.4), -50)
+        s = self.serve(d)
+        for start in (0, 1.5, 2.1):
+            _, _, r = fetch(s, "/api/sound_preview", {"project": p, "title": "t1", "track": 0, "from": start})
+            _, _, wav = fetch(s, f"/api/sound_preview?id={r['id']}", raw=True)
+            y = array.array("h")
+            y.frombytes(wav[44:len(wav) - len(wav[44:]) % 4])
+            y = array.array("f", (v / 32768 for v in y[::2]))
+            self.check(y, {at: k for at, k in want.items() if at > start}, -start)
 
 
 class SoundAlone(Sounds):

@@ -840,6 +840,27 @@ impl App {
             return Ok((Json::Obj(st), full.into()));
         }
         let out = self.proxy_path(full, fmt)?;
+        Ok((self.copy_status(full, fmt, &out, None, start), out))
+    }
+
+    /// The same of a part of a recording, from `part.0` to `part.1` in its own times: what the final check plays
+    /// (DECISIONS §549). A copy of all of it, when there is one, is taken as it is and says `whole`; else the part
+    /// alone is made, which takes a moment where all of a long recording takes minutes.
+    pub fn part_status(self: &Arc<App>, full: &str, fmt: &str, part: (f64, f64), start: bool) -> Res<(Json, String)> {
+        let (st, out) = self.proxy_status(full, fmt, false)?;
+        if let Json::Obj(mut st) = st {
+            if field(&st, "state").as_str() == Some("ready") {
+                st.push(("whole".into(), Json::Bool(true)));
+                return Ok((Json::Obj(st), out));
+            }
+        }
+        let out = format!("{}-{:.0}-{:.0}.{fmt}", crate::pypath::splitext(&out).0, part.0 * 1000.0, part.1 * 1000.0);
+        Ok((self.copy_status(full, fmt, &out, Some(part), start), out))
+    }
+
+    /// The state of the copy `out`, begun when it is not there and `start`
+    fn copy_status(self: &Arc<App>, full: &str, fmt: &str, out: &str, part: Option<(f64, f64)>, start: bool) -> Json {
+        let (out, ready) = (out.to_string(), || vec![("state".to_string(), s("ready")), ("fraction".to_string(), Json::Float(1.0))]);
         let kept = self.kept();
         let mut all = lock(&kept.proxies);
         let mut st = all.get(&out).cloned();
@@ -855,30 +876,33 @@ impl App {
             all.insert(out.clone(), x.clone());
             st = Some(x.clone());
             let (me, full, fmt, out) = (self.clone(), full.to_string(), fmt.to_string(), out.clone());
-            std::thread::spawn(move || me.make_proxy(&full, &fmt, &out, &x));
+            std::thread::spawn(move || me.make_proxy(&full, &fmt, &out, part, &x));
         }
-        let state = match st {
+        match st {
             Some(x) => Json::Obj(lock(&x).clone()),
             None => obj(vec![("state", s("none")), ("fraction", Json::Float(0.0))]),
-        };
-        Ok((state, out))
+        }
     }
 
-    fn make_proxy(&self, full: &str, fmt: &str, out: &str, st: &ProxyState) {
+    fn make_proxy(&self, full: &str, fmt: &str, out: &str, part: Option<(f64, f64)>, st: &ProxyState) {
         // a few at a time (each is an ffmpeg); the rest wait their turn
         let tmp = format!("{out}.{}.part", pyos::pid_tid()); // (one per writer)
         let set = |k: &str, v: Json| json::set(&mut lock(st), k, v);
         let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<()> {
-            let _slot = self.slots.take();
+            // (a part is a moment's work, and somebody waits for it)
+            let _slot = part.is_none().then(|| self.slots.take());
             let codecs = self.proxy_codecs(fmt)?;
             let info = self.probe(full).map_err(py_of)?;
             pyos::makedirs(&sys::dirname(out), true)?;
-            let mut args = strs(&["-i", full, "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn", "-vf"]);
+            let mut args = part.map_or(vec![], |(a, _)| strs(&["-ss", &py::fixed(a, 3)]));
+            args.extend(strs(&["-i", full]));
+            args.extend(part.map_or(vec![], |(a, b)| strs(&["-t", &py::fixed(b - a, 3)])));
+            args.extend(strs(&["-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn", "-vf"]));
             args.push(copy_filter(&info));
             args.extend(strs(&["-ac", "2"]));
             args.extend(codecs);
             args.extend(strs(&["-f", fmt, &tmp]));
-            let length = info.get("duration").map_or(0.0, Json::f);
+            let length = part.map_or_else(|| info.get("duration").map_or(0.0, Json::f), |(a, b)| b - a);
             let mut told = |f: f64| set("fraction", Json::Float(py::round_to(f, 3)));
             let log = format!("{out}.log");
             self.cx().encoder(|e| e.run_ffmpeg(&args, length, &log, Some(&mut told), None, "ffmpeg (preview)", None))?;

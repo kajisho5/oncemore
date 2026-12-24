@@ -286,9 +286,9 @@ class Server:
                     out.append(os.path.relpath(src, d).replace(os.sep, "/"))
                     continue
                 stem, ext = os.path.splitext(safe_name(os.path.basename(src)))
-                dest, n = os.path.join(media, stem + ext), 2
+                dest, n = writes.numbered(media, stem, ext), 2
                 while os.path.exists(dest):
-                    dest, n = os.path.join(media, f"{stem}-{n}{ext}"), n + 1
+                    dest, n = writes.numbered(media, stem, ext, n), n + 1
                 space.check([(media, os.path.getsize(src), "the imported file")])
                 shutil.copy2(src, dest)
                 out.append(os.path.relpath(dest, d).replace(os.sep, "/"))

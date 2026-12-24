@@ -15768,3 +15768,277 @@ does is unchanged.
 *Compare with the original (while held)* did nothing while the crop frame was
 open, and looked as if it would (found by the pressed views of §485, in WebKit
 on a Mac). The whole picture is shown then: the button is greyed and says so.
+
+## 537. ffmpeg 7.1, a request without end, and a workbook with a DOCTYPE
+
+A review of 2.0.0 on Debian 13 found slideshows with a transition and the
+preview of joined clips failing there. Debian 13 has ffmpeg 7.1; the app
+brings 9.0.2 and is not affected (tried with the released app on a Mac).
+
+* **After `setpts`, ffmpeg 7.1 knows no frame rate**, and its `xfade` refuses a
+  picture without one ("current rate of 1/0 is invalid"). A slideshow's
+  pictures are now cut with `trim` alone. A piece of a long show whose first
+  picture is cut at its start gets its time back to 0 after the last
+  transition, not before the first. An `fps` after the `setpts` works too, but
+  rounds the times anew: a wipe's edge in a piece was then not where the whole
+  show has it. The pictures are the same as before, byte for byte (48 shows
+  compared), so nothing is encoded again.
+* **The preview of joined clips says its frame rate** (`-r`). Without one,
+  MPEG-4 was given a time base of a millionth and refused it.
+* CI runs these tests on Debian 13 as well.
+* **The Python server reads a request of 64 MB at most** (413), as the Rust
+  server did already. A larger length ended in a `MemoryError`.
+* **A workbook with a DOCTYPE is not read as a name list.** Excel writes none,
+  and one can name entities that grow without end. Python read it; Rust
+  refused it with a message for developers. Both now say that it cannot be
+  read as an Excel workbook.
+* `rust-version` said 1.82, but `encode.rs` needs 1.86 (built with it).
+
+## 538. The same words said again stay their ten seconds
+
+What a paste, a cut or a key says in the bar at the foot stays ten seconds.
+Each time had a timer of its own, which looked whether its words still stood
+there: the same words said again went when the first time's ten seconds were
+over, at once if the second came nine seconds later. There is one timer now.
+Found by a test that failed once on a busy Mac.
+
+## 539. A try on a Mac is set up as CI's Mac job is
+
+A fault that only CI's Mac shows is looked for on one, by a workflow written
+for it. One was written with another ffmpeg than CI's, which draws no text:
+its answer said nothing. `tools/mac_probe.py` writes the workflow now, with
+the steps of CI's own job as they stand in `ci.yml`, its check for missing
+tools among them, so a try that lacks one stops before it says anything.
+
+## 540. A press that did nothing says what stood there
+
+Once, on a Mac in WebKit, the button CHAPTERS did nothing when it was pressed
+(§485's views), with the stage 30 pixels lower than it is at rest. It was not
+met again in 100 presses of that button on two Macs with CI's tools, and the
+report did not say why. The report now carries the button's box, what lay
+under the press, what was chosen, and what stood above the stage with its
+height; and the next one that failed was explained by them.
+
+An element is found again by its place in the page and by what it is called.
+The guides and the safe area had been switched off by an earlier press when a
+menu was looked at, and were there when it was pressed: three elements more
+stood before a button, and the press went beside a text. Those switches go
+back with the rest too, and a test reads them out of `app.js`.
+
+## 541. A copied picture has a time for every picture
+
+With *Do not re-encode* on a DVD, an `.mpg` lost chapters or had them up to
+two seconds away, and an `.m2v` could not be made into a disc at all. Nothing
+was said, and a button to a lost chapter stopped the player.
+
+A picture's time stands in the packet it begins in. Where several pictures
+share a packet, only the first has one, and an elementary stream has none.
+ffmpeg's DVD muxer starts no navigation pack at a key frame without a time,
+and a chapter can stand only at a navigation pack. The copy asks ffmpeg for the
+missing times now (`-fflags +genpts`): a recording with 17 key frames has 17
+navigation packs, not 6, and its eight chapters are all there, each within
+0.1 s of where it was asked for.
+
+What the cache keeps of such a title is made again once (`copy` is 2 in its
+key). Every other encoded video is used again as before, so `RECIPE` stays.
+
+## 542. A slide's chapter stands where the slide is all there
+
+A slide with a transition into it had its chapter at the transition's start:
+chosen in the menu, whose picture shows that slide, it opened on the slide
+before for about a third of a second and then dissolved. The chapter now
+stands where the transition is over. Slides after a cut, slideshows advanced
+by hand (which have no transitions) and chapters a person set stay where
+they were. A slideshow with transitions is encoded again once, because its key
+frames move.
+
+## 543. A sound that ends says which one
+
+A change to a title's sound while it plays ends the preview's sound and asks
+for a new one, in two requests. Where the first came to the engine after the
+second, it ended the new sound: the title went on silent, or stopped. The page
+now names the sound it is done with, and the engine ends that one only. A
+sound that was made after its player had gone is ended by its name too.
+
+## 544. The tests on a Mac have every tool, and say what they measure
+
+The first run of 2.0.1's tests on GitHub's Macs failed where the app was
+right. Homebrew's ffmpeg has no `flite`: the speech is a Mac's own `say`
+there. It has no genisoimage: cdrtools' `mkisofs` makes the images, whose
+Japanese names it cannot write (every coding was tried), so the reader is
+held to the names that are there; Linux holds it to the Japanese ones. The
+distance of two lines is measured between lines of words, not the box round
+them, and a port is taken out of an answer only where it stands as a number
+of its own.
+
+## 545. A line is as high as FreeType says
+
+drawtext puts two lines of a face apart by FreeType's height of it. That is
+the `hhea` table's, but the OS/2 table's sTypo values where the font asks for
+them (USE_TYPO_METRICS, bit 7 of fsSelection) or `hhea` has none. Both engines
+read `hhea` only, so that the lines of such a face stood elsewhere on the
+stage than on the disc. An OS/2 table that is cut short counts as none: a
+damaged font is a font with a default height, not an error.
+
+## 546. A letter and its mark are one character
+
+A USB stick (ExFAT, HFS+) gives the name "ダンス.mp4" as "タ", a mark and
+"ンス". Such a name became a title's and a menu's words, and few fonts have the
+mark by itself. Names are joined where they come in (the page, the server)
+and where they are drawn (menus, overlays, subtitles, designs). Only a letter
+and its marks are joined: NFC of the whole text would also turn a kanji of a
+person's name (U+FA1B) into its other form.
+
+## 547. The stage's lines are boxes of their own
+
+WebKit makes a line of text a whole number of points high and Chromium does
+not, so that the third line of a text stood a point away from where the disc
+has it. Every line is a box of its own now, set where drawtext sets it, and an
+outline is a second copy of the words behind them, drawn from the same place.
+
+## 548. The guide's light burns from when it is seen
+
+*What do you want to do?* lights the place it leads to for 2.4 seconds. They
+were counted from the press; a busy Mac was still drawing the panel when the
+light went out. They are counted from the second picture after it was lit.
+
+## 549. The final check
+
+A person who authors dance recitals said that the many small checks are most
+of the work. What a program can decide, oncemore checks already (§496: every
+button pressed, every chapter opened). *Final Check* is for what is left to
+the eye and the ear, in the order of a disc: the words of each page of a
+menu, the start of each chapter, the first five and last ten seconds of each
+video, where each button leads, and the places that are black, silent or
+still.
+
+* One key says "right" and brings the next: a disc of a hundred things is
+  looked at without the mouse. "To fix" takes a note. The number left is
+  always in sight.
+* What was said of a thing is kept with a sum of all it was made of (`on`),
+  and it is asked again when that has changed. A chapter's place is asked
+  again when it moves, not when its name changes; a menu's page when its words
+  or its look change, not when a chapter is moved by a picture.
+* It is kept in `oncemore.check.json` beside the project and not in it. It is
+  no part of the disc, an older oncemore opens the project as before, and
+  undoing an edit does not undo having looked. Save As takes it along.
+* The picture shown as a chapter's first is the disc's: the first at or after
+  its time (`project.frame_at`). A time the page writes is cut to the
+  millisecond below, for the one above is the next picture's.
+* A recording that a browser cannot play is made playable from two seconds
+  before to three after (`/api/proxy` with `from` and `to`), a moment's work
+  where a copy of three hours takes many minutes.
+* Black is 1 second at the least, silence 2, stillness 3. Stillness is a
+  difference of less than 0.0002 of the whole picture: a person in the
+  distance of a dark stage, 40 points of 1920 wide, moves more than that, and
+  they were "still" at 0.0015.
+* Names are compared letter by letter. Wide and narrow letters are the same;
+  an old form of a kanji is another letter, for it looks different.
+* What is written there can be pressed (§469, §470): the name of the disc, a
+  video or a menu, the words of a page, what happens at the end of a video and
+  at the menu key, and a name of the pasted list. Each goes to the field where
+  it is changed.
+* The Build panel and the check read the marks once, together. They asked at
+  the same time each, and on a slow computer the later answer took the place
+  of the marks that had been set in between.
+* The app's ffmpeg has to have `blackdetect` and `freezedetect`:
+  `macos/build_app.sh` stops without them.
+
+## 550. Damaged discs are judged too
+
+A review named places where the judge of a disc could stop with an error on a
+damaged one. They are reached with bytes that the readers before it refuse.
+The tests of damaged discs now also judge every disc that can still be read,
+by itself and against its project: thousands of each kind, none stopped.
+
+## 551. A name as long as the disk takes
+
+A file's name may have 255 letters on a Mac and 255 bytes elsewhere. oncemore
+adds to names: `.part` while a file comes in, `.bak`, a temporary name while
+it saves, `-2` beside another of the same name. With a name near the limit
+that failed: the file was not imported, the subtitles were not saved. The disk
+is asked whether it takes the longer name (its answer needs no knowledge of
+which disk it is). Where it does not, a file of oncemore's own gets a short
+name, the same one each time, and a person's file has its name cut before the
+number and the ending.
+
+## 552. A copy that is not finished leaves nothing behind
+
+Save As looks whether the disk has room for what it copies, as an import and a
+build do (§188). What still fails halfway is taken away again: a half-made
+folder was "something in it already" when the person tried once more. All that
+is in the folder was made by that copy, for it had to be empty or not there.
+
+## 553. A part of a workbook is 256 MB at the most
+
+An Excel workbook is a zip whose parts unpack into memory, and a few kilobytes
+may unpack into gigabytes. A part that says that it is larger than 256 MB is
+not read, and one that unpacks into more than it says is damaged. A sheet of
+names has a few megabytes at the most.
+
+## 554. The app stops listening to an engine that has ended
+
+macOS calls the handler of a pipe that was closed again and again, with
+nothing to read. Measured on a Mac: a million calls and a whole processor for
+as long as the window stayed open after the engine had stopped. The handler
+takes itself away at the end of the pipe.
+
+## 555. Paste brings the newest copy
+
+A copy goes to the system's clipboard too, so that another project's window
+can paste it (§205). The browser takes a moment to write it and may refuse.
+Paste in between brought what lay there before, a copy of another project.
+Paste waits for the writing now, and where it was refused, what the clipboard
+held at that time is passed over: this window's copy is the newer one.
+
+## 556. An answer is for the project it was asked about
+
+Which videos are encoded is asked a moment after a change. Where another
+project was opened before the answer came, the answer was shown in that one
+until the next. Every command was tried with the engine's answers held back
+and the project left before they came (291 of them, from the disc, a video and
+a menu): the one other fault was the new *Final Check*, repaired before it was
+released.
+
+## 557. The command is the Rust engine too
+
+oncemore 2.0 had two engines: the Mac app ran on Rust, and `pip` installed the
+Python package that 1.x was, which knows nothing of 2.0. Every repair was made
+twice. From 2.1 on there is one:
+
+* On a Mac the `oncemore` command is the app's engine under another name (a
+  link). It finds the page, the fonts and the app's ffmpeg from where it
+  really is, not from where it was called.
+* For Linux each release has `oncemore-linux-<arch>.tar.gz`: the engine, the
+  page and the fonts. It is built on the oldest Ubuntu that GitHub has, whose
+  C library newer systems have too.
+* The Python package stays in the repository as 1.6 was: some 200 test files
+  read it and 58,000 cases compare the engine with it. It is not shipped, and
+  gets no new feature and no repair. Tests and tools stay in Python; they are
+  in nothing a person installs.
+
+## 558. The sound of a cut video is moved clip by clip
+
+*Sound delay* moved the joined sound of a title as a whole. A video whose
+beginning was cut was silent for as long as the sound was delayed, although the
+recording has the sound that belongs there, just before the cut. At a join, the
+clip before went on under the next one's picture for as long.
+
+Each clip's own sound is now read as much earlier (or later) as it is moved, so
+every picture has the sound that belongs to it. Only what was never recorded is
+silent. A delay longer than the title is no longer said to leave it without
+sound when the recording has sound there. The app plays and draws it the same
+way. Videos with both cuts and a delay have their sound encoded again once;
+`RECIPE` stays.
+
+## 559. A cut recording keeps its sound where its picture is
+
+Some recordings have a sound that begins later than the picture, or a picture
+that begins later than the sound. Used whole they were right. Cut or joined,
+each clip's picture and sound were both counted from their own first piece, so
+a sound that begins half a second late came half a second early.
+
+A clip's time 0 is now its first picture, and its sound is placed from there:
+silent until the recording's sound begins. The probe says where the two begin
+(`starts`) when they are more than 20 ms from the beginning of the file. Only
+videos cut from such recordings have their sound encoded again.

@@ -4,10 +4,12 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 import unittest
 
 from oncemore import bdmenu, png4
+from oncemore.fontfaces import Font
 from oncemore.menu import MenuBuilder
 from oncemore.project import build_project
 from tests import test_gui
@@ -18,6 +20,7 @@ try:
 except ImportError:
     sync_playwright = None
 
+STATIC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "oncemore", "gui", "static")
 BUTTONS = [("thumb", "PLAY", 42), ("title", "MENU", 42), ("small", "MAIKING", 26), ("big", "日本語", 63)]
 
 
@@ -70,15 +73,16 @@ class TestOwnLine(unittest.TestCase):
             # the letters' outline is theirs alone, no edge of the line: on a copy of the words behind them; while they
             # are typed, when the copy would be behind the times, on the words themselves
             edges = """() => [...document.querySelectorAll('#stage .words')].map((el) => {
-                const edge = (of) => getComputedStyle(el, of).textShadow !== 'none', copy = getComputedStyle(el, '::before').content;
-                return [el.textContent.trim(), edge(), ['none', '""'].includes(copy) ? null : [JSON.parse(copy), edge('::before')]];
+                const at = el.querySelector(':scope > .set') || el;
+                const edge = (of, n = el) => getComputedStyle(n, of).textShadow !== 'none', copy = getComputedStyle(at, '::before').content;
+                return [el.textContent.trim(), edge(), ['none', '""'].includes(copy) ? null : [JSON.parse(copy), edge('::before', at)]];
             })"""
             shown = page.evaluate(edges)
             drawn = page.evaluate("[...document.querySelectorAll('#stage .words')].filter((el) => el.matches('.lined:not(.ruled)')).map((el) => el.textContent.trim())")
             # (and that copy's outline is where the words' own would be: above the line nothing changes without it)
             stage, shots = page.locator("#stage"), []
             for style in (".stage .el.words { text-decoration-line: none !important; }",
-                          ".stage .el.words.ruled { text-shadow: var(--edge, none) !important; } .stage .el.words::before { text-shadow: none !important; }"):
+                          ".stage .el.words.ruled { text-shadow: var(--edge, none) !important; } .stage .el.words > .set::before { text-shadow: none !important; }"):
                 page.add_style_tag(content=style)
                 # (until it is drawn: a busy Mac had not finished, and two pictures of one state differed)
                 last = None
@@ -105,6 +109,42 @@ class TestOwnLine(unittest.TestCase):
 
 
 @unittest.skipUnless(have("ffmpeg"), "needs ffmpeg")
+@unittest.skipUnless(have("ffmpeg"), "needs ffmpeg")
+class TestLineHeight(unittest.TestCase):
+    """The page puts lines as far apart as drawtext does, for every way a font has of saying it (DECISIONS §545)."""
+
+    def font(self, folder, **words):
+        """One of the app's fonts, its tables' fields set: {"OS/2": {62: 0x80}} ..."""
+        with open(os.path.join(STATIC, "..", "..", "fonts", "ZenKakuGothicNew-Medium.ttf"), "rb") as f:
+            data = bytearray(f.read())
+        at = {bytes(data[k:k + 4]).decode(): int.from_bytes(data[k + 8:k + 12], "big")
+              for k in range(12, 12 + 16 * int.from_bytes(data[4:6], "big"), 16)}
+        for table, fields in words.items():
+            for offset, value in fields.items():
+                k = at[table.replace("OS2", "OS/2")] + offset
+                data[k:k + 2] = (value & 0xFFFF).to_bytes(2, "big")
+        path = os.path.join(folder, "f%d.ttf" % len(os.listdir(folder)))
+        with open(path, "wb") as f:
+            f.write(data)
+        return path
+
+    def test_lines_are_as_far_apart_as_drawtext_puts_them(self):
+        folder = tempfile.mkdtemp(prefix="oncemore-line-")
+        self.addCleanup(shutil.rmtree, folder, True)
+        typo = {68: 1100, 70: -300, 72: 400}
+        for name, path in {"hhea": self.font(folder, OS2={62: 0, **typo}),
+                           "typo asked for": self.font(folder, OS2={62: 0x80, **typo}),
+                           "hhea empty": self.font(folder, OS2={62: 0, **typo}, hhea={4: 0, 6: 0, 8: 0})}.items():
+            w, h, size = 400, 600, 100
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"color=black:s={w}x{h}:r=1:d=1", "-vf",
+                                  f"drawtext=fontfile='{path}':text='H\nH':expansion=none:fontsize={size}:fontcolor=white:x=20:y=20",
+                                  "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True, check=True).stdout
+            rows = [y for y in range(h) if max(raw[y * w:(y + 1) * w]) > 60]
+            tops = [y for y in rows if y - 1 not in rows]
+            self.assertEqual(len(tops), 2, name)
+            self.assertAlmostEqual(Font(path).line_height() * size, tops[1] - tops[0], delta=1.5, msg=name)
+
+
 class TestTheBlurayFrame(unittest.TestCase):
     def test_lines_and_frames_grow_with_the_frame(self):
         """On a Blu-ray a highlight's lines are as thick for its picture, and as far from what they mark, as on a DVD."""

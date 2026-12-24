@@ -673,6 +673,19 @@ impl<'a, 'h> Encoder<'a, 'h> {
             ("format".into(), get(&fmt, "format_name").clone()),
             ("chapters".into(), chapters_of(&info)?),
         ];
+        if !crate::contract::as_1_6() {
+            if let (Some(v), Some(a)) = (&v, &a) {
+                // (one of them begins later than the file by more than half a picture: [the picture, the sound]; §559)
+                let at = |x: &Json| x.get("start_time").and_then(|t| t.as_str()?.parse::<f64>().ok());
+                if let (Some(v), Some(a)) = (at(v), at(a)) {
+                    let first = at(&fmt).unwrap_or(v.min(a));
+                    let (v, a) = (py::round_to((v - first).max(0.0), 6), py::round_to((a - first).max(0.0), 6));
+                    if v.max(a) > 0.02 {
+                        out.push(("starts".into(), Json::Arr(vec![Json::Float(v), Json::Float(a)])));
+                    }
+                }
+            }
+        }
         if let Some(v) = &v {
             let sar = ratio(v.get("sample_aspect_ratio"))?.unwrap_or((1, 1));
             let width = py_int(v.get("width").map_or_else(|| key_error("width"), Ok)?)?;
@@ -1782,6 +1795,17 @@ pub fn limiter(codec: Option<&str>) -> String {
     format!("alimiter=limit={}:level=0:latency=1", fx(10f64.powf(db / 20.0), 6))
 }
 
+/// Where in its file a clip that begins at `start` is read for its own sound, which comes `shift` seconds later than
+/// it was recorded, and how long it is silent before that. The clip's first picture is where its time 0 is: in some
+/// recordings the picture or the sound begins later than the file (§558, §559)
+pub fn clip_reads(info: &Json, start: f64, shift: f64) -> (f64, f64) {
+    let starts = info.get("starts").and_then(Json::as_arr).filter(|_| !crate::contract::as_1_6());
+    let at = |k: usize| starts.and_then(|s| s.get(k)).map_or(0.0, Json::f);
+    let from = start.max(at(0)) - shift;
+    let read = from.max(at(1));
+    (read, read - from)
+}
+
 /// shift_filter(ms)
 pub fn shift_filter(ms: &Json) -> Result<String> {
     if !matches!(ms, Json::Bool(_) | Json::Int(_) | Json::Big(_) | Json::Float(_)) {
@@ -2276,7 +2300,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
         Ok((extra, chains.join(";"), labels))
     }
 
-    /// clip_graph(title, probes, disc, mode, video, audio, bd)
+    /// clip_graph(title, probes, disc, mode, video, audio, bd): the clips joined, and what is mixed into their sound
     #[allow(clippy::too_many_arguments)]
     pub fn clip_graph(&mut self, title: &ETitle, probes: &Json, disc: &EDisc, mode: &str, video: bool, audio: bool, bd: bool) -> Result<Graph> {
         let (mut inputs, mut chains, mut pieces): (Vec<String>, Vec<String>, Vec<String>) = (vec![], vec![], vec![]);
@@ -2285,8 +2309,16 @@ impl<'a, 'h> Encoder<'a, 'h> {
         let (num, den) = title_fps(title, disc);
         let tf = title_fit(title);
         let whole = title.of_length(title.clips.iter().map(|c| c.duration.unwrap_or(0.0)).sum());
-        let (title, fades, lead, wait) = soundmix::clips_from(&whole);
+        // (each clip's own sound is read as much earlier as it is to come later: what lies before the cut is heard then,
+        // not silence, and the next clip begins with its own; §558)
+        let shift = soundmix::clip_shift(title);
+        let mut placed = whole.clone();
+        if shift != 0.0 {
+            placed.audio_delay = Json::Int(0);
+        }
+        let (title, fades, lead, wait) = soundmix::clips_from(&placed);
         let title = &title;
+        let mut sounds: Vec<Vec<String>> = vec![];
         // (its own sound muted: not read)
         let mixing = audio && title.mix.is_some();
         let own = audio && !(mixing && title.mix.as_ref().is_some_and(|m| m.own_db.is_none()));
@@ -2355,8 +2387,22 @@ impl<'a, 'h> Encoder<'a, 'h> {
             }
             if audio {
                 let has = gt(info.get("audio_streams").unwrap_or(&Json::Int(0)), 0);
-                let chain = match if has { self.clip_sound(title, k)? } else { None } {
-                    Some(own) => format!("[{k}:a:0]aresample=48000,asetpts=PTS-STARTPTS,{fmt}{own},apad"),
+                let mut own = if has { self.clip_sound(title, k)? } else { None };
+                let (mut stream, mut late) = (k, String::new());
+                let (read, before) = clip_reads(&info, c.start, shift);
+                if (read != c.start || before > 0.0) && own.is_some() {
+                    if before < dur && info.get("duration").is_none_or(|d| read < d.f() - 0.02) {
+                        stream = title.clips.len() + sounds.len();
+                        sounds.push(strs(&["-ss", &fx(read, 6), "-t", &fx(dur - before, 6), "-i", &c.source]));
+                        if before > 0.0 {
+                            late = format!(",adelay=delays={}S:all=1", py::round_i(before * 48000.0));
+                        }
+                    } else {
+                        own = None;
+                    }
+                }
+                let chain = match own {
+                    Some(own) => format!("[{stream}:a:0]aresample=48000,asetpts=PTS-STARTPTS,{fmt}{own}{late},apad"),
                     None => format!("anullsrc=channel_layout={layout}:sample_rate=48000,{fmt}"),
                 };
                 let mut afade = String::new();
@@ -2370,6 +2416,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
                 pieces.push(format!("[s{k}]"));
             }
         }
+        inputs.extend(sounds.into_iter().flatten());
         let mut outs = String::new();
         if video {
             outs += if after.is_some() || fading { "[cv]" } else { "[v]" };
@@ -2647,7 +2694,10 @@ impl<'a, 'h> Encoder<'a, 'h> {
             if film || title.captions.as_deref().is_some_and(|c| !c.is_empty()) {
                 return self.pulldown_mux(title, &inputs, &vcopy, &amap, &acodec, duration, out_path, work, on_progress, film);
             }
-            let mut args = inputs.clone();
+            // (pictures without a time of their own, in an .m2v or several to a packet, get one: the DVD muxer starts no
+            // navigation pack at one without; §541)
+            let mut args = strs(&["-fflags", "+genpts"]);
+            args.extend(inputs.iter().cloned());
             args.extend(vcopy);
             args.extend(amap);
             args.extend(acodec);

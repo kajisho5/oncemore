@@ -14,6 +14,7 @@ use crate::py::{self, repr_str};
 use crate::report::Reporter;
 use crate::tools;
 use crate::work::WorkFonts;
+use crate::writes::{beside, numbered};
 use crate::{burn, chapterfile, clips, discread, pyos, silencechapters as sc, simulate, subtitles};
 
 type Body = [(String, Json)];
@@ -706,9 +707,25 @@ fn post_proxy(ctx: &mut Ctx) -> Res<()> {
     if media_kind(&full) != Some("video") {
         return Err(Fail::Permission("only videos have previews".into()));
     }
-    let (st, _) = ctx.app.proxy_status(&full, ctx.q("format").unwrap_or("mp4"), true)?;
+    let fmt = ctx.q("format").unwrap_or("mp4").to_string();
+    let (st, _) = match part_of(ctx)? {
+        Some(part) => ctx.app.part_status(&full, &fmt, part, true)?,
+        None => ctx.app.proxy_status(&full, &fmt, true)?,
+    };
     ctx.json(&st);
     Ok(())
+}
+
+/// The part of a recording asked for (`from`, `to`), None for all of it (§549)
+fn part_of(ctx: &Ctx) -> Res<Option<(f64, f64)>> {
+    if ctx.q("from").is_none() && ctx.q("to").is_none() {
+        return Ok(None);
+    }
+    let (a, b) = (qf(ctx, "from", 0.0)?, qf(ctx, "to", 0.0)?);
+    if !(a >= 0.0 && b > a && b - a <= 120.0) {
+        return bad("a part is from a time to a later one, at most 120 seconds");
+    }
+    Ok(Some((a, b)))
 }
 
 /// The bytes a Range header asks of a file: (its first, its last), None for
@@ -731,7 +748,10 @@ fn get_proxy(ctx: &mut Ctx) -> Res<()> {
     use std::io::{Seek, SeekFrom};
     let full = resolve(ctx.app, ctx.q("path"))?;
     let fmt = ctx.q("format").unwrap_or("mp4").to_string();
-    let (st, out) = ctx.app.proxy_status(&full, &fmt, false)?;
+    let (st, out) = match part_of(ctx)? {
+        Some(part) => ctx.app.part_status(&full, &fmt, part, false)?,
+        None => ctx.app.proxy_status(&full, &fmt, false)?,
+    };
     let ctype = if fmt == "mp4" { "video/mp4" } else { "video/webm" };
     if st.get("state").and_then(Json::as_str) != Some("ready") {
         return Err(Fail::NotFound(out));
@@ -882,14 +902,14 @@ fn put_subtitles(ctx: &mut Ctx) -> Res<()> {
     // was is kept beside it; a .bak already there is never replaced (§192)
     let mut kept = None;
     if !lock(&app.subtitles_kept).contains(&full) {
-        let bak = format!("{full}.bak");
+        let bak = beside(&full, ".bak");
         if sys::isfile(&full) && !sys::lexists(&bak) {
             copy2(&full, &bak).map_err(|e| os_fail(&e, &full))?;
             kept = Some(rel(app, &bak));
         }
         lock(&app.subtitles_kept).push(full.clone());
     }
-    let tmp = format!("{full}.{}-{}.tmp", std::process::id(), sys::token_hex(6));
+    let tmp = beside(&full, &format!(".{}-{}.tmp", std::process::id(), sys::token_hex(6)));
     let written = (|| {
         use std::io::Write;
         std::fs::File::options().write(true).create_new(true).open(&tmp)?.write_all(subtitles::to_srt(&cues).as_bytes())?;
@@ -1618,6 +1638,23 @@ fn copy_tree(src: &str, dest: &str, skip: &dyn Fn(&str, &str) -> bool) -> Res<()
     Ok(())
 }
 
+/// The bytes copy_tree copies.
+fn size_of(src: &str, skip: &dyn Fn(&str, &str) -> bool) -> i64 {
+    let mut sum = 0;
+    for e in std::fs::read_dir(src).into_iter().flatten().flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if !skip(src, &name) {
+            let a = join(src, &name);
+            sum += match std::fs::symlink_metadata(&a) {
+                Ok(m) if m.is_dir() => size_of(&a, skip),
+                Ok(m) => m.len() as i64,
+                Err(_) => 0,
+            };
+        }
+    }
+    sum
+}
+
 fn save_as(ctx: &mut Ctx) -> Res<()> {
     let body = ctx.body_json()?;
     let app = ctx.app;
@@ -1640,16 +1677,27 @@ fn save_as(ctx: &mut Ctx) -> Res<()> {
         ));
     }
     let built = sys::realpath(&output_dir(app)?); // (disc.output_folder; §206)
-    copy_tree(&src, &dest, &|d, n| {
-        (d == src && SAVE_AS_SKIP.contains(&n)) || sys::realpath(&join(d, n)) == built
+    let skip = |d: &str, n: &str| (d == src && SAVE_AS_SKIP.contains(&n)) || sys::realpath(&join(d, n)) == built;
+    crate::space::check_here(&dest, size_of(&src, &skip), "the copy of the project")?;
+    let there = sys::isdir(&dest);
+    let made = (|| {
+        copy_tree(&src, &dest, &skip)?;
+        // (as a switch: the copy is written and read before the app moves to it)
+        let copy = App::new(&dest);
+        let page = get(&body, "project");
+        if matches!(page, Json::Obj(_)) {
+            save(&copy, &page, None, None, None, false)?;
+        }
+        state_of(app, &copy)
+    })();
+    // (half a copy would be "something in it already" at the next try; the folder was
+    // empty or not there: all that is in it was made here; DECISIONS §552)
+    let state = made.inspect_err(|_| {
+        let _ = std::fs::remove_dir_all(&dest);
+        if there {
+            let _ = std::fs::create_dir_all(&dest);
+        }
     })?;
-    // (as a switch: the copy is written and read before the app moves to it)
-    let copy = App::new(&dest);
-    let page = get(&body, "project");
-    if matches!(page, Json::Obj(_)) {
-        save(&copy, &page, None, None, None, false)?;
-    }
-    let state = state_of(app, &copy)?;
     app.open(&dest);
     note_recent(&app.dir());
     ctx.json(&state);
@@ -1663,9 +1711,9 @@ fn export_path(app: &App, name: &str) -> Res<String> {
     let d = join(&app.dir(), EXPORT_DIR);
     std::fs::create_dir_all(&d).map_err(|e| os_fail(&e, &d))?;
     let (stem, ext) = crate::pypath::splitext(&safe_name(name));
-    let (mut full, mut n) = (join(&d, &format!("{stem}{ext}")), 2);
+    let (mut full, mut n) = (numbered(&d, &stem, &ext, 1), 2);
     while sys::exists(&full) {
-        full = join(&d, &format!("{stem}-{n}{ext}"));
+        full = numbered(&d, &stem, &ext, n);
         n += 1;
     }
     Ok(full)
@@ -1759,6 +1807,13 @@ fn export(ctx: &mut Ctx) -> Res<()> {
             out
         }
         "names_template" => crate::namelist::write_template(&export_path(app, "チーム名テンプレート.xlsx")?)?,
+        "check_sheet" => {
+            // the final check's list, to print and use beside the television (§549): the page draws it
+            let Json::Str(html) = get(&body, "html") else { return bad("html is the sheet's page") };
+            let out = export_path(app, &format!("{}.html", text_or(&body, "name")))?;
+            write(&out, &html)?;
+            out
+        }
         part @ ("jacket" | "label") => {
             // File > Print files: the case insert or the disc label, a PDF (§239)
             let p = app.build(&project_or_saved(app, &body)?, true, true, None)?;

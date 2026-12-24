@@ -140,12 +140,12 @@ class TestPreviewEngine(unittest.TestCase):
         d = project()
         d["disc"]["first_play"] = "title:t3"
         r = self.ask("sim", d)
-        self.assertEqual((r["title"]["frame"], r["title"]["chapters"]), ({"path": "media/teal.png", "t": 0}, [0, 3]))
+        self.assertEqual((r["title"]["frame"], r["title"]["chapters"]), ({"path": "media/teal.png", "t": 0}, [0, 4]))        # (3 s, and the cross-fade into it; §542)
         r = self.ask("sim", d, state=r["state"], key="next")
         self.assertEqual(r["title"]["frame"]["path"], "media/orange.png")
         # fitted to its sound of 9 s: the chapters are where the disc has them. A sound that is gone stops nothing
         d["titles"][2]["slideshow"]["fit_to_audio"] = True
-        self.assertEqual([round(x, 1) for x in self.ask("sim", d)["title"]["chapters"]], [0, 4.5])
+        self.assertEqual([round(x, 1) for x in self.ask("sim", d)["title"]["chapters"]], [0, 5.5])
         d["titles"][2]["slideshow"]["audio"] = "media/gone.wav"
         self.assertEqual(self.ask("sim", d)["title"]["id"], "t3")
 

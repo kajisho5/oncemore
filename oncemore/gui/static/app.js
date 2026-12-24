@@ -736,7 +736,7 @@ const I18N = {
     err_queue_no_project: "There is no project in {folder}.", err_queue_burn: "A burn cannot wait in the queue. Build an image, then burn it.", err_queue_full: "The queue holds at most {n} builds.",
     err_queue_gone: "That build is no longer in the queue.", err_queue_not_waiting: "Only a waiting build can be moved.", err_queue_running: "The build that runs can be cancelled, not removed.", err_queue_not_running: "That build is not running.",
     err_project_exists: "There is already a project in this folder.", err_internal: "Something went wrong inside oncemore ({detail}).",
-    err_forbidden: "Not allowed ({detail}).", err_bad_request: "The request was not understood ({detail}).",
+    err_forbidden: "Not allowed ({detail}).", err_too_large: "This is too large to be sent to the engine at once (64 MB at most). Nothing was changed.", err_bad_request: "The request was not understood ({detail}).",
     err_not_found: "Not found ({file}).", err_no_endpoint: "The app asked for something this version does not have.",
     err_nav_menu_unreached: "Menu \"{menu}\" cannot be reached: no button, “When it ends” or remote key leads to it.",
     err_nav_menu_stuck: "Menu \"{menu}\" has no button that leaves it and no time-out.",
@@ -967,6 +967,16 @@ const I18N = {
     tried_changed: "The project was changed after this disc was built. Build again to try it as it is now.", tried_every: "Look at every picture (slow)", tried_save: "Save the report…", tried_saved: "Saved: {x}", tried_back: "Back", tried_picked: "{b}: {x}",
     busy_try: "Trying a disc", ended_try_ok: "The disc was tried", ended_try_fail: "The disc could not be tried", gd_try_disc: "Try a disc before I burn it",
     err_busy_try: "A disc is being tried.", err_disc_faults: "{n} faults were found on the disc. Nothing was burned, and the image is kept.", err_try_failed: "The disc could not be tried: {why}. Nothing was burned.", err_not_a_disc: "There is no DVD or Blu-ray in {path}.", err_try_changed: "The disc was changed while it was being tried. Try it again.",
+    // 2.0 final check
+    cmd_final_check: "Final Check…", fc_button: "Final Check", gd_final_check: "Look over the whole disc once more before it is burned", fc_line: "Goes through what only you can judge before the disc is burned", fc_groups: "What to look at", fc_things: "Things to look at", fc_words: "Words", fc_heads: "Chapter starts", fc_ends: "Starts and ends", fc_links: "Where buttons lead", fc_spots: "Odd places",
+    fc_counts: "{n} left, {ok} right, {fix} to fix", fc_ok: "Right", fc_fix: "To fix", fc_prev: "Previous", fc_skip: "Next", fc_to_line: "Go to its line above", fc_first_one: "This is the first one", fc_last_one: "This is the last one", fc_keys: "Enter: right, X: to fix", fc_keys_move: "↑ ↓: previous, next", fc_keys_play: "Space: stop, play", fc_keys_head: ", . : one frame",
+    fc_st_new: "Not looked at yet", fc_st_ok: "Right", fc_st_fix: "There is something to fix", fc_st_again: "This has changed since you looked at it. Look again.", fc_st_idle: "Put a list of names in, and it is compared here", fc_open: "Open this place", fc_back: "Back to the final check", fc_press_screen: "Click to play or stop",
+    fc_note: "What to fix", fc_note_eg: "e.g. the name is misspelt", fc_list_item: "Compare with a list of names", fc_list_hint: "Paste the names of the programme or the cast list, one a line. Where the words on the disc are different, they are marked.", fc_names_item: "Names of the disc and the videos", fc_disc_name: "Disc", fc_title_n: "Video {n}",
+    fc_near: "Nearly the same, with other letters", fc_none: "Not found on the disc", fc_same: "{n} are on the disc with the same letters.", fc_program: "List", fc_disc: "Disc", fc_in_program: "In the list: “{x}”", fc_start: "Start of {t}", fc_end: "End of {t}", fc_first: "The first {n} seconds. Is the start cut off, or is there something that should not be seen?", fc_last: "The last {n} seconds. Is the end cut off?", fc_then: "Afterwards: {x}",
+    fc_head: "Start", fc_again: "Play again", fc_frame_hint: "The chapter starts at this picture", fc_frame: "{n} frame", fc_frames: "{n} frames", fc_here: "Start where it is now", fc_unmove: "Put it back", fc_lasts: "It lasts {n} seconds ({a} to {b}). If it is meant to be so, it is right.", fc_black: "Black", fc_silent: "Silent", fc_still: "Standing still",
+    fc_scan: "Find black, silent and still places", fc_scan_hint: "Reads the videos to the end and finds where they are black (1 second or longer), silent (2 seconds or longer) or standing still (3 seconds or longer). You can go on with the other things while it reads.", fc_scan_go: "Find them", fc_scanning: "{k} of {n} parts read", fc_found: "{n} found. They are in the list on the left.", fc_found_none: "None found.",
+    fc_disc_links: "When the disc is put in, when a video ends", fc_on_insert: "When the disc is put in", fc_on_end: "When “{t}” ends", fc_on_menu_key: "Menu key during “{t}”", fc_on_title_key: "Top Menu key", fc_on_wait: "Nothing pressed in “{m}”", fc_b_back: "Back to the menu", fc_done: "Everything has been looked at", fc_done_hint: "There is nothing to fix. The disc can be built.", fc_to_fix: "To fix", fc_sound_only: "This is a sound without a picture. It is not played here.",
+    fc_sheet: "Save a checklist", fc_sheet_name: "Checklist", fc_sheet_wait: "Making the checklist…", fc_sheet_open: "Open it", fc_sh_do: "Press or watch", fc_sh_comes: "Right if this comes", fc_sh_chapter: "Chapter {n}", fc_sh_end: "Watch to the end", fc_sh_how: "Put the finished disc into the player, go through this from the top, and tick what is right.", fc_sh_print: "Print",
     // 2.0 reopen
     gd_from_a_disc: "Use the titles and menus of a finished disc", gd_burn_a_folder: "Burn a finished folder (VIDEO_TS or BDMV)",
     ro_menus: "Bring the menus too", ro_menus_hint: "The buttons do what they did on the disc, and can be moved. The words stay part of the menu's picture. The pictures are encoded again when the new disc is made.",
@@ -1799,7 +1809,7 @@ const I18N = {
     err_queue_no_project: "{folder} にはプロジェクトがありません。", err_queue_burn: "ディスクへの書き込みはキューに入れられません。イメージを作ってから書き込んでください。", err_queue_full: "キューに入れられるビルドは {n} 個までです。",
     err_queue_gone: "そのビルドはもうキューにありません。", err_queue_not_waiting: "動かせるのは待機中のビルドだけです。", err_queue_running: "動いているビルドは外せません。キャンセルしてください。", err_queue_not_running: "そのビルドは動いていません。",
     err_project_exists: "このフォルダーにはもうプロジェクトがあります。", err_internal: "oncemore の中で問題が起きました（{detail}）。",
-    err_forbidden: "この操作はできません（{detail}）。", err_bad_request: "要求の内容が正しくありません（{detail}）。",
+    err_forbidden: "この操作はできません（{detail}）。", err_too_large: "一度に送れる大きさ（64 MB まで）を超えています。何も変更していません。", err_bad_request: "要求の内容が正しくありません（{detail}）。",
     err_not_found: "見つかりません（{file}）。", err_no_endpoint: "このバージョンにない機能が呼ばれました。",
     err_nav_menu_unreached: "メニュー「{menu}」に行く方法がありません。ボタン、「再生終了後」、リモコンのキーのどれもここに来ません。",
     err_nav_menu_stuck: "メニュー「{menu}」には出ていくボタンも時間切れもありません。",
@@ -2025,6 +2035,16 @@ const I18N = {
     tried_changed: "このディスクを作ったあとにプロジェクトが変わっています。今の内容で試すには、もう一度ビルドしてください。", tried_every: "すべての映像を調べる（時間がかかります）", tried_save: "結果を保存…", tried_saved: "保存しました：{x}", tried_back: "戻る", tried_picked: "{b}：{x}",
     busy_try: "ディスクを試しています", ended_try_ok: "ディスクを試しました", ended_try_fail: "ディスクを試せませんでした", gd_try_disc: "書き込む前にディスクを試したい",
     err_busy_try: "ディスクを試しているところです。", err_disc_faults: "ディスクに問題が {n} 件見つかりました。書き込みはしていません。イメージは残してあります。", err_try_failed: "ディスクを試せませんでした：{why}。書き込みはしていません。", err_not_a_disc: "{path} に DVD も Blu-ray もありません。", err_try_changed: "試しているあいだにディスクの中身が変わりました。もう一度試してください。",
+    // 2.0 final check
+    cmd_final_check: "仕上げのチェック…", fc_button: "仕上げのチェック", gd_final_check: "書き込む前に、全体を自分の目で確かめたい", fc_line: "書き込む前に、人の目で確かめる所を順に見ます", fc_groups: "見るものの種類", fc_things: "見るもの", fc_words: "文字", fc_heads: "チャプターの頭", fc_ends: "始まりと終わり", fc_links: "ボタンの行き先", fc_spots: "あやしい所",
+    fc_counts: "残り {n}　よし {ok}　直す {fix}", fc_ok: "よし", fc_fix: "直す", fc_prev: "前へ", fc_skip: "次へ", fc_to_line: "上の一覧のその行へ", fc_first_one: "これが最初です", fc_last_one: "これが最後です", fc_keys: "Enter：よし　X：直す", fc_keys_move: "↑ ↓：前・次", fc_keys_play: "スペース：停止・再生", fc_keys_head: "、 。：1コマずらす",
+    fc_st_new: "まだ見ていません", fc_st_ok: "よし", fc_st_fix: "直す所があります", fc_st_again: "見たあとで変わりました。もう一度見てください。", fc_st_idle: "名前の一覧を入れると、ここで比べます", fc_open: "ここを開く", fc_back: "仕上げのチェックに戻る", fc_press_screen: "クリックで再生・停止",
+    fc_note: "直すこと", fc_note_eg: "例：名前の字が違う", fc_list_item: "名前の一覧と比べる", fc_list_hint: "プログラム（演目表）や名簿の名前を、1行に1つずつ貼ってください。ディスクの文字が違う所に印が付きます。", fc_names_item: "ディスクと動画の名前", fc_disc_name: "ディスク", fc_title_n: "動画 {n}",
+    fc_near: "似ていますが、字が違います", fc_none: "ディスクに見つからない名前", fc_same: "{n} 件は、同じ字でディスクにあります。", fc_program: "一覧", fc_disc: "ディスク", fc_in_program: "一覧では「{x}」", fc_start: "{t}の始まり", fc_end: "{t}の終わり", fc_first: "最初の {n} 秒です。頭が切れていないか、余計なものが映っていないかを見てください。", fc_last: "最後の {n} 秒です。終わりが切れていないかを見てください。", fc_then: "終わったあと：{x}",
+    fc_head: "ここから", fc_again: "もう一度再生", fc_frame_hint: "この絵をチャプターの頭にする", fc_frame: "{n} コマ", fc_frames: "{n} コマ", fc_here: "今の位置を頭にする", fc_unmove: "元の位置に戻す", fc_lasts: "{n} 秒続きます（{a} から {b} まで）。わざとなら「よし」です。", fc_black: "真っ黒", fc_silent: "無音", fc_still: "絵が止まっている",
+    fc_scan: "真っ黒・無音・止まった絵を探す", fc_scan_hint: "動画を最後まで読んで、真っ黒な所（1 秒以上）、無音の所（2 秒以上）、絵が止まっている所（3 秒以上）を探します。探しているあいだも、ほかのものを見ていけます。", fc_scan_go: "探す", fc_scanning: "{n} のうち {k} まで読みました", fc_found: "{n} か所見つかりました。左の一覧に並んでいます。", fc_found_none: "見つかりませんでした。",
+    fc_disc_links: "ディスクを入れたとき・動画が終わったとき", fc_on_insert: "ディスクを入れたとき", fc_on_end: "「{t}」が終わったとき", fc_on_menu_key: "「{t}」の途中でメニューキー", fc_on_title_key: "トップメニューキー", fc_on_wait: "「{m}」で何も押さないとき", fc_b_back: "メニューへ戻る", fc_done: "全部見ました", fc_done_hint: "直す所はありません。ビルドに進めます。", fc_to_fix: "直すこと", fc_sound_only: "絵のない音だけのファイルです。ここでは再生しません。",
+    fc_sheet: "チェック表を保存", fc_sheet_name: "チェック表", fc_sheet_wait: "チェック表を作っています…", fc_sheet_open: "開く", fc_sh_do: "押すもの・見るもの", fc_sh_comes: "こうなれば正しい", fc_sh_chapter: "チャプター {n}", fc_sh_end: "最後まで見る", fc_sh_how: "できたディスクをプレーヤーに入れて、上から順に試し、合っていたら四角に印を付けてください。", fc_sh_print: "印刷する",
     // 2.0 reopen
     gd_from_a_disc: "完成したディスクのタイトルやメニューを使いたい", gd_burn_a_folder: "完成したフォルダー（VIDEO_TS・BDMV）を書き込みたい",
     ro_menus: "メニューも読み込む", ro_menus_hint: "ボタンは元のディスクと同じ動きをし、動かすこともできます。文字はメニューの絵の一部になります。新しいディスクを作るときに、メニューの絵はもう一度エンコードします。",
@@ -2230,7 +2250,7 @@ const saidQ = (x) => `「${String(x).replace(/^(['"])([\s\S]*)\1$/, "$2")}」`;
 const saidWhat = (x) => saidBy(SAID_WHAT, x) ?? x;
 // (a place is at the head of most: the title, menu or playlist, then its field)
 const saidAt = (x) => { const p = pathText(x); return p === x ? x : p; };
-const SAID_SPACE = { "the encoded titles": "エンコードしたタイトル", "the menus": "メニュー", "the disc folder": "ディスクのフォルダー", "the disc image": "ディスクイメージ", "the imported file": "読み込むファイル",
+const SAID_SPACE = { "the encoded titles": "エンコードしたタイトル", "the menus": "メニュー", "the disc folder": "ディスクのフォルダー", "the disc image": "ディスクイメージ", "the imported file": "読み込むファイル", "the copy of the project": "プロジェクトのコピー",
   "the notes for a second pass": "2 回目のエンコードに使う記録", "the title being encoded": "エンコード中のタイトル" };
 const saidBy = (shapes, x) => { for (const [re, say] of shapes) { const h = re.exec(x); if (h) return say(...h.slice(1)); } return null; };
 const SAID_CAPTION = [
@@ -2764,6 +2784,9 @@ function fmtTime(sec, ms = true) {
   const ss = ms ? s.toFixed(3).padStart(6, "0") : String(Math.floor(s)).padStart(2, "0");
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${ss}`;
 }
+// a letter and its marks as one character: a Mac gives the names on a USB stick with "が" as "か" and a mark by itself (§546)
+const whole = (s) => s.replace(/[^\p{M}\u1160-\u11ff][\p{M}\u1160-\u11ff]+/gu, (x) => x.normalize("NFC"));
+const fileStem = (path) => whole(path.split("/").pop().replace(/\.[^.]+$/, ""));
 const fmtBytes = (n) => n > 2 ** 30 ? (n / 2 ** 30).toFixed(2) + " GiB" : n > 2 ** 20 ? (n / 2 ** 20).toFixed(1) + " MiB" : Math.round(n / 1024) + " KiB";
 
 // ---------------------------------------------------------------- project model helpers
@@ -3930,9 +3953,10 @@ function refreshEncodeStatus() {
     if (!P() || S.check?.issues?.length) { S.encStatus = null; S.encPlan = null; if (!P() || S.leftTab !== "build") renderSidebar(); return; }
     // (the project as saved, when the page has nothing more: the server reads
     // its own file, not the whole project sent again after each save; §297)
-    const saved = S.saveState === "saved" && !S.saving && !S.saveProblem;
-    try { const r = await api("/api/encode_status", { method: "POST", body: saved ? { dir: S.dir } : { project: S.project } }); S.encStatus = r.titles; S.encPlan = r.plan; }
-    catch (e) { S.encStatus = null; S.encPlan = null; }
+    const saved = S.saveState === "saved" && !S.saving && !S.saveProblem, dir = S.dir;
+    const r = await api("/api/encode_status", { method: "POST", body: saved ? { dir } : { project: S.project } }).catch(() => null);
+    if (!P() || S.dir !== dir) return;          // (closed, or another opened, since it was asked: §556)
+    S.encStatus = r?.titles ?? null; S.encPlan = r?.plan ?? null;
     fitLineDraw(); encDraw();
     // (the Build panel shows none of it: left as it is, with what is typed there; §260)
     if (S.leftTab !== "build") renderSidebar();
@@ -4241,8 +4265,12 @@ function gotoProblem(x) {
 // (undoable: what went, with Undo beside the words that name it, while it is the last step; §484)
 function sayNote(text, undoable = false) {
   if (S.mended) { text = `${text} ${S.mended}`.trim(); undoable = true; S.mended = null; }        // (what the edit took along: sayMended)
-  S.pasteNote = text; S.noteUndo = undoable ? S.undo.length : 0; renderStatus();
-  setTimeout(() => { if (S.pasteNote === text) { S.pasteNote = null; renderStatus(); } }, 10000);
+  S.pasteNote = text; S.noteUndo = undoable ? S.undo.length : 0; renderStatus(); noteEnds();
+}
+// (ten seconds from now, also where the same words were said a moment ago; §538)
+function noteEnds() {
+  clearTimeout(S.noteTimer);
+  S.noteTimer = setTimeout(() => { S.pasteNote = null; renderStatus(); }, 10000);
 }
 // a value a field refuses: the field shows `was` (or keeps what was typed
 // when `was` is undefined) and says why under it until it is typed in again (§332)
@@ -4397,7 +4425,7 @@ function renderSidebar() {
   const rowFocused = !!document.activeElement?.matches?.(PROJECT_ROWS) && sb.contains(document.activeElement);
   const v = S.sel;
   const enc = (id) => (S.encStatus && id in S.encStatus ? `<span class="enc ${S.encStatus[id] ? "ok" : ""}" title="${esc(t(S.encStatus[id] ? "transcoded" : "not_transcoded"))}"></span>` : `<span class="enc none"></span>`);
-  const q = (S.search || "").toLowerCase(), hit = (...xs) => !q || xs.some((x) => String(x || "").toLowerCase().includes(q));
+  const q = whole(S.search || "").toLowerCase(), hit = (...xs) => !q || xs.some((x) => whole(String(x || "")).toLowerCase().includes(q));
   const row = (view, id, ico, label, type, len, mark = "", extra = "") => !hit(label, id, type) ? "" :
     `<div class="nav-item prow ${(v.view === view && v.id === id) || (view === "settings" && v.view === "disc") ? "active" : ""}" data-view="${view}" data-id="${esc(id || "")}" ${extra}>
       <span class="c-name"><span class="ico k-${view}">${ICONS[ico] || ico}</span>${mark}<span class="name">${esc(label)}</span></span><span class="c-type">${esc(type)}</span><span class="c-len">${esc(len)}</span></div>`;
@@ -8959,17 +8987,23 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     const sh = [];
     if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push([dx, dy, e.outline]); }
     if (e.shadow) sh.push([e.shadow_offset * scale, e.shadow_offset * scale, e.shadow]);
-    // (app.css puts them on the letters, or on a copy of the words that begins --ink-t lower, never on a line; §532)
+    // (app.css puts them on the letters, or on a copy of the words behind them, never on a line; §532)
     if (sh.length) st += `--edge:${sh.map(([x, y, c]) => `${x}px ${y}px 0 ${cssColor(c)}`).join(",")};`;
-    if (sh.length && ruled(e)) st += `--edge-up:${sh.map(([x, y, c]) => `${x}px calc(${y}px - var(--ink-t)) 0 ${cssColor(c)}`).join(",")};`;
     return st;
   };
   // (words the page's own way: their lines as far apart as the disc's, the first where one alone would stand; §511)
-  const linesOf = (e) => { const L = pitchOf(e) * scale; return { L, up: (e.size * scale - L) / 2 }; };
+  const linesOf = (e) => { const L = wholeLine(pitchOf(e) * scale); return { L, up: (e.size * scale - L) / 2 }; };
+  // Each line in a box of its own, as far down as on the disc: WebKit makes a line a whole number of pixels high, and
+  // every further line stood higher than there (§547). Words that the browser breaks in a box are its lines.
   const wordsHtml = (e) => {
-    if (inked(e) || !/[\r\n]/.test(e.words) && !(e.vertical ? e.boxH : e.boxW)) return esc(e.words);
-    const { L, up } = linesOf(e);
-    return `<span class="set" ${ruled(e) ? `data-words="${esc(e.words)}"` : ""} style="display:block;line-height:${L}px;margin-block:${up}px">${esc(e.words)}</span>`;
+    const copy = (w) => (ruled(e) ? `data-words="${esc(w)}"` : ""), own = inked(e);
+    if (e.vertical ? e.boxH : e.boxW) {
+      const { L, up } = linesOf(e);
+      return `<span class="set" ${copy(e.words)} ${own ? "" : `style="line-height:${L}px;margin-block:${up}px"`}>${esc(e.words)}</span>`;
+    }
+    const lines = e.words.split(/\r\n|[\r\n]/), last = lines.length - 1;
+    if (!last && !ruled(e)) return esc(e.words);
+    return lines.map((w, i) => `<span class="set" ${copy(w)} ${i < last ? `style="block-size:${pitchOf(e) * scale}px"` : ""}>${esc(w)}${i < last ? "\n" : ""}</span>`).join("");
   };
   const inner = (e) => (e.kind === "shape" ? "" : e.kind === "image"
     ? `<img src="${pics[e.file]?.(e.adjust, 720, e.w * sx) || adjustedUrl(e.file, e.adjust, 720, false, e.w * sx)}" alt="" draggable="false" style="display:block;width:100%;height:100%">`
@@ -8978,10 +9012,9 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     : e.image
     ? `<img src="${imgUrl("file", { path: e.image })}" alt="${esc(e.label)}" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px">${((c, own) => (c ? `<span class="lit-px" style="${pixels(own || e.image, c)}"></span>` : ""))(lookOf(e.i).shape || lookOf(e.i).mask, menu.buttons[e.i].highlight_image)}`
     : wordsHtml(e));
-  // the classes and the copy its words' line asks for
+  // the classes its words' line asks for
   const lined = (e) => (e.kind === "button" && inked(e) && lookOf(e.i).line ? "lined" : "") + (ruled(e) ? " ruled" : "");
-  const wordsOf = (e) => (e.words && ruled(e) ? `data-words="${esc(e.words)}"` : "");
-  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, wordsOf, linesOf };
+  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf };
 }
 function renderMenu(m) {
   const menu = curMenu();
@@ -9013,7 +9046,7 @@ function renderMenu(m) {
   let bg = "";
   if (shown.background_video) bg = `<img class="bg" src="${adjustedUrl(shown.background_video, shown.background_adjust, 960, true, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
   else if (shown.background) bg = `<img class="bg" src="${adjustedUrl(shown.background, shown.background_adjust, 960, false, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
-  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, wordsOf, linesOf } = menuParts(menu, shown, scale, sx);
+  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf } = menuParts(menu, shown, scale, sx);
   // selection: S.sels (all selected), S.element (the one the inspector shows)
   if (!S.element) S.sels = [];
   else if (!(S.sels || []).some((x) => x.kind === S.element.kind && x.i === S.element.i)) S.sels = [S.element];
@@ -9046,7 +9079,7 @@ function renderMenu(m) {
           style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
       }).join("")}
       ${els.map((e) => `<div class="el ${e.kind} ${e.kind === "text" || (e.kind === "button" && !e.image && !e.hl) ? "words" : ""} ${isSel(e) ? "selected" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).frame ? "framed" : ""} ${lined(e)} ${e.bare ? "bare" : ""}"
-          data-kind="${e.kind}" data-i="${e.i}" ${wordsOf(e)} style="${css(e)}">${inner(e)}</div>`).join("")}
+          data-kind="${e.kind}" data-i="${e.i}" style="${css(e)}">${inner(e)}</div>`).join("")}
       <div class="guide gx" hidden></div><div class="guide gy" hidden></div>
       ${tool === "select" ? "" : `<div class="tool-tip" role="status">${esc(t("tool_tip_" + tool, { k: IS_MAC ? "⌥" : "Alt" }))}</div>`}
       ${S.showGuides === false ? "" : guidesHtml(menu, scale, sx, "uline")}
@@ -10560,7 +10593,7 @@ async function joinFilesBox(order, typed) {
   openModal(`<h2>${t("cmd_join_files")}</h2><div class="hint">${esc(t("join_hint"))}</div>
     <ol class="join-list">${paths.map((x, i) => `<li class="mono" draggable="true" data-join="${i}">${esc(name(x))} <button class="small" data-join-up="${i}" ${i ? "" : "disabled"} title="${esc(t("join_up"))}" aria-label="${esc(t("join_up"))}">${ICONS.up}</button></li>`).join("")}</ol>
     ${r.notes.length ? `<ul class="join-notes">${r.notes.map((n) => `<li class="hint ${n.code === "join_no_video" ? "warn" : ""}" data-note="${esc(n.code)}">${esc(note(n))}</li>`).join("")}</ul>` : `<div class="hint" data-note="none">${esc(t("join_same"))}</div>`}
-    <label class="field"><span>${t("name")}</span><input id="join-name" value="${esc(typed ?? name(paths[0]).replace(/\.[^.]+$/, ""))}"></label>
+    <label class="field"><span>${t("name")}</span><input id="join-name" value="${esc(typed ?? whole(name(paths[0]).replace(/\.[^.]+$/, "")))}"></label>
     <div class="dlg-buttons"><span class="spacer"></span><button id="join-ok" class="primary" ${r.ok ? "" : "disabled"} data-why="${esc(t("why_join_ok"))}">OK</button></div>`);
   document.querySelectorAll("[data-join-up]").forEach((b) => (b.onclick = () => {
     const i = Number(b.dataset.joinUp), next = paths.slice();
@@ -10637,7 +10670,7 @@ async function renderMediaInspector(el) {
 // a title of a video or sound file (the project `p` being changed); returns its id
 function addTitleFrom(p, path) {
   const id = uniqueId("t", (p.titles || []).map((x) => x.id));
-  (p.titles = p.titles || []).push({ id, name: path.split("/").pop().replace(/\.[^.]+$/, ""), source: path, chapters: ["00:00:00"] });
+  (p.titles = p.titles || []).push({ id, name: fileStem(path), source: path, chapters: ["00:00:00"] });
   autoCopy(p.titles[p.titles.length - 1]);
   return id;
 }
@@ -10662,7 +10695,7 @@ function addEachAsTitle() {
   select("title", ids[0]);
 }
 function mediaAction(act, path, titleId) {
-  const name = path.split("/").pop().replace(/\.[^.]+$/, "");
+  const name = fileStem(path);
   if (act === "psd") return importPsd(path, uniqueId(name.replace(/[^A-Za-z0-9_-]+/g, "_").toLowerCase() || "menu", allMenuIds()));
   if (act === "title") {
     // (a template's title waits for its video: offered first; §458)
@@ -10995,8 +11028,9 @@ async function runCheck() {
       ${budgetHtml(s)}
       <p>${t(fmt === "dvd" || s.title_peak ? "video_avg" : "video_peak")}: <b>${(s.video_bps / 1e6).toFixed(2)} Mbit/s</b></p>`}
       ${rest.length ? `<h3>${t("warnings")}</h3>${list(rest)}` : ""}
-      <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
-    const go = $("#check-build");
+      <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${is2() && cmdCan("final_check") ? `<button id="check-final">${esc(t("fc_button"))}</button>` : ""}${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
+    const go = $("#check-build"), eyes = $("#check-final");
+    if (eyes) eyes.onclick = () => finalCheckBox();
     if (go) go.onclick = () => { closeModal(); runCommand("ws_build"); };
     bindSplitButton();
   } catch (e) {
@@ -11171,6 +11205,7 @@ function renderBuild(m, jobOnly = false) {
       if (r != null && S.job) { S.job.paused = r; renderSidebar(); }
     };
     $("#btn-check").onclick = runCheck;
+    fcLine();
     // (the image is made: only the writing is done again, with the dialog's drive; §477)
     const ba = $("#burn-again");
     if (ba) ba.onclick = () => api("/api/disc_image?" + new URLSearchParams({ path: error.image })).then((info) => burnImageRun({ ...info, again: error.image })).catch((e) => alert(errText(e)));
@@ -11183,6 +11218,7 @@ function renderBuild(m, jobOnly = false) {
   if (jobOnly && top && jobBox) { top.innerHTML = topHtml; jobBox.innerHTML = jobHtml; bindJob(); kept(); return; }
   m.innerHTML = `<div class="build-panel">
     <div class="build-top">${topHtml}</div>
+    ${is2() && cmdCan("final_check") ? `<div class="row" id="build-final"><button class="small" id="btn-final">${esc(t("fc_button"))}</button><span class="hint">${esc(t("fc_line"))}</span></div>` : ""}
     <div id="build-why"></div>
     <div id="build-job">${jobHtml}</div>
     ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="hint" id="burn-no-pause">${esc(t("burn_no_pause"))}</div>` : ""}
@@ -13236,7 +13272,7 @@ function speechFound(path, stream = 0) {
 function sndOwn(ti) {
   if (ti.slideshow || sndAudio(ti).own_db === null) return [];
   const move = (effAudio(ti).delay_ms || 0) / 1000;
-  if (ti.clips) return (clipJoinNow(ti)?.clips || []).map((c, i) => ({ c: ti.clips[i], path: c.source, stream: 0, from: sndTime(ti.clips[i]?.in), at: c.start + move, len: c.duration })).filter((o) => o.c && !isStill(o.c) && o.c.own_db !== null);
+  if (ti.clips) return (clipJoinNow(ti)?.clips || []).map((c, i) => ({ c: ti.clips[i], path: c.source, stream: 0, from: sndTime(ti.clips[i]?.in) - (is2() ? move : 0), at: c.start + (is2() ? 0 : move), len: c.duration })).filter((o) => o.c && !isStill(o.c) && o.c.own_db !== null);
   const n = (sndAudio(ti).mix_tracks || [1])[0] - 1, a = ti.audio_tracks?.[n] || {};
   return ti.source ? [{ path: a.source || ti.source, stream: a.stream || 0, from: 0, at: move, len: titleLength(ti) }] : [];
 }
@@ -13861,16 +13897,19 @@ function titleSound(ti, video, { track = 0, say = () => {} } = {}) {
   for (const x of S.titleSounds) x.stop();
   if (!sndMade(ti) || S.asRecorded) { video.muted = false; return null; }
   const sound = new Audio();
-  let gone = false, first = 0, ask = 0, busy = null;
+  let gone = false, first = 0, ask = 0, busy = null, mine = null;
+  // (by its name: this may come after the next one has begun; §543)
+  const over = (id) => { if (id) api("/api/sound_preview_end", { method: "POST", body: { id } }).catch(() => {}); };
   video.muted = true; sound.preload = "auto";
   const project = JSON.stringify(S.project);
   const load = async (from, wait = false) => {
     const me = ++ask;
     const r = await api("/api/sound_preview", { method: "POST", body: { project: JSON.parse(project), title: ti.id, track, from, ...(wait ? { wait: true, stop_id: busy } : {}) } });
+    if (gone) over(r.id);
     if (gone || me !== ask) return null;
     return r;
   };
-  const use = (r) => { first = r.from; S.sndNow = r; sound.src = imgUrl("sound_preview", { id: r.id }); };
+  const use = (r) => { first = r.from; mine = r.id; S.sndNow = r; sound.src = imgUrl("sound_preview", { id: r.id }); };
   const begin = async (from) => {
     video.pause_ = true;
     try {
@@ -13921,7 +13960,7 @@ function titleSound(ti, video, { track = 0, say = () => {} } = {}) {
     video.removeEventListener("play", onplay); video.removeEventListener("pause", onpause); video.removeEventListener("seeked", onseeked);
     video.playbackRate = 1; S.titleSounds.delete(self);
     if (busy) api("/api/stop", { method: "POST", body: { stop_id: busy } }).catch(() => {});
-    if (!S.titleSounds.size) api("/api/sound_preview_end", { method: "POST", body: {} }).catch(() => {});
+    over(mine);
   }
   const self = { stop, sound, video };
   S.titleSounds.add(self);
@@ -14202,6 +14241,19 @@ const inkPen = document.createElement("canvas").getContext("2d");
 const inked = (e) => is2() && !e.image && !e.hl && !e.vertical && !!e.words?.trim();
 // (how far apart their lines are, in pixels of the menu)
 const pitchOf = (e) => Math.max(0, linePitch(e.face || e.font, e.size) + (e.ls || 0));
+// How high a line may be: WebKit makes it a whole number of pixels, up to one more or less than it is asked for, and
+// the words that wrap in a box drifted from the disc's by that much a line. The nearest, there (§547).
+let wholeLines = null;
+function wholeLine(px) {
+  if (wholeLines === null) {
+    const d = document.body.appendChild(document.createElement("div"));
+    d.style.cssText = "position:absolute;visibility:hidden;font-size:10px;line-height:20.4px";
+    d.textContent = "a";
+    wholeLines = Math.abs(d.getBoundingClientRect().height - 20.4) > 0.1;
+    d.remove();
+  }
+  return wholeLines ? Math.round(px) : px;
+}
 function inkCss(e, scale, typed = false) {
   const font = e.face || e.font, px = e.size * scale, lines = e.words.split("\n"), own = font && loadedFonts.has(font) && document.fonts.check(`20px ${fontFamily(font)}`);
   const family = own ? fontFamily(font) : `"Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif`;
@@ -14209,9 +14261,10 @@ function inkCss(e, scale, typed = false) {
   inkPen.font = `${e.italic ? "italic " : ""}${weight} ${px}px ${family}`;
   const first = inkPen.measureText(lines[0].trim() ? lines[0] : "H"), last = inkPen.measureText(lines[lines.length - 1].trim() ? lines[lines.length - 1] : "H");
   const up = first.fontBoundingBoxAscent, down = first.fontBoundingBoxDescent;
-  // (one line is as high as the font's own box; several are as far apart as the disc's, §511)
-  const L = typed || lines.length > 1 || e.boxW ? pitchOf(e) * scale : up + down, lead = (L - up - down) / 2;
-  const above = lead + up - first.actualBoundingBoxAscent, below = lead + down - last.actualBoundingBoxDescent;
+  // (a line is as high as the font's own box, and stands where the disc's does, `wordsHtml`; lines the browser breaks,
+  // and words while they are typed, are as far apart as the disc's: it puts whole pixels of the rest above the letters)
+  const L = typed || e.boxW ? wholeLine(pitchOf(e) * scale) : up + down, lead = Math.floor((L - up - down) / 2);
+  const above = lead + up - first.actualBoundingBoxAscent, below = L - up - lead - last.actualBoundingBoxDescent;
   return `font-weight:${weight};line-height:${L}px;margin-top:${-above}px;--ink-t:${above}px;--ink-b:${below}px;`;
 }
 // The line under a chosen button, as the disc has it: under the lowest letter, from the first ink to the last
@@ -14301,11 +14354,11 @@ const picsOf = (set, keys) => Object.fromEntries((set.files || []).map((f) => [f
 // one menu of a set, `W` pixels wide, as it looks on the disc
 function designStage(menu, W, pics) {
   const DW = displayW(), H = discH(), scale = W / DW, sx = DW / 720, px = Math.min(1280, Math.round(W * (window.devicePixelRatio || 1)));
-  const { els, css, inner, firstBtn, lined, wordsOf } = menuParts(menu, menu, scale, sx, pics);
+  const { els, css, inner, firstBtn, lined } = menuParts(menu, menu, scale, sx, pics);
   const own = pics[menu.background], a = menu.background_adjust;
   const bg = menu.background ? `<img class="bg" alt="" style="${edgeCss(a)}" src="${own ? own(a, px, DW) : adjustedUrl(menu.background, a, px, false, DW)}">` : "";
   return `<div class="stage dz-stage" style="width:${W}px;height:${Math.round(H * scale)}px;background:${esc(cssColor(menu.background_color || "#000000"))}">${bg}${els.map((e) =>
-    `<div class="el ${e.kind} ${e.kind === "text" || e.kind === "button" ? "words" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${lined(e)}" ${wordsOf(e)} style="${css(e)}">${inner(e)}</div>`).join("")}</div>`;
+    `<div class="el ${e.kind} ${e.kind === "text" || e.kind === "button" ? "words" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${lined(e)}" style="${css(e)}">${inner(e)}</div>`).join("")}</div>`;
 }
 const setFonts = (set) => Promise.all((set.fonts || []).map((n) => fontIn(`media/fonts/${n}.ttf`)));
 const pagesText = (set) => { const n = set.menus.reduce((v, m) => v + (m.pages || 1), 0); return t(n === 1 ? "dz_page" : "dz_pages", { n }); };
@@ -15040,6 +15093,558 @@ function triedView(r, changed, back) {
   };
 }
 
+// ---------------------------------------------------------------- the final check (DECISIONS §549)
+// What only a person can judge before the disc is burned, one thing after another: the words, where each chapter
+// begins, how each video starts and ends, where every button leads, and the places that are black, silent or stand
+// still. What was said of a thing is kept with `on`, all it was made of: it is asked again once that has changed.
+const FC = { LEAD: 2, TAIL: 3, START: 5, END: 10, PIECE: 600, OVER: 3, GROUPS: ["words", "heads", "ends", "links", "spots"] };
+const fcHash = (x) => {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (const c of JSON.stringify(x ?? null)) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+};
+// (the Build panel and the check itself ask for it at once: it is read once, so that all is marked in one place)
+let fcAsked = null;
+function fcLoad() {
+  const dir = S.dir;
+  if (S.fc?.dir === dir) return Promise.resolve(S.fc);
+  if (fcAsked?.dir === dir) return fcAsked.kept;
+  const mine = fcAsked = { dir };
+  mine.kept = api("/api/final_check").then((kept) => {
+    const fc = { dir, marks: kept.marks || {}, names: kept.names || [], from: kept.from || "", spots: kept.spots || {}, at: null, menus: {} };
+    return S.dir === dir ? (S.fc = fc) : fc;
+  }).finally(() => { if (fcAsked === mine) fcAsked = null; });
+  return mine.kept;
+}
+let fcTimer = 0;
+function fcKeep(now = false) {
+  clearTimeout(fcTimer);
+  const { marks, names, from, spots, dir } = S.fc;
+  const put = () => { fcTimer = 0; if (S.dir === dir) api("/api/final_check", { method: "POST", body: { marks, names, from, spots } }).catch((e) => sayNote(errText(e))); };
+  if (now) put(); else fcTimer = setTimeout(put, 250);
+}
+// -- what there is to look at ----------------------------------------------------------------------
+// what plays in a title: its files (one exported anew under its old name has another size) and how they are cut
+const fcSize = (path) => [path, (S.media || []).find((m) => m.path === path)?.bytes ?? null];
+const fcPlays = (ti) => [[ti.source, ti.picture, ...(ti.clips || []).map((c) => c.source), ...(ti.slideshow?.slides || []).map((x) => x.image), ...[ti.slideshow?.audio].flat()].filter(Boolean).map(fcSize),
+  ti.in ?? null, ti.out ?? null, ti.clips || null, ti.slideshow || null];
+const fcTitle = (id) => (P()?.titles || []).find((x) => x.id === id);
+const fcTitleName = (ti) => oneLine(ti.name || ti.id);
+// how many pictures a second the disc shows of it: its recording's, where the disc can
+const fcFps = (ti) => { const [a, b] = String(!ti.clips && S.probes[ti.source]?.fps || "").split(/[/:]/).map(Number), n = b ? a / b : a; return n > 0 && n < PIC_FPS() + 0.1 ? n : PIC_FPS(); };
+// the picture a chapter begins with on the disc, the first at or after its time (project.frame_at), and a time that
+// begins with a picture: written to the millisecond below, for one above it is the next picture's
+const fcPicture = (t, f) => Math.ceil(t * f - 1e-3), fcTime = (n, f) => Math.max(0, Math.floor(n / f * 1000 + 1e-6) / 1000);
+// every page of every menu, the chapter menus the app makes too: its words, and all it is drawn from
+function fcPages() {
+  const own = (P().menus || []).flatMap((m) => Array.from({ length: pagesOf(m) }, (_, i) => {
+    const n = i + 1, here = (x) => !x.hidden && (pagesOf(m) === 1 || !x.page || x.page === n), of = (k) => (m[k] || []).filter(here);
+    const { texts, buttons, images, shapes, page_looks, ...rest } = m;
+    return { id: n > 1 ? `${m.id}~${n}` : m.id, words: [...of("texts").map((x) => x.text), ...of("buttons").map((b) => b.label)], buttons: of("buttons"),
+      look: [of("texts"), of("buttons"), of("images"), of("shapes"), page_looks?.[i] || null, rest] };
+  }));
+  const all = generatedMenus();
+  return [...own, ...all.map((g) => {
+    const ti = fcTitle(g.title), k = all.filter((x) => x.title === g.title).indexOf(g), spec = ti.auto_chapter_menu === true ? {} : ti.auto_chapter_menu;
+    const per = spec.chapters_per_page || P().disc?.chapter_menu?.chapters_per_page || 6, list = chapterEntries(ti).slice(k * per, (k + 1) * per);
+    return { id: g.id, title: ti.id, words: [fcTitleName(ti), ...list.map((c) => c.name)], look: [spec, P().disc?.chapter_menu || null, ti.name, list.map((c) => c.name), k] };
+  })].map((x) => ({ ...x, words: x.words.map((w) => String(w ?? "").trim()).filter(Boolean) }));
+}
+// every word the disc shows, and where
+const fcWords = (pages = fcPages()) => {
+  const out = pages.flatMap((x) => x.words.map((text) => ({ text, where: menuName(x.id), page: x.id })));
+  for (const ti of P().titles || []) for (const text of [ti.name, ...chapterEntries(ti).map((c) => c.name)]) if (text && !out.some((w) => w.text === text)) out.push({ text, where: fcTitleName(ti), title: ti.id });
+  return out;
+};
+// where a title's recordings are read for the spots: [{ path, from, to, shift }], `shift` from a file's time to the title's
+function fcParts(ti) {
+  if (ti.slideshow || isSlot(ti)) return [];
+  if (!ti.clips) {
+    const long = S.probes[ti.source]?.duration, { a, b } = trimOf(ti);
+    return long && !soundOnly(ti.source) ? [{ path: ti.source, from: a, to: Math.min(b ?? long, long), shift: 0 }] : [];
+  }
+  const join = clipLayout(ti);
+  return !join ? [] : ti.clips.flatMap((c, i) => {
+    const from = c.in != null ? parseTime(c.in) : 0;
+    return isStill(c) ? [] : [{ path: c.source, from, to: from + join.clips[i].duration, shift: join.clips[i].start - from }];
+  });
+}
+const fcPieces = (ti) => fcParts(ti).flatMap((x) => Array.from({ length: Math.max(1, Math.ceil((x.to - x.from) / FC.PIECE - 1e-6)) }, (_, k) => {
+  const from = x.from + k * FC.PIECE, to = Math.min(x.to, from + FC.PIECE + FC.OVER);
+  return { ...x, from, to, key: [...fcSize(x.path), from.toFixed(2), to.toFixed(2)].join("|") };
+})).filter((x) => x.to - x.from > 0.2);
+const fcLong = (ti) => (ti.slideshow ? sndLength(ti) : ti.clips ? titleLength(ti) : Math.min(trimOf(ti).b ?? Infinity, S.probes[ti.source]?.duration ?? 0));
+const fcFrom = (ti) => (ti.clips || ti.slideshow ? 0 : trimOf(ti).a);
+function fcSpots(ti) {
+  // (what is heard is another sound than the recording's own: that one says nothing of it)
+  const own = !sndMade(ti) && (!ti.audio_tracks?.[0]?.source || ti.audio_tracks[0].source === ti.source);
+  const found = fcPieces(ti).flatMap((x) => (S.fc.spots[x.key] || []).map(([kind, a, b]) => ({ kind, a: a + x.shift, b: b + x.shift }))).filter((x) => own || x.kind !== "silent").sort((x, y) => x.a - y.a);
+  const each = [];
+  // (the parts that are read lie a little over each other: one found in two of them is one)
+  for (const x of found) { const was = each.findLast((y) => y.kind === x.kind); if (was && x.a - was.b < 0.2) was.b = Math.max(was.b, x.b); else each.push({ ...x }); }
+  const out = [];
+  // (black and silent at once is one place, and what is black is not said to stand still)
+  for (const x of each) {
+    const same = out.find((y) => !y.kinds.includes(x.kind) && Math.min(y.b, x.b) - Math.max(y.a, x.a) > 0.6 * Math.min(y.b - y.a, x.b - x.a));
+    if (same) { if (![x.kind, ...same.kinds].includes("black") || x.kind !== "still") same.kinds = [...same.kinds.filter((k) => k !== "still" || x.kind !== "black"), x.kind]; same.a = Math.min(same.a, x.a); same.b = Math.max(same.b, x.b); } else out.push({ kinds: [x.kind], a: x.a, b: x.b });
+  }
+  const start = fcFrom(ti), end = fcLong(ti);
+  // (what lies in the first and the last seconds is seen with the start and the end)
+  return out.filter((x) => x.b > start + FC.START && x.a < end - FC.END);
+}
+const fcToRead = () => (P().titles || []).flatMap(fcPieces).filter((x) => !(x.key in S.fc.spots));
+function fcItems() {
+  const out = [], pages = fcPages(), add = (g, id, name, on, more = {}) => out.push({ g, id, name, on: fcHash(on), ...more });
+  add("words", "words:list", t("fc_list_item"), [S.fc.names, fcWords(pages).map((w) => w.text)], { kind: "list", idle: !S.fc.names.length });
+  add("words", "words:disc", t("fc_names_item"), [P().disc.label, (P().titles || []).map((x) => x.name)], { kind: "names" });
+  for (const x of pages) add("words", `words:${x.id}`, menuName(x.id), x.look, { kind: "words", page: x });
+  for (const ti of P().titles || []) {
+    if (isSlot(ti)) continue;
+    const list = chapterEntries(ti), plays = fcPlays(ti);
+    if (!ti.slideshow) list.forEach((c, i) => { if (i) add("heads", `head:${ti.id}:${Math.round(c.time * 1000)}`, c.name || t("chapter_n", { n: i + 1, m: list.length }), [plays[0], ti.clips || null, c.time], { kind: "head", ti: ti.id, i, time: c.time, sub: fcTitleName(ti) }); });
+    add("ends", `start:${ti.id}`, t("fc_start", { t: fcTitleName(ti) }), [plays, ti.fade || null], { kind: "start", ti: ti.id });
+    add("ends", `end:${ti.id}`, t("fc_end", { t: fcTitleName(ti) }), [plays, ti.fade || null, ti.end_action || null], { kind: "end", ti: ti.id });
+    for (const x of fcSpots(ti)) add("spots", `spot:${ti.id}:${Math.round(x.a * 1000)}`, x.kinds.map((k) => t("fc_" + k)).join(LANG === "ja" ? "・" : ", "), [plays, x], { kind: "spot", ti: ti.id, time: x.a, spot: x, sub: fcTitleName(ti) });
+  }
+  const goal = (a) => { const m = /^(title|chapter):([^:]+)(?::(\d+))?$/.exec(a || ""), ti = m && fcTitle(m[2]); return [a || null, ti ? ti.name : null, m?.[3] ? chapterEntries(ti || {})[m[3] - 1]?.name || null : null]; };
+  add("links", "links:disc", t("fc_disc_links"), [P().disc.first_play || null, P().disc.title_key || null, (P().titles || []).map((x) => [x.id, x.name, x.end_action || null])], { kind: "disc" });
+  for (const x of pages) add("links", `links:${x.id}`, menuName(x.id), x.buttons ? x.buttons.map((b) => [b.id, b.label, b.image, goal(b.action), b.override || null, b.x, b.y]) : x.look, { kind: "links", page: x });
+  if ((P().titles || []).some((ti) => fcPieces(ti).length)) add("spots", "scan", t("fc_scan"), "scan", { kind: "scan" });
+  const at = (x) => FC.GROUPS.indexOf(x.g);
+  return out.sort((x, y) => at(x) - at(y) || (x.g === "spots" ? (y.id === "scan") - (x.id === "scan") : 0));
+}
+// "ok", "fix", "again" (it has changed since) or "" (not looked at yet)
+function fcState(x) {
+  if (x.id === "scan") return fcToRead().length ? "" : "ok";
+  const m = S.fc.marks[x.id];
+  return !m ? "" : m.on === x.on ? m.is : "again";
+}
+const fcOpen = (x) => !x.idle && ["", "again"].includes(fcState(x));
+function fcCounts(items = fcItems()) {
+  const n = { left: 0, ok: 0, fix: 0 };
+  for (const x of items) if (!x.idle) { const s = fcState(x); n[s === "ok" || s === "fix" ? s : "left"]++; }
+  return n;
+}
+// what a button of a menu is called: a chapter menu's that the app makes by its chapter
+function fcButton(menu, b) {
+  const own = pageAt(menu)?.menu.buttons?.find((x) => x.id === b.id), c = /^chapter:([^:]+):(\d+)$/.exec(b.action || "");
+  return own ? buttonName(own) : c ? chapterEntries(fcTitle(c[1]) || {})[c[2] - 1]?.name || t("chapter_item", { t: titleName(c[1]), n: c[2] })
+    : t({ back: "fc_b_back", next: "cm_page_next", prev: "cm_page_prev" }[b.id] || "button");
+}
+// -- the program's names beside the disc's words ---------------------------------------------------
+// (wide and narrow letters are the same; an old form of a character, 神, is not the new one: it looks different)
+const fcPlain = (s) => String(s ?? "").replace(/[^\uf900-\ufaff\u{2f800}-\u{2fa1f}]+/gu, (x) => x.normalize("NFKC")).replace(/\s+/g, "").toLowerCase();
+// the part of `text` most like `name` (both lists of characters): how many differ, and which part it is
+function fcNear(name, text) {
+  let row = text.map(() => 0).concat(0), from = [...row.keys()];
+  for (let i = 1; i <= name.length; i++) {
+    const next = [i], start = [0];
+    for (let j = 1; j <= text.length; j++) {
+      const ways = [[row[j - 1] + (name[i - 1] === text[j - 1] ? 0 : 1), from[j - 1]], [row[j] + 1, from[j]], [next[j - 1] + 1, start[j - 1]]];
+      const best = ways.reduce((x, y) => (y[0] < x[0] ? y : x));
+      next.push(best[0]); start.push(best[1]);
+    }
+    row = next; from = start;
+  }
+  let at = 0;
+  row.forEach((d, j) => { if (d <= row[at]) at = j; });      // (of two as near the longer: 飯田斎 rather than 飯田)
+  return { d: row[at], part: text.slice(from[at], at) };
+}
+function fcCompare(names, words) {
+  const all = words.map((w) => ({ ...w, plain: fcPlain(w.text) }));
+  return names.map((name) => {
+    const n = fcPlain(name), c = [...n], at = all.filter((w) => w.plain.includes(n));
+    if (at.length || !n) return { name, is: "same", at };
+    const may = c.length < 3 ? 0 : c.length < 6 ? 1 : 2;
+    let best = null;
+    if (may) for (const w of all) { const r = fcNear(c, [...w.plain]); if (r.d <= may && (!best || r.d < best.d)) best = { ...r, w }; }
+    return best ? { name, is: "near", at: [best.w], part: best.part.join("") } : { name, is: "none", at: [] };
+  });
+}
+// `a` with the characters that `b` has not (in its order) marked
+function fcMarked(a, b) {
+  const x = [...a], y = [...fcPlain(b)], len = Array.from({ length: x.length + 1 }, () => new Array(y.length + 1).fill(0)), same = (i, j) => fcPlain(x[i]) === y[j];
+  for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--) len[i][j] = same(i, j) ? len[i + 1][j + 1] + 1 : Math.max(len[i + 1][j], len[i][j + 1]);
+  let j = 0;
+  return x.map((c, i) => {
+    if (!c.trim()) return c;
+    while (j < y.length && !same(i, j) && len[i][j + 1] >= len[i + 1][j] && len[i][j + 1] === len[i][j]) j++;
+    if (j < y.length && same(i, j)) { j++; return esc(c); }
+    return `<mark>${esc(c)}</mark>`;
+  }).join("");
+}
+// -- playing a part of a title as the disc has it --------------------------------------------------
+async function fcPlayer(host, ti, a, b, here) {
+  const screen = host.querySelector(".fc-screen"), bar = host.querySelector(".fc-bar"), note = host.querySelector(".fc-said"), say = (x) => { if (here()) note.textContent = x; };
+  let path = ti.source;
+  if (soundOnly(path || "")) { say(t("fc_sound_only")); return null; }
+  if (ti.clips) { say(t("joining")); path = (await clipJoin(ti)).path; }
+  else if (ti.slideshow) { say(t("rendering")); path = (await slideshowReady(ti.id, here))?.path; }
+  if (!path || !here()) return null;
+  // (sound that is mixed is made beside the whole of it; else the part alone is made, a moment's work)
+  const made = sndMade(ti), q = { path, format: document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') ? "mp4" : "webm" }, part = made ? {} : { from: a.toFixed(3), to: b.toFixed(3) };
+  let st;
+  for (;;) {
+    st = await api("/api/proxy?" + new URLSearchParams({ ...q, ...part }), { method: "POST" });
+    if (!here()) return null;
+    if (st.state === "ready") break;
+    if (st.state === "error") throw new Error(st.error || t("play_err"));
+    say(t("preparing", { p: Math.round(st.fraction * 100) }));
+    await new Promise((r) => setTimeout(r, 120));
+    if (!here()) return null;
+  }
+  say("");
+  const whole = made || st.whole || st.direct, off = whole ? 0 : a, video = document.createElement("video"), box = document.createElement("div"), black = document.createElement("div");
+  video.playsInline = true; video.preload = "auto"; video.src = imgUrl("proxy", whole ? q : { ...q, ...part });
+  box.className = "play-box"; box.append(video); black.className = "snd-black";
+  screen.replaceChildren(box, black);
+  const now = () => video.currentTime + off, long = fcLong(ti);
+  const draw = () => {
+    const at = Math.min(b, Math.max(a, now()));
+    bar.querySelector("b").style.width = `${(at - a) / (b - a) * 100}%`;
+    if (canPicture(ti)) { picturePlays(ti, video, now()); overStills(ti, now(), long, screen); }
+    black.style.opacity = sndBlack(ti, now()).toFixed(3);
+  };
+  const go = () => {
+    if (!video.isConnected) return;
+    if (!video.paused && now() >= b - 0.02) video.pause();
+    draw();
+    if (!video.paused) requestAnimationFrame(go);
+  };
+  const seek = (x) => { video.currentTime = Math.max(0, Math.min(b, Math.max(a, x)) - off); };
+  const play = async (from) => {
+    if (from != null || now() >= b - 0.1 || now() < a - 0.1) seek(from ?? a);
+    try { await video.play(); } catch (e) {
+      // (started by no press, where the browser wants one for sound: without sound)
+      if (e.name === "NotAllowedError" && !video.muted) { video.muted = true; say(t("sim_muted")); await video.play().catch(() => {}); }
+      else if (e.name !== "AbortError") throw e;
+    }
+  };
+  video.onplay = go; video.onseeked = draw;
+  video.onerror = () => say(t("play_err"));
+  screen.onclick = () => { if (video.muted && !video.dataset.sound) { video.muted = false; say(""); } if (video.paused) play(); else video.pause(); };
+  bar.onpointerdown = (e) => {
+    bar.setPointerCapture(e.pointerId);
+    const to = (x) => { const r = bar.getBoundingClientRect(); seek(a + Math.max(0, Math.min(1, (x.clientX - r.left) / r.width)) * (b - a)); };
+    video.pause(); to(e); bar.onpointermove = to; bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; };
+  };
+  if (made) titleSound(ti, video, { say });
+  await new Promise((r) => { if (video.readyState >= 1) r(); else { video.onloadedmetadata = r; setTimeout(r, 8000); } });
+  if (!here()) return null;
+  await play(a);
+  return { video, now, play, seek, toggle: () => (video.paused ? play() : video.pause()), again: () => play(a) };
+}
+// -- the dialog ------------------------------------------------------------------------------------
+async function finalCheckBox(at = null) {
+  const said = dialogLate(), dir = S.dir, late = () => said() || S.dir !== dir;
+  if (!(await savedOrSay())) return;
+  try { await fcLoad(); } catch (e) { return alert(errText(e)); }
+  if (late()) return;
+  // (how long each is; one that cannot be read is said where it would play)
+  await Promise.all((P().titles || []).map((x) => Promise.resolve(x.clips ? clipsRead(x) : x.source ? probe(x.source) : null).catch(() => {})));
+  if (late()) return;
+  $("#fc-back")?.remove();
+  // (what plays behind it would be heard)
+  for (const v of document.querySelectorAll("video, audio")) v.pause();
+  const F = S.fc;
+  let items = fcItems(), cur = null, player = null, shown = 0, scan = null, gone = false, moved = null, nudge = null;
+  const signed = (n) => (n > 0 ? "+" : "−") + Math.abs(n);
+  openModal(`<h2>${esc(t("cmd_final_check"))}</h2>
+    <div class="fc-top"><div class="tabs fc-tabs" role="tablist" aria-label="${esc(t("fc_groups"))}"></div><span class="spacer"></span><span id="fc-count" role="status"></span><button class="small" id="fc-sheet">${esc(t("fc_sheet"))}</button></div>
+    <div class="hint" id="fc-made" role="status"></div>
+    <div class="fc-main"><div class="fc-list" id="fc-list" role="listbox" aria-label="${esc(t("fc_things"))}"></div><div class="fc-now" id="fc-now"></div></div>
+    <div class="fc-foot"><button id="fc-prev">${esc(t("fc_prev"))}</button><button id="fc-next">${esc(t("fc_skip"))}</button><span class="hint" id="fc-keys"></span><span class="spacer"></span><button id="fc-fix">${esc(t("fc_fix"))}</button><button id="fc-ok" class="primary">${esc(t("fc_ok"))}</button></div>`, "fc-card");
+  $("#fc-now").addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) goWay(b.dataset.go); });
+  const here = (n) => () => !gone && n === shown && S.dir === dir, find = (id) => items.find((x) => x.id === id);
+  const menuPic = (id) => {
+    const of = JSON.stringify(S.project);
+    if (F.of !== of) { F.of = of; F.menus = {}; }
+    const asked = F.menus[id] ||= api("/api/sim_menu", { method: "POST", body: { project: S.project, menu: id } });
+    asked.catch(() => { if (F.menus[id] === asked) delete F.menus[id]; });
+    return asked;
+  };
+  const STATE = { "": "○", again: "↻", ok: "✓", fix: "！" };
+  const drawList = () => {
+    const n = fcCounts(items), g = cur?.g || FC.GROUPS[0];
+    $("#fc-count").textContent = t("fc_counts", { n: n.left, ok: n.ok, fix: n.fix });
+    $(".fc-tabs").innerHTML = FC.GROUPS.filter((k) => items.some((x) => x.g === k)).map((k) => { const l = items.filter((x) => x.g === k && fcOpen(x)).length; return `<button class="tab${k === g ? " active" : ""}" role="tab" data-g="${k}" aria-selected="${k === g}">${esc(t("fc_" + k))} <span class="fc-n">${l || "✓"}</span></button>`; }).join("");
+    $(".fc-tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => show((items.find((x) => x.g === b.dataset.g && fcOpen(x)) || items.find((x) => x.g === b.dataset.g)).id)));
+    let of = null;
+    $("#fc-list").innerHTML = items.filter((x) => x.g === g).map((x) => { const s = fcState(x), under = x.sub && x.sub !== of ? `<button class="fc-of" data-id="${esc(x.id)}">${esc(x.sub)}</button>` : ""; of = x.sub; return `${under}<button class="fc-item ${x.idle ? "idle" : s}" role="option" data-id="${esc(x.id)}" aria-selected="${x.id === cur?.id}" title="${esc(x.idle ? t("fc_st_idle") : t("fc_st_" + (s || "new")))}"><i aria-hidden="true">${x.idle ? "＋" : STATE[s]}</i><span>${esc(oneLine(x.name))}</span>${x.time != null ? `<small class="mono">${fmtTime(x.time, false)}</small>` : ""}</button>`; }).join("");
+    $("#fc-list").querySelectorAll("button").forEach((b) => (b.onclick = () => show(b.dataset.id)));
+    $("#fc-list [aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+  };
+  const stopPlaying = () => { player?.video.pause(); player = null; for (const x of S.titleSounds || []) x.stop(); };
+  // (what is shown of the project is pressed to go where it is changed: the place of this entry, or the one named; §470)
+  const way = (html, go = "") => `<button class="fc-way" data-go="${esc(go)}" title="${esc(t("fc_open"))}">${html}</button>`;
+  const WAYS = { disc: (key) => gotoDiscField(key), name: (id) => gotoTitleField(id, '[data-k="name"]'), end: (id) => gotoTitleField(id, '[data-k="end_action"]'), menu_key: (id) => gotoTitleField(id, '[data-k="remote_menu"]'), menu: (id) => triedPlace({ menu: id })?.go() };
+  const goWay = (go) => { const [k, id] = go.split(/:(.*)/s); leave(cur, k && (() => WAYS[k](id))); };
+  const head = (x, more = "") => `<div class="fc-head"><h3>${way(`${esc(oneLine(x.name))}${x.time != null ? ` <span class="mono">${fmtTime(x.time)}</span>` : ""}${x.sub ? ` <span class="muted">${esc(x.sub)}</span>` : ""}`)}</h3><span class="spacer"></span><button class="small" id="fc-place">${esc(t("fc_open"))}</button></div>${fcState(x) === "again" ? `<p class="hint warn">${esc(t("fc_st_again"))}</p>` : ""}${more}`;
+  const ar = (x) => frameAspect(fcTitle(x.ti)).split(":").reduce((a, b) => a / b);
+  const screenHtml = (x, mark) => `<div class="fc-player" style="--ar:${ar(x)}"><div class="fc-screen" title="${esc(t("fc_press_screen"))}"></div><div class="fc-bar">${mark != null ? `<i style="left:${mark * 100}%"></i>` : ""}<b></b></div><div class="fc-said hint" role="status"></div></div>`;
+  const noteHtml = (x) => `<label class="field fc-note"><span>${esc(t("fc_note"))}</span><input id="fc-note" value="${esc(F.marks[x.id]?.note || "")}" placeholder="${esc(t("fc_note_eg"))}"></label>`;
+  const start = async (x, a, b) => {
+    const mine = here(shown);
+    try { const p = await fcPlayer($("#fc-now"), fcTitle(x.ti), a, b, mine); if (mine()) player = p; else p?.video.pause(); }
+    catch (e) { if (mine()) $("#fc-now .fc-said").textContent = errText(e); }
+  };
+  // the picture a link leads to
+  const goalPic = (a) => {
+    const m = /^(title|chapter|menu):([^:]+)(?::(\d+))?/.exec(a || ""), ti = m && m[1] !== "menu" ? fcTitle(m[2]) : a === "playall" ? P().titles[0] : null;
+    if (m?.[1] === "menu") return `<img data-menu-pic="${esc(m[2])}" alt="">`;
+    const time = m?.[1] === "chapter" ? chapterEntries(ti || {})[Number(m[3]) - 1]?.time : null;
+    const src = ti ? titlePic(ti, 320, time) : "";
+    return src ? `<img src="${esc(src)}" alt="" loading="lazy">` : "";
+  };
+  const goalSay = (a) => { if (!a) return "–"; const m = /^chapter:([^:]+):(\d+)$/.exec(a || ""), c = m && chapterEntries(fcTitle(m[1]) || {})[m[2] - 1]; return actionLabel(a) + (c?.name ? (LANG === "ja" ? `「${oneLine(c.name)}」` : ` “${oneLine(c.name)}”`) : ""); };
+  const fillMenus = (mine) => $("#fc-now").querySelectorAll("[data-menu-pic]").forEach((im) => menuPic(im.dataset.menuPic).then((r) => { if (mine()) { im.src = r.popup || r.image; im.alt = im.dataset.alt || ""; } }, () => im.remove()));
+  const VIEWS = {
+    head(x) {
+      const ti = fcTitle(x.ti), list = chapterEntries(ti), f = 1 / fcFps(ti), from = Math.max(0, x.time - FC.LEAD), to = Math.min(fcLong(ti) || Infinity, x.time + FC.TAIL), no = fcPicture(x.time, 1 / f), shot = (k) => { const at = frameAt(ti, fcTime(no + k, 1 / f)); return at ? shotUrl(ti, at, 240) : ""; };
+      $("#fc-now").innerHTML = `${head(x)}${screenHtml(x, (x.time - from) / (to - from))}
+        <div class="fc-frames">${[-2, -1, 0, 1, 2].map((k) => `<button class="${k ? "" : "on"}" data-nudge="${k}" title="${esc(t(k ? "fc_frame_hint" : "fc_again"))}">${shot(k) ? `<img src="${esc(shot(k))}" alt="">` : ""}<span>${k ? signed(k) : esc(t("fc_head"))}</span></button>`).join("")}</div>
+        <div class="row fc-nudge">${[-10, -1, 1, 10].map((n) => `<button class="small shrink" data-nudge="${n}">${esc(t(Math.abs(n) === 1 ? "fc_frame" : "fc_frames", { n: signed(n) }))}</button>`).join("")}<button class="small shrink" id="fc-here">${esc(t("fc_here"))}</button>${moved?.to === x.id ? `<button class="small shrink" id="fc-unmove">${esc(t("fc_unmove"))}</button>` : ""}</div>${noteHtml(x)}`;
+      const put = (time) => {
+        const room = [list[x.i - 1].time + f, (list[x.i + 1]?.time ?? fcLong(ti) ?? Infinity) - f], v = Math.round(Math.max(room[0], Math.min(room[1], time)) * 1000) / 1000;
+        if (Math.abs(v - x.time) < 0.0005) return;
+        const to = `head:${x.ti}:${Math.round(v * 1000)}`;
+        moved = { to, back: moved?.to === x.id ? moved.back : x.time };
+        moveChapter(x.ti, x.i, v);
+        items = fcItems(); show(to);
+      };
+      nudge = (n) => (n ? put(fcTime(no + n, 1 / f)) : player?.again());
+      // (pressed with a key, the button keeps the focus: it is pressed again; by a mouse Enter is "right" after it)
+      $("#fc-now").querySelectorAll("[data-nudge]").forEach((b) => (b.onclick = (e) => { nudge(Number(b.dataset.nudge)); if (!e.detail) $(`#fc-now [data-nudge="${b.dataset.nudge}"]`)?.focus(); }));
+      $("#fc-here").onclick = () => { if (player) put(fcTime(Math.floor(player.now() / f + 1e-3), 1 / f)); };
+      if ($("#fc-unmove")) $("#fc-unmove").onclick = () => { const b = moved.back; moved = null; put(b); moved = null; show(cur.id); };
+      start(x, from, to);
+    },
+    start(x) { const ti = fcTitle(x.ti), a = fcFrom(ti); $("#fc-now").innerHTML = `${head(x, `<p>${esc(t("fc_first", { n: FC.START }))}</p>`)}${screenHtml(x)}${noteHtml(x)}`; start(x, a, Math.min(fcLong(ti) || a + FC.START, a + FC.START)); },
+    end(x) {
+      const ti = fcTitle(x.ti), b = fcLong(ti), a = Math.max(fcFrom(ti), b - FC.END), mine = here(shown);
+      $("#fc-now").innerHTML = `${head(x, `<p>${esc(t("fc_last", { n: FC.END }))} <span id="fc-then"></span></p>`)}${screenHtml(x)}${noteHtml(x)}`;
+      graphOf(S.project).then(({ graph }) => { const e = graph.edges.find((y) => y.from === `title:${ti.id}` && y.kind === "end"); if (mine() && e) $("#fc-then").textContent = t("fc_then", { x: e.to === "stop" ? t("stop_node") : actionLabel(e.to) }); }, () => {});
+      if (b > a) start(x, a, b); else $("#fc-now .fc-said").textContent = S.probes[ti.source]?.error || t("play_err");
+    },
+    spot(x) {
+      const ti = fcTitle(x.ti), s = x.spot, a = Math.max(0, s.a - FC.LEAD), b = Math.min(fcLong(ti), Math.min(s.b, s.a + 6) + FC.LEAD);
+      $("#fc-now").innerHTML = `${head(x, `<p>${esc(t("fc_lasts", { n: (s.b - s.a).toFixed(1), a: fmtTime(s.a), b: fmtTime(s.b) }))}</p>`)}${screenHtml(x, (s.a - a) / (b - a))}${noteHtml(x)}`;
+      start(x, a, b);
+    },
+    scan(x) {
+      const left = fcToRead().length, all = (P().titles || []).flatMap(fcPieces).length, found = items.filter((y) => y.kind === "spot").length;
+      $("#fc-now").innerHTML = `<div class="fc-head"><h3>${esc(x.name)}</h3></div><p>${esc(t("fc_scan_hint"))}</p>
+        <div class="row"><button id="fc-scan" ${left ? "" : "hidden"} class="shrink">${esc(t(scan ? "stop" : "fc_scan_go"))}</button><span role="status" id="fc-scanned">${esc(scan || left ? (left < all ? t("fc_scanning", { k: all - left, n: all }) : scan ? t("fc_scanning", { k: 0, n: all }) : "") : found ? t("fc_found", { n: found }) : t("fc_found_none"))}</span></div>`;
+      $("#fc-scan").onclick = () => (scan ? stopScan() : runScan());
+    },
+    names(x) {
+      const rows = [[t("fc_disc_name"), P().disc.label, "disc:label"], ...(P().titles || []).map((ti, i) => [t("fc_title_n", { n: i + 1 }), fcTitleName(ti), `name:${ti.id}`])];
+      $("#fc-now").innerHTML = `${head(x)}<table class="fc-words">${rows.map(([k, v, go]) => `<tr><th>${esc(k)}</th><td>${way(fcSaid(v), go)}</td></tr>`).join("")}</table>${noteHtml(x)}`;
+    },
+    words(x) {
+      const mine = here(shown);
+      $("#fc-now").innerHTML = `${head(x)}<div class="fc-page"><button class="fc-menu" id="fc-pic" title="${esc(t("fc_open"))}"><img data-menu-pic="${esc(x.page.id)}" data-alt="${esc(x.name)}" alt=""></button><ul class="fc-words">${x.page.words.map((w) => `<li>${way(fcSaid(w))}</li>`).join("")}</ul></div>${noteHtml(x)}`;
+      $("#fc-pic").onclick = () => leave(x);
+      fillMenus(mine);
+    },
+    list(x) {
+      const draw = () => {
+        const r = fcCompare(F.names, fcWords()), by = (k) => r.filter((y) => y.is === k), line = (name, html) => `<button class="fc-way" data-line="${esc(name)}" title="${esc(t("fc_to_line"))}">${html}</button>`;
+        const at = (y) => (y.at[0].page ? "words:" + y.at[0].page : "words:disc");
+        $("#fc-compared").innerHTML = !F.names.length ? "" : `${by("near").length ? `<h4 class="warn">${esc(t("fc_near"))}</h4><table class="fc-words"><tr><th>${esc(t("fc_program"))}</th><th>${esc(t("fc_disc"))}</th><th></th></tr>${by("near").map((y) => `<tr><td>${line(y.name, fcMarked(y.name, y.part))}</td><td><button class="fc-way" data-to="${esc(at(y))}" title="${esc(y.at[0].where)}">${fcMarked(y.at[0].text, y.name)}</button></td><td><button class="linky" data-to="${esc(at(y))}">${esc(y.at[0].where)}</button></td></tr>`).join("")}</table>` : ""}
+          ${by("none").length ? `<h4 class="warn">${esc(t("fc_none"))}</h4><p class="fc-missing">${by("none").map((y) => line(y.name, esc(y.name))).join("")}</p>` : ""}<p class="hint">${esc(t("fc_same", { n: by("same").length }))}</p>`;
+        // (a name of the list: its line above)
+        $("#fc-compared").querySelectorAll("[data-line]").forEach((b) => (b.onclick = () => { const f = $("#fc-names"), all = f.value.split("\n"), n = all.findIndex((y) => y.trim() === b.dataset.line), a = all.slice(0, n).join("\n").length + (n > 0 ? 1 : 0); f.focus(); f.setSelectionRange(a, a + all[n].length); f.scrollTop = Math.max(0, n - 2) * parseFloat(getComputedStyle(f).lineHeight); }));
+        $("#fc-compared").querySelectorAll("[data-to]").forEach((b) => (b.onclick = () => show(find(b.dataset.to) ? b.dataset.to : "words:disc")));
+      };
+      $("#fc-now").innerHTML = `<div class="fc-head"><h3>${esc(x.name)}</h3></div><p>${esc(t("fc_list_hint"))}</p><textarea id="fc-names" rows="6" aria-label="${esc(x.name)}">${esc(F.names.join("\n"))}</textarea>
+        <div class="row"><button class="small shrink" id="fc-file">${esc(t("nl_open"))}</button><input type="file" id="fc-pick" accept=".xlsx,.xlsm,.csv,.txt" hidden><span class="hint" id="fc-from">${esc(F.from)}</span></div><div id="fc-compared"></div>`;
+      const take = (names, from) => { F.names = names.map((y) => y.trim()).filter(Boolean); F.from = from; fcKeep(); items = fcItems(); cur = find(x.id); $("#fc-from").textContent = from; draw(); drawList(); foot(); };
+      $("#fc-names").oninput = (e) => { if (!e.isComposing) take(e.target.value.split(/\r\n|[\r\n]/), ""); };
+      $("#fc-names").addEventListener("compositionend", (e) => take(e.target.value.split(/\r\n|[\r\n]/), ""));
+      $("#fc-file").onclick = () => $("#fc-pick").click();
+      $("#fc-pick").onchange = async () => {
+        const f = $("#fc-pick").files[0], mine = here(shown);
+        if (!f) return;
+        try { const r = await api(`/api/names?name=${encodeURIComponent(f.name)}`, { method: "POST", raw: f }); if (!mine()) return; $("#fc-names").value = r.names.map(oneLine).join("\n"); take(r.names.map(oneLine), f.name); }
+        catch (e) { if (mine()) $("#fc-from").textContent = errText(e); }
+      };
+      draw();
+    },
+    disc(x) {
+      const mine = here(shown);
+      $("#fc-now").innerHTML = `${head(x)}<div class="fc-goals" id="fc-goals"></div>${noteHtml(x)}`;
+      graphOf(S.project).then(({ graph }) => {
+        if (!mine()) return;
+        const say = { first_play: () => t("fc_on_insert"), end: (e) => t("fc_on_end", { t: titleName(e.from.slice(6)) }), menu_key: (e) => t("fc_on_menu_key", { t: titleName(e.from.slice(6)) }), title_key: () => t("fc_on_title_key"), timeout: (e) => t("fc_on_wait", { m: menuName(e.from.slice(5)) }) };
+        const set = { first_play: () => "disc:first_play", title_key: () => "disc:title_key", end: (e) => `end:${e.from.slice(6)}`, menu_key: (e) => `menu_key:${e.from.slice(6)}`, timeout: (e) => e.from };
+        const rows = graph.edges.filter((e) => say[e.kind] && (e.from === "fp" || /^(title|menu):/.test(e.from) || e.kind === "title_key")), seenOnce = new Set();
+        $("#fc-goals").innerHTML = rows.map((e) => [say[e.kind](e), e.to, set[e.kind](e)]).filter(([a, b]) => !seenOnce.has(a + b) && seenOnce.add(a + b)).map(([a, b, go]) => goalRow(a, b, `data-go="${esc(go)}" title="${esc(t("fc_open"))}"`)).join("");
+        fillMenus(mine);
+      }, (e) => { if (mine()) $("#fc-goals").textContent = errText(e); });
+    },
+    links(x) {
+      const mine = here(shown);
+      $("#fc-now").innerHTML = `${head(x)}<div class="fc-page"><div class="fc-menu" id="fc-menu"><img data-menu-pic="${esc(x.page.id)}" data-alt="${esc(x.name)}" alt=""></div><div class="fc-goals" id="fc-goals"></div></div>${noteHtml(x)}`;
+      menuPic(x.page.id).then((r) => {
+        if (!mine()) return;
+        const [w, h] = r.storage, nameOf = (b) => fcButton(x.page.id, b);
+        $("#fc-goals").innerHTML = r.buttons.map((b, i) => goalRow(nameOf(b), b.action, `data-b="${i}"`)).join("");
+        $("#fc-menu").insertAdjacentHTML("beforeend", `<img class="fc-lit" alt="" hidden>${r.buttons.map((b, i) => `<button class="fc-hot" data-b="${i}" style="left:${b.rect[0] / w * 100}%;top:${b.rect[1] / h * 100}%;width:${(b.rect[2] - b.rect[0]) / w * 100}%;height:${(b.rect[3] - b.rect[1]) / h * 100}%" title="${esc(nameOf(b))}" aria-label="${esc(nameOf(b))}"></button>`).join("")}`);
+        const light = (i, scroll) => {
+          const lit = $("#fc-menu .fc-lit"), src = r.overlays?.[r.buttons[i]?.id];
+          lit.hidden = !src; if (src) lit.src = src;
+          $("#fc-now").querySelectorAll("[data-b]").forEach((el) => el.classList.toggle("on", el.dataset.b === String(i)));
+          if (scroll) $(`#fc-goals [data-b="${i}"]`)?.scrollIntoView({ block: "nearest" });
+        };
+        $("#fc-now").querySelectorAll("[data-b]").forEach((el) => { el.onpointerenter = () => light(Number(el.dataset.b)); el.onfocus = el.onclick = () => light(Number(el.dataset.b), el.classList.contains("fc-hot")); });
+        fillMenus(mine);
+      }, (e) => { if (mine()) $("#fc-goals").textContent = errText(e); });
+      fillMenus(mine);
+    },
+    done() {
+      const n = fcCounts(items), fix = items.filter((x) => fcState(x) === "fix");
+      $("#fc-now").innerHTML = `<div class="fc-done"><h3>${esc(t("fc_done"))}</h3><p>${esc(t("fc_counts", { n: n.left, ok: n.ok, fix: n.fix }))}</p>${fix.length ? `<h4 class="warn">${esc(t("fc_to_fix"))}</h4><ul>${fix.map((x) => `<li><button class="linky" data-to="${esc(x.id)}">${esc(t("fc_" + x.g))}${LANG === "ja" ? "：" : ": "}${esc(oneLine(x.name))}</button> ${esc(F.marks[x.id].note || "")}</li>`).join("")}</ul>` : `<p>${esc(t("fc_done_hint"))}</p>${S.leftTab === "build" ? "" : `<div class="actions"><button class="primary" id="fc-build">${esc(t("build"))}</button></div>`}`}</div>`;
+      if ($("#fc-build")) $("#fc-build").onclick = () => { closeModal(); runCommand("ws_build"); };
+      $("#fc-now").querySelectorAll("[data-to]").forEach((b) => (b.onclick = () => show(b.dataset.to)));
+    },
+  };
+  // a word, with what the program has where that is a little different
+  let near = null;
+  const fcSaid = (w) => { near ||= fcCompare(F.names, fcWords()).filter((y) => y.is === "near"); const hit = near.filter((y) => y.at[0].text === w); return hit.length ? `<span class="warn">${fcMarked(w, hit[0].name)}</span><small>${hit.map((y) => esc(t("fc_in_program", { x: y.name }))).join("<br>")}</small>` : esc(w); };
+  const goalRow = (a, to, does) => `<button ${does} class="fc-goal"><span>${esc(oneLine(a))}</span><i aria-hidden="true">→</i><span class="fc-to">${goalPic(to)}<span>${esc(to === "stop" ? t("stop_node") : goalSay(to))}</span></span></button>`;
+  // the next ones made ready while this one is looked at
+  const ahead = () => {
+    const l = items.filter((x) => x.g === cur.g), next = l.slice(l.indexOf(cur) + 1).filter(fcOpen).slice(0, 2);
+    for (const x of next) {
+      if (x.page) menuPic(x.page.id).catch(() => {});
+      const ti = fcTitle(x.ti);
+      if (x.kind !== "head" || !ti?.source || soundOnly(ti.source) || sndMade(ti)) continue;
+      const a = Math.max(0, x.time - FC.LEAD), b = Math.min(fcLong(ti), x.time + FC.TAIL), f = fcFps(ti), no = fcPicture(x.time, f);
+      api("/api/proxy?" + new URLSearchParams({ path: ti.source, format: document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') ? "mp4" : "webm", from: a.toFixed(3), to: b.toFixed(3) }), { method: "POST" }).catch(() => {});
+      for (const k of [-2, -1, 0, 1, 2]) { const at = frameAt(ti, fcTime(no + k, f)); if (at) new Image().src = shotUrl(ti, at, 240); }
+    }
+  };
+  const foot = () => { $("#fc-ok").hidden = $("#fc-fix").hidden = cur.idle || ["scan", "done"].includes(cur.kind); };
+  const show = (id) => {
+    stopPlaying(); shown++; near = null;
+    cur = id === "done" ? { id, kind: "done", g: cur?.g || FC.GROUPS[0] } : find(id) || items[0];
+    F.at = cur.id;
+    drawList();
+    VIEWS[cur.kind](cur);
+    $("#fc-now").scrollTop = 0;
+    const l = items.filter((x) => x.g === cur.g), k = l.indexOf(cur), all = items.indexOf(cur);
+    for (const [b, off, why] of [["#fc-prev", all === 0, "fc_first_one"], ["#fc-next", all < 0 || all === items.length - 1, "fc_last_one"]]) { $(b).disabled = off; $(b).title = off ? t(why) : ""; }
+    foot();
+    $("#fc-keys").innerHTML = [!$("#fc-ok").hidden && "fc_keys", "fc_keys_move", $("#fc-now .fc-screen") && "fc_keys_play", cur.kind === "head" && "fc_keys_head"].filter(Boolean).map((k) => `<span>${esc(t(k))}</span>`).join("");
+    if ($("#fc-place")) $("#fc-place").onclick = () => leave(cur);
+    const note = $("#fc-note");
+    if (note) note.onchange = () => { const m = F.marks[cur.id]; if (note.value.trim() || m?.note) mark("fix", true); };
+    if (!$("#fc-now").contains(document.activeElement) || !document.activeElement.isConnected) ($("#fc-ok").hidden ? $("#fc-next") : $("#fc-ok")).focus({ preventScroll: true });
+    if (k >= 0) ahead();
+  };
+  const mark = (is, stay) => {
+    if (!cur || cur.kind === "done" || cur.kind === "scan" || cur.idle) return;
+    const note = $("#fc-note")?.value.trim();
+    F.marks[cur.id] = { on: cur.on, is, ...(is === "fix" && note ? { note } : {}) };
+    fcKeep();
+    if (stay) { drawList(); return; }
+    const i = items.indexOf(cur), next = [...items.slice(i + 1), ...items.slice(0, i)].find(fcOpen);
+    show(next ? next.id : "done");
+  };
+  const step = (d) => { const i = items.indexOf(cur), x = i < 0 ? d < 0 && items[items.length - 1] : items[i + d]; if (x) show(x.id); };
+  // to the place itself, and back from it
+  const leave = (x, to = null) => {
+    const go = to ? to : x.page ? triedPlace({ menu: x.page.id })?.go : x.ti ? () => { S.playhead[x.ti] = x.kind === "end" ? Math.max(0, fcLong(fcTitle(x.ti)) - FC.END) : x.time ?? 0; select("title", x.ti); } : () => select("disc");
+    S.modalFrom = null;                     // (the keys go to the place opened, not back to the button that opened the check)
+    closeModal(); go?.();
+    const el = document.createElement("div");
+    el.id = "fc-back"; el.innerHTML = `<button class="primary">${esc(t("fc_back"))}</button><button class="micon" aria-label="${esc(t("ep_close"))}" title="${esc(t("ep_close"))}">${ICONS.close}</button>`;
+    const [back, no] = el.querySelectorAll("button");
+    back.onclick = () => { el.remove(); finalCheckBox(x.id); }; no.onclick = () => el.remove();
+    document.body.append(el);
+  };
+  // -- the spots: read two parts at a time, what is found shown as it comes
+  const stopScan = () => { const s = scan; scan = null; for (const id of s?.ids || []) api("/api/stop", { method: "POST", body: { stop_id: id } }).catch(() => {}); if (!gone && cur?.kind === "scan") VIEWS.scan(cur); };
+  const runScan = async () => {
+    const mine = scan = { ids: new Set() }, todo = fcToRead(), redraw = () => { if (gone || S.dir !== dir) return; items = fcItems(); cur = cur.kind === "done" ? cur : find(cur.id) || cur; drawList(); if (cur.kind === "scan") VIEWS.scan(cur); };
+    redraw();
+    const work = async () => {
+      for (let x; scan === mine && (x = todo.shift());) {
+        if (x.key in F.spots) continue;
+        const id = `fc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        mine.ids.add(id);
+        try { const r = await api("/api/spots", { method: "POST", body: { path: x.path, start: x.from, end: x.to, stop_id: id } }); F.spots[x.key] = r.spots.map((y) => [y.kind, y.start, y.end]); fcKeep(); }
+        catch (e) { if (scan === mine) { scan = null; redraw(); if (!gone) $("#fc-scanned") ? ($("#fc-scanned").textContent = errText(e)) : sayNote(errText(e)); } return; }
+        finally { mine.ids.delete(id); }
+        redraw();
+      }
+    };
+    await Promise.all([work(), work()]);
+    if (scan === mine) { scan = null; redraw(); }
+  };
+  const keys = (e) => {
+    if ($("#modal").hidden || imeComposing(e) || e.metaKey || e.ctrlKey || e.altKey || !$(".fc-card")) return;
+    const el = e.target, field = el.matches?.("input, textarea"), button = el.matches?.("button") && !el.matches(".fc-item, #fc-ok");
+    if (field) { if (e.key === "Enter" && el.id === "fc-note") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) mark("fix"); } return; }
+    const n = { ",": -1, ".": 1, "<": -10, ">": 10, "、": -1, "。": 1 }[e.key];
+    const does = e.key === "Enter" ? (!button && !$("#fc-ok").hidden ? () => mark("ok") : null) : e.key === " " ? (!button && player ? () => player.toggle() : null)
+      : e.key === "ArrowDown" ? () => step(1) : e.key === "ArrowUp" ? () => step(-1) : e.code === "KeyX" ? () => ($("#fc-fix").hidden ? null : mark("fix")) : n && cur.kind === "head" ? () => nudge(n) : null;
+    if (!does) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!e.repeat || /^Arrow/.test(e.key)) does();
+  };
+  window.addEventListener("keydown", keys, true);
+  S.onModalGone = () => { gone = true; stopPlaying(); stopScan(); window.removeEventListener("keydown", keys, true); if (fcTimer) fcKeep(true); $("#modal .modal-card").classList.remove("fc-card"); };
+  $("#fc-prev").onclick = () => step(-1); $("#fc-next").onclick = () => step(1);
+  $("#fc-ok").onclick = () => mark("ok"); $("#fc-fix").onclick = () => mark("fix");
+  $("#fc-sheet").onclick = async () => {
+    const b = $("#fc-sheet"), said = $("#fc-made");
+    b.disabled = true; said.textContent = t("fc_sheet_wait");
+    try {
+      const r = await api("/api/export", { method: "POST", body: { kind: "check_sheet", name: t("fc_sheet_name"), html: await fcSheet(items, menuPic, goalSay) } });
+      if (gone) return sayNote(`${t("exported_to")} ${r.path}`);
+      said.innerHTML = `${esc(t("exported_to"))} <button class="linky mono" title="${esc(t("fc_sheet_open"))}">${esc(r.path)}</button>`;
+      said.querySelector("button").onclick = () => api("/api/open", { method: "POST", body: { path: r.path } }).catch((e) => alert(errText(e)));
+    } catch (e) { if (gone) return sayNote(errText(e)); said.textContent = errText(e); }
+    b.disabled = false;
+  };
+  show((find(at) || find(F.at) || items.find(fcOpen) || { id: "done" }).id);
+}
+// in the Build panel: how much of the disc was looked at
+function fcLine() {
+  const said = $("#build-final .hint"), button = $("#btn-final");
+  if (!button) return;
+  button.onclick = () => finalCheckBox();
+  const draw = () => { if (said.isConnected && S.fc?.dir === S.dir && Object.keys(S.fc.marks).length) { const n = fcCounts(); said.textContent = t("fc_counts", { n: n.left, ok: n.ok, fix: n.fix }); } };
+  if (S.fc?.dir === S.dir) draw(); else fcLoad().then(draw, () => {});
+}
+// The list to print and tick beside the television: what is pressed, and what comes
+async function fcSheet(items, menuPic, say) {
+  const { graph } = await graphOf(S.project), box = '<td class="tick"></td>', row = (a, b) => `<tr>${box}<td>${esc(oneLine(a))}</td><td>${esc(b)}</td><td></td></tr>`;
+  const table = (rows) => `<table><thead><tr><th></th><th>${esc(t("fc_sh_do"))}</th><th>${esc(t("fc_sh_comes"))}</th><th>${esc(t("fc_note"))}</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  const to = (x) => (x === "stop" ? t("stop_node") : say(x)), first = graph.edges.find((e) => e.kind === "first_play");
+  const parts = [`<h2>${esc(t("fc_on_insert"))}</h2>${table([row(t("fc_on_insert"), first ? to(first.to) : "")])}`];
+  for (const x of items.filter((y) => y.kind === "links")) {
+    const r = await menuPic(x.page.id);
+    parts.push(`<section><h2>${esc(menuName(x.page.id))}</h2><img src="${r.popup || r.image}" alt="">${table(r.buttons.map((b) => row(fcButton(x.page.id, b), to(b.action))))}</section>`);
+  }
+  for (const ti of (P().titles || []).filter((x) => !isSlot(x))) {
+    const e = graph.edges.find((y) => y.from === `title:${ti.id}` && y.kind === "end"), list = chapterEntries(ti);
+    parts.push(`<section><h2>${esc(fcTitleName(ti))}</h2>${table([...list.map((c, i) => row(`${t("fc_sh_chapter", { n: i + 1 })} ${fmtTime(c.time, false)}`, c.name || "")), row(t("fc_sh_end"), e ? to(e.to) : "")])}</section>`);
+  }
+  const fix = items.filter((x) => fcState(x) === "fix");
+  if (fix.length) parts.unshift(`<h2>${esc(t("fc_to_fix"))}</h2><ul>${fix.map((x) => `<li>${esc(t("fc_" + x.g))}${LANG === "ja" ? "：" : ": "}${esc(oneLine(x.name))} ${esc(S.fc.marks[x.id].note || "")}</li>`).join("")}</ul>`);
+  const n = fcCounts(items), name = P().disc.label || "", head = `${t("fc_sheet_name")} ${name}`.trim();
+  return `<!doctype html><html lang="${LANG}"><meta charset="utf-8"><title>${esc(head)}</title><style>
+body{font:11pt/1.5 -apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif;color:#000;background:#fff;margin:24px auto;max-width:180mm}h1{font-size:18pt;margin:0}h2{font-size:12pt;margin:18pt 0 4pt}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #777;padding:3pt 6pt;text-align:left;vertical-align:top}th{font-weight:600;background:#eee}.tick{width:9mm}td:nth-child(4){width:28%}img{width:70mm;display:block;margin:0 0 4pt}
+section{break-inside:avoid-page}button{font:inherit;padding:6pt 12pt}@page{size:A4;margin:14mm}@media print{button{display:none}body{margin:0;max-width:none}}</style>
+<h1>${esc(head)}</h1><p>${esc(new Date().toLocaleString(LANG === "ja" ? "ja-JP" : "en-GB", { dateStyle: "long", timeStyle: "short" }))}　${esc(t("fc_counts", { n: n.left, ok: n.ok, fix: n.fix }))}</p><p>${esc(t("fc_sh_how"))}</p><button onclick="print()">${esc(t("fc_sh_print"))}</button>
+${parts.join("\n")}</html>`;
+}
 // ---------------------------------------------------------------- 2.0: reopen
 // A finished disc (its folder, a disc in the drive, an image) burned or made into an image as it is, and its titles
 // brought into the project. (File > Burn a finished disc…: "Burn disc image…" with the engine of 1.6)
@@ -16330,6 +16935,7 @@ const COMMANDS = {
   rom_folder: { run: romFilesBox, when: hasProject },
   preview: { key: "shift+space", run: () => { S.simEdited = S.sel.view === "menu" && curMenu() ? S.sel.id : S.sel.view === "sim" ? S.simEdited : null; S.simFresh = S.sel.view !== "sim"; select("sim"); }, when: () => hasProject() && (P().titles || []).length > 0 },
   check: { run: runCheck, when: hasProject },
+  final_check: { in2: true, run: () => finalCheckBox(), when: () => hasProject() && (P().titles || []).some((x) => !isSlot(x)), why: () => "why_no_titles" },
   build: { key: "mod+b", run: () => select("build"), when: hasProject },
   build_dvd_iso: { run: () => buildAs("dvd", "iso"), when: hasProject },
   build_dvd_folder: { run: () => buildAs("dvd", "folder"), when: hasProject },
@@ -16515,7 +17121,7 @@ const MENUBAR = [
     ["m_import_as", ["import_files", "link_files", "import_menu", "import_timeline", "import_slideshow", "import_popup"]], "import_psd", "import_disc",
     "replace_asset", "locate_asset", "remove_unused", "interpret_footage", "-",
     ["m_transcode", ["transcode_title", "transcode_all", "-", "transcode_settings"]], ["m_render", ["render_slideshows"]], "-",
-    "project_settings", "rom_folder", "-", "preview", "check",
+    "project_settings", "rom_folder", "-", "preview", "check", "final_check",
     ["m_build", ["build", "-", "build_dvd_iso", "build_dvd_folder", "build_dvd_disc", "-", "build_bd_iso", "build_bd_folder", "build_bd_disc", "-", "build_web"]],
     "burn_image", ["m_print", ["print_jacket", "print_label"]], "-", "reveal", "close_window"]],
   ["m_edit", ["undo", "redo", "-", "cut", "copy", "paste", "delete", "duplicate", "-", "select_all", "deselect_all", "-",
@@ -16671,6 +17277,7 @@ function projectSwitched(r) {
   S.element = null; S.sels = []; S.clip = null; S.clipItem = null; S.psdWatch = null; S.routing = {};
   S.cmStopped = null; S.streamsLost = null;
   // (previews and places that belong to the project left behind)
+  S.fc = null; $("#fc-back")?.remove();
   S.clipJoins = {}; S.simMenus = {}; S.sim = null; S.pages = {}; S.playhead = {}; S.chapterNames = {};
   S.lastAuthor = S.lastTitle = S.lastMenu = S.lastPlaylist = null; S.titleSeek = null;
   const first = P()?.menus?.[0];
@@ -17159,7 +17766,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
   for (const L of B.lanes) if (L.job) poll(L);
 }
 function importAsMenu(path, popupFor) {
-  const name = path.split("/").pop().replace(/\.[^.]+$/, "");
+  const name = fileStem(path);
   const id = uniqueId(name.replace(/[^A-Za-z0-9_-]+/g, "_").toLowerCase().slice(0, 30) || "menu", allMenuIds());
   const done = () => { if (popupFor && allMenuIds().includes(id)) commit((p) => { p.titles.find((x) => x.id === popupFor).remote_menu = id; }); };
   if (/\.(psd|psb)$/i.test(path)) importPsd(path, id).then(done);
@@ -17249,9 +17856,9 @@ async function renderSlideshows() {
   catch (e) { alert(errText(e)); return; }
   const end = await followTranscode(r.job, "slideshows");
   if (!end.ok) return;
-  const note = S.pasteNote = t("rendered_n", { n: list.length });
+  S.pasteNote = t("rendered_n", { n: list.length });
   renderStatus();
-  setTimeout(() => { if (S.pasteNote === note) { S.pasteNote = null; renderStatus(); } }, 10000);
+  noteEnds();
 }
 // File > DVD-ROM content: folders and files put next to VIDEO_TS
 async function romFilesBox() {
@@ -17323,7 +17930,14 @@ function copySelection(via) {
   // project's window can paste it (§205); the page's copy event puts it
   // there itself, a menu bar's Copy asks the browser
   S.clipText = clipPayloadText();
-  if (via !== "event" && S.clipText) navigator.clipboard?.writeText(S.clipText).catch(() => {});
+  if (via !== "event" && S.clipText) toClipboard(S.clipText);
+}
+// The browser takes a moment to write it, and may not let the page. What the clipboard held before (another
+// project's copy) is no copy newer than this one: Paste waits for the first and passes over the second (§555)
+function toClipboard(text) {
+  const c = navigator.clipboard;
+  S.clipOld = null;
+  S.clipSent = c?.writeText(text).catch(async () => { S.clipOld = await c.readText().catch(() => null); });
 }
 // Copy and paste between projects (§205): {type, version, from, kind, items}
 const CLIP_TYPE = "oncemore/clipboard";
@@ -17341,7 +17955,7 @@ function clipPayloadText() {
 }
 // what the system clipboard holds, when it is another project's copy (null: nothing, or this project's own)
 function foreignPayload(text) {
-  if (!text || text[0] !== "{") return null;
+  if (!text || text[0] !== "{" || text === S.clipOld) return null;
   let pl;
   try { pl = JSON.parse(text); } catch (e) { return null; }
   return pl && pl.type === CLIP_TYPE && pl.from !== S.dir ? pl : null;
@@ -17365,8 +17979,7 @@ async function pasteForeign(pl) {
     renderAll();
   } else select(pl.kind, rep.added[0]);
   renderStatus();
-  const note = S.pasteNote;
-  setTimeout(() => { if (S.pasteNote === note) { S.pasteNote = null; renderStatus(); } }, 10000);
+  noteEnds();
 }
 // a title's generated chapter menu written into menus[] by the server, laid
 // out by the build's own code (DECISIONS §368); the first page is selected
@@ -17415,6 +18028,7 @@ async function pasteClipboard(via) {
   // clipboard where the browser lets the page; Cmd/Ctrl+V and the Mac app's
   // Edit menu come as the page's paste event, which has it)
   if (via !== "event" && navigator.clipboard?.readText) {
+    await S.clipSent;
     const pl = foreignPayload(await navigator.clipboard.readText().catch(() => null));
     if (pl) return pasteForeign(pl);
   }
@@ -18602,6 +19216,7 @@ const GUIDE = [
   { id: "subtitles", group: "sound", go: { need: "title", at: "#add-sub", where: ["properties", "prop_title", "subtitles", "add_sub"] } },
   { id: "preview", group: "write", go: { cmd: "preview" } },
   { id: "check", group: "write", go: { cmd: "check" } },
+  { id: "final_check", group: "write", in2: true, go: { cmd: "final_check" } },
   { id: "write_out", group: "write", go: { chart: true } },
   { id: "burn_iso", group: "write", go: { cmd: "burn_image", at: "#fb-list" } },
   { id: "copies", group: "write", go: { cmd: "burn_image", burnAuto: true, at: "#fb-list", where: ["bi_copies"] } },
@@ -18751,9 +19366,13 @@ async function guideGo(id, go) {
 // the part the person was taken to: in view and lit for a moment (lit again
 // when its panel is drawn anew meanwhile, as the Build panel is when the
 // list of writers comes in)
+const GUIDE_LIGHT = { ms: 2400 };
 function guideFlash(el, sel) {
   const boxOf = (x) => x.closest("label.field, div.field, .frow") || x;
-  const box = boxOf(el), until = Date.now() + 2400;
+  const box = boxOf(el);
+  // (counted from when it is first drawn: a slow Mac was still busy with the panel when it went out; §548)
+  let until = Infinity;
+  requestAnimationFrame(() => requestAnimationFrame(() => { until = Date.now() + GUIDE_LIGHT.ms; }));
   box.scrollIntoView({ block: "center" });
   box.classList.remove("guide-flash"); void box.offsetWidth; box.classList.add("guide-flash");
   if (el.matches("input, select, textarea, button, summary") && !el.disabled) el.focus({ preventScroll: true });

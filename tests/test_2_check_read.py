@@ -53,9 +53,10 @@ class Read(Case):
         got = self.tried("files", path, *system)
         return got, {f["path"]: f["sha256"] for f in got["files"]}
 
-    def damaged(self, path, rounds, seed=1, worst=5000):
-        """Copies with bytes changed or cut off: each comes back with an answer or an error."""
-        got = self.tried("damage", path, seed, rounds)
+    def damaged(self, path, rounds, seed=1, worst=5000, project=None):
+        """Copies with bytes changed or cut off: each comes back with an answer or an error. With `project`, the
+        whole of what is said of a disc too, by itself and held against its project (§550)."""
+        got = self.tried("damage", path, seed, rounds, *([project] if project else []))
         self.assertGreater(got["bad"], 0, "nothing was hurt")
         self.assertGreater(got["good"], 0)
         self.assertLess(got["slowest_ms"], worst)
@@ -90,8 +91,15 @@ class FilesOfADisc(Read):
 
     def made(self, *more):
         iso = os.path.join(self.folder(), "x.iso")
-        self.run_tool("genisoimage", "-quiet", "-V", "VOLUME", *more, "-o", iso, self.src)
+        # (Homebrew has it under the name it had first, with no limit to allow)
+        tool = "genisoimage" if shutil.which("genisoimage") else "mkisofs"
+        self.run_tool(tool, "-quiet", "-V", "VOLUME", *[x for x in more if tool != "mkisofs" or x != "-allow-limited-size"], "-o", iso, self.src)
         return iso
+
+    def written(self):
+        """What such an image holds: genisoimage writes the names as they are; mkisofs on a Mac writes each byte
+        of one as a character, whatever coding it is told (each was tried), and so it has to be read."""
+        return {p if shutil.which("genisoimage") else p.encode().decode("latin-1"): h for p, h in tree(self.src).items()}
 
     def same_as_libudfread(self, iso, got):
         if LIBUDFREAD is None:
@@ -106,7 +114,7 @@ class FilesOfADisc(Read):
         iso = self.made("-udf", "-J", "-joliet-long", "-allow-limited-size")
         got, files = self.files_of(iso)
         self.assertEqual((got["system"], got["revision"], got["notes"]), ("Udf", 0x102, []))
-        self.assertEqual(files, tree(self.src))
+        self.assertEqual(files, self.written())
         self.same_as_libudfread(iso, got)
         self.assertEqual(got["discs"], [["Dvd", "VIDEO_TS"], ["Bluray", "BDMV"]])
         # the same places by the other file system of the image
@@ -142,7 +150,7 @@ class FilesOfADisc(Read):
     def test_iso_9660(self):
         got, files = self.files_of(self.made("-J", "-joliet-long"))
         self.assertEqual((got["system"], got["label"]), ("Iso9660", "VOLUME"))
-        self.assertEqual(files, tree(self.src))
+        self.assertEqual(files, self.written())
         # without the long names: those of ISO 9660, the same bytes
         iso = self.made("-iso-level", "2")
         got, files = self.files_of(iso)
@@ -382,6 +390,7 @@ class ADvd(Built):
         disc = os.path.join(self.folder(), "disc")
         self.run_tool("xorriso", "-osirrox", "on", "-indev", self.iso, "-extract", "/", disc)
         self.damaged(disc, 400)
+        self.damaged(disc, 60, seed=2, project=self.d)
 
 
 def against_libdvdnav(test, path, got):
@@ -716,6 +725,7 @@ class ABluray(Built):
                         o.write(i.read(n))
         self.assertEqual(self.tried("bluray", disc)["playlists"], self.tried("bluray", self.iso)["playlists"])
         self.damaged(disc, 300)
+        self.damaged(disc, 40, seed=2, project=self.d)
         # the same as a camera writes it on its card: names of eight and three letters
         card = os.path.join(self.folder(), "PRIVATE", "AVCHD", "BDMV")
         for top, _, names in os.walk(os.path.join(disc, "BDMV")):

@@ -75,6 +75,36 @@ pub fn alone(path: &str) -> Alone {
     Alone(Some((f, folder)))
 }
 
+/// fits(path): whether the disk takes so long a name (it is asked: a Mac's
+/// count 255 letters, others 255 bytes; DECISIONS §551)
+fn fits(path: &str) -> bool {
+    !matches!(std::fs::symlink_metadata(path), Err(e) if e.raw_os_error().map(i64::from) == Some(crate::tools::ENAMETOOLONG))
+}
+
+/// beside(path, suffix): a file of ours beside `path`, its name and `suffix`,
+/// or, where that is longer than the disk takes, a short one, the same each time
+pub fn beside(path: &str, suffix: &str) -> String {
+    let full = format!("{path}{suffix}");
+    if fits(&full) {
+        return full;
+    }
+    join(&dirname(path), &format!("{:08x}{suffix}", crate::zlib::crc32(basename(path).as_bytes())))
+}
+
+/// numbered(folder, stem, ext, n): stem.ext in `folder`, stem-2.ext for `n` = 2
+/// and so on; the stem is cut where the whole is longer than the disk takes
+pub fn numbered(folder: &str, stem: &str, ext: &str, n: i64) -> String {
+    let tail = if n < 2 { ext.to_string() } else { format!("-{n}{ext}") };
+    let mut stem = stem.to_string();
+    loop {
+        let full = join(folder, &format!("{stem}{tail}"));
+        if stem.is_empty() || fits(&full) {
+            return full;
+        }
+        stem.pop();
+    }
+}
+
 /// put(path, data), the error as the system gives it
 pub fn put_io(path: &str, data: &Json) -> std::io::Result<String> {
     let mut text = String::new();

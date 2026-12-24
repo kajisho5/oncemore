@@ -32,7 +32,19 @@ pub fn dispatch(ctx: &mut Ctx, key: &str) -> Option<Res<()>> {
         "post_sound_preview" => start_preview(ctx),
         "get_sound_preview" => get_preview(ctx),
         "post_sound_preview_end" => {
-            end_preview(None);
+            let body = match ctx.body_json() {
+                Ok(b) => b,
+                Err(e) => return Some(Err(e)),
+            };
+            // (the one it names: another may have begun before this came; §543)
+            let id = get(&body, "id").and_then(Json::as_str);
+            let mut now = playing().lock().unwrap_or_else(|e| e.into_inner());
+            if now.as_ref().is_some_and(|p| id.is_none_or(|x| x == p.id)) {
+                if let Some(p) = now.take() {
+                    p.end();
+                }
+            }
+            drop(now);
             ctx.json(&Json::Obj(vec![]));
             Ok(())
         }

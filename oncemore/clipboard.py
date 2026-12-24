@@ -22,7 +22,7 @@ import copy
 import os
 import re
 
-from . import projecttemplates, usertemplates
+from . import projecttemplates, usertemplates, writes
 from .errors import OncemoreError
 from .project import PROJECT_FILENAME, is_image
 
@@ -88,11 +88,11 @@ def _linker(src, project_dir, write, linked):
             return linked[s]
         full = os.path.realpath(os.path.join(src, s))
         stem, ext = os.path.splitext(os.path.basename(s))
-        dest, n = os.path.join(media, stem + ext), 2
+        dest, n = writes.numbered(media, stem, ext), 2
         # (a link whose file has gone is replaced, as Import > Link does; §208)
         dead = lambda p: os.path.islink(p) and not os.path.exists(p)   # noqa: E731
         while os.path.lexists(dest) and os.path.realpath(dest) != full and not dead(dest):
-            dest, n = os.path.join(media, f"{stem}-{n}{ext}"), n + 1
+            dest, n = writes.numbered(media, stem, ext, n), n + 1
         if write and dead(dest):
             os.remove(dest)
         if write and not os.path.lexists(dest):

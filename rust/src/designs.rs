@@ -42,14 +42,7 @@ pub fn named(id: &str) -> Result<Json> {
 
 /// The folder of the fonts the designs use: beside the page, wherever that is served from
 pub fn fonts_dir() -> String {
-    if let Ok(exe) = std::env::current_exe() {
-        // (the Mac app: Contents/MacOS/oncemore-core and Contents/Resources/app)
-        let app = exe.parent().and_then(|p| p.parent()).map(|p| p.join("Resources/app/oncemore/fonts"));
-        if let Some(d) = app.filter(|d| d.is_dir()) {
-            return d.to_string_lossy().into_owned();
-        }
-    }
-    join(&crate::gui::static_dir(), "../../fonts")
+    crate::gui::sys::resources().map_or_else(|| join(&crate::gui::static_dir(), "../../fonts"), |d| join(&d, "app/oncemore/fonts"))
 }
 
 /// The fonts there are, by name
@@ -64,7 +57,9 @@ pub fn font_names() -> Vec<String> {
 // -- reading the data ---------------------------------------------------------------------------
 
 fn text(v: &Json, k: &str) -> String {
-    v.get(k).and_then(Json::as_str).unwrap_or("").to_string()
+    let s = v.get(k).and_then(Json::as_str).unwrap_or("");
+    // (words that are drawn: a design's font has "ガ", and not "カ" and its mark by itself; §546)
+    if matches!(k, "name" | "label" | "text") { crate::unicode::whole(s) } else { s.to_string() }
 }
 
 fn num(v: &Json, k: &str, other: f64) -> f64 {

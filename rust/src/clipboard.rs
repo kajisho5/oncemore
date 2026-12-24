@@ -150,9 +150,9 @@ fn link(s: &str, src: &str, project_dir: &str, write: bool, linked: &mut Vec<(St
     let media = join(project_dir, "media");
     let full = realpath(&join(src, s));
     let (stem, ext) = splitext(&basename(s));
-    let (mut dest, mut n) = (join(&media, &format!("{stem}{ext}")), 2);
+    let (mut dest, mut n) = (crate::writes::numbered(&media, &stem, &ext, 1), 2);
     while pyos::lexists(&dest) && realpath(&dest) != full && !dead(&dest) {
-        dest = join(&media, &format!("{stem}-{n}{ext}"));
+        dest = crate::writes::numbered(&media, &stem, &ext, n);
         n += 1;
     }
     if write && dead(&dest) {

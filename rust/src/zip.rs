@@ -19,6 +19,7 @@ pub struct Member {
     method: u16,
     crc: u32,
     csize: u64,
+    size: u64,
     offset: i64,
 }
 
@@ -26,6 +27,9 @@ pub struct Archive {
     data: Vec<u8>,
     pub members: Vec<Member>,
 }
+
+/// namelist.LARGEST_PART
+const LARGEST: u64 = 256 << 20;
 
 fn u16_at(b: &[u8], o: usize) -> u16 {
     u16::from_le_bytes([b[o], b[o + 1]])
@@ -122,7 +126,7 @@ impl Archive {
             let method = u16_at(h, 10);
             let crc = u32_at(h, 16);
             let csize = u32_at(h, 20) as u64;
-            let fsize = u32_at(h, 24);
+            let size = u32_at(h, 24) as u64;
             let (nl, el, cl) = (u16_at(h, 28) as usize, u16_at(h, 30) as usize, u16_at(h, 32) as usize);
             if h[6] > 63 {
                 return raise("NotImplementedError", format!("zip file version {:.1}", h[6] as f64 / 10.0));
@@ -142,9 +146,8 @@ impl Archive {
                 }
                 extra = &extra[ln + 4..];
             }
-            let _ = fsize;
             let offset = u32_at(h, 42) as i64 + concat;
-            members.push(Member { name, orig, end: 0, flags, method, crc, csize, offset });
+            members.push(Member { name, orig, end: 0, flags, method, crc, csize, size, offset });
             pos += 46 + nl + el + cl;
         }
         // (each member ends where the next one in the file starts, the last
@@ -169,6 +172,10 @@ impl Archive {
             return raise("KeyError", crate::py::repr_str(&format!("There is no item named {} in the archive",
                                                                   crate::py::repr_str(name))));
         };
+        // (it unpacks into memory: a few kilobytes may hold gigabytes; namelist.LARGEST_PART, §553)
+        if m.size > LARGEST {
+            return raise("ValueError", format!("{name}: larger than {LARGEST} bytes"));
+        }
         let d = &self.data;
         if m.offset < 0 {
             // (seek to a place before the file's start)
@@ -218,7 +225,7 @@ impl Archive {
                 body.to_vec()
             }
             8 => {
-                let (out, r) = zlib::inflate(body, true, None);
+                let (out, r) = zlib::inflate(body, true, Some(m.size as usize));
                 match r {
                     Err(e) => return raise("error", zlib::message(e)),
                     Ok(zlib::Inflated::End(_)) => out,

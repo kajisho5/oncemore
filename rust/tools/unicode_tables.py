@@ -8,6 +8,8 @@ project.normalize_label and disc_name (DECISIONS §398): each character as
 its letters without their marks (unicodedata.normalize("NFKD") with the
 combining characters left out), the spaces of category Zs, and the
 characters of a strong direction (unicodedata.bidirectional L, and R or AL).
+For project.whole (DECISIONS §546): what a character is made of, the order
+its marks stand in, and which two characters are one.
 
     python rust/tools/unicode_tables.py > rust/src/unicode.rs
 
@@ -55,6 +57,18 @@ def decimal_rows():
                 rows.append((start, prev, sv))
             start, prev, sv, pv = cp, cp, v, v
     rows.append((start, prev, sv))
+    return rows
+
+
+def class_rows():
+    """(first, last, combining class) of the marks."""
+    rows = []
+    for cp in range(0x110000):
+        k = 0 if 0xD800 <= cp <= 0xDFFF else unicodedata.combining(chr(cp))
+        if k and rows and rows[-1][1] == cp - 1 and rows[-1][2] == k:
+            rows[-1][1] = cp
+        elif k:
+            rows.append([cp, cp, k])
     return rows
 
 
@@ -186,6 +200,82 @@ pub fn push_plain(c: char, out: &mut String) {{
         Err(_) => out.push(c),
     }}
 }}
+
+/// unicodedata.combining(c): the class of a mark, 0 for anything else.
+fn class(c: char) -> u32 {{
+    let u = c as u32;
+    let i = CLASS.partition_point(|&(_, hi, _)| hi < u);
+    CLASS.get(i).filter(|r| r.0 <= u).map_or(0, |r| r.2)
+}}
+
+/// Two characters as the one they are, where Unicode has it.
+fn pair(a: char, b: char) -> Option<char> {{
+    let (x, y) = (a as u32, b as u32);
+    if (0x1100..0x1113).contains(&x) && (0x1161..0x1176).contains(&y) {{
+        return char::from_u32(0xAC00 + ((x - 0x1100) * 21 + y - 0x1161) * 28);
+    }}
+    if (0xAC00..=0xD7A3).contains(&x) && (x - 0xAC00) % 28 == 0 && (0x11A8..0x11C3).contains(&y) {{
+        return char::from_u32(x + y - 0x11A7);
+    }}
+    PAIRS.binary_search_by(|&(k, l, _)| (k, l).cmp(&(x, y))).ok().and_then(|i| char::from_u32(PAIRS[i].2))
+}}
+
+/// project.whole(text): a letter and its marks as one character where there is one, and nothing else changed.
+pub fn whole(text: &str) -> String {{
+    let joins = |c: char| class(c) != 0 || (0x1160..=0x11FF).contains(&(c as u32));
+    if !text.chars().any(|c| c >= '\\u{{300}}' && joins(c)) {{
+        return text.to_string();
+    }}
+    let (mut out, cs) = (String::with_capacity(text.len()), text.chars().collect::<Vec<_>>());
+    let mut i = 0;
+    while i < cs.len() {{
+        let mut end = i + 1;
+        while end < cs.len() && joins(cs[end]) {{
+            end += 1;
+        }}
+        if end == i + 1 {{
+            out.push(cs[i]);
+        }} else {{
+            nfc(&cs[i..end], &mut out);
+        }}
+        i = end;
+    }}
+    out
+}}
+
+/// unicodedata.normalize("NFC", ...) of one letter with its marks, appended to `out`.
+fn nfc(cs: &[char], out: &mut String) {{
+    let mut parts = String::new();
+    for &c in cs {{
+        match PARTS.binary_search_by(|&(k, _)| k.cmp(&(c as u32))) {{
+            Ok(i) => parts.push_str(PARTS[i].1),
+            Err(_) if (0xAC00..=0xD7A3).contains(&(c as u32)) => push_plain(c, &mut parts),
+            Err(_) => parts.push(c),
+        }}
+    }}
+    let mut v: Vec<char> = parts.chars().collect();
+    // (marks between two letters in the order of their classes; the sort keeps those of one class as they stand)
+    for run in v.chunk_by_mut(|_, b| class(*b) != 0) {{
+        let from = usize::from(class(run[0]) == 0);
+        run[from..].sort_by_key(|c| class(*c));
+    }}
+    let (mut made, mut letter, mut last): (Vec<char>, Option<usize>, u32) = (vec![], None, 0);
+    for c in v {{
+        let k = class(c);
+        // (a mark joins its letter unless one of its class, or a letter, stands between them)
+        let near = letter.filter(|&at| made.len() == at + 1 || (last != 0 && last < k));
+        if let Some((at, one)) = near.and_then(|at| pair(made[at], c).map(|x| (at, x))) {{
+            made[at] = one;
+            continue;
+        }}
+        if k == 0 {{
+            letter = Some(made.len());
+        }}
+        last = k;
+        made.push(c);
+    }}
+    out.extend(made);
+}}
 """)
     print("const DECIMAL: &[(u32, u32, u32)] = &[")
     for i in range(0, len(dec), 3):
@@ -208,6 +298,31 @@ pub fn push_plain(c: char, out: &mut String) {{
             if f(c) != c:
                 print(f'    (0x{cp:X}, "{_text(f(c))}"),')
         print("];\n")
+    print("const CLASS: &[(u32, u32, u32)] = &[")
+    rows = class_rows()
+    for i in range(0, len(rows), 3):
+        print("    " + " ".join(f"(0x{a:X}, 0x{b:X}, {k})," for a, b, k in rows[i:i + 3]))
+    print("];\n")
+    # (Hangul syllables are worked out, not listed)
+    chars = [chr(cp) for cp in range(0x110000) if not 0xD800 <= cp <= 0xDFFF and not 0xAC00 <= cp <= 0xD7A3]
+    print("const PARTS: &[(u32, &str)] = &[")
+    for c in chars:
+        parts = unicodedata.normalize("NFD", c)
+        if parts != c:
+            print(f'    (0x{ord(c):X}, "{_text(parts)}"),')
+    print("];\n")
+    pairs = []
+    for c in chars:
+        two = unicodedata.decomposition(c).split()
+        if len(two) == 2 and "<" not in two[0]:
+            a, b = (int(x, 16) for x in two)
+            if unicodedata.normalize("NFC", chr(a) + chr(b)) == c:
+                pairs.append((a, b, ord(c)))
+    pairs.sort()
+    print("const PAIRS: &[(u32, u32, u32)] = &[")
+    for i in range(0, len(pairs), 3):
+        print("    " + " ".join(f"(0x{a:X}, 0x{b:X}, 0x{c:X})," for a, b, c in pairs[i:i + 3]))
+    print("];\n")
     print("const PLAIN: &[(u32, &str)] = &[")
     for cp in range(0x110000):
         if 0xD800 <= cp <= 0xDFFF or 0xAC00 <= cp <= 0xD7A3:

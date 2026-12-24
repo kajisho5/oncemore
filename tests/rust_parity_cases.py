@@ -12,6 +12,7 @@ import json
 import os
 import random
 import sys
+import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_SCHEMA = {"$file": os.path.join("oncemore", "project.schema.json")}
@@ -799,6 +800,17 @@ def _corpus():
         return json.load(f)
 
 
+def _marked():
+    """Letters with their marks by themselves, as a Mac gives a file's name (DECISIONS §546): every character Unicode
+    makes of two or more, alone, in a word and with a mark too many, and kanji that NFC would change."""
+    apart = [unicodedata.normalize("NFD", chr(cp)) for cp in range(0xC0, 0x10000) if not 0xD800 <= cp <= 0xDFFF]
+    apart = [x for x in apart if len(x) > 1]
+    one = [chr(cp) for cp in [*range(0xA0, 0x10000), *range(0x2F800, 0x2FA1E)] if not 0xD800 <= cp <= 0xDFFF and unicodedata.normalize("NFC", chr(cp)) != chr(cp)]
+    names = ["タ\u3099ンス発表会_ハ\u309aハ\u309a撮影.mp4", "\ufa1b田 \ufa19戸 か\u3099", "\u3099か", "e\u0323\u0301", "e\u0301\u0323", "q\u0323\u0307", "あ\u3099",
+             "\u1112\u1161\u11ab\u1100\u1173\u11af", "\uac00\u11a8", "\u1100", "\u0301", "", "a\u0315\u0300\u05ae\u0300b", "ab" * 9 + "か\u3099"]
+    return names + ["|".join(apart[i:i + 200]) for i in range(0, len(apart), 200)] + ["x".join(one[i:i + 200]) for i in range(0, len(one), 200)]
+
+
 def build_cases(rng):
     from oncemore import schemalite
     schema = _load("oncemore", "project.schema.json")
@@ -920,6 +932,9 @@ def build_cases(rng):
                                     "SAMPLE_DISC", "sample disc", "a\u3000b\u00a0c", "𠮷野家"]:
         out.append(C("project.normalize_label", text))
         out.append(C("project.disc_name", text))
+        out.append(C("project.whole", text))
+    for text in _marked():
+        out.append(C("project.whole", text))
     for tc in ["00:00:01:15", "00:00:01;15", "1:00:00:00", "00:00:00:29", "00:00:00:30", "00:00:00.29",
                "00:00:01:15\n", " 00:00:01:15", "0:0:1:5", "００:００:０１:１５", "00:61:00:00", "x"]:
         for std in ("NTSC", "PAL"):
@@ -2659,7 +2674,9 @@ def namelist_cases(rng, folder=None):
         if styles:
             parts["xl/styles.xml"] = styles
         return _zip_bytes(rng, parts)
-    faults = [("boms.csv", b"\xef\xbb\xbf\xef\xbb\xbf"), ("boms2.csv", b"\xef\xbb\xbf\xef\xbb\xbf\r\n"),
+    faults = [("doctype.xlsx", _zip_bytes(rng, {
+                  "xl/workbook.xml": f'<!DOCTYPE w [<!ENTITY a "b">]><workbook xmlns="{M}"/>'})),   # (§537)
+              ("boms.csv", b"\xef\xbb\xbf\xef\xbb\xbf"), ("boms2.csv", b"\xef\xbb\xbf\xef\xbb\xbf\r\n"),
               ("notarget.xlsx", book('<row><c><v>1</v></c></row>',
                                      rels=f'<Relationships xmlns="{REL}"><Relationship Id="rId1"/></Relationships>')),
               ("noid.xlsx", book('<row><c s="0"><v>1</v></c></row>',
@@ -2901,6 +2918,8 @@ def _face_bytes(rng, family, sub, weight, italic, bold):
     name, a cmap, kerning in a kern table or GPOS (or both, or none)."""
     import struct
     glyphs = rng.choice([150, 200, 40])
+    # (drawn apart, so that what other cases draw after a font stays what it was)
+    own = random.Random(f"{family} {sub} {weight} {glyphs}")
     head = bytearray(54)
     struct.pack_into(">H", head, 18, rng.choice([1000, 2048, 1000, 0, 1]))
     struct.pack_into(">H", head, 44, (1 if bold else 0) | (2 if italic else 0))
@@ -2916,7 +2935,8 @@ def _face_bytes(rng, family, sub, weight, italic, bold):
         os2 = bytearray(78)
         struct.pack_into(">H", os2, 4, weight)
         struct.pack_into(">H", os2, 62, (0x20 if bold else 0) | (rng.choice([1, 0x200, 0x201]) if italic else 0)
-                         | rng.choice([0, 0x40]))
+                         | rng.choice([0, 0x40]) | own.choice([0, 0x80]))
+        struct.pack_into(">hhh", os2, 68, own.choice([880, 750, 0, 1200]), own.choice([-120, -250, 0]), own.choice([0, 200, -30]))
         tables[b"OS/2"] = bytes(os2)
     if rng.random() < 0.92:
         tables[b"name"] = _name_table(rng, family, sub)

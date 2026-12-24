@@ -216,6 +216,7 @@ class Colours(Case):
         "uhd.rs": {"menu_steps": DRAWN, "overlay": DRAWN, "range_step": "fit_parts calls it, after untagged"},
         "web.rs": {"join_parts": "it joins what oncemore has encoded, which names its colours"},
         "work.rs": {"scale_png": DRAWN, "video": DRAWN},
+        "gui/finalcheck.rs": {"spots": "it looks for black and still parts; no picture is kept"},
         "gui/run.rs": {"sim_drawn": DRAWN},
         "gui/menus.rs": {"still": STILLS},
         "testdisc.rs": {"init": "it draws its videos itself"},

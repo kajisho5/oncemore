@@ -555,8 +555,10 @@ class TestMenuEditor(unittest.TestCase):
         front = "([x, y]) => { const n = document.elementFromPoint(x, y).closest('.el, .thumb-pv'); return n.dataset.kind || 'thumbnail'; }"
         self.assertEqual(self.js(front, list(self.at(140, 280))), "thumbnail")
         self.assertEqual(self.js(front, self.middle(el("text", 0))), "text")
-        lines = self.js("""() => { const r = document.createRange(), k = document.querySelector("#stage").offsetHeight / discH(); r.selectNodeContents(document.querySelector("#stage .el[data-kind='text'][data-i='2']"));
-          const y = [...new Set([...r.getClientRects()].map((x) => Math.round(x.top * 10) / 10))].sort((a, b) => a - b); return [(y[1] - y[0]) / k, (y[y.length - 1] - y[0]) / (y.length - 1) / k]; }""")
+        lines = self.js("""() => { const r = document.createRange(), k = document.querySelector("#stage").offsetHeight / discH(), rects = [];
+          // (its words alone: the box round them begins where the font of this system has it)
+          for (const w = document.createTreeWalker(document.querySelector("#stage .el[data-kind='text'][data-i='2']"), NodeFilter.SHOW_TEXT); w.nextNode();) { r.selectNodeContents(w.currentNode); rects.push(...r.getClientRects()); }
+          const y = [...new Set(rects.map((x) => Math.round(x.top * 10) / 10))].sort((a, b) => a - b); return [(y[1] - y[0]) / k, (y[y.length - 1] - y[0]) / (y.length - 1) / k]; }""")
         # the disc's picture of the same menu
         with open(os.path.join(self.folder, "stage.oncemore.json"), "w", encoding="utf-8") as f:
             json.dump(self.js("S.project"), f)

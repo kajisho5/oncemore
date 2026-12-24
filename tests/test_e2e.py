@@ -1184,7 +1184,7 @@ class TestSlideshow(unittest.TestCase):
         res = self.events[-1]
         pics = next(t for t in res["titles"] if t["id"] == "pics")
         self.assertAlmostEqual(pics["duration"], 7.5, delta=0.1)
-        self.assertEqual(pics["chapters"], [0.0, 3.0, 5.5])
+        self.assertEqual(pics["chapters"], [0.0, 4.0, 6.5])      # (each after the cross-fade into it; §542)
         mpg = os.path.join(self.build_dir, ".work", "titles", "pics.mpg")
         v = [s for s in ffprobe_streams(mpg) if s["codec_type"] == "video"]
         a = [s for s in ffprobe_streams(mpg) if s["codec_type"] == "audio"]
@@ -1197,7 +1197,7 @@ class TestSlideshow(unittest.TestCase):
     def test_fitted_to_its_music(self):
         fitted = next(t for t in self.events[-1]["titles"] if t["id"] == "fitted")
         self.assertAlmostEqual(fitted["duration"], 6.0, delta=0.1)
-        self.assertEqual(fitted["chapters"], [0.0, 1.5])
+        self.assertEqual(fitted["chapters"], [0.0, 2.5])
         mpg = os.path.join(self.build_dir, ".work", "titles", "fitted.mpg")
         # the second piece (660 Hz) plays after the first (330 Hz)
         def tone(start):

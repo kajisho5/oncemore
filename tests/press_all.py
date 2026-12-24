@@ -201,7 +201,17 @@ REST = {"flow": 350, "build": 350}
 # what a view has only when an answer of the app is in: waited for, or it would be looked at without it
 THERE = {"assistant": "#as-panel .as-problems li"}
 
+# an element as it is called in the list, whatever is chosen or lit just now; and the one that is called so
+NAMED = r"""  const name = (k) => !k ? "" : k.tagName.toLowerCase() + (k.id && !/\d/.test(k.id) ? "#" + k.id : "") + [...k.classList].filter((c) => !/^(on|active|selected|sel|active-frame|highlight|lit|framed|open)$/.test(c)).map((c) => "." + c).join("");
+  const own = (e) => [...e.childNodes].filter((k) => k.nodeType === 3).map((k) => k.textContent).join(" ").trim();
+  const called = (e) => [name(e.parentElement?.parentElement), name(e.parentElement), name(e)].filter(Boolean).join(" > ");
+  const says = (e) => own(e).replace(/\s+/g, " ").slice(0, 40);
+  // (by its place in the page; and when another stands there, for something came before it or went, by what it is called:
+  // the words of another element were pressed 68 points beside it, and "nothing happened")
+  const found = (i) => { const is = (e) => called(e) === i.key && says(e) === i.words, e = document.querySelector(i.path); return e && is(e) ? e : [...document.querySelectorAll("*")].find(is) || e; };
+"""
 SEEN = r"""([quiet, skip]) => {
+""" + NAMED + r"""
   const st = document.createElement("style"); st.textContent = "*{pointer-events:auto !important}"; document.head.appendChild(st);
   const seen = new Map();
   for (let y = 2; y < innerHeight; y += 5) for (let x = 2; x < innerWidth; x += 5) { const e = document.elementFromPoint(x, y); if (e) { if (!seen.has(e)) seen.set(e, []); seen.get(e).push([x, y]); } }
@@ -216,21 +226,20 @@ SEEN = r"""([quiet, skip]) => {
   st.remove();
   const clear = (c) => !c || c === "transparent" || /rgba\(.*, 0\)$/.test(c);
   const back = (e) => { for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; if (!clear(c)) return c; } return ""; };
-  const name = (k) => !k ? "" : k.tagName.toLowerCase() + (k.id && !/\d/.test(k.id) ? "#" + k.id : "") + [...k.classList].filter((c) => !/^(on|active|selected|sel|active-frame|highlight|lit|framed|open)$/.test(c)).map((c) => "." + c).join("");
   const out = new Map();
   for (const [e, pts] of seen) {
     if (skip && e.closest(skip)) continue;
-    const cs = getComputedStyle(e), own = [...e.childNodes].filter((k) => k.nodeType === 3).map((k) => k.textContent).join(" ").trim();
+    const cs = getComputedStyle(e), text = own(e);
     const line = ["Top", "Right", "Bottom", "Left"].some((s) => parseFloat(cs["border" + s + "Width"]) > 0 && !clear(cs["border" + s + "Color"])) || (parseFloat(cs.outlineWidth) > 0 && cs.outlineStyle !== "none" && !clear(cs.outlineColor));
     const pic = /^(IMG|CANVAS|VIDEO|svg|path|line|rect|circle|polygon|polyline|use|text|INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.tagName) || cs.backgroundImage !== "none" || !!cs.maskImage && cs.maskImage !== "none";
     const fill = !clear(cs.backgroundColor) && e.parentElement && cs.backgroundColor !== back(e.parentElement);
-    if (!own && !line && !pic && !fill) continue;
+    if (!text && !line && !pic && !fill) continue;
     const r = e.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2;
     pts.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
     // (where it is in the page: things move when the view is opened anew)
     const path = []; for (let k = e; k && k !== document.documentElement; k = k.parentElement) { if (k.id && !/\d/.test(k.id)) { path.unshift("#" + CSS.escape(k.id)); break; } path.unshift(`${k.localName}:nth-child(${[...k.parentElement.children].indexOf(k) + 1})`); }
-    const [x, y] = pts[0], hit = document.elementFromPoint(x, y), says = getComputedStyle(hit).cursor;
-    const key = [name(e.parentElement?.parentElement), name(e.parentElement), name(e)].filter(Boolean).join(" > ");
+    const [x, y] = pts[0], hit = document.elementFromPoint(x, y), cursor = getComputedStyle(hit).cursor;
+    const key = called(e);
     // (one of each kind, and never one that is chosen already or greyed while another is not: of the tabs only the
     // chosen one would be looked at, of the rows' arrows only the first row's, which is greyed; §507)
     const had = out.get(key);
@@ -239,7 +248,7 @@ SEEN = r"""([quiet, skip]) => {
     // box that cannot be ticked are greyed too, or they look as if they could be pressed)
     const already = !!hit.closest(".active, .on, .selected, .sel, [aria-pressed=true], [aria-selected=true], [aria-checked=true], input[type=radio]:checked") && !hit.closest(".stage .el, .stage .thumb-pv") || hit === document.activeElement && hit.localName === "input", of = hit.closest("label"), grey = !!hit.closest(":disabled, [aria-disabled=true]") || !!of?.control?.disabled && parseFloat(getComputedStyle(of).opacity) < 1;
     if (had && (already || grey)) continue;
-    out.set(key, { x, y, path: path.join(" > "), dx: x - r.x, dy: y - r.y, key, says, already, grey, slider: hit.matches("input[type=range]"), words: own.replace(/\s+/g, " ").slice(0, 40), quiet: !/^(auto|default|text)$/.test(says) ? "" : e.localName === "td" && !own ? "the rule under a row of a table" : Object.keys(quiet).find((why) => e.matches(quiet[why].join(","))) || "" });
+    out.set(key, { x, y, path: path.join(" > "), dx: x - r.x, dy: y - r.y, key, says: cursor, already, grey, slider: hit.matches("input[type=range]"), words: says(e), quiet: !/^(auto|default|text)$/.test(cursor) ? "" : e.localName === "td" && !text ? "the rule under a row of a table" : Object.keys(quiet).find((why) => e.matches(quiet[why].join(","))) || "" });
   }
   return [...out.values()];
 }"""
@@ -260,6 +269,11 @@ WATCH = r"""() => {
   w.holds = () => JSON.stringify([...document.querySelectorAll("input, select, textarea")].map((e) => /^(checkbox|radio)$/.test(e.type) ? e.checked : e.value)); w.held = w.holds();
   w.focus = document.activeElement; w.at = JSON.stringify([S.sel, S.element, S.sels, S.time, S.playhead, S.tool]);
 }"""
+# what stood there when a press did nothing: for the report, since on another day it is answered (§540)
+STOOD = "(i) => {" + NAMED + r""" const e = found(i), r = e?.getBoundingClientRect(); if (!r) return "gone";
+  const x = r.x + i.dx, y = r.y + i.dy, n = (k) => k ? k.localName + (k.id ? "#" + k.id : "") + [...k.classList].map((c) => "." + c).join("") : "nothing";
+  const above = []; for (let k = e; k && k !== document.body; k = k.parentElement) for (let b = k.previousElementSibling; b; b = b.previousElementSibling) { const q = b.getBoundingClientRect(); if (q.height && q.width && q.bottom <= r.y && !b.closest("#stage")) above.push(`${n(b)} ${Math.round(q.y)}+${Math.round(q.height)}`); }
+  return JSON.stringify({ box: [r.x, r.y, r.width, r.height].map(Math.round), pressed: [Math.round(x), Math.round(y)], hit: n(document.elementFromPoint(x, y)), chosen: S.element, tool: S.tool, focus: n(document.activeElement), above }); }"""
 ANSWER = r"""() => { const w = window.__press, a = document.activeElement;
   // (the focus answers where something is typed or a list opens. On a button it does not: WebKit, and so the Mac app, gives a
   // button or a tick box that is pressed no focus at all, and in Chromium the line around it was all that came of a dead one; §507)
@@ -270,6 +284,8 @@ FRESH = r"""(js) => {
   try { closeModal(); closePopups(); } catch (e) {}
   document.querySelectorAll(".ch-edit").forEach((x) => x.remove());
   S.leftTab = "project"; S.rightTab = "layers"; S.assistOpen = false; S.tlZoom = 1; S.menuZoom = 0; S.showRouting = false; S.flowPages = false; S.flowOpen = null; S.tool = "select"; S.preview = null; S.element = null; S.sels = []; S.playhead = {}; S.playing = false; S.lastTitle = "t1";
+  // (what a press before this one took away: the app opened anew has them, and everything after them in the stage would be another by its place)
+  S.showSafe = true; S.showGuides = true; S.snap = true; S.spView = null;
   if (JSON.stringify(S.project) !== window.__orig) { S.project = JSON.parse(window.__orig); }
   // (what the app remembers of a press goes back too, the assistant put away, a panel's width: or every press after it meets another view)
   const kept = PREF_KEYS.filter((k) => k !== "lang" && store.get(k, null) !== null);
@@ -323,7 +339,7 @@ class Presser:
     def press(self, i, drag=False, wait=80):
         """Whether anything came of a press (or a drag) on it; None when it is not there now."""
         pg = self.page
-        at = pg.evaluate("""(i) => { const e = document.querySelector(i.path); if (!e) return null; e.scrollIntoView({ block: "nearest", inline: "nearest" });
+        at = pg.evaluate("(i) => {" + NAMED + """ const e = found(i); if (!e) return null; e.scrollIntoView({ block: "nearest", inline: "nearest" });
           const r = e.getBoundingClientRect(), x = r.x + i.dx, y = r.y + i.dy; if (!r.width && !r.height) return null;
           // (something else lies over that point now, a panel that has grown: it is not seen there. Asked as SEEN asks)
           const st = document.createElement("style"); st.textContent = "*{pointer-events:auto !important}"; document.head.appendChild(st);
@@ -374,6 +390,7 @@ class Presser:
                 self.fresh(js, 500, True)
                 clean = self.press(i, drag or i["slider"], 800) is False
                 if clean:
+                    i["stood"] = self.page.evaluate(STOOD, i)
                     out.append(i)
         return found, out
 
@@ -414,7 +431,7 @@ class Pressed:
                 found, nothing = q.dead(view)
                 self.assertEqual(q.ghosts, [], f"{view}: marked hidden, and shown")
                 self.assertGreater(len(found), FEW.get(view, 12), view)      # (the view opened, and was looked at)
-                dead += [f"{view}: {i['key']} “{i['words']}” ({i['says']}) at {i['x']},{i['y']}" for i in nothing]
+                dead += [f"{view}: {i['key']} “{i['words']}” ({i['says']}) at {i['x']},{i['y']}; {i['stood']}" for i in nothing]
             self.assertEqual(dead, [], "\nseen, and nothing happens when pressed:\n" + "\n".join(dead))
             self.assertEqual(self.errors, [])
             browser.close()

@@ -2050,7 +2050,7 @@ class TestGuiBrowser(unittest.TestCase):
             self.assertTrue(self.s.app.check(self.project())["valid"])
             el = page.locator(".stage .el.text[data-i='0']")
             self.assertEqual(el.evaluate("e => getComputedStyle(e).textAlign"), "center")
-            self.assertEqual(el.inner_text(), "SAMPLE DISC\nsecond line")
+            self.assertEqual(el.text_content(), "SAMPLE DISC\nsecond line")
             # back to left and no spacing: the fields go away
             page.select_option("#inspector select[data-k=align]", "left")
             self.poll(lambda: "align" not in text())

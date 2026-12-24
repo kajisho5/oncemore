@@ -181,6 +181,13 @@ impl Show {
         Ok(out)
     }
 
+    /// chapter_times(): where each slide is all there, the transition into it over (§542)
+    pub fn chapter_times(&self) -> Result<Vec<f64>> {
+        let fades = self.fades();
+        let at = |(k, t): (usize, f64)| Ok(py::round_to(t + if k > 0 { num(&fades[k - 1])? } else { 0.0 }, 3));
+        self.starts()?.into_iter().enumerate().map(at).collect()
+    }
+
     /// changes(): each picture's xfade into the next (None: a cut)
     pub fn changes(&self) -> Vec<Json> {
         let n = self.slides.len();
@@ -376,13 +383,15 @@ pub fn graph(show: &Show, d: &Disc, part: Option<(usize, usize)>, compensated: b
         }
         let first = if k == a { head } else { 0 };
         let last = if k == b { fade_frames[b - 1] } else { frames };
+        // (no setpts here: after it ffmpeg 7.1 knows no frame rate, and its xfade refuses a picture without one;
+        // DECISIONS §537)
         let trim = if first != 0 {
-            format!("trim=start_frame={first}:end_frame={last},setpts=PTS-STARTPTS")
+            format!("trim=start_frame={first}:end_frame={last}")
         } else {
             format!("trim=end_frame={last}")
         };
         let rate = if zoomed { String::new() } else { format!(",fps={num_}/{den}") };
-        chains.push(format!("{chain}{rate},format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS,{trim}[s{i}]"));
+        chains.push(format!("{chain}{rate},format=yuv420p,{trim},settb=AVTB[s{i}]"));
     }
     if shown.len() == 1 {
         chains.push("[s0]null[v]".into());
@@ -407,6 +416,13 @@ pub fn graph(show: &Show, d: &Disc, part: Option<(usize, usize)>, compensated: b
     } else {
         let ins: String = (0..shown.len()).map(|i| format!("[s{i}]")).collect();
         chains.push(format!("{ins}concat=n={}:v=1:a=0[v]", shown.len()));
+    }
+    if head != 0 {
+        // (a piece whose first picture is cut at its start: its time begins at 0)
+        if let Some(end) = chains.last_mut() {
+            end.truncate(end.len() - "[v]".len());
+            end.push_str(",setpts=PTS-STARTPTS[v]");
+        }
     }
     if part.is_some() {
         return Ok((args, chains.join(";"), false));
@@ -729,7 +745,7 @@ pub fn apply(
     }
     t.source = Some(new);
     if show.auto_chapters.truthy() {
-        t.chapters = show.starts()?;
+        t.chapters = show.chapter_times()?;
         t.chapter_names = vec![Json::Null; t.chapters.len()];
         t.chapter_posters = vec![None; t.chapters.len()];
     }

@@ -146,9 +146,20 @@ def _csv_rows(path):
 _DATE_IDS = set(range(14, 23)) | set(range(27, 37)) | {45, 46, 47} | set(range(50, 59))
 
 
+class _Tree(ElementTree.TreeBuilder):
+    def doctype(self, name, pubid, system):
+        raise ValueError("a DOCTYPE in the workbook")
+
+
+def _xml(data):
+    """A part of the workbook. Excel writes no DOCTYPE; one could name
+    entities that grow without end, so it is no workbook (§537)."""
+    return ElementTree.fromstring(data, ElementTree.XMLParser(target=_Tree()))
+
+
 def _date_styles(xml):
     """Indexes of the cell styles (<c s="...">) that show a date or a time."""
-    root = ElementTree.fromstring(xml)
+    root = _xml(xml)
     custom = {}
     for f in root.findall("m:numFmts/m:numFmt", NS):
         code = re.sub(r'"[^"]*"|\[[^\]]*\]|\\.', "", f.get("formatCode") or "")
@@ -206,11 +217,22 @@ def sheet_name(path):
     CSV, or no workbook)."""
     try:
         with zipfile.ZipFile(path) as z:
-            sheet = _sheet_of(ElementTree.fromstring(z.read("xl/workbook.xml")))
+            sheet = _sheet_of(_xml(_part(z, "xl/workbook.xml")))
     except (OSError, KeyError, ValueError, zipfile.BadZipFile, zlib.error,
             ElementTree.ParseError):
         return None
     return sheet.get("name") if sheet is not None else None
+
+
+# (a workbook unpacks part by part into memory: one of a few kilobytes may hold
+# gigabytes. A sheet of names takes a few megabytes at the most; §553)
+LARGEST_PART = 256 << 20
+
+
+def _part(z, name):
+    if z.getinfo(name).file_size > LARGEST_PART:
+        raise ValueError(f"{name}: larger than {LARGEST_PART} bytes")
+    return z.read(name)
 
 
 def _xlsx_rows(path):
@@ -222,22 +244,22 @@ def _xlsx_rows(path):
         names = set(z.namelist())
         shared = []
         if "xl/sharedStrings.xml" in names:
-            root = ElementTree.fromstring(z.read("xl/sharedStrings.xml"))
+            root = _xml(_part(z, "xl/sharedStrings.xml"))
             shared = [_text(si) for si in root.findall("m:si", NS)]
-        wb = ElementTree.fromstring(z.read("xl/workbook.xml"))
+        wb = _xml(_part(z, "xl/workbook.xml"))
         sheet = _sheet_of(wb)
         if sheet is None:
             raise OncemoreError(f"{path}: the workbook has no sheet")
         rid = sheet.get(f"{{{NS['r']}}}id")
-        rels = ElementTree.fromstring(z.read("xl/_rels/workbook.xml.rels"))
+        rels = _xml(_part(z, "xl/_rels/workbook.xml.rels"))
         target = next(r.get("Target") for r in rels.findall("rel:Relationship", NS)
                       if r.get("Id") == rid)
         if not target:
             raise KeyError(f"relationship {rid} has no target")      # (§405)
         target = target.lstrip("/")
         part = target if target.startswith("xl/") else "xl/" + target
-        root = ElementTree.fromstring(z.read(part))
-        dated = _date_styles(z.read("xl/styles.xml")) if "xl/styles.xml" in names else set()
+        root = _xml(_part(z, part))
+        dated = _date_styles(_part(z, "xl/styles.xml")) if "xl/styles.xml" in names else set()
     rows = []
     for n, row in enumerate(root.iter(f"{{{NS['m']}}}row"), 1):
         line = row.get("r") or str(n)

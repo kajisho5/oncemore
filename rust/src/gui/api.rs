@@ -8,6 +8,7 @@ use super::sys::{self, join};
 use super::{App, Ctx, Fail, Res, PROJECT_FILENAME};
 use crate::json::{self, Json};
 use crate::py::repr_str;
+use crate::writes::{beside, numbered};
 
 // -- Python's ways with values ----------------------------------------------------------
 
@@ -194,7 +195,7 @@ pub fn media_kind(name: &str) -> Option<&'static str> {
 
 /// safe_name(name)
 pub fn safe_name(name: &str) -> String {
-    let base = sys::basename(&name.replace('\\', "/"));
+    let base = crate::unicode::whole(&sys::basename(&name.replace('\\', "/")));
     let kept = |c: char| {
         crate::unicode::word(c)
             || matches!(c, '.' | '-' | ' ' | '(' | ')')
@@ -783,6 +784,9 @@ pub const NEW_IN_2: &[&str] = &[
     "get_try_picture",
     "post_try_save",
     "get_try_places",
+    "get_final_check",
+    "post_final_check",
+    "post_spots",
     // reopen
     "get_reopen_dirs",
     "get_reopen_disc",
@@ -888,6 +892,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
                 // look
                 // check
                 super::check::dispatch,
+                super::finalcheck::dispatch,
                 // reopen
                 super::reopen::dispatch,
                 // encode
@@ -1141,9 +1146,9 @@ fn post_upload(ctx: &mut Ctx) -> Res<()> {
     let target = resolve(app, Some("media"))?;
     std::fs::create_dir_all(&target).map_err(|e| os_fail(&e, &target))?;
     let (stem, ext) = crate::pypath::splitext(&name);
-    let (mut dest, mut n) = (join(&target, &name), 2);
+    let (mut dest, mut n) = (numbered(&target, &stem, &ext, 1), 2);
     while sys::exists(&dest) {
-        dest = join(&target, &format!("{stem}-{n}{ext}"));
+        dest = numbered(&target, &stem, &ext, n);
         n += 1;
     }
     let mut remaining = ctx.content_length()?;
@@ -1159,7 +1164,7 @@ fn post_upload(ctx: &mut Ctx) -> Res<()> {
         }
         return Err(e.into());
     }
-    let part = format!("{dest}.part");
+    let part = beside(&dest, ".part");
     {
         use std::io::{Read, Write};
         let mut f = std::fs::File::create(&part).map_err(|e| os_fail(&e, &part))?;
@@ -1203,18 +1208,18 @@ fn link_media(app: &App, path: &str) -> Res<String> {
     let target = join(&app.dir(), "media");
     std::fs::create_dir_all(&target).map_err(|e| os_fail(&e, &target))?;
     let (stem, ext) = crate::pypath::splitext(&safe_name(&sys::basename(&full)));
-    let (mut dest, mut n) = (join(&target, &format!("{stem}{ext}")), 2);
+    let (mut dest, mut n) = (numbered(&target, &stem, &ext, 1), 2);
     while sys::lexists(&dest)
         && !(sys::islink(&dest) && (!sys::exists(&dest) || sys::realpath(&dest) == full))
     {
-        dest = join(&target, &format!("{stem}-{n}{ext}"));
+        dest = numbered(&target, &stem, &ext, n);
         n += 1;
     }
     if sys::islink(&dest) && sys::realpath(&dest) == full {
         return Ok(dest);
     }
     let made = if sys::islink(&dest) {
-        let tmp = format!("{dest}.{}.tmp", sys::token_hex(6));
+        let tmp = beside(&dest, &format!(".{}.tmp", sys::token_hex(6)));
         std::os::unix::fs::symlink(&full, &tmp).and_then(|_| {
             std::fs::rename(&tmp, &dest).inspect_err(|_| {
                 let _ = std::fs::remove_file(&tmp);
@@ -1798,9 +1803,9 @@ fn post_media_restore(ctx: &mut Ctx) -> Res<()> {
     let target = resolve(app, Some(if place.is_empty() { "." } else { &place }))?;
     std::fs::create_dir_all(&target).map_err(|e| os_fail(&e, &target))?;
     let (stem, ext) = crate::pypath::splitext(&back);
-    let (mut dest, mut n) = (join(&target, &back), 2);
+    let (mut dest, mut n) = (numbered(&target, &stem, &ext, 1), 2);
     while sys::lexists(&dest) {
-        dest = join(&target, &format!("{stem}-{n}{ext}"));
+        dest = numbered(&target, &stem, &ext, n);
         n += 1;
     }
     move_file(&full, &dest)?;
@@ -1992,6 +1997,8 @@ mod tests {
         assert_eq!(safe_name("../a b/c?d.MP4"), "c_d.MP4");
         assert_eq!(safe_name(" . "), "file");
         assert_eq!(safe_name("日本語ファイル.mov"), "日本語ファイル.mov");
+        // (as a Mac gives the names on a USB stick: the marks by themselves; §546)
+        assert_eq!(safe_name("タ\u{3099}ンス Cafe\u{301}.mov"), "ダンス Café.mov");
         assert_eq!(media_kind("x.MP4"), Some("video"));
         assert_eq!(media_kind("x.psd"), Some("design"));
         assert_eq!(media_kind("x"), None);

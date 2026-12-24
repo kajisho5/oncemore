@@ -401,8 +401,8 @@ impl Run<'_> {
             let heading = given("heading").unwrap_or_else(|| designs::heading_of(&data));
             let names = format!("{heading}{}", p.titles.iter().map(|t| t.name.to_str()).collect::<String>());
             let words = designs::Words {
-                heading,
-                sub: given("sub").unwrap_or_default(),
+                heading: crate::unicode::whole(&heading),
+                sub: crate::unicode::whole(&given("sub").unwrap_or_default()),
                 lang: given("lang").unwrap_or_else(|| if names.chars().any(|c| ('\u{3040}'..='\u{30ff}').contains(&c) || ('\u{4e00}'..='\u{9fff}').contains(&c)) { "ja" } else { "en" }.into()),
                 chapters: !on("no_chapters"),
                 ..Default::default()

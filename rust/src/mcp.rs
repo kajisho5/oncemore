@@ -867,10 +867,10 @@ impl<'a> Server<'a> {
                 continue;
             }
             let (stem, ext) = pypath::splitext(&gui::api::safe_name(&pypath::basename(&src)));
-            let mut dest = pypath_join(&media, &format!("{stem}{ext}"));
+            let mut dest = crate::writes::numbered(&media, &stem, &ext, 1);
             let mut n = 2;
             while pyos::exists(&dest) {
-                dest = pypath_join(&media, &format!("{stem}-{n}{ext}"));
+                dest = crate::writes::numbered(&media, &stem, &ext, n);
                 n += 1;
             }
             let size = std::fs::metadata(&src).map_err(|e| pypath::os_error(&e, &src))?.len();

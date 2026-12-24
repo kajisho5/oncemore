@@ -853,12 +853,13 @@ impl Encoder<'_, '_> {
             let Some((src, stream)) = title.audio_tracks.get(track) else { return vec![] };
             return if has(src, *stream) { vec![(src.clone(), *stream, 0.0, shift, title.length)] } else { vec![] };
         }
-        let (mut out, mut at) = (vec![], shift);
+        let read = clip_shift(title);
+        let (mut out, mut at) = (vec![], shift - read);
         let muted = |k: usize| title.mix.as_ref().and_then(|m| m.clips.get(k)).is_some_and(|c| c.0.is_none());
         for (k, c) in title.clips.iter().enumerate() {
             let d = c.duration.unwrap_or(0.0);
             if !c.still() && has(&c.source, 0) && !muted(k) {
-                out.push((c.source.clone(), 0, c.start, at, d));
+                out.push((c.source.clone(), 0, c.start - read, at, d));
             }
             at += d;
         }
@@ -1078,6 +1079,17 @@ impl Encoder<'_, '_> {
             None => out.push(format!("{own},{end}")),
         }
         Ok(out)
+    }
+}
+
+/// How many seconds earlier each clip of a title is read for its own sound, which comes that much later (before 2.1
+/// the joined sound was moved as a whole: silent at the start of a trimmed title, and at each join a clip's sound ran
+/// into the next; DECISIONS §558)
+pub fn clip_shift(title: &ETitle) -> f64 {
+    if title.clips.is_empty() || crate::contract::as_1_6() {
+        0.0
+    } else {
+        title.audio_delay.f() / 1000.0
     }
 }
 

@@ -422,13 +422,18 @@ pub fn which(cmd: &str) -> Option<String> {
     None
 }
 
-/// Where the Mac app keeps its own ffmpeg (tools._BUNDLED_DIR): the folder
-/// `ffmpeg` beside the folder of this program's folder.
+/// What goes with this program where it is installed: `Resources` beside the
+/// folder it is in, with the page, the fonts and, in the Mac app, ffmpeg. Also
+/// where it is started through a link (`oncemore` in a terminal; §557).
+pub fn resources() -> Option<String> {
+    let exe = std::env::current_exe().and_then(|p| p.canonicalize()).ok()?;
+    let d = exe.parent()?.parent()?.join("Resources");
+    d.join("app/oncemore/gui/static/index.html").is_file().then(|| d.to_string_lossy().into_owned())
+}
+
+/// Where the app keeps its own ffmpeg (tools._BUNDLED_DIR)
 pub fn bundled_dir() -> String {
-    let exe = std::env::current_exe()
-        .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    join(&dirname(&dirname(&exe)), "ffmpeg")
+    resources().map_or_else(|| "/nonexistent".into(), |d| join(&d, "ffmpeg"))
 }
 
 /// tools.find(name)

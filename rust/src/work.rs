@@ -263,7 +263,12 @@ impl Cx {
             let total: f64 = title.clips.iter().map(|c| c.duration.unwrap_or(0.0)).sum();
             let tmp = format!("{out}.{}.part", pyos::pid_tid());
             cmd.extend(["-filter_complex".to_string(), graph]);
-            cmd.extend(strs(&["-map", "[v]", "-map", "[a0]", "-c:v", "mpeg4", "-q:v", "2", "-c:a", "pcm_s16le", "-t"]));
+            // (the rate is said: ffmpeg 7.1 has none after the graph, and MPEG-4 takes no time base of a millionth;
+            // DECISIONS §537)
+            let (num, den) = crate::encode::title_fps(&buildflow::etitle(&title), &buildflow::edisc(&d));
+            cmd.extend(strs(&["-map", "[v]", "-map", "[a0]", "-c:v", "mpeg4", "-q:v", "2", "-r"]));
+            cmd.push(format!("{num}/{den}"));
+            cmd.extend(strs(&["-c:a", "pcm_s16le", "-t"]));
             cmd.extend([py::fixed(total, 3), "-f".into(), "matroska".into(), tmp.clone()]);
             e.run_ffmpeg(&cmd, total, log, None, None, "ffmpeg (clips)", None)?;
             pyos::replace(&tmp, out)

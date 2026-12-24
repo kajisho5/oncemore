@@ -65,7 +65,7 @@ class TestFind(unittest.TestCase):
 
 def words(script, name):
     """The words of the list `name` in the build script."""
-    return re.search(rf'^{name}="([^"$]*)"', script, re.M).group(1).split()
+    return re.search(rf'^ *{name}="([^"$]*)"', script, re.M).group(1).split()
 
 
 class TestBuild(unittest.TestCase):
@@ -111,7 +111,7 @@ class TestBuild(unittest.TestCase):
         """A new filter in the Rust engine has to be in the build's check list, or an
         ffmpeg without it would only be noticed by a person making a disc."""
         script = read("macos", "build_ffmpeg.sh")
-        listed = words(script, "FILTERS")
+        listed = words(script, "FILTERS") + words(read("macos", "build_app.sh"), "FILTERS")
         self.assertEqual(len(listed), len(set(listed)))
         shown = subprocess.run([tools.find("ffmpeg"), "-hide_banner", "-filters"],
                                capture_output=True, text=True, check=True).stdout
@@ -129,7 +129,7 @@ class TestBuild(unittest.TestCase):
                         used.setdefault(name, os.path.relpath(path, ROOT))
         self.assertGreater(len(used), 40)
         missing = {n: p for n, p in used.items() if n not in listed}
-        self.assertEqual(missing, {}, "put these in FILTERS of macos/build_ffmpeg.sh")
+        self.assertEqual(missing, {}, "put these in FILTERS of macos/build_ffmpeg.sh, or of macos/build_app.sh")
 
     def test_what_oncemore_needs_and_nothing_from_outside(self):
         script = read("macos", "build_ffmpeg.sh")

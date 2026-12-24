@@ -1385,7 +1385,8 @@ def title_cache_key(project, title, info, vbps, fast):
            if info.get("hdr") else {}),
         **({"captions": [_file_sig(title.captions), title.captions_offset]}
            if title.captions else {}),
-        **({} if title.transcode else {"copy": True}),
+        # (2: a DVD's copied picture has a time for every picture, §541)
+        **({} if title.transcode else {"copy": True if project.disc.format == "bluray" else 2}),
         **({"headers": 1} if title.bd_headers else {}),
         # (a sound-only title: the picture shown with it)
         **({"still": _file_sig(info["still"]) if info["still"] else "black"}

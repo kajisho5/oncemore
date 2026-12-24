@@ -459,6 +459,21 @@ class Played(Pages):
             page.wait_for_function("() => !S.titleSounds.size && !document.querySelector('#player').paused && !document.querySelector('#player').muted", timeout=90000)
             page.evaluate("select('disc')")
 
+    def test_the_sound_before_ends_late(self):
+        """The sound before is ended after the next has begun: the next plays on (§543)"""
+        with self.page(self.open(24, audio={"speech": [], "music": [{"file": "media/song.wav", "repeat": True, "volume_db": -6}]})) as page:
+            page.evaluate("""() => { const f = window.fetch; window.__late = 0;
+              window.fetch = (u, o) => !String(u?.url || u).includes("sound_preview_end") ? f(u, o)
+                : new Promise((r) => { const w = setInterval(() => { if (S.sndNow.id !== window.__was) { clearInterval(w); r(); } }, 5); })
+                  .then(() => f(u, o)).finally(() => { window.__late += 1; }); }""")
+            self.title(page)
+            page.click("#play")
+            page.wait_for_function("() => [...S.titleSounds][0]?.sound.currentTime > 1", timeout=90000)
+            page.evaluate("window.__was = S.sndNow.id; sndSet('t1', 'music', 0, { volume_db: -20 })")
+            page.wait_for_function("() => window.__late > 0", timeout=90000)
+            page.wait_for_function("() => S.sndNow.id !== window.__was && [...S.titleSounds][0]?.sound.currentTime > 3", timeout=90000)
+            page.evaluate("select('disc')")
+
     def test_try_the_disc(self):
         with self.page(self.open(8, audio={"gain_db": 3}, fade={"in": 2})) as page:
             page.evaluate("runCommand('preview')")

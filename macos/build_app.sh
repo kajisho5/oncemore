@@ -142,6 +142,13 @@ if [ -z "${NO_FFMPEG:-}" ]; then
   ARCH="$ARCH" FFMPEG_CACHE="${FFMPEG_CACHE:-$OUT/.cache/ffmpeg}" "$ROOT/macos/build_ffmpeg.sh" "$FF"
   mkdir -p "$APP/Contents/Resources/ffmpeg"
   cp "$FF/ffmpeg" "$FF/ffprobe" "$FF/README.txt" "$APP/Contents/Resources/ffmpeg/"
+  # (what the engine has come to need since build_ffmpeg.sh was written: its own list, which takes these over the next
+  # time it changes, is checked when ffmpeg is built)
+  FILTERS="blackdetect freezedetect"
+  has="$("$FF/ffmpeg" -hide_banner -filters | awk '{print $2}')"
+  for f in $FILTERS; do
+    grep -qx "$f" <<< "$has" || { echo "error: the app's ffmpeg has no $f" >&2; exit 1; }
+  done
   cp -R "$FF/licenses" "$APP/Contents/Resources/ffmpeg/licenses"
   # (the sources stay in $FF/sources: a release attaches them)
 fi
@@ -162,17 +169,9 @@ if [ "$ENGINE" = rust ]; then
   cp "$CARGO_TARGET_DIR/$RUST_TARGET/release/oncemore-core" "$APP/Contents/MacOS/oncemore-core"
   [ "$(lipo -archs "$APP/Contents/MacOS/oncemore-core")" = "$ARCH" ] ||
     { echo "oncemore-core is not built for $ARCH" >&2; exit 1; }
-  # the package's data files only (the page and the schemas), laid out as in
-  # the package; no Python. (The web player is in the engine; the style guide
-  # is for those who work on the page.)
+  # the package's data files only (the page, the fonts and the schemas); no Python
   echo "==> oncemore data files"
-  (cd "$ROOT" && find oncemore \( -path oncemore/_vendor -o -path oncemore/webplayer -o -name 'styleguide.*' \) -prune -o -type f \
-     ! -name '*.py' ! -name '*.pyc' ! -path '*/__pycache__/*' -print) |
-  while IFS= read -r f; do
-    mkdir -p "$APP/Contents/Resources/app/$(dirname "$f")"
-    cp "$ROOT/$f" "$APP/Contents/Resources/app/$f"
-  done
-  [ -f "$APP/Contents/Resources/app/oncemore/gui/static/index.html" ]
+  sh "$ROOT/tools/data_files.sh" "$APP/Contents/Resources/app"
   if [ -e "$APP/Contents/Resources/python" ] ||
      [ -n "$(find "$APP/Contents/Resources/app" -name '*.py' -print -quit)" ]; then
     echo "the Rust build carries Python" >&2; exit 1

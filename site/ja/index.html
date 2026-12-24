@@ -122,15 +122,16 @@
       </div>
       <p class="note">M1 以降の Mac は <code>AppleSilicon.zip</code>、Intel プロセッサの Mac は <code>Intel.zip</code> です。どちらかは、アップルメニューの「この Mac について」で分かります。</p>
       <h3>コマンドラインとブラウザ版</h3>
-      <p class="intro">Python 3.11 以降と ffmpeg を使います。<code>oncemore gui</code> で、同じアプリが自分のマシンからブラウザに開きます。足りないものがあれば <code>oncemore doctor</code> が教えてくれます。</p>
+      <p class="intro">コマンドは Mac アプリに入っています。Linux は専用のファイルを展開し、入っている ffmpeg を使います。<code>oncemore gui</code> で、同じアプリが自分のマシンからブラウザに開きます。足りないものがあれば <code>oncemore doctor</code> が教えてくれます。</p>
       <div class="install">
-        <div><h3>macOS（Homebrew）</h3>
-<pre><code>brew install ffmpeg-full
-pip install git+https://github.com/kajisho5/oncemore
+        <div><h3>macOS（アプリを「アプリケーション」に入れたあと）</h3>
+<pre><code>sudo mkdir -p /usr/local/bin
+sudo ln -sf /Applications/Oncemore.app/Contents/MacOS/oncemore-core /usr/local/bin/oncemore
 oncemore gui my-disc</code></pre></div>
         <div><h3>Debian / Ubuntu</h3>
-<pre><code>sudo apt-get install ffmpeg genisoimage
-pip install git+https://github.com/kajisho5/oncemore
+<pre><code>sudo apt-get install ffmpeg
+curl -L https://github.com/kajisho5/oncemore/releases/latest/download/oncemore-linux-$(uname -m).tar.gz | sudo tar -xz -C /opt
+sudo ln -sf /opt/oncemore/bin/oncemore /usr/local/bin/oncemore
 oncemore gui my-disc</code></pre></div>
       </div>
     </div>

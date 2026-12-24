@@ -119,9 +119,9 @@ from .. import (__version__, build, buildqueue, burn, clipboard, clips, encode, 
                web, writes)
 from ..errors import Cancelled, OncemoreError, ProjectError, coded
 from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, input_limits,
-                       output_name, parse_time, read_json, slide_at, source_at)
+                       output_name, parse_time, read_json, slide_at, source_at, whole)
 from ..report import Eta, Reporter
-from ..writes import BACKUP_RE, backup_order
+from ..writes import BACKUP_RE, backup_order, beside, numbered
 
 MEDIA_EXT = {
     "video": {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".mpg", ".mpeg", ".mts", ".m2ts",
@@ -148,7 +148,7 @@ def media_kind(name):
 
 
 def safe_name(name):
-    base = os.path.basename(name.replace("\\", "/"))
+    base = whole(os.path.basename(name.replace("\\", "/")))
     base = re.sub(r"[^\w.\- ()぀-ヿ一-鿿]", "_", base).strip(" .")
     return base or "file"
 
@@ -341,6 +341,14 @@ class Refused(ValueError):
         self.code, self.params = code, params
 
 
+class TooLarge(Exception):
+    """A request larger than the server reads: answered 413."""
+
+    def __init__(self, limit):
+        super().__init__(f"the request is larger than {limit} bytes")
+        self.limit = limit
+
+
 class App:
     """State shared by request handlers."""
 
@@ -473,18 +481,18 @@ class App:
         target_dir = os.path.join(self.dir, "media")
         os.makedirs(target_dir, exist_ok=True)
         stem, ext = os.path.splitext(safe_name(os.path.basename(full)))
-        dest, n = os.path.join(target_dir, stem + ext), 2
+        dest, n = numbered(target_dir, stem, ext), 2
         # a link of that name to this file is used again, and a link whose
         # file has gone (moved or deleted) is replaced; a file is never
         # replaced (DECISIONS §208)
         while os.path.lexists(dest) and not (os.path.islink(dest) and (
                 not os.path.exists(dest) or os.path.realpath(dest) == full)):
-            dest, n = os.path.join(target_dir, f"{stem}-{n}{ext}"), n + 1
+            dest, n = numbered(target_dir, stem, ext, n), n + 1
         if os.path.islink(dest) and os.path.realpath(dest) == full:
             return dest
         try:
             if os.path.islink(dest):
-                tmp = f"{dest}.{secrets.token_hex(6)}.tmp"
+                tmp = beside(dest, f".{secrets.token_hex(6)}.tmp")
                 os.symlink(full, tmp)
                 try:
                     os.replace(tmp, dest)
@@ -1211,8 +1219,14 @@ class Handler(BaseHTTPRequestHandler):
     def fail(self, status, message, **extra):
         self.json(dict({"error": message}, **extra), status)
 
+    BODY_MAX = 64 << 20       # (a project is far smaller; the Rust server's too, §537)
+
     def body_json(self):
         n = int(self.headers.get("Content-Length") or 0)
+        if n < 0:
+            raise ValueError("negative Content-Length")
+        if n > self.BODY_MAX:
+            raise TooLarge(self.BODY_MAX)
         try:
             body, long = schemalite.loads(self.rfile.read(n) or b"{}")
         except RecursionError:
@@ -1267,6 +1281,11 @@ class Handler(BaseHTTPRequestHandler):
             fn(query)
         except PermissionError as e:
             self.fail(HTTPStatus.FORBIDDEN, str(e), code="forbidden", params={"detail": str(e)})
+        except TooLarge as e:
+            # (its body is not read, so nothing more can be asked on this connection)
+            self.close_connection = True
+            self.fail(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, str(e), code="too_large",
+                      params={"limit": e.limit})
         except Refused as e:
             self.fail(HTTPStatus.BAD_REQUEST, str(e), **coded(e))
         except (ValueError, KeyError, json.JSONDecodeError) as e:
@@ -1604,9 +1623,10 @@ class Handler(BaseHTTPRequestHandler):
         target_dir = self.app.resolve("media")
         os.makedirs(target_dir, exist_ok=True)
         stem, ext = os.path.splitext(name)
-        dest, n = os.path.join(target_dir, name), 2
+        dest, n = numbered(target_dir, stem, ext), 2
         while os.path.exists(dest):
-            dest, n = os.path.join(target_dir, f"{stem}-{n}{ext}"), n + 1
+            dest, n = numbered(target_dir, stem, ext, n), n + 1
+        part = beside(dest, ".part")
         remaining = int(self.headers.get("Content-Length") or 0)
         try:
             space.check([(target_dir, remaining, "the imported file")])      # (§188)
@@ -1617,7 +1637,7 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 remaining -= len(chunk)
             raise
-        with open(dest + ".part", "wb") as f:
+        with open(part, "wb") as f:
             while remaining > 0:
                 chunk = self.rfile.read(min(remaining, 1 << 20))
                 if not chunk:
@@ -1625,9 +1645,9 @@ class Handler(BaseHTTPRequestHandler):
                 f.write(chunk)
                 remaining -= len(chunk)
         if remaining:
-            os.remove(dest + ".part")
+            os.remove(part)
             raise ValueError("upload interrupted")
-        os.replace(dest + ".part", dest)
+        os.replace(part, dest)
         self.json({"path": self.app.rel(dest), "kind": media_kind(dest),
                    "media": self.app.media()})
 
@@ -1959,11 +1979,12 @@ class Handler(BaseHTTPRequestHandler):
         # (name.srt.bak); a .bak already there is never replaced (§192).
         kept = None
         if full not in self.app.subtitles_kept:
-            if os.path.isfile(full) and not os.path.lexists(full + ".bak"):
-                shutil.copy2(full, full + ".bak")
-                kept = self.app.rel(full + ".bak")
+            bak = beside(full, ".bak")
+            if os.path.isfile(full) and not os.path.lexists(bak):
+                shutil.copy2(full, bak)
+                kept = self.app.rel(bak)
             self.app.subtitles_kept.add(full)
-        tmp = f"{full}.{os.getpid()}-{secrets.token_hex(6)}.tmp"
+        tmp = beside(full, f".{os.getpid()}-{secrets.token_hex(6)}.tmp")
         try:
             with open(tmp, "x", encoding="utf-8") as f:
                 f.write(subtitles.to_srt(cues))
@@ -2663,9 +2684,9 @@ class Handler(BaseHTTPRequestHandler):
         target_dir = self.app.resolve(os.path.dirname(to) or ".")
         os.makedirs(target_dir, exist_ok=True)
         stem, ext = os.path.splitext(back)
-        dest, n = os.path.join(target_dir, back), 2
+        dest, n = numbered(target_dir, stem, ext), 2
         while os.path.lexists(dest):
-            dest, n = os.path.join(target_dir, f"{stem}-{n}{ext}"), n + 1
+            dest, n = numbered(target_dir, stem, ext, n), n + 1
         shutil.move(full, dest)
         self.json({"restored": rel, "to": self.app.rel(dest), "media": self.app.media()})
 
@@ -2789,7 +2810,7 @@ class Handler(BaseHTTPRequestHandler):
         if sys.platform == "darwin":
             cmd = ["open", full]
         elif sys.platform.startswith("win"):
-            os.startfile(full)          # noqa: (Windows only)
+            os.startfile(full)          # (Windows only)
             return self.json({"opened": True, "path": full})
         elif shutil.which("xdg-open"):
             cmd = ["xdg-open", full]
@@ -2986,12 +3007,27 @@ class Handler(BaseHTTPRequestHandler):
         built = os.path.realpath(self.app.output_dir())     # (disc.output_folder; §206)
         skip = lambda d, names: [n for n in names if d == src and n in SAVE_AS_SKIP  # noqa: E731
                                  or os.path.realpath(os.path.join(d, n)) == built]
-        shutil.copytree(src, dest, ignore=skip, symlinks=True, dirs_exist_ok=True)
-        # (as a switch: the copy is written and read before the app moves to it)
-        copy_ = self.app.candidate(dest)
-        if isinstance(body.get("project"), dict):      # the project as it is in the page
-            copy_.save(body["project"])
-        state = self._state_of(copy_)
+        size = 0
+        for d, folders, names in os.walk(src):
+            left = skip(d, folders + names)
+            folders[:] = [n for n in folders if n not in left]
+            size += sum(os.lstat(os.path.join(d, n)).st_size for n in names if n not in left)
+        space.check([(dest, size, "the copy of the project")])
+        there = os.path.isdir(dest)
+        try:
+            shutil.copytree(src, dest, ignore=skip, symlinks=True, dirs_exist_ok=True)
+            # (as a switch: the copy is written and read before the app moves to it)
+            copy_ = self.app.candidate(dest)
+            if isinstance(body.get("project"), dict):      # the project as it is in the page
+                copy_.save(body["project"])
+            state = self._state_of(copy_)
+        except BaseException:
+            # (half a copy would be "something in it already" at the next try; the folder
+            # was empty or not there: all that is in it was made here; DECISIONS §552)
+            shutil.rmtree(dest, ignore_errors=True)
+            if there:
+                os.makedirs(dest, exist_ok=True)
+            raise
         self.app.open(dest)
         note_recent(self.app.dir)
         self.json(state)
@@ -3001,9 +3037,9 @@ class Handler(BaseHTTPRequestHandler):
         d = os.path.join(self.app.dir, EXPORT_DIR)
         os.makedirs(d, exist_ok=True)
         stem, ext = os.path.splitext(safe_name(name))
-        full, n = os.path.join(d, stem + ext), 2
+        full, n = numbered(d, stem, ext), 2
         while os.path.exists(full):
-            full, n = os.path.join(d, f"{stem}-{n}{ext}"), n + 1
+            full, n = numbered(d, stem, ext, n), n + 1
         return full
 
     def api_post_export(self, q):

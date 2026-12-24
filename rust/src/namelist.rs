@@ -493,9 +493,12 @@ fn text(el: &Element) -> Result<String> {
 }
 
 fn parse(data: &[u8]) -> Result<Element> {
-    match xml::from_bytes(data)? {
-        Ok(e) => Ok(e),
-        Err(m) => raise("ParseError", m),
+    match xml::from_bytes(data) {
+        Ok(Ok(e)) => Ok(e),
+        Ok(Err(m)) => raise("ParseError", m),
+        // (a DOCTYPE, which Excel never writes, or broken UTF-16: no workbook; DECISIONS §537)
+        Err(e) if e.kind == "NotPorted" => raise("ParseError", e.message),
+        Err(e) => Err(e),
     }
 }
 
@@ -551,7 +554,7 @@ pub fn sheet_name(path: &str) -> Result<Option<String>> {
     };
     let wb = match z.read("xl/workbook.xml") {
         Ok(b) => b,
-        Err(e) if matches!(e.kind.as_str(), "KeyError" | "BadZipFile" | "OSError" | "error") => {
+        Err(e) if matches!(e.kind.as_str(), "KeyError" | "ValueError" | "BadZipFile" | "OSError" | "error") => {
             return Ok(None)
         }
         Err(e) => return Err(e),

@@ -27,7 +27,7 @@ oncemore が存在する理由です。テストと CI がそれぞれを守っ�
 * **Mac で動く本格オーサリングアプリ** — Apple シリコンと Intel の Oncemore.app を、変更のたびにビルドして起動確認しています。
 * **まずディスクイメージ** — 他に何も入れずに標準的な ISO（UDF + ISO 9660）か VIDEO_TS フォルダを書き出します。
   DVD への書き込みは任意の最後の一手順です（ビルド > 出力：DVD ディスク、または `oncemore burn`）。
-* **ブラウザで動く** — アプリは自分のマシンから配信される Web ページなので Linux でも動き、Python 以外のインストールは不要です。
+* **ブラウザで動く** — アプリは自分のマシンから配信される Web ページなので Linux でも、1 つのファイルを展開するだけで動きます。
 * **オープンで、あなたのもの** — GPL-3.0。アカウント不要、テレメトリなし、ネットワーク通信は「ヘルプ › アップデートを確認…」と、オンにした場合の起動時の 1 回の確認だけ（どちらも GitHub へ。コマンドラインと AI 向けのツールは接続しません）、コピーガードは今後も入れません。
   プロジェクトはただの JSON です。
 
@@ -41,7 +41,7 @@ Intel ビルドのままです。一方、DVD-Video の必須コーデックは�
 
 ## インストール
 
-oncemore 本体は Python 3.11+ の標準ライブラリのみで動きます。DVD-Video の構造（IFO、ナビゲーションパック、ボタンと字幕のサブピクチャ）は同梱の [vtskit](https://github.com/kajisho5/vtskit) が、ディスクイメージは同梱の [udfkit](https://github.com/kajisho5/udfkit) が、クローズドキャプションは同梱の [dvdcc](https://github.com/kajisho5/dvdcc) が、Blu-ray のナビゲーションファイルと字幕は同梱の [bdmvkit](https://github.com/kajisho5/bdmvkit) が書きます。外部プログラムを呼び出します（[Mac アプリ](#mac-アプリ)は ffmpeg と ffprobe を同梱しているので、どれも入れる必要はありません）：
+oncemore は、Rust の標準ライブラリだけで書いた 1 つのプログラムです。DVD-Video の構造（IFO、ナビゲーションパック、ボタンと字幕のサブピクチャ）は同梱の [vtskit](https://github.com/kajisho5/vtskit) が、ディスクイメージは同梱の [udfkit](https://github.com/kajisho5/udfkit) が、クローズドキャプションは同梱の [dvdcc](https://github.com/kajisho5/dvdcc) が、Blu-ray のナビゲーションファイルと字幕は同梱の [bdmvkit](https://github.com/kajisho5/bdmvkit) が書きます。外部プログラムを呼び出します（[Mac アプリ](#mac-アプリ)は ffmpeg と ffprobe を同梱しているので、どれも入れる必要はありません）：
 
 | プログラム | 用途 |
 |---|---|
@@ -49,34 +49,47 @@ oncemore 本体は Python 3.11+ の標準ライブラリのみで動きます。
 | *（不要）* — UDF + ISO 9660 のディスクイメージは oncemore 自身が書き出します。`hdiutil`・`genisoimage`・`mkisofs`・`xorriso`（ISO 9660 のみ）を選ぶこともできます | ディスクイメージ |
 | *（任意）* `growisofs`（dvd+rw-tools。macOS は標準の `hdiutil` を使用） | DVD への書き込み |
 
-### macOS（Homebrew）
+### macOS
+
+[Mac アプリ](#mac-アプリ)に、`oncemore` コマンドも含めてすべて入っています。アプリを「アプリケーション」に入れたら、
+ターミナルで使う名前を付けます。
 
 ```sh
-brew install ffmpeg-full
-pip install git+https://github.com/kajisho5/oncemore
+sudo mkdir -p /usr/local/bin
+sudo ln -sf /Applications/Oncemore.app/Contents/MacOS/oncemore-core /usr/local/bin/oncemore
 oncemore doctor
 ```
 
-* `ffmpeg` ではなく **`ffmpeg-full`** を入れてください。Homebrew の `ffmpeg` は
-  libfreetype なしでビルドされており、メニュー文字に使う `drawtext` フィルタがありません。
-  `ffmpeg-full` は keg-only（PATH にリンクされない）ですが、oncemore が
-  `$(brew --prefix)/opt/ffmpeg-full/bin` を自動で探します。
-* ISO は oncemore 自身が書き出す（UDF 1.02 + ISO 9660）ので、ISO ツールは不要です。
-  `--iso-tool hdiutil` で macOS 標準のツールを使うこともできます。
+アプリを新しくすると、コマンドも新しくなります。ISO は oncemore 自身が書き出します（UDF 1.02 + ISO 9660）。
+`--iso-tool hdiutil` で macOS 標準のツールを使うこともできます。
 
-### Debian / Ubuntu
+### Linux
+
+Ubuntu 22.04・Debian 12 以降（x86-64 と ARM）：
 
 ```sh
 sudo apt-get install ffmpeg
-pip install git+https://github.com/kajisho5/oncemore
+curl -L https://github.com/kajisho5/oncemore/releases/latest/download/oncemore-linux-$(uname -m).tar.gz | sudo tar -xz -C /opt
+sudo ln -sf /opt/oncemore/bin/oncemore /usr/local/bin/oncemore
 oncemore doctor
 ```
 
-この方法で入るパッケージは Python のエンジンで動きます。1.6 で作れたものを作れますが、2.0 だけの機能は、その旨を知らせて断ります。2.0 の新機能は、Rust のエンジンで動く Mac のアプリで使えます（DECISIONS §491）。
+`oncemore gui` で、ブラウザにアプリが開きます。（`genisoimage` と `dvd+rw-tools` は任意です。別の ISO 作成ツールと、
+ディスクへの書き込みに使います。）
 
-（`genisoimage` と `dvd+rw-tools` は任意です。別の ISO 作成ツールと、ディスクへの書き込みに使います。）
+### ソースから
 
-インストールせずにチェックアウトから `python -m oncemore ...` でも実行できます。
+```sh
+cargo build --release --manifest-path rust/Cargo.toml
+sudo ln -sf "$PWD/rust/target/release/oncemore-core" /usr/local/bin/oncemore
+```
+
+入っている ffmpeg を使います。Mac では、Homebrew の `ffmpeg` ではなく **`ffmpeg-full`** を入れてください。`ffmpeg` は
+libfreetype なしでビルドされていて、メニューの文字に使う `drawtext` フィルタがありません。oncemore は
+`$(brew --prefix)/opt/ffmpeg-full/bin` から自動で見つけます。
+
+2.0 までのコマンドは Python のパッケージでした。1.6 で作れたものを作れますが、2.0 の機能はなく、今後は開発しません：
+`pip install git+https://github.com/kajisho5/oncemore@v1.6.35`（DECISIONS §557）。古いものは `pip uninstall oncemore` で消せます。
 
 ツールの場所は `ONCEMORE_FFMPEG`、`ONCEMORE_FFPROBE`、`ONCEMORE_GENISOIMAGE`、
 `ONCEMORE_MKISOFS`、`ONCEMORE_XORRISO`、メニューのフォントは `ONCEMORE_FONT` で上書きできます。
@@ -90,9 +103,9 @@ oncemore doctor
 
 **Oncemore.app** は同じ編集画面を普通の Mac のウィンドウで開くアプリです。ダブルクリックで起動し、
 「File › New Project… / Open Project…」でプロジェクトを作成・オープン、次回は前回のプロジェクトを自動で開きます。
-ほかに入れるものはありません。Python と専用の ffmpeg・ffprobe をアプリに同梱しています
+ほかに入れるものはありません。エンジンと専用の ffmpeg・ffprobe をアプリに同梱しています
 （x264・x265・zimg・FreeType・HarfBuzz と Mac 内蔵のエンコーダーに対応した FFmpeg 9。`macos/build_ffmpeg.sh` が固定したソースからビルドします。
-GPL なので、ソースを各リリースに添付しています）。コマンドライン版とブラウザ版は、これまでどおり自分で入れた ffmpeg を使います（下記）。
+GPL なので、ソースを各リリースに添付しています）。Mac の `oncemore` コマンドはこのアプリのエンジンで（[インストール](#インストール)）、同じ ffmpeg を使います。
 
 ビルド・トランスコード・書き込みの最中は、操作がなくても Mac がスリープしないようにします。⌘Q・ウインドウを閉じる・別のプロジェクトを開くときは、
 先に「ビルド中です。終了して中止しますか？」と確認します（標準のボタンはキャンセル）。
@@ -1122,8 +1135,8 @@ DVD ではメニュー領域の独立したプログラムとして、Blu-ray �
 
 写真はディスクの正方形ピクセルの画面（NTSC 16:9 なら 854 × 480）に収めて、
 `.oncemore-cache/slideshow` に一度だけ可逆圧縮の動画として書き出し、それを普通のタイトルと同じようにエンコードします
-（写真・秒数・設定を変えたときだけ書き出し直します）。アプリの**ファイル > レンダリング > スライドショー**は、保存したプロジェクトから今すぐすべて書き出します。保存できないときは、ビルドと同じようにそう伝えて何も書き出しません。トランスコードと同じくジョブとして動き、ステータスバーに書き出し中のスライドショーと進み具合、一時停止とキャンセルを表示します。その間もアプリは使えます。**書き出して再生**も（ほかのジョブが動いていなければ）同じように書き出し、タイトルを離れると待つのをやめます。*k* 枚目は前の写真の秒数の合計から始まり、
-`chapters` を指定しなければそこがチャプターになります。写真は 999 枚まで入れられます。DVD のタイトルはチャプターが 99 までなので、DVD では 99 枚目以降が 99 番目のチャプターにまとまります（手動で送るスライドショーは DVD では 99 枚まで）。Blu-ray では写真ごとにチャプターになります。`fit` は縦横比の違う写真の扱いで、`fit` は全体を表示して
+（写真・秒数・設定を変えたときだけ書き出し直します）。アプリの**ファイル > レンダリング > スライドショー**は、保存したプロジェクトから今すぐすべて書き出します。保存できないときは、ビルドと同じようにそう伝えて何も書き出しません。トランスコードと同じくジョブとして動き、ステータスバーに書き出し中のスライドショーと進み具合、一時停止とキャンセルを表示します。その間もアプリは使えます。**書き出して再生**も（ほかのジョブが動いていなければ）同じように書き出し、タイトルを離れると待つのをやめます。*k* 枚目は前の写真の秒数の合計から始まります。
+`chapters` を指定しなければ、写真ごとに、切り替えが終わって全部見えた所がチャプターになります。写真は 999 枚まで入れられます。DVD のタイトルはチャプターが 99 までなので、DVD では 99 枚目以降が 99 番目のチャプターにまとまります（手動で送るスライドショーは DVD では 99 枚まで）。Blu-ray では写真ごとにチャプターになります。`fit` は縦横比の違う写真の扱いで、`fit` は全体を表示して
 周囲を背景色に、`fill` は画面いっぱいに広げてはみ出した部分を切り抜きます。写真ごとに `fit` を指定することもできます。
 `fit_to_audio` を指定すると、写真の表示時間を比率のまま伸縮して、スライドショーの長さを BGM の長さにぴったり合わせます（チャプターも移動します）。
 
@@ -1571,6 +1584,13 @@ DVD ナビゲーションライブラリ）でメニューのボタンを実際�
   試します。指定しなければ、これまでどおり 1 枚ごとに Return（または OK）です。書き込み中にアプリのページを開き直す（再読み込みする）と、
   書き込み中のドライブ、ドライブごとの書き込んだ枚数、自動で続く残りの枚数を引き継いでダイアログを表示します。そのときイメージを読めなければ、
   大きさを 0 B とは表示せず、省きます。
+* **仕上げのチェック** — 名前の字、チャプターの頭、動画の始まりと終わり、ボタンの行き先など、人の目で見る所を 1 つずつ順に
+  出します。Enter で「よし」、X で「直す」（メモ付き）を記録し、残りの数をいつも出します。メニューの文字は、貼り付けた
+  プログラムや名簿（Excel も可）と比べて、違う字に印を付けます。チャプターは 2 秒前から 3 秒後までを再生し、ディスクで最初に
+  映るコマとその前後を並べ、その場で 1 コマずつ動かせます。真っ黒・無音・止まった絵は、動画を最後まで読んで探します。見た印は
+  プロジェクトの隣の `oncemore.check.json` に残り、あとで変えた所だけをもう一度出します。**チェック表を保存** は、全部の
+  ボタンとチャプターに印を付ける四角が並ぶ、印刷用の表を書きます。**ファイル > 仕上げのチェック…**、または **ビルド** パネルから
+  開きます。（2.0 のエンジン）
 * **書き込む前にディスクを試す** — ビルドのあとと、イメージを書き込む前に、できあがったディスクを oncemore が自分で再生し
   ます。書こうとした内容ではなくイメージそのものを読み、すべてのメニューのすべてのボタン、チャプター、リモコンのキーを押し、
   タイトルを最後まで読み、最初と最後と各チャプターの映像を開いて、プロジェクトと照らし合わせます。**問題があれば書き込みません**。
@@ -1756,7 +1776,7 @@ python tools/golden.py merge FILE     # そのファイルを manifest に加え
 
 ### Rust への移植（開発する人向け）
 
-Mac のアプリは、2.0 から `rust/` の Rust のエンジンで動きます。`pip` で入るパッケージは Python で動き、Rust のエンジンはこれと突き合わせて確かめています。Rust にあるのは次の部分です：プロジェクトのスキーマ検査（`schemalite`）、ナビゲーションスクリプト（`navscript`）、ボタン間の移動、タイトルが禁じるリモコン操作、メニューの文字の折り返し、エラーの記録、`project` の時間・フレーム・アクション・チャプターメニューの配置の関数、`build_project` そのもの（プロジェクトのモデル、ラベルを収めた自動のチャプターメニュー、チェックが報告するすべての問題）。エンコードしたタイトルの LPCM ヘッダーを直す `lpcmfix` と、`pulldown`（ソフト 3:2 プルダウンと、プログラムストリームでのプログレッシブ映像の印）。`author` のコマンドの文と、それが書く dvdauthor の XML。ディスクのシミュレーター（`simulate`）とナビゲーションのグラフ（`graph`）。ビルド依頼（`request`：Python と同じ JSON のエラー文で読むこと、そこから作るプロジェクト、確認用のトークン）。メニューのテンプレート、エンコードとプロジェクトのプリセット、チャプターファイル（テキストと OGM 形式の読み込み、3形式の書き出し）、IFO ファイルから読む2層ディスクのレイヤーブレーク、空き容量の確認です。手順4では名簿（`namelist`：UTF-8、UTF-16、Shift_JIS の CSV、ワークブックの読み込みとテンプレートの書き出し）を加えました。そのために zlib の圧縮と展開、zip の読み書き、expat と同じエラー文を出す XML の読み込み、Unicode の NFKC を、どれも標準ライブラリだけで作りました。ほかに `png4`、`fontcheck`、プロジェクトファイルの読み込み（`load_project`）、Matroska のチャプター XML と Shift_JIS のチャプターファイル、DVD イメージや VIDEO_TS フォルダーの IFO ファイル（`layerbreak`、`request.dvd_chapters`）、エンコードプリセットのライブラリのファイルです。手順5では `splitdisc`（入りきらない DVD を2枚のプロジェクトに分けること）、`fontfaces` の残り（フォントファイルの名前、ウェイト、文字幅とカーニング、ファミリーの書体探し。フォント一覧の出力はデータとして両方に与えます）、`psd`（レイヤーのある書類の読み込み。壊れたものも含めて）を加えました。手順6では、ビルドのまわりで主に計算をするモジュールを加えました。進み具合の報告（`report`）、シーン検出の設定と ffmpeg の出力の読み取り（`scenes`）、AVCHD の配置、ISO イメージのコマンドと中身（`iso`）、クリップ（時間、キャッシュのキー、つなぐ前の確認）、スライドショー（時間、トランジション、ffmpeg のグラフ、キャッシュの名前、書き出し、音楽の長さへの合わせ方）、DVD のメニューとタイトルが何になるか（`videots`）、タイトル上のボタン、リンクのトランジション（`linkfx`）、Blu-ray のメニュー（`bdmenu`）、DVD と Blu-ray のあいだのメニューの変換（`convertmenu`）、印刷物（ジャケットとレーベル：文字のフィルターと PDF ファイル）、PSD からのメニューの取り込み（`psdmenu`）です。ffmpeg、ffprobe、ISO を作るツールは実行せず、その答えはケースが与えます。移植は 1.6.26 の Python（アングルと、§408・§411 の修正）に合わせてあり、6つの手順はまとめて main に入ります（DECISIONS §412）。手順7a（DECISIONS §413）では、プログラムを動かす中核を加えました。`tools`（ffmpeg、ffprobe などのプログラムを探して実行すること）、`settings`、`captions`、`encode`、`later`、`contract`、`silencechapters` です。プログラムは実行せず、実行するたびにそのコマンドを記録し、答えはケースが与えます。手順7b では、ユーザーのライブラリのメニューテンプレートとスタイル、`discimage`、DVD の読み戻し（`discread`）、`batch`、アップデートの確認（`update`：取得には macOS の `/usr/bin/curl` を使い、GitHub への HTTPS だけです。テストでは応答をケースが与えます。DECISIONS §414）を加えました。手順 7c では、4つのライブラリの Rust のクレートを、`oncemore/_vendor/` と同じ版のリリースのコミットから `tools/vendor.py <ライブラリ> --rust <版>` で `rust/vendor/` にそのまま写して使えるようにし、テストディスクとサンプルプロジェクトのビルドで oncemore がライブラリを呼ぶとおりに Python の写しと比べます（VIDEO_TS と BDMV のファイル、ISO イメージ、字幕と IG のストリームを1バイト単位で。DECISIONS §415）。手順7eではコマンドラインを加えました。`oncemore-core cli 引数` は、どのコマンドの引数も `python -m oncemore` と同じに読み（どの幅でも同じヘルプ、使い方、エラー、値。Python 3.11、3.12、3.13 の argparse に合わせてあります）、`validate --no-media`、`simulate --simple-layout`、`convert-chapter-menu`、`import-chapters`、`export-chapters`、`new`、`chapters --template`、`contract` を同じ出力、終了ステータス、ファイルで実行します。ほかのコマンドは、まだ移植していないと言って終了ステータス 69 で止まります（DECISIONS §417）。手順8aではメニューを描く部分（`menu`：メニューのフォント、配置、文字、ハイライトと選択のマスク、ffmpeg のコマンド、メニューの画像とストリーム）を加えました。ffmpeg と ffprobe の答えはケースが与え、フォントは本物のファイルです（DECISIONS §419）。手順8b では `bluray`（Blu-ray のエンコードのコマンド、ビットレートの配分、ハードウェアエンコーダーの確認、bdmvkit の Program としてのプロジェクトと、bdmvkit のクレートで書く BDMV フォルダー）と `burn`（hdiutil と growisofs のコマンド、書き込み装置の検出、イメージの種類と大きさ、書き込みの出力から読む進み具合と失敗、空のディスクを待つことと、複数の装置への書き込み）を加えました。プログラムは実行しません（DECISIONS §420）。手順8cでは、Web サイトと MP4 の書き出し（`web`）、`scaffold`、`testdisc`、プロジェクトテンプレート（`projecttemplates`）、プロジェクト間のコピーと貼り付け（`clipboard`）、ビルドの順番待ち（`buildqueue`）を加えました。ffmpeg とビルドは実行せず、記録して答えはケースが与えます（DECISIONS §421）。手順8fでは、`captions` と `discimage` を dvdcc と udfkit のクレートで動かし、`build_project` のまわりの DVD のビルドを加えました。メディアの確認（`inspect`）、エンコードのキャッシュ、VIDEO_TS のビルド、イメージ、`transcode` と `encode_status` です。ビルドが呼ぶメニュー、字幕、Blu-ray、プログラムの答えはケースが与えます（DECISIONS §423）。移植は udfkit の SHA-256（x86_64 ではプロセッサーの SHA 命令）で計算し、ファイルは丸ごとではなく 1 MB ずつ読みます（DECISIONS §427）。手順9bでは、Blu-ray のビルド、AVCHD のフォルダー、Blu-ray のイメージ、Blu-ray の `transcode` と `encode_status`、メニューの HD 版（`bdmenu.hd_project`）、本物のメディアの確認を通した `splitdisc` を加えました。それらが呼ぶエンコーダー、メニュー、字幕の答えは、まだケースが与えます（DECISIONS §429）。手順8a〜8fは、Mac アプリを Rust で作る手順7f（DECISIONS §418）と一緒に、一度に main へ入れました（DECISIONS §423）。手順9aでは、oncemore の VIDEO_TS の書き出し（`videots.write`。vtskit のクレートの titleset と vmg の書き出しを使います）と、タイトル上のボタン（`titlebuttons.compile_buttons` と `mux`）を移植しました。テストディスクとサンプルプロジェクトをビルドするときの呼び出しと、それを変えたものとで、1バイト単位で比べます（DECISIONS §428）。手順9cでは、移植した部分を Rust のアプリのサーバー、コマンドライン、MCP サーバーにつなぎました。設定、メニューのテンプレートとスタイル、プロジェクトテンプレート、エンコードプリセット、貼り付け、チャプターファイル、`clean`、`cache`、`template`、そして描くとおりにメニューを配置した `simulate` です（DECISIONS §430）。`tests/test_rust_parity.py` は Python のパッケージと Rust のドライバに同じケース（受け付けない入力とテストがビルドするプロジェクトも含めて約5万7千件）を与え、1バイトでも違えば失敗します（`lpcmfix` と `pulldown` は、残したファイルの1バイトでも）。`cargo` が必要で、無ければスキップします（CI は入れます）。このテストのようにスキップを許さない CI の手順の前には `python tools/ci_needs.py` が動き、その環境でスキップされるテストがあれば数秒で止まります。どのジョブにも、スキップの理由に書いた道具を入れる手順があることは、`tests/test_ci_needs.py` が push の前に確かめます（DECISIONS §424）。Ubuntu と macOS のジョブには、すべてのテストと比較テストのために 130 分を取ってあります（DECISIONS §426）。空き容量が足りないときは、どちらも同じヒントと詳細を付けて止まります（DECISIONS §432）。ブラウザのテストは、テストするページが受け取るキー（Mac では ⌘、ほかでは Ctrl）を押すので、macOS のジョブでも動きます（DECISIONS §433）。手順10a では、`oncemore-core cli build` が DVD を自分でビルドするようになりました。ビルドの呼び出しは Rust のモジュールに渡り、それが ffmpeg を実行します。字幕も移植しました。テストディスクとサンプルプロジェクトは Python のビルドと1バイトも違わず、かかる時間もほぼ同じです（時間のほとんどは ffmpeg のエンコードです。DECISIONS §435）。手順10b では、Blu-ray と AVCHD のビルド、oncemore が作るスライドショーとリンクのトランジション、`oncemore-core cli iso` を加えました。Blu-ray と AVCHD のテストディスク、リンクのトランジションのあるスライドショーの DVD、DVD と Blu-ray のイメージ（同じ時刻で書いたもの）は、Python が作るものと1バイトも違いません（DECISIONS §436）。手順10cでは残りをつなぎました。コマンドラインのすべてのコマンド、Rust のアプリのサーバーのすべてのエンドポイント（ビルド、キュー、進み具合と停止、プレビュー、再生用のコピー、書き出し、書き込み）、Rust の MCP サーバーのすべてのツールが Rust で動き、「未移植」と答えるものはなくなりました。両方に本物の録画で同じことを頼み、答えとファイルを比べています（DECISIONS §437）。コードがコンピュータに尋ねること（ファイルがあるか、メニューのフォント、スライドショーのキャッシュ、ディスクの空き容量）には、両方に同じ記録した答えか、同じ本物のファイルを与えます。クレートは標準ライブラリだけを使い、公開はしません。
+oncemore は `rust/` の Rust のエンジンです（Mac のアプリは 2.0 から、`oncemore` コマンドは 2.1 から）。1.x だった `oncemore/` の Python のパッケージは、もう配っていません。テストで Rust のエンジンと突き合わせるために残しています（DECISIONS §557）。Rust にあるのは次の部分です：プロジェクトのスキーマ検査（`schemalite`）、ナビゲーションスクリプト（`navscript`）、ボタン間の移動、タイトルが禁じるリモコン操作、メニューの文字の折り返し、エラーの記録、`project` の時間・フレーム・アクション・チャプターメニューの配置の関数、`build_project` そのもの（プロジェクトのモデル、ラベルを収めた自動のチャプターメニュー、チェックが報告するすべての問題）。エンコードしたタイトルの LPCM ヘッダーを直す `lpcmfix` と、`pulldown`（ソフト 3:2 プルダウンと、プログラムストリームでのプログレッシブ映像の印）。`author` のコマンドの文と、それが書く dvdauthor の XML。ディスクのシミュレーター（`simulate`）とナビゲーションのグラフ（`graph`）。ビルド依頼（`request`：Python と同じ JSON のエラー文で読むこと、そこから作るプロジェクト、確認用のトークン）。メニューのテンプレート、エンコードとプロジェクトのプリセット、チャプターファイル（テキストと OGM 形式の読み込み、3形式の書き出し）、IFO ファイルから読む2層ディスクのレイヤーブレーク、空き容量の確認です。手順4では名簿（`namelist`：UTF-8、UTF-16、Shift_JIS の CSV、ワークブックの読み込みとテンプレートの書き出し）を加えました。そのために zlib の圧縮と展開、zip の読み書き、expat と同じエラー文を出す XML の読み込み、Unicode の NFKC を、どれも標準ライブラリだけで作りました。ほかに `png4`、`fontcheck`、プロジェクトファイルの読み込み（`load_project`）、Matroska のチャプター XML と Shift_JIS のチャプターファイル、DVD イメージや VIDEO_TS フォルダーの IFO ファイル（`layerbreak`、`request.dvd_chapters`）、エンコードプリセットのライブラリのファイルです。手順5では `splitdisc`（入りきらない DVD を2枚のプロジェクトに分けること）、`fontfaces` の残り（フォントファイルの名前、ウェイト、文字幅とカーニング、ファミリーの書体探し。フォント一覧の出力はデータとして両方に与えます）、`psd`（レイヤーのある書類の読み込み。壊れたものも含めて）を加えました。手順6では、ビルドのまわりで主に計算をするモジュールを加えました。進み具合の報告（`report`）、シーン検出の設定と ffmpeg の出力の読み取り（`scenes`）、AVCHD の配置、ISO イメージのコマンドと中身（`iso`）、クリップ（時間、キャッシュのキー、つなぐ前の確認）、スライドショー（時間、トランジション、ffmpeg のグラフ、キャッシュの名前、書き出し、音楽の長さへの合わせ方）、DVD のメニューとタイトルが何になるか（`videots`）、タイトル上のボタン、リンクのトランジション（`linkfx`）、Blu-ray のメニュー（`bdmenu`）、DVD と Blu-ray のあいだのメニューの変換（`convertmenu`）、印刷物（ジャケットとレーベル：文字のフィルターと PDF ファイル）、PSD からのメニューの取り込み（`psdmenu`）です。ffmpeg、ffprobe、ISO を作るツールは実行せず、その答えはケースが与えます。移植は 1.6.26 の Python（アングルと、§408・§411 の修正）に合わせてあり、6つの手順はまとめて main に入ります（DECISIONS §412）。手順7a（DECISIONS §413）では、プログラムを動かす中核を加えました。`tools`（ffmpeg、ffprobe などのプログラムを探して実行すること）、`settings`、`captions`、`encode`、`later`、`contract`、`silencechapters` です。プログラムは実行せず、実行するたびにそのコマンドを記録し、答えはケースが与えます。手順7b では、ユーザーのライブラリのメニューテンプレートとスタイル、`discimage`、DVD の読み戻し（`discread`）、`batch`、アップデートの確認（`update`：取得には macOS の `/usr/bin/curl` を使い、GitHub への HTTPS だけです。テストでは応答をケースが与えます。DECISIONS §414）を加えました。手順 7c では、4つのライブラリの Rust のクレートを、`oncemore/_vendor/` と同じ版のリリースのコミットから `tools/vendor.py <ライブラリ> --rust <版>` で `rust/vendor/` にそのまま写して使えるようにし、テストディスクとサンプルプロジェクトのビルドで oncemore がライブラリを呼ぶとおりに Python の写しと比べます（VIDEO_TS と BDMV のファイル、ISO イメージ、字幕と IG のストリームを1バイト単位で。DECISIONS §415）。手順7eではコマンドラインを加えました。`oncemore-core cli 引数` は、どのコマンドの引数も `python -m oncemore` と同じに読み（どの幅でも同じヘルプ、使い方、エラー、値。Python 3.11、3.12、3.13 の argparse に合わせてあります）、`validate --no-media`、`simulate --simple-layout`、`convert-chapter-menu`、`import-chapters`、`export-chapters`、`new`、`chapters --template`、`contract` を同じ出力、終了ステータス、ファイルで実行します。ほかのコマンドは、まだ移植していないと言って終了ステータス 69 で止まります（DECISIONS §417）。手順8aではメニューを描く部分（`menu`：メニューのフォント、配置、文字、ハイライトと選択のマスク、ffmpeg のコマンド、メニューの画像とストリーム）を加えました。ffmpeg と ffprobe の答えはケースが与え、フォントは本物のファイルです（DECISIONS §419）。手順8b では `bluray`（Blu-ray のエンコードのコマンド、ビットレートの配分、ハードウェアエンコーダーの確認、bdmvkit の Program としてのプロジェクトと、bdmvkit のクレートで書く BDMV フォルダー）と `burn`（hdiutil と growisofs のコマンド、書き込み装置の検出、イメージの種類と大きさ、書き込みの出力から読む進み具合と失敗、空のディスクを待つことと、複数の装置への書き込み）を加えました。プログラムは実行しません（DECISIONS §420）。手順8cでは、Web サイトと MP4 の書き出し（`web`）、`scaffold`、`testdisc`、プロジェクトテンプレート（`projecttemplates`）、プロジェクト間のコピーと貼り付け（`clipboard`）、ビルドの順番待ち（`buildqueue`）を加えました。ffmpeg とビルドは実行せず、記録して答えはケースが与えます（DECISIONS §421）。手順8fでは、`captions` と `discimage` を dvdcc と udfkit のクレートで動かし、`build_project` のまわりの DVD のビルドを加えました。メディアの確認（`inspect`）、エンコードのキャッシュ、VIDEO_TS のビルド、イメージ、`transcode` と `encode_status` です。ビルドが呼ぶメニュー、字幕、Blu-ray、プログラムの答えはケースが与えます（DECISIONS §423）。移植は udfkit の SHA-256（x86_64 ではプロセッサーの SHA 命令）で計算し、ファイルは丸ごとではなく 1 MB ずつ読みます（DECISIONS §427）。手順9bでは、Blu-ray のビルド、AVCHD のフォルダー、Blu-ray のイメージ、Blu-ray の `transcode` と `encode_status`、メニューの HD 版（`bdmenu.hd_project`）、本物のメディアの確認を通した `splitdisc` を加えました。それらが呼ぶエンコーダー、メニュー、字幕の答えは、まだケースが与えます（DECISIONS §429）。手順8a〜8fは、Mac アプリを Rust で作る手順7f（DECISIONS §418）と一緒に、一度に main へ入れました（DECISIONS §423）。手順9aでは、oncemore の VIDEO_TS の書き出し（`videots.write`。vtskit のクレートの titleset と vmg の書き出しを使います）と、タイトル上のボタン（`titlebuttons.compile_buttons` と `mux`）を移植しました。テストディスクとサンプルプロジェクトをビルドするときの呼び出しと、それを変えたものとで、1バイト単位で比べます（DECISIONS §428）。手順9cでは、移植した部分を Rust のアプリのサーバー、コマンドライン、MCP サーバーにつなぎました。設定、メニューのテンプレートとスタイル、プロジェクトテンプレート、エンコードプリセット、貼り付け、チャプターファイル、`clean`、`cache`、`template`、そして描くとおりにメニューを配置した `simulate` です（DECISIONS §430）。`tests/test_rust_parity.py` は Python のパッケージと Rust のドライバに同じケース（受け付けない入力とテストがビルドするプロジェクトも含めて約5万7千件）を与え、1バイトでも違えば失敗します（`lpcmfix` と `pulldown` は、残したファイルの1バイトでも）。`cargo` が必要で、無ければスキップします（CI は入れます）。このテストのようにスキップを許さない CI の手順の前には `python tools/ci_needs.py` が動き、その環境でスキップされるテストがあれば数秒で止まります。どのジョブにも、スキップの理由に書いた道具を入れる手順があることは、`tests/test_ci_needs.py` が push の前に確かめます（DECISIONS §424）。Ubuntu と macOS のジョブには、すべてのテストと比較テストのために 130 分を取ってあります（DECISIONS §426）。空き容量が足りないときは、どちらも同じヒントと詳細を付けて止まります（DECISIONS §432）。ブラウザのテストは、テストするページが受け取るキー（Mac では ⌘、ほかでは Ctrl）を押すので、macOS のジョブでも動きます（DECISIONS §433）。手順10a では、`oncemore-core cli build` が DVD を自分でビルドするようになりました。ビルドの呼び出しは Rust のモジュールに渡り、それが ffmpeg を実行します。字幕も移植しました。テストディスクとサンプルプロジェクトは Python のビルドと1バイトも違わず、かかる時間もほぼ同じです（時間のほとんどは ffmpeg のエンコードです。DECISIONS §435）。手順10b では、Blu-ray と AVCHD のビルド、oncemore が作るスライドショーとリンクのトランジション、`oncemore-core cli iso` を加えました。Blu-ray と AVCHD のテストディスク、リンクのトランジションのあるスライドショーの DVD、DVD と Blu-ray のイメージ（同じ時刻で書いたもの）は、Python が作るものと1バイトも違いません（DECISIONS §436）。手順10cでは残りをつなぎました。コマンドラインのすべてのコマンド、Rust のアプリのサーバーのすべてのエンドポイント（ビルド、キュー、進み具合と停止、プレビュー、再生用のコピー、書き出し、書き込み）、Rust の MCP サーバーのすべてのツールが Rust で動き、「未移植」と答えるものはなくなりました。両方に本物の録画で同じことを頼み、答えとファイルを比べています（DECISIONS §437）。コードがコンピュータに尋ねること（ファイルがあるか、メニューのフォント、スライドショーのキャッシュ、ディスクの空き容量）には、両方に同じ記録した答えか、同じ本物のファイルを与えます。クレートは標準ライブラリだけを使い、公開はしません。
 
 `oncemore-core gui <フォルダー> [--no-browser] [--port N] [--lifeline]` は GUI サーバーの枠組みを Rust にしたものです（DECISIONS §416）。`oncemore gui` と同じアドレスの行、トークン、Host の確認、ヘッダー、静的ファイル、エラーの答え、ジョブの登録簿を持ち、すべてのハンドラーをつないであります（DECISIONS §437）。`tests/rust_gui_parity.py` は同じプロジェクトで両方のサーバーを起動し、すべての答えを1バイトずつ比べます。Mac アプリが付ける `--lifeline` では、標準入力が終わるとサーバーも終わります（DECISIONS §498）。
 

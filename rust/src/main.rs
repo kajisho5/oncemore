@@ -775,6 +775,7 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
         "project.label_format" => Json::Str(build::chapter_label(string(&a(0))?, int(&a(1))?)?),
         "project.page_format_ok" => Json::Bool(build::page_format_ok(string(&a(0))?)?),
         "project.normalize_label" => Json::Str(build::normalize_label(string(&a(0))?)),
+        "project.whole" => Json::Str(oncemore_core::unicode::whole(string(&a(0))?)),
         "project.disc_name" => match build::disc_name(string(&a(0))?) {
             Some(n) => Json::Str(n),
             None => Json::Null,

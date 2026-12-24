@@ -23,9 +23,9 @@ class TestLinksKept(links.Page):
     def order(self, page, command, *said):
         """a command of the Edit menu, and what the page says of it"""
         page.evaluate("(c) => runCommand(c)", command)
-        self.rest(page)
-        for words in said:
+        for words in said:                  # (first: they stay ten seconds, and the page may take longer to rest)
             self.says(page, words)
+        self.rest(page)
 
     def test_cut_and_pasted_is_led_to_as_before(self):
         """A menu, a title and a button, each cut to be put elsewhere in the list: all that led to them did
@@ -50,6 +50,19 @@ class TestLinksKept(links.Page):
             self.order(page, "paste")
             self.assertEqual(page.evaluate(f"[{self.MAIN}.length, {self.MAIN}.find((b) => b.id === 'thumb')?.action]"), [6, "title:t2"])
             self.valid(page)
+
+    def test_the_same_words_again_stay_as_long(self):
+        """Said a second time within ten seconds, they went when the first time's ten seconds were over (§538)."""
+        with self.app() as page:
+            page.clock.install()
+            note = "document.querySelector('#st-paste')?.textContent ?? null"
+            page.evaluate("sayNote('again')")
+            page.clock.run_for(6000)
+            page.evaluate("sayNote('again')")
+            page.clock.run_for(6000)
+            self.assertEqual(page.evaluate(note), "again")
+            page.clock.run_for(5000)
+            self.assertIsNone(page.evaluate(note))
 
     def test_what_a_question_names(self):
         """The question before a title goes names the playlist that loses it as well."""

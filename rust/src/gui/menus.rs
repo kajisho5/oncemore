@@ -176,7 +176,7 @@ fn pictures(app: &App, p: &Project, given: &Json) -> Res<Vec<Picture>> {
 
 fn words(data: &Json, body: &[(String, Json)]) -> Words {
     let w = get(body, "words");
-    let t = |k: &str| w.get(k).and_then(Json::as_str).unwrap_or("").to_string();
+    let t = |k: &str| crate::unicode::whole(w.get(k).and_then(Json::as_str).unwrap_or(""));
     Words {
         heading: if w.get("heading").is_some() { t("heading") } else { designs::heading_of(data) },
         sub: t("sub"),
