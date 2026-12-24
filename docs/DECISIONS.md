@@ -16236,3 +16236,10 @@ bytes without a fault as the reason. The code is that of 0.7.3, 0.3.4, 0.14.0 an
 library puts one command before the title's own, and a command that goes to a line
 went to the one before it. dvdauthor, given that command by hand, writes the same
 bytes. No oncemore had such a command in such a title before.
+
+## §568 The design document names what is there
+
+Asked whether the design system had grown old, `docs/DESIGN.md` was compared with
+the app and the home page name by name: 97 variables, 79 classes, the files and
+the tests. One class, `.panel-menu`, was left from before 2.0. It is out, and
+`tests/test_design_doc.py` fails for a name that is in the document alone.
