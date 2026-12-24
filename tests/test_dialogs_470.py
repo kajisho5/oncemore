@@ -213,7 +213,8 @@ class TestDialogs(unittest.TestCase):
         until(page, "S.saveState === 'saved'")
 
     def show(self, page, js, there):
-        page.evaluate("() => { S.modalFrom = null; closeModal(); }")
+        # (emptied: a dialog that asks the server first opens later, and the one before would be taken for it)
+        page.evaluate("() => { S.modalFrom = null; closeModal(); $('#modal-body').replaceChildren(); }")
         if "until_drawn = " in js:              # (a timeline's command: its length is known when it is drawn)
             before, fn = js.split("until_drawn = ")
             page.evaluate("() => { " + before + " }")
