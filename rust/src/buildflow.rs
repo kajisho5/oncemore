@@ -2263,7 +2263,7 @@ impl<'e> Build<'e> {
             ("code".to_string(), Json::Str(code)),
             ("kind".to_string(), s(kind)),
             ("ffmpeg".to_string(), ffmpeg),
-            ("vtskit".to_string(), s(VTSKIT_VERSION)),
+            ("vtskit".to_string(), Json::Str(vtskit_version())),
         ];
         for (k, v) in payload {
             json::set(&mut items, k, v);
@@ -2651,8 +2651,18 @@ impl<'e> Build<'e> {
 
 // -- what needs no Build --------------------------------------------------------------------
 
-/// vtskit.__version__ (the crate's)
-pub const VTSKIT_VERSION: &str = "0.7.3";
+/// What the cache's names say of vtskit: the version it had when RECIPE began, for an update of the library throws no
+/// encoded video away either (§531, §567). Beside the Python engine it is the library's own, as in the names there.
+fn vtskit_version() -> String {
+    if crate::contract::as_1_6() {
+        if let vtskit::json::Json::Obj(items) = vtskit::contract::contract() {
+            if let Some((_, vtskit::json::Json::Str(v))) = items.into_iter().find(|(k, _)| k == "version") {
+                return v;
+            }
+        }
+    }
+    "0.7.3".to_string()
+}
 
 fn pair<'a>(v: &'a [(String, Json)], k: &str) -> Option<&'a Json> {
     v.iter().find(|(x, _)| x == k).map(|(_, v)| v)
@@ -4447,5 +4457,13 @@ pub fn layer_break_shift_of(udf: &dyn discimage::Udf, disc_dir: &str, want: Opti
         Ok((_, _, shift)) => Ok(shift),
         Err(e) if e.message.contains("\0\0") => Ok(0),
         Err(e) => Err(e),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn an_update_of_vtskit_renames_nothing_in_the_cache() {
+        assert_eq!(super::vtskit_version(), "0.7.3");
     }
 }

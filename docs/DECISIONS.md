@@ -16231,3 +16231,9 @@ bytes without a fault as the reason. The code is that of 0.7.3, 0.3.4, 0.14.0 an
 library puts one command before the title's own, and a command that goes to a line
 went to the one before it. dvdauthor, given that command by hand, writes the same
 bytes. No oncemore had such a command in such a title before.
+
+The names in the encode cache hold vtskit's version. The engine writes the one of
+when RECIPE began (0.7.3, §531) whatever library it has, or this update would have
+had every video encoded again; beside the Python engine it is the library's own.
+A test holds it. A DVD of 2.1.0 made again by 2.1.1 took its five videos and six
+menus from the cache.
