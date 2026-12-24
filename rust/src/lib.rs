@@ -3,6 +3,7 @@
 //! tests/test_rust_parity.py; what 2.0 added is here alone.
 
 pub mod author;
+pub mod autolink;
 pub mod build;
 pub mod chapterfile;
 pub mod codec_tables;
