@@ -190,7 +190,7 @@ class CiNeeds(unittest.TestCase):
             self.assertIn("github.event_name == 'pull_request' && '--changed'", a)
             self.assertIn("github.event_name == 'schedule' && '--page'", a)
         plain = [test_part.without_page(m) if test_part.browser_only(m) else m for m in test_part.modules() if m != test_part.ALONE]
-        page = [m for m in test_part.modules() if test_part.in_webkit(m) and (test_part.of_2_0(m) or test_part.asks_server(m))]
+        page = [m for m in test_part.modules() if test_part.in_webkit(m) and (test_part.of_2_0(m) or test_part.asks_server(m) or test_part.of_the_site(m))]
         new = [x for m in test_part.modules() if test_part.of_2_0(m) for x in [test_part.without_page(m)] if x]
 
         def tests(names):
@@ -288,8 +288,10 @@ class CiNeeds(unittest.TestCase):
             webkit = files("--webkit", "--engine", engine.name)
             rust = files("--engine", engine.name)
         # a file that drives the app's page and is in neither list is a page test that the app as it is
-        # released never sees: these have no server of the app (the player of the web sample, two readers of texts)
-        none = {"tests.test_angles_app", "tests.test_ci_needs", "tests.test_pagekeys", "tests.test_web", "tests.test_web_still"}
+        # released never sees: these have no server of the app (the player of the web sample, two readers of texts, the site)
+        site = "tests.test_site_pressed_560"
+        none = {"tests.test_angles_app", "tests.test_ci_needs", "tests.test_pagekeys", "tests.test_web", "tests.test_web_still", site}
+        self.assertIn(site, webkit)             # (an iPhone's browsers are all WebKit; §560)
         page = {m for m in test_part.modules() if test_part.drives_page(m) and m != test_part.ALONE} - none
         self.assertEqual(page - rust, set())
         own = {m for m in page if "chromium.launch" in test_part.source(m)} - {"tests.test_gui"}

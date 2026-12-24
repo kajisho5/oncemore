@@ -195,6 +195,8 @@ def main(font_path=None):
                  f'<path d="{wm}" fill="{PAPER}"/>', "oncemore")
     save(os.path.join(HERE, "lockup-dark.svg"), lockup)
     save(os.path.join(STATIC, "brand-lockup.svg"), lockup)
+    # (for a black page or a picture: without the ink ground, which would stand there as a box)
+    save(os.path.join(HERE, "lockup-clear.svg"), svg(w, 100, small + f'<path d="{wm}" fill="{PAPER}"/>', "oncemore"))
     for tone, fill in (("light", PAPER), ("ink", INK)):
         wm, width = wordmark(font_path, 96, 0, 96 * 0.78) if font_path else drawn(f"wordmark-{tone}.svg")
         save(os.path.join(HERE, f"wordmark-{tone}.svg"),

@@ -1,26 +1,78 @@
-"""The project site (site/, published by .github/workflows/pages.yml): every
-page links only to files that will be there, the two languages point to each
-other, and the sharing image is the one in the repository."""
+"""The project site (site/, put together by tools/site_help.py and published by .github/workflows/pages.yml): every
+page links only to files that will be there, the two languages are one page and point to each other, the sharing image
+is the one in the repository, and the help is the app's own, for people and for an AI."""
 
+import html
+import json
 import os
 import re
+import sys
 import tempfile
 import unittest
+from html.parser import HTMLParser
 
-ROOT = os.path.join(os.path.dirname(__file__), "..")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 PAGES = {"index.html": "en", os.path.join("ja", "index.html"): "ja"}
 URL = "https://kajisho5.github.io/oncemore/"
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import site_help  # noqa: E402
+
+#: the site as it is published
+OUT = None
+
+
+def setUpModule():
+    global OUT
+    made = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(made.cleanup)
+    OUT = made.name
+    site_help.build(OUT)
+
+
+def built(path):
+    with open(os.path.join(OUT, path), encoding="utf-8") as f:
+        return f.read()
+
+
+def every_page():
+    """The path of each page of the site, `ja/help/index.html`"""
+    return sorted(os.path.relpath(os.path.join(folder, name), OUT).replace(os.sep, "/")
+                  for folder, _, names in os.walk(OUT) for name in names if name.endswith(".html"))
 
 
 def published(rel):
-    """Where a site path comes from (the workflow copies docs/images in)."""
-    if rel.startswith("images/"):
-        name = rel[len("images/"):]
-        if name == "favicon.svg":
-            return os.path.join(ROOT, "oncemore", "gui", "static", "favicon.svg")
-        return os.path.join(ROOT, "docs", "images", name)
-    return os.path.join(SITE, rel)
+    return os.path.join(OUT, rel)
+
+
+class Page(HTMLParser):
+    """What a page is made of: `tags` [(tag, {attribute: value})], `ids`, and `links`, what it names of its own site"""
+
+    def __init__(self, text):
+        super().__init__()
+        self.tags, self.ids, self.links, self.words, self.open = [], set(), [], {}, []
+        self.feed(text)
+
+    def handle_starttag(self, tag, attrs):
+        at = dict(attrs)
+        self.tags.append((tag, at))
+        if "id" in at:
+            self.ids.add(at["id"])
+        for name in ("href", "src", "poster"):
+            if name in at:
+                self.links.append(at[name])
+        for name in ("srcset", "imagesrcset"):
+            self.links += [x.split()[0] for x in at.get(name, "").split(",") if x.strip()]
+        if tag not in ("img", "br", "wbr", "meta", "link", "source", "input"):
+            self.open.append(len(self.tags) - 1)
+
+    def handle_endtag(self, tag):
+        while self.open and self.tags[self.open.pop()][0] != tag:
+            pass
+
+    def handle_data(self, text):
+        for n in self.open:                      # (what each element says, with what is in it)
+            self.words[n] = self.words.get(n, "") + text
 
 
 class TestSite(unittest.TestCase):
@@ -28,21 +80,102 @@ class TestSite(unittest.TestCase):
         with open(os.path.join(SITE, page), encoding="utf-8") as f:
             return f.read()
 
-    def test_local_links_resolve(self):
-        for page in PAGES:
-            html = self.read(page)
-            base = os.path.dirname(page)
-            for ref in re.findall(r'(?:src|href)="([^"#]+)(?:#[^"]*)?"', html):
-                if ref.startswith(("https://", "mailto:")):
+    def test_every_link_leads_somewhere(self):
+        """Of every page, the help, the pages for an AI and their sections included"""
+        pages = {path: Page(built(path)) for path in every_page()}
+        self.assertGreater(len(pages), 100)
+        for path, page in pages.items():
+            for ref in page.links:
+                own = ref[len(URL):] if ref.startswith(URL) else None
+                if own is None and re.match(r"(https://|mailto:|data:)", ref):
                     continue
-                rel = os.path.normpath(os.path.join(base, ref)).replace(os.sep, "/")
-                path = published(rel)
-                if rel in ("help", "updates", "ja/help", "ja/updates"):
-                    continue                    # (made at publication: TestHelpPages)
-                if ref.endswith("/"):
-                    path = os.path.join(SITE, rel, "index.html") if rel != "." else \
-                        os.path.join(SITE, "index.html")
-                self.assertTrue(os.path.exists(path), f"{page}: {ref} -> {path}")
+                name, _, ident = (own if own is not None else ref).partition("#")
+                rel = os.path.normpath(os.path.join("" if own is not None else os.path.dirname(path), name)).replace(os.sep, "/") if name or own is not None else path
+                if name.endswith("/") or own == "" or rel == ".":
+                    rel = os.path.normpath(os.path.join(rel, "index.html")).replace(os.sep, "/")
+                self.assertTrue(os.path.isfile(published(rel)), f"{path}: {ref}")
+                if ident:
+                    self.assertIn(ident, pages[rel].ids, f"{path}: {ref}")
+
+    def test_both_languages_are_one_page(self):
+        """The same parts in the same order, and the same script: what is changed in one is changed in the other (§560)"""
+        def parts(page):
+            # (where a line may break differs, and nothing else)
+            return [(tag, at.get("class"), at.get("id"), sorted(k for k in at if k.startswith("data-")), sorted(at)) for tag, at in Page(self.read(page)).tags
+                    if tag not in ("wbr", "br") and at.get("class") != "nb"]
+        en, ja = (parts(p) for p in PAGES)
+        for a, b in zip(en, ja):
+            self.assertEqual(a, b)
+        self.assertEqual(len(en), len(ja))
+        scripts = [re.findall(r"<script>(.*?)</script>", self.read(p), re.S) for p in PAGES]
+        self.assertEqual(scripts[0], scripts[1])
+        self.assertEqual(len(scripts[0]), 1)
+
+    def test_everything_has_a_name(self):
+        """What can be pressed says what it is, and a picture says what it shows."""
+        for path in ("index.html", "ja/index.html", "help/index.html", "ja/help/index.html", "ai/index.html"):
+            page = Page(built(path))
+            for n, (tag, at) in enumerate(page.tags):
+                if tag in ("a", "button"):
+                    pictures = any(t == "img" and a.get("alt") for t, a in page.tags[n + 1:n + 2])
+                    self.assertTrue(at.get("aria-label") or page.words.get(n, "").strip() or pictures, (path, tag, at))
+                if tag == "img":
+                    # (what is only there to be looked at says so itself: the opening picture, the light round the television)
+                    self.assertTrue(at.get("alt") or at.get("alt") == "" and (at.get("class") == "glow" or at["src"].endswith("art/hero.webp")
+                                                                            or "menus/" in at["src"]), (path, at))
+
+    def test_headings_have_their_letters(self):
+        """The headings' fonts hold only the letters they need: a new word needs
+        `python tools/site_pictures.py fonts` (§560)."""
+        import site_pictures
+        for lang, (font, licence) in site_pictures.TITLES.items():
+            with open(os.path.join(SITE, "fonts", f"title-{lang}.txt"), encoding="utf-8") as f:
+                self.assertEqual(site_pictures.headings(lang) - set(f.read()), set(), lang)
+            self.assertTrue(os.path.isfile(os.path.join(ROOT, "oncemore", "fonts", font)))
+            self.assertTrue(os.path.isfile(os.path.join(SITE, "fonts", licence)))      # (the OFL goes with the font)
+
+    def test_the_televisions_discs(self):
+        """Each menu's keys lead to its own buttons, every button and page can be reached, and what they show is there."""
+        page = Page(self.read("index.html"))
+        names = [at["data-disc"] for _, at in page.tags if "data-disc" in at]
+        self.assertEqual(len(names), 4)
+        for name in names:
+            self.assertTrue(os.path.isfile(os.path.join(SITE, "menus", name + ".mp4")))
+            for lang in ("en", "ja"):
+                folder = os.path.join(SITE, "menus", f"{name}-{lang}")
+                with open(os.path.join(folder, "menu.json"), encoding="utf-8") as f:
+                    menu = json.load(f)
+                seen, front = {"a"}, ["a"]
+                while front:
+                    here = front.pop()
+                    buttons = menu[here]["buttons"]
+                    for file in (f"{here}.webp", f"{here}-on.webp"):
+                        self.assertTrue(os.path.isfile(os.path.join(folder, file)), (name, lang, file))
+                    reached, way = {menu[here]["first"]}, [menu[here]["first"]]
+                    while way:
+                        for n in buttons[way.pop()]["go"]:
+                            if n not in reached:
+                                reached.add(n)
+                                way.append(n)
+                    self.assertEqual(reached, set(range(len(buttons))), (name, lang, here))
+                    for b in buttons:
+                        what, _, to = b["do"].partition(":")
+                        self.assertIn(what, ("playall", "title", "chapter", "page"))
+                        if what == "page" and to not in seen:
+                            seen.add(to)
+                            front.append(to)
+                self.assertEqual(seen, {k for k in menu if len(k) == 1}, (name, lang))
+
+    def test_the_readmes_show_the_same_pictures(self):
+        shown = {}
+        for lang, name in (("en", "README.md"), ("ja", "README.ja.md")):
+            with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+                pictures = re.findall(r"docs/images/[\w./-]+\.(?:png|webp|svg)", f.read())
+            for path in pictures:
+                self.assertTrue(os.path.isfile(os.path.join(ROOT, path)), path)
+            shown[lang] = [re.sub(r"-(en|ja)(?=\.)", "", p) for p in pictures]
+        self.assertEqual(shown["en"], shown["ja"])
+        self.assertGreater(len(shown["en"]), 4)
 
     def test_sharing_image(self):
         for page, lang in PAGES.items():
@@ -74,7 +207,12 @@ class TestSite(unittest.TestCase):
                 self.assertNotRegex(tag, r'(?:src|href|srcset)="(?:https?:)?//', page)
         with open(os.path.join(SITE, "style.css"), encoding="utf-8") as f:
             css = f.read()
-        self.assertNotRegex(css, r"@import|url\(")
+        # (the headings' two fonts lie beside it, with their licence: test_headings_have_their_letters)
+        self.assertNotRegex(css, r"@import")
+        fonts = [x.strip("\"'") for x in re.findall(r"url\(([^)]*)\)", css)]
+        self.assertEqual(sorted(fonts), ["fonts/title-en.woff2", "fonts/title-ja.woff2"])
+        for font in fonts:
+            self.assertTrue(os.path.isfile(os.path.join(SITE, font)))
 
     def test_brand_ink_is_the_app_s(self):
         with open(os.path.join(SITE, "style.css"), encoding="utf-8") as f:
@@ -113,20 +251,10 @@ class TestHelpPages(unittest.TestCase):
     """The help and the updates on the site, made from the app's manual and
     the release notes by tools/site_help.py (DECISIONS §443)."""
 
-    @classmethod
-    def setUpClass(cls):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location(
-            "site_help", os.path.join(ROOT, "tools", "site_help.py"))
-        cls.tool = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(cls.tool)
-        cls.dir = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.dir.cleanup)
-        cls.tool.build(cls.dir.name)
+    tool = site_help
 
     def read(self, page):
-        with open(os.path.join(self.dir.name, page, "index.html"), encoding="utf-8") as f:
-            return f.read()
+        return built(os.path.join(page, "index.html"))
 
     def test_every_section_of_the_manual_is_there(self):
         from oncemore import __version__
@@ -142,17 +270,6 @@ class TestHelpPages(unittest.TestCase):
             # nothing of the Markdown is left over
             text = re.sub(r"<script.*?</script>|<code>.*?</code>", "", html, flags=re.S)
             self.assertNotRegex(text, r"\*\*|\]\(|\{#")
-
-    def test_links_lead_somewhere(self):
-        for page in ("help", "updates", "ja/help", "ja/updates"):
-            for ref in re.findall(r'(?:src|href)="([^"#]+)"', self.read(page)):
-                if ref.startswith("https://"):
-                    continue
-                rel = os.path.normpath(os.path.join(page, ref)).replace(os.sep, "/")
-                made = os.path.join(self.dir.name, rel, "index.html")
-                there = published(rel) if not ref.endswith("/") else \
-                    os.path.join(SITE, rel, "index.html")
-                self.assertTrue(os.path.exists(made) or os.path.exists(there), f"{page}: {ref}")
 
     def test_updates_have_this_version_first(self):
         from oncemore import __version__
@@ -188,3 +305,90 @@ class TestHelpPages(unittest.TestCase):
         for path in ("oncemore/gui/static/manual-*.md", "docs/release-notes/**", "oncemore/__init__.py"):
             self.assertIn(f'"{path}"', pages)
         self.assertIn('python3 tools/site_help.py check "$TAG"', release)
+        # (the pictures and the pages of site/ are put there by the same command; a release starts it, for its version
+        # and its files are on the home pages; §560)
+        self.assertIn("site_help.py build _site release.json", pages)
+        self.assertIn("/releases/latest", pages)
+        self.assertIn("gh workflow run pages.yml", release)
+        self.assertRegex(release, r"actions: write")
+
+
+class TestForAnAi(unittest.TestCase):
+    """The manual once more for an AI: a page of contents, a short page for each topic, and one text file (§560)"""
+
+    def test_each_topic_has_a_short_page(self):
+        for lang, root in (("en", "ai/"), ("ja", "ja/ai/")):
+            with open(os.path.join(ROOT, "oncemore", "gui", "static", f"manual-{lang}.md"), encoding="utf-8") as f:
+                want = [x for x in re.findall(r"^#{2,3} .*\{#([\w-]+)\}$", f.read(), re.M) if x != "reference"]
+            index = built(root + "index.html")
+            self.assertEqual(re.findall(rf'<a href="{URL}{root}([\w-]+)/">', index), want)
+            # (the addresses are written out too: what reads a page for an AI may pass on its words alone)
+            for x in want:
+                self.assertIn(f"<code>{URL}{root}{x}/</code>", index)
+                self.assertLess(len(built(f"{root}{x}/index.html")), 60_000, x)
+
+    def test_nothing_of_the_manual_is_missing(self):
+        """A page's words are the section's of the help."""
+        def words(text):
+            return re.sub(r"\s+", "", html.unescape(re.sub(r"<[^>]*>", "", text)))
+        for lang, base in (("en", ""), ("ja", "ja/")):
+            for x in site_help.topics(lang):
+                self.assertIn(words(x["html"]), words(built(f"{base}ai/{x['id']}/index.html")), x["id"])
+                self.assertIn(words(x["html"]), words(built(f"{base}help/index.html")), x["id"])
+
+    def test_the_whole_manual_in_one_file(self):
+        for lang, root in (("en", "ai/"), ("ja", "ja/ai/")):
+            text = built(f"{root}oncemore-manual-{lang}.txt")
+            for x in site_help.topics(lang):
+                self.assertIn(f"# {x['title']}\n", text)
+            self.assertNotRegex(text, r"\{#|\]\(#|<!--")
+            self.assertIn(URL + root, text)
+
+    def test_llms_txt(self):
+        text = built("llms.txt")
+        self.assertTrue(text.startswith("# oncemore\n\n> "))
+        links = re.findall(r"\]\((https://[^)]+)\)", text)
+        self.assertGreater(len(links), 100)
+        for link in links:
+            if link.startswith(URL):
+                path = link[len(URL):]
+                self.assertTrue(os.path.isfile(published(path + "index.html" if path.endswith("/") else path)), link)
+
+    def test_the_text_to_copy_names_the_contents(self):
+        for page, lang in PAGES.items():
+            root = "ai/" if lang == "en" else "ja/ai/"
+            text = built(page.replace(os.sep, "/"))
+            ident = re.search(r'data-copy-of="([\w-]+)"', text)[1]
+            said = re.search(rf'id="{ident}"[^>]*>(.*?)</', text, re.S)[1]
+            self.assertIn(f"{URL}{root} ", said + " ")
+
+
+class TestReleased(unittest.TestCase):
+    """The version and the files on the home pages are those of the latest release that is out (§560)."""
+
+    def site(self, **more):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        name = os.path.join(folder.name, "release.json")
+        at = "https://github.com/kajisho5/oncemore/releases/download/v9.8.7/"
+        with open(name, "w", encoding="utf-8") as f:
+            json.dump({"tag_name": "v9.8.7", "assets": [{"name": n, "browser_download_url": at + n} for n in
+                       ("Oncemore-9.8.7-AppleSilicon.zip", "Oncemore-9.8.7-Intel.zip", "SHA256SUMS")], **more}, f)
+        out = os.path.join(folder.name, "site")
+        site_help.build(out, name)
+        return out
+
+    def test_the_buttons_lead_to_its_files(self):
+        out = self.site()
+        for page, said in (("index.html", "The current version is 9.8.7."), ("ja/index.html", "いまの版は9.8.7です。")):
+            with open(os.path.join(out, page), encoding="utf-8") as f:
+                text = f.read()
+            for kind in ("AppleSilicon", "Intel"):
+                self.assertEqual(text.count(f"/v9.8.7/Oncemore-9.8.7-{kind}.zip"), 1)
+            self.assertIn(said, text)
+            data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', text, re.S)[1])
+            self.assertEqual(data["softwareVersion"], "9.8.7")
+
+    def test_without_one_they_lead_to_its_page(self):
+        for page in ("index.html", "ja/index.html"):
+            self.assertEqual(re.findall(r'data-asset="\w+" href="([^"]+)"', built(page)), [site_help.REPO + "/releases/latest"] * 2)

@@ -3,167 +3,339 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>oncemore — DVD と Blu-ray を、もう一度自分の手で</title>
-<meta name="description" content="oncemore は、手持ちの動画からメニュー・チャプター・プレイリスト・字幕の入った DVD と Blu-ray を作るオープンソースのオーサリングツールです。Mac でもブラウザでも動きます。">
+<title>oncemore：メニュー付きのDVD・Blu-rayを作る無料のMacアプリ</title>
+<meta name="description" content="発表会、ライブ、結婚式の映像から、メニューとチャプターの付いたDVDとBlu-rayを作るMacアプリです。無料で、登録もいりません。">
+<meta name="theme-color" content="#000000">
 <link rel="canonical" href="https://kajisho5.github.io/oncemore/ja/">
 <link rel="alternate" hreflang="en" href="https://kajisho5.github.io/oncemore/">
 <link rel="alternate" hreflang="ja" href="https://kajisho5.github.io/oncemore/ja/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="oncemore">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="oncemore — DVD と Blu-ray を、もう一度自分の手で">
-<meta property="og:description" content="メニュー、チャプター、字幕、ディスクイメージ。Mac でもブラウザでも。オープンソース（GPL-3.0）。">
+<meta property="og:title" content="oncemore：メニュー付きのDVD・Blu-rayを作る無料のMacアプリ">
+<meta property="og:description" content="発表会、ライブ、結婚式の映像を、テレビのリモコンで選べるディスクにします。">
 <meta property="og:url" content="https://kajisho5.github.io/oncemore/ja/">
 <meta property="og:image" content="https://kajisho5.github.io/oncemore/images/social-preview-ja.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="oncemore のメニューエディタ。PLAY ALL ボタンがハイライトされたディスクのメニュー">
+<meta property="og:image:alt" content="暗い中に昇る光と、虹色に光るディスク。「もう一度見たい一日を、一枚のディスクに。」">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/title-ja.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "oncemore", "applicationCategory": "MultimediaApplication",
+ "operatingSystem": "macOS 12 or later, Linux", "inLanguage": ["ja", "en"], "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+ "url": "https://kajisho5.github.io/oncemore/ja/", "downloadUrl": "https://github.com/kajisho5/oncemore/releases/latest",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}}
+</script>
 </head>
-<body>
+<body class="home">
 <header class="wrap top">
-  <a class="logo" href="./"><img src="../images/logo/lockup-dark.svg" alt="oncemore" width="190" height="40"></a>
-  <nav aria-label="セクション">
-    <a href="#features">機能</a>
-    <a href="#screens">画面</a>
-    <a href="#install">インストール</a>
+  <a class="logo" href="./"><img src="../images/logo/lockup-clear.svg" alt="oncemore" width="147" height="36"></a>
+  <nav aria-label="ページ">
     <a href="help/">ヘルプ</a>
-    <a href="updates/">更新内容</a>
-    <a href="https://github.com/kajisho5/oncemore">GitHub</a>
-    <a href="https://github.com/sponsors/kajisho5">支援する</a>
+    <a class="far" href="updates/">更新内容</a>
+    <a class="far" href="https://github.com/kajisho5/oncemore">GitHub</a>
     <a href="../" hreflang="en" lang="en">English</a>
   </nav>
 </header>
 
 <main>
-  <div class="wrap hero">
-    <div>
-      <h1 class="ja">DVD と <span class="nb">Blu-ray</span> を、<br><span class="nb"><em>もう一度</em>自分の手で。</span></h1>
-      <p class="lead">oncemore は、手持ちの動画から本物のメニューが入ったディスクを作ります。リモコンで選ぶと光るボタン、サムネイル付きのチャプターメニュー、プレイリスト、字幕、そして再生・マウント・書き込みができるディスクイメージまで。自分の Mac でもブラウザでも動く、オープンソースのソフトです。</p>
-      <div class="actions">
-        <a class="button primary" href="#install">インストール</a>
-        <a class="button" href="https://github.com/kajisho5/oncemore">GitHub でソースを見る</a>
-      </div>
-      <div class="share" role="group" aria-label="共有">
-        <span>共有</span>
-        <a href="https://x.com/intent/post?text=oncemore%EF%BC%9A%E3%83%A1%E3%83%8B%E3%83%A5%E3%83%BC%E3%80%81%E3%83%81%E3%83%A3%E3%83%97%E3%82%BF%E3%83%BC%E3%80%81%E5%AD%97%E5%B9%95%E3%81%AE%E5%85%A5%E3%81%A3%E3%81%9F%20DVD%20%E3%81%A8%20Blu-ray%20%E3%82%92%E8%87%AA%E5%88%86%E3%81%AE%20Mac%20%E3%81%A7%E4%BD%9C%E3%82%8C%E3%82%8B%E3%82%AA%E3%83%BC%E3%83%97%E3%83%B3%E3%82%BD%E3%83%BC%E3%82%B9%E3%81%AE%E3%83%84%E3%83%BC%E3%83%AB&amp;url=https%3A%2F%2Fkajisho5.github.io%2Foncemore%2Fja%2F" target="_blank" rel="noopener">X で共有</a>
-        <a href="https://bsky.app/intent/compose?text=oncemore%EF%BC%9A%E3%83%A1%E3%83%8B%E3%83%A5%E3%83%BC%E3%80%81%E3%83%81%E3%83%A3%E3%83%97%E3%82%BF%E3%83%BC%E3%80%81%E5%AD%97%E5%B9%95%E3%81%AE%E5%85%A5%E3%81%A3%E3%81%9F%20DVD%20%E3%81%A8%20Blu-ray%20%E3%82%92%E8%87%AA%E5%88%86%E3%81%AE%20Mac%20%E3%81%A7%E4%BD%9C%E3%82%8C%E3%82%8B%E3%82%AA%E3%83%BC%E3%83%97%E3%83%B3%E3%82%BD%E3%83%BC%E3%82%B9%E3%81%AE%E3%83%84%E3%83%BC%E3%83%AB%20https%3A//kajisho5.github.io/oncemore/ja/" target="_blank" rel="noopener">Bluesky で共有</a>
-        <button type="button" data-copy="https://kajisho5.github.io/oncemore/ja/" data-done="コピーしました">リンクをコピー</button>
-        <button type="button" data-share="https://kajisho5.github.io/oncemore/ja/" data-text="oncemore：メニュー、チャプター、字幕の入った DVD と Blu-ray を自分の Mac で作れるオープンソースのツール" hidden>共有…</button>
-      </div>
-    </div>
-    <div class="frame"><img src="../images/gui-menu-ja.png" alt="メニューエディタ。3 つのボタンのうち PLAY ALL がハイライトされたディスクのメニューと、ボタンのプロパティ" width="1440" height="860"></div>
+<section class="hero">
+  <picture>
+    <source media="(max-width: 760px)" srcset="../art/hero-phone.webp" width="1290" height="1505">
+    <img src="../art/hero.webp" width="2560" height="1600" alt="" fetchpriority="high">
+  </picture>
+  <div class="wrap">
+    <h1>もう一度<wbr>見たい一日を、<br>一枚の<wbr>ディスクに。</h1>
+    <p class="lead">oncemoreは、映像からメニュー付きのDVDと<span class="nb">Blu-ray</span>を作るMacアプリです。発表会、ライブ、結婚式の映像を、テレビのリモコンで選べるディスクにします。</p>
+    <p class="go">
+      <a class="button next get" href="#download">Macにダウンロード</a>
+      <button type="button" class="button next send" data-share="https://kajisho5.github.io/oncemore/ja/#download" data-text="oncemore：メニュー付きのDVD・Blu-rayを作る無料のMacアプリ" data-done="リンクをコピーしました">Macにリンクを送る</button>
+      <span class="small">無料。macOS 12以降で動きます。</span>
+    </p>
   </div>
+</section>
 
-  <section id="features">
-    <div class="wrap">
-      <h2>メニューからディスクイメージまで</h2>
-      <p class="intro">ディスクに必要なものを、1 年後にまた開けるひとつのプロジェクトにまとめます。</p>
-      <div class="features">
-        <div><h3>ディスクらしく動くメニュー</h3>
-          <p>静止画や動画の背景、選択時と決定時のハイライト色、リモコンでの移動先、既定のボタンと前回のボタン、ボタンとリンク先の間に挟む短い映像。レイヤー付きの Photoshop ファイルからもメニューを作れます。</p></div>
-        <div><h3>チャプターとプレイリスト</h3>
-          <p>タイムライン上のチャプター、サムネイル付きのチャプターメニュー、タイトルやチャプター範囲を並べたプレイリスト、すべて再生、そしてそれぞれが終わったあとの行き先。</p></div>
-        <div><h3>音声と字幕</h3>
-          <p>複数の音声トラック、5.1ch の AC-3、SRT・WebVTT・ASS からの字幕とその見た目、ストリームを切り替えるボタン。</p></div>
-        <div><h3>スライドショー</h3>
-          <p>写真と音楽、トランジション、パンとズーム。音楽の長さに合わせることも、リモコンで 1 枚ずつ送ることもできます。</p></div>
-        <div><h3>Blu-ray も</h3>
-          <p>HD のタイトル、メニューとポップアップメニュー、PGS 字幕。BDMV フォルダか UDF 2.50 のイメージに書き出します。</p></div>
-        <div><h3>焼く前に確かめる</h3>
-          <p>ディスク全体のフローチャート、プロジェクトのチェック、エンコード前にディスクを再生できるリモコン付きシミュレーター。</p></div>
-        <div><h3>ディスクイメージも自前で</h3>
-          <p>ISO（UDF と ISO 9660）は oncemore 自身が書き出します。空のディスクへの書き込みは最後の任意の一手です。</p></div>
-        <div><h3>アプリでもコマンドでも</h3>
-          <p>同じオーサリングアプリを Mac のウインドウでもブラウザのタブでも。その下に、JSON ファイル 1 つからディスクを作るコマンドラインがあります。</p></div>
+<section id="try">
+  <div class="wrap">
+    <h2>リモコンで<wbr>動かして<wbr>みてください。</h2>
+    <p class="intro">oncemoreで作ったディスクのメニューです。ディスクを選んで、矢印とOKを押してください。テレビで見るときと同じように動きます。</p>
+    <div class="room fresh" id="tv" data-menus="../menus/" data-words='{"chosen": "選んでいるボタンは「{x}」です。OKで決定します。", "playing": "「{x}」を再生しています。メニューキーで戻ります。", "lost": "メニューを読み込めませんでした。もう一度ディスクを選んでください。"}'>
+      <div class="discs" role="group" aria-label="ディスクを選ぶ">
+        <button type="button" data-disc="curtain" aria-pressed="true"><span class="disc"><img src="../menus/curtain-ja/a.webp" width="1280" height="720" alt=""></span><span>発表会</span></button>
+        <button type="button" data-disc="headline" aria-pressed="false"><span class="disc"><img src="../menus/headline-ja/a.webp" width="1280" height="720" alt=""></span><span>ライブ</span></button>
+        <button type="button" data-disc="horizon" aria-pressed="false"><span class="disc"><img src="../menus/horizon-ja/a.webp" width="1280" height="720" alt=""></span><span>旅行</span></button>
+        <button type="button" data-disc="candle" aria-pressed="false"><span class="disc"><img src="../menus/candle-ja/a.webp" width="1280" height="720" alt=""></span><span>誕生日</span></button>
+      </div>
+      <div class="tv">
+        <img class="glow" src="../menus/curtain-ja/a.webp" width="1280" height="720" alt="">
+        <div class="case"><div class="screen" tabindex="0" role="group" aria-label="テレビ。矢印キーとEnterで動きます">
+          <img class="page" src="../menus/curtain-ja/a.webp" width="1280" height="720" alt="ディスクのメニュー">
+          <i class="lit"></i>
+          <video muted playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
+          <div class="hits"></div>
+          <p class="osd" aria-hidden="true"></p>
+        </div></div>
+        <p class="say" role="status"></p>
+      </div>
+      <div class="remote" role="group" aria-label="リモコン">
+        <div class="pad">
+          <button type="button" data-key="0" aria-label="上"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+          <button type="button" data-key="2" aria-label="左"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" data-key="ok">OK</button>
+          <button type="button" data-key="3" aria-label="右"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button type="button" data-key="1" aria-label="下"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+        </div>
+        <button type="button" class="menu" data-key="menu">メニュー</button>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="screens">
-    <div class="wrap">
-      <h2>できあがる前に、ディスクを見る</h2>
-      <p class="intro">エディタはディスクをそのまま見せます。プレーヤーが描くとおりのメニュー、すべてのつながり、そして試すためのリモコン。</p>
-      <div class="screens">
-        <figure><img src="../images/gui-title-ja.png" alt="タイムライン上のタイトル。チャプター、音声トラック、字幕" width="1440" height="860" loading="lazy">
-          <figcaption>タイトル：タイムライン上のチャプター、音声トラック、字幕。</figcaption></figure>
-        <figure><img src="../images/gui-flow-ja.png" alt="フローチャート。ディスクのメニュー、タイトルとそのつながり" width="1440" height="860" loading="lazy">
-          <figcaption>フローチャート：メニュー、タイトル、プレイリストと、そのつながり。</figcaption></figure>
-        <figure><img src="../images/gui-sim-ja.png" alt="ディスクシミュレーター。画面のメニューと横のリモコン" width="1440" height="860" loading="lazy">
-          <figcaption>シミュレーター：リモコンのキーを押して、ディスクの動きを追えます。</figcaption></figure>
-        <figure><img src="../images/gui-menu-ja.png" alt="ボタンを選んだ状態のメニューエディタ" width="1440" height="860" loading="lazy">
-          <figcaption>メニューエディタ：ボタン、ハイライト、移動先を、ディスクと同じピクセルで。</figcaption></figure>
-      </div>
+<section id="steps">
+  <div class="wrap">
+    <h2>映像を入れて、<wbr>焼くまで。</h2>
+    <ol class="steps">
+      <li>
+        <div><h3>映像を入れる</h3>
+          <p>ファイルを放り込むと、タイムラインに並びます。曲の切れ目を探してチャプターを付け、曲名はExcelや文章の一覧からまとめて入れられます。</p></div>
+        <picture class="shot"><source media="(max-width: 760px)" srcset="../images/step-title-phone-ja.webp" width="1010" height="420"><img src="../images/step-title-ja.webp" width="1935" height="1385" loading="lazy" alt="タイムライン。発表会の映像に、曲名の付いたチャプターが並んでいる"></picture>
+      </li>
+      <li>
+        <div><h3>メニューを選ぶ</h3>
+          <p>12種類のデザインに、映像の場面と曲名が入ります。色も、文字も、ボタンの場所も、好きに動かせます。Photoshopのファイルからも作れます。</p></div>
+        <picture class="shot"><source media="(max-width: 760px)" srcset="../images/step-designs-phone-ja.webp" width="1300" height="1204"><img src="../images/step-designs-ja.webp" width="2354" height="1502" loading="lazy" alt="デザインを選ぶ画面。発表会の写真が入ったメニューの見本が並んでいる"></picture>
+      </li>
+      <li>
+        <div><h3>人の目で確かめる</h3>
+          <p>メニューの文字、曲の頭、最後の拍手、ボタンの行き先。焼く前に見ておきたい所が、順に出てきます。Enterで「よし」。頭がずれていたら、その場で<span class="nb">1コマずつ</span>直せます。</p></div>
+        <picture class="shot"><source media="(max-width: 760px)" srcset="../images/step-check-phone-ja.webp" width="1218" height="890"><img src="../images/step-check-ja.webp" width="1830" height="1050" loading="lazy" alt="仕上げのチェック。曲の頭の前後のコマが並び、1コマずつ動かすボタンがある"></picture>
+      </li>
+      <li>
+        <div><h3>焼いて、渡す</h3>
+          <p>同じディスクを、何枚でも。空のディスクを入れると、次の1枚が始まります。ジャケットとレーベルは、そのまま印刷できるPDFになります。</p></div>
+        <div class="printed"><img class="sheet" src="../images/print-jacket-ja.webp" width="1660" height="970" loading="lazy" alt="曲名の一覧が入ったジャケット"><img class="label" src="../images/print-label-ja.webp" width="760" height="760" loading="lazy" alt="同じ写真のディスクのレーベル"></div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="does">
+  <div class="wrap">
+    <h2>全部、<wbr>この<wbr>ウィンドウの<wbr>中で。</h2>
+    <p class="intro">メニューのボタンの行き先も、字幕も、書き込みも、1つのアプリで済みます。動くかどうかは、焼く前にリモコンの付いた試し再生で分かります。</p>
+    <picture class="shot window"><source media="(max-width: 760px)" srcset="../images/step-menu-phone-ja.webp" width="1515" height="970"><img src="../images/app-menu-ja.webp" width="2560" height="1600" loading="lazy" alt="oncemoreのウィンドウ。真ん中にメニュー、左にプロジェクトの中身、右に選んだ物の設定"></picture>
+    <div class="does">
+      <div><h3>メニュー</h3><ul>
+        <li><a href="help/#designs">デザインから作る</a></li>
+        <li><a href="help/#names-or-chapters">曲名とサムネイルのページ</a></li>
+        <li><a href="help/#popups">本編に重ねて出すメニュー</a></li>
+        <li><a href="help/#highlights">選んだボタンの光り方</a></li>
+        <li><a href="help/#photoshop">Photoshopから読み込む</a></li></ul></div>
+      <div><h3>映像と音</h3><ul>
+        <li><a href="help/#clips">何本もつないで1本に</a></li>
+        <li><a href="help/#title-picture">明るさと色、上に置く文字</a></li>
+        <li><a href="help/#music-voice">BGMと、自分の声の録音</a></li>
+        <li><a href="help/#audio-subtitles">字幕と、音声の切り替え</a></li>
+        <li><a href="help/#slideshows">写真のスライドショー</a></li></ul></div>
+      <div><h3>作れる物</h3><ul>
+        <li><a href="help/#build">DVD（1層と2層）</a></li>
+        <li><a href="help/#bluray">Blu-ray</a></li>
+        <li><a href="help/#uhd">4K Blu-ray（実験的）</a></li>
+        <li><a href="help/#avchd">SDカードで見るAVCHD</a></li>
+        <li><a href="help/#web">ブラウザで動くWeb版</a></li></ul></div>
+      <div><h3>焼く前と、焼いたあと</h3><ul>
+        <li><a href="help/#preview">リモコンで試し再生</a></li>
+        <li><a href="help/#final-check">仕上げのチェック</a></li>
+        <li><a href="help/#copies">同じディスクを何枚も</a></li>
+        <li><a href="help/#print">ジャケットとレーベル</a></li>
+        <li><a href="help/#import-disc">完成したディスクを直す</a></li></ul></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="promises">
-    <div class="wrap">
-      <h2>ずっと、あなたのもの</h2>
-      <p class="intro">oncemore があるのは、次の約束のためです。テストがそれぞれを守っているので、いつの間にか消えることはありません。</p>
-      <ul class="promises">
-        <li><strong>オープンソース</strong><span>GPL-3.0-or-later。読めて、変えられて、残せます。</span></li>
-        <li><strong>アカウント不要</strong><span>サインインも、利用状況の送信もありません。ネット接続は自分で頼んだアップデートの確認だけです。</span></li>
-        <li><strong>コピーガードなし</strong><span>リージョンコードもコピーガードも、これからも付けません。</span></li>
-        <li><strong>ただのファイル</strong><span>プロジェクトは素材の隣に置く JSON ファイル 1 つです。</span></li>
-      </ul>
+<section id="speed">
+  <div class="wrap">
+    <h2>2.0で、<wbr>中身をすべて<wbr>作り直しました。</h2>
+    <p class="intro">メニューを描いて、ディスクを組み立てる部分を、PythonからRustに書き直しました。どれくらい速くなったかは、並べて走らせると分かります。</p>
+    <div class="race" id="race" data-seconds="{x}秒">
+      <h3>メニューを描く時間</h3>
+      <div class="lane" data-takes="8.353"><span>前の版（Python）</span><div class="bar"><i style="--part: 1"></i></div><output>8.35秒</output></div>
+      <div class="lane rust" data-takes="0.704"><span>2.0（Rust）</span><div class="bar"><i style="--part: .0843"></i></div><output>0.70秒</output></div>
+      <div class="go"><button type="button" class="button">実際の速さで走らせる</button><p class="won">11.9倍の速さです。</p></div>
     </div>
-  </section>
+    <table class="speeds">
+      <thead><tr><th scope="col">同じ仕事にかかる時間</th><th scope="col">Python</th><th scope="col">Rust</th><th scope="col">速さ</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">DVDを組み立てる</th><td>11.8秒</td><td>1.56秒</td><td>7.5倍</td></tr>
+        <tr><th scope="row">直したあとのチェック</th><td>2.76秒</td><td>0.10秒</td><td>28倍</td></tr>
+        <tr><th scope="row">55種類の仕事の合計</th><td>111秒</td><td>15.2秒</td><td>7.3倍</td></tr>
+      </tbody>
+    </table>
+    <p class="small">2.0.0を、前の版と同じコンピューターで測りました。映像の変換はffmpegの仕事なので、この数字には入っていません。<a href="https://github.com/kajisho5/oncemore/blob/main/docs/measurements/speed.md">測り方と全部の結果</a></p>
+  </div>
+</section>
 
-  <section id="install">
-    <div class="wrap">
-      <h2>インストール</h2>
-      <p class="intro">Mac では Oncemore.app をダウンロードし、展開して「アプリケーション」に入れます。署名・公証済みで、ほかに入れるものはありません。</p>
-      <div class="actions">
-        <a class="button primary" href="https://github.com/kajisho5/oncemore/releases/latest">Mac 版をダウンロード</a>
-        <a class="button" href="help/#start">はじめに読む</a>
-      </div>
-      <p class="note">M1 以降の Mac は <code>AppleSilicon.zip</code>、Intel プロセッサの Mac は <code>Intel.zip</code> です。どちらかは、アップルメニューの「この Mac について」で分かります。</p>
-      <h3>コマンドラインとブラウザ版</h3>
-      <p class="intro">コマンドは Mac アプリに入っています。Linux は専用のファイルを展開し、入っている ffmpeg を使います。<code>oncemore gui</code> で、同じアプリが自分のマシンからブラウザに開きます。足りないものがあれば <code>oncemore doctor</code> が教えてくれます。</p>
-      <div class="install">
-        <div><h3>macOS（アプリを「アプリケーション」に入れたあと）</h3>
-<pre><code>sudo mkdir -p /usr/local/bin
+<section id="ask">
+  <div class="wrap">
+    <h2>使い方は、<wbr>AIに聞けます。</h2>
+    <p class="intro">下の文をコピーして、ふだん使っているAIに貼り、最後に聞きたいことを書き足してください。</p>
+    <div class="ask">
+      <p id="prompt">oncemore（DVDとBlu-rayを作るMacアプリ）の使い方を教えてください。説明書の目次は https://kajisho5.github.io/oncemore/ja/ai/ です。目次から質問に合うページを開いて、そこに書いてあることだけで、手順を順番に答えてください。書いていないことは「説明書にない」と言ってください。質問：</p>
+      <button type="button" class="button" data-copy-of="prompt" data-done="コピーしました">この文をコピー</button>
+    </div>
+    <p class="small" style="margin-top:20px">リンクを開けないAIには、<a href="ai/oncemore-manual-ja.txt" download>説明書の全文（テキスト）</a>を保存して渡してください。</p>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <h2>ダウンロード</h2>
+    <p class="intro">展開して、Oncemore.appを「アプリケーション」に入れます。ほかに入れる物はありません。</p>
+    <div class="macs">
+      <a class="button next" data-asset="AppleSilicon" href="https://github.com/kajisho5/oncemore/releases/latest"><span>AppleシリコンのMac</span><small>チップが「Apple M1」など</small></a>
+      <a class="button" data-asset="Intel" href="https://github.com/kajisho5/oncemore/releases/latest"><span>IntelのMac</span><small>プロセッサが「Intel」</small></a>
+    </div>
+    <p class="small">どちらかは、アップルメニューの「この<span class="nb">Mac</span>について」で分かります。<span data-version></span><a href="updates/">更新内容</a></p>
+    <details class="other">
+      <summary>コマンドラインとLinux</summary>
+      <p>コマンドはMacアプリに入っています。Linuxでは専用のファイルを展開し、入っているffmpegを使います。<code>oncemore gui</code>で、同じ画面がブラウザに開きます。</p>
+<pre><code># Mac（アプリを「アプリケーション」に入れたあと）
+sudo mkdir -p /usr/local/bin
 sudo ln -sf /Applications/Oncemore.app/Contents/MacOS/oncemore-core /usr/local/bin/oncemore
-oncemore gui my-disc</code></pre></div>
-        <div><h3>Debian / Ubuntu</h3>
-<pre><code>sudo apt-get install ffmpeg
+
+# Debian、Ubuntu
+sudo apt-get install ffmpeg
 curl -L https://github.com/kajisho5/oncemore/releases/latest/download/oncemore-linux-$(uname -m).tar.gz | sudo tar -xz -C /opt
-sudo ln -sf /opt/oncemore/bin/oncemore /usr/local/bin/oncemore
-oncemore gui my-disc</code></pre></div>
-      </div>
-    </div>
-  </section>
+sudo ln -sf /opt/oncemore/bin/oncemore /usr/local/bin/oncemore</code></pre>
+    </details>
+    <p class="yours">oncemoreは無料で、ソースコードもすべて公開しています（GPL-3.0）。登録はいりません。使った内容をどこかに送ることも、ディスクにコピーガードを付けることもありません。</p>
+  </div>
+</section>
 </main>
 
 <footer>
   <div class="wrap">
-    <span>oncemore は GPL-3.0-or-later のフリーソフトウェアです。</span>
     <nav aria-label="その他">
       <a href="help/">ヘルプ</a>
       <a href="help/#trouble">うまくいかないとき</a>
-      <a href="https://github.com/kajisho5/oncemore/blob/main/README.ja.md">README</a>
-      <a href="https://github.com/kajisho5/oncemore/blob/main/docs/ROADMAP.md">ロードマップ</a>
-      <a href="https://github.com/kajisho5/oncemore/issues">Issues</a>
+      <a href="updates/">更新内容</a>
+      <a href="https://github.com/kajisho5/oncemore">GitHub</a>
+      <a href="https://github.com/kajisho5/oncemore/issues">不具合を知らせる</a>
       <a href="https://github.com/sponsors/kajisho5">支援する</a>
     </nav>
+    <div class="share" role="group" aria-label="共有">
+      <span>共有</span>
+      <a href="https://x.com/intent/post?text=oncemore%EF%BC%9A%E3%83%A1%E3%83%8B%E3%83%A5%E3%83%BC%E4%BB%98%E3%81%8D%E3%81%AEDVD%E3%83%BBBlu-ray%E3%82%92%E4%BD%9C%E3%82%8B%E7%84%A1%E6%96%99%E3%81%AEMac%E3%82%A2%E3%83%97%E3%83%AA&amp;url=https%3A%2F%2Fkajisho5.github.io%2Foncemore%2Fja%2F" target="_blank" rel="noopener">Xで共有</a>
+      <a href="https://bsky.app/intent/compose?text=oncemore%EF%BC%9A%E3%83%A1%E3%83%8B%E3%83%A5%E3%83%BC%E4%BB%98%E3%81%8D%E3%81%AEDVD%E3%83%BBBlu-ray%E3%82%92%E4%BD%9C%E3%82%8B%E7%84%A1%E6%96%99%E3%81%AEMac%E3%82%A2%E3%83%97%E3%83%AA%20https%3A%2F%2Fkajisho5.github.io%2Foncemore%2Fja%2F" target="_blank" rel="noopener">Blueskyで共有</a>
+      <button type="button" data-copy="https://kajisho5.github.io/oncemore/ja/" data-done="コピーしました">リンクをコピー</button>
+      <button type="button" data-share="https://kajisho5.github.io/oncemore/ja/" data-text="oncemore：メニュー付きのDVD・Blu-rayを作る無料のMacアプリ" hidden>ほかの方法で共有</button>
+    </div>
   </div>
 </footer>
 <script>
-// share: the page's own address (no third-party script; the links open the services' own forms)
-for (const b of document.querySelectorAll(".share [data-copy]")) {
-  b.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = b.dataset.done; }
-    catch { window.prompt("", b.dataset.copy); }
-  });
+// (the same script on both pages; its words are on the elements. No other server is asked for anything.)
+const all = (s, on = document) => [...on.querySelectorAll(s)], say = (s, x) => s.replace("{x}", x);
+
+// -- a disc in a television: its menus as a player shows them, and where each key leads on it
+const room = document.getElementById("tv"), part = (s) => room.querySelector(s), said = JSON.parse(room.dataset.words);
+const picture = part(".page"), glow = part(".glow"), lit = part(".lit"), hits = part(".hits"), film = part("video"), osd = part(".osd"), line = part(".say");
+const here = `${room.dataset.menus}`, tongue = document.documentElement.lang, discs = {};
+let disc = null, page = "a", at = 0, turn = 0, hush = 0, from = 0;
+const fetched = (name) => discs[name] ||= fetch(`${here}${name}-${tongue}/menu.json`).then((r) => r.json()).then(async (m) => {
+  m.name = name; m.dir = `${here}${name}-${tongue}/`;
+  await Promise.all("abc".split("").filter((p) => m[p]).flatMap((p) => [p, p + "-on"]).map((f) => { const i = new Image(); i.src = `${m.dir}${f}.webp`; return i.decode().catch(() => {}); }));
+  return m;
+}).catch((e) => { delete discs[name]; throw e; });
+const where = ([x, y, w, h]) => ({ left: x / 12.8 + "%", top: y / 7.2 + "%", width: w / 12.8 + "%", height: h / 7.2 + "%" });
+const tell = (words, name) => { const [a, b] = words.split("{x}"), strong = document.createElement("b"); strong.textContent = name; line.replaceChildren(a, strong, b || ""); };
+function light(n) {
+  const p = disc[page], b = p.buttons[at = n], [, , w, h] = b.at, [W, H] = p.sheet;
+  Object.assign(lit.style, where(b.at), { backgroundImage: `url("${disc.dir}${page}-on.webp")`, backgroundSize: `${W / w * 100}% ${H / h * 100}%`, backgroundPosition: `0 ${H > h ? b.y / (H - h) * 100 : 0}%` });
+  tell(said.chosen, b.label);
 }
-for (const b of document.querySelectorAll(".share [data-share]")) {
-  if (!navigator.share) continue;
+function show(p, n = disc[p].first) {
+  page = p; room.classList.remove("playing"); film.pause();
+  picture.src = `${disc.dir}${p}.webp`;
+  hits.replaceChildren(...disc[p].buttons.map((b, i) => {
+    const e = document.createElement("button");
+    e.type = "button"; e.tabIndex = -1; e.setAttribute("aria-label", b.label);
+    Object.assign(e.style, where(b.area));
+    e.onpointerenter = (ev) => { if (ev.pointerType === "mouse") light(i); };
+    e.onclick = () => { light(i); press("ok"); };
+    return e;
+  }));
+  light(n);
+}
+const sign = (text) => { osd.textContent = text; osd.classList.add("on"); clearTimeout(hush); hush = setTimeout(() => osd.classList.remove("on"), 2600); };
+function play(name, chapter) {
+  room.classList.add("playing");
+  from = chapter * 3;                                    // (a film not yet there goes to it as soon as it is known)
+  if (film.readyState) film.currentTime = from;
+  film.play().catch(() => {});
+  sign("▶ " + name); tell(said.playing, name);
+}
+film.onloadedmetadata = () => { if (room.classList.contains("playing")) film.currentTime = from; };
+film.onended = () => { if (disc) show("a"); };
+function press(key) {
+  if (!disc) return;
+  room.classList.remove("fresh");
+  if (room.classList.contains("playing")) { if (key === "menu") show(page, at); return; }
+  if (key === "menu") { if (page !== "a") show("a"); return; }
+  const b = disc[page].buttons[at];
+  if (key !== "ok") return light(b.go[key]);
+  const [what, to] = b.do.split(":");
+  if (what === "page") show(to); else play(what === "playall" ? disc.titles[0] : b.label, what === "chapter" ? +to : what === "title" ? 2 * to.slice(1) - 2 : 0);
+}
+async function insert(name) {
+  const mine = ++turn;
+  all("[data-disc]", room).forEach((b) => b.setAttribute("aria-pressed", b.dataset.disc === name));
+  let m;
+  try { m = await fetched(name); } catch { if (mine === turn) line.textContent = said.lost; return; }
+  if (mine !== turn) return;
+  film.src = `${here}${name}.mp4`; disc = m; glow.src = `${m.dir}a.webp`; show("a");
+}
+all("[data-disc]", room).forEach((b) => { b.onclick = () => insert(b.dataset.disc); b.onpointerenter = b.onfocus = () => fetched(b.dataset.disc).catch(() => {}); });
+all("[data-key]", room).forEach((b) => (b.onclick = () => press(/\d/.test(b.dataset.key) ? +b.dataset.key : b.dataset.key)));
+part(".screen").onkeydown = (e) => {
+  const key = { ArrowUp: 0, ArrowDown: 1, ArrowLeft: 2, ArrowRight: 3, Enter: "ok", " ": "ok", m: "menu", M: "menu", Backspace: "menu" }[e.key];
+  if (key !== undefined && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); press(key); }
+};
+insert("curtain");
+
+// -- the race: a second here is a second there, as it was measured
+const race = document.getElementById("race"), go = race.querySelector("button"), lanes = all(".lane", race), last = Math.max(...lanes.map((l) => +l.dataset.takes));
+go.onclick = () => {
+  const start = performance.now();
+  go.disabled = true; race.classList.add("runs");
+  const step = (now) => {
+    const t = Math.max(0, now - start) / 1000;
+    for (const l of lanes) {
+      const done = Math.min(t, +l.dataset.takes);
+      l.querySelector("i").style.setProperty("--part", done / last);
+      l.querySelector("output").textContent = say(race.dataset.seconds, done.toFixed(2));
+    }
+    if (t < last) requestAnimationFrame(step); else { go.disabled = false; race.classList.remove("runs"); }
+  };
+  requestAnimationFrame(step);
+};
+
+// -- copying and sharing: the page's own address, no third-party script
+all("[data-copy], [data-copy-of]").forEach((b) => (b.onclick = async () => {
+  const text = b.dataset.copy || document.getElementById(b.dataset.copyOf).innerText.trim(), was = b.textContent;
+  try { await navigator.clipboard.writeText(text); b.textContent = b.dataset.done; setTimeout(() => (b.textContent = was), 2500); }
+  catch { window.prompt("", text); }
+}));
+all("[data-share]").forEach((b) => {
+  if (!navigator.share && !b.classList.contains("send")) return;
   b.hidden = false;
-  b.addEventListener("click", () => navigator.share({ title: "oncemore", text: b.dataset.text, url: b.dataset.share }).catch(() => {}));
-}
+  b.onclick = () => {
+    if (navigator.share) return void navigator.share({ title: "oncemore", text: b.dataset.text, url: b.dataset.share }).catch(() => {});
+    navigator.clipboard.writeText(b.dataset.share).then(() => (b.textContent = b.dataset.done), () => window.prompt("", b.dataset.share));
+  };
+});
 </script>
 </body>
 </html>

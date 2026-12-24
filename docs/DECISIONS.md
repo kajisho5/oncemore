@@ -16042,3 +16042,46 @@ A clip's time 0 is now its first picture, and its sound is placed from there:
 silent until the recording's sound begins. The probe says where the two begin
 (`starts`) when they are more than 20 ms from the beginning of the file. Only
 videos cut from such recordings have their sound encoded again.
+
+## 560. The home page is a disc to try, and an AI can read the manual
+
+The home page was 1.x's: a list of functions beside pictures of the window.
+Written anew for 2.x:
+
+* **A television with a remote.** Whether a menu works is what a person wants to
+  know of a disc, so the page has four discs whose menus are worked with the
+  arrow keys, the mouse, a finger, or the remote beside them. Their pictures are
+  what a player shows of a disc built from the app's own designs, and each key
+  leads where it led there (`site/menus/<disc>-<language>/menu.json`).
+  The titles play and come back to the button they were chosen with.
+* **From the video to the burned disc**, in the order it is done, then what else
+  there is, with a link to its part of the help.
+* **The speed of 2.0** as two bars that run as long as it took
+  (docs/measurements/speed.md).
+* **Yellow** is what to press next, what is chosen, and Rust's bar (§495).
+
+The two pages are one page in two languages: the same parts and the same script,
+which a test compares. No script, font or picture comes from another server
+(§495). The headings are set in two of the fonts the app brings for menus, cut
+down to the letters the headings have; in Japanese the kana are set as wide as
+they look, which the font has no table for.
+
+`tools/site_pictures.py` makes the pictures of the window, the steps, the
+printed sheets, the sharing pictures and the fonts again; the README shows the
+same ones. The recital in them is made up. The picture at the top is one frame
+of the renderer that made 2.0's film (branch `claude/film-2`).
+
+**The manual for an AI.** Asked how something is done in oncemore, an AI knows
+nothing, or guesses. The site has the manual once more for it: a page of
+contents that says what each topic is about and which questions it answers, a
+short page for each topic (some read only the beginning of a long one), the
+whole manual as one text file for an AI that opens no links, and `llms.txt`.
+Every page says which version it is for, and the contents ask for an answer from
+what is written only. The home page has the text to copy into the AI; each
+section of the help can be copied with where it is from. All of it is made from
+the app's manual at each publication, so there is no second manual to keep.
+
+**The version and the two files for the Mac** on the home page are those of the
+latest release that is out, asked of GitHub when the site is put together. A
+release starts that at its end. `python tools/site_help.py build <folder>` puts
+the whole site together as it is published, and the tests look at that.

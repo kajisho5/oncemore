@@ -2115,6 +2115,13 @@ fine, and **Preferences…** changes it. When a long job ends while you use
 another app, the Mac asks whether oncemore may send notifications. Without
 them you only miss the message. See [Checking and building](#build).
 
+**Can I ask an AI how something is done?**
+
+Yes. On oncemore's web site (kajisho5.github.io/oncemore/), under “Ask an AI how
+it is done”, copy the text into the AI you use and add your question. The AI
+answers from this manual, which is there in a short page for each topic. For an
+AI that cannot open links, save the whole manual there and attach it.
+
 **Does oncemore send my videos or anything about me?**
 
 No. Everything is made on your Mac, and there is no account. The app connects
