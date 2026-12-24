@@ -251,10 +251,11 @@ time.sleep(60)
         with open(os.path.join(ROOT, "macos", "Oncemore", "main.swift"), encoding="utf-8") as f:
             swift = f.read()
         self.assertIn('process.arguments = ["gui", projectDir.path, "--no-browser", "--lifeline"]\n'
-                      '            process.standardInput = lifeline\n', swift)
+                      '        process.standardInput = lifeline\n', swift)
         end = swift[swift.index("static func endGroup"):]
         self.assertLess(end.index("kill(-group, SIGTERM)"), end.index("kill(-group, SIGCONT)"))
-        self.assertIn("if grouped { ServerProcess.endGroup(p.processIdentifier) }", swift)
+        over = swift[swift.index("process.terminationHandler = "):]
+        self.assertLess(over.index("ServerProcess.endGroup(p.processIdentifier)"), over.index("DispatchQueue.main.async"))
         self.assertIn("server?.stop(wait: true)", swift)
 
     def test_every_start_is_known(self):
