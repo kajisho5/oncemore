@@ -16118,3 +16118,30 @@ answers None for one that is gone in between: a menu's stage, drawn again about
 20 ms after it was opened, had no box once. It never left the screen. For the
 tests a box is asked again until there is one (`tests/__init__.py`), as
 Playwright does itself before a click, in every test that asks for one.
+
+## §563 A change is looked at on a disc before it is called done
+
+The worst fault is a disc that was said to be right and is wrong in somebody's
+player. A test finds what it was written for, so a change is done when a disc
+was made with it, looked at, and compared with the one from before. How is
+written down in `.claude/skills/verify/SKILL.md`, where Claude Code looks for a
+repository's skills; a person can follow it as well. It brings no program of its
+own: the disc is the sample of the press tests (`tests/press_all.py`), it is
+tried and shown by `oncemore try --save` (§496), and the engine from before is
+the last release's archive for Linux (§557). The app is not changed.
+
+Two things came out when its commands were run for the first time.
+
+* Two Blu-rays made by one engine were not the same. The show of two pictures
+  came out in other bytes six times out of six: its dissolve is noise, which
+  takes the encoder to the limit of the rate, and x264 shares a limited rate out
+  among its threads by who is ahead (as the black at the end showed before, which
+  is encoded in one thread for that). Such a disc is right each time, but nothing
+  can be compared with it. With `ONCEMORE_THREADS=1`, as `tools/golden.py` has
+  it, four out of four were the same, so the skill sets that for both discs.
+* `test_gui.GuiServer` gives every engine the repository's page. Pictures of
+  "the screen before" made with it show the screen after. The skill starts the
+  released engine itself, which has its own page beside it.
+
+`tests/test_skill.py` keeps the skill to commands, options, files and names that
+exist, and to the one thread.

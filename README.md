@@ -2710,6 +2710,16 @@ release of each library oncemore carries and opens a draft pull request that
 takes it, with CI run on it; merging it is still a person's call
 (`python tools/vendor.py --outdated` shows the same list).
 
+### Before a change is called done (for contributors)
+
+Tests that pass do not show that a disc is right. [`.claude/skills/verify/SKILL.md`](.claude/skills/verify/SKILL.md)
+is the way to look for oneself, written for Claude Code and as good for a
+person: make a disc with the changed engine and look at its menus and pictures,
+compare every file with the disc the last release makes, take pictures of a
+changed screen beside the one before, try to break it, and report what was
+seen and what was not looked at (§563). `tests/test_skill.py` keeps it to
+commands, options and files that exist.
+
 ### What the app starts and reads (for contributors)
 
 `tools/count_work.py` makes a disc of 10 menus and 30 titles, opens it in the
