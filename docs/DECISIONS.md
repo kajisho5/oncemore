@@ -15815,9 +15815,15 @@ tools among them, so a try that lacks one stops before it says anything.
 Once, on a Mac in WebKit, the button CHAPTERS did nothing when it was pressed
 (§485's views), with the stage 30 pixels lower than it is at rest. It was not
 met again in 100 presses of that button on two Macs with CI's tools, and the
-report did not say why. **It is not explained.** The report now carries the
-button's box, what lay under the press, what was chosen, and what stood above
-the stage with its height.
+report did not say why. The report now carries the button's box, what lay
+under the press, what was chosen, and what stood above the stage with its
+height; and the next one that failed was explained by them.
+
+An element is found again by its place in the page and by what it is called.
+The guides and the safe area had been switched off by an earlier press when a
+menu was looked at, and were there when it was pressed: three elements more
+stood before a button, and the press went beside a text. Those switches go
+back with the rest too, and a test reads them out of `app.js`.
 
 ## 541. A copied picture has a time for every picture
 

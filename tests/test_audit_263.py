@@ -142,9 +142,10 @@ class TestAudit263(unittest.TestCase):
             # Restart forgets the menus drawn
             page.evaluate("() => select('sim')")
             page.locator("#sim-restart").wait_for()
-            page.evaluate("() => { S.simMenus = { main: Promise.resolve(1) }; }")
+            page.evaluate("() => { S.simMenus = { main: window.__drawn = Promise.resolve(1) }; }")
             page.click("#sim-restart")
-            self.assertFalse(page.evaluate("() => 'main' in S.simMenus"))
+            # (the player may have asked for the menu anew by now: that is another answer)
+            self.assertFalse(page.evaluate("() => S.simMenus.main === window.__drawn"))
             self.assertEqual(errors, [])
             browser.close()
 
