@@ -267,6 +267,45 @@ class Page(Recital):
             self.at(page, "links:top")
             self.assertEqual(page.locator("#fc-back").count(), 0)
 
+    def test_what_is_marked_is_kept_when_all_comes_late(self):
+        """The Build panel and the check ask for what was marked before at the same time; the first answer comes last."""
+        d = self.recital()
+        with self.page(self.serve(d)) as page:
+            page.wait_for_function("() => S.project && document.querySelector('#p-right')")
+            page.evaluate("""() => { const real = window.api; let n = 0; window.__came = 0;
+                window.api = async (path, opts) => { const mine = path === "/api/final_check" && !opts && ++n, r = await real(path, opts);
+                    if (mine === 1) await new Promise((ok) => setTimeout(ok, 1500));
+                    if (mine) window.__came++;
+                    return r; };
+                S.fc = null; runCommand("ws_build"); finalCheckBox(); }""")
+            self.at(page, "words:disc")
+            page.wait_for_function("() => window.__came === 1 || window.__came === 2 && !fcAsked")
+            page.wait_for_timeout(1600)
+            page.keyboard.press("Enter")
+            self.assertEqual(self.kept(d, lambda r: r["marks"])["marks"]["words:disc"]["is"], "ok")
+
+    def test_what_is_shown_leads_to_where_it_is_changed(self):
+        """A name or a goal the check shows is pressed to go to its own field, and the check is come back to (§470)."""
+        d = self.recital()
+        with self.page(self.serve(d)) as page:
+            self.opened(page)
+            for item, press, field in (("words:disc", ".fc-words tr:nth-child(1) .fc-way", "label"), ("words:disc", ".fc-words tr:nth-child(3) .fc-way", "name"),
+                                       ("links:disc", ".fc-goal[data-go='disc:first_play']", "first_play"), ("links:disc", ".fc-goal[data-go='end:t2']", "end_action"),
+                                       ("links:disc", ".fc-goal[data-go='menu_key:t1']", "remote_menu")):
+                page.evaluate("(x) => finalCheckBox(x)", item)
+                self.at(page, item)
+                page.click(press)
+                page.wait_for_function("(k) => document.querySelector('#modal').hidden && document.activeElement?.dataset.k === k", arg=field)
+                page.click("#fc-back .primary")
+                self.at(page, item)
+            self.assertEqual(page.evaluate("S.lastTitle"), "t1")
+            # the name over the picture: its place in the timeline; a video's name in the list: its first entry below
+            self.tab(page, "heads", "head:t1:10000")
+            page.locator(".fc-of").nth(1).click()
+            self.at(page, "head:t2:12000")
+            page.click(".fc-head h3 .fc-way")
+            page.wait_for_function("() => document.querySelector('#modal').hidden && S.sel.id === 't2' && S.playhead.t2 === 12")
+
     def test_the_sheet(self):
         d = self.recital()
         with self.page(self.serve(d)) as page:

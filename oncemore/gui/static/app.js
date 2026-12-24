@@ -969,7 +969,7 @@ const I18N = {
     err_busy_try: "A disc is being tried.", err_disc_faults: "{n} faults were found on the disc. Nothing was burned, and the image is kept.", err_try_failed: "The disc could not be tried: {why}. Nothing was burned.", err_not_a_disc: "There is no DVD or Blu-ray in {path}.", err_try_changed: "The disc was changed while it was being tried. Try it again.",
     // 2.0 final check
     cmd_final_check: "Final Check…", fc_button: "Final Check", gd_final_check: "Look over the whole disc once more before it is burned", fc_line: "Goes through what only you can judge before the disc is burned", fc_groups: "What to look at", fc_things: "Things to look at", fc_words: "Words", fc_heads: "Chapter starts", fc_ends: "Starts and ends", fc_links: "Where buttons lead", fc_spots: "Odd places",
-    fc_counts: "{n} left, {ok} right, {fix} to fix", fc_ok: "Right", fc_fix: "To fix", fc_prev: "Previous", fc_skip: "Next", fc_keys: "Enter: right, X: to fix", fc_keys_move: "↑ ↓: previous, next", fc_keys_play: "Space: stop, play", fc_keys_head: ", . : one frame",
+    fc_counts: "{n} left, {ok} right, {fix} to fix", fc_ok: "Right", fc_fix: "To fix", fc_prev: "Previous", fc_skip: "Next", fc_to_line: "Go to its line above", fc_first_one: "This is the first one", fc_last_one: "This is the last one", fc_keys: "Enter: right, X: to fix", fc_keys_move: "↑ ↓: previous, next", fc_keys_play: "Space: stop, play", fc_keys_head: ", . : one frame",
     fc_st_new: "Not looked at yet", fc_st_ok: "Right", fc_st_fix: "There is something to fix", fc_st_again: "This has changed since you looked at it. Look again.", fc_st_idle: "Put a list of names in, and it is compared here", fc_open: "Open this place", fc_back: "Back to the final check", fc_press_screen: "Click to play or stop",
     fc_note: "What to fix", fc_note_eg: "e.g. the name is misspelt", fc_list_item: "Compare with a list of names", fc_list_hint: "Paste the names of the programme or the cast list, one a line. Where the words on the disc are different, they are marked.", fc_names_item: "Names of the disc and the videos", fc_disc_name: "Disc", fc_title_n: "Video {n}",
     fc_near: "Nearly the same, with other letters", fc_none: "Not found on the disc", fc_same: "{n} are on the disc with the same letters.", fc_program: "List", fc_disc: "Disc", fc_in_program: "In the list: “{x}”", fc_start: "Start of {t}", fc_end: "End of {t}", fc_first: "The first {n} seconds. Is the start cut off, or is there something that should not be seen?", fc_last: "The last {n} seconds. Is the end cut off?", fc_then: "Afterwards: {x}",
@@ -2037,7 +2037,7 @@ const I18N = {
     err_busy_try: "ディスクを試しているところです。", err_disc_faults: "ディスクに問題が {n} 件見つかりました。書き込みはしていません。イメージは残してあります。", err_try_failed: "ディスクを試せませんでした：{why}。書き込みはしていません。", err_not_a_disc: "{path} に DVD も Blu-ray もありません。", err_try_changed: "試しているあいだにディスクの中身が変わりました。もう一度試してください。",
     // 2.0 final check
     cmd_final_check: "仕上げのチェック…", fc_button: "仕上げのチェック", gd_final_check: "書き込む前に、全体を自分の目で確かめたい", fc_line: "書き込む前に、人の目で確かめる所を順に見ます", fc_groups: "見るものの種類", fc_things: "見るもの", fc_words: "文字", fc_heads: "チャプターの頭", fc_ends: "始まりと終わり", fc_links: "ボタンの行き先", fc_spots: "あやしい所",
-    fc_counts: "残り {n}　よし {ok}　直す {fix}", fc_ok: "よし", fc_fix: "直す", fc_prev: "前へ", fc_skip: "次へ", fc_keys: "Enter：よし　X：直す", fc_keys_move: "↑ ↓：前・次", fc_keys_play: "スペース：停止・再生", fc_keys_head: "、 。：1コマずらす",
+    fc_counts: "残り {n}　よし {ok}　直す {fix}", fc_ok: "よし", fc_fix: "直す", fc_prev: "前へ", fc_skip: "次へ", fc_to_line: "上の一覧のその行へ", fc_first_one: "これが最初です", fc_last_one: "これが最後です", fc_keys: "Enter：よし　X：直す", fc_keys_move: "↑ ↓：前・次", fc_keys_play: "スペース：停止・再生", fc_keys_head: "、 。：1コマずらす",
     fc_st_new: "まだ見ていません", fc_st_ok: "よし", fc_st_fix: "直す所があります", fc_st_again: "見たあとで変わりました。もう一度見てください。", fc_st_idle: "名前の一覧を入れると、ここで比べます", fc_open: "ここを開く", fc_back: "仕上げのチェックに戻る", fc_press_screen: "クリックで再生・停止",
     fc_note: "直すこと", fc_note_eg: "例：名前の字が違う", fc_list_item: "名前の一覧と比べる", fc_list_hint: "プログラム（演目表）や名簿の名前を、1行に1つずつ貼ってください。ディスクの文字が違う所に印が付きます。", fc_names_item: "ディスクと動画の名前", fc_disc_name: "ディスク", fc_title_n: "動画 {n}",
     fc_near: "似ていますが、字が違います", fc_none: "ディスクに見つからない名前", fc_same: "{n} 件は、同じ字でディスクにあります。", fc_program: "一覧", fc_disc: "ディスク", fc_in_program: "一覧では「{x}」", fc_start: "{t}の始まり", fc_end: "{t}の終わり", fc_first: "最初の {n} 秒です。頭が切れていないか、余計なものが映っていないかを見てください。", fc_last: "最後の {n} 秒です。終わりが切れていないかを見てください。", fc_then: "終わったあと：{x}",
@@ -15105,10 +15105,18 @@ const fcHash = (x) => {
   b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 };
-async function fcLoad() {
-  if (S.fc?.dir === S.dir) return S.fc;
-  const dir = S.dir, kept = await api("/api/final_check");
-  return (S.fc = { dir, marks: kept.marks || {}, names: kept.names || [], from: kept.from || "", spots: kept.spots || {}, at: null, menus: {} });
+// (the Build panel and the check itself ask for it at once: it is read once, so that all is marked in one place)
+let fcAsked = null;
+function fcLoad() {
+  const dir = S.dir;
+  if (S.fc?.dir === dir) return Promise.resolve(S.fc);
+  if (fcAsked?.dir === dir) return fcAsked.kept;
+  const mine = fcAsked = { dir };
+  mine.kept = api("/api/final_check").then((kept) => {
+    const fc = { dir, marks: kept.marks || {}, names: kept.names || [], from: kept.from || "", spots: kept.spots || {}, at: null, menus: {} };
+    return S.dir === dir ? (S.fc = fc) : fc;
+  }).finally(() => { if (fcAsked === mine) fcAsked = null; });
+  return mine.kept;
 }
 let fcTimer = 0;
 function fcKeep(now = false) {
@@ -15348,6 +15356,7 @@ async function finalCheckBox(at = null) {
     <div class="hint" id="fc-made" role="status"></div>
     <div class="fc-main"><div class="fc-list" id="fc-list" role="listbox" aria-label="${esc(t("fc_things"))}"></div><div class="fc-now" id="fc-now"></div></div>
     <div class="fc-foot"><button id="fc-prev">${esc(t("fc_prev"))}</button><button id="fc-next">${esc(t("fc_skip"))}</button><span class="hint" id="fc-keys"></span><span class="spacer"></span><button id="fc-fix">${esc(t("fc_fix"))}</button><button id="fc-ok" class="primary">${esc(t("fc_ok"))}</button></div>`, "fc-card");
+  $("#fc-now").addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) goWay(b.dataset.go); });
   const here = (n) => () => !gone && n === shown && S.dir === dir, find = (id) => items.find((x) => x.id === id);
   const menuPic = (id) => {
     const of = JSON.stringify(S.project);
@@ -15363,12 +15372,16 @@ async function finalCheckBox(at = null) {
     $(".fc-tabs").innerHTML = FC.GROUPS.filter((k) => items.some((x) => x.g === k)).map((k) => { const l = items.filter((x) => x.g === k && fcOpen(x)).length; return `<button class="tab${k === g ? " active" : ""}" role="tab" data-g="${k}" aria-selected="${k === g}">${esc(t("fc_" + k))} <span class="fc-n">${l || "✓"}</span></button>`; }).join("");
     $(".fc-tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => show((items.find((x) => x.g === b.dataset.g && fcOpen(x)) || items.find((x) => x.g === b.dataset.g)).id)));
     let of = null;
-    $("#fc-list").innerHTML = items.filter((x) => x.g === g).map((x) => { const s = fcState(x), under = x.sub && x.sub !== of ? `<div class="fc-of">${esc(x.sub)}</div>` : ""; of = x.sub; return `${under}<button class="fc-item ${x.idle ? "idle" : s}" role="option" data-id="${esc(x.id)}" aria-selected="${x.id === cur?.id}" title="${esc(x.idle ? t("fc_st_idle") : t("fc_st_" + (s || "new")))}"><i aria-hidden="true">${x.idle ? "＋" : STATE[s]}</i><span>${esc(oneLine(x.name))}</span>${x.time != null ? `<small class="mono">${fmtTime(x.time, false)}</small>` : ""}</button>`; }).join("");
+    $("#fc-list").innerHTML = items.filter((x) => x.g === g).map((x) => { const s = fcState(x), under = x.sub && x.sub !== of ? `<button class="fc-of" data-id="${esc(x.id)}">${esc(x.sub)}</button>` : ""; of = x.sub; return `${under}<button class="fc-item ${x.idle ? "idle" : s}" role="option" data-id="${esc(x.id)}" aria-selected="${x.id === cur?.id}" title="${esc(x.idle ? t("fc_st_idle") : t("fc_st_" + (s || "new")))}"><i aria-hidden="true">${x.idle ? "＋" : STATE[s]}</i><span>${esc(oneLine(x.name))}</span>${x.time != null ? `<small class="mono">${fmtTime(x.time, false)}</small>` : ""}</button>`; }).join("");
     $("#fc-list").querySelectorAll("button").forEach((b) => (b.onclick = () => show(b.dataset.id)));
     $("#fc-list [aria-selected=true]")?.scrollIntoView({ block: "nearest" });
   };
   const stopPlaying = () => { player?.video.pause(); player = null; for (const x of S.titleSounds || []) x.stop(); };
-  const head = (x, more = "") => `<div class="fc-head"><h3>${esc(oneLine(x.name))}${x.time != null ? ` <span class="mono">${fmtTime(x.time)}</span>` : ""}${x.sub ? ` <span class="muted">${esc(x.sub)}</span>` : ""}</h3><span class="spacer"></span><button class="small" id="fc-place">${esc(t("fc_open"))}</button></div>${fcState(x) === "again" ? `<p class="hint warn">${esc(t("fc_st_again"))}</p>` : ""}${more}`;
+  // (what is shown of the project is pressed to go where it is changed: the place of this entry, or the one named; §470)
+  const way = (html, go = "") => `<button class="fc-way" data-go="${esc(go)}" title="${esc(t("fc_open"))}">${html}</button>`;
+  const WAYS = { disc: (key) => gotoDiscField(key), name: (id) => gotoTitleField(id, '[data-k="name"]'), end: (id) => gotoTitleField(id, '[data-k="end_action"]'), menu_key: (id) => gotoTitleField(id, '[data-k="remote_menu"]'), menu: (id) => triedPlace({ menu: id })?.go() };
+  const goWay = (go) => { const [k, id] = go.split(/:(.*)/s); leave(cur, k && (() => WAYS[k](id))); };
+  const head = (x, more = "") => `<div class="fc-head"><h3>${way(`${esc(oneLine(x.name))}${x.time != null ? ` <span class="mono">${fmtTime(x.time)}</span>` : ""}${x.sub ? ` <span class="muted">${esc(x.sub)}</span>` : ""}`)}</h3><span class="spacer"></span><button class="small" id="fc-place">${esc(t("fc_open"))}</button></div>${fcState(x) === "again" ? `<p class="hint warn">${esc(t("fc_st_again"))}</p>` : ""}${more}`;
   const ar = (x) => frameAspect(fcTitle(x.ti)).split(":").reduce((a, b) => a / b);
   const screenHtml = (x, mark) => `<div class="fc-player" style="--ar:${ar(x)}"><div class="fc-screen" title="${esc(t("fc_press_screen"))}"></div><div class="fc-bar">${mark != null ? `<i style="left:${mark * 100}%"></i>` : ""}<b></b></div><div class="fc-said hint" role="status"></div></div>`;
   const noteHtml = (x) => `<label class="field fc-note"><span>${esc(t("fc_note"))}</span><input id="fc-note" value="${esc(F.marks[x.id]?.note || "")}" placeholder="${esc(t("fc_note_eg"))}"></label>`;
@@ -15427,20 +15440,23 @@ async function finalCheckBox(at = null) {
       $("#fc-scan").onclick = () => (scan ? stopScan() : runScan());
     },
     names(x) {
-      const rows = [[t("fc_disc_name"), P().disc.label], ...(P().titles || []).map((ti, i) => [t("fc_title_n", { n: i + 1 }), fcTitleName(ti)])];
-      $("#fc-now").innerHTML = `${head(x)}<table class="fc-words">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${fcSaid(v)}</td></tr>`).join("")}</table>${noteHtml(x)}`;
+      const rows = [[t("fc_disc_name"), P().disc.label, "disc:label"], ...(P().titles || []).map((ti, i) => [t("fc_title_n", { n: i + 1 }), fcTitleName(ti), `name:${ti.id}`])];
+      $("#fc-now").innerHTML = `${head(x)}<table class="fc-words">${rows.map(([k, v, go]) => `<tr><th>${esc(k)}</th><td>${way(fcSaid(v), go)}</td></tr>`).join("")}</table>${noteHtml(x)}`;
     },
     words(x) {
       const mine = here(shown);
-      $("#fc-now").innerHTML = `${head(x)}<div class="fc-page"><button class="fc-menu" id="fc-pic" title="${esc(t("fc_open"))}"><img data-menu-pic="${esc(x.page.id)}" data-alt="${esc(x.name)}" alt=""></button><ul class="fc-words">${x.page.words.map((w) => `<li>${fcSaid(w)}</li>`).join("")}</ul></div>${noteHtml(x)}`;
+      $("#fc-now").innerHTML = `${head(x)}<div class="fc-page"><button class="fc-menu" id="fc-pic" title="${esc(t("fc_open"))}"><img data-menu-pic="${esc(x.page.id)}" data-alt="${esc(x.name)}" alt=""></button><ul class="fc-words">${x.page.words.map((w) => `<li>${way(fcSaid(w))}</li>`).join("")}</ul></div>${noteHtml(x)}`;
       $("#fc-pic").onclick = () => leave(x);
       fillMenus(mine);
     },
     list(x) {
       const draw = () => {
-        const r = fcCompare(F.names, fcWords()), by = (k) => r.filter((y) => y.is === k);
-        $("#fc-compared").innerHTML = !F.names.length ? "" : `${by("near").length ? `<h4 class="warn">${esc(t("fc_near"))}</h4><table class="fc-words"><tr><th>${esc(t("fc_program"))}</th><th>${esc(t("fc_disc"))}</th><th></th></tr>${by("near").map((y) => `<tr><td>${fcMarked(y.name, y.part)}</td><td>${fcMarked(y.at[0].text, y.name)}</td><td><button class="linky" data-to="${esc(y.at[0].page ? "words:" + y.at[0].page : "words:disc")}">${esc(y.at[0].where)}</button></td></tr>`).join("")}</table>` : ""}
-          ${by("none").length ? `<h4 class="warn">${esc(t("fc_none"))}</h4><p class="fc-missing">${by("none").map((y) => `<span>${esc(y.name)}</span>`).join("")}</p>` : ""}<p class="hint">${esc(t("fc_same", { n: by("same").length }))}</p>`;
+        const r = fcCompare(F.names, fcWords()), by = (k) => r.filter((y) => y.is === k), line = (name, html) => `<button class="fc-way" data-line="${esc(name)}" title="${esc(t("fc_to_line"))}">${html}</button>`;
+        const at = (y) => (y.at[0].page ? "words:" + y.at[0].page : "words:disc");
+        $("#fc-compared").innerHTML = !F.names.length ? "" : `${by("near").length ? `<h4 class="warn">${esc(t("fc_near"))}</h4><table class="fc-words"><tr><th>${esc(t("fc_program"))}</th><th>${esc(t("fc_disc"))}</th><th></th></tr>${by("near").map((y) => `<tr><td>${line(y.name, fcMarked(y.name, y.part))}</td><td><button class="fc-way" data-to="${esc(at(y))}" title="${esc(y.at[0].where)}">${fcMarked(y.at[0].text, y.name)}</button></td><td><button class="linky" data-to="${esc(at(y))}">${esc(y.at[0].where)}</button></td></tr>`).join("")}</table>` : ""}
+          ${by("none").length ? `<h4 class="warn">${esc(t("fc_none"))}</h4><p class="fc-missing">${by("none").map((y) => line(y.name, esc(y.name))).join("")}</p>` : ""}<p class="hint">${esc(t("fc_same", { n: by("same").length }))}</p>`;
+        // (a name of the list: its line above)
+        $("#fc-compared").querySelectorAll("[data-line]").forEach((b) => (b.onclick = () => { const f = $("#fc-names"), all = f.value.split("\n"), n = all.findIndex((y) => y.trim() === b.dataset.line), a = all.slice(0, n).join("\n").length + (n > 0 ? 1 : 0); f.focus(); f.setSelectionRange(a, a + all[n].length); f.scrollTop = Math.max(0, n - 2) * parseFloat(getComputedStyle(f).lineHeight); }));
         $("#fc-compared").querySelectorAll("[data-to]").forEach((b) => (b.onclick = () => show(find(b.dataset.to) ? b.dataset.to : "words:disc")));
       };
       $("#fc-now").innerHTML = `<div class="fc-head"><h3>${esc(x.name)}</h3></div><p>${esc(t("fc_list_hint"))}</p><textarea id="fc-names" rows="6" aria-label="${esc(x.name)}">${esc(F.names.join("\n"))}</textarea>
@@ -15463,8 +15479,9 @@ async function finalCheckBox(at = null) {
       graphOf(S.project).then(({ graph }) => {
         if (!mine()) return;
         const say = { first_play: () => t("fc_on_insert"), end: (e) => t("fc_on_end", { t: titleName(e.from.slice(6)) }), menu_key: (e) => t("fc_on_menu_key", { t: titleName(e.from.slice(6)) }), title_key: () => t("fc_on_title_key"), timeout: (e) => t("fc_on_wait", { m: menuName(e.from.slice(5)) }) };
+        const set = { first_play: () => "disc:first_play", title_key: () => "disc:title_key", end: (e) => `end:${e.from.slice(6)}`, menu_key: (e) => `menu_key:${e.from.slice(6)}`, timeout: (e) => e.from };
         const rows = graph.edges.filter((e) => say[e.kind] && (e.from === "fp" || /^(title|menu):/.test(e.from) || e.kind === "title_key")), seenOnce = new Set();
-        $("#fc-goals").innerHTML = rows.map((e) => [say[e.kind](e), e.to]).filter(([a, b]) => !seenOnce.has(a + b) && seenOnce.add(a + b)).map(([a, b]) => goalRow(a, b)).join("");
+        $("#fc-goals").innerHTML = rows.map((e) => [say[e.kind](e), e.to, set[e.kind](e)]).filter(([a, b]) => !seenOnce.has(a + b) && seenOnce.add(a + b)).map(([a, b, go]) => goalRow(a, b, `data-go="${esc(go)}" title="${esc(t("fc_open"))}"`)).join("");
         fillMenus(mine);
       }, (e) => { if (mine()) $("#fc-goals").textContent = errText(e); });
     },
@@ -15474,7 +15491,7 @@ async function finalCheckBox(at = null) {
       menuPic(x.page.id).then((r) => {
         if (!mine()) return;
         const [w, h] = r.storage, nameOf = (b) => fcButton(x.page.id, b);
-        $("#fc-goals").innerHTML = r.buttons.map((b, i) => goalRow(nameOf(b), b.action, i)).join("");
+        $("#fc-goals").innerHTML = r.buttons.map((b, i) => goalRow(nameOf(b), b.action, `data-b="${i}"`)).join("");
         $("#fc-menu").insertAdjacentHTML("beforeend", `<img class="fc-lit" alt="" hidden>${r.buttons.map((b, i) => `<button class="fc-hot" data-b="${i}" style="left:${b.rect[0] / w * 100}%;top:${b.rect[1] / h * 100}%;width:${(b.rect[2] - b.rect[0]) / w * 100}%;height:${(b.rect[3] - b.rect[1]) / h * 100}%" title="${esc(nameOf(b))}" aria-label="${esc(nameOf(b))}"></button>`).join("")}`);
         const light = (i, scroll) => {
           const lit = $("#fc-menu .fc-lit"), src = r.overlays?.[r.buttons[i]?.id];
@@ -15497,7 +15514,7 @@ async function finalCheckBox(at = null) {
   // a word, with what the program has where that is a little different
   let near = null;
   const fcSaid = (w) => { near ||= fcCompare(F.names, fcWords()).filter((y) => y.is === "near"); const hit = near.filter((y) => y.at[0].text === w); return hit.length ? `<span class="warn">${fcMarked(w, hit[0].name)}</span><small>${hit.map((y) => esc(t("fc_in_program", { x: y.name }))).join("<br>")}</small>` : esc(w); };
-  const goalRow = (a, to, i = null) => `<${i == null ? "div" : `button data-b="${i}"`} class="fc-goal"><span>${esc(oneLine(a))}</span><i aria-hidden="true">→</i><span class="fc-to">${goalPic(to)}<span>${esc(to === "stop" ? t("stop_node") : goalSay(to))}</span></span></${i == null ? "div" : "button"}>`;
+  const goalRow = (a, to, does) => `<button ${does} class="fc-goal"><span>${esc(oneLine(a))}</span><i aria-hidden="true">→</i><span class="fc-to">${goalPic(to)}<span>${esc(to === "stop" ? t("stop_node") : goalSay(to))}</span></span></button>`;
   // the next ones made ready while this one is looked at
   const ahead = () => {
     const l = items.filter((x) => x.g === cur.g), next = l.slice(l.indexOf(cur) + 1).filter(fcOpen).slice(0, 2);
@@ -15519,7 +15536,7 @@ async function finalCheckBox(at = null) {
     VIEWS[cur.kind](cur);
     $("#fc-now").scrollTop = 0;
     const l = items.filter((x) => x.g === cur.g), k = l.indexOf(cur), all = items.indexOf(cur);
-    $("#fc-prev").disabled = all === 0; $("#fc-next").disabled = all < 0 || all === items.length - 1;
+    for (const [b, off, why] of [["#fc-prev", all === 0, "fc_first_one"], ["#fc-next", all < 0 || all === items.length - 1, "fc_last_one"]]) { $(b).disabled = off; $(b).title = off ? t(why) : ""; }
     foot();
     $("#fc-keys").innerHTML = [!$("#fc-ok").hidden && "fc_keys", "fc_keys_move", $("#fc-now .fc-screen") && "fc_keys_play", cur.kind === "head" && "fc_keys_head"].filter(Boolean).map((k) => `<span>${esc(t(k))}</span>`).join("");
     if ($("#fc-place")) $("#fc-place").onclick = () => leave(cur);
@@ -15539,8 +15556,9 @@ async function finalCheckBox(at = null) {
   };
   const step = (d) => { const i = items.indexOf(cur), x = i < 0 ? d < 0 && items[items.length - 1] : items[i + d]; if (x) show(x.id); };
   // to the place itself, and back from it
-  const leave = (x) => {
-    const go = x.page ? triedPlace({ menu: x.page.id })?.go : x.ti ? () => { S.playhead[x.ti] = x.kind === "end" ? Math.max(0, fcLong(fcTitle(x.ti)) - FC.END) : x.time ?? 0; select("title", x.ti); } : () => select("disc");
+  const leave = (x, to = null) => {
+    const go = to ? to : x.page ? triedPlace({ menu: x.page.id })?.go : x.ti ? () => { S.playhead[x.ti] = x.kind === "end" ? Math.max(0, fcLong(fcTitle(x.ti)) - FC.END) : x.time ?? 0; select("title", x.ti); } : () => select("disc");
+    S.modalFrom = null;                     // (the keys go to the place opened, not back to the button that opened the check)
     closeModal(); go?.();
     const el = document.createElement("div");
     el.id = "fc-back"; el.innerHTML = `<button class="primary">${esc(t("fc_back"))}</button><button class="micon" aria-label="${esc(t("ep_close"))}" title="${esc(t("ep_close"))}">${ICONS.close}</button>`;

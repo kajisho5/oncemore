@@ -110,6 +110,11 @@ DIALOGS_2_0 = {
     # 2.0 reopen
     "burnFinishedBox": [("burnFinishedBox()", "#fb-list .fb-item")],
     "importTitlesBox": [("importTitlesBox()", "#fb-list .fb-item")],
+    # 2.1 the final check: each of its lists
+    "finalCheckBox": [(f"finalCheckBox('{at}')", there) for at, there in (
+        ("words:disc", ".fc-words td"), ("words:main", ".fc-page li"), ("words:list", "#fc-names"), ("head:t1:6000", ".fc-screen"), ("start:t1", ".fc-screen"),
+        ("end:t1", ".fc-screen"), ("links:disc", ".fc-goal"), ("links:main", ".fc-goal"), ("scan", "#fc-scan"))] + [
+        ("finalCheckBox('words:list').then(() => { const f = $('#fc-names'); f.value = 'Concerto\\nNobody'; f.oninput({ target: f }); })", ".fc-missing")],
 }
 # (these say one thing, or that they are at work, and hold no value of the project)
 SAY_ONLY = {"quickDiscRun": "the steps of making a disc", "addSlideshow": "there are no pictures", "importPsd": "reading, a refusal, or how many buttons came",

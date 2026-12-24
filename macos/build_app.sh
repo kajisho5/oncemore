@@ -142,6 +142,12 @@ if [ -z "${NO_FFMPEG:-}" ]; then
   ARCH="$ARCH" FFMPEG_CACHE="${FFMPEG_CACHE:-$OUT/.cache/ffmpeg}" "$ROOT/macos/build_ffmpeg.sh" "$FF"
   mkdir -p "$APP/Contents/Resources/ffmpeg"
   cp "$FF/ffmpeg" "$FF/ffprobe" "$FF/README.txt" "$APP/Contents/Resources/ffmpeg/"
+  # (what the engine has come to need since build_ffmpeg.sh was written: its own list, which takes these over the next
+  # time it changes, is checked when ffmpeg is built)
+  FILTERS="blackdetect freezedetect"
+  for f in $FILTERS; do
+    "$FF/ffmpeg" -hide_banner -filters | awk '{print $2}' | grep -qx "$f" || { echo "error: the app's ffmpeg has no $f" >&2; exit 1; }
+  done
   cp -R "$FF/licenses" "$APP/Contents/Resources/ffmpeg/licenses"
   # (the sources stay in $FF/sources: a release attaches them)
 fi

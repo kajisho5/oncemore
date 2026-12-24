@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -432,10 +433,10 @@ class Shipped(unittest.TestCase):
                 self.assertIn("SIL OPEN FONT LICENSE", f.read().upper(), x)
 
     def test_the_mac_app_holds_them(self):
-        with open(os.path.join(ROOT, "macos", "build_app.sh"), encoding="utf-8") as f:
-            find = re.search(r'cd "\$ROOT" && (find oncemore .*? -print)\)', f.read(), re.S).group(1)
-        held = subprocess.run(["bash", "-c", find], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\n")
-        self.assertLessEqual({f"oncemore/fonts/{x}" for x in os.listdir(FONTS)} | {"oncemore/designs.json"}, set(held))
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["sh", os.path.join(ROOT, "tools", "data_files.sh"), tmp], check=True)
+            held = {os.path.relpath(os.path.join(at, f), tmp) for at, _, names in os.walk(tmp) for f in names}
+        self.assertLessEqual({f"oncemore/fonts/{x}" for x in os.listdir(FONTS)} | {"oncemore/designs.json"}, held)
         with open(os.path.join(ROOT, "macos", "Credits.html"), encoding="utf-8") as f:
             self.assertIn("Open Font License", f.read())
 

@@ -2918,6 +2918,8 @@ def _face_bytes(rng, family, sub, weight, italic, bold):
     name, a cmap, kerning in a kern table or GPOS (or both, or none)."""
     import struct
     glyphs = rng.choice([150, 200, 40])
+    # (drawn apart, so that what other cases draw after a font stays what it was)
+    own = random.Random(f"{family} {sub} {weight} {glyphs}")
     head = bytearray(54)
     struct.pack_into(">H", head, 18, rng.choice([1000, 2048, 1000, 0, 1]))
     struct.pack_into(">H", head, 44, (1 if bold else 0) | (2 if italic else 0))
@@ -2933,8 +2935,8 @@ def _face_bytes(rng, family, sub, weight, italic, bold):
         os2 = bytearray(78)
         struct.pack_into(">H", os2, 4, weight)
         struct.pack_into(">H", os2, 62, (0x20 if bold else 0) | (rng.choice([1, 0x200, 0x201]) if italic else 0)
-                         | rng.choice([0, 0x40, 0x80, 0xC0]))
-        struct.pack_into(">hhh", os2, 68, rng.choice([880, 750, 0, 1200]), rng.choice([-120, -250, 0]), rng.choice([0, 200, -30]))
+                         | rng.choice([0, 0x40]) | own.choice([0, 0x80]))
+        struct.pack_into(">hhh", os2, 68, own.choice([880, 750, 0, 1200]), own.choice([-120, -250, 0]), own.choice([0, 200, -30]))
         tables[b"OS/2"] = bytes(os2)
     if rng.random() < 0.92:
         tables[b"name"] = _name_table(rng, family, sub)
