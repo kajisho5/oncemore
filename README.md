@@ -196,11 +196,7 @@ same and makes the tag on the commit it ran on; with `publish` ticked as well,
 a 1.0-or-later release is published at once as the latest instead of a draft.
 The app runs on the Rust engine (`rust/`): `cargo build --release` for the
 Mac's architecture puts `oncemore-core` beside the app's executable, and the
-app carries no Python. `ONCEMORE_ENGINE=python macos/build_app.sh` builds it
-on the Python engine instead, as 1.x was (`ONCEMORE_ENGINE=rust` is the
-default); the app starts the Rust binary when it is there, else Python. CI
-builds both, and the release workflow run by hand takes `engine` (DECISIONS
-§418, §491).
+app carries no Python (DECISIONS §418, §491, §564).
 
 ## Quick start: the app in a browser
 
@@ -2874,7 +2870,7 @@ The tests that drive the app's page run on the Rust engine too: `python tools/te
 rust/target/release/oncemore-core`, and in CI the job `ubuntu-app-rust` (§440). A request that fails
 inside the server is answered with an error (code `internal`), and the app goes on.
 With `--webkit` they run in WebKit, which the Mac app shows its page in, instead of Chromium
-(§506); CI's job `macos-app-rust` does so on a Mac, with the engine the app has.
+(§506); CI's job `macos-app` does so on a Mac, with the engine the app has.
 
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests

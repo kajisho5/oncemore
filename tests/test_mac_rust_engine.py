@@ -1,10 +1,8 @@
-"""The Mac app on the Rust binary, step 7f: the build (DECISIONS §418).
-
-ONCEMORE_ENGINE=rust builds the app with rust/'s oncemore-core in place of
-Python; the default stays Python, what 1.x ships. The app starts the Rust
-binary when the bundle carries it. macos/engine_check.py, which the smoke
-test runs on the Rust binary, is checked here on the Python engine (the
-server it copies) and on engines that answer wrongly."""
+"""The Mac app and its engine, the program built from rust/ (DECISIONS §418,
+§491): the build, what the app starts, and the smoke test. The app was built on
+the Python of 1.x too until §564. macos/engine_check.py, which the smoke test
+runs on the engine, is checked here on the Python package (the server the Rust
+one copies) and on engines that answer wrongly."""
 
 import os
 import re
@@ -102,25 +100,27 @@ class TestBuild(unittest.TestCase):
                                capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, name + r.stderr)
 
-    def test_rust_is_the_default(self):
+    def test_there_is_one_engine(self):
+        """The app is built on one engine, in every place that builds or starts it: nothing chooses (§564)."""
+        for where in (("macos", "build_app.sh"), ("macos", "Oncemore", "main.swift"), (".github", "workflows", "ci.yml"),
+                      (".github", "workflows", "release.yml"), ("README.md",), ("README.ja.md",), ("docs", "REBUILDING.md")):
+            text = read(*where)
+            for word in ("ONCEMORE_ENGINE", "python-build-standalone", "python/bin/python3", "PYTHONPATH\"]", "inputs.engine"):
+                self.assertNotIn(word, text, where)
         script = read("macos", "build_app.sh")
-        self.assertIn('ENGINE="${ONCEMORE_ENGINE:-rust}"', script)
-        # (and the app can still be built as 1.x was)
-        self.assertIn('if [ "$ENGINE" = python ] && [ -z "${NO_PYTHON:-}" ]; then', script)
-        self.assertIn('cp -R "$ROOT/oncemore" "$APP/Contents/Resources/app/"', script)
+        self.assertIn("the app carries Python", script)      # (it is looked for in what was built)
+        self.assertNotIn('cp -R "$ROOT/oncemore"', script)
 
     def test_rust_built_for_the_apps_mac(self):
         script = read("macos", "build_app.sh")
         # aarch64-apple-darwin and x86_64-apple-darwin, as the release builds
-        self.assertIn("arm64) PBS_ARCH=aarch64;", script)
-        self.assertIn("x86_64) PBS_ARCH=x86_64;", script)
-        self.assertIn('RUST_TARGET="$PBS_ARCH-apple-darwin"', script)
+        self.assertIn("arm64) RUST_TARGET=aarch64-apple-darwin;", script)
+        self.assertIn("x86_64) RUST_TARGET=x86_64-apple-darwin;", script)
         self.assertRegex(script, r"cargo build --release --locked --manifest-path \"\$ROOT/rust/Cargo.toml\" \\\n"
                                  r"\s+--target \"\$RUST_TARGET\" --bin oncemore-core")
         self.assertIn("MACOSX_DEPLOYMENT_TARGET=12.0", script)   # (as the app shell's -target)
         self.assertIn('"$APP/Contents/MacOS/oncemore-core"', script)
         self.assertIn('lipo -archs "$APP/Contents/MacOS/oncemore-core"', script)
-        self.assertIn("the Rust build carries Python", script)
 
     def test_rust_binary_signed_with_the_hardened_runtime(self):
         script = read("macos", "build_app.sh")
@@ -143,55 +143,39 @@ class TestBuild(unittest.TestCase):
 
 
 class TestApp(unittest.TestCase):
-    def test_the_app_starts_the_rust_engine_when_bundled(self):
+    def test_the_app_starts_its_engine(self):
         swift = read("macos", "Oncemore", "main.swift")
-        self.assertIn('let url = dir.appendingPathComponent("oncemore-core")', swift)
+        self.assertIn('process.executableURL = Bundle.main.executableURL!.deletingLastPathComponent()'
+                      '.appendingPathComponent("oncemore-core")', swift)
         self.assertIn('process.arguments = ["gui", projectDir.path, "--no-browser", "--lifeline"]', swift)
-        rust = swift.index("if let rust = ServerProcess.rustEngine {")
-        python = swift.index("} else if FileManager.default.isExecutableFile(atPath: bundledPython.path) {")
-        self.assertLess(rust, python)
-        # the Python as before
-        self.assertIn('process.arguments = ["-s", "-m", "oncemore", "gui", projectDir.path, "--no-browser"]',
-                      swift)
+        self.assertEqual(swift.count("process.arguments = "), 1)
         # its data files and the app's own ffmpeg, unless the person chose one
-        self.assertIn('env["ONCEMORE_GUI_STATIC"] = appDir.appendingPathComponent("oncemore/gui/static").path',
-                      swift)
+        self.assertIn('env["ONCEMORE_GUI_STATIC"] = res.appendingPathComponent("app/oncemore/gui/static").path', swift)
         self.assertIn("if env[key] == nil, FileManager.default.isExecutableFile(atPath: own.path) {", swift)
-        # the smoke result says which engine ran
-        self.assertIn('said["engine"] = self.server?.engine ?? "none"', swift)
+        # the smoke result says that it ran
+        self.assertIn('said["engine"] = self.server == nil ? "none" : "rust"', swift)
 
-    def test_ci_builds_and_smoke_tests_the_rust_app(self):
-        ci = read(".github", "workflows", "ci.yml")
-        job = ci.split("\n  macos-app-rust:\n", 1)[1]
-        self.assertIn("ONCEMORE_ENGINE: rust", job)
-        self.assertIn("rustup default stable", job)
-        self.assertIn("run: macos/smoke_test.sh dist/Oncemore.app", job)
-        # the Python app's job is as it was
-        python_job = ci.split("\n  macos-app:\n", 1)[1].split("\n  # The app on the Rust engine", 1)[0]
-        self.assertIn("ONCEMORE_ENGINE: python", python_job)
+    def test_ci_builds_and_smoke_tests_the_app(self):
+        job = read(".github", "workflows", "ci.yml").split("\n  macos-app:\n", 1)[1]
+        self.assertLess(job.index("rustup default stable"), job.index("run: macos/build_app.sh"))
+        self.assertLess(job.index("run: macos/build_app.sh"), job.index("run: macos/smoke_test.sh dist/Oncemore.app"))
+        self.assertNotIn("if: github.event_name", job.split("steps:", 1)[0])      # (at every change)
 
-    def test_smoke_test_of_the_rust_app(self):
+    def test_smoke_test_of_the_app(self):
         smoke = read("macos", "smoke_test.sh")
-        block = smoke.split('if [ -x "$APP/Contents/MacOS/oncemore-core" ]; then', 1)[1].split("\nfi\n", 1)[0]
-        self.assertIn('python3 "$ROOT/macos/engine_check.py"', block)
-        self.assertIn('ONCEMORE_GUI_STATIC="$APP/Contents/Resources/app/oncemore/gui/static"', block)
-        self.assertIn("the app carries Python", block)
-        self.assertIn('pgrep -P "$PID" -l -f oncemore-core', block)
-        self.assertIn('assert r.get("engine") == "rust", r', block)
+        self.assertIn('python3 "$ROOT/macos/engine_check.py"', smoke)
+        self.assertIn('ONCEMORE_GUI_STATIC="$APP/Contents/Resources/app/oncemore/gui/static"', smoke)
+        self.assertIn("the app carries Python", smoke)
+        self.assertIn('pgrep -P "$PID" -l -f oncemore-core', smoke)
+        self.assertIn('assert r.get("engine") == "rust", r', smoke)
 
-    def test_a_release_builds_rust_unless_asked(self):
+    def test_a_release_has_the_engine_and_its_source(self):
         rel = read(".github", "workflows", "release.yml")
-        self.assertIn("ONCEMORE_ENGINE: ${{ inputs.engine || 'rust' }}", rel)
-        dispatch = rel.split("workflow_dispatch:", 1)[1].split("permissions:", 1)[0]
-        self.assertRegex(dispatch, r"engine:\n(\s+.*\n)*?\s+default: rust")
-        # (a pushed tag has no inputs: its engine is Rust too, with the toolchain and the source it needs)
-        self.assertNotRegex(rel, r"(?<!\()inputs\.engine ==")
-        self.assertEqual(rel.count("(inputs.engine || 'rust') == 'rust'"), 5)
-
-    def test_documented(self):
-        self.assertIn("ONCEMORE_ENGINE=rust", read("README.md"))
-        self.assertIn("ONCEMORE_ENGINE=rust", read("README.ja.md"))
-        self.assertTrue(re.search(r"(?m)^## 418\. ", read("docs", "DECISIONS.md")))
+        app = rel.split("\n  app:\n", 1)[1].split("\n  linux:\n", 1)[0]
+        self.assertLess(app.index("rustup default stable"), app.index("run: macos/build_app.sh"))
+        self.assertIn("run: python3 tools/source_archive.py -o dist/engine-source", app)
+        self.assertEqual(rel.count("name: engine-source\n"), 2)      # (kept by one job, taken by the other)
+        self.assertNotIn("if:", rel.split("\n  linux:\n", 1)[1].split("strategy:", 1)[0])
 
 
 if __name__ == "__main__":

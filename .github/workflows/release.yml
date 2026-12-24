@@ -7,8 +7,6 @@ name: Release
 # notes are docs/release-notes/<tag>.md when that file exists.
 # Or run the workflow by hand with "tag" set (Actions > Release > Run
 # workflow): the same release, and the tag is made on the commit it ran on.
-# Its "engine" input picks the engine the app runs: rust (the default, and
-# what a pushed tag builds) or python (what 1.x shipped; DECISIONS §418, §491).
 #
 # Signing and notarisation are used when these repository secrets exist;
 # without them the app is ad-hoc signed (first launch needs "Open Anyway"),
@@ -34,12 +32,6 @@ on:
         type: boolean
         required: false
         default: false
-      engine:
-        description: "The engine the app runs: rust, or python (what 1.x shipped; DECISIONS §418, §491)"
-        type: choice
-        options: [rust, python]
-        required: false
-        default: rust
 
 permissions:
   contents: read
@@ -106,8 +98,7 @@ jobs:
           else
             xcodebuild -version
           fi
-      - name: Rust toolchain (the Rust engine only; DECISIONS §418)
-        if: (inputs.engine || 'rust') == 'rust'
+      - name: Rust toolchain (the app's engine; DECISIONS §418)
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
@@ -148,8 +139,6 @@ jobs:
         run: macos/build_app.sh
         env:
           ARCH: ${{ matrix.arch }}
-          ONCEMORE_ENGINE: ${{ inputs.engine || 'rust' }}
-          GH_TOKEN: ${{ github.token }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
@@ -167,13 +156,13 @@ jobs:
           name: ffmpeg-sources
           path: dist/ffmpeg-arm64/sources/*
           if-no-files-found: error
-      # the source of the Rust engine and the libraries linked into it (GPL,
+      # the source of the engine and the libraries linked into it (GPL,
       # LGPL; DECISIONS §438)
       - name: The engine's source
-        if: matrix.arch == 'arm64' && (inputs.engine || 'rust') == 'rust'
+        if: matrix.arch == 'arm64'
         run: python3 tools/source_archive.py -o dist/engine-source
       - uses: actions/upload-artifact@v6
-        if: matrix.arch == 'arm64' && (inputs.engine || 'rust') == 'rust'
+        if: matrix.arch == 'arm64'
         with:
           name: engine-source
           path: dist/engine-source/*
@@ -182,7 +171,6 @@ jobs:
   # the command and the browser app for Linux (tools/linux_package.sh; DECISIONS §557),
   # built on the oldest Ubuntu there is, whose C library newer systems have too
   linux:
-    if: (inputs.engine || 'rust') == 'rust'
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-22.04-arm]
@@ -231,7 +219,6 @@ jobs:
           name: ffmpeg-sources
           path: dist/sources
       - uses: actions/download-artifact@v7
-        if: (inputs.engine || 'rust') == 'rust'
         with:
           name: engine-source
           path: dist/sources
@@ -252,8 +239,8 @@ jobs:
           notes="docs/release-notes/$TAG.md"
           if [ -f "$notes" ]; then how=(--notes-file "$notes"); else how=(--generate-notes); fi
           # (run by hand: the tag is made on the commit the workflow ran on)
-          # (with the source of the app's ffmpeg and, for the Rust engine, of
-          # the engine and its libraries, which the GPL and the LGPL ask for)
+          # (with the source of the app's ffmpeg, of the engine and of its
+          # libraries, which the GPL and the LGPL ask for)
           gh release create "$TAG" dist/Oncemore-*.zip dist/oncemore-linux-*.tar.gz dist/sources/* dist/SHA256SUMS --target "$GITHUB_SHA" \
             -R "$GITHUB_REPOSITORY" $kind "${how[@]}" --title "oncemore $TAG"
       - name: The home pages show the new version

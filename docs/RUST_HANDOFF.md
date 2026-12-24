@@ -66,7 +66,7 @@ Tests: `RustGuiMedia` and `RustGuiParity` (tests/rust_gui_parity.py),
 
 Next steps:
 
-1. The Mac app on the Rust engine (`ONCEMORE_ENGINE=rust`, §418), used by
+1. The Mac app on the Rust engine (§418), used by
    hand on a Mac: builds, Stop, a real burn, VideoToolbox, the updater.
    None of these is covered here beyond stand-ins.
 2. The browser tests (Playwright) against the Rust server: they only

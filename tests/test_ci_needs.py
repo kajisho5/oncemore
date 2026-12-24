@@ -105,7 +105,7 @@ class CiNeeds(unittest.TestCase):
         # the check above passes trivially if it finds no step to check
         jobs = ci_needs.ci_jobs(ci_text())
         self.assertRegex(jobs["ubuntu-rust"], ci_needs.NO_SKIP)
-        for job in ("macos", "macos-app-rust"):
+        for job in ("macos", "macos-app"):
             self.assertRegex(jobs[job], ci_needs.ON_MAC)
 
     def test_a_missing_install_is_found(self):
@@ -146,7 +146,7 @@ class CiNeeds(unittest.TestCase):
     def test_the_full_suites_have_room(self):
         # step 7 (#289): macOS was cut with the suite unfinished (§426)
         jobs = ci_needs.ci_jobs(ci_text())
-        for job in ("ubuntu", "ubuntu-rust", "ubuntu-app-rust", "ubuntu-slow", "macos", "macos-app", "macos-app-rust"):
+        for job in ("ubuntu", "ubuntu-rust", "ubuntu-app-rust", "ubuntu-slow", "macos", "macos-app"):
             m = re.search(r"timeout-minutes: (\d+)", jobs[job])
             self.assertGreaterEqual(int(m.group(1)), 90, job)
 
@@ -184,7 +184,7 @@ class CiNeeds(unittest.TestCase):
         in Chromium too, but for the site's, whose films it does not play (§457, §490, §506, §530, §562)."""
         self.assertTrue(any(test_part.of_the_site(m) and test_part.in_webkit(m) for m in test_part.modules()))
         jobs = ci_needs.ci_jobs(ci_text())
-        asked = [re.sub(r"\s+", " ", m) for j in ("macos", "macos-app-rust") for text in ci_needs.parts(jobs[j])
+        asked = [re.sub(r"\s+", " ", m) for j in ("macos", "macos-app") for text in ci_needs.parts(jobs[j])
                  for m in re.findall(r"run: >-\n\s+python tools/test_part\.py (--on-mac [^\n]+\n[^\n]+\n[^\n]+)$", text, re.M)]
         self.assertEqual([a.split()[-2:] for a in asked], [[str(n + 1), "5"] for n in range(5)])
         for a in asked:
@@ -277,7 +277,7 @@ class CiNeeds(unittest.TestCase):
 
     def test_the_page_is_tried_in_webkit_on_the_rust_engine(self):
         """The Mac app shows its page in WebKit and runs on the Rust engine: both together, on a Mac (§506)."""
-        for name in ("macos", "macos-app-rust"):
+        for name in ("macos", "macos-app"):
             job = ci_needs.ci_jobs(ci_text())[name]
             self.assertIn("playwright install chromium webkit", job)
             self.assertIn("test_part.py --on-mac ", job)
@@ -308,7 +308,7 @@ class CiNeeds(unittest.TestCase):
         built for a named processor, in a folder of that name: the first run in WebKit looked beside it (§506)."""
         with open(os.path.join(ROOT, "macos", "build_app.sh"), encoding="utf-8") as fh:
             app = fh.read()
-        self.assertIn('RUST_TARGET="$PBS_ARCH-apple-darwin"', app)
+        self.assertIn("RUST_TARGET=aarch64-apple-darwin;", app)
         self.assertIn('cp "$CARGO_TARGET_DIR/$RUST_TARGET/release/oncemore-core" ', app)
         named = []
         for name, job in ci_needs.ci_jobs(ci_text()).items():
@@ -316,11 +316,11 @@ class CiNeeds(unittest.TestCase):
                 before, built = job[:m.start()], set()
                 if "cargo build --release --manifest-path rust/Cargo.toml" in before or "--no-skip tests.test_rust_parity" in before:
                     built.add("rust/target/release/oncemore-core")
-                if "macos/build_app.sh" in before and "ONCEMORE_ENGINE: rust" in before:
+                if "macos/build_app.sh" in before:
                     built.add("rust/target/aarch64-apple-darwin/release/oncemore-core")
                 self.assertIn(m.group(1), built, name)
                 named.append(name)
-        self.assertEqual(set(named), {"ubuntu-app-rust", "macos", "macos-app-rust"})
+        self.assertEqual(set(named), {"ubuntu-app-rust", "macos", "macos-app"})
 
     def test_the_jobs_fit_at_the_same_time(self):
         """GitHub runs 20 jobs at a time on this plan, five of them on a Mac (§457): what a pull request starts. The
@@ -338,7 +338,7 @@ class CiNeeds(unittest.TestCase):
         with open(os.path.join(ROOT, "macos", "ci_tools.sh"), encoding="utf-8") as fh:
             script = fh.read()
         self.assertIn("ffmpeg-full xorriso libdvdnav libbluray", script)
-        for name in ("macos", "macos-app-rust"):
+        for name in ("macos", "macos-app"):
             job = ci_needs.ci_jobs(ci_text())[name]
             self.assertLess(job.index("actions/cache/restore@v4"), job.index("macos/ci_tools.sh install"))
             self.assertLess(job.index("macos/ci_tools.sh install"), job.index("actions/cache/save@v4"))

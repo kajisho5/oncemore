@@ -148,8 +148,7 @@ macOS 26 以降はレイヤー構成のアイコン（`macos/AppIcon.icon`。角
 （ファイル冒頭に書いた署名用 secrets を設定すれば署名・公証済みになります。1.0 以降は secrets がないとリリースしません）。0.x のバージョンはその場で
 プレリリースとして公開、1.0 以降は下書きになります。リリースノートは `docs/release-notes/<タグ>.md` です。
 ワークフローを手動で実行（Actions > Release > Run workflow）して `tag` を指定しても同じリリースになり、タグは実行したコミットに作られます。さらに `publish` にチェックを入れると、1.0 以降でも下書きにせず、その場で最新リリースとして公開します。
-アプリは Rust のエンジン（`rust/`）で動きます。Mac のアーキテクチャ向けに `cargo build --release` した `oncemore-core` をアプリの実行ファイルの隣に置き、Python は入れません。`ONCEMORE_ENGINE=python macos/build_app.sh` とすると、1.x と同じ Python のエンジンで作ります（既定は `ONCEMORE_ENGINE=rust`）。アプリは Rust のバイナリがあればそれを、なければ Python を起動します。
-CI は両方をビルドし、リリースのワークフローは手動実行のとき `engine` を選べます（DECISIONS §418、§491）。
+アプリは Rust のエンジン（`rust/`）で動きます。Mac のアーキテクチャ向けに `cargo build --release` した `oncemore-core` をアプリの実行ファイルの隣に置きます。Python は入れません（DECISIONS §418、§491、§564）。
 
 ## クイックスタート：ブラウザでアプリ
 
@@ -1785,7 +1784,7 @@ oncemore は `rust/` の Rust のエンジンです（Mac のアプリは 2.0 �
 `oncemore-core cli mcp [--root フォルダー]` は MCP サーバーを Rust にしたものです（DECISIONS §422）。標準入出力で同じ JSON-RPC を話し、ツールの一覧とスキーマも同じで、ビルドも含めてすべてのツールが同じ答えを返します（DECISIONS §437）。`tests/rust_mcp_parity.py` は両方のサーバーに同じセッションを与え、書いた行をすべて比べます。
 
 書き込みの前に、Python と同じようにディスクの空き容量を確かめます（DECISIONS §439）。
-アプリの画面を操作するテストは、Rust のエンジンでも実行します：`python tools/test_part.py --engine rust/target/release/oncemore-core`、CI ではジョブ `ubuntu-app-rust`（§440）。サーバーの中で処理が失敗したときは、その要求にエラー（コード `internal`）を返し、アプリは動き続けます。`--webkit` を付けると、Chromium の代わりに、Mac のアプリが画面の表示に使う WebKit で実行します（§506）。CI ではジョブ `macos-app-rust` が、アプリと同じエンジンを使って Mac の上で実行します。
+アプリの画面を操作するテストは、Rust のエンジンでも実行します：`python tools/test_part.py --engine rust/target/release/oncemore-core`、CI ではジョブ `ubuntu-app-rust`（§440）。サーバーの中で処理が失敗したときは、その要求にエラー（コード `internal`）を返し、アプリは動き続けます。`--webkit` を付けると、Chromium の代わりに、Mac のアプリが画面の表示に使う WebKit で実行します（§506）。CI ではジョブ `macos-app` が、アプリと同じエンジンを使って Mac の上で実行します。
 
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # Rust の単体テスト

@@ -66,8 +66,8 @@ class TestMacApp(unittest.TestCase):
         # "AppleSilicon" and "Intel", not the CPU architecture's name: what a
         # buyer of an M1 or an Intel Mac recognises (DECISIONS §143)
         script = read("macos", "build_app.sh")
-        self.assertIn('arm64) PBS_ARCH=aarch64; KIND=AppleSilicon ;;', script)
-        self.assertIn('x86_64) PBS_ARCH=x86_64; KIND=Intel ;;', script)
+        self.assertIn('arm64) RUST_TARGET=aarch64-apple-darwin; KIND=AppleSilicon ;;', script)
+        self.assertIn('x86_64) RUST_TARGET=x86_64-apple-darwin; KIND=Intel ;;', script)
         self.assertIn('ZIP="$OUT/Oncemore-$VERSION-$KIND.zip"', script)
         for readme in ("README.md", "README.ja.md"):
             text = read(readme)
