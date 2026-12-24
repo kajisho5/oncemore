@@ -266,7 +266,8 @@ pub fn dvd(files: &Files, dvd: &Dvd, facts: &Facts, e: Option<&Expect>, names: &
             }
             for (n, s) in at.chain.subtitles.iter().enumerate() {
                 let (Some(s), Some(a)) = (s, at.set.streams.subtitles.get(n)) else { continue };
-                if angle == 0 {
+                // (a title with buttons over it has no subtitles: these are the buttons' shapes)
+                if angle == 0 && t.is_none_or(|t| t.buttons.is_empty()) {
                     shown.subtitles.push(super::expect::track_name(("subtitles", "字幕"), n + 1, &a.lang));
                 }
                 let cues = t.map_or(0, |t| e.map_or(0, |e| e.cues(&t.id, n)));

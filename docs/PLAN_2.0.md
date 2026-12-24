@@ -119,7 +119,7 @@ files, which bdmvkit does not write yet.
 
 - [x] The Rust engine the default of `macos/build_app.sh` and `release.yml` (§491); the app is built on no other since §564
 - [ ] The source beside the release (§438), the licences of the four libraries in the app
-- [ ] vtskit, udfkit, bdmvkit and dvdcc 1.0.0, then vendored
+- [x] vtskit, udfkit, bdmvkit and dvdcc 1.0.0, then vendored (§567)
 - [ ] Speed measured again, Python against Rust, on one machine: the table in `docs/measurements/`
 - [ ] README, the manual, the site and the release notes for 2.0.0
 

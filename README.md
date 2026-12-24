@@ -534,7 +534,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   DVD): areas of the picture the viewer selects and presses while the title
   plays, each from a start to an end (a "skip intro" over the opening, links
   to the next episode over the credits). The video shows them; the disc
-  lights the area. Add them at the playhead, set their link and times there,
+  lights the area, and the subtitles chosen stay on in the titles after it
+  (§566). Add them at the playhead, set their link and times there,
   and drag their boxes on the picture to place and size them. The arrow
   keys go between the buttons shown at the time; a link plays a title or
   chapter, opens a menu (Resume comes back, as from the Menu key) or
@@ -1353,7 +1354,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `clips` | a title made of parts of several videos (below) | none |
 | `in` / `out` | the part of `source` the title keeps (seconds or `HH:MM:SS(.mmm)`), below | the whole file |
 | `angles` | more views of the same scene: video files the viewer switches between with the remote's Angle key, the `source` being angle 1; each at least as long as the source, encoded with the title's settings, chapters and sound (its subtitles too). A DVD title takes up to 8 (9 angles with the source, the DVD format's limit) and changes angle without a break; a Blu-ray title takes up to 254 (255 with the source) and changes angle with a short break, and cannot also have a pop-up menu (`remote_menu`). An AVCHD card leaves them out; the web version plays each as an MP4 of its own | `[]` |
-| `buttons` | buttons over the title's picture (DVD only; not with `subtitles`): `[{id, start, end, x, y, width, height, action}]`, each an area of the picture (the disc's pixels) the viewer selects with the arrow keys and presses with Enter from `start` to `end` (seconds; no `end`: to the title's end). The video shows what they look like; the disc lights the area when selected and pressed. `action` as a menu button's, but `resume` and `page:` (a link leaves the title as its end action would; `audio:` / `subtitle:` switch and the title plays on). The times they change are at least 1 s apart, and from chapters | `[]` |
+| `buttons` | buttons over the title's picture (DVD only; not with `subtitles`): `[{id, start, end, x, y, width, height, action}]`, each an area of the picture (the disc's pixels) the viewer selects with the arrow keys and presses with Enter from `start` to `end` (seconds; no `end`: to the title's end). The video shows what they look like; the disc lights the area when selected and pressed, and the subtitles chosen stay chosen for the next title (§566). `action` as a menu button's, but `resume` and `page:` (a link leaves the title as its end action would; `audio:` / `subtitle:` switch and the title plays on). The times they change are at least 1 s apart, and from chapters | `[]` |
 | `button_colors` | `{highlight, select}` of the buttons over the title | `#FFD400`, `#FF5A00` |
 | `chapters` | list of times, or `{time, name, poster}` objects (`name` labels the chapter-menu button, `poster` is the time of its thumbnail); `0` is added if missing. Up to 99 on a DVD (and an AVCHD card), 999 on a Blu-ray (§358). An object with a wrong key is told which key it misses (`time`) | `[0]` |
 | `audio.codec` | `ac3` \| `lpcm` \| `dts` (DTS copied from the sources, never encoded; 5.1 or more unless `channels` says 2. A Blu-ray keeps DTS-HD (Master Audio or High Resolution, 48, 96 or 192 kHz, 7.1 too) whole, the picture leaving room for its peaks; a DVD takes the 48 kHz DTS core, up to 1536k) | `ac3` |

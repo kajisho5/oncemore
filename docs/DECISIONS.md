@@ -16198,3 +16198,41 @@ the buttons do, and asks once more, and says so, when the browser began none.
 The parts are dealt out by the seconds that each file takes (§530). The table was
 from before 2.0 and had none of its files: a part of Linux took 7 minutes and
 another 19. It has the seconds of two runs of today now.
+
+## §566 The subtitles chosen stay chosen after a title with buttons
+
+A player lights a button in the subpicture stream it is on. The shapes of the
+buttons over a title were in stream 0, so the title began by choosing that
+stream, not displayed (§114, §135). But the choice is one for the whole disc: a
+person who had put the subtitles on, and then watched such a title, had none in
+the film after it. `oncemore try` found it on the player test disc: twelve
+places, all of them after that title. Only a DVD that has both was affected.
+
+The title leaves the choice alone now. Its shapes are in as many streams as the
+disc has subtitles, the same in each, under the disc's languages, so whichever
+the player is on has them. A player that is on none of them (it says 62 until
+something is chosen) is put on the first, not displayed.
+
+Not taken: to keep the choice in a register and give it back afterwards. A menu's
+button that goes to a title is one command, and the Menu key, Resume, a button
+and a script all leave the title: each would have to know of it.
+
+A DVD that is read back (§497) had a blank subtitle track for such a title, also
+one made before this. A stream whose pictures are transparent from end to end is
+no subtitle now.
+
+The build puts the shapes into a title after its encoding, so no video is encoded
+again. A disc without such a title, or without subtitles, is the same to the byte
+as from 2.1.0. VLC 3.0.20 lights buttons in menus only (its log says "not done"
+for those of a title) but presses them: that they can be lit was seen in the
+streams and through libdvdnav, not on a screen.
+
+## §567 The four libraries are 1.0.0
+
+vtskit, udfkit, bdmvkit and dvdcc say `stable` in their contracts, and their first
+number goes up from here on when a caller breaks or the same input gives other
+bytes without a fault as the reason. The code is that of 0.7.3, 0.3.4, 0.14.0 and
+0.2.2, but for one repair in vtskit that §566 needed: in a title with buttons the
+library puts one command before the title's own, and a command that goes to a line
+went to the one before it. dvdauthor, given that command by hand, writes the same
+bytes. No oncemore had such a command in such a title before.

@@ -506,7 +506,8 @@ fn import_dvd(cx: &Cx, disc: &Disc, data: &Json, dir: &str, want: Option<&[Want]
             .unwrap_or_else(|| (0..subs.len()).map(|k| (k, subs[k].lang.clone())).collect());
         let list: Vec<Json> = chosen.iter().filter_map(|(k, lang)| {
             let x = subs.get(*k)?;
-            let stream = there.iter().position(|n| *n == x.packs)? as i64 + 1;
+            // (the shapes of buttons over a title are no subtitles)
+            let stream = there.iter().position(|n| *n == (x.packs, true))? as i64 + 1;
             let lang = if lang.truthy() { lang } else { &x.lang };
             let mut e = vec![("file", s(&source)), ("stream", Json::Int(stream)), ("palette", Json::Arr(x.palette.clone()))];
             if lang.truthy() { e.push(("lang", lang.clone())); }
