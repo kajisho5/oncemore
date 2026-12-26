@@ -205,6 +205,8 @@ class Stage(Drawn):
     def stage(self, pg):
         pg.locator(".nav-item[data-view=menu][data-id=top]").first.click()
         pg.locator("#stage").wait_for()
+        # (the menu is drawn again when the list of designs comes, and for each font)
+        pg.evaluate("async () => { await designsInfo().catch(() => {}); await Promise.all(fontWaits.values()); }")
         # (how far apart a font's lines are is asked of the engine, and the menu is drawn again on the answer)
         pg.wait_for_function("() => [...pitchAsked].every((k) => fontFaceCache.get(k)?.line)")
         pg.evaluate("() => new Promise((done) => setTimeout(done))")

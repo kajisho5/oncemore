@@ -16341,3 +16341,22 @@ seen from here. What a page can do for it is done now: `tools/site_help.py` puts
 the ones they are taken from, and the picture's address ends in the first letters of its
 SHA-256. X keeps for about a week what it fetched from an address, so a new picture under
 the old address would not be seen either.
+
+## 574. A job that is done has said how it ended
+
+One night's run of a test found a stopped build without its last event. `/api/job` copied the
+job's events first and asked whether it was done afterwards: a job that ended in between was
+"done", and the event that says how (the disc, the error, *Stopped*) was not in the answer. The
+page asks no more once a job is done, so it could end without its result. Whether it is done is
+asked first now. The test (`rust/src/gui/jobs.rs`) lets a job end at that very moment.
+
+The same night `test_audit_259` looked at a field before the page had drawn it again; it waits
+for it now.
+`test_early_build_514` closed a burn's dialog as fast as it could, and on a busy machine the
+burn had failed before: its dialog had told it, and nothing was left to tell. The burn fails
+after the dialog is closed now.
+`test_2_menus` took its picture of a menu before the list of designs had come, and the menu is
+drawn again when it comes: it waits for the list and the fonts.
+`test_2_encode` read the engine's address and its number from one pipe, into which two programs
+write: the number could come into the middle of the address's line, and the test waited for ever
+(a part of CI, until its 90 minutes were over). Each has a pipe of its own.
