@@ -90,10 +90,11 @@ local function project_text(name, video, markers, rate, wide, length)
   local chapters = {}
   for _, frame in ipairs(frames) do
     local at, called = clock(frame / rate), tostring(markers[frame].name or "")
+    if #chapters == 0 and frame / rate <= 0.5 then at = "00:00:00.000" end
     if #chapters == 0 and at ~= "00:00:00.000" then chapters[1] = '{"time": "00:00:00.000"}' end
-    if at ~= last then
+    if not last or (frame - last) / rate > 0.5 then -- (a DVD makes one chapter of two nearer than that)
       chapters[#chapters + 1] = '{"time": "' .. at .. '"' .. (called ~= "" and ', "name": ' .. json(called) or "") .. "}"
-      last = at
+      last = frame
     end
   end
   local whole = math.floor(rate + 0.5)

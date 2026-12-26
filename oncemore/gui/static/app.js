@@ -19942,9 +19942,9 @@ function edlBox(ti, f, first) {
     } catch (e) { if (mine === asked && box.isConnected) { $("#edl-out").textContent = errText(e); $("#edl-go").disabled = true; } }
   };
   $("#edl-go").onclick = () => {
-    const list = chosen().filter(inside).sort((a, b) => a.time - b.time).filter((c, i, all) => !i || c.time - all[i - 1].time > 0.0005)
+    const list = chosen().filter(inside).sort((a, b) => a.time - b.time).filter((c, i, all) => !i || c.time - all[i - 1].time > 0.5) // (a DVD makes one chapter of two nearer than that)
       .map((c) => ({ time: c.time, name: c.name, poster: null }));
-    if (list[0].time > 0.001) list.unshift({ time: 0, name: "", poster: null });
+    if (list[0].time > 0.5) list.unshift({ time: 0, name: "", poster: null }); else list[0].time = 0;
     closeModal();
     if (String(chapterEntries(P().titles.find((x) => x.id === ti.id) || {}).map((c) => c.name)) !== String(list.map((c) => oneLine(c.name || "")))) S.namesOld = { ...S.namesOld, [ti.id]: true };
     commit((p) => replaceChapters(p, ti.id, list));

@@ -8,7 +8,7 @@ import unittest
 from .engine20 import Case
 from .test_dialogs_470 import over
 
-MARKS = [("Blue", "Opening", "14:03:01;00"), ("Red", "花のワルツ", "14:03:02;30"), ("Blue", "", "14:03:03;00"), ("Red", "A | B", "14:03:05;00"),
+MARKS = [("Blue", "Opening", "14:03:01;00"), ("Red", "花のワルツ", "14:03:02;30"), ("Blue", "", "14:03:03;10"), ("Red", "A | B", "14:03:05;00"), ("Red", "too near", "14:03:05;25"),
          ("Green", "after the end", "14:09:00;08")]
 
 
@@ -46,7 +46,7 @@ class Markers(Case):
         self.assertEqual((r["format"], r["from"], r["start"]), ("edl", "video", "14:03:00;04"))
         self.assertEqual([(c["color"], c["name"]) for c in r["chapters"]], [(c, n) for c, n, _ in MARKS])
         # (each on the disc's frame its time falls on)
-        for c, want in zip(r["chapters"], (0.935, 2.436, 2.936, 4.938)):
+        for c, want in zip(r["chapters"], (0.935, 2.436, 3.103, 4.938, 5.355)):
             self.assertAlmostEqual(c["time"], want, delta=0.034)
 
     def test_without_a_timecode_the_first_marker_or_what_is_typed(self):
@@ -74,13 +74,13 @@ class Markers(Case):
             chosen.value.set_files(path)
             page.wait_for_selector("#edl-go")
             rows = lambda: page.evaluate("[...document.querySelectorAll('#edl-list > div')].map((x) => x.innerText.split(/\\s+/).slice(1).join(' '))")
-            self.assertEqual(rows(), ["Opening", "花のワルツ", "名前なし", "A | B"])
+            self.assertEqual(rows(), ["Opening", "花のワルツ", "名前なし", "A | B", "too near"])
             self.assertIn("1 個は入れません", page.inner_text("#edl-out"))
             self.assertEqual(over(page, ".modal-card"), [])
             if os.environ.get("EDL_SHOT"):
                 page.screenshot(path=os.environ["EDL_SHOT"])
             page.click("[data-edl='0']")  # (blue: off)
-            self.assertEqual(rows(), ["花のワルツ", "A | B"])
+            self.assertEqual(rows(), ["花のワルツ", "A | B", "too near"])
             page.fill("#edl-start", "14:03:02;30")
             page.press("#edl-start", "Tab")
             page.wait_for_function("() => document.querySelector('#edl-list > div').innerText.startsWith('00:00:00.000')")

@@ -16373,4 +16373,8 @@ from the functions in Resolve's scripting README.
 * Markers are read as frames from the timeline's start, so no timecode has to be matched.
 * A job's status is a word in Resolve's language; its percentage tells whether it ended.
 * A folder with a project is never written into: sent again, the timeline gets "Show 2".
+* A marker past the end of the timeline is left out (the build refused it). Markers
+  half a second apart or less are one chapter, from an EDL too: tried from 0.07 to 1 s, a DVD
+  had one chapter for two up to 0.3 s apart and pointed to one it did not have; from 0.53 s
+  on, and on a Blu-ray always, both were there.
 * On a computer without oncemore the folder is made all the same, to be copied to the Mac.

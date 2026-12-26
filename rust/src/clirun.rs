@@ -991,12 +991,14 @@ impl Run<'_> {
             }
         }
         out.sort_by(|a, b| a.0.total_cmp(&b.0));
-        out.dedup_by(|b, a| b.0 - a.0 < 0.0005);
+        out.dedup_by(|b, a| b.0 - a.0 <= 0.5); // (a DVD makes one chapter of two nearer than that)
         if out.is_empty() {
             return oncemore("OncemoreError", format!("no marker of the EDL falls in the video, which is taken to start at {}: give --start", placed.start.text()), vec![("code", Json::str("chapter_file_empty"))]);
         }
-        if out[0].0 > 0.001 {
+        if out[0].0 > 0.5 {
             out.insert(0, (0.0, None));
+        } else {
+            out[0].0 = 0.0;
         }
         Ok(out)
     }
