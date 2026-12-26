@@ -349,7 +349,8 @@ together, or a slideshow.
   timeline's timecodes, so the box shows the timecode the video starts with,
   from the video's file when it has one, for you to correct.
 * **File > Use from DaVinci Resolve…** puts **oncemore** into DaVinci Resolve's
-  own menu, in the free version and in Studio. Chosen there (Workspace > Scripts
+  own menu. It was tried in Studio; people report that such scripts run in the
+  free version too, which is not tried yet. Chosen there (Workspace > Scripts
   > oncemore), it renders the open timeline with the settings of the Deliver
   page, makes a chapter at each marker of the timeline, and opens the result as
   a new project in `Movies/oncemore`. A project made before is left as it is.

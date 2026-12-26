@@ -16397,3 +16397,14 @@ drawn again when it comes: it waits for the list and the fonts.
 `test_2_encode` read the engine's address and its number from one pipe, into which two programs
 write: the number could come into the middle of the address's line, and the test waited for ever
 (a part of CI, until its 90 minutes were over). Each has a pipe of its own.
+
+## 575. What was tried in DaVinci Resolve, and what was not
+
+The script of §573 was run by a person in DaVinci Resolve Studio on Windows, from its menu: a
+timeline of two and a half minutes with 29 markers came as a project whose 29 chapters have
+the names and times of the timeline's EDL (0.5 ms apart at most). Built from it, a Blu-ray and a
+DVD had no faults in `oncemore try`, and every chapter began within 0.033 s of its marker.
+
+The texts said that it works in the free version. That is what people report of such scripts,
+not something seen here: the app, the manuals, the READMEs and the release notes say so now.
+Neither was it run on a Mac, where the script opens oncemore itself.
