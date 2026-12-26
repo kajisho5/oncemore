@@ -253,7 +253,8 @@ class TestAudit259(unittest.TestCase):
             clips = page.evaluate("S.project.titles[0].clips")
             self.assertNotIn("in", clips[0])
             self.assertNotIn("NaN", json.dumps(clips))
-            self.assertEqual(page.input_value("tr[data-clip='0'] [data-cf=in]"), "")
+            # (the field is drawn again once the alert is away)
+            self.until(page, "document.querySelector(`tr[data-clip='0'] [data-cf=in]`)?.value === ''", "what was refused stays in the field")
             # a time is still taken
             page.fill("tr[data-clip='0'] [data-cf=in]", "1.5")
             page.press("tr[data-clip='0'] [data-cf=in]", "Tab")

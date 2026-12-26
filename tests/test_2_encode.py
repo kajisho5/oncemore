@@ -148,8 +148,8 @@ class NothingLeftRunning(Case):
     # what the Mac app does (main.swift): the engine's input is a pipe that it holds and never writes to
     APP = """import os, subprocess, sys, time
 engine, folder = sys.argv[1:]
-p = subprocess.Popen([engine, "gui", folder, "--no-browser", "--lifeline"], stdin=subprocess.PIPE, stderr=subprocess.STDOUT)
-print("engine", p.pid, flush=True)
+p = subprocess.Popen([engine, "gui", folder, "--no-browser", "--lifeline"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
+print(p.pid, flush=True)
 p.wait()
 time.sleep(60)
 """
@@ -157,18 +157,13 @@ time.sleep(60)
     def app_on(self, folder):
         env = dict(os.environ, **self.home(), ONCEMORE_GUI_STATIC=os.path.join(ROOT, "oncemore", "gui", "static"))
         app = subprocess.Popen([sys.executable, "-c", self.APP, self.engine, folder], env=env, text=True,
-                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
+                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.addCleanup(app.stdout.close)
+        self.addCleanup(app.stderr.close)
         self.addCleanup(app.wait)
         self.addCleanup(app.kill)
-        # (two write to the one pipe: an engine that is quick says its address before the app says its number)
-        engine = where = None
-        while not (engine and where):
-            said = app.stdout.readline() or self.fail("no engine")
-            if said.startswith("engine "):
-                engine = int(said.split()[1])
-            elif "/#token=" in said:
-                where = self.address([said])
+        # (each writes to a pipe of its own: in one, the number could come into the middle of the address's line)
+        engine, where = int(app.stdout.readline()), self.address(app.stderr)
         return app, engine, where
 
     def test_the_app_is_gone(self):

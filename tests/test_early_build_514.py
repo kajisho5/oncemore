@@ -205,6 +205,7 @@ case "$mode" in
 esac
 for i in 2 5 9; do echo "  ${i}0000000/100000000 (${i}0.0%) @4.0x, remaining 0:05"; sleep 0.2; done
 [ "$mode" = slow ] && while [ "$(cat "$here/mode")" = slow ]; do sleep 0.1; done
+[ "$(cat "$here/mode")" = scratched ] && { echo ':-[ WRITE@LBA=2e0h failed with SK=3h/ASC=0Ch/ACQ=00h]: Input/output error' >&2; exit 5; }
 exit 0
 """
 
@@ -313,10 +314,14 @@ class TestBurn(Page):
             self.assertIn("1 枚書き込みました", page.inner_text("#bi-state"))
             page.keyboard.press("Escape")
             self.assertIsNone(page.evaluate(sign + " ?? null"))
-            self.writes("scratched")
+            # (it fails once its dialog is closed: before that, the dialog tells its end)
+            self.writes("slow")
             self.box(page)
             page.click("#bi-go")
+            until(page, "document.querySelector('.bi-lane-state')?.innerText.includes('%')")
             page.keyboard.press("Escape")
+            until(page, f"/^ディスクに書き込み中/.test({sign})")
+            self.writes("scratched")
             until(page, sign + " === '✕ 書き込みに失敗しました'")
             page.click("#st-burn")
             self.assertIn("速度を落として試してください", page.inner_text("#bi-error"))
