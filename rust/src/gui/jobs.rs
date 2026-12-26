@@ -183,6 +183,14 @@ impl Job {
 
     /// api_job's answer
     pub fn state(&self, since: usize) -> Json {
+        self.state_as(since, || ())
+    }
+
+    /// `between`: what may happen in the middle of it
+    fn state_as(&self, since: usize, between: impl FnOnce()) -> Json {
+        // (asked before the events are read: a job that ends in between has a last one that is not among them; §574)
+        let done = self.is_done();
+        between();
         let (events, total) = {
             let r = self.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             (
@@ -190,7 +198,6 @@ impl Job {
                 r.events.len(),
             )
         };
-        let done = self.is_done();
         let end = self.out.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let left = if done { None } else { self.remaining() };
         let now = end.ended.unwrap_or_else(|| self.token.monotonic());
@@ -305,6 +312,20 @@ pub fn awake_while(f: impl FnOnce()) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Asked at the moment it ends, a job that is done has said how (§574)
+    #[test]
+    fn what_is_done_has_its_last_word() {
+        let job = Job::new("j".into(), "build", false);
+        let ends = || {
+            job.emit(vec![("event".into(), Json::str("result"))]);
+            job.done.store(true, Ordering::SeqCst);
+        };
+        for r in [job.state_as(0, ends), job.state(0)] {
+            let heard = r.get("next") == Some(&Json::Int(1));
+            assert!(heard || r.get("done") == Some(&Json::Bool(false)), "done, without its last event");
+        }
+    }
 
     #[test]
     fn pausing_stops_the_clock() {

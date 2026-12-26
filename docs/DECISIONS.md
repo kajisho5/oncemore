@@ -16341,3 +16341,14 @@ seen from here. What a page can do for it is done now: `tools/site_help.py` puts
 the ones they are taken from, and the picture's address ends in the first letters of its
 SHA-256. X keeps for about a week what it fetched from an address, so a new picture under
 the old address would not be seen either.
+
+## 574. A job that is done has said how it ended
+
+One night's run of a test found a stopped build without its last event. `/api/job` copied the
+job's events first and asked whether it was done afterwards: a job that ended in between was
+"done", and the event that says how (the disc, the error, *Stopped*) was not in the answer. The
+page asks no more once a job is done, so it could end without its result. Whether it is done is
+asked first now. The test (`rust/src/gui/jobs.rs`) lets a job end at that very moment.
+
+The same night `test_audit_259` looked at a field before the page had drawn it again; it waits
+for it now.
