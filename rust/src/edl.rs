@@ -106,7 +106,7 @@ pub fn place(marks: &[Mark], given: Option<Timecode>, own: Option<Timecode>, vid
     let from = |start: Timecode| -> Vec<f64> {
         let (base, exact) = rate(marks, Some(start), video);
         let zero = start.seconds(base, exact);
-        let day = 86400.0 * base as f64 / exact;
+        let day = Timecode { h: 24, m: 0, s: 0, f: 0, drop: start.drop }.seconds(base, exact);
         marks
             .iter()
             .map(|m| {
