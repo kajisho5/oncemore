@@ -921,7 +921,7 @@ const I18N = {
     rec_no_recorder: "This browser cannot record. Import a sound file instead.", busy_record: "Your voice is being recorded.",
     // 2.0 menus
     cmd_design_menus: "Make menus from a design…", gd_design_menus: "Make menus with pictures from my videos", why_dz_title: "Make a title first: the pictures come from its video.",
-    cmd_resolve_menu: "Use from DaVinci Resolve…", gd_resolve_menu: "Send a timeline from DaVinci Resolve", rm_what: "Puts “oncemore” into DaVinci Resolve's menu. Chosen there, it renders the open timeline, makes a chapter at each of its markers, and opens the result here as a new project. It works in the free DaVinci Resolve and in Studio.",
+    cmd_resolve_menu: "Use from DaVinci Resolve…", gd_resolve_menu: "Send a timeline from DaVinci Resolve", rm_what: "Puts “oncemore” into DaVinci Resolve's menu. Chosen there, it renders the open timeline, makes a chapter at each of its markers, and opens the result here as a new project. Tried in DaVinci Resolve Studio; people report that such scripts run in the free version too.",
     rm_1: "Press “Add to the menu” here.", rm_2: "Quit DaVinci Resolve and open it again.", rm_3: "On its Deliver page, choose the format to render in.", rm_4: "Open the timeline and choose Workspace > Scripts > oncemore.",
     rm_put: "Add to the menu", rm_again: "Update it", rm_off: "Take it out of the menu", rm_there: "“oncemore” is in DaVinci Resolve's menu.", rm_other: "An older “oncemore” is in DaVinci Resolve's menu.", rm_no_resolve: "DaVinci Resolve was not found on this computer. It can be added before Resolve is installed.",
     rm_edl: "To use only the markers: export them from Resolve as an EDL and choose “{cmd}” on the title.", cmd_auto_link: "Connect automatically…", al_open_n: "Connect automatically… ({n})", gd_auto_link: "Connect everything that is not connected yet", why_all_linked: "Everything is connected.",
@@ -2010,7 +2010,7 @@ const I18N = {
     rec_no_recorder: "このブラウザでは録音できません。音声ファイルを読み込んでください。", busy_record: "声を録音しています。",
     // 2.0 menus
     cmd_design_menus: "デザインからメニューを作る…", gd_design_menus: "写真入りのメニューを自動で作りたい", why_dz_title: "先にタイトルを作ってください。写真はその映像から取り出します。", dz_open: "デザインから作る…",
-    cmd_resolve_menu: "DaVinci Resolve から使う…", gd_resolve_menu: "DaVinci Resolve のタイムラインを送りたい", rm_what: "DaVinci Resolve のメニューに「oncemore」を足します。選ぶと、開いているタイムラインを書き出し、マーカーをチャプターにして、新しいプロジェクトとしてここで開きます。無料版でも Studio 版でも使えます。",
+    cmd_resolve_menu: "DaVinci Resolve から使う…", gd_resolve_menu: "DaVinci Resolve のタイムラインを送りたい", rm_what: "DaVinci Resolve のメニューに「oncemore」を足します。選ぶと、開いているタイムラインを書き出し、マーカーをチャプターにして、新しいプロジェクトとしてここで開きます。Studio 版で確かめています。無料版でも同じ種類のスクリプトが動くという報告があります。",
     rm_1: "ここで「メニューに足す」を押します。", rm_2: "DaVinci Resolve を終了して、開き直します。", rm_3: "「デリバー」ページで、書き出しの形式を選んでおきます。", rm_4: "タイムラインを開き、「ワークスペース」>「スクリプト」>「oncemore」を選びます。",
     rm_put: "メニューに足す", rm_again: "新しくする", rm_off: "メニューから外す", rm_there: "DaVinci Resolve のメニューに「oncemore」が入っています。", rm_other: "DaVinci Resolve のメニューに、古い「oncemore」が入っています。", rm_no_resolve: "このコンピューターに DaVinci Resolve が見つかりません。インストールの前に足しておくこともできます。",
     rm_edl: "マーカーだけを使うときは、DaVinci Resolve から EDL で書き出し、タイトルで「{cmd}」を選びます。", cmd_auto_link: "自動でつなぐ…", al_open_n: "自動でつなぐ…（{n}）", gd_auto_link: "つながっていない所をまとめてつなぎたい", why_all_linked: "つながっていない所はありません。",
