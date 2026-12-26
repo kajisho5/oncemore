@@ -1635,3 +1635,7 @@ button.tried-shot:hover { color: var(--c-text); }
 .uhd-who li { margin-block: 6px; }
 .uhd-note button { margin-inline-start: 6px; }
 /* 2.0 speed */
+/* markers from an EDL (§572) */
+.edl-colors { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
+.edl-list { max-height: 240px; overflow-y: auto; margin-top: var(--sp-3); }
+.edl-list div { padding: 2px 0; overflow-wrap: anywhere; }

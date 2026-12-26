@@ -434,6 +434,12 @@ const I18N = {
     ci_every: "A chapter every", ci_minutes: "minutes", ci_seconds: "seconds", ci_replace: "Remove the chapters there are now (the first stays)",
     ci_preview: "{n} chapters on {d}.", ch_capped: "A title on this disc can have at most {max} chapters: {n} of the points are left out, and those kept are spread over the title.", cmd_chapters_from_source: "Import chapter markers from the source",
     cmd_import_chapters: "Import chapters from a file…", cmd_export_chapters: "Export chapters to a file…", ch_import: "Import…", ch_export: "Export…",
+    edl_title: "Chapters from markers", edl_hint: "The markers of a timeline, from the EDL your editing program wrote. Each one ticked starts a chapter with its name.",
+    edl_start: "Timecode at the video's start", edl_from_video: "This is what the video's file says.", edl_from_hour: "The file of the video has no timecode. This is the whole hour a timeline usually starts at: change it if yours starts at another.",
+    edl_from_first: "The file of the video has no timecode that fits, so the first marker is put at the start. Type the timecode the timeline starts with.", edl_from_given: "This is what you typed.",
+    edl_colors: "Marker colours", edl_go: "Make chapters ({n})", edl_outside: "{n} marker(s) before the start or after the end left out.", edl_none: "No marker falls in the video. Check the timecode at its start.",
+    edl_no_name: "no name", edl_no_color: "No colour", err_edl_no_markers: "The EDL has no markers. In your editing program, export the timeline's markers.", err_edl_start: "{value} is not a timecode (HH:MM:SS:FF).",
+    mkc_Blue: "Blue", mkc_Cyan: "Cyan", mkc_Green: "Green", mkc_Yellow: "Yellow", mkc_Red: "Red", mkc_Pink: "Pink", mkc_Purple: "Purple", mkc_Fuchsia: "Fuchsia", mkc_Rose: "Rose", mkc_Lavender: "Lavender", mkc_Sky: "Sky", mkc_Mint: "Mint", mkc_Lemon: "Lemon", mkc_Sand: "Sand", mkc_Cocoa: "Cocoa", mkc_Cream: "Cream",
     chf_text: "Text (HH:MM:SS.mmm and the name)", chf_ogm: "OGM chapter text (CHAPTER01=)", chf_xml: "Matroska chapter XML",
     chf_imported: "{n} chapters read from the file ({f}).", chf_left_out: "{n} chapter(s) after the end of the title left out.",
     chf_hint: "The chapters and their names, in exports/ of the project folder. Each time is the one that starts the chapter's frame on the disc.",
@@ -1512,6 +1518,12 @@ const I18N = {
     cmd_win_monitor: "モニター", cmd_win_flowchart: "フローチャート", cmd_win_properties: "プロパティ", cmd_win_layers: "レイヤー", cmd_win_library: "ライブラリ",
     cmd_chapters_from_source: "ソースのチャプターマーカーを読み込む",
     cmd_import_chapters: "ファイルからチャプターを読み込む…", cmd_export_chapters: "チャプターをファイルに書き出す…", ch_import: "読み込む…", ch_export: "書き出す…",
+    edl_title: "マーカーからチャプターを作る", edl_hint: "編集ソフトが書き出した EDL の、タイムラインのマーカーです。チェックを入れた色のマーカーから、その名前のチャプターが始まります。",
+    edl_start: "動画の頭のタイムコード", edl_from_video: "動画のファイルに入っていた値です。", edl_from_hour: "動画のファイルにタイムコードがありません。タイムラインの頭によく使われる「ちょうど何時」にしています。違うときは直してください。",
+    edl_from_first: "動画のファイルに合うタイムコードがないので、最初のマーカーを動画の頭にしています。タイムラインの頭のタイムコードを入れてください。", edl_from_given: "入力した値です。",
+    edl_colors: "マーカーの色", edl_go: "チャプターにする（{n}）", edl_outside: "動画の頭より前か、終わりより後の {n} 個は入れません。", edl_none: "動画の中に入るマーカーがありません。頭のタイムコードを確かめてください。",
+    edl_no_name: "名前なし", edl_no_color: "色なし", err_edl_no_markers: "EDL にマーカーがありません。編集ソフトで、タイムラインのマーカーを書き出してください。", err_edl_start: "{value} はタイムコード（HH:MM:SS:FF）ではありません。",
+    mkc_Blue: "ブルー", mkc_Cyan: "シアン", mkc_Green: "グリーン", mkc_Yellow: "イエロー", mkc_Red: "レッド", mkc_Pink: "ピンク", mkc_Purple: "パープル", mkc_Fuchsia: "フクシア", mkc_Rose: "ローズ", mkc_Lavender: "ラベンダー", mkc_Sky: "スカイ", mkc_Mint: "ミント", mkc_Lemon: "レモン", mkc_Sand: "サンド", mkc_Cocoa: "ココア", mkc_Cream: "クリーム",
     chf_text: "テキスト（HH:MM:SS.mmm と名前）", chf_ogm: "OGM 形式のチャプターテキスト（CHAPTER01=）", chf_xml: "Matroska のチャプター XML",
     chf_imported: "ファイルから {n} 個のチャプターを読み込みました（{f}）。", chf_left_out: "タイトルの終わりより後の {n} 個のチャプターは入れていません。",
     chf_hint: "チャプターとその名前を、プロジェクトフォルダの exports/ に書き出します。時刻は、ディスクでそのチャプターが始まるフレームの時刻です。",
@@ -10953,7 +10965,7 @@ function lightDrop(e) {
 }
 // a subtitle script has lines with a start and an end, a list of chapters has one time and a name
 const SCRIPT_RE = /\d\d[:;]\d\d[:;]\d\d[:;.,]\d+[ \t,]+\d\d[:;]\d\d[:;]\d\d[:;.,]\d+/;
-const isChapterList = async (name, blob) => /\.(txt|xml|chapters)$/i.test(name) && !SCRIPT_RE.test((await blob.text()).replace(/\0/g, ""));
+const isChapterList = async (name, blob) => is2() && /\.edl$/i.test(name) || /\.(txt|xml|chapters)$/i.test(name) && !SCRIPT_RE.test((await blob.text()).replace(/\0/g, ""));
 async function filesOnTitle({ id, at, name, snd }, files, paths = []) {
   const find = (p) => p?.titles?.find((x) => x.id === id), names = (l) => l.map((x) => x.replace(/^media\//, "")).join(t("clip_list_sep"));
   // (a list of chapters is read, and is no file of the project's)
@@ -19854,7 +19866,7 @@ async function chaptersFromSource() {
 function importChaptersFile() {
   const ti = curTitle();
   const inp = document.createElement("input");
-  inp.type = "file"; inp.accept = ".txt,.xml,.chapters,text/plain,text/xml,application/xml";
+  inp.type = "file"; inp.accept = ".txt,.xml,.chapters,.edl,text/plain,text/xml,application/xml";
   inp.onchange = () => inp.files[0] && takeChaptersFile(ti, inp.files[0]);
   inp.click();
 }
@@ -19862,7 +19874,8 @@ function importChaptersFile() {
 async function takeChaptersFile(ti, f) {
     if (!(await savedOrSay())) return;
     try {
-      const r = await api(`/api/chapter_file?title=${encodeURIComponent(ti.id)}`, { method: "POST", raw: f });
+      const r = await api(`/api/chapter_file?title=${encodeURIComponent(ti.id)}&length=${titleLength(ti) || 0}`, { method: "POST", raw: f });
+      if (r.format === "edl") return edlBox(ti, f, r);
       const dur = titleLength(ti);
       const list = r.chapters.filter((c) => !(dur > 0) || c.time === 0 || c.time < dur - 0.001).map((c) => ({ time: c.time, name: c.name, poster: null }));
       const left = r.chapters.length - list.length, was = chapterEntries(P().titles.find((x) => x.id === ti.id) || {});
@@ -19875,6 +19888,44 @@ async function takeChaptersFile(ti, f) {
       commit((p) => replaceChapters(p, ti.id, list));
       alert(t("chf_imported", { n: list.length, f: t(`chf_${r.format}`) }) + (left ? `\n${t("chf_left_out", { n: left })}` : ""));
     } catch (e) { alert(`${f.name}: ${errText(e)}`); }
+}
+// An editing program's markers (an EDL, §572): the colours that become chapters, and the timecode the video starts with
+function edlBox(ti, f, first) {
+  let r = first, asked = 0;
+  const NONE = "", colors = [...new Set(r.chapters.map((c) => c.color))], on = new Set(colors), dur = titleLength(ti);
+  const label = (c) => c === NONE ? t("edl_no_color") : I18N[LANG]["mkc_" + c] || c;
+  const inside = (c) => c.time >= 0 && (!(dur > 0) || c.time < dur - 0.001);
+  const chosen = () => r.chapters.filter((c) => on.has(c.color));
+  openModal(`<h2>${t("edl_title")}</h2><div class="hint">${esc(t("edl_hint"))}</div>
+    <label class="field"><span>${esc(t("edl_start"))}</span><input id="edl-start" class="mono" value="${esc(r.start)}"></label><div class="hint" id="edl-from"></div>
+    ${colors.length > 1 ? `<h3>${t("edl_colors")}</h3><div class="edl-colors">${colors.map((c, i) => `<label><input type="checkbox" data-edl="${i}" checked> ${esc(label(c))} (${r.chapters.filter((x) => x.color === c).length})</label>`).join("")}</div>` : ""}
+    <div class="edl-list" id="edl-list"></div><div class="hint" id="edl-out"></div>
+    <div class="row" style="margin-top:12px"><button class="primary" id="edl-go"></button></div>`);
+  const draw = () => {
+    const list = chosen().filter(inside), left = chosen().length - list.length;
+    $("#edl-from").textContent = t(`edl_from_${r.from}`);
+    $("#edl-list").innerHTML = list.map((c) => `<div><span class="mono">${esc(fmtTime(c.time))}</span> ${c.name ? esc(c.name) : `<span class="hint">${esc(t("edl_no_name"))}</span>`}</div>`).join("");
+    $("#edl-out").textContent = !list.length ? t("edl_none") : left ? t("edl_outside", { n: left }) : "";
+    $("#edl-go").textContent = t("edl_go", { n: list.length }); $("#edl-go").disabled = !list.length;
+  };
+  document.querySelectorAll("[data-edl]").forEach((b) => (b.onchange = () => { const c = colors[+b.dataset.edl]; b.checked ? on.add(c) : on.delete(c); draw(); }));
+  $("#edl-start").onchange = async () => {
+    const mine = ++asked, box = $("#edl-start");
+    try {
+      const x = await api(`/api/chapter_file?title=${encodeURIComponent(ti.id)}&length=${dur || 0}&start=${encodeURIComponent(box.value)}`, { method: "POST", raw: f });
+      if (mine !== asked || !box.isConnected) return;
+      r = x; box.value = r.start; draw();
+    } catch (e) { if (mine === asked && box.isConnected) { $("#edl-out").textContent = errText(e); $("#edl-go").disabled = true; } }
+  };
+  $("#edl-go").onclick = () => {
+    const list = chosen().filter(inside).sort((a, b) => a.time - b.time).filter((c, i, all) => !i || c.time - all[i - 1].time > 0.0005)
+      .map((c) => ({ time: c.time, name: c.name, poster: null }));
+    if (list[0].time > 0.001) list.unshift({ time: 0, name: "", poster: null });
+    closeModal();
+    if (String(chapterEntries(P().titles.find((x) => x.id === ti.id) || {}).map((c) => c.name)) !== String(list.map((c) => oneLine(c.name || "")))) S.namesOld = { ...S.namesOld, [ti.id]: true };
+    commit((p) => replaceChapters(p, ti.id, list));
+  };
+  draw();
 }
 // Timeline > Export chapters to a file…: the title's chapters (as the page has
 // them: clip starts too) in exports/, in the form chosen
