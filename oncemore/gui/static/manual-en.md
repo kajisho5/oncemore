@@ -344,6 +344,15 @@ together, or a slideshow.
   `CHAPTER01=` text or Matroska XML; it replaces the title's chapters, each on
   the frame its time falls on. **Export chapters to a file…** (**Export…**)
   writes them in any of the three forms to `exports/`.
+  An **EDL** with the markers of a DaVinci Resolve timeline is read there too:
+  choose the marker colours that become chapters. The times in an EDL are the
+  timeline's timecodes, so the box shows the timecode the video starts with,
+  from the video's file when it has one, for you to correct.
+* **File > Use from DaVinci Resolve…** puts **oncemore** into DaVinci Resolve's
+  own menu, in the free version and in Studio. Chosen there (Workspace > Scripts
+  > oncemore), it renders the open timeline with the settings of the Deliver
+  page, makes a chapter at each marker of the timeline, and opens the result as
+  a new project in `Movies/oncemore`. A project made before is left as it is.
 * **Timeline > Clear all chapter points** removes them.
 * Each chapter can have a name and a **Thumbnail** (the picture its
   button shows, also known as a poster frame): **Timeline > Use the playhead's frame as the thumbnail**, **Thumbnail** beside
@@ -1616,6 +1625,10 @@ Yes. Drag its mark on the Timeline or over the slider under the picture, or
 type its time in the list of chapters below the picture. Its name and the
 buttons that play it go with it. The first chapter always stays at the start.
 See [Chapters](#chapters).
+
+**Can I use the markers I set in DaVinci Resolve?**
+
+Yes. Choose **File > Use from DaVinci Resolve…** once, and Resolve's own menu sends the rendered timeline here with a chapter at each marker. With a video you rendered already, export the markers as an EDL and choose **Import chapters from a file…** on the title. See [Chapters](#chapters).
 
 **Can I rename a chapter after I made the menu?**
 

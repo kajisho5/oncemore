@@ -29,6 +29,7 @@ pub mod menus;
 // check
 pub mod check;
 pub mod autolink;
+pub mod resolvemenu;
 pub mod finalcheck;
 // reopen
 pub mod reopen;

@@ -15,7 +15,7 @@ pub(crate) use media::NameFonts;
 
 use crate::argparse::{Flavor, Io, Namespace, Stop};
 use crate::build::{self, Built, Host};
-use crate::errors::{raise, PyErr, Result};
+use crate::errors::{oncemore, raise, PyErr, Result};
 use crate::json::{self, Json};
 use crate::labels;
 use crate::model::{Disc, Project, Slideshow, Title};
@@ -967,6 +967,45 @@ impl Run<'_> {
         vec![Json::Int(fps.0), Json::Int(fps.1)]
     }
 
+    /// The markers of an EDL (DECISIONS §572) as chapters: --start, --color
+    fn edl_chapters(&self, text: &str, title: &crate::model::Title, path: &str, fps: Vec<Json>) -> Result<Vec<(f64, Option<String>)>> {
+        use crate::edl;
+        let marks = edl::marks(text)?;
+        let given = match self.str("start") {
+            None => None,
+            Some(s) => match edl::Timecode::read(&s) {
+                None => return oncemore("OncemoreError", format!("--start: {} is not a timecode (HH:MM:SS:FF)", py::repr_str(&s)), vec![("code", Json::str("edl_start"))]),
+                at => at,
+            },
+        };
+        let source = title.source.as_deref().filter(|_| title.clips.is_empty());
+        let source = source.map(|s| pypath::join(&pypath::dirname(&pypath::abspath(path)), s));
+        let (own, video, length) = match source {
+            Some(s) => self.cx().tools(|t| edl::file(t, &s))?,
+            None => (None, 0.0, 0.0),
+        };
+        let placed = edl::place(&marks, given, own, if video > 0.0 { video } else { fps[0].f() / fps[1].f() }, length);
+        let colors: Option<Vec<String>> = self.str("color").map(|c| c.split(',').map(|c| c.trim().to_lowercase()).collect());
+        let mut out: Vec<(f64, Option<String>)> = vec![];
+        for (m, &t) in marks.iter().zip(&placed.times) {
+            let kept = colors.as_ref().is_none_or(|c| c.contains(&m.color.to_lowercase()));
+            if kept && t >= 0.0 && (length <= 0.0 || t < length - 0.001) {
+                out.push((t, (!m.name.is_empty()).then(|| m.name.clone())));
+            }
+        }
+        out.sort_by(|a, b| a.0.total_cmp(&b.0));
+        out.dedup_by(|b, a| b.0 - a.0 <= 0.5); // (a DVD makes one chapter of two nearer than that)
+        if out.is_empty() {
+            return oncemore("OncemoreError", format!("no marker of the EDL falls in the video, which is taken to start at {}: give --start", placed.start.text()), vec![("code", Json::str("chapter_file_empty"))]);
+        }
+        if out[0].0 > 0.5 {
+            out.insert(0, (0.0, None));
+        } else {
+            out[0].0 = 0.0;
+        }
+        Ok(out)
+    }
+
     fn import_chapters(&mut self) -> Result<i32> {
         let path = project::resolve_project_path(&self.str("project").unwrap_or_default());
         let file = self.str("file").unwrap_or_default();
@@ -982,7 +1021,10 @@ impl Run<'_> {
             };
             let text = chapterfile::decode(&raw)?;
             let want = self.str("format").filter(|f| f != "auto");
-            let (found, fmt) = chapterfile::parse(&text, want.as_deref())?;
+            let (found, fmt) = match crate::edl::is(&text) && want.is_none() {
+                true => (self.edl_chapters(&text, title, &path, Self::fps_of(&p))?, "edl".to_string()),
+                false => chapterfile::parse(&text, want.as_deref())?,
+            };
             let entries = chapterfile::entries(&found, &Self::fps_of(&p))?;
             let tid = title.id.clone();
             if let Json::Obj(top) = &mut data {

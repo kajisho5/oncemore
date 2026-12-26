@@ -66,6 +66,7 @@ pub mod printables;
 // step 7a (DECISIONS §413)
 pub mod captions;
 pub mod contract;
+pub mod edl;
 pub mod encode;
 pub mod later;
 pub mod settings;

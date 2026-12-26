@@ -16342,6 +16342,43 @@ the ones they are taken from, and the picture's address ends in the first letter
 SHA-256. X keeps for about a week what it fetched from an address, so a new picture under
 the old address would not be seen either.
 
+## 572. The markers of an editing program come as an EDL
+
+A person sent the markers of a DaVinci Resolve timeline, as its EDL (both the free version
+and Studio write one): an event of one frame for each, and a line with its colour, name and
+length under it. `rust/src/edl.rs` reads it; the page's *Import chapters from a file…* and
+`import-chapters` take it. An EDL has two gaps:
+
+* No frame rate. Drop-frame timecodes with a frame number of 30 or more count 60 a second;
+  without drop frame, the video's rate is taken unless the numbers go past it.
+* Not where the video starts. The video's own timecode says it, when at least one marker then
+  falls in the video (a camera's timecode is not the timeline's). Without one, the whole hour
+  before the first marker is taken when every marker fits, else the first marker itself. The
+  box shows which of these it was, and the person can type another.
+
+The colours are ticked by the person: one timeline carried cameras in four colours and the
+programme in a fifth. The Python package does not read an EDL (§557).
+
+## 573. DaVinci Resolve sends its timeline, from its own menu
+
+*File > Use from DaVinci Resolve…* puts one file, `oncemore/resolve/oncemore.lua`, into the
+person's folder of Resolve's scripts, and takes it out again. It is Lua and runs inside
+Resolve: since 21.1 the free version lists no Python scripts and lets no program connect
+from outside, and people report that Lua scripts still run from its menu. So one file does
+for the free version and Studio. Resolve's maker does not document this, and it could not be
+tried in Resolve here: `tests/test_2_resolve_script.py` plays the script with a stand-in made
+from the functions in Resolve's scripting README.
+
+* It renders with what the Deliver page is set to, the whole timeline, and changes no codec.
+* Markers are read as frames from the timeline's start, so no timecode has to be matched.
+* A job's status is a word in Resolve's language; its percentage tells whether it ended.
+* A folder with a project is never written into: sent again, the timeline gets "Show 2".
+* A marker past the end of the timeline is left out (the build refused it). Markers
+  half a second apart or less are one chapter, from an EDL too: tried from 0.07 to 1 s, a DVD
+  had one chapter for two up to 0.3 s apart and pointed to one it did not have; from 0.53 s
+  on, and on a Blu-ray always, both were there.
+* On a computer without oncemore the folder is made all the same, to be copied to the Mac.
+
 ## 574. A job that is done has said how it ended
 
 One night's run of a test found a stopped build without its last event. `/api/job` copied the
