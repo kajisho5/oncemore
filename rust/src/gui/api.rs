@@ -778,6 +778,7 @@ pub const NEW_IN_2: &[&str] = &[
     "post_designs_change",
     "post_design_font_use",
     "post_autolink",
+    "post_resolve_menu",
     // look
     // check
     "get_try",
@@ -891,6 +892,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
                 // menus
                 super::menus::dispatch,
                 super::autolink::dispatch,
+                super::resolvemenu::dispatch,
                 // look
                 // check
                 super::check::dispatch,

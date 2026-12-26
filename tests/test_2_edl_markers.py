@@ -96,5 +96,18 @@ class Markers(Case):
             self.assertEqual([c.get("name") if isinstance(c, dict) else None for c in chapters], [None, "花のワルツ", "A | B"])
 
 
+    def test_the_command_takes_the_same_file(self):
+        path = os.path.join(self.media, "command.edl")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(edl())
+        folder = self.disc("timed")
+        self.cli("import-chapters", folder, path, "--color", "red, green")
+        chapters = self.read(folder)["titles"][0]["chapters"]
+        self.assertEqual([c.get("name") if isinstance(c, dict) else None for c in chapters], [None, "花のワルツ", "A | B"])
+        self.cli("import-chapters", folder, path, "--start", "14:03:01;04")
+        self.assertEqual([c.get("name") if isinstance(c, dict) else None for c in self.read(folder)["titles"][0]["chapters"]], [None, "花のワルツ", None, "A | B"])
+        self.assertIn("give --start", self.cli("import-chapters", folder, path, "--start", "20:00:00;00", ok=False).stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

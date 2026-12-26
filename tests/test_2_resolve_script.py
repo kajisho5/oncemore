@@ -6,8 +6,10 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 from .engine20 import Case
+from .test_dialogs_470 import over
 
 SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "oncemore", "resolve", "oncemore.lua")
 STAND_IN = r"""
@@ -93,6 +95,37 @@ class Sent(Case):
         self.assertIn("stopped or failed", self.send(home, percent=41))
         self.assertFalse(os.path.exists(os.path.join(at, "Show", "project.oncemore.json")))
         self.assertIn("Open the timeline", self.send(home, timeline=False))
+
+
+class InTheMenu(Case):
+    def test_put_there_brought_up_to_date_and_taken_out(self):
+        home = self.home()["HOME"]
+        patch = mock.patch.dict(os.environ, {"HOME": home})
+        patch.start()
+        self.addCleanup(patch.stop)
+        server = self.serve(self.folder({"version": 1, "disc": {"label": "X", "standard": "NTSC", "aspect": "16:9"}, "titles": []}))
+        with self.page(server, "ja-JP", (1400, 900)) as page:
+            page.evaluate("runCommand('resolve_menu')")
+            page.wait_for_selector("#rm-put")
+            self.assertEqual(over(page, ".modal-card"), [])
+            self.assertTrue(server.call("/api/resolve_menu", "POST", {})[1]["path"].startswith(home + os.sep))
+            page.click("#rm-put")
+            page.wait_for_selector("#rm-ok")
+            if os.environ.get("RM_SHOT"):
+                page.screenshot(path=os.environ["RM_SHOT"])
+            ask = lambda **body: server.call("/api/resolve_menu", "POST", body)[1]
+            path = ask()["path"]
+            with open(path, "rb") as f, open(SCRIPT, "rb") as mine:
+                self.assertEqual(f.read(), mine.read())
+            self.assertEqual(os.listdir(os.path.dirname(path)), ["oncemore.lua"])
+            with open(path, "a", encoding="utf-8") as f:
+                f.write("-- older")
+            self.assertEqual(ask()["state"], "other")
+            self.assertEqual(ask(put=True)["state"], "there")
+            page.click("#rm-off")
+            page.wait_for_selector("#rm-put")
+            self.assertFalse(os.path.exists(path))
+            self.assertEqual(ask(put=False)["state"], "none")
 
 
 if __name__ == "__main__":

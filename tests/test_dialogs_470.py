@@ -159,6 +159,9 @@ DIALOGS_2_0 = {
     "picturesBox": [(MAIN + DESIGNED + "picturesBox(m); delete m.design; }", "#dz-strip [data-still]")],
     # 2.2 the flowchart's missing links: with some, with none left to make, and without a menu (its answers are as the engine's)
     "autoLinkBox": [(LINKED % (MISSING, "[{ what: 'button', node: 'menu:main', button: 'play', label: '?' }, { what: 'closed', node: 'title:t1' }]"), ".al-row"), (LINKED % ("[]", "[]"), "#al-no")],
+    # 2.3 an editing program's markers, and DaVinci Resolve's menu
+    "edlBox": [(T1 + "edlBox(P().titles[0], new File(['x'], 'm.edl'), { format: 'edl', start: '01:00:00;00', from: '%s', chapters: [{ time: 0, name: 'Opening', color: 'Blue' }, { time: 1, name: 'W'.repeat(90), color: 'Fuchsia' }, { time: 1.2, name: '', color: '' }, { time: 9e4, name: 'x', color: 'Red' }] })" % at, "#edl-list div") for at in ("video", "hour", "first")],
+    "resolveMenuBox": [("resolveMenuBox()", "#rm-put")],
     # 2.0 reopen
     "burnFinishedBox": [("burnFinishedBox()", "#fb-list .fb-item")],
     "importTitlesBox": [("importTitlesBox()", "#fb-list .fb-item")],

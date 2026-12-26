@@ -921,7 +921,10 @@ const I18N = {
     rec_no_recorder: "This browser cannot record. Import a sound file instead.", busy_record: "Your voice is being recorded.",
     // 2.0 menus
     cmd_design_menus: "Make menus from a design…", gd_design_menus: "Make menus with pictures from my videos", why_dz_title: "Make a title first: the pictures come from its video.",
-    cmd_auto_link: "Connect automatically…", al_open_n: "Connect automatically… ({n})", gd_auto_link: "Connect everything that is not connected yet", why_all_linked: "Everything is connected.",
+    cmd_resolve_menu: "Use from DaVinci Resolve…", gd_resolve_menu: "Send a timeline from DaVinci Resolve", rm_what: "Puts “oncemore” into DaVinci Resolve's menu. Chosen there, it renders the open timeline, makes a chapter at each of its markers, and opens the result here as a new project. It works in the free DaVinci Resolve and in Studio.",
+    rm_1: "Press “Add to the menu” here.", rm_2: "Quit DaVinci Resolve and open it again.", rm_3: "On its Deliver page, choose the format to render in.", rm_4: "Open the timeline and choose Workspace > Scripts > oncemore.",
+    rm_put: "Add to the menu", rm_again: "Update it", rm_off: "Take it out of the menu", rm_there: "“oncemore” is in DaVinci Resolve's menu.", rm_other: "An older “oncemore” is in DaVinci Resolve's menu.", rm_no_resolve: "DaVinci Resolve was not found on this computer. It can be added before Resolve is installed.",
+    rm_edl: "To use only the markers: export them from Resolve as an EDL and choose “{cmd}” on the title.", cmd_auto_link: "Connect automatically…", al_open_n: "Connect automatically… ({n})", gd_auto_link: "Connect everything that is not connected yet", why_all_linked: "Everything is connected.",
     al_hint: "What is not connected yet, and where it would go. What you linked yourself stays as it is. Untick what you do not want.", al_hint_row: "There is no menu, so the titles play one after another.",
     al_in_menu: "Menu “{m}”", al_btn: "Button “{b}”", al_new_btn: "New button “{b}”", al_on_page: "page {n}", al_words: "Its words become “{b}”.",
     al_why_stops: "The disc stops there now. Leave it if you set that on purpose.", al_why_two_lists: "The menus have a list of the names already. Tick it if you want both.", al_why_play_all: "“Play all titles” plays it. Tick it if it is to have a button too.", al_no_room: "The menu has no room for it: it is not connected.",
@@ -2007,7 +2010,10 @@ const I18N = {
     rec_no_recorder: "このブラウザでは録音できません。音声ファイルを読み込んでください。", busy_record: "声を録音しています。",
     // 2.0 menus
     cmd_design_menus: "デザインからメニューを作る…", gd_design_menus: "写真入りのメニューを自動で作りたい", why_dz_title: "先にタイトルを作ってください。写真はその映像から取り出します。", dz_open: "デザインから作る…",
-    cmd_auto_link: "自動でつなぐ…", al_open_n: "自動でつなぐ…（{n}）", gd_auto_link: "つながっていない所をまとめてつなぎたい", why_all_linked: "つながっていない所はありません。",
+    cmd_resolve_menu: "DaVinci Resolve から使う…", gd_resolve_menu: "DaVinci Resolve のタイムラインを送りたい", rm_what: "DaVinci Resolve のメニューに「oncemore」を足します。選ぶと、開いているタイムラインを書き出し、マーカーをチャプターにして、新しいプロジェクトとしてここで開きます。無料版でも Studio 版でも使えます。",
+    rm_1: "ここで「メニューに足す」を押します。", rm_2: "DaVinci Resolve を終了して、開き直します。", rm_3: "「デリバー」ページで、書き出しの形式を選んでおきます。", rm_4: "タイムラインを開き、「ワークスペース」>「スクリプト」>「oncemore」を選びます。",
+    rm_put: "メニューに足す", rm_again: "新しくする", rm_off: "メニューから外す", rm_there: "DaVinci Resolve のメニューに「oncemore」が入っています。", rm_other: "DaVinci Resolve のメニューに、古い「oncemore」が入っています。", rm_no_resolve: "このコンピューターに DaVinci Resolve が見つかりません。インストールの前に足しておくこともできます。",
+    rm_edl: "マーカーだけを使うときは、DaVinci Resolve から EDL で書き出し、タイトルで「{cmd}」を選びます。", cmd_auto_link: "自動でつなぐ…", al_open_n: "自動でつなぐ…（{n}）", gd_auto_link: "つながっていない所をまとめてつなぎたい", why_all_linked: "つながっていない所はありません。",
     al_hint: "まだつながっていない所と、そのつなぎ先です。手でつないだ所は変えません。いらないものはチェックを外してください。", al_hint_row: "メニューがないので、タイトルを順番に続けて再生するようにつなぎます。",
     al_in_menu: "メニュー「{m}」", al_btn: "ボタン「{b}」", al_new_btn: "新しいボタン「{b}」", al_on_page: "{n} ページ目", al_words: "文字は「{b}」に変わります。",
     al_why_stops: "今は、ここでディスクが止まる設定です。わざとそうしたなら、そのままにしてください。", al_why_two_lists: "メニューに曲名の一覧がすでにあります。両方いるときだけ選んでください。", al_why_play_all: "「全タイトルを連続再生」では再生されます。ボタンもほしいときだけ選んでください。", al_no_room: "メニューに入りきらないので、つなぎません。",
@@ -17260,6 +17266,7 @@ const COMMANDS = {
   add_music: { in2: true, run: () => sndAddBox("music"), when: () => !whySound() },
   record_voice: { in2: true, run: () => recOpen(), when: () => !whySound() },
   // 2.0 menus
+  resolve_menu: { in2: true, run: () => resolveMenuBox() },
   auto_link: { in2: true, run: () => autoLinkBox(), when: () => hasProject() && canLink(), why: () => "why_no_titles" },
   design_menus: { in2: true, run: designBox, when: () => hasProject() && canDesign(), why: () => "why_dz_title" },
   // 2.0 look
@@ -17322,6 +17329,7 @@ const MENU_2 = [
   // 2.0 check
   ["burn_image", ["try_disc"]],
   // 2.0 reopen
+  ["import_disc", ["resolve_menu"]],
   // 2.0 encode
   // 2.0 avchd
   ["build_bd_disc", ["-", "build_avchd"]],
@@ -19402,6 +19410,7 @@ const GUIDE = [
   // 2.0 menus
   { id: "design_menus", in2: true, group: "menus", go: { cmd: "design_menus", at: "#dz-cards" } },
   { id: "auto_link", in2: true, group: "menus", go: { cmd: "auto_link" } },
+  { id: "resolve_menu", in2: true, group: "start", go: { cmd: "resolve_menu" } },
   // 2.0 look
   // 2.0 check
   { id: "try_disc", group: "write", in2: true, go: { cmd: "try_disc", at: "#td-list" } },
@@ -19888,6 +19897,21 @@ async function takeChaptersFile(ti, f) {
       commit((p) => replaceChapters(p, ti.id, list));
       alert(t("chf_imported", { n: list.length, f: t(`chf_${r.format}`) }) + (left ? `\n${t("chf_left_out", { n: left })}` : ""));
     } catch (e) { alert(`${f.name}: ${errText(e)}`); }
+}
+// DaVinci Resolve's menu with oncemore in it (§573)
+async function resolveMenuBox(put) {
+  const late = dialogLate();
+  let r;
+  try { r = await api("/api/resolve_menu", { method: "POST", body: put === undefined ? {} : { put } }); } catch (e) { return alert(errText(e)); }
+  if (late()) return;
+  const said = r.state === "none" ? r.resolve ? "" : t("rm_no_resolve") : t(`rm_${r.state}`);
+  openModal(`<h2>${t("cmd_resolve_menu")}</h2><p>${esc(t("rm_what"))}</p>
+    <ol class="rm-steps">${[1, 2, 3, 4].map((n) => `<li>${esc(t(`rm_${n}`))}</li>`).join("")}</ol>${said ? `<p id="rm-state"><b>${esc(said)}</b></p>` : ""}
+    <p class="hint">${esc(t("rm_edl", { cmd: t("cmd_import_chapters").replace(/…$/, "") }))}</p>
+    <div class="dlg-buttons">${r.state === "none" ? "" : `<button id="rm-off">${esc(t("rm_off"))}</button>`}<span class="spacer"></span>${r.state === "there" ? `<button class="primary" id="rm-ok">${esc(t("ok"))}</button>` : `<button class="primary" id="rm-put">${esc(t(r.state === "other" ? "rm_again" : "rm_put"))}</button>`}</div>`);
+  if ($("#rm-off")) $("#rm-off").onclick = () => resolveMenuBox(false);
+  if ($("#rm-put")) $("#rm-put").onclick = () => resolveMenuBox(true);
+  if ($("#rm-ok")) $("#rm-ok").onclick = closeModal;
 }
 // An editing program's markers (an EDL, §572): the colours that become chapters, and the timecode the video starts with
 function edlBox(ti, f, first) {

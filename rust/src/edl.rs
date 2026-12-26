@@ -155,6 +155,18 @@ pub fn of_video(ffprobe: &str, path: &str) -> Option<Timecode> {
     String::from_utf8_lossy(&out.stdout).lines().find_map(Timecode::read)
 }
 
+/// A video's first timecode, frames a second and length, asked of ffprobe alone; None and 0 where it does not say
+pub fn file(path: &str) -> (Option<Timecode>, f64, f64) {
+    let Some(tool) = crate::gui::sys::find("ffprobe") else { return (None, 0.0, 0.0) };
+    let out = std::process::Command::new(&tool)
+        .args(["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate:format=duration", "-of", "default=nw=1", path])
+        .stdin(std::process::Stdio::null())
+        .output();
+    let said = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+    let of = |key: &str| said.lines().find_map(|l| l.strip_prefix(key)).map_or(0.0, |v| fraction(Some(&Json::str(v))));
+    (of_video(&tool, path), of("r_frame_rate="), of("duration="))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

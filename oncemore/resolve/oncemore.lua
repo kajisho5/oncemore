@@ -14,7 +14,13 @@ local function shell(s) -- one word of a command line
 end
 
 -- What a person is told: in the console, and in a window where the system has one to give
-local function say(text)
+local function say(text, japanese)
+  if MAC and japanese then
+    local ask = io.popen("defaults read -g AppleLanguages 2>/dev/null")
+    local first = ask and ask:read("*a"):match("%a+") or ""
+    if ask then ask:close() end
+    if first == "ja" then text = japanese end
+  end
   print("oncemore: " .. text)
   if MAC then
     os.execute("osascript -e " .. shell('display dialog "' .. text:gsub('[\\"]', "\\%0") .. '" with title "oncemore" buttons {"OK"} default button 1') .. " >/dev/null 2>&1 &")
@@ -96,8 +102,8 @@ local function main()
   local app = find_resolve()
   local project = app and app:GetProjectManager():GetCurrentProject()
   local timeline = project and project:GetCurrentTimeline()
-  if not timeline then return say("Open the timeline first, then choose this again.") end
-  if project:IsRenderingInProgress() then return say("DaVinci Resolve is rendering. Choose this again when it is done.") end
+  if not timeline then return say("Open the timeline first, then choose this again.", "タイムラインを開いてから、もう一度選んでください。") end
+  if project:IsRenderingInProgress() then return say("DaVinci Resolve is rendering. Choose this again when it is done.", "書き出しの途中です。終わってから、もう一度選んでください。") end
 
   local home = os.getenv(WINDOWS and "USERPROFILE" or "HOME") or "."
   local name = timeline:GetName()
@@ -110,29 +116,29 @@ local function main()
   local media = folder .. SEP .. "media"
   make_folder(media)
   local mark = io.open(media .. SEP .. ".oncemore", "wb") -- (this folder is taken, though its render may fail)
-  if not mark then return say("This folder cannot be written: " .. media) end
+  if not mark then return say("This folder cannot be written: " .. media, "このフォルダに書き込めません：" .. media) end
   mark:close()
 
   project:SetCurrentRenderMode(1)
   if not project:SetRenderSettings({ SelectAllFrames = true, TargetDir = media, CustomName = "video", ExportVideo = true, ExportAudio = true }) then
-    return say("DaVinci Resolve did not take the render settings. Choose a format on the Deliver page, then choose this again.")
+    return say("DaVinci Resolve did not take the render settings. Choose a format on the Deliver page, then choose this again.", "書き出しの設定ができませんでした。「デリバー」ページで形式を選んでから、もう一度選んでください。")
   end
   local job = project:AddRenderJob()
-  if not job or job == "" then return say("DaVinci Resolve did not take the render. Choose a format on the Deliver page, then choose this again.") end
+  if not job or job == "" then return say("DaVinci Resolve did not take the render. Choose a format on the Deliver page, then choose this again.", "書き出しを追加できませんでした。「デリバー」ページで形式を選んでから、もう一度選んでください。") end
   local video
   for _, j in pairs(project:GetRenderJobList() or {}) do
     if type(j) == "table" and j.JobId == job then video = j.OutputFilename end
   end
-  if not project:StartRendering(job) then return say("The render did not start. It is in the render queue of the Deliver page.") end
+  if not project:StartRendering(job) then return say("The render did not start. It is in the render queue of the Deliver page.", "書き出しが始まりませんでした。「デリバー」ページのレンダーキューに入っています。") end
   repeat wait(1) until not project:IsRenderingInProgress()
 
   -- (the words of a job's status are in the language of the program: its percentage is not)
   local done = (project:GetRenderJobStatus(job) or {}).CompletionPercentage
-  if tonumber(done) ~= 100 then return say("The render was stopped or failed. Nothing was sent to oncemore.") end
-  if not video or not exists(media .. SEP .. video) then return say("The rendered video was not found in " .. media) end
+  if tonumber(done) ~= 100 then return say("The render was stopped or failed. Nothing was sent to oncemore.", "書き出しが止まったか、失敗しました。oncemore には送っていません。") end
+  if not video or not exists(media .. SEP .. video) then return say("The rendered video was not found in " .. media, "書き出した動画が見つかりません：" .. media) end
 
   local out = io.open(folder .. SEP .. "project.oncemore.json", "wb")
-  if not out then return say("The project cannot be written in " .. folder) end
+  if not out then return say("The project cannot be written in " .. folder, "プロジェクトを書き込めません：" .. folder) end
   local wide = (tonumber(timeline:GetSetting("timelineResolutionWidth")) or 1920) >= 1280
   out:write(project_text(name, video, timeline:GetMarkers() or {}, frame_rate(timeline:GetSetting("timelineFrameRate")), wide))
   out:close()
@@ -141,11 +147,11 @@ local function main()
     local opened = os.execute("open -b io.github.kajisho5.oncemore " .. shell(folder))
     if opened == true or opened == 0 then return end
     os.execute("open " .. shell(folder))
-    return say("The project is ready, but oncemore was not found on this Mac: " .. folder)
+    return say("The project is ready, but oncemore was not found on this Mac: " .. folder, "プロジェクトはできましたが、この Mac に oncemore が見つかりません：" .. folder)
   end
   os.execute(WINDOWS and 'explorer ' .. shell(folder) or "xdg-open " .. shell(folder) .. " >/dev/null 2>&1 &")
   say("The project is ready. Copy this folder to the Mac with oncemore: " .. folder)
 end
 
 local ok, why = pcall(main)
-if not ok then say("It stopped: " .. tostring(why)) end
+if not ok then say("It stopped: " .. tostring(why), "途中で止まりました：" .. tostring(why)) end
