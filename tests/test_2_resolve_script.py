@@ -17,6 +17,8 @@ local S = { rendering = false, settings = {}, percent = PERCENT }
 local timeline = {
   GetName = function() return NAME end,
   GetMarkers = function() return MARKERS end,
+  GetStartFrame = function() return 216000 end,
+  GetEndFrame = function() return 216360 end,
   GetSetting = function(_, k) return ({ timelineFrameRate = RATE, timelineResolutionWidth = WIDTH })[k] end,
 }
 local project = {
@@ -67,7 +69,7 @@ class Sent(Case):
     def test_a_timeline_becomes_a_project(self):
         home, at = self.home_folder()
         name = "発表会 '26: 第1部/\"本番\""
-        said = self.send(home, name, r"""{ [60] = { name = "花の\"ワルツ\" \\ 1", color = "Blue" }, [240] = { name = "", color = "Red" }, [180.0] = { name = "🩰 白鳥" } }""")
+        said = self.send(home, name, r"""{ [60] = { name = "花の\"ワルツ\" \\ 1", color = "Blue" }, [240] = { name = "", color = "Red" }, [180.0] = { name = "🩰 白鳥" }, [361] = { name = "past the end" } }""")
         (folder,) = os.listdir(at)
         self.assertEqual(folder, "発表会 '26 第1部 本番")
         self.assertIn(folder, said)

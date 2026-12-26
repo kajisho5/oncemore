@@ -81,9 +81,11 @@ local function clock(seconds)
 end
 
 -- The project: the video, and a chapter at each marker
-local function project_text(name, video, markers, rate, wide)
+local function project_text(name, video, markers, rate, wide, length)
   local frames, last = {}, nil
-  for frame in pairs(markers) do frames[#frames + 1] = frame end
+  for frame in pairs(markers) do -- (Resolve keeps a marker past the end of the last clip)
+    if frame >= 0 and frame < length - 1 then frames[#frames + 1] = frame end
+  end
   table.sort(frames)
   local chapters = {}
   for _, frame in ipairs(frames) do
@@ -142,7 +144,8 @@ local function main()
   local out = io.open(folder .. SEP .. "project.oncemore.json", "wb")
   if not out then return say("The project cannot be written in " .. folder, "プロジェクトを書き込めません：" .. folder) end
   local wide = (tonumber(timeline:GetSetting("timelineResolutionWidth")) or 1920) >= 1280
-  out:write(project_text(name, video, timeline:GetMarkers() or {}, frame_rate(timeline:GetSetting("timelineFrameRate")), wide))
+  out:write(project_text(name, video, timeline:GetMarkers() or {}, frame_rate(timeline:GetSetting("timelineFrameRate")), wide,
+    timeline:GetEndFrame() - timeline:GetStartFrame()))
   out:close()
 
   if MAC then
