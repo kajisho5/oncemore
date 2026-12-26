@@ -102,10 +102,9 @@ class Sent(Case):
 class InTheMenu(Case):
     def test_put_there_brought_up_to_date_and_taken_out(self):
         home = self.home()["HOME"]
-        patch = mock.patch.dict(os.environ, {"HOME": home})
-        patch.start()
-        self.addCleanup(patch.stop)
-        server = self.serve(self.folder({"version": 1, "disc": {"label": "X", "standard": "NTSC", "aspect": "16:9"}, "titles": []}))
+        folder = self.folder({"version": 1, "disc": {"label": "X", "standard": "NTSC", "aspect": "16:9"}, "titles": []})
+        with mock.patch.dict(os.environ, {"HOME": home}):  # (the engine's alone: the browser is looked for in the real one)
+            server = self.serve(folder)
         with self.page(server, "ja-JP", (1400, 900)) as page:
             page.evaluate("runCommand('resolve_menu')")
             page.wait_for_selector("#rm-put")
