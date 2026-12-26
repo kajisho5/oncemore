@@ -16352,3 +16352,6 @@ asked first now. The test (`rust/src/gui/jobs.rs`) lets a job end at that very m
 
 The same night `test_audit_259` looked at a field before the page had drawn it again; it waits
 for it now.
+`test_early_build_514` closed a burn's dialog as fast as it could, and on a busy machine the
+burn had failed before: its dialog had told it, and nothing was left to tell. The burn fails
+after the dialog is closed now.
