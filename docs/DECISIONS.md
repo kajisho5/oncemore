@@ -16357,3 +16357,6 @@ burn had failed before: its dialog had told it, and nothing was left to tell. Th
 after the dialog is closed now.
 `test_2_menus` took its picture of a menu before the list of designs had come, and the menu is
 drawn again when it comes: it waits for the list and the fonts.
+`test_2_encode` read the engine's address and its number from one pipe, into which two programs
+write: the number could come into the middle of the address's line, and the test waited for ever
+(a part of CI, until its 90 minutes were over). Each has a pipe of its own.
