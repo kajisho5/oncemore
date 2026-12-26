@@ -69,7 +69,7 @@ class Sent(Case):
     def test_a_timeline_becomes_a_project(self):
         home, at = self.home_folder()
         name = "発表会 '26: 第1部/\"本番\""
-        said = self.send(home, name, r"""{ [60] = { name = "花の\"ワルツ\" \\ 1", color = "Blue" }, [240] = { name = "", color = "Red" }, [180.0] = { name = "🩰 白鳥" }, [361] = { name = "past the end" }, [210] = { name = "too near" } }""")
+        said = self.send(home, name, r"""{ [60] = { name = "花の\"ワルツ\" \\ 1", color = "Blue" }, [240] = { name = "", color = "Red" }, [180.0] = { name = "🩰 白鳥" }, [361] = { name = "past the end" }, [209] = { name = "too near" } }""")
         (folder,) = os.listdir(at)
         self.assertEqual(folder, "発表会 '26 第1部 本番")
         self.assertIn(folder, said)
