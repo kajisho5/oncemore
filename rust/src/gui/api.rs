@@ -2421,6 +2421,60 @@ pub(super) fn chapter_fps(app: &App, data: &Json, tid: &str) -> Res<Vec<Json>> {
     Ok(vec![Json::Int(fps.0), Json::Int(fps.1)])
 }
 
+/// The markers of an EDL, from the beginning of the title's video (DECISIONS §572). `start`: the timecode it begins with,
+/// where the person gave one; `length`: how long the page knows the title to be.
+fn post_edl(ctx: &mut Ctx, text: &str) -> Res<()> {
+    use crate::edl;
+    let marks = edl::marks(text)?;
+    let tid = ctx.q("title").unwrap_or("").to_string();
+    let fps = chapter_fps(ctx.app, &Json::Null, &tid)?;
+    let given = match ctx.q("start").filter(|s| !s.trim().is_empty()) {
+        None => None,
+        Some(s) => match edl::Timecode::read(s) {
+            Some(t) => Some(t),
+            None => {
+                let s = s.to_string();
+                return Err(crate::errors::oncemore::<()>(
+                    "OncemoreError",
+                    format!("{} is not a timecode (HH:MM:SS:FF)", repr_str(&s)),
+                    vec![("code", Json::str("edl_start")), ("params", obj(vec![("value", Json::Str(s))]))],
+                )
+                .unwrap_err()
+                .into());
+            }
+        },
+    };
+    let length = ctx.q("length").and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite()).unwrap_or(0.0);
+    let p = ctx.app.build(&load(ctx.app)?.unwrap_or(Json::Null), false, false, None)?;
+    // (a title of joined clips begins with no one video's timecode)
+    let source = p.titles.iter().find(|t| t.id == tid && t.clips.is_empty()).and_then(|t| t.source.clone());
+    let (own, video) = match source.and_then(|s| resolve(ctx.app, Some(s.as_str())).ok()) {
+        Some(full) => {
+            let rate = ctx.app.probe(&full).ok().map_or(0.0, |i| edl::fraction(i.get("fps")));
+            let tool = ctx.app.cx().tools(|t| crate::encode::program(t, "ffprobe"))?;
+            (edl::of_video(&tool, &full), rate)
+        }
+        None => (None, 0.0),
+    };
+    let disc = fps[0].f() / fps[1].f();
+    let placed = edl::place(&marks, given, own, if video > 0.0 { video } else { disc }, length);
+    let mut out = vec![];
+    for (m, t) in marks.iter().zip(&placed.times) {
+        out.push(obj(vec![
+            ("time", Json::Float(if *t < 0.0 { *t } else { crate::chapterfile::keep_frame(*t, &fps)? })),
+            ("name", Json::str(&m.name)),
+            ("color", Json::str(&m.color)),
+        ]));
+    }
+    ctx.json(&obj(vec![
+        ("format", Json::str("edl")),
+        ("start", Json::Str(placed.start.text())),
+        ("from", Json::str(placed.from)),
+        ("chapters", Json::Arr(out)),
+    ]));
+    Ok(())
+}
+
 fn post_chapter_file(ctx: &mut Ctx) -> Res<()> {
     let n = ctx.content_length()?;
     if n > NAMES_MAX {
@@ -2428,6 +2482,9 @@ fn post_chapter_file(ctx: &mut Ctx) -> Res<()> {
     }
     let raw = ctx.read(n)?;
     let text = crate::chapterfile::decode(&raw)?;
+    if crate::edl::is(&text) {
+        return post_edl(ctx, &text);
+    }
     let (found, fmt) = crate::chapterfile::parse(&text, None)?;
     let tid = ctx.q("title").unwrap_or("").to_string();
     let fps = chapter_fps(ctx.app, &Json::Null, &tid)?;
