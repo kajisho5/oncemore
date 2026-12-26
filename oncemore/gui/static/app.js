@@ -19928,7 +19928,7 @@ function edlBox(ti, f, first) {
   const draw = () => {
     const list = chosen().filter(inside), left = chosen().length - list.length;
     $("#edl-from").textContent = t(`edl_from_${r.from}`);
-    $("#edl-list").innerHTML = list.map((c) => `<div><span class="mono">${esc(fmtTime(c.time))}</span> ${c.name ? esc(c.name) : `<span class="hint">${esc(t("edl_no_name"))}</span>`}</div>`).join("");
+    $("#edl-list").innerHTML = list.map((c) => `<div>${esc(`${fmtTime(c.time)}  ${c.name || t("edl_no_name")}`)}</div>`).join("");
     $("#edl-out").textContent = !list.length ? t("edl_none") : left ? t("edl_outside", { n: left }) : "";
     $("#edl-go").textContent = t("edl_go", { n: list.length }); $("#edl-go").disabled = !list.length;
   };

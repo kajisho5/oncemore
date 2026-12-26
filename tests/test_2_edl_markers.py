@@ -83,7 +83,7 @@ class Markers(Case):
             self.assertEqual(rows(), ["花のワルツ", "A | B"])
             page.fill("#edl-start", "14:03:02;30")
             page.press("#edl-start", "Tab")
-            page.wait_for_function("() => document.querySelector('#edl-list .mono').innerText === '00:00:00.000'")
+            page.wait_for_function("() => document.querySelector('#edl-list > div').innerText.startsWith('00:00:00.000')")
             page.fill("#edl-start", "nonsense")
             page.press("#edl-start", "Tab")
             page.wait_for_function("() => document.querySelector('#edl-go').disabled")

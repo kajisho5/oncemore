@@ -57,6 +57,8 @@ end
 
 -- A timeline's name as a folder's
 local function file_name(name)
+  -- (Windows' commands and Lua's files read a path in the system's own letters, Resolve in UTF-8: only ASCII is the same in both)
+  if WINDOWS then name = name:gsub("[\128-\255]+", " ") end
   name = name:gsub('[%z\1-\31/\\:*?"<>|]', " "):gsub("%s+", " "):gsub("^[%s.]+", ""):gsub("[%s.]+$", "")
   if #name > 120 then -- (cut between two letters)
     local n = 120

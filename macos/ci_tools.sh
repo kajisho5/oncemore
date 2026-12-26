@@ -8,7 +8,7 @@
 # Homebrew pours their 68 packages one after the other, which takes three minutes of each
 # job; the files it left there are unpacked in seconds on another runner of the same image.
 set -euo pipefail
-WANT="ffmpeg-full xorriso libdvdnav libbluray dvdauthor cdrtools"
+WANT="ffmpeg-full xorriso libdvdnav libbluray dvdauthor cdrtools luajit"
 KEPT="${KEPT:-$HOME/oncemore-tools}"
 
 case "${1:-}" in
@@ -23,6 +23,7 @@ case "${1:-}" in
       if "$brew/opt/ffmpeg-full/bin/ffmpeg" -hide_banner -version > /dev/null &&
           "$brew/bin/xorriso" -version > /dev/null 2>&1 &&
           "$brew/bin/mkisofs" -version > /dev/null 2>&1 &&
+          "$brew/bin/luajit" -v > /dev/null 2>&1 &&
           [ -e "$brew/opt/libdvdnav/lib" ] && [ -e "$brew/opt/libbluray/lib" ]; then
         exit 0
       fi

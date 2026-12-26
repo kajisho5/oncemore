@@ -477,6 +477,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   (MP4, MOV, MKV …) brings them along, names included, when it becomes a
   title; Timeline > Import chapter markers from the source reads them again
   (for titles made of clips, the markers inside each clip).
+* **From DaVinci Resolve**, the free version and Studio: File > Use from
+  DaVinci Resolve… puts `oncemore` into Resolve's own menu, which renders the
+  open timeline and opens it here as a project with a chapter at each marker
+  (`oncemore/resolve/oncemore.lua`). The markers alone come as an EDL, through
+  Import chapters from a file… or `oncemore import-chapters <project>
+  markers.edl [--start HH:MM:SS:FF] [--color Blue,Red]`.
 * **Chapter files**: Timeline > Import chapters from a file… (or
   **Import…** beside a title's Chapters) reads a chapter list as other video
   tools write it: `HH:MM:SS.mmm name` lines, OGM-style text
