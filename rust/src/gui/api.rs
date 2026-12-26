@@ -2453,8 +2453,7 @@ fn post_edl(ctx: &mut Ctx, text: &str) -> Res<()> {
     let (own, video) = match source.and_then(|s| resolve(ctx.app, Some(s.as_str())).ok()) {
         Some(full) => {
             let rate = ctx.app.probe(&full).ok().map_or(0.0, |i| edl::fraction(i.get("fps")));
-            let tool = ctx.app.cx().tools(|t| crate::encode::program(t, "ffprobe"))?;
-            (edl::of_video(&tool, &full), rate)
+            (ctx.app.cx().tools(|t| edl::of_video(t, &full))?, rate)
         }
         None => (None, 0.0),
     };

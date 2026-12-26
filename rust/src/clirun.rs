@@ -980,7 +980,10 @@ impl Run<'_> {
         };
         let source = title.source.as_deref().filter(|_| title.clips.is_empty());
         let source = source.map(|s| pypath::join(&pypath::dirname(&pypath::abspath(path)), s));
-        let (own, video, length) = source.map_or((None, 0.0, 0.0), |s| edl::file(&s));
+        let (own, video, length) = match source {
+            Some(s) => self.cx().tools(|t| edl::file(t, &s))?,
+            None => (None, 0.0, 0.0),
+        };
         let placed = edl::place(&marks, given, own, if video > 0.0 { video } else { fps[0].f() / fps[1].f() }, length);
         let colors: Option<Vec<String>> = self.str("color").map(|c| c.split(',').map(|c| c.trim().to_lowercase()).collect());
         let mut out: Vec<(f64, Option<String>)> = vec![];

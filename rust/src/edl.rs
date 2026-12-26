@@ -4,7 +4,8 @@
 
 use crate::errors::{oncemore, Result};
 use crate::json::Json;
-use crate::{subtitles, unicode};
+use crate::tools::Tools;
+use crate::{encode, subtitles, unicode};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mark {
@@ -145,26 +146,24 @@ pub fn fraction(rate: Option<&Json>) -> f64 {
     }
 }
 
-/// The timecode the video begins with, as its file has it
-pub fn of_video(ffprobe: &str, path: &str) -> Option<Timecode> {
-    let out = std::process::Command::new(ffprobe)
-        .args(["-v", "error", "-show_entries", "stream_tags=timecode:format_tags=timecode", "-of", "default=nw=1:nk=1", path])
-        .stdin(std::process::Stdio::null())
-        .output()
-        .ok()?;
-    String::from_utf8_lossy(&out.stdout).lines().find_map(Timecode::read)
+/// What ffprobe says of `what` in the video, a value on each line
+fn asked(t: &mut Tools, path: &str, what: &[&str]) -> Result<String> {
+    let mut cmd = vec![encode::program(t, "ffprobe")?];
+    cmd.extend(["-v", "error"].iter().chain(what).chain(&["-of", "default=nw=1", path]).map(|s| s.to_string()));
+    Ok(encode::run_text(t, &cmd, 120)?.map_or_else(String::new, |(_, out, _)| out))
 }
 
-/// A video's first timecode, frames a second and length, asked of ffprobe alone; None and 0 where it does not say
-pub fn file(path: &str) -> (Option<Timecode>, f64, f64) {
-    let Some(tool) = crate::gui::sys::find("ffprobe") else { return (None, 0.0, 0.0) };
-    let out = std::process::Command::new(&tool)
-        .args(["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate:format=duration", "-of", "default=nw=1", path])
-        .stdin(std::process::Stdio::null())
-        .output();
-    let said = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+/// The timecode the video begins with, as its file has it
+pub fn of_video(t: &mut Tools, path: &str) -> Result<Option<Timecode>> {
+    let said = asked(t, path, &["-show_entries", "stream_tags=timecode:format_tags=timecode"])?;
+    Ok(said.lines().find_map(|l| Timecode::read(l.rsplit_once('=')?.1)))
+}
+
+/// A video's first timecode, frames a second and length; None and 0 where it does not say
+pub fn file(t: &mut Tools, path: &str) -> Result<(Option<Timecode>, f64, f64)> {
+    let said = asked(t, path, &["-select_streams", "v:0", "-show_entries", "stream=r_frame_rate:format=duration"])?;
     let of = |key: &str| said.lines().find_map(|l| l.strip_prefix(key)).map_or(0.0, |v| fraction(Some(&Json::str(v))));
-    (of_video(&tool, path), of("r_frame_rate="), of("duration="))
+    Ok((of_video(t, path)?, of("r_frame_rate="), of("duration=")))
 }
 
 #[cfg(test)]

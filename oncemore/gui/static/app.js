@@ -19924,7 +19924,7 @@ function edlBox(ti, f, first) {
     <label class="field"><span>${esc(t("edl_start"))}</span><input id="edl-start" class="mono" value="${esc(r.start)}"></label><div class="hint" id="edl-from"></div>
     ${colors.length > 1 ? `<h3>${t("edl_colors")}</h3><div class="edl-colors">${colors.map((c, i) => `<label><input type="checkbox" data-edl="${i}" checked> ${esc(label(c))} (${r.chapters.filter((x) => x.color === c).length})</label>`).join("")}</div>` : ""}
     <div class="edl-list" id="edl-list"></div><div class="hint" id="edl-out"></div>
-    <div class="row" style="margin-top:12px"><button class="primary" id="edl-go"></button></div>`);
+    <div class="dlg-buttons"><span class="spacer"></span><button class="primary" id="edl-go"></button></div>`);
   const draw = () => {
     const list = chosen().filter(inside), left = chosen().length - list.length;
     $("#edl-from").textContent = t(`edl_from_${r.from}`);

@@ -513,8 +513,10 @@ pub fn make_parser() -> Parser {
             .default(s("auto"))
             .help("the file's form (default: told from its text)"),
     );
-    x.add(Action::arg(&["--start"]).metavar("HH:MM:SS:FF").help("the markers of an EDL: the timecode the video starts with (default: its file's own)"));
-    x.add(Action::arg(&["--color"]).metavar("COLORS").help("the markers of an EDL: only these colours, as Blue,Red"));
+    if !crate::contract::as_1_6() {
+        x.add(Action::arg(&["--start"]).metavar("HH:MM:SS:FF").help("the markers of an EDL: the timecode the video starts with (default: its file's own)"));
+        x.add(Action::arg(&["--color"]).metavar("COLORS").help("the markers of an EDL: only these colours, as Blue,Red"));
+    }
     cmd(x, "import-chapters");
 
     let x = p.add_parser("export-chapters", Some("a title's chapters and their names as a chapter file"), common());
