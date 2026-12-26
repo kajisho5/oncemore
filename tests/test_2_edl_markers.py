@@ -62,7 +62,8 @@ class Markers(Case):
         self.assertEqual(self.ask(server, text=cuts, code=422)["code"], "edl_no_markers")
 
     def test_the_colours_chosen_become_chapters(self):
-        server = self.serve(self.disc("timed"))
+        folder = self.disc("timed")
+        server = self.serve(folder)
         path = os.path.join(self.media, "marks.edl")
         with open(path, "w", encoding="utf-8") as f:
             f.write(edl())
@@ -82,15 +83,16 @@ class Markers(Case):
             self.assertEqual(rows(), ["花のワルツ", "A | B"])
             page.fill("#edl-start", "14:03:02;30")
             page.press("#edl-start", "Tab")
-            page.wait_for_function("document.querySelector('#edl-list .mono').innerText === '00:00:00.000'")
+            page.wait_for_function("() => document.querySelector('#edl-list .mono').innerText === '00:00:00.000'")
             page.fill("#edl-start", "nonsense")
             page.press("#edl-start", "Tab")
-            page.wait_for_function("document.querySelector('#edl-go').disabled")
+            page.wait_for_function("() => document.querySelector('#edl-go').disabled")
             page.fill("#edl-start", "14:03:00;04")
             page.press("#edl-start", "Tab")
-            page.wait_for_function("!document.querySelector('#edl-go').disabled")
+            page.wait_for_function("() => !document.querySelector('#edl-go').disabled")
             page.click("#edl-go")
-            chapters = self.saved(page)["titles"][0]["chapters"]
+            self.saved(page)
+            chapters = self.read(folder)["titles"][0]["chapters"]
             self.assertEqual([c.get("name") if isinstance(c, dict) else None for c in chapters], [None, "花のワルツ", "A | B"])
 
 
