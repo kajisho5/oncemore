@@ -16355,3 +16355,5 @@ for it now.
 `test_early_build_514` closed a burn's dialog as fast as it could, and on a busy machine the
 burn had failed before: its dialog had told it, and nothing was left to tell. The burn fails
 after the dialog is closed now.
+`test_2_menus` took its picture of a menu before the list of designs had come, and the menu is
+drawn again when it comes: it waits for the list and the fonts.
