@@ -98,6 +98,10 @@ impl Map {
         st.shadow_offset =
             if st.shadow_offset.truthy() { at_least(1, rnd(num(&st.shadow_offset, self.ky)?)?) } else { Json::Int(0) };
         st.letter_spacing = rnd(num(&st.letter_spacing, self.ky)?)?;
+        st.shadow_blur *= self.ky;
+        if let Some(g) = st.glow.as_mut() {
+            g.size *= self.ky;
+        }
         Ok(())
     }
 }
@@ -335,8 +339,8 @@ pub fn popup_states(
                     return raise("IndexError", "index out of range");
                 };
                 if s != 0 {
-                    selected.extend(over(&hl, &px).iter().map(|v| *v as u8));
-                    activated.extend(over(&sel, &px).iter().map(|v| *v as u8));
+                    selected.extend(over(&lit_in(hl, s), &px).iter().map(|v| *v as u8));
+                    activated.extend(over(&lit_in(sel, s), &px).iter().map(|v| *v as u8));
                 } else {
                     selected.extend_from_slice(&px);
                     activated.extend_from_slice(&px);
@@ -454,21 +458,23 @@ const ACQUISITION_POINT: u8 = 0x40;
 /// The commands a menu's button runs (bluray.Nav's `button`, or a pop-up's own).
 pub type Commands<'c> = &'c mut dyn FnMut(&crate::model::Button) -> Result<Vec<Vec<u8>>>;
 
-fn shape_in(c: &Json, shape: &[u8]) -> Result<Option<Vec<u8>>> {
+/// The colour of a pixel `p` of the canvas of highlights when its button is lit in `c`: its own shape in `c`, the
+/// light round it (textfx.rs) as clear as it is there, nothing elsewhere
+fn lit_in(c: [i64; 4], p: u8) -> [i64; 4] {
+    match p {
+        0 => [0, 0, 0, 0],
+        p if p < crate::textfx::FIRST => c,
+        p => crate::textfx::lit(c, p - crate::textfx::FIRST + 1),
+    }
+}
+
+fn shape_in(c: &Json, shape: &[u8], light: bool) -> Result<Option<Vec<u8>>> {
     if !c.truthy() {
         return Ok(None);
     }
     let rgba = png4::parse_color(&c.to_str())?;
-    let px: Vec<u8> = rgba.iter().map(|v| *v as u8).collect();
-    let mut out = Vec::with_capacity(shape.len() * 4);
-    for p in shape {
-        if *p != 0 {
-            out.extend_from_slice(&px);
-        } else {
-            out.extend_from_slice(&[0, 0, 0, 0]);
-        }
-    }
-    Ok(Some(out))
+    let of = |p: &u8| lit_in(rgba, if *p >= crate::textfx::FIRST && !light { 0 } else { *p }).map(|v| v as u8);
+    Ok(Some(shape.iter().flat_map(of).collect()))
 }
 
 /// again_at(sup, seconds): the buttons `sup` (igs.ig_stream) once more,
@@ -544,9 +550,9 @@ pub fn ig_stream(
                     shape.extend_from_slice(&canvas.pixels[s.min(e)..e]);
                 }
                 (
-                    shape_in(&menu.normal_color, &shape)?,
-                    shape_in(&menu.highlight_color, &shape)?,
-                    shape_in(&menu.select_color, &shape)?,
+                    shape_in(&menu.normal_color, &shape, false)?,
+                    shape_in(&menu.highlight_color, &shape, true)?,
+                    shape_in(&menu.select_color, &shape, true)?,
                 )
             }
         };

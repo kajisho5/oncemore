@@ -1223,6 +1223,7 @@ fn layouts(root: &str, v: &Json) -> X<Vec<(String, videots::Layout)>> {
                         nav: g(d, "nav").clone(),
                         auto: gb(d, "auto"),
                         stroke: 3,
+                        light: (0.0, 0.0),
                     })
                 })
                 .collect::<X<Vec<_>>>()?;

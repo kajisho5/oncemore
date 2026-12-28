@@ -870,6 +870,19 @@ impl Sh {
     }
 }
 
+/// A text drawn by the engine (textfx.rs): its picture in the work folder and where it goes
+struct Lettered {
+    file: String,
+    x: usize,
+    y: usize,
+}
+
+/// How far a style's light and soft shadow reach past the letters
+fn effects_reach(st: &crate::model::Style) -> i64 {
+    let shadow = st.shadow.truthy().then(|| (iv(&st.shadow_offset) as f64, st.shadow_blur));
+    crate::textfx::reach(st.glow.as_ref().map(|g| g.size), shadow)
+}
+
 /// ButtonGeom: a button's area, highlight shapes and routing.
 #[derive(Clone, Debug)]
 pub struct ButtonGeom {
@@ -880,11 +893,13 @@ pub struct ButtonGeom {
     pub nav: Json,
     pub auto: bool,
     pub stroke: i64,
+    /// how far the light round its highlight reaches, across and down (§578)
+    pub light: (f64, f64),
 }
 
 impl ButtonGeom {
     fn new(id: &str, rect: [i64; 4], shape: Vec<Sh>, action: &str, auto: bool) -> ButtonGeom {
-        ButtonGeom { id: id.into(), rect, shape, action: action.into(), nav: Json::Obj(vec![]), auto, stroke: 3 }
+        ButtonGeom { id: id.into(), rect, shape, action: action.into(), nav: Json::Obj(vec![]), auto, stroke: 3, light: (0.0, 0.0) }
     }
 
     pub fn json(&self) -> Json {
@@ -1151,6 +1166,8 @@ pub struct MenuBuilder<'a, 'h> {
     pub longest: Option<f64>,
     /// getattr(disc, "nav_scale", (1, 1))
     pub nav_scale: (f64, f64),
+    /// Whether the lit button can have a light round it: a DVD has four colours a button (§578)
+    pub lights: bool,
     caches: Caches,
     pub py312: bool,
 }
@@ -1192,6 +1209,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             warnings: reporter.then(Vec::new),
             longest: Some(MAX_MENU_SECONDS),
             nav_scale: p.disc.hd.map_or((1.0, 1.0), |h| (h.2, h.3)),
+            lights: p.disc.format.as_str() != Some("dvd"),
             caches: Caches::default(),
             py312,
         })
@@ -1940,6 +1958,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 let st = el.style();
                 margin += (if st.outline.truthy() { iv(&st.outline_width) } else { 0 })
                     + (if st.shadow.truthy() { iv(&st.shadow_offset) } else { 0 })
+                    + (if st.effects() { effects_reach(st) } else { 0 })
                     + 8;
             }
         }
@@ -2219,7 +2238,36 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         for g in geoms.iter_mut() {
             g.nav = nav.get(&g.id).cloned().unwrap_or(Json::Null);
         }
+        if self.lights && menu.highlight_glow > 0.0 {
+            self.give_room(&mut geoms, menu.highlight_glow * ky);
+        }
         Ok(geoms)
+    }
+
+    /// The buttons' areas made wider for the light round the lit one (`wanted` lines of the frame), for all alike and
+    /// no further than half way to the nearest: two areas that touch are an error on a disc (§578)
+    fn give_room(&self, geoms: &mut [ButtonGeom], wanted: f64) {
+        let (w, h) = (self.w(), self.h());
+        let mut n = wanted;
+        for (i, a) in geoms.iter().enumerate() {
+            for b in &geoms[i + 1..] {
+                let (a, b) = (a.rect, b.rect);
+                let across = (b[0] - a[2]).max(a[0] - b[2]) as f64 * self.sx;
+                let down = (b[1] - a[3]).max(a[1] - b[3]) as f64;
+                // (an area's rows are even: one more may go to each side of the gap)
+                n = n.min(((across - self.sx) / 2.0).max((down - 3.0) / 2.0));
+            }
+        }
+        if n < 1.0 {
+            return;
+        }
+        let (nx, ny) = ((n / self.sx).floor() as i64, n.floor() as i64);
+        for g in geoms.iter_mut() {
+            let r = g.rect;
+            let (y0, y1) = ((r[1] - ny).max(0), (r[3] + ny).min(h - 2));
+            g.rect = [(r[0] - nx).max(0), y0 - y0.rem_euclid(2), (r[2] + nx).min(w - 1), y1 + y1.rem_euclid(2)];
+            g.light = (n / self.sx, n);
+        }
     }
 
     /// _turn_geom: a turned button's highlight turned with it
@@ -2273,11 +2321,29 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                     }
                 }
             }
+            if idx == 1 && g.light.1 > 0.0 {
+                self.shine(&mut c, g);
+            }
             if outline {
                 c.stroke_rect(g.rect[0], g.rect[1], g.rect[2] + 1, g.rect[3] + 1, 2, 1)?;
             }
         }
         Ok(c)
+    }
+
+    /// The light round what a lit button has drawn into `c`, inside its area
+    fn shine(&self, c: &mut Canvas, g: &ButtonGeom) {
+        let [x0, y0, x1, y1] = g.rect.map(|v| v.max(0) as usize);
+        let (w, wide) = (x1 + 1 - x0, c.width as usize);
+        let own = |y: usize| (y0 + y) * wide + x0;
+        let shape: Vec<bool> = (0..=y1 - y0).flat_map(|y| c.pixels[own(y)..own(y) + w].iter().map(|p| *p == 1)).collect();
+        for (y, row) in crate::textfx::light(&shape, w, g.light).chunks(w).enumerate() {
+            for (p, level) in c.pixels[own(y)..own(y) + w].iter_mut().zip(row) {
+                if *level > 0 && *p == 0 {
+                    *p = crate::textfx::FIRST + level - 1;
+                }
+            }
+        }
     }
 
     /// state_canvas(menu, geoms, state, button, every, outline)
@@ -2305,7 +2371,18 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
     /// state_palette(menu, color)
     pub fn state_palette(&self, menu: &Menu, color: &Json) -> Result<Vec<[i64; 4]>> {
         let or_clear = |c: &Json| if c.truthy() { c.clone() } else { Json::str("#00000000") };
-        Ok(vec![[0, 0, 0, 0], parse_color(&or_clear(color))?, [0, 255, 255, 255], parse_color(&or_clear(&menu.normal_color))?])
+        let c = parse_color(&or_clear(color))?;
+        let mut pal = vec![[0, 0, 0, 0], c, [0, 255, 255, 255], parse_color(&or_clear(&menu.normal_color))?];
+        self.add_light(&mut pal, menu, c);
+        Ok(pal)
+    }
+
+    /// The light's own entries of a palette, where the menu has one
+    fn add_light(&self, pal: &mut Vec<[i64; 4]>, menu: &Menu, c: [i64; 4]) {
+        if self.lights && menu.highlight_glow > 0.0 {
+            pal.resize(crate::textfx::FIRST as usize, [0, 0, 0, 0]);
+            pal.extend((1..=crate::textfx::LEVELS).map(|l| crate::textfx::lit(c, l)));
+        }
     }
 
     // -- rendering ------------------------------------------------------------------------
@@ -2690,20 +2767,35 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             cur = format!("bg{i}");
         }
         let mut draws: Vec<String> = vec![];
+        // (each a source of the frame's size with the words on nothing)
         let mut turned: Vec<(String, Turn, (i64, i64, i64))> = vec![];
         let mut coming: Vec<(String, &Animate, Option<(i64, i64, i64)>, Turn)> = vec![];
+        let alone = format!("color=c=0x00000000:s={}x{h}:d=1,format=rgba,", self.dw);
+        let playing = format!("color=c=0x00000000:s={}x{h}:r={num}/{den}:d={d3},format=rgba,", self.dw);
         for (i, t) in menu.texts.iter().enumerate() {
             let tf = self.textfile(&format!("{}.text{i}.txt", menu.id), &s(&t.text))?;
-            let text = self.drawtext(&tf, &t.x, &t.y, iv(&t.size), &t.color, El::Text(t), true)?;
             let turn = El::Text(t).turn();
-            if moving && t.animate.is_some() {
-                let pv = if turn.on() { Some(self.pivot(&menu.id, Piv::El(El::Text(t), i))?) } else { None };
-                coming.push((text, t.animate.as_ref().unwrap(), pv, turn));
-            } else if turn.on() {
-                let pv = self.pivot(&menu.id, Piv::El(El::Text(t), i))?;
-                turned.push((text, turn, pv));
+            let comes = moving && t.animate.is_some();
+            let text = if t.style.effects() {
+                let Some(d) = self.lettering(&tf, &t.x, &t.y, iv(&t.size), &t.color, El::Text(t))? else { continue };
+                if !comes && !turn.on() {
+                    self.lay(&d, &mut draws, &mut inputs, &mut chains, &mut cur);
+                    continue;
+                }
+                self.source(&d, if comes { &lp } else { &[] }, &mut inputs)
             } else {
-                draws.push(text);
+                let text = self.drawtext(&tf, &t.x, &t.y, iv(&t.size), &t.color, El::Text(t), true)?;
+                if !comes && !turn.on() {
+                    draws.push(text);
+                    continue;
+                }
+                format!("{}{text}", if comes { &playing } else { &alone })
+            };
+            let pv = if turn.on() { Some(self.pivot(&menu.id, Piv::El(El::Text(t), i))?) } else { None };
+            match (pv, &t.animate) {
+                (pv, Some(a)) if comes => coming.push((text, a, pv, turn)),
+                (Some(pv), _) => turned.push((text, turn, pv)),
+                _ => {}
             }
         }
         for b in &menu.buttons {
@@ -2711,30 +2803,39 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 continue;
             }
             let tf = self.textfile(&format!("{}.{}.label.txt", menu.id, b.id), &s(&b.label))?;
-            let text = self.drawtext(&tf, &b.x, &b.y, iv(&b.size), &b.color, El::Button(b), true)?;
             let turn = El::Button(b).turn();
-            if turn.on() {
-                let pv = self.pivot(&menu.id, Piv::El(El::Button(b), 0))?;
-                turned.push((text, turn, pv));
+            let text = if b.style.effects() {
+                let Some(d) = self.lettering(&tf, &b.x, &b.y, iv(&b.size), &b.color, El::Button(b))? else { continue };
+                if !turn.on() {
+                    self.lay(&d, &mut draws, &mut inputs, &mut chains, &mut cur);
+                    continue;
+                }
+                self.source(&d, &[], &mut inputs)
             } else {
-                draws.push(text);
-            }
+                let text = self.drawtext(&tf, &b.x, &b.y, iv(&b.size), &b.color, El::Button(b), true)?;
+                if !turn.on() {
+                    draws.push(text);
+                    continue;
+                }
+                format!("{alone}{text}")
+            };
+            let pv = self.pivot(&menu.id, Piv::El(El::Button(b), 0))?;
+            turned.push((text, turn, pv));
         }
         if !draws.is_empty() {
             chains.push(format!("[{cur}]{}[txt]", draws.join(",")));
             cur = "txt".into();
         }
         for (k, (text, turn, pv)) in turned.iter().enumerate() {
-            let (chain, x, y) = self.turned_layer(&format!("color=c=0x00000000:s={}x{h}:d=1,format=rgba,{text}", self.dw), turn, *pv);
+            let (chain, x, y) = self.turned_layer(text, turn, *pv);
             chains.push(format!("{chain}[turn{k}]"));
             chains.push(format!("[{cur}][turn{k}]overlay={x}:{y}[tl{k}]"));
             cur = format!("tl{k}");
         }
         for (k, (text, a, pv, turn)) in coming.iter().enumerate() {
-            let layer = format!("color=c=0x00000000:s={}x{h}:r={num}/{den}:d={d3},format=rgba,{text}", self.dw);
             let (mut chain, x, y) = match pv {
-                Some(pv) => self.turned_layer(&layer, turn, *pv),
-                None => (layer, 0, 0),
+                Some(pv) => self.turned_layer(text, turn, *pv),
+                None => (text.clone(), 0, 0),
             };
             if let Some(keys) = a.keys.as_ref().filter(|k| !k.is_empty()) {
                 chain += &self.key_fade(&format!("colorchannelmixer@{}_tx{k}", menu.id), keys)?;
@@ -2762,6 +2863,82 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         }
         chains.push(format!("[{cur}]{}[out]", self.squeeze()));
         Ok((inputs, chains.join(";")))
+    }
+
+    /// The letters of a text or a button whose style has effects, with what lies under them, as a picture in the
+    /// work folder; None when no letter is on the menu (§578)
+    fn lettering(&mut self, tf: &str, x: &Json, y: &Json, size: i64, color: &Json, el: El) -> Result<Option<Lettered>> {
+        let white = Json::str("#FFFFFF");
+        let st = el.style().clone();
+        let letters = self.drawtext(tf, x, y, size, &white, el, false)?;
+        let ink = self.render_gray(&letters)?;
+        let edge = if st.outline.truthy() {
+            // (as drawtext draws it, white and with no shadow of its own)
+            let plain = crate::model::Style { outline: white.clone(), shadow: Json::Null, ..st.clone() };
+            let filter = match el {
+                El::Text(t) => self.drawtext(tf, x, y, size, &white, El::Text(&Text { style: plain, ..t.clone() }), true)?,
+                El::Button(b) => self.drawtext(tf, x, y, size, &white, El::Button(&Button { style: plain, ..b.clone() }), true)?,
+            };
+            Some((self.render_gray(&filter)?, parse_color(&st.outline)?))
+        } else {
+            None
+        };
+        let colors = if st.gradient.is_empty() { vec![color.clone()] } else { st.gradient.iter().map(|c| Json::str(c)).collect() };
+        let colors = colors.iter().map(parse_color).collect::<Result<Vec<_>>>()?;
+        let tops = if colors.len() < 2 || el.vertical() { vec![0] } else { self.line_tops(tf, iv(y), size, el)? };
+        let t = crate::textfx::Lettering {
+            size: (self.dw as usize, self.h() as usize),
+            edge: edge.as_ref().map(|(m, c)| (m.as_slice(), *c)),
+            shadow: if st.shadow.truthy() { Some((parse_color(&st.shadow)?, iv(&st.shadow_offset), st.shadow_blur)) } else { None },
+            glow: match &st.glow {
+                Some(g) => Some((parse_color(&Json::str(&g.color))?, g.size, g.strength)),
+                None => None,
+            },
+            colors,
+            lines: crate::textfx::line_rows(&ink, self.dw as usize, &tops),
+            ink: &ink,
+        };
+        let Some(d) = crate::textfx::draw(&t) else { return Ok(None) };
+        let file = format!("{}.pam", splitext(tf).0);
+        pyos::write(&join(&self.work, &file), &d.pam)?;
+        Ok(Some(Lettered { file, x: d.x, y: d.y }))
+    }
+
+    /// Where each line of a text may begin: as far over its baseline as letters go
+    fn line_tops(&mut self, tf: &str, y: i64, size: i64, el: El) -> Result<Vec<i64>> {
+        let tf = self.wrapped(tf, size, el)?;
+        let text = self.read(&tf)?;
+        let n = text.split('\n').count() as i64;
+        if n < 2 {
+            return Ok(vec![y]);
+        }
+        let font = self.font_for(el)?;
+        let (ascent, pitch) = self.line_metrics(&font, size, &text, iv(&el.line_spacing()))?;
+        Ok((0..n).map(|k| y + ascent + k * pitch - round(size as f64 * 0.93)).collect())
+    }
+
+    /// `d` over the menu so far, after the words that are to be under it
+    fn lay(&self, d: &Lettered, draws: &mut Vec<String>, inputs: &mut Vec<String>, chains: &mut Vec<String>, cur: &mut String) {
+        let k = inputs.iter().filter(|x| *x == "-i").count();
+        if !draws.is_empty() {
+            chains.push(format!("[{cur}]{}[txt{k}]", draws.join(",")));
+            draws.clear();
+            *cur = format!("txt{k}");
+        }
+        inputs.extend(["-i".to_string(), d.file.clone()]);
+        chains.push(format!("[{cur}][{k}:v]overlay={}:{}:format=rgb[fx{k}]", d.x, d.y));
+        *cur = format!("fx{k}");
+    }
+
+    /// `d` as a source of the frame's size (`play`: the options that make it last)
+    fn source(&self, d: &Lettered, play: &[String], inputs: &mut Vec<String>) -> String {
+        let k = inputs.iter().filter(|x| *x == "-i").count();
+        if !play.is_empty() {
+            inputs.extend(["-f".to_string(), "image2".into()]);
+            inputs.extend(play.iter().cloned());
+        }
+        inputs.extend(["-i".to_string(), d.file.clone()]);
+        format!("[{k}:v]format=rgba,pad={}:{}:{}:{}:color=0x00000000", self.dw, self.h(), d.x, d.y)
     }
 
     /// key_fade(name, keys): colorchannelmixer's alpha set by sendcmd (§247)
@@ -2818,12 +2995,18 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         let canvas = self.highlight_canvas(&geoms, None, false, &|_| 1)?;
         let hl = join(&self.work, &format!("{}.highlight.png", menu.id));
         let sel = join(&self.work, &format!("{}.select.png", menu.id));
-        self.write_png(&hl, &canvas, &[[0, 0, 0, 0], parse_color(&menu.highlight_color)?])?;
-        self.write_png(&sel, &canvas, &[[0, 0, 0, 0], parse_color(&menu.select_color)?])?;
+        for (file, color) in [(&hl, &menu.highlight_color), (&sel, &menu.select_color)] {
+            let c = parse_color(color)?;
+            let mut pal = vec![[0, 0, 0, 0], c];
+            self.add_light(&mut pal, menu, c);
+            self.write_png(file, &canvas, &pal)?;
+        }
         let mut normal = None;
         if menu.normal_color.truthy() {
             let n = join(&self.work, &format!("{}.normal.png", menu.id));
-            self.write_png(&n, &canvas, &[[0, 0, 0, 0], parse_color(&menu.normal_color)?])?;
+            let mut pal = vec![[0, 0, 0, 0], parse_color(&menu.normal_color)?];
+            self.add_light(&mut pal, menu, [0, 0, 0, 0]); // (only the lit button has a light)
+            self.write_png(&n, &canvas, &pal)?;
             normal = Some(n);
         }
         Ok(MenuAssets {

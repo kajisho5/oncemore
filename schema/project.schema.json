@@ -276,6 +276,7 @@
             "font_size": {"type": "integer", "minimum": 2, "maximum": 576, "description": "The text size of every menu (default 32): 2 to 576, the PAL frame's height (at 1 the letters draw no pixel; DECISIONS §310). Under 12 is hard to read on a TV."},
             "menu_duration": {"type": "number", "minimum": 1, "description": "The loop length of a still menu with no music or video of its own (default 5 s); at most 1800 s on a DVD (DECISIONS §181, §317)."},
             "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181), up to the PAL frame's height (DECISIONS §310); a width that makes buttons overlap is an error on a menu laid out by hand (DECISIONS §191)."},
+            "highlight_glow": {"type": "integer", "minimum": 0, "maximum": 720, "description": "How far the light round the selected button (its frame, line or letters, in the highlight colour, and in the select colour when pressed) reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray); 0 or nothing: no light. It stops half way to the nearest button. On a Blu-ray, an Ultra HD Blu-ray and in the web version; a DVD has too few colours for it and leaves it out (DECISIONS §578)."},
             "highlight_style": {"enum": ["underline", "shape", "frame"], "description": "The highlight of a button that gives none: underline, shape (the letters) or frame (default: underline for text, frame for a picture; a picture button never takes underline; DECISIONS §338)."}
           }
         },
@@ -1310,6 +1311,31 @@
           "default": 3,
           "description": "How far the shadow falls right and down, in pixels: 0 (right under the letters) to 720, the frame's width (DECISIONS §310)."
         },
+        "shadow_blur": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 720,
+          "default": 0,
+          "description": "How soft the shadow is, in pixels: 0 (hard edges) to 720. Used with shadow (DECISIONS §578)."
+        },
+        "glow": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["color"],
+          "description": "A light round the letters, always there, drawn into the menu's picture: smooth on every kind of disc and in the web version (DECISIONS §578). The light of the selected button is the menu's highlight_glow.",
+          "properties": {
+            "color": {"$ref": "#/$defs/color"},
+            "size": {"type": "integer", "minimum": 1, "maximum": 720, "default": 16, "description": "How far it reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray). Much more than half the text's size makes the letters hard to read."},
+            "strength": {"type": "number", "minimum": 0.01, "maximum": 1, "default": 1, "description": "How bright it is: 0.01 to 1."}
+          }
+        },
+        "gradient": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {"$ref": "#/$defs/color"},
+          "description": "2 to 5 colours the letters go through from their top to their foot, evenly apart, each line on its own (vertical text: all of it once), in place of color. The letters of a lit button are in the highlight colour (DECISIONS §578)."
+        },
         "bold": {
           "type": "boolean",
           "default": false,
@@ -1560,6 +1586,31 @@
           "maximum": 720,
           "default": 3,
           "description": "How far the shadow falls right and down, in pixels: 0 (right under the letters) to 720, the frame's width (DECISIONS §310)."
+        },
+        "shadow_blur": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 720,
+          "default": 0,
+          "description": "How soft the shadow is, in pixels: 0 (hard edges) to 720. Used with shadow (DECISIONS §578)."
+        },
+        "glow": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["color"],
+          "description": "A light round the letters, always there, drawn into the menu's picture: smooth on every kind of disc and in the web version (DECISIONS §578). The light of the selected button is the menu's highlight_glow.",
+          "properties": {
+            "color": {"$ref": "#/$defs/color"},
+            "size": {"type": "integer", "minimum": 1, "maximum": 720, "default": 16, "description": "How far it reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray). Much more than half the text's size makes the letters hard to read."},
+            "strength": {"type": "number", "minimum": 0.01, "maximum": 1, "default": 1, "description": "How bright it is: 0.01 to 1."}
+          }
+        },
+        "gradient": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {"$ref": "#/$defs/color"},
+          "description": "2 to 5 colours the letters go through from their top to their foot, evenly apart, each line on its own (vertical text: all of it once), in place of color. The letters of a lit button are in the highlight colour (DECISIONS §578)."
         },
         "bold": {
           "type": "boolean",
@@ -1930,6 +1981,12 @@
           "minimum": 1,
           "maximum": 576,
           "description": "How thick the highlight's frames and underlines are, in pixels, up to the PAL frame's height (DECISIONS §310); one that makes buttons overlap is an error (DECISIONS §191). Default: the theme's, else 3."
+        },
+        "highlight_glow": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 720,
+          "description": "How far the light round the selected button (its frame, line or letters, in the highlight colour, and in the select colour when pressed) reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray); 0 or nothing: no light. It stops half way to the nearest button. On a Blu-ray, an Ultra HD Blu-ray and in the web version; a DVD has too few colours for it and leaves it out (DECISIONS §578). Default: the theme's, else none."
         },
         "highlight_style": {
           "enum": ["underline", "shape", "frame"],
