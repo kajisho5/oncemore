@@ -19,6 +19,8 @@ use crate::encode::{self, Caches, EDisc, ETitle, Encoder, FitOpts};
 use crate::errors::{oncemore, raise, value_error, PyErr, Result};
 use crate::fontfaces::{self, Fc, Font};
 use crate::json::{self, Json};
+use crate::lights;
+use crate::lines::Edge;
 use crate::model::{Animate, Button, Disc, HighlightArea, Menu, Project, Text, Title};
 use crate::png4::{self, Canvas, Mask};
 use crate::py;
@@ -151,6 +153,18 @@ fn top_row(gray: &[u8], width: i64) -> Option<i64> {
 /// display_width(disc)
 pub fn display_width(d: &Disc) -> i64 {
     crate::linkfx::display_width(d)
+}
+
+/// Whether something laid on the menu may be at an odd place of the picture it is drawn on: one made before had it a
+/// pixel before (§579). (What is turned goes about a point found from its letters: counted as one that may.)
+pub fn odd_places(d: &Disc, m: &Menu) -> bool {
+    let sx = display_width(d) as f64 / d.width() as f64;
+    let odd = |x: &Json, y: &Json| round(x.f() * sx) % 2 != 0 || iv(y) % 2 != 0;
+    let turned = |el: El| el.turn().on();
+    m.images.iter().any(|p| Turn { rotate: p.rotate, flip: p.flip.clone() }.on() || odd(&p.x, &p.y))
+        || m.shapes.iter().any(|x| Turn { rotate: x.rotate, flip: x.flip.clone() }.on())
+        || m.texts.iter().any(|t| turned(El::Text(t)))
+        || m.buttons.iter().any(|b| turned(El::Button(b)) || some_text(&b.image) && odd(&b.x, &b.y) || b.thumb.as_ref().is_some_and(|t| odd(&t.x, &t.y)))
 }
 
 /// animated(menu): something on it comes in
@@ -846,7 +860,7 @@ pub fn blur_filter(a: Option<&crate::model::Adjust>) -> String {
 // -- the buttons' geometry ------------------------------------------------------------
 
 /// A highlight shape: a mask, a filled rectangle or a frame (storage pixels).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Sh {
     Mask(Mask),
     Fill([i64; 4]),
@@ -870,6 +884,11 @@ impl Sh {
     }
 }
 
+/// The area that takes in two
+fn around(a: [i64; 4], b: [i64; 4]) -> [i64; 4] {
+    [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
+}
+
 /// ButtonGeom: a button's area, highlight shapes and routing.
 #[derive(Clone, Debug)]
 pub struct ButtonGeom {
@@ -880,11 +899,15 @@ pub struct ButtonGeom {
     pub nav: Json,
     pub auto: bool,
     pub stroke: i64,
+    /// its shapes and their thickness while it is not chosen, where they are others (normal_width; §581)
+    pub idle: Option<(Vec<Sh>, i64)>,
+    /// its letters, lit in a colour of their own (highlight_text_color; §581)
+    pub words: Vec<Sh>,
 }
 
 impl ButtonGeom {
     fn new(id: &str, rect: [i64; 4], shape: Vec<Sh>, action: &str, auto: bool) -> ButtonGeom {
-        ButtonGeom { id: id.into(), rect, shape, action: action.into(), nav: Json::Obj(vec![]), auto, stroke: 3 }
+        ButtonGeom { id: id.into(), rect, shape, action: action.into(), nav: Json::Obj(vec![]), auto, stroke: 3, idle: None, words: vec![] }
     }
 
     pub fn json(&self) -> Json {
@@ -975,6 +998,24 @@ struct Overlay {
     y: String,
     pre: Option<String>,
     opts: Vec<String>,
+}
+
+/// The rest of an overlay's options where it is laid at an odd place: by
+/// itself the filter works on a picture with a colour for each two pixels, and
+/// puts what it lays at the even place before (§579). At an even one it is left
+/// as it was, and the picture with it.
+fn placed(x: &str, y: &str) -> &'static str {
+    // (a place that moves is `'12+...'`: where it comes to rest)
+    let odd = |at: &str| {
+        let at = at.trim_start_matches('\'');
+        let end = at.char_indices().find(|(i, c)| !(c.is_ascii_digit() || *i == 0 && *c == '-')).map_or(at.len(), |x| x.0);
+        at[..end].parse::<i64>().is_ok_and(|n| n % 2 != 0)
+    };
+    if (odd(x) || odd(y)) && !crate::contract::as_1_6() {
+        ":format=rgb"
+    } else {
+        ""
+    }
 }
 
 fn ov(path: &str, x: String, y: String, pre: Option<String>) -> Overlay {
@@ -2000,30 +2041,36 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
 
     /// layout(menu, overlaps): the buttons' areas, shapes and routing
     pub fn layout(&mut self, menu: &Menu, overlaps: Option<&mut Vec<(String, String)>>) -> Result<Vec<ButtonGeom>> {
-        let mut hw = iv(&menu.highlight_width);
-        if menu.themed_width {
-            let mut width = hw;
-            while width > 3 {
-                let mut found = vec![];
-                let geoms = self.layout_at(menu, Some(&mut found), width)?;
-                if found.is_empty() {
-                    return Ok(geoms);
-                }
-                width -= 1;
+        // (how thick they are while their button is not chosen; they follow the other width when none is given)
+        let hw = iv(&menu.highlight_width);
+        let idle = (menu.normal_color.truthy() && menu.normal_width.truthy()).then(|| iv(&menu.normal_width));
+        // the widths, those of the theme `most` at the most
+        let at = |most: i64| {
+            let h = if menu.themed_width { hw.min(most) } else { hw };
+            let n = idle.map_or(h, |n| if menu.themed_normal { n.min(most) } else { n });
+            (h, n)
+        };
+        let mut most = if menu.themed_width { hw } else { 0 }.max(idle.filter(|_| menu.themed_normal).unwrap_or(0));
+        while most > 3 {
+            let mut found = vec![];
+            let geoms = self.layout_at(menu, Some(&mut found), at(most))?;
+            if found.is_empty() {
+                return Ok(geoms);
             }
-            hw = hw.min(3);
+            most -= 1;
         }
-        self.layout_at(menu, overlaps, hw)
+        self.layout_at(menu, overlaps, at(3))
     }
 
     fn turned_button(b: &Button) -> bool {
         El::Button(b).turn().on()
     }
 
-    fn layout_at(&mut self, menu: &Menu, mut overlaps: Option<&mut Vec<(String, String)>>, hw: i64) -> Result<Vec<ButtonGeom>> {
+    /// The buttons' areas and shapes, their frames and lines `hw` thick
+    fn shapes_at(&mut self, menu: &Menu, hw: i64) -> Result<Vec<ButtonGeom>> {
         let (w, h) = (self.w(), self.h());
         // (the numbers are the DVD menu's; they grow with a Blu-ray's larger frame, §532)
-        let (kx, ky) = self.nav_scale;
+        let ky = self.nav_scale.1;
         let on = |n: i64| 1.max(round(n as f64 * ky));
         let (hw, out, pic, gap) = (on(hw), on(hw + 1), on(4.min(hw + 1)), on(3));
         self.measure_together(menu)?;
@@ -2138,7 +2185,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             let (mut x0, mut y0, mut x1, mut y1) = mask.bbox().unwrap();
             // (round its text alone, the area too: its thumbnail is no part of it; §577)
             let (framed, alone) = (matches!(hl, "frame" | "text_frame"), matches!(hl, "text" | "text_frame"));
-            let mut shapes = if framed { vec![] } else { vec![Sh::Mask(mask)] };
+            // (letters with a colour of their own are lit apart from its lines; §581)
+            let mut shapes = if framed || menu.highlight_text_color.truthy() { vec![] } else { vec![Sh::Mask(mask)] };
             if framed {
                 if let (Some(ev), Some(_), false) = (even, &b.thumb, Self::turned_button(b)) {
                     y0 = iv(&b.y) + ev.0;
@@ -2167,11 +2215,42 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         for g in geoms.iter_mut() {
             g.stroke = hw;
         }
+        if menu.highlight_text_color.truthy() {
+            for (g, b) in geoms.iter_mut().zip(&menu.buttons) {
+                if b.label.truthy() && !some_text(&b.image) {
+                    let mut mask = self.measure(&menu.id, b)?;
+                    if Self::turned_button(b) {
+                        let pv = self.pivot(&menu.id, Piv::El(El::Button(b), 0))?;
+                        mask = self.turned_mask(&format!("{}.{}.words", menu.id, b.id), &El::Button(b).turn(), &[Sh::Mask(mask)], pv, 1)?;
+                    }
+                    if let Some(bb) = mask.bbox() {
+                        g.rect = around(g.rect, clampr(bb.0, bb.1, bb.2, bb.3, (2, 2)));
+                    }
+                    g.words = vec![Sh::Mask(mask)];
+                }
+            }
+        }
         for (k, b) in menu.buttons.iter().enumerate().take(geoms.len()) {
             if Self::turned_button(b) && b.highlight.as_str() != Some("drawn") && (b.label.truthy() || b.thumb.is_none()) {
                 let mut g = geoms[k].clone();
                 self.turn_geom(menu, &mut g, b, pic)?;
                 geoms[k] = g;
+            }
+        }
+        Ok(geoms)
+    }
+
+    /// The buttons with their frames and lines `hw` thick, and `idle` while they are not chosen
+    fn layout_at(&mut self, menu: &Menu, mut overlaps: Option<&mut Vec<(String, String)>>, (hw, idle): (i64, i64)) -> Result<Vec<ButtonGeom>> {
+        let (kx, ky) = self.nav_scale;
+        let mut geoms = self.shapes_at(menu, hw)?;
+        if idle != hw {
+            let others = self.shapes_at(menu, idle)?;
+            for (g, o) in geoms.iter_mut().zip(others) {
+                if o.shape != g.shape || o.shape.iter().any(|x| matches!(x, Sh::Frame(_))) {
+                    g.rect = around(g.rect, o.rect);
+                    g.idle = Some((o.shape, o.stroke));
+                }
             }
         }
         for i in 0..geoms.len() {
@@ -2232,15 +2311,22 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         let is_frame = |sh: &Sh| matches!((sh, frame), (Sh::Frame(r), Some(f)) if *r == f);
         let body: Vec<Sh> = g.shape.iter().filter(|sh| !is_frame(sh)).cloned().collect();
         let pv = self.pivot(&menu.id, Piv::El(El::Button(b), 0))?;
-        let mask = self.turned_mask(&format!("{}.{}", menu.id, b.id), &El::Button(b).turn(), &body, pv, g.stroke)?;
-        let Some((mut x0, mut y0, mut x1, mut y1)) = mask.bbox() else {
+        // (its letters, when they are lit apart, were turned before; there may be nothing else)
+        let mask = if body.is_empty() && !g.words.is_empty() {
+            Mask::default()
+        } else {
+            self.turned_mask(&format!("{}.{}", menu.id, b.id), &El::Button(b).turn(), &body, pv, g.stroke)?
+        };
+        let letters = g.words.iter().find_map(|x| if let Sh::Mask(m) = x { m.bbox() } else { None });
+        let (lines, both) = (mask.bbox(), |a: (i64, i64, i64, i64), b: (i64, i64, i64, i64)| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)));
+        let Some((mut x0, mut y0, mut x1, mut y1)) = lines.zip(letters).map(|(a, b)| both(a, b)).or(lines).or(letters) else {
             return oncemore(
                 "ProjectError",
                 format!("menu {}: button {} is turned entirely off the menu", py::repr_str(&menu.id), py::repr_str(&b.id)),
                 vec![],
             );
         };
-        let mut shapes = vec![Sh::Mask(mask)];
+        let mut shapes = if lines.is_some() { vec![Sh::Mask(mask)] } else { vec![] };
         if let Some(f) = frame {
             if g.shape.iter().any(is_frame) {
                 shapes.push(Sh::Frame(f));
@@ -2291,21 +2377,42 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             }
         }
         let show_normal = menu.normal_color.truthy() && state != "none";
-        self.highlight_canvas(geoms, None, outline, &|g| {
+        let mut c = Canvas::new(self.w(), self.h(), 0)?;
+        for g in geoms {
             if active.contains(&Some(g.id.clone())) {
-                1
+                lights::draw(&mut c, &g.shape, g.stroke, 1)?;
+                lights::draw(&mut c, &g.words, 1, 4)?;
             } else if show_normal {
-                3
-            } else {
-                0
+                lights::draw_idle(&mut c, g, 3)?;
             }
-        })
+            if outline {
+                c.stroke_rect(g.rect[0], g.rect[1], g.rect[2] + 1, g.rect[3] + 1, 2, 1)?;
+            }
+        }
+        Ok(c)
     }
 
-    /// state_palette(menu, color)
-    pub fn state_palette(&self, menu: &Menu, color: &Json) -> Result<Vec<[i64; 4]>> {
+    /// The colours of state_canvas in this state: nothing, a chosen button's frames and lines, the buttons' areas,
+    /// the frames of the others, and a chosen button's letters where they have a colour of their own (§581)
+    pub fn state_palette(&self, menu: &Menu, geoms: &[ButtonGeom], state: &str) -> Result<Vec<[i64; 4]>> {
         let or_clear = |c: &Json| if c.truthy() { c.clone() } else { Json::str("#00000000") };
-        Ok(vec![[0, 0, 0, 0], parse_color(&or_clear(color))?, [0, 255, 255, 255], parse_color(&or_clear(&menu.normal_color))?])
+        let l = lights::lit(menu, geoms)?;
+        let (line, words) = match state {
+            "highlight" => (l.line, l.words),
+            "select" => (l.line_on, l.words_on),
+            _ => (Json::Null, Json::Null),
+        };
+        let mut out = vec![[0, 0, 0, 0], parse_color(&or_clear(&line))?, [0, 255, 255, 255], parse_color(&or_clear(&menu.normal_color))?];
+        if menu.highlight_text_color.truthy() {
+            out.push(parse_color(&or_clear(&words))?);
+        }
+        Ok(out)
+    }
+
+    /// The kinds of the pixels of a DVD menu's highlight (lights.rs; §581)
+    pub fn dvd_canvas(&self, menu: &Menu, geoms: &[ButtonGeom]) -> Result<Canvas> {
+        let of = |state: &str| self.state_canvas(menu, geoms, state, None, true, false);
+        Ok(lights::dvd_kinds(&of("normal")?, of("highlight")?))
     }
 
     // -- rendering ------------------------------------------------------------------------
@@ -2372,6 +2479,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                     self.write_png(&path, &c, &[[0, 0, 0, 255]])?;
                 }
                 out.push(self.masked(menu, b, &path, size)?);
+                out.extend(self.thumb_line(menu, b, size)?);
                 continue;
             }
             if t.animated && some_text(&menu.background_video) {
@@ -2392,12 +2500,40 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 let mut o = ov(&source, self.dx(&t.x).to_string(), s(&t.y), Some(vf));
                 o.opts = vec!["-ss".into(), fixed(start, 3), "-t".into(), fixed(dur, 3)];
                 out.push(o);
+                out.extend(self.thumb_line(menu, b, size)?);
                 continue;
             }
             self.encoder(|e| e.extract_thumbnail(&source, &info, &disc, at, size, &path, &log, Some(&fit), &look))?;
             out.push(self.masked(menu, b, &path, size)?);
+            out.extend(self.thumb_line(menu, b, size)?);
         }
         Ok(out)
+    }
+
+    /// The line round a thumbnail (`border`), laid over it: round its shape,
+    /// or round its rectangle where that shape is a picture's (§579).
+    fn thumb_line(&mut self, menu: &Menu, b: &Button, (w, h): (i64, i64)) -> Result<Option<Overlay>> {
+        let t = b.thumb.as_ref().unwrap();
+        let Some(l) = &t.border else { return Ok(None) };
+        let thick = l.thick();
+        let side = |at: i64, long: i64, gap: f64| {
+            let (a, b) = (round(at as f64 - gap), round((at + long) as f64 + gap));
+            if b < a { ((a + b) / 2, 0) } else { (a, b - a) }
+        };
+        let ((x, iw), (y, ih)) = (side(self.dx(&t.x), w, l.gap_x * self.sx), side(iv(&t.y), h, l.gap_y));
+        let gap = (l.gap_x * self.sx).min(l.gap_y);
+        let edge = match t.mask.as_str() {
+            _ if some_text(&t.mask_image) => Edge::Square,
+            Some("ellipse") => Edge::Ellipse,
+            Some("rounded") => Edge::Rounded((1.max(round(w.min(h) as f64 * 0.15)) as f64 + gap).max(0.0) + thick as f64),
+            _ => Edge::Square,
+        };
+        // (a round picture is cut at whole pixels: the line reaches one in over it, or the menu showed between them)
+        let inner = thick as f64 + if edge != Edge::Square && gap == 0.0 { 1.0 } else { 0.0 };
+        let path = join(&self.work, &format!("{}.{}.line.pam", menu.id, b.id));
+        let size = ((iw + 2 * thick) as usize, (ih + 2 * thick) as usize);
+        pyos::write(&path, &crate::lines::pam(size, edge, inner, Some(crate::lines::colour(l)?), None, &|_, _| 1.0))?;
+        Ok(Some(ov(&path, (x - thick).to_string(), (y - thick).to_string(), None)))
     }
 
     fn masked(&mut self, menu: &Menu, b: &Button, path: &str, size: (i64, i64)) -> Result<Overlay> {
@@ -2563,7 +2699,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 cur = "bgf".into();
             }
         }
-        if menu.shapes.iter().any(|x| x.fade.is_some() || shape_turn(x).on()) || (!menu.shapes.is_empty() && transparent) {
+        let lined = |x: &crate::model::Shape| x.border.is_some() || !x.filled;
+        if menu.shapes.iter().any(|x| x.fade.is_some() || shape_turn(x).on() || lined(x)) || (!menu.shapes.is_empty() && transparent) {
             for (k, sh) in menu.shapes.iter().enumerate() {
                 let (w, hh) = (1.max(self.dx(&sh.w)), s(&sh.h));
                 let (mut x, mut y, mut turn) = (self.dx(&sh.x).to_string(), s(&sh.y), String::new());
@@ -2574,10 +2711,18 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                     x = (cx - r).to_string();
                     y = (cy - r).to_string();
                 }
-                let mut how = "";
-                if let Some((to, hold)) = &sh.fade {
+                let mut how = placed(&x, &y);
+                if sh.fade.is_some() || lined(sh) {
                     let file = format!("{}.shape{k}.pam", menu.id);
-                    let px = crate::fades::pam(w as usize, iv(&sh.h).max(1) as usize, parse_color(&sh.color)?, &|fx, fy| crate::fades::left(to, *hold, fx, fy));
+                    let keep = |fx: f64, fy: f64| sh.fade.as_ref().map_or(1.0, |(to, hold)| crate::fades::left(to, *hold, fx, fy));
+                    let size = (w as usize, iv(&sh.h).max(1) as usize);
+                    let px = if lined(sh) {
+                        let line = sh.border.as_ref().map(crate::lines::colour).transpose()?;
+                        let fill = if sh.filled { Some(parse_color(&sh.color)?) } else { None };
+                        crate::lines::pam(size, Edge::Square, sh.border.as_ref().map_or(0, |l| l.thick()) as f64, line, fill, &keep)
+                    } else {
+                        crate::fades::pam(size.0, size.1, parse_color(&sh.color)?, &keep)
+                    };
                     pyos::write(&join(&self.work, &file), &px)?;
                     ramps.push(file);
                     chains.push(format!("[{}:v]format=rgba{turn}[shape{k}]", ramps.len()));
@@ -2686,7 +2831,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 chains.push(format!("{src}{pre}[im{i}]"));
                 src = format!("[im{i}]");
             }
-            chains.push(format!("[{cur}]{src}overlay={}:{}[bg{i}]", o.x, o.y));
+            chains.push(format!("[{cur}]{src}overlay={}:{}{}[bg{i}]", o.x, o.y, placed(&o.x, &o.y)));
             cur = format!("bg{i}");
         }
         let mut draws: Vec<String> = vec![];
@@ -2727,7 +2872,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         for (k, (text, turn, pv)) in turned.iter().enumerate() {
             let (chain, x, y) = self.turned_layer(&format!("color=c=0x00000000:s={}x{h}:d=1,format=rgba,{text}", self.dw), turn, *pv);
             chains.push(format!("{chain}[turn{k}]"));
-            chains.push(format!("[{cur}][turn{k}]overlay={x}:{y}[tl{k}]"));
+            chains.push(format!("[{cur}][turn{k}]overlay={x}:{y}{}[tl{k}]", placed(&x.to_string(), &y.to_string())));
             cur = format!("tl{k}");
         }
         for (k, (text, a, pv, turn)) in coming.iter().enumerate() {
@@ -2740,9 +2885,10 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 chain += &self.key_fade(&format!("colorchannelmixer@{}_tx{k}", menu.id), keys)?;
                 chains.push(format!("{chain}[come{k}]"));
                 chains.push(format!(
-                    "[{cur}][come{k}]overlay=x='{x}+{}':y='{y}+{}'[cm{k}]",
+                    "[{cur}][come{k}]overlay=x='{x}+{}':y='{y}+{}'{}[cm{k}]",
                     keyed(keys, 1, self.sx),
-                    keyed(keys, 2, 1.0)
+                    keyed(keys, 2, 1.0),
+                    placed(&x.to_string(), &y.to_string())
                 ));
                 cur = format!("cm{k}");
                 continue;
@@ -2752,11 +2898,12 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             }
             chains.push(format!("{chain}[come{k}]"));
             chains.push(format!(
-                "[{cur}][come{k}]overlay=x='{x}+{}*(1-{})':y='{y}+{}*(1-{})'[cm{k}]",
+                "[{cur}][come{k}]overlay=x='{x}+{}*(1-{})':y='{y}+{}*(1-{})'{}[cm{k}]",
                 round(a.dx.f() * self.sx),
                 progress(a, "t"),
                 s(&a.dy),
-                progress(a, "t")
+                progress(a, "t"),
+                placed(&x.to_string(), &y.to_string())
             ));
             cur = format!("cm{k}");
         }
@@ -3057,13 +3204,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             );
         }
         let canvas = self.state_canvas(menu, &assets.buttons, state, Some(&button), every, outline)?;
-        let color = match state {
-            "highlight" => menu.highlight_color.clone(),
-            "select" => menu.select_color.clone(),
-            _ => Json::Null,
-        };
         let overlay = join(&self.work, &format!("{}.preview-overlay.png", menu.id));
-        let pal = self.state_palette(menu, &color)?;
+        let pal = self.state_palette(menu, &assets.buttons, state)?;
         self.write_png(&overlay, &canvas, &pal)?;
         let h = self.h();
         // (in RGB: halved with what is clear beside it, the colour of a thin line went pale; §494)

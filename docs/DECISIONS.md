@@ -16472,3 +16472,117 @@ a frame round every button at all times, which changes its colour on the one sel
 In the web version a click on the picture of a button with its text alone does nothing, as in §576.
 
 `tests/test_2_frameless_577.py`, `tests/test_thumb_483.py`.
+
+## 578. A button put in a row comes into the round of the left and right keys
+
+BACK, PREV and NEXT of a chapter menu lead to each other by the left and right keys, in a round that the app writes into
+them: worked out by distance, the keys would go up to the thumbnails. A chapter menu converted to ordinary menus keeps that round,
+as keys set for each button. A person put a PREV between BACK and NEXT on a last page and could not reach it: BACK's right
+key led to NEXT, NEXT's left to BACK, and only the thumbnail above it led down to the new button. The remote on the disc
+did the same.
+
+* **A change keeps the round.** When a button is added, copied, pasted, moved or deleted, a row whose left and right keys
+  went round in the order the buttons stand, all of them, is joined again in the order they stand now. One that left the
+  row loses the two keys (they are worked out for it again). It is one step with the change, for Undo.
+* **What a person set stays.** A row with one left or right key that leads anywhere else is not touched, nor is a button
+  that comes with such a key of its own. A round someone made by hand in the same order cannot be told from the app's and
+  is kept as one.
+* **A menu made before is said, not changed.** Opening a project changes nothing. The check that lays the menus out finds
+  the buttons that a key set on another one passes over and that no button of their row leads to; "a button nothing leads
+  to" would not do, as the thumbnail above one leads down to it. The assistant says which and between which two, with
+  *Join them in order* and *Leave it*, and it is among the warnings. `validate` says it too. It never stops a build.
+* A row: buttons that stand beside each other by half the height of the lower one or more. Up and down stay as they are.
+
+`tests/test_2_row_keys_578.py`.
+
+## 579. A picture where the menu shows it, and a line round a thumbnail or a rectangle
+
+**One pixel off.** A person had put a white rectangle, one pixel larger on each side, behind a thumbnail to serve as a
+frame, and its upper line was missing on the disc while the lower one was twice as thick. ffmpeg's `overlay` works, when
+told nothing, on a picture with one colour for each two by two pixels, and rounds the place of what it lays down to an
+even one. Thumbnails, pictures, picture buttons, what is turned and what comes in all went through it; the stage, the
+highlights and the buttons' areas had the right place.
+
+* An overlay at an odd place, across (of the picture as it is seen, 854 wide) or down, is told `format=rgb` and stands
+  where it should. At an even one it is told nothing, as before: those menus come out the same to the byte. A menu kept
+  encoded in the project's cache is made again only where something may be at an odd place (`placed` in its key).
+* The owner knew that a menu made before moves by that pixel when its disc is built again, and agreed.
+
+**A line of its own.** The same person asked for a border with a thickness, and the owner for one round the thumbnail,
+"of any size and any thickness".
+
+* `border` on a thumbnail (`color`, `width`, `gap_x`, `gap_y`) and on a rectangle (`color`, `width`), and `filled: false`
+  for a rectangle that is its line alone. Nothing gets one by itself.
+* A rectangle's line is inside its edge: its size is the frame's. A thumbnail's is outside the picture, along its shape
+  (round its rectangle where the shape is a picture's); its size is kept as how far it stands off, so that it follows
+  when the thumbnail is resized. The app shows it as a width and a height, as people think of a frame, those inside the
+  line, which are the picture's own where it touches.
+* It is no highlight. The two are named apart (*Border* and *Highlight*), it is set with the thumbnail and not with the
+  highlight, and it is no part of the button's area: however large it is, no buttons overlap for it.
+* The engine draws it itself (`rust/src/lines.rs`), as thick on every side as it says on the picture as it is seen. Two
+  `drawbox` would do for a rectangle and not for the round shapes. On a Blu-ray it is 2.25 times as thick, as the rest is.
+* In Properties, what was pressed comes first: the thumbnail's settings when the picture was pressed, which stood below
+  everything else and were not found; the button's when its words were.
+* A chapter menu that the app makes has no such setting yet; converted to ordinary menus, its thumbnails have.
+
+`tests/test_2_lines_579.py`.
+
+## 580. Properties of one thing after another of the same kind: the field looked at stays where it is
+
+A part of §458 is taken back. It had Properties start at the top for whatever is chosen next, which is right for a thing
+of another kind, whose settings are others. A person setting the same field of one button after another, page after page,
+had to scroll down to it each time, and called it a small but steady annoyance. The owner agreed to the change.
+
+* **The same kind, the same place.** From a button to a button, a menu to a menu, a text to a text: the field that was
+  used last, or the first one seen where that is out of sight, stays at the same height. Buttons have different settings
+  (with a picture or without, with a note or without), so the place is kept by the field and not as a number.
+* **The next page too.** To reach a button of another page, the page itself is chosen in between. A menu's own place and
+  that of the thing chosen on it are therefore kept beside each other.
+* **Another kind begins at the top**, as before, and what was kept is forgotten: a text after a button, a title after a
+  menu. A button's picture, when it is what was pressed (§579), counts as a kind of its own, for its settings stand in
+  another order.
+* **A field the next one has not:** the nearest one above it that both have stays where it was, so what follows is what
+  stands in its place. With none in common, the top.
+* What leads to one field (*To the disc's settings…*, the assistant) goes there after this, as before. The note about
+  overlapping buttons appears above the highlight a moment later than the rest; what is looked at below it does not move.
+
+`tests/test_2_same_place_580.py`; `tests/test_walk_458.py` holds the other half.
+
+## 581. The colours and thickness of buttons, chosen and not, for their frames and for their letters; a colour as text
+
+A person wanted thumbnails that get a yellow frame when they are chosen, and words beside them that turn yellow
+themselves with no frame, on one page; then white frames that stay while the words change. The first could be made and was not
+found. The second could not: a button had one colour a state, for its frame or for its letters. The owner asked for the
+frame's colour, the letters' colour and the frame's thickness, each of its own for a button that is chosen and one that
+is not, in words that say which is which.
+
+* **Two settings more on a menu**, a chapter menu and the disc's theme: `highlight_text_color`, the letters of the chosen
+  button (`null`: none, whatever the theme says), and `normal_width`, the thickness of the frames that are always there. The
+  other four were there: `highlight_color`, `normal_color`, `highlight_width` and the text's own colour. Left out, a menu
+  is drawn as before, to the byte.
+* **By state in the app.** The colour set has *Selected* and *Not selected*, each with the menu's own buttons small as
+  they are then, and its fields are named whole ("Frame colour, not selected"). A note says which buttons' words take the
+  frame colour as long as the text colour is not ticked. *Keep the frame as it is* gives the chosen frame the colour it has while not
+  chosen: then the letters alone change, and pressed, the frame stays too.
+* **One place says what is lit** (`rust/src/lights.rs`), for the preview, the DVD, the Blu-ray and the web version. Letters
+  with a colour of their own lie over the frame.
+* **On a DVD** a subpicture has four kinds of pixel, one of them clear, each with a colour of its own in the three states.
+  The three left are enough: the frame, the letters, and the part of the frame that only the thicker one has. vtskit
+  wrote one kind (§136); 1.1.0 writes all three (`Menu.emphasis`, vtskit#59). That change was made in its repository from
+  this project's session, at the owner's request, as an exception to vtskit having its own session. A menu with one
+  kind comes out the same to the byte. A turned frame can need a fourth kind, for a pixel at its edge: the fewer of the
+  two are then shown chosen or not.
+* **On a Blu-ray** each state is a picture. A pop-up menu's frames that are always there were left out of the disc
+  though the app showed them; they are on it now.
+
+**A colour as text.** The same person asked to paste a colour, CMYK too, and not only to pick it.
+
+* Every colour field of the app has its number beside it, to copy or to paste over: `#FFD400` (three, six or eight digits, with # or
+  without), RGB and CMYK in the ways they are written, in full-width characters too. What is no colour changes nothing, and
+  the field says what to write. Digits of opacity set the opacity where there is one.
+* CMYK becomes a colour of the screen by the plain formula (255 × (1 − ink) × (1 − black)), with no profile: which one a number was
+  made for is not known, and a picture on a disc is RGB. It can look a little different from Photoshop's, and the field says so.
+  The CMYK numbers are not kept: a menu's colours are `#RRGGBB` in every engine and in each project made so far, and a
+  number that is kept and not used would go stale when the colour is picked anew. What is printed can keep its own.
+
+`tests/test_2_colours_581.py`.

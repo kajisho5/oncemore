@@ -978,7 +978,7 @@ impl App {
                 return Ok(stale());
             }
             let r = tools::cancellable(Some(token.clone()), || prodenv::menu_checks(&p, Some(&font), &cx.candidates()));
-            let (issues, warnings) = match r {
+            let (issues, warnings, passed) = match r {
                 Err(e) if e.kind == "Cancelled" => return Ok(stale()),
                 r => r?,
             };
@@ -987,7 +987,7 @@ impl App {
                 all.clear();
             }
             let warnings = warnings.into_iter().map(Json::Str).collect();
-            let x = vec![("issues".to_string(), Json::Arr(issues)), ("warnings".to_string(), Json::Arr(warnings))];
+            let x = vec![("issues".to_string(), Json::Arr(issues)), ("warnings".to_string(), Json::Arr(warnings)), ("passed".to_string(), Json::Arr(passed))];
             all.insert(key, Json::Obj(x.clone()));
             Ok(x)
         })();
@@ -1181,7 +1181,7 @@ fn sim_drawn(mb: &mut MenuBuilder, p: &Project, m: &Menu, images: bool, work: &s
         }
         // one picture per selected button: that button highlighted, the
         // others in the menu's normal colour (if it has one)
-        let palette: Vec<Vec<i64>> = mb.state_palette(m, &m.highlight_color)?.iter().map(|c| c.to_vec()).collect();
+        let palette: Vec<Vec<i64>> = mb.state_palette(m, &geoms, "highlight")?.iter().map(|c| c.to_vec()).collect();
         let mut overlays = vec![];
         for g in &geoms {
             let canvas = mb.state_canvas(m, &geoms, "highlight", Some(&g.id), false, false)?;

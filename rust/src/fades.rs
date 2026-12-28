@@ -43,7 +43,7 @@ pub fn edge(edges: &[f64; 4], fx: f64, fy: f64) -> f64 {
     one(edges[0], fx) * one(edges[1], 1.0 - fx) * one(edges[2], fy) * one(edges[3], 1.0 - fy)
 }
 
-fn dithered(v: f64, x: usize, y: usize) -> u8 {
+pub fn dithered(v: f64, x: usize, y: usize) -> u8 {
     (v * 255.0 + BAYER[y % 8][x % 8] as f64 / 64.0).floor().clamp(0.0, 255.0) as u8
 }
 

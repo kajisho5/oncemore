@@ -276,6 +276,8 @@
             "font_size": {"type": "integer", "minimum": 2, "maximum": 576, "description": "The text size of every menu (default 32): 2 to 576, the PAL frame's height (at 1 the letters draw no pixel; DECISIONS §310). Under 12 is hard to read on a TV."},
             "menu_duration": {"type": "number", "minimum": 1, "description": "The loop length of a still menu with no music or video of its own (default 5 s); at most 1800 s on a DVD (DECISIONS §181, §317)."},
             "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181), up to the PAL frame's height (DECISIONS §310); a width that makes buttons overlap is an error on a menu laid out by hand (DECISIONS §191)."},
+            "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline). A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
+            "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
             "highlight_style": {"enum": ["underline", "shape", "frame"], "description": "The highlight of a button that gives none: underline, shape (the letters) or frame (default: underline for text, frame for a picture; a picture button never takes underline; DECISIONS §338)."}
           }
         },
@@ -531,6 +533,9 @@
                   "normal_color": {
                     "$ref": "#/$defs/color"
                   },
+                  "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline); null: whatever the theme says. A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
+                  "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3 (DECISIONS §581)."},
+                  "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: the theme's, else as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
                   "text_color": {
                     "$ref": "#/$defs/color"
                   }
@@ -591,6 +596,9 @@
         "normal_color": {
           "$ref": "#/$defs/color"
         },
+        "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline); null: whatever the theme says. A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
+        "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3 (DECISIONS §581)."},
+        "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: the theme's, else as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
         "text_color": {
           "$ref": "#/$defs/color"
         },
@@ -1611,7 +1619,19 @@
             "offset": {"type": "number", "minimum": 0, "description": "Without time: seconds after the chapter's start that the picture is grabbed, instead of disc.thumbnail_offset (never later than half way through the chapter). A chapter menu made an ordinary one keeps its own this way (DECISIONS §368)."},
             "animated": {"type": "boolean", "default": false, "description": "Play the chapter in a motion menu."},
             "mask": {"enum": ["rectangle", "rounded", "ellipse"], "default": "rectangle", "description": "The shape the picture is cut to: its rectangle, the rectangle with rounded corners, or the ellipse in it; the rest shows the menu."},
-            "mask_image": {"type": "string", "description": "A picture whose opaque pixels show the thumbnail (a frame shape, a heart); stretched to the thumbnail's rectangle. Still thumbnails only."}
+            "mask_image": {"type": "string", "description": "A picture whose opaque pixels show the thumbnail (a frame shape, a heart); stretched to the thumbnail's rectangle. Still thumbnails only."},
+            "border": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["color"],
+              "description": "A line round the picture, always there (the highlight is what a selected button gets). It goes round the picture's shape, rounded or an ellipse, and round its rectangle where the shape is a picture's; the button's area is not larger for it (DECISIONS §579).",
+              "properties": {
+                "color": {"$ref": "#/$defs/color"},
+                "width": {"type": "number", "minimum": 1, "maximum": 576, "default": 2, "description": "How thick it is, in pixels, the same on every side (drawn 2.25 times as thick on a Blu-ray)."},
+                "gap_x": {"type": "number", "minimum": -720, "maximum": 720, "default": 0, "description": "How far it stands off the picture on the left and the right, in pixels. Below 0 it is over the picture."},
+                "gap_y": {"type": "number", "minimum": -576, "maximum": 576, "default": 0, "description": "The same above and below."}
+              }
+            }
           }
         }
       },
@@ -1931,6 +1951,8 @@
           "maximum": 576,
           "description": "How thick the highlight's frames and underlines are, in pixels, up to the PAL frame's height (DECISIONS §310); one that makes buttons overlap is an error (DECISIONS §191). Default: the theme's, else 3."
         },
+        "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline); null: whatever the theme says. A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
+        "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: the theme's, else as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
         "highlight_style": {
           "enum": ["underline", "shape", "frame"],
           "description": "The highlight of this menu's buttons that give none (default: the theme's highlight_style; a picture button never takes underline; DECISIONS §338)."
@@ -1957,7 +1979,7 @@
           "items": {
             "$ref": "#/$defs/shape"
           },
-          "description": "Filled rectangles drawn under the texts and buttons (bars, panels)."
+          "description": "Rectangles drawn under the texts and buttons, filled (bars, panels) or a line alone (frames)."
         },
         "images": {
           "type": "array",
@@ -2102,6 +2124,29 @@
         "color": {
           "$ref": "#/$defs/color",
           "description": "Fill colour, #RRGGBBAA for translucent. Default #00000080."
+        },
+        "filled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false: no colour inside, its line alone (border; DECISIONS §579)."
+        },
+        "border": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["color"],
+          "description": "A line along its edge, inside the rectangle (DECISIONS §579).",
+          "properties": {
+            "color": {
+              "$ref": "#/$defs/color"
+            },
+            "width": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 576,
+              "default": 2,
+              "description": "How thick it is, in pixels, the same on every side (drawn 2.25 times as thick on a Blu-ray)."
+            }
+          }
         }
       }
     },

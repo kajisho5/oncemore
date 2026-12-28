@@ -113,9 +113,12 @@ def more(d, fmt, media, ff):
     # 2.0 menus
     d["menus"].append({"id": "designed", "design": {"id": "programme", "view": "left", "set": "designed", "part": "top", "pictures": [{"title": "t1", "time": 1}],
                                                     "colors": {"deep": "#0A0A20", "ink": "#FFF6E6", "accent": "#F0CF94"}},
-                       "background_color": "#0A0A20", "shapes": [{"x": 0, "y": 0, "w": 460, "h": 480, "color": "#0A0A20E0", "role": "veil", "fade": {"to": "right", "hold": 0.3}}],
+                       "background_color": "#0A0A20", "normal_color": "#FFFFFF", "highlight_text_color": "#FFD400", "normal_width": 1, "shapes": [{"x": 0, "y": 0, "w": 460, "h": 480, "color": "#0A0A20E0", "role": "veil", "fade": {"to": "right", "hold": 0.3}},
+                                                                {"x": 500, "y": 60, "w": 160, "h": 90, "filled": False, "border": {"color": "#FFFFFF", "width": 3}}],
                        "texts": [{"text": "Heading", "x": 84, "y": 120, "size": 50, "role": "heading"}],
-                       "buttons": [{"id": "play", "label": "Play", "x": 84, "y": 394, "size": 22, "action": "title:t1", "role": "item"}]})
+                       "buttons": [{"id": "play", "label": "Play", "x": 84, "y": 394, "size": 22, "action": "title:t1", "role": "item"},
+                                   {"id": "lined", "label": "Scene", "x": 500, "y": 300, "size": 18, "action": "title:t2", "highlight": "text",
+                                    "thumbnail": {"x": 500, "y": 200, "w": 128, "h": 85, "border": {"color": "#FFFFFF", "gap_x": 4, "gap_y": 4}}}]})
     # 2.0 look
     # 2.0 check
     # 2.0 reopen

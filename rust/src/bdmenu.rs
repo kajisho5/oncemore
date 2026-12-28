@@ -154,6 +154,9 @@ pub fn scale_menu(m: &Menu, d: &Disc, probe: &mut dyn FnMut(&str) -> Result<Json
             th.y = map.y(&th.y)?;
             th.w = map.w(&th.w)?;
             th.h = map.y(&th.h)?;
+            if let Some(l) = th.border.as_mut() {
+                l.scale(kx, ky);
+            }
         }
         if let Some(a) = b.area.as_mut() {
             a.x = map.x(&a.x)?;
@@ -184,6 +187,9 @@ pub fn scale_menu(m: &Menu, d: &Disc, probe: &mut dyn FnMut(&str) -> Result<Json
         s.y = map.y(&s.y)?;
         s.w = map.w(&s.w)?;
         s.h = map.y(&s.h)?;
+        if let Some(l) = s.border.as_mut() {
+            l.scale(kx, ky);
+        }
     }
     // (a blur is as wide a part of the HD picture as of the DVD's; §494)
     if let Some(a) = out.background_adjust.as_mut() {
@@ -503,6 +509,41 @@ fn loop_start(menu: &Menu, (num, den): (i64, i64)) -> f64 {
     (picture as f64 + 0.5) * den as f64 / num as f64
 }
 
+/// The buttons' three states, not chosen, chosen and pressed, each a picture of them all and its colours: for
+/// menus whose states are more than one shape in another colour (§581), and for a pop-up menu's frames that are
+/// always there, which the disc left out until 2.5
+pub type States = [(crate::png4::Canvas, Vec<[i64; 4]>); 3];
+
+fn states(mb: &crate::menu::MenuBuilder, menu: &Menu, geoms: &[crate::menu::ButtonGeom], popup: bool) -> Result<Option<States>> {
+    let more = menu.highlight_text_color.truthy() || geoms.iter().any(|g| g.idle.is_some());
+    if !more && !(popup && menu.normal_color.truthy()) {
+        return Ok(None);
+    }
+    let one = |state: &str| Ok((mb.state_canvas(menu, geoms, state, None, true, false)?, mb.state_palette(menu, geoms, state)?));
+    Ok(Some([one("normal")?, one("highlight")?, one("select")?]))
+}
+
+/// One of them in a button's area, over the menu's own picture there (a pop-up menu's `look`)
+fn state_in((canvas, colours): &(crate::png4::Canvas, Vec<[i64; 4]>), rect: [i64; 4], look: Option<&[u8]>) -> Result<Vec<u8>> {
+    let [x0, y0, x1, y1] = rect;
+    let mut out = Vec::with_capacity(((x1 - x0 + 1) * (y1 - y0 + 1) * 4).max(0) as usize);
+    for y in y0..=y1 {
+        for x in x0..=x1 {
+            let at = (y * canvas.width + x) as usize;
+            let lit = colours[canvas.pixels.get(at).copied().unwrap_or(0) as usize];
+            match look.and_then(|l| l.get(at * 4..at * 4 + 4)) {
+                Some(px) => {
+                    let px = straight(px)?;
+                    out.extend(if lit[3] == 0 { px } else { over(&lit, &px).iter().map(|v| *v as u8).collect() });
+                }
+                None if lit[3] == 0 => out.extend([0; 4]),
+                None => out.extend(lit.map(|v| v as u8)),
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// ig_stream(menu, geoms, canvas, commands, frame_rate, follow_selection,
 /// look, again): the menu's buttons as an IG stream (.sup layout), made by
 /// bdmvkit's igs.ig_stream from each button's state pictures
@@ -511,6 +552,7 @@ pub fn ig_stream(
     menu: &Menu,
     geoms: &[crate::menu::ButtonGeom],
     canvas: &crate::png4::Canvas,
+    lights: Option<&States>,
     commands: Commands,
     frame_rate: i64,
     follow_selection: bool,
@@ -531,8 +573,12 @@ pub fn ig_stream(
     for (k, g) in geoms.iter().enumerate() {
         let [x0, y0, x1, y1] = g.rect;
         let (w, h) = (x1 - x0 + 1, y1 - y0 + 1);
-        let (normal, selected, activated) = match &crops {
-            Some(c) if !c.is_empty() => {
+        let (normal, selected, activated) = match (lights, &crops) {
+            (Some([n, s, a]), _) => {
+                let shown = look.is_some() || menu.normal_color.truthy();
+                (if shown { Some(state_in(n, g.rect, look)?) } else { None }, Some(state_in(s, g.rect, look)?), Some(state_in(a, g.rect, look)?))
+            }
+            (None, Some(c)) if !c.is_empty() => {
                 let [n, s, a] = c[k].clone();
                 (Some(n), Some(s), Some(a))
             }
@@ -620,6 +666,7 @@ pub fn popup_stream(mb: &mut crate::menu::MenuBuilder, menu: &Menu, commands: Co
     use crate::pypath::join;
     let geoms = mb.layout(menu, None)?;
     let canvas = mb.highlight_canvas(&geoms, None, false, &|_| 1)?;
+    let lights = states(mb, menu, &geoms, true)?;
     let (inputs, graph) = mb.compose(menu, true, false)?;
     let raw = join(&mb.work, &format!("{}.popup.rgba", menu.id));
     let mut cmd: Vec<String> = vec![mb.ff(), "-hide_banner".into(), "-nostdin".into(), "-y".into()];
@@ -646,7 +693,7 @@ pub fn popup_stream(mb: &mut crate::menu::MenuBuilder, menu: &Menu, commands: Co
         );
     }
     let sup = join(&mb.work, &format!("{}.popup.sup", menu.id));
-    let data = ig_stream(menu, &geoms, &canvas, commands, frame_rate, false, Some(&look), None)?;
+    let data = ig_stream(menu, &geoms, &canvas, lights.as_ref(), commands, frame_rate, false, Some(&look), None)?;
     crate::pyos::write(&sup, &data)?;
     Ok(sup)
 }
@@ -671,6 +718,7 @@ pub fn encode_menu(
     mb.longest = None;
     let geoms = mb.layout(menu, None)?;
     let canvas = mb.highlight_canvas(&geoms, None, false, &|_| 1)?;
+    let lights = states(mb, menu, &geoms, false)?;
     let disc = mb.p.disc.clone();
     let fps = disc.fps();
     let video = disc.bluray_video.as_str().map_or_else(|| disc.bluray_video.to_str(), str::to_string);
@@ -684,7 +732,7 @@ pub fn encode_menu(
     let sup = join(&mb.work, &format!("{}.ig.sup", menu.id));
     // (a repeat reads the buttons again: they take the lit one from the player, or it would be the first each time; §533)
     let follow = mb.p.entry_buttons()?.iter().any(|(k, _)| *k == menu.id) || (!held && !crate::contract::as_1_6());
-    let data = ig_stream(menu, &geoms, &canvas, commands, frame_rate, follow, None, again.filter(|_| !menu.buttons_at_loop))?;
+    let data = ig_stream(menu, &geoms, &canvas, lights.as_ref(), commands, frame_rate, follow, None, again.filter(|_| !menu.buttons_at_loop))?;
     crate::pyos::write(&sup, &data)?;
     let some = |p: &Option<String>| p.as_deref().filter(|x| !x.is_empty()).map(str::to_string);
     let music = match some(&menu.audio) {

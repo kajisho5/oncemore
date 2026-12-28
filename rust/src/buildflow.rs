@@ -2505,6 +2505,10 @@ impl<'e> Build<'e> {
         if self.names_no_colours(&Json::Null, videos.into_iter()) {
             kv.push(("colours", s("709")));
         }
+        // (one of before 2.5 had what is at an odd place a pixel away; §579)
+        if crate::menu::odd_places(&p.disc, m) && !crate::contract::as_1_6() {
+            kv.push(("placed", s("odd")));
+        }
         self.cache_key("menu", kv)
     }
 

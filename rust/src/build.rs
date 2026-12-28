@@ -807,6 +807,11 @@ impl Builder<'_> {
         }
     }
 
+    /// The colour a chosen button's letters take in this menu: its own, else the theme's; null: none (§581)
+    fn lit_words(&self, menu: &Json) -> Json {
+        get_or(menu, "highlight_text_color", self.themed("highlight_text_color"))
+    }
+
     fn themed_or(&self, key: &str, built_in: Json) -> Json {
         match self.theme.iter().find(|(k, _)| k == key) {
             Some((_, v)) => v.clone(),
@@ -3123,6 +3128,7 @@ impl Builder<'_> {
             mask: if mask == s("rectangle") { Json::Null } else { mask },
             mask_image,
             offset,
+            border: crate::lines::Border::of(spec),
         }))
     }
 
@@ -3518,6 +3524,8 @@ impl Builder<'_> {
                 flip,
                 page: get_or(&sh, "page", Json::Int(0)),
                 fade: sh.get("fade").filter(|f| f.truthy()).map(|f| (str_of(&getn(f, "to")), get_or(f, "hold", Json::Int(0)).f())),
+                filled: !has(&sh, "filled") || truthy(&sh, "filled"),
+                border: crate::lines::Border::of(&sh),
             });
         }
         let mut images = Vec::new();
@@ -3571,6 +3579,9 @@ impl Builder<'_> {
             normal_color: getn(&m, "normal_color"),
             highlight_width: get_or(&m, "highlight_width", self.themed("highlight_width")),
             themed_width: !has(&m, "highlight_width"),
+            highlight_text_color: self.lit_words(&m),
+            normal_width: get_or(&m, "normal_width", self.themed("normal_width")),
+            themed_normal: !has(&m, "normal_width"),
             texts,
             buttons,
             still,
@@ -4083,6 +4094,7 @@ impl Builder<'_> {
                     mask: mask.clone(),
                     mask_image: None,
                     offset,
+                    border: None,
                 });
                 buttons.push(b);
             }
@@ -4210,8 +4222,11 @@ impl Builder<'_> {
                 highlight_color: get_or(page, "highlight_color", self.themed("highlight_color")),
                 select_color: get_or(page, "select_color", self.themed("select_color")),
                 normal_color: getn(page, "normal_color"),
-                highlight_width: self.themed("highlight_width"),
-                themed_width: true,
+                highlight_width: get_or(page, "highlight_width", self.themed("highlight_width")),
+                themed_width: !has(page, "highlight_width"),
+                highlight_text_color: self.lit_words(page),
+                normal_width: get_or(page, "normal_width", self.themed("normal_width")),
+                themed_normal: !has(page, "normal_width"),
                 texts: vec![heading_text],
                 buttons,
                 generated: true,

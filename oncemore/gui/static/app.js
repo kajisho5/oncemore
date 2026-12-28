@@ -48,7 +48,7 @@ const I18N = {
     warn_wide_menu_buttons: "Menu “{menu}” has {n} buttons, more than the {max} a 16:9 DVD menu has with highlights for the letterboxed picture, so on a 4:3 TV its highlights will be off the buttons. {max} or fewer buttons a page fixes it.", auto_activate: "Run on selection (no Enter needed)",
     chapter_menu: "Chapter menu", chapter_menu_on: "Generate a chapter menu with thumbnails",
     subtitles: "Subtitles", audio_tracks: "Audio tracks", audio_default: "start with this", audio_default_hint: "The disc starts with this audio track (once, at first play; a viewer's choice later stays)", theme: "Theme", theme_hint: "What every menu (the chapter menus too) and a title's buttons take unless they set their own. Empty: as built in.", theme_font_size: "Text size",
-    theme_duration: "Menu length (s)", theme_duration_hint: "For each still menu with no music or video whose own Menu length is empty (1 s or more; a DVD's menus up to 1800 s). Empty: 5 s.", theme_colour_bad: "Type a colour as #RRGGBB (or #RRGGBBAA, with its opacity), or pick one. This one is not saved.", thumb_offset: "Thumbnail offset (s)",
+    theme_duration: "Menu length (s)", theme_duration_hint: "For each still menu with no music or video whose own Menu length is empty (1 s or more; a DVD's menus up to 1800 s). Empty: 5 s.", clr_title: "The colour's number: copy it, or paste one. #FFD400, RGB (255, 212, 0) or CMYK (0, 17, 100, 0). CMYK is turned into a colour of the screen and can look a little different from Photoshop's.", clr_label: "{k}, as a number", clr_bad: "Not a colour, so nothing was changed. Type #FFD400, 255, 212, 0 or, for CMYK, 0, 17, 100, 0.", clr_cmyk: "CMYK turned into the screen colour {c}. It can look a little different from Photoshop's.", clr_no_opacity: "This colour has no opacity of its own: the colour alone was used.", thumb_offset: "Thumbnail offset (s)",
     thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: 1 s.", subtitles_off: "Subtitles off at start", subtitles_off_hint: "Start with subtitles off instead of the player's language setting (a subtitle track marked on at start still wins)", default_on: "on at start", sub_forced: "forced",
     sub_forced_hint: "Forced subtitles: each is shown even with subtitles off while this track is selected (signs, lines in another language). With no track on at start, the disc starts with this one selected and subtitles off.",
     add_chapter: "Add chapter here", chapters: "Chapters", delete: "Delete",
@@ -83,6 +83,9 @@ const I18N = {
     thumb_stage_tip: "Drag: move. A corner: resize. Double-click: choose the scene and the words", thumb_stage_hint: "Drag the picture on the menu to move it, and its corners to resize it.",
     thumb_together: "Move the picture and the words together", thumb_words: "Words on the button", thumb_no_words: "No words: the picture alone", thumb_words_hint: "Leave it empty for a button that is only the picture.",
     thumb_time: "Frame at (s)", thumb_anim: "Play it (motion menus)",
+    line: "Border", line_color: "Border colour", line_width: "Thickness", line_w: "Border width", line_h: "Border height", line_fit: "Fit to the picture",
+    line_thumb_hint: "A line that is always there. Its width and height are those inside the line: the same as the picture's, and it touches the picture. The frame of the selected button is set under Highlight.",
+    line_shape_hint: "The line is drawn inside the rectangle's edge. Untick Fill for a line alone.",
     thumb_mask: "Shape", mask_rect: "Rectangle", mask_rounded: "Rounded corners", mask_ellipse: "Ellipse", mask_picture: "Picture…",
     thumb_mask_image: "Shape picture", thumb_mask_hint: "The thumbnail shows where the picture is opaque (a frame shape, a heart), stretched to its rectangle. Still thumbnails only.",
     sub_style: "Subtitle look (all tracks)", sub_margin: "Bottom margin", outline_w: "Outline width",
@@ -118,8 +121,8 @@ const I18N = {
     cm_convert_ask: "Convert the chapter menu of “{t}” to {n} ordinary menu(s)?\n\nThey look as they do now and can be edited element by element, but they no longer follow the chapters: a chapter added or removed later is not on them, and the settings here no longer apply. Undo takes it back.",
     err_no_chapter_menu: "Title \"{id}\" has no chapter menu.",
     err_convert_id_long: "The chapter menu of title \"{id}\" cannot be converted: its page {menu} would be a menu with an ID of more than {max} characters. Give the title a shorter ID first; the links to its chapter menu follow it.",
-    cm_page_format_hint: "Put after the heading when the title has more than one page; {p} is the page and {pages} how many. Empty: (1/2) after two spaces.", highlight_width: "Highlight width (px)", highlight_width_hint: "How thick the highlight's frames and underlines are (1 to 576; a width that makes buttons overlap is said by the check). Empty: 3.",
-    highlight_width_menu_hint: "How thick this menu's highlight frames and underlines are (1 to 576; a width that makes buttons overlap is said by the check). Empty: the theme's, else 3.", fade_out: "Fade out at the end (s)", thumb_disc_goto: "Disc setting…", thumb_disc_goto_hint: "Go to the disc's Thumbnail offset, used by every title that leaves its own empty.",
+    cm_page_format_hint: "Put after the heading when the title has more than one page; {p} is the page and {pages} how many. Empty: (1/2) after two spaces.", highlight_width: "Frame width, selected (px)", highlight_width_hint: "Underlines too. 1 to 576; a width that makes buttons overlap is said by the check. Empty: 3.", normal_width: "Frame width, not selected (px)", normal_width_hint: "Empty: as thick as a selected one.",
+    fade_out: "Fade out at the end (s)", thumb_disc_goto: "Disc setting…", thumb_disc_goto_hint: "Go to the disc's Thumbnail offset, used by every title that leaves its own empty.",
     nl_thumb_hint: "The thumbnails of the title's chapter menu are taken {s} s after each chapter starts: set it in Disc, Thumbnail offset (s).", cm_fit_hint: "Sizes 2 or more, a margin 0 or more. Sizes or a margin that leave the pictures too small are said by the check.",
     menu_fade_hint: "0 or more. The fade-in ends at least 0.5 s before the end of the menu, the fade-out starts at the loop point or later: the build says when not.", adj_contrast_hint: "1 leaves it (-1000 to 1000). Under 0 the picture is a negative; over about 3 it is harsh.", slide_secs_hint: "0.5 s or more; a transition must be shorter than every picture.",
     pz_amount_hint: "0.1 to 900 % (ffmpeg zooms to 10 times at most). Over about 30 % the zoom is fast.", ss_td_hint: "0.1 s or more; every picture must be longer.", loudness_lufs: "LUFS", copies_hint: "1 or more.", sc_gap_hint: "1 s or more.", nl_length_hint: "1 s or more.", nl_heading_size_hint: "2 to 48 (it stays above the first row).",
@@ -171,7 +174,7 @@ const I18N = {
     new_timeline_hint: "Choose the video the title plays.", tools: "Tools", tool_select: "Selection", tool_text: "Text: click where the text goes", tool_zoom: "Zoom: click to zoom in, Alt-click to zoom out",
     zoom_fit: "Fit", menu_px: "DVD px", menu_px_bd: "px (scaled to HD on the Blu-ray)", zoom_hint: "Zoom (+ / −)", tl_zoom_hint: "Zoom, around the playhead (+ / − on the keypad)", why_zoom_out: "The whole timeline is in view.", why_zoom_in: "This is as far in as it goes.", safe_hint: "Action-safe and title-safe areas: TVs may cut off the edges",
     subpictures: "Highlights:", subpictures_hint: "Show every button as it looks when not selected, selected or activated (the exact disc picture)",
-    sp_normal: "Normal", sp_selected: "Selected", sp_activated: "Activated", overlap_hint: "This button's area overlaps another button: the remote may not reach one of them",
+    sp_normal: "Not selected", sp_selected: "Selected", sp_activated: "Activated", overlap_hint: "This button's area overlaps another button: the remote may not reach one of them",
     whip_hint: "Drag to a title, menu or playlist (project panel or flowchart) to link it", flow_link_hint: "Drag from an item to another to link it: first play, “When it ends”, a button of a menu.", flow_move_hint: "{k}-drag a box to move it; the project keeps where it goes.", flow_reset: "Reset layout",
     // (§513)
     flow_no_start: "No link starts here. Drag from the disc, a title, a playlist or one of a menu's buttons.",
@@ -258,7 +261,7 @@ const I18N = {
     sound_picture: "Picture", black: "Black", sound_picture_hint: "The source is sound only: this still is shown while it plays.",
     advance_manual: "Advance by hand (each picture stays until Next / Play)", manual_seconds: "Plays before it is held (s)", manual_seconds_hint: "How long each picture plays before it stays on screen (0.5 s or more; empty: 1).",
     add_music: "Add music…", fit_to_music: "Fit the pictures to the music (their seconds become proportions)", fitted_to: "Fitted: {d}",
-    font_size: "Text size", text_color: "Text colour", highlight: "Selected colour", select_color: "Activated colour", add_button: "+ Button", add_text: "+ Text", exact_preview: "Show as on the disc", hide_preview: "Hide the disc picture", preview_stop: "Stop rendering ({s} s)",
+    font_size: "Text size", text_color: "Text colour", highlight: "Frame colour, selected", select_color: "Activated colour", add_button: "+ Button", add_text: "+ Text", exact_preview: "Show as on the disc", hide_preview: "Hide the disc picture", preview_stop: "Stop rendering ({s} s)",
     safe_area: "Safe area", button: "Button", text: "Text", action: "Action", size: "Size", color: "Colour",
     nav: "Remote navigation", nav_auto: "auto", none: "None", stop: "Stop",
     playall: "Play all titles", resume: "Resume (the title the Menu key left)", channels: "Channels", stereo: "Stereo", surround: "5.1 surround",
@@ -320,7 +323,7 @@ const I18N = {
     scripts_bd: "This project is made for a Blu-ray, which has no navigation scripts yet: links cannot choose them, and a Blu-ray build stops on those that do (they still work on a DVD).",
     transcode_bd: "Transcode now makes the titles for the project's authoring mode: a Blu-ray project's are made as its build makes them, and the build reuses them.",
     cs_all_buttons: "These colours are the menu's: every button on it has them. For this button's words alone, use “Colour” above.", colour_set_all: "Colour set (every button of the menu)",
-    cs_same: "The button selected cannot be told from the others ({b}). Give “Selected colour” another one{n}.", cs_same_normal: ", or untick “Normal colour”",
+    cs_same: "The button selected cannot be told from the others ({b}). Change “Frame colour, selected”{n}.", cs_same_normal: ", or untick “Frame colour, not selected”",
     thumb_name: "Thumbnail", thumb_bars: "The picture is whole in this rectangle, with black bars beside it.", thumb_fit: "Take the black bars off",
     st_ok_hint: "Check the project now",
     tool_tip_text: "Click where the words go. Click words already there to change them. Esc: stop", tool_tip_zoom: "Click: closer. {k}-click: farther. Esc: stop", tool_tip_rotate: "Drag an object round its centre. Shift: by 45°. Esc: stop",
@@ -383,7 +386,7 @@ const I18N = {
     nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle", nl_edge_start: "Skip at the start (s)", nl_edge_end: "Skip at the end (s)", nl_edge_hint: "A pause or a jingle this close to the start (the announcements before the curtain) or to the end of the recording starts no act (0 or more).",
     nl_err_edge: "The start and the end to skip are 0 to 900 seconds.", nl_edge_said: "(Within {s} s of either end, none counts.)", nl_edge_said2: "(Within {a} s of the start and {b} s of the end, none counts.)", nl_preroll: "Start before the sound (s)", nl_preroll_hint: "Each chapter starts this long before the act's sound comes back (0 or more; at most half the silence is taken).",
     nl_err_preroll: "The start before the sound is 0 to 10 seconds.", nl_err_long: "Name {what} is longer than 120 characters. Make it shorter.", nl_heading: "Heading", nl_heading_size: "Heading size", nl_per_page: "Names a page", nl_columns: "Columns", nl_err_grid: "Too many names a page for the columns (at most 11 in a column): choose more columns or fewer names a page.", nl_look: "The menu's look",
-    nl_look_hint: "Empty: as made (PLAY ALL, PREV, NEXT, “01  name”). The number and name: {n} (or {n:02d}) and {name}.", nl_look_preview: "Page 1 of the menu as these names and this look make it", nl_look_preview_none: "Type or open the names to see the menu here.", nl_playall: "PLAY ALL", nl_prev: "PREV", nl_next: "NEXT", nl_format: "Each name", nl_bg: "Background", nl_hl: "Selected colour",
+    nl_look_hint: "Empty: as made (PLAY ALL, PREV, NEXT, “01  name”). The number and name: {n} (or {n:02d}) and {name}.", nl_look_preview: "Page 1 of the menu as these names and this look make it", nl_look_preview_none: "Type or open the names to see the menu here.", nl_playall: "PLAY ALL", nl_prev: "PREV", nl_next: "NEXT", nl_format: "Each name", nl_bg: "Background", nl_hl: "Frame colour, selected",
     nl_sel: "Activated colour", nl_text: "Text",
     nl_find: "Find", nl_looking: "Reading the sound… (about half a minute an hour)", nl_found: "{n} chapters, and a menu with a button a name.", nl_found_only: "{n} chapters with their names (no menu of names).",
     nl_noattack: "\u201cNo attack\u201d marks", nl_noattack_one: "No attack", nl_noattack_first: "(the first name is the recording start)", nl_noattack_hint: "An act the jingle does not play before can be marked \u201cNo attack\u201d under the names: it is then not counted.", nl_noattack_why: "Can be marked when acts start where a jingle plays, once the names are typed.", nl_unplaced_head: "No chapter was placed for the \u201cno attack\u201d act(s):", nl_unplaced_how: "Play the recording to each act and use \u201cAdd chapter at playhead\u201d, then add their buttons in the menu editor.",
@@ -449,9 +452,13 @@ const I18N = {
     no_source_chapters: "The source has no chapter markers.", ra_what: "Replace", ra_with: "With", ra_uses: "Used {n} time(s) in the project.", ra_missing: "missing",
     ra_hint: "Every use in the project then points to the new file: titles, clips, audio and subtitle tracks, menu backgrounds, buttons, slideshows, music.",
     ra_none: "The project uses no files yet.", psd_changed: "The Photoshop file of this menu has changed.", open_failed: "This system has no program to open the file with.",
-    colour_set: "Colour set", cs_normal: "Normal colour", 
-    cs_normal_hint: "Show the buttons' highlight shapes in this colour while they are not selected",
-    cs_hint: "The colours of the buttons' frames, lines and letters. Untick Normal colour, and a button has none of them while it is not selected.",
+    colour_set: "Colour set", cs_normal: "Frame colour, not selected", 
+    cs_normal_hint: "Unticked: buttons have no frame while they are not selected",
+    cs_hint: "The frame colours are for underlines and drawn shapes too.",
+    cs_on: "Selected", cs_off: "Not selected", cs_words: "Text colour, selected", cs_words_off: "Text colour, not selected",
+    cs_words_hint: "Tick it to change the text of the selected button.", cs_words_lit: "The text of {b} now takes the frame colour. Tick it to give the text one of its own.",
+    cs_words_all: "Every button's text on this menu takes this colour.", cs_words_mixed: "The buttons' texts have different colours. One chosen here is for all of them.",
+    cs_keep: "Keep the frame as it is", cs_keep_hint: "Give the selected frame the colour it has while it is not selected, so that only the text changes",
     layer_hide: "Hide (not on the disc)", layer_show: "Show",
     layers_show_all: "Show all", layers_hide_others: "Hide others",
     cmd_save_project_template: "Save project as template…", cmd_import_template: "Import from template…",
@@ -641,7 +648,7 @@ const I18N = {
     err_subtitle_colours: "The subtitles use {n} colours; a DVD title has 16. Use fewer.",
     err_media_check: "Some media files have problems.", err_menu_check: "Some menus have problems.",
     err_buttons_overlap: "In menu \"{menu}\", buttons \"{a}\" and \"{b}\" overlap. Move them apart.",
-    both_in_one: "This button's area takes in both its thumbnail and its text. It overlaps {l}.", both_in_one_fix: "Only around its text", hl_letters_do: "Only the text (no frame)", framed_words: "Its frame goes around its text only.", drawn_words: "Its outline is a shape that was drawn. For a frame as large as the other buttons' have, press \"Only around its text\".", hl_letters_hint: "When it is selected, only the colour of its text changes: no frame, no line.", hl_frame_always: "The frame is there while it is not selected too, in the Normal colour. To have it only when selected, untick Normal colour under Colour set.", hl_colour_always: "While it is not selected it is painted in the Normal colour. To keep its own colour, untick Normal colour under Colour set.",
+    both_in_one: "This button's area takes in both its thumbnail and its text. It overlaps {l}.", both_in_one_fix: "Only around its text", hl_letters_do: "Only the text (no frame)", framed_words: "Its frame goes around its text only.", drawn_words: "Its outline is a shape that was drawn. For a frame as large as the other buttons' have, press \"Only around its text\".", hl_letters_hint: "When it is selected, only the colour of its text changes: no frame, no line.", hl_frame_always: "The frame is there while it is not selected too, in the “Frame colour, not selected”. To have it only when selected, untick that colour under Colour set.", hl_colour_always: "While it is not selected it takes the “Frame colour, not selected”. To keep its own colour, untick that one under Colour set.",
     err_both_in_one: "{l} takes in both its thumbnail and its text. \"Only around its text\" in Properties sets them apart; so does \"Only the text (no frame)\".",
     err_no_face: "The font \"{font}\" has no {style} face. Untick {tick} in Properties, or put its {style} font file in the project too.",
     err_menus_too_big: "The menus and link transitions are {mib} MiB; a DVD holds at most {max} MiB of them.",
@@ -834,6 +841,7 @@ const I18N = {
     as_did_brighten: "Bright pictures chosen: {n}.", as_no_bright: "No bright picture was found near the start of these chapters.", as_busy: "Looking through the video…",
     as_stale: "“{m}” does not show these chapters as they are now: {l}. A name or a thumbnail was changed after the menu was made.", as_stale_pic: "“{m}” shows other pictures than the thumbnails you chose for these chapters: {l}",
     as_fix_refresh: "Show them as they are now", as_tip_refresh: "Puts the chapters' names and thumbnails on these buttons. Their places and look stay.", as_did_refresh: "Buttons put right: {n}.",
+    as_passed: "In “{m}”, the left and right arrow keys pass over {l}: they go from “{a}” to “{b}”.", as_fix_keys: "Join them in order", as_tip_keys: "The left and right keys go from button to button of this row as they stand, and round its end. Up and down stay as they are.", as_did_keys: "The left and right keys now reach {l}.",
     as_fix_leave: "Leave it", as_tip_leave: "Not said again until it changes",
     label_lines: "Enter starts another line", name_offer: "Chapter {n} is still named “{name}”.", name_offer_do: "Rename the chapter too",
     pages_look: "The other pages of this menu look different.", pages_look_do: "Same look on all {n} pages", pages_look_hint: "Gives the other pages this page's background, music, colours and text size. Their buttons and texts stay.", pages_look_did: "All {n} pages have the same look now.",
@@ -1149,7 +1157,7 @@ const I18N = {
     warn_wide_menu_buttons: "メニュー「{menu}」のボタンは {n} 個で、レターボックス表示用のハイライトを書ける 16:9 の DVD メニューの {max} 個を超えています。4:3 のテレビでは、このメニューのハイライトがボタンからずれて表示されます。1 ページのボタンを {max} 個以下にすると直ります。", auto_activate: "選んだだけで実行（決定キー不要）",
     chapter_menu: "チャプターメニュー", chapter_menu_on: "サムネイル付きチャプターメニューを自動生成",
     subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（ディスク挿入時の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "メニューの長さ（秒）", theme_duration_hint: "音楽も動画もない静止メニューで、メニュー自身の「メニューの長さ」が空欄のときに使います（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は 5 秒。",
-    theme_colour_bad: "色は #RRGGBB（不透明度も付けるなら #RRGGBBAA）で入力するか、左の色から選んでください。この値は保存していません。", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示", sub_forced: "強制字幕",
+    clr_title: "色の番号。コピーも貼り付けもできます。#FFD400、RGB（255, 212, 0）、CMYK（0, 17, 100, 0）。CMYK は画面の色に直すので、Photoshop と少し違って見えることがあります。", clr_label: "{k}（番号）", clr_bad: "色として読めないので、変えていません。#FFD400、255, 212, 0、CMYK なら 0, 17, 100, 0 のように入れてください。", clr_cmyk: "CMYK を画面の色 {c} に直しました。Photoshop と少し違って見えることがあります。", clr_no_opacity: "この色には不透明度がないので、色だけを使いました。", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示", sub_forced: "強制字幕",
     sub_forced_hint: "強制字幕：このトラックが選ばれていれば、字幕オフでも表示します（看板や別の言語のせりふ）。「最初から表示」のトラックが無いときは、このトラックを選び字幕オフの状態でディスクを始めます。",
     add_chapter: "ここにチャプター", chapters: "チャプター", delete: "削除",
     add_shape: "＋長方形", add_picture: "＋画像", picture: "画像", pictures: "画像",
@@ -1183,6 +1191,9 @@ const I18N = {
     thumb_stage_tip: "ドラッグ：移動　角：大きさ　ダブルクリック：場面と文字を選ぶ", thumb_stage_hint: "メニューの画面で、画像をつかむと動かせます。角をつかむと大きさが変わります。",
     thumb_together: "画像と文字を一緒に動かす", thumb_words: "ボタンの文字", thumb_no_words: "文字なし（画像だけ）", thumb_words_hint: "空欄にすると、画像だけのボタンになります。",
     thumb_time: "フレーム位置（秒）", thumb_anim: "再生する（モーションメニュー）",
+    line: "枠線", line_color: "枠線の色", line_width: "太さ", line_w: "枠の幅", line_h: "枠の高さ", line_fit: "画像の大きさに合わせる",
+    line_thumb_hint: "いつも出る線です。幅と高さは線の内側の大きさで、画像と同じなら画像のふちに付きます。選んだときの枠は「ハイライト」で決めます。",
+    line_shape_hint: "線は長方形のふちの内側に引きます。塗りの印を外すと、線だけの枠になります。",
     thumb_mask: "形", mask_rect: "長方形", mask_rounded: "角丸", mask_ellipse: "楕円", mask_picture: "画像…",
     thumb_mask_image: "形の画像", thumb_mask_hint: "画像の不透明な部分にだけサムネイルを表示します（額縁の形、ハートなど）。サムネイルの長方形に合わせて伸ばします。静止したサムネイルのみ。",
     sub_style: "字幕の見た目（全トラック）", sub_margin: "下の余白", outline_w: "縁取りの太さ",
@@ -1216,7 +1227,7 @@ const I18N = {
     cm_convert_ask: "「{t}」のチャプターメニューを {n} 個の通常のメニューに変換しますか？\n\n見た目は今のままで、要素ごとに編集できるようになりますが、チャプターに合わせて変わらなくなります。後でチャプターを足したり消したりしても反映されず、ここの設定も効かなくなります。取り消しで元に戻せます。",
     err_no_chapter_menu: "タイトル「{id}」にはチャプターメニューがありません。",
     err_convert_id_long: "タイトル「{id}」のチャプターメニューは変換できません。ページ {menu} が、ID が {max} 文字を超えるメニューになるためです。先にタイトルの ID を短くしてください。チャプターメニューへのリンクも新しい ID に変わります。",
-    cm_disc_note: "空欄の項目はディスクのチャプターメニュー設定になります。", cm_page_format_hint: "ページが 2 つ以上あるとき、見出しの後ろに付けます。{p} がページ、{pages} がページ数です。空欄は空白 2 つの後に (1/2) の形。", highlight_width: "ハイライトの太さ（px）", highlight_width_hint: "ハイライトの枠と下線の太さ（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄は 3。", highlight_width_menu_hint: "このメニューのハイライトの枠と下線の太さ（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄はテーマの値、なければ 3。", fade_out: "終わりに黒へフェードアウト（秒）",
+    cm_disc_note: "空欄の項目はディスクのチャプターメニュー設定になります。", cm_page_format_hint: "ページが 2 つ以上あるとき、見出しの後ろに付けます。{p} がページ、{pages} がページ数です。空欄は空白 2 つの後に (1/2) の形。", highlight_width: "選択中の枠の太さ（px）", highlight_width_hint: "下線の太さにもなります（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄は 3。", normal_width: "非選択時の枠の太さ（px）", normal_width_hint: "空欄は、選択中と同じ太さ。", fade_out: "終わりに黒へフェードアウト（秒）",
     thumb_disc_goto: "ディスクの設定へ…", thumb_disc_goto_hint: "ディスクの「サムネイルの位置」へ移ります。タイトルのこの欄が空欄なら、その値を使います。", nl_thumb_hint: "タイトルのチャプターメニューのサムネイルは、各チャプターの始まりから {s} 秒後の絵です。ディスクの「サムネイルの位置（秒）」で変えられます。", cm_fit_hint: "文字サイズは 2 以上、余白は 0 以上。サムネイルが小さくなりすぎるサイズや余白は、チェックで知らせます。", menu_fade_hint: "0 以上。フェードインはメニューの終わりの 0.5 秒前までに終わり、フェードアウトはループ開始点以降に始まります。そうならないときはビルドが伝えます。",
     adj_contrast_hint: "1 でそのまま（-1000〜1000）。0 より小さいとネガのような絵になり、3 くらいを超えると極端になります。", slide_secs_hint: "0.5 秒以上。切り替え効果はどの写真よりも短くしてください。", pz_amount_hint: "0.1〜900 %（ffmpeg のズームは 10 倍まで）。30 % くらいを超えると速いズームになります。", ss_td_hint: "0.1 秒以上。どの写真もこれより長くしてください。", loudness_lufs: "LUFS", copies_hint: "1 以上。", sc_gap_hint: "1 秒以上。", nl_length_hint: "1 秒以上。", nl_heading_size_hint: "2〜48（最初の行より上に収まります）。",
     cm_prev_label: "PREV ボタン", cm_next_label: "NEXT ボタン",
@@ -1267,7 +1278,7 @@ const I18N = {
     new_timeline_hint: "タイトルで再生する動画を選んでください。", tools: "ツール", tool_select: "選択", tool_text: "テキスト：置きたい場所をクリック", tool_zoom: "ズーム：クリックで拡大、Alt+クリックで縮小",
     zoom_fit: "全体表示", menu_px: "DVD ピクセル", menu_px_bd: "ピクセル（Blu-ray では HD に拡大）", zoom_hint: "表示倍率（+ / −）", tl_zoom_hint: "再生バーを中心に伸び縮みします（テンキーの + / −）", why_zoom_out: "全体が見えています。", why_zoom_in: "これ以上は拡大できません。", safe_hint: "アクションセーフ／タイトルセーフ：テレビでは端が切れることがあります",
     subpictures: "ハイライト：", subpictures_hint: "全ボタンを通常・選択中・決定時の見え方で表示（ディスクと同じ画）",
-    sp_normal: "通常", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
+    sp_normal: "非選択時", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
     whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、「再生終了後」、メニューのボタン。", flow_move_hint: "{k} を押しながら箱をドラッグすると動かせます。置いた場所はプロジェクトに保存されます。", flow_reset: "配置を自動に戻す",
     // (§513)
     flow_no_start: "ここから始まるリンクはありません。ディスク、タイトル、プレイリスト、メニューのボタンからドラッグしてください。",
@@ -1353,7 +1364,7 @@ const I18N = {
     sound_picture: "画像", black: "黒", sound_picture_hint: "素材が音声のみなので、再生中はこの静止画を表示します。",
     advance_manual: "手動で送る（次へ／再生を押すまで写真を表示）", manual_seconds: "止まるまでの秒数", manual_seconds_hint: "各写真が静止するまでに再生する秒数（0.5 秒以上。空欄は 1 秒）。",
     add_music: "BGM を追加…", fit_to_music: "写真の表示時間を BGM の長さに合わせる（秒数は比率になります）", fitted_to: "調整後：{d}",
-    font_size: "文字サイズ", text_color: "文字色", highlight: "選択中の色", select_color: "決定時の色",
+    font_size: "文字サイズ", text_color: "文字色", highlight: "選択中の枠の色", select_color: "決定時の色",
     add_button: "＋ボタン", add_text: "＋テキスト", exact_preview: "ディスクと同じ画で表示", hide_preview: "ディスクの画を閉じる", preview_stop: "レンダリングを中止（{s} 秒）",
     safe_area: "セーフエリア", button: "ボタン", text: "テキスト", action: "リンク先", size: "サイズ", color: "色",
     nav: "リモコンの移動先", nav_auto: "自動", none: "なし", stop: "停止",
@@ -1416,7 +1427,7 @@ const I18N = {
     scripts_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはナビゲーションスクリプトがまだありません。リンクからは選べず、選んでいるものがあると Blu-ray のビルドは止まります（DVD では動きます）。",
     transcode_bd: "「今すぐトランスコード」はプロジェクトのオーサリングモードに合わせてタイトルを作ります。Blu-ray のプロジェクトではビルドと同じ方法で作り、ビルドはそれを再利用します。",
     cs_all_buttons: "この色は、このメニューのすべてのボタンに共通です。このボタンの文字だけを変えるときは、上の「色」を使います。", colour_set_all: "カラーセット（メニューの全ボタン共通）",
-    cs_same: "選んでいるボタンが、ほかと見分けられません（{b}）。「選択中の色」を別の色にし{n}てください。", cs_same_normal: "たり、「通常時の色」のチェックを外したりし",
+    cs_same: "選んでいるボタンが、ほかと見分けられません（{b}）。「選択中の枠の色」を別の色にし{n}てください。", cs_same_normal: "たり、「非選択時の枠の色」のチェックを外したりし",
     thumb_name: "サムネイル", thumb_bars: "この枠では、画像の横か上下に黒い帯が付きます。", thumb_fit: "黒い帯をなくす",
     st_ok_hint: "いまプロジェクトをチェックする",
     tool_tip_text: "文字を置く所をクリック。置いてある文字をクリックすると、その文字を直せます。Esc：やめる", tool_tip_zoom: "クリックで拡大、{k}+クリックで縮小。Esc：やめる", tool_tip_rotate: "オブジェクトをドラッグして回す。Shift：45° ずつ。Esc：やめる",
@@ -1476,7 +1487,7 @@ const I18N = {
     nl_by_here: "同じ曲が流れたところ（この録画の中の 1 回分で指定）", nl_from: "曲の始まり",
     nl_from_playhead: "再生位置", nl_length: "長さ（秒）", nl_here_hint: "このウィンドウを開く前に、録画を曲（アタック映像の BGM）が始まるところまで再生しておくと、その位置が下に入ります（「再生位置」で入れ直せます）。時刻を入力してもかまいません。",
     nl_seconds: "無音の長さ（秒以上）", nl_noise: "無音とみなす音量（dB 以下）", nl_sound: "曲（音声か動画のファイル）",
-    nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり", nl_edge_start: "始まりの除外（秒）", nl_edge_end: "終わりの除外（秒）", nl_edge_hint: "録画の始まり（開演前のアナウンスなど）と終わりからこの秒数以内の無音やジングルは、演目の区切りにしません（0 以上）。", nl_err_edge: "始まりと終わりの除外は 0〜900 秒で指定してください。", nl_edge_said: "（始まりと終わりから {s} 秒以内は数えていません。）", nl_edge_said2: "（始まりから {a} 秒以内と、終わりから {b} 秒以内は数えていません。）", nl_preroll: "音の何秒前から（秒）", nl_preroll_hint: "各チャプターを、演目の音が戻るこの秒数前から始めます（0 以上。無音の長さの半分までしか前にしません）。", nl_err_preroll: "「音の何秒前から」は 0〜10 秒で指定してください。", nl_err_long: "名前 {what} が 120 文字を超えています。短くしてください。", nl_heading: "見出し", nl_heading_size: "見出しの文字サイズ", nl_per_page: "1 ページの名前の数", nl_columns: "列の数", nl_err_grid: "列の数に対して 1 ページの名前が多すぎます（1 列に 11 個まで）。列を増やすか、1 ページの数を減らしてください。", nl_look: "メニューの見た目", nl_look_hint: "空欄はそのまま（PLAY ALL、PREV、NEXT、「01  名前」）。番号と名前は {n}（2 桁なら {n:02d}）と {name} で書きます。", nl_look_preview: "この名前と見た目で作るメニューの 1 ページ目", nl_look_preview_none: "名前を入力するか開くと、ここにメニューが表示されます。", nl_playall: "PLAY ALL の文字", nl_prev: "PREV の文字", nl_next: "NEXT の文字", nl_format: "名前の書き方", nl_bg: "背景の色", nl_hl: "選択中の色", nl_sel: "決定時の色", nl_text: "文字の色",
+    nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり", nl_edge_start: "始まりの除外（秒）", nl_edge_end: "終わりの除外（秒）", nl_edge_hint: "録画の始まり（開演前のアナウンスなど）と終わりからこの秒数以内の無音やジングルは、演目の区切りにしません（0 以上）。", nl_err_edge: "始まりと終わりの除外は 0〜900 秒で指定してください。", nl_edge_said: "（始まりと終わりから {s} 秒以内は数えていません。）", nl_edge_said2: "（始まりから {a} 秒以内と、終わりから {b} 秒以内は数えていません。）", nl_preroll: "音の何秒前から（秒）", nl_preroll_hint: "各チャプターを、演目の音が戻るこの秒数前から始めます（0 以上。無音の長さの半分までしか前にしません）。", nl_err_preroll: "「音の何秒前から」は 0〜10 秒で指定してください。", nl_err_long: "名前 {what} が 120 文字を超えています。短くしてください。", nl_heading: "見出し", nl_heading_size: "見出しの文字サイズ", nl_per_page: "1 ページの名前の数", nl_columns: "列の数", nl_err_grid: "列の数に対して 1 ページの名前が多すぎます（1 列に 11 個まで）。列を増やすか、1 ページの数を減らしてください。", nl_look: "メニューの見た目", nl_look_hint: "空欄はそのまま（PLAY ALL、PREV、NEXT、「01  名前」）。番号と名前は {n}（2 桁なら {n:02d}）と {name} で書きます。", nl_look_preview: "この名前と見た目で作るメニューの 1 ページ目", nl_look_preview_none: "名前を入力するか開くと、ここにメニューが表示されます。", nl_playall: "PLAY ALL の文字", nl_prev: "PREV の文字", nl_next: "NEXT の文字", nl_format: "名前の書き方", nl_bg: "背景の色", nl_hl: "選択中の枠の色", nl_sel: "決定時の色", nl_text: "文字の色",
     nl_find: "検出", nl_looking: "音を読み取っています…（1 時間あたり 30 秒ほど）", nl_found: "チャプター {n} 個と、名前のメニューを作ります：", nl_found_only: "チャプター {n} 個と名前を入れます（名前のメニューは作りません）：",
     nl_noattack: "「アタックなし」の印", nl_noattack_one: "アタックなし", nl_noattack_first: "（最初の名前は録画の先頭です）", nl_noattack_hint: "ジングルが流れない演目は、名前の下の「アタックなし」に印を付けると数に入れません。", nl_noattack_why: "区切りが「同じ曲が流れたところ」のとき、名前を入れると印を付けられます。", nl_unplaced_head: "「アタックなし」の演目にはチャプターを置いていません：", nl_unplaced_how: "録画を各演目まで再生して「再生位置にチャプター」で追加し、メニューエディタでボタンを足してください。",
     nl_first_at_play: "最初の名前を、最初にジングルが流れたところに置く", nl_first_at_play_hint: "最初の演目の前にもジングルが流れるときに印を付けます。最初のジングルより前の部分（オープニングなど）には名前を付けません。タイトルの最初のチャプターとして残し、名前のメニューにボタンは作らず、名前はチャプター 2 から付けます。", nl_head_row: "（最初のジングルより前：名前とボタンなし）", nl_fewer_match_head: "区切りを減らすには、一致度を上げてください（例：0.8）。またはリストを直してください（最初に曲が流れる前の部分には名前を付けません）。", nl_more_match_head: "区切りを増やすには、一致度を下げてください（例：0.45）。またはリストを直してください（最初に曲が流れる前の部分には名前を付けません）。",
@@ -1541,9 +1552,13 @@ const I18N = {
     ci_preview: "{d} の中にチャプターが {n} 個になります。", ch_capped: "このディスクでは 1 つのタイトルにチャプターを {max} 個までしか入れられません。{n} 個を省き、残りをタイトル全体に均等に配置します。", ra_what: "置き換えるファイル", ra_with: "新しいファイル", ra_uses: "プロジェクト内で {n} か所で使われています。", ra_missing: "見つかりません",
     ra_hint: "プロジェクト内のすべての使用箇所（タイトル、クリップ、音声・字幕トラック、メニューの背景、ボタン、スライドショー、BGM）が新しいファイルを指すようになります。",
     ra_none: "プロジェクトはまだファイルを使っていません。", psd_changed: "このメニューの Photoshop ファイルが変更されました。", open_failed: "このシステムにはファイルを開くプログラムがありません。",
-    colour_set: "カラーセット", cs_normal: "通常時の色", 
-    cs_normal_hint: "選択されていないボタンのハイライト形状をこの色で表示します",
-    cs_hint: "ボタンの枠・下線・文字に付く色です。「通常時の色」のチェックを外すと、選んでいないボタンには何も付きません。",
+    colour_set: "カラーセット", cs_normal: "非選択時の枠の色", 
+    cs_normal_hint: "チェックを外すと、選んでいないボタンには枠が付きません",
+    cs_hint: "枠の色は、下線と、描いた図形にも付きます。",
+    cs_on: "選択中", cs_off: "非選択時", cs_words: "選択中の文字の色", cs_words_off: "非選択時の文字の色",
+    cs_words_hint: "チェックを入れると、選んだボタンの文字の色が変わります。", cs_words_lit: "{b} の文字は、いま「選択中の枠の色」になります。チェックを入れると、文字だけ別の色にできます。",
+    cs_words_all: "このメニューのボタンの文字が、すべてこの色になります。", cs_words_mixed: "いまはボタンごとに違う色です。ここで選ぶと、すべてその色になります。",
+    cs_keep: "枠の色は変えない", cs_keep_hint: "選択中の枠を非選択時と同じ色にして、文字の色だけが変わるようにします",
     layer_hide: "非表示にする（ディスクに入れない）", layer_show: "表示する",
     layers_show_all: "すべて表示", layers_hide_others: "他を隠す",
     cmd_save_project_template: "プロジェクトをテンプレートとして保存…", cmd_import_template: "テンプレートから読み込む…",
@@ -1733,7 +1748,7 @@ const I18N = {
     err_subtitle_colours: "字幕の色が {n} 色あります。DVD のタイトルで使えるのは 16 色までです。色を減らしてください。",
     err_media_check: "素材のファイルに問題があります。", err_menu_check: "メニューに問題があります。",
     err_buttons_overlap: "メニュー「{menu}」のボタン「{a}」と「{b}」が重なっています。離してください。",
-    both_in_one: "このボタンの範囲は、サムネイルと文字をまとめて囲みます。{l}に重なっています。", both_in_one_fix: "文字のまわりだけにする", hl_letters_do: "文字だけ（枠なし）にする", framed_words: "枠は、文字のまわりだけに付きます。", drawn_words: "枠は、描いた図形です。ほかのボタンの枠と大きさをそろえるときは、「文字のまわりだけにする」を押してください。", hl_letters_hint: "選んだとき、文字の色だけが変わります。枠も下線も出ません。", hl_frame_always: "選んでいないときも、「通常時の色」で枠が出ます。選んだときだけにするには、「カラーセット」の「通常時の色」のチェックを外します。", hl_colour_always: "選んでいないときは、「通常時の色」が付きます。元の色のままにするには、「カラーセット」の「通常時の色」のチェックを外します。",
+    both_in_one: "このボタンの範囲は、サムネイルと文字をまとめて囲みます。{l}に重なっています。", both_in_one_fix: "文字のまわりだけにする", hl_letters_do: "文字だけ（枠なし）にする", framed_words: "枠は、文字のまわりだけに付きます。", drawn_words: "枠は、描いた図形です。ほかのボタンの枠と大きさをそろえるときは、「文字のまわりだけにする」を押してください。", hl_letters_hint: "選んだとき、文字の色だけが変わります。枠も下線も出ません。", hl_frame_always: "選んでいないときも、「非選択時の枠の色」で枠が出ます。選んだときだけにするには、「カラーセット」の「非選択時の枠の色」のチェックを外します。", hl_colour_always: "選んでいないときは、「非選択時の枠の色」が付きます。元の色のままにするには、「カラーセット」の「非選択時の枠の色」のチェックを外します。",
     err_both_in_one: "{l}はサムネイルと文字をまとめて囲んでいます。プロパティの「文字のまわりだけにする」か「文字だけ（枠なし）にする」で離せます。",
     err_no_face: "フォント「{font}」には{style}がありません。プロパティの{tick}のチェックを外すか、{style}のフォントファイルもプロジェクトに追加してください。",
     err_menus_too_big: "メニューとリンクのトランジションが {mib} MiB あります。DVD に入るのは {max} MiB までです。",
@@ -1926,6 +1941,7 @@ const I18N = {
     as_did_brighten: "チャプター {n} 個に、明るい場面を選びました。", as_no_bright: "これらのチャプターの始めのほうに、明るい場面が見つかりませんでした。", as_busy: "動画の中を探しています…",
     as_stale: "「{m}」のチャプター {l} が、今の内容と違います。メニューを作ったあとに、名前かサムネイルが変わりました。", as_stale_pic: "「{m}」のチャプター {l} の画像が、選んだサムネイルと違います。",
     as_fix_refresh: "今の内容にそろえる", as_tip_refresh: "チャプターの名前とサムネイルをボタンに入れ直します。位置と見た目は変わりません。", as_did_refresh: "ボタン {n} 個を、チャプターの今の内容にそろえました。",
+    as_passed: "「{m}」では、左右の矢印キーで{l}が飛ばされます。「{a}」から「{b}」に移ります。", as_fix_keys: "並び順につなぐ", as_tip_keys: "この列のボタンを、並んでいる順に左右の矢印キーで移れるようにします。端まで行くと反対の端に戻ります。上下のキーは変わりません。", as_did_keys: "左右の矢印キーで{l}に移れるようになりました。",
     as_fix_leave: "このままにする", as_tip_leave: "変わるまで、もう知らせません",
     label_lines: "Enter で改行できます", name_offer: "チャプター {n} の名前は「{name}」のままです。", name_offer_do: "チャプターの名前も変える",
     pages_look: "このメニューのほかのページと、見た目が違います。", pages_look_do: "全 {n} ページをこの見た目にする", pages_look_hint: "このページの背景・音楽・色・文字サイズを、ほかのページにも使います。ボタンとテキストは変わりません。", pages_look_did: "全 {n} ページを同じ見た目にしました。",
@@ -2330,6 +2346,7 @@ const SAID_COPY = [
 ];
 const SAID_JA = [
   [/^(.+?): (.+) is outside the title-safe area \(x (.+) to (.+), y (.+) to (.+)\); a TV may cut it off$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}がセーフエリアの外にはみ出しています。テレビによっては端が切れます。`],
+  [/^(menu .+?): (button .+?): the left and right keys pass over it, from (.+) to (.+)$/, (p, x, a, b) => `${saidAt(p)}：左右の矢印キーで${saidWhat(x)}が飛ばされます。${saidQ(a)}から${saidQ(b)}に移ります。`],
   [/^(.+?): (.+) is drawn partly off the picture \((.+)\); what is past the edge is not shown$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}が画面からはみ出しています。はみ出した部分は映りません。`],
   [/^(.+): (.+) has sound and no picture; the title shows a black picture \(give it a still: .+\)$/, (p, x) => `${saidAt(p)}：「${x}」は音だけで映像がないため、画面は黒くなります。静止画を付けるか、スライドショーにしてください。`],
   [/^(.+?)\.picture: the source has a picture of its own; the still is not used$/, (p) => `${saidAt(p)}：素材に映像があるので、静止画は使いません。`],
@@ -3266,6 +3283,36 @@ function newLook(menu) {
   return !k || k === "drawn" ? {} : { highlight: { text: "shape", text_frame: "frame" }[k] || k };
 }
 // a button of a thumbnail and nothing else: a frame goes round the picture, whatever its highlight is (§484)
+// ---- the line round a thumbnail or a rectangle, always there (`border`; no highlight, §579) ----
+const LINE = { color: "#FFFFFF", width: 2 };
+const lineWide = (l) => Math.max(1, Number(l.width ?? LINE.width) || LINE.width);
+// (`o`: a thumbnail or a shape of the project. How far it stands off a picture stays as it was)
+function setLine(o, color, width) {
+  o.border = { ...o.border, color: color.toUpperCase() };
+  if (width === LINE.width) delete o.border.width; else o.border.width = width;
+}
+const lineHtml = (id, l, some) => `<label class="field"><span><input type="checkbox" id="${id}" aria-label="${esc(t("line"))}" ${l && !some ? "checked" : ""} ${some ? "data-some" : ""}> ${t("line")}</span><span class="row line-row"><input type="color" id="${id}-c" title="${esc(t("line_color"))}" aria-label="${esc(t("line_color"))}" value="${esc((l?.color || LINE.color).slice(0, 7))}"><span>${t("line_width")}</span><input type="number" id="${id}-w" min="1" max="576" aria-label="${esc(t("line_width"))}" value="${l ? lineWide(l) : LINE.width}"></span></label>`;
+// `each(fn)`: fn for each thing it is set for; `off`: what else goes with its line
+function bindLine(id, each, off) {
+  const on = $("#" + id), color = $(`#${id}-c`), wide = $(`#${id}-w`);
+  if (!on) return;
+  on.indeterminate = "some" in on.dataset;
+  const set = () => {
+    const w = clampSay(wide.value === "" ? undefined : Number(wide.value), 1, 576, true, t("line_width")) ?? LINE.width;
+    each((o) => { if (on.checked) setLine(o, color.value, w); else { delete o.border; off?.(o); } });
+  };
+  on.onchange = set;
+  for (const x of [color, wide]) x.onchange = () => { on.checked = true; set(); };
+}
+// the line on the stage: along the picture's shape, or round its rectangle where that shape is a picture's
+function thumbLine(th, sx, scale) {
+  const l = th.border;
+  if (!l) return "";
+  const wide = lineWide(l) * scale, x = (l.gap_x || 0) * sx * scale, y = (l.gap_y || 0) * scale;
+  const round = th.mask_image ? "0" : th.mask === "ellipse" ? "50%" : th.mask === "rounded" ? `${Math.max(0, Math.min(th.w * sx, th.h) * 0.15 * scale + Math.min(x, y)) + wide}px` : "0";
+  return `<span class="thumb-line" style="inset:${-y - wide}px ${-x - wide}px;border:${wide}px solid ${cssColor(l.color)};border-radius:${round}"></span>`;
+}
+
 const picAlone = (b) => !!b?.thumbnail && !b.image && !b.highlight_image && !String(b.label ?? "").trim();
 // one of a thumbnail and text
 const picAndText = (b) => !!b?.thumbnail && !!String(b.label ?? "").trim() && !b.image && !b.highlight_image;
@@ -3276,7 +3323,8 @@ const hlKinds = (b) => HL_KINDS.filter((k) => (b.image ? ["frame", "shape", "dra
 const hlShown = (b, menu) => { const k = highlightOf(b, menu); return k === "text" ? "shape" : k !== "drawn" && picAlone(b) || k === "text_frame" && !picAndText(b) ? "frame" : k; };
 const hlName = (k, b) => t(k === "shape" && b ? (b.image ? "hl_pixels" : "hl_letters") : k === "frame" && picAndText(b) ? "hl_frame_both" : "hl_" + k);
 // what the menu's Normal colour does to a button lit in this way while it is not chosen, and how to have it otherwise
-const hlAlways = (k, menu) => (menu?.normal_color && k !== "drawn" ? `<div class="hint">${esc(t(/frame/.test(k) ? "hl_frame_always" : "hl_colour_always"))}</div>` : "");
+// (nothing to its letters where they have a colour of their own when it is chosen; §581)
+const hlAlways = (k, menu) => (menu?.normal_color && k !== "drawn" && (/frame/.test(k) || !menuLit(menu).own) ? `<div class="hint">${esc(t(/frame/.test(k) ? "hl_frame_always" : "hl_colour_always"))}</div>` : "");
 
 function highlightHtml(b) {
   const kinds = hlKinds(b), now = hlShown(b);
@@ -3304,26 +3352,40 @@ function paintOver(base, over) {
 // what a highlight's colour paints on a button, as the disc draws it (oncemore/menu.py _layout):
 // its letters, a line under them, a frame round them, a frame round its thumbnail, its picture's
 // own pixels; a drawn highlight and a highlight picture are shapes of their own (§484)
-function buttonLook(menu, b, c) {
+function buttonLook(menu, b, c, words) {
   const kind = highlightOf(b, menu);
-  if (!c) return {};
-  if (kind === "drawn") return { area: c };
-  if (b.highlight_image) return { mask: c };
+  // (letters with a colour of their own: `words`, or null while the button is not chosen; §581)
+  const own = words !== undefined, letters = own ? (words && !b.image && String(b.label || "").trim() ? { letters: words } : {}) : null;
+  if (!c) return letters || {};
+  if (kind === "drawn") return { area: c, ...letters };
+  if (b.highlight_image) return { mask: c, ...letters };
   if (b.image) return kind === "shape" ? { shape: c } : { frame: c };
   if (b.thumbnail && !String(b.label || "").trim()) return { pic: c };
-  return { [/frame/.test(kind) ? "frame" : "letters"]: c, pic: b.thumbnail && !["shape", "text", "text_frame"].includes(kind) ? c : null, line: kind === "underline" && !b.thumbnail && !b.underline ? c : null };
+  return { ...(/frame/.test(kind) ? { frame: c } : own ? {} : { letters: c }), ...letters, pic: b.thumbnail && !["shape", "text", "text_frame"].includes(kind) ? c : null, line: kind === "underline" && !b.thumbnail && !b.underline ? c : null };
 }
+// What a menu's buttons are lit in (the engine's lights.rs; §581). `line`, `wide`: the frames and lines of a chosen
+// button; `normal`, `idle`: those of the others; `words`: a chosen button's letters, where they have a colour of their
+// own (`own`); `still`: the frames look the same chosen or not
+const sameColour = (a, b) => { const x = splitColour(a), y = splitColour(b); return x.rgb === y.rgb && x.pct === y.pct; };
+function menuLit(menu) {
+  const line = themed(menu, "highlight_color", "#FFD400"), normal = menu?.normal_color || null, px = (v, d) => Math.max(1, Number(v) || d);
+  const given = menu?.highlight_text_color, own = (given === undefined ? P()?.disc?.theme?.highlight_text_color : given) || null;
+  const wide = px(themed(menu, "highlight_width", 3), 3), idle = normal ? px(themed(menu, "normal_width", wide), wide) : wide;
+  return { line, normal, wide, idle, own, words: own || undefined, still: !!own && !!normal && idle === wide && sameColour(normal, line) };
+}
+// a button's look in it, chosen or not
+const lookIn = (menu, b, lit, chosen) => (chosen ? buttonLook(menu, b, lit.line, lit.words) : buttonLook(menu, b, lit.normal, lit.own ? null : undefined));
 // the buttons that look the same chosen or not: lit in the colour they had, with no line or frame
 // the others lack (§484)
 function sameChosen(menu) {
-  const hi = themed(menu, "highlight_color", "#FFD400"), no = menu.normal_color;
+  const lit = menuLit(menu);
   const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
   const near = (p, q) => { const a = rgb(p), b = rgb(q); return a.every((x, i) => Math.abs(x - b[i]) < 48); };
   const over = (c, own = "#808080") => paintOver(own, c).slice(0, 7);
   return (menu.buttons || []).filter((b) => {
     if (b.hidden) return false;
-    const on = buttonLook(menu, b, hi), off = buttonLook(menu, b, no), own = String(b.color || themed(menu, "text_color", "#FFFFFF"));
-    return Object.keys(on).every((k) => !on[k] || (k === "letters" ? near(over(on[k], own), over(off[k], own)) : !!off[k] && near(over(on[k]), over(off[k]))));
+    const on = lookIn(menu, b, lit, true), off = lookIn(menu, b, lit, false), own = String(b.color || themed(menu, "text_color", "#FFFFFF"));
+    return Object.keys(on).every((k) => !on[k] || (lit.wide === lit.idle || k === "letters" || k === "mask" || k === "shape") && (k === "letters" ? near(over(on[k], own), over(off[k], own)) : !!off[k] && near(over(on[k]), over(off[k]))));
   });
 }
 // a button as the lists name it: its words, its picture's file, or what it shows
@@ -3386,6 +3448,7 @@ const picHigh = (im, w) => { const d = Math.max(2, Math.round(w * displayW() / 7
 // the part of a button that moves: its thumbnail or its words, whichever was pressed (its words when it was chosen in
 // a list), or "" for both: when they are to move together, and with other things chosen beside it (§483, §577)
 const thumbKey = (menu, b) => `${menu?.id}/${b.id}`;
+const picPressed = (o) => !!o?.thumbnail && (picAlone(o) || S.thumbPressed === thumbKey(curMenu(), o));
 const thumbPart = (o) => (o?.thumbnail && S.sels.length === 1 && !picAlone(o) && !store.get("thumb_together", false) ? (S.thumbPressed === thumbKey(curMenu(), o) ? "pic" : "words") : "");
 
 // a button whose area takes in its thumbnail and its text, and so whatever stands between or beside them (§576)
@@ -3399,9 +3462,12 @@ function sayBothInOne() {
   // (once a frame goes round its text alone, that there need be none; and round one drawn as an outline, which is as
   // large as it was drawn, how it gets the frame the others have; §577)
   const says = over.length ? "both_in_one" : !picAndText(b) ? "" : kind === "text_frame" ? "framed_words" : kind === "drawn" && b.highlight_area?.filled === false ? "drawn_words" : "";
+  const el = $("#inspector"), at = el.scrollTop, high = box.offsetHeight;
   box.innerHTML = says ? `<div class="hint ${over.length ? "warn" : ""}">${esc(t(says, { l: saidNames(over) }))}</div>
     <div class="both-ways">${says === "framed_words" ? "" : `<button class="small" id="both-fix">${esc(t("both_in_one_fix"))}</button>`}<button class="small" id="both-bare">${esc(t("hl_letters_do"))}</button></div>` : "";
   for (const [id, to] of [["#both-fix", "text_frame"], ["#both-bare", "shape"]]) if ($(id)) $(id).onclick = () => commit((p) => setHighlight(p.menus.find((x) => x.id === menu.id).buttons[S.element.i], to));
+  // (said once the menu is laid out: what is looked at below it stays where it is; §580)
+  if (at > 0) el.scrollTop = at + box.offsetHeight - high;
 }
 
 // "shape" for a button to be lit by its letters alone, and "text" where it has a thumbnail too, which is then not in
@@ -3439,6 +3505,7 @@ function severalHtml(its, btns) {
   const row = (a) => `<label class="field"><span></span><span class="row">${a}</span></label>`, ls = its[0]?.letter_spacing || 0, one = its.every((o) => (o.letter_spacing || 0) === ls);
   const edge = (k, n, d, lo, hi) => { const o = its.find((x) => x[k]) || {}; return `<label class="field"><span>${tick(its, k)} ${t(k)}</span><span class="row"><input type="color" data-ms-of="${k}" title="${esc(t(k))}" value="${esc((o[k] || "#000000").slice(0, 7))}"><input type="number" data-ms-of="${k}" title="${esc(t(k))}" min="${lo}" max="${hi}" value="${o[n] ?? d}" style="width:56px"></span></label>`; };
   const alike = btns.every((b) => !b.image) || btns.every((b) => b.image) ? btns[0] : null;      // (words, or pictures: named so)
+  const pics = btns.filter((b) => b.thumbnail);
   const styled = !!hlStyleSet(), kind = (b) => (styled && !b.highlight && !b.highlight_area ? "__none__" : hlShown(b)), k0 = !btns.length ? "" : btns.every((b) => kind(b) === kind(btns[0])) ? kind(btns[0]) : btns.every((b) => kind(b) === (picAndText(b) ? "text_frame" : "frame")) ? "text_frame" : "";
   // (round its text: a way for all of them when one of them has a thumbnail to leave out)
   const has = (b, k) => hlKinds(b).includes(k) || (k === "text_frame" && !b.image && btns.some(picAndText)), named = (k) => hlName(k, k === "frame" && !btns.every(picAndText) ? null : alike);
@@ -3450,7 +3517,8 @@ function severalHtml(its, btns) {
       ${row(box(its, "kerning", "span", (o) => o.kerning !== false))}` : ""}
     ${btns.length ? `<h3>${t("buttons")}</h3><div class="hint">${esc(t("multi_btn_hint", { n: btns.length }))}</div>
       <label class="field"><span>${t("highlight_style")}</span>${selectHtml("ms-highlight", kinds, k0, 'id="ms-highlight"')}</label>
-      ${row(box(btns, "auto_activate"))}` : ""}</div>`;
+      ${row(box(btns, "auto_activate"))}
+      ${pics.length ? `<h3>${t("thumb_section")}</h3>${lineHtml("ms-line", (pics.find((b) => b.thumbnail.border) || pics[0]).thumbnail.border, !pics.every((b) => b.thumbnail.border) && pics.some((b) => b.thumbnail.border))}` : ""}` : ""}</div>`;
 }
 function bindSeveral(el, its, each, eachBtn) {
   el.querySelectorAll("[data-ms]").forEach((b) => {
@@ -3459,6 +3527,7 @@ function bindSeveral(el, its, each, eachBtn) {
     if (!/^(outline|shadow)$/.test(k)) b.onchange = () => (k === "auto_activate" ? eachBtn : each)((o) => { if (b.checked === (k === "kerning")) delete o[k]; else o[k] = b.checked; });
   });
   const ls = $("#ms-tracking"), hl = $("#ms-highlight");
+  bindLine("ms-line", (fn) => eachBtn((o) => { if (o.thumbnail) fn(o.thumbnail); }));
   if (ls) ls.onchange = () => { const v = clampSay(Number(ls.value) || 0, -720, 720, true, t("letter_spacing")); each((o) => { if (v) o.letter_spacing = v; else delete o.letter_spacing; }); };
   if (hl) hl.onchange = () => { if (hl.value) eachBtn((o, i) => setHighlight(o, hl.value === "__none__" ? null : hl.value, i)); };
   // (a face one of their fonts has not: as for one text)
@@ -3595,6 +3664,7 @@ function commit(fn, { render = true, asked = false } = {}) {
   S.redo = []; S.chOffer = null;
   const had = menuButtonLinks(S.project), pics = postersOf(S.project), gen = generatedMenus(S.project);
   fn(S.project);
+  rowsFollow(S.project, S.undo[S.undo.length - 1]);
   thumbsFollow(S.project, pics);
   pagesFollow(S.project, gen);
   dropLostButtonLinks(S.project, had);
@@ -3604,6 +3674,45 @@ function commit(fn, { render = true, asked = false } = {}) {
   S.preview = null;
   scheduleSave();
   if (render) renderAll();
+}
+// A row of buttons that the left and right keys go round in the order they stand: the app makes one of a chapter menu's
+// BACK, PREV and NEXT (build.rs). A button put beside them comes into it, and one moved along it, away from it or taken
+// out leaves it in order. A row with a key that leads elsewhere is the person's own and stays as it is (§578)
+const besideWords = (b) => !b.image && !!String(b.label ?? "").trim();
+function buttonSpan(menu, b) {                                      // its top and its foot
+  if (!besideWords(b) && b.thumbnail) return [b.thumbnail.y, b.thumbnail.y + b.thumbnail.h];
+  const pic = b.image && S.probes[b.image];
+  return [b.y, b.y + (pic?.width ? (b.width || 160) * displayW() / 720 * pic.height / pic.width : (b.size || themed(menu, "font_size", 32)) * 1.2)];
+}
+function rowAround(menu, list, b) {
+  const [y0, y1] = buttonSpan(menu, b), left = (x) => (!besideWords(x) && x.thumbnail ? x.thumbnail.x : x.x);
+  return list.filter((x) => { const [a0, a1] = buttonSpan(menu, x); return x === b || Math.min(y1, a1) - Math.max(y0, a0) >= Math.min(y1 - y0, a1 - a0) / 2; }).sort((x, y) => left(x) - left(y));
+}
+const keysRound = (row) => row.map((b, i) => [b, { left: row[(i || row.length) - 1].id, right: row[(i + 1) % row.length].id }]);
+const joinRow = (row) => { for (const [b, to] of keysRound(row)) b.nav = { ...b.nav, ...to }; };
+function rowsFollow(p, was) {
+  if (!was.includes('"nav":{')) return;
+  const before = JSON.parse(was).menus || [], seen = (m, n) => (m.buttons || []).filter((b) => !b.hidden && (pagesOf(m) < 2 || b.page === n));
+  for (const m of p.menus || []) {
+    const old = before.find((x) => x.id === m.id);
+    if (!old || JSON.stringify(old.buttons) === JSON.stringify(m.buttons)) continue;
+    for (let n = 1, done = new Set(); n <= pagesOf(old); n++) for (const first of seen(old, n)) {
+      if (done.has(first)) continue;
+      const row = rowAround(old, seen(old, n), first), had = new Map(keysRound(row).map(([b, to]) => [b.id, to]));
+      row.forEach((b) => done.add(b));
+      const round = (b, to = had.get(b.id)) => b.nav?.left === to.left && b.nav?.right === to.right;
+      const left = m.buttons.filter((b) => had.has(b.id)), on = seen(m, n);
+      if (row.length < 2 || !row.every((b) => round(b)) || !left.every((b) => round(b))) continue;
+      // (where most of them stand now, with those beside them that lead nowhere of their own)
+      let now = [];
+      for (const b of left.filter((x) => on.includes(x))) {
+        const r = rowAround(m, on, b).filter((x) => had.has(x.id) || !(x.nav?.left || x.nav?.right)), many = (l) => l.filter((x) => had.has(x.id)).length;
+        if (many(r) > many(now)) now = r;
+      }
+      for (const b of left) if (now.length < 2 || !now.includes(b)) { delete b.nav.left; delete b.nav.right; if (!Object.keys(b.nav).length) delete b.nav; }
+      if (now.length > 1) joinRow(now);
+    }
+  }
 }
 // what the server made of the project (a disc brought in, a paste, a template), put in
 // its place: what was changed while it worked stays (each part one side changed is
@@ -4285,8 +4394,10 @@ function menuCheckLater() {
     try {
       const r = await api("/api/menu_check", { method: "POST", body: {} });
       if (r.stale || dir !== S.dir || r.rev !== S.rev) return;   // (an earlier save's answer)
+      const passed = JSON.stringify(S.menuCheck?.passed || []);
       S.menuCheck = r;
       renderStatus();
+      if (JSON.stringify(r.passed || []) !== passed && document.activeElement?.id !== "as-q") renderAssist();      // (§578)
     } catch (e) { console.error(e); }
   }, 500);
 }
@@ -4991,9 +5102,46 @@ function renderInspector() {
   const el = $("#inspector");
   if (!el.dataset.tips) { el.dataset.tips = "1"; new MutationObserver(() => tipFieldLabels(el)).observe(el, { childList: true, subtree: true }); }
   if (!P()) { el.innerHTML = ""; return; }
-  // (another item: its properties from the top, not where the last one's stood; §458)
-  const what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia, S.piece && [S.piece.title, S.piece.lane, S.piece.i]]);
-  if (el.dataset.what !== what) { el.dataset.what = what; el.scrollTop = 0; }
+  // (another item: its properties from the top, not where the last one's stood; one of the same kind: at the field
+  // looked at before; §458, §580)
+  const kind = propsKind(), what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia, S.piece && [S.piece.title, S.piece.lane, S.piece.i], kind]);
+  const other = el.dataset.what !== what;
+  if (other) { leaveProps(el, kind); el.dataset.what = what; el.dataset.kind = kind; }
+  drawProperties(el);
+  if (other) findProps(el, S.propsAt[kind]);
+}
+// ---- Properties of one thing after another of the same kind: the field looked at stays where it was (§580) ----
+// The kind of what is chosen. A button's picture has its own settings first, so it is a kind of its own (§579).
+function propsKind() {
+  const v = S.sel.view, k = v === "menu" ? S.element : null;
+  if (S.selectedMedia) return "file";
+  if (v === "title" && S.piece) return "piece";
+  return !k ? v : (S.sels || []).length > 1 ? "several" : k.kind === "button" && picPressed(curMenu()?.buttons?.[k.i]) ? "picture of a button" : k.kind;
+}
+// a field by what it sets, the same for each thing of a kind
+const propsKey = (f) => { const c = f.querySelector("input, select, textarea, button"); return (c && [...c.attributes].filter((a) => a.name === "id" || a.name.startsWith("data-")).map((a) => `${a.name}=${a.value}`).join(" ")) || f.textContent.trim(); };
+const propsFields = (el) => { const top = el.getBoundingClientRect().top; return [...el.querySelectorAll(".field")].map((f) => { const r = f.getBoundingClientRect(); return { key: propsKey(f), y: r.top - top, end: r.bottom - top }; }); };
+// Where its properties stand is kept as they are left: the field used last where it is seen, else the first one seen,
+// and those above it, for a thing that has no such field. A menu lies between one's button and another's: the two are
+// kept beside each other. Any other kind begins at the top, and what was kept is forgotten.
+function leaveProps(el, kind) {
+  const was = el.dataset.kind, at = S.propsAt = S.propsAt || {};
+  if (!was) return;
+  const all = el.scrollTop > 0 ? propsFields(el) : [], seen = (f) => f.y >= 0 && f.end <= el.clientHeight;
+  let i = all.findIndex((f) => f.key === S.propsUsed && seen(f));
+  if (i < 0) i = all.findIndex(seen);
+  at[was] = i < 0 ? null : all.slice(0, i + 1).reverse();
+  const by = was === "menu" || kind === "menu";      // (into a menu, or from one to a thing of it)
+  for (const k of Object.keys(at)) if (kind === was || by ? kind !== "menu" && k !== kind && k !== "menu" : true) delete at[k];
+}
+function findProps(el, place) {
+  el.scrollTop = 0;
+  if (!place) return;
+  const now = new Map(propsFields(el).reverse().map((f) => [f.key, f.y])), f = place.find((x) => now.has(x.key));
+  if (f) el.scrollTop = now.get(f.key) - f.y;
+}
+document.addEventListener("focusin", (e) => { const f = e.target.closest?.("#inspector .field"); if (f) S.propsUsed = propsKey(f); });
+function drawProperties(el) {
   if (S.selectedMedia) return renderMediaInspector(el);
   const v = S.sel.view;
   if (v === "title") {
@@ -5606,9 +5754,10 @@ function renderDisc(m) {
     <label class="field" data-nobind><span>${t("rom_files")}</span><textarea id="rom-files" rows="3" placeholder="extras/">${esc((d.rom_files || []).join("\n"))}</textarea>${romBad(S.check?.issues) ? `<div class="hint warn field-err">${esc(romBad(S.check.issues, "rom_gone_line"))}</div>` : ""}<div class="hint">${esc(t("rom_hint"))}</div></label>
     <h3>${t("theme")}</h3><div class="hint">${esc(t("theme_hint"))}</div>
     <div class="grid2">
-      ${[["highlight_color", "highlight", "#FFD400"], ["select_color", "select_color", "#FF5A00"], ["text_color", "text_color", "#FFFFFF"], ["background_color", "background_color", "#000000"]].map(([k, l, ph]) =>
-        `<label class="field" data-theme-colour="${k}"><span>${t(l)}</span><span class="row"><input type="color" class="shrink" data-theme-pick="${k}" value="${splitColour(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test((d.theme || {})[k] || "") ? d.theme[k] : ph).rgb}" title="${esc(t(l))}"><input class="mono" data-k="theme.${k}" maxlength="9" style="width:110px" value="${esc((d.theme || {})[k] || "")}" placeholder="${ph}"></span><div class="hint warn" data-theme-bad hidden>${esc(t("theme_colour_bad"))}</div></label>`).join("")}
+      ${[["highlight_color", "highlight", "#FFD400"], ["highlight_text_color", "cs_words", ""], ["select_color", "select_color", "#FF5A00"], ["text_color", "text_color", "#FFFFFF"], ["background_color", "background_color", "#000000"]].map(([k, l, ph]) =>
+        `<label class="field" data-theme-colour="${k}"><span>${t(l)}</span><span class="row"><input type="color" class="shrink${ph || (d.theme || {})[k] ? "" : " off"}" data-theme-pick="${k}" value="${splitColour(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test((d.theme || {})[k] || "") ? d.theme[k] : ph).rgb}" title="${esc(t(l))}"><input class="mono" data-k="theme.${k}" title="${esc(t("clr_title"))}" style="width:110px" value="${esc((d.theme || {})[k] || "")}" placeholder="${ph || esc(t("none"))}"></span><div class="hint warn" data-theme-bad hidden>${esc(t("clr_bad"))}</div></label>`).join("")}
       <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="theme.highlight_width" min="1" max="576" step="1" style="width:90px" value="${(d.theme || {}).highlight_width ?? ""}" placeholder="3"><div class="hint">${esc(t("highlight_width_hint"))}</div></label>
+      <label class="field"><span>${t("normal_width")}</span><input type="number" data-k="theme.normal_width" min="1" max="576" step="1" style="width:90px" value="${(d.theme || {}).normal_width ?? ""}" placeholder="${(d.theme || {}).highlight_width ?? 3}"><div class="hint">${esc(t("normal_width_hint"))}</div></label>
       <label class="field"><span>${t("highlight_style")}</span>${selectHtml("theme.highlight_style", [["__none__", t("hl_auto")], ...["frame", "shape", "underline"].map((k) => [k, t("hl_" + k)])], (d.theme || {}).highlight_style || "__none__", 'id="theme-hl"')}<div class="hint">${esc(t("hl_theme_hint"))}</div></label>
       <label class="field"><span>${t("theme_font_size")}</span><input type="number" data-k="theme.font_size" min="2" max="576" style="width:90px" value="${(d.theme || {}).font_size ?? ""}" placeholder="32"><div class="hint">${esc(t("size_hint"))}</div></label>
       <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" ${bd ? "" : 'max="1800"'} step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"><div class="hint">${esc(t("theme_duration_hint"))}</div></label>
@@ -5634,14 +5783,19 @@ function renderDisc(m) {
   // §325)
   m.querySelectorAll("[data-theme-colour]").forEach((f) => {
     const k = f.dataset.themeColour, inp = f.querySelector(`[data-k="theme.${k}"]`), pick = f.querySelector("[data-theme-pick]"), bad = f.querySelector("[data-theme-bad]");
-    const ok = (v) => !v || /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v);
+    const read = () => {
+      const v = inp.value.trim(), c = v ? readColour(v) : null;
+      if (c) inp.value = joinColour(c.rgb, c.pct ?? 100);
+      return !v || !!c;
+    };
     f.addEventListener("change", (e) => {
-      if (e.target !== inp || ok(inp.value.trim())) return;
+      if (e.target !== inp || read()) { bad.hidden = true; return; }
       e.stopPropagation(); bad.hidden = false;
     }, true);
-    inp.addEventListener("input", () => { if (ok(inp.value.trim())) bad.hidden = true; });
+    inp.addEventListener("input", () => { if (!inp.value.trim() || readColour(inp.value)) bad.hidden = true; });
+    inp.addEventListener("paste", () => setTimeout(() => inp.dispatchEvent(new Event("change", { bubbles: true })), 0));
     pick.onchange = () => {
-      const v = inp.value.trim(), pct = ok(v) && v ? splitColour(v).pct : 100;
+      const pct = readColour(inp.value)?.pct ?? 100;
       inp.value = joinColour(pick.value, pct);
       inp.dispatchEvent(new Event("change"));
     };
@@ -5653,7 +5807,7 @@ function renderDisc(m) {
     commit((p) => { p.disc.label = e.target.value; });
   };
   bindFields(m, (p) => p.disc, {
-    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "subtitle_style.line_spacing", "thumbnail_offset", "theme.font_size", "theme.menu_duration", "theme.highlight_width", "bluray.quality", "bluray.end_black"],
+    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "subtitle_style.line_spacing", "thumbnail_offset", "theme.font_size", "theme.menu_duration", "theme.highlight_width", "theme.normal_width", "bluray.quality", "bluray.end_black"],
     onAfter: (p, key, val) => {
       const st = p.disc.subtitle_style;
       if (st && (key.endsWith(".color") || key.endsWith(".outline"))) st[key.split(".")[1]] = val.toUpperCase();
@@ -5689,7 +5843,7 @@ function renderDisc(m) {
         if (k.endsWith("_color")) { if (typeof v === "string" && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v.trim())) th[k] = v.trim().toUpperCase(); else delete th[k]; }
         if (k === "font_size") { const n = clampSay(v, 2, 576, true, t("theme_font_size")); if (n === undefined) delete th[k]; else th[k] = n; }
         if (k === "menu_duration") { const n = inRange(v, 1, isBD() ? Infinity : 1800); if (n === undefined) delete th[k]; else th[k] = n; }
-        if (k === "highlight_width") { const n = clampSay(v, 1, 576, true, t("highlight_width")); if (n === undefined) delete th[k]; else th[k] = n; }
+        if (k === "highlight_width" || k === "normal_width") { const n = clampSay(v, 1, 576, true, t(k)); if (n === undefined) delete th[k]; else th[k] = n; }
         if (!Object.keys(th).length) delete p.disc.theme;
       }
       // (the pages of names still in the earlier theme's colours take the
@@ -6234,7 +6388,7 @@ function bindNameOffer() {
 // The pages of one menu (chapters_t1, chapters_t1-2 …) are menus of their own:
 // what makes their look, given from one to the others (DECISIONS §466)
 const PAGE_LOOK = ["background", "background_video", "background_adjust", "background_color", "audio", "still", "font_size", "text_color",
-  "highlight_color", "select_color", "normal_color", "highlight_width", "highlight_style", "theme_colors"];
+  "highlight_color", "select_color", "normal_color", "highlight_width", "highlight_style", "highlight_text_color", "normal_width", "theme_colors"];
 function otherPages(menu, p = P()) {
   return menuGroup(menu.id, p).filter((id) => id !== menu.id).map((id) => (p.menus || []).find((m) => m.id === id)).filter(Boolean);
 }
@@ -8536,7 +8690,7 @@ function cmSelectionHtml(cmo, dcm, labels) {
 // A chapter menu's background, music, heading and colours, for all its pages
 // or for one of them (auto_chapter_menu.pages; §471). `k`: the page, from 0;
 // null: all.
-const CM_LOOK_KEYS = ["background", "background_color", "text_color", "background_video", "audio", "title", "highlight_color", "select_color", "normal_color"];
+const CM_LOOK_KEYS = ["background", "background_color", "text_color", "background_video", "audio", "title", "highlight_color", "select_color", "normal_color", "highlight_text_color", "highlight_width", "normal_width"];
 const cmOf = (ti) => (ti && typeof ti.auto_chapter_menu === "object" && ti.auto_chapter_menu) || {};
 const cmOwn = (ti, k) => (k == null ? null : cmOf(ti).pages?.[k]) || {};
 // what page `k` shows (project.py's page_spec)
@@ -8670,7 +8824,7 @@ function renderChapterMenuInspector(el, auto) {
   bindScope(el, "cm-scope", "cmScope");
   bindCmLook(el, ti.id, k);
   $("#cm-title").onchange = (e) => cmSetLook(ti.id, k, { title: e.target.value.trim() || undefined });
-  bindColourSet($("#cm-colours"), null, (key, v) => cmSetLook(ti.id, k, { [key]: v }));
+  bindColourSet($("#cm-colours"), one ? own : cmo, (key, v) => cmSetLook(ti.id, k, { [key]: v }), one ? all : dcm);
   el.querySelectorAll("[data-auto]").forEach((b) => (b.onclick = autoMenuActions(auto.title)[Number(b.dataset.auto)].run));
 }
 // the empty part of its picture: the background, in Properties (§471)
@@ -8954,7 +9108,7 @@ function renderTitleInspector(el) {
   };
   // the generated menu as ordinary menus to edit one by one (#233, §368):
   // asked first, as they no longer follow the chapters; one Undo takes it back
-  if ($("#cm-colours")) bindColourSet($("#cm-colours"), null, (k, v) => cmSet(k, v));
+  if ($("#cm-colours")) bindColourSet($("#cm-colours"), cmo, (k, v) => cmSet(k, v), dcm);
   if ($("#cm-convert")) $("#cm-convert").onclick = () => convertChapterMenu(ti.id);
   bindCmLook(el, ti.id, null);
   // (labels on or off: no key for the disc's, else the title's own; §389)
@@ -9158,11 +9312,11 @@ function renderPlaylist(m) {
 // What a menu is drawn with on the page: its elements in their order, the style of each and what is in it. The
 // stage draws with it, and so do the cards of the designs (§494).
 function menuParts(menu, shown, scale, sx, pics = {}) {
-  const defSize = themed(menu, "font_size", 32), defColor = themed(menu, "text_color", "#FFFFFF"), hiColor = themed(menu, "highlight_color", "#FFD400");
+  const defSize = themed(menu, "font_size", 32), defColor = themed(menu, "text_color", "#FFFFFF");
   const styleOf = (x) => ({ font: x.font, outline: x.outline, outline_width: x.outline_width || 2, shadow: x.shadow, shadow_offset: x.shadow_offset || 3,
     bold: !!x.bold, italic: !!x.italic, tracking: x.letter_spacing || 0, kerning: x.kerning !== false });
   const els = [
-    ...(menu.shapes || []).map((x, i) => ({ kind: "shape", i, x: x.x, y: x.y, w: x.w, h: x.h, color: x.color || "#00000080", fade: x.fade, ...turnOf(x) })),
+    ...(menu.shapes || []).map((x, i) => ({ kind: "shape", i, x: x.x, y: x.y, w: x.w, h: x.h, color: x.color || "#00000080", fade: x.fade, filled: x.filled !== false, line: x.border, ...turnOf(x) })),
     ...(menu.images || []).map((x, i) => ({ kind: "image", i, x: x.x, y: x.y, w: x.w, h: x.h, file: x.file, adjust: x.adjust, opacity: x.opacity ?? 1, ...turnOf(x) })),
     ...(menu.texts || []).map((x, i) => ({ kind: "text", i, x: x.x, y: x.y, size: x.size || defSize, color: x.color || defColor, label: x.text, align: x.align, ls: x.line_spacing || 0,
       boxW: x.width, boxH: x.height, vertical: !!x.vertical, under: !!x.underline, strike: !!x.strikethrough, ...styleOf(x), ...turnOf(x) })),
@@ -9181,16 +9335,16 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
   for (const e of els) if (e.font) loadFont(e.font);
   // each button in the colours the disc shows it in: the one chosen first in Selected, the others in
   // Normal when the menu has one (§484); the lines as thick as there, in pixels of the page
-  const noColor = menu.normal_color || null, hw = Math.max(1, Number(themed(menu, "highlight_width", 3)) || 3);
-  const lookOf = (i) => buttonLook(menu, menu.buttons[i], i === firstBtn ? hiColor : noColor);
+  const light = menuLit(menu), hwOf = (i) => (i === firstBtn ? light.wide : light.idle);
+  const lookOf = (i) => lookIn(menu, menu.buttons[i], light, i === firstBtn);
   // (words the browser draws a line under or through: app.css keeps their outline off it; §532)
   const ruled = (e) => !!(e.under || e.strike || (e.kind === "button" && !inked(e) && lookOf(e.i).line));
-  const lineCss = (c, out) => `--lc:${cssColor(c)};--ly:${hw * scale}px;--lx:${hw * sx * scale}px;--oy:${out * scale}px;--ox:${out * sx * scale}px;`;
+  const lineCss = (c, out, hw) => `--lc:${cssColor(c)};--ly:${hw * scale}px;--lx:${hw * sx * scale}px;--oy:${out * scale}px;--ox:${out * sx * scale}px;`;
   const pixels = (path, c) => { const u = `url('${imgUrl("file", { path })}')`; return `background:${cssColor(c)};-webkit-mask:${u} 0 0/100% 100% no-repeat;mask:${u} 0 0/100% 100% no-repeat;`; };
   const css = (e) => {
-    const look = e.kind === "button" ? lookOf(e.i) : {};
+    const look = e.kind === "button" ? lookOf(e.i) : {}, hw = e.kind === "button" ? hwOf(e.i) : 0;
     let st = `left:${e.x * sx * scale}px;top:${e.y * scale}px;${turnCss(e.rot, e.flip)}`;
-    if (e.kind === "shape") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;background:${cssColor(e.color)};${fadeCss(e.fade)}`;
+    if (e.kind === "shape") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;background:${e.filled ? cssColor(e.color) : "none"};${e.line ? `box-sizing:border-box;border:${lineWide(e.line) * scale}px solid ${cssColor(e.line.color)};` : ""}${fadeCss(e.fade)}`;
     if (e.kind === "image") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;opacity:${e.opacity};${edgeCss(e.adjust)}`;
     st += `font-size:${e.size * scale}px;color:${esc(look.letters ? paintOver(e.color, look.letters) : e.color)};`;
     if (e.face) { loadFont(e.face); st += `font-family:${fontFamily(e.face)},sans-serif;`; }
@@ -9215,7 +9369,7 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     // (the words' own line where the disc draws it, not where the browser would: too near the letters, whose outline
     // then covers it; oncemore/menu.py _lines, §532)
     else if (e.under || e.strike) st += `text-underline-offset:${Math.max(1, Math.round(e.size * 0.08)) * scale}px;text-decoration-thickness:${Math.max(1, Math.round(e.size / 15)) * scale}px;`;
-    if (look.frame) st += lineCss(look.frame, e.image ? Math.min(4, hw + 1) : hw + 1);
+    if (look.frame) st += lineCss(look.frame, e.image ? Math.min(4, hw + 1) : hw + 1, hw);
     const sh = [];
     if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push([dx, dy, e.outline]); }
     if (e.shadow) sh.push([e.shadow_offset * scale, e.shadow_offset * scale, e.shadow]);
@@ -9246,7 +9400,7 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     : wordsHtml(e));
   // the classes its words' line asks for
   const lined = (e) => (e.kind === "button" && inked(e) && lookOf(e.i).line ? "lined" : "") + (ruled(e) ? " ruled" : "");
-  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf };
+  return { els, css, lookOf, lineCss, inner, hwOf, shownBtns, firstBtn, lined, linesOf };
 }
 function renderMenu(m) {
   const menu = curMenu();
@@ -9278,7 +9432,7 @@ function renderMenu(m) {
   let bg = "";
   if (shown.background_video) bg = `<img class="bg" src="${adjustedUrl(shown.background_video, shown.background_adjust, 960, true, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
   else if (shown.background) bg = `<img class="bg" src="${adjustedUrl(shown.background, shown.background_adjust, 960, false, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
-  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf } = menuParts(menu, shown, scale, sx);
+  const { els, css, lookOf, lineCss, inner, hwOf, shownBtns, firstBtn, lined, linesOf } = menuParts(menu, shown, scale, sx);
   // selection: S.sels (all selected), S.element (the one the inspector shows)
   if (!S.element) S.sels = [];
   else if (!(S.sels || []).some((x) => x.kind === S.element.kind && x.i === S.element.i)) S.sels = [S.element];
@@ -9302,11 +9456,11 @@ function renderMenu(m) {
           : th.mask === "ellipse" ? "border-radius:50%;" : th.mask === "rounded" ? `border-radius:${Math.round(Math.min(th.w * sx, th.h) * 0.15 * scale)}px;` : "";
         const bi = menu.buttons.indexOf(b);
         const lit = lookOf(bi).pic;
-        return `<div class="thumb-pv ${isSel({ kind: "button", i: bi }) ? "on" : ""} ${lit ? "lit" : ""}" data-thumb="${bi}" title="${esc(t("thumb_stage_tip"))}" style="left:${th.x * sx * scale}px;top:${th.y * scale}px;width:${th.w * sx * scale}px;height:${th.h * scale}px;${lit ? lineCss(lit, Math.min(4, hw + 1)) : ""}"><span class="thumb-in" style="${shape}">${src ? `<img src="${src}" alt="" draggable="false">` : ""}</span></div>`;
+        return `<div class="thumb-pv ${isSel({ kind: "button", i: bi }) ? "on" : ""} ${lit ? "lit" : ""}" data-thumb="${bi}" title="${esc(t("thumb_stage_tip"))}" style="left:${th.x * sx * scale}px;top:${th.y * scale}px;width:${th.w * sx * scale}px;height:${th.h * scale}px;${lit ? lineCss(lit, Math.min(4, hwOf(bi) + 1), hwOf(bi)) : ""}"><span class="thumb-in" style="${shape}">${src ? `<img src="${src}" alt="" draggable="false">` : ""}</span>${thumbLine(th, sx, scale)}</div>`;
       }).join("")}
       ${els.filter((e) => e.kind === "button" && menu.buttons[e.i].highlight_area).map((e) => {
         const a = menu.buttons[e.i].highlight_area, on = isSel(e) && S.sels.length === 1, c = lookOf(e.i).area, hc = cssColor(c);
-        const lit = c ? (a.filled === false ? `border-color:${hc};border-style:solid;border-width:${Math.max(1, hw * scale)}px;` : `background:${hc};opacity:.45;`) : "";
+        const lit = c ? (a.filled === false ? `border-color:${hc};border-style:solid;border-width:${Math.max(1, hwOf(e.i) * scale)}px;` : `background:${hc};opacity:.45;`) : "";
         return `<div class="hl-area ${a.form === "ellipse" ? "ellipse" : ""} ${on ? "on" : ""}" data-hl="${e.i}" title="${esc(t("hl_drawn"))}"
           style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
       }).join("")}
@@ -9984,10 +10138,85 @@ function newGuideBox() {
   };
   setTimeout(() => $("#g-pos")?.select(), 0);
 }
+// ---- a colour as text (§581): beside every colour field, its number, to copy, and to type or paste in the ways colours
+// are written: #FFD400, FFD400, #FD0, #FFD400CC, 255, 212, 0, rgb(…), and CMYK: 0, 17, 100, 0, C0 M17 Y100 K0 ----
+// {rgb, pct (the opacity, when it says one), cmyk}, or null for what is no colour
+function readColour(text) {
+  const v = String(text ?? "").normalize("NFKC").replace(/[、，]/g, ",").replace(/[＃♯]/g, "#").trim().replace(/[;,]$/, "").trim();
+  const hex = /^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(v);
+  if (hex) {
+    const h = (hex[1].length < 6 ? [...hex[1]].map((x) => x + x).join("") : hex[1]).toLowerCase();
+    return { rgb: "#" + h.slice(0, 6), pct: h.length > 6 ? Math.round(parseInt(h.slice(6), 16) / 255 * 100) : null };
+  }
+  const kind = /^(rgba?|(?:device-)?cmyk)\b/i.exec(v)?.[1].toLowerCase() || "", N = "([0-9]*\\.?[0-9]+)\\s*(%?)", gap = "[\\s,/]*";
+  const named = (letters) => new RegExp("^" + [...letters].map((c) => `${c}\\s*[:=]?\\s*${N}`).join(gap) + "$", "i").exec(v);
+  const nums = (m) => m && Array.from({ length: (m.length - 1) / 2 }, (_, i) => ({ n: Number(m[1 + 2 * i]), pc: !!m[2 + 2 * i] }));
+  let list = nums(named("rgb")), cmyk = false;
+  if (!list) { list = nums(named("cmyk")); cmyk = !!list; }
+  if (!list) {
+    const body = v.slice(kind.length).trim().replace(/^\((.*)\)$/, "$1").trim();
+    const parts = body.split(/\s*[,/]\s*|\s+/).map((x) => /^([0-9]*\.?[0-9]+)(%?)$/.exec(x));
+    if (!body || parts.some((x) => !x)) return null;
+    list = parts.map((x) => ({ n: Number(x[1]), pc: !!x[2] }));
+    cmyk = kind.endsWith("cmyk") || !kind && list.length === 4;
+    if (kind.startsWith("rgb") ? list.length !== 3 && list.length !== 4 : list.length !== (cmyk ? 4 : 3)) return null;
+  }
+  const two = (x) => Math.round(x).toString(16).padStart(2, "0");
+  if (cmyk) {
+    if (list.some((x) => x.n > 100)) return null;
+    const [c, m, y, k] = list.map((x) => x.n / 100);
+    return { rgb: "#" + [c, m, y].map((x) => two(255 * (1 - x) * (1 - k))).join(""), pct: null, cmyk: true };
+  }
+  if (list.slice(0, 3).some((x) => x.n > (x.pc ? 100 : 255))) return null;
+  const a = list[3];
+  return { rgb: "#" + list.slice(0, 3).map((x) => two(x.pc ? x.n * 2.55 : x.n)).join(""), pct: a ? Math.round(Math.min(1, a.pc ? a.n / 100 : a.n) * 100) : null };
+}
+// the opacity beside a colour field, where it has one
+const opacityOf = (c) => c.closest(".cset")?.querySelector("[data-cs-a]") || (c.id === "shape-rgb" ? $("#shape-a") : null);
+const colourText = (c) => { const a = opacityOf(c), pct = a && !a.classList.contains("off") ? Math.round((Number(a.value) - Number(a.min || 0)) / (Number(a.max) - Number(a.min || 0)) * 100) : 100; return joinColour(c.value, pct); };
+function colourField(c) {
+  const box = document.createElement("span"), x = document.createElement("input");
+  c.dataset.text = "1";
+  box.className = "clr";
+  x.type = "text"; x.className = "clr-text mono"; x.spellcheck = false; x.autocomplete = "off"; x.disabled = c.disabled;
+  const named = c.getAttribute("aria-label") || fieldName(c) || c.title;
+  x.title = t("clr_title"); x.setAttribute("aria-label", t("clr_label", { k: named || t("color") }));
+  c.replaceWith(box); box.append(c, x);
+  const show = () => { x.value = colourText(c); x.classList.toggle("off", c.classList.contains("off")); }, bad = () => box.querySelector(".clr-bad");
+  show();
+  c.addEventListener("input", show); c.addEventListener("change", show);
+  opacityOf(c)?.addEventListener("input", show);
+  const take = () => {
+    if (x.value.trim().toUpperCase() === colourText(c)) { show(); bad()?.remove(); return; }
+    const got = readColour(x.value);
+    if (!got) {
+      if (!bad()) { const m = document.createElement("span"); m.className = "hint warn clr-bad"; m.setAttribute("role", "alert"); m.textContent = t("clr_bad"); box.append(m); }
+      return;
+    }
+    bad()?.remove();
+    const a = opacityOf(c);
+    c.value = got.rgb;
+    if (a && got.pct != null) { a.value = Number(a.min || 0) + Math.round(got.pct / 100 * (Number(a.max) - Number(a.min || 0))); a.classList.remove("off"); c.dataset.withOpacity = "1"; }
+    c.dispatchEvent(new Event("input", { bubbles: true }));
+    c.dispatchEvent(new Event("change", { bubbles: true }));
+    delete c.dataset.withOpacity;
+    if (got.cmyk) sayNote(t("clr_cmyk", { c: got.rgb.toUpperCase() })); else if (!a && got.pct != null && got.pct < 100) sayNote(t("clr_no_opacity"));
+  };
+  // (its own change is no change of the project's: the colour field's is)
+  for (const k of ["change", "input"]) x.addEventListener(k, (e) => { e.stopPropagation(); if (k === "change") take(); });
+  x.addEventListener("paste", () => setTimeout(take, 0));
+  x.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); take(); } });
+  x.addEventListener("focus", () => { if (!bad()) show(); x.select(); });
+}
+// (every colour field there is, on whichever part of the page it is drawn)
+const dressColours = () => document.querySelectorAll('input[type="color"]:not([data-text]):not([data-theme-pick])').forEach(colourField);
+new MutationObserver(dressColours).observe(document.documentElement, { childList: true, subtree: true });
+
 // The menu's colour set: the buttons' subpicture colours in the three states
 // a player shows (Normal = not selected, optional; Selected; Activated), each
 // with an opacity (a DVD has 16 levels). Stored as #RRGGBB or #RRGGBBAA.
-const COLOUR_SET = [["normal_color", "cs_normal", null], ["highlight_color", "highlight", "#FFD400"], ["select_color", "select_color", "#FF5A00"]];
+// (the letters of the one chosen, and how thick the frames are in each state: §581)
+const COLOUR_SET = { highlight_color: ["highlight", "#FFD400"], highlight_text_color: ["cs_words", null], normal_color: ["cs_normal", null], select_color: ["select_color", "#FF5A00"] };
 const splitColour = (v, def) => {
   const s = String(v || def || "#FFFFFF").replace("#", "");
   return { rgb: "#" + s.slice(0, 6).toLowerCase(), pct: s.length === 8 ? Math.round(parseInt(s.slice(6), 16) / 255 * 100) : 100 };
@@ -10000,30 +10229,69 @@ function themed(menu, key, builtIn) {
   return own != null && own !== "" ? own : th[key] != null && th[key] !== "" ? th[key] : builtIn;
 }
 // (`base`: what a chapter menu takes from the disc's settings before the theme)
+const wordedButtons = (menu) => (menu?.buttons || []).filter((b) => !b.image && String(b.label ?? "").trim());
+// A menu's buttons as they are lit, small: the ways that are among them, one button of each (§581)
+function litSampleHtml(menu, chosen) {
+  const lit = menuLit(menu), seen = new Set(), px = Math.min(5, Math.max(1, Math.round((chosen ? lit.wide : lit.idle) * 0.6)));
+  const some = (menu.buttons || []).filter((b) => !b.hidden && onPage(menu, b)).filter((b) => {
+    const k = `${!!b.thumbnail}/${!!b.image}/${picAlone(b) || highlightOf(b, menu)}`;
+    return seen.size < 3 && !seen.has(k) && seen.add(k);
+  });
+  const one = (b) => {
+    const look = lookIn(menu, b, lit, chosen), ring = (c) => `box-shadow:0 0 0 ${px}px ${c ? cssColor(c) : "transparent"};`, words = oneLine(b.label ?? "").slice(0, 10);
+    const colour = b.color || themed(menu, "text_color", "#FFFFFF"), area = look.area || look.mask;
+    return `<span class="cs-one">${b.thumbnail || b.image ? `<i style="${ring(look.pic || (b.image && (look.frame || look.shape)) || (!words && area))}"></i>` : ""}${words ? `<b style="color:${esc(cssColor(look.letters ? paintOver(colour, look.letters) : colour))};${ring(look.frame || area)}${look.line ? `text-decoration:underline ${px}px ${cssColor(look.line)};text-underline-offset:3px;` : ""}">${esc(words)}</b>` : ""}</span>`;
+  };
+  return some.length ? `<span class="cs-sample" aria-hidden="true" style="background:${esc(cssColor(themed(menu, "background_color", "#000000")))}">${some.map(one).join("")}</span>` : "";
+}
 function colourSetHtml(menu, base, title = t("colour_set")) {
-  const same = (menu.buttons || []).length > 1 ? sameChosen(menu) : [];
-  return `<h3>${esc(title)}</h3>${COLOUR_SET.map(([k, l, d0]) => {
-    const def = d0 && (base?.[k] || themed(null, k, d0));
-    const on = def || menu[k], c = splitColour(menu[k], def || "#FFFFFF66");
-    return `<label class="field" data-nobind><span>${t(l)}</span><div class="row cset">
-      ${def ? "" : `<input type="checkbox" class="shrink" data-cs-on="${k}" ${menu[k] ? "checked" : ""} title="${esc(t("cs_normal_hint"))}">`}
-      <input type="color" class="shrink${on ? "" : " off"}" data-cs="${k}" value="${c.rgb}">
-      <input type="range" min="0" max="100" step="1" data-cs-a="${k}" value="${c.pct}" ${on ? "" : 'class="off"'} title="${esc(t("opacity"))}">
-      <span class="shrink pct mono" data-cs-p="${k}">${c.pct}%</span></div></label>`;
-  }).join("")}${same.length ? `<div class="hint warn cs-same">${esc(t("cs_same", { b: same.slice(0, 3).map(buttonName).join(", ") + (same.length > 3 ? " …" : ""), n: menu.normal_color ? t("cs_same_normal") : "" }))}</div>` : ""}
+  const cm = !!base, lit = menuLit(cm ? { ...base, ...menu } : menu), same = (menu.buttons || []).length > 1 ? sameChosen(menu) : [], th = P()?.disc?.theme || {};
+  const colour = (k) => {
+    const [l, d0] = COLOUR_SET[k], def = d0 && (base?.[k] || themed(null, k, d0)), given = k === "highlight_text_color" && menu[k] === undefined ? base?.[k] || th[k] : null;
+    const on = def || menu[k] || given, c = splitColour(menu[k] || given, def || (k === "highlight_text_color" ? lit.line : "#FFFFFF66"));
+    return `<div class="field" data-nobind><span>${t(l)}</span><div class="cset">
+      ${def ? "" : `<input type="checkbox" class="shrink" data-cs-on="${k}" ${on ? "checked" : ""} aria-label="${esc(t(l))}" ${k === "normal_color" ? `title="${esc(t("cs_normal_hint"))}"` : ""}>`}
+      <input type="color" class="shrink${on ? "" : " off"}" data-cs="${k}" value="${c.rgb}" aria-label="${esc(t(l))}">
+      <span class="cs-a"><input type="range" min="0" max="100" step="1" data-cs-a="${k}" value="${c.pct}" ${on ? "" : 'class="off"'} title="${esc(t("opacity"))}" aria-label="${esc(t("opacity"))}">
+      <span class="shrink pct mono" data-cs-p="${k}">${c.pct}%</span></span></div></div>`;
+  };
+  const width = (k, d) => `<label class="field" data-nobind><span>${t(k)}</span><input type="number" data-cs-w="${k}" min="1" max="576" step="1" style="width:90px" value="${menu[k] ?? ""}" placeholder="${d}"><div class="hint">${esc(t(k + "_hint"))}</div></label>`;
+  // (a chosen button's frame as it is when not chosen: then the letters alone change)
+  const keepHtml = `<div class="cs-keep"><button type="button" class="small" data-cs-keep title="${esc(t("cs_keep_hint"))}">${esc(t("cs_keep"))}</button></div>`;
+  const worded = wordedButtons(menu), inks = [...new Set(worded.map((b) => String(b.color || themed(menu, "text_color", "#FFFFFF")).toUpperCase()))];
+  const byLetters = lit.own ? [] : worded.filter((b) => !b.hidden && buttonLook(menu, b, lit.line).letters);
+  const names = (l) => l.slice(0, 3).map(buttonName).join(", ") + (l.length > 3 ? " …" : "");
+  const keep = lit.own && lit.normal && !lit.still && !sameColour(lit.line, lit.normal);
+  const head = (k, chosen) => `<div class="cs-head"><span>${esc(t(k))}</span>${cm ? "" : litSampleHtml(menu, chosen)}</div>`;
+  return `<h3>${esc(title)}</h3>
+    <div class="cs-set">${head("cs_on", true)}
+    ${colour("highlight_color")}${keep ? keepHtml : ""}
+    ${colour("highlight_text_color")}${lit.own ? "" : `<div class="hint">${esc(byLetters.length ? t("cs_words_lit", { b: names(byLetters) }) : t("cs_words_hint"))}</div>`}
+    ${width("highlight_width", base?.highlight_width ?? themed(null, "highlight_width", 3))}</div>
+    <div class="cs-set">${head("cs_off", false)}
+    ${colour("normal_color")}
+    ${worded.length ? `<label class="field" data-nobind><span>${t("cs_words_off")}</span><input type="color" class="shrink" data-cs-ink value="${esc(inks[0].slice(0, 7).toLowerCase())}"><div class="hint">${esc(t(inks.length > 1 ? "cs_words_mixed" : "cs_words_all"))}</div></label>` : ""}
+    ${lit.normal ? width("normal_width", base?.normal_width ?? themed(null, "normal_width", menu.highlight_width ?? base?.highlight_width ?? themed(null, "highlight_width", 3))) : ""}</div>
+    <div class="cs-set">${colour("select_color")}</div>
+    ${same.length ? `<div class="hint warn cs-same">${esc(t("cs_same", { b: names(same), n: menu.normal_color ? t("cs_same_normal") : "" }))}</div>` : ""}
     <div class="hint">${esc(t("cs_hint"))}${isBD() ? "" : " " + esc(t("cs_dvd"))}</div>`;
 }
-function bindColourSet(root, menu, set) {
+// (`set`: a chapter menu's, whose `base` has a colour of the letters to refuse, or the theme has one: null)
+function bindColourSet(root, menu, set, base) {
+  const change = (vals, more) => {
+    if (set) { Object.entries(vals).forEach(([k, v]) => set(k, v)); return; }
+    commit((p) => {
+      const mm = p.menus.find((x) => x.id === menu.id);
+      for (const [k, v] of Object.entries(vals)) if (v === undefined) delete mm[k]; else mm[k] = v;
+      more?.(mm);
+    });
+    S.preview = null; renderMain();
+  };
   const write = (k) => {
     const on = root.querySelector(`[data-cs-on="${k}"]`);
     const rgb = root.querySelector(`[data-cs="${k}"]`).value, pct = Number(root.querySelector(`[data-cs-a="${k}"]`).value);
-    const v = on && !on.checked ? undefined : joinColour(rgb, pct);
-    if (set) { set(k, v); return; }
-    commit((p) => {
-      const mm = p.menus.find((x) => x.id === menu.id);
-      if (v === undefined) delete mm[k]; else mm[k] = v;
-    });
-    S.preview = null; renderMain();
+    const none = k === "highlight_text_color" && (base?.[k] || P()?.disc?.theme?.[k]) ? null : undefined;
+    change({ [k]: on && !on.checked ? none : joinColour(rgb, pct) });
   };
   // (a colour or its opacity set turns it on: it was greyed until the box beside it was ticked; §470)
   const turnOn = (k) => { const on = root.querySelector(`[data-cs-on="${k}"]`); if (on) on.checked = true; root.querySelectorAll(`[data-cs="${k}"], [data-cs-a="${k}"]`).forEach((x) => x.classList.remove("off")); };
@@ -10031,7 +10299,7 @@ function bindColourSet(root, menu, set) {
   // looked as if it did nothing; §484. So is one chosen after the box was ticked: the 40% is nobody's; §513)
   root.querySelectorAll("[data-cs]").forEach((x) => (x.onchange = () => {
     const k = x.dataset.cs, on = root.querySelector(`[data-cs-on="${k}"]`), a = root.querySelector(`[data-cs-a="${k}"]`);
-    if (on && (!on.checked || (x.defaultValue === "#ffffff" && a.defaultValue === "40" && a.value === "40"))) a.value = 100;
+    if (on && !x.dataset.withOpacity && (!on.checked || (x.defaultValue === "#ffffff" && a.defaultValue === "40" && a.value === "40"))) a.value = 100;
     turnOn(k); write(k);
   }));
   root.querySelectorAll("[data-cs-a]").forEach((x) => {
@@ -10039,6 +10307,14 @@ function bindColourSet(root, menu, set) {
     x.onchange = () => { turnOn(x.dataset.csA); write(x.dataset.csA); };
   });
   root.querySelectorAll("[data-cs-on]").forEach((x) => (x.onchange = () => write(x.dataset.csOn)));
+  root.querySelectorAll("[data-cs-w]").forEach((x) => (x.onchange = () => {
+    const n = clampSay(x.value.trim() === "" ? NaN : Number(x.value), 1, 576, true, t(x.dataset.csW));
+    change({ [x.dataset.csW]: n });
+  }));
+  root.querySelectorAll("[data-cs-keep]").forEach((x) => (x.onclick = () => change({ highlight_color: menu?.normal_color ?? base?.normal_color, ...(menu?.normal_width != null ? { normal_width: undefined } : {}) })));
+  // (every button's own colour, so that a colour of one alone can still be given to it)
+  const ink = root.querySelector("[data-cs-ink]");
+  if (ink) ink.onchange = () => { const v = ink.value.toUpperCase(); change({}, (mm) => wordedButtons(mm).forEach((b) => { b.color = v; })); };
 }
 // Align: to each other, or one element alone to the safe area (the dashed
 // frame, 5% in from the edges)
@@ -10457,9 +10733,10 @@ function renderMenuInspector(el) {
         <label class="field"><span>${t("height")}</span><input type="number" data-k="h" min="1" max="${discH()}" value="${it.h}"></label>
       </div>
       <div class="grid2" data-nobind>
-        <label class="field"><span>${t("fill")}</span><input type="color" id="shape-rgb" value="${esc(c.slice(0, 7))}"></label>
+        <label class="field"><span><input type="checkbox" id="shape-fill" aria-label="${esc(t("fill"))}" ${it.filled === false ? "" : "checked"}> ${t("fill")}</span><input type="color" id="shape-rgb" value="${esc(c.slice(0, 7))}"></label>
         <label class="field"><span>${t("opacity")}</span><input type="range" id="shape-a" min="0" max="255" value="${c.length > 7 ? parseInt(c.slice(7), 16) : 255}"></label>
       </div>
+      <div data-nobind>${lineHtml("shape-line", it.border)}<div class="hint">${esc(t("line_shape_hint"))}</div></div>
       ${is2() ? fadeHtml(it) : ""}
       ${pageHtml(menu, it)}${transformHtml(it, "shape")}
       <button class="danger" id="del-el">${t("delete")}</button>`;
@@ -10469,7 +10746,16 @@ function renderMenuInspector(el) {
     const setColor = () => commit((p) => {
       const a = Number($("#shape-a").value);
       find(p).shapes[sel.i].color = $("#shape-rgb").value.toUpperCase() + (a >= 255 ? "" : a.toString(16).padStart(2, "0").toUpperCase());
+      delete find(p).shapes[sel.i].filled;
     });
+    // (its fill or its line, one of them at least: a rectangle with neither is not there to be chosen again; §579)
+    $("#shape-fill").onchange = (e) => commit((p) => {
+      const o = find(p).shapes[sel.i];
+      if (e.target.checked) { delete o.filled; return; }
+      o.filled = false;
+      if (!o.border) setLine(o, c.slice(0, 7), LINE.width);
+    });
+    bindLine("shape-line", (fn) => commit((p) => fn(find(p).shapes[sel.i])), (o) => delete o.filled);
     $("#shape-rgb").onchange = setColor; $("#shape-a").onchange = setColor;
     bindFade(el, (p) => find(p).shapes[sel.i]);
     $("#del-el").onclick = () => { commit((p) => { find(p).shapes.splice(sel.i, 1); if (!find(p).shapes.length) delete find(p).shapes; }); S.element = null; S.sels = []; renderAll(); };
@@ -10484,8 +10770,25 @@ function renderMenuInspector(el) {
     const btnIds = [["__none__", t("nav_auto")], ...menu.buttons.filter((b) => b !== it && (!b.page || b.page === it.page)).map((b) => [b.id, `${b.id} (${buttonName(b)})`])];
     const numbered = menu.buttons.map((b, i) => [b, i]).filter(([b]) => onPage(menu, b));
     const isImage = sel.kind === "button" && it.image;
+    const thumbHtml = sel.kind === "button" && /^(title|chapter):/.test(it.action || "") ? `<h3>${t("thumb_section")}</h3><div data-nobind>
+        ${thumbButton() ? `<button class="small primary" id="th-edit">${esc(t("cm_edit_label"))}</button><div class="hint">${esc(t("thumb_stage_hint"))}</div>` : ""}
+        <label class="field"><span></span><label><input type="checkbox" id="th-on" ${it.thumbnail ? "checked" : ""}> ${t("thumb_on")}</label></label>
+        ${it.thumbnail ? `${lineHtml("th-line", it.thumbnail.border)}
+          ${it.thumbnail.border ? `<div class="grid2"><label class="field"><span>${t("line_w")}</span><input type="number" id="th-line-x" min="1" value="${it.thumbnail.w + 2 * (it.thumbnail.border.gap_x || 0)}"></label>
+            <label class="field"><span>${t("line_h")}</span><input type="number" id="th-line-y" min="1" value="${it.thumbnail.h + 2 * (it.thumbnail.border.gap_y || 0)}"></label></div>
+          <div class="hint">${esc(t("line_thumb_hint"))}${it.thumbnail.border.gap_x || it.thumbnail.border.gap_y ? ` <button class="small" id="th-line-fit">${esc(t("line_fit"))}</button>` : ""}</div>` : ""}
+        <label class="field"><span></span><label><input type="checkbox" id="th-together" ${store.get("thumb_together", false) ? "checked" : ""}> ${t("thumb_together")}</label></label>
+        <div class="grid2">${["x", "y", "w", "h"].map((k) =>
+          `<label class="field"><span>${k === "w" ? t("width") : k === "h" ? t("height") : k.toUpperCase()}</span><input type="number" data-th="${k}" min="${k === "w" || k === "h" ? 1 : 0}" max="${k === "y" || k === "h" ? discH() : 720}" value="${it.thumbnail[k]}"></label>`).join("")}
+          <label class="field"><span>${t("thumb_time")}</span><input type="number" data-th="time" min="0" step="0.1" value="${it.thumbnail.time ?? ""}" placeholder="${it.thumbnail.offset ?? P().disc?.thumbnail_offset ?? 1}"></label></div><div class="hint">${esc(t("thumb_size_hint"))}</div>
+          ${thumbBars(it.thumbnail) ? `<div class="hint warn" id="th-bars">${esc(t("thumb_bars"))} <button class="small" id="th-fit">${esc(t("thumb_fit"))}</button></div>` : ""}
+          <label class="field"><span></span><label><input type="checkbox" id="th-anim" ${it.thumbnail.animated ? "checked" : ""} ${menuShown(menu).background_video ? "" : greyed("why_needs_motion")}> ${t("thumb_anim")}</label></label>
+          <label class="field"><span>${t("thumb_mask")}</span>${selectHtml("th-mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")], ...(it.thumbnail.animated || !mediaOf("image").length ? [] : [["picture", t("mask_picture")]])], it.thumbnail.mask_image ? "picture" : it.thumbnail.mask || "rectangle", 'id="th-mask"')}</label>
+          ${it.thumbnail.mask_image !== undefined ? `<label class="field"><span>${t("thumb_mask_image")}</span>${selectHtml("th-mask-image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], it.thumbnail.mask_image || "__none__", 'id="th-mask-image"')}<div class="hint">${esc(t("thumb_mask_hint"))}</div></label>` : ""}` : ""}</div>` : "";
+    // (the picture was the part pressed: what is set for it comes first; §579)
+    const picFirst = sel.kind === "button" && picPressed(it);
     el.innerHTML = `<h2>${sel.kind === "button" ? t("button") : t("text")}</h2>
-      ${sel.kind === "button" ? `<div id="both-in-one"></div><label class="field"><span>${t("text")}</span><textarea data-k="label" id="label-body" rows="${Math.min(4, Math.max(1, String(it.label ?? "").split("\n").length))}" title="${esc(t(it.thumbnail ? "label_lines" : "label_one_line"))}">${esc(it.label ?? "")}</textarea></label>
+      ${sel.kind === "button" ? `<div id="both-in-one"></div>${picFirst ? thumbHtml + `<h3>${t("button")}</h3>` : ""}<label class="field"><span>${t("text")}</span><textarea data-k="label" id="label-body" rows="${Math.min(4, Math.max(1, String(it.label ?? "").split("\n").length))}" title="${esc(t(it.thumbnail ? "label_lines" : "label_one_line"))}">${esc(it.label ?? "")}</textarea></label>
         ${nameOfferHtml(menu, it)}
         <label class="field"><span>${t("action")} ${whipHtml("action")}</span>${selectHtml("action", actionOptions(), it.action)}${it.action === "stop" ? `<div class="hint warn" id="link-none">${esc(t("link_none"))}</div>` : ""}</label>
         ${/^(title|chapter):/.test(it.action || "") ? `<label class="field"><span>${t("override")}</span>${selectHtml("override", [["__none__", t("override_none")], ...actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true, allowScripts: false })], it.override || "__none__")}<div class="hint">${esc(t("override_hint"))}</div></label>` : ""}
@@ -10531,17 +10834,7 @@ function renderMenuInspector(el) {
         <label><input type="checkbox" data-k="strikethrough" ${it.strikethrough ? "checked" : ""}> <s>${t("strikethrough")}</s></label></span></label><div class="hint">${esc(t("style_hint"))}</div>
       <label class="field" data-nobind><span></span><label><input type="checkbox" id="st-kerning" ${it.kerning === false ? "" : "checked"}> ${t("kerning")}</label></label>
       <div class="hint">${esc(t("faces_hint"))}</div>`}
-      ${sel.kind === "button" && /^(title|chapter):/.test(it.action || "") ? `<h3>${t("thumb_section")}</h3><div data-nobind>
-        ${thumbButton() ? `<button class="small primary" id="th-edit">${esc(t("cm_edit_label"))}</button><div class="hint">${esc(t("thumb_stage_hint"))}</div>` : ""}
-        <label class="field"><span></span><label><input type="checkbox" id="th-on" ${it.thumbnail ? "checked" : ""}> ${t("thumb_on")}</label></label>
-        ${it.thumbnail ? `<label class="field"><span></span><label><input type="checkbox" id="th-together" ${store.get("thumb_together", false) ? "checked" : ""}> ${t("thumb_together")}</label></label>
-        <div class="grid2">${["x", "y", "w", "h"].map((k) =>
-          `<label class="field"><span>${k === "w" ? t("width") : k === "h" ? t("height") : k.toUpperCase()}</span><input type="number" data-th="${k}" min="${k === "w" || k === "h" ? 1 : 0}" max="${k === "y" || k === "h" ? discH() : 720}" value="${it.thumbnail[k]}"></label>`).join("")}
-          <label class="field"><span>${t("thumb_time")}</span><input type="number" data-th="time" min="0" step="0.1" value="${it.thumbnail.time ?? ""}" placeholder="${it.thumbnail.offset ?? P().disc?.thumbnail_offset ?? 1}"></label></div><div class="hint">${esc(t("thumb_size_hint"))}</div>
-          ${thumbBars(it.thumbnail) ? `<div class="hint warn" id="th-bars">${esc(t("thumb_bars"))} <button class="small" id="th-fit">${esc(t("thumb_fit"))}</button></div>` : ""}
-          <label class="field"><span></span><label><input type="checkbox" id="th-anim" ${it.thumbnail.animated ? "checked" : ""} ${menuShown(menu).background_video ? "" : greyed("why_needs_motion")}> ${t("thumb_anim")}</label></label>
-          <label class="field"><span>${t("thumb_mask")}</span>${selectHtml("th-mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")], ...(it.thumbnail.animated || !mediaOf("image").length ? [] : [["picture", t("mask_picture")]])], it.thumbnail.mask_image ? "picture" : it.thumbnail.mask || "rectangle", 'id="th-mask"')}</label>
-          ${it.thumbnail.mask_image !== undefined ? `<label class="field"><span>${t("thumb_mask_image")}</span>${selectHtml("th-mask-image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], it.thumbnail.mask_image || "__none__", 'id="th-mask-image"')}<div class="hint">${esc(t("thumb_mask_hint"))}</div></label>` : ""}` : ""}</div>` : ""}
+      ${picFirst ? "" : thumbHtml}
       ${sel.kind === "button" ? highlightHtml(it) : ""}
       ${sel.kind === "button" ? `<label class="field"><span>${t("highlight_image")}</span>${selectHtml("highlight_image", [["__none__", t("auto")], ...mediaOf("image").map((x) => [x, x])], it.highlight_image || "__none__", 'data-mk="image"')}<div class="hint">${esc(t("highlight_image_hint"))}</div></label>` : ""}
       ${sel.kind === "button" ? `<label class="field" data-nobind><span>${t("button_number")}</span>${selectHtml("number", numbered.map(([, i], k) => [String(i), menu.button_offset ? t("number_on_remote", { n: k + 1, k: k + 1 + menu.button_offset }) : String(k + 1)]), String(sel.i), 'id="btn-number"')}<div class="hint">${esc(t("button_number_hint"))}</div></label>
@@ -10624,6 +10917,13 @@ function renderMenuInspector(el) {
       const th = o.thumbnail, w = Math.min(th.w, Math.max(1, Math.round(th.h * 720 / discH()))), h = Math.min(th.h, Math.max(1, thumbHigh(th.w)));
       Object.assign(th, { x: th.x + Math.round((th.w - w) / 2), y: th.y + Math.round((th.h - h) / 2), w, h });
     });
+    bindLine("th-line", (fn) => thSet((o) => fn(o.thumbnail)));
+    for (const [id, gap, side] of [["#th-line-x", "gap_x", "w"], ["#th-line-y", "gap_y", "h"]]) if ($(id)) $(id).onchange = (e) => thSet((o) => {
+      const th = o.thumbnail, v = clampSay(e.target.value === "" ? undefined : Number(e.target.value), 1, th[side] + 2 * (side === "w" ? 720 : 576), true, fieldName(e.target));
+      const g = ((v ?? th[side]) - th[side]) / 2;
+      if (g) th.border[gap] = g; else delete th.border[gap];
+    });
+    if ($("#th-line-fit")) $("#th-line-fit").onclick = () => thSet((o) => { delete o.thumbnail.border.gap_x; delete o.thumbnail.border.gap_y; });
     if ($("#th-anim")) $("#th-anim").onchange = (e) => thSet((o) => {
       if (e.target.checked) { o.thumbnail.animated = true; delete o.thumbnail.mask_image; } else delete o.thumbnail.animated;
     });
@@ -10720,7 +11020,6 @@ function renderMenuInspector(el) {
       <label class="field"><span>${t("duration")}</span><input type="number" data-k="duration" min="1" ${isBD() ? "" : 'max="1800"'} step="0.1" value="${menu.duration || ""}" placeholder="${!menu.background_video && !menu.audio && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto")}"><div class="hint">${esc(t("duration_hint"))}</div></label>
     </div>
     ${colourSetHtml(menu)}
-    <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="highlight_width" min="1" max="576" step="1" style="width:90px" value="${menu.highlight_width ?? ""}" placeholder="${themed(null, "highlight_width", 3)}"><div class="hint">${esc(t("highlight_width_menu_hint"))}</div></label>
     <label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight_style", [["__none__", P().disc.theme?.highlight_style ? t("hl_menu_theme", { k: t("hl_" + P().disc.theme.highlight_style) }) : t("hl_auto")], ...["frame", "shape", "underline"].map((k) => [k, t("hl_" + k)])], menu.highlight_style || "__none__", 'id="menu-hl"')}<div class="hint">${esc(t("hl_menu_hint"))}</div></label>
     <h3>${t("playback")}</h3>
     <label class="field"><span>${t("loop")}</span>${selectHtml("loop", [["forever", t("loop_forever")], ...[1, 2, 3, 5, 10].map((n) => [String(n), t("loop_n", { n })])], String(menu.loop || "forever"))}</label>
@@ -10743,7 +11042,7 @@ function renderMenuInspector(el) {
     ${orderHtml(t("order_menu"))}
     <h3></h3><button class="danger" id="del-menu">${t("delete")}</button>`;
   bindFields(el, find, {
-    numeric: ["font_size", "duration", "loop_point", "fade_in", "fade_out", "button_offset", "highlight_width"],
+    numeric: ["font_size", "duration", "loop_point", "fade_in", "fade_out", "button_offset"],
     onAfter: (p, key, val) => {
       const mm = find(p);
       // (a number in its range, emptied for the default: a length from 1 s
@@ -10755,10 +11054,10 @@ function renderMenuInspector(el) {
         const n = inRange(val, lo, hi, whole);
         if (n === undefined || (k === "fade_out" && !n)) delete mm[k]; else mm[k] = n;
       }
-      // (a size 2 to 576, a highlight 1 to 576 px, an offset that keeps the
+      // (a size 2 to 576, an offset that keeps the
       // last button's number at 99 or under: said when brought into it; §310)
-      if (key === "font_size" || key === "highlight_width" || key === "button_offset") {
-        const [lo, hi] = key === "font_size" ? [2, 576] : key === "highlight_width" ? [1, 576] : [0, offsetMax(mm)];
+      if (key === "font_size" || key === "button_offset") {
+        const [lo, hi] = key === "font_size" ? [2, 576] : [0, offsetMax(mm)];
         const n = clampSay(val, lo, hi, true, fieldName(el.querySelector(`[data-k="${key}"]`)));
         if (n === undefined) delete mm[key]; else mm[key] = n;
       }
@@ -19199,6 +19498,10 @@ const ASSIST_FIX = {
     return t("as_did_refresh", { n: pr.stale.length });
   },
   leave: (pr) => { leaveAsIs(pr); return ""; },
+  keys: (pr) => {
+    commit((p) => { const l = p.menus.find((m) => m.id === menuId(pr.id)).buttons; joinRow(pr.row.map((id) => l.find((b) => b.id === id))); });
+    return t("as_did_keys", { l: pr.said });
+  },
   drop: (pr) => {
     const gone = menuGroup(pr.id);
     commit((p) => {
@@ -19250,6 +19553,19 @@ function assistProblems(notes, p = P()) {
   for (const m of p.menus || []) {
     const n = (m.buttons || []).findIndex((b) => b.label === "BUTTON" && b.action === "stop" && !b.hidden);
     if (n >= 0) out.push({ kind: "menu", id: m.id, node: `menu:${m.id}`, action: `menu:${m.id}`, element: { kind: "button", i: n }, label: menuName(m.id), warn: true, text: t("as_new_button", { m: menuName(m.id) }), fixes: ["link"] });
+  }
+  // (buttons the left and right keys never stop at, as the menus were laid out last; a row at a time, §578)
+  const rows = new Map();
+  for (const x of S.menuCheck?.passed || []) {
+    const m = (p.menus || []).find((y) => y.id === menuId(x.menu)), of = (id) => m?.buttons?.find((b) => b.id === id), keys = of(x.from)?.nav || {};
+    if (!x.row.every(of) || (keys.left !== x.to && keys.right !== x.to)) continue;
+    const k = `${x.menu} ${x.row.join(" ")}`, had = rows.get(k);
+    if (had) had.over.push(of(x.button)); else rows.set(k, { x, m, over: [of(x.button)], from: of(x.from), to: of(x.to) });
+  }
+  for (const { x, m, over, from, to } of rows.values()) {
+    const pr = { kind: "menu", id: x.menu, node: `menu:${x.menu}`, action: `menu:${x.menu}`, element: { kind: "button", i: m.buttons.indexOf(over[0]) }, row: x.row, names: null, leave: `keys:${x.menu}`,
+      sig: JSON.stringify([x.row, x.from, x.to]), label: menuName(x.menu), warn: true, said: saidNames(over), text: t("as_passed", { m: menuName(x.menu), l: saidNames(over), a: buttonName(from), b: buttonName(to) }), fixes: ["keys", "leave"] };
+    if (!isLeft(pr)) out.push(pr);
   }
   for (const ti of p.titles || []) {
     const auto = gen.find((x) => x.title === ti.id), names = auto && namesMenuOf(ti.id, p);

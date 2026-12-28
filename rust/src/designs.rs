@@ -2139,9 +2139,9 @@ const LOOKS: [&str; 21] = [
     "highlight", "highlight_area", "highlight_image", "rotate", "flip", "underline",
 ];
 /// The keys of a menu a design decides
-const DRESS: [&str; 16] = [
+const DRESS: [&str; 18] = [
     "design", "background", "background_color", "background_adjust", "shapes", "images", "texts", "buttons", "pages", "page_looks", "text_color", "highlight_color",
-    "select_color", "normal_color", "highlight_style", "highlight_width",
+    "select_color", "normal_color", "highlight_style", "highlight_width", "highlight_text_color", "normal_width",
 ];
 
 const CANVAS: (usize, usize) = (240, 160);

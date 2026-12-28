@@ -581,6 +581,9 @@ input, textarea { background: var(--c-field); color: var(--c-text-field); border
 input[readonly] { background: var(--c-bg-4); color: var(--c-text); }
 .stage .thumb-pv { position: absolute; cursor: move; outline: 1px dashed var(--c-select-line); }
 .stage .thumb-in { position: absolute; inset: 0; overflow: hidden; background: var(--c-picture); }
+/* (its own line, laid over it as the disc lays it; §579) */
+.stage .thumb-line { position: absolute; box-sizing: border-box; pointer-events: none; }
+.line-row input[type=number] { width: 56px; }
 .stage .thumb-pv.on { outline: 1px solid var(--c-select-line); }
 .stage.tool-text .thumb-pv, .stage.tool-zoom .thumb-pv, .stage.tool-text .hl-area, .stage.tool-zoom .hl-area { pointer-events: none; }
 /* (whole in its rectangle, as the disc draws it: black beside it where the shapes differ; §483) */
@@ -971,10 +974,29 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 :root[data-skin="classic"] .tabbar .tab.active { background: var(--c-bg-1); height: 21px; box-shadow: none; }
 .notice { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-2) var(--sp-3) 0; padding: var(--sp-2) var(--sp-3);
           background: var(--c-bg-4); border: 1px solid var(--c-line-strong); border-radius: var(--r-md); font-size: var(--fs-sm); }
-.cset { min-width: 0; }
+.cset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.cset > .clr { flex: 1 1 100px; }
+.cset .cs-a { display: flex; align-items: center; gap: 6px; flex: 1 1 100%; min-width: 0; }
 .cset input[type=range] { flex: 1 1 0; width: 0; min-width: 30px; }
 .cset .pct { min-width: 34px; text-align: right; font-size: var(--fs-xs); }
-.cset input[type=color] { width: 34px; }
+/* a colour, and its number beside it to copy or to paste (§581) */
+.clr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; flex: 1 1 110px; }
+.clr input[type=color] { flex: 0 0 34px; width: 34px; }
+.clr input.clr-text { flex: 1 1 66px; width: 66px; min-width: 0; max-width: 104px; font-size: var(--fs-xs); }
+.clr .clr-bad { flex: 1 1 100%; }
+.clr-text.off { opacity: .5; }
+[data-theme-colour] .row > input[type=color] { flex: 0 0 34px; width: 34px; }
+[data-theme-colour] .row > input[type=color].off { opacity: .5; }
+.cs-set > .hint + .field { margin-top: var(--sp-3); }
+/* the colours of the buttons, by state, each with the buttons as they are then (§581) */
+.cs-set { border-top: 1px solid var(--c-line); padding-top: var(--sp-3); margin-top: var(--sp-3); }
+.cs-head { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); font-weight: 600; font-size: var(--fs-sm); }
+.cs-head > span:first-child { flex: 1 0 auto; }
+.cs-sample { display: flex; align-items: center; gap: 14px; padding: 9px 12px; border-radius: var(--r-md); border: 1px solid var(--c-line); min-width: 0; overflow: hidden; }
+.cs-one { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.cs-one i { display: block; width: 30px; height: 18px; background: #6b7280; }
+.cs-one b { font-size: 12px; line-height: 1.1; padding: 1px 2px; white-space: nowrap; }
+.cs-keep { margin: 0 0 var(--sp-3); }
 .layer-row .eye { border: 0; background: none; box-shadow: none; padding: 0 2px; color: var(--c-text-2); display: inline-flex; }
 .layer-row .eye:hover { color: var(--c-text); }
 .layer-row.off .nm, .layer-row.off .ico { opacity: .45; text-decoration: line-through; }

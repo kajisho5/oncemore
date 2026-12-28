@@ -63,10 +63,14 @@ pub fn menu_entry(m: &Menu, spec: &[(String, Json)], theme: &Json, disc_offset: 
     } else if !theme.has("background_color") {
         out.push(("background_color".into(), Json::str(DEFAULT_BG)));
     }
-    for k in ["duration", "highlight_color", "select_color", "normal_color", "text_color", "return_to"] {
+    for k in ["duration", "highlight_color", "select_color", "normal_color", "text_color", "highlight_width", "normal_width", "return_to"] {
         if let Some(v) = sget(k).filter(|v| !matches!(v, Json::Null)) {
             out.push((k.into(), v));
         }
+    }
+    // (null: none, whatever the theme says; §581)
+    if let Some(v) = sget("highlight_text_color") {
+        out.push(("highlight_text_color".into(), v));
     }
     if let Some(v) = sget("background_adjust").filter(|v| v.truthy() && m.background_adjust.is_some()) {
         out.push(("background_adjust".into(), v));
