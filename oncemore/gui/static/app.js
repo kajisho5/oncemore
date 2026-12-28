@@ -479,11 +479,27 @@ const I18N = {
     hw_unknown: "The HEVC test failed. Run Check before building.",
     hw_ok: "This computer can encode 10-bit HEVC. HDR10 uses x265.",
     same_recording: "Same name, size and date as a recording already listed. Add separately",
+    uniform_width: "Frame thickness for all menus",
     uniform_frame: "Match frame widths across all menus",
     uniform_hint: "Applies to normal, selected and pressed frames, chapter pages, thumbnail borders and rectangles. Keeps colours and visibility. Turn off to restore individual widths. Check for overlaps after increasing the width.",
     uniform_join: "Align adjacent thumbnail and caption frames with one divider",
     uniform_fixed: "This width follows the project. Change it in “Match frame widths across all menus”.",
     uniform_skip: "Embedded lines in pictures and custom highlight images keep their original appearance.",
+    grid_check: "Check thumbnail layout",
+    grid_scope: "This page only. Choose a reference picture and what to match. The diagrams show picture positions. Links and chapter names stay as they are.",
+    grid_sample: "Reference",
+    grid_dims: "Picture size",
+    grid_tops: "Top edges within each row",
+    grid_gaps: "Horizontal spacing within each row",
+    grid_caption: "Space below the picture",
+    grid_type: "Caption text size",
+    grid_diff: "{n} differences",
+    grid_before: "Current layout",
+    grid_after: "Proposed layout",
+    grid_risk: "The proposed pictures overlap or go outside the screen. Try a smaller reference or remove a change.",
+    grid_safe: "Outside the 5% safety margins",
+    grid_shared: "Pictures shared across pages and rotated captions are left in place.",
+    grid_review: "Check alignment and caption spacing in the menu preview before building.",
     qd_drop: "Drop video files here", qd_choose: "Choose files…", qd_preset: "Preset", qd_basic_hint: "Basic: a title of each file, each with a chapter menu, and a top menu from the Classic template.", qd_preset_hint: "A built-in preset is listed when it has as many titles as there are files.",
     qd_every: "Every few minutes", qd_scenes: "At scene changes", qd_burn: "Burn a disc when it is built", qd_make: "Make the disc",
     qd_step_project: "Making the project…", qd_step_upload: "Bringing in the files…", qd_step_chapters: "Placing the chapters…", qd_step_menu: "Making the menu…",
@@ -1700,11 +1716,27 @@ const I18N = {
     hw_unknown: "HEVC の動作を確認できませんでした。ビルド前にチェックを実行してください。",
     hw_ok: "この端末は10ビットHEVCをエンコードできます。HDR10には x265 を使います。",
     same_recording: "名前・サイズ・更新日時が同じ動画があります。別の動画として追加",
+    uniform_width: "全メニュー共通の枠線の太さ",
     uniform_frame: "全メニューの枠線を統一",
     uniform_hint: "非選択・選択・決定時の枠、自動チャプターの全ページ、サムネイルと長方形の枠が対象です。色と表示の有無は維持します。オフで元の太さに戻ります。太くしたら重なりを確認してください。",
     uniform_join: "サムネイルと直下の文字枠をそろえ、境目を1本にする",
     uniform_fixed: "全メニュー共通の太さです。「全メニューの枠線を統一」で変更できます。",
     uniform_skip: "画像に描かれた枠とハイライト画像自体の線は対象外です。",
+    grid_check: "サムネイルの配置を確認",
+    grid_scope: "このページのサムネイルが対象です。基準とそろえる項目を選んでください。図は写真の位置を示します。リンク先と章名は変わりません。",
+    grid_sample: "基準",
+    grid_dims: "写真の縦横サイズ",
+    grid_tops: "行ごとの上端",
+    grid_gaps: "行ごとの横の間隔",
+    grid_caption: "写真と下の文字の間隔",
+    grid_type: "下の文字のサイズ",
+    grid_diff: "差がある箇所 {n} 件",
+    grid_before: "現在の配置",
+    grid_after: "変更後の配置",
+    grid_risk: "変更後の写真が重なるか、画面からはみ出します。小さい写真を基準にするか、変更項目を減らしてください。",
+    grid_safe: "画面端5%の安全域を超える写真",
+    grid_shared: "複数ページ共通の写真、回転済みの文字がある写真は移動しません。",
+    grid_review: "適用後はメニューのプレビューで枠と文字の重なりを確認してください。",
     qd_drop: "ここに動画ファイルをドロップ", qd_choose: "ファイルを選択…", qd_preset: "プリセット", qd_basic_hint: "基本：ファイルごとにタイトルを作り、それぞれにチャプターメニューを付け、トップメニューはクラシックのテンプレートで作ります。", qd_preset_hint: "組み込みのプリセットは、タイトルの数がファイルの数と同じものだけが表示されます。",
     qd_every: "数分ごと", qd_scenes: "シーンチェンジで", qd_burn: "ビルド後にディスクに書き込む", qd_make: "ディスクを作成",
     qd_step_project: "プロジェクトを作成しています…", qd_step_upload: "ファイルを取り込んでいます…", qd_step_chapters: "チャプターを配置しています…", qd_step_menu: "メニューを作成しています…",
@@ -5407,7 +5439,7 @@ function frameControls(el) {
   panel.className = "uniform-frame"; panel.dataset.nobind = "";
   const current = width || curMenu()?.highlight_width || P().disc.theme?.highlight_width || 3;
   panel.innerHTML = `<div class="row"><label><input type="checkbox" id="frame-all" ${width ? "checked" : ""}> ${esc(t("uniform_frame"))}</label>
-    <input type="number" class="shrink" min="1" max="576" step="1" id="frame-px" aria-label="${esc(t("line_width"))}" value="${esc(current)}"> px</div>
+    <input type="number" class="shrink" min="1" max="576" step="1" id="frame-px" aria-label="${esc(t("uniform_width"))}" value="${esc(current)}"> px</div>
     <label ${width ? "" : "hidden"}><input type="checkbox" id="frame-join" ${P().disc.theme?.align_thumbnail_frames ? "checked" : ""}> ${esc(t("uniform_join"))}</label>
     <div class="hint" ${width ? "" : "hidden"}>${esc(t("uniform_hint"))} ${esc(t("uniform_skip"))}</div>`;
   panel.title = t("uniform_hint");
@@ -5430,6 +5462,108 @@ function frameControls(el) {
   on.onchange = join.onchange = apply;
   px.onchange = () => { on.checked = true; apply(); };
   if (width) lockFrameFields(el);
+  const menu = S.sel.view === "menu" && curMenu();
+  if (menu && gridPictures(menu).length > 1) {
+    const grid = document.createElement("button");
+    grid.type = "button"; grid.id = "frame-grid"; grid.className = "small";
+    grid.textContent = t("grid_check");
+    grid.onclick = () => thumbnailGridBox(menu);
+    panel.append(grid);
+  }
+}
+function gridPictures(menu) {
+  return (menu.buttons || []).filter((b) => !b.hidden && b.thumbnail && onPage(menu, b));
+}
+// Use the first picture in each row as the fixed vertical reference, and
+// preserve the outside span of each row when equalising horizontal gaps.
+function gridPlan(menu, sample, keys) {
+  const pics = gridPictures(menu), first = pics[sample], rows = [], edits = [], counts = {};
+  const fixed = (b) => !!b.rotate || !!b.flip || !!b.locked || (pagesOf(menu) > 1 && !b.page);
+  const below = (b) => b.label && !b.image && b.y >= b.thumbnail.y + b.thumbnail.h && b.y <= b.thumbnail.y + b.thumbnail.h + 48;
+  const offset = (b) => b.y - b.thumbnail.y - b.thumbnail.h;
+  const font = (b) => b.size ?? themed(menu, "font_size", 32);
+  const mark = (k, diff) => { if (diff) counts[k] = (counts[k] || 0) + 1; };
+  for (const b of [...pics].sort((a,b) => a.thumbnail.y - b.thumbnail.y)) {
+    const from = b.thumbnail;
+    const row = rows.find(([r]) => Math.abs(r.from.y - from.y) < Math.min(from.h, r.from.h) * .35);
+    const e = { b, from, to: { ...from }, fixed: fixed(b) };
+    if (row) row.push(e); else rows.push([e]);
+    edits.push(e);
+    if (e.fixed) continue;
+    mark("dims", from.w !== first.thumbnail.w || from.h !== first.thumbnail.h);
+    if (keys.has("dims")) Object.assign(e.to, { w: first.thumbnail.w, h: first.thumbnail.h });
+    if (below(b) && below(first)) {
+      mark("caption", offset(b) !== offset(first));
+      mark("type", font(b) !== font(first));
+    }
+  }
+  for (const row of rows) {
+    row.sort((a,b) => a.from.x - b.from.x);
+    const anchor = row.find((x) => x.b === first) || row.find((x) => x.fixed) || row[0];
+    const right = row.at(-1).from.x + row.at(-1).from.w;
+    let x = row[0].from.x;
+    const gap = (right - x - row.reduce((n, e) => n + e.to.w, 0)) / Math.max(1, row.length - 1);
+    for (const e of row) {
+      const { b, from, to } = e;
+      if (!e.fixed) {
+        mark("tops", from.y !== anchor.from.y);
+        mark("gaps", row.length > 2 && from.x !== Math.round(x));
+        if (keys.has("tops")) to.y = anchor.from.y;
+        if (keys.has("gaps") && row.length > 2) to.x = Math.round(x);
+        if (below(b)) {
+          e.label = { x: b.x + to.x - from.x, y: to.y + to.h + (keys.has("caption") && below(first) ? offset(first) : offset(b)) };
+          if (keys.has("type") && below(first) && font(b) !== font(first)) e.label.size = font(first);
+        }
+      }
+      x += to.w + gap;
+    }
+  }
+  const size = discH(), outside = (a, margin) => a.x < 720 * margin || a.x + a.w > 720 * (1 - margin) ||
+    a.y < size * margin || a.y + a.h > size * (1 - margin);
+  const conflict = edits.some(({ to: a, label }, i) => outside(a, 0) || (label && (label.y >= size || label.x < 0 || label.x >= 720)) ||
+    edits.slice(0, i).some(({ to: b }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h));
+  return { edits, counts, conflict, near: edits.filter((e) => outside(e.to, .05)).map((e) => buttonName(e.b)) };
+}
+function thumbnailGridBox(menu) {
+  const pics = gridPictures(menu), selected = menu.buttons[S.element?.kind === "button" ? S.element.i : -1];
+  const labels = ["dims", "tops", "gaps", "caption", "type"];
+  openModal(`<h2>${esc(t("grid_check"))} · ${esc(menu.id)}</h2><p>${esc(t("grid_scope"))}</p>
+    <label class="field"><span>${esc(t("grid_sample"))}</span><select id="grid-sample">${pics.map((b, i) =>
+      `<option value="${i}" ${selected === b ? "selected" : ""}>[${i + 1}] ${esc(buttonName(b))} · ${b.thumbnail.w} × ${b.thumbnail.h}</option>`).join("")}</select></label>
+    <div id="grid-choices">${labels.map((k) => `<label><input type="checkbox" data-grid-part="${k}"> ${esc(t("grid_" + k))} <span class="hint" data-grid-count="${k}"></span></label>`).join("")}</div>
+    <div class="grid2" id="grid-compare"></div><p id="grid-notes" role="status"></p>
+    <div class="dlg-buttons"><button id="grid-cancel">${esc(t("cancel"))}</button><button id="grid-apply" class="primary">${esc(t("ep_apply"))}</button></div>`);
+  const parts = [...document.querySelectorAll("[data-grid-part]")];
+  const plan = () => gridPlan(menu, +$("#grid-sample").value, new Set(parts.filter((x) => x.checked).map((x) => x.dataset.gridPart)));
+  const update = () => {
+    const { edits, counts, near, conflict } = plan();
+    for (const key of labels) $(`[data-grid-count="${key}"]`).textContent = t("grid_diff", { n: counts[key] || 0 });
+    $("#grid-compare").innerHTML = ["from", "to"].map((k, i) =>
+      `<div>${esc(t(i ? "grid_after" : "grid_before"))}<div class="grid-diagram" style="aspect-ratio:720/${discH()}">${edits.map((e) => {
+        const a = e[k];
+        return `<div class="${e.fixed ? "fixed" : ""} ${e.b === pics[+$("#grid-sample").value] ? "sample" : ""}" style="left:${a.x / 7.2}%;top:${100 * a.y / discH()}%;width:${a.w / 7.2}%;height:${100 * a.h / discH()}%">${pics.indexOf(e.b) + 1}</div>`;
+      }).join("")}</div></div>`).join("");
+    const notes = [conflict && t("grid_risk"), near.length && t("grid_safe") + " · " + near.join(", "),
+      edits.some((e) => e.fixed) && t("grid_shared"), t("grid_review")];
+    $("#grid-notes").textContent = notes.filter(Boolean).join(" ");
+    $("#grid-notes").className = conflict || near.length ? "warn" : "hint";
+    $("#grid-apply").disabled = conflict || !parts.some((x) => x.checked && counts[x.dataset.gridPart]);
+  };
+  $("#grid-sample").onchange = update;
+  parts.forEach((x) => (x.onchange = update));
+  $("#grid-cancel").onclick = closeModal;
+  $("#grid-apply").onclick = () => {
+    const { conflict, edits } = plan();
+    if (conflict || curMenu() !== menu) return;
+    closeModal();
+    commit(() => {
+      for (const e of edits) if (!e.fixed) {
+        Object.assign(e.from, e.to);
+        if (e.label) Object.assign(e.b, e.label);
+      }
+    });
+  };
+  update();
 }
 function lockFrameFields(el) {
   if (!frameWidth()) return;

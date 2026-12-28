@@ -1690,3 +1690,8 @@ button.tried-shot:hover { color: var(--c-text); }
   left: var(--caption-left, calc(-1 * var(--ox)));
   right: var(--caption-right, calc(-1 * var(--ox)));
 }
+#grid-choices { display: grid; gap: 6px; margin-block: 12px; }
+.grid-diagram { position: relative; background: #152033; margin-top: 4px; overflow: hidden; }
+.grid-diagram > div { position: absolute; display: grid; place-items: center; box-sizing: border-box; background: #3a617e; border: 1px solid #bedcf8; color: white; font-variant-numeric: tabular-nums; }
+.grid-diagram .fixed { background: #495363; border-style: dashed; }
+.grid-diagram .sample { border-color: #ffcf00; color: #ffdb46; background: #533f15; font-weight: bold; }

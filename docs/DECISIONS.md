@@ -16651,3 +16651,13 @@ picture's edges and bottom stroke. The text height is measured across the
 page. Rotated labels and custom artwork keep their own geometry. Both flags
 enter the cache signature only when enabled. tests/test_2_uniform_583.py
 checks the editor and reads back all three DVD states with libdvdnav.
+
+## 584. Comparing the thumbnails on one page
+
+The editor compares the visible thumbnails with a reference picture. The
+proposed positions are computed on copies, grouped by row. A person may
+choose size, top, horizontal gaps, caption spacing or caption size. Shared
+pictures, rotated captions and links stay in place. Applying is one edit.
+A picture outside the frame or overlapping another blocks the change.
+The 5% margin is a hint. Caption text is checked in the rendered preview.
+See test_thumbnail_alignment_can_be_undone in tests/test_2_editor_582.py.

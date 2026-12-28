@@ -340,3 +340,45 @@ class Editor(Pages):
             self.assertEqual(len(paths), 2 if fmt == "web" else 1, paths)
             self.assertEqual(sum(tone(self.hear(str(x)), 880, .3, 1.4) > -35 for x in paths), 1)
         self.assertEqual(self.read(d)["titles"], p["titles"])
+
+    def test_drop_subtitles_after_adding_buttons(self):
+        d, p = self.show()
+        Path(d, "media", "words.srt").write_text("1\n00:00:01,000 --> 00:00:03,000\nLine\n", encoding="utf-8")
+        with self.page(self.serve(d)) as pg:
+            self.title(pg)
+            pg.click("#add-tbtn")
+            pg.click("#add-tbtn")
+            self.assertEqual(len(set(pg.evaluate("curTitle().buttons.map(b=>b.x)"))), 2)
+            self.assertTrue(pg.is_disabled("#add-sub"))
+            pg.evaluate("window.messages = []; window.alert = x => window.messages.push(x)")
+            pg.evaluate("mediaAction('sub', 'media/words.srt', 't1')")
+            pg.evaluate("filesOnTitle({id:'t1',name:'t1'}, [], ['media/words.srt'])")
+            self.assertEqual(pg.evaluate("window.messages.filter(x => x === t('subs_conflict')).length"), 2)
+            self.assertFalse(pg.evaluate("curTitle().subtitles?.length"))
+            self.assertEqual(pg.evaluate("curTitle().buttons.length"), 2)
+
+    def test_thumbnail_alignment_can_be_undone(self):
+        d, p = self.show()
+        row = [dict(id=f"b{i}", label=f"Scene {i+1}", x=x+3, y=y+85+i*3, size=16+i, highlight="frame", action="title:t1",
+                    thumbnail=dict(x=x, y=y, w=w, h=80)) for i, (x, y, w) in enumerate(
+                        [(70, 100, 130), (265, 104, 120), (500, 99, 130)])]
+        p["menus"] = [dict(id="top", buttons=row)]
+        self.write(d, p)
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("select('menu','top')")
+            pg.click("#frame-grid")
+            pg.select_option("#grid-sample", "1")
+            self.assertEqual(pg.locator(".grid-diagram .sample").all_text_contents(), ["2", "2"])
+            pg.select_option("#grid-sample", "0")
+            for k in ("dims", "tops", "gaps", "type", "caption"):
+                pg.check(f'[data-grid-part="{k}"]')
+            self.assertEqual(pg.locator(".grid-diagram > div").count(), 6)
+            self.assertEqual(pg.evaluate("curMenu().buttons"), row)
+            pg.click("#grid-apply")
+            got = pg.evaluate("curMenu().buttons")
+            self.assertEqual([b["thumbnail"]["x"] for b in got], [70, 285, 500])
+            self.assertEqual([b["thumbnail"]["y"] for b in got], [100]*3)
+            self.assertEqual([b["size"] for b in got], [16]*3)
+            self.assertEqual([b["y"] for b in got], [185]*3)
+            pg.evaluate("undo()")
+            self.assertEqual(pg.evaluate("curMenu().buttons"), row)
