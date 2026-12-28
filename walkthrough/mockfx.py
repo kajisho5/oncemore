@@ -54,7 +54,7 @@ PANEL = r"""(o) => {
 }"""
 MENU = r"""() => {
   const f = document.querySelector('#inspector [data-k="highlight_width"]').closest('label');
-  f.insertAdjacentHTML('afterend', `<label class="field"><span>ハイライトの光（px）</span><input type="number" style="width:90px" value="8" placeholder="0"><div class="hint">選んだボタンの枠や文字のまわりが、選択中の色で光ります。空欄なら光りません。となりのボタンに届く前で止まります。DVD では、だんだん消えるのではなく 3 段の光になります。</div></label>`);
+  f.insertAdjacentHTML('afterend', `<label class="field"><span>ハイライトの光（px）</span><input type="number" style="width:90px" value="8" placeholder="0"><div class="hint">選んだボタンの枠や文字のまわりが、選択中の色で光ります。空欄なら光りません。となりのボタンに届く前で止まります。DVD では、なめらかには消えず、2 段の光になります。</div></label>`);
   f.scrollIntoView({ block: 'center' });
 }"""
 server = test_gui.GuiServer(PROJECT, CORE)
