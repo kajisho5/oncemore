@@ -1,0 +1,197 @@
+
+==== webkit / tried-dvd: はじめのチェック
+error: menu check failed
+  - menus[0].buttons: menu 'menu1': buttons 'b1' and 'b2' overlap; move them apart
+  - menus[0].buttons: menu 'menu1': buttons 'b1' and 'b3' overlap; move them apart
+[tried-dvd] 01 00-はじめ: 赤枠 3 | ⚠ 問題 2 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd
+      PLAY (384, 318) サムネ {'x': 340, 'y': 84, 'w': 330, 'h': 200} 図形 None
+      MAKING (462, 318) サムネ None 図形 None
+      MENU (576, 316) サムネ None 図形 None
+[tried-dvd] 02 00-はじめのまま試す: 赤枠 0 | ⚠ 問題 2 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd 
+      PLAY (384, 318) サムネ {'x': 340, 'y': 84, 'w': 330, 'h': 200} 図形 None
+      MAKING (462, 318) サムネ None 図形 None
+      MENU (576, 316) サムネ None 図形 None
+   はじめの試し: 「menu1」から始める この画面を編集  ディスクを入れ直す メニュー「menu1」のボタン「PLAY」と「MAKING」が重なっています。離してください。   OK   MENU TITLE      ANGLE 現在: メニュー menu1 · 音声 1 · 字幕オフ ディスク挿入時 → メニュー：menu1 → メニュー：menu1
+[tried-dvd] 03 00-別名で保存の画面: 赤枠 3 | ⚠ 問題 2 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd 
+      PLAY (384, 318) サムネ {'x': 340, 'y': 84, 'w': 330, 'h': 200} 図形 None
+      MAKING (462, 318) サムネ None 図形 None
+      MENU (576, 316) サムネ None 図形 None
+   別名で保存:  / 別名で保存 /  / 名前 /  / 場所 /  / ホーム /  webkit-lines-bluray /  webkit-lines-dvd /  webkit-now-dvd /  webkit-tried-dvd / プロジェクトと素材をここの新しいフォルダーにコピーし、以後はそちらで作業します（ビルド結果とキャッシュはコピーしません）。 / OK
+[tried-dvd] 04 00-別名で保存のあと: 赤枠 3 | ⚠ 問題 2 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (384, 318) サムネ {'x': 340, 'y': 84, 'w': 330, 'h': 200} 図形 None
+      MAKING (462, 318) サムネ None 図形 None
+      MENU (576, 316) サムネ None 図形 None
+   いまのフォルダー: /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+   いちばん下のボタン: 削除
+[tried-dvd] 05 01-MY-DISCを削除: 赤枠 3 | ⚠ 問題 2 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (384, 318) サムネ {'x': 340, 'y': 84, 'w': 330, 'h': 200} 図形 None
+      MAKING (462, 318) サムネ None 図形 None
+      MENU (576, 316) サムネ None 図形 None
+   見出し: 3 個選択中
+[tried-dvd] 06 02-3つ選んだところ: 赤枠 3 | ⚠ 問題 2 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (384, 318) サムネ {'x': 340, 'y': 84, 'w': 330, 'h': 200} 図形 None
+      MAKING (462, 318) サムネ None 図形 None
+      MENU (576, 316) サムネ None 図形 None
+      ■ 3 個選択中
+      ■ 文字のスタイル
+        サイズ
+        色
+        フォント
+        縁取り
+        影
+        太字 斜体
+        太字
+        斜体
+        文字間隔
+        下線 取り消し線
+        下線
+        取り消し線
+        カーニング
+        カーニング
+      ■ ボタン
+        ハイライト
+        選んだだけで実行（決定キー不要）
+        選んだだけで実行（決定キー不要）
+      フォント で選んだ表示: fonts/OncemoreArchivo-Medium.ttf
+      ハイライト で選んだ表示: 描いた図形
+[tried-dvd] 07 02-まとめて変えたあと: 赤枠 2 | ⚠ 問題 1 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (384, 318) サムネ {'x': 340, 'y': 84, 'w': 330, 'h': 200} 図形 {'x': 332, 'y': 78, 'w': 346, 'h': 212}
+      MAKING (462, 318) サムネ None 図形 {'x': 454, 'y': 307, 'w': 112, 'h': 38}
+      MENU (576, 316) サムネ None 図形 {'x': 568, 'y': 304, 'w': 86, 'h': 38}
+      ■ ボタン
+        テキスト
+        リンク先
+        再生終了後（上書き） このボタンで再生したタイトルが終わったときの行き先。タイトル自身の「再生終了後」の代わりに使われま
+        リンクトランジション 読み込む… ボタンを押したとき、リンク先の前に再生する短い動画。たとえばこのメニューが次のメニュー
+        自動で作るトランジション
+        選んだだけで実行（決定キー不要）
+        選んだだけで実行（決定キー不要）
+        画像 読み込む… 画像ボタンは文字の代わりに画像を表示します（透過 PNG がおすすめ）。
+        X
+        Y
+        サイズ 2〜576。12 より小さいとテレビでは読みにくくなります。プレビューで確かめてください。
+        色
+      ■ カラーセット（メニューの全ボタン共通）
+        通常時の色 40%
+        選択中の色 100%
+        決定時の色 100%
+      ■ 文字のスタイル
+        フォント .ttf / .otf ファイルをプロジェクトに読み込む（ウィンドウにドロップ）と、ここで選べます。
+        縁取り
+        影
+        太字 斜体
+        太字
+        斜体
+        文字間隔
+        下線 取り消し線
+        下線
+        取り消し線
+        カーニング
+        カーニング
+      ■ サムネイル
+        リンク先のタイトル／チャプターの絵を表示
+        リンク先のタイトル／チャプターの絵を表示
+        画像と文字を別々に動かす
+        画像と文字を別々に動かす
+        X
+        Y
+        幅
+        高さ
+        フレーム位置（秒）
+        再生する（モーションメニュー）
+        再生する（モーションメニュー）
+        形
+        ハイライト
+        図形
+        塗りつぶし
+        塗りつぶし
+        X
+        Y
+        幅
+        高さ
+        ハイライト画像 読み込む… 任意：不透明な部分が選択中に光る画像。
+        番号 ボタンの番号：リモコンの数字キーでこの番号のボタンを選びます。他のボタンの番号は詰めて付け直されます。
+      ■ リモコンの移動先
+        上
+        下
+        左
+        右
+      ■ 回転と反転
+        回転（時計回りの角度）
+        反転
+[tried-dvd] 08 03-PLAY-文字の位置を入れたところ: 赤枠 3 | ⚠ 問題 3 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (362, 342) サムネ {'x': 318, 'y': 108, 'w': 330, 'h': 200} 図形 {'x': 310, 'y': 102, 'w': 346, 'h': 212}
+      MAKING (462, 318) サムネ None 図形 {'x': 454, 'y': 307, 'w': 112, 'h': 38}
+      MENU (576, 316) サムネ None 図形 {'x': 568, 'y': 304, 'w': 86, 'h': 38}
+[tried-dvd] 09 03-PLAY-図形まで入れたところ: 赤枠 2 | ⚠ 問題 1 件を表示 ⚠ 警告 1 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (362, 342) サムネ {'x': 318, 'y': 108, 'w': 330, 'h': 200} 図形 {'x': 346, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+      MAKING (462, 318) サムネ None 図形 {'x': 454, 'y': 307, 'w': 112, 'h': 38}
+      MENU (576, 316) サムネ None 図形 {'x': 568, 'y': 304, 'w': 86, 'h': 38}
+[tried-dvd] 10 03-MAKING-文字の位置を入れたところ: 赤枠 0 | ✓ 問題なし ⚠ 警告 1 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (362, 342) サムネ {'x': 318, 'y': 108, 'w': 330, 'h': 200} 図形 {'x': 346, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+      MAKING (448, 342) サムネ None 図形 {'x': 440, 'y': 331, 'w': 112, 'h': 38}
+      MENU (576, 316) サムネ None 図形 {'x': 568, 'y': 304, 'w': 86, 'h': 38}
+[tried-dvd] 11 03-MAKING-図形まで入れたところ: 赤枠 0 | ✓ 問題なし ⚠ 警告 1 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (362, 342) サムネ {'x': 318, 'y': 108, 'w': 330, 'h': 200} 図形 {'x': 346, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+      MAKING (448, 342) サムネ None 図形 {'x': 440, 'y': 332, 'w': 108, 'h': 36, 'filled': False}
+      MENU (576, 316) サムネ None 図形 {'x': 568, 'y': 304, 'w': 86, 'h': 38}
+[tried-dvd] 12 03-MENU-文字の位置を入れたところ: 赤枠 0 | ✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (362, 342) サムネ {'x': 318, 'y': 108, 'w': 330, 'h': 200} 図形 {'x': 346, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+      MAKING (448, 342) サムネ None 図形 {'x': 440, 'y': 332, 'w': 108, 'h': 36, 'filled': False}
+      MENU (569, 342) サムネ None 図形 {'x': 561, 'y': 330, 'w': 86, 'h': 38}
+[tried-dvd] 13 03-MENU-図形まで入れたところ: 赤枠 0 | ✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (362, 342) サムネ {'x': 318, 'y': 108, 'w': 330, 'h': 200} 図形 {'x': 346, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+      MAKING (448, 342) サムネ None 図形 {'x': 440, 'y': 332, 'w': 108, 'h': 36, 'filled': False}
+      MENU (569, 342) サムネ None 図形 {'x': 558, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+[tried-dvd] 14 04-サムネイル: 赤枠 0 | ✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (362, 342) サムネ {'x': 354, 'y': 102, 'w': 288, 'h': 192} 図形 {'x': 346, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+      MAKING (448, 342) サムネ None 図形 {'x': 440, 'y': 332, 'w': 108, 'h': 36, 'filled': False}
+      MENU (569, 342) サムネ None 図形 {'x': 558, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+[tried-dvd] 15 05-長方形を足したところ: 赤枠 0 | ✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (362, 342) サムネ {'x': 354, 'y': 102, 'w': 288, 'h': 192} 図形 {'x': 346, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+      MAKING (448, 342) サムネ None 図形 {'x': 440, 'y': 332, 'w': 108, 'h': 36, 'filled': False}
+      MENU (569, 342) サムネ None 図形 {'x': 558, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+   はじめの不透明度: 128 塗り: #000000
+      ■ 長方形
+        X
+        Y
+        幅
+        高さ
+        塗り
+        不透明度
+      ■ 回転と反転
+        回転（時計回りの角度）
+        反転
+   不透明度: 255
+[tried-dvd] 16 05-長方形の数字と色: 赤枠 0 | ✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (362, 342) サムネ {'x': 354, 'y': 102, 'w': 288, 'h': 192} 図形 {'x': 346, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+      MAKING (448, 342) サムネ None 図形 {'x': 440, 'y': 332, 'w': 108, 'h': 36, 'filled': False}
+      MENU (569, 342) サムネ None 図形 {'x': 558, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+   通常時の色のチェック: False
+[tried-dvd] 17 06-カラーセット: 赤枠 0 | ✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (362, 342) サムネ {'x': 354, 'y': 102, 'w': 288, 'h': 192} 図形 {'x': 346, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+      MAKING (448, 342) サムネ None 図形 {'x': 440, 'y': 332, 'w': 108, 'h': 36, 'filled': False}
+      MENU (569, 342) サムネ None 図形 {'x': 558, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+   見出し: メニュー
+[tried-dvd] 18 07-ハイライトの太さ: 赤枠 0 | ✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy
+      PLAY (362, 342) サムネ {'x': 354, 'y': 102, 'w': 288, 'h': 192} 図形 {'x': 346, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+      MAKING (448, 342) サムネ None 図形 {'x': 440, 'y': 332, 'w': 108, 'h': 36, 'filled': False}
+      MENU (569, 342) サムネ None 図形 {'x': 558, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+   試す: ('はじめ', '現在: メニュー menu1 · PLAY · 音声 1 · 字幕オフ')
+   試す: ('ArrowRight', '現在: メニュー menu1 · MAKING · 音声 1 · 字幕オフ')
+   試す: ('ArrowRight', '現在: メニュー menu1 · MENU · 音声 1 · 字幕オフ')
+   試す: ('ArrowLeft', '現在: メニュー menu1 · MAKING · 音声 1 · 字幕オフ')
+   試す: ('ArrowLeft', '現在: メニュー menu1 · PLAY · 音声 1 · 字幕オフ')
+[tried-dvd] 19 08-試したところ: 赤枠 0 | ✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-tried-dvd copy 
+      PLAY (362, 342) サムネ {'x': 354, 'y': 102, 'w': 288, 'h': 192} 図形 {'x': 346, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+      MAKING (448, 342) サムネ None 図形 {'x': 440, 'y': 332, 'w': 108, 'h': 36, 'filled': False}
+      MENU (569, 342) サムネ None 図形 {'x': 558, 'y': 332, 'w': 88, 'h': 36, 'filled': False}
+終わりのチェック: True | Project OK: SAMPLE_STAGE (NTSC 16:9, DVD5) /  /   title 1 t1             24.0s  3 chapter(s)  ac3  -> menu:menu1  [8.00 + 192k, 24.1 MiB] /   title 2 t2             24.0s  1 chapter(s)  ac3  -> menu:menu1  
+ディスク:  'chapters'
+==> Encoding title 't1' (24.0s, 8.00 Mbit/s, 1-pass)
+==> Encoding title 't2' (24.0s, 8.00 Mbit/s, 1-pass)
+==> Writing VIDEO_TS (vtskit)
+==> Writing webkit-tried-dvd.iso
+==> Trying the disc
+ページのエラー: []
+==== まとめ: webkit tried-dvd 通った | チェック True | 見つからない []
