@@ -82,9 +82,11 @@ class TestThumbnailOnTheStage(unittest.TestCase):
             self.assertAlmostEqual(got[k], v, delta=by, msg=f"{k}: {got}")
 
     def test_pressed_and_dragged_with_its_words(self):
+        """The two together, when Properties is told so (each by itself without it, §577)."""
         pic = ".stage .thumb-pv[data-thumb='1']"
         self.page.mouse.click(*self.middle(pic))
         self.assertEqual(self.page.evaluate("S.element"), {"kind": "button", "i": 1})
+        self.page.locator("#th-together").check()
         self.drag(pic, 70, 40)
         until(self.page, "S.project.menus[0].buttons[1].x !== 110")
         b = self.button(1)
@@ -104,7 +106,6 @@ class TestThumbnailOnTheStage(unittest.TestCase):
     def test_apart(self):
         pic = ".stage .thumb-pv[data-thumb='1']"
         self.page.mouse.click(*self.middle(pic))
-        self.page.locator("#th-apart").check()
         self.drag(pic, 40, 0)
         until(self.page, "S.project.menus[0].buttons[1].thumbnail.x !== 90")
         self.near(self.button(1)["thumbnail"], {"x": 130, "y": 90})

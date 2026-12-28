@@ -269,6 +269,8 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .stage .el.selected { outline: 1px solid var(--c-select-line); box-shadow: 0 0 0 2px var(--c-select-edge); }
 .stage .el.editing { cursor: text; outline: 1px solid var(--c-select-line); caret-color: var(--c-select-line); }
 .stage .rz { position: absolute; pointer-events: none; outline: 1px solid var(--c-select-line); z-index: 6; box-shadow: 0 0 0 2px var(--c-select-edge); }
+/* (the part of a button with a thumbnail that stays where it is when the other is moved; §577) */
+.stage .rz.off { outline-style: dashed; }
 .stage .rz-h { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--c-handle); border: 1px solid var(--c-picture); pointer-events: auto; }
 .stage .rz-h[data-h=nw] { left: 0; top: 0; cursor: nwse-resize; } .stage .rz-h[data-h=n] { left: 50%; top: 0; cursor: ns-resize; }
 .stage .rz-h[data-h=ne] { left: 100%; top: 0; cursor: nesw-resize; } .stage .rz-h[data-h=e] { left: 100%; top: 50%; cursor: ew-resize; }
@@ -1058,7 +1060,7 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 .hint.warn { color: var(--c-warning); }
 /* (a button whose area takes in its thumbnail and its text, over others: why, and what sets it apart; §576) */
 #both-in-one:not(:empty) { margin-bottom: var(--sp-3); padding-bottom: var(--sp-3); border-bottom: 1px solid var(--line); }
-#both-in-one button { margin-top: 6px; }
+#both-in-one .both-ways { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 /* an empty slot of a project template (§184): obvious, and a place to drop the recording */
 .empty-slot { border: 2px dashed var(--c-warning); }
 .empty-slot.drop-on { outline: 2px dashed var(--c-kind-remote); outline-offset: 2px; }

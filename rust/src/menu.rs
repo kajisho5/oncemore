@@ -2145,7 +2145,9 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 (x0, y0, x1, y1) = (x0 - out, y0 - out, x1 + out, y1 + out);
                 shapes.push(Sh::Frame([x0, y0, x1, y1]));
             }
-            if let Some(t) = &b.thumb {
+            if hl == "text" {
+                // (the area round the letters alone: its thumbnail is no part of it; §577)
+            } else if let Some(t) = &b.thumb {
                 let (tx, ty, tw, th) = (iv(&t.x), iv(&t.y), iv(&t.w), iv(&t.h));
                 let frame = [tx - pic, ty - pic, tx + tw + pic, ty + th + pic];
                 if hl != "shape" {
