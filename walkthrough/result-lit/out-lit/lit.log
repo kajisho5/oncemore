@@ -1,0 +1,20 @@
+picture 1-mixed
+picture 2-frames-before
+ticked: {"normal_color":"#FFFFFF","highlight_color":"#FFD400","highlight_text_color":"#FFD400","highlight_width":2,"select_color":"#FFFFFF"}
+picture 3-text-ticked
+kept: {"normal_color":"#FFFFFF","highlight_color":"#FFFFFF","highlight_text_color":"#FFD400","highlight_width":2,"select_color":"#FFFFFF"}
+picture 4-frame-kept
+pasted 0, 17, 100, 0 -> {"highlight_text_color":"#FFD400"} | shown: #FFD400
+pasted C0 M100 Y100 K0 -> {"highlight_text_color":"#FF0000"} | shown: #FF0000
+pasted 255, 212, 0 -> {"highlight_text_color":"#FFD400"} | shown: #FFD400
+pasted ＃３３Ａ１ＦＦ -> {"highlight_text_color":"#33A1FF"} | shown: #33A1FF
+pasted #FFD400 -> {"highlight_text_color":"#FFD400"} | shown: #FFD400
+not a colour -> {"highlight_text_color":"#FFD400"} | 色として読めないので、変えていません。#FFD400、255, 212, 0、CMYK なら 0, 17, 100, 0 のように入れてください。
+picture 5-not-a-colour
+widths: {"normal_color":"#FFFFFF","highlight_color":"#33A1FF","highlight_text_color":"#FFD400","highlight_width":6,"normal_width":1,"select_color":"#FFFFFF"}
+picture 6-both-on-a-dvd
+picture 7-as-on-the-disc
+picture 8-button
+picture 8-button-colours
+picture 9-theme
+colour fields without a number: 0
