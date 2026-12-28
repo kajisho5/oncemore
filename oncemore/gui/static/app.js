@@ -3380,7 +3380,7 @@ function clearOf(a, areas) {
     const k = [q[2] <= text[0], q[3] <= text[1], q[0] >= text[2], q[1] >= text[3]].indexOf(true);
     if (k >= 0) e[k] = k < 2 ? Math.min(text[k], Math.max(e[k], Math.ceil(q[k + 2]) + off)) : Math.max(text[k], Math.min(e[k], Math.floor(q[k - 2]) - off));
   }
-  Object.assign(a, { x: e[0], y: e[1], w: e[2] - e[0], h: e[3] - e[1] });
+  Object.assign(a, { x: e[0], y: e[1], w: Math.max(4, e[2] - e[0]), h: Math.max(4, e[3] - e[1]) });
 }
 
 // `o` (a button of the project) gets highlight `kind`; a drawn one starts
