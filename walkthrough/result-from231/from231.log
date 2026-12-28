@@ -1,0 +1,15 @@
+a-opened ['MAKING top 342.71 height 21.58', 'MENU top 342.71 height 21.32', 'drawn top 339.72 height 27.95'] overlaps: 0
+says: 枠は、描いた図形です。ほかのボタンの枠と大きさをそろえるときは、「文字のまわりだけにする」を押してください。 ['文字のまわりだけにする', '文字だけ（枠なし）にする']
+b-play-chosen ['MAKING top 342.71 height 21.58', 'MENU top 342.71 height 21.32', 'drawn top 339.72 height 27.95'] overlaps: 0
+c-pressed ['PLAY top 342.71 height 21.07', 'MAKING top 342.71 height 21.58', 'MENU top 342.71 height 21.32'] overlaps: 0
+PLAY highlight: 文字のまわりに枠
+MAKING highlight: 周りに枠
+MENU highlight: 周りに枠
+d-not-chosen ['PLAY top 342.71 height 21.07', 'MAKING top 342.71 height 21.58', 'MENU top 342.71 height 21.32'] overlaps: 0
+e-as-on-the-disc ['PLAY top 342.71 height 21.07', 'MAKING top 342.71 height 21.58', 'MENU top 342.71 height 21.32'] overlaps: 0
+shapes: [{"x":350,"y":98,"w":300,"h":204,"color":"#FFFFFF"}]
+kinds: ['画像と文字に枠', '文字のまわりに枠', '文字だけ（枠なし）', '下線', '描いた図形']
+f-frame-around-both ['PLAY top 342.71 height 21.07', 'MAKING top 342.71 height 21.58', 'MENU top 342.71 height 21.32'] overlaps: 3
+says: このボタンの範囲は、サムネイルと文字をまとめて囲みます。「MAKING」と「MENU」に重なっています。 ['文字のまわりだけにする', '文字だけ（枠なし）にする']
+g-pressed-after-that ['PLAY top 342.71 height 21.07', 'MAKING top 342.71 height 21.58', 'MENU top 342.71 height 21.32'] overlaps: 0
+PLAY: {"id":"b1","label":"PLAY","x":362,"action":"title:t1","y":346,"size":22,"color":"#FFFFFF","font":"media/fonts/OncemoreArchivo-Medium.ttf","letter_spacing":2,"thumbnail":{"x":352,"y":100,"w":296,"h":200},"highlight":"text_frame"}
