@@ -9470,13 +9470,19 @@ function alignFramePreview(stage, menu, sx, scale) {
       node.style.setProperty("--ox", x + "px"); node.style.setProperty("--oy", y + "px");
     }
     if (!P().disc.theme?.align_thumbnail_frames || !b.label || b.rotate || b.flip) continue;
-    const caption = stage.querySelector(`.el.framed[data-kind="button"][data-i="${node.dataset.thumb}"]`);
+    const caption = stage.querySelector(`.el.words.framed[data-kind="button"][data-i="${node.dataset.thumb}"]`);
     if (!caption) continue;
     const a = node.getBoundingClientRect(), r = caption.getBoundingClientRect();
-    if (r.right <= a.left || r.left >= a.right || r.top < a.bottom - 8 * scale || r.top > a.bottom + y + 16 * scale) continue;
+    const edge = getComputedStyle(caption, "::after");
+    const top = r.top + parseFloat(edge.top);
+    const left = r.left + parseFloat(edge.left), right = r.right - parseFloat(edge.right);
+    if (right <= a.left - x || left >= a.right + x || top < a.bottom - (frameWidth() + 5) * scale || top > a.bottom + y + 12 * scale) continue;
+    const start = Math.min(left, a.left - x), end = Math.max(right, a.right + x);
     caption.style.setProperty("--caption-top", (a.bottom + y - line - r.top) + "px");
-    caption.style.setProperty("--caption-left", (a.left - x - r.left) + "px");
-    caption.style.setProperty("--caption-right", (r.right - a.right - x) + "px");
+    caption.style.setProperty("--caption-left", (start - r.left) + "px");
+    caption.style.setProperty("--caption-right", (r.right - end) + "px");
+    node.style.setProperty("--thumb-left", (start - a.left) + "px");
+    node.style.setProperty("--thumb-right", (a.right - end) + "px");
   }
 }
 function renderMenu(m) {

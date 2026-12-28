@@ -27,6 +27,18 @@ class Uniform(Overlap):
             pg.fill("#frame-px", "4")
             pg.press("#frame-px", "Tab")
             pg.check("#frame-join")
+            # Measure the drawn edges, including the text frame's ink offsets.
+            edges = pg.evaluate("""() => {
+              const box = sel => {
+                const el = document.querySelector(sel), r = el.getBoundingClientRect();
+                const css = getComputedStyle(el, '::after');
+                return [r.left + parseFloat(css.left), r.right - parseFloat(css.right),
+                        r.top + parseFloat(css.top), r.bottom - parseFloat(css.bottom) - parseFloat(css.borderBottomWidth)];
+              };
+              return [box('#stage [data-thumb="0"]'), box('#stage .el[data-kind="button"][data-i="0"]')];
+            }""")
+            for picture, caption in [(0, 0), (1, 1), (3, 2)]:
+                self.assertAlmostEqual(edges[0][picture], edges[1][caption], delta=1)
             self.assertEqual(pg.evaluate("menuLit(curMenu()).wide"), 4)
             self.assertEqual(pg.evaluate("menuLit(curMenu()).idle"), 4)
             self.assertEqual(pg.evaluate("lineWide(curMenu().shapes[0].border)"), 4)
