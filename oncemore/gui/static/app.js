@@ -366,6 +366,7 @@ const I18N = {
     took_audio: "“{x}” is now a sound track of “{t}”.", took_music: "“{x}” is now the music of “{t}”.", took_voice: "“{x}” is now a voice in “{t}”.", took_subtitle: "“{x}” is now subtitles of “{t}”.", took_image: "“{x}” is now a slide of “{t}”.",
     media_removed: "Removed from the project: {x}", restore_gone: "{x} cannot be put back: it is no longer in the \"removed\" folder of the project.", chg_files: "file “{n}”", remove_media_linked: "A linked recording itself stays where it is.",
     cmd_quick_disc: "Quick disc…", qd_hint: "Drop a recording (one or more video files) and choose DVD or Blu-ray: oncemore makes the project, a title of each file, chapters and a chapter menu, then builds the disc. The project is an ordinary one afterwards, to change as you like.",
+    uniform_width: "Frame thickness for all menus",
     uniform_frame: "Match frame widths across all menus",
     uniform_hint: "Applies to normal, selected and pressed frames, chapter pages, thumbnail borders and rectangles. Keeps colours and visibility. Turn off to restore individual widths. Check for overlaps after increasing the width.",
     uniform_join: "Align adjacent thumbnail and caption frames with one divider",
@@ -1475,6 +1476,7 @@ const I18N = {
     took_audio: "「{x}」を「{t}」の音声トラックに追加しました。", took_music: "「{x}」を「{t}」の音楽にしました。", took_voice: "「{x}」を「{t}」の声にしました。", took_subtitle: "「{x}」を「{t}」の字幕に追加しました。", took_image: "「{x}」を「{t}」のスライドに追加しました。",
     media_removed: "プロジェクトから削除しました：{x}", restore_gone: "{x} は戻せません。プロジェクトの「removed」フォルダーに、もうありません。", chg_files: "ファイル「{n}」", remove_media_linked: "リンクした動画そのものは、元の場所に残ります。",
     cmd_quick_disc: "クイックディスク…", qd_hint: "録画（1 つまたは複数の動画ファイル）をドロップして DVD か Blu-ray を選ぶと、プロジェクト、ファイルごとのタイトル、チャプター、チャプターメニューを作り、そのままディスクをビルドします。できたプロジェクトは通常のものと同じで、あとから自由に変更できます。",
+    uniform_width: "全メニュー共通の枠線の太さ",
     uniform_frame: "全メニューの枠線を統一",
     uniform_hint: "非選択・選択・決定時の枠、自動チャプターの全ページ、サムネイルと長方形の枠が対象です。色と表示の有無は維持します。オフで元の太さに戻ります。太くしたら重なりを確認してください。",
     uniform_join: "サムネイルと直下の文字枠をそろえ、境目を1本にする",
@@ -5116,7 +5118,7 @@ function frameControls(el) {
   panel.className = "uniform-frame"; panel.dataset.nobind = "";
   const current = width || curMenu()?.highlight_width || P().disc.theme?.highlight_width || 3;
   panel.innerHTML = `<div class="row"><label><input type="checkbox" id="frame-all" ${width ? "checked" : ""}> ${esc(t("uniform_frame"))}</label>
-    <input type="number" class="shrink" min="1" max="576" step="1" id="frame-px" aria-label="${esc(t("line_width"))}" value="${esc(current)}"> px</div>
+    <input type="number" class="shrink" min="1" max="576" step="1" id="frame-px" aria-label="${esc(t("uniform_width"))}" value="${esc(current)}"> px</div>
     <label ${width ? "" : "hidden"}><input type="checkbox" id="frame-join" ${P().disc.theme?.align_thumbnail_frames ? "checked" : ""}> ${esc(t("uniform_join"))}</label>
     <div class="hint" ${width ? "" : "hidden"}>${esc(t("uniform_hint"))} ${esc(t("uniform_skip"))}</div>`;
   panel.title = t("uniform_hint");
