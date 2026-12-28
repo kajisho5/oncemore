@@ -33,12 +33,11 @@ def write(p):
 
 
 p = read()
-p["menus"] = []
+p["menus"] = p["menus"][:1]        # （表紙のメニュー。これがあると、チャプターメニューに BACK が付く）
 p["titles"] = p["titles"][:1]
 t = p["titles"][0]
 t.update(name="架空バンド 冬のライブ", chapters=[{"time": 2 * i, "name": f"架空の曲 {i + 1}"} for i in range(10)], auto_chapter_menu=True)
 t.pop("end_action", None)
-p["disc"].pop("first_play", None)
 write(p)
 
 with sync_playwright() as pw:
@@ -78,14 +77,14 @@ with sync_playwright() as pw:
         page.evaluate("() => convertChapterMenu('t1')")
     else:
         convert.first.click()
-    page.wait_for_function("() => S.project.menus?.length === 2")
+    page.wait_for_function("() => S.project.menus?.length === 3")
     saved(page)
     server.close()
     page.close()
 
     # 2. 2.4.0 までで作ったのと同じ形：BACK と前のページのボタンの間に、行き先を持たないボタンがある
     p = read()
-    last = p["menus"][1]
+    last = p["menus"][-1]
     say("row:", [(b["id"], b["label"], b["x"], b["y"], b.get("nav")) for b in last["buttons"] if b.get("nav")])
     row = sorted((b for b in last["buttons"] if b.get("nav")), key=lambda b: b["x"])
     back, prev = row[0], row[-1]
@@ -119,7 +118,7 @@ with sync_playwright() as pw:
         page.get_by_title("プレビューを閉じる").click()
 
     server, page = start()
-    page.wait_for_function("() => S.project.menus?.length === 2")
+    page.wait_for_function("() => S.project.menus?.length === 3")
     page.evaluate("(id) => select('menu', id)", ID)
     page.locator("#assistant .as-text", has_text="矢印キー").wait_for(timeout=60000)
     say("says:", page.locator("#assistant").inner_text().replace("\n", " | "))

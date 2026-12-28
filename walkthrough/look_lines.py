@@ -60,13 +60,13 @@ with sync_playwright() as pw:
         return page.evaluate("""() => [...document.querySelectorAll('#inspector h2, #inspector h3, #inspector .field')].map((n) => n.innerText.replace(/\\n/g, ' ').trim().slice(0, 40)).slice(0, 26)""")
 
     shot("0-before")
-    # 白い長方形を消す：ふちをクリックして Delete
-    box = page.locator(".stage .el.shape").bounding_box()
-    page.mouse.click(box["x"] + 1, box["y"] + box["height"] / 2)
+    # 白い長方形を消す：「レイヤー」の「長方形 1」をクリックして「削除」
+    row = page.locator("#layers .layer-row", has_text="長方形 1")
+    row.scroll_into_view_if_needed()
+    row.locator(".nm").click()
     page.wait_for_timeout(400)
-    say("pressed on the edge:", page.evaluate("JSON.stringify(S.element)"))
+    say("the row pressed:", page.evaluate("JSON.stringify(S.element)"))
     shot("1-rectangle")
-    page.evaluate("() => { S.element = { kind: 'shape', i: 0 }; S.sels = [S.element]; renderAll(); }")
     page.locator("#inspector").get_by_role("button", name="削除", exact=True).click()
     page.wait_for_function("() => !(curMenu().shapes || []).length")
     # サムネイルをクリックして、枠線に印を付ける

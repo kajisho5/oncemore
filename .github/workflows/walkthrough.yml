@@ -17,8 +17,6 @@ jobs:
           - { os: ubuntu-24.04, browser: webkit, what: pictures, tests: "" }
           - { os: ubuntu-24.04, browser: webkit, what: new, tests: "tests.test_2_row_keys_578 tests.test_2_lines_579 tests.test_2_same_place_580 tests.test_walk_458" }
           - { os: ubuntu-24.04, browser: chromium, what: new, tests: "tests.test_2_row_keys_578 tests.test_2_lines_579 tests.test_2_same_place_580 tests.test_walk_458" }
-          - { os: ubuntu-24.04, browser: chromium, what: near-1, tests: "tests.test_press_menus_485 tests.test_menu_editor_511" }
-          - { os: ubuntu-24.04, browser: chromium, what: near-2, tests: "tests.test_2_frameless_577 tests.test_2_overlap_576 tests.test_said_in_japanese_476 tests.test_early_build_514.TestSaid tests.test_app_322" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:

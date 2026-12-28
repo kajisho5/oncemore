@@ -266,7 +266,7 @@ index a94ff6a..926a44c 100644
  .stage.tool-text .thumb-pv, .stage.tool-zoom .thumb-pv, .stage.tool-text .hl-area, .stage.tool-zoom .hl-area { pointer-events: none; }
  /* (whole in its rectangle, as the disc draws it: black beside it where the shapes differ; §483) */
 diff --git a/oncemore/gui/static/app.js b/oncemore/gui/static/app.js
-index d7152b7..3cca160 100644
+index d7152b7..a287b1e 100644
 --- a/oncemore/gui/static/app.js
 +++ b/oncemore/gui/static/app.js
 @@ -83,6 +83,9 @@ const I18N = {
@@ -325,7 +325,7 @@ index d7152b7..3cca160 100644
 +  o.border = { ...o.border, color: color.toUpperCase() };
 +  if (width === LINE.width) delete o.border.width; else o.border.width = width;
 +}
-+const lineHtml = (id, l, some) => `<label class="field"><span><input type="checkbox" id="${id}" ${l && !some ? "checked" : ""} ${some ? "data-some" : ""}> ${t("line")}</span><span class="row line-row"><input type="color" id="${id}-c" title="${esc(t("line_color"))}" aria-label="${esc(t("line_color"))}" value="${esc((l?.color || LINE.color).slice(0, 7))}"><span>${t("line_width")}</span><input type="number" id="${id}-w" min="1" max="576" aria-label="${esc(t("line_width"))}" value="${l ? lineWide(l) : LINE.width}"></span></label>`;
++const lineHtml = (id, l, some) => `<label class="field"><span><input type="checkbox" id="${id}" aria-label="${esc(t("line"))}" ${l && !some ? "checked" : ""} ${some ? "data-some" : ""}> ${t("line")}</span><span class="row line-row"><input type="color" id="${id}-c" title="${esc(t("line_color"))}" aria-label="${esc(t("line_color"))}" value="${esc((l?.color || LINE.color).slice(0, 7))}"><span>${t("line_width")}</span><input type="number" id="${id}-w" min="1" max="576" aria-label="${esc(t("line_width"))}" value="${l ? lineWide(l) : LINE.width}"></span></label>`;
 +// `each(fn)`: fn for each thing it is set for; `off`: what else goes with its line
 +function bindLine(id, each, off) {
 +  const on = $("#" + id), color = $(`#${id}-c`), wide = $(`#${id}-w`);
@@ -544,7 +544,7 @@ index d7152b7..3cca160 100644
        </div>
        <div class="grid2" data-nobind>
 -        <label class="field"><span>${t("fill")}</span><input type="color" id="shape-rgb" value="${esc(c.slice(0, 7))}"></label>
-+        <label class="field"><span><input type="checkbox" id="shape-fill" ${it.filled === false ? "" : "checked"}> ${t("fill")}</span><input type="color" id="shape-rgb" value="${esc(c.slice(0, 7))}"></label>
++        <label class="field"><span><input type="checkbox" id="shape-fill" aria-label="${esc(t("fill"))}" ${it.filled === false ? "" : "checked"}> ${t("fill")}</span><input type="color" id="shape-rgb" value="${esc(c.slice(0, 7))}"></label>
          <label class="field"><span>${t("opacity")}</span><input type="range" id="shape-a" min="0" max="255" value="${c.length > 7 ? parseInt(c.slice(7), 16) : 255}"></label>
        </div>
 +      <div data-nobind>${lineHtml("shape-line", it.border)}<div class="hint">${esc(t("line_shape_hint"))}</div></div>
@@ -556,14 +556,14 @@ index d7152b7..3cca160 100644
        const a = Number($("#shape-a").value);
        find(p).shapes[sel.i].color = $("#shape-rgb").value.toUpperCase() + (a >= 255 ? "" : a.toString(16).padStart(2, "0").toUpperCase());
 +      delete find(p).shapes[sel.i].filled;
-+    });
+     });
 +    // (its fill or its line, one of them at least: a rectangle with neither is not there to be chosen again; §579)
 +    $("#shape-fill").onchange = (e) => commit((p) => {
 +      const o = find(p).shapes[sel.i];
 +      if (e.target.checked) { delete o.filled; return; }
 +      o.filled = false;
 +      if (!o.border) setLine(o, c.slice(0, 7), LINE.width);
-     });
++    });
 +    bindLine("shape-line", (fn) => commit((p) => fn(find(p).shapes[sel.i])), (o) => delete o.filled);
      $("#shape-rgb").onchange = setColor; $("#shape-a").onchange = setColor;
      bindFade(el, (p) => find(p).shapes[sel.i]);
@@ -575,18 +575,18 @@ index d7152b7..3cca160 100644
 +    const thumbHtml = sel.kind === "button" && /^(title|chapter):/.test(it.action || "") ? `<h3>${t("thumb_section")}</h3><div data-nobind>
 +        ${thumbButton() ? `<button class="small primary" id="th-edit">${esc(t("cm_edit_label"))}</button><div class="hint">${esc(t("thumb_stage_hint"))}</div>` : ""}
 +        <label class="field"><span></span><label><input type="checkbox" id="th-on" ${it.thumbnail ? "checked" : ""}> ${t("thumb_on")}</label></label>
-+        ${it.thumbnail ? `<label class="field"><span></span><label><input type="checkbox" id="th-together" ${store.get("thumb_together", false) ? "checked" : ""}> ${t("thumb_together")}</label></label>
++        ${it.thumbnail ? `${lineHtml("th-line", it.thumbnail.border)}
++          ${it.thumbnail.border ? `<div class="grid2"><label class="field"><span>${t("line_w")}</span><input type="number" id="th-line-x" min="1" value="${it.thumbnail.w + 2 * (it.thumbnail.border.gap_x || 0)}"></label>
++            <label class="field"><span>${t("line_h")}</span><input type="number" id="th-line-y" min="1" value="${it.thumbnail.h + 2 * (it.thumbnail.border.gap_y || 0)}"></label></div>
++          <div class="hint">${esc(t("line_thumb_hint"))}${it.thumbnail.border.gap_x || it.thumbnail.border.gap_y ? ` <button class="small" id="th-line-fit">${esc(t("line_fit"))}</button>` : ""}</div>` : ""}
++        <label class="field"><span></span><label><input type="checkbox" id="th-together" ${store.get("thumb_together", false) ? "checked" : ""}> ${t("thumb_together")}</label></label>
 +        <div class="grid2">${["x", "y", "w", "h"].map((k) =>
 +          `<label class="field"><span>${k === "w" ? t("width") : k === "h" ? t("height") : k.toUpperCase()}</span><input type="number" data-th="${k}" min="${k === "w" || k === "h" ? 1 : 0}" max="${k === "y" || k === "h" ? discH() : 720}" value="${it.thumbnail[k]}"></label>`).join("")}
 +          <label class="field"><span>${t("thumb_time")}</span><input type="number" data-th="time" min="0" step="0.1" value="${it.thumbnail.time ?? ""}" placeholder="${it.thumbnail.offset ?? P().disc?.thumbnail_offset ?? 1}"></label></div><div class="hint">${esc(t("thumb_size_hint"))}</div>
 +          ${thumbBars(it.thumbnail) ? `<div class="hint warn" id="th-bars">${esc(t("thumb_bars"))} <button class="small" id="th-fit">${esc(t("thumb_fit"))}</button></div>` : ""}
 +          <label class="field"><span></span><label><input type="checkbox" id="th-anim" ${it.thumbnail.animated ? "checked" : ""} ${menuShown(menu).background_video ? "" : greyed("why_needs_motion")}> ${t("thumb_anim")}</label></label>
 +          <label class="field"><span>${t("thumb_mask")}</span>${selectHtml("th-mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")], ...(it.thumbnail.animated || !mediaOf("image").length ? [] : [["picture", t("mask_picture")]])], it.thumbnail.mask_image ? "picture" : it.thumbnail.mask || "rectangle", 'id="th-mask"')}</label>
-+          ${it.thumbnail.mask_image !== undefined ? `<label class="field"><span>${t("thumb_mask_image")}</span>${selectHtml("th-mask-image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], it.thumbnail.mask_image || "__none__", 'id="th-mask-image"')}<div class="hint">${esc(t("thumb_mask_hint"))}</div></label>` : ""}
-+          ${lineHtml("th-line", it.thumbnail.border)}
-+          ${it.thumbnail.border ? `<div class="grid2"><label class="field"><span>${t("line_w")}</span><input type="number" id="th-line-x" min="1" value="${it.thumbnail.w + 2 * (it.thumbnail.border.gap_x || 0)}"></label>
-+            <label class="field"><span>${t("line_h")}</span><input type="number" id="th-line-y" min="1" value="${it.thumbnail.h + 2 * (it.thumbnail.border.gap_y || 0)}"></label></div>
-+          <div class="hint">${esc(t("line_thumb_hint"))}${it.thumbnail.border.gap_x || it.thumbnail.border.gap_y ? ` <button class="small" id="th-line-fit">${esc(t("line_fit"))}</button>` : ""}</div>` : ""}` : ""}</div>` : "";
++          ${it.thumbnail.mask_image !== undefined ? `<label class="field"><span>${t("thumb_mask_image")}</span>${selectHtml("th-mask-image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], it.thumbnail.mask_image || "__none__", 'id="th-mask-image"')}<div class="hint">${esc(t("thumb_mask_hint"))}</div></label>` : ""}` : ""}</div>` : "";
 +    // (the picture was the part pressed: what is set for it comes first; §579)
 +    const picFirst = sel.kind === "button" && picPressed(it);
      el.innerHTML = `<h2>${sel.kind === "button" ? t("button") : t("text")}</h2>
@@ -1601,6 +1601,404 @@ index 579a001..86c3990 100644
      # 2.0 look
      # 2.0 check
      # 2.0 reopen
+diff --git a/tests/sweep_menus.py b/tests/sweep_menus.py
+new file mode 100644
+index 0000000..d89eda3
+--- /dev/null
++++ b/tests/sweep_menus.py
+@@ -0,0 +1,392 @@
++"""Every setting of a menu, alone and with every other, before a release (DECISIONS §581).
++
++Not a part of the tests a push runs: it takes an hour. Before a release, by hand:
++
++    python -m tests.sweep_menus engine --jobs 4        the pictures and the areas the engine makes
++    python -m tests.sweep_menus disc --jobs 4          discs built of the same menus, read back
++    python -m tests.sweep_page --browser webkit        the app's own menu against the engine's picture
++
++SETTINGS holds the values each setting is tried with: left out, the least, an ordinary one, an odd one, the most, and
++every word it takes. A setting of the schema that is neither here nor in ELSEWHERE stops the run, so none is forgotten.
++A row is a menu with one value for each setting of each thing on it. Rows are made until each pair of values has been in a
++menu that the engine took; a value or a pair it refuses is tried by itself, and must be refused in words.
++
++What must hold for each row is in `check_row`; what is wrong is written to <out>/found.jsonl with the row, so that
++`--again <line>` makes it once more."""
++
++import argparse
++import base64
++import copy
++import itertools
++import json
++import os
++import random
++import shutil
++import subprocess
++import sys
++import tempfile
++import time
++import zlib
++from concurrent.futures import ThreadPoolExecutor
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++SCHEMA = os.path.join(ROOT, "schema", "project.schema.json")
++OUT = None                      # (left out: what the app does when a field is empty)
++DISCS = {
++    "ntsc-4:3": {"format": "dvd", "standard": "NTSC", "aspect": "4:3"},
++    "ntsc-16:9": {"format": "dvd", "standard": "NTSC", "aspect": "16:9"},
++    "pal-4:3": {"format": "dvd", "standard": "PAL", "aspect": "4:3"},
++    "pal-16:9": {"format": "dvd", "standard": "PAL", "aspect": "16:9"},
++    "bluray": {"format": "bluray", "standard": "NTSC", "aspect": "16:9"},
++    "uhd": {"format": "uhd", "standard": "NTSC", "aspect": "16:9"},
++}
++FONTS = ["OncemoreArchivo-Medium.ttf", "Italiana-Regular.ttf", "ZenOldMincho-SemiBold.ttf"]
++
++
++def most(v):
++    """A value at its limit, which fills or leaves the menu: tried by itself, and with every other in a small menu."""
++    return Most(v)
++
++
++class Most:
++    def __init__(self, v):
++        self.v = v
++
++    def __repr__(self):
++        return f"most({self.v!r})"
++
++
++def words(size, more=()):
++    """What any text takes: a text's, a button's words'."""
++    return {
++        "size": [size, OUT, 2, 17, 32, most(576)],
++        "color": [OUT, "#FF8000", "#FFFFFF80"],
++        "font": [OUT] + ["media/" + f for f in FONTS],
++        "outline": [OUT, "#000000", "#FF000080"],
++        "outline_width": [OUT, 1, 3, 8, most(150)],
++        "shadow": [OUT, "#000000", "#00000080"],
++        "shadow_offset": [OUT, 0, 1, 5, most(720)],
++        "bold": [OUT, True, False],
++        "italic": [OUT, True, False],
++        "letter_spacing": [OUT, -3, 1, 6, most(-720), most(720)],
++        "kerning": [OUT, True, False],
++        "underline": [OUT, True, False],
++        "strikethrough": [OUT, True, False],
++        "rotate": [OUT, 0, 7.5, -33, 90, 180, most(360), most(-360)],
++        "flip": [OUT, "horizontal", "vertical", "both"],
++        **dict(more),
++    }
++
++
++def at(x, y, off=True):
++    """Where a thing is: an even place, an odd one, beside it; the first and the last of the menu."""
++    return {"x": [x, x + 1, x + 2] + ([most(0), most(719)] if off else []), "y": [y, y + 1, y + 2] + ([most(0), most("H-1")] if off else [])}
++
++
++PICTURE = {
++    "thumbnail.x": [430, 431, most(0), most(719)],
++    "thumbnail.y": [150, 151, most(0), most("H-1")],
++    "thumbnail.w": [120, 121, 1, 2, most(720)],
++    "thumbnail.h": [68, 69, 1, 2, most("H")],
++    "thumbnail.mask": [OUT, "rectangle", "rounded", "ellipse"],
++    "thumbnail.mask_image": [OUT, "media/star.png"],
++    "thumbnail.time": [OUT, 0, 0.5],
++    "thumbnail.offset": [OUT, 0, 1.3],
++    "thumbnail.border": [OUT, {"color": "#FFFFFF"}, {"color": "#FF000080"}],
++    "thumbnail.border.width": [OUT, 1, 3, 2.5, most(576)],
++    "thumbnail.border.gap_x": [OUT, 0, 5, -4, most(720)],
++    "thumbnail.border.gap_y": [OUT, 0, 5, -4, most(576)],
++}
++HIGHLIGHT = [OUT, "underline", "frame", "shape", "text", "text_frame", "drawn"]
++# thing: (what it is without any, its settings)
++SETTINGS = {
++    "disc": ({}, {"kind": list(DISCS)}),
++    "menu": ({}, {
++        "background": [OUT, "media/back.png"],
++        "background_color": [OUT, "#000000", "#FFFFFF", "#204060"],
++        "font_size": [OUT, 2, 23, most(576)],
++        "text_color": [OUT, "#80FF80", "#80FF8080"],
++        "highlight_color": [OUT, "#FF00FF", "#FF00FF80", "#00000000"],
++        "select_color": [OUT, "#00FFFF", "#00FFFF80"],
++        "normal_color": [OUT, "#FFFFFF", "#3040FF80", "#00000000"],
++        "highlight_width": [OUT, 1, 2, 3, 6, most(576)],
++        "highlight_style": [OUT, "underline", "shape", "frame"],
++        "even_frames": [OUT, True, False],
++    }),
++    "button": ({"label": "PLAY", "action": "title:t1"}, {
++        "label": ["PLAY", "再生", "Two\nlines", "gy.,", "."],
++        **at(60, 390),
++        **words(22),
++        "highlight": HIGHLIGHT,
++        "highlight_area": [OUT, {"x": 50, "y": 384, "w": 90, "h": 40}, {"x": 51, "y": 385, "w": 91, "h": 41, "filled": True},
++                           {"x": 50, "y": 384, "w": 90, "h": 40, "form": "ellipse", "filled": False}, {"x": 51, "y": 385, "w": 4, "h": 4, "form": "ellipse"}],
++        "hidden": [OUT, True, False],
++    }),
++    "picture button": ({"label": "SCENE", "action": "title:t1", "thumbnail": {}}, {
++        **at(440, 250), **words(16), "highlight": HIGHLIGHT[:-1], **PICTURE,
++    }),
++    "picture alone": ({"label": "", "action": "title:t1", "x": 60, "y": 130, "thumbnail": {}}, {
++        "highlight": HIGHLIGHT[:4],
++        **PICTURE, "thumbnail.x": [60, 61], "thumbnail.y": [130, 131], "thumbnail.w": [120, 121, 1, 2], "thumbnail.h": [68, 69, 1, 2],
++    }),
++    "image button": ({"image": "media/star.png", "action": "title:t1"}, {
++        **at(250, 130), "width": [90, 91, OUT, 1, 2, most(720)], "highlight": HIGHLIGHT[:4], "highlight_image": [OUT, "media/disc.png"],
++        "rotate": [OUT, 0, 12.5, 90, -180, most(360)], "flip": [OUT, "horizontal", "vertical", "both"],
++    }),
++    "text": ({}, {
++        "text": ["Sample title", "見出し", "Three\nlines\nof it"],
++        **at(60, 30), **words(26),
++        "align": [OUT, "left", "center", "right"],
++        "line_spacing": [OUT, 0, -5, 9, most(-576), most(576)],
++        "width": [OUT, 201, 90, most(1), most(720)],
++        "height": [OUT, 80, 61, most(1), most(576)],
++        "vertical": [OUT, True, False],
++    }),
++    "shape": ({}, {
++        **at(420, 30), "w": [100, 101, 1, 2, most(720)], "h": [50, 51, 1, 2, most("H")],
++        "color": ["#C02020", "#C0202080", "#00000000"],
++        "filled": [OUT, True, False],
++        "border": [OUT, {"color": "#FFFFFF"}, {"color": "#00FF0080"}],
++        "border.width": [OUT, 1, 3, 2.5, most(576)],
++        "fade": [OUT, {"to": "right"}, {"to": "up", "hold": 0.5}, {"to": "left", "hold": 0.95}],
++        "rotate": [OUT, 0, 15, 90, most(-360)], "flip": [OUT, "horizontal", "vertical", "both"],
++    }),
++    "image": ({"file": "media/star.png"}, {
++        **at(580, 30), "w": [80, 81, OUT, 1, most(720)], "h": [60, 61, OUT, 1, most("H")],
++        "opacity": [OUT, 0, 0.37, 1],
++        "adjust": [OUT, {"brightness": 0.3}, {"blur": 3}, {"fade": {"left": 0.5}}, {"crop": {"x": 0.25, "y": 0.1, "w": 0.5, "h": 0.8}}],
++        "rotate": [OUT, 0, 15, 90, most(-360)], "flip": [OUT, "horizontal", "vertical", "both"],
++    }),
++}
++# settings that no still picture shows, and where they are tried
++ELSEWHERE = {
++    "menu": {"design": "test_design*", "id": "a name", "pages": "PAGES", "page_looks": "PAGES", "psd": "import_psd", "texts": "text", "shapes": "shape", "images": "image", "buttons": "button",
++             "guides": "of the editor alone", "theme_colors": "a note of where colours came from", "background_adjust": "image's adjust", "dynamic_range": "uhd alone, test_uhd*",
++             **{k: "BEHAVIOUR" for k in ("audio", "duration", "loop", "loop_point", "buttons_at_loop", "prohibit", "button_offset", "still", "return_to", "popup_shows", "fade_in", "fade_out",
++                                         "end_action", "default_button", "remember_button", "background_video")}},
++    "button": {"role": "a design's", "page": "PAGES", "id": "a name", "image": "image button", "width": "image button", "action": "BEHAVIOUR", "thumbnail": "picture button", "highlight_image": "image button",
++               "nav": "KEYS", **{k: "BEHAVIOUR" for k in ("auto_activate", "audio", "subtitle", "override", "transition", "transition_effect", "transition_duration")}},
++    "text": {"role": "a design's", "page": "PAGES", "animate": "MOVING", "hidden": "button"},
++    "shape": {"role": "a design's", "page": "PAGES", "hidden": "button"},
++    "image": {"role": "a design's", "page": "PAGES", "hidden": "button", "file": "a name", "animate": "MOVING"},
++    "thumbnail": {"animated": "MOVING"},
++}
++NEIGHBOURS = [{"id": "making", "label": "MAKING", "x": 200, "y": 390, "size": 22, "action": "title:t1"}, {"id": "menu", "label": "MENU", "x": 330, "y": 390, "size": 22, "action": "title:t1"}]
++LISTS = {"button": "buttons", "picture button": "buttons", "picture alone": "buttons", "image button": "buttons", "text": "texts", "shape": "shapes", "image": "images"}
++
++
++def forgotten():
++    """The settings of the schema that nothing here tries."""
++    with open(SCHEMA, encoding="utf-8") as fh:
++        d = json.load(fh)["$defs"]
++    has = {"menu": {"menu"}, "button": {"button", "picture button", "picture alone", "image button"}, "text": {"text"}, "shape": {"shape"}}
++    menu = d["menu"]["properties"]
++    of = {"menu": menu, "button": d["button"]["properties"], "text": d["text"]["properties"], "shape": d["shape"]["properties"], "image": menu["images"]["items"].get("properties") or d["picture"]["properties"]}
++    lost = []
++    for kind, props in of.items():
++        known = {s.split(".")[0] for t in has.get(kind, {kind}) for s in SETTINGS[t][1]} | set(ELSEWHERE[kind])
++        lost += [f"{kind}.{k}" for k in props if k not in known]
++    known = {s.split(".")[1] for s in PICTURE} | set(ELSEWHERE["thumbnail"])
++    return lost + [f"thumbnail.{k}" for k in d["button"]["properties"]["thumbnail"]["properties"] if k not in known]
++
++
++# ---- rows -------------------------------------------------------------------------------------------------------------
++class Factors:
++    """Each setting of each thing, its values numbered through."""
++
++    def __init__(self, things=None, extremes=False, disc=None):
++        self.of, self.values = [], []
++        for thing, (_, settings) in SETTINGS.items():
++            if things and thing not in things and thing not in ("disc", "menu"):
++                continue
++            for s, vs in settings.items():
++                vs = [v for v in vs if extremes or not isinstance(v, Most)]
++                if thing == "disc" and disc:
++                    vs = [disc]
++                self.of.append((thing, s))
++                self.values.append(vs)
++
++    def name(self, f, v):
++        x = self.values[f][v]
++        return f"{self.of[f][0]}.{self.of[f][1]}={json.dumps(x.v if isinstance(x, Most) else x, ensure_ascii=False)}"
++
++    def idle(self, row):
++        """The settings of a row that say nothing, since what they belong to is left out."""
++        at_ = {self.of[f]: self.values[f][v] for f, v in enumerate(row) if v is not None}
++        out = set()
++        for f, (thing, s) in enumerate(self.of):
++            parent = s.rsplit(".", 1)[0] if s.count(".") and s != "thumbnail" else {"outline_width": "outline", "shadow_offset": "shadow"}.get(s)
++            if parent and (thing, parent) in at_ and at_[(thing, parent)] is OUT:
++                out.add(f)
++            if s == "highlight_area" and at_.get((thing, "highlight")) != "drawn":
++                out.add(f)
++        return out
++
++    def project(self, row, base, without=()):
++        """The project of a row: `without`, things left off the menu."""
++        got = {}
++        for f, v in enumerate(row):
++            if v is not None:
++                got.setdefault(self.of[f][0], {})[self.of[f][1]] = self.values[f][v]
++        p = copy.deepcopy(base)
++        disc = DISCS[got.get("disc", {}).get("kind", "ntsc-16:9")]
++        p["disc"].update(disc)
++        high = 576 if disc["standard"] == "PAL" and disc["format"] == "dvd" else 480
++        val = lambda v: (lambda x: {"H": high, "H-1": high - 1}.get(x, x) if isinstance(x, str) else copy.deepcopy(x))(v.v if isinstance(v, Most) else v)   # noqa: E731
++        menu = {"id": "m", "buttons": copy.deepcopy(NEIGHBOURS), "texts": [], "shapes": [], "images": []}
++        for thing, (own, settings) in SETTINGS.items():
++            if thing == "disc" or thing in without or thing not in got:
++                continue
++            o = menu if thing == "menu" else copy.deepcopy(own)
++            for s, v in got[thing].items():
++                v, to, keys = val(v), o, s.split(".")
++                if v is OUT:
++                    continue
++                for k in keys[:-1]:
++                    to = to.get(k) if isinstance(to, dict) else None
++                if to is not None:
++                    to[keys[-1]] = v
++            if o.get("highlight") != "drawn":
++                o.pop("highlight_area", None)
++            elif "highlight_area" not in o:
++                o["highlight_area"] = {"x": 50, "y": 384, "w": 90, "h": 40}
++            if thing != "menu":
++                if LISTS[thing] == "buttons":
++                    o["id"] = thing.replace(" ", "-")
++                menu[LISTS[thing]].append(o)
++        p["menus"] = [menu]
++        return p
++
++
++class Pairs:
++    """The pairs of values not yet tried."""
++
++    def __init__(self, factors):
++        import numpy as np
++        self.np, self.f = np, factors
++        self.start = [0]
++        for vs in factors.values:
++            self.start.append(self.start[-1] + len(vs))
++        n = self.start[-1]
++        self.left = np.ones((n, n), dtype=bool)
++        for a, b in zip(self.start, self.start[1:]):
++            self.left[a:b, a:b] = False
++        self.all = int(self.left.sum()) // 2
++
++    def count(self):
++        return int(self.left.sum()) // 2
++
++    def row(self, rng):
++        """One value for each setting, chosen to try as many new pairs as can be."""
++        order = list(range(len(self.f.values)))
++        first = int(self.left.sum(axis=1).argmax())
++        ff = next(i for i in order if self.start[i + 1] > first)
++        order.remove(ff)
++        rng.shuffle(order)
++        row, seen = [None] * len(self.f.values), self.left[first].astype(int)
++        row[ff] = first - self.start[ff]
++        for i in order:
++            a, b = self.start[i], self.start[i + 1]
++            gain = seen[a:b] * 1000 + self.left[a:b].sum(axis=1)
++            best = [k for k in range(b - a) if gain[k] == gain.max()]
++            row[i] = rng.choice(best)
++            seen = seen + self.left[a + row[i]]
++        return row
++
++    def tried(self, row, but=()):
++        on = [self.start[i] + v for i, v in enumerate(row) if v is not None and i not in but]
++        self.left[self.np.ix_(on, on)] = False
++
++    def rest(self):
++        a, b = self.np.nonzero(self.np.triu(self.left))
++        where = lambda n: next(i for i in range(len(self.f.values)) if self.start[i + 1] > n)   # noqa: E731
++        spots = [where(n) for n in range(self.start[-1])]
++        return [((spots[x], int(x) - self.start[spots[x]]), (spots[y], int(y) - self.start[spots[y]])) for x, y in zip(a.tolist(), b.tolist())]
++
++
++# ---- the engine --------------------------------------------------------------------------------------------------------
++def media(d):
++    m = os.path.join(d, "media")
++    os.makedirs(m, exist_ok=True)
++    ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)   # noqa: E731
++    ff("-f", "lavfi", "-i", "testsrc2=s=720x480:r=30000/1001:d=4", "-f", "lavfi", "-i", "sine=440:d=4", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-aspect", "16:9", os.path.join(m, "film.mp4"))
++    ff("-f", "lavfi", "-i", "gradients=s=1920x1080:c0=0x103050:c1=0x305030:x0=0:y0=0:x1=1900:y1=1000", "-frames:v", "1", os.path.join(m, "back.png"))
++    # a star with clear corners, not the same turned or mirrored; a disc
++    for name, on in (("star", "lt(abs(X-60)+abs(Y-45)*1.5,60)*gt(X+Y,40)"), ("disc", "lt(hypot(X-60,Y-45),40)")):
++        ff("-f", "lavfi", "-i", f"color=black:s=120x90,format=rgba,geq=r='255*X/120':g='255*Y/90':b=80:a='255*{on}'", "-frames:v", "1", os.path.join(m, name + ".png"))
++    for f in FONTS:
++        shutil.copy(os.path.join(ROOT, "oncemore", "fonts", f), m)
++
++
++BASE = {"version": 1, "disc": {"label": "SWEEP", "first_play": "menu:m"},
++        "titles": [{"id": "t1", "name": "Film", "source": "media/film.mp4", "end_action": "menu:m"}], "menus": []}
++
++
++class Engine:
++    """One engine at work on a project of its own."""
++
++    def __init__(self, folder):
++        from .test_gui import GuiServer
++        self.dir = folder
++        shutil.rmtree(folder, ignore_errors=True)
++        os.makedirs(folder)
++        media(folder)
++        first = {**copy.deepcopy(BASE), "menus": [{"id": "m", "buttons": NEIGHBOURS}]}
++        with open(os.path.join(folder, "project.oncemore.json"), "w", encoding="utf-8") as fh:
++            json.dump(first, fh)
++        self.server = GuiServer(folder)
++
++    def picture(self, p, state="normal", button=None, **more):
++        """(its answer, the picture as an array) or (code, why)"""
++        code, r = self.server.call("/api/preview", "POST", {"project": p, "menu": "m", "state": state, "button": button, **more})
++        if code != 200:
++            return code, r
++        return r, png(base64.b64decode(r.pop("image").split(",", 1)[1]))
++
++    def check(self, p):
++        return self.server.call("/api/menu_check", "POST", {"project": p})
++
++    def close(self):
++        self.server.close()
++
++
++def png(data):
++    """An 8-bit RGB(A) PNG as an array."""
++    import numpy as np
++    w, h, depth, colour = int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big"), data[24], data[25]
++    n = {2: 3, 6: 4, 0: 1}.get(colour)
++    if depth not in (8, 16) or not n:
++        raise ValueError(f"a PNG of {depth} bits, kind {colour}")
++    raw, i = b"", 8
++    while i < len(data):
++        size, kind = int.from_bytes(data[i:i + 4], "big"), data[i + 4:i + 8]
++        if kind == b"IDAT":
++            raw += data[i + 8:i + 8 + size]
++        i += 12 + size
++    raw, step = zlib.decompress(raw), w * n * depth // 8
++    bpp, rows, last = n * depth // 8, [], np.zeros(step, dtype=np.uint8)
++    for y in range(h):
++        kind, line = raw[y * (step + 1)], np.frombuffer(raw, np.uint8, step, y * (step + 1) + 1)
++        if kind == 1:
++            line = np.add.accumulate(line.reshape(-1, bpp), axis=0, dtype=np.uint8).reshape(-1)
++        elif kind == 2:
++            line = line + last
++        elif kind:
++            a, up, out = bytearray(step), last.tobytes(), line.tobytes()
++            for x in range(step):
++                left = a[x - bpp] if x >= bpp else 0
++                if kind == 3:
++                    v = (left + up[x]) >> 1
++                else:
++                    ul = up[x - bpp] if x >= bpp else 0
++                    q = left + up[x] - ul
++                    pa, pb, pc = abs(q - left), abs(q - up[x]), abs(q - ul)
++                    v = left if pa <= pb and pa <= pc else up[x] if pb <= pc else ul
++                a[x] = (out[x] + v) & 255
++            line = np.frombuffer(bytes(a), np.uint8)
++        rows.append(line)
++        last = line
++    im = np.stack(rows)
++    if depth == 16:
++        im = im[:, ::2]
++    return im.reshape(h, w, n)[:, :, :3].astype(np.int16)
 diff --git a/tests/test_2_lines_579.py b/tests/test_2_lines_579.py
 new file mode 100644
 index 0000000..5212e0c
@@ -1837,7 +2235,7 @@ index 0000000..5212e0c
 +    main()
 diff --git a/tests/test_2_row_keys_578.py b/tests/test_2_row_keys_578.py
 new file mode 100644
-index 0000000..858a1ae
+index 0000000..0d1fced
 --- /dev/null
 +++ b/tests/test_2_row_keys_578.py
 @@ -0,0 +1,179 @@
@@ -2003,7 +2401,7 @@ index 0000000..858a1ae
 +            page.wait_for_function("() => S.project.menus[0].buttons[4].nav")
 +            self.assertEqual(self.nav(page), ring("back", "button5", "next"))
 +            self.assertIn("左右の矢印キーで「PREV」に移れるようになりました。", page.locator("#assistant").inner_text())
-+            self.assertEqual(page.evaluate("assistProblems(S.nav.notes).filter((x) => x.row).length"), 0)
++            page.wait_for_function("() => !assistProblems(S.nav.notes).some((x) => x.row)")
 +            self.saved(page)
 +            keys = self.keys(server, d)
 +            self.assertEqual([keys[x][k] for x, k in (("back", "right"), ("button5", "right"), ("next", "right"), ("next", "left"), ("button5", "left"))], ["button5", "next", "back", "button5", "back"])
@@ -2022,10 +2420,10 @@ index 0000000..858a1ae
 +    main()
 diff --git a/tests/test_2_same_place_580.py b/tests/test_2_same_place_580.py
 new file mode 100644
-index 0000000..81a7a00
+index 0000000..048fdfe
 --- /dev/null
 +++ b/tests/test_2_same_place_580.py
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,112 @@
 +"""Properties of one thing after another of the same kind (DECISIONS §580): the field looked at stays where it was, on
 +the next page too; another kind of thing begins at the top. Needs ffmpeg, and Playwright."""
 +
@@ -2114,11 +2512,14 @@ index 0000000..81a7a00
 +            self.press(page, ".stage .el.button[data-i='0']")
 +            self.bring(page, "[data-th='w']", 200)
 +            page.locator("#inspector [data-th='w']").focus()
-+            above = "#st-kerning"
-+            y = self.y(page, above)
++            y = self.y(page, "#th-on")
 +            self.press(page, ".stage .el.button[data-i='1']")
 +            self.assertEqual(page.locator("#inspector [data-th='w']").count(), 0)
-+            self.assertAlmostEqual(self.y(page, above), max(y, self.y(page, above)) if self.at_the_end(page) else y, delta=2)
++            # (where the properties end sooner, as far down as they go)
++            if self.at_the_end(page):
++                self.assertGreaterEqual(self.y(page, "#th-on"), y - 2)
++            else:
++                self.assertAlmostEqual(self.y(page, "#th-on"), y, delta=2)
 +
 +    def at_the_end(self, page):
 +        return page.evaluate("(() => { const el = document.querySelector('#inspector'); return el.scrollTop + el.clientHeight >= el.scrollHeight - 2; })()")
