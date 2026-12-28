@@ -5118,7 +5118,7 @@ function frameControls(el) {
   panel.className = "uniform-frame"; panel.dataset.nobind = "";
   const current = width || curMenu()?.highlight_width || P().disc.theme?.highlight_width || 3;
   panel.innerHTML = `<div class="row"><label><input type="checkbox" id="frame-all" ${width ? "checked" : ""}> ${esc(t("uniform_frame"))}</label>
-    <input type="number" class="shrink" min="1" max="576" step="1" id="frame-px" aria-label="${esc(t("uniform_width"))}" value="${esc(current)}"> px</div>
+    <input type="number" class="shrink" min="1" max="576" step="1" id="frame-px" aria-label="${esc(t("uniform_width"))}" value="${esc(current)}"> <label class="shrink" for="frame-px">px</label></div>
     <label ${width ? "" : "hidden"}><input type="checkbox" id="frame-join" ${P().disc.theme?.align_thumbnail_frames ? "checked" : ""}> ${esc(t("uniform_join"))}</label>
     <div class="hint" ${width ? "" : "hidden"}>${esc(t("uniform_hint"))} ${esc(t("uniform_skip"))}</div>`;
   panel.title = t("uniform_hint");

@@ -24,6 +24,8 @@ class Uniform(Overlap):
         self.write(d, p)
         with self.page(self.serve(d)) as pg:
             pg.evaluate("select('menu','top')")
+            pg.click('label[for="frame-px"]')
+            self.assertTrue(pg.evaluate("document.activeElement.id === 'frame-px'"))
             pg.fill("#frame-px", "4")
             pg.press("#frame-px", "Tab")
             pg.check("#frame-join")

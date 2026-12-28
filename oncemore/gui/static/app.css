@@ -1677,5 +1677,5 @@ button.tried-shot:hover { color: var(--c-text); }
 
 .uniform-frame { padding-block: var(--sp-3); margin-block: var(--sp-3); }
 .uniform-frame .row { flex-wrap: wrap; margin-bottom: 4px; }
-.uniform-frame .row label { flex: 1 1 125px; }
+.uniform-frame .row label:first-child { flex: 1 1 125px; }
 .uniform-frame #frame-px { width: 62px; }
