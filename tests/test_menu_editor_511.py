@@ -45,7 +45,7 @@ PLAY, LIST, JOINED, PIC, BEST, BARE, OVER = range(7)
 
 FRESH = """(p) => { closePopups(); closeModal(); closeChapterEdit?.();
   Object.assign(S, { project: JSON.parse(p), undo: [], redo: [], element: null, sels: [], tool: "select", menuZoom: null, preview: null, clip: null,
-    pasteNote: null, rangeNote: null, showRouting: false, pages: {}, snap: false, snapGuides: false, thumbApart: false });
+    pasteNote: null, rangeNote: null, showRouting: false, pages: {}, snap: false, snapGuides: false, thumbPressed: null });
   select("menu", "main"); renderAll(); }"""
 
 

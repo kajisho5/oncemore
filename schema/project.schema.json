@@ -1433,9 +1433,11 @@
             "frame",
             "shape",
             "underline",
-            "drawn"
+            "drawn",
+            "text",
+            "text_frame"
           ],
-          "description": "How the button lights up, in the highlight colour. \"shape\": its own pixels (an image button's opaque pixels, a text button's letters). \"frame\": a frame around the picture or the label. \"underline\": the letters and a line under them (text buttons). \"drawn\": the shape in highlight_area, wherever it is. Default: \"frame\" for image buttons, \"underline\" for text buttons (\"drawn\" when highlight_area is given)."
+          "description": "How the button lights up, in the highlight colour. \"shape\": its own pixels (an image button's opaque pixels, a text button's letters). \"text\": the letters alone, with no frame or line; \"text_frame\": a frame around the letters, as large as \"frame\" draws it. With either the button's area goes around its letters and leaves its thumbnail out, so that small words can stand side by side under a large picture (text buttons; DECISIONS §577). \"frame\": a frame around the picture or the label. \"underline\": the letters and a line under them (text buttons). \"drawn\": the shape in highlight_area, wherever it is. Default: \"frame\" for image buttons, \"underline\" for text buttons (\"drawn\" when highlight_area is given)."
         },
         "highlight_area": {
           "type": "object",
