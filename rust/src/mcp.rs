@@ -750,7 +750,7 @@ impl<'a> Server<'a> {
                 let fmt = fmt.as_str().map(str::to_string);
                 let job = self
                     .app(&d)
-                    .start_build(&kind.to_str(), flag("fast"), true, Json::Null, fmt, false, &Json::Null, true)
+                    .start_build(&kind.to_str(), flag("fast"), true, Json::Null, fmt, false, Json::Null, &Json::Null, true)
                     .map_err(gui::run::py_of)?;
                 Ok(obj(vec![("job", s(&job.id)), ("folder", s(&d)), ("output", Json::Str(pypath_join(&d, "output")))]))
             }

@@ -49,6 +49,21 @@ fn s(v: &Json) -> String {
     v.to_str()
 }
 
+// Separate music only. Start the selected excerpt at the beginning of
+// the menu and apply gain before the menu fades and padding.
+pub fn music_filters(m: &Menu) -> String {
+    let mut filters = String::new();
+    if m.audio.as_deref().is_some_and(|p| !p.is_empty()) {
+        if m.audio_start > 0.0 {
+            filters.push_str(&format!(",atrim=start={},asetpts=PTS-STARTPTS", fixed(m.audio_start, 6)));
+        }
+        if m.audio_gain_db != 0.0 {
+            filters.push_str(&format!(",volume={}dB", fixed(m.audio_gain_db, 3)));
+        }
+    }
+    filters
+}
+
 fn fixed(x: f64, n: usize) -> String {
     py::fixed(x, n)
 }
@@ -2253,6 +2268,13 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 }
             }
         }
+        if menu.normal_color.truthy() {
+            for (g, b) in geoms.iter_mut().zip(&menu.buttons) {
+                if b.hide_normal {
+                    g.idle = Some((vec![], 1));
+                }
+            }
+        }
         for i in 0..geoms.len() {
             for j in i + 1..geoms.len() {
                 let (a, b) = (&geoms[i], &geoms[j]);
@@ -2412,7 +2434,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
     /// The kinds of the pixels of a DVD menu's highlight (lights.rs; §581)
     pub fn dvd_canvas(&self, menu: &Menu, geoms: &[ButtonGeom]) -> Result<Canvas> {
         let of = |state: &str| self.state_canvas(menu, geoms, state, None, true, false);
-        Ok(lights::dvd_kinds(&of("normal")?, of("highlight")?))
+        Ok(lights::dvd_kinds(&of("normal")?, of("highlight")?,
+            menu.normal_color.truthy() && menu.buttons.iter().any(|b| b.hide_normal)))
     }
 
     // -- rendering ------------------------------------------------------------------------
@@ -2700,7 +2723,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             }
         }
         let lined = |x: &crate::model::Shape| x.border.is_some() || !x.filled;
-        if menu.shapes.iter().any(|x| x.fade.is_some() || shape_turn(x).on() || lined(x)) || (!menu.shapes.is_empty() && transparent) {
+        let mut foreground = vec![];
+        if menu.shapes.iter().any(|x| x.above_images || x.fade.is_some() || shape_turn(x).on() || lined(x)) || (!menu.shapes.is_empty() && transparent) {
             for (k, sh) in menu.shapes.iter().enumerate() {
                 let (w, hh) = (1.max(self.dx(&sh.w)), s(&sh.h));
                 let (mut x, mut y, mut turn) = (self.dx(&sh.x).to_string(), s(&sh.y), String::new());
@@ -2730,8 +2754,13 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 } else {
                     chains.push(format!("color=c={}:s={w}x{hh}:d=1,format=rgba{turn}[shape{k}]", hex(&sh.color)?));
                 }
-                chains.push(format!("[{cur}][shape{k}]overlay={x}:{y}{how}[shp{k}]"));
-                cur = format!("shp{k}");
+                let overlay = format!("[shape{k}]overlay={x}:{y}{how}[shp{k}]");
+                if sh.above_images {
+                    foreground.push((k, overlay));
+                } else {
+                    chains.push(format!("[{cur}]{overlay}"));
+                    cur = format!("shp{k}");
+                }
             }
         } else if !menu.shapes.is_empty() {
             let mut boxes = vec![];
@@ -2833,6 +2862,10 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             }
             chains.push(format!("[{cur}]{src}overlay={}:{}{}[bg{i}]", o.x, o.y, placed(&o.x, &o.y)));
             cur = format!("bg{i}");
+        }
+        for (k, overlay) in foreground {
+            chains.push(format!("[{cur}]{overlay}"));
+            cur = format!("shp{k}");
         }
         let mut draws: Vec<String> = vec![];
         let mut turned: Vec<(String, Turn, (i64, i64, i64))> = vec![];
@@ -2970,7 +3003,16 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         let mut normal = None;
         if menu.normal_color.truthy() {
             let n = join(&self.work, &format!("{}.normal.png", menu.id));
-            self.write_png(&n, &canvas, &[[0, 0, 0, 0], parse_color(&menu.normal_color)?])?;
+            let normal_canvas = if menu.buttons.iter().any(|b| b.hide_normal) {
+                let mut idle = self.state_canvas(menu, &geoms, "normal", None, false, false)?;
+                for pixel in idle.pixels.iter_mut().filter(|p| **p != 0) {
+                    *pixel = 1;
+                }
+                Some(idle)
+            } else {
+                None
+            };
+            self.write_png(&n, normal_canvas.as_ref().unwrap_or(&canvas), &[[0, 0, 0, 0], parse_color(&menu.normal_color)?])?;
             normal = Some(n);
         }
         Ok(MenuAssets {
@@ -3066,7 +3108,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         if some_text(&menu.audio) {
             args.push("-i".into());
             args.push(menu.audio.clone().unwrap());
-            graph += &format!(";[{n}:a:0]aresample=48000{afade},apad[a]");
+            graph += &format!(";[{n}:a:0]aresample=48000{}{afade},apad[a]", music_filters(menu));
         } else if some_text(&menu.background_video)
             && self.probe(menu.background_video.as_deref().unwrap())?.get("has_audio").is_some_and(Json::truthy)
         {

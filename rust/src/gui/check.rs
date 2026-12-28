@@ -78,7 +78,7 @@ fn start(ctx: &mut Ctx) -> Res<()> {
         v => Some(place(ctx.app, &v)?),
     };
     let on = |k: &str| get(&body, k).truthy();
-    let job = ctx.app.start_try(&path, image, on("compare"), on("every"))?;
+    let job = ctx.app.try_with_source(&path, image, on("compare"), on("every"), on("standalone"))?;
     ctx.json(&obj(vec![("job", s(&job.id))]));
     Ok(())
 }
@@ -120,6 +120,10 @@ impl App {
     /// A disc tried by itself. `image`: it was burned from this one, and is held against it. `compare`: with the open
     /// project; a disc whose report was made with its project is held against that again, as it was then.
     pub fn start_try(self: &Arc<App>, path: &str, image: Option<String>, compare: bool, every: bool) -> Res<Arc<Job>> {
+        self.try_with_source(path, image, compare, every, false)
+    }
+
+    fn try_with_source(self: &Arc<App>, path: &str, image: Option<String>, compare: bool, every: bool, standalone: bool) -> Res<Arc<Job>> {
         let (me, disc) = (self.clone(), path.to_string());
         let base = self.dir();
         self.start_job(Start {
@@ -130,10 +134,20 @@ impl App {
                 }
                 let bluray = !Files::open(&disc)?.discs().iter().any(|d| d.0 == Kind::Dvd);
                 let read = |p: &str| std::fs::read_to_string(p).ok();
-                let was = job::find(&disc, Some(&base))?.and_then(|(r, folder)| {
-                    Some((r.get("project")?.as_str()?.to_string(), read(&format!("{folder}/project.json"))?))
-                });
-                let from = if compare { read(&me.path()).map(|t| (me.path(), t)) } else { was };
+                let from = if standalone {
+                    None
+                } else if compare {
+                    let file = me.path();
+                    let text = match std::fs::read_to_string(&file) {
+                        Ok(t) => t,
+                        Err(e) => return crate::errors::value_error(format!("{file}: {e}")),
+                    };
+                    Some((file, text))
+                } else {
+                    job::find(&disc, Some(&base))?.and_then(|(r, folder)| {
+                        Some((r.get("project")?.as_str()?.to_string(), read(&format!("{folder}/project.json"))?))
+                    })
+                };
                 let expect = match from {
                     Some((file, text)) => {
                         let mut made = || -> Result<_> {

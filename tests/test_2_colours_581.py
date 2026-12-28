@@ -154,6 +154,20 @@ class TestTheDisc(Overlap):
                 for b in (1, 2, 3):
                     self.looks_right(name, d.lights(b), d.lights(b, 0), d.lights(b, 1))
 
+    @unittest.skipUnless(LIBDVDNAV, "needs libdvdnav")
+    def test_normal_visibility_by_button(self):
+        for hidden in ({2}, {1, 2, 3}):
+            look = dict(LOOKS["both"], buttons=[dict(b, hide_normal=k in hidden) for k, b in enumerate(FRAMES, 1)])
+            with self.subTest(hidden), Dvd(self.built(look, "dvd"), LIBDVDNAV) as d:
+                d.wait_menu()
+                d.vob = b""
+                d.skip_stills = False
+                d.run_until(lambda e: e == dvdnav_sim.EV_STILL_FRAME or len(d.unit()) > 4 and d.vob.count(b"\0\0\1\xba") > 200)
+                for b in (1, 2, 3):
+                    self.assertEqual(set(d.lights(b).values()), set() if b in hidden else {WHITE})
+                    self.assertEqual(set(d.lights(b, 0).values()), {BLUE, YELLOW})
+                    self.assertEqual(set(d.lights(b, 1).values()), {RED})
+
     @unittest.skipUnless(LIBBLURAY, "needs libbluray")
     def test_a_blu_ray(self):
         class Player(bluray_sim.Player):
@@ -292,6 +306,10 @@ class TestOnThePage(Overlap):
                     text.press("Enter")
                     page.wait_for_function("(c) => S.project.menus[0].highlight_color === c", arg=colour)
                     self.assertEqual(text.input_value(), colour)
+            text.focus()
+            values = page.locator("#project-rgb option").evaluate_all("list => list.map(x => x.value)")
+            self.assertIn(WHITE, values)
+            self.assertIn(list(PASTED.values())[-1][:7], values)
             # what is no colour changes nothing, and says what to write
             for words in ("きいろ", "300, 0, 0", "0, 17, 101, 0", "#12345"):
                 with self.subTest(words):

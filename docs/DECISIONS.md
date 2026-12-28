@@ -16588,3 +16588,51 @@ is not, in words that say which is which.
   number that is kept and not used would go stale when the colour is picked anew. What is printed can keep its own.
 
 `tests/test_2_colours_581.py`.
+
+## 582. Keeping edits when trying settings and choosing what to export
+
+On the 2.5.0 baseline, the editor uses the current project as the record of
+what the engine can render. Settings incompatible with a temporary choice
+can be put aside on that object in a WeakMap. They are deliberately absent
+from saved JSON and disappear on reopening or replacing the object. Confirmation
+is required for conflicts such as switching a processed sound to copying.
+Bulk changes use one project edit. Choosing a fade target never creates a
+duration. A playlist made after trimming starts at the chapter playing at
+the in point. Subtitle offsets are signed in seconds, with negative values
+moving cues later. Other times retain their existing lower bounds.
+
+Quick Disc imports namesakes in order. The native upload endpoint reserves
+the partial file exclusively. Replacing media enumerates individual uses,
+checks the requested picture or sound before changing references and keeps
+the referencing objects. The GUI split operation copies relative files
+inside each new project after the cut has been planned. Command-line splits
+retain relative links. Adjusted previews use the same authenticated image
+requests as video frames. Standalone disc checks bypass previous comparison
+choices. A file ending in .bdmv is distinct from a BDMV directory.
+
+The Build panel submits optional title IDs for MP4 and zero-based audio
+indices for MP4 and Web. Choices belong to the job, including queued jobs.
+They are applied to the build copy of the project, including the mix-track
+mapping. An unknown title or missing stream fails validation. The Web menu
+ships a separate pressed overlay and button labels. Initial Web subtitle
+selection prefers a default, then the first forced track. A viewer's explicit
+selection takes precedence. The browser remains responsible for WebVTT
+presentation. See tests/test_2_editor_582.py and the regressions in the
+Quick Disc, sound, disc check and job tests.
+
+Button.hide_normal suppresses the idle shape for that button. DVD keeps
+the selected-only pixel code even when all buttons omit the idle state.
+If all four visible kinds occur, the DVD approximation keeps selected-only
+pixels distinct. Use matching widths to avoid that approximation. Rectangles
+may sit above pictures. Picture and shape locks are editor metadata.
+Chapter layout suggestions estimate one line. If truncation collides,
+the renderer tries numbering the page before drawing it.
+
+Menu audio_start and audio_gain_db apply to the music. A slide may specify
+transition_duration and the zoom's normalised focus_x and focus_y.
+The simulator can audition another track or display a text subtitle.
+The queue records the requested source and stream and refuses a changed
+selection when a job starts. Joined MP4 can prefix chapter names on the
+build copy. The Web player checks the actual playback position after a
+chapter seek and reports a missed jump. Tests include decoded DVD highlights,
+menu music and stills, subtitle timing, joined metadata and queue edits.

@@ -531,7 +531,7 @@ pub fn disc(j: &mut Judged, files: &Files, path: &str, kind: Kind, rules: Option
         }
     }
     if kind == Kind::Avchd {
-        if let Some((p, _)) = list.iter().find(|(p, _)| p.to_uppercase().contains("BDMV/") && p.rsplit('/').next().is_some_and(|n| n.split('.').next().unwrap_or("").len() > 8 || n.split('.').nth(1).unwrap_or("").len() > 3)) {
+        if let Some((p, _)) = list.iter().find(|(p, _)| p.split('/').any(|part| part.eq_ignore_ascii_case("BDMV")) && p.rsplit('/').next().is_some_and(|n| n.split('.').next().unwrap_or("").len() > 8 || n.split('.').nth(1).unwrap_or("").len() > 3)) {
             wrong_list(j, format!("the name {p} is too long for a camera's disc"), format!("{p} の名前が AVCHD には長すぎます"));
         }
     }

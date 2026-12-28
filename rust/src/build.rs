@@ -1388,6 +1388,9 @@ impl Builder<'_> {
 
     fn subtitle_offset(&mut self, at: &str, value: &Json) -> f64 {
         let r = (|| -> Result<f64> {
+            if at.contains(".subtitles[") {
+                return subtitles::offset_seconds(value, &self.disc().standard);
+            }
             if let Json::Str(s) = value {
                 if subtitles::timecode(unicode::strip(s)).is_some() {
                     return subtitles::timecode_seconds(s, &self.disc().standard.clone());
@@ -2651,6 +2654,7 @@ impl Builder<'_> {
                 duration: float(&get_or(sl, "duration", Json::Int(5)))?,
                 fit: getn(sl, "fit"),
                 transition: getn(sl, "transition"),
+                transition_duration: getn(sl, "transition_duration"),
                 pan_zoom: own_pz(sl),
             });
         }
@@ -3302,6 +3306,7 @@ impl Builder<'_> {
                 thumb: None,
                 image,
                 auto_activate: truthy(b, "auto_activate"),
+                hide_normal: truthy(b, "hide_normal"),
                 style,
                 underline: truthy(b, "underline"),
                 strikethrough: truthy(b, "strikethrough"),
@@ -3515,6 +3520,7 @@ impl Builder<'_> {
         for sh in arr_of(m.get("shapes")) {
             let (rotate, flip) = Self::transform(&sh)?;
             shapes.push(Shape {
+                above_images: truthy(&sh, "above_images"),
                 x: getn(&sh, "x"),
                 y: getn(&sh, "y"),
                 w: getn(&sh, "w"),
@@ -3555,6 +3561,8 @@ impl Builder<'_> {
         let audio = self.file(&format!("{at}.audio"), &getn(&m, "audio"));
         Ok(Menu {
             id: str_of(&getn(&m, "id")),
+            audio_start: getn(&m, "audio_start").f(),
+            audio_gain_db: getn(&m, "audio_gain_db").f(),
             pages,
             loop_: loop_.clone(),
             loop_point,
@@ -4028,7 +4036,23 @@ impl Builder<'_> {
             };
             let labels: Vec<Vec<char>> = if labelled {
                 let texts: Vec<Vec<char>> = chaps.iter().map(|&ci| names[ci].clone()).collect();
-                ms.fit_apart(&texts, label_w as f64, ls, lines)
+                let fitted = ms.fit_apart(&texts, label_w as f64, ls, lines);
+                // A common prefix and even the ellipsis can leave no space for
+                // the one digit that distinguishes two chapters (§582).
+                let lost = fitted.iter().enumerate().any(|(i, x)| {
+                    (0..i).any(|j| fitted[j] == *x && texts[i] != texts[j])
+                });
+                if lost {
+                    let numbers: Vec<Vec<char>> = chaps.iter()
+                        .map(|&ci| (ci + 1).to_string().chars().collect()).collect();
+                    if numbers.iter().all(|x| ms.fits_lines(x, label_w as f64, ls, lines)) {
+                        numbers
+                    } else {
+                        fitted
+                    }
+                } else {
+                    fitted
+                }
             } else {
                 vec![vec![]; chaps.len()]
             };
@@ -4210,6 +4234,8 @@ impl Builder<'_> {
             heading_text.style.font = heading_font;
             out.push(Menu {
                 id: ids[p].clone(),
+                audio_start: 0.0,
+                audio_gain_db: 0.0,
                 background_video,
                 background,
                 background_color: get_or(

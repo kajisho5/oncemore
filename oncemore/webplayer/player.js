@@ -18,6 +18,20 @@
   };
   window.oncemorePlayer = { state: S, press, disc: D };
   let timer = null;
+  const ja = navigator.language?.toLowerCase().startsWith("ja");
+  if (ja) {
+    document.documentElement.lang = "ja";
+    $("remote").setAttribute("aria-label", "リモコン");
+    for (const [key, name] of Object.entries({ title: "タイトル", menu: "メニュー", prev: "前のチャプター", next: "次のチャプター", angle: "アングル" })) {
+      const button = document.querySelector(`#remote [data-key="${key}"]`);
+      button.setAttribute("aria-label", name);
+      if (!["prev", "next"].includes(key)) button.textContent = name;
+    }
+  }
+  $("restart").setAttribute("aria-label", ja ? "最初から" : "Restart");
+  const selected = new Image();
+  selected.alt = "";
+  selected.style.pointerEvents = "none";
 
   function note(text) { S.log.push(text); if (S.log.length > 50) S.log.shift(); }
   function parse(a) {
@@ -30,7 +44,47 @@
     return [kind, rest, null];
   }
   const play = (v) => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
+  // A host returning the entire file for a Range request can accept a
+  // currentTime assignment, then actually play from zero. Check the clock.
+  let seekingChapter = null;
+  const seekMessage = document.createElement("div");
+  seekMessage.setAttribute("role", "status");
+  seekMessage.id = "chapter-status";
+  seekMessage.hidden = true;
+  screen.after(seekMessage);
+  function checkChapter() {
+    if (!seekingChapter || tvideo.seeking || tvideo.readyState < 2) return;
+    const { chapter, target } = seekingChapter;
+    seekingChapter = null;
+    if (Math.abs(tvideo.currentTime - target) <= .35) {
+      S.chapter = chapter;
+      note(`chapter ${chapter}`);
+      return;
+    }
+    S.chapter = chapterAt(tvideo.currentTime);
+    seekMessage.textContent = ja
+      ? `第${chapter}章に移動できませんでした。配信サーバーの動画の部分取得（HTTP Range、206）を確認してください。`
+      : `Could not jump to chapter ${chapter}. Check that the server supports byte ranges for video (HTTP 206).`;
+    seekMessage.hidden = false;
+    note(seekMessage.textContent);
+  }
+  function jump(chapter, target) {
+    seekMessage.hidden = true;
+    S.chapter = chapter;  // pending remote input follows this destination until the clock answers
+    seekingChapter = { chapter, target };
+    const ranges = tvideo.seekable;
+    let available = false;
+    for (let i = 0; i < ranges.length; ++i) {
+      if (ranges.start(i) <= target && ranges.end(i) >= target) available = true;
+    }
+    if (available || !tvideo.readyState || !target) {
+      try { tvideo.currentTime = target; } catch (e) { /* checked when loaded */ }
+    }
+    checkChapter();
+  }
+  for (const event of ["seeked", "canplay", "playing"]) tvideo.addEventListener(event, checkChapter);
   function hideAll() {
+    seekingChapter = null; seekMessage.hidden = true;
     clearTimeout(timer);
     for (const v of [mvideo, tvideo, trans]) v.pause();
     menuBox.hidden = true; tvideo.hidden = true; trans.hidden = true; stopped.hidden = true;
@@ -54,13 +108,15 @@
     normal.hidden = !m.normal;
     if (m.normal) normal.src = m.normal;
     highlight.src = m.highlight;
+    if (m.select) selected.src = m.select;
     hotspots.replaceChildren(...m.buttons.map((b, i) => {
       const el = document.createElement("button");
       const [x0, y0, x1, y1] = b.rect;
       Object.assign(el.style, { left: `${(x0 / w) * 100}%`, top: `${(y0 / h) * 100}%`,
         width: `${((x1 - x0) / w) * 100}%`, height: `${((y1 - y0) / h) * 100}%` });
       el.type = "button"; el.dataset.id = b.id; el.title = String(b.number);
-      el.setAttribute("aria-label", b.id);
+      el.setAttribute("aria-label", b.label || b.id);
+      el.onfocus = () => select(i);
       el.onmouseenter = () => select(i);
       el.onclick = (e) => { e.preventDefault(); select(i); activate(); };
       return el;
@@ -121,6 +177,14 @@
   function activate() {
     const m = D.menus[S.menu], b = m && m.buttons[S.button];
     if (!b) return;
+    // Keep the press visible over the first frame without delaying play() or
+    // losing the browser's user activation, even for an immediate link.
+    if (m.select) {
+      const flash = selected.cloneNode();
+      flash.style.clipPath = highlight.style.clipPath;
+      screen.append(flash);
+      setTimeout(() => flash.remove(), 150);
+    }
     note(`button ${b.id} -> ${b.action}`);
     const kind = parse(b.action)[0];
     if (m.remember && kind !== "audio" && kind !== "subtitle" && kind !== "angle") S.remember[S.menu] = S.button;
@@ -149,20 +213,24 @@
     if (tvideo.dataset.title !== id || tvideo.dataset.src !== src) {
       tvideo.dataset.title = id; tvideo.dataset.src = src;
       tvideo.src = src;
+      const initial = t.subtitles.some((s) => s.default)
+        ? t.subtitles.findIndex((s) => s.default)
+        : t.subtitles.findIndex((s) => s.forced);
       tvideo.replaceChildren(...t.subtitles.map((s, i) => {
         const tr = document.createElement("track");
-        Object.assign(tr, { kind: "subtitles", src: s.src, srclang: s.lang || "und", label: s.lang || `${i + 1}`, default: !!s.default });
+        Object.assign(tr, { kind: "subtitles", src: s.src, srclang: s.lang || "und", label: s.lang || `${i + 1}`, default: i === initial });
         return tr;
       }));
     }
     tvideo.hidden = false;
     angleKey.hidden = !(t.angles && t.angles.length > 1);    // (shown for a title with angles)
     const start = at != null ? at : t.chapters[Math.min(chapter, t.chapters.length) - 1] || 0;
-    try { tvideo.currentTime = start; } catch (e) { /* not loaded yet */ }
     tvideo.dataset.start = start;
+    if (start > 0 && at == null) jump(chapter, start);
+    else tvideo.currentTime = start;
     applySubtitle();
     play(tvideo);
-    note(`title ${id} chapter ${chapter}`);
+    note(`title ${id}`);
     screen.focus({ preventScroll: true });
   }
   // the angle a title plays: the angle register when it has that many, else
@@ -183,12 +251,20 @@
     note(`angle ${S.angle} of ${n}`);
   }
   function applySubtitle() {
-    if (S.subtitle == null) return;
+    if (S.subtitle == null) {
+      const tracks = D.titles[S.title]?.subtitles || [];
+      if (!tracks.some((s) => s.default)) {
+        const forced = tracks.findIndex((s) => s.forced);
+        if (forced >= 0 && tvideo.textTracks[forced]) tvideo.textTracks[forced].mode = "showing";
+      }
+      return;
+    }
     [...tvideo.textTracks].forEach((tr, i) => { tr.mode = i + 1 === S.subtitle ? "showing" : "disabled"; });
   }
   tvideo.addEventListener("loadedmetadata", () => {
     const s = +tvideo.dataset.start || 0;
-    if (s && Math.abs(tvideo.currentTime - s) > 0.5) tvideo.currentTime = s;
+    if (seekingChapter) jump(seekingChapter.chapter, seekingChapter.target);
+    else if (s && Math.abs(tvideo.currentTime - s) > 0.5) tvideo.currentTime = s;
     applySubtitle();
   });
   function chapterAt(time) {
@@ -199,7 +275,7 @@
   }
   tvideo.addEventListener("timeupdate", () => {
     if (S.domain !== "title") return;
-    S.chapter = chapterAt(tvideo.currentTime);
+    if (!seekingChapter) S.chapter = chapterAt(tvideo.currentTime);
     if (S.endAt != null && tvideo.currentTime >= S.endAt) post();
   });
   tvideo.addEventListener("ended", () => { if (S.domain === "title") post(); });
@@ -314,10 +390,10 @@
     const t = D.titles[S.title];
     if (key === "menu" && D.root) enterMenu(S.menuKey || D.root);
     else if (key === "next") {
-      if (S.chapter < t.chapters.length) { S.chapter += 1; tvideo.currentTime = t.chapters[S.chapter - 1]; note(`chapter ${S.chapter}`); }
+      if (S.chapter < t.chapters.length) { jump(S.chapter + 1, t.chapters[S.chapter]); }
       else post();
     } else if (key === "prev") {
-      S.chapter = Math.max(1, S.chapter - 1); tvideo.currentTime = t.chapters[S.chapter - 1]; note(`chapter ${S.chapter}`);
+      const k = Math.max(1, S.chapter - 1); jump(k, t.chapters[k - 1]);
     } else if (key === "angle") nextAngle();
     else if (key === "pause") { if (tvideo.paused) play(tvideo); else tvideo.pause(); }
   }

@@ -94,7 +94,7 @@ struct Batch<'x> {
 impl batch::Host for Batch<'_> {
     fn build_iso(&self, p: &Project, image: &str, build_dir: &str, fast: bool, cache: bool) -> Result<Json> {
         let mut rep = self.rep.borrow_mut();
-        Make { cx: self.cx, rep: &mut rep, tries: false }.any("iso", p, image, fast, true, cache, "builtin", Some(build_dir))
+        Make { title_ids: &[], cx: self.cx, rep: &mut rep, tries: false }.any("iso", p, image, fast, true, cache, "builtin", Some(build_dir))
     }
     fn remove_on_failure(&self, build_dir: &str, e: PyErr) -> PyErr {
         work::remove_on_failure(build_dir, e)
@@ -661,7 +661,7 @@ impl Run<'_> {
         let build_dir = build_dir.map(|d| {
             pypath::join(&d, &format!(".{}.oncemore-build", pypath::splitext(&pypath::basename(&out)).0))
         });
-        let mut res = Make { cx: &cx, rep: &mut self.rep, tries: false }.any(what, &p, &out, fast, keep, cache, &iso_tool, build_dir.as_deref())?;
+        let mut res = Make { title_ids: &[], cx: &cx, rep: &mut self.rep, tries: false }.any(what, &p, &out, fast, keep, cache, &iso_tool, build_dir.as_deref())?;
         if let (Some(req), "iso") = (&req, what) {
             // _check_chapters(res, request, image, rep)
             let image = text_of(&at(&res, "iso"));
@@ -775,7 +775,7 @@ impl Run<'_> {
         let host = CliHost::new(self.env, &Json::Arr(words), "/");
         let l = buildqueue::Loader { schema: &schema, host: &host, v313: self.env.flavor.v313 };
         let home = self.env.home.clone();
-        let mut make = Make { cx: &cx, rep: &mut self.rep, tries: false };
+        let mut make = Make { title_ids: &[], cx: &cx, rep: &mut self.rep, tries: false };
         let res = buildqueue::run(&projects, &mut make, &kind, fmt.as_deref(), fast, cache, &l, &home)?;
         let builds = list(&res, "builds");
         let failed = at(&res, "failed").f() as usize;

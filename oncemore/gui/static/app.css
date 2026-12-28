@@ -1667,3 +1667,16 @@ button.tried-shot:hover { color: var(--c-text); }
 .edl-list { max-height: 240px; overflow-y: auto; margin-top: var(--sp-3); }
 .edl-list div { padding: 2px 0; white-space: pre-wrap; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rm-steps { margin: var(--sp-3) 0; padding-inline-start: 1.6em; line-height: 1.9; }
+
+/* Timeline cue editing leaves the Monitor in view, even on a short screen. */
+#sub-editor.cue-dock {
+  position: fixed; z-index: 8; box-sizing: border-box; overflow: auto; padding: var(--sp-3);
+  background: var(--panel); color: var(--text);
+}
+.cue-dock #cue-back { position: sticky; top: 0; z-index: 1; }
+.cue-dock .cues tr { display: flex; flex-wrap: wrap; border-top: 1px solid var(--line); }
+.cue-dock .cues td { display: block; border: 0; }
+.cue-dock .cues td:nth-child(-n+2) { flex: 1; min-width: 92px; }
+.cue-dock .cues input.mono { width: 100%; }
+.btn-states { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-block: var(--sp-3); font-size: var(--fs-sm); }
+.key-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 3px; margin-bottom: 4px; } .key-row input { width: 100%; min-width: 0; }

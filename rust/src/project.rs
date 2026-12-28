@@ -794,6 +794,31 @@ pub fn resolve_project_path(path: &str) -> String {
     crate::pypath::abspath(&path)
 }
 
+// Older music fields wrote their translation keys. Repair only those two
+// fields on read. Opening never writes the file, and a real fade takes priority.
+fn music_fades(project: &mut Json) {
+    fn field<'a>(value: &'a mut Json, key: &str) -> Option<&'a mut Json> {
+        let Json::Obj(items) = value else { return None };
+        items.iter_mut().find(|(k, _)| k == key).map(|(_, v)| v)
+    }
+    let Some(Json::Arr(titles)) = field(project, "titles") else { return };
+    for title in titles {
+        let Some(Json::Arr(music)) = field(title, "audio").and_then(|v| field(v, "music")) else { continue };
+        for clip in music {
+            let Json::Obj(items) = clip else { continue };
+            for (old, new) in [("snd_fin", "fade_in"), ("snd_fout", "fade_out")] {
+                if let Some(i) = items.iter().position(|(k, _)| k == old) {
+                    if items.iter().any(|(k, _)| k == new) {
+                        items.remove(i);
+                    } else {
+                        items[i].0 = new.into();
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// read_json(path): the file's JSON, or the ProjectError it is refused
 /// with ({"error", "code", "params", "issues"}): not found, not JSON, not
 /// UTF-8, not readable (a folder in its place), or an int of more digits
@@ -855,7 +880,10 @@ pub fn read_json(path: &str, v313: bool) -> Result<std::result::Result<Json, Jso
     // (the mark some editors begin a file with; §517)
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text).to_string();
     match crate::pyjson::loads_long(&text, v313)? {
-        Ok((v, long)) if long.is_empty() => Ok(Ok(v)),
+        Ok((mut v, long)) if long.is_empty() => {
+            music_fades(&mut v);
+            Ok(Ok(v))
+        }
         Ok((_, long)) => refused(
             format!("{path}: does not match the project schema"),
             "schema_invalid",

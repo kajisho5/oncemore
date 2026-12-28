@@ -790,7 +790,7 @@ impl<'a, 'h> WebMenus<'_, '_, 'a, 'h> {
         let n = inputs.iter().filter(|x| *x == "-i").count();
         if let Some(a) = m.audio.as_ref().filter(|a| !a.is_empty()) {
             inputs.extend(strs(&["-i", a]));
-            graph += &format!(";[{n}:a:0]aresample=48000,apad[a]");
+            graph += &format!(";[{n}:a:0]aresample=48000{},apad[a]", menu::music_filters(m));
         } else if match &bg {
             Some(b) => mb.probe(b)?.get("has_audio").is_some_and(Json::truthy),
             None => false,
@@ -832,6 +832,7 @@ impl web::Menus for WebMenus<'_, '_, '_, '_> {
             ("duration".into(), Json::Float(py::round_to(dur, 3))),
         ];
         e.push(("highlight".into(), Json::Str(self.overlay(m, &assets.buttons, "highlight", "highlight")?)));
+        e.push(("select".into(), Json::Str(self.overlay(m, &assets.buttons, "select", "select")?)));
         if m.normal_color.truthy() {
             e.push(("normal".into(), Json::Str(self.overlay(m, &assets.buttons, "normal", "normal")?)));
         }
@@ -863,6 +864,9 @@ impl web::Menus for WebMenus<'_, '_, '_, '_> {
                 ("auto", Json::Bool(g.auto)),
             ];
             if let Some(b) = b {
+                if let Some(label) = b.label.as_str().filter(|s| !s.trim().is_empty()) {
+                    d.push(("label", s(label)));
+                }
                 if let Some(o) = b.override_.as_ref().filter(|o| !o.is_empty()) {
                     d.push(("override", s(o)));
                 }
@@ -980,6 +984,8 @@ impl crate::scaffold::Fonts for WorkFonts<'_> {
 
 /// buildqueue's builds, run for real.
 pub struct Make<'x, 'r> {
+    /// For a shared MP4 only. Empty means all, as on the command line.
+    pub title_ids: &'r [String],
     pub cx: &'x Cx,
     pub rep: &'r mut Reporter,
     /// what is made is tried, and a disc with faults is not burned (2.0; the app)
@@ -1008,7 +1014,7 @@ impl Make<'_, '_> {
 
 impl crate::buildqueue::Builds for Make<'_, '_> {
     fn export_mp4(&mut self, p: &Project, out: &str, joined: bool, fast: bool) -> Result<Json> {
-        self.cx.export_mp4(self.rep, &mut p.clone(), out, joined, &[], fast, false)
+        self.cx.export_mp4(self.rep, &mut p.clone(), out, joined, self.title_ids, fast, false)
     }
     fn build_web(&mut self, p: &Project, out: &str, fast: bool) -> Result<Json> {
         self.cx.build_web(self.rep, &mut p.clone(), out, fast, false)

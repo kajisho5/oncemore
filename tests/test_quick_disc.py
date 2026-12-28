@@ -114,6 +114,37 @@ class TestQuickDiscApp(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.dir, "project.oncemore.json")))
         self.assertEqual(errors, [])
 
+    def test_namesakes_and_an_interrupted_import(self):
+        """Same name, different recordings. Never continue with just one after a failure."""
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.click("#np-quick")
+            page.evaluate("""() => {
+                for (const x of ['A', 'B']) S.qdTake([new File([x], 'same.mp4', { lastModified: 12 })]);
+            }""")
+            page.click("[data-qd-duplicate]")
+            self.assertEqual(page.locator("#qd-files .qd-file").count(), 2)
+            for _ in range(2):
+                page.locator("[data-qd-out]").first.click()
+            files = [{"name": "旅行.mp4", "mimeType": "video/mp4", "buffer": x} for x in [b"first", b"second"]]
+            for f in files:
+                with page.expect_file_chooser() as fc:
+                    page.click("#qd-choose")
+                fc.value.set_files(f)
+            page.locator("#qd-files .qd-file").nth(1).wait_for()
+            page.route("**/api/upload?*", lambda route: route.abort() if route.request.post_data_buffer == b"second" else route.continue_())
+            page.click("#qd-go")
+            page.wait_for_selector("#qd-error")
+            self.assertIn("旅行.mp4", page.inner_text("#qd-error"))
+            self.assertEqual(self.project()["titles"], [])
+            page.unroute("**/api/upload?*")
+            paths = page.evaluate("""() => uploadFiles(['left', 'right'].map(x => new File([x], 'take.mp4')))""")
+            self.assertEqual(paths, ["media/take.mp4", "media/take-2.mp4"])
+            for path, value in zip(paths, [b"left", b"right"]):
+                with open(os.path.join(self.dir, path), "rb") as f:
+                    self.assertEqual(f.read(), value)
+            browser.close()
+
     def test_basic_dvd_built(self):
         """Two recordings, Basic, a chapter every minute: two titles each with
         a chapter menu, a top menu from the Classic template, and the disc
@@ -165,6 +196,8 @@ class TestQuickDiscApp(unittest.TestCase):
             page.fill("#fb-name", "recital")
             page.click("#fb-ok")
             page.locator("#qd-choose").wait_for()
+            self.assertEqual(page.input_value("#qd-label"), "recital")
+            self.assertIn("RECITAL.iso", page.inner_text("#qd-names"))
             with page.expect_file_chooser() as fc:
                 page.click("#qd-choose")
             fc.value.set_files([clip])

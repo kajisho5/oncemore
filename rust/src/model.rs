@@ -247,6 +247,7 @@ pub struct Slide {
     pub duration: f64,
     pub fit: Json,
     pub transition: Json,
+    pub transition_duration: Json,
     pub pan_zoom: Json,
 }
 
@@ -336,13 +337,17 @@ impl Slideshow {
             (
                 "slides",
                 arr(&self.slides, |x| {
-                    obj(vec![
+                    let mut fields = vec![
                         ("image", os(&x.image)),
                         ("duration", Json::Float(x.duration)),
                         ("fit", x.fit.clone()),
                         ("transition", x.transition.clone()),
                         ("pan_zoom", x.pan_zoom.clone()),
-                    ])
+                    ];
+                    if x.transition_duration != Json::Null {
+                        fields.push(("transition_duration", x.transition_duration.clone()));
+                    }
+                    obj(fields)
                 }),
             ),
             ("transition", self.transition.clone()),
@@ -776,6 +781,7 @@ pub struct Shape {
     pub flip: Json,
     pub page: Json,
     /// the side its colour ends at, and the part that stays whole (§494)
+    pub above_images: bool,
     pub fade: Option<(String, f64)>,
     /// its line alone when not, and that line (§579)
     pub filled: bool,
@@ -898,6 +904,7 @@ pub struct Button {
     pub thumb: Option<Thumb>,
     pub image: Option<String>,
     pub auto_activate: bool,
+    pub hide_normal: bool,
     pub style: Style,
     /// lines of its own under or through its words (DECISIONS §484)
     pub underline: bool,
@@ -931,6 +938,7 @@ impl Button {
             thumb: None,
             image: None,
             auto_activate: false,
+            hide_normal: false,
             style: Style::default(),
             underline: false,
             strikethrough: false,
@@ -950,7 +958,7 @@ impl Button {
 
     fn to_json(&self) -> Json {
         let st = &self.style;
-        obj(vec![
+        let mut out = obj(vec![
             ("id", s(&self.id)),
             ("label", self.label.clone()),
             ("x", self.x.clone()),
@@ -1017,7 +1025,13 @@ impl Button {
             ("rotate", Json::Float(st.rotate)),
             ("flip", st.flip.clone()),
             ("page", self.page.clone()),
-        ])
+        ]);
+        if self.hide_normal {
+            if let Json::Obj(o) = &mut out {
+                o.push(("hide_normal".into(), Json::Bool(true)));
+            }
+        }
+        out
     }
 }
 
@@ -1027,6 +1041,8 @@ pub struct Menu {
     pub background: Option<String>,
     pub background_color: Json,
     pub audio: Option<String>,
+    pub audio_start: f64,
+    pub audio_gain_db: f64,
     pub duration: Option<f64>,
     pub highlight_color: Json,
     pub select_color: Json,
@@ -1082,6 +1098,9 @@ impl Menu {
                 ("flip", x.flip.clone()),
                 ("page", x.page.clone()),
             ]);
+            if let (Json::Obj(o), true) = (&mut o, x.above_images) {
+                o.push(("above_images".into(), Json::Bool(true)));
+            }
             if let (Json::Obj(o), Some((to, hold))) = (&mut o, &x.fade) {
                 o.push(("fade".into(), Json::Arr(vec![s(to), Json::Float(*hold)])));
             }
@@ -1147,6 +1166,12 @@ impl Menu {
         if let Json::Obj(o) = &mut made {
             if self.highlight_text_color.truthy() {
                 o.push(("highlight_text_color".into(), self.highlight_text_color.clone()));
+            }
+            if self.audio_start != 0.0 {
+                o.push(("audio_start".into(), Json::Float(self.audio_start)));
+            }
+            if self.audio_gain_db != 0.0 {
+                o.push(("audio_gain_db".into(), Json::Float(self.audio_gain_db)));
             }
             if self.normal_width.truthy() {
                 o.push(("normal_width".into(), self.normal_width.clone()));

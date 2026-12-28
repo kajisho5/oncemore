@@ -239,7 +239,7 @@ pub fn make_parser() -> Parser {
     request_opts(x);
     x.add(Action::arg(&["-o", "--output"]).required().help("a folder (one <title id>.mp4 per title), or with --joined the .mp4 file"));
     x.add(Action::arg(&["--joined"]).store_true().help(
-        "one MP4 of the titles one after another, a chapter at each of their chapters (the first named after the title)",
+        "one MP4 of the titles one after another, a chapter at each of their chapters (existing chapter names take priority, otherwise the first uses the title name)",
     ));
     x.add(Action::arg(&["--title"]).append().metavar("ID").help("only this title (again for more, in that order; default: all)"));
     x.add(Action::arg(&["--fast"]).store_true().help("a faster x264 preset"));

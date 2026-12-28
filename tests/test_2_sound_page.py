@@ -123,6 +123,20 @@ class Music(Pages):
             page.keyboard.press("Delete")
             self.assertNotIn("music", self.audio(page))
 
+    def test_music_fades_from_properties(self):
+        song = {"file": "media/song.wav", "snd_fin": 1, "snd_fout": 2}
+        with self.page(self.open(audio={"music": [song]})) as page:
+            self.title(page)
+            page.click(self.SONG)
+            for key, old, new in [("fade_in", "1", "1.5"), ("fade_out", "2", "0.5")]:
+                field = page.locator(f'#inspector [data-sp="{key}"]')
+                self.assertEqual(field.input_value(), old)
+                field.fill(new)
+                field.press("Tab")
+            page.evaluate("flushSave()")
+            self.assertEqual(self.read(self.dir)["titles"][0]["audio"]["music"][0],
+                             {"file": "media/song.wav", "fade_in": 1.5, "fade_out": 0.5})
+
     def test_places(self):
         """A place where somebody speaks: added, moved, one with a depth of its own, taken away, found again."""
         song = {"file": "media/song.wav", "repeat": True, "duck_db": 12}
@@ -257,7 +271,7 @@ class Music(Pages):
             page.on("dialog", lambda x: asked.append(x.message))
             page.check("#ss-manual")
             page.wait_for_function("() => P().titles[0].slideshow.advance === 'manual'")
-            self.assertEqual(asked, [page.evaluate("t('confirm_manual', { what: [t('music'), t('snd_voice')].join(t('nl_fx_sep')) })")])
+            self.assertEqual(asked, [page.evaluate("t('confirm_manual', { what: [t('music'), t('snd_voice'), t('fx_transitions')].join(t('nl_fx_sep')) })")])
             self.assertEqual(self.audio(page), {"own_db": -3})
             page.wait_for_function("() => document.querySelectorAll('#tl .snd-lane.add button:not([disabled])').length === 0")
             page.evaluate("undo()")                # (the button beside the note goes with it, before a late answer)

@@ -779,6 +779,7 @@ fn build_stage(
                 ("src".into(), s(&name)),
                 ("lang".into(), lang),
                 ("default".into(), Json::Bool(sub.default)),
+                ("forced".into(), Json::Bool(sub.forced)),
             ]));
         }
         json::set(&mut entry, "subtitles", Json::Arr(subs));

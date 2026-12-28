@@ -1,0 +1,342 @@
+"""Editor round trips in Chromium against the native engine (§582)."""
+import shutil
+import unittest
+from pathlib import Path
+
+from .test_2_sound_page import Pages
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+class Editor(Pages):
+    def test_sound_copy_and_lpcm_are_reversible(self):
+        original = dict(codec="ac3", gain_db=-4, delay_ms=90, bitrate="384k", denoise_db=6)
+        with self.page(self.open(audio=original)) as pg:
+            self.title(pg)
+            codec = pg.locator("#inspector [data-k='audio.codec']")
+            codec.select_option("dts")
+            self.assertEqual(self.audio(pg), {"codec": "dts"})
+            self.assertTrue(pg.is_disabled("#snd-what"))
+            self.assertEqual(pg.input_value("#snd-what"), "picture")
+            codec.select_option("ac3")
+            self.assertEqual(self.audio(pg), original)
+            codec.select_option("lpcm")
+            self.assertNotIn("bitrate", self.audio(pg))
+            pg.select_option("#inspector [data-k='audio.lpcm_bits']", "24")
+            codec.select_option("ac3")
+            self.assertEqual(self.audio(pg), original)
+            codec.select_option("lpcm")
+            self.assertEqual(self.audio(pg)["lpcm_bits"], 24)
+
+    def test_fade_target_and_copy_just_the_start(self):
+        with self.page(self.open(more=1)) as pg:
+            self.title(pg)
+            pg.select_option("#snd-what", "sound")
+            self.assertIsNone(pg.evaluate("curTitle().fade"))
+            pg.fill("#snd-fade-props [data-sp=in]", "2")
+            pg.press("#snd-fade-props [data-sp=in]", "Tab")
+            pg.wait_for_function("() => curTitle().fade?.in === 2")
+            self.assertEqual(pg.evaluate("curTitle().fade"), {"in": 2, "what": "sound"})
+            pg.evaluate("P().titles[1].fade = {what: 'picture', out: 3}")
+            pg.click("#snd-fade-all")
+            pg.uncheck('[data-detail="fades"][value="out"]')
+            pg.uncheck('[data-detail="fades"][value="what"]')
+            pg.check("#others-all")
+            pg.click("#others-use")
+            self.assertEqual(pg.evaluate("P().titles[1].fade"), {"in": 2, "out": 3, "what": "picture"})
+
+    def test_only_the_selected_use_changes(self):
+        d, p = self.show()
+        p["titles"].append(dict(p["titles"][0], id="t2", name="media/film.mp4"))
+        self.write(d, p)
+        media = Path(d, "media")
+        shutil.copyfile(media / "film.mp4", media / "new.mp4")
+        (media / "text.srt").write_text("1\n00:00:00,000 --> 00:00:01,000\nHi\n", encoding="utf-8")
+        with self.page(self.serve(d)) as pg:
+            self.title(pg)
+            pg.evaluate("S.selectedMedia = 'media/film.mp4'; runCommand('replace_asset')")
+            self.assertEqual(pg.input_value("#ra-from"), "media/film.mp4")
+            self.assertIsNotNone(pg.get_attribute('#ra-to option[value="media/text.srt"]', "disabled"))
+            self.assertEqual(pg.locator("[data-use]").count(), 2)
+            pg.uncheck('[data-use="0"]')
+            pg.select_option("#ra-to", "media/new.mp4")
+            pg.click("#ra-ok")
+            pg.wait_for_function("() => P().titles[1].source === 'media/new.mp4'")
+            self.assertEqual(pg.evaluate("P().titles[0].source"), "media/film.mp4")
+            self.assertEqual(pg.evaluate("P().titles[1].name"), "media/film.mp4")
+            pg.evaluate("runCommand('undo')")
+            self.assertEqual(pg.evaluate("P().titles[1].source"), "media/film.mp4")
+
+    def test_chapters_kept_in_a_playlist(self):
+        with self.page(self.open(**{"in": "00:00:03", "out": "00:00:09"},
+                                 chapters=[dict(time=f"00:00:0{i}", name=str(i)) for i in (0, 2, 4, 9)])) as pg:
+            self.title(pg)
+            pg.evaluate("runCommand('chapter_playlist')")
+            self.assertIn("(2)", pg.inner_text("#cp-title"))
+            pg.click("#cp-ok")
+            self.assertEqual(pg.evaluate("P().playlists[0].items"), ["t1:1", "t1:2"])
+            self.assertEqual(pg.evaluate("playlistChapters(P().titles[0]).map(c => [c.name, c.time])"), [["2", 0], ["4", 1]])
+
+    def test_both_split_projects_have_readable_local_media(self):
+        # Use an extra level so both siblings are owned by the temporary folder.
+        d, p = self.show(seconds=3)
+        p["titles"].append(dict(p["titles"][0], id="t2"))
+        self.write(d, p)
+        folder = Path(self.folder(), "show")
+        shutil.copytree(d, folder)
+        with self.page(self.serve(str(folder))) as pg:
+            result = pg.evaluate("api('/api/split_disc', {method:'POST', body:{force:true}})")
+        self.assertEqual(len(result["discs"]), 2)
+        for disc in result["discs"]:
+            project = self.read(disc["folder"])
+            rel = project["titles"][0]["source"]
+            self.assertEqual(rel, "media/film.mp4")
+            self.assertEqual(Path(disc["folder"], rel).read_bytes(), Path(d, rel).read_bytes())
+            with self.page(self.serve(disc["folder"])) as pg:
+                self.assertGreater(pg.evaluate("probe('media/film.mp4').then(x => x.width)"), 0)
+                self.assertTrue(pg.evaluate("""async () => {
+                    const img = new Image();
+                    img.src = adjustedUrl('media/film.mp4', {brightness: .01}, 160, true);
+                    await img.decode();
+                    return img.naturalWidth === 160;
+                }"""))
+
+    def test_timing_in_the_editor_and_in_the_file(self):
+        d, p = self.show(seconds=8)
+        p["titles"][0]["subtitles"] = [{"file": "media/test.srt", "lang": "en"}]
+        self.write(d, p)
+        source = Path(d, "media", "test.srt")
+        original = "".join(f"{i}\n00:00:0{i},000 --> 00:00:0{i+1},000\nHello\n\n" for i in (1, 3, 6))
+        source.write_text(original, encoding="utf-8")
+        with self.page(self.serve(d), size=(1280, 720)) as pg:
+            self.title(pg)
+            field = pg.locator('[data-sub="0"] [data-k=offset]').first
+            field.fill("-0.5")
+            field.press("Tab")
+            pg.wait_for_function("() => S.cuesNow?.cues[0].start === 1.5")
+            self.assertEqual(pg.evaluate("S.cuesNow.cues.map(c => c.start)"), [1.5, 3.5, 6.5])
+            self.saved(pg)
+        out = self.folder()
+        self.cli("build", d, "--format", "web", "--fast", "-o", out)
+        vtt = Path(out, "titles", "t1.sub1.vtt").read_text(encoding="utf-8")
+        for second in (1, 3, 6):
+            self.assertIn(f"00:00:0{second}.500", vtt)
+        self.assertEqual(source.read_text(encoding="utf-8"), original)
+
+    def test_cue_and_script_destinations(self):
+        d, p = self.show()
+        p["titles"][0]["subtitles"] = [{"file": "media/test.srt"}]
+        Path(d, "media", "test.srt").write_text("1\n00:00:01,000 --> 00:00:03,000\nHello\n", encoding="utf-8")
+        p["scripts"] = {"where": "play title:missing;"}
+        self.write(d, p)
+        with self.page(self.serve(d), size=(1280, 720)) as pg:
+            self.title(pg)
+            pg.locator(".tl-clip.sub").first.dblclick()
+            pg.locator(".cue-dock textarea").first.wait_for()
+            self.assertTrue(pg.evaluate("""() => {
+                const main = $('#main').getBoundingClientRect(), view = $('#main .viewer').getBoundingClientRect();
+                return view.top < main.bottom && view.bottom > main.top;
+            }"""))
+            pg.click("#cue-back")
+            pg.evaluate("""gotoPath("titles[0].end_action (script 'where')")""")
+            pg.locator("#scripts .warn", has_text="title:missing").first.wait_for()
+            self.assertIn("title:t1", pg.inner_text("[data-scheck]"))
+
+    def test_button_appearance_and_cancel(self):
+        d, p = self.show()
+        p["menus"] = [{"id": "top", "highlight_color": "#FFFF00", "buttons": [
+            dict(id="a", label="First", x=100, y=120, color="#ABCDEF", action="title:t1"),
+            dict(id="b", label="Second", x=100, y=270, action="stop")]}]
+        self.write(d, p)
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("select('menu','top')")
+            pg.locator('.stage .el[data-kind="button"]').first.click()
+            pg.check('[data-k="hide_normal"]')
+            self.assertTrue(pg.evaluate("curMenu().buttons[0].hide_normal"))
+            self.assertIsNone(pg.evaluate("curMenu().buttons[1].hide_normal"))
+            pg.uncheck('[data-k="hide_normal"]')
+            pg.click("#copy-btn-style")
+            pg.check('[data-copy-btn="1"]')
+            pg.click("#copy-btn-ok")
+            self.assertEqual(pg.evaluate("curMenu().buttons[1]"), dict(p["menus"][0]["buttons"][1], color="#ABCDEF"))
+            pg.evaluate("colourSetBox()")
+            pg.locator('#modal-body [data-cs="highlight_color"]').evaluate(
+                "x => { x.value='#123456'; x.dispatchEvent(new Event('change')); }")
+            self.assertEqual(pg.evaluate("curMenu().highlight_color"), "#123456")
+            pg.keyboard.press("Escape")
+            pg.wait_for_function("() => curMenu().highlight_color === '#FFFF00'")
+            self.saved(pg)
+            self.assertEqual(self.read(d)["menus"][0]["highlight_color"], "#FFFF00")
+
+    def test_angles_skip_shorter_sources(self):
+        d, p = self.show(seconds=4)
+        for name, length in [("a", 2), ("b", 5)]:
+            self.video(str(Path(d, "media", name + ".mp4")), seconds=length)
+        with self.page(self.serve(d)) as pg:
+            self.title(pg)
+            pg.click("#add-angle")
+            pg.wait_for_function("() => curTitle().angles?.length === 1")
+            self.assertEqual(pg.evaluate("curTitle().angles"), ["media/b.mp4"])
+            pg.wait_for_function("""() => document.querySelector('[data-angle] option[value="media/a.mp4"]')?.disabled""")
+
+    def test_menu_bands_and_music(self):
+        from .test_2_sound import tone
+
+        d, p = self.show(seconds=3)
+        self.ffmpeg("-f", "lavfi", "-i", "color=red:s=320x180", "-frames:v", 1, Path(d, "media", "red.png"))
+        self.ffmpeg("-f", "lavfi", "-i", "sine=f=330:d=1:r=48000", "-f", "lavfi", "-i", "sine=f=660:d=3:r=48000",
+                    "-filter_complex", "[0:a][1:a]concat=n=2:v=0:a=1", "-ac", 2, Path(d, "media", "pair.wav"))
+        p["disc"]["first_play"] = "menu:top"
+        p["menus"] = [dict(id="top", audio="media/pair.wav", duration=2,
+                           shapes=[dict(x=0, y=0, w=300, h=180, color="#00000080")],
+                           images=[dict(file="media/red.png", x=0, y=0, w=600, h=200)],
+                           buttons=[dict(id="a", label="Start", x=180, y=320, action="title:t1")])]
+        self.write(d, p)
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("select('menu','top')")
+            for key, value in [("audio_gain_db", "-6"), ("audio_start", "1")]:
+                f = pg.locator(f'#inspector [data-k="{key}"]')
+                f.fill(value)
+                f.press("Tab")
+            pg.evaluate("showRight('layers')")
+            pg.click('[data-lk="shape"] .nm')
+            pg.check('[data-k="above_images"]')
+            pg.click('[data-lk="image"] [data-lock-layer]')
+            pg.evaluate("selectAllElements()")
+            self.assertNotIn("image", pg.evaluate("S.sels.map(s => s.kind)"))
+            self.saved(pg)
+        self.assertTrue(self.read(d)["menus"][0]["images"][0]["locked"])
+        out = self.folder()
+        self.cli("build", d, "--format", "web", "--fast", "-o", out)
+        pixel = self.ffmpeg("-i", Path(out, "menus", "top.png"), "-vf", "scale=720:480,crop=2:2:100:80",
+                            "-frames:v", 1, "-f", "rawvideo", "-pix_fmt", "rgb24", "-")
+        self.assertTrue(95 < pixel[0] < 165, pixel[:3])
+        song = self.hear(str(Path(out, "menus", "top.mp4")))
+        self.assertLess(tone(song, 330, 0.1, 0.8), -55)
+        self.assertAlmostEqual(tone(song, 660, 0.1, 0.8), -27, delta=2)
+
+    def test_slide_focus_and_transition_reach_the_renderer(self):
+        d = self.folder()
+        Path(d, "media").mkdir()
+        for name, source in [("sides", "color=red:s=640x360,drawbox=x=320:y=0:w=320:h=360:color=blue:t=fill"),
+                             ("white", "color=white:s=640x360")]:
+            self.ffmpeg("-f", "lavfi", "-i", source, "-frames:v", 1, Path(d, "media", name + ".png"))
+        slides = [dict(image="media/sides.png", duration=2, pan_zoom=dict(direction="in", amount=1)),
+                  dict(image="media/white.png", duration=2)]
+        self.write(d, dict(version=1, disc=dict(label="SHOW", standard="NTSC", aspect="16:9", first_play="title:t1"),
+                           titles=[dict(id="t1", slideshow=dict(slides=slides))], menus=[]))
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("select('title','t1')")
+            for selector, value in [("[data-slide-fade]", "0.3"), ("[data-focus=focus_x]", "0")]:
+                f = pg.locator(selector).first
+                f.fill(value)
+                f.press("Tab")
+            self.saved(pg)
+        first = self.read(d)["titles"][0]["slideshow"]["slides"][0]
+        self.assertEqual(first["transition_duration"], 0.3)
+        self.assertEqual(first["pan_zoom"]["focus_x"], 0)
+        out = self.folder()
+        self.cli("build", d, "--format", "web", "--fast", "-o", out)
+        def colour(time):
+            return self.ffmpeg("-ss", time, "-i", Path(out, "titles", "t1.mp4"), "-vf", "scale=320:180,crop=2:2:190:80",
+                               "-frames:v", 1, "-f", "rawvideo", "-pix_fmt", "rgb24", "-")[:3]
+        self.assertLess(colour(1.6)[2], 60)
+        self.assertGreater(colour(2.45)[1], 190)
+
+    def test_simulator_uses_the_selected_tracks(self):
+        d, p = self.show(seconds=6)
+        self.sine(str(Path(d, "media", "other.wav")), 880, 6)
+        Path(d, "media", "words.srt").write_text("1\n00:00:00,000 --> 00:00:06,000\nSelected\n", encoding="utf-8")
+        p["titles"][0].update(audio_tracks=[dict(source="media/film.mp4", lang="ja"),
+                                            dict(source="media/other.wav", lang="en")],
+                              subtitles=[dict(file="media/words.srt", lang="en")])
+        self.write(d, p)
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("runCommand('preview')")
+            pg.select_option("#sim-audio", "2")
+            pg.select_option("#sim-sub", "1")
+            pg.locator("#sim-screen .sub-now", has_text="Selected").wait_for()
+            pg.wait_for_function("""() => {
+                if (!document.querySelector('#sim-screen video')) document.querySelector('#sim-video:not([disabled])')?.click();
+                return [...S.titleSounds][0]?.sound.currentTime > 0.1;
+            }""", polling=500)
+            self.assertEqual(pg.evaluate("S.sim.state.audio"), 2)
+
+    def test_chapter_size_suggestion(self):
+        with self.page(self.open(chapters=["00:00:00", "00:00:03"],
+                                 auto_chapter_menu=dict(chapters_per_page=11, label_size=31))) as pg:
+            self.title(pg)
+            pg.click('#cm-limit [data-limit="chapters_per_page"]')
+            self.assertEqual(pg.evaluate("curTitle().auto_chapter_menu"), dict(chapters_per_page=8, label_size=31))
+            self.assertFalse(pg.locator("#cm-limit").count())
+
+    def test_points_and_scale_survive_switching(self):
+        d, p = self.show()
+        self.ffmpeg("-f", "lavfi", "-i", "color=red:s=320x180", "-frames:v", 1, Path(d, "media", "red.png"))
+        p["menus"] = [dict(id="top", images=[dict(file="media/red.png", x=120, y=80, w=200, h=100,
+                                                   animate=dict(duration=2, scale=.55))],
+                           buttons=[dict(id="a", label="Start", x=180, y=320, action="title:t1")])]
+        self.write(d, p)
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("select('menu','top')")
+            pg.click('#stage .el[data-kind="image"]')
+            pg.check("[data-anim-keys]")
+            pg.click("[data-add-key]")
+            pg.fill('[data-point="0"][data-col="3"]', "0.3")
+            for j, value in enumerate(["60", "30", "0.6"], 1):
+                pg.fill(f'[data-point="2"][data-col="{j}"]', value)
+            self.assertIn("px", pg.eval_on_selector('#stage .el[data-kind="image"]', "x=>x.style.translate"))
+            pg.click("[data-save-keys]")
+            anim = "curMenu().images[0].animate"
+            expected = dict(keys=[dict(t=0, opacity=.3), dict(t=1, dx=60, dy=30, opacity=.6), dict(t=2)])
+            self.assertEqual(pg.evaluate(anim), expected)
+            pg.uncheck("[data-anim-keys]")
+            self.assertEqual(pg.evaluate(anim), dict(duration=2, scale=.55))
+            pg.check("[data-anim-keys]")
+            self.assertEqual(pg.evaluate(anim), expected)
+            raw = "0 0 40 0.3\n1 60 xy 0.6\n2 0 0 1"
+            pg.fill("[data-anim=keys]", raw)
+            pg.press("[data-anim=keys]", "Tab")
+            self.assertEqual(pg.input_value("[data-anim=keys]"), raw)
+            self.assertIn("3", pg.inner_text("[data-animate] [role=alert]"))
+            self.assertEqual(pg.evaluate(anim), expected)
+
+    def test_queued_exports_keep_the_chosen_sound_and_titles(self):
+        import json
+        import subprocess
+        import time
+        from .test_2_sound import tone
+
+        d, p = self.show(seconds=3)
+        self.sine(str(Path(d, "media", "other.wav")), 880, 3)
+        p["titles"].append(dict(p["titles"][0], id="t2", name="秋の庭"))
+        p["titles"][0].update(name="春の空", chapters=[dict(time=0, name="空"), dict(time=1.5, name="海")])
+        p["titles"][1]["audio_tracks"] = [dict(source="media/film.mp4", lang="ja"),
+                                          dict(source="media/other.wav", lang="en")]
+        self.write(d, p)
+        server = self.serve(d)
+        for fmt, joined in (("mp4", False), ("web", False), ("mp4", True)):
+            choices = dict(audio={"t2": 1}, prefix_chapters=joined)
+            if fmt == "mp4" and not joined:
+                choices["titles"] = ["t2"]
+            code, job = server.call("/api/queue", "POST", dict(format=fmt, fast=True, joined=joined, choices=choices))
+            self.assertEqual(code, 200, job)
+            deadline = time.monotonic() + 120
+            while True:
+                last = server.call("/api/queue")[1]["queue"][-1]
+                if last["state"] not in ("running", "waiting"):
+                    break
+                self.assertLess(time.monotonic(), deadline, last)
+                time.sleep(.2)
+            self.assertEqual(last["state"], "done", last)
+            root = Path(last["output"])
+            if joined:
+                probe = subprocess.check_output(["ffprobe", "-v", "error", "-show_chapters", "-of", "json", str(root)])
+                chapters = json.loads(probe)["chapters"]
+                self.assertEqual([c["tags"]["title"] for c in chapters], ["春の空 — 空", "春の空 — 海", "秋の庭"])
+                self.assertAlmostEqual(float(chapters[1]["start_time"]), 1.5, delta=.05)
+                self.assertAlmostEqual(float(chapters[2]["start_time"]), 3, delta=.1)
+                continue
+            paths = list((root.parent if fmt == "web" else root).rglob("*.mp4"))
+            self.assertEqual(len(paths), 2 if fmt == "web" else 1, paths)
+            self.assertEqual(sum(tone(self.hear(str(x)), 880, .3, 1.4) > -35 for x in paths), 1)
+        self.assertEqual(self.read(d)["titles"], p["titles"])

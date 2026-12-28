@@ -895,6 +895,34 @@ app shows them at `/styleguide.html`.
 The app listens on 127.0.0.1 only, with a random per-launch key in the URL;
 it reads and writes files only inside the project folder.
 
+### Editing and sharing a project
+
+* In Quick Disc check the file count and label before writing. Files with the
+  same name are imported in order. An interrupted import lists the missing files.
+  In **Replace asset**, choose the uses to change. Undo restores them together.
+* Use the shortcuts above Properties for sound, subtitles and chapter menus.
+  Double-click a subtitle on the timeline to edit it beside the picture.
+  A track offset of `-0.5` delays its cues by half a second without rewriting the file.
+  If you try audio copy, you can switch back during the same editing session
+  to recover the processing settings. Undo is available for saved edits.
+* Copy a button's appearance or transition without changing its link. Escape
+  cancels a live colour-set edit. A chapter playlist counts chapters after trimming.
+  Select pictures in a slideshow to copy their timing, motion or transitions as a group.
+* In Build choose the titles for MP4, and one sound track per title for MP4
+  or Web. These choices follow the queued job. The Web player uses button
+  labels for screen readers and starts the first forced subtitle if no track
+  is marked as the default. Browsers handle subtitle appearance.
+* Splitting a DVD in the app copies the media each new project uses. Check
+  free space first. To test a disc on its own, clear both comparison boxes.
+
+* Select a menu button to hide its normal highlight separately. Its selected
+  and activated colours follow the menu. In Layers, lock pictures and bands
+  in place. A rectangle can go above pictures. Menu music has a start time
+  and gain. For a slideshow, set the zoom centre and transition length on a photo.
+* When joining MP4s, you can prefix named chapters with the title. For Web,
+  host the video files on a server that honours HTTP byte range requests.
+  The player reports a missed jump and shows the chapter actually playing.
+
 ## Quick start: the command line
 
 ```sh

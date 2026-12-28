@@ -55,7 +55,7 @@ const LETTERS: u8 = 4;
 
 /// The kinds of a DVD menu's pixels, of its two pictures: no button chosen (`idle`), every button chosen (`chosen`),
 /// as `MenuBuilder::state_canvas` numbers them.
-pub fn dvd_kinds(idle: &Canvas, chosen: Canvas) -> Canvas {
+pub fn dvd_kinds(idle: &Canvas, chosen: Canvas, keep_wider: bool) -> Canvas {
     let mut c = chosen;
     for (to, was) in c.pixels.iter_mut().zip(&idle.pixels) {
         *to = match (*to, *was) {
@@ -69,11 +69,11 @@ pub fn dvd_kinds(idle: &Canvas, chosen: Canvas) -> Canvas {
     let count = |k: u8| c.pixels.iter().filter(|p| **p == k).count();
     let [line, wider, thinner, letters] = [LINE, WIDER, THINNER, LETTERS].map(count);
     // (nothing is shown while no button is chosen: every line is the first kind, as it always was)
-    let rare = if line == 0 && thinner == 0 {
+    let rare = if line == 0 && thinner == 0 && !keep_wider {
         WIDER
     // (a turned frame's edge may be a pixel off the other width's: with all four, the fewer show chosen or not)
     } else if wider > 0 && thinner > 0 && letters > 0 {
-        if wider < thinner { WIDER } else { THINNER }
+        if wider < thinner && !keep_wider { WIDER } else { THINNER }
     } else {
         return c;
     };

@@ -784,7 +784,7 @@ pub fn encode_menu(
         if menu.fade_out != 0.0 {
             afade += &aout;
         }
-        graph += &format!(";{src}aresample=48000{afade},apad[a]");
+        graph += &format!(";{src}aresample=48000{}{afade},apad[a]", crate::menu::music_filters(menu));
         maps.extend(["-map".into(), "[a]".into()]);
         audio = vec!["-c:a".into(), "ac3".into(), "-b:a".into(), "192000".into(), "-ac".into(), "2".into(), "-streamid".into(),
                      format!("1:{AUDIO_PID}")];

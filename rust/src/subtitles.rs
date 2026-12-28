@@ -728,6 +728,25 @@ pub fn to_text_script(cues: &[Cue], standard: &str) -> String {
     out.join("\n") + "\n"
 }
 
+/// A signed offset belongs to a subtitle track alone. A negative value
+/// delays all its cues, leaving the source file's timeline unchanged.
+pub fn offset_seconds(value: &Json, standard: &str) -> Result<f64> {
+    if let Some(s) = value.as_str() {
+        let s = crate::unicode::strip(s);
+        if timecode(s).is_some() {
+            return timecode_seconds(s, standard);
+        }
+        if let Some(delay) = s.strip_prefix('-') {
+            if !delay.is_empty() && delay.chars().all(|c| c.is_ascii_digit() || c == '.') {
+                return crate::project::parse_time(&Json::str(delay)).map(|v| -v);
+            }
+        }
+    } else if matches!(value, Json::Int(_) | Json::Float(_)) && value.f() < 0.0 {
+        return Ok(value.f());
+    }
+    crate::project::parse_time(value)
+}
+
 /// shifted(cues, offset): the cues `offset` seconds earlier
 pub fn shifted(cues: Vec<Cue>, offset: f64) -> Vec<Cue> {
     if offset == 0.0 {

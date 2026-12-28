@@ -55,6 +55,7 @@ class Page(Case):
             self.assertIn("Not every 4K player", page.inner_text(".uhd-note"))
             page.select_option("#buhd-target", "BD100")
             page.select_option("#buhd-dynamic_range", "hdr10")
+            page.wait_for_function("() => document.querySelector('[data-hevc-status]')?.textContent.includes('0 of 2')")
             page.check("#buhd-hardware_encoder")
             self.assertEqual(self.kept(page)["disc"]["uhd"], {"target": "BD100", "dynamic_range": "hdr10", "hardware_encoder": True})
             page.evaluate("() => runCommand('undo')")
