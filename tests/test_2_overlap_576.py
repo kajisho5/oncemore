@@ -77,11 +77,7 @@ class TestOnThePage(Overlap):
             page.get_by_role("button", name="文字のまわりだけにする").click()
             page.wait_for_function("() => S.project.menus[0].buttons[0].highlight_area && S.routing[routingKey(curMenu())]")
             self.assertEqual(page.locator(".stage .overlap").count(), 0)
-<<<<<<< HEAD
-            self.assertEqual(page.locator("#both-in-one").inner_text(), "")
-=======
             self.assertEqual(page.locator("#both-in-one .warn, #both-fix").count(), 0)
->>>>>>> kajisho5/project-thread-xs3ll9
             # an outline around the text, not around the picture
             a = page.evaluate("S.project.menus[0].buttons[0].highlight_area")
             self.assertIs(a["filled"], False)
@@ -138,11 +134,7 @@ class TestOnThePage(Overlap):
             self.open(page)
             with_thumb, without = page.evaluate(says, "ja")
             self.assertEqual(with_thumb, "メニュー「top」のボタン「MAKING」と「PLAY」が重なっています。離してください。\n"
-<<<<<<< HEAD
-                             "「PLAY」はサムネイルと文字をまとめて囲んでいます。プロパティの「文字のまわりだけにする」で離せます。")
-=======
                              "「PLAY」はサムネイルと文字をまとめて囲んでいます。プロパティの「文字のまわりだけにする」か「文字だけ（枠なし）にする」で離せます。")
->>>>>>> kajisho5/project-thread-xs3ll9
             self.assertEqual(without, "メニュー「top」のボタン「MAKING」と「EXTRA」が重なっています。離してください。")
             with_thumb, without = page.evaluate(says, "en")
             self.assertIn("\"Only around its text\" in Properties", with_thumb)
@@ -154,21 +146,12 @@ class TestOnThePage(Overlap):
             page.wait_for_function("() => S.project?.menus?.length === 1 && S.menuCheck?.issues?.length === 1")
             page.evaluate("() => { LANG = 'ja'; renderAll(); }")
             self.assertEqual(page.evaluate("errText(problemsNow()[0])"),
-<<<<<<< HEAD
-                             "フォント「Oncemore Archivo」には太字がありません。プロパティの「太字」のチェックを外すか、そのフォントファイルもプロジェクトに追加してください。")
-            # what a menu that cannot be drawn says, in the Simulator and in the preview
-            self.assertEqual(page.evaluate("errText({ message: \"the font family 'Oncemore Archivo' has no bold italic face\" })"),
-                             "フォント「Oncemore Archivo」には太字の斜体がありません。プロパティの「太字」か「斜体」のチェックを外すか、そのフォントファイルもプロジェクトに追加してください。")
-            self.assertEqual(page.evaluate("() => { LANG = 'en'; return errText(problemsNow()[0]); }"),
-                             'The font "Oncemore Archivo" has no bold face. Untick Bold in Properties, or put that font file in the project too.')
-=======
                              "フォント「Oncemore Archivo」には太字がありません。プロパティの「太字」のチェックを外すか、太字のフォントファイルもプロジェクトに追加してください。")
             # what a menu that cannot be drawn says, in the Simulator and in the preview
             self.assertEqual(page.evaluate("errText({ message: \"the font family 'Oncemore Archivo' has no bold italic face\" })"),
                              "フォント「Oncemore Archivo」には太字の斜体がありません。プロパティの「太字」か「斜体」のチェックを外すか、太字の斜体のフォントファイルもプロジェクトに追加してください。")
             self.assertEqual(page.evaluate("() => { LANG = 'en'; return errText(problemsNow()[0]); }"),
                              'The font "Oncemore Archivo" has no bold face. Untick Bold in Properties, or put its bold font file in the project too.')
->>>>>>> kajisho5/project-thread-xs3ll9
 
     def test_saved_versions_by_their_name(self):
         with self.page(self.serve(self.disc()), "ja-JP") as page:

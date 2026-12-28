@@ -641,15 +641,9 @@ const I18N = {
     err_subtitle_colours: "The subtitles use {n} colours; a DVD title has 16. Use fewer.",
     err_media_check: "Some media files have problems.", err_menu_check: "Some menus have problems.",
     err_buttons_overlap: "In menu \"{menu}\", buttons \"{a}\" and \"{b}\" overlap. Move them apart.",
-<<<<<<< HEAD
-    both_in_one: "This button's area takes in both its thumbnail and its text. It overlaps {l}.", both_in_one_fix: "Only around its text",
-    err_both_in_one: "{l} takes in both its thumbnail and its text. \"Only around its text\" in Properties sets them apart.",
-    err_no_face: "The font \"{font}\" has no {style}. Untick {tick} in Properties, or put that font file in the project too.",
-=======
     both_in_one: "This button's area takes in both its thumbnail and its text. It overlaps {l}.", both_in_one_fix: "Only around its text", hl_letters_do: "Only the text (no frame)", framed_words: "When it is selected, a frame goes round its text.", hl_letters_hint: "When it is selected, only the colour of its text changes: no frame, no line.",
     err_both_in_one: "{l} takes in both its thumbnail and its text. \"Only around its text\" in Properties sets them apart; so does \"Only the text (no frame)\".",
     err_no_face: "The font \"{font}\" has no {style} face. Untick {tick} in Properties, or put its {style} font file in the project too.",
->>>>>>> kajisho5/project-thread-xs3ll9
     err_menus_too_big: "The menus and link transitions are {mib} MiB; a DVD holds at most {max} MiB of them.",
     err_menus_too_big_hint: "Make the motion menus shorter, or give a long piece of music to a still menu.",
     err_subtitle_too_big: "The subtitle at {at} is too large to put on the disc.",
@@ -1739,15 +1733,9 @@ const I18N = {
     err_subtitle_colours: "字幕の色が {n} 色あります。DVD のタイトルで使えるのは 16 色までです。色を減らしてください。",
     err_media_check: "素材のファイルに問題があります。", err_menu_check: "メニューに問題があります。",
     err_buttons_overlap: "メニュー「{menu}」のボタン「{a}」と「{b}」が重なっています。離してください。",
-<<<<<<< HEAD
-    both_in_one: "このボタンの範囲は、サムネイルと文字をまとめて囲みます。{l}に重なっています。", both_in_one_fix: "文字のまわりだけにする",
-    err_both_in_one: "{l}はサムネイルと文字をまとめて囲んでいます。プロパティの「文字のまわりだけにする」で離せます。",
-    err_no_face: "フォント「{font}」には{style}がありません。プロパティの{tick}のチェックを外すか、そのフォントファイルもプロジェクトに追加してください。",
-=======
     both_in_one: "このボタンの範囲は、サムネイルと文字をまとめて囲みます。{l}に重なっています。", both_in_one_fix: "文字のまわりだけにする", hl_letters_do: "文字だけ（枠なし）にする", framed_words: "選んだときは、文字のまわりに枠が出ます。", hl_letters_hint: "選んだとき、文字の色だけが変わります。枠も下線も出ません。",
     err_both_in_one: "{l}はサムネイルと文字をまとめて囲んでいます。プロパティの「文字のまわりだけにする」か「文字だけ（枠なし）にする」で離せます。",
     err_no_face: "フォント「{font}」には{style}がありません。プロパティの{tick}のチェックを外すか、{style}のフォントファイルもプロジェクトに追加してください。",
->>>>>>> kajisho5/project-thread-xs3ll9
     err_menus_too_big: "メニューとリンクのトランジションが {mib} MiB あります。DVD に入るのは {max} MiB までです。",
     err_menus_too_big_hint: "動くメニュー（背景の動画や入ってくるオブジェクト）を短くするか、長い音楽は静止画のメニューに付けてください。",
     err_subtitle_too_big: "{at} の字幕は大きすぎて、ディスクに入れられません。",
@@ -2666,11 +2654,7 @@ const SAID_PROBLEM = [
 ];
 function noFace(font, style) {
   const of = style.split(" ").map((k) => t(k)), ja = LANG === "ja";
-<<<<<<< HEAD
-  return t("err_no_face", { font, style: ja ? of.join("の") : style + " face", tick: of.map((x) => (ja ? `「${x}」` : x)).join(ja ? "か" : " or ") });
-=======
   return t("err_no_face", { font, style: ja ? of.join("の") : style, tick: of.map((x) => (ja ? `「${x}」` : x)).join(ja ? "か" : " or ") });
->>>>>>> kajisho5/project-thread-xs3ll9
 }
 // (each reason why a picture cannot be used as it is is a problem of its own to the engine, and one to the person)
 function inOne(issues) {
@@ -3394,28 +3378,19 @@ const thumbKey = (menu, b) => `${menu?.id}/${b.id}`;
 const thumbPart = (o) => (o?.thumbnail && S.sels.length === 1 && !picAlone(o) && !store.get("thumb_together", false) ? (S.thumbPressed === thumbKey(curMenu(), o) ? "pic" : "words") : "");
 
 // a button whose area takes in its thumbnail and its text, and so whatever stands between or beside them (§576)
-<<<<<<< HEAD
-const bothInOne = (b, menu) => !!b?.thumbnail && !!String(b.label ?? "").trim() && !b.image && !b.highlight_image && highlightOf(b, menu) !== "drawn";
-=======
 const bothInOne = (b, menu) => !!b?.thumbnail && !!String(b.label ?? "").trim() && !b.image && !b.highlight_image && !["drawn", "text"].includes(highlightOf(b, menu));
->>>>>>> kajisho5/project-thread-xs3ll9
 // said at the top of Properties when that makes it overlap others, with what sets it apart
 function sayBothInOne() {
   const box = $("#both-in-one"), menu = curMenu(), b = S.element?.kind === "button" && menu?.buttons[S.element.i];
   if (!box || !b) return;
   const laid = S.routing?.[routingKey(menu)]?.buttons || [], own = laid.find((x) => x.id === b.id);
   const over = own && bothInOne(b, menu) ? laid.filter((x) => x !== own && areasMeet(own, x)).map((x) => menu.buttons.find((o) => o.id === x.id)) : [];
-<<<<<<< HEAD
-  box.innerHTML = over.length ? `<div class="hint warn">${esc(t("both_in_one", { l: saidNames(over) }))}</div><button class="small" id="both-fix">${esc(t("both_in_one_fix"))}</button>` : "";
-  if (over.length) $("#both-fix").onclick = () => commit((p) => {
-=======
   // (and once a frame goes round its text alone, that there need be none; §577)
   const framed = !over.length && b.thumbnail && !picAlone(b) && !b.image && highlightOf(b, menu) === "drawn" && b.highlight_area?.filled === false;
   box.innerHTML = over.length || framed ? `<div class="hint ${framed ? "" : "warn"}">${esc(framed ? t("framed_words") : t("both_in_one", { l: saidNames(over) }))}</div>
     <div class="both-ways">${framed ? "" : `<button class="small" id="both-fix">${esc(t("both_in_one_fix"))}</button>`}<button class="small" id="both-bare">${esc(t("hl_letters_do"))}</button></div>` : "";
   if ($("#both-bare")) $("#both-bare").onclick = () => commit((p) => setHighlight(p.menus.find((x) => x.id === menu.id).buttons[S.element.i], "shape"));
   if ($("#both-fix")) $("#both-fix").onclick = () => commit((p) => {
->>>>>>> kajisho5/project-thread-xs3ll9
     const i = S.element.i, o = p.menus.find((x) => x.id === menu.id).buttons[i], r = S.routing[routingKey(menu)], [w, h] = r.storage;
     setHighlight(o, "drawn", i);
     o.highlight_area.filled = false;
@@ -3430,18 +3405,12 @@ function clearOf(a, areas) {
     const k = [q[2] <= text[0], q[3] <= text[1], q[0] >= text[2], q[1] >= text[3]].indexOf(true);
     if (k >= 0) e[k] = k < 2 ? Math.min(text[k], Math.max(e[k], Math.ceil(q[k + 2]) + off)) : Math.max(text[k], Math.min(e[k], Math.floor(q[k - 2]) - off));
   }
-<<<<<<< HEAD
-  Object.assign(a, { x: e[0], y: e[1], w: e[2] - e[0], h: e[3] - e[1] });
-}
-
-=======
   Object.assign(a, { x: e[0], y: e[1], w: Math.max(4, e[2] - e[0]), h: Math.max(4, e[3] - e[1]) });
 }
 
 // "shape" for a button to be lit by its letters alone, and "text" where it has a thumbnail too, which is then not in
 // its area (§577)
 const lettersKind = (o) => (o.thumbnail && !o.image && !picAlone(o) ? "text" : "shape");
->>>>>>> kajisho5/project-thread-xs3ll9
 // `o` (a button of the project) gets highlight `kind`; a drawn one starts
 // as a rectangle around its text (else its thumbnail) as the stage shows it
 function setHighlight(o, kind, i) {
