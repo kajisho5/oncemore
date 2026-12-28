@@ -2134,14 +2134,14 @@ fn soft_look() -> Vec<(&'static str, Json)> {
 }
 
 /// The keys of a button a design decides; everything else on it is the person's
-const LOOKS: [&str; 21] = [
-    "x", "y", "size", "color", "font", "page", "role", "width", "outline", "outline_width", "shadow", "shadow_offset", "bold", "italic", "letter_spacing",
+const LOOKS: [&str; 24] = [
+    "x", "y", "size", "color", "font", "page", "role", "width", "outline", "outline_width", "shadow", "shadow_offset", "shadow_blur", "glow", "gradient", "bold", "italic", "letter_spacing",
     "highlight", "highlight_area", "highlight_image", "rotate", "flip", "underline",
 ];
 /// The keys of a menu a design decides
-const DRESS: [&str; 16] = [
+const DRESS: [&str; 17] = [
     "design", "background", "background_color", "background_adjust", "shapes", "images", "texts", "buttons", "pages", "page_looks", "text_color", "highlight_color",
-    "select_color", "normal_color", "highlight_style", "highlight_width",
+    "select_color", "normal_color", "highlight_style", "highlight_width", "highlight_glow",
 ];
 
 const CANVAS: (usize, usize) = (240, 160);

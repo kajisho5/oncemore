@@ -337,7 +337,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   the menu or in the Layers panel; clicked again, one is taken out), with
   align / distribute buttons (under the picture, §464), snapping guides, arrow-key nudging and ⌘D to
   duplicate. Properties sets for all of them what one has: size, colour, font, outline, shadow,
-  bold and the like, and how the buttons are shown when chosen (§513). Shift-drag moves in a straight line, Alt (⌥)-drag leaves a copy,
+  glow, gradient, bold and the like, and how the buttons are shown when chosen (§513). Shift-drag moves in a straight line, Alt (⌥)-drag leaves a copy,
   and holding ⌘ / Ctrl while dragging turns snapping off. A selected
   rectangle or picture has handles to resize it (Shift: keep the
   proportions, Alt: from the centre); a text or button has corner handles
@@ -522,7 +522,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   a rectangle or ellipse drawn on the menu (drag it, and its corner to resize;
   filled or just its outline). The highlight picture can still replace it. A
   menu made from the blank one has a white frame round every button, and the
-  frame of the selected one changes its colour (§577).
+  frame of the selected one changes its colour (§577). *Highlight glow* in the menu's
+  Properties puts a light around the selected one on a Blu-ray and in the web version.
+* **Looks for words** (a text's or button's Properties): *Neon*, *Shadow*, *Gold* and
+  *Silver* with one press, or a glow, a soft shadow and a gradient set one by one (§578).
 * **Multi-angle titles** (a title's Properties > Angles, DVD and Blu-ray):
   other videos of the same scene, switched with the remote's Angle key; on
   a DVD without a break (the new angle from the next interleaved unit,
@@ -1338,7 +1341,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `layer_break` | DVD9: where the second layer starts: `auto` \| `<title id>:<chapter>` | `auto` (the first chapter past the middle) |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`. A title or playlist played first (an opening video) whose `end_action` is `stop` leaves the disc stopped after it; on a disc with menus give it `"end_action": "menu:<id>"` to show the menu next (the check warns, and the app says so when *Play first when the disc starts* is chosen) | first menu, else first title |
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | the menu the disc starts with |
-| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width, highlight_style}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 s or more; at most 1800 s on a DVD) is the loop of a still menu with no music or video; the app's menu editor shows it too; `font_size` is 2 to 576 (under 12 is hard to read on a TV); `highlight_width` (1 to 576 px) is how thick the highlight's frames and underlines are; `highlight_style` (`underline`, `shape` or `frame`) is the highlight of a button that chooses none (a picture button never gets an underline: it gets a frame) | none (the built-in colours, 32, 5 s, 3 px, underline for text and frame for a picture) |
+| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width, highlight_glow, highlight_style}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 s or more; at most 1800 s on a DVD) is the loop of a still menu with no music or video; the app's menu editor shows it too; `font_size` is 2 to 576 (under 12 is hard to read on a TV); `highlight_width` (1 to 576 px) is how thick the highlight's frames and underlines are; `highlight_style` (`underline`, `shape` or `frame`) is the highlight of a button that chooses none (a picture button never gets an underline: it gets a frame) | none (the built-in colours, 32, 5 s, 3 px, underline for text and frame for a picture) |
 | `output_folder` | where the app's Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project or a full path (the command line writes where `-o` says). A folder in the project is not listed as its media and *Save as* does not copy it | `output` |
 | `burn_speed` | how fast the app burns a disc: `"max"` or a whole number from 1 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`; a writer goes no faster than it can, so there is no highest: §315). A lower speed is often more reliable on cheap blanks | the writer chooses |
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 or more (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
@@ -1531,6 +1534,7 @@ with the frame round its picture (§389).
 | `popup_shows` | Blu-ray: what the menu shows as a title's pop-up menu (`remote_menu`) over the picture: `buttons`, or `all`, its texts, pictures and shapes outside the buttons too (never its background); they come as parts of the pop-up the arrow keys pass over (§248). In the app: the menu's Properties > As a pop-up menu | `buttons` |
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
 | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
+| `highlight_glow` | how far a light in the highlight's colour reaches round the selected button's frame, line or letters: 0 (none) to 720 px of the DVD menu, 2.25 times that on a Blu-ray. It stops half way to the next button. A Blu-ray and the web version show it; a DVD, whose highlight has one colour, does not (§578) | the theme's, else `0` |
 | `highlight_width` | how thick the highlight's frames and underlines are, 1 to 576 px of the DVD menu (on a Blu-ray they grow with the frame, as the letters do; 1.6.35, §532); a width that makes buttons overlap is an error (a frame round a picture grows over the picture's edge; round a label, outwards) | the theme's, else `3` |
 | `highlight_style` | the highlight of this menu's buttons that choose none: `underline`, `shape` or `frame` (a picture button gets a frame for `underline`); a button then shows *The menu's* in the app | the theme's, else underline / frame |
 | `theme_colors` | on a page of names: the colours (`background_color`, `highlight_color`, `select_color`, `text_color`) it took from the disc's `theme`, written by oncemore; a theme changed later replaces those that are still the same, never one set by hand | none |
@@ -1552,7 +1556,11 @@ added between the characters) and `kerning` (`false`: no kerning pairs).
 A text's or button's `size` is 2 to 576 (at 1 no pixel is drawn; under 12
 is hard to read on a TV), `outline_width` 1 to 150 (drawn 2.25 times as
 wide on a Blu-ray; ffmpeg's drawtext crashed at about 430 pixels),
-`shadow_offset` 0 (right under the letters) to 720, `letter_spacing` and a
+`shadow_offset` 0 (right under the letters) to 720, `shadow_blur` 0 (a hard
+edge) to 720 (how soft the shadow is), `glow` `{color, size?, strength?}` (a
+light round the letters: `size` 1 to 720, else 16, how far it reaches;
+`strength` 0.01 to 1), `gradient` (2 to 5 colours from the top of the letters
+to their foot, in place of `color`; §578), `letter_spacing` and a
 paragraph's `line_spacing` up to the frame either way (±720, ±576), a box
 `width` / `height`, an image button's `width` and a thumbnail's `w` / `h`
 from 1 (§310). A menu's `shapes` and `images`, the disc's `rom_files` and

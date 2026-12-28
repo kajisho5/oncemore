@@ -291,6 +291,8 @@ const I18N = {
     flowchart: "Flowchart", menu: "Menu", title: "Title",
     ws_author: "Author", ws_preview: "Project Preview", properties: "Properties", project: "Project", library: "Library",
     lib_templates: "Menu templates", lib_backgrounds: "Backgrounds", lib_text_styles: "Text styles",
+    fx_none: "None", fx_neon: "Neon", fx_soft: "Shadow", fx_gold: "Gold", fx_silver: "Silver", fx_looks: "One-press looks", glow: "Glow", glow_size: "Size", glow_strength: "Glow strength", glow_hint: "Larger than half the text's size, the letters get hard to read.", shadow_blur: "Shadow blur", gradient: "Gradient", grad_color: "Colour {n} from the top", grad_hint: "The colours go from the top of the letters to their foot.",
+    highlight_glow: "Highlight glow (px)", highlight_glow_hint: "How far a light in the Selected colour reaches round the selected button. Empty: none. It stops before the next button.", highlight_glow_dvd: "A DVD cannot show it: there the frame or the letters change their colour only. The web version shows it.",
     lib_style_hint: "Select buttons or texts in a menu, then click a style.",
     style_plain: "Plain", style_outline: "Outline", style_shadow: "Shadow", style_outline_shadow: "Outline + shadow",
     layers: "Layers", buttons: "Buttons", texts: "Texts", shapes: "Rectangles", rectangle: "Rectangle",
@@ -1387,6 +1389,8 @@ const I18N = {
     flowchart: "フローチャート", menu: "メニュー", title: "タイトル",
     ws_author: "オーサリング", ws_preview: "プロジェクトプレビュー", properties: "プロパティ", project: "プロジェクト", library: "ライブラリ",
     lib_templates: "メニューテンプレート", lib_backgrounds: "背景", lib_text_styles: "文字スタイル",
+    fx_none: "なし", fx_neon: "ネオン", fx_soft: "影", fx_gold: "金", fx_silver: "銀", fx_looks: "ひと押しの見た目", glow: "光", glow_size: "大きさ", glow_strength: "光の強さ", glow_hint: "文字の大きさの半分を超えると、文字が読みにくくなります。", shadow_blur: "影のぼかし", gradient: "グラデーション", grad_color: "上から {n} 番目の色", grad_hint: "文字の上から下へ、色が変わります。",
+    highlight_glow: "ハイライトの光（px）", highlight_glow_hint: "選んだボタンのまわりが、選択中の色で光ります。数字は光が届く広さです。空欄なら光りません。となりのボタンの手前で止まります。", highlight_glow_dvd: "DVD では光りません。枠や文字の色だけが変わります。Web への書き出しでは光ります。",
     lib_style_hint: "メニューのボタンやテキストを選んでからスタイルをクリックします。",
     style_plain: "なし", style_outline: "縁取り", style_shadow: "影", style_outline_shadow: "縁取り＋影",
     layers: "レイヤー", buttons: "ボタン", texts: "テキスト", shapes: "長方形", rectangle: "長方形",
@@ -3432,6 +3436,72 @@ function setHighlight(o, kind, i) {
   o.highlight_area = { x: x0, y: y0, w: Math.max(4, Math.min(720 - x0, Math.round(w + 16))), h: Math.max(4, Math.min(H - y0, Math.round(h + 12))) };
 }
 
+// -- what lies round and in the letters beside their outline: a shadow and how soft it is, a light, colours from the
+// top of the letters to their foot (textfx.rs; §578). `its`: the texts and buttons it is for, one or several
+const FX_KEYS = ["shadow", "shadow_offset", "shadow_blur", "glow", "gradient"];
+const FX_SOFT = { shadow: "#000000", shadow_offset: 2, shadow_blur: 6 };
+// what one press gives; an outline is left as it is
+const FX_LOOKS = { none: {}, neon: { glow: { color: "#3FA9FF" } }, soft: FX_SOFT,
+  gold: { gradient: ["#FFF6CF", "#E9B949", "#B57A1E", "#FBE08A"], ...FX_SOFT }, silver: { gradient: ["#FFFFFF", "#C9D1DB", "#8390A0", "#EEF2F7"], ...FX_SOFT } };
+const fxOf = (o) => JSON.stringify(FX_KEYS.map((k) => o[k] ?? null));
+// a colour as clear as `k` (0 to 1) makes it
+const fainter = (c, k) => { const m = /^(#[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(c || ""); return m ? m[1] + Math.round(Math.min(1, k) * (m[2] ? parseInt(m[2], 16) : 255)).toString(16).padStart(2, "0") : c; };
+const glowHint = () => `<div class="hint">${esc(t("highlight_glow_hint"))}</div>${isBD() ? "" : `<div class="hint" data-no-glow>${esc(t("highlight_glow_dvd"))}</div>`}`;
+function looksHtml(its) {
+  const now = its.map(fxOf), on = (k) => now.every((x) => x === fxOf(FX_LOOKS[k]));
+  const sample = (l) => (l.gradient ? `color:transparent;background:linear-gradient(${l.gradient.join(",")});-webkit-background-clip:text;background-clip:text;` : "") + (l.glow ? `text-shadow:0 0 3px ${l.glow.color},0 0 9px ${l.glow.color},0 0 9px ${l.glow.color};` : l.shadow && !l.gradient ? "text-shadow:2px 2px 4px #000,2px 2px 4px #000;" : "");
+  return `<div class="fx-looks" role="group" aria-label="${esc(t("fx_looks"))}">${Object.entries(FX_LOOKS).map(([k, l]) => `<button type="button" data-fx-look="${k}" class="${on(k) ? "on" : ""}" aria-pressed="${on(k)}"><b style="${sample(l)}">Aあ</b><span>${esc(t("fx_" + k))}</span></button>`).join("")}</div>`;
+}
+function fxHtml(its) {
+  const of = (k) => its.find((o) => o[k]) || {}, tick = (k) => `<input type="checkbox" data-fx-on="${k}" ${its.every((o) => o[k]) ? "checked" : its.some((o) => o[k]) ? "data-some" : ""}>`;
+  const colour = (at, v, l) => `<input type="color" data-fx="${at}" value="${esc(v.slice(0, 7).toLowerCase())}" title="${esc(l)}" aria-label="${esc(l)}">`;
+  const s = of("shadow"), g = of("glow").glow || { color: "#3FA9FF" }, on = its.some((o) => o.glow), ramp = of("gradient").gradient || ["#FFF6CF", "#E9B949"], strength = Math.round((g.strength ?? 1) * 100);
+  return `${s.shadow ? `<label class="field"><span>${t("shadow_blur")}</span><input type="number" data-fx="blur" min="0" max="720" value="${s.shadow_blur || 0}" style="width:72px"></label>` : ""}
+    <label class="field"><span>${tick("glow")} ${t("glow")}</span><span class="row">${colour("glow", g.color, t("glow"))}<span class="shrink">${t("glow_size")}</span><input type="number" data-fx="glow_size" min="1" max="720" value="${g.size ?? 16}" style="width:64px" aria-label="${esc(t("glow_size"))}"></span>${on ? `<div class="hint">${esc(t("glow_hint"))}</div>` : ""}</label>
+    ${on ? `<label class="field"><span>${t("glow_strength")}</span><span class="row cset"><input type="range" data-fx="strength" min="1" max="100" value="${strength}"><span class="shrink pct mono" data-fx-pct>${strength}%</span></span></label>` : ""}
+    <label class="field"><span>${tick("gradient")} ${t("gradient")}</span><span class="row fx-ramp">${ramp.map((c, i) => colour("ramp" + i, c, t("grad_color", { n: i + 1 }))).join("")}</span>${its.some((o) => o.gradient) ? `<div class="hint">${esc(t("grad_hint"))}</div>` : ""}</label>`;
+}
+function bindFx(el, its, each) {
+  el.querySelectorAll("[data-fx-look]").forEach((b) => (b.onclick = () => each((o) => { for (const k of FX_KEYS) delete o[k]; Object.assign(o, JSON.parse(JSON.stringify(FX_LOOKS[b.dataset.fxLook]))); })));
+  const v = (k) => el.querySelector(`[data-fx="${k}"]`), num = (k, lo, hi, def, name) => clampSay(v(k).value === "" ? def : Number(v(k).value), lo, hi, true, t(name)) ?? def;
+  // (a colour as it is shown, and as clear as the one before was)
+  const same = (was, now) => (was && was.slice(0, 7).toLowerCase() === now ? was : now.toUpperCase() + (was || "").slice(7));
+  const glow = (o) => {
+    const size = num("glow_size", 1, 720, 16, "glow_size"), k = v("strength") ? Number(v("strength").value) / 100 : 1;
+    o.glow = { color: same(o.glow?.color, v("glow").value), ...(size === 16 ? {} : { size }), ...(k === 1 ? {} : { strength: k }) };
+  };
+  const ramp = (o) => { o.gradient = [...el.querySelectorAll('[data-fx^="ramp"]')].map((x, i) => same(o.gradient?.[i], x.value)); };
+  const put = { glow, gradient: ramp };
+  el.querySelectorAll("[data-fx-on]").forEach((b) => {
+    const k = b.dataset.fxOn;
+    b.indeterminate = "some" in b.dataset;
+    b.onchange = () => each((o) => { if (b.checked) put[k](o); else delete o[k]; });
+  });
+  // (what is chosen turns it on, as with the shadow; §470)
+  el.querySelectorAll("[data-fx]").forEach((x) => (x.onchange = () => {
+    const k = x.dataset.fx;
+    if (k === "blur") { const n = num("blur", 0, 720, 0, "shadow_blur"); each((o) => { if (n && o.shadow) o.shadow_blur = n; else delete o.shadow_blur; }); }
+    else each(k.startsWith("ramp") ? ramp : glow);
+  }));
+  const s = v("strength");
+  if (s) s.oninput = () => { el.querySelector("[data-fx-pct]").textContent = `${s.value}%`; };
+}
+// the colours of a line of words on the stage, over the letters' own height there (`L`: lines the browser breaks, as
+// far apart as that)
+function rampCss(colors, e, words, scale, L) {
+  const stop = (a, b) => colors.map((c, i) => `${cssColor(c)} ${(a + (b - a) * i / (colors.length - 1)).toFixed(2)}px`).join(",");
+  let grad;
+  if (e.vertical) grad = `linear-gradient(${colors.map(cssColor).join(",")})`;
+  else {
+    const font = e.face || e.font, own = font && loadedFonts.has(font) && document.fonts.check(`20px ${fontFamily(font)}`);
+    inkPen.font = `${e.italic ? "italic " : ""}${font && !e.bold ? 400 : 700} ${e.size * scale}px ${own ? fontFamily(font) : `"Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif`}`;
+    const m = inkPen.measureText(words.trim() ? words : "H"), up = m.fontBoundingBoxAscent, lead = L ? Math.floor((L - up - m.fontBoundingBoxDescent) / 2) : 0, base = lead + up;
+    const at = stop(base - m.actualBoundingBoxAscent, base + m.actualBoundingBoxDescent);
+    grad = L ? `repeating-linear-gradient(${at},${cssColor(colors[colors.length - 1])} ${L.toFixed(2)}px)` : `linear-gradient(${at})`;
+  }
+  return `color:transparent;background:${grad};-webkit-background-clip:text;background-clip:text;`;
+}
+
 // Several chosen on a menu: the lettering of the texts and text buttons among them (`its`) and how the buttons
 // (`btns`) are shown when chosen, for all of them at once. A box half ticked: some have it (§513)
 function severalHtml(its, btns) {
@@ -3443,7 +3513,8 @@ function severalHtml(its, btns) {
   // (round its text: a way for all of them when one of them has a thumbnail to leave out)
   const has = (b, k) => hlKinds(b).includes(k) || (k === "text_frame" && !b.image && btns.some(picAndText)), named = (k) => hlName(k, k === "frame" && !btns.every(picAndText) ? null : alike);
   const kinds = [...(k0 ? [] : [["", t("multi_mixed")]]), ...(styled ? [["__none__", t("hl_menu_default", { k: hlName(hlDefault(btns[0] || {}), alike) })]] : []), ...HL_KINDS.filter((k) => btns.every((b) => has(b, k))).map((k) => [k, named(k)])];
-  return `<div id="several" data-nobind>${its.length ? `<div class="grid2">${edge("outline", "outline_width", 2, 1, 150)}${edge("shadow", "shadow_offset", 3, 0, 720)}</div>
+  return `<div id="several" data-nobind>${its.length ? `${looksHtml(its)}<div class="grid2">${edge("outline", "outline_width", 2, 1, 150)}${edge("shadow", "shadow_offset", 3, 0, 720)}</div>
+      ${fxHtml(its)}
       ${row(box(its, "bold", "b") + box(its, "italic", "i"))}
       <label class="field"><span>${t("letter_spacing")}</span><input type="number" id="ms-tracking" min="-720" max="720" value="${one ? ls : ""}" placeholder="${one ? "" : esc(t("multi_mixed"))}"></label>
       ${row(box(its, "underline", "u") + box(its, "strikethrough", "s"))}
@@ -3460,6 +3531,7 @@ function bindSeveral(el, its, each, eachBtn) {
   });
   const ls = $("#ms-tracking"), hl = $("#ms-highlight");
   if (ls) ls.onchange = () => { const v = clampSay(Number(ls.value) || 0, -720, 720, true, t("letter_spacing")); each((o) => { if (v) o.letter_spacing = v; else delete o.letter_spacing; }); };
+  bindFx(el, its, each);
   if (hl) hl.onchange = () => { if (hl.value) eachBtn((o, i) => setHighlight(o, hl.value === "__none__" ? null : hl.value, i)); };
   // (a face one of their fonts has not: as for one text)
   if (ls) Promise.all([...new Set(its.map((o) => o.font))].map((f) => fontFaces(f))).then((all) => [["bold", "italic"], ["italic", "bold"]].forEach(([k, other]) => {
@@ -3471,7 +3543,7 @@ function bindSeveral(el, its, each, eachBtn) {
     if (!on) return;
     const set = () => {
       const w = clampSay(of[1].value === "" ? d : Number(of[1].value), lo, hi, true, t(k)) ?? d;
-      each((o) => { delete o[k]; delete o[n]; if (!on.checked) return; o[k] = of[0].value.toUpperCase() + (k === "shadow" ? "B0" : ""); if (w !== d) o[n] = w; });
+      each((o) => { delete o[k]; delete o[n]; if (!on.checked) { if (k === "shadow") delete o.shadow_blur; return; } o[k] = of[0].value.toUpperCase() + (k === "shadow" ? "B0" : ""); if (w !== d) o[n] = w; });
     };
     on.onchange = set;
     of.forEach((x) => (x.onchange = () => { on.checked = true; set(); }));
@@ -5609,6 +5681,7 @@ function renderDisc(m) {
       ${[["highlight_color", "highlight", "#FFD400"], ["select_color", "select_color", "#FF5A00"], ["text_color", "text_color", "#FFFFFF"], ["background_color", "background_color", "#000000"]].map(([k, l, ph]) =>
         `<label class="field" data-theme-colour="${k}"><span>${t(l)}</span><span class="row"><input type="color" class="shrink" data-theme-pick="${k}" value="${splitColour(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test((d.theme || {})[k] || "") ? d.theme[k] : ph).rgb}" title="${esc(t(l))}"><input class="mono" data-k="theme.${k}" maxlength="9" style="width:110px" value="${esc((d.theme || {})[k] || "")}" placeholder="${ph}"></span><div class="hint warn" data-theme-bad hidden>${esc(t("theme_colour_bad"))}</div></label>`).join("")}
       <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="theme.highlight_width" min="1" max="576" step="1" style="width:90px" value="${(d.theme || {}).highlight_width ?? ""}" placeholder="3"><div class="hint">${esc(t("highlight_width_hint"))}</div></label>
+      <label class="field"><span>${t("highlight_glow")}</span><input type="number" data-k="theme.highlight_glow" min="0" max="720" step="1" style="width:90px" value="${(d.theme || {}).highlight_glow ?? ""}" placeholder="0">${glowHint()}</label>
       <label class="field"><span>${t("highlight_style")}</span>${selectHtml("theme.highlight_style", [["__none__", t("hl_auto")], ...["frame", "shape", "underline"].map((k) => [k, t("hl_" + k)])], (d.theme || {}).highlight_style || "__none__", 'id="theme-hl"')}<div class="hint">${esc(t("hl_theme_hint"))}</div></label>
       <label class="field"><span>${t("theme_font_size")}</span><input type="number" data-k="theme.font_size" min="2" max="576" style="width:90px" value="${(d.theme || {}).font_size ?? ""}" placeholder="32"><div class="hint">${esc(t("size_hint"))}</div></label>
       <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" ${bd ? "" : 'max="1800"'} step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"><div class="hint">${esc(t("theme_duration_hint"))}</div></label>
@@ -5653,7 +5726,7 @@ function renderDisc(m) {
     commit((p) => { p.disc.label = e.target.value; });
   };
   bindFields(m, (p) => p.disc, {
-    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "subtitle_style.line_spacing", "thumbnail_offset", "theme.font_size", "theme.menu_duration", "theme.highlight_width", "bluray.quality", "bluray.end_black"],
+    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "subtitle_style.line_spacing", "thumbnail_offset", "theme.font_size", "theme.menu_duration", "theme.highlight_width", "theme.highlight_glow", "bluray.quality", "bluray.end_black"],
     onAfter: (p, key, val) => {
       const st = p.disc.subtitle_style;
       if (st && (key.endsWith(".color") || key.endsWith(".outline"))) st[key.split(".")[1]] = val.toUpperCase();
@@ -5689,6 +5762,7 @@ function renderDisc(m) {
         if (k.endsWith("_color")) { if (typeof v === "string" && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v.trim())) th[k] = v.trim().toUpperCase(); else delete th[k]; }
         if (k === "font_size") { const n = clampSay(v, 2, 576, true, t("theme_font_size")); if (n === undefined) delete th[k]; else th[k] = n; }
         if (k === "menu_duration") { const n = inRange(v, 1, isBD() ? Infinity : 1800); if (n === undefined) delete th[k]; else th[k] = n; }
+        if (k === "highlight_glow") { const n = clampSay(v, 0, 720, true, t("highlight_glow")); if (!n) delete th[k]; else th[k] = n; }
         if (k === "highlight_width") { const n = clampSay(v, 1, 576, true, t("highlight_width")); if (n === undefined) delete th[k]; else th[k] = n; }
         if (!Object.keys(th).length) delete p.disc.theme;
       }
@@ -6234,7 +6308,7 @@ function bindNameOffer() {
 // The pages of one menu (chapters_t1, chapters_t1-2 …) are menus of their own:
 // what makes their look, given from one to the others (DECISIONS §466)
 const PAGE_LOOK = ["background", "background_video", "background_adjust", "background_color", "audio", "still", "font_size", "text_color",
-  "highlight_color", "select_color", "normal_color", "highlight_width", "highlight_style", "theme_colors"];
+  "highlight_color", "select_color", "normal_color", "highlight_width", "highlight_glow", "highlight_style", "theme_colors"];
 function otherPages(menu, p = P()) {
   return menuGroup(menu.id, p).filter((id) => id !== menu.id).map((id) => (p.menus || []).find((m) => m.id === id)).filter(Boolean);
 }
@@ -9159,7 +9233,7 @@ function renderPlaylist(m) {
 // stage draws with it, and so do the cards of the designs (§494).
 function menuParts(menu, shown, scale, sx, pics = {}) {
   const defSize = themed(menu, "font_size", 32), defColor = themed(menu, "text_color", "#FFFFFF"), hiColor = themed(menu, "highlight_color", "#FFD400");
-  const styleOf = (x) => ({ font: x.font, outline: x.outline, outline_width: x.outline_width || 2, shadow: x.shadow, shadow_offset: x.shadow_offset || 3,
+  const styleOf = (x) => ({ font: x.font, outline: x.outline, outline_width: x.outline_width || 2, shadow: x.shadow, shadow_offset: x.shadow_offset ?? 3, shadow_blur: x.shadow_blur || 0, glow: x.glow, gradient: x.gradient,
     bold: !!x.bold, italic: !!x.italic, tracking: x.letter_spacing || 0, kerning: x.kerning !== false });
   const els = [
     ...(menu.shapes || []).map((x, i) => ({ kind: "shape", i, x: x.x, y: x.y, w: x.w, h: x.h, color: x.color || "#00000080", fade: x.fade, ...turnOf(x) })),
@@ -9183,8 +9257,15 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
   // Normal when the menu has one (§484); the lines as thick as there, in pixels of the page
   const noColor = menu.normal_color || null, hw = Math.max(1, Number(themed(menu, "highlight_width", 3)) || 3);
   const lookOf = (i) => buttonLook(menu, menu.buttons[i], i === firstBtn ? hiColor : noColor);
+  // (the letters of a lit button are in the highlight's colour, whatever theirs are)
+  const ramp = (e) => (e.gradient?.length > 1 && !(e.kind === "button" && lookOf(e.i).letters) ? e.gradient : null);
+  // how far the light round the button chosen first reaches (a DVD has none; §578)
+  const shine = isBD() ? Number(themed(menu, "highlight_glow", 0)) || 0 : 0;
+  const shineCss = (i) => (shine && i === firstBtn ? `--gr:${shine / 1.2 * scale}px;--gc:${cssColor(fainter(hiColor, 0.65))};` : "");
   // (words the browser draws a line under or through: app.css keeps their outline off it; §532)
-  const ruled = (e) => !!(e.under || e.strike || (e.kind === "button" && !inked(e) && lookOf(e.i).line));
+  // (and those whose colour goes from their top to their foot: that is behind letters that are clear, and so would the
+  // shadow be seen through them; §578)
+  const ruled = (e) => !!(e.under || e.strike || ramp(e) || (e.kind === "button" && !inked(e) && lookOf(e.i).line));
   const lineCss = (c, out) => `--lc:${cssColor(c)};--ly:${hw * scale}px;--lx:${hw * sx * scale}px;--oy:${out * scale}px;--ox:${out * sx * scale}px;`;
   const pixels = (path, c) => { const u = `url('${imgUrl("file", { path })}')`; return `background:${cssColor(c)};-webkit-mask:${u} 0 0/100% 100% no-repeat;mask:${u} 0 0/100% 100% no-repeat;`; };
   const css = (e) => {
@@ -9215,12 +9296,16 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     // (the words' own line where the disc draws it, not where the browser would: too near the letters, whose outline
     // then covers it; oncemore/menu.py _lines, §532)
     else if (e.under || e.strike) st += `text-underline-offset:${Math.max(1, Math.round(e.size * 0.08)) * scale}px;text-decoration-thickness:${Math.max(1, Math.round(e.size / 15)) * scale}px;`;
+    if (e.kind === "button") st += shineCss(e.i);
     if (look.frame) st += lineCss(look.frame, e.image ? Math.min(4, hw + 1) : hw + 1);
     const sh = [];
     if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push([dx, dy, e.outline]); }
-    if (e.shadow) sh.push([e.shadow_offset * scale, e.shadow_offset * scale, e.shadow]);
+    if (e.kind === "button" && look.letters && shine && e.i === firstBtn) sh.push([0, 0, fainter(hiColor, 0.65), shine / 1.2 * scale]);
+    // (the light and the soft shadow as textfx.rs draws them: a wide light and a narrow one; §578)
+    if (e.glow) { const g = e.glow, r = (g.size ?? 16) * scale, k = g.strength ?? 1; for (const [part, a] of [[3, 0.9], [1, 1], [1, 0.9]]) sh.push([0, 0, fainter(g.color, a * k), r / part]); }
+    if (e.shadow) sh.push([e.shadow_offset * scale, e.shadow_offset * scale, e.shadow, e.shadow_blur * scale]);
     // (app.css puts them on the letters, or on a copy of the words behind them, never on a line; §532)
-    if (sh.length) st += `--edge:${sh.map(([x, y, c]) => `${x}px ${y}px 0 ${cssColor(c)}`).join(",")};`;
+    if (sh.length) st += `--edge:${sh.map(([x, y, c, soft = 0]) => `${x}px ${y}px ${soft}px ${cssColor(c)}`).join(",")};`;
     return st;
   };
   // (words the page's own way: their lines as far apart as the disc's, the first where one alone would stand; §511)
@@ -9228,14 +9313,16 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
   // Each line in a box of its own, as far down as on the disc: WebKit makes a line a whole number of pixels high, and
   // every further line stood higher than there (§547). Words that the browser breaks in a box are its lines.
   const wordsHtml = (e) => {
-    const copy = (w) => (ruled(e) ? `data-words="${esc(w)}"` : ""), own = inked(e);
+    const copy = (w) => (ruled(e) ? `data-words="${esc(w)}"` : ""), own = inked(e), colors = ramp(e);
+    // (each line's own colours, from the top of its letters to their foot; words set down a column: all of it once)
+    const painted = (w, L = 0) => (colors ? rampCss(colors, e, w, scale, L) : "");
     if (e.vertical ? e.boxH : e.boxW) {
       const { L, up } = linesOf(e);
-      return `<span class="set" ${copy(e.words)} ${own ? "" : `style="line-height:${L}px;margin-block:${up}px"`}>${esc(e.words)}</span>`;
+      return `<span class="set" ${copy(e.words)} style="${own ? "" : `line-height:${L}px;margin-block:${up}px;`}${painted(e.words, L)}">${esc(e.words)}</span>`;
     }
     const lines = e.words.split(/\r\n|[\r\n]/), last = lines.length - 1;
     if (!last && !ruled(e)) return esc(e.words);
-    return lines.map((w, i) => `<span class="set" ${copy(w)} ${i < last ? `style="block-size:${pitchOf(e) * scale}px"` : ""}>${esc(w)}${i < last ? "\n" : ""}</span>`).join("");
+    return lines.map((w, i) => `<span class="set" ${copy(w)} style="${i < last ? `block-size:${pitchOf(e) * scale}px;` : ""}${painted(w)}">${esc(w)}${i < last ? "\n" : ""}</span>`).join("");
   };
   const inner = (e) => (e.kind === "shape" ? "" : e.kind === "image"
     ? `<img src="${pics[e.file]?.(e.adjust, 720, e.w * sx) || adjustedUrl(e.file, e.adjust, 720, false, e.w * sx)}" alt="" draggable="false" style="display:block;width:100%;height:100%">`
@@ -9246,7 +9333,7 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
     : wordsHtml(e));
   // the classes its words' line asks for
   const lined = (e) => (e.kind === "button" && inked(e) && lookOf(e.i).line ? "lined" : "") + (ruled(e) ? " ruled" : "");
-  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf };
+  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf, shineCss };
 }
 function renderMenu(m) {
   const menu = curMenu();
@@ -9278,7 +9365,7 @@ function renderMenu(m) {
   let bg = "";
   if (shown.background_video) bg = `<img class="bg" src="${adjustedUrl(shown.background_video, shown.background_adjust, 960, true, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
   else if (shown.background) bg = `<img class="bg" src="${adjustedUrl(shown.background, shown.background_adjust, 960, false, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
-  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf } = menuParts(menu, shown, scale, sx);
+  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf, shineCss } = menuParts(menu, shown, scale, sx);
   // selection: S.sels (all selected), S.element (the one the inspector shows)
   if (!S.element) S.sels = [];
   else if (!(S.sels || []).some((x) => x.kind === S.element.kind && x.i === S.element.i)) S.sels = [S.element];
@@ -9302,13 +9389,13 @@ function renderMenu(m) {
           : th.mask === "ellipse" ? "border-radius:50%;" : th.mask === "rounded" ? `border-radius:${Math.round(Math.min(th.w * sx, th.h) * 0.15 * scale)}px;` : "";
         const bi = menu.buttons.indexOf(b);
         const lit = lookOf(bi).pic;
-        return `<div class="thumb-pv ${isSel({ kind: "button", i: bi }) ? "on" : ""} ${lit ? "lit" : ""}" data-thumb="${bi}" title="${esc(t("thumb_stage_tip"))}" style="left:${th.x * sx * scale}px;top:${th.y * scale}px;width:${th.w * sx * scale}px;height:${th.h * scale}px;${lit ? lineCss(lit, Math.min(4, hw + 1)) : ""}"><span class="thumb-in" style="${shape}">${src ? `<img src="${src}" alt="" draggable="false">` : ""}</span></div>`;
+        return `<div class="thumb-pv ${isSel({ kind: "button", i: bi }) ? "on" : ""} ${lit ? "lit" : ""}" data-thumb="${bi}" title="${esc(t("thumb_stage_tip"))}" style="left:${th.x * sx * scale}px;top:${th.y * scale}px;width:${th.w * sx * scale}px;height:${th.h * scale}px;${lit ? lineCss(lit, Math.min(4, hw + 1)) + shineCss(bi) : ""}"><span class="thumb-in" style="${shape}">${src ? `<img src="${src}" alt="" draggable="false">` : ""}</span></div>`;
       }).join("")}
       ${els.filter((e) => e.kind === "button" && menu.buttons[e.i].highlight_area).map((e) => {
         const a = menu.buttons[e.i].highlight_area, on = isSel(e) && S.sels.length === 1, c = lookOf(e.i).area, hc = cssColor(c);
         const lit = c ? (a.filled === false ? `border-color:${hc};border-style:solid;border-width:${Math.max(1, hw * scale)}px;` : `background:${hc};opacity:.45;`) : "";
         return `<div class="hl-area ${a.form === "ellipse" ? "ellipse" : ""} ${on ? "on" : ""}" data-hl="${e.i}" title="${esc(t("hl_drawn"))}"
-          style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
+          style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}${c ? shineCss(e.i) : ""}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
       }).join("")}
       ${els.map((e) => `<div class="el ${e.kind} ${e.kind === "text" || (e.kind === "button" && !e.image && !e.hl) ? "words" : ""} ${isSel(e) ? "selected" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).frame ? "framed" : ""} ${lined(e)} ${e.bare ? "bare" : ""}"
           data-kind="${e.kind}" data-i="${e.i}" style="${css(e)}">${inner(e)}</div>`).join("")}
@@ -10512,7 +10599,7 @@ function renderMenuInspector(el) {
         <label class="field"><span></span><span class="row">
           <label><input type="checkbox" data-k="vertical" ${it.vertical ? "checked" : ""}> ${t("vertical_text")}</label></span></label>
       </div><div class="hint">${esc(t("paragraph_hint"))} ${esc(t("box_hint"))}</div>` : ""}
-      ${isImage ? "" : `<h3>${t("text_style")}</h3>
+      ${isImage ? "" : `<h3>${t("text_style")}</h3><div data-nobind>${looksHtml([it])}</div>
       <label class="field"><span>${t("font")}</span>${selectHtml("font", fonts, it.font || "__none__")}<div class="hint">${esc(t("font_hint"))}</div></label>
       <div class="grid2" data-nobind>
         <label class="field"><span><input type="checkbox" id="st-outline" ${it.outline ? "checked" : ""}> ${t("outline")}</span>
@@ -10520,6 +10607,7 @@ function renderMenuInspector(el) {
         <label class="field"><span><input type="checkbox" id="st-shadow" ${it.shadow ? "checked" : ""}> ${t("shadow")}</span>
           <span class="row"><input type="color" id="st-shadow-c" value="${esc((it.shadow || "#000000").slice(0, 7))}"><input type="number" id="st-shadow-o" min="0" max="720" value="${it.shadow_offset ?? 3}" style="width:56px"></span></label>
       </div>
+      <div data-nobind>${fxHtml([it])}</div>
       <div class="grid2" data-nobind>
         <label class="field"><span></span><span class="row">
           <label><input type="checkbox" id="st-bold" ${it.bold ? "checked" : ""}> <b>${t("bold")}</b></label>
@@ -10648,9 +10736,10 @@ function renderMenuInspector(el) {
           const raw = $(num).value === "" ? def : Number($(num).value);
           const n = clampSay(raw, k === "shadow" ? 0 : 1, k === "shadow" ? 720 : 150, true, t(k)) ?? def;
           if (n !== def) o[nk] = n; else delete o[nk];
-        } else { delete o[k]; delete o[nk]; }
+        } else { delete o[k]; delete o[nk]; if (k === "shadow") delete o.shadow_blur; }
       }
     });
+    bindFx(el, [it], (fn) => commit((p) => fn((sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i])));
     // (a colour or a size chosen turns it on, as with a button's colours: it went back unsaid; §470, §511)
     el.querySelectorAll("#st-outline, #st-outline-c, #st-outline-w, #st-shadow, #st-shadow-c, #st-shadow-o").forEach((x) => (x.onchange = () => {
       if (/-[cwo]$/.test(x.id) && x.value !== "") $("#" + x.id.slice(0, -2)).checked = true;
@@ -10721,6 +10810,7 @@ function renderMenuInspector(el) {
     </div>
     ${colourSetHtml(menu)}
     <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="highlight_width" min="1" max="576" step="1" style="width:90px" value="${menu.highlight_width ?? ""}" placeholder="${themed(null, "highlight_width", 3)}"><div class="hint">${esc(t("highlight_width_menu_hint"))}</div></label>
+    <label class="field"><span>${t("highlight_glow")}</span><input type="number" data-k="highlight_glow" min="0" max="720" step="1" style="width:90px" value="${menu.highlight_glow ?? ""}" placeholder="${themed(null, "highlight_glow", 0)}">${glowHint()}</label>
     <label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight_style", [["__none__", P().disc.theme?.highlight_style ? t("hl_menu_theme", { k: t("hl_" + P().disc.theme.highlight_style) }) : t("hl_auto")], ...["frame", "shape", "underline"].map((k) => [k, t("hl_" + k)])], menu.highlight_style || "__none__", 'id="menu-hl"')}<div class="hint">${esc(t("hl_menu_hint"))}</div></label>
     <h3>${t("playback")}</h3>
     <label class="field"><span>${t("loop")}</span>${selectHtml("loop", [["forever", t("loop_forever")], ...[1, 2, 3, 5, 10].map((n) => [String(n), t("loop_n", { n })])], String(menu.loop || "forever"))}</label>
@@ -10743,7 +10833,7 @@ function renderMenuInspector(el) {
     ${orderHtml(t("order_menu"))}
     <h3></h3><button class="danger" id="del-menu">${t("delete")}</button>`;
   bindFields(el, find, {
-    numeric: ["font_size", "duration", "loop_point", "fade_in", "fade_out", "button_offset", "highlight_width"],
+    numeric: ["font_size", "duration", "loop_point", "fade_in", "fade_out", "button_offset", "highlight_width", "highlight_glow"],
     onAfter: (p, key, val) => {
       const mm = find(p);
       // (a number in its range, emptied for the default: a length from 1 s
@@ -10757,8 +10847,8 @@ function renderMenuInspector(el) {
       }
       // (a size 2 to 576, a highlight 1 to 576 px, an offset that keeps the
       // last button's number at 99 or under: said when brought into it; §310)
-      if (key === "font_size" || key === "highlight_width" || key === "button_offset") {
-        const [lo, hi] = key === "font_size" ? [2, 576] : key === "highlight_width" ? [1, 576] : [0, offsetMax(mm)];
+      if (["font_size", "highlight_width", "highlight_glow", "button_offset"].includes(key)) {
+        const [lo, hi] = key === "font_size" ? [2, 576] : key === "highlight_width" ? [1, 576] : key === "highlight_glow" ? [0, 720] : [0, offsetMax(mm)];
         const n = clampSay(val, lo, hi, true, fieldName(el.querySelector(`[data-k="${key}"]`)));
         if (n === undefined) delete mm[key]; else mm[key] = n;
       }
@@ -11999,7 +12089,7 @@ async function renderLibrary() {
       for (const k of anyEl) {
         const it = mm[KIND_LIST[k.kind]][k.i];
         if (k.kind === "shape") { if (r.props.color) it.color = r.props.color; continue; }
-        for (const f of ["font", "size", "color", "outline", "outline_width", "shadow", "shadow_offset", "bold", "italic", "letter_spacing", "kerning", "underline", "strikethrough"]) delete it[f];
+        for (const f of ["font", "size", "color", "outline", "outline_width", ...FX_KEYS, "bold", "italic", "letter_spacing", "kerning", "underline", "strikethrough"]) delete it[f];
         Object.assign(it, r.props);
       }
     });
@@ -12028,7 +12118,7 @@ async function renderLibrary() {
       const mm = p.menus.find((x) => x.id === menu.id);
       for (const k of sels) {
         const it = (k.kind === "button" ? mm.buttons : mm.texts)[k.i];
-        for (const f of ["outline", "outline_width", "shadow", "shadow_offset"]) delete it[f];
+        for (const f of ["outline", "outline_width", ...FX_KEYS]) delete it[f];
         Object.assign(it, st);
       }
     });
@@ -18393,7 +18483,7 @@ function dropShadowBox() {
       for (const k of ks) {
         const it = elementList(mm, k.kind)[k.i];
         for (const [a, w, wdef] of [["shadow", "shadow_offset", 3], ["outline", "outline_width", 2]]) {
-          if (!on(`#ds-${a}-on`)) { delete it[a]; delete it[w]; continue; }
+          if (!on(`#ds-${a}-on`)) { delete it[a]; delete it[w]; if (a === "shadow") delete it.shadow_blur; continue; }
           it[a] = v(`#ds-${a}`).toUpperCase();
           // (an outline 1 to 150 px, a shadow 0 to 720 px, as the project
           // takes them; said when brought into it; §310)
