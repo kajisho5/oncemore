@@ -277,6 +277,7 @@ class Walk:
         # 6. カラーセット
         self.words("PLAY")
         self.colour("選択中の色", "#9fd8ff", under="カラーセット")
+        self.colour("決定時の色", "#ffffff", under="カラーセット")
         n = self.field("通常時の色", under="カラーセット").evaluate_handle("(i) => i.closest('label').querySelector('input[type=checkbox]')").as_element()
         print("   通常時の色のチェック:", n.is_checked())
         if n.is_checked():

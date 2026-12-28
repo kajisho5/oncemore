@@ -34,7 +34,7 @@ jobs:
         run: |
           APP="$(find "$PWD/app" -maxdepth 2 -name 'Oncemore*.app' | head -1)"
           mkdir -p out; pids=(); bad=0
-          for w in tried-dvd lines-dvd lines-bluray bold-left screen-order; do
+          for w in tried-dvd lines-dvd lines-bluray now-dvd; do
             python walkthrough/run.py "$APP/Contents/MacOS/oncemore-core" "$APP/Contents/Resources/app/oncemore/gui/static" \
               "$APP/Contents/Resources/ffmpeg/ffmpeg" "$APP/Contents/Resources/ffmpeg/ffprobe" out webkit "$w" > "out/$w.log" 2>&1 & pids+=($!)
           done
@@ -49,10 +49,10 @@ jobs:
       - name: The pictures, on this branch
         if: always()
         run: |
-          mkdir -p walkthrough/result
-          for d in webkit-tried-dvd webkit-lines-dvd webkit-lines-bluray webkit-bold-left webkit-screen-order real-app; do cp -R "out/$d" walkthrough/result/ || true; done
-          cp out/webkit-*.json out/*.log walkthrough/result/ || true
-          for d in out/projects/webkit-*; do cp "$d/project.oncemore.json" "walkthrough/result/project-$(basename "$d" | tr ' ' '-').json"; done
-          du -sh walkthrough/result
+          mkdir -p walkthrough/result-last
+          for d in webkit-lines-dvd webkit-now-dvd real-app; do cp -R "out/$d" walkthrough/result-last/; done
+          cp out/webkit-*.json out/*.log walkthrough/result-last/ || true
+          for d in out/projects/webkit-*; do cp "$d/project.oncemore.json" "walkthrough/result-last/project-$(basename "$d" | tr ' ' '-').json"; done
+          du -sh walkthrough/result-last
           git config user.name kajisho5; git config user.email info@seventh-well.com
-          git add -f walkthrough/result && git commit -qm "Pictures of the walkthrough (temporary)" && git push
+          git add -f walkthrough/result-last && git commit -qm "Pictures of the walkthrough (temporary)" && git push
