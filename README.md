@@ -923,6 +923,12 @@ it reads and writes files only inside the project folder.
   host the video files on a server that honours HTTP byte range requests.
   The player reports a missed jump and shows the chapter actually playing.
 
+### Consistent menu frames
+
+In Properties for a disc, menu or chapter menu, turn on **Match frame widths across all menus** or enter a width in pixels. This one setting covers the normal, selected and pressed frames, including automatic chapter pages, thumbnail borders and rectangle borders. It keeps the colours and which frames appear. Turn it off to recover each width, even after reopening the project.
+
+For a caption just below a thumbnail, enable **Align adjacent thumbnail and caption frames with one divider**. Check the menu preview and check the project after increasing the width. Move crowded buttons apart or choose a smaller width. Lines drawn into image files and custom masks are unchanged. The width is in menu design pixels. HD output scales with the picture and DVD rounds to whole columns.
+
 ## Quick start: the command line
 
 ```sh

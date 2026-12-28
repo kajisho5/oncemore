@@ -1680,3 +1680,13 @@ button.tried-shot:hover { color: var(--c-text); }
 .cue-dock .cues input.mono { width: 100%; }
 .btn-states { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-block: var(--sp-3); font-size: var(--fs-sm); }
 .key-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 3px; margin-bottom: 4px; } .key-row input { width: 100%; min-width: 0; }
+
+.uniform-frame { border-block: 1px solid var(--c-line); padding-block: var(--sp-3); margin-block: var(--sp-3); }
+.uniform-frame .row { flex-wrap: wrap; margin-bottom: 4px; }
+.uniform-frame .row label { flex: 1 1 125px; }
+.uniform-frame #frame-px { width: 62px; }
+.stage .el.framed::after {
+  top: var(--caption-top, calc(-1 * var(--oy)));
+  left: var(--caption-left, calc(-1 * var(--ox)));
+  right: var(--caption-right, calc(-1 * var(--ox)));
+}

@@ -2088,9 +2088,28 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         let ky = self.nav_scale.1;
         let on = |n: i64| 1.max(round(n as f64 * ky));
         let (hw, out, pic, gap) = (on(hw), on(hw + 1), on(4.min(hw + 1)), on(3));
+        let sx = self.sx;
+        let thumbnail_frame = |t: &crate::model::Thumb| {
+            let (tx, ty, tw, th) = (iv(&t.x), iv(&t.y), iv(&t.w), iv(&t.h));
+            let mut frame = [tx - pic, ty - pic, tx + tw + pic, ty + th + pic];
+            if menu.uniform_frames {
+                // Draw the highlight directly over an existing square border
+                // instead of adding a second, slightly displaced outline.
+                if let Some(line) = &t.border {
+                    if t.mask_image.is_none() && !matches!(t.mask.as_str(), Some("ellipse" | "rounded")) {
+                        let dx = round(line.gap_x + hw as f64 / sx);
+                        let dy = round(line.gap_y) + hw;
+                        if tw + 2 * dx > 0 && th + 2 * dy > 0 {
+                            frame = [tx - dx, ty - dy, tx + tw + dx, ty + th + dy];
+                        }
+                    }
+                }
+            }
+            frame
+        };
         self.measure_together(menu)?;
         let mut even: Option<(i64, i64)> = None;
-        if menu.even_frames {
+        if menu.even_frames || menu.align_thumbnail_frames {
             let mut reach: Vec<(i64, i64)> = vec![];
             for b in &menu.buttons {
                 if b.thumb.is_some()
@@ -2185,8 +2204,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 continue;
             }
             if let (Some(t), false) = (&b.thumb, b.label.truthy()) {
-                let (tx, ty, tw, th) = (iv(&t.x), iv(&t.y), iv(&t.w), iv(&t.h));
-                let frame = [tx - pic, ty - pic, tx + tw + pic, ty + th + pic];
+                let frame = thumbnail_frame(t);
                 geoms.push(ButtonGeom::new(
                     &b.id,
                     clampr(frame[0], frame[1], frame[2], frame[3], (4, 4)),
@@ -2211,9 +2229,22 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 shapes.push(Sh::Frame([x0, y0, x1, y1]));
             }
             if let (Some(t), false) = (&b.thumb, alone) {
-                let (tx, ty, tw, th) = (iv(&t.x), iv(&t.y), iv(&t.w), iv(&t.h));
-                let frame = [tx - pic, ty - pic, tx + tw + pic, ty + th + pic];
+                let (ty, th) = (iv(&t.y), iv(&t.h));
+                let mut frame = thumbnail_frame(t);
                 if hl != "shape" {
+                    // Overlapping frames used to make two stripes between
+                    // the photograph and its caption. Share exactly one stroke.
+                    if menu.align_thumbnail_frames && framed && !Self::turned_button(b)
+                        && x0 < frame[2] && x1 > frame[0] && y1 > frame[3]
+                        && y0 >= ty + th - out - pic && y0 <= frame[3] + on(12)
+                    {
+                        x0 = x0.min(frame[0]);
+                        x1 = x1.max(frame[2]);
+                        y0 = frame[3] - hw;
+                        frame[0] = x0;
+                        frame[2] = x1;
+                        shapes[0] = Sh::Frame([x0, y0, x1, y1]);
+                    }
                     shapes.push(Sh::Frame(frame));
                 }
                 (x0, y0) = (x0.min(frame[0]), y0.min(frame[1]));
@@ -2250,6 +2281,27 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 let mut g = geoms[k].clone();
                 self.turn_geom(menu, &mut g, b, pic)?;
                 geoms[k] = g;
+            }
+        }
+        // The permanent lines use square display pixels. Match them on
+        // anamorphic DVD menus too, rounded to the nearest encoded column.
+        if menu.uniform_frames {
+            let dx = round(hw as f64 / self.sx).max(1);
+            if dx != hw {
+                for g in &mut geoms {
+                    let mut parts = vec![];
+                    for sh in std::mem::take(&mut g.shape) {
+                        if let Sh::Frame([a, b, c, d]) = sh {
+                            parts.push(Sh::Fill([a, b, c, (b + hw).min(d)]));
+                            parts.push(Sh::Fill([a, (d - hw).max(b), c, d]));
+                            parts.push(Sh::Fill([a, b, (a + dx).min(c), d]));
+                            parts.push(Sh::Fill([(c - dx).max(a), b, c, d]));
+                        } else {
+                            parts.push(sh);
+                        }
+                    }
+                    g.shape = parts;
+                }
             }
         }
         Ok(geoms)

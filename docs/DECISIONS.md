@@ -16636,3 +16636,18 @@ selection when a job starts. Joined MP4 can prefix chapter names on the
 build copy. The Web player checks the actual playback position after a
 chapter seek and reports a missed jump. Tests include decoded DVD highlights,
 menu music and stills, subtitle timing, joined metadata and queue edits.
+
+## 583. One frame width across menu pages
+
+An optional disc.theme.uniform_frame_width (1–576 menu pixels) overrides
+each expanded menu's active and idle widths and the borders already present
+on thumbnails and rectangles. It leaves the source settings intact. The
+layout treats it as explicit so it reports collisions instead of narrowing
+one menu. DVD columns account for the display aspect. HD uses its existing
+scale. No outline is added to a button with no frame.
+
+With align_thumbnail_frames a caption adjacent to its picture shares the
+picture's edges and bottom stroke. The text height is measured across the
+page. Rotated labels and custom artwork keep their own geometry. Both flags
+enter the cache signature only when enabled. tests/test_2_uniform_583.py
+checks the editor and reads back all three DVD states with libdvdnav.

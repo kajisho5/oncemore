@@ -1079,6 +1079,8 @@ pub struct Menu {
     pub still: bool,
     pub return_to: Json,
     pub even_frames: bool,
+    pub uniform_frames: bool,
+    pub align_thumbnail_frames: bool,
     pub popup_shows: Json,
     // 2.0 uhd
     /// menus[].dynamic_range: "hdr10", "sdr" or None (the disc's)
@@ -1164,6 +1166,10 @@ impl Menu {
             ("popup_shows", self.popup_shows.clone()),
         ]);
         if let Json::Obj(o) = &mut made {
+            if self.uniform_frames {
+                o.push(("uniform_frames".into(), Json::Bool(true)));
+                o.push(("align_thumbnail_frames".into(), Json::Bool(self.align_thumbnail_frames)));
+            }
             if self.highlight_text_color.truthy() {
                 o.push(("highlight_text_color".into(), self.highlight_text_color.clone()));
             }
