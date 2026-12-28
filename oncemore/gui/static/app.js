@@ -10685,7 +10685,7 @@ function renderMenuInspector(el) {
       }
       commit((p) => {
         const o = find(p).buttons[sel.i];
-        if (path) { o.image = path; o.width = width; if (o.highlight === "text") o.highlight = "shape"; }
+        if (path) { o.image = path; o.width = width; if (/^text/.test(o.highlight)) o.highlight = o.highlight === "text" ? "shape" : "frame"; }
         else { delete o.image; delete o.width; delete o.highlight; if (!o.label) o.label = "BUTTON"; }
       });
     });

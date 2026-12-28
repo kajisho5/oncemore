@@ -209,6 +209,20 @@ class TestNoFrame(OnThePage):
             page.wait_for_function("() => S.project.menus[0].buttons[1].highlight === 'text'")
             self.assertEqual(page.locator(f"{KIND} option:checked").inner_text(), "文字だけ（枠なし）")
 
+    def test_a_picture_in_place_of_its_text(self):
+        """A picture button has neither way: it gets the one that looks the same."""
+        for kind, then in (("text", "shape"), ("text_frame", "frame")):
+            d = self.disc(lit(kind)[:1])
+            self.ffmpeg("-f", "lavfi", "-i", "color=red:s=80x40", "-frames:v", "1", d + "/media/x.png")
+            with self.subTest(kind), self.page(self.serve(d), "ja-JP") as page:
+                self.open(page)
+                page.locator(WORDS).click()
+                page.locator("#inspector select[data-k='image']").select_option("media/x.png")
+                page.wait_for_function("() => S.project.menus[0].buttons[0].image")
+                self.assertEqual(self.b(page).get("highlight"), then)
+                self.saved(page)
+                self.cli("validate", d)
+
     def test_three_frames_alike(self):
         """A thumbnail's text and two buttons beside it, in one go for the three: their frames stand at one height, as
         high and as thick, and follow the text when it changes."""
