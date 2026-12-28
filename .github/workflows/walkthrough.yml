@@ -1,4 +1,4 @@
-name: Why a test of 2.5.0 fails on a Mac (temporary)
+name: The page of 2.5.0 in WebKit (temporary)
 
 # Mac の WebKit だけで落ちたテストの原因を見る。main には入れない。
 on:
@@ -13,7 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-24.04]
+        os: [ubuntu-24.04]
+        part: ["tests.test_2_same_place_580", "tests.test_2_colours_581.TestOnThePage tests.test_2_row_keys_578 tests.test_2_lines_579.TestOnThePage"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -28,6 +29,7 @@ jobs:
         run: |
           git fetch -q --depth 1 origin kajisho5/project-thread-xs3ll9 && git checkout -q FETCH_HEAD -- .
           cp walkthrough/colours581.py tests/test_2_colours_581.py
+          cp walkthrough/app580.js oncemore/gui/static/app.js
           cp walkthrough/why580.py tests/why580.py
       - id: tools-key
         if: runner.os == 'macOS'
@@ -50,7 +52,7 @@ jobs:
           echo "ONCEMORE_TEST_ENGINE=$PWD/rust/target/release/oncemore-core" >> "$GITHUB_ENV"
           echo "ONCEMORE_RUST_BIN=$PWD/rust/target/release/oncemore-core" >> "$GITHUB_ENV"
       - name: Why
-        run: python -W ignore -m tests.why580
+        run: python -W ignore -m unittest -v ${{ matrix.part }}
       - name: The discs
         if: runner.os == 'macOS' && !cancelled()
         run: python -W ignore -m unittest -v tests.test_2_colours_581.TestTheDisc tests.test_2_colours_581.TestWhatIsSaid
