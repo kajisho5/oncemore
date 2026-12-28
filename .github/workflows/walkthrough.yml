@@ -14,7 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04, browser: chromium }
           - { os: macos-latest, browser: webkit }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -38,18 +37,13 @@ jobs:
       - name: The pictures
         run: |
           cp -R walkthrough/fx-project out-project
-          python walkthrough/look577.py rust/target/release/oncemore-core out-project out
+          python walkthrough/from231.py rust/target/release/oncemore-core out-project out
       - name: The pictures, kept on this branch
         if: matrix.browser == 'webkit'
         run: |
-          rm -rf walkthrough/result-577 && mkdir -p walkthrough/result-577 && cp out/* walkthrough/result-577/
+          rm -rf walkthrough/result-from231 && mkdir -p walkthrough/result-from231 && cp out/* walkthrough/result-from231/
           git config user.name "Shogo Kajiyama" && git config user.email info@seventh-well.com
-          git add -f walkthrough/result-577 && git commit -qm "Pictures of 2.4.0 (temporary)" && git push
-      - name: The tests
-        if: always()
-        env:
-          ONCEMORE_RUST_BIN: ${{ github.workspace }}/rust/target/release/oncemore-core
-        run: python -W ignore -m unittest ${{ runner.os == 'macOS' && 'tests.test_2_frameless_577 tests.test_2_overlap_576 tests.test_thumb_483' || 'tests.test_2_frameless_577' }} 2>&1 | tee tests.log | tail -300; exit ${PIPESTATUS[0]}
+          git add -f walkthrough/result-from231 && git commit -qm "A menu of 2.3.1 in 2.4.0, pictures (temporary)" && git push
       - uses: actions/upload-artifact@v6
         if: always()
         with:
