@@ -778,6 +778,10 @@ shape that lights up.
 * Buttons whose areas overlap are outlined in red: the remote could not tell
   them apart, so **Check project** lists them and a disc cannot be built
   until they are moved apart.
+* The area of a button with a thumbnail and text is one rectangle around both.
+  Buttons set beside the text, under the picture, overlap it. Select the button:
+  the top of Properties says so, and **Only around its text** makes its highlight
+  *a shape I draw*, a frame around the text, which sets them apart.
 
 ### Menus from Photoshop {#photoshop}
 
@@ -1666,6 +1670,10 @@ name too, or use **Skip at the start**. Then make the list again. See
 
 Yes. Open the chapter menu and click an empty part of its picture. In Properties on the right, choose a picture under **Background image**, or bring in a new one with **Import…**. For one page alone, first choose **Only page 2** at the top (it has the number of the page you see). You do not need to convert it to ordinary menus. See [Menus](#menus).
 
+**I want PLAY and other words in a row under one large picture, and it says that they overlap. What can I do?**
+
+Select the button that has the picture and press **Only around its text** at the top of Properties. The button's area is then only the frame around its text, and the others fit beside it. Drag the frame's corner on the menu to resize it. In the web version, press the text to play, not the picture. See [Button highlights and colours](#highlights).
+
 **I cannot read the words of a chapter menu on my background. Can they have another colour?**
 
 Yes. Click an empty part of the chapter menu's picture and choose **Text colour** in Properties. It is for every page, or for one after you choose **Only page 2** at the top. See [Menus](#menus).
@@ -2203,7 +2211,11 @@ and building](#build).
   window to see which. It is damaged or was not copied to its end: copy it
   again from the camera or the card, or use another file.
 * **Buttons overlap**: move them apart until the red outline goes; Check
-  project names them.
+  project names them. For a button with a thumbnail, **Only around its text** in
+  Properties does it.
+* **It says that a font has no bold (italic) face**: a text has **Bold** ticked
+  in a font without one. Untick it in Properties, or put the bold font file in
+  the project too.
 * **There is a menu `program` you did not make**: it is the list made from a
   list of names. [A menu of names or a chapter menu](#names-or-chapters) says
   whether you need it and how to delete it.

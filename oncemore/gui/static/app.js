@@ -641,6 +641,9 @@ const I18N = {
     err_subtitle_colours: "The subtitles use {n} colours; a DVD title has 16. Use fewer.",
     err_media_check: "Some media files have problems.", err_menu_check: "Some menus have problems.",
     err_buttons_overlap: "In menu \"{menu}\", buttons \"{a}\" and \"{b}\" overlap. Move them apart.",
+    both_in_one: "This button's area takes in both its thumbnail and its text. It overlaps {l}.", both_in_one_fix: "Only around its text",
+    err_both_in_one: "{l} takes in both its thumbnail and its text. \"Only around its text\" in Properties sets them apart.",
+    err_no_face: "The font \"{font}\" has no {style} face. Untick {tick} in Properties, or put its {style} font file in the project too.",
     err_menus_too_big: "The menus and link transitions are {mib} MiB; a DVD holds at most {max} MiB of them.",
     err_menus_too_big_hint: "Make the motion menus shorter, or give a long piece of music to a still menu.",
     err_subtitle_too_big: "The subtitle at {at} is too large to put on the disc.",
@@ -1121,7 +1124,7 @@ const I18N = {
     save_conflict: "このウインドウが読み込んだあとに、プロジェクトがほかの場所（別のウインドウ、コマンドライン、エージェント）で変更されました。ここからは何も保存していません。",
     save_other_project: "別のウインドウでほかのプロジェクトが開かれたため、このウインドウからは保存できません。変更は保存されていません。",
     save_retry: "もう一度保存", save_reload: "読み込み直す", save_mine: "このウインドウの内容で保存",
-    save_mine_confirm: "ディスク上のプロジェクトを、このウインドウの内容で置き換えますか？ ディスク上の内容はバックアップに残ります（ファイル > 保存済みの版に戻す）。",
+    save_mine_confirm: "ディスク上のプロジェクトを、このウインドウの内容で置き換えますか？ ディスク上の内容はバックアップに残ります（ファイル > 保存済みのバージョンに戻す）。",
     save_failed_stop: "プロジェクトを保存できなかったため、開始していません。", save_failed_leave: "このままほかのプロジェクトを開きますか？ 保存されていない変更は失われます。",
     err_save_conflict: "このウインドウが読み込んだあとに、プロジェクトがほかの場所で変更されました。", err_save_other_project: "このウインドウのプロジェクトはいま開かれているものと違います。",
     err_io_error: "ディスクの読み書きができませんでした（{detail}）。",
@@ -1195,7 +1198,7 @@ const I18N = {
     seen_disc: "ディスクの名前を変える", seen_std: "テレビ方式・画面の比率・ディスクの容量を変える", seen_file: "プロジェクトのファイルをフォルダーで表示", seen_save: "今すぐ保存", seen_time: "時刻を入力して移動",
     seen_end: "終わりへ移動", seen_ch: "このチャプターの名前とサムネイル", seen_name: "名前を変える", seen_source: "動画を選ぶ", seen_clips: "クリップを変える", seen_slides: "写真を変える", seen_sort: "この項目で並べ替える", flow_edge: "押すと、このリンクの設定を開きます",
     seen_audio: "この音声の設定", seen_subs: "この字幕の設定", seen_chapters: "チャプターの一覧", seen_angle: "アングルの設定", seen_out: "出力フォルダーを変える", seen_first: "ディスクを入れたときに再生するものを選ぶ",
-    seen_path: "そこへ移動", seen_reveal: "フォルダーで表示", seen_cmd: "今すぐ実行", seen_revert: "この版に戻す", seen_apply: "適用", seen_frame: "この時刻の映像を見る",
+    seen_path: "そこへ移動", seen_reveal: "フォルダーで表示", seen_cmd: "今すぐ実行", seen_revert: "このバージョンに戻す", seen_apply: "適用", seen_frame: "この時刻の映像を見る",
     seen_media: "このファイルだけを選ぶ", seen_open_disc: "このプロジェクトを開く",
     why_first: "いちばん上です。", why_last: "いちばん下です。", why_only_clip: "クリップは 1 つ以上必要です。", why_only_item: "プレイリストには 1 つ以上必要です。", why_only_picture: "画像は 1 枚以上必要です。",
     why_no_video2: "先に別の動画を読み込んでください。", why_no_music: "先に音楽を選んでください。", why_not_moved: "手で動かした箱はありません。", why_needs_motion: "先に背景の動画を選んでください。", why_none_hidden: "非表示のものはありません。",
@@ -1557,9 +1560,9 @@ const I18N = {
     imp_hint: "このプロジェクトの素材・チャプター・名前のメニュー・字幕は変わりません。「取り消す」を 1 回押すと、すべて元に戻せます。",
     imp_added: "追加するメニュー", imp_renamed: "「{a}」は「{b}」として追加します（このプロジェクトに「{a}」があるため）", imp_disc_set: "ディスクの設定", imp_titles_set: "設定するタイトル",
     imp_skipped: "読み込まないもの（このプロジェクトにないリンク先）", imp_nothing: "読み込むものがありません。", imp_none: "プロジェクトテンプレートはまだありません。ファイル > プロジェクトをテンプレートとして保存 で作れます。",
-    cmd_revert_backup: "保存済みの版に戻す…", revert: "戻す", no_backups: "まだ以前の版はありません。",
-    backups_hint: "oncemore は変更前のプロジェクトを最大 {m} 分ごとに保存しています（直近 30 版、プロジェクトの隣の .oncemore-backup）。戻すのも 1 つの編集なので、「取り消す」で今の状態に戻れます。",
-    backup_counts: "タイトル {t}・メニュー {m}", confirm_revert: "プロジェクトをこの版に置き換えますか？（「取り消す」で今の状態に戻せます）",
+    cmd_revert_backup: "保存済みのバージョンに戻す…", revert: "戻す", no_backups: "まだ以前のバージョンはありません。",
+    backups_hint: "oncemore は変更前のプロジェクトを最大 {m} 分ごとに保存しています（直近の 30 バージョン、プロジェクトの隣の .oncemore-backup）。戻すのも 1 つの編集なので、「取り消す」で今の状態に戻れます。",
+    backup_counts: "タイトル {t}・メニュー {m}", confirm_revert: "プロジェクトをこのバージョンに置き換えますか？（「取り消す」で今の状態に戻せます）",
     cmd_save_template: "メニューをテンプレートとして保存…", cmd_chapter_index: "チャプターインデックスを作成…", cmd_add_page: "新規ページを追加", cmd_delete_page: "ページを削除",
     pages: "ページ", pages_hint: "メニューのページ（一度に 1 ページを表示）。ディスクではページごとに別のメニューになります。ボタンでページをめくります（次のページ・前のページ・ページ n）。",
     page_field: "ページ", page_all: "すべてのページ", page_item: "ページ {n}", page_next: "次のページ", page_prev: "前のページ", page_of: "ページ {n} / {m}",
@@ -1730,6 +1733,9 @@ const I18N = {
     err_subtitle_colours: "字幕の色が {n} 色あります。DVD のタイトルで使えるのは 16 色までです。色を減らしてください。",
     err_media_check: "素材のファイルに問題があります。", err_menu_check: "メニューに問題があります。",
     err_buttons_overlap: "メニュー「{menu}」のボタン「{a}」と「{b}」が重なっています。離してください。",
+    both_in_one: "このボタンの範囲は、サムネイルと文字をまとめて囲みます。{l}に重なっています。", both_in_one_fix: "文字のまわりだけにする",
+    err_both_in_one: "{l}はサムネイルと文字をまとめて囲んでいます。プロパティの「文字のまわりだけにする」で離せます。",
+    err_no_face: "フォント「{font}」には{style}がありません。プロパティの{tick}のチェックを外すか、{style}のフォントファイルもプロジェクトに追加してください。",
     err_menus_too_big: "メニューとリンクのトランジションが {mib} MiB あります。DVD に入るのは {max} MiB までです。",
     err_menus_too_big_hint: "動くメニュー（背景の動画や入ってくるオブジェクト）を短くするか、長い音楽は静止画のメニューに付けてください。",
     err_subtitle_too_big: "{at} の字幕は大きすぎて、ディスクに入れられません。",
@@ -2208,7 +2214,7 @@ function errParams(p) {
   const out = {};
   for (const [k, v] of Object.entries(p || {})) out[k] = v === null || v === undefined ? "" : LANG === "ja" ? String(v).replace(/^line (\d+)$/, "$1 行目") : String(v);
   // (a title, a menu, a button and a setting by the name the person sees, not the engine's id; §514)
-  const own = (P()?.menus || []).find((x) => x.id === menuId(out.menu))?.buttons || [];
+  const own = menuOf(out.menu)?.buttons || [];
   if (out.title) out.title = titleName(out.title);
   if (out.menu) out.menu = menuName(out.menu);
   for (const k of ["button", "a", "b"]) if (p?.menu && out[k]) { const b = own.find((x) => x.id === out[k]); if (b) out[k] = buttonName(b); }
@@ -2217,6 +2223,8 @@ function errParams(p) {
   return out;
 }
 const menuId = (id) => String(id ?? "").replace(/~\d+$/, "");
+const menuOf = (id) => (P()?.menus || []).find((x) => x.id === menuId(id));
+const saidNames = (l) => l.map((b) => (LANG === "ja" ? `「${buttonName(b)}」` : `"${buttonName(b)}"`)).join(LANG === "ja" ? "と" : " and ");
 // a program and what it was at work on: "ffmpeg (title t3 for the web)"
 function toolName(x) {
   const m = /^\S+ \((title|menu) ([^ ,)]+)[^)]*\)$/.exec(x);
@@ -2242,6 +2250,9 @@ function errFields(e) {
 function errText(e) {
   const f = errFields(e), room = e?.data || e, first = e?.data?.issues?.[0];
   if (first) return `${I18N.en["err_" + f.code] ? t("err_" + f.code) : f.message} ${errText(first)}`;   // (a project refused: what is wrong with it; §512)
+  // (buttons that overlap because one takes in its thumbnail and its text: how to set them apart; §576)
+  const own = f.code === "buttons_overlap" && !e.told ? menuOf(f.params?.menu) : null, both = own ? own.buttons.filter((b) => [f.params.a, f.params.b].includes(b.id) && bothInOne(b, own)) : [];
+  if (both.length) return `${errText({ ...f, told: true })}\n${t("err_both_in_one", { l: saidNames(both) })}`;
   if (room?.problem === "no_space" && room.needed != null) return t("no_space", { need: fmtBytes(room.needed), free: fmtBytes(room.free), folder: room.folder });
   if (LANG === "en" && f.code !== "trim_not_with") return saidProblem(f.message) ?? saidEn(f.message);
   if (f.code && I18N.en["err_" + f.code]) return t("err_" + f.code, errParams(f.params));
@@ -2535,6 +2546,7 @@ const SAID_COPY_DVD = [
 ];
 const SAID_REGISTER = { "a resume button": "「再生再開」のボタン", "links to a menu button": "メニューのボタンを選んで開くリンク", "returning to the last menu": "「直前のメニューに戻る」", "end-action overrides": "「再生終了後（上書き）」" };
 const SAID_PROBLEM = [
+  [/^(?:menu .+?: )?the font family (?:'([^']+)'|"([^"]+)") has no (bold italic|bold|italic) face$/, (a, b, k) => noFace(a || b, k), (a, b, k) => noFace(a || b, k)],
   [/^cannot use the picture as it is: (.+)$/, (x) => `そのままでは入れられません（${whyNot(x)}）。${sayEncode()}、ビルドのときにエンコードします。`,
     (x) => `It cannot go on the disc as it is: ${x}. ${sayEncode()}, and the build encodes it.`],
   [/^angles are encoded to line up; the picture cannot be used as it is/, () => `アングルのあるタイトルは、切り替えの位置をそろえるためにエンコードします。${sayEncode(true)}。`,
@@ -2639,6 +2651,10 @@ const SAID_PROBLEM = [
     (a, b) => `The picture is ${a} Mbit/s, and AVCHD allows ${b} with this sound. ${sayEncode()}.`],
   [/^AVCHD sound is AC-3 or LPCM, not DTS$/, () => "AVCHD の音声は AC-3 か LPCM です。DTS は使えません。"],
 ];
+function noFace(font, style) {
+  const of = style.split(" ").map((k) => t(k)), ja = LANG === "ja";
+  return t("err_no_face", { font, style: ja ? of.join("の") : style, tick: of.map((x) => (ja ? `「${x}」` : x)).join(ja ? "か" : " or ") });
+}
 // (each reason why a picture cannot be used as it is is a problem of its own to the engine, and one to the person)
 function inOne(issues) {
   const head = "cannot use the picture as it is: ", out = [];
@@ -3340,8 +3356,35 @@ const picHigh = (im, w) => { const d = Math.max(2, Math.round(w * displayW() / 7
 // when they are moved separately, else "" for both (§483)
 const thumbPart = (o) => (S.thumbApart && S.sels.length === 1 && o?.thumbnail ? S.thumbPressed || "words" : "");
 
+// a button whose area takes in its thumbnail and its text, and so whatever stands between or beside them (§576)
+const bothInOne = (b, menu) => !!b?.thumbnail && !!String(b.label ?? "").trim() && !b.image && !b.highlight_image && highlightOf(b, menu) !== "drawn";
+// said at the top of Properties when that makes it overlap others, with what sets it apart
+function sayBothInOne() {
+  const box = $("#both-in-one"), menu = curMenu(), b = S.element?.kind === "button" && menu?.buttons[S.element.i];
+  if (!box || !b) return;
+  const laid = S.routing?.[routingKey(menu)]?.buttons || [], own = laid.find((x) => x.id === b.id);
+  const over = own && bothInOne(b, menu) ? laid.filter((x) => x !== own && areasMeet(own, x)).map((x) => menu.buttons.find((o) => o.id === x.id)) : [];
+  box.innerHTML = over.length ? `<div class="hint warn">${esc(t("both_in_one", { l: saidNames(over) }))}</div><button class="small" id="both-fix">${esc(t("both_in_one_fix"))}</button>` : "";
+  if (over.length) $("#both-fix").onclick = () => commit((p) => {
+    const i = S.element.i, o = p.menus.find((x) => x.id === menu.id).buttons[i], r = S.routing[routingKey(menu)], [w, h] = r.storage;
+    setHighlight(o, "drawn", i);
+    o.highlight_area.filled = false;
+    clearOf(o.highlight_area, r.buttons.filter((x) => x.id !== b.id).map(({ rect: q }) => [q[0] * 720 / w, q[1] * discH() / h, q[2] * 720 / w, q[3] * discH() / h]));
+  });
+}
+// a shape just drawn around a text, brought in where it would reach over another button's area, though not into the text
+function clearOf(a, areas) {
+  const text = [a.x + 8, a.y + 6, a.x + a.w - 8, a.y + a.h - 6], e = [a.x, a.y, a.x + a.w, a.y + a.h], off = 4;
+  for (const q of areas) {
+    if (q[0] >= e[2] + off || q[1] >= e[3] + off || q[2] <= e[0] - off || q[3] <= e[1] - off) continue;
+    const k = [q[2] <= text[0], q[3] <= text[1], q[0] >= text[2], q[1] >= text[3]].indexOf(true);
+    if (k >= 0) e[k] = k < 2 ? Math.min(text[k], Math.max(e[k], Math.ceil(q[k + 2]) + off)) : Math.max(text[k], Math.min(e[k], Math.floor(q[k - 2]) - off));
+  }
+  Object.assign(a, { x: e[0], y: e[1], w: e[2] - e[0], h: e[3] - e[1] });
+}
+
 // `o` (a button of the project) gets highlight `kind`; a drawn one starts
-// as a rectangle around the button as the stage shows it
+// as a rectangle around its text (else its thumbnail) as the stage shows it
 function setHighlight(o, kind, i) {
   if (kind !== "drawn") {
     delete o.highlight_area;
@@ -3352,7 +3395,7 @@ function setHighlight(o, kind, i) {
   delete o.highlight;
   delete o.highlight_image;
   if (o.highlight_area) return;
-  const H = discH(), stage = $("#stage"), node = stage?.querySelector(`.el[data-kind="button"][data-i="${i}"]:not(.bare), .thumb-pv[data-thumb="${i}"]`);
+  const H = discH(), stage = $("#stage"), node = stage?.querySelector(`.el[data-kind="button"][data-i="${i}"]:not(.bare)`) || stage?.querySelector(`.thumb-pv[data-thumb="${i}"]`);
   let x = o.x, y = o.y, w = 160, h = 40;
   if (stage && node) {
     const s = stage.getBoundingClientRect(), r = node.getBoundingClientRect();
@@ -10411,7 +10454,7 @@ function renderMenuInspector(el) {
     const numbered = menu.buttons.map((b, i) => [b, i]).filter(([b]) => onPage(menu, b));
     const isImage = sel.kind === "button" && it.image;
     el.innerHTML = `<h2>${sel.kind === "button" ? t("button") : t("text")}</h2>
-      ${sel.kind === "button" ? `<label class="field"><span>${t("text")}</span><textarea data-k="label" id="label-body" rows="${Math.min(4, Math.max(1, String(it.label ?? "").split("\n").length))}" title="${esc(t(it.thumbnail ? "label_lines" : "label_one_line"))}">${esc(it.label ?? "")}</textarea></label>
+      ${sel.kind === "button" ? `<div id="both-in-one"></div><label class="field"><span>${t("text")}</span><textarea data-k="label" id="label-body" rows="${Math.min(4, Math.max(1, String(it.label ?? "").split("\n").length))}" title="${esc(t(it.thumbnail ? "label_lines" : "label_one_line"))}">${esc(it.label ?? "")}</textarea></label>
         ${nameOfferHtml(menu, it)}
         <label class="field"><span>${t("action")} ${whipHtml("action")}</span>${selectHtml("action", actionOptions(), it.action)}${it.action === "stop" ? `<div class="hint warn" id="link-none">${esc(t("link_none"))}</div>` : ""}</label>
         ${/^(title|chapter):/.test(it.action || "") ? `<label class="field"><span>${t("override")}</span>${selectHtml("override", [["__none__", t("override_none")], ...actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true, allowScripts: false })], it.override || "__none__")}<div class="hint">${esc(t("override_hint"))}</div></label>` : ""}
@@ -10480,6 +10523,7 @@ function renderMenuInspector(el) {
     if (sel.kind === "text") bindAnimate(el, (p) => find(p).texts[sel.i]);
     bindPage(el, (p) => (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i]);
     if ($("#btn-colours")) bindColourSet($("#btn-colours"), menu);
+    sayBothInOne();
     // Number: the button moves to that place; the others close up
     if ($("#btn-number")) $("#btn-number").onchange = (e) => {
       const to = Number(e.target.value);
@@ -16441,6 +16485,7 @@ async function routingOf(menu, k = routingKey(menu)) {
   for (const old of keys.slice(0, Math.max(0, keys.length - ROUTING_KEPT))) delete S.routing[old];
   return r;
 }
+const areasMeet = ({ rect: a }, { rect: b }) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 async function checkOverlaps(stage, menu, scale, sx) {
   S.routing = S.routing || {};
   const k = routingKey(menu);
@@ -16450,12 +16495,10 @@ async function checkOverlaps(stage, menu, scale, sx) {
     try { r = await routingOf(menu, k); } catch (e) { return; }
     if (!document.body.contains(stage)) return;
     stage.querySelectorAll(".overlap").forEach((n) => n.remove());
+    sayBothInOne();
     const b = r.buttons;
     const hit = new Set();
-    for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) {
-      const [a0, a1, a2, a3] = b[i].rect, [b0, b1, b2, b3] = b[j].rect;
-      if (a0 < b2 && b0 < a2 && a1 < b3 && b1 < a3) { hit.add(i); hit.add(j); }
-    }
+    for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) if (areasMeet(b[i], b[j])) { hit.add(i); hit.add(j); }
     for (const i of hit) {
       const [x0, y0, x1, y1] = b[i].rect, d = document.createElement("div");
       d.className = "overlap"; d.dataset.button = b[i].id; d.title = t("overlap_hint");
