@@ -987,7 +987,10 @@ impl App {
                 all.clear();
             }
             let warnings = warnings.into_iter().map(Json::Str).collect();
-            let x = vec![("issues".to_string(), Json::Arr(issues)), ("warnings".to_string(), Json::Arr(warnings)), ("passed".to_string(), Json::Arr(passed))];
+            let mut x = vec![("issues".to_string(), Json::Arr(issues)), ("warnings".to_string(), Json::Arr(warnings))];
+            if !passed.is_empty() {
+                x.push(("passed".to_string(), Json::Arr(passed)));
+            }
             all.insert(key, Json::Obj(x.clone()));
             Ok(x)
         })();

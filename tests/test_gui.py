@@ -1192,6 +1192,7 @@ class TestGuiBrowser(unittest.TestCase):
     def test_authoring_tools_like_a_disc_authoring_app(self):
         """Tools strip, viewer bar, pick whip, flowchart links and preview keys."""
         def whip(page, handle, target):
+            page.locator(handle).scroll_into_view_if_needed()         # (Properties stay where they were; §580)
             a, b = page.locator(handle).bounding_box(), page.locator(target).bounding_box()
             page.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2)
             page.mouse.down()

@@ -28,7 +28,9 @@ QUIET = {
         ".hint", "h2", "h3", "legend", ".seg-label", ".sub-head", ".layer-group", ".muted", ".fl", "label", "label > span", "div.field > span", ".empty",
         ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",
         ".align-tools", ".look-ends span", "#sim-status", "#sim-status > b", ".unused-label", ".design-bar > span:first-child",
-        ".as-how", ".as-problems b.warn"],
+        ".as-how", ".as-problems b.warn", ".cset .pct", ".cs-head > span:first-child"],
+    # (§581: the menu's own buttons, small, beside the colours they have then)
+    "the picture that shows a state's colours": [".cs-sample", ".cs-sample *"],
     # (a pixel wide: whether a point of the grid lies on one is the window's size and the fonts' doing)
     "the edge of a window, and the line between two groups of buttons": [".float-window", ".sep"],
     # (what is pressed there is the menu's buttons, the video and the remote's keys; two presses on the
@@ -38,7 +40,7 @@ QUIET = {
         ".welcome", ".np-dialog", ".np-brand", ".np-brand > img", ".dlg-title", ".dlg-page", "#np-tx", ".np-info > span", ".modal-card", "#qd-unit"],
     # (.monitor-screen: the ground round the Monitor's picture, as .stage-wrap is round a menu's; it has a grey of its own since §495)
     "the empty part of a panel, a bar or a list": [
-        "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-screen", ".monitor-bar",
+        "#topbar", "#menurow", "#toolbar", "#layout", ".cs-set", ".cs-head", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-screen", ".monitor-bar",
         ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-row.lane-over > .tl-label", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", "#as-panel", ".next-step", ".panel-foot",
         ".job-ask", ".fw-title", ".fw-body", ".chapter-list li", "#flow", "svg.flow-svg", ".stage-wrap", ".insp-foot", "#statusbar", "#stage", "#stage > .bg", ".tl-empty .tl-ruler", ".group", ".row", "hr", ".sim-screen",
         ".as-panel", ".as-problems li"],

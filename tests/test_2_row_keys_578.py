@@ -51,8 +51,8 @@ class TestTheCheck(Row):
         code, r = self.serve(d).call("/api/menu_check", "POST", {})
         self.assertEqual((code, r["issues"]), (200, []), r)
         said = [w for w in self.cli("validate", d).stderr.splitlines() if "pass over" in w]
-        self.assertEqual(len(said), len(r["passed"]))
-        return r["passed"], said
+        self.assertEqual(len(said), len(r.get("passed", [])))
+        return r.get("passed", []), said
 
     def test_a_button_the_keys_pass_over(self):
         for fmt in ("dvd", "bluray"):

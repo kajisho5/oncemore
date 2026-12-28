@@ -29,7 +29,7 @@ NOTED = os.path.join(ROOT, "tests", "golden", "recipe.json")
 # what makes a picture or a sound (tests/test_2_uhd_cache.py finds one that is missing here)
 MODULES = ("encode", "menu", "lpcmfix", "bluray", "bdmenu", "clips", "pulldown", "project", "pipe", "bdfit", "uhd", "bdkind", "look",
            "titleoverlay", "captions", "h264disc", "psd", "png4", "typeset", "fontfaces", "kept", "symbols", "linkfx", "navigation",
-           "soundmix", "fades")
+           "soundmix", "fades", "lights", "lines")
 TITLES = [
     {"id": "plain", "source": "media/a.mp4"},
     {"id": "film", "source": "media/b.mp4", "audio": {"codec": "lpcm"}, "fade": {"in": 0.5, "out": 0.5}},

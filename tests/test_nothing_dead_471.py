@@ -29,6 +29,7 @@ ONLY_SAYS = [
     ".check-why, .as-name, .next-text",               # the assistant's words, its buttons beside them
     "#statusbar, #statusbar *",                       # what is going on now
     ".tl-tcs > span, .tl-top *",                      # "Timeline:", "Source:" before the times, which can be pressed
+    ".cs-head > span, .cs-sample *, .cset .pct",      # the state its colours are for, the buttons as they are then, a slider's number
     ".monitor.empty .tc-amber",                       # no title open, no time to go to
     ".fw-title > span, .sim-status, .sim-status > b", # a window's name; what the player is doing (its menu and title can be pressed)
     "#flow > svg",                                    # the paper the flowchart is drawn on

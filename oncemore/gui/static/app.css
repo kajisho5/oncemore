@@ -994,8 +994,8 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 .cs-head > span:first-child { flex: 1 0 auto; }
 .cs-sample { display: flex; align-items: center; gap: 14px; padding: 9px 12px; border-radius: var(--r-md); border: 1px solid var(--c-line); min-width: 0; overflow: hidden; }
 .cs-one { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.cs-one i { display: block; width: 30px; height: 18px; background: #6b7280; }
-.cs-one b { font-size: 12px; line-height: 1.1; padding: 1px 2px; white-space: nowrap; }
+.cs-one i { display: block; width: 30px; height: 18px; background: var(--c-text-2); }
+.cs-one b { font-size: var(--fs-xs); line-height: 1.1; padding: 1px 2px; white-space: nowrap; }
 .cs-keep { margin: 0 0 var(--sp-3); }
 .layer-row .eye { border: 0; background: none; box-shadow: none; padding: 0 2px; color: var(--c-text-2); display: inline-flex; }
 .layer-row .eye:hover { color: var(--c-text); }
