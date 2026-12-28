@@ -1654,4 +1654,6 @@ button.tried-shot:hover { color: var(--c-text); }
 .fx-looks button b { font-size: 17px; line-height: 1.35; padding: 0 3px; }
 .fx-looks button span { font-size: var(--fs-xs); white-space: nowrap; }
 .fx-looks button.on { outline: 2px solid var(--focus); outline-offset: -1px; }
+/* (a box and a long word: on one line, a little into the panel's edge) */
+#inspector label.field > span:first-child:has(> [data-fx-on]) { white-space: nowrap; justify-self: end; }
 .fx-ramp input[type=color] { flex: 0 1 34px; width: 34px; min-width: 22px; }

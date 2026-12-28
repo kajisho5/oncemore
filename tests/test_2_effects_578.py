@@ -245,7 +245,7 @@ class TestOnThePage(Pictures):
     def test_the_light_of_the_selected_button(self):
         """Where a DVD's menu asks for it, the page says at once that a DVD cannot show it."""
         for fmt in ("dvd", "bluray"):
-            d = self.menu(fmt, (), [{**b, "highlight": "frame"} for b in ROW[1:]])
+            d = self.menu(fmt, (), [{**b, "highlight": "frame"} for b in ROW[1:]], normal_color="#FFFFFF")
             with self.subTest(fmt), self.page(self.serve(d), "ja-JP") as page:
                 self.open(page, menu=True)
                 field = page.locator("#inspector [data-k='highlight_glow']")
