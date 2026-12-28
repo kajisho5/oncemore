@@ -139,7 +139,7 @@ index a9fef0e..50e0084 100644
 +
 +`tests/test_2_effects_578.py`.
 diff --git a/oncemore/gui/static/app.css b/oncemore/gui/static/app.css
-index a94ff6a..018f8fb 100644
+index a94ff6a..8a3c97c 100644
 --- a/oncemore/gui/static/app.css
 +++ b/oncemore/gui/static/app.css
 @@ -278,8 +278,10 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
@@ -154,7 +154,7 @@ index a94ff6a..018f8fb 100644
  .stage .el .lit-px { position: absolute; inset: 0; }
  /* the outline and shadow of words are the letters' alone, as on the disc: words with a line under or through them carry
     them on a copy behind, which the line does not reach (it is out of the flow); while they are typed, on themselves */
-@@ -1645,3 +1647,11 @@ button.tried-shot:hover { color: var(--c-text); }
+@@ -1645,3 +1647,13 @@ button.tried-shot:hover { color: var(--c-text); }
  .edl-list { max-height: 240px; overflow-y: auto; margin-top: var(--sp-3); }
  .edl-list div { padding: 2px 0; white-space: pre-wrap; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
  .rm-steps { margin: var(--sp-3) 0; padding-inline-start: 1.6em; line-height: 1.9; }
@@ -165,6 +165,8 @@ index a94ff6a..018f8fb 100644
 +.fx-looks button b { font-size: 17px; line-height: 1.35; padding: 0 3px; }
 +.fx-looks button span { font-size: var(--fs-xs); white-space: nowrap; }
 +.fx-looks button.on { outline: 2px solid var(--focus); outline-offset: -1px; }
++/* (a box and a long word: on one line, a little into the panel's edge) */
++#inspector label.field > span:first-child:has(> [data-fx-on]) { white-space: nowrap; justify-self: end; }
 +.fx-ramp input[type=color] { flex: 0 1 34px; width: 34px; min-width: 22px; }
 diff --git a/oncemore/gui/static/app.js b/oncemore/gui/static/app.js
 index d7152b7..691df14 100644
@@ -1872,9 +1874,21 @@ index 2375d31..7e6d824 100644
          "highlight_style": {
            "enum": ["underline", "shape", "frame"],
            "description": "The highlight of this menu's buttons that give none (default: the theme's highlight_style; a picture button never takes underline; DECISIONS §338)."
+diff --git a/tests/golden/recipe.json b/tests/golden/recipe.json
+index 659dd69..8f833b6 100644
+--- a/tests/golden/recipe.json
++++ b/tests/golden/recipe.json
+@@ -1,6 +1,6 @@
+ {
+  "recipe": "2.0",
+- "text": "c2380dbee4e865de",
++ "text": "cd1dbd04470a037c",
+  "titles": {
+   "6.1.1-3ubuntu5 Linux x86_64": {
+    "bluray": [
 diff --git a/tests/test_2_effects_578.py b/tests/test_2_effects_578.py
 new file mode 100644
-index 0000000..63be177
+index 0000000..4f1fae3
 --- /dev/null
 +++ b/tests/test_2_effects_578.py
 @@ -0,0 +1,263 @@
@@ -2125,7 +2139,7 @@ index 0000000..63be177
 +    def test_the_light_of_the_selected_button(self):
 +        """Where a DVD's menu asks for it, the page says at once that a DVD cannot show it."""
 +        for fmt in ("dvd", "bluray"):
-+            d = self.menu(fmt, (), [{**b, "highlight": "frame"} for b in ROW[1:]])
++            d = self.menu(fmt, (), [{**b, "highlight": "frame"} for b in ROW[1:]], normal_color="#FFFFFF")
 +            with self.subTest(fmt), self.page(self.serve(d), "ja-JP") as page:
 +                self.open(page, menu=True)
 +                field = page.locator("#inspector [data-k='highlight_glow']")

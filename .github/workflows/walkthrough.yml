@@ -14,9 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, browser: webkit, what: from231 }
-          - { os: ubuntu-24.04, browser: chromium, what: tests }
           - { os: ubuntu-24.04, browser: webkit, what: fx }
+          - { os: ubuntu-24.04, browser: chromium, what: fx }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -43,12 +42,12 @@ jobs:
           echo "ONCEMORE_TEST_ENGINE=$PWD/rust/target/release/oncemore-core" >> "$GITHUB_ENV"
           echo "ONCEMORE_RUST_BIN=$PWD/rust/target/release/oncemore-core" >> "$GITHUB_ENV"
       - name: The pictures
-        if: matrix.what != 'tests'
+        if: matrix.what != 'tests' && matrix.browser == 'webkit'
         run: |
           cp -R walkthrough/fx-project out-project
           python walkthrough/${{ matrix.what == 'fx' && 'look578' || 'from231' }}.py rust/target/release/oncemore-core out-project out
       - name: The pictures, kept on this branch
-        if: matrix.what != 'tests' && !cancelled()
+        if: matrix.what != 'tests' && matrix.browser == 'webkit' && !cancelled()
         run: |
           d=walkthrough/result-${{ matrix.what }}
           rm -rf $d && mkdir -p $d && cp out/* $d/
@@ -57,4 +56,4 @@ jobs:
           git pull --rebase --autostash -q && git push
       - name: The tests
         if: matrix.what != 'from231' && !cancelled()
-        run: python -m unittest -v ${{ matrix.what == 'fx' && 'tests.test_2_effects_578' || 'tests.test_2_frameless_577 tests.test_early_build_514.TestSaid' }}
+        run: python -m unittest -v ${{ matrix.what == 'fx' && 'tests.test_2_effects_578 tests.test_2_frameless_577 tests.test_press_menus_485 tests.test_menu_editor_511 tests.test_early_build_514.TestSaid tests.test_said_in_japanese_476' || 'tests.test_2_frameless_577 tests.test_early_build_514.TestSaid' }}
