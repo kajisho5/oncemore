@@ -1,0 +1,16 @@
+01-overlap [362, 346, 352, 100, None, None] overlaps: 3
+02-around-the-text [362, 346, 352, 100, 'text_frame', None] overlaps: 0
+frames (button, top, bottom, line, colour): ['0 342.71 363.78 1px rgb(91, 194, 255)', '1 342.71 364.29 1px rgb(255, 255, 255)', '2 342.71 364.03 1px rgb(255, 255, 255)']
+02b-the-list [362, 346, 352, 100, 'text_frame', None] overlaps: 0
+03-no-frame [362, 346, 352, 100, 'text', None] overlaps: 0
+04-the-list [362, 346, 352, 100, 'text', None] overlaps: 0
+list ['画像と文字に枠', '文字のまわりに枠', '文字だけ（枠なし）', '下線', '描いた図形']
+05-words [360, 386, 352, 100, 'text', None] overlaps: 0
+06-picture [362, 346, 332, 70, 'text', None] overlaps: 0
+07-as-on-the-disc [362, 346, 352, 100, 'text', None] overlaps: 0
+08-a-new-menu [80, 200, None, None, None, None] overlaps: 0
+frames (button, top, bottom, line, colour): ['0 195.83 230.11 1.5px rgb(255, 212, 0)', '1 255.78 290.89 1.5px rgb(255, 255, 255)', '2 315.75 350.87 1.5px rgb(255, 255, 255)']
+08b-as-on-the-disc [80, 200, None, None, None, None] overlaps: 0
+09-a-new-button [80, 200, None, None, None, None] overlaps: 0
+list ['メニューの設定（周りに枠）', '周りに枠', '文字だけ（枠なし）', '下線', '描いた図形'] メニューの設定（周りに枠）
+10-the-colours [80, 200, None, None, None, None] overlaps: 0
