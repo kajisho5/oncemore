@@ -1,0 +1,146 @@
+{
+ "version": 1,
+ "disc": {
+  "label": "SAMPLE_STAGE",
+  "standard": "NTSC",
+  "aspect": "16:9",
+  "first_play": "menu:menu1"
+ },
+ "titles": [
+  {
+   "id": "t1",
+   "name": "PLAY",
+   "source": "media/stage.mp4",
+   "chapters": [
+    0,
+    8,
+    16
+   ],
+   "end_action": "menu:menu1"
+  },
+  {
+   "id": "t2",
+   "name": "MAKING",
+   "source": "media/making.mp4",
+   "chapters": [
+    0
+   ],
+   "end_action": "menu:menu1"
+  }
+ ],
+ "menus": [
+  {
+   "id": "menu1",
+   "background": "media/background.png",
+   "background_color": "#0B1A2E",
+   "highlight_color": "#9FD8FF",
+   "select_color": "#FFFFFF",
+   "highlight_width": 2,
+   "shapes": [
+    {
+     "x": 350,
+     "y": 98,
+     "w": 300,
+     "h": 204,
+     "color": "#DCEBFF"
+    }
+   ],
+   "texts": [
+    {
+     "text": "SAMPLE",
+     "x": 76,
+     "y": 124,
+     "size": 40,
+     "color": "#FFFFFF",
+     "font": "media/fonts/OncemoreSyne-ExtraBold.ttf"
+    },
+    {
+     "text": "STAGE",
+     "x": 76,
+     "y": 170,
+     "size": 40,
+     "color": "#FFFFFF",
+     "font": "media/fonts/OncemoreSyne-ExtraBold.ttf"
+    },
+    {
+     "text": "第10回 発表会",
+     "x": 78,
+     "y": 238,
+     "size": 28,
+     "color": "#FFE9A8",
+     "font": "media/fonts/ZenKakuGothicNew-Bold.ttf"
+    },
+    {
+     "text": "2030.01.01 TUE　架空ホール",
+     "x": 78,
+     "y": 352,
+     "size": 15,
+     "color": "#D5E2F5",
+     "font": "media/fonts/ZenKakuGothicNew-Bold.ttf"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "b1",
+     "label": "PLAY",
+     "x": 362,
+     "action": "title:t1",
+     "highlight_area": {
+      "x": 350,
+      "y": 336,
+      "w": 82,
+      "h": 36,
+      "filled": false
+     },
+     "y": 346,
+     "size": 22,
+     "color": "#FFFFFF",
+     "font": "media/fonts/OncemoreArchivo-Medium.ttf",
+     "letter_spacing": 2,
+     "thumbnail": {
+      "x": 352,
+      "y": 100,
+      "w": 296,
+      "h": 200
+     }
+    },
+    {
+     "id": "b2",
+     "label": "MAKING",
+     "x": 456,
+     "action": "title:t2",
+     "highlight_area": {
+      "x": 446,
+      "y": 336,
+      "w": 104,
+      "h": 36,
+      "filled": false
+     },
+     "y": 346,
+     "size": 22,
+     "color": "#FFFFFF",
+     "font": "media/fonts/OncemoreArchivo-Medium.ttf",
+     "letter_spacing": 2
+    },
+    {
+     "id": "b3",
+     "label": "MENU",
+     "x": 574,
+     "action": "title:t1",
+     "highlight_area": {
+      "x": 564,
+      "y": 336,
+      "w": 82,
+      "h": 36,
+      "filled": false
+     },
+     "y": 346,
+     "size": 22,
+     "color": "#FFFFFF",
+     "font": "media/fonts/OncemoreArchivo-Medium.ttf",
+     "letter_spacing": 2
+    }
+   ]
+  }
+ ]
+}

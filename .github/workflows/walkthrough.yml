@@ -1,7 +1,6 @@
-name: Look at the fix (temporary)
+name: A mock of text effects (temporary)
 
-# 直したアプリの画面を、直す前（配布している 2.3.0）と並べて本物のブラウザで見る。
-# この一時的なブランチだけで動き、画面の絵もこのブランチに置く。main には入れない。
+# 「文字のエフェクト」の画面の見本を、いまのアプリの画面に欄を差し込んで撮る。アプリは変えない。main には入れない。
 on:
   push:
     branches: [kajisho5/project-thread-xs3ll9-walkthrough]
@@ -12,9 +11,7 @@ permissions:
 jobs:
   look:
     runs-on: macos-latest
-    timeout-minutes: 45
-    env:
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -26,34 +23,20 @@ jobs:
         run: |
           gh release download v2.3.0 --repo "$GITHUB_REPOSITORY" --pattern 'Oncemore-2.3.0-AppleSilicon.zip' --dir app
           ditto -x -k app/Oncemore-2.3.0-AppleSilicon.zip app/
-      - name: The browsers
+      - name: The browser
         run: |
           python -m pip install playwright==1.56.0
-          python -m playwright install chromium webkit
-      - name: The engine with the change
-        run: |
-          rustup toolchain install stable --profile minimal && rustup default stable
-          cargo build --release --manifest-path rust/Cargo.toml
-      - name: Before (2.3.0) the new tests fail, after it they pass
+          python -m playwright install webkit
+      - name: The mock
         run: |
           APP="$(find "$PWD/app" -maxdepth 2 -name 'Oncemore*.app' | head -1)"
-          export ONCEMORE_FFMPEG="$APP/Contents/Resources/ffmpeg/ffmpeg" ONCEMORE_FFPROBE="$APP/Contents/Resources/ffmpeg/ffprobe"
           export PATH="$APP/Contents/Resources/ffmpeg:$PATH"
-          mkdir -p out/before out/after; OUT="$PWD/out"
-          git fetch -q --depth 1 origin main && git worktree add -q ../before FETCH_HEAD
-          cp tests/test_2_overlap_576.py ../before/tests/ && cp -R walkthrough ../before/
-          OLD="$APP/Contents/MacOS/oncemore-core"; NEW="$PWD/rust/target/release/oncemore-core"
-          (cd ../before && ONCEMORE_RUST_BIN="$OLD" python -m unittest -v tests.test_2_overlap_576 > "$OUT/before/tests.log" 2>&1; echo "exit $?" >> "$OUT/before/tests.log") &
-          (ONCEMORE_RUST_BIN="$NEW" python -m unittest -v tests.test_2_overlap_576 > out/after/tests-chromium.log 2>&1; echo "exit $?" >> out/after/tests-chromium.log) &
-          (python tools/test_part.py --webkit --engine "$NEW" tests.test_2_overlap_576 > out/after/tests-webkit.log 2>&1; echo "exit $?" >> out/after/tests-webkit.log) &
-          (cd ../before && python walkthrough/look576.py "$OLD" "$OUT/before" webkit > "$OUT/before/look.log" 2>&1; echo "exit $?" >> "$OUT/before/look.log") &
-          (python walkthrough/look576.py "$NEW" out/after webkit > out/after/look.log 2>&1; echo "exit $?" >> out/after/look.log) &
-          wait
-          tail -n 60 out/before/tests.log out/after/*.log
+          cp -R walkthrough/fx-project out-project
+          python walkthrough/mockfx.py "$APP/Contents/MacOS/oncemore-core" out-project out > look.log 2>&1 || true
+          cat look.log
       - name: The pictures, on this branch
         if: always()
         run: |
-          rm -rf walkthrough/result-576 && mkdir -p walkthrough/result-576
-          for d in before after; do mkdir -p walkthrough/result-576/$d; cp out/$d/*.png out/$d/*.json out/$d/*.log walkthrough/result-576/$d/ || true; done
+          mkdir -p walkthrough/result-fx && cp out/*.png look.log walkthrough/result-fx/ || true
           git config user.name kajisho5; git config user.email info@seventh-well.com
-          git add -f walkthrough/result-576 && git commit -qm "Pictures of the fix (temporary)" && git push
+          git add -f walkthrough/result-fx && git commit -qm "Pictures of the mock (temporary)" && git push
