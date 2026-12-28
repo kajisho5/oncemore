@@ -1,8 +1,9 @@
-"""A button shown as chosen by its text alone, whose thumbnail is not in its area; a frame round the one chosen on what
-is made new; a thumbnail and its text moved each by itself (DECISIONS §577). Needs ffmpeg, and Playwright for the page's
-part."""
+"""A button lit by its text alone, or by a frame round its text as large as the other buttons' frames, whose thumbnail is
+not in its area; a frame round every button of a new menu; a thumbnail and its text moved each by itself (DECISIONS
+§577). Needs ffmpeg, and Playwright for the page's part."""
 
 import json
+import subprocess
 import unittest
 
 from oncemore import tools
@@ -45,16 +46,52 @@ class TestTheArea(Overlap):
                 r = self.cli("validate", d, ok=False)
                 self.assertIn("overlap", r.stdout + r.stderr)
 
+    def test_a_frame_round_the_text_leaves_it_out_too(self):
+        for fmt in ("dvd", "bluray"):
+            with self.subTest(fmt):
+                d, a = self.areas(lit("text_frame"), fmt)
+                self.assertGreater(a["play"][1], 330)
+                self.assertLess(a["play"][2], a["making"][0])
+                self.cli("validate", d)
+                d, a = self.areas(lit("frame"), fmt)
+                self.assertLess(a["play"][1], 101)
+
     def test_without_a_thumbnail_the_same_as_its_shape(self):
         plain = [{k: v for k, v in ROW[0].items() if k != "thumbnail"}, *ROW[1:]]
         (_, text), (_, shape) = (self.areas([{**plain[0], "highlight": k}, *plain[1:]]) for k in ("text", "shape"))
         self.assertEqual(text, shape)
 
+    def test_as_large_as_the_other_frames(self):
+        """The disc's own picture: the frame round the text of a button with a thumbnail and that of one without, drawn
+        for the same words, are the same to the pixel, chosen or not; nothing is drawn round the thumbnail."""
+        words = [{**ROW[0], "label": "MENU", "highlight": "text_frame"}, {**ROW[1], "label": "MENU", "highlight": "frame"}]
+        for fmt in ("dvd", "bluray"):
+            d = self.disc(words)
+            p = self.read(d)
+            p["disc"]["format"] = fmt
+            p["menus"][0].update(normal_color="#00FF00", highlight_color="#FF0000", background_color="#000000")
+            self.write(d, p)
+            for state, red in (("normal", ()), ("highlight", (0,))):
+                with self.subTest(fmt, state=state):
+                    png = d + "/menu.png"
+                    self.cli("preview-menu", d, "--menu", "top", "--button", "play", "--state", state, "-o", png)
+                    w, h = (int(x) for x in subprocess.run([tools.find("ffprobe"), "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", png], capture_output=True, text=True, check=True).stdout.split(","))
+                    px = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-i", png, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+                    # (left of 460 and right of it; what is seen in the thumbnail is not counted, what is round it is)
+                    lit_at = lambda i, c: {(x, y) for y in range(h) for x in range(w * (460 if i else 0) // 720, w * (720 if i else 460) // 720)
+                                           if px[(y * w + x) * 3 + c] > 150 and px[(y * w + x) * 3 + 1 - c] < 90
+                                           and not (352 * w <= x * 720 <= 644 * w and 100 * h <= y * 480 <= 296 * h)}
+                    box = [[f(q[k] for q in lit_at(i, 0 if i in red else 1)) for f in (min, max) for k in (0, 1)] for i in (0, 1)]
+                    (ax, ay, bx, by), (cx, cy, dx, dy) = box
+                    self.assertGreater(ay, h * 330 // 480)                                  # (none round the thumbnail)
+                    self.assertEqual((ay, by, bx - ax), (cy, dy, dx - cx), box)
+
     def test_not_for_a_picture(self):
-        d = self.disc([{**ROW[1], "highlight": "text", "image": "media/x.png"}])
-        self.ffmpeg("-f", "lavfi", "-i", "color=red:s=80x40", "-frames:v", "1", d + "/media/x.png")
-        r = self.cli("validate", d, ok=False)
-        self.assertIn('menus[0].buttons[0].highlight: "text" is for text buttons', r.stdout + r.stderr)
+        for kind in ("text", "text_frame"):
+            d = self.disc([{**ROW[1], "highlight": kind, "image": "media/x.png"}])
+            self.ffmpeg("-f", "lavfi", "-i", "color=red:s=80x40", "-frames:v", "1", d + "/media/x.png")
+            r = self.cli("validate", d, ok=False)
+            self.assertIn(f'menus[0].buttons[0].highlight: "{kind}" is for text buttons', r.stdout + r.stderr)
 
 
 @unittest.skipUnless(tools.find("ffmpeg"), "needs ffmpeg")
@@ -123,33 +160,78 @@ class TestNoFrame(OnThePage):
             self.open(page)
             page.locator(PIC).click()
             page.get_by_role("button", name="文字のまわりだけにする").click()
-            page.wait_for_function("() => S.project.menus[0].buttons[0].highlight_area && S.routing[routingKey(curMenu())]")
-            self.assertEqual(page.locator("#both-in-one .hint").inner_text(), "選んだときは、文字のまわりに枠が出ます。")
+            page.wait_for_function("() => S.project.menus[0].buttons[0].highlight === 'text_frame' && S.routing[routingKey(curMenu())]")
+            self.assertEqual(page.locator("#both-in-one .hint").inner_text(), "枠は、文字のまわりだけに付きます。")
             self.assertEqual(page.locator("#both-in-one button").all_inner_texts(), ["文字だけ（枠なし）にする"])
             page.locator("#both-in-one button").click()
-            page.wait_for_function("() => S.project.menus[0].buttons[0].highlight")
+            page.wait_for_function("() => S.project.menus[0].buttons[0].highlight === 'text'")
             self.frameless(page)
+
+    def test_an_outline_drawn_before_gets_the_frame_of_the_others(self):
+        """What 2.3.1 made of the same button, a drawn outline larger than the frames beside it, stays as it is until
+        one of the two is pressed."""
+        area = {"x": 354, "y": 336, "w": 76, "h": 34, "filled": False}
+        d = self.disc([{**ROW[0], "highlight_area": area}, *({**b, "highlight": "frame"} for b in ROW[1:])])
+        with self.page(self.serve(d), "ja-JP") as page:
+            self.open(page)
+            page.locator(PIC).click()
+            self.assertEqual(self.b(page)["highlight_area"], area)
+            self.assertEqual(page.locator("#both-in-one .hint").inner_text(),
+                             "枠は、描いた図形です。ほかのボタンの枠と大きさをそろえるときは、「文字のまわりだけにする」を押してください。")
+            self.assertEqual(page.locator("#both-in-one button").all_inner_texts(), ["文字のまわりだけにする", "文字だけ（枠なし）にする"])
+            page.locator("#both-fix").click()
+            page.wait_for_function("() => S.project.menus[0].buttons[0].highlight === 'text_frame' && S.routing[routingKey(curMenu())]")
+            self.assertNotIn("highlight_area", self.b(page))
+            self.apart(page)
 
     def test_from_the_list(self):
         with self.page(self.serve(self.disc()), "ja-JP") as page:
             self.open(page)
             page.locator(PIC).click()
-            self.assertEqual(page.locator(f"{KIND} option").all_inner_texts(), ["周りに枠", "文字だけ（枠なし）", "下線", "描いた図形"])
+            self.assertEqual(page.locator(f"{KIND} option").all_inner_texts(), ["画像と文字に枠", "文字のまわりに枠", "文字だけ（枠なし）", "下線", "描いた図形"])
             page.locator(KIND).select_option(label="文字だけ（枠なし）")
             page.wait_for_function("() => S.project.menus[0].buttons[0].highlight")
             self.frameless(page)
-            # another kind takes the picture in again, and the notice says so with both ways out
-            page.locator(KIND).select_option(label="周りに枠")
+            # a kind that takes the picture in again: the notice says so with both ways out
+            page.locator(KIND).select_option(label="画像と文字に枠")
             page.locator("#both-fix").wait_for()
             self.assertEqual(page.locator("#both-in-one button").all_inner_texts(), ["文字のまわりだけにする", "文字だけ（枠なし）にする"])
-            # one with no thumbnail keeps what older versions read, and gets the other as it is given one
+            page.locator(KIND).select_option(label="文字のまわりに枠")
+            page.wait_for_function("() => S.project.menus[0].buttons[0].highlight === 'text_frame' && S.routing[routingKey(curMenu())]")
+            self.apart(page)
+            # one with no thumbnail has one frame, and keeps for its text alone what older versions read, until it is given one
             page.locator(".stage .el.button[data-i='1']").click()
             page.wait_for_function("() => S.element?.i === 1")
+            self.assertEqual(page.locator(f"{KIND} option").all_inner_texts(), ["周りに枠", "文字だけ（枠なし）", "下線", "描いた図形"])
             page.locator(KIND).select_option(label="文字だけ（枠なし）")
             page.wait_for_function("() => S.project.menus[0].buttons[1].highlight === 'shape'")
             page.locator("#th-on").check()
             page.wait_for_function("() => S.project.menus[0].buttons[1].highlight === 'text'")
             self.assertEqual(page.locator(f"{KIND} option:checked").inner_text(), "文字だけ（枠なし）")
+
+    def test_three_frames_alike(self):
+        """A thumbnail's text and two buttons beside it, in one go for the three: their frames stand at one height, as
+        high and as thick, and follow the text when it changes."""
+        with self.page(self.serve(self.disc()), "ja-JP") as page:
+            self.open(page)
+            page.evaluate("""() => { commit((p) => { p.menus[0].normal_color = '#FFFFFF'; p.menus[0].buttons.forEach((b, i) => { b.label = ['MENU', 'LIVE', 'EXTRA'][i]; }); });
+              S.sels = [0, 1, 2].map((i) => ({ kind: 'button', i })); S.element = S.sels[2]; renderMain(); renderInspector(); }""")
+            self.assertEqual(page.locator("#ms-highlight option").all_inner_texts(), ["周りに枠", "文字のまわりに枠", "文字だけ（枠なし）", "下線", "描いた図形"])
+            page.locator("#ms-highlight").select_option(label="文字のまわりに枠")
+            page.wait_for_function("() => S.project.menus[0].buttons[0].highlight && S.routing[routingKey(curMenu())]")
+            self.assertEqual([self.b(page, i)["highlight"] for i in range(3)], ["text_frame", "frame", "frame"])
+            self.assertEqual(page.locator("#ms-highlight option:checked").inner_text(), "文字のまわりに枠")
+            self.apart(page)
+            self.assertEqual(page.locator(f"{PIC}.lit").count(), 0)
+            look = """() => [...document.querySelectorAll('.stage .el.button.framed')].map((e) => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after');
+              return [r.top + parseFloat(a.top), r.bottom - parseFloat(a.bottom), a.borderTopWidth, a.borderLeftWidth, r.left + parseFloat(a.left), r.right - parseFloat(a.right)]; })"""
+            three = page.evaluate(look)
+            self.assertEqual(len(three), 3)
+            for k in range(2):
+                self.assertLess(max(q[k] for q in three) - min(q[k] for q in three), 1.5, three)
+            self.assertEqual(len({(q[2], q[3]) for q in three}), 1, three)
+            page.evaluate("() => commit((p) => { p.menus[0].buttons[0].label = 'ME'; })")
+            page.wait_for_function(f"(w) => {{ const q = ({look})()[0]; return q[5] - q[4] < w - 10; }}", arg=three[0][5] - three[0][4])
 
     def test_a_picture_alone_has_a_frame(self):
         bare = {"id": "bare", "x": 60, "y": 100, "action": "title:t1", "thumbnail": {"x": 60, "y": 100, "w": 160, "h": 107}}
@@ -162,38 +244,49 @@ class TestNoFrame(OnThePage):
 
 
 class TestNewOnes(OnThePage):
-    def test_a_frame_round_the_one_chosen(self):
+    def test_a_frame_round_each_of_a_new_menu(self):
         with self.page(self.serve(self.disc()), "ja-JP") as page:
             self.open(page)
-            # a button put on a menu made before: a frame, and those beside it as they were
-            page.evaluate("() => addMenuButton()")
-            page.wait_for_function("() => S.project.menus[0].buttons.length === 4")
-            self.assertEqual(self.b(page, 3)["highlight"], "frame")
-            self.assertEqual(page.evaluate("S.project.menus[0].buttons.slice(0, 3)"), ROW)
-            self.assertEqual(page.locator(f"{KIND} option:checked").inner_text(), "周りに枠")
-            # a new menu says it for all of its buttons
             page.evaluate("() => addBlankMenu('second')")
             page.wait_for_function("() => S.project.menus.length === 2 && S.sel.id === 'second'")
             page.evaluate("() => addMenuButton()")
             page.wait_for_function("() => S.project.menus[1].buttons.length === 2")
             m = page.evaluate("S.project.menus[1]")
-            self.assertEqual(m["highlight_style"], "frame")
-            self.assertNotIn("normal_color", m)                  # (nothing on those not chosen)
+            self.assertEqual((m["highlight_style"], m["normal_color"]), ("frame", "#FFFFFF"))
             self.assertFalse([b for b in m["buttons"] if "highlight" in b])
-            page.locator(".stage .el.button.framed").wait_for()
-            self.assertEqual(page.locator(".stage .el.button.framed").count(), 1)
+            # one is chosen, the other is not: each has its frame, in its colour
+            page.wait_for_function("() => document.querySelectorAll('.stage .el.button.framed').length === 2")
+            colours = page.evaluate("[...document.querySelectorAll('.stage .el.button.framed')].map((e) => getComputedStyle(e, '::after').borderTopColor)")
+            self.assertEqual(colours, ["rgb(255, 212, 0)", "rgb(255, 255, 255)"])
+            # and what to do for no frame while not chosen is said where the kind is, and does it
+            self.assertIn("「カラーセット」の「通常時の色」のチェックを外します。", page.locator("#inspector").inner_text())
+            page.locator("#inspector [data-cs-on='normal_color']").uncheck()
+            page.wait_for_function("() => document.querySelectorAll('.stage .el.button.framed').length === 1")
+            self.assertNotIn("normal_color", page.evaluate("S.project.menus[1]"))
             # the disc's theme says how: it is left to it
             page.evaluate("() => { commit((p) => { p.disc.theme = { highlight_style: 'underline' }; }); addBlankMenu('third'); }")
             page.wait_for_function("() => S.project.menus.length === 3")
-            self.assertNotIn("highlight_style", page.evaluate("S.project.menus[2]"))
+            self.assertFalse({"highlight_style", "normal_color"} & set(page.evaluate("S.project.menus[2]")))
 
-    def test_from_a_template(self):
+    def test_on_a_menu_made_before_as_those_beside_it(self):
+        with self.page(self.serve(self.disc()), "ja-JP") as page:
+            self.open(page)
+            page.evaluate("() => addMenuButton()")
+            page.wait_for_function("() => S.project.menus[0].buttons.length === 4")
+            self.assertNotIn("highlight", self.b(page, 3))
+            self.assertEqual(page.evaluate("S.project.menus[0].buttons.slice(0, 3)"), ROW)
+            self.assertNotIn("normal_color", page.evaluate("S.project.menus[0]"))
+            page.evaluate("() => { commit((p) => { p.menus[0].buttons[3].highlight = 'frame'; }); addMenuButton(); }")
+            page.wait_for_function("() => S.project.menus[0].buttons.length === 5")
+            self.assertEqual(self.b(page, 4)["highlight"], "frame")
+
+    def test_a_template_keeps_its_look(self):
         with self.page(self.serve(self.disc()), "ja-JP") as page:
             self.open(page)
             page.evaluate("() => { S.rightTab = 'library'; renderLibrary(); }")
             page.locator("#library [data-tpl='classic']").evaluate("(e) => e.click()")
             page.wait_for_function("() => S.project.menus.length === 2")
-            self.assertEqual(page.evaluate("S.project.menus[1].highlight_style"), "frame")
+            self.assertFalse({"highlight_style", "normal_color"} & set(page.evaluate("S.project.menus[1]")))
 
 
 class TestEachByItself(OnThePage):
@@ -219,12 +312,21 @@ class TestEachByItself(OnThePage):
             self.open(page)
             page.locator(PIC).click()
             page.get_by_role("button", name="文字のまわりだけにする").click()
-            page.wait_for_function("() => S.project.menus[0].buttons[0].highlight_area")
-            a = self.b(page)["highlight_area"]
+            page.wait_for_function("() => S.project.menus[0].buttons[0].highlight === 'text_frame'")
+            a = page.locator(WORDS).bounding_box()
             self.drag(page, WORDS, 0, 50)
             page.wait_for_function("() => S.project.menus[0].buttons[0].y !== 342")
+            self.assertEqual(self.b(page)["thumbnail"]["y"], 100)
+            self.assertGreater(page.locator(f"{WORDS}.framed").bounding_box()["y"], a["y"] + 30)
+            # (one drawn round it goes with it as well)
+            page.evaluate("() => undo()")
+            page.locator(KIND).select_option(label="描いた図形")
+            page.wait_for_function("() => S.project.menus[0].buttons[0].highlight_area")
+            a = self.b(page)
+            self.drag(page, WORDS, 0, 50)
+            page.wait_for_function(f"() => S.project.menus[0].buttons[0].y !== {a['y']}")
             b = self.b(page)
-            self.assertEqual((b["highlight_area"]["y"] - a["y"], b["thumbnail"]["y"]), (b["y"] - 342, 100))
+            self.assertEqual((b["highlight_area"]["y"] - a["highlight_area"]["y"], b["thumbnail"]["y"]), (b["y"] - a["y"], 100))
 
     def test_by_the_keys_and_by_numbers(self):
         with self.page(self.serve(self.disc(lit("text"))), "ja-JP") as page:

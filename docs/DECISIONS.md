@@ -16431,3 +16431,34 @@ Walking through it by hand found one more. A text with *Bold* ticked in a font t
 face cannot be drawn: the build refused it, the Simulator was black with one English
 sentence, and the status bar said that all was well, because the check of the menus failed with it
 and said nothing. The check names each such text now, and the sentence is in Japanese too.
+
+## 577. The button chosen: a frame by default, or its text alone; and a thumbnail moved by itself
+
+People who made a menu with one large thumbnail and small words under it (§576) met three more things. The frame
+round the text could not be taken away without the overlap coming back: each other kind of highlight takes the
+thumbnail into the button's area again. The words, dragged, took the picture with them, and the box that says
+otherwise was far down in Properties. And the owner of oncemore asked for another start: nothing on the buttons that
+are not selected, a frame round the one that is.
+
+* **Only the text (no frame).** `highlight: "text"` lights the letters alone, as `shape` does, and the button's area
+  is round the letters: its thumbnail is no part of it. `shape` stays as it was, thumbnail in the area, so that no
+  menu made before is laid out anew. The app has one name for both and writes `text` for a button that has a thumbnail
+  and words, `shape` for one without a thumbnail, which older versions read. For a picture button `text` is an error,
+  as `underline` is.
+* **The way to it is where the need is.** The notice of §576 has both ways out, and once the frame round the text is
+  taken, the same place says that there is a frame and has *Only the text (no frame)* again. A person who wanted the
+  frame gone had looked for it in the list of kinds and brought the overlap back.
+* **A picture and its words move each by itself**, whichever is pressed, by the mouse, the arrow keys and Align; the one
+  that stays has a dashed outline. This turns §483 round, by the owner's decision: "let them be moved separately from
+  the start". With other things chosen, and for a copy, both go, as one thing. *Move the picture and the words
+  together* is kept for the person (with the window's other settings), not in the project. Each snaps to the other, so
+  that words can be centred under their picture. A button that is only a picture moves as before.
+* **What is made new starts with a frame.** The app writes `highlight_style: frame` into a menu it makes (empty, or from
+  one of the four templates) and `highlight: frame` into a button put on a menu that says nothing, unless the menu or
+  the disc's theme has a style. What a project says nothing of is still read as a line under the letters: a changed
+  default would change the discs of every project there is. Designs, presets and Photoshop menus have their own look
+  and keep it. No design and no preset gives a Normal colour, so none draws anything on a button not selected.
+
+In the web version a click on the picture of a button with its text alone does nothing, as in §576.
+
+`tests/test_2_frameless_577.py`, `tests/test_thumb_483.py`.

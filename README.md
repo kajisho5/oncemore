@@ -517,10 +517,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Properties): bold and italic use those faces of the font's family (offered
   when the family has them); letter spacing spreads the characters out or
   closes them up, and kerning can be switched off.
-* **Button highlights** (a button's Properties > Highlight): its own pixels
-  (the letters, or a picture's opaque pixels), a frame, a line under it, or a
-  rectangle or ellipse drawn on the menu (drag it, and its corner to resize;
-  filled or just its outline). The highlight picture can still replace it.
+* **Button highlights** (a button's Properties > Highlight): a frame, only the
+  text with no frame (a picture button: its opaque pixels), a line under it, or
+  a rectangle or ellipse drawn on the menu (drag it, and its corner to resize;
+  filled or just its outline). The highlight picture can still replace it. A
+  button added and a menu made in the app start with the frame, and with nothing
+  on the buttons not selected (§577).
 * **Multi-angle titles** (a title's Properties > Angles, DVD and Blu-ray):
   other videos of the same scene, switched with the remote's Angle key; on
   a DVD without a break (the new angle from the next interleaved unit,
@@ -638,9 +640,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   button (solid: set by you in Properties, dashed: automatic), exactly as the
   disc will have it; drag an arrow onto another button to send that key there.
   Double-click a text or a button's words to type them in place (Esc ends it;
-  a browser too old for plain-text editing still types there). A button's
-  thumbnail is dragged on the menu with its words, resized by its corners, and
-  a double-click on it chooses the scene and the words; the buttons are shown
+  a browser too old for plain-text editing still types there). Of a
+  button's thumbnail and its words the one dragged moves (or both, when told
+  so; §577), the thumbnail is resized by its corners, and a double-click on it
+  chooses the scene and the words; the buttons are shown
   in the colours, lines and frames the disc gives them. The text tool (T) says
   on the menu what a click does: a new text on an empty place, the words
   themselves where there are some.
@@ -701,7 +704,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Buttons whose areas overlap are outlined in red, and *Check project*
   lists them (a disc cannot be built with them). A button's area takes in its
   thumbnail and its text; when that overlaps others, Properties says so and
-  *Only around its text* sets them apart (§576). Bold or italic that a text's
+  *Only around its text* or *Only the text (no frame)* sets them apart (§576, §577). Bold or italic that a text's
   font does not have is said among the issues, too. *Check project* (and
   `validate`) also warns about a text or button drawn partly off the
   picture, and, on a menu of your own, one outside the title-safe area
@@ -1557,7 +1560,10 @@ the length of a navigation script have no count of their own.
 A button's `highlight_image` is a picture whose opaque pixels
 light up when it is selected, instead of the automatic highlight.
 A button's `highlight` says how it lights up: `shape` (its own pixels: an image
-button's opaque pixels, a text button's letters), `frame` (a frame around it),
+button's opaque pixels, a text button's letters), `text` (text buttons: the
+letters alone, and the button's area goes around them and leaves its thumbnail
+out, so that small words can stand side by side under a large picture; §577),
+`frame` (a frame around it),
 `underline` (text buttons: the letters and a line under them; the default for
 them, `frame` for image buttons) or `drawn`: the rectangle or ellipse in
 `highlight_area` (`{x, y, w, h, form: "rectangle" | "ellipse", filled}`, on the

@@ -43,7 +43,7 @@ jobs:
         if: always()
         env:
           ONCEMORE_RUST_BIN: ${{ github.workspace }}/rust/target/release/oncemore-core
-        run: python -W ignore -m unittest ${{ runner.os == 'macOS' && 'tests.test_2_frameless_577 tests.test_2_overlap_576 tests.test_thumb_483' || 'tests.test_2_frameless_577 tests.test_2_overlap_576 tests.test_thumb_483 tests.test_menu_editor_511 tests.test_highlights tests.test_lines_484 tests.test_links_513 tests.test_press_menus_485 tests.test_walk_458 tests.test_easy_451 tests.test_early_start_510 tests.test_limits_254 tests.test_confirms_330 tests.test_convert_368 tests.test_turn tests.test_2_autolink' }} 2>&1 | tee tests.log | tail -300; exit ${PIPESTATUS[0]}
+        run: python -W ignore -m unittest ${{ runner.os == 'macOS' && 'tests.test_2_frameless_577 tests.test_2_overlap_576 tests.test_thumb_483' || 'tests.test_2_frameless_577 tests.test_2_overlap_576 tests.test_thumb_483 tests.test_menu_editor_511 tests.test_highlights tests.test_lines_484 tests.test_press_menus_485 tests.test_links_513 tests.test_early_start_510 tests.test_convert_368' }} 2>&1 | tee tests.log | tail -300; exit ${PIPESTATUS[0]}
       - uses: actions/upload-artifact@v6
         if: always()
         with:

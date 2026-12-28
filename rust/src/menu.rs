@@ -2136,8 +2136,10 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             }
             let mask = self.measure(&menu.id, b)?;
             let (mut x0, mut y0, mut x1, mut y1) = mask.bbox().unwrap();
-            let mut shapes = if hl != "frame" { vec![Sh::Mask(mask)] } else { vec![] };
-            if hl == "frame" {
+            // (round its text alone, the area too: its thumbnail is no part of it; §577)
+            let (framed, alone) = (matches!(hl, "frame" | "text_frame"), matches!(hl, "text" | "text_frame"));
+            let mut shapes = if framed { vec![] } else { vec![Sh::Mask(mask)] };
+            if framed {
                 if let (Some(ev), Some(_), false) = (even, &b.thumb, Self::turned_button(b)) {
                     y0 = iv(&b.y) + ev.0;
                     y1 = iv(&b.y) + ev.1;
@@ -2145,9 +2147,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 (x0, y0, x1, y1) = (x0 - out, y0 - out, x1 + out, y1 + out);
                 shapes.push(Sh::Frame([x0, y0, x1, y1]));
             }
-            if hl == "text" {
-                // (the area round the letters alone: its thumbnail is no part of it; §577)
-            } else if let Some(t) = &b.thumb {
+            if let (Some(t), false) = (&b.thumb, alone) {
                 let (tx, ty, tw, th) = (iv(&t.x), iv(&t.y), iv(&t.w), iv(&t.h));
                 let frame = [tx - pic, ty - pic, tx + tw + pic, ty + th + pic];
                 if hl != "shape" {
@@ -2161,7 +2161,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 shapes.push(Sh::Fill(ul));
                 y1 = ul[3];
             }
-            geoms.push(ButtonGeom::new(&b.id, clampr(x0, y0, x1, y1, (6, 4)), shapes, &b.action, b.auto_activate));
+            let room = if hl == "text_frame" { (2, 2) } else { (6, 4) };
+            geoms.push(ButtonGeom::new(&b.id, clampr(x0, y0, x1, y1, room), shapes, &b.action, b.auto_activate));
         }
         for g in geoms.iter_mut() {
             g.stroke = hw;

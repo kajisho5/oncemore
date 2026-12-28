@@ -20,8 +20,11 @@ m = p["menus"][0]
 m["highlight_color"], m["select_color"] = "#5BC2FF", "#FFD400"
 m["texts"][2]["text"] = "架空バンド 冬のライブ"
 m["texts"][2]["size"] = 22
-for b in m["buttons"]:
+m["normal_color"] = "#FFFFFF"                  # 普段も枠が出ている
+for i, b in enumerate(m["buttons"]):
     b.pop("highlight_area", None)
+    if i:
+        b["highlight"] = "frame"
 json.dump(p, open(f, "w", encoding="utf-8"), ensure_ascii=False)
 PIC, WORDS = ".stage .thumb-pv[data-thumb='0']", ".stage .el.button[data-i='0']"
 log = []
@@ -73,10 +76,16 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="文字のまわりだけにする").click()
     routed()
     shot("02-around-the-text")
+    frames = """() => { const s = document.querySelector('#stage').getBoundingClientRect(), k = 480 / s.height; return [...document.querySelectorAll('.stage .el.button.framed')].map((e) => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after');
+      return [e.dataset.i, ((r.top + parseFloat(a.top) - s.top) * k).toFixed(2), ((r.bottom - parseFloat(a.bottom) - s.top) * k).toFixed(2), a.borderTopWidth, a.borderTopColor].join(' '); }); }"""
+    say("frames (button, top, bottom, line, colour):", page.evaluate(frames))
+    page.locator("#inspector select[data-k='highlight']").scroll_into_view_if_needed()
+    shot("02b-the-list")
+    page.locator(PIC).click()
     page.get_by_role("button", name="文字だけ（枠なし）にする").click()
     routed()
     shot("03-no-frame")
-    page.get_by_label("ハイライト", exact=True).first.scroll_into_view_if_needed()
+    page.locator("#inspector select[data-k='highlight']").scroll_into_view_if_needed()
     shot("04-the-list")
     say("list", page.locator("#inspector select[data-k='highlight'] option").all_inner_texts())
     hold(WORDS, 0, 40, "05-words")
@@ -98,10 +107,17 @@ with sync_playwright() as pw:
     routed()
     page.evaluate("() => { S.element = null; S.sels = []; renderMain(); renderInspector(); }")
     shot("08-a-new-menu")
+    say("frames (button, top, bottom, line, colour):", page.evaluate(frames))
+    page.click("#exact")
+    page.locator(".stage img.exact").wait_for(timeout=60000)
+    shot("08b-as-on-the-disc")
+    page.click("#exact")
     page.locator(".stage .el.button[data-i='1']").click()
-    page.get_by_label("ハイライト", exact=True).first.scroll_into_view_if_needed()
+    page.locator("#inspector select[data-k='highlight']").scroll_into_view_if_needed()
     shot("09-a-new-button")
     say("list", page.locator("#inspector select[data-k='highlight'] option").all_inner_texts(), page.locator("#inspector select[data-k='highlight'] option:checked").inner_text())
+    page.locator("#btn-colours").scroll_into_view_if_needed()
+    shot("10-the-colours")
     server.close()
     browser.close()
 open(os.path.join(OUT, "look.log"), "w", encoding="utf-8").write("\n".join(log))

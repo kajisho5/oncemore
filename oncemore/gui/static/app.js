@@ -235,7 +235,7 @@ const I18N = {
     sub_track_pos: "Track", add_cue: "+ Cue at the playhead", new_cue_text: "New subtitle", cue_bad_time: "Subtitle {n}: its start and end must be times, and it must end after it starts. Not saved.",
     cue_twin: "Subtitle {n} starts at this time already. Write in that one, or choose another time.", cue_cut: "Subtitle {n} ends where the next one starts: a disc shows one at a time.", cues_seen: "The subtitle at the playhead is shown over the picture. Its letters may look a little different on the disc.",
     cue_go: "Show this subtitle's picture", del_cue: "Delete subtitle {n}", cue_edit: "Change the words…", cue_tip: "Double-click: change the words",
-    image: "Image", width: "Width", highlight_style: "Highlight", hl_frame: "Frame around it", hl_letters: "Only the text (no frame)", hl_pixels: "The picture's own shape (no frame)", hl_shape: "Only the text or the picture (no frame)", hl_underline: "Line under it", hl_drawn: "A shape I draw",
+    image: "Image", width: "Width", highlight_style: "Highlight", hl_frame: "Frame around it", hl_frame_both: "Frame around the picture and the text", hl_text_frame: "Frame around its text", hl_letters: "Only the text (no frame)", hl_pixels: "The picture's own shape (no frame)", hl_shape: "Only the text or the picture (no frame)", hl_underline: "Line under it", hl_drawn: "A shape I draw",
     hl_auto: "Line under text, frame around a picture", hl_menu_default: "The menu's ({k})", hl_menu_theme: "The theme's ({k})",
     hl_theme_hint: "For the buttons that choose none. A picture button never gets a line under it (it gets a frame).", hl_menu_hint: "For this menu's buttons that choose none. Empty: the theme's.",
     hl_form: "Shape", hl_rect: "Rectangle", hl_ellipse: "Ellipse", hl_filled: "Filled", hl_drawn_hint: "Drag the dashed shape on the menu to move it, its corner to resize it. It is the button's whole highlight and the area it takes up.",
@@ -451,7 +451,7 @@ const I18N = {
     ra_none: "The project uses no files yet.", psd_changed: "The Photoshop file of this menu has changed.", open_failed: "This system has no program to open the file with.",
     colour_set: "Colour set", cs_normal: "Normal colour", 
     cs_normal_hint: "Show the buttons' highlight shapes in this colour while they are not selected",
-    cs_hint: "The colours of the buttons' highlight shapes: Normal (while not selected; optional), Selected and Activated.",
+    cs_hint: "The colours of the buttons' frames, lines and letters. Untick Normal colour, and a button has none of them while it is not selected.",
     layer_hide: "Hide (not on the disc)", layer_show: "Show",
     layers_show_all: "Show all", layers_hide_others: "Hide others",
     cmd_save_project_template: "Save project as template…", cmd_import_template: "Import from template…",
@@ -641,7 +641,7 @@ const I18N = {
     err_subtitle_colours: "The subtitles use {n} colours; a DVD title has 16. Use fewer.",
     err_media_check: "Some media files have problems.", err_menu_check: "Some menus have problems.",
     err_buttons_overlap: "In menu \"{menu}\", buttons \"{a}\" and \"{b}\" overlap. Move them apart.",
-    both_in_one: "This button's area takes in both its thumbnail and its text. It overlaps {l}.", both_in_one_fix: "Only around its text", hl_letters_do: "Only the text (no frame)", framed_words: "When it is selected, a frame goes round its text.", hl_letters_hint: "When it is selected, only the colour of its text changes: no frame, no line.",
+    both_in_one: "This button's area takes in both its thumbnail and its text. It overlaps {l}.", both_in_one_fix: "Only around its text", hl_letters_do: "Only the text (no frame)", framed_words: "Its frame goes around its text only.", drawn_words: "Its outline is a shape that was drawn. For a frame as large as the other buttons' have, press \"Only around its text\".", hl_letters_hint: "When it is selected, only the colour of its text changes: no frame, no line.", hl_frame_always: "The frame is there while it is not selected too, in the Normal colour. To have it only when selected, untick Normal colour under Colour set.", hl_colour_always: "While it is not selected it is painted in the Normal colour. To keep its own colour, untick Normal colour under Colour set.",
     err_both_in_one: "{l} takes in both its thumbnail and its text. \"Only around its text\" in Properties sets them apart; so does \"Only the text (no frame)\".",
     err_no_face: "The font \"{font}\" has no {style} face. Untick {tick} in Properties, or put its {style} font file in the project too.",
     err_menus_too_big: "The menus and link transitions are {mib} MiB; a DVD holds at most {max} MiB of them.",
@@ -1330,7 +1330,7 @@ const I18N = {
     sub_track_pos: "トラック設定", add_cue: "＋再生位置に字幕を追加", new_cue_text: "新しい字幕", cue_bad_time: "字幕 {n}：開始と終了は時刻で、終了は開始より後にしてください。保存していません。",
     cue_twin: "字幕 {n} がすでにこの時刻から始まっています。その字幕に書き足すか、別の時刻にしてください。", cue_cut: "字幕 {n} は、次の字幕が始まる時刻で終わります。ディスクでは、字幕を同時に 2 つ表示できません。", cues_seen: "再生位置の字幕は映像に重ねて表示します。文字の形は、ディスクでは少し変わります。",
     cue_go: "この字幕の場面を表示", del_cue: "字幕 {n} を削除", cue_edit: "文字を編集…", cue_tip: "ダブルクリック：文字を編集",
-    image: "画像", width: "幅", highlight_style: "ハイライト", hl_frame: "周りに枠", hl_letters: "文字だけ（枠なし）", hl_pixels: "画像の形（枠なし）", hl_shape: "文字や画像だけ（枠なし）", hl_underline: "下線", hl_drawn: "描いた図形",
+    image: "画像", width: "幅", highlight_style: "ハイライト", hl_frame: "周りに枠", hl_frame_both: "画像と文字に枠", hl_text_frame: "文字のまわりに枠", hl_letters: "文字だけ（枠なし）", hl_pixels: "画像の形（枠なし）", hl_shape: "文字や画像だけ（枠なし）", hl_underline: "下線", hl_drawn: "描いた図形",
     hl_auto: "文字は下線、画像は枠", hl_menu_default: "メニューの設定（{k}）", hl_menu_theme: "テーマの設定（{k}）",
     hl_theme_hint: "ハイライトを選んでいないボタンに使います。画像のボタンは下線にならず枠になります。", hl_menu_hint: "このメニューでハイライトを選んでいないボタンに使います。空欄ならテーマの設定です。",
     hl_form: "図形", hl_rect: "長方形", hl_ellipse: "楕円", hl_filled: "塗りつぶし", hl_drawn_hint: "メニュー上の点線の図形をドラッグで移動、角のつまみで大きさを変えます。これがボタンのハイライト全体で、ボタンの範囲にもなります。",
@@ -1543,7 +1543,7 @@ const I18N = {
     ra_none: "プロジェクトはまだファイルを使っていません。", psd_changed: "このメニューの Photoshop ファイルが変更されました。", open_failed: "このシステムにはファイルを開くプログラムがありません。",
     colour_set: "カラーセット", cs_normal: "通常時の色", 
     cs_normal_hint: "選択されていないボタンのハイライト形状をこの色で表示します",
-    cs_hint: "ボタンのハイライト形状の色：通常時（選択されていないとき・任意）、選択中、決定時。",
+    cs_hint: "ボタンの枠・下線・文字に付く色です。「通常時の色」のチェックを外すと、選んでいないボタンには何も付きません。",
     layer_hide: "非表示にする（ディスクに入れない）", layer_show: "表示する",
     layers_show_all: "すべて表示", layers_hide_others: "他を隠す",
     cmd_save_project_template: "プロジェクトをテンプレートとして保存…", cmd_import_template: "テンプレートから読み込む…",
@@ -1733,7 +1733,7 @@ const I18N = {
     err_subtitle_colours: "字幕の色が {n} 色あります。DVD のタイトルで使えるのは 16 色までです。色を減らしてください。",
     err_media_check: "素材のファイルに問題があります。", err_menu_check: "メニューに問題があります。",
     err_buttons_overlap: "メニュー「{menu}」のボタン「{a}」と「{b}」が重なっています。離してください。",
-    both_in_one: "このボタンの範囲は、サムネイルと文字をまとめて囲みます。{l}に重なっています。", both_in_one_fix: "文字のまわりだけにする", hl_letters_do: "文字だけ（枠なし）にする", framed_words: "選んだときは、文字のまわりに枠が出ます。", hl_letters_hint: "選んだとき、文字の色だけが変わります。枠も下線も出ません。",
+    both_in_one: "このボタンの範囲は、サムネイルと文字をまとめて囲みます。{l}に重なっています。", both_in_one_fix: "文字のまわりだけにする", hl_letters_do: "文字だけ（枠なし）にする", framed_words: "枠は、文字のまわりだけに付きます。", drawn_words: "枠は、描いた図形です。ほかのボタンの枠と大きさをそろえるときは、「文字のまわりだけにする」を押してください。", hl_letters_hint: "選んだとき、文字の色だけが変わります。枠も下線も出ません。", hl_frame_always: "選んでいないときも、「通常時の色」で枠が出ます。選んだときだけにするには、「カラーセット」の「通常時の色」のチェックを外します。", hl_colour_always: "選んでいないときは、「通常時の色」が付きます。元の色のままにするには、「カラーセット」の「通常時の色」のチェックを外します。",
     err_both_in_one: "{l}はサムネイルと文字をまとめて囲んでいます。プロパティの「文字のまわりだけにする」か「文字だけ（枠なし）にする」で離せます。",
     err_no_face: "フォント「{font}」には{style}がありません。プロパティの{tick}のチェックを外すか、{style}のフォントファイルもプロジェクトに追加してください。",
     err_menus_too_big: "メニューとリンクのトランジションが {mib} MiB あります。DVD に入るのは {max} MiB までです。",
@@ -2604,6 +2604,7 @@ const SAID_PROBLEM = [
   [/^only for a "drawn" highlight/, () => "範囲を決めるのは、ハイライトが「描いた図形」のときだけです。"],
   [/^a "drawn" highlight needs its highlight_area/, () => "「描いた図形」のハイライトには、範囲が必要です。", () => "A highlight drawn as a shape needs its area."],
   [/^"underline" is for text buttons/, () => "下線のハイライトは文字のボタン用です。画像のボタンでは、枠か形を選んでください。"],
+  [/^"text_frame" is for text buttons/, () => "「文字のまわりに枠」のハイライトは文字のボタン用です。画像のボタンでは、枠か形を選んでください。", () => "A frame around the text is for buttons with text. On a picture button, choose a frame or the picture's own shape."],
   [/^"text" is for text buttons/, () => "「文字だけ」のハイライトは文字のボタン用です。画像のボタンでは、枠か形を選んでください。", () => "Only the text is for buttons with text. On a picture button, choose a frame or the picture's own shape."],
   [/^a picture mask is for a still thumbnail/, () => "画像のマスクは、動かないサムネイル用です。動くサムネイルでは、角丸か楕円を選んでください。"],
   [/^a thumbnail needs a title:\.\.\. or chapter:\.\.\. action$/, () => "リンク先の絵を出すには、リンク先をタイトルかチャプターにしてください。", () => "To show its picture, link the button to a title or a chapter."],
@@ -3255,17 +3256,27 @@ function highlightOf(b, menu = curMenu()) {
   return b.highlight || (b.highlight_area ? "drawn" : hlDefault(b, menu));
 }
 
-// a menu or a button that is made now: the one chosen has a frame round it, the others have nothing (§577). It is
-// written into it, so that what a project made before says nothing of stays a line under the letters
-const newMenu = (m) => (m.highlight_style || P().disc.theme?.highlight_style ? m : { ...m, highlight_style: "frame" });
-const newLook = (menu) => (hlStyleSet(menu) ? {} : { highlight: "frame" });
+// a menu made now has a frame round each of its buttons, in white, and in the highlight's colour round the one chosen
+// (§577). It is written into the menu, so that one made before stays as it is; a theme with a highlight of its own is
+// left to say it
+const newMenu = (m) => (P().disc.theme?.highlight_style ?? "frame") === "frame" ? { ...m, highlight_style: "frame", normal_color: "#FFFFFF" } : m;
+// a button put on a menu is lit as the menu says, else as the last of its text buttons (§577)
+function newLook(menu) {
+  const k = hlStyleSet(menu) ? "" : (menu.buttons || []).filter((b) => !b.image && !b.highlight_image && String(b.label ?? "").trim()).at(-1)?.highlight;
+  return !k || k === "drawn" ? {} : { highlight: { text: "shape", text_frame: "frame" }[k] || k };
+}
 // a button of a thumbnail and nothing else: a frame goes round the picture, whatever its highlight is (§484)
 const picAlone = (b) => !!b?.thumbnail && !b.image && !b.highlight_image && !String(b.label ?? "").trim();
+// one of a thumbnail and text
+const picAndText = (b) => !!b?.thumbnail && !!String(b.label ?? "").trim() && !b.image && !b.highlight_image;
 // the ways a button can be lit, as its list has them, and which of them it has. The letters alone are one way, whether
 // the thumbnail over them is in the button's area ("shape", as it always was) or not ("text"; §577)
-const hlKinds = (b) => (b.image ? ["frame", "shape", "drawn"] : picAlone(b) ? ["frame", "drawn"] : ["frame", "shape", "underline", "drawn"]);
-const hlShown = (b, menu) => { const k = highlightOf(b, menu); return k === "text" ? "shape" : k !== "drawn" && picAlone(b) ? "frame" : k; };
-const hlName = (k, b) => t(k === "shape" && b ? (b.image ? "hl_pixels" : "hl_letters") : "hl_" + k);
+const HL_KINDS = ["frame", "text_frame", "shape", "underline", "drawn"];
+const hlKinds = (b) => HL_KINDS.filter((k) => (b.image ? ["frame", "shape", "drawn"].includes(k) : picAlone(b) ? ["frame", "drawn"].includes(k) : k !== "text_frame" || picAndText(b)));
+const hlShown = (b, menu) => { const k = highlightOf(b, menu); return k === "text" ? "shape" : k !== "drawn" && picAlone(b) || k === "text_frame" && !picAndText(b) ? "frame" : k; };
+const hlName = (k, b) => t(k === "shape" && b ? (b.image ? "hl_pixels" : "hl_letters") : k === "frame" && picAndText(b) ? "hl_frame_both" : "hl_" + k);
+// what the menu's Normal colour does to a button lit in this way while it is not chosen, and how to have it otherwise
+const hlAlways = (k, menu) => (menu?.normal_color && k !== "drawn" ? `<div class="hint">${esc(t(/frame/.test(k) ? "hl_frame_always" : "hl_colour_always"))}</div>` : "");
 
 function highlightHtml(b) {
   const kinds = hlKinds(b), now = hlShown(b);
@@ -3273,7 +3284,7 @@ function highlightHtml(b) {
   // (a menu or theme style: "the menu's" is a choice of its own, kept as no key)
   const styled = !!hlStyleSet();
   const opts = [...(styled ? [["__none__", t("hl_menu_default", { k: hlName(hlDefault(b), b) })]] : []), ...kinds.map((k) => [k, hlName(k, b)])];
-  return `<label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight", opts, styled && !b.highlight && !b.highlight_area ? "__none__" : now)}${now === "shape" && !b.image ? `<div class="hint">${esc(t("hl_letters_hint"))}</div>` : ""}</label>
+  return `<label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight", opts, styled && !b.highlight && !b.highlight_area ? "__none__" : now)}${now === "shape" && !b.image ? `<div class="hint">${esc(t("hl_letters_hint"))}</div>` : ""}${hlAlways(now, curMenu())}</label>
     ${a ? `<div data-nobind><div class="grid2">
       <label class="field"><span>${t("hl_form")}</span>${selectHtml("hla-form", [["rectangle", t("hl_rect")], ["ellipse", t("hl_ellipse")]], a.form || "rectangle", 'data-hla="form"')}</label>
       <label class="field"><span></span><label><input type="checkbox" data-hla="filled" ${a.filled === false ? "" : "checked"}> ${t("hl_filled")}</label></label>
@@ -3300,7 +3311,7 @@ function buttonLook(menu, b, c) {
   if (b.highlight_image) return { mask: c };
   if (b.image) return kind === "shape" ? { shape: c } : { frame: c };
   if (b.thumbnail && !String(b.label || "").trim()) return { pic: c };
-  return { [kind === "frame" ? "frame" : "letters"]: c, pic: b.thumbnail && kind !== "shape" && kind !== "text" ? c : null, line: kind === "underline" && !b.thumbnail && !b.underline ? c : null };
+  return { [/frame/.test(kind) ? "frame" : "letters"]: c, pic: b.thumbnail && !["shape", "text", "text_frame"].includes(kind) ? c : null, line: kind === "underline" && !b.thumbnail && !b.underline ? c : null };
 }
 // the buttons that look the same chosen or not: lit in the colour they had, with no line or frame
 // the others lack (§484)
@@ -3378,34 +3389,19 @@ const thumbKey = (menu, b) => `${menu?.id}/${b.id}`;
 const thumbPart = (o) => (o?.thumbnail && S.sels.length === 1 && !picAlone(o) && !store.get("thumb_together", false) ? (S.thumbPressed === thumbKey(curMenu(), o) ? "pic" : "words") : "");
 
 // a button whose area takes in its thumbnail and its text, and so whatever stands between or beside them (§576)
-const bothInOne = (b, menu) => !!b?.thumbnail && !!String(b.label ?? "").trim() && !b.image && !b.highlight_image && !["drawn", "text"].includes(highlightOf(b, menu));
+const bothInOne = (b, menu) => picAndText(b) && !["drawn", "text", "text_frame"].includes(highlightOf(b, menu));
 // said at the top of Properties when that makes it overlap others, with what sets it apart
 function sayBothInOne() {
   const box = $("#both-in-one"), menu = curMenu(), b = S.element?.kind === "button" && menu?.buttons[S.element.i];
   if (!box || !b) return;
-  const laid = S.routing?.[routingKey(menu)]?.buttons || [], own = laid.find((x) => x.id === b.id);
+  const laid = S.routing?.[routingKey(menu)]?.buttons || [], own = laid.find((x) => x.id === b.id), kind = highlightOf(b, menu);
   const over = own && bothInOne(b, menu) ? laid.filter((x) => x !== own && areasMeet(own, x)).map((x) => menu.buttons.find((o) => o.id === x.id)) : [];
-  // (and once a frame goes round its text alone, that there need be none; §577)
-  const framed = !over.length && b.thumbnail && !picAlone(b) && !b.image && highlightOf(b, menu) === "drawn" && b.highlight_area?.filled === false;
-  box.innerHTML = over.length || framed ? `<div class="hint ${framed ? "" : "warn"}">${esc(framed ? t("framed_words") : t("both_in_one", { l: saidNames(over) }))}</div>
-    <div class="both-ways">${framed ? "" : `<button class="small" id="both-fix">${esc(t("both_in_one_fix"))}</button>`}<button class="small" id="both-bare">${esc(t("hl_letters_do"))}</button></div>` : "";
-  if ($("#both-bare")) $("#both-bare").onclick = () => commit((p) => setHighlight(p.menus.find((x) => x.id === menu.id).buttons[S.element.i], "shape"));
-  if ($("#both-fix")) $("#both-fix").onclick = () => commit((p) => {
-    const i = S.element.i, o = p.menus.find((x) => x.id === menu.id).buttons[i], r = S.routing[routingKey(menu)], [w, h] = r.storage;
-    setHighlight(o, "drawn", i);
-    o.highlight_area.filled = false;
-    clearOf(o.highlight_area, r.buttons.filter((x) => x.id !== b.id).map(({ rect: q }) => [q[0] * 720 / w, q[1] * discH() / h, q[2] * 720 / w, q[3] * discH() / h]));
-  });
-}
-// a shape just drawn around a text, brought in where it would reach over another button's area, though not into the text
-function clearOf(a, areas) {
-  const text = [a.x + 8, a.y + 6, a.x + a.w - 8, a.y + a.h - 6], e = [a.x, a.y, a.x + a.w, a.y + a.h], off = 4;
-  for (const q of areas) {
-    if (q[0] >= e[2] + off || q[1] >= e[3] + off || q[2] <= e[0] - off || q[3] <= e[1] - off) continue;
-    const k = [q[2] <= text[0], q[3] <= text[1], q[0] >= text[2], q[1] >= text[3]].indexOf(true);
-    if (k >= 0) e[k] = k < 2 ? Math.min(text[k], Math.max(e[k], Math.ceil(q[k + 2]) + off)) : Math.max(text[k], Math.min(e[k], Math.floor(q[k - 2]) - off));
-  }
-  Object.assign(a, { x: e[0], y: e[1], w: Math.max(4, e[2] - e[0]), h: Math.max(4, e[3] - e[1]) });
+  // (once a frame goes round its text alone, that there need be none; and round one drawn as an outline, which is as
+  // large as it was drawn, how it gets the frame the others have; §577)
+  const says = over.length ? "both_in_one" : !picAndText(b) ? "" : kind === "text_frame" ? "framed_words" : kind === "drawn" && b.highlight_area?.filled === false ? "drawn_words" : "";
+  box.innerHTML = says ? `<div class="hint ${over.length ? "warn" : ""}">${esc(t(says, { l: saidNames(over) }))}</div>
+    <div class="both-ways">${says === "framed_words" ? "" : `<button class="small" id="both-fix">${esc(t("both_in_one_fix"))}</button>`}<button class="small" id="both-bare">${esc(t("hl_letters_do"))}</button></div>` : "";
+  for (const [id, to] of [["#both-fix", "text_frame"], ["#both-bare", "shape"]]) if ($(id)) $(id).onclick = () => commit((p) => setHighlight(p.menus.find((x) => x.id === menu.id).buttons[S.element.i], to));
 }
 
 // "shape" for a button to be lit by its letters alone, and "text" where it has a thumbnail too, which is then not in
@@ -3417,6 +3413,7 @@ function setHighlight(o, kind, i) {
   if (kind !== "drawn") {
     delete o.highlight_area;
     if (kind === "shape") kind = lettersKind(o);
+    if (kind === "text_frame" && !picAndText(o)) kind = "frame";
     // (with a menu or theme style, any kind chosen is kept: "the menu's" is no key)
     if (!kind || (!hlStyleSet() && kind === (o.image ? "frame" : "underline"))) delete o.highlight; else o.highlight = kind;
     return;
@@ -3442,8 +3439,10 @@ function severalHtml(its, btns) {
   const row = (a) => `<label class="field"><span></span><span class="row">${a}</span></label>`, ls = its[0]?.letter_spacing || 0, one = its.every((o) => (o.letter_spacing || 0) === ls);
   const edge = (k, n, d, lo, hi) => { const o = its.find((x) => x[k]) || {}; return `<label class="field"><span>${tick(its, k)} ${t(k)}</span><span class="row"><input type="color" data-ms-of="${k}" title="${esc(t(k))}" value="${esc((o[k] || "#000000").slice(0, 7))}"><input type="number" data-ms-of="${k}" title="${esc(t(k))}" min="${lo}" max="${hi}" value="${o[n] ?? d}" style="width:56px"></span></label>`; };
   const alike = btns.every((b) => !b.image) || btns.every((b) => b.image) ? btns[0] : null;      // (words, or pictures: named so)
-  const styled = !!hlStyleSet(), kind = (b) => (styled && !b.highlight && !b.highlight_area ? "__none__" : hlShown(b)), k0 = btns.length && btns.every((b) => kind(b) === kind(btns[0])) ? kind(btns[0]) : "";
-  const kinds = [...(k0 ? [] : [["", t("multi_mixed")]]), ...(styled ? [["__none__", t("hl_menu_default", { k: hlName(hlDefault(btns[0] || {}), alike) })]] : []), ...["frame", "shape", "underline", "drawn"].filter((k) => btns.every((b) => hlKinds(b).includes(k))).map((k) => [k, hlName(k, alike)])];
+  const styled = !!hlStyleSet(), kind = (b) => (styled && !b.highlight && !b.highlight_area ? "__none__" : hlShown(b)), k0 = !btns.length ? "" : btns.every((b) => kind(b) === kind(btns[0])) ? kind(btns[0]) : btns.every((b) => kind(b) === (picAndText(b) ? "text_frame" : "frame")) ? "text_frame" : "";
+  // (round its text: a way for all of them when one of them has a thumbnail to leave out)
+  const has = (b, k) => hlKinds(b).includes(k) || (k === "text_frame" && !b.image && btns.some(picAndText)), named = (k) => hlName(k, k === "frame" && !btns.every(picAndText) ? null : alike);
+  const kinds = [...(k0 ? [] : [["", t("multi_mixed")]]), ...(styled ? [["__none__", t("hl_menu_default", { k: hlName(hlDefault(btns[0] || {}), alike) })]] : []), ...HL_KINDS.filter((k) => btns.every((b) => has(b, k))).map((k) => [k, named(k)])];
   return `<div id="several" data-nobind>${its.length ? `<div class="grid2">${edge("outline", "outline_width", 2, 1, 150)}${edge("shadow", "shadow_offset", 3, 0, 720)}</div>
       ${row(box(its, "bold", "b") + box(its, "italic", "i"))}
       <label class="field"><span>${t("letter_spacing")}</span><input type="number" id="ms-tracking" min="-720" max="720" value="${one ? ls : ""}" placeholder="${one ? "" : esc(t("multi_mixed"))}"></label>
@@ -5526,7 +5525,7 @@ async function quickDiscRun(o) {
       else {
       const id = uniqueId("classic", allMenuIds());
       const m = await api("/api/template", { method: "POST", body: { template: "classic", id, project: S.project, back: null } });
-      commit((p) => { (p.menus = p.menus || []).push(newMenu(m.menu)); });
+      commit((p) => { (p.menus = p.menus || []).push(m.menu); });
       }
     }
     // 6. Build (an image, or a disc burned), in the Build panel
@@ -9048,7 +9047,7 @@ async function addMenu() {
     let r;
     try { r = await api("/api/template", { method: "POST", body: { template: b.dataset.template, id, project: S.project, back: first ? `menu:${first.id}` : null } }); }
     catch (e) { alert(errText(e)); return; }
-    commit((p) => { (p.menus = p.menus || []).push(newMenu(r.menu)); });
+    commit((p) => { (p.menus = p.menus || []).push(r.menu); });
     select("menu", id);
   }));
 }
@@ -11963,7 +11962,7 @@ async function renderLibrary() {
     let r;
     try { r = await api("/api/template", { method: "POST", body: { template: b.dataset.tpl, id, project: S.project, back: first ? `menu:${first.id}` : null } }); }
     catch (e) { alert(errText(e)); return; }
-    commit((p) => { (p.menus = p.menus || []).push(newMenu(r.menu)); });
+    commit((p) => { (p.menus = p.menus || []).push(r.menu); });
     select("menu", id);
   }));
   el.querySelectorAll("[data-bg]").forEach((b) => (b.onclick = () => mediaAction(menu ? "bg" : "newmenu", b.dataset.bg)));
