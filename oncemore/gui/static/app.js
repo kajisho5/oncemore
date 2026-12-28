@@ -81,7 +81,7 @@ const I18N = {
     transition_effect: "Made transition", transition_effect_hint: "Or one oncemore makes: this menu going into the next menu with this effect (into black before a title), no video editor needed. Its length: 0.2 s or more (on a DVD at most 1800 s, as a menu).",
     thumb_section: "Thumbnail", thumb_on: "Show a picture of the linked title / chapter",
     thumb_stage_tip: "Drag: move. A corner: resize. Double-click: choose the scene and the words", thumb_stage_hint: "Drag the picture on the menu to move it, and its corners to resize it.",
-    thumb_apart: "Move the picture and the words separately", thumb_words: "Words on the button", thumb_no_words: "No words: the picture alone", thumb_words_hint: "Leave it empty for a button that is only the picture.",
+    thumb_together: "Move the picture and the words together", thumb_words: "Words on the button", thumb_no_words: "No words: the picture alone", thumb_words_hint: "Leave it empty for a button that is only the picture.",
     thumb_time: "Frame at (s)", thumb_anim: "Play it (motion menus)",
     thumb_mask: "Shape", mask_rect: "Rectangle", mask_rounded: "Rounded corners", mask_ellipse: "Ellipse", mask_picture: "Picture…",
     thumb_mask_image: "Shape picture", thumb_mask_hint: "The thumbnail shows where the picture is opaque (a frame shape, a heart), stretched to its rectangle. Still thumbnails only.",
@@ -235,7 +235,7 @@ const I18N = {
     sub_track_pos: "Track", add_cue: "+ Cue at the playhead", new_cue_text: "New subtitle", cue_bad_time: "Subtitle {n}: its start and end must be times, and it must end after it starts. Not saved.",
     cue_twin: "Subtitle {n} starts at this time already. Write in that one, or choose another time.", cue_cut: "Subtitle {n} ends where the next one starts: a disc shows one at a time.", cues_seen: "The subtitle at the playhead is shown over the picture. Its letters may look a little different on the disc.",
     cue_go: "Show this subtitle's picture", del_cue: "Delete subtitle {n}", cue_edit: "Change the words…", cue_tip: "Double-click: change the words",
-    image: "Image", width: "Width", highlight_style: "Highlight", hl_frame: "Frame around it", hl_shape: "Its own pixels", hl_underline: "Line under it", hl_drawn: "A shape I draw",
+    image: "Image", width: "Width", highlight_style: "Highlight", hl_frame: "Frame around it", hl_letters: "Only the text (no frame)", hl_pixels: "The picture's own shape (no frame)", hl_shape: "Only the text or the picture (no frame)", hl_underline: "Line under it", hl_drawn: "A shape I draw",
     hl_auto: "Line under text, frame around a picture", hl_menu_default: "The menu's ({k})", hl_menu_theme: "The theme's ({k})",
     hl_theme_hint: "For the buttons that choose none. A picture button never gets a line under it (it gets a frame).", hl_menu_hint: "For this menu's buttons that choose none. Empty: the theme's.",
     hl_form: "Shape", hl_rect: "Rectangle", hl_ellipse: "Ellipse", hl_filled: "Filled", hl_drawn_hint: "Drag the dashed shape on the menu to move it, its corner to resize it. It is the button's whole highlight and the area it takes up.",
@@ -641,9 +641,15 @@ const I18N = {
     err_subtitle_colours: "The subtitles use {n} colours; a DVD title has 16. Use fewer.",
     err_media_check: "Some media files have problems.", err_menu_check: "Some menus have problems.",
     err_buttons_overlap: "In menu \"{menu}\", buttons \"{a}\" and \"{b}\" overlap. Move them apart.",
+<<<<<<< HEAD
     both_in_one: "This button's area takes in both its thumbnail and its text. It overlaps {l}.", both_in_one_fix: "Only around its text",
     err_both_in_one: "{l} takes in both its thumbnail and its text. \"Only around its text\" in Properties sets them apart.",
     err_no_face: "The font \"{font}\" has no {style}. Untick {tick} in Properties, or put that font file in the project too.",
+=======
+    both_in_one: "This button's area takes in both its thumbnail and its text. It overlaps {l}.", both_in_one_fix: "Only around its text", hl_letters_do: "Only the text (no frame)", framed_words: "When it is selected, a frame goes round its text.", hl_letters_hint: "When it is selected, only the colour of its text changes: no frame, no line.",
+    err_both_in_one: "{l} takes in both its thumbnail and its text. \"Only around its text\" in Properties sets them apart; so does \"Only the text (no frame)\".",
+    err_no_face: "The font \"{font}\" has no {style} face. Untick {tick} in Properties, or put its {style} font file in the project too.",
+>>>>>>> kajisho5/project-thread-xs3ll9
     err_menus_too_big: "The menus and link transitions are {mib} MiB; a DVD holds at most {max} MiB of them.",
     err_menus_too_big_hint: "Make the motion menus shorter, or give a long piece of music to a still menu.",
     err_subtitle_too_big: "The subtitle at {at} is too large to put on the disc.",
@@ -1181,7 +1187,7 @@ const I18N = {
     transition_effect: "自動で作るトランジション", transition_effect_hint: "動画を用意しなくても、oncemore がこの効果で作ります。このメニューから次のメニューへ切り替わる映像です（タイトルへ行くときは黒へ）。長さは 0.2 秒以上です（DVD ではメニューと同じく 1800 秒まで）。",
     thumb_section: "サムネイル", thumb_on: "リンク先のタイトル／チャプターの絵を表示",
     thumb_stage_tip: "ドラッグ：移動　角：大きさ　ダブルクリック：場面と文字を選ぶ", thumb_stage_hint: "メニューの画面で、画像をつかむと動かせます。角をつかむと大きさが変わります。",
-    thumb_apart: "画像と文字を別々に動かす", thumb_words: "ボタンの文字", thumb_no_words: "文字なし（画像だけ）", thumb_words_hint: "空欄にすると、画像だけのボタンになります。",
+    thumb_together: "画像と文字を一緒に動かす", thumb_words: "ボタンの文字", thumb_no_words: "文字なし（画像だけ）", thumb_words_hint: "空欄にすると、画像だけのボタンになります。",
     thumb_time: "フレーム位置（秒）", thumb_anim: "再生する（モーションメニュー）",
     thumb_mask: "形", mask_rect: "長方形", mask_rounded: "角丸", mask_ellipse: "楕円", mask_picture: "画像…",
     thumb_mask_image: "形の画像", thumb_mask_hint: "画像の不透明な部分にだけサムネイルを表示します（額縁の形、ハートなど）。サムネイルの長方形に合わせて伸ばします。静止したサムネイルのみ。",
@@ -1330,7 +1336,7 @@ const I18N = {
     sub_track_pos: "トラック設定", add_cue: "＋再生位置に字幕を追加", new_cue_text: "新しい字幕", cue_bad_time: "字幕 {n}：開始と終了は時刻で、終了は開始より後にしてください。保存していません。",
     cue_twin: "字幕 {n} がすでにこの時刻から始まっています。その字幕に書き足すか、別の時刻にしてください。", cue_cut: "字幕 {n} は、次の字幕が始まる時刻で終わります。ディスクでは、字幕を同時に 2 つ表示できません。", cues_seen: "再生位置の字幕は映像に重ねて表示します。文字の形は、ディスクでは少し変わります。",
     cue_go: "この字幕の場面を表示", del_cue: "字幕 {n} を削除", cue_edit: "文字を編集…", cue_tip: "ダブルクリック：文字を編集",
-    image: "画像", width: "幅", highlight_style: "ハイライト", hl_frame: "周りに枠", hl_shape: "ボタン自身の形", hl_underline: "下線", hl_drawn: "描いた図形",
+    image: "画像", width: "幅", highlight_style: "ハイライト", hl_frame: "周りに枠", hl_letters: "文字だけ（枠なし）", hl_pixels: "画像の形（枠なし）", hl_shape: "文字や画像だけ（枠なし）", hl_underline: "下線", hl_drawn: "描いた図形",
     hl_auto: "文字は下線、画像は枠", hl_menu_default: "メニューの設定（{k}）", hl_menu_theme: "テーマの設定（{k}）",
     hl_theme_hint: "ハイライトを選んでいないボタンに使います。画像のボタンは下線にならず枠になります。", hl_menu_hint: "このメニューでハイライトを選んでいないボタンに使います。空欄ならテーマの設定です。",
     hl_form: "図形", hl_rect: "長方形", hl_ellipse: "楕円", hl_filled: "塗りつぶし", hl_drawn_hint: "メニュー上の点線の図形をドラッグで移動、角のつまみで大きさを変えます。これがボタンのハイライト全体で、ボタンの範囲にもなります。",
@@ -1733,9 +1739,15 @@ const I18N = {
     err_subtitle_colours: "字幕の色が {n} 色あります。DVD のタイトルで使えるのは 16 色までです。色を減らしてください。",
     err_media_check: "素材のファイルに問題があります。", err_menu_check: "メニューに問題があります。",
     err_buttons_overlap: "メニュー「{menu}」のボタン「{a}」と「{b}」が重なっています。離してください。",
+<<<<<<< HEAD
     both_in_one: "このボタンの範囲は、サムネイルと文字をまとめて囲みます。{l}に重なっています。", both_in_one_fix: "文字のまわりだけにする",
     err_both_in_one: "{l}はサムネイルと文字をまとめて囲んでいます。プロパティの「文字のまわりだけにする」で離せます。",
     err_no_face: "フォント「{font}」には{style}がありません。プロパティの{tick}のチェックを外すか、そのフォントファイルもプロジェクトに追加してください。",
+=======
+    both_in_one: "このボタンの範囲は、サムネイルと文字をまとめて囲みます。{l}に重なっています。", both_in_one_fix: "文字のまわりだけにする", hl_letters_do: "文字だけ（枠なし）にする", framed_words: "選んだときは、文字のまわりに枠が出ます。", hl_letters_hint: "選んだとき、文字の色だけが変わります。枠も下線も出ません。",
+    err_both_in_one: "{l}はサムネイルと文字をまとめて囲んでいます。プロパティの「文字のまわりだけにする」か「文字だけ（枠なし）にする」で離せます。",
+    err_no_face: "フォント「{font}」には{style}がありません。プロパティの{tick}のチェックを外すか、{style}のフォントファイルもプロジェクトに追加してください。",
+>>>>>>> kajisho5/project-thread-xs3ll9
     err_menus_too_big: "メニューとリンクのトランジションが {mib} MiB あります。DVD に入るのは {max} MiB までです。",
     err_menus_too_big_hint: "動くメニュー（背景の動画や入ってくるオブジェクト）を短くするか、長い音楽は静止画のメニューに付けてください。",
     err_subtitle_too_big: "{at} の字幕は大きすぎて、ディスクに入れられません。",
@@ -2604,6 +2616,7 @@ const SAID_PROBLEM = [
   [/^only for a "drawn" highlight/, () => "範囲を決めるのは、ハイライトが「描いた図形」のときだけです。"],
   [/^a "drawn" highlight needs its highlight_area/, () => "「描いた図形」のハイライトには、範囲が必要です。", () => "A highlight drawn as a shape needs its area."],
   [/^"underline" is for text buttons/, () => "下線のハイライトは文字のボタン用です。画像のボタンでは、枠か形を選んでください。"],
+  [/^"text" is for text buttons/, () => "「文字だけ」のハイライトは文字のボタン用です。画像のボタンでは、枠か形を選んでください。", () => "Only the text is for buttons with text. On a picture button, choose a frame or the picture's own shape."],
   [/^a picture mask is for a still thumbnail/, () => "画像のマスクは、動かないサムネイル用です。動くサムネイルでは、角丸か楕円を選んでください。"],
   [/^a thumbnail needs a title:\.\.\. or chapter:\.\.\. action$/, () => "リンク先の絵を出すには、リンク先をタイトルかチャプターにしてください。", () => "To show its picture, link the button to a title or a chapter."],
   [/^a text moves and fades in; only a picture grows$/, () => "文字に付けられるのは移動とフェードインです。大きさが変わるのは画像だけです。"],
@@ -2653,7 +2666,11 @@ const SAID_PROBLEM = [
 ];
 function noFace(font, style) {
   const of = style.split(" ").map((k) => t(k)), ja = LANG === "ja";
+<<<<<<< HEAD
   return t("err_no_face", { font, style: ja ? of.join("の") : style + " face", tick: of.map((x) => (ja ? `「${x}」` : x)).join(ja ? "か" : " or ") });
+=======
+  return t("err_no_face", { font, style: ja ? of.join("の") : style, tick: of.map((x) => (ja ? `「${x}」` : x)).join(ja ? "か" : " or ") });
+>>>>>>> kajisho5/project-thread-xs3ll9
 }
 // (each reason why a picture cannot be used as it is is a problem of its own to the engine, and one to the person)
 function inOne(issues) {
@@ -3254,13 +3271,25 @@ function highlightOf(b, menu = curMenu()) {
   return b.highlight || (b.highlight_area ? "drawn" : hlDefault(b, menu));
 }
 
+// a menu or a button that is made now: the one chosen has a frame round it, the others have nothing (§577). It is
+// written into it, so that what a project made before says nothing of stays a line under the letters
+const newMenu = (m) => (m.highlight_style || P().disc.theme?.highlight_style ? m : { ...m, highlight_style: "frame" });
+const newLook = (menu) => (hlStyleSet(menu) ? {} : { highlight: "frame" });
+// a button of a thumbnail and nothing else: a frame goes round the picture, whatever its highlight is (§484)
+const picAlone = (b) => !!b?.thumbnail && !b.image && !b.highlight_image && !String(b.label ?? "").trim();
+// the ways a button can be lit, as its list has them, and which of them it has. The letters alone are one way, whether
+// the thumbnail over them is in the button's area ("shape", as it always was) or not ("text"; §577)
+const hlKinds = (b) => (b.image ? ["frame", "shape", "drawn"] : picAlone(b) ? ["frame", "drawn"] : ["frame", "shape", "underline", "drawn"]);
+const hlShown = (b, menu) => { const k = highlightOf(b, menu); return k === "text" ? "shape" : k !== "drawn" && picAlone(b) ? "frame" : k; };
+const hlName = (k, b) => t(k === "shape" && b ? (b.image ? "hl_pixels" : "hl_letters") : "hl_" + k);
+
 function highlightHtml(b) {
-  const kinds = b.image ? ["frame", "shape", "drawn"] : ["underline", "shape", "frame", "drawn"];
+  const kinds = hlKinds(b), now = hlShown(b);
   const a = b.highlight_area, H = discH();
   // (a menu or theme style: "the menu's" is a choice of its own, kept as no key)
   const styled = !!hlStyleSet();
-  const opts = [...(styled ? [["__none__", t("hl_menu_default", { k: t("hl_" + hlDefault(b)) })]] : []), ...kinds.map((k) => [k, t("hl_" + k)])];
-  return `<label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight", opts, styled && !b.highlight && !b.highlight_area ? "__none__" : highlightOf(b))}</label>
+  const opts = [...(styled ? [["__none__", t("hl_menu_default", { k: hlName(hlDefault(b), b) })]] : []), ...kinds.map((k) => [k, hlName(k, b)])];
+  return `<label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight", opts, styled && !b.highlight && !b.highlight_area ? "__none__" : now)}${now === "shape" && !b.image ? `<div class="hint">${esc(t("hl_letters_hint"))}</div>` : ""}</label>
     ${a ? `<div data-nobind><div class="grid2">
       <label class="field"><span>${t("hl_form")}</span>${selectHtml("hla-form", [["rectangle", t("hl_rect")], ["ellipse", t("hl_ellipse")]], a.form || "rectangle", 'data-hla="form"')}</label>
       <label class="field"><span></span><label><input type="checkbox" data-hla="filled" ${a.filled === false ? "" : "checked"}> ${t("hl_filled")}</label></label>
@@ -3287,7 +3316,7 @@ function buttonLook(menu, b, c) {
   if (b.highlight_image) return { mask: c };
   if (b.image) return kind === "shape" ? { shape: c } : { frame: c };
   if (b.thumbnail && !String(b.label || "").trim()) return { pic: c };
-  return { [kind === "frame" ? "frame" : "letters"]: c, pic: b.thumbnail && kind !== "shape" ? c : null, line: kind === "underline" && !b.thumbnail && !b.underline ? c : null };
+  return { [kind === "frame" ? "frame" : "letters"]: c, pic: b.thumbnail && kind !== "shape" && kind !== "text" ? c : null, line: kind === "underline" && !b.thumbnail && !b.underline ? c : null };
 }
 // the buttons that look the same chosen or not: lit in the colour they had, with no line or frame
 // the others lack (§484)
@@ -3314,6 +3343,13 @@ function moveArea(o, x0, y0, alone = false) {
     a.x = Math.max(0, Math.min(Math.max(a.x, 720 - a.w), a.x + dx));
     a.y = Math.max(0, Math.min(Math.max(a.y, discH() - a.h), a.y + dy));
   }
+}
+// `o` moved by (dx, dy), or the part of it that moves (thumbPart)
+function movePart(o, [dx, dy], part) {
+  if (part === "pic") { o.thumbnail.x += dx; o.thumbnail.y += dy; return; }
+  const was = [o.x, o.y];
+  o.x += dx; o.y += dy;
+  moveArea(o, ...was, part === "words");
 }
 // a button with no words, picture or thumbnail could not be seen, and the disc refuses it: it gets
 // words, its old ones (`words`) or what it plays, and that is said (`gone`: its thumbnail went; §511)
@@ -3352,20 +3388,34 @@ function withinFrame(o, dx, dy, part = "", b = { w: 24, h: 24 }) {
 }
 // how high a picture `w` wide on the menu is, to the pixel of the disc (menu.py image_box)
 const picHigh = (im, w) => { const d = Math.max(2, Math.round(w * displayW() / 720)); return im?.naturalWidth ? Math.max(2, Math.round(d * im.naturalHeight / im.naturalWidth)) : 0; };
-// the part of a button that moves: its thumbnail or its words (the one pressed)
-// when they are moved separately, else "" for both (§483)
-const thumbPart = (o) => (S.thumbApart && S.sels.length === 1 && o?.thumbnail ? S.thumbPressed || "words" : "");
+// the part of a button that moves: its thumbnail or its words, whichever was pressed (its words when it was chosen in
+// a list), or "" for both: when they are to move together, and with other things chosen beside it (§483, §577)
+const thumbKey = (menu, b) => `${menu?.id}/${b.id}`;
+const thumbPart = (o) => (o?.thumbnail && S.sels.length === 1 && !picAlone(o) && !store.get("thumb_together", false) ? (S.thumbPressed === thumbKey(curMenu(), o) ? "pic" : "words") : "");
 
 // a button whose area takes in its thumbnail and its text, and so whatever stands between or beside them (§576)
+<<<<<<< HEAD
 const bothInOne = (b, menu) => !!b?.thumbnail && !!String(b.label ?? "").trim() && !b.image && !b.highlight_image && highlightOf(b, menu) !== "drawn";
+=======
+const bothInOne = (b, menu) => !!b?.thumbnail && !!String(b.label ?? "").trim() && !b.image && !b.highlight_image && !["drawn", "text"].includes(highlightOf(b, menu));
+>>>>>>> kajisho5/project-thread-xs3ll9
 // said at the top of Properties when that makes it overlap others, with what sets it apart
 function sayBothInOne() {
   const box = $("#both-in-one"), menu = curMenu(), b = S.element?.kind === "button" && menu?.buttons[S.element.i];
   if (!box || !b) return;
   const laid = S.routing?.[routingKey(menu)]?.buttons || [], own = laid.find((x) => x.id === b.id);
   const over = own && bothInOne(b, menu) ? laid.filter((x) => x !== own && areasMeet(own, x)).map((x) => menu.buttons.find((o) => o.id === x.id)) : [];
+<<<<<<< HEAD
   box.innerHTML = over.length ? `<div class="hint warn">${esc(t("both_in_one", { l: saidNames(over) }))}</div><button class="small" id="both-fix">${esc(t("both_in_one_fix"))}</button>` : "";
   if (over.length) $("#both-fix").onclick = () => commit((p) => {
+=======
+  // (and once a frame goes round its text alone, that there need be none; §577)
+  const framed = !over.length && b.thumbnail && !picAlone(b) && !b.image && highlightOf(b, menu) === "drawn" && b.highlight_area?.filled === false;
+  box.innerHTML = over.length || framed ? `<div class="hint ${framed ? "" : "warn"}">${esc(framed ? t("framed_words") : t("both_in_one", { l: saidNames(over) }))}</div>
+    <div class="both-ways">${framed ? "" : `<button class="small" id="both-fix">${esc(t("both_in_one_fix"))}</button>`}<button class="small" id="both-bare">${esc(t("hl_letters_do"))}</button></div>` : "";
+  if ($("#both-bare")) $("#both-bare").onclick = () => commit((p) => setHighlight(p.menus.find((x) => x.id === menu.id).buttons[S.element.i], "shape"));
+  if ($("#both-fix")) $("#both-fix").onclick = () => commit((p) => {
+>>>>>>> kajisho5/project-thread-xs3ll9
     const i = S.element.i, o = p.menus.find((x) => x.id === menu.id).buttons[i], r = S.routing[routingKey(menu)], [w, h] = r.storage;
     setHighlight(o, "drawn", i);
     o.highlight_area.filled = false;
@@ -3380,14 +3430,24 @@ function clearOf(a, areas) {
     const k = [q[2] <= text[0], q[3] <= text[1], q[0] >= text[2], q[1] >= text[3]].indexOf(true);
     if (k >= 0) e[k] = k < 2 ? Math.min(text[k], Math.max(e[k], Math.ceil(q[k + 2]) + off)) : Math.max(text[k], Math.min(e[k], Math.floor(q[k - 2]) - off));
   }
+<<<<<<< HEAD
   Object.assign(a, { x: e[0], y: e[1], w: e[2] - e[0], h: e[3] - e[1] });
 }
 
+=======
+  Object.assign(a, { x: e[0], y: e[1], w: Math.max(4, e[2] - e[0]), h: Math.max(4, e[3] - e[1]) });
+}
+
+// "shape" for a button to be lit by its letters alone, and "text" where it has a thumbnail too, which is then not in
+// its area (§577)
+const lettersKind = (o) => (o.thumbnail && !o.image && !picAlone(o) ? "text" : "shape");
+>>>>>>> kajisho5/project-thread-xs3ll9
 // `o` (a button of the project) gets highlight `kind`; a drawn one starts
 // as a rectangle around its text (else its thumbnail) as the stage shows it
 function setHighlight(o, kind, i) {
   if (kind !== "drawn") {
     delete o.highlight_area;
+    if (kind === "shape") kind = lettersKind(o);
     // (with a menu or theme style, any kind chosen is kept: "the menu's" is no key)
     if (!kind || (!hlStyleSet() && kind === (o.image ? "frame" : "underline"))) delete o.highlight; else o.highlight = kind;
     return;
@@ -3412,8 +3472,9 @@ function severalHtml(its, btns) {
   const tick = (l, k, on = (o) => o[k]) => `<input type="checkbox" data-ms="${k}" ${l.every(on) ? "checked" : l.some(on) ? "data-some" : ""}>`, box = (l, k, tag = "span", on) => `<label>${tick(l, k, on)} <${tag}>${t(k)}</${tag}></label>`;
   const row = (a) => `<label class="field"><span></span><span class="row">${a}</span></label>`, ls = its[0]?.letter_spacing || 0, one = its.every((o) => (o.letter_spacing || 0) === ls);
   const edge = (k, n, d, lo, hi) => { const o = its.find((x) => x[k]) || {}; return `<label class="field"><span>${tick(its, k)} ${t(k)}</span><span class="row"><input type="color" data-ms-of="${k}" title="${esc(t(k))}" value="${esc((o[k] || "#000000").slice(0, 7))}"><input type="number" data-ms-of="${k}" title="${esc(t(k))}" min="${lo}" max="${hi}" value="${o[n] ?? d}" style="width:56px"></span></label>`; };
-  const styled = !!hlStyleSet(), kind = (b) => (styled && !b.highlight && !b.highlight_area ? "__none__" : highlightOf(b)), k0 = btns.length && btns.every((b) => kind(b) === kind(btns[0])) ? kind(btns[0]) : "";
-  const kinds = [...(k0 ? [] : [["", t("multi_mixed")]]), ...(styled ? [["__none__", t("hl_menu_default", { k: t("hl_" + hlDefault(btns[0] || {})) })]] : []), ...["underline", "shape", "frame", "drawn"].filter((k) => k !== "underline" || !btns.some((b) => b.image)).map((k) => [k, t("hl_" + k)])];
+  const alike = btns.every((b) => !b.image) || btns.every((b) => b.image) ? btns[0] : null;      // (words, or pictures: named so)
+  const styled = !!hlStyleSet(), kind = (b) => (styled && !b.highlight && !b.highlight_area ? "__none__" : hlShown(b)), k0 = btns.length && btns.every((b) => kind(b) === kind(btns[0])) ? kind(btns[0]) : "";
+  const kinds = [...(k0 ? [] : [["", t("multi_mixed")]]), ...(styled ? [["__none__", t("hl_menu_default", { k: hlName(hlDefault(btns[0] || {}), alike) })]] : []), ...["frame", "shape", "underline", "drawn"].filter((k) => btns.every((b) => hlKinds(b).includes(k))).map((k) => [k, hlName(k, alike)])];
   return `<div id="several" data-nobind>${its.length ? `<div class="grid2">${edge("outline", "outline_width", 2, 1, 150)}${edge("shadow", "shadow_offset", 3, 0, 720)}</div>
       ${row(box(its, "bold", "b") + box(its, "italic", "i"))}
       <label class="field"><span>${t("letter_spacing")}</span><input type="number" id="ms-tracking" min="-720" max="720" value="${one ? ls : ""}" placeholder="${one ? "" : esc(t("multi_mixed"))}"></label>
@@ -4798,8 +4859,8 @@ function addPage() {
     const ids = () => mm.buttons.map((b) => b.id);
     const prev = mm.buttons.filter((b) => !b.page || b.page === n - 1);
     if (!prev.some((b) => b.action === "page:next"))
-      mm.buttons.push({ id: uniqueId("next", ids()), label: "NEXT", x: 560, y: Math.min(discH() - 40, Math.round(discH() * 0.85)), action: "page:next", page: n - 1 });
-    mm.buttons.push({ id: uniqueId("back", ids()), label: "BACK", x: 80, y: Math.round(discH() * 0.85), action: "page:prev", page: n });
+      mm.buttons.push({ id: uniqueId("next", ids()), label: "NEXT", x: 560, y: Math.min(discH() - 40, Math.round(discH() * 0.85)), action: "page:next", page: n - 1, ...newLook(mm) });
+    mm.buttons.push({ id: uniqueId("back", ids()), label: "BACK", x: 80, y: Math.round(discH() * 0.85), action: "page:prev", page: n, ...newLook(mm) });
   });
   showPage(curMenu(), n);
 }
@@ -4835,7 +4896,7 @@ function deletePage() {
       const rest = mm.buttons.filter((b) => !b.action.startsWith("page:"));
       if (rest.length) mm.buttons = rest; else for (const b of mm.buttons) b.action = "stop";
     } else mm.pages = n;
-    if (!mm.buttons.length) mm.buttons.push({ id: "button1", label: "BUTTON", x: 80, y: 200, action: "stop" });
+    if (!mm.buttons.length) mm.buttons.push({ id: "button1", label: "BUTTON", x: 80, y: 200, action: "stop", ...newLook(mm) });
   });
   showPage(curMenu(), Math.max(1, Math.min(pg, n)));
   sayNote(t("page_deleted_undo", { p: pg, n: on }), true);      // (what went, and the way back; §331)
@@ -5496,7 +5557,7 @@ async function quickDiscRun(o) {
       else {
       const id = uniqueId("classic", allMenuIds());
       const m = await api("/api/template", { method: "POST", body: { template: "classic", id, project: S.project, back: null } });
-      commit((p) => { (p.menus = p.menus || []).push(m.menu); });
+      commit((p) => { (p.menus = p.menus || []).push(newMenu(m.menu)); });
       }
     }
     // 6. Build (an image, or a disc burned), in the Build panel
@@ -5580,7 +5641,7 @@ function renderDisc(m) {
       ${[["highlight_color", "highlight", "#FFD400"], ["select_color", "select_color", "#FF5A00"], ["text_color", "text_color", "#FFFFFF"], ["background_color", "background_color", "#000000"]].map(([k, l, ph]) =>
         `<label class="field" data-theme-colour="${k}"><span>${t(l)}</span><span class="row"><input type="color" class="shrink" data-theme-pick="${k}" value="${splitColour(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test((d.theme || {})[k] || "") ? d.theme[k] : ph).rgb}" title="${esc(t(l))}"><input class="mono" data-k="theme.${k}" maxlength="9" style="width:110px" value="${esc((d.theme || {})[k] || "")}" placeholder="${ph}"></span><div class="hint warn" data-theme-bad hidden>${esc(t("theme_colour_bad"))}</div></label>`).join("")}
       <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="theme.highlight_width" min="1" max="576" step="1" style="width:90px" value="${(d.theme || {}).highlight_width ?? ""}" placeholder="3"><div class="hint">${esc(t("highlight_width_hint"))}</div></label>
-      <label class="field"><span>${t("highlight_style")}</span>${selectHtml("theme.highlight_style", [["__none__", t("hl_auto")], ...["underline", "shape", "frame"].map((k) => [k, t("hl_" + k)])], (d.theme || {}).highlight_style || "__none__", 'id="theme-hl"')}<div class="hint">${esc(t("hl_theme_hint"))}</div></label>
+      <label class="field"><span>${t("highlight_style")}</span>${selectHtml("theme.highlight_style", [["__none__", t("hl_auto")], ...["frame", "shape", "underline"].map((k) => [k, t("hl_" + k)])], (d.theme || {}).highlight_style || "__none__", 'id="theme-hl"')}<div class="hint">${esc(t("hl_theme_hint"))}</div></label>
       <label class="field"><span>${t("theme_font_size")}</span><input type="number" data-k="theme.font_size" min="2" max="576" style="width:90px" value="${(d.theme || {}).font_size ?? ""}" placeholder="32"><div class="hint">${esc(t("size_hint"))}</div></label>
       <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" ${bd ? "" : 'max="1800"'} step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"><div class="hint">${esc(t("theme_duration_hint"))}</div></label>
     </div>
@@ -7543,7 +7604,7 @@ function flowDrop(target, btn, action, ev) {
     const mm = p.menus.find((x) => x.id === menu.id), page = S.flowPages && pagesOf(mm) > 1 ? at.n : null;
     const on = mm.buttons.filter((b) => !page || !b.page || b.page === page), last = on[on.length - 1];
     const bid = uniqueId(action.split(":")[1].replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 30) + "_btn", mm.buttons.map((b) => b.id));
-    mm.buttons.push({ id: bid, label: linkLabel(action), ...freePlace({ buttons: on }), action: link, ...(page || last?.page != null ? { page: page || last.page } : {}) });
+    mm.buttons.push({ id: bid, label: linkLabel(action), ...freePlace({ buttons: on }), action: link, ...(page || last?.page != null ? { page: page || last.page } : {}), ...newLook(mm) });
   });
 }
 // ---- what is not connected yet, all at once (§569) ----
@@ -9018,7 +9079,7 @@ async function addMenu() {
     let r;
     try { r = await api("/api/template", { method: "POST", body: { template: b.dataset.template, id, project: S.project, back: first ? `menu:${first.id}` : null } }); }
     catch (e) { alert(errText(e)); return; }
-    commit((p) => { (p.menus = p.menus || []).push(r.menu); });
+    commit((p) => { (p.menus = p.menus || []).push(newMenu(r.menu)); });
     select("menu", id);
   }));
 }
@@ -9048,8 +9109,8 @@ function addBlankMenu(id) {
   let size = 48;
   while (size > 20 && wide * size > 556 / (P().disc.aspect === "4:3" ? 4 / 3 : 1)) size -= 2;
   commit((p) => {
-    (p.menus = p.menus || []).push({ id, background_color: "#101820", texts: [{ text: name, x: 80, y: 60, size }],
-      buttons: [{ id: "play", label: "PLAY", x: 80, y: 200, action: first ? `title:${first.id}` : "stop" }] });
+    (p.menus = p.menus || []).push(newMenu({ id, background_color: "#101820", texts: [{ text: name, x: 80, y: 60, size }],
+      buttons: [{ id: "play", label: "PLAY", x: 80, y: 200, action: first ? `title:${first.id}` : "stop" }] }));
   });
   select("menu", id);
 }
@@ -9323,7 +9384,7 @@ function renderMenu(m) {
     if (secondaryClick(ev) || tool !== "select" || (!on && (ev.altKey || addsToSelection(ev) || isSel({ kind: "button", i })))) return;
     ev.preventDefault(); ev.stopImmediatePropagation();
     if (!on) {
-      S.element = { kind: "button", i }; S.sels = [S.element]; S.thumbPressed = "words";
+      S.element = { kind: "button", i }; S.sels = [S.element]; S.thumbPressed = null;
       if (S.selectedMedia) { S.selectedMedia = null; renderSidebar(); }
       stage.focus({ preventScroll: true }); renderInspector();
     }
@@ -9408,7 +9469,8 @@ function renderMenu(m) {
       // (a thumbnail and a drawn highlight are their button's: pressing either chooses the button; §483)
       const onPic = node.dataset.thumb !== undefined, own = node.dataset.thumb ?? node.dataset.hl;
       const k = own !== undefined ? { kind: "button", i: Number(own) } : { kind: node.dataset.kind, i: Number(node.dataset.i) };
-      S.thumbPressed = onPic ? "pic" : "words";
+      const partWas = S.sels.length === 1 && isSel(k) ? thumbPart(listOf(menu, k.kind)[k.i]) : "";
+      S.thumbPressed = onPic ? thumbKey(menu, menu.buttons[k.i]) : null;
       if (secondaryClick(ev)) return;          // (its shortcut menu selects it)
       // the text tool on words that are there: they are typed over in place, as in the classic apps
       // (it only chose the object, with no way to see what the tool was for; §484)
@@ -9432,11 +9494,13 @@ function renderMenu(m) {
         if (onPic) { sayNote(t("thumb_no_turn")); return renderMain(); }       // (nothing turned, and an angle was saved; §511)
         return rotateDrag(ev, nodeOf(k), menu, S.sels.filter((x) => canTurn(menu, x)).map((x) => ({ k: x, node: nodeOf(x) })));
       }
-      // drag every selected element, a button with its thumbnail (or the part of it pressed,
-      // when they move separately); snap the grabbed one to the others' edges / centres
-      const group = S.sels.map((x) => ({ k: x, b: box(x), node: nodeOf(x), pic: picOf(x), area: areaOf(x), part: thumbPart(listOf(menu, x.kind)[x.i]) }));
+      // drag every selected element, or of one button with a thumbnail the part pressed (a copy is of all of
+      // it); snap the grabbed one to the others' edges / centres, and to those of its button's other part
+      const partNow = thumbPart(listOf(menu, k.kind)[k.i]);
+      const group = S.sels.map((x) => ({ k: x, b: box(x), node: nodeOf(x), pic: picOf(x), area: areaOf(x), part: ev.altKey ? "" : partNow }));
       const me = onPic ? picOf(k) : node.dataset.hl !== undefined ? areaOf(k) : group.find((g) => g.k.kind === k.kind && g.k.i === k.i).b;
       const others = els.filter((e) => !isSel(e)).flatMap((e) => [...(e.bare ? [] : [box(e)]), ...(picOf(e) ? [picOf(e)] : [])]);
+      if (group[0]?.part) others.push(partNow === "pic" ? group[0].b : group[0].pic);
       // snap lines: the other objects and the safe area (Snap), the guides (Snap to guides)
       const objs = S.snap !== false, gd = S.snapGuides !== false ? (menu.guides || {}) : {};
       const vx = [...(objs ? [0, 360, 720, 36, 684, ...others.flatMap((o) => [o.x, o.x + o.w / 2, o.x + o.w])] : []), ...(gd.vertical || [])];
@@ -9499,7 +9563,7 @@ function renderMenu(m) {
           renderMain(); renderInspector(); return;
         }
         if (!dx && !dy && !add && S.sels.length > 1) { S.sels = [k]; S.element = k; renderMain(); renderInspector(); return; }
-        if (!dx && !dy && changedSel) { renderMain(); return; }
+        if (!dx && !dy && (changedSel || partWas !== partNow)) { renderMain(); return; }
         if (dx || dy) commit((p) => {
           const mm = p.menus.find((x) => x.id === menu.id);
           for (const g of group) {
@@ -9521,7 +9585,7 @@ function renderMenu(m) {
   if (one && !one.rot && !one.bare && tool === "select" && nodeOf(one)) {
     const node = nodeOf(one), rz = document.createElement("div"), sized = one.kind === "shape" || one.kind === "image";
     const bx = box(one);
-    rz.className = "rz";
+    rz.className = thumbPart(menu.buttons[one.i]) === "pic" && one.kind === "button" ? "rz off" : "rz";
     Object.assign(rz.style, { left: bx.x * sx * scale + "px", top: bx.y * scale + "px", width: bx.w * sx * scale + "px", height: bx.h * scale + "px" });
     rz.innerHTML = (sized ? ["nw", "n", "ne", "e", "se", "s", "sw", "w"] : ["nw", "ne", "se", "sw"]).map((h) => `<span class="rz-h" data-h="${h}"></span>`).join("");
     stage.appendChild(rz);
@@ -9575,7 +9639,7 @@ function renderMenu(m) {
   if (pic) {
     const rz = document.createElement("div"), b0 = { x: pic.x, y: pic.y, w: pic.w, h: pic.h };
     const put = (n, b) => Object.assign(n.style, { left: b.x * sx * scale + "px", top: b.y * scale + "px", width: b.w * sx * scale + "px", height: b.h * scale + "px" });
-    rz.className = "rz thumb"; put(rz, b0);
+    rz.className = thumbPart(menu.buttons[one.i]) === "words" ? "rz thumb off" : "rz thumb"; put(rz, b0);
     rz.innerHTML = ["nw", "ne", "se", "sw"].map((h) => `<span class="rz-h" data-h="${h}"></span>`).join("");
     stage.appendChild(rz);
     rz.querySelectorAll(".rz-h").forEach((hd) => hd.addEventListener("pointerdown", (ev) => {
@@ -9660,13 +9724,14 @@ function renderMenu(m) {
   const seen = () => S.sels.filter((k) => box(k));
   const arrange = (fn) => seen().length && commit((p) => {
     const mm = p.menus.find((x) => x.id === menu.id);
-    // (a button with a thumbnail counts as all that is seen of it, its picture and its words; §483)
-    const items = seen().map((k) => { const b = wholeBox(k); return { k, b, it: { x: b.x, y: b.y }, o: listOf(mm, k.kind)[k.i] }; });
+    // (a button with a thumbnail counts as all that is seen of it, its picture and its words; §483. Chosen alone,
+    // its part that was pressed; §577)
+    const items = seen().map((k) => {
+      const o = listOf(mm, k.kind)[k.i], part = thumbPart(o), b = part === "pic" ? picOf(k) : part ? box(k) : wholeBox(k);
+      return { k, b, it: { x: b.x, y: b.y }, o, part };
+    });
     fn(items);
-    for (const { k, b, it, o } of items) {
-      const [dx, dy] = withinFrame(o, Math.round(it.x - b.x), Math.round(it.y - b.y), "", box(k)), was = [o.x, o.y];
-      o.x += dx; o.y += dy; moveArea(o, ...was);
-    }
+    for (const { k, b, it, o, part } of items) movePart(o, withinFrame(o, Math.round(it.x - b.x), Math.round(it.y - b.y), part, box(k)), part);
   });
   S.stageOps = {
     menu: menu.id,
@@ -10039,7 +10104,7 @@ function addMenuButton() {
     const mm = p.menus.find((x) => x.id === menu.id);
     const id = uniqueId("button", mm.buttons.map((b) => b.id));
     const last = mm.buttons.filter((b) => onPage(menu, b)).pop();      // (of the page shown)
-    mm.buttons.push({ id, label: "BUTTON", x: last ? last.x : 80, y: last ? Math.min(H - 40, last.y + 60) : 200, action: "stop", ...newOnPage(menu) });
+    mm.buttons.push({ id, label: "BUTTON", x: last ? last.x : 80, y: last ? Math.min(H - 40, last.y + 60) : 200, action: "stop", ...newOnPage(menu), ...newLook(mm) });
     S.element = { kind: "button", i: mm.buttons.length - 1 }; S.sels = [S.element];
   });
 }
@@ -10103,10 +10168,8 @@ function stageKeys(ev) {
     commit((p) => {
       const mm = p.menus.find((x) => x.id === menu.id);
       for (const k of S.sels) {
-        const it = elementList(mm, k.kind)[k.i], ox = it.x, oy = it.y, part = thumbPart(it), [dx, dy] = withinFrame(it, ax * n, ay * n, part, S.stageOps?.box(k));
-        if (part === "pic") { it.thumbnail.x += dx; it.thumbnail.y += dy; continue; }
-        it.x += dx; it.y += dy;
-        moveArea(it, ox, oy, part === "words");
+        const it = elementList(mm, k.kind)[k.i], part = thumbPart(it);
+        movePart(it, withinFrame(it, ax * n, ay * n, part, S.stageOps?.box(k)), part);
       }
     });
   } else if ((ev.key === "Delete" || ev.key === "Backspace") && !mod) {
@@ -10503,7 +10566,7 @@ function renderMenuInspector(el) {
       ${sel.kind === "button" && /^(title|chapter):/.test(it.action || "") ? `<h3>${t("thumb_section")}</h3><div data-nobind>
         ${thumbButton() ? `<button class="small primary" id="th-edit">${esc(t("cm_edit_label"))}</button><div class="hint">${esc(t("thumb_stage_hint"))}</div>` : ""}
         <label class="field"><span></span><label><input type="checkbox" id="th-on" ${it.thumbnail ? "checked" : ""}> ${t("thumb_on")}</label></label>
-        ${it.thumbnail ? `<label class="field"><span></span><label><input type="checkbox" id="th-apart" ${S.thumbApart ? "checked" : ""}> ${t("thumb_apart")}</label></label>
+        ${it.thumbnail ? `<label class="field"><span></span><label><input type="checkbox" id="th-together" ${store.get("thumb_together", false) ? "checked" : ""}> ${t("thumb_together")}</label></label>
         <div class="grid2">${["x", "y", "w", "h"].map((k) =>
           `<label class="field"><span>${k === "w" ? t("width") : k === "h" ? t("height") : k.toUpperCase()}</span><input type="number" data-th="${k}" min="${k === "w" || k === "h" ? 1 : 0}" max="${k === "y" || k === "h" ? discH() : 720}" value="${it.thumbnail[k]}"></label>`).join("")}
           <label class="field"><span>${t("thumb_time")}</span><input type="number" data-th="time" min="0" step="0.1" value="${it.thumbnail.time ?? ""}" placeholder="${it.thumbnail.offset ?? P().disc?.thumbnail_offset ?? 1}"></label></div><div class="hint">${esc(t("thumb_size_hint"))}</div>
@@ -10574,11 +10637,12 @@ function renderMenuInspector(el) {
     })));
     const thSet = (fn) => commit((p) => { const o = find(p).buttons[sel.i]; fn(o); });
     if ($("#th-edit")) $("#th-edit").onclick = editThumbnail;
-    if ($("#th-apart")) $("#th-apart").onchange = (e) => { S.thumbApart = e.target.checked; };
+    if ($("#th-together")) $("#th-together").onchange = (e) => { store.set("thumb_together", e.target.checked || null); renderMain(); };
     if ($("#th-on")) $("#th-on").onchange = (e) => thSet((o) => {
       if (!e.target.checked) { delete o.thumbnail; keepSeen(o); return; }
       const w = 144, h = thumbHigh(w);
       o.thumbnail = { x: Math.min(o.x, 720 - w), y: Math.max(0, Math.min(o.y - h - 8, discH() - h)), w, h };
+      if (o.highlight === "shape") o.highlight = lettersKind(o);
     });
     el.querySelectorAll("[data-th]").forEach((inp) => (inp.onchange = () => thSet((o) => {
       const k = inp.dataset.th, raw = inp.value === "" ? undefined : Number(inp.value);
@@ -10653,7 +10717,7 @@ function renderMenuInspector(el) {
       }
       commit((p) => {
         const o = find(p).buttons[sel.i];
-        if (path) { o.image = path; o.width = width; }
+        if (path) { o.image = path; o.width = width; if (o.highlight === "text") o.highlight = "shape"; }
         else { delete o.image; delete o.width; delete o.highlight; if (!o.label) o.label = "BUTTON"; }
       });
     });
@@ -10689,7 +10753,7 @@ function renderMenuInspector(el) {
     </div>
     ${colourSetHtml(menu)}
     <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="highlight_width" min="1" max="576" step="1" style="width:90px" value="${menu.highlight_width ?? ""}" placeholder="${themed(null, "highlight_width", 3)}"><div class="hint">${esc(t("highlight_width_menu_hint"))}</div></label>
-    <label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight_style", [["__none__", P().disc.theme?.highlight_style ? t("hl_menu_theme", { k: t("hl_" + P().disc.theme.highlight_style) }) : t("hl_auto")], ...["underline", "shape", "frame"].map((k) => [k, t("hl_" + k)])], menu.highlight_style || "__none__", 'id="menu-hl"')}<div class="hint">${esc(t("hl_menu_hint"))}</div></label>
+    <label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight_style", [["__none__", P().disc.theme?.highlight_style ? t("hl_menu_theme", { k: t("hl_" + P().disc.theme.highlight_style) }) : t("hl_auto")], ...["frame", "shape", "underline"].map((k) => [k, t("hl_" + k)])], menu.highlight_style || "__none__", 'id="menu-hl"')}<div class="hint">${esc(t("hl_menu_hint"))}</div></label>
     <h3>${t("playback")}</h3>
     <label class="field"><span>${t("loop")}</span>${selectHtml("loop", [["forever", t("loop_forever")], ...[1, 2, 3, 5, 10].map((n) => [String(n), t("loop_n", { n })])], String(menu.loop || "forever"))}</label>
     ${menu.loop && menu.loop !== "forever" ? `<label class="field"><span>${t("menu_end")}</span>${selectHtml("end_action", actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true }), menu.end_action || "stop")}${menu.end_action ? "" : `<div class="hint warn" id="menu-end-unset">${esc(t("menu_end_unset"))}</div>`}</label>` : ""}
@@ -11777,7 +11841,7 @@ const workspaceOf = (view) => (["flow", "sim", "build"].includes(view) ? view : 
 // user's config folder), as the Mac app's page has a new address each launch
 // and the browser's storage is kept per address; read from there at start,
 // written to both (DECISIONS §187)
-const PREF_KEYS = ["lang", "theme", "brightness", "skin", "left-w", "right-w", "timeline-h", "assistant", "try_disc"];
+const PREF_KEYS = ["lang", "theme", "brightness", "skin", "left-w", "right-w", "timeline-h", "assistant", "try_disc", "thumb_together"];
 let PREFS = null;          // (the server's, once read)
 const store = { get(k, d) {
     if (PREFS && k in PREFS) return PREFS[k];
@@ -11930,7 +11994,7 @@ async function renderLibrary() {
     let r;
     try { r = await api("/api/template", { method: "POST", body: { template: b.dataset.tpl, id, project: S.project, back: first ? `menu:${first.id}` : null } }); }
     catch (e) { alert(errText(e)); return; }
-    commit((p) => { (p.menus = p.menus || []).push(r.menu); });
+    commit((p) => { (p.menus = p.menus || []).push(newMenu(r.menu)); });
     select("menu", id);
   }));
   el.querySelectorAll("[data-bg]").forEach((b) => (b.onclick = () => mediaAction(menu ? "bg" : "newmenu", b.dataset.bg)));
@@ -16650,7 +16714,7 @@ function convertElement() {
     const mm = p.menus.find((x) => x.id === menu.id);
     if (k.kind === "text") {
       const [tx] = mm.texts.splice(k.i, 1);
-      mm.buttons.push({ ...without(tx, TEXT_ONLY), id: uniqueId("button", mm.buttons.map((b) => b.id)), label: tx.text, action: "stop" });
+      mm.buttons.push({ ...without(tx, TEXT_ONLY), id: uniqueId("button", mm.buttons.map((b) => b.id)), label: tx.text, action: "stop", ...newLook(mm) });
       S.element = { kind: "button", i: mm.buttons.length - 1 };
     } else {
       const b = mm.buttons[k.i];
@@ -16907,7 +16971,7 @@ function bindLinkDrop(stage, menu, scale, sx) {
       const x = Math.max(0, Math.min(700, Math.round((e.clientX - rect.left) / (sx * scale))));
       const y = Math.max(0, Math.min(discH() - 20, Math.round((e.clientY - rect.top) / scale)));
       const id = uniqueId(action.split(":")[1].replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 30) + "_btn", mm.buttons.map((b) => b.id));
-      mm.buttons.push({ id, label: linkLabel(action), x, y, action, ...newOnPage(menu) });
+      mm.buttons.push({ id, label: linkLabel(action), x, y, action, ...newOnPage(menu), ...newLook(mm) });
       S.element = { kind: "button", i: mm.buttons.length - 1 };
     });
     S.sels = [S.element];
@@ -16947,7 +17011,7 @@ function dropMedia(e, stage, menu, scale, sx) {
     else {
       const bid = uniqueId(id + "_btn", mm.buttons.map((b) => b.id));
       mm.buttons.push({ id: bid, label: p.titles.find((x) => x.id === id).name.toUpperCase(),
-        x: Math.max(0, Math.min(700, at.x)), y: Math.max(0, Math.min(H - 20, at.y)), action, ...newOnPage(menu) });
+        x: Math.max(0, Math.min(700, at.x)), y: Math.max(0, Math.min(H - 20, at.y)), action, ...newOnPage(menu), ...newLook(mm) });
       S.element = { kind: "button", i: mm.buttons.length - 1 };
     }
     S.sels = [S.element];
@@ -19074,7 +19138,7 @@ const ASSIST_FIX = {
       const mm = p.menus.find((x) => x.id === home), on = (mm.buttons ||= []).filter((b) => pagesOf(mm) < 2 || !b.page || b.page === 1), last = on[on.length - 1];
       const bid = uniqueId("to_" + action.split(":")[1].replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 30), mm.buttons.map((b) => b.id));
       mm.buttons.push({ id: bid, label: pr.kind === "chapters" ? t("as_btn_chapters") : linkLabel(action), ...freePlace({ buttons: on }), action,
-        ...(last?.size != null ? { size: last.size } : {}), ...(pagesOf(mm) > 1 ? { page: 1 } : {}) });
+        ...(last?.size != null ? { size: last.size } : {}), ...(pagesOf(mm) > 1 ? { page: 1 } : {}), ...newLook(mm) });
       i = mm.buttons.length - 1;
     });
     select("menu", `${home}~1`);
@@ -19089,7 +19153,7 @@ const ASSIST_FIX = {
     commit((p) => {
       const mm = p.menus.find((x) => x.id === menu.id), on = mm.buttons.filter((b) => !b.page || b.page === at);
       mm.buttons.push({ id: uniqueId(fwd ? "next" : "back", mm.buttons.map((b) => b.id)), label: fwd ? "NEXT" : "BACK", ...freePlace({ buttons: on }), action: fwd ? "page:next" : "page:prev", page: at,
-        ...(on[0]?.size != null ? { size: on[0].size } : {}) });
+        ...(on[0]?.size != null ? { size: on[0].size } : {}), ...newLook(mm) });
       i = mm.buttons.length - 1;
     });
     select("menu", `${menu.id}~${at}`);

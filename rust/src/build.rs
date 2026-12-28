@@ -3013,6 +3013,12 @@ impl Builder<'_> {
                 "\"underline\" is for text buttons; an image button has \"frame\", \"shape\" or \"drawn\"",
             );
         }
+        if kind == s("text") && truthy(spec, "image") {
+            self.err(
+                &format!("{at}.highlight"),
+                "\"text\" is for text buttons; an image button has \"frame\", \"shape\" or \"drawn\"",
+            );
+        }
         if matches!(area, Json::Null) {
             if kind == s("drawn") {
                 self.err(

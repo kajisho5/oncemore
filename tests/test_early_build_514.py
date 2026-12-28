@@ -448,6 +448,7 @@ class TestSaid(Page):
                     **raised(subtitles, "parse_srt", "parse_vtt", "parse_ass", "parse_text_script", "parse_fab_script", before="/media/7.srt: "),
                     **raised(captions, "parse_scc", before="/media/7.scc: "), **{"/media/7.srt: cannot decode subtitle file": "subtitles.load_subtitles"})
         said["a slideshow advanced by hand has no music or voice"] = "build.rs, title_sound"          # (2.0's alone: §491)
+        said["menu 'main': the font family 'Name' has no bold italic face"] = "menu.rs, face_of"        # (§576)
         with sync_playwright() as p:
             page = self.page(p)
             ask = "(l) => l.map((x) => errText({ path: 'titles[0].source', message: x }))"
