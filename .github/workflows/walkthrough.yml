@@ -1,0 +1,50 @@
+name: Walkthrough (temporary)
+
+# 返信に書く手順を、配布している 2.3.0 の Mac 用アプリの中身と本物のブラウザで通す。
+# この一時的なブランチだけで動く。main には入れない。
+on:
+  push:
+    branches: [kajisho5/project-thread-xs3ll9-walkthrough]
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, chromium]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: The released app, 2.3.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.3.0 --repo "$GITHUB_REPOSITORY" --pattern 'Oncemore-2.3.0-AppleSilicon.zip' --pattern SHA256SUMS --dir app
+          (cd app && grep AppleSilicon SHA256SUMS | shasum -a 256 -c -)
+          ditto -x -k app/Oncemore-2.3.0-AppleSilicon.zip app/
+          ls app; sw_vers
+      - name: The browser
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install ${{ matrix.browser }}
+      - name: The steps, as they are written
+        run: |
+          APP="$(find "$PWD/app" -maxdepth 2 -name 'Oncemore*.app' | head -1)"
+          python walkthrough/run.py "$APP/Contents/MacOS/oncemore-core" "$APP/Contents/Resources/app/oncemore/gui/static" \
+            "$APP/Contents/Resources/ffmpeg/ffmpeg" "$APP/Contents/Resources/ffmpeg/ffprobe" out ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: walkthrough-${{ matrix.browser }}
+          path: |
+            out
+            !out/projects
+            !out/config-*
+          retention-days: 7
