@@ -252,7 +252,7 @@ index 3bf9fc0..29345f6 100644
 -__version__ = "2.4.0"
 +__version__ = "2.5.0"
 diff --git a/oncemore/gui/static/app.css b/oncemore/gui/static/app.css
-index a94ff6a..926a44c 100644
+index a94ff6a..57cf2fe 100644
 --- a/oncemore/gui/static/app.css
 +++ b/oncemore/gui/static/app.css
 @@ -581,6 +581,9 @@ input, textarea { background: var(--c-field); color: var(--c-text-field); border
@@ -265,10 +265,48 @@ index a94ff6a..926a44c 100644
  .stage .thumb-pv.on { outline: 1px solid var(--c-select-line); }
  .stage.tool-text .thumb-pv, .stage.tool-zoom .thumb-pv, .stage.tool-text .hl-area, .stage.tool-zoom .hl-area { pointer-events: none; }
  /* (whole in its rectangle, as the disc draws it: black beside it where the shapes differ; §483) */
+@@ -971,10 +974,26 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
+ :root[data-skin="classic"] .tabbar .tab.active { background: var(--c-bg-1); height: 21px; box-shadow: none; }
+ .notice { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-2) var(--sp-3) 0; padding: var(--sp-2) var(--sp-3);
+           background: var(--c-bg-4); border: 1px solid var(--c-line-strong); border-radius: var(--r-md); font-size: var(--fs-sm); }
+-.cset { min-width: 0; }
++.cset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
++.cset > .clr { flex: 1 1 100px; }
++.cset .cs-a { display: flex; align-items: center; gap: 6px; flex: 1 1 100%; min-width: 0; }
+ .cset input[type=range] { flex: 1 1 0; width: 0; min-width: 30px; }
+ .cset .pct { min-width: 34px; text-align: right; font-size: var(--fs-xs); }
+-.cset input[type=color] { width: 34px; }
++/* a colour, and its number beside it to copy or to paste (§581) */
++.clr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; flex: 1 1 110px; }
++.clr input[type=color] { flex: 0 0 34px; width: 34px; }
++.clr input.clr-text { flex: 1 1 66px; width: 66px; min-width: 0; max-width: 104px; font-size: var(--fs-xs); }
++.clr .clr-bad { flex: 1 1 100%; }
++.clr-text.off { opacity: .5; }
++/* the colours of the buttons, by state, each with the buttons as they are then (§581) */
++.cs-set { border-top: 1px solid var(--c-line); padding-top: var(--sp-3); margin-top: var(--sp-3); }
++.cs-head { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); font-weight: 600; font-size: var(--fs-sm); }
++.cs-head > span:first-child { flex: 1 0 auto; }
++.cs-sample { display: flex; align-items: center; gap: 14px; padding: 9px 12px; border-radius: var(--r-md); border: 1px solid var(--c-line); min-width: 0; overflow: hidden; }
++.cs-one { display: flex; flex-direction: column; align-items: center; gap: 6px; }
++.cs-one i { display: block; width: 30px; height: 18px; background: #6b7280; }
++.cs-one b { font-size: 12px; line-height: 1.1; padding: 1px 2px; white-space: nowrap; }
++.cs-keep { margin: 0 0 var(--sp-3); }
+ .layer-row .eye { border: 0; background: none; box-shadow: none; padding: 0 2px; color: var(--c-text-2); display: inline-flex; }
+ .layer-row .eye:hover { color: var(--c-text); }
+ .layer-row.off .nm, .layer-row.off .ico { opacity: .45; text-decoration: line-through; }
 diff --git a/oncemore/gui/static/app.js b/oncemore/gui/static/app.js
-index d7152b7..a287b1e 100644
+index d7152b7..5378548 100644
 --- a/oncemore/gui/static/app.js
 +++ b/oncemore/gui/static/app.js
+@@ -48,7 +48,7 @@ const I18N = {
+     warn_wide_menu_buttons: "Menu “{menu}” has {n} buttons, more than the {max} a 16:9 DVD menu has with highlights for the letterboxed picture, so on a 4:3 TV its highlights will be off the buttons. {max} or fewer buttons a page fixes it.", auto_activate: "Run on selection (no Enter needed)",
+     chapter_menu: "Chapter menu", chapter_menu_on: "Generate a chapter menu with thumbnails",
+     subtitles: "Subtitles", audio_tracks: "Audio tracks", audio_default: "start with this", audio_default_hint: "The disc starts with this audio track (once, at first play; a viewer's choice later stays)", theme: "Theme", theme_hint: "What every menu (the chapter menus too) and a title's buttons take unless they set their own. Empty: as built in.", theme_font_size: "Text size",
+-    theme_duration: "Menu length (s)", theme_duration_hint: "For each still menu with no music or video whose own Menu length is empty (1 s or more; a DVD's menus up to 1800 s). Empty: 5 s.", theme_colour_bad: "Type a colour as #RRGGBB (or #RRGGBBAA, with its opacity), or pick one. This one is not saved.", thumb_offset: "Thumbnail offset (s)",
++    theme_duration: "Menu length (s)", theme_duration_hint: "For each still menu with no music or video whose own Menu length is empty (1 s or more; a DVD's menus up to 1800 s). Empty: 5 s.", clr_title: "The colour's number: copy it, or paste one. #FFD400, RGB (255, 212, 0) or CMYK (0, 17, 100, 0). CMYK is turned into a colour of the screen and can look a little different from Photoshop's.", clr_label: "{k}, as a number", clr_bad: "Not a colour, so nothing was changed. Type #FFD400, 255, 212, 0 or, for CMYK, 0, 17, 100, 0.", clr_cmyk: "CMYK turned into the screen colour {c}. It can look a little different from Photoshop's.", clr_no_opacity: "This colour has no opacity of its own: the colour alone was used.", thumb_offset: "Thumbnail offset (s)",
+     thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: 1 s.", subtitles_off: "Subtitles off at start", subtitles_off_hint: "Start with subtitles off instead of the player's language setting (a subtitle track marked on at start still wins)", default_on: "on at start", sub_forced: "forced",
+     sub_forced_hint: "Forced subtitles: each is shown even with subtitles off while this track is selected (signs, lines in another language). With no track on at start, the disc starts with this one selected and subtitles off.",
+     add_chapter: "Add chapter here", chapters: "Chapters", delete: "Delete",
 @@ -83,6 +83,9 @@ const I18N = {
      thumb_stage_tip: "Drag: move. A corner: resize. Double-click: choose the scene and the words", thumb_stage_hint: "Drag the picture on the menu to move it, and its corners to resize it.",
      thumb_together: "Move the picture and the words together", thumb_words: "Words on the button", thumb_no_words: "No words: the picture alone", thumb_words_hint: "Leave it empty for a button that is only the picture.",
@@ -279,7 +317,73 @@ index d7152b7..a287b1e 100644
      thumb_mask: "Shape", mask_rect: "Rectangle", mask_rounded: "Rounded corners", mask_ellipse: "Ellipse", mask_picture: "Picture…",
      thumb_mask_image: "Shape picture", thumb_mask_hint: "The thumbnail shows where the picture is opaque (a frame shape, a heart), stretched to its rectangle. Still thumbnails only.",
      sub_style: "Subtitle look (all tracks)", sub_margin: "Bottom margin", outline_w: "Outline width",
-@@ -834,6 +837,7 @@ const I18N = {
+@@ -118,8 +121,8 @@ const I18N = {
+     cm_convert_ask: "Convert the chapter menu of “{t}” to {n} ordinary menu(s)?\n\nThey look as they do now and can be edited element by element, but they no longer follow the chapters: a chapter added or removed later is not on them, and the settings here no longer apply. Undo takes it back.",
+     err_no_chapter_menu: "Title \"{id}\" has no chapter menu.",
+     err_convert_id_long: "The chapter menu of title \"{id}\" cannot be converted: its page {menu} would be a menu with an ID of more than {max} characters. Give the title a shorter ID first; the links to its chapter menu follow it.",
+-    cm_page_format_hint: "Put after the heading when the title has more than one page; {p} is the page and {pages} how many. Empty: (1/2) after two spaces.", highlight_width: "Highlight width (px)", highlight_width_hint: "How thick the highlight's frames and underlines are (1 to 576; a width that makes buttons overlap is said by the check). Empty: 3.",
+-    highlight_width_menu_hint: "How thick this menu's highlight frames and underlines are (1 to 576; a width that makes buttons overlap is said by the check). Empty: the theme's, else 3.", fade_out: "Fade out at the end (s)", thumb_disc_goto: "Disc setting…", thumb_disc_goto_hint: "Go to the disc's Thumbnail offset, used by every title that leaves its own empty.",
++    cm_page_format_hint: "Put after the heading when the title has more than one page; {p} is the page and {pages} how many. Empty: (1/2) after two spaces.", highlight_width: "Frame width, selected (px)", highlight_width_hint: "Underlines too. 1 to 576; a width that makes buttons overlap is said by the check. Empty: 3.", normal_width: "Frame width, not selected (px)", normal_width_hint: "Empty: as thick as a selected one.",
++    fade_out: "Fade out at the end (s)", thumb_disc_goto: "Disc setting…", thumb_disc_goto_hint: "Go to the disc's Thumbnail offset, used by every title that leaves its own empty.",
+     nl_thumb_hint: "The thumbnails of the title's chapter menu are taken {s} s after each chapter starts: set it in Disc, Thumbnail offset (s).", cm_fit_hint: "Sizes 2 or more, a margin 0 or more. Sizes or a margin that leave the pictures too small are said by the check.",
+     menu_fade_hint: "0 or more. The fade-in ends at least 0.5 s before the end of the menu, the fade-out starts at the loop point or later: the build says when not.", adj_contrast_hint: "1 leaves it (-1000 to 1000). Under 0 the picture is a negative; over about 3 it is harsh.", slide_secs_hint: "0.5 s or more; a transition must be shorter than every picture.",
+     pz_amount_hint: "0.1 to 900 % (ffmpeg zooms to 10 times at most). Over about 30 % the zoom is fast.", ss_td_hint: "0.1 s or more; every picture must be longer.", loudness_lufs: "LUFS", copies_hint: "1 or more.", sc_gap_hint: "1 s or more.", nl_length_hint: "1 s or more.", nl_heading_size_hint: "2 to 48 (it stays above the first row).",
+@@ -171,7 +174,7 @@ const I18N = {
+     new_timeline_hint: "Choose the video the title plays.", tools: "Tools", tool_select: "Selection", tool_text: "Text: click where the text goes", tool_zoom: "Zoom: click to zoom in, Alt-click to zoom out",
+     zoom_fit: "Fit", menu_px: "DVD px", menu_px_bd: "px (scaled to HD on the Blu-ray)", zoom_hint: "Zoom (+ / −)", tl_zoom_hint: "Zoom, around the playhead (+ / − on the keypad)", why_zoom_out: "The whole timeline is in view.", why_zoom_in: "This is as far in as it goes.", safe_hint: "Action-safe and title-safe areas: TVs may cut off the edges",
+     subpictures: "Highlights:", subpictures_hint: "Show every button as it looks when not selected, selected or activated (the exact disc picture)",
+-    sp_normal: "Normal", sp_selected: "Selected", sp_activated: "Activated", overlap_hint: "This button's area overlaps another button: the remote may not reach one of them",
++    sp_normal: "Not selected", sp_selected: "Selected", sp_activated: "Activated", overlap_hint: "This button's area overlaps another button: the remote may not reach one of them",
+     whip_hint: "Drag to a title, menu or playlist (project panel or flowchart) to link it", flow_link_hint: "Drag from an item to another to link it: first play, “When it ends”, a button of a menu.", flow_move_hint: "{k}-drag a box to move it; the project keeps where it goes.", flow_reset: "Reset layout",
+     // (§513)
+     flow_no_start: "No link starts here. Drag from the disc, a title, a playlist or one of a menu's buttons.",
+@@ -258,7 +261,7 @@ const I18N = {
+     sound_picture: "Picture", black: "Black", sound_picture_hint: "The source is sound only: this still is shown while it plays.",
+     advance_manual: "Advance by hand (each picture stays until Next / Play)", manual_seconds: "Plays before it is held (s)", manual_seconds_hint: "How long each picture plays before it stays on screen (0.5 s or more; empty: 1).",
+     add_music: "Add music…", fit_to_music: "Fit the pictures to the music (their seconds become proportions)", fitted_to: "Fitted: {d}",
+-    font_size: "Text size", text_color: "Text colour", highlight: "Selected colour", select_color: "Activated colour", add_button: "+ Button", add_text: "+ Text", exact_preview: "Show as on the disc", hide_preview: "Hide the disc picture", preview_stop: "Stop rendering ({s} s)",
++    font_size: "Text size", text_color: "Text colour", highlight: "Frame colour, selected", select_color: "Activated colour", add_button: "+ Button", add_text: "+ Text", exact_preview: "Show as on the disc", hide_preview: "Hide the disc picture", preview_stop: "Stop rendering ({s} s)",
+     safe_area: "Safe area", button: "Button", text: "Text", action: "Action", size: "Size", color: "Colour",
+     nav: "Remote navigation", nav_auto: "auto", none: "None", stop: "Stop",
+     playall: "Play all titles", resume: "Resume (the title the Menu key left)", channels: "Channels", stereo: "Stereo", surround: "5.1 surround",
+@@ -320,7 +323,7 @@ const I18N = {
+     scripts_bd: "This project is made for a Blu-ray, which has no navigation scripts yet: links cannot choose them, and a Blu-ray build stops on those that do (they still work on a DVD).",
+     transcode_bd: "Transcode now makes the titles for the project's authoring mode: a Blu-ray project's are made as its build makes them, and the build reuses them.",
+     cs_all_buttons: "These colours are the menu's: every button on it has them. For this button's words alone, use “Colour” above.", colour_set_all: "Colour set (every button of the menu)",
+-    cs_same: "The button selected cannot be told from the others ({b}). Give “Selected colour” another one{n}.", cs_same_normal: ", or untick “Normal colour”",
++    cs_same: "The button selected cannot be told from the others ({b}). Change “Frame colour, selected”{n}.", cs_same_normal: ", or untick “Frame colour, not selected”",
+     thumb_name: "Thumbnail", thumb_bars: "The picture is whole in this rectangle, with black bars beside it.", thumb_fit: "Take the black bars off",
+     st_ok_hint: "Check the project now",
+     tool_tip_text: "Click where the words go. Click words already there to change them. Esc: stop", tool_tip_zoom: "Click: closer. {k}-click: farther. Esc: stop", tool_tip_rotate: "Drag an object round its centre. Shift: by 45°. Esc: stop",
+@@ -449,9 +452,15 @@ const I18N = {
+     no_source_chapters: "The source has no chapter markers.", ra_what: "Replace", ra_with: "With", ra_uses: "Used {n} time(s) in the project.", ra_missing: "missing",
+     ra_hint: "Every use in the project then points to the new file: titles, clips, audio and subtitle tracks, menu backgrounds, buttons, slideshows, music.",
+     ra_none: "The project uses no files yet.", psd_changed: "The Photoshop file of this menu has changed.", open_failed: "This system has no program to open the file with.",
+-    colour_set: "Colour set", cs_normal: "Normal colour", 
+-    cs_normal_hint: "Show the buttons' highlight shapes in this colour while they are not selected",
+-    cs_hint: "The colours of the buttons' frames, lines and letters. Untick Normal colour, and a button has none of them while it is not selected.",
++    colour_set: "Colour set", cs_normal: "Frame colour, not selected", 
++    cs_normal_hint: "Unticked: buttons have no frame while they are not selected",
++    cs_hint: "The frame colours are for underlines and drawn shapes too.",
++    cs_on: "Selected", cs_off: "Not selected", cs_words: "Text colour, selected", cs_words_off: "Text colour, not selected",
++    cs_words_hint: "Tick it to change the text of the selected button.", cs_words_lit: "The text of {b} now takes the frame colour. Tick it to give the text one of its own.",
++    cs_words_all: "Every button's text on this menu takes this colour.", cs_words_mixed: "The buttons' texts have different colours. One chosen here is for all of them.",
++    cs_keep: "Keep the frame as it is", cs_keep_hint: "Give the selected frame the colour it has while it is not selected, so that only the text changes",
++    cs_dvd_one: "For now, on a DVD the text can have a colour of its own only where the frame keeps its colour. As it is, the text takes “Frame colour, selected” too.",
++    cs_dvd_thin: "For now, on a DVD the selected frame cannot be thinner than the others: it is {n} px thick.",
+     layer_hide: "Hide (not on the disc)", layer_show: "Show",
+     layers_show_all: "Show all", layers_hide_others: "Hide others",
+     cmd_save_project_template: "Save project as template…", cmd_import_template: "Import from template…",
+@@ -641,7 +650,7 @@ const I18N = {
+     err_subtitle_colours: "The subtitles use {n} colours; a DVD title has 16. Use fewer.",
+     err_media_check: "Some media files have problems.", err_menu_check: "Some menus have problems.",
+     err_buttons_overlap: "In menu \"{menu}\", buttons \"{a}\" and \"{b}\" overlap. Move them apart.",
+-    both_in_one: "This button's area takes in both its thumbnail and its text. It overlaps {l}.", both_in_one_fix: "Only around its text", hl_letters_do: "Only the text (no frame)", framed_words: "Its frame goes around its text only.", drawn_words: "Its outline is a shape that was drawn. For a frame as large as the other buttons' have, press \"Only around its text\".", hl_letters_hint: "When it is selected, only the colour of its text changes: no frame, no line.", hl_frame_always: "The frame is there while it is not selected too, in the Normal colour. To have it only when selected, untick Normal colour under Colour set.", hl_colour_always: "While it is not selected it is painted in the Normal colour. To keep its own colour, untick Normal colour under Colour set.",
++    both_in_one: "This button's area takes in both its thumbnail and its text. It overlaps {l}.", both_in_one_fix: "Only around its text", hl_letters_do: "Only the text (no frame)", framed_words: "Its frame goes around its text only.", drawn_words: "Its outline is a shape that was drawn. For a frame as large as the other buttons' have, press \"Only around its text\".", hl_letters_hint: "When it is selected, only the colour of its text changes: no frame, no line.", hl_frame_always: "The frame is there while it is not selected too, in the “Frame colour, not selected”. To have it only when selected, untick that colour under Colour set.", hl_colour_always: "While it is not selected it takes the “Frame colour, not selected”. To keep its own colour, untick that one under Colour set.",
+     err_both_in_one: "{l} takes in both its thumbnail and its text. \"Only around its text\" in Properties sets them apart; so does \"Only the text (no frame)\".",
+     err_no_face: "The font \"{font}\" has no {style} face. Untick {tick} in Properties, or put its {style} font file in the project too.",
+     err_menus_too_big: "The menus and link transitions are {mib} MiB; a DVD holds at most {max} MiB of them.",
+@@ -834,6 +843,7 @@ const I18N = {
      as_did_brighten: "Bright pictures chosen: {n}.", as_no_bright: "No bright picture was found near the start of these chapters.", as_busy: "Looking through the video…",
      as_stale: "“{m}” does not show these chapters as they are now: {l}. A name or a thumbnail was changed after the menu was made.", as_stale_pic: "“{m}” shows other pictures than the thumbnails you chose for these chapters: {l}",
      as_fix_refresh: "Show them as they are now", as_tip_refresh: "Puts the chapters' names and thumbnails on these buttons. Their places and look stay.", as_did_refresh: "Buttons put right: {n}.",
@@ -287,7 +391,16 @@ index d7152b7..a287b1e 100644
      as_fix_leave: "Leave it", as_tip_leave: "Not said again until it changes",
      label_lines: "Enter starts another line", name_offer: "Chapter {n} is still named “{name}”.", name_offer_do: "Rename the chapter too",
      pages_look: "The other pages of this menu look different.", pages_look_do: "Same look on all {n} pages", pages_look_hint: "Gives the other pages this page's background, music, colours and text size. Their buttons and texts stay.", pages_look_did: "All {n} pages have the same look now.",
-@@ -1183,6 +1187,9 @@ const I18N = {
+@@ -1149,7 +1159,7 @@ const I18N = {
+     warn_wide_menu_buttons: "メニュー「{menu}」のボタンは {n} 個で、レターボックス表示用のハイライトを書ける 16:9 の DVD メニューの {max} 個を超えています。4:3 のテレビでは、このメニューのハイライトがボタンからずれて表示されます。1 ページのボタンを {max} 個以下にすると直ります。", auto_activate: "選んだだけで実行（決定キー不要）",
+     chapter_menu: "チャプターメニュー", chapter_menu_on: "サムネイル付きチャプターメニューを自動生成",
+     subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（ディスク挿入時の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "メニューの長さ（秒）", theme_duration_hint: "音楽も動画もない静止メニューで、メニュー自身の「メニューの長さ」が空欄のときに使います（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は 5 秒。",
+-    theme_colour_bad: "色は #RRGGBB（不透明度も付けるなら #RRGGBBAA）で入力するか、左の色から選んでください。この値は保存していません。", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示", sub_forced: "強制字幕",
++    clr_title: "色の番号。コピーも貼り付けもできます。#FFD400、RGB（255, 212, 0）、CMYK（0, 17, 100, 0）。CMYK は画面の色に直すので、Photoshop と少し違って見えることがあります。", clr_label: "{k}（番号）", clr_bad: "色として読めないので、変えていません。#FFD400、255, 212, 0、CMYK なら 0, 17, 100, 0 のように入れてください。", clr_cmyk: "CMYK を画面の色 {c} に直しました。Photoshop と少し違って見えることがあります。", clr_no_opacity: "この色には不透明度がないので、色だけを使いました。", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示", sub_forced: "強制字幕",
+     sub_forced_hint: "強制字幕：このトラックが選ばれていれば、字幕オフでも表示します（看板や別の言語のせりふ）。「最初から表示」のトラックが無いときは、このトラックを選び字幕オフの状態でディスクを始めます。",
+     add_chapter: "ここにチャプター", chapters: "チャプター", delete: "削除",
+     add_shape: "＋長方形", add_picture: "＋画像", picture: "画像", pictures: "画像",
+@@ -1183,6 +1193,9 @@ const I18N = {
      thumb_stage_tip: "ドラッグ：移動　角：大きさ　ダブルクリック：場面と文字を選ぶ", thumb_stage_hint: "メニューの画面で、画像をつかむと動かせます。角をつかむと大きさが変わります。",
      thumb_together: "画像と文字を一緒に動かす", thumb_words: "ボタンの文字", thumb_no_words: "文字なし（画像だけ）", thumb_words_hint: "空欄にすると、画像だけのボタンになります。",
      thumb_time: "フレーム位置（秒）", thumb_anim: "再生する（モーションメニュー）",
@@ -297,7 +410,71 @@ index d7152b7..a287b1e 100644
      thumb_mask: "形", mask_rect: "長方形", mask_rounded: "角丸", mask_ellipse: "楕円", mask_picture: "画像…",
      thumb_mask_image: "形の画像", thumb_mask_hint: "画像の不透明な部分にだけサムネイルを表示します（額縁の形、ハートなど）。サムネイルの長方形に合わせて伸ばします。静止したサムネイルのみ。",
      sub_style: "字幕の見た目（全トラック）", sub_margin: "下の余白", outline_w: "縁取りの太さ",
-@@ -1926,6 +1933,7 @@ const I18N = {
+@@ -1216,7 +1229,7 @@ const I18N = {
+     cm_convert_ask: "「{t}」のチャプターメニューを {n} 個の通常のメニューに変換しますか？\n\n見た目は今のままで、要素ごとに編集できるようになりますが、チャプターに合わせて変わらなくなります。後でチャプターを足したり消したりしても反映されず、ここの設定も効かなくなります。取り消しで元に戻せます。",
+     err_no_chapter_menu: "タイトル「{id}」にはチャプターメニューがありません。",
+     err_convert_id_long: "タイトル「{id}」のチャプターメニューは変換できません。ページ {menu} が、ID が {max} 文字を超えるメニューになるためです。先にタイトルの ID を短くしてください。チャプターメニューへのリンクも新しい ID に変わります。",
+-    cm_disc_note: "空欄の項目はディスクのチャプターメニュー設定になります。", cm_page_format_hint: "ページが 2 つ以上あるとき、見出しの後ろに付けます。{p} がページ、{pages} がページ数です。空欄は空白 2 つの後に (1/2) の形。", highlight_width: "ハイライトの太さ（px）", highlight_width_hint: "ハイライトの枠と下線の太さ（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄は 3。", highlight_width_menu_hint: "このメニューのハイライトの枠と下線の太さ（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄はテーマの値、なければ 3。", fade_out: "終わりに黒へフェードアウト（秒）",
++    cm_disc_note: "空欄の項目はディスクのチャプターメニュー設定になります。", cm_page_format_hint: "ページが 2 つ以上あるとき、見出しの後ろに付けます。{p} がページ、{pages} がページ数です。空欄は空白 2 つの後に (1/2) の形。", highlight_width: "選択中の枠の太さ（px）", highlight_width_hint: "下線の太さにもなります（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄は 3。", normal_width: "非選択時の枠の太さ（px）", normal_width_hint: "空欄は、選択中と同じ太さ。", fade_out: "終わりに黒へフェードアウト（秒）",
+     thumb_disc_goto: "ディスクの設定へ…", thumb_disc_goto_hint: "ディスクの「サムネイルの位置」へ移ります。タイトルのこの欄が空欄なら、その値を使います。", nl_thumb_hint: "タイトルのチャプターメニューのサムネイルは、各チャプターの始まりから {s} 秒後の絵です。ディスクの「サムネイルの位置（秒）」で変えられます。", cm_fit_hint: "文字サイズは 2 以上、余白は 0 以上。サムネイルが小さくなりすぎるサイズや余白は、チェックで知らせます。", menu_fade_hint: "0 以上。フェードインはメニューの終わりの 0.5 秒前までに終わり、フェードアウトはループ開始点以降に始まります。そうならないときはビルドが伝えます。",
+     adj_contrast_hint: "1 でそのまま（-1000〜1000）。0 より小さいとネガのような絵になり、3 くらいを超えると極端になります。", slide_secs_hint: "0.5 秒以上。切り替え効果はどの写真よりも短くしてください。", pz_amount_hint: "0.1〜900 %（ffmpeg のズームは 10 倍まで）。30 % くらいを超えると速いズームになります。", ss_td_hint: "0.1 秒以上。どの写真もこれより長くしてください。", loudness_lufs: "LUFS", copies_hint: "1 以上。", sc_gap_hint: "1 秒以上。", nl_length_hint: "1 秒以上。", nl_heading_size_hint: "2〜48（最初の行より上に収まります）。",
+     cm_prev_label: "PREV ボタン", cm_next_label: "NEXT ボタン",
+@@ -1267,7 +1280,7 @@ const I18N = {
+     new_timeline_hint: "タイトルで再生する動画を選んでください。", tools: "ツール", tool_select: "選択", tool_text: "テキスト：置きたい場所をクリック", tool_zoom: "ズーム：クリックで拡大、Alt+クリックで縮小",
+     zoom_fit: "全体表示", menu_px: "DVD ピクセル", menu_px_bd: "ピクセル（Blu-ray では HD に拡大）", zoom_hint: "表示倍率（+ / −）", tl_zoom_hint: "再生バーを中心に伸び縮みします（テンキーの + / −）", why_zoom_out: "全体が見えています。", why_zoom_in: "これ以上は拡大できません。", safe_hint: "アクションセーフ／タイトルセーフ：テレビでは端が切れることがあります",
+     subpictures: "ハイライト：", subpictures_hint: "全ボタンを通常・選択中・決定時の見え方で表示（ディスクと同じ画）",
+-    sp_normal: "通常", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
++    sp_normal: "非選択時", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
+     whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、「再生終了後」、メニューのボタン。", flow_move_hint: "{k} を押しながら箱をドラッグすると動かせます。置いた場所はプロジェクトに保存されます。", flow_reset: "配置を自動に戻す",
+     // (§513)
+     flow_no_start: "ここから始まるリンクはありません。ディスク、タイトル、プレイリスト、メニューのボタンからドラッグしてください。",
+@@ -1353,7 +1366,7 @@ const I18N = {
+     sound_picture: "画像", black: "黒", sound_picture_hint: "素材が音声のみなので、再生中はこの静止画を表示します。",
+     advance_manual: "手動で送る（次へ／再生を押すまで写真を表示）", manual_seconds: "止まるまでの秒数", manual_seconds_hint: "各写真が静止するまでに再生する秒数（0.5 秒以上。空欄は 1 秒）。",
+     add_music: "BGM を追加…", fit_to_music: "写真の表示時間を BGM の長さに合わせる（秒数は比率になります）", fitted_to: "調整後：{d}",
+-    font_size: "文字サイズ", text_color: "文字色", highlight: "選択中の色", select_color: "決定時の色",
++    font_size: "文字サイズ", text_color: "文字色", highlight: "選択中の枠の色", select_color: "決定時の色",
+     add_button: "＋ボタン", add_text: "＋テキスト", exact_preview: "ディスクと同じ画で表示", hide_preview: "ディスクの画を閉じる", preview_stop: "レンダリングを中止（{s} 秒）",
+     safe_area: "セーフエリア", button: "ボタン", text: "テキスト", action: "リンク先", size: "サイズ", color: "色",
+     nav: "リモコンの移動先", nav_auto: "自動", none: "なし", stop: "停止",
+@@ -1416,7 +1429,7 @@ const I18N = {
+     scripts_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはナビゲーションスクリプトがまだありません。リンクからは選べず、選んでいるものがあると Blu-ray のビルドは止まります（DVD では動きます）。",
+     transcode_bd: "「今すぐトランスコード」はプロジェクトのオーサリングモードに合わせてタイトルを作ります。Blu-ray のプロジェクトではビルドと同じ方法で作り、ビルドはそれを再利用します。",
+     cs_all_buttons: "この色は、このメニューのすべてのボタンに共通です。このボタンの文字だけを変えるときは、上の「色」を使います。", colour_set_all: "カラーセット（メニューの全ボタン共通）",
+-    cs_same: "選んでいるボタンが、ほかと見分けられません（{b}）。「選択中の色」を別の色にし{n}てください。", cs_same_normal: "たり、「通常時の色」のチェックを外したりし",
++    cs_same: "選んでいるボタンが、ほかと見分けられません（{b}）。「選択中の枠の色」を別の色にし{n}てください。", cs_same_normal: "たり、「非選択時の枠の色」のチェックを外したりし",
+     thumb_name: "サムネイル", thumb_bars: "この枠では、画像の横か上下に黒い帯が付きます。", thumb_fit: "黒い帯をなくす",
+     st_ok_hint: "いまプロジェクトをチェックする",
+     tool_tip_text: "文字を置く所をクリック。置いてある文字をクリックすると、その文字を直せます。Esc：やめる", tool_tip_zoom: "クリックで拡大、{k}+クリックで縮小。Esc：やめる", tool_tip_rotate: "オブジェクトをドラッグして回す。Shift：45° ずつ。Esc：やめる",
+@@ -1541,9 +1554,15 @@ const I18N = {
+     ci_preview: "{d} の中にチャプターが {n} 個になります。", ch_capped: "このディスクでは 1 つのタイトルにチャプターを {max} 個までしか入れられません。{n} 個を省き、残りをタイトル全体に均等に配置します。", ra_what: "置き換えるファイル", ra_with: "新しいファイル", ra_uses: "プロジェクト内で {n} か所で使われています。", ra_missing: "見つかりません",
+     ra_hint: "プロジェクト内のすべての使用箇所（タイトル、クリップ、音声・字幕トラック、メニューの背景、ボタン、スライドショー、BGM）が新しいファイルを指すようになります。",
+     ra_none: "プロジェクトはまだファイルを使っていません。", psd_changed: "このメニューの Photoshop ファイルが変更されました。", open_failed: "このシステムにはファイルを開くプログラムがありません。",
+-    colour_set: "カラーセット", cs_normal: "通常時の色", 
+-    cs_normal_hint: "選択されていないボタンのハイライト形状をこの色で表示します",
+-    cs_hint: "ボタンの枠・下線・文字に付く色です。「通常時の色」のチェックを外すと、選んでいないボタンには何も付きません。",
++    colour_set: "カラーセット", cs_normal: "非選択時の枠の色", 
++    cs_normal_hint: "チェックを外すと、選んでいないボタンには枠が付きません",
++    cs_hint: "枠の色は、下線と、描いた図形にも付きます。",
++    cs_on: "選択中", cs_off: "非選択時", cs_words: "選択中の文字の色", cs_words_off: "非選択時の文字の色",
++    cs_words_hint: "チェックを入れると、選んだボタンの文字の色が変わります。", cs_words_lit: "{b} の文字は、いま「選択中の枠の色」になります。チェックを入れると、文字だけ別の色にできます。",
++    cs_words_all: "このメニューのボタンの文字が、すべてこの色になります。", cs_words_mixed: "いまはボタンごとに違う色です。ここで選ぶと、すべてその色になります。",
++    cs_keep: "枠の色は変えない", cs_keep_hint: "選択中の枠を非選択時と同じ色にして、文字の色だけが変わるようにします",
++    cs_dvd_one: "DVD では、いまのところ、枠の色が変わらないときだけ文字を別の色にできます。このままだと、文字も「選択中の枠の色」になります。",
++    cs_dvd_thin: "DVD では、いまのところ、選択中の枠を非選択時より細くできません。{n} px になります。",
+     layer_hide: "非表示にする（ディスクに入れない）", layer_show: "表示する",
+     layers_show_all: "すべて表示", layers_hide_others: "他を隠す",
+     cmd_save_project_template: "プロジェクトをテンプレートとして保存…", cmd_import_template: "テンプレートから読み込む…",
+@@ -1733,7 +1752,7 @@ const I18N = {
+     err_subtitle_colours: "字幕の色が {n} 色あります。DVD のタイトルで使えるのは 16 色までです。色を減らしてください。",
+     err_media_check: "素材のファイルに問題があります。", err_menu_check: "メニューに問題があります。",
+     err_buttons_overlap: "メニュー「{menu}」のボタン「{a}」と「{b}」が重なっています。離してください。",
+-    both_in_one: "このボタンの範囲は、サムネイルと文字をまとめて囲みます。{l}に重なっています。", both_in_one_fix: "文字のまわりだけにする", hl_letters_do: "文字だけ（枠なし）にする", framed_words: "枠は、文字のまわりだけに付きます。", drawn_words: "枠は、描いた図形です。ほかのボタンの枠と大きさをそろえるときは、「文字のまわりだけにする」を押してください。", hl_letters_hint: "選んだとき、文字の色だけが変わります。枠も下線も出ません。", hl_frame_always: "選んでいないときも、「通常時の色」で枠が出ます。選んだときだけにするには、「カラーセット」の「通常時の色」のチェックを外します。", hl_colour_always: "選んでいないときは、「通常時の色」が付きます。元の色のままにするには、「カラーセット」の「通常時の色」のチェックを外します。",
++    both_in_one: "このボタンの範囲は、サムネイルと文字をまとめて囲みます。{l}に重なっています。", both_in_one_fix: "文字のまわりだけにする", hl_letters_do: "文字だけ（枠なし）にする", framed_words: "枠は、文字のまわりだけに付きます。", drawn_words: "枠は、描いた図形です。ほかのボタンの枠と大きさをそろえるときは、「文字のまわりだけにする」を押してください。", hl_letters_hint: "選んだとき、文字の色だけが変わります。枠も下線も出ません。", hl_frame_always: "選んでいないときも、「非選択時の枠の色」で枠が出ます。選んだときだけにするには、「カラーセット」の「非選択時の枠の色」のチェックを外します。", hl_colour_always: "選んでいないときは、「非選択時の枠の色」が付きます。元の色のままにするには、「カラーセット」の「非選択時の枠の色」のチェックを外します。",
+     err_both_in_one: "{l}はサムネイルと文字をまとめて囲んでいます。プロパティの「文字のまわりだけにする」か「文字だけ（枠なし）にする」で離せます。",
+     err_no_face: "フォント「{font}」には{style}がありません。プロパティの{tick}のチェックを外すか、{style}のフォントファイルもプロジェクトに追加してください。",
+     err_menus_too_big: "メニューとリンクのトランジションが {mib} MiB あります。DVD に入るのは {max} MiB までです。",
+@@ -1926,6 +1945,7 @@ const I18N = {
      as_did_brighten: "チャプター {n} 個に、明るい場面を選びました。", as_no_bright: "これらのチャプターの始めのほうに、明るい場面が見つかりませんでした。", as_busy: "動画の中を探しています…",
      as_stale: "「{m}」のチャプター {l} が、今の内容と違います。メニューを作ったあとに、名前かサムネイルが変わりました。", as_stale_pic: "「{m}」のチャプター {l} の画像が、選んだサムネイルと違います。",
      as_fix_refresh: "今の内容にそろえる", as_tip_refresh: "チャプターの名前とサムネイルをボタンに入れ直します。位置と見た目は変わりません。", as_did_refresh: "ボタン {n} 個を、チャプターの今の内容にそろえました。",
@@ -305,7 +482,7 @@ index d7152b7..a287b1e 100644
      as_fix_leave: "このままにする", as_tip_leave: "変わるまで、もう知らせません",
      label_lines: "Enter で改行できます", name_offer: "チャプター {n} の名前は「{name}」のままです。", name_offer_do: "チャプターの名前も変える",
      pages_look: "このメニューのほかのページと、見た目が違います。", pages_look_do: "全 {n} ページをこの見た目にする", pages_look_hint: "このページの背景・音楽・色・文字サイズを、ほかのページにも使います。ボタンとテキストは変わりません。", pages_look_did: "全 {n} ページを同じ見た目にしました。",
-@@ -2330,6 +2338,7 @@ const SAID_COPY = [
+@@ -2330,6 +2350,7 @@ const SAID_COPY = [
  ];
  const SAID_JA = [
    [/^(.+?): (.+) is outside the title-safe area \(x (.+) to (.+), y (.+) to (.+)\); a TV may cut it off$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}がセーフエリアの外にはみ出しています。テレビによっては端が切れます。`],
@@ -313,7 +490,7 @@ index d7152b7..a287b1e 100644
    [/^(.+?): (.+) is drawn partly off the picture \((.+)\); what is past the edge is not shown$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}が画面からはみ出しています。はみ出した部分は映りません。`],
    [/^(.+): (.+) has sound and no picture; the title shows a black picture \(give it a still: .+\)$/, (p, x) => `${saidAt(p)}：「${x}」は音だけで映像がないため、画面は黒くなります。静止画を付けるか、スライドショーにしてください。`],
    [/^(.+?)\.picture: the source has a picture of its own; the still is not used$/, (p) => `${saidAt(p)}：素材に映像があるので、静止画は使いません。`],
-@@ -3266,6 +3275,36 @@ function newLook(menu) {
+@@ -3266,6 +3287,36 @@ function newLook(menu) {
    return !k || k === "drawn" ? {} : { highlight: { text: "shape", text_frame: "frame" }[k] || k };
  }
  // a button of a thumbnail and nothing else: a frame goes round the picture, whatever its highlight is (§484)
@@ -350,7 +527,73 @@ index d7152b7..a287b1e 100644
  const picAlone = (b) => !!b?.thumbnail && !b.image && !b.highlight_image && !String(b.label ?? "").trim();
  // one of a thumbnail and text
  const picAndText = (b) => !!b?.thumbnail && !!String(b.label ?? "").trim() && !b.image && !b.highlight_image;
-@@ -3386,6 +3425,7 @@ const picHigh = (im, w) => { const d = Math.max(2, Math.round(w * displayW() / 7
+@@ -3276,7 +3327,8 @@ const hlKinds = (b) => HL_KINDS.filter((k) => (b.image ? ["frame", "shape", "dra
+ const hlShown = (b, menu) => { const k = highlightOf(b, menu); return k === "text" ? "shape" : k !== "drawn" && picAlone(b) || k === "text_frame" && !picAndText(b) ? "frame" : k; };
+ const hlName = (k, b) => t(k === "shape" && b ? (b.image ? "hl_pixels" : "hl_letters") : k === "frame" && picAndText(b) ? "hl_frame_both" : "hl_" + k);
+ // what the menu's Normal colour does to a button lit in this way while it is not chosen, and how to have it otherwise
+-const hlAlways = (k, menu) => (menu?.normal_color && k !== "drawn" ? `<div class="hint">${esc(t(/frame/.test(k) ? "hl_frame_always" : "hl_colour_always"))}</div>` : "");
++// (nothing to its letters where they have a colour of their own when it is chosen; §581)
++const hlAlways = (k, menu) => (menu?.normal_color && k !== "drawn" && (/frame/.test(k) || !menuLit(menu).own) ? `<div class="hint">${esc(t(/frame/.test(k) ? "hl_frame_always" : "hl_colour_always"))}</div>` : "");
+ 
+ function highlightHtml(b) {
+   const kinds = hlKinds(b), now = hlShown(b);
+@@ -3304,26 +3356,46 @@ function paintOver(base, over) {
+ // what a highlight's colour paints on a button, as the disc draws it (oncemore/menu.py _layout):
+ // its letters, a line under them, a frame round them, a frame round its thumbnail, its picture's
+ // own pixels; a drawn highlight and a highlight picture are shapes of their own (§484)
+-function buttonLook(menu, b, c) {
++function buttonLook(menu, b, c, words) {
+   const kind = highlightOf(b, menu);
+-  if (!c) return {};
+-  if (kind === "drawn") return { area: c };
+-  if (b.highlight_image) return { mask: c };
++  // (letters with a colour of their own: `words`, or null while the button is not chosen; §581)
++  const own = words !== undefined, letters = own ? (words && !b.image && String(b.label || "").trim() ? { letters: words } : {}) : null;
++  if (!c) return letters || {};
++  if (kind === "drawn") return { area: c, ...letters };
++  if (b.highlight_image) return { mask: c, ...letters };
+   if (b.image) return kind === "shape" ? { shape: c } : { frame: c };
+   if (b.thumbnail && !String(b.label || "").trim()) return { pic: c };
+-  return { [/frame/.test(kind) ? "frame" : "letters"]: c, pic: b.thumbnail && !["shape", "text", "text_frame"].includes(kind) ? c : null, line: kind === "underline" && !b.thumbnail && !b.underline ? c : null };
+-}
++  return { ...(/frame/.test(kind) ? { frame: c } : own ? {} : { letters: c }), ...letters, pic: b.thumbnail && !["shape", "text", "text_frame"].includes(kind) ? c : null, line: kind === "underline" && !b.thumbnail && !b.underline ? c : null };
++}
++// What a menu's buttons are lit in, as the disc can show it (the engine's lights.rs; §581). `line`, `wide`: the frames
++// and lines of a chosen button; `normal`, `idle`: those of the others; `words`: a chosen button's letters, where they
++// have a colour of their own (`own`). A DVD's highlight has one colour: `one`: letters and frames change, so the
++// letters take the frames'; `thin`: a chosen frame was to be thinner than the others
++const sameColour = (a, b) => { const x = splitColour(a), y = splitColour(b); return x.rgb === y.rgb && x.pct === y.pct; };
++function menuLit(menu) {
++  const line = themed(menu, "highlight_color", "#FFD400"), normal = menu?.normal_color || null, px = (v, d) => Math.max(1, Number(v) || d);
++  const given = menu?.highlight_text_color, own = (given === undefined ? P()?.disc?.theme?.highlight_text_color : given) || null;
++  let wide = px(themed(menu, "highlight_width", 3), 3);
++  const idle = normal ? px(themed(menu, "normal_width", wide), wide) : wide, dvd = !isBD(), thin = dvd && idle > wide;
++  if (thin) wide = idle;
++  const still = !!own && !!normal && idle === wide && sameColour(normal, line);
++  const lines = !!own && (!menu?.buttons || menu.buttons.some((b) => !b.hidden && onPage(menu, b) && Object.entries(buttonLook(menu, b, line, null)).some(([, c]) => c)));
++  const one = dvd && !!own && lines && !still && !sameColour(own, line);
++  return { line, normal, wide, idle, own, words: own ? (one ? line : own) : undefined, still, one, thin };
++}
++// a button's look in it, chosen or not
++const lookIn = (menu, b, lit, chosen) => (chosen ? buttonLook(menu, b, lit.line, lit.words) : buttonLook(menu, b, lit.normal, lit.own ? null : undefined));
+ // the buttons that look the same chosen or not: lit in the colour they had, with no line or frame
+ // the others lack (§484)
+ function sameChosen(menu) {
+-  const hi = themed(menu, "highlight_color", "#FFD400"), no = menu.normal_color;
++  const lit = menuLit(menu);
+   const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+   const near = (p, q) => { const a = rgb(p), b = rgb(q); return a.every((x, i) => Math.abs(x - b[i]) < 48); };
+   const over = (c, own = "#808080") => paintOver(own, c).slice(0, 7);
+   return (menu.buttons || []).filter((b) => {
+     if (b.hidden) return false;
+-    const on = buttonLook(menu, b, hi), off = buttonLook(menu, b, no), own = String(b.color || themed(menu, "text_color", "#FFFFFF"));
+-    return Object.keys(on).every((k) => !on[k] || (k === "letters" ? near(over(on[k], own), over(off[k], own)) : !!off[k] && near(over(on[k]), over(off[k]))));
++    const on = lookIn(menu, b, lit, true), off = lookIn(menu, b, lit, false), own = String(b.color || themed(menu, "text_color", "#FFFFFF"));
++    return Object.keys(on).every((k) => !on[k] || (lit.wide === lit.idle || k === "letters" || k === "mask" || k === "shape") && (k === "letters" ? near(over(on[k], own), over(off[k], own)) : !!off[k] && near(over(on[k]), over(off[k]))));
+   });
+ }
+ // a button as the lists name it: its words, its picture's file, or what it shows
+@@ -3386,6 +3458,7 @@ const picHigh = (im, w) => { const d = Math.max(2, Math.round(w * displayW() / 7
  // the part of a button that moves: its thumbnail or its words, whichever was pressed (its words when it was chosen in
  // a list), or "" for both: when they are to move together, and with other things chosen beside it (§483, §577)
  const thumbKey = (menu, b) => `${menu?.id}/${b.id}`;
@@ -358,7 +601,7 @@ index d7152b7..a287b1e 100644
  const thumbPart = (o) => (o?.thumbnail && S.sels.length === 1 && !picAlone(o) && !store.get("thumb_together", false) ? (S.thumbPressed === thumbKey(curMenu(), o) ? "pic" : "words") : "");
  
  // a button whose area takes in its thumbnail and its text, and so whatever stands between or beside them (§576)
-@@ -3399,9 +3439,12 @@ function sayBothInOne() {
+@@ -3399,9 +3472,12 @@ function sayBothInOne() {
    // (once a frame goes round its text alone, that there need be none; and round one drawn as an outline, which is as
    // large as it was drawn, how it gets the frame the others have; §577)
    const says = over.length ? "both_in_one" : !picAndText(b) ? "" : kind === "text_frame" ? "framed_words" : kind === "drawn" && b.highlight_area?.filled === false ? "drawn_words" : "";
@@ -371,7 +614,7 @@ index d7152b7..a287b1e 100644
  }
  
  // "shape" for a button to be lit by its letters alone, and "text" where it has a thumbnail too, which is then not in
-@@ -3439,6 +3482,7 @@ function severalHtml(its, btns) {
+@@ -3439,6 +3515,7 @@ function severalHtml(its, btns) {
    const row = (a) => `<label class="field"><span></span><span class="row">${a}</span></label>`, ls = its[0]?.letter_spacing || 0, one = its.every((o) => (o.letter_spacing || 0) === ls);
    const edge = (k, n, d, lo, hi) => { const o = its.find((x) => x[k]) || {}; return `<label class="field"><span>${tick(its, k)} ${t(k)}</span><span class="row"><input type="color" data-ms-of="${k}" title="${esc(t(k))}" value="${esc((o[k] || "#000000").slice(0, 7))}"><input type="number" data-ms-of="${k}" title="${esc(t(k))}" min="${lo}" max="${hi}" value="${o[n] ?? d}" style="width:56px"></span></label>`; };
    const alike = btns.every((b) => !b.image) || btns.every((b) => b.image) ? btns[0] : null;      // (words, or pictures: named so)
@@ -379,7 +622,7 @@ index d7152b7..a287b1e 100644
    const styled = !!hlStyleSet(), kind = (b) => (styled && !b.highlight && !b.highlight_area ? "__none__" : hlShown(b)), k0 = !btns.length ? "" : btns.every((b) => kind(b) === kind(btns[0])) ? kind(btns[0]) : btns.every((b) => kind(b) === (picAndText(b) ? "text_frame" : "frame")) ? "text_frame" : "";
    // (round its text: a way for all of them when one of them has a thumbnail to leave out)
    const has = (b, k) => hlKinds(b).includes(k) || (k === "text_frame" && !b.image && btns.some(picAndText)), named = (k) => hlName(k, k === "frame" && !btns.every(picAndText) ? null : alike);
-@@ -3450,7 +3494,8 @@ function severalHtml(its, btns) {
+@@ -3450,7 +3527,8 @@ function severalHtml(its, btns) {
        ${row(box(its, "kerning", "span", (o) => o.kerning !== false))}` : ""}
      ${btns.length ? `<h3>${t("buttons")}</h3><div class="hint">${esc(t("multi_btn_hint", { n: btns.length }))}</div>
        <label class="field"><span>${t("highlight_style")}</span>${selectHtml("ms-highlight", kinds, k0, 'id="ms-highlight"')}</label>
@@ -389,7 +632,7 @@ index d7152b7..a287b1e 100644
  }
  function bindSeveral(el, its, each, eachBtn) {
    el.querySelectorAll("[data-ms]").forEach((b) => {
-@@ -3459,6 +3504,7 @@ function bindSeveral(el, its, each, eachBtn) {
+@@ -3459,6 +3537,7 @@ function bindSeveral(el, its, each, eachBtn) {
      if (!/^(outline|shadow)$/.test(k)) b.onchange = () => (k === "auto_activate" ? eachBtn : each)((o) => { if (b.checked === (k === "kerning")) delete o[k]; else o[k] = b.checked; });
    });
    const ls = $("#ms-tracking"), hl = $("#ms-highlight");
@@ -397,7 +640,7 @@ index d7152b7..a287b1e 100644
    if (ls) ls.onchange = () => { const v = clampSay(Number(ls.value) || 0, -720, 720, true, t("letter_spacing")); each((o) => { if (v) o.letter_spacing = v; else delete o.letter_spacing; }); };
    if (hl) hl.onchange = () => { if (hl.value) eachBtn((o, i) => setHighlight(o, hl.value === "__none__" ? null : hl.value, i)); };
    // (a face one of their fonts has not: as for one text)
-@@ -3595,6 +3641,7 @@ function commit(fn, { render = true, asked = false } = {}) {
+@@ -3595,6 +3674,7 @@ function commit(fn, { render = true, asked = false } = {}) {
    S.redo = []; S.chOffer = null;
    const had = menuButtonLinks(S.project), pics = postersOf(S.project), gen = generatedMenus(S.project);
    fn(S.project);
@@ -405,7 +648,7 @@ index d7152b7..a287b1e 100644
    thumbsFollow(S.project, pics);
    pagesFollow(S.project, gen);
    dropLostButtonLinks(S.project, had);
-@@ -3605,6 +3652,45 @@ function commit(fn, { render = true, asked = false } = {}) {
+@@ -3605,6 +3685,45 @@ function commit(fn, { render = true, asked = false } = {}) {
    scheduleSave();
    if (render) renderAll();
  }
@@ -451,7 +694,7 @@ index d7152b7..a287b1e 100644
  // what the server made of the project (a disc brought in, a paste, a template), put in
  // its place: what was changed while it worked stays (each part one side changed is
  // taken from that side), and it never goes into another project (§462)
-@@ -4285,8 +4371,10 @@ function menuCheckLater() {
+@@ -4285,8 +4404,10 @@ function menuCheckLater() {
      try {
        const r = await api("/api/menu_check", { method: "POST", body: {} });
        if (r.stale || dir !== S.dir || r.rev !== S.rev) return;   // (an earlier save's answer)
@@ -462,7 +705,7 @@ index d7152b7..a287b1e 100644
      } catch (e) { console.error(e); }
    }, 500);
  }
-@@ -4991,9 +5079,46 @@ function renderInspector() {
+@@ -4991,9 +5112,46 @@ function renderInspector() {
    const el = $("#inspector");
    if (!el.dataset.tips) { el.dataset.tips = "1"; new MutationObserver(() => tipFieldLabels(el)).observe(el, { childList: true, subtree: true }); }
    if (!P()) { el.innerHTML = ""; return; }
@@ -512,7 +755,103 @@ index d7152b7..a287b1e 100644
    if (S.selectedMedia) return renderMediaInspector(el);
    const v = S.sel.view;
    if (v === "title") {
-@@ -9162,7 +9287,7 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
+@@ -5606,9 +5764,10 @@ function renderDisc(m) {
+     <label class="field" data-nobind><span>${t("rom_files")}</span><textarea id="rom-files" rows="3" placeholder="extras/">${esc((d.rom_files || []).join("\n"))}</textarea>${romBad(S.check?.issues) ? `<div class="hint warn field-err">${esc(romBad(S.check.issues, "rom_gone_line"))}</div>` : ""}<div class="hint">${esc(t("rom_hint"))}</div></label>
+     <h3>${t("theme")}</h3><div class="hint">${esc(t("theme_hint"))}</div>
+     <div class="grid2">
+-      ${[["highlight_color", "highlight", "#FFD400"], ["select_color", "select_color", "#FF5A00"], ["text_color", "text_color", "#FFFFFF"], ["background_color", "background_color", "#000000"]].map(([k, l, ph]) =>
+-        `<label class="field" data-theme-colour="${k}"><span>${t(l)}</span><span class="row"><input type="color" class="shrink" data-theme-pick="${k}" value="${splitColour(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test((d.theme || {})[k] || "") ? d.theme[k] : ph).rgb}" title="${esc(t(l))}"><input class="mono" data-k="theme.${k}" maxlength="9" style="width:110px" value="${esc((d.theme || {})[k] || "")}" placeholder="${ph}"></span><div class="hint warn" data-theme-bad hidden>${esc(t("theme_colour_bad"))}</div></label>`).join("")}
++      ${[["highlight_color", "highlight", "#FFD400"], ["highlight_text_color", "cs_words", ""], ["select_color", "select_color", "#FF5A00"], ["text_color", "text_color", "#FFFFFF"], ["background_color", "background_color", "#000000"]].map(([k, l, ph]) =>
++        `<label class="field" data-theme-colour="${k}"><span>${t(l)}</span><span class="row"><input type="color" class="shrink" data-theme-pick="${k}" value="${splitColour(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test((d.theme || {})[k] || "") ? d.theme[k] : ph).rgb}" title="${esc(t(l))}"><input class="mono" data-k="theme.${k}" title="${esc(t("clr_title"))}" style="width:110px" value="${esc((d.theme || {})[k] || "")}" placeholder="${ph || esc(t("none"))}"></span><div class="hint warn" data-theme-bad hidden>${esc(t("clr_bad"))}</div></label>`).join("")}
+       <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="theme.highlight_width" min="1" max="576" step="1" style="width:90px" value="${(d.theme || {}).highlight_width ?? ""}" placeholder="3"><div class="hint">${esc(t("highlight_width_hint"))}</div></label>
++      <label class="field"><span>${t("normal_width")}</span><input type="number" data-k="theme.normal_width" min="1" max="576" step="1" style="width:90px" value="${(d.theme || {}).normal_width ?? ""}" placeholder="${(d.theme || {}).highlight_width ?? 3}"><div class="hint">${esc(t("normal_width_hint"))}</div></label>
+       <label class="field"><span>${t("highlight_style")}</span>${selectHtml("theme.highlight_style", [["__none__", t("hl_auto")], ...["frame", "shape", "underline"].map((k) => [k, t("hl_" + k)])], (d.theme || {}).highlight_style || "__none__", 'id="theme-hl"')}<div class="hint">${esc(t("hl_theme_hint"))}</div></label>
+       <label class="field"><span>${t("theme_font_size")}</span><input type="number" data-k="theme.font_size" min="2" max="576" style="width:90px" value="${(d.theme || {}).font_size ?? ""}" placeholder="32"><div class="hint">${esc(t("size_hint"))}</div></label>
+       <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" ${bd ? "" : 'max="1800"'} step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"><div class="hint">${esc(t("theme_duration_hint"))}</div></label>
+@@ -5634,14 +5793,19 @@ function renderDisc(m) {
+   // §325)
+   m.querySelectorAll("[data-theme-colour]").forEach((f) => {
+     const k = f.dataset.themeColour, inp = f.querySelector(`[data-k="theme.${k}"]`), pick = f.querySelector("[data-theme-pick]"), bad = f.querySelector("[data-theme-bad]");
+-    const ok = (v) => !v || /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v);
++    const read = () => {
++      const v = inp.value.trim(), c = v ? readColour(v) : null;
++      if (c) inp.value = joinColour(c.rgb, c.pct ?? 100);
++      return !v || !!c;
++    };
+     f.addEventListener("change", (e) => {
+-      if (e.target !== inp || ok(inp.value.trim())) return;
++      if (e.target !== inp || read()) { bad.hidden = true; return; }
+       e.stopPropagation(); bad.hidden = false;
+     }, true);
+-    inp.addEventListener("input", () => { if (ok(inp.value.trim())) bad.hidden = true; });
++    inp.addEventListener("input", () => { if (!inp.value.trim() || readColour(inp.value)) bad.hidden = true; });
++    inp.addEventListener("paste", () => setTimeout(() => inp.dispatchEvent(new Event("change", { bubbles: true })), 0));
+     pick.onchange = () => {
+-      const v = inp.value.trim(), pct = ok(v) && v ? splitColour(v).pct : 100;
++      const pct = readColour(inp.value)?.pct ?? 100;
+       inp.value = joinColour(pick.value, pct);
+       inp.dispatchEvent(new Event("change"));
+     };
+@@ -5653,7 +5817,7 @@ function renderDisc(m) {
+     commit((p) => { p.disc.label = e.target.value; });
+   };
+   bindFields(m, (p) => p.disc, {
+-    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "subtitle_style.line_spacing", "thumbnail_offset", "theme.font_size", "theme.menu_duration", "theme.highlight_width", "bluray.quality", "bluray.end_black"],
++    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "subtitle_style.line_spacing", "thumbnail_offset", "theme.font_size", "theme.menu_duration", "theme.highlight_width", "theme.normal_width", "bluray.quality", "bluray.end_black"],
+     onAfter: (p, key, val) => {
+       const st = p.disc.subtitle_style;
+       if (st && (key.endsWith(".color") || key.endsWith(".outline"))) st[key.split(".")[1]] = val.toUpperCase();
+@@ -5689,7 +5853,7 @@ function renderDisc(m) {
+         if (k.endsWith("_color")) { if (typeof v === "string" && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v.trim())) th[k] = v.trim().toUpperCase(); else delete th[k]; }
+         if (k === "font_size") { const n = clampSay(v, 2, 576, true, t("theme_font_size")); if (n === undefined) delete th[k]; else th[k] = n; }
+         if (k === "menu_duration") { const n = inRange(v, 1, isBD() ? Infinity : 1800); if (n === undefined) delete th[k]; else th[k] = n; }
+-        if (k === "highlight_width") { const n = clampSay(v, 1, 576, true, t("highlight_width")); if (n === undefined) delete th[k]; else th[k] = n; }
++        if (k === "highlight_width" || k === "normal_width") { const n = clampSay(v, 1, 576, true, t(k)); if (n === undefined) delete th[k]; else th[k] = n; }
+         if (!Object.keys(th).length) delete p.disc.theme;
+       }
+       // (the pages of names still in the earlier theme's colours take the
+@@ -6234,7 +6398,7 @@ function bindNameOffer() {
+ // The pages of one menu (chapters_t1, chapters_t1-2 …) are menus of their own:
+ // what makes their look, given from one to the others (DECISIONS §466)
+ const PAGE_LOOK = ["background", "background_video", "background_adjust", "background_color", "audio", "still", "font_size", "text_color",
+-  "highlight_color", "select_color", "normal_color", "highlight_width", "highlight_style", "theme_colors"];
++  "highlight_color", "select_color", "normal_color", "highlight_width", "highlight_style", "highlight_text_color", "normal_width", "theme_colors"];
+ function otherPages(menu, p = P()) {
+   return menuGroup(menu.id, p).filter((id) => id !== menu.id).map((id) => (p.menus || []).find((m) => m.id === id)).filter(Boolean);
+ }
+@@ -8536,7 +8700,7 @@ function cmSelectionHtml(cmo, dcm, labels) {
+ // A chapter menu's background, music, heading and colours, for all its pages
+ // or for one of them (auto_chapter_menu.pages; §471). `k`: the page, from 0;
+ // null: all.
+-const CM_LOOK_KEYS = ["background", "background_color", "text_color", "background_video", "audio", "title", "highlight_color", "select_color", "normal_color"];
++const CM_LOOK_KEYS = ["background", "background_color", "text_color", "background_video", "audio", "title", "highlight_color", "select_color", "normal_color", "highlight_text_color", "highlight_width", "normal_width"];
+ const cmOf = (ti) => (ti && typeof ti.auto_chapter_menu === "object" && ti.auto_chapter_menu) || {};
+ const cmOwn = (ti, k) => (k == null ? null : cmOf(ti).pages?.[k]) || {};
+ // what page `k` shows (project.py's page_spec)
+@@ -8670,7 +8834,7 @@ function renderChapterMenuInspector(el, auto) {
+   bindScope(el, "cm-scope", "cmScope");
+   bindCmLook(el, ti.id, k);
+   $("#cm-title").onchange = (e) => cmSetLook(ti.id, k, { title: e.target.value.trim() || undefined });
+-  bindColourSet($("#cm-colours"), null, (key, v) => cmSetLook(ti.id, k, { [key]: v }));
++  bindColourSet($("#cm-colours"), one ? own : cmo, (key, v) => cmSetLook(ti.id, k, { [key]: v }), one ? all : dcm);
+   el.querySelectorAll("[data-auto]").forEach((b) => (b.onclick = autoMenuActions(auto.title)[Number(b.dataset.auto)].run));
+ }
+ // the empty part of its picture: the background, in Properties (§471)
+@@ -8954,7 +9118,7 @@ function renderTitleInspector(el) {
+   };
+   // the generated menu as ordinary menus to edit one by one (#233, §368):
+   // asked first, as they no longer follow the chapters; one Undo takes it back
+-  if ($("#cm-colours")) bindColourSet($("#cm-colours"), null, (k, v) => cmSet(k, v));
++  if ($("#cm-colours")) bindColourSet($("#cm-colours"), cmo, (k, v) => cmSet(k, v), dcm);
+   if ($("#cm-convert")) $("#cm-convert").onclick = () => convertChapterMenu(ti.id);
+   bindCmLook(el, ti.id, null);
+   // (labels on or off: no key for the disc's, else the title's own; §389)
+@@ -9158,11 +9322,11 @@ function renderPlaylist(m) {
+ // What a menu is drawn with on the page: its elements in their order, the style of each and what is in it. The
+ // stage draws with it, and so do the cards of the designs (§494).
+ function menuParts(menu, shown, scale, sx, pics = {}) {
+-  const defSize = themed(menu, "font_size", 32), defColor = themed(menu, "text_color", "#FFFFFF"), hiColor = themed(menu, "highlight_color", "#FFD400");
++  const defSize = themed(menu, "font_size", 32), defColor = themed(menu, "text_color", "#FFFFFF");
    const styleOf = (x) => ({ font: x.font, outline: x.outline, outline_width: x.outline_width || 2, shadow: x.shadow, shadow_offset: x.shadow_offset || 3,
      bold: !!x.bold, italic: !!x.italic, tracking: x.letter_spacing || 0, kerning: x.kerning !== false });
    const els = [
@@ -521,25 +860,269 @@ index d7152b7..a287b1e 100644
      ...(menu.images || []).map((x, i) => ({ kind: "image", i, x: x.x, y: x.y, w: x.w, h: x.h, file: x.file, adjust: x.adjust, opacity: x.opacity ?? 1, ...turnOf(x) })),
      ...(menu.texts || []).map((x, i) => ({ kind: "text", i, x: x.x, y: x.y, size: x.size || defSize, color: x.color || defColor, label: x.text, align: x.align, ls: x.line_spacing || 0,
        boxW: x.width, boxH: x.height, vertical: !!x.vertical, under: !!x.underline, strike: !!x.strikethrough, ...styleOf(x), ...turnOf(x) })),
-@@ -9190,7 +9315,7 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
+@@ -9181,16 +9345,16 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
+   for (const e of els) if (e.font) loadFont(e.font);
+   // each button in the colours the disc shows it in: the one chosen first in Selected, the others in
+   // Normal when the menu has one (§484); the lines as thick as there, in pixels of the page
+-  const noColor = menu.normal_color || null, hw = Math.max(1, Number(themed(menu, "highlight_width", 3)) || 3);
+-  const lookOf = (i) => buttonLook(menu, menu.buttons[i], i === firstBtn ? hiColor : noColor);
++  const light = menuLit(menu), hwOf = (i) => (i === firstBtn ? light.wide : light.idle);
++  const lookOf = (i) => lookIn(menu, menu.buttons[i], light, i === firstBtn);
+   // (words the browser draws a line under or through: app.css keeps their outline off it; §532)
+   const ruled = (e) => !!(e.under || e.strike || (e.kind === "button" && !inked(e) && lookOf(e.i).line));
+-  const lineCss = (c, out) => `--lc:${cssColor(c)};--ly:${hw * scale}px;--lx:${hw * sx * scale}px;--oy:${out * scale}px;--ox:${out * sx * scale}px;`;
++  const lineCss = (c, out, hw) => `--lc:${cssColor(c)};--ly:${hw * scale}px;--lx:${hw * sx * scale}px;--oy:${out * scale}px;--ox:${out * sx * scale}px;`;
+   const pixels = (path, c) => { const u = `url('${imgUrl("file", { path })}')`; return `background:${cssColor(c)};-webkit-mask:${u} 0 0/100% 100% no-repeat;mask:${u} 0 0/100% 100% no-repeat;`; };
    const css = (e) => {
-     const look = e.kind === "button" ? lookOf(e.i) : {};
+-    const look = e.kind === "button" ? lookOf(e.i) : {};
++    const look = e.kind === "button" ? lookOf(e.i) : {}, hw = e.kind === "button" ? hwOf(e.i) : 0;
      let st = `left:${e.x * sx * scale}px;top:${e.y * scale}px;${turnCss(e.rot, e.flip)}`;
 -    if (e.kind === "shape") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;background:${cssColor(e.color)};${fadeCss(e.fade)}`;
 +    if (e.kind === "shape") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;background:${e.filled ? cssColor(e.color) : "none"};${e.line ? `box-sizing:border-box;border:${lineWide(e.line) * scale}px solid ${cssColor(e.line.color)};` : ""}${fadeCss(e.fade)}`;
      if (e.kind === "image") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;opacity:${e.opacity};${edgeCss(e.adjust)}`;
      st += `font-size:${e.size * scale}px;color:${esc(look.letters ? paintOver(e.color, look.letters) : e.color)};`;
      if (e.face) { loadFont(e.face); st += `font-family:${fontFamily(e.face)},sans-serif;`; }
-@@ -9302,7 +9427,7 @@ function renderMenu(m) {
+@@ -9215,7 +9379,7 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
+     // (the words' own line where the disc draws it, not where the browser would: too near the letters, whose outline
+     // then covers it; oncemore/menu.py _lines, §532)
+     else if (e.under || e.strike) st += `text-underline-offset:${Math.max(1, Math.round(e.size * 0.08)) * scale}px;text-decoration-thickness:${Math.max(1, Math.round(e.size / 15)) * scale}px;`;
+-    if (look.frame) st += lineCss(look.frame, e.image ? Math.min(4, hw + 1) : hw + 1);
++    if (look.frame) st += lineCss(look.frame, e.image ? Math.min(4, hw + 1) : hw + 1, hw);
+     const sh = [];
+     if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push([dx, dy, e.outline]); }
+     if (e.shadow) sh.push([e.shadow_offset * scale, e.shadow_offset * scale, e.shadow]);
+@@ -9246,7 +9410,7 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
+     : wordsHtml(e));
+   // the classes its words' line asks for
+   const lined = (e) => (e.kind === "button" && inked(e) && lookOf(e.i).line ? "lined" : "") + (ruled(e) ? " ruled" : "");
+-  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf };
++  return { els, css, lookOf, lineCss, inner, hwOf, shownBtns, firstBtn, lined, linesOf };
+ }
+ function renderMenu(m) {
+   const menu = curMenu();
+@@ -9278,7 +9442,7 @@ function renderMenu(m) {
+   let bg = "";
+   if (shown.background_video) bg = `<img class="bg" src="${adjustedUrl(shown.background_video, shown.background_adjust, 960, true, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
+   else if (shown.background) bg = `<img class="bg" src="${adjustedUrl(shown.background, shown.background_adjust, 960, false, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
+-  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf } = menuParts(menu, shown, scale, sx);
++  const { els, css, lookOf, lineCss, inner, hwOf, shownBtns, firstBtn, lined, linesOf } = menuParts(menu, shown, scale, sx);
+   // selection: S.sels (all selected), S.element (the one the inspector shows)
+   if (!S.element) S.sels = [];
+   else if (!(S.sels || []).some((x) => x.kind === S.element.kind && x.i === S.element.i)) S.sels = [S.element];
+@@ -9302,11 +9466,11 @@ function renderMenu(m) {
            : th.mask === "ellipse" ? "border-radius:50%;" : th.mask === "rounded" ? `border-radius:${Math.round(Math.min(th.w * sx, th.h) * 0.15 * scale)}px;` : "";
          const bi = menu.buttons.indexOf(b);
          const lit = lookOf(bi).pic;
 -        return `<div class="thumb-pv ${isSel({ kind: "button", i: bi }) ? "on" : ""} ${lit ? "lit" : ""}" data-thumb="${bi}" title="${esc(t("thumb_stage_tip"))}" style="left:${th.x * sx * scale}px;top:${th.y * scale}px;width:${th.w * sx * scale}px;height:${th.h * scale}px;${lit ? lineCss(lit, Math.min(4, hw + 1)) : ""}"><span class="thumb-in" style="${shape}">${src ? `<img src="${src}" alt="" draggable="false">` : ""}</span></div>`;
-+        return `<div class="thumb-pv ${isSel({ kind: "button", i: bi }) ? "on" : ""} ${lit ? "lit" : ""}" data-thumb="${bi}" title="${esc(t("thumb_stage_tip"))}" style="left:${th.x * sx * scale}px;top:${th.y * scale}px;width:${th.w * sx * scale}px;height:${th.h * scale}px;${lit ? lineCss(lit, Math.min(4, hw + 1)) : ""}"><span class="thumb-in" style="${shape}">${src ? `<img src="${src}" alt="" draggable="false">` : ""}</span>${thumbLine(th, sx, scale)}</div>`;
++        return `<div class="thumb-pv ${isSel({ kind: "button", i: bi }) ? "on" : ""} ${lit ? "lit" : ""}" data-thumb="${bi}" title="${esc(t("thumb_stage_tip"))}" style="left:${th.x * sx * scale}px;top:${th.y * scale}px;width:${th.w * sx * scale}px;height:${th.h * scale}px;${lit ? lineCss(lit, Math.min(4, hwOf(bi) + 1), hwOf(bi)) : ""}"><span class="thumb-in" style="${shape}">${src ? `<img src="${src}" alt="" draggable="false">` : ""}</span>${thumbLine(th, sx, scale)}</div>`;
        }).join("")}
        ${els.filter((e) => e.kind === "button" && menu.buttons[e.i].highlight_area).map((e) => {
          const a = menu.buttons[e.i].highlight_area, on = isSel(e) && S.sels.length === 1, c = lookOf(e.i).area, hc = cssColor(c);
-@@ -10457,9 +10582,10 @@ function renderMenuInspector(el) {
+-        const lit = c ? (a.filled === false ? `border-color:${hc};border-style:solid;border-width:${Math.max(1, hw * scale)}px;` : `background:${hc};opacity:.45;`) : "";
++        const lit = c ? (a.filled === false ? `border-color:${hc};border-style:solid;border-width:${Math.max(1, hwOf(e.i) * scale)}px;` : `background:${hc};opacity:.45;`) : "";
+         return `<div class="hl-area ${a.form === "ellipse" ? "ellipse" : ""} ${on ? "on" : ""}" data-hl="${e.i}" title="${esc(t("hl_drawn"))}"
+           style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
+       }).join("")}
+@@ -9984,10 +10148,85 @@ function newGuideBox() {
+   };
+   setTimeout(() => $("#g-pos")?.select(), 0);
+ }
++// ---- a colour as text (§581): beside every colour field, its number, to copy, and to type or paste in the ways colours
++// are written: #FFD400, FFD400, #FD0, #FFD400CC, 255, 212, 0, rgb(…), and CMYK: 0, 17, 100, 0, C0 M17 Y100 K0 ----
++// {rgb, pct (the opacity, when it says one), cmyk}, or null for what is no colour
++function readColour(text) {
++  const v = String(text ?? "").normalize("NFKC").replace(/[、，]/g, ",").replace(/[＃♯]/g, "#").trim().replace(/[;,]$/, "").trim();
++  const hex = /^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(v);
++  if (hex) {
++    const h = (hex[1].length < 6 ? [...hex[1]].map((x) => x + x).join("") : hex[1]).toLowerCase();
++    return { rgb: "#" + h.slice(0, 6), pct: h.length > 6 ? Math.round(parseInt(h.slice(6), 16) / 255 * 100) : null };
++  }
++  const kind = /^(rgba?|(?:device-)?cmyk)\b/i.exec(v)?.[1].toLowerCase() || "", N = "([0-9]*\\.?[0-9]+)\\s*(%?)", gap = "[\\s,/]*";
++  const named = (letters) => new RegExp("^" + [...letters].map((c) => `${c}\\s*[:=]?\\s*${N}`).join(gap) + "$", "i").exec(v);
++  const nums = (m) => m && Array.from({ length: (m.length - 1) / 2 }, (_, i) => ({ n: Number(m[1 + 2 * i]), pc: !!m[2 + 2 * i] }));
++  let list = nums(named("rgb")), cmyk = false;
++  if (!list) { list = nums(named("cmyk")); cmyk = !!list; }
++  if (!list) {
++    const body = v.slice(kind.length).trim().replace(/^\((.*)\)$/, "$1").trim();
++    const parts = body.split(/\s*[,/]\s*|\s+/).map((x) => /^([0-9]*\.?[0-9]+)(%?)$/.exec(x));
++    if (!body || parts.some((x) => !x)) return null;
++    list = parts.map((x) => ({ n: Number(x[1]), pc: !!x[2] }));
++    cmyk = kind.endsWith("cmyk") || !kind && list.length === 4;
++    if (kind.startsWith("rgb") ? list.length !== 3 && list.length !== 4 : list.length !== (cmyk ? 4 : 3)) return null;
++  }
++  const two = (x) => Math.round(x).toString(16).padStart(2, "0");
++  if (cmyk) {
++    if (list.some((x) => x.n > 100)) return null;
++    const [c, m, y, k] = list.map((x) => x.n / 100);
++    return { rgb: "#" + [c, m, y].map((x) => two(255 * (1 - x) * (1 - k))).join(""), pct: null, cmyk: true };
++  }
++  if (list.slice(0, 3).some((x) => x.n > (x.pc ? 100 : 255))) return null;
++  const a = list[3];
++  return { rgb: "#" + list.slice(0, 3).map((x) => two(x.pc ? x.n * 2.55 : x.n)).join(""), pct: a ? Math.round(Math.min(1, a.pc ? a.n / 100 : a.n) * 100) : null };
++}
++// the opacity beside a colour field, where it has one
++const opacityOf = (c) => c.closest(".cset")?.querySelector("[data-cs-a]") || (c.id === "shape-rgb" ? $("#shape-a") : null);
++const colourText = (c) => { const a = opacityOf(c), pct = a && !a.classList.contains("off") ? Math.round((Number(a.value) - Number(a.min || 0)) / (Number(a.max) - Number(a.min || 0)) * 100) : 100; return joinColour(c.value, pct); };
++function colourField(c) {
++  const box = document.createElement("span"), x = document.createElement("input");
++  c.dataset.text = "1";
++  box.className = "clr";
++  x.type = "text"; x.className = "clr-text mono"; x.spellcheck = false; x.autocomplete = "off"; x.disabled = c.disabled;
++  const named = c.getAttribute("aria-label") || fieldName(c) || c.title;
++  x.title = t("clr_title"); x.setAttribute("aria-label", t("clr_label", { k: named || t("color") }));
++  c.replaceWith(box); box.append(c, x);
++  const show = () => { x.value = colourText(c); x.classList.toggle("off", c.classList.contains("off")); }, bad = () => box.querySelector(".clr-bad");
++  show();
++  c.addEventListener("input", show); c.addEventListener("change", show);
++  opacityOf(c)?.addEventListener("input", show);
++  const take = () => {
++    if (x.value.trim().toUpperCase() === colourText(c)) { show(); bad()?.remove(); return; }
++    const got = readColour(x.value);
++    if (!got) {
++      if (!bad()) { const m = document.createElement("span"); m.className = "hint warn clr-bad"; m.setAttribute("role", "alert"); m.textContent = t("clr_bad"); box.append(m); }
++      return;
++    }
++    bad()?.remove();
++    const a = opacityOf(c);
++    c.value = got.rgb;
++    if (a && got.pct != null) { a.value = Number(a.min || 0) + Math.round(got.pct / 100 * (Number(a.max) - Number(a.min || 0))); a.classList.remove("off"); c.dataset.withOpacity = "1"; }
++    c.dispatchEvent(new Event("input", { bubbles: true }));
++    c.dispatchEvent(new Event("change", { bubbles: true }));
++    delete c.dataset.withOpacity;
++    if (got.cmyk) sayNote(t("clr_cmyk", { c: got.rgb.toUpperCase() })); else if (!a && got.pct != null && got.pct < 100) sayNote(t("clr_no_opacity"));
++  };
++  // (its own change is no change of the project's: the colour field's is)
++  for (const k of ["change", "input"]) x.addEventListener(k, (e) => { e.stopPropagation(); if (k === "change") take(); });
++  x.addEventListener("paste", () => setTimeout(take, 0));
++  x.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); take(); } });
++  x.addEventListener("focus", () => { if (!bad()) show(); x.select(); });
++}
++// (every colour field there is, on whichever part of the page it is drawn)
++const dressColours = () => document.querySelectorAll('input[type="color"]:not([data-text]):not([data-theme-pick])').forEach(colourField);
++new MutationObserver(dressColours).observe(document.documentElement, { childList: true, subtree: true });
++
+ // The menu's colour set: the buttons' subpicture colours in the three states
+ // a player shows (Normal = not selected, optional; Selected; Activated), each
+ // with an opacity (a DVD has 16 levels). Stored as #RRGGBB or #RRGGBBAA.
+-const COLOUR_SET = [["normal_color", "cs_normal", null], ["highlight_color", "highlight", "#FFD400"], ["select_color", "select_color", "#FF5A00"]];
++// (the letters of the one chosen, and how thick the frames are in each state: §581)
++const COLOUR_SET = { highlight_color: ["highlight", "#FFD400"], highlight_text_color: ["cs_words", null], normal_color: ["cs_normal", null], select_color: ["select_color", "#FF5A00"] };
+ const splitColour = (v, def) => {
+   const s = String(v || def || "#FFFFFF").replace("#", "");
+   return { rgb: "#" + s.slice(0, 6).toLowerCase(), pct: s.length === 8 ? Math.round(parseInt(s.slice(6), 16) / 255 * 100) : 100 };
+@@ -10000,38 +10239,78 @@ function themed(menu, key, builtIn) {
+   return own != null && own !== "" ? own : th[key] != null && th[key] !== "" ? th[key] : builtIn;
+ }
+ // (`base`: what a chapter menu takes from the disc's settings before the theme)
++const wordedButtons = (menu) => (menu?.buttons || []).filter((b) => !b.image && String(b.label ?? "").trim());
++// A menu's buttons as they are lit, small: the ways that are among them, one button of each (§581)
++function litSampleHtml(menu, chosen) {
++  const lit = menuLit(menu), seen = new Set(), px = Math.min(5, Math.max(1, Math.round((chosen ? lit.wide : lit.idle) * 0.6)));
++  const some = (menu.buttons || []).filter((b) => !b.hidden && onPage(menu, b)).filter((b) => {
++    const k = `${!!b.thumbnail}/${!!b.image}/${picAlone(b) || highlightOf(b, menu)}`;
++    return seen.size < 3 && !seen.has(k) && seen.add(k);
++  });
++  const one = (b) => {
++    const look = lookIn(menu, b, lit, chosen), ring = (c) => `box-shadow:0 0 0 ${px}px ${c ? cssColor(c) : "transparent"};`, words = oneLine(b.label ?? "").slice(0, 10);
++    const colour = b.color || themed(menu, "text_color", "#FFFFFF"), area = look.area || look.mask;
++    return `<span class="cs-one">${b.thumbnail || b.image ? `<i style="${ring(look.pic || (b.image && (look.frame || look.shape)) || (!words && area))}"></i>` : ""}${words ? `<b style="color:${esc(cssColor(look.letters ? paintOver(colour, look.letters) : colour))};${ring(look.frame || area)}${look.line ? `text-decoration:underline ${px}px ${cssColor(look.line)};text-underline-offset:3px;` : ""}">${esc(words)}</b>` : ""}</span>`;
++  };
++  return some.length ? `<span class="cs-sample" aria-hidden="true" style="background:${esc(cssColor(themed(menu, "background_color", "#000000")))}">${some.map(one).join("")}</span>` : "";
++}
+ function colourSetHtml(menu, base, title = t("colour_set")) {
+-  const same = (menu.buttons || []).length > 1 ? sameChosen(menu) : [];
+-  return `<h3>${esc(title)}</h3>${COLOUR_SET.map(([k, l, d0]) => {
+-    const def = d0 && (base?.[k] || themed(null, k, d0));
+-    const on = def || menu[k], c = splitColour(menu[k], def || "#FFFFFF66");
+-    return `<label class="field" data-nobind><span>${t(l)}</span><div class="row cset">
+-      ${def ? "" : `<input type="checkbox" class="shrink" data-cs-on="${k}" ${menu[k] ? "checked" : ""} title="${esc(t("cs_normal_hint"))}">`}
+-      <input type="color" class="shrink${on ? "" : " off"}" data-cs="${k}" value="${c.rgb}">
+-      <input type="range" min="0" max="100" step="1" data-cs-a="${k}" value="${c.pct}" ${on ? "" : 'class="off"'} title="${esc(t("opacity"))}">
+-      <span class="shrink pct mono" data-cs-p="${k}">${c.pct}%</span></div></label>`;
+-  }).join("")}${same.length ? `<div class="hint warn cs-same">${esc(t("cs_same", { b: same.slice(0, 3).map(buttonName).join(", ") + (same.length > 3 ? " …" : ""), n: menu.normal_color ? t("cs_same_normal") : "" }))}</div>` : ""}
++  const cm = !!base, lit = menuLit(cm ? { ...base, ...menu } : menu), same = (menu.buttons || []).length > 1 ? sameChosen(menu) : [], th = P()?.disc?.theme || {};
++  const colour = (k) => {
++    const [l, d0] = COLOUR_SET[k], def = d0 && (base?.[k] || themed(null, k, d0)), given = k === "highlight_text_color" && menu[k] === undefined ? base?.[k] || th[k] : null;
++    const on = def || menu[k] || given, c = splitColour(menu[k] || given, def || (k === "highlight_text_color" ? lit.line : "#FFFFFF66"));
++    return `<div class="field" data-nobind><span>${t(l)}</span><div class="cset">
++      ${def ? "" : `<input type="checkbox" class="shrink" data-cs-on="${k}" ${on ? "checked" : ""} aria-label="${esc(t(l))}" ${k === "normal_color" ? `title="${esc(t("cs_normal_hint"))}"` : ""}>`}
++      <input type="color" class="shrink${on ? "" : " off"}" data-cs="${k}" value="${c.rgb}" aria-label="${esc(t(l))}">
++      <span class="cs-a"><input type="range" min="0" max="100" step="1" data-cs-a="${k}" value="${c.pct}" ${on ? "" : 'class="off"'} title="${esc(t("opacity"))}" aria-label="${esc(t("opacity"))}">
++      <span class="shrink pct mono" data-cs-p="${k}">${c.pct}%</span></span></div></div>`;
++  };
++  const width = (k, d) => `<label class="field" data-nobind><span>${t(k)}</span><input type="number" data-cs-w="${k}" min="1" max="576" step="1" style="width:90px" value="${menu[k] ?? ""}" placeholder="${d}"><div class="hint">${esc(t(k + "_hint"))}</div></label>`;
++  const warn = (text, keep) => `<div class="hint warn">${esc(text)}</div>${keep ? keepHtml : ""}`;
++  // (a chosen button's frame as it is when not chosen: then the letters alone change)
++  const keepHtml = `<div class="cs-keep"><button type="button" class="small" data-cs-keep title="${esc(t("cs_keep_hint"))}">${esc(t("cs_keep"))}</button></div>`;
++  const worded = wordedButtons(menu), inks = [...new Set(worded.map((b) => String(b.color || themed(menu, "text_color", "#FFFFFF")).toUpperCase()))];
++  const byLetters = lit.own ? [] : worded.filter((b) => !b.hidden && buttonLook(menu, b, lit.line).letters);
++  const names = (l) => l.slice(0, 3).map(buttonName).join(", ") + (l.length > 3 ? " …" : "");
++  const keep = lit.own && lit.normal && !lit.still && !sameColour(lit.line, lit.normal);
++  const head = (k, chosen) => `<div class="cs-head"><span>${esc(t(k))}</span>${cm ? "" : litSampleHtml(menu, chosen)}</div>`;
++  return `<h3>${esc(title)}</h3>
++    <div class="cs-set">${head("cs_on", true)}
++    ${colour("highlight_color")}${lit.one ? warn(t("cs_dvd_one"), keep) : keep ? keepHtml : ""}
++    ${colour("highlight_text_color")}${lit.own ? "" : `<div class="hint">${esc(byLetters.length ? t("cs_words_lit", { b: names(byLetters) }) : t("cs_words_hint"))}</div>`}
++    ${width("highlight_width", base?.highlight_width ?? themed(null, "highlight_width", 3))}${lit.thin ? warn(t("cs_dvd_thin", { n: lit.wide })) : ""}</div>
++    <div class="cs-set">${head("cs_off", false)}
++    ${colour("normal_color")}
++    ${worded.length ? `<label class="field" data-nobind><span>${t("cs_words_off")}</span><input type="color" class="shrink" data-cs-ink value="${esc(inks[0].slice(0, 7).toLowerCase())}"><div class="hint">${esc(t(inks.length > 1 ? "cs_words_mixed" : "cs_words_all"))}</div></label>` : ""}
++    ${lit.normal ? width("normal_width", base?.normal_width ?? themed(null, "normal_width", menu.highlight_width ?? base?.highlight_width ?? themed(null, "highlight_width", 3))) : ""}</div>
++    <div class="cs-set">${colour("select_color")}</div>
++    ${same.length ? `<div class="hint warn cs-same">${esc(t("cs_same", { b: names(same), n: menu.normal_color ? t("cs_same_normal") : "" }))}</div>` : ""}
+     <div class="hint">${esc(t("cs_hint"))}${isBD() ? "" : " " + esc(t("cs_dvd"))}</div>`;
+ }
+-function bindColourSet(root, menu, set) {
+-  const write = (k) => {
+-    const on = root.querySelector(`[data-cs-on="${k}"]`);
+-    const rgb = root.querySelector(`[data-cs="${k}"]`).value, pct = Number(root.querySelector(`[data-cs-a="${k}"]`).value);
+-    const v = on && !on.checked ? undefined : joinColour(rgb, pct);
+-    if (set) { set(k, v); return; }
++// (`set`: a chapter menu's, whose `base` has a colour of the letters to refuse, or the theme has one: null)
++function bindColourSet(root, menu, set, base) {
++  const change = (vals, more) => {
++    if (set) { Object.entries(vals).forEach(([k, v]) => set(k, v)); return; }
+     commit((p) => {
+       const mm = p.menus.find((x) => x.id === menu.id);
+-      if (v === undefined) delete mm[k]; else mm[k] = v;
++      for (const [k, v] of Object.entries(vals)) if (v === undefined) delete mm[k]; else mm[k] = v;
++      more?.(mm);
+     });
+     S.preview = null; renderMain();
+   };
++  const write = (k) => {
++    const on = root.querySelector(`[data-cs-on="${k}"]`);
++    const rgb = root.querySelector(`[data-cs="${k}"]`).value, pct = Number(root.querySelector(`[data-cs-a="${k}"]`).value);
++    const none = k === "highlight_text_color" && (base?.[k] || P()?.disc?.theme?.[k]) ? null : undefined;
++    change({ [k]: on && !on.checked ? none : joinColour(rgb, pct) });
++  };
+   // (a colour or its opacity set turns it on: it was greyed until the box beside it was ticked; §470)
+   const turnOn = (k) => { const on = root.querySelector(`[data-cs-on="${k}"]`); if (on) on.checked = true; root.querySelectorAll(`[data-cs="${k}"], [data-cs-a="${k}"]`).forEach((x) => x.classList.remove("off")); };
+   // (a colour chosen for one that was off is seen whole: it started at the 40% of the empty box, and
+   // looked as if it did nothing; §484. So is one chosen after the box was ticked: the 40% is nobody's; §513)
+   root.querySelectorAll("[data-cs]").forEach((x) => (x.onchange = () => {
+     const k = x.dataset.cs, on = root.querySelector(`[data-cs-on="${k}"]`), a = root.querySelector(`[data-cs-a="${k}"]`);
+-    if (on && (!on.checked || (x.defaultValue === "#ffffff" && a.defaultValue === "40" && a.value === "40"))) a.value = 100;
++    if (on && !x.dataset.withOpacity && (!on.checked || (x.defaultValue === "#ffffff" && a.defaultValue === "40" && a.value === "40"))) a.value = 100;
+     turnOn(k); write(k);
+   }));
+   root.querySelectorAll("[data-cs-a]").forEach((x) => {
+@@ -10039,6 +10318,14 @@ function bindColourSet(root, menu, set) {
+     x.onchange = () => { turnOn(x.dataset.csA); write(x.dataset.csA); };
+   });
+   root.querySelectorAll("[data-cs-on]").forEach((x) => (x.onchange = () => write(x.dataset.csOn)));
++  root.querySelectorAll("[data-cs-w]").forEach((x) => (x.onchange = () => {
++    const n = clampSay(x.value.trim() === "" ? NaN : Number(x.value), 1, 576, true, t(x.dataset.csW));
++    change({ [x.dataset.csW]: n });
++  }));
++  root.querySelectorAll("[data-cs-keep]").forEach((x) => (x.onclick = () => change({ highlight_color: menu?.normal_color ?? base?.normal_color, ...(menu?.normal_width != null ? { normal_width: undefined } : {}) })));
++  // (every button's own colour, so that a colour of one alone can still be given to it)
++  const ink = root.querySelector("[data-cs-ink]");
++  if (ink) ink.onchange = () => { const v = ink.value.toUpperCase(); change({}, (mm) => wordedButtons(mm).forEach((b) => { b.color = v; })); };
+ }
+ // Align: to each other, or one element alone to the safe area (the dashed
+ // frame, 5% in from the edges)
+@@ -10457,9 +10744,10 @@ function renderMenuInspector(el) {
          <label class="field"><span>${t("height")}</span><input type="number" data-k="h" min="1" max="${discH()}" value="${it.h}"></label>
        </div>
        <div class="grid2" data-nobind>
@@ -551,7 +1134,7 @@ index d7152b7..a287b1e 100644
        ${is2() ? fadeHtml(it) : ""}
        ${pageHtml(menu, it)}${transformHtml(it, "shape")}
        <button class="danger" id="del-el">${t("delete")}</button>`;
-@@ -10469,7 +10595,16 @@ function renderMenuInspector(el) {
+@@ -10469,7 +10757,16 @@ function renderMenuInspector(el) {
      const setColor = () => commit((p) => {
        const a = Number($("#shape-a").value);
        find(p).shapes[sel.i].color = $("#shape-rgb").value.toUpperCase() + (a >= 255 ? "" : a.toString(16).padStart(2, "0").toUpperCase());
@@ -568,7 +1151,7 @@ index d7152b7..a287b1e 100644
      $("#shape-rgb").onchange = setColor; $("#shape-a").onchange = setColor;
      bindFade(el, (p) => find(p).shapes[sel.i]);
      $("#del-el").onclick = () => { commit((p) => { find(p).shapes.splice(sel.i, 1); if (!find(p).shapes.length) delete find(p).shapes; }); S.element = null; S.sels = []; renderAll(); };
-@@ -10484,8 +10619,25 @@ function renderMenuInspector(el) {
+@@ -10484,8 +10781,25 @@ function renderMenuInspector(el) {
      const btnIds = [["__none__", t("nav_auto")], ...menu.buttons.filter((b) => b !== it && (!b.page || b.page === it.page)).map((b) => [b.id, `${b.id} (${buttonName(b)})`])];
      const numbered = menu.buttons.map((b, i) => [b, i]).filter(([b]) => onPage(menu, b));
      const isImage = sel.kind === "button" && it.image;
@@ -595,7 +1178,7 @@ index d7152b7..a287b1e 100644
          ${nameOfferHtml(menu, it)}
          <label class="field"><span>${t("action")} ${whipHtml("action")}</span>${selectHtml("action", actionOptions(), it.action)}${it.action === "stop" ? `<div class="hint warn" id="link-none">${esc(t("link_none"))}</div>` : ""}</label>
          ${/^(title|chapter):/.test(it.action || "") ? `<label class="field"><span>${t("override")}</span>${selectHtml("override", [["__none__", t("override_none")], ...actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true, allowScripts: false })], it.override || "__none__")}<div class="hint">${esc(t("override_hint"))}</div></label>` : ""}
-@@ -10531,17 +10683,7 @@ function renderMenuInspector(el) {
+@@ -10531,17 +10845,7 @@ function renderMenuInspector(el) {
          <label><input type="checkbox" data-k="strikethrough" ${it.strikethrough ? "checked" : ""}> <s>${t("strikethrough")}</s></label></span></label><div class="hint">${esc(t("style_hint"))}</div>
        <label class="field" data-nobind><span></span><label><input type="checkbox" id="st-kerning" ${it.kerning === false ? "" : "checked"}> ${t("kerning")}</label></label>
        <div class="hint">${esc(t("faces_hint"))}</div>`}
@@ -614,7 +1197,7 @@ index d7152b7..a287b1e 100644
        ${sel.kind === "button" ? highlightHtml(it) : ""}
        ${sel.kind === "button" ? `<label class="field"><span>${t("highlight_image")}</span>${selectHtml("highlight_image", [["__none__", t("auto")], ...mediaOf("image").map((x) => [x, x])], it.highlight_image || "__none__", 'data-mk="image"')}<div class="hint">${esc(t("highlight_image_hint"))}</div></label>` : ""}
        ${sel.kind === "button" ? `<label class="field" data-nobind><span>${t("button_number")}</span>${selectHtml("number", numbered.map(([, i], k) => [String(i), menu.button_offset ? t("number_on_remote", { n: k + 1, k: k + 1 + menu.button_offset }) : String(k + 1)]), String(sel.i), 'id="btn-number"')}<div class="hint">${esc(t("button_number_hint"))}</div></label>
-@@ -10624,6 +10766,13 @@ function renderMenuInspector(el) {
+@@ -10624,6 +10928,13 @@ function renderMenuInspector(el) {
        const th = o.thumbnail, w = Math.min(th.w, Math.max(1, Math.round(th.h * 720 / discH()))), h = Math.min(th.h, Math.max(1, thumbHigh(th.w)));
        Object.assign(th, { x: th.x + Math.round((th.w - w) / 2), y: th.y + Math.round((th.h - h) / 2), w, h });
      });
@@ -628,7 +1211,38 @@ index d7152b7..a287b1e 100644
      if ($("#th-anim")) $("#th-anim").onchange = (e) => thSet((o) => {
        if (e.target.checked) { o.thumbnail.animated = true; delete o.thumbnail.mask_image; } else delete o.thumbnail.animated;
      });
-@@ -19199,6 +19348,10 @@ const ASSIST_FIX = {
+@@ -10720,7 +11031,6 @@ function renderMenuInspector(el) {
+       <label class="field"><span>${t("duration")}</span><input type="number" data-k="duration" min="1" ${isBD() ? "" : 'max="1800"'} step="0.1" value="${menu.duration || ""}" placeholder="${!menu.background_video && !menu.audio && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto")}"><div class="hint">${esc(t("duration_hint"))}</div></label>
+     </div>
+     ${colourSetHtml(menu)}
+-    <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="highlight_width" min="1" max="576" step="1" style="width:90px" value="${menu.highlight_width ?? ""}" placeholder="${themed(null, "highlight_width", 3)}"><div class="hint">${esc(t("highlight_width_menu_hint"))}</div></label>
+     <label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight_style", [["__none__", P().disc.theme?.highlight_style ? t("hl_menu_theme", { k: t("hl_" + P().disc.theme.highlight_style) }) : t("hl_auto")], ...["frame", "shape", "underline"].map((k) => [k, t("hl_" + k)])], menu.highlight_style || "__none__", 'id="menu-hl"')}<div class="hint">${esc(t("hl_menu_hint"))}</div></label>
+     <h3>${t("playback")}</h3>
+     <label class="field"><span>${t("loop")}</span>${selectHtml("loop", [["forever", t("loop_forever")], ...[1, 2, 3, 5, 10].map((n) => [String(n), t("loop_n", { n })])], String(menu.loop || "forever"))}</label>
+@@ -10743,7 +11053,7 @@ function renderMenuInspector(el) {
+     ${orderHtml(t("order_menu"))}
+     <h3></h3><button class="danger" id="del-menu">${t("delete")}</button>`;
+   bindFields(el, find, {
+-    numeric: ["font_size", "duration", "loop_point", "fade_in", "fade_out", "button_offset", "highlight_width"],
++    numeric: ["font_size", "duration", "loop_point", "fade_in", "fade_out", "button_offset"],
+     onAfter: (p, key, val) => {
+       const mm = find(p);
+       // (a number in its range, emptied for the default: a length from 1 s
+@@ -10755,10 +11065,10 @@ function renderMenuInspector(el) {
+         const n = inRange(val, lo, hi, whole);
+         if (n === undefined || (k === "fade_out" && !n)) delete mm[k]; else mm[k] = n;
+       }
+-      // (a size 2 to 576, a highlight 1 to 576 px, an offset that keeps the
++      // (a size 2 to 576, an offset that keeps the
+       // last button's number at 99 or under: said when brought into it; §310)
+-      if (key === "font_size" || key === "highlight_width" || key === "button_offset") {
+-        const [lo, hi] = key === "font_size" ? [2, 576] : key === "highlight_width" ? [1, 576] : [0, offsetMax(mm)];
++      if (key === "font_size" || key === "button_offset") {
++        const [lo, hi] = key === "font_size" ? [2, 576] : [0, offsetMax(mm)];
+         const n = clampSay(val, lo, hi, true, fieldName(el.querySelector(`[data-k="${key}"]`)));
+         if (n === undefined) delete mm[key]; else mm[key] = n;
+       }
+@@ -19199,6 +19509,10 @@ const ASSIST_FIX = {
      return t("as_did_refresh", { n: pr.stale.length });
    },
    leave: (pr) => { leaveAsIs(pr); return ""; },
@@ -639,7 +1253,7 @@ index d7152b7..a287b1e 100644
    drop: (pr) => {
      const gone = menuGroup(pr.id);
      commit((p) => {
-@@ -19251,6 +19404,19 @@ function assistProblems(notes, p = P()) {
+@@ -19251,6 +19565,19 @@ function assistProblems(notes, p = P()) {
      const n = (m.buttons || []).findIndex((b) => b.label === "BUTTON" && b.action === "stop" && !b.hidden);
      if (n >= 0) out.push({ kind: "menu", id: m.id, node: `menu:${m.id}`, action: `menu:${m.id}`, element: { kind: "button", i: n }, label: menuName(m.id), warn: true, text: t("as_new_button", { m: menuName(m.id) }), fixes: ["link"] });
    }
@@ -789,10 +1403,39 @@ index 2276f09..53a2c66 100644
  
  できます。メニューの上のサムネイルをダブルクリックして **ボタンの文字** を空欄にし、**OK** を押します。[メニュー](#menus) を見てください。
 diff --git a/oncemore/project.schema.json b/oncemore/project.schema.json
-index 2375d31..cd7a30e 100644
+index 2375d31..40707ec 100644
 --- a/oncemore/project.schema.json
 +++ b/oncemore/project.schema.json
-@@ -1611,7 +1611,19 @@
+@@ -276,6 +276,8 @@
+             "font_size": {"type": "integer", "minimum": 2, "maximum": 576, "description": "The text size of every menu (default 32): 2 to 576, the PAL frame's height (at 1 the letters draw no pixel; DECISIONS §310). Under 12 is hard to read on a TV."},
+             "menu_duration": {"type": "number", "minimum": 1, "description": "The loop length of a still menu with no music or video of its own (default 5 s); at most 1800 s on a DVD (DECISIONS §181, §317)."},
+             "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181), up to the PAL frame's height (DECISIONS §310); a width that makes buttons overlap is an error on a menu laid out by hand (DECISIONS §191)."},
++            "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline). A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
++            "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
+             "highlight_style": {"enum": ["underline", "shape", "frame"], "description": "The highlight of a button that gives none: underline, shape (the letters) or frame (default: underline for text, frame for a picture; a picture button never takes underline; DECISIONS §338)."}
+           }
+         },
+@@ -531,6 +533,9 @@
+                   "normal_color": {
+                     "$ref": "#/$defs/color"
+                   },
++                  "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline); null: whatever the theme says. A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
++                  "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3 (DECISIONS §581)."},
++                  "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: the theme's, else as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
+                   "text_color": {
+                     "$ref": "#/$defs/color"
+                   }
+@@ -591,6 +596,9 @@
+         "normal_color": {
+           "$ref": "#/$defs/color"
+         },
++        "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline); null: whatever the theme says. A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
++        "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3 (DECISIONS §581)."},
++        "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: the theme's, else as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
+         "text_color": {
+           "$ref": "#/$defs/color"
+         },
+@@ -1611,7 +1619,19 @@
              "offset": {"type": "number", "minimum": 0, "description": "Without time: seconds after the chapter's start that the picture is grabbed, instead of disc.thumbnail_offset (never later than half way through the chapter). A chapter menu made an ordinary one keeps its own this way (DECISIONS §368)."},
              "animated": {"type": "boolean", "default": false, "description": "Play the chapter in a motion menu."},
              "mask": {"enum": ["rectangle", "rounded", "ellipse"], "default": "rectangle", "description": "The shape the picture is cut to: its rectangle, the rectangle with rounded corners, or the ellipse in it; the rest shows the menu."},
@@ -813,7 +1456,16 @@ index 2375d31..cd7a30e 100644
            }
          }
        },
-@@ -1957,7 +1969,7 @@
+@@ -1931,6 +1951,8 @@
+           "maximum": 576,
+           "description": "How thick the highlight's frames and underlines are, in pixels, up to the PAL frame's height (DECISIONS §310); one that makes buttons overlap is an error (DECISIONS §191). Default: the theme's, else 3."
+         },
++        "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline); null: whatever the theme says. A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
++        "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: the theme's, else as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
+         "highlight_style": {
+           "enum": ["underline", "shape", "frame"],
+           "description": "The highlight of this menu's buttons that give none (default: the theme's highlight_style; a picture button never takes underline; DECISIONS §338)."
+@@ -1957,7 +1979,7 @@
            "items": {
              "$ref": "#/$defs/shape"
            },
@@ -822,7 +1474,7 @@ index 2375d31..cd7a30e 100644
          },
          "images": {
            "type": "array",
-@@ -2102,6 +2114,29 @@
+@@ -2102,6 +2124,29 @@
          "color": {
            "$ref": "#/$defs/color",
            "description": "Fill colour, #RRGGBBAA for translucent. Default #00000080."
@@ -866,7 +1518,7 @@ index a9f4fa6..6cd709a 100644
  readme = "README.md"
  requires-python = ">=3.11"
 diff --git a/rust/src/bdmenu.rs b/rust/src/bdmenu.rs
-index 7b1bb33..8bca9d7 100644
+index 7b1bb33..bd9c177 100644
 --- a/rust/src/bdmenu.rs
 +++ b/rust/src/bdmenu.rs
 @@ -154,6 +154,9 @@ pub fn scale_menu(m: &Menu, d: &Disc, probe: &mut dyn FnMut(&str) -> Result<Json
@@ -889,11 +1541,122 @@ index 7b1bb33..8bca9d7 100644
      }
      // (a blur is as wide a part of the HD picture as of the DVD's; §494)
      if let Some(a) = out.background_adjust.as_mut() {
+@@ -503,6 +509,41 @@ fn loop_start(menu: &Menu, (num, den): (i64, i64)) -> f64 {
+     (picture as f64 + 0.5) * den as f64 / num as f64
+ }
+ 
++/// The buttons' three states, not chosen, chosen and pressed, each a picture of them all and its colours: for
++/// menus whose states are more than one shape in another colour (§581), and for a pop-up menu's frames that are
++/// always there, which the disc left out until 2.5
++pub type States = [(crate::png4::Canvas, Vec<[i64; 4]>); 3];
++
++fn states(mb: &crate::menu::MenuBuilder, menu: &Menu, geoms: &[crate::menu::ButtonGeom], popup: bool) -> Result<Option<States>> {
++    let more = menu.highlight_text_color.truthy() || geoms.iter().any(|g| g.idle.is_some());
++    if !more && !(popup && menu.normal_color.truthy()) {
++        return Ok(None);
++    }
++    let one = |state: &str| Ok((mb.state_canvas(menu, geoms, state, None, true, false)?, mb.state_palette(menu, geoms, state)?));
++    Ok(Some([one("normal")?, one("highlight")?, one("select")?]))
++}
++
++/// One of them in a button's area, over the menu's own picture there (a pop-up menu's `look`)
++fn state_in((canvas, colours): &(crate::png4::Canvas, Vec<[i64; 4]>), rect: [i64; 4], look: Option<&[u8]>) -> Result<Vec<u8>> {
++    let [x0, y0, x1, y1] = rect;
++    let mut out = Vec::with_capacity(((x1 - x0 + 1) * (y1 - y0 + 1) * 4).max(0) as usize);
++    for y in y0..=y1 {
++        for x in x0..=x1 {
++            let at = (y * canvas.width + x) as usize;
++            let lit = colours[canvas.pixels.get(at).copied().unwrap_or(0) as usize];
++            match look.and_then(|l| l.get(at * 4..at * 4 + 4)) {
++                Some(px) => {
++                    let px = straight(px)?;
++                    out.extend(if lit[3] == 0 { px } else { over(&lit, &px).iter().map(|v| *v as u8).collect() });
++                }
++                None if lit[3] == 0 => out.extend([0; 4]),
++                None => out.extend(lit.map(|v| v as u8)),
++            }
++        }
++    }
++    Ok(out)
++}
++
+ /// ig_stream(menu, geoms, canvas, commands, frame_rate, follow_selection,
+ /// look, again): the menu's buttons as an IG stream (.sup layout), made by
+ /// bdmvkit's igs.ig_stream from each button's state pictures
+@@ -511,6 +552,7 @@ pub fn ig_stream(
+     menu: &Menu,
+     geoms: &[crate::menu::ButtonGeom],
+     canvas: &crate::png4::Canvas,
++    lights: Option<&States>,
+     commands: Commands,
+     frame_rate: i64,
+     follow_selection: bool,
+@@ -531,8 +573,12 @@ pub fn ig_stream(
+     for (k, g) in geoms.iter().enumerate() {
+         let [x0, y0, x1, y1] = g.rect;
+         let (w, h) = (x1 - x0 + 1, y1 - y0 + 1);
+-        let (normal, selected, activated) = match &crops {
+-            Some(c) if !c.is_empty() => {
++        let (normal, selected, activated) = match (lights, &crops) {
++            (Some([n, s, a]), _) => {
++                let shown = look.is_some() || menu.normal_color.truthy();
++                (if shown { Some(state_in(n, g.rect, look)?) } else { None }, Some(state_in(s, g.rect, look)?), Some(state_in(a, g.rect, look)?))
++            }
++            (None, Some(c)) if !c.is_empty() => {
+                 let [n, s, a] = c[k].clone();
+                 (Some(n), Some(s), Some(a))
+             }
+@@ -620,6 +666,7 @@ pub fn popup_stream(mb: &mut crate::menu::MenuBuilder, menu: &Menu, commands: Co
+     use crate::pypath::join;
+     let geoms = mb.layout(menu, None)?;
+     let canvas = mb.highlight_canvas(&geoms, None, false, &|_| 1)?;
++    let lights = states(mb, menu, &geoms, true)?;
+     let (inputs, graph) = mb.compose(menu, true, false)?;
+     let raw = join(&mb.work, &format!("{}.popup.rgba", menu.id));
+     let mut cmd: Vec<String> = vec![mb.ff(), "-hide_banner".into(), "-nostdin".into(), "-y".into()];
+@@ -646,7 +693,7 @@ pub fn popup_stream(mb: &mut crate::menu::MenuBuilder, menu: &Menu, commands: Co
+         );
+     }
+     let sup = join(&mb.work, &format!("{}.popup.sup", menu.id));
+-    let data = ig_stream(menu, &geoms, &canvas, commands, frame_rate, false, Some(&look), None)?;
++    let data = ig_stream(menu, &geoms, &canvas, lights.as_ref(), commands, frame_rate, false, Some(&look), None)?;
+     crate::pyos::write(&sup, &data)?;
+     Ok(sup)
+ }
+@@ -671,6 +718,7 @@ pub fn encode_menu(
+     mb.longest = None;
+     let geoms = mb.layout(menu, None)?;
+     let canvas = mb.highlight_canvas(&geoms, None, false, &|_| 1)?;
++    let lights = states(mb, menu, &geoms, false)?;
+     let disc = mb.p.disc.clone();
+     let fps = disc.fps();
+     let video = disc.bluray_video.as_str().map_or_else(|| disc.bluray_video.to_str(), str::to_string);
+@@ -684,7 +732,7 @@ pub fn encode_menu(
+     let sup = join(&mb.work, &format!("{}.ig.sup", menu.id));
+     // (a repeat reads the buttons again: they take the lit one from the player, or it would be the first each time; §533)
+     let follow = mb.p.entry_buttons()?.iter().any(|(k, _)| *k == menu.id) || (!held && !crate::contract::as_1_6());
+-    let data = ig_stream(menu, &geoms, &canvas, commands, frame_rate, follow, None, again.filter(|_| !menu.buttons_at_loop))?;
++    let data = ig_stream(menu, &geoms, &canvas, lights.as_ref(), commands, frame_rate, follow, None, again.filter(|_| !menu.buttons_at_loop))?;
+     crate::pyos::write(&sup, &data)?;
+     let some = |p: &Option<String>| p.as_deref().filter(|x| !x.is_empty()).map(str::to_string);
+     let music = match some(&menu.audio) {
 diff --git a/rust/src/build.rs b/rust/src/build.rs
-index bede24d..089c4ea 100644
+index bede24d..0263208 100644
 --- a/rust/src/build.rs
 +++ b/rust/src/build.rs
-@@ -3123,6 +3123,7 @@ impl Builder<'_> {
+@@ -807,6 +807,11 @@ impl Builder<'_> {
+         }
+     }
+ 
++    /// The colour a chosen button's letters take in this menu: its own, else the theme's; null: none (§581)
++    fn lit_words(&self, menu: &Json) -> Json {
++        get_or(menu, "highlight_text_color", self.themed("highlight_text_color"))
++    }
++
+     fn themed_or(&self, key: &str, built_in: Json) -> Json {
+         match self.theme.iter().find(|(k, _)| k == key) {
+             Some((_, v)) => v.clone(),
+@@ -3123,6 +3128,7 @@ impl Builder<'_> {
              mask: if mask == s("rectangle") { Json::Null } else { mask },
              mask_image,
              offset,
@@ -901,7 +1664,7 @@ index bede24d..089c4ea 100644
          }))
      }
  
-@@ -3518,6 +3519,8 @@ impl Builder<'_> {
+@@ -3518,6 +3524,8 @@ impl Builder<'_> {
                  flip,
                  page: get_or(&sh, "page", Json::Int(0)),
                  fade: sh.get("fade").filter(|f| f.truthy()).map(|f| (str_of(&getn(f, "to")), get_or(f, "hold", Json::Int(0)).f())),
@@ -910,7 +1673,17 @@ index bede24d..089c4ea 100644
              });
          }
          let mut images = Vec::new();
-@@ -4083,6 +4086,7 @@ impl Builder<'_> {
+@@ -3571,6 +3579,9 @@ impl Builder<'_> {
+             normal_color: getn(&m, "normal_color"),
+             highlight_width: get_or(&m, "highlight_width", self.themed("highlight_width")),
+             themed_width: !has(&m, "highlight_width"),
++            highlight_text_color: self.lit_words(&m),
++            normal_width: get_or(&m, "normal_width", self.themed("normal_width")),
++            themed_normal: !has(&m, "normal_width"),
+             texts,
+             buttons,
+             still,
+@@ -4083,6 +4094,7 @@ impl Builder<'_> {
                      mask: mask.clone(),
                      mask_image: None,
                      offset,
@@ -918,6 +1691,20 @@ index bede24d..089c4ea 100644
                  });
                  buttons.push(b);
              }
+@@ -4210,8 +4222,11 @@ impl Builder<'_> {
+                 highlight_color: get_or(page, "highlight_color", self.themed("highlight_color")),
+                 select_color: get_or(page, "select_color", self.themed("select_color")),
+                 normal_color: getn(page, "normal_color"),
+-                highlight_width: self.themed("highlight_width"),
+-                themed_width: true,
++                highlight_width: get_or(page, "highlight_width", self.themed("highlight_width")),
++                themed_width: !has(page, "highlight_width"),
++                highlight_text_color: self.lit_words(page),
++                normal_width: get_or(page, "normal_width", self.themed("normal_width")),
++                themed_normal: !has(page, "normal_width"),
+                 texts: vec![heading_text],
+                 buttons,
+                 generated: true,
 diff --git a/rust/src/buildflow.rs b/rust/src/buildflow.rs
 index b07e081..4f29059 100644
 --- a/rust/src/buildflow.rs
@@ -946,6 +1733,43 @@ index bbb1ad0..0bac42f 100644
  
  /// ONCEMORE_AS_1_6=1, set by the parity tests alone: what 2.0 does otherwise
  /// for an old project too (a correction, a word in an answer) is left out,
+diff --git a/rust/src/convertmenu.rs b/rust/src/convertmenu.rs
+index 60c5fae..26f9464 100644
+--- a/rust/src/convertmenu.rs
++++ b/rust/src/convertmenu.rs
+@@ -63,11 +63,15 @@ pub fn menu_entry(m: &Menu, spec: &[(String, Json)], theme: &Json, disc_offset:
+     } else if !theme.has("background_color") {
+         out.push(("background_color".into(), Json::str(DEFAULT_BG)));
+     }
+-    for k in ["duration", "highlight_color", "select_color", "normal_color", "text_color", "return_to"] {
++    for k in ["duration", "highlight_color", "select_color", "normal_color", "text_color", "highlight_width", "normal_width", "return_to"] {
+         if let Some(v) = sget(k).filter(|v| !matches!(v, Json::Null)) {
+             out.push((k.into(), v));
+         }
+     }
++    // (null: none, whatever the theme says; §581)
++    if let Some(v) = sget("highlight_text_color") {
++        out.push(("highlight_text_color".into(), v));
++    }
+     if let Some(v) = sget("background_adjust").filter(|v| v.truthy() && m.background_adjust.is_some()) {
+         out.push(("background_adjust".into(), v));
+     }
+diff --git a/rust/src/designs.rs b/rust/src/designs.rs
+index 91fa8fe..ae63689 100644
+--- a/rust/src/designs.rs
++++ b/rust/src/designs.rs
+@@ -2139,9 +2139,9 @@ const LOOKS: [&str; 21] = [
+     "highlight", "highlight_area", "highlight_image", "rotate", "flip", "underline",
+ ];
+ /// The keys of a menu a design decides
+-const DRESS: [&str; 16] = [
++const DRESS: [&str; 18] = [
+     "design", "background", "background_color", "background_adjust", "shapes", "images", "texts", "buttons", "pages", "page_looks", "text_color", "highlight_color",
+-    "select_color", "normal_color", "highlight_style", "highlight_width",
++    "select_color", "normal_color", "highlight_style", "highlight_width", "highlight_text_color", "normal_width",
+ ];
+ 
+ const CANVAS: (usize, usize) = (240, 160);
 diff --git a/rust/src/fades.rs b/rust/src/fades.rs
 index 80183f1..f1b72c9 100644
 --- a/rust/src/fades.rs
@@ -960,7 +1784,7 @@ index 80183f1..f1b72c9 100644
  }
  
 diff --git a/rust/src/gui/run.rs b/rust/src/gui/run.rs
-index bfee9ea..d696fc1 100644
+index bfee9ea..2a78774 100644
 --- a/rust/src/gui/run.rs
 +++ b/rust/src/gui/run.rs
 @@ -978,7 +978,7 @@ impl App {
@@ -981,18 +1805,115 @@ index bfee9ea..d696fc1 100644
              all.insert(key, Json::Obj(x.clone()));
              Ok(x)
          })();
+@@ -1181,7 +1181,7 @@ fn sim_drawn(mb: &mut MenuBuilder, p: &Project, m: &Menu, images: bool, work: &s
+         }
+         // one picture per selected button: that button highlighted, the
+         // others in the menu's normal colour (if it has one)
+-        let palette: Vec<Vec<i64>> = mb.state_palette(m, &m.highlight_color)?.iter().map(|c| c.to_vec()).collect();
++        let palette: Vec<Vec<i64>> = mb.state_palette(m, &geoms, "highlight")?.iter().map(|c| c.to_vec()).collect();
+         let mut overlays = vec![];
+         for g in &geoms {
+             let canvas = mb.state_canvas(m, &geoms, "highlight", Some(&g.id), false, false)?;
 diff --git a/rust/src/lib.rs b/rust/src/lib.rs
-index 51e4b04..b9459fb 100644
+index 51e4b04..01210da 100644
 --- a/rust/src/lib.rs
 +++ b/rust/src/lib.rs
-@@ -69,6 +69,7 @@ pub mod contract;
+@@ -69,6 +69,8 @@ pub mod contract;
  pub mod edl;
  pub mod encode;
  pub mod later;
++pub mod lights;
 +pub mod lines;
  pub mod settings;
  pub mod silencechapters;
  pub mod tools;
+diff --git a/rust/src/lights.rs b/rust/src/lights.rs
+new file mode 100644
+index 0000000..358655c
+--- /dev/null
++++ b/rust/src/lights.rs
+@@ -0,0 +1,81 @@
++//! What a menu's buttons are lit in: their frames and lines, and their
++//! letters, chosen and not chosen (DECISIONS §581). One place says it for
++//! the page's preview, the DVD, the Blu-ray and the web version.
++//!
++//! Without `highlight_text_color` and `normal_width` a menu is lit as it
++//! always was: one shape a button, in one colour a state.
++
++use crate::errors::Result;
++use crate::json::Json;
++use crate::menu::{ButtonGeom, Sh};
++use crate::model::Menu;
++use crate::png4::{parse_color, Canvas};
++
++/// The colours of a menu's lights, as the disc that is made can show them.
++#[derive(Clone, Debug)]
++pub struct Lit {
++    /// the frames and lines of a button that is chosen, and of one pressed
++    pub line: Json,
++    pub line_on: Json,
++    /// those of the others (Null: none)
++    pub normal: Json,
++    /// the letters of a chosen button, and of one pressed (Null: they have no light of their own)
++    pub words: Json,
++    pub words_on: Json,
++    /// the frames look the same chosen or not: only the letters change
++    pub still: bool,
++    /// on a DVD, the frames of the buttons that are not chosen are part of the menu's picture
++    pub drawn_in: bool,
++}
++
++/// A DVD's highlight is one shape, in one colour a state, for frames and letters alike (as its writer makes
++/// it): frames that do not change are drawn into the menu's picture and the letters alone are lit; where both
++/// change, the letters take the frames' colour.
++pub fn lit(menu: &Menu, geoms: &[ButtonGeom], dvd: bool) -> Result<Lit> {
++    let own = menu.highlight_text_color.truthy();
++    let lines = geoms.iter().any(|g| !g.shape.is_empty());
++    let other_width = geoms.iter().any(|g| g.idle.is_some());
++    let same = |a: &Json, b: &Json| -> Result<bool> { Ok(parse_color(&a.to_str())? == parse_color(&b.to_str())?) };
++    let still = own && !other_width && menu.normal_color.truthy() && same(&menu.normal_color, &menu.highlight_color)?;
++    let words = match own {
++        false => Json::Null,
++        true if dvd && lines && !still => menu.highlight_color.clone(),
++        true => menu.highlight_text_color.clone(),
++    };
++    Ok(Lit {
++        line: menu.highlight_color.clone(),
++        line_on: if still { menu.highlight_color.clone() } else { menu.select_color.clone() },
++        normal: menu.normal_color.clone(),
++        words_on: if own { menu.select_color.clone() } else { Json::Null },
++        words,
++        still,
++        drawn_in: dvd && menu.normal_color.truthy() && (own || other_width),
++    })
++}
++
++/// A DVD menu's three colours: (not chosen, chosen, pressed)
++pub fn dvd_colours(menu: &Menu, geoms: &[ButtonGeom]) -> Result<(Json, Json, Json)> {
++    let l = lit(menu, geoms, true)?;
++    let normal = if l.drawn_in { Json::Null } else { l.normal };
++    Ok((normal, if l.words.truthy() { l.words } else { l.line }, menu.select_color.clone()))
++}
++
++/// Shapes drawn into a canvas in one of its colours
++pub fn draw(c: &mut Canvas, shapes: &[Sh], stroke: i64, colour: i64) -> Result<()> {
++    for sh in shapes {
++        match sh {
++            Sh::Mask(m) => c.blit_mask(m, colour)?,
++            Sh::Fill(r) => c.fill_rect(r[0], r[1], r[2], r[3], colour)?,
++            Sh::Frame(r) => c.stroke_rect(r[0], r[1], r[2], r[3], colour, stroke)?,
++        }
++    }
++    Ok(())
++}
++
++/// A button's frames and lines as they are while it is not chosen
++pub fn draw_idle(c: &mut Canvas, g: &ButtonGeom, colour: i64) -> Result<()> {
++    match &g.idle {
++        Some((shapes, stroke)) => draw(c, shapes, *stroke, colour),
++        None => draw(c, &g.shape, g.stroke, colour),
++    }
++}
 diff --git a/rust/src/lines.rs b/rust/src/lines.rs
 new file mode 100644
 index 0000000..9233fb0
@@ -1149,18 +2070,19 @@ index 0000000..9233fb0
 +    }
 +}
 diff --git a/rust/src/menu.rs b/rust/src/menu.rs
-index 4126fc4..ba47053 100644
+index 4126fc4..73e5698 100644
 --- a/rust/src/menu.rs
 +++ b/rust/src/menu.rs
-@@ -19,6 +19,7 @@ use crate::encode::{self, Caches, EDisc, ETitle, Encoder, FitOpts};
+@@ -19,6 +19,8 @@ use crate::encode::{self, Caches, EDisc, ETitle, Encoder, FitOpts};
  use crate::errors::{oncemore, raise, value_error, PyErr, Result};
  use crate::fontfaces::{self, Fc, Font};
  use crate::json::{self, Json};
++use crate::lights;
 +use crate::lines::Edge;
  use crate::model::{Animate, Button, Disc, HighlightArea, Menu, Project, Text, Title};
  use crate::png4::{self, Canvas, Mask};
  use crate::py;
-@@ -153,6 +154,18 @@ pub fn display_width(d: &Disc) -> i64 {
+@@ -153,6 +155,18 @@ pub fn display_width(d: &Disc) -> i64 {
      crate::linkfx::display_width(d)
  }
  
@@ -1179,7 +2101,45 @@ index 4126fc4..ba47053 100644
  /// animated(menu): something on it comes in
  pub fn animated(m: &Menu) -> bool {
      m.images.iter().any(|x| x.animate.is_some()) || m.texts.iter().any(|x| x.animate.is_some())
-@@ -977,6 +990,24 @@ struct Overlay {
+@@ -846,7 +860,7 @@ pub fn blur_filter(a: Option<&crate::model::Adjust>) -> String {
+ // -- the buttons' geometry ------------------------------------------------------------
+ 
+ /// A highlight shape: a mask, a filled rectangle or a frame (storage pixels).
+-#[derive(Clone, Debug)]
++#[derive(Clone, Debug, PartialEq)]
+ pub enum Sh {
+     Mask(Mask),
+     Fill([i64; 4]),
+@@ -870,6 +884,11 @@ impl Sh {
+     }
+ }
+ 
++/// The area that takes in two
++fn around(a: [i64; 4], b: [i64; 4]) -> [i64; 4] {
++    [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
++}
++
+ /// ButtonGeom: a button's area, highlight shapes and routing.
+ #[derive(Clone, Debug)]
+ pub struct ButtonGeom {
+@@ -880,11 +899,15 @@ pub struct ButtonGeom {
+     pub nav: Json,
+     pub auto: bool,
+     pub stroke: i64,
++    /// its shapes and their thickness while it is not chosen, where they are others (normal_width; §581)
++    pub idle: Option<(Vec<Sh>, i64)>,
++    /// its letters, lit in a colour of their own (highlight_text_color; §581)
++    pub words: Vec<Sh>,
+ }
+ 
+ impl ButtonGeom {
+     fn new(id: &str, rect: [i64; 4], shape: Vec<Sh>, action: &str, auto: bool) -> ButtonGeom {
+-        ButtonGeom { id: id.into(), rect, shape, action: action.into(), nav: Json::Obj(vec![]), auto, stroke: 3 }
++        ButtonGeom { id: id.into(), rect, shape, action: action.into(), nav: Json::Obj(vec![]), auto, stroke: 3, idle: None, words: vec![] }
+     }
+ 
+     pub fn json(&self) -> Json {
+@@ -977,6 +1000,24 @@ struct Overlay {
      opts: Vec<String>,
  }
  
@@ -1204,7 +2164,242 @@ index 4126fc4..ba47053 100644
  fn ov(path: &str, x: String, y: String, pre: Option<String>) -> Overlay {
      Overlay { path: path.to_string(), x, y, pre, opts: vec![] }
  }
-@@ -2372,6 +2403,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+@@ -1153,6 +1194,11 @@ pub struct MenuBuilder<'a, 'h> {
+     pub nav_scale: (f64, f64),
+     caches: Caches,
+     pub py312: bool,
++    /// every colour and width can be shown together (the web version, whatever disc its project makes; §581)
++    pub free: bool,
++    /// a DVD's menus are being made: what its highlight cannot show goes into their pictures, {menu id: file}
++    pub burn: bool,
++    burnt: HashMap<String, String>,
+ }
+ 
+ impl<'a, 'h> MenuBuilder<'a, 'h> {
+@@ -1194,6 +1240,9 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+             nav_scale: p.disc.hd.map_or((1.0, 1.0), |h| (h.2, h.3)),
+             caches: Caches::default(),
+             py312,
++            free: false,
++            burn: false,
++            burnt: HashMap::new(),
+         })
+     }
+ 
+@@ -2000,30 +2049,44 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+ 
+     /// layout(menu, overlaps): the buttons' areas, shapes and routing
+     pub fn layout(&mut self, menu: &Menu, overlaps: Option<&mut Vec<(String, String)>>) -> Result<Vec<ButtonGeom>> {
+-        let mut hw = iv(&menu.highlight_width);
+-        if menu.themed_width {
+-            let mut width = hw;
+-            while width > 3 {
+-                let mut found = vec![];
+-                let geoms = self.layout_at(menu, Some(&mut found), width)?;
+-                if found.is_empty() {
+-                    return Ok(geoms);
+-                }
+-                width -= 1;
++        // (how thick they are while their button is not chosen; they follow the other width when none is given)
++        let hw = iv(&menu.highlight_width);
++        let idle = (menu.normal_color.truthy() && menu.normal_width.truthy()).then(|| iv(&menu.normal_width));
++        let one = self.one_light();
++        // the widths, those of the theme `most` at the most
++        let at = |most: i64| {
++            let h = if menu.themed_width { hw.min(most) } else { hw };
++            let n = idle.map_or(h, |n| if menu.themed_normal { n.min(most) } else { n });
++            // (a frame in a DVD menu's picture stays there: a chosen one is never thinner; §581)
++            (if one { h.max(n) } else { h }, n)
++        };
++        let mut most = if menu.themed_width { hw } else { 0 }.max(idle.filter(|_| menu.themed_normal).unwrap_or(0));
++        while most > 3 {
++            let mut found = vec![];
++            let geoms = self.layout_at(menu, Some(&mut found), at(most))?;
++            if found.is_empty() {
++                return Ok(geoms);
+             }
+-            hw = hw.min(3);
++            most -= 1;
+         }
+-        self.layout_at(menu, overlaps, hw)
++        self.layout_at(menu, overlaps, at(3))
++    }
++
++    /// The disc that is made has one light a button: a DVD's highlight (lights.rs; §581)
++    pub fn one_light(&self) -> bool {
++        let d = &self.p.disc;
++        !self.free && d.hd.is_none() && !matches!(d.format.as_str(), Some("bluray" | "uhd" | "avchd"))
+     }
+ 
+     fn turned_button(b: &Button) -> bool {
+         El::Button(b).turn().on()
+     }
+ 
+-    fn layout_at(&mut self, menu: &Menu, mut overlaps: Option<&mut Vec<(String, String)>>, hw: i64) -> Result<Vec<ButtonGeom>> {
++    /// The buttons' areas and shapes, their frames and lines `hw` thick
++    fn shapes_at(&mut self, menu: &Menu, hw: i64) -> Result<Vec<ButtonGeom>> {
+         let (w, h) = (self.w(), self.h());
+         // (the numbers are the DVD menu's; they grow with a Blu-ray's larger frame, §532)
+-        let (kx, ky) = self.nav_scale;
++        let ky = self.nav_scale.1;
+         let on = |n: i64| 1.max(round(n as f64 * ky));
+         let (hw, out, pic, gap) = (on(hw), on(hw + 1), on(4.min(hw + 1)), on(3));
+         self.measure_together(menu)?;
+@@ -2138,7 +2201,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+             let (mut x0, mut y0, mut x1, mut y1) = mask.bbox().unwrap();
+             // (round its text alone, the area too: its thumbnail is no part of it; §577)
+             let (framed, alone) = (matches!(hl, "frame" | "text_frame"), matches!(hl, "text" | "text_frame"));
+-            let mut shapes = if framed { vec![] } else { vec![Sh::Mask(mask)] };
++            // (letters with a colour of their own are lit apart from its lines; §581)
++            let mut shapes = if framed || menu.highlight_text_color.truthy() { vec![] } else { vec![Sh::Mask(mask)] };
+             if framed {
+                 if let (Some(ev), Some(_), false) = (even, &b.thumb, Self::turned_button(b)) {
+                     y0 = iv(&b.y) + ev.0;
+@@ -2167,6 +2231,21 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+         for g in geoms.iter_mut() {
+             g.stroke = hw;
+         }
++        if menu.highlight_text_color.truthy() {
++            for (g, b) in geoms.iter_mut().zip(&menu.buttons) {
++                if b.label.truthy() && !some_text(&b.image) {
++                    let mut mask = self.measure(&menu.id, b)?;
++                    if Self::turned_button(b) {
++                        let pv = self.pivot(&menu.id, Piv::El(El::Button(b), 0))?;
++                        mask = self.turned_mask(&format!("{}.{}.words", menu.id, b.id), &El::Button(b).turn(), &[Sh::Mask(mask)], pv, 1)?;
++                    }
++                    if let Some(bb) = mask.bbox() {
++                        g.rect = around(g.rect, clampr(bb.0, bb.1, bb.2, bb.3, (2, 2)));
++                    }
++                    g.words = vec![Sh::Mask(mask)];
++                }
++            }
++        }
+         for (k, b) in menu.buttons.iter().enumerate().take(geoms.len()) {
+             if Self::turned_button(b) && b.highlight.as_str() != Some("drawn") && (b.label.truthy() || b.thumb.is_none()) {
+                 let mut g = geoms[k].clone();
+@@ -2174,6 +2253,22 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+                 geoms[k] = g;
+             }
+         }
++        Ok(geoms)
++    }
++
++    /// The buttons with their frames and lines `hw` thick, and `idle` while they are not chosen
++    fn layout_at(&mut self, menu: &Menu, mut overlaps: Option<&mut Vec<(String, String)>>, (hw, idle): (i64, i64)) -> Result<Vec<ButtonGeom>> {
++        let (kx, ky) = self.nav_scale;
++        let mut geoms = self.shapes_at(menu, hw)?;
++        if idle != hw {
++            let others = self.shapes_at(menu, idle)?;
++            for (g, o) in geoms.iter_mut().zip(others) {
++                if o.shape != g.shape || o.shape.iter().any(|x| matches!(x, Sh::Frame(_))) {
++                    g.rect = around(g.rect, o.rect);
++                    g.idle = Some((o.shape, o.stroke));
++                }
++            }
++        }
+         for i in 0..geoms.len() {
+             for j in i + 1..geoms.len() {
+                 let (a, b) = (&geoms[i], &geoms[j]);
+@@ -2232,15 +2327,22 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+         let is_frame = |sh: &Sh| matches!((sh, frame), (Sh::Frame(r), Some(f)) if *r == f);
+         let body: Vec<Sh> = g.shape.iter().filter(|sh| !is_frame(sh)).cloned().collect();
+         let pv = self.pivot(&menu.id, Piv::El(El::Button(b), 0))?;
+-        let mask = self.turned_mask(&format!("{}.{}", menu.id, b.id), &El::Button(b).turn(), &body, pv, g.stroke)?;
+-        let Some((mut x0, mut y0, mut x1, mut y1)) = mask.bbox() else {
++        // (its letters, when they are lit apart, were turned before; there may be nothing else)
++        let mask = if body.is_empty() && !g.words.is_empty() {
++            Mask::default()
++        } else {
++            self.turned_mask(&format!("{}.{}", menu.id, b.id), &El::Button(b).turn(), &body, pv, g.stroke)?
++        };
++        let letters = g.words.iter().find_map(|x| if let Sh::Mask(m) = x { m.bbox() } else { None });
++        let (lines, both) = (mask.bbox(), |a: (i64, i64, i64, i64), b: (i64, i64, i64, i64)| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)));
++        let Some((mut x0, mut y0, mut x1, mut y1)) = lines.zip(letters).map(|(a, b)| both(a, b)).or(lines).or(letters) else {
+             return oncemore(
+                 "ProjectError",
+                 format!("menu {}: button {} is turned entirely off the menu", py::repr_str(&menu.id), py::repr_str(&b.id)),
+                 vec![],
+             );
+         };
+-        let mut shapes = vec![Sh::Mask(mask)];
++        let mut shapes = if lines.is_some() { vec![Sh::Mask(mask)] } else { vec![] };
+         if let Some(f) = frame {
+             if g.shape.iter().any(is_frame) {
+                 shapes.push(Sh::Frame(f));
+@@ -2291,21 +2393,63 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+             }
+         }
+         let show_normal = menu.normal_color.truthy() && state != "none";
+-        self.highlight_canvas(geoms, None, outline, &|g| {
++        let mut c = Canvas::new(self.w(), self.h(), 0)?;
++        for g in geoms {
+             if active.contains(&Some(g.id.clone())) {
+-                1
++                lights::draw(&mut c, &g.shape, g.stroke, 1)?;
++                lights::draw(&mut c, &g.words, 1, 4)?;
+             } else if show_normal {
+-                3
+-            } else {
+-                0
++                lights::draw_idle(&mut c, g, 3)?;
+             }
+-        })
++            if outline {
++                c.stroke_rect(g.rect[0], g.rect[1], g.rect[2] + 1, g.rect[3] + 1, 2, 1)?;
++            }
++        }
++        Ok(c)
+     }
+ 
+-    /// state_palette(menu, color)
+-    pub fn state_palette(&self, menu: &Menu, color: &Json) -> Result<Vec<[i64; 4]>> {
++    /// The colours of state_canvas in this state: nothing, a chosen button's frames and lines, the buttons' areas,
++    /// the frames of the others, and a chosen button's letters where they have a colour of their own (§581)
++    pub fn state_palette(&self, menu: &Menu, geoms: &[ButtonGeom], state: &str) -> Result<Vec<[i64; 4]>> {
+         let or_clear = |c: &Json| if c.truthy() { c.clone() } else { Json::str("#00000000") };
+-        Ok(vec![[0, 0, 0, 0], parse_color(&or_clear(color))?, [0, 255, 255, 255], parse_color(&or_clear(&menu.normal_color))?])
++        let l = lights::lit(menu, geoms, self.one_light())?;
++        let (line, words) = match state {
++            "highlight" => (l.line, l.words),
++            "select" => (l.line_on, l.words_on),
++            _ => (Json::Null, Json::Null),
++        };
++        let mut out = vec![[0, 0, 0, 0], parse_color(&or_clear(&line))?, [0, 255, 255, 255], parse_color(&or_clear(&menu.normal_color))?];
++        if menu.highlight_text_color.truthy() {
++            out.push(parse_color(&or_clear(&words))?);
++        }
++        Ok(out)
++    }
++
++    /// What a DVD menu's highlight is drawn in, one shape in one colour a state (lights.rs; §581)
++    pub fn dvd_canvas(&self, menu: &Menu, geoms: &[ButtonGeom]) -> Result<Canvas> {
++        let l = lights::lit(menu, geoms, true)?;
++        let mut c = Canvas::new(self.w(), self.h(), 0)?;
++        for g in geoms {
++            if !l.still {
++                lights::draw(&mut c, &g.shape, g.stroke, 1)?;
++            }
++            lights::draw(&mut c, &g.words, 1, 1)?;
++        }
++        Ok(c)
++    }
++
++    /// The frames that a DVD menu's picture has in it, made as a picture of their own; None: the highlight shows them
++    fn frames_drawn_in(&self, menu: &Menu, geoms: &[ButtonGeom]) -> Result<Option<String>> {
++        if !lights::lit(menu, geoms, true)?.drawn_in {
++            return Ok(None);
++        }
++        let mut c = Canvas::new(self.w(), self.h(), 0)?;
++        for g in geoms {
++            lights::draw_idle(&mut c, g, 1)?;
++        }
++        let file = join(&self.work, &format!("{}.frames.png", menu.id));
++        self.write_png(&file, &c, &[[0, 0, 0, 0], parse_color(&menu.normal_color)?])?;
++        Ok(Some(file))
+     }
+ 
+     // -- rendering ------------------------------------------------------------------------
+@@ -2372,6 +2516,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                      self.write_png(&path, &c, &[[0, 0, 0, 255]])?;
                  }
                  out.push(self.masked(menu, b, &path, size)?);
@@ -1212,7 +2407,7 @@ index 4126fc4..ba47053 100644
                  continue;
              }
              if t.animated && some_text(&menu.background_video) {
-@@ -2392,14 +2424,42 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+@@ -2392,14 +2537,42 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                  let mut o = ov(&source, self.dx(&t.x).to_string(), s(&t.y), Some(vf));
                  o.opts = vec!["-ss".into(), fixed(start, 3), "-t".into(), fixed(dur, 3)];
                  out.push(o);
@@ -1255,7 +2450,7 @@ index 4126fc4..ba47053 100644
      fn masked(&mut self, menu: &Menu, b: &Button, path: &str, size: (i64, i64)) -> Result<Overlay> {
          let t = b.thumb.as_ref().unwrap();
          let (x, y) = (self.dx(&t.x).to_string(), s(&t.y));
-@@ -2563,7 +2623,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+@@ -2563,7 +2736,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                  cur = "bgf".into();
              }
          }
@@ -1265,7 +2460,7 @@ index 4126fc4..ba47053 100644
              for (k, sh) in menu.shapes.iter().enumerate() {
                  let (w, hh) = (1.max(self.dx(&sh.w)), s(&sh.h));
                  let (mut x, mut y, mut turn) = (self.dx(&sh.x).to_string(), s(&sh.y), String::new());
-@@ -2574,10 +2635,18 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+@@ -2574,10 +2748,18 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                      x = (cx - r).to_string();
                      y = (cy - r).to_string();
                  }
@@ -1287,7 +2482,7 @@ index 4126fc4..ba47053 100644
                      pyos::write(&join(&self.work, &file), &px)?;
                      ramps.push(file);
                      chains.push(format!("[{}:v]format=rgba{turn}[shape{k}]", ramps.len()));
-@@ -2686,7 +2755,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+@@ -2686,7 +2868,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                  chains.push(format!("{src}{pre}[im{i}]"));
                  src = format!("[im{i}]");
              }
@@ -1296,7 +2491,7 @@ index 4126fc4..ba47053 100644
              cur = format!("bg{i}");
          }
          let mut draws: Vec<String> = vec![];
-@@ -2727,7 +2796,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+@@ -2727,7 +2909,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
          for (k, (text, turn, pv)) in turned.iter().enumerate() {
              let (chain, x, y) = self.turned_layer(&format!("color=c=0x00000000:s={}x{h}:d=1,format=rgba,{text}", self.dw), turn, *pv);
              chains.push(format!("{chain}[turn{k}]"));
@@ -1305,7 +2500,7 @@ index 4126fc4..ba47053 100644
              cur = format!("tl{k}");
          }
          for (k, (text, a, pv, turn)) in coming.iter().enumerate() {
-@@ -2740,9 +2809,10 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+@@ -2740,9 +2922,10 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                  chain += &self.key_fade(&format!("colorchannelmixer@{}_tx{k}", menu.id), keys)?;
                  chains.push(format!("{chain}[come{k}]"));
                  chains.push(format!(
@@ -1318,7 +2513,7 @@ index 4126fc4..ba47053 100644
                  ));
                  cur = format!("cm{k}");
                  continue;
-@@ -2752,11 +2822,12 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+@@ -2752,15 +2935,24 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
              }
              chains.push(format!("{chain}[come{k}]"));
              chains.push(format!(
@@ -1333,8 +2528,49 @@ index 4126fc4..ba47053 100644
              ));
              cur = format!("cm{k}");
          }
+-        chains.push(format!("[{cur}]{}[out]", self.squeeze()));
++        match self.burnt.get(&menu.id).filter(|_| !transparent) {
++            // (over everything, as the highlight is, and in the disc's own pixels; §581)
++            Some(file) => {
++                let i = inputs.iter().filter(|x| *x == "-i").count();
++                inputs.extend(["-i".to_string(), basename(file)]);
++                chains.push(format!("[{cur}]{}[sq];[sq][{i}:v]overlay=0:0:format=rgb[out]", self.squeeze()));
++            }
++            None => chains.push(format!("[{cur}]{}[out]", self.squeeze())),
++        }
+         Ok((inputs, chains.join(";")))
+     }
+ 
+@@ -2814,6 +3006,12 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+     /// prepare(menu): everything needed to preview or encode it
+     pub fn prepare(&mut self, menu: &Menu) -> Result<MenuAssets> {
+         let geoms = self.layout(menu, None)?;
++        self.burnt.remove(&menu.id);
++        if self.burn {
++            if let Some(file) = self.frames_drawn_in(menu, &geoms)? {
++                self.burnt.insert(menu.id.clone(), file);
++            }
++        }
+         let base = self.render_base(menu)?;
+         let canvas = self.highlight_canvas(&geoms, None, false, &|_| 1)?;
+         let hl = join(&self.work, &format!("{}.highlight.png", menu.id));
+@@ -3057,13 +3255,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+             );
+         }
+         let canvas = self.state_canvas(menu, &assets.buttons, state, Some(&button), every, outline)?;
+-        let color = match state {
+-            "highlight" => menu.highlight_color.clone(),
+-            "select" => menu.select_color.clone(),
+-            _ => Json::Null,
+-        };
+         let overlay = join(&self.work, &format!("{}.preview-overlay.png", menu.id));
+-        let pal = self.state_palette(menu, &color)?;
++        let pal = self.state_palette(menu, &assets.buttons, state)?;
+         self.write_png(&overlay, &canvas, &pal)?;
+         let h = self.h();
+         // (in RGB: halved with what is clear beside it, the colour of a thin line went pale; §494)
 diff --git a/rust/src/model.rs b/rust/src/model.rs
-index 6b2a2a8..93ff9b5 100644
+index 6b2a2a8..e6e3438 100644
 --- a/rust/src/model.rs
 +++ b/rust/src/model.rs
 @@ -777,6 +777,9 @@ pub struct Shape {
@@ -1376,7 +2612,19 @@ index 6b2a2a8..93ff9b5 100644
                  }),
              ),
              ("image", os(&self.image)),
-@@ -1073,6 +1080,10 @@ impl Menu {
+@@ -1041,6 +1048,11 @@ pub struct Menu {
+     pub fade_out: f64,
+     pub highlight_width: Json,
+     pub themed_width: bool,
++    /// the colour a chosen button's letters take (Null: the highlight has no colour of its own for them; §581)
++    pub highlight_text_color: Json,
++    /// how thick the frames and lines are while their button is not chosen (Null: as thick as when it is; §581)
++    pub normal_width: Json,
++    pub themed_normal: bool,
+     pub buttons_at_loop: bool,
+     pub loop_pgc: i64,
+     pub prohibit: Vec<String>,
+@@ -1073,6 +1085,10 @@ impl Menu {
              if let (Json::Obj(o), Some((to, hold))) = (&mut o, &x.fade) {
                  o.push(("fade".into(), Json::Arr(vec![s(to), Json::Float(*hold)])));
              }
@@ -1387,6 +2635,34 @@ index 6b2a2a8..93ff9b5 100644
              o
          });
          let images = arr(&self.images, |p| {
+@@ -1090,7 +1106,7 @@ impl Menu {
+                 ("animate", opt(&p.animate, |a| a.to_json())),
+             ])
+         });
+-        obj(vec![
++        let mut made = obj(vec![
+             ("id", s(&self.id)),
+             ("background", os(&self.background)),
+             ("background_color", self.background_color.clone()),
+@@ -1127,7 +1143,17 @@ impl Menu {
+             ("return_to", self.return_to.clone()),
+             ("even_frames", Json::Bool(self.even_frames)),
+             ("popup_shows", self.popup_shows.clone()),
+-        ])
++        ]);
++        if let Json::Obj(o) = &mut made {
++            if self.highlight_text_color.truthy() {
++                o.push(("highlight_text_color".into(), self.highlight_text_color.clone()));
++            }
++            if self.normal_width.truthy() {
++                o.push(("normal_width".into(), self.normal_width.clone()));
++                o.push(("themed_normal".into(), Json::Bool(self.themed_normal)));
++            }
++        }
++        made
+     }
+ }
+ 
 diff --git a/rust/src/navigation.rs b/rust/src/navigation.rs
 index dd7c25b..b0c6c53 100644
 --- a/rust/src/navigation.rs
@@ -1445,11 +2721,55 @@ index dd7c25b..b0c6c53 100644
 +    }
 +    out
 +}
+diff --git a/rust/src/parity7c.rs b/rust/src/parity7c.rs
+index 1a62787..9e8e890 100644
+--- a/rust/src/parity7c.rs
++++ b/rust/src/parity7c.rs
+@@ -1223,6 +1223,8 @@ fn layouts(root: &str, v: &Json) -> X<Vec<(String, videots::Layout)>> {
+                         nav: g(d, "nav").clone(),
+                         auto: gb(d, "auto"),
+                         stroke: 3,
++                        idle: None,
++                        words: vec![],
+                     })
+                 })
+                 .collect::<X<Vec<_>>>()?;
+diff --git a/rust/src/png4.rs b/rust/src/png4.rs
+index 2503b88..86803d5 100644
+--- a/rust/src/png4.rs
++++ b/rust/src/png4.rs
+@@ -110,7 +110,7 @@ impl Canvas {
+ }
+ 
+ /// A binary mask as row runs (y, x0, x1), half-open.
+-#[derive(Clone, Debug, Default)]
++#[derive(Clone, Debug, Default, PartialEq)]
+ pub struct Mask {
+     pub width: i64,
+     pub height: i64,
 diff --git a/rust/src/prodenv.rs b/rust/src/prodenv.rs
-index 3ca888a..5aa1dd2 100644
+index 3ca888a..bb4f708 100644
 --- a/rust/src/prodenv.rs
 +++ b/rust/src/prodenv.rs
-@@ -362,7 +362,8 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
+@@ -281,6 +281,7 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
+                 let mb = MenuBuilder::new(&p, &work, true, font.as_deref(), mt, &crate::gui::sys::SysFc,
+                                           self.candidates.clone())?;
+                 self.mb = Some(mb);
++                self.mb()?.burn = true;
+                 let f = self.mb()?.font()?;
+                 let src = self.mb()?.font_source.clone();
+                 Ok(Json::Obj(vec![("font".into(), Json::Str(f)), ("font_source".into(), src.map_or(Json::Null, Json::Str))]))
+@@ -298,7 +299,8 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
+             "menu.highlight_canvas" => {
+                 let id = self.current.clone().unwrap_or_default();
+                 let geoms = self.layouts.iter().find(|(k, _)| *k == id).map(|(_, v)| v.0.clone()).unwrap_or_default();
+-                let c = self.mb()?.highlight_canvas(&geoms, None, false, &|_| 1)?;
++                let Some(m) = self.p()?.menu(&id).cloned() else { return raise("KeyError", py::repr_str(&id)) };
++                let c = self.mb()?.dvd_canvas(&m, &geoms)?;
+                 self.keep(&id, geoms, Some(c));
+                 Ok(Json::Null)
+             }
+@@ -362,7 +364,8 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
                  // (build.py's menu_checks lays the menus out in a folder of its
                  // own; the overlaps are refused, the rest are warnings)
                  let p = self.p()?.clone();
@@ -1459,7 +2779,7 @@ index 3ca888a..5aa1dd2 100644
                  Ok(Json::Arr(vec![Json::Arr(issues), Json::Arr(warnings.into_iter().map(Json::Str).collect())]))
              }
              "reopen.pictures" => {
-@@ -564,20 +565,26 @@ impl Env for ProdEnv<'_, '_> {
+@@ -564,20 +567,26 @@ impl Env for ProdEnv<'_, '_> {
      }
  }
  
@@ -1490,7 +2810,7 @@ index 3ca888a..5aa1dd2 100644
      }
      let (w, h) = (p.disc.width(), p.disc.height());
      let r = |v: f64| py::round_i(v);
-@@ -678,6 +685,18 @@ pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidate
+@@ -678,6 +687,18 @@ pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidate
                      vec![("menu".into(), s(&m.id)), ("a".into(), s(&a)), ("b".into(), s(&b))],
                  ));
              }
@@ -1509,7 +2829,7 @@ index 3ca888a..5aa1dd2 100644
              let (where_, safe) = (format!("menu {}", py::repr_str(&m.id)), !m.generated);
              for (j, t) in m.texts.iter().enumerate() {
                  let text = t.text.to_str();
-@@ -726,7 +745,7 @@ pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidate
+@@ -726,7 +747,7 @@ pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidate
      })();
      pyos::rmtree(&work);
      res?;
@@ -1518,11 +2838,96 @@ index 3ca888a..5aa1dd2 100644
  }
  
  // -- step 10b (§436): the slideshows, the link transitions and the Blu-ray ----------
+diff --git a/rust/src/videots.rs b/rust/src/videots.rs
+index 48ac3e7..2779d26 100644
+--- a/rust/src/videots.rs
++++ b/rust/src/videots.rs
+@@ -223,9 +223,10 @@ fn menu_chain(p: &Project, disc: &mut vtskit::lang::Disc, m: &Menu, stream: Opti
+             auto: g.auto,
+         });
+     }
+-    let hl = ycc(&m.highlight_color.to_str())?;
+-    let sel = ycc(&m.select_color.to_str())?;
+-    let normal = if m.normal_color.truthy() { Some(ints4(ycc(&m.normal_color.to_str())?)) } else { None };
++    let (idle, chosen, pressed) = crate::lights::dvd_colours(m, geoms)?;
++    let hl = ycc(&chosen.to_str())?;
++    let sel = ycc(&pressed.to_str())?;
++    let normal = if idle.truthy() { Some(ints4(ycc(&idle.to_str())?)) } else { None };
+     let pre = if pre.is_empty() { vec![] } else { cmds(vt(disc.compile(pre, "vtsm", 1))?) };
+     let still = match still_time(m, probe)? {
+         Json::Null => Val::None,
+diff --git a/rust/src/work.rs b/rust/src/work.rs
+index 719c4db..33cc170 100644
+--- a/rust/src/work.rs
++++ b/rust/src/work.rs
+@@ -754,11 +754,11 @@ impl<'a, 'h> WebMenus<'_, '_, 'a, 'h> {
+         run(mb.t, &cmd, None, None, "ffmpeg (menu for the web)", Some(600))
+     }
+ 
+-    fn overlay(&mut self, m: &Menu, geoms: &[menu::ButtonGeom], state: &str, color: &Json, name: &str) -> Result<String> {
++    fn overlay(&mut self, m: &Menu, geoms: &[menu::ButtonGeom], state: &str, name: &str) -> Result<String> {
+         let mb = self.mb()?;
+         let canvas = mb.state_canvas(m, geoms, state, None, true, false)?;
+         let src = join(&mb.work, &format!("{}.web-{name}.png", m.id));
+-        let pal: Vec<Vec<i64>> = mb.state_palette(m, color)?.iter().map(|c| c.to_vec()).collect();
++        let pal: Vec<Vec<i64>> = mb.state_palette(m, geoms, state)?.iter().map(|c| c.to_vec()).collect();
+         let data = crate::png4::encode(&canvas, &pal, None, mb.py312)?;
+         pyos::write(&src, &data)?;
+         let file = format!("{}-{name}.png", m.id);
+@@ -814,6 +814,7 @@ impl web::Menus for WebMenus<'_, '_, '_, '_> {
+     fn start(&mut self, work: &str, out_dir: &str, font: &Json, fast: bool) -> Result<()> {
+         let Some(t) = self.t.take() else { return raise("RuntimeError", "one menu renderer a build") };
+         let mut mb = MenuBuilder::new(self.p, work, true, font.as_str(), t, &crate::gui::sys::SysFc, self.cx.candidates())?;
++        mb.free = true;
+         mb.longest = None; // (no DVD file to fit: as long as its music; §317)
+         self.mb = Some(mb);
+         (self.out, self.work, self.fast) = (out_dir.to_string(), work.to_string(), fast);
+@@ -831,9 +832,9 @@ impl web::Menus for WebMenus<'_, '_, '_, '_> {
+             ("size".to_string(), Json::Arr(vec![Json::Int(dw), Json::Int(h)])),
+             ("duration".into(), Json::Float(py::round_to(dur, 3))),
+         ];
+-        e.push(("highlight".into(), Json::Str(self.overlay(m, &assets.buttons, "highlight", &m.highlight_color, "highlight")?)));
++        e.push(("highlight".into(), Json::Str(self.overlay(m, &assets.buttons, "highlight", "highlight")?)));
+         if m.normal_color.truthy() {
+-            e.push(("normal".into(), Json::Str(self.overlay(m, &assets.buttons, "normal", &Json::Null, "normal")?)));
++            e.push(("normal".into(), Json::Str(self.overlay(m, &assets.buttons, "normal", "normal")?)));
+         }
+         let some = |x: &Option<String>| x.as_ref().is_some_and(|v| !v.is_empty());
+         let video = some(&m.background_video) || some(&m.audio) || menu::animated(m);
 diff --git a/schema/project.schema.json b/schema/project.schema.json
-index 2375d31..cd7a30e 100644
+index 2375d31..40707ec 100644
 --- a/schema/project.schema.json
 +++ b/schema/project.schema.json
-@@ -1611,7 +1611,19 @@
+@@ -276,6 +276,8 @@
+             "font_size": {"type": "integer", "minimum": 2, "maximum": 576, "description": "The text size of every menu (default 32): 2 to 576, the PAL frame's height (at 1 the letters draw no pixel; DECISIONS §310). Under 12 is hard to read on a TV."},
+             "menu_duration": {"type": "number", "minimum": 1, "description": "The loop length of a still menu with no music or video of its own (default 5 s); at most 1800 s on a DVD (DECISIONS §181, §317)."},
+             "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181), up to the PAL frame's height (DECISIONS §310); a width that makes buttons overlap is an error on a menu laid out by hand (DECISIONS §191)."},
++            "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline). A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
++            "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
+             "highlight_style": {"enum": ["underline", "shape", "frame"], "description": "The highlight of a button that gives none: underline, shape (the letters) or frame (default: underline for text, frame for a picture; a picture button never takes underline; DECISIONS §338)."}
+           }
+         },
+@@ -531,6 +533,9 @@
+                   "normal_color": {
+                     "$ref": "#/$defs/color"
+                   },
++                  "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline); null: whatever the theme says. A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
++                  "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3 (DECISIONS §581)."},
++                  "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: the theme's, else as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
+                   "text_color": {
+                     "$ref": "#/$defs/color"
+                   }
+@@ -591,6 +596,9 @@
+         "normal_color": {
+           "$ref": "#/$defs/color"
+         },
++        "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline); null: whatever the theme says. A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
++        "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3 (DECISIONS §581)."},
++        "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: the theme's, else as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
+         "text_color": {
+           "$ref": "#/$defs/color"
+         },
+@@ -1611,7 +1619,19 @@
              "offset": {"type": "number", "minimum": 0, "description": "Without time: seconds after the chapter's start that the picture is grabbed, instead of disc.thumbnail_offset (never later than half way through the chapter). A chapter menu made an ordinary one keeps its own this way (DECISIONS §368)."},
              "animated": {"type": "boolean", "default": false, "description": "Play the chapter in a motion menu."},
              "mask": {"enum": ["rectangle", "rounded", "ellipse"], "default": "rectangle", "description": "The shape the picture is cut to: its rectangle, the rectangle with rounded corners, or the ellipse in it; the rest shows the menu."},
@@ -1543,7 +2948,16 @@ index 2375d31..cd7a30e 100644
            }
          }
        },
-@@ -1957,7 +1969,7 @@
+@@ -1931,6 +1951,8 @@
+           "maximum": 576,
+           "description": "How thick the highlight's frames and underlines are, in pixels, up to the PAL frame's height (DECISIONS §310); one that makes buttons overlap is an error (DECISIONS §191). Default: the theme's, else 3."
+         },
++        "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline); null: whatever the theme says. A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
++        "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: the theme's, else as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
+         "highlight_style": {
+           "enum": ["underline", "shape", "frame"],
+           "description": "The highlight of this menu's buttons that give none (default: the theme's highlight_style; a picture button never takes underline; DECISIONS §338)."
+@@ -1957,7 +1979,7 @@
            "items": {
              "$ref": "#/$defs/shape"
            },
@@ -1552,7 +2966,7 @@ index 2375d31..cd7a30e 100644
          },
          "images": {
            "type": "array",
-@@ -2102,6 +2114,29 @@
+@@ -2102,6 +2124,29 @@
          "color": {
            "$ref": "#/$defs/color",
            "description": "Fill colour, #RRGGBBAA for translucent. Default #00000080."
@@ -1603,10 +3017,10 @@ index 579a001..86c3990 100644
      # 2.0 reopen
 diff --git a/tests/sweep_menus.py b/tests/sweep_menus.py
 new file mode 100644
-index 0000000..d89eda3
+index 0000000..3a02f32
 --- /dev/null
 +++ b/tests/sweep_menus.py
-@@ -0,0 +1,392 @@
+@@ -0,0 +1,636 @@
 +"""Every setting of a menu, alone and with every other, before a release (DECISIONS §581).
 +
 +Not a part of the tests a push runs: it takes an hour. Before a release, by hand:
@@ -1734,7 +3148,7 @@ index 0000000..d89eda3
 +    "picture button": ({"label": "SCENE", "action": "title:t1", "thumbnail": {}}, {
 +        **at(440, 250), **words(16), "highlight": HIGHLIGHT[:-1], **PICTURE,
 +    }),
-+    "picture alone": ({"label": "", "action": "title:t1", "x": 60, "y": 130, "thumbnail": {}}, {
++    "picture alone": ({"action": "title:t1", "x": 60, "y": 130, "thumbnail": {}}, {
 +        "highlight": HIGHLIGHT[:4],
 +        **PICTURE, "thumbnail.x": [60, 61], "thumbnail.y": [130, 131], "thumbnail.w": [120, 121, 1, 2], "thumbnail.h": [68, 69, 1, 2],
 +    }),
@@ -1761,7 +3175,7 @@ index 0000000..d89eda3
 +        "rotate": [OUT, 0, 15, 90, most(-360)], "flip": [OUT, "horizontal", "vertical", "both"],
 +    }),
 +    "image": ({"file": "media/star.png"}, {
-+        **at(580, 30), "w": [80, 81, OUT, 1, most(720)], "h": [60, 61, OUT, 1, most("H")],
++        **at(580, 30), "w": [80, 81, 1, 2, most(720)], "h": [60, 61, 1, 2, most("H")],
 +        "opacity": [OUT, 0, 0.37, 1],
 +        "adjust": [OUT, {"brightness": 0.3}, {"blur": 3}, {"fade": {"left": 0.5}}, {"crop": {"x": 0.25, "y": 0.1, "w": 0.5, "h": 0.8}}],
 +        "rotate": [OUT, 0, 15, 90, most(-360)], "flip": [OUT, "horizontal", "vertical", "both"],
@@ -1999,6 +3413,250 @@ index 0000000..d89eda3
 +    if depth == 16:
 +        im = im[:, ::2]
 +    return im.reshape(h, w, n)[:, :, :3].astype(np.int16)
++
++
++# ---- what must hold ------------------------------------------------------------------------------------------------------
++# a step across and down that is a whole number of the picture's pixels, an odd one where there is one: (in the menu's units, in pixels)
++STEP = {"ntsc-4:3": ((9, 8), (1, 1)), "ntsc-16:9": ((0, 0), (1, 1)), "pal-4:3": ((15, 16), (1, 1)), "pal-16:9": ((45, 64), (1, 1)), "bluray": ((0, 0), (1, 1)), "uhd": ((0, 0), (1, 1))}
++
++
++def moved(p, dx, dy):
++    p = copy.deepcopy(p)
++    m = p["menus"][0]
++    for k in ("buttons", "texts", "shapes", "images"):
++        for o in m[k]:
++            for q in (o, o.get("thumbnail"), o.get("highlight_area")):
++                if q and "x" in q:
++                    q["x"] += dx
++                    q["y"] += dy
++    return p
++
++
++def reach(buttons):
++    """The buttons the four keys lead to from the first."""
++    nav, seen, todo = {b["id"]: b["nav"] for b in buttons}, set(), [buttons[0]["id"]]
++    while todo:
++        b = todo.pop()
++        if b not in seen:
++            seen.add(b)
++            todo += [t for t in nav[b].values() if t in nav]
++    return seen
++
++
++def differ(a, b, by=0):
++    return abs(a - b).max(axis=2) > by
++
++
++def seen_colour(p, key, default):
++    c = p["menus"][0].get(key, default)
++    return c and not (len(c) == 9 and c.endswith("00"))
++
++
++def check_row(engine, p, kind):
++    """(refused with these words, or None), [what is wrong]"""
++    bad, m = [], p["menus"][0]
++    pics = {}
++    for name, ask in (("none", {"state": "none"}), ("normal", {"state": "normal"}), ("lit", {"state": "highlight", "every": True}), ("done", {"state": "select", "every": True})):
++        r, im = engine.picture(p, **ask)
++        if not isinstance(r, dict):
++            why = im if isinstance(im, dict) else {"error": im}
++            return ("; ".join([str(why.get("error"))] + [f"{i['path']}: {i['message']}" for i in why.get("issues") or []]), r), []
++        pics[name], buttons = im, r["buttons"]
++    h, w = pics["none"].shape[:2]
++    high = 576 if kind.startswith("pal") else 480
++    if (w, h) != {"ntsc-4:3": (640, 480), "ntsc-16:9": (854, 480), "pal-4:3": (768, 576), "pal-16:9": (1024, 576), "bluray": (854, 480), "uhd": (854, 480)}[kind]:
++        bad.append(f"size {w}x{h}")
++    # the areas are in the grid the buttons are drawn on: as wide as the disc's own picture
++    gw, gh = 720, high
++    boxes = {b["id"]: (b["rect"][0] * w // gw, b["rect"][1] * h // gh, -(-(b["rect"][2] + 1) * w // gw), -(-(b["rect"][3] + 1) * h // gh)) for b in buttons}
++    import numpy as np
++    inside = np.zeros((h, w), dtype=bool)
++    for x0, y0, x1, y1 in boxes.values():
++        inside[max(0, y0 - 3):y1 + 3, max(0, x0 - 3):x1 + 3] = True
++    # a highlight outside its button's area is not on the disc
++    for state in ("normal", "lit", "done"):
++        out = differ(pics[state], pics["none"], 24) & ~inside
++        if out.any():
++            ys, xs = out.nonzero()
++            bad.append(f"{state}: {len(xs)} pixels outside the areas, at {xs.min()},{ys.min()}-{xs.max()},{ys.max()}")
++    # who is chosen can be seen
++    for state, key, own in (("lit", "highlight_color", "#FFD400"), ("done", "select_color", "#FF5A00")):
++        if seen_colour(p, key, own):
++            for i, (x0, y0, x1, y1) in boxes.items():
++                if not differ(pics[state], pics["none"], 6)[max(0, y0):y1, max(0, x0):x1].any():
++                    bad.append(f"{state}: nothing is seen of {i}")
++    if not seen_colour(p, "normal_color", None) and differ(pics["normal"], pics["none"]).any():
++        bad.append("normal: something is drawn though it has no colour")
++    # every button is reached
++    lost = {b["id"] for b in buttons} - reach(buttons)
++    if lost:
++        bad.append(f"no key leads to {sorted(lost)}")
++    if [b["id"] for b in buttons] != [b["id"] for b in m["buttons"] if not b.get("hidden")]:
++        bad.append(f"buttons {[b['id'] for b in buttons]}")
++    # moved by whole pixels, all is the same: nothing falls to an even place, a line is as thick wherever it is
++    (ux, px), (uy, py) = STEP[kind]
++    q = copy.deepcopy(p)
++    q["menus"][0].pop("background", None)
++    for name, ask in (("none", {"state": "none"}), ("lit", {"state": "highlight", "every": True})):
++        one = pics[name] if "background" not in m else engine.picture(q, **ask)[1]
++        r, two = engine.picture(moved(q, ux, uy), **ask)
++        if not isinstance(r, dict):
++            bad.append(f"moved by {ux},{uy} it is refused: {two}")
++            break
++        # (light and dark alone: the colours of a picture at an even place are kept for each two by two pixels, as on the disc; §579)
++        a, b = (x @ np.array([[0.299], [0.587], [0.114]]) for x in (one[:h - py, :w - px], two[py:, px:]))
++        off = differ(a, b, 16)
++        if off.any():
++            ys, xs = off.nonzero()
++            bad.append(f"moved by {ux},{uy}, {name}: {len(xs)} pixels differ (most {int(abs(a - b).max())}), at {xs.min()},{ys.min()}-{xs.max()},{ys.max()}")
++    return None, bad
++
++
++# ---- the runs --------------------------------------------------------------------------------------------------------------
++WORK = {}
++
++
++def begin(folder):
++    WORK["engine"] = Engine(os.path.join(folder, f"p{os.getpid()}"))
++
++
++def one(job):
++    """A row tried, in a process of its own: with what overlaps left off until the engine takes it."""
++    n, row, things, extremes = job
++    f = Factors(things, extremes)
++    without, first = [], None
++    kind = f.values[0][row[0]] if row[0] is not None else "ntsc-16:9"
++    while True:
++        p = f.project(row, BASE, without)
++        try:
++            refused, bad = check_row(WORK["engine"], p, kind)
++        except Exception as e:      # (said with the row: the run goes on)
++            return n, row, without, first, [f"{type(e).__name__}: {e}"], p
++        if not refused:
++            return n, row, without, first, bad, p
++        first = first or refused[0]
++        on = [t for t in SETTINGS if t in LISTS and t not in without and any(f.of[i][0] == t for i in range(len(row)))]
++        named = [t for t in on if t.replace(" ", "-") in refused[0]] or on
++        if not on:
++            return n, row, without, refused[0], [] if refused[1] in (400, 422) else [f"{refused[1]}: {refused[0]}"], p
++        without = without + [named[-1]]
++
++
++def least(job):
++    """A row with something wrong, less all the settings it is wrong without: (its number, what is wrong, what is left)"""
++    n, row, without, sort = job
++    f = Factors()
++    kind = f.values[0][row[0]]
++    wrong = lambda r: next((b for b in check_row(WORK["engine"], f.project(r, BASE, without), kind)[1] if b.split(":")[0].split(",")[0] == sort), None)   # noqa: E731
++    says, on = None, [i for i, v in enumerate(row) if v is not None and i and f.of[i][0] not in without]
++    size = len(on) // 2
++    while size:
++        k = 0
++        while k < len(on):
++            some = on[k:k + size]
++            # (left out, or the first value where one is needed)
++            r = [(None if f.values[i][0] is OUT else 0) if i in some else v for i, v in enumerate(row)]
++            try:
++                got = wrong(r)
++            except Exception:       # noqa: BLE001
++                got = None
++            if got:
++                row, says = r, got
++                on = on[:k] + on[k + size:]
++            else:
++                k += size
++        size //= 2
++    return n, says, [f.name(i, row[i]) for i in [0] + on if row[i] is not None]
++
++
++def main(argv=None):
++    a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
++    a.add_argument("part", choices=["count", "engine", "single"])
++    a.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
++    a.add_argument("--rows", type=int, default=10000)
++    a.add_argument("--seed", type=int, default=1)
++    a.add_argument("--out", default=os.path.join(tempfile.gettempdir(), "oncemore-sweep"))
++    a = a.parse_args(argv)
++    lost = forgotten()
++    if lost:
++        sys.exit("settings that nothing tries: " + ", ".join(lost))
++    f, every = Factors(), Factors(extremes=True)
++    pairs = Pairs(f)
++    print(f"{len(every.values)} settings, {sum(map(len, every.values))} values, {Pairs(every).all} pairs", flush=True)
++    if a.part == "count":
++        return
++    os.makedirs(a.out, exist_ok=True)
++    os.environ.setdefault("ONCEMORE_CONFIG", os.path.join(a.out, "config"))
++    import multiprocessing
++    pool = multiprocessing.get_context("spawn").Pool(a.jobs, begin, (a.out,))
++    log = open(os.path.join(a.out, f"{a.part}.jsonl"), "w", encoding="utf-8")
++    rng, t0, n, found, refused, short = random.Random(a.seed), time.time(), 0, 0, 0, []
++
++    def took(r):
++        nonlocal found, refused
++        n_, row, without, first, bad, p = r
++        found += bool(bad)
++        refused += bool(first)
++        log.write(json.dumps({"n": n_, "without": without, "refused": first, "bad": bad, "row": [f.name(i, v) if a.part == "engine" else every.name(i, v) for i, v in enumerate(row) if v is not None], "project": p}, ensure_ascii=False) + "\n")
++        log.flush()
++        for b in bad:
++            print(f"row {n_}: {b}", flush=True)
++            if a.part == "engine":
++                short.append((n_, row, without, b.split(":")[0].split(",")[0]))
++        return row, without
++
++    if a.part == "single":
++        # each value by itself, beside the two plain buttons
++        at_, jobs = {t: i for i, t in reversed(list(enumerate(x[0] for x in every.of)))}, []
++        for i, (thing, s) in enumerate(every.of):
++            for v in range(len(every.values[i])):
++                row = [None] * len(every.values)
++                for j, (t, _) in enumerate(every.of):
++                    if t == thing or (thing in ("menu", "disc") and t == "button"):
++                        row[j] = 0
++                row[i] = v
++                up = s.rsplit(".", 1)[0] if s.count(".") > 0 else {"outline_width": "outline", "shadow_offset": "shadow", "highlight_area": "highlight"}.get(s)
++                if up and (thing, up) in every.of:
++                    j = every.of.index((thing, up))
++                    row[j] = every.values[j].index("drawn") if up == "highlight" else 1
++                jobs.append((len(jobs), row, None, True))
++        for r in pool.imap_unordered(one, jobs):
++            took(r)
++            n += 1
++    else:
++        dry = 0
++        while pairs.count() and n < a.rows and dry < 40:
++            batch = []
++            hold = pairs.left.copy()
++            for _ in range(a.jobs * 4):
++                row = pairs.row(rng)
++                pairs.tried(row, f.idle(row))
++                batch.append((n + len(batch), row, None, False))
++            pairs.left = hold
++            was = pairs.count()
++            for r in pool.imap_unordered(one, batch):
++                row, without = took(r)
++                pairs.tried(row, f.idle(row) | {i for i, (t, _) in enumerate(f.of) if t in without})
++            n += len(batch)
++            dry = 0 if pairs.count() < was else dry + 1
++            print(f"{n} rows, {pairs.count()} of {pairs.all} pairs left, {found} rows with something wrong, {time.time() - t0:.0f} s", flush=True)
++        with open(os.path.join(a.out, "left.json"), "w", encoding="utf-8") as fh:
++            json.dump([[f.name(*x), f.name(*y)] for x, y in pairs.rest()], fh, ensure_ascii=False, indent=0)
++    if short:
++        # the first of each sort of wrong, on each disc, as short as it can be made
++        first = {}
++        for n_, row, without, sort in short:
++            first.setdefault((sort, row[0]), (n_, row, without, sort))
++        for n_, says, left_ in pool.imap_unordered(least, list(first.values())[:60]):
++            print(f"row {n_}, no more than: {says}\n    " + "; ".join(left_), flush=True)
++    pool.close()
++    pool.terminate()
++    print(f"{a.part}: {n} menus, {refused} of them with something the engine refused, {found} with something wrong, {time.time() - t0:.0f} s", flush=True)
++    return found
++
++
++if __name__ == "__main__":
++    sys.exit(1 if main() else 0)
 diff --git a/tests/test_2_lines_579.py b/tests/test_2_lines_579.py
 new file mode 100644
 index 0000000..5212e0c
