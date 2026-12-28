@@ -16431,3 +16431,44 @@ Walking through it by hand found one more. A text with *Bold* ticked in a font t
 face cannot be drawn: the build refused it, the Simulator was black with one English
 sentence, and the status bar said that all was well, because the check of the menus failed with it
 and said nothing. The check names each such text now, and the sentence is in Japanese too.
+
+## 577. A frame round every button of a new menu, one size of frame, the text alone; and a thumbnail moved by itself
+
+People who made a menu with one large thumbnail and small words under it (§576) met more things. The frame round the
+text was larger than those of the buttons beside it. It could not be taken away without the overlap coming back: each
+other kind of highlight takes the thumbnail into the button's area again. The words, dragged, took the picture with
+them, and the box that says otherwise was far down in Properties. And the owner of oncemore decided how a menu starts:
+a frame round every button at all times, which changes its colour on the one selected.
+
+* **One size of frame.** 2.3.1 drew a shape round the box of the text with 8 and 6 pixels of room; every other frame
+  stands one line and one pixel off the letters. *Only around its text* writes `highlight: "text_frame"` now: the
+  frame `frame` draws, round the letters alone, with a button's area round it that leaves the thumbnail out. For the
+  same words it is the same to the pixel, on a DVD and a Blu-ray, selected or not, and it follows the text when that
+  changes, as a drawn shape could not. A shape that was drawn stays as it was drawn; its button says how to get the
+  others' frame. The height still follows the letters (a round G stands a pixel higher than an E, a p reaches lower),
+  as it always did.
+* **Only the text (no frame).** `highlight: "text"` lights the letters alone, as `shape` does, and the button's area
+  is round the letters. `shape` stays as it was, thumbnail in the area, so that no menu made before is laid out anew.
+  The app has one name for both and writes `text` for a button that has a thumbnail and words, `shape` for one without
+  a thumbnail, which older versions read. For a picture button `text` and `text_frame` are errors, as `underline` is.
+* **The way to it is where the need is.** The notice of §576 has both ways out, and once the frame round the text is
+  taken, the same place has *Only the text (no frame)* again. A person who wanted the frame gone had looked for it in
+  the list of kinds and brought the overlap back.
+* **A picture and its words move each by itself**, whichever is pressed, by the mouse, the arrow keys and Align; the one
+  that stays has a dashed outline. This turns §483 round, by the owner's decision: "let them be moved separately from
+  the start". With other things chosen, and for a copy, both go, as one thing. *Move the picture and the words
+  together* is kept for the person (with the window's other settings), not in the project. Each snaps to the other, so
+  that words can be centred under their picture. A button that is only a picture moves as before.
+* **A new menu has frames.** The owner first asked for a frame on the selected button only and then decided: "all of
+  them with a frame". The blank menu is made with `highlight_style: frame` and `normal_color: #FFFFFF`, unless the
+  disc's theme has another style. What a project says nothing of is still read as a line under the letters and no
+  colour while not selected: a changed default would change the discs of every project there is. A button put on a menu
+  is lit as the menu says, else as its last text button. Designs, presets, the four templates, chapter menus and
+  Photoshop menus keep their own look; none of them has a Normal colour.
+* **The Normal colour is one for the whole menu**, on every disc format, so it also paints the letters of a button lit
+  by its text or a line, and a picture lit by its shape, while they are not selected. The app says so at such a button,
+  and how to leave it out. To leave single buttons out of it would need another kind of pixel in a DVD's menu picture.
+
+In the web version a click on the picture of a button with its text alone does nothing, as in §576.
+
+`tests/test_2_frameless_577.py`, `tests/test_thumb_483.py`.

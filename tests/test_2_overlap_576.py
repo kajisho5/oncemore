@@ -64,7 +64,7 @@ class TestOnThePage(Overlap):
             self.open(page)
             page.locator(".stage .thumb-pv[data-thumb='0']").click()
             why = page.locator("#both-in-one")
-            why.locator("button").wait_for()
+            page.locator("#both-fix").wait_for()
             self.assertEqual(why.locator(".hint").inner_text(), "このボタンの範囲は、サムネイルと文字をまとめて囲みます。「MAKING」と「EXTRA」に重なっています。")
             self.assertEqual(page.locator(".stage .overlap").count(), 3)
             # (it stands above the first field)
@@ -75,29 +75,24 @@ class TestOnThePage(Overlap):
             page.locator(".stage .thumb-pv[data-thumb='0']").click()
             words = page.locator(".stage .el.button[data-i='0']").bounding_box()
             page.get_by_role("button", name="文字のまわりだけにする").click()
-            page.wait_for_function("() => S.project.menus[0].buttons[0].highlight_area && S.routing[routingKey(curMenu())]")
+            page.wait_for_function("() => S.project.menus[0].buttons[0].highlight === 'text_frame' && S.routing[routingKey(curMenu())]")
             self.assertEqual(page.locator(".stage .overlap").count(), 0)
-            self.assertEqual(page.locator("#both-in-one").inner_text(), "")
-            # an outline around the text, not around the picture
-            a = page.evaluate("S.project.menus[0].buttons[0].highlight_area")
-            self.assertIs(a["filled"], False)
-            shape = page.locator(".stage .hl-area[data-hl='0']").bounding_box()
-            for k, size in (("x", "width"), ("y", "height")):
-                self.assertLess(shape[k], words[k])
-                self.assertGreater(shape[k] + shape[size], words[k] + words[size])
-            self.assertLess(a["h"], 60)
-            self.assertGreater(a["y"], 300)
+            self.assertEqual(page.locator("#both-in-one .warn, #both-fix").count(), 0)
+            # a frame around the text, none around the picture (§577)
+            self.assertEqual(page.locator(".stage .el.button.framed").count(), 1)
+            self.assertEqual(page.locator(".stage .thumb-pv.lit, .stage .hl-area").count(), 0)
+            self.assertEqual(page.locator(".stage .el.button[data-i='0']").bounding_box(), words)
             self.saved(page)
             self.cli("validate", d)
             # one step to take back
             page.evaluate("() => undo()")
-            page.wait_for_function("() => !S.project.menus[0].buttons[0].highlight_area && document.querySelectorAll('.stage .overlap').length === 3")
+            page.wait_for_function("() => !S.project.menus[0].buttons[0].highlight && document.querySelectorAll('.stage .overlap').length === 3")
             self.assertEqual(page.evaluate("S.project.menus[0].buttons[0].highlight ?? null"), None)
             self.saved(page)
         self.assertEqual(self.read(d)["menus"][0]["buttons"], ROW)
 
     def test_a_narrow_row(self):
-        """The outline keeps clear of buttons that stand close, on a DVD and on a Blu-ray's larger picture."""
+        """The frame keeps clear of buttons that stand close, on a DVD and on a Blu-ray's larger picture."""
         for fmt in ("dvd", "bluray"):
             d = self.disc()
             p = self.read(d)
@@ -110,10 +105,8 @@ class TestOnThePage(Overlap):
                   S.element = { kind: 'button', i: 0 }; S.sels = [S.element];
                   commit((p) => { p.menus[0].buttons[1].x = x; }); }""")
                 page.get_by_role("button", name="文字のまわりだけにする").click()
-                page.wait_for_function("() => S.project.menus[0].buttons[0].highlight_area && S.routing[routingKey(curMenu())]")
+                page.wait_for_function("() => S.project.menus[0].buttons[0].highlight === 'text_frame' && S.routing[routingKey(curMenu())]")
                 self.assertEqual(page.locator(".stage .overlap").count(), 0)
-                a = page.evaluate("S.project.menus[0].buttons[0].highlight_area")
-                self.assertEqual(a["x"], 354, a)       # (the side with room has all of its margin)
 
     def test_a_drawn_shape_begins_around_the_text(self):
         bare = {"id": "bare", "x": 60, "y": 100, "action": "title:t1", "thumbnail": {"x": 60, "y": 100, "w": 160, "h": 107}}
@@ -134,7 +127,7 @@ class TestOnThePage(Overlap):
             self.open(page)
             with_thumb, without = page.evaluate(says, "ja")
             self.assertEqual(with_thumb, "メニュー「top」のボタン「MAKING」と「PLAY」が重なっています。離してください。\n"
-                             "「PLAY」はサムネイルと文字をまとめて囲んでいます。プロパティの「文字のまわりだけにする」で離せます。")
+                             "「PLAY」はサムネイルと文字をまとめて囲んでいます。プロパティの「文字のまわりだけにする」か「文字だけ（枠なし）にする」で離せます。")
             self.assertEqual(without, "メニュー「top」のボタン「MAKING」と「EXTRA」が重なっています。離してください。")
             with_thumb, without = page.evaluate(says, "en")
             self.assertIn("\"Only around its text\" in Properties", with_thumb)

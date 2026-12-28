@@ -711,11 +711,14 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
 * **Object > Rotate**, **Flip horizontal** and **Flip vertical** turn and
   mirror texts, buttons, rectangles and pictures; the R tool rotates by
   dragging around the centre. A thumbnail always stands upright.
-* A title or chapter button's **thumbnail** (its Properties > Thumbnail) is
-  dragged on the menu, and the button's words go with it. Its corners resize
-  it, and a double-click chooses the scene it shows and the button's words.
-  With no words the button is the picture alone. To put the two apart, tick
-  **Move the picture and the words separately**.
+* A title or chapter button's **thumbnail** (its Properties > Thumbnail) and
+  its words are moved each by itself: drag the picture and only the picture
+  moves, drag the words and only the words and their frame do. The arrow keys
+  and **Object > Align** move the one you clicked, which has the solid outline.
+  To move both at once, tick **Move the picture and the words together**; with
+  several objects chosen, and for a copy, both always go.
+* A thumbnail's corners resize it, and a double-click chooses the scene it
+  shows and the button's words. With no words the button is the picture alone.
 * When a thumbnail has black bars beside it, press **Take the black bars off**
   in its Properties: the rectangle takes the picture's shape.
 * A thumbnail can be cut to a **Shape**: rounded corners, an ellipse, or a
@@ -757,10 +760,23 @@ When the viewer moves to a button it lights up in the *Selected colour*;
 when they press OK it shows the *Activated colour*. *Highlight* is the
 shape that lights up.
 
-* A button's **Highlight** (Properties): its own pixels (the letters, or a
-  picture's opaque pixels), a frame, a line under it, or a rectangle or
-  ellipse drawn on the menu. Drag that shape to move it without its button,
-  its corner to resize it. A highlight picture can replace it.
+* A button's **Highlight** (Properties): a frame around it, only the text (no
+  frame), a line under it, or a rectangle or ellipse drawn on the menu. Drag
+  that shape to move it without its button, its corner to resize it. For a
+  picture button: a frame, or the picture's own shape (its opaque pixels). For
+  one with a thumbnail and text: *Frame around the picture and the text* or
+  *Frame around its text*. A highlight picture can replace it.
+* A menu made from the **Blank** one has a white frame around every button, and
+  the frame of the selected button changes its colour. For a frame on the
+  selected button only, untick **Normal colour** in the *Colour set*. Designs,
+  templates and menus made before keep their own way, and a button you add
+  follows the others of its menu.
+* **Only the text (no frame)** changes the colour of the text and draws nothing
+  else, so give the *Selected colour* another colour than the text has.
+* A frame is drawn close around the letters, the same way for every button, and
+  follows the text when you change it. For a larger one choose **A shape I
+  draw** and drag its corner on the menu. To give several buttons the same
+  frame, select them together and change *Highlight*.
 * **Colour set** (a button's Properties, or **Menu > Edit menu colour set…**):
   the Normal colour (buttons while not selected, optional), the Selected and the
   Activated colour, each with its opacity. Every button of the menu has them,
@@ -780,8 +796,9 @@ shape that lights up.
   until they are moved apart.
 * The area of a button with a thumbnail and text is one rectangle around both.
   Buttons set beside the text, under the picture, overlap it. Select the button:
-  the top of Properties says so, and **Only around its text** makes its highlight
-  *a shape I draw*, a frame around the text, which sets them apart.
+  the top of Properties says so, with two ways to set them apart: **Only around
+  its text** puts a frame around the text, as large as the other buttons have,
+  and **Only the text (no frame)** changes the text's colour and draws no frame.
 
 ### Menus from Photoshop {#photoshop}
 
@@ -1672,7 +1689,19 @@ Yes. Open the chapter menu and click an empty part of its picture. In Properties
 
 **I want PLAY and other words in a row under one large picture, and it says that they overlap. What can I do?**
 
-Select the button that has the picture and press **Only around its text** at the top of Properties. The button's area is then only the frame around its text, and the others fit beside it. Drag the frame's corner on the menu to resize it. In the web version, press the text to play, not the picture. See [Button highlights and colours](#highlights).
+Select the button that has the picture. At the top of Properties press **Only around its text** for a frame around the text, or **Only the text (no frame)** to change just the colour of the text. The button's area is then around its text alone, and the others fit beside it. In the web version, press the text to play, not the picture. See [Button highlights and colours](#highlights).
+
+**How do I take away the frames around the buttons?**
+
+To have a frame only on the selected button, click a button and untick **Normal colour** in the **Colour set** in Properties. To have none at all, choose **Only the text (no frame)** under **Highlight** too. Then only the colour of the text changes, so choose a *Selected colour* that differs from the text. See [Button highlights and colours](#highlights).
+
+**The frame of PLAY, which has a thumbnail, is larger than the others. Can they be the same?**
+
+Yes. Click PLAY and press **Only around its text** at the top of Properties. For the other buttons, choose **Frame around it** under **Highlight**. With the same text size the frames are the same size. In 2.3.1, **Only around its text** drew a slightly larger frame. See [Button highlights and colours](#highlights).
+
+**I drag PLAY and its picture stays behind. Can they move together?**
+
+Yes. Click the button and tick **Move the picture and the words together** under **Thumbnail** in Properties. Before 2.4.0 they moved together unless you said otherwise. See [Menus](#menus).
 
 **I cannot read the words of a chapter menu on my background. Can they have another colour?**
 
@@ -2211,8 +2240,8 @@ and building](#build).
   window to see which. It is damaged or was not copied to its end: copy it
   again from the camera or the card, or use another file.
 * **Buttons overlap**: move them apart until the red outline goes; Check
-  project names them. For a button with a thumbnail, **Only around its text** in
-  Properties does it.
+  project names them. For a button with a thumbnail, **Only around its text** or
+  **Only the text (no frame)** in Properties does it.
 * **It says that a font has no bold (italic) face**: a text has **Bold** ticked
   in a font without one. Untick it in Properties, or put the bold font file in
   the project too.
