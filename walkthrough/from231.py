@@ -82,7 +82,7 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="ディスクと同じ画で表示").click()
     page.locator(".stage img.exact").wait_for(timeout=60000)
     shot("e-as-on-the-disc")
-    page.get_by_role("button", name="ディスクと同じ画で表示").click()
+    page.get_by_role("button", name="ディスクの画を閉じる").click()
     say("shapes:", page.evaluate("JSON.stringify(S.project.menus[0].shapes)"))
     # 4. 使った人と同じ順：ハイライトを枠に変える（赤い線）→「文字のまわりだけにする」
     page.evaluate("(b) => commit((p) => { p.menus[0].buttons[0] = b; })", START)

@@ -15,6 +15,7 @@ jobs:
       matrix:
         include:
           - { os: macos-latest, browser: webkit }
+          - { os: ubuntu-24.04, browser: chromium }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -34,7 +35,11 @@ jobs:
           rustup toolchain install stable --profile minimal && rustup default stable
       - name: The engine
         run: cargo build --release --manifest-path rust/Cargo.toml
+      - name: The new test
+        if: matrix.browser == 'chromium'
+        run: ONCEMORE_TEST_ENGINE=$PWD/rust/target/release/oncemore-core ONCEMORE_RUST_BIN=$PWD/rust/target/release/oncemore-core python -m unittest -v tests.test_2_frameless_577 tests.test_early_build_514.TestSaid
       - name: The pictures
+        if: matrix.browser == 'webkit'
         run: |
           cp -R walkthrough/fx-project out-project
           python walkthrough/from231.py rust/target/release/oncemore-core out-project out
