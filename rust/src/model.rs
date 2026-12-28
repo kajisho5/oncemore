@@ -777,6 +777,9 @@ pub struct Shape {
     pub page: Json,
     /// the side its colour ends at, and the part that stays whole (§494)
     pub fade: Option<(String, f64)>,
+    /// its line alone when not, and that line (§579)
+    pub filled: bool,
+    pub border: Option<crate::lines::Border>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -868,6 +871,8 @@ pub struct Thumb {
     pub mask: Json,
     pub mask_image: Option<String>,
     pub offset: f64,
+    /// the line round it (§579)
+    pub border: Option<crate::lines::Border>,
 }
 
 #[derive(Clone, Debug)]
@@ -957,7 +962,7 @@ impl Button {
             (
                 "thumb",
                 opt(&self.thumb, |t| {
-                    obj(vec![
+                    let mut o = obj(vec![
                         ("title_id", s(&t.title_id)),
                         ("time", Json::Float(t.time)),
                         ("x", t.x.clone()),
@@ -969,7 +974,9 @@ impl Button {
                         ("mask", t.mask.clone()),
                         ("mask_image", os(&t.mask_image)),
                         ("offset", Json::Float(t.offset)),
-                    ])
+                    ]);
+                    crate::lines::put(&mut o, &t.border);
+                    o
                 }),
             ),
             ("image", os(&self.image)),
@@ -1041,6 +1048,11 @@ pub struct Menu {
     pub fade_out: f64,
     pub highlight_width: Json,
     pub themed_width: bool,
+    /// the colour a chosen button's letters take (Null: the highlight has no colour of its own for them; §581)
+    pub highlight_text_color: Json,
+    /// how thick the frames and lines are while their button is not chosen (Null: as thick as when it is; §581)
+    pub normal_width: Json,
+    pub themed_normal: bool,
     pub buttons_at_loop: bool,
     pub loop_pgc: i64,
     pub prohibit: Vec<String>,
@@ -1073,6 +1085,10 @@ impl Menu {
             if let (Json::Obj(o), Some((to, hold))) = (&mut o, &x.fade) {
                 o.push(("fade".into(), Json::Arr(vec![s(to), Json::Float(*hold)])));
             }
+            if let (Json::Obj(o), false) = (&mut o, x.filled) {
+                o.push(("filled".into(), Json::Bool(false)));
+            }
+            crate::lines::put(&mut o, &x.border);
             o
         });
         let images = arr(&self.images, |p| {
@@ -1090,7 +1106,7 @@ impl Menu {
                 ("animate", opt(&p.animate, |a| a.to_json())),
             ])
         });
-        obj(vec![
+        let mut made = obj(vec![
             ("id", s(&self.id)),
             ("background", os(&self.background)),
             ("background_color", self.background_color.clone()),
@@ -1127,7 +1143,17 @@ impl Menu {
             ("return_to", self.return_to.clone()),
             ("even_frames", Json::Bool(self.even_frames)),
             ("popup_shows", self.popup_shows.clone()),
-        ])
+        ]);
+        if let Json::Obj(o) = &mut made {
+            if self.highlight_text_color.truthy() {
+                o.push(("highlight_text_color".into(), self.highlight_text_color.clone()));
+            }
+            if self.normal_width.truthy() {
+                o.push(("normal_width".into(), self.normal_width.clone()));
+                o.push(("themed_normal".into(), Json::Bool(self.themed_normal)));
+            }
+        }
+        made
     }
 }
 

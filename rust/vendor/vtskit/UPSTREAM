@@ -1,3 +1,3 @@
 vtskit, https://github.com/kajisho5/vtskit (LGPL-3.0-or-later, see COPYING and COPYING.LESSER)
-copied from tag v1.0.0, commit a422eaf512a42e317260625f264fe796e3b6f4ef
-the crate rust/ only (the Rust port of the Python package vtskit 1.0.0), and what it reads beside it (README.md); the Python package and its tests stay upstream
+copied from tag v1.1.0, commit 542cc07a90a4ba880fe19665e3b83c8b762427d6
+the crate rust/ only (the Rust port of the Python package vtskit 1.1.0), and what it reads beside it (README.md); the Python package and its tests stay upstream

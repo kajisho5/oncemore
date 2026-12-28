@@ -298,7 +298,8 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
             "menu.highlight_canvas" => {
                 let id = self.current.clone().unwrap_or_default();
                 let geoms = self.layouts.iter().find(|(k, _)| *k == id).map(|(_, v)| v.0.clone()).unwrap_or_default();
-                let c = self.mb()?.highlight_canvas(&geoms, None, false, &|_| 1)?;
+                let Some(m) = self.p()?.menu(&id).cloned() else { return raise("KeyError", py::repr_str(&id)) };
+                let c = self.mb()?.dvd_canvas(&m, &geoms)?;
                 self.keep(&id, geoms, Some(c));
                 Ok(Json::Null)
             }
@@ -362,7 +363,8 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
                 // (build.py's menu_checks lays the menus out in a folder of its
                 // own; the overlaps are refused, the rest are warnings)
                 let p = self.p()?.clone();
-                let (issues, warnings) = menu_checks(&p, str_of("font").as_deref(), &self.candidates)?;
+                let (issues, mut warnings, passed) = menu_checks(&p, str_of("font").as_deref(), &self.candidates)?;
+                warnings.extend(passed.iter().map(passed_text));
                 Ok(Json::Arr(vec![Json::Arr(issues), Json::Arr(warnings.into_iter().map(Json::Str).collect())]))
             }
             "reopen.pictures" => {
@@ -564,20 +566,26 @@ impl Env for ProdEnv<'_, '_> {
     }
 }
 
+/// What the check says of a button the keys pass over (the page has its own words for it; §578)
+fn passed_text(x: &Json) -> String {
+    let of = |k: &str| py::repr_str(&x.get(k).map(Json::to_str).unwrap_or_default());
+    format!("menu {}: button {}: the left and right keys pass over it, from {} to {}", of("menu"), of("button"), of("from"), of("to"))
+}
+
 /// A text or a button menu_checks draws, its own or moved to the corner
 enum Drawn {
     Text(crate::model::Text),
     Button(crate::model::Button),
 }
 
-/// build.menu_checks(project, font): (issues, warnings) of the menus laid
+/// build.menu_checks(project, font): (issues, warnings, buttons the keys pass over) of the menus laid
 /// out as the build lays them out (overlapping buttons; texts and buttons
 /// off the picture or outside the title-safe area)
-pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidates) -> Result<(Vec<Json>, Vec<String>)> {
+pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidates) -> Result<(Vec<Json>, Vec<String>, Vec<Json>)> {
     use crate::menu::El;
-    let (mut issues, mut warnings): (Vec<Json>, Vec<String>) = (vec![], vec![]);
+    let (mut issues, mut warnings, mut passed): (Vec<Json>, Vec<String>, Vec<Json>) = (vec![], vec![], vec![]);
     if p.menus.is_empty() {
-        return Ok((issues, warnings));
+        return Ok((issues, warnings, passed));
     }
     let (w, h) = (p.disc.width(), p.disc.height());
     let r = |v: f64| py::round_i(v);
@@ -678,6 +686,18 @@ pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidate
                     vec![("menu".into(), s(&m.id)), ("a".into(), s(&a)), ("b".into(), s(&b))],
                 ));
             }
+            // (§578)
+            let keys: Vec<_> = m.buttons.iter().zip(&geoms).map(|(b, g)| (s(&b.id), g.rect.map(|v| v as f64), Json::Obj(b.nav.clone()))).collect();
+            for x in crate::navigation::passed_over(&keys) {
+                let id = |k: usize| s(&m.buttons[k].id);
+                passed.push(Json::Obj(vec![
+                    ("menu".into(), s(&m.id)),
+                    ("button".into(), id(x.button)),
+                    ("from".into(), id(x.from)),
+                    ("to".into(), id(x.to)),
+                    ("row".into(), Json::Arr(x.row.iter().map(|&k| id(k)).collect())),
+                ]));
+            }
             let (where_, safe) = (format!("menu {}", py::repr_str(&m.id)), !m.generated);
             for (j, t) in m.texts.iter().enumerate() {
                 let text = t.text.to_str();
@@ -726,7 +746,7 @@ pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidate
     })();
     pyos::rmtree(&work);
     res?;
-    Ok((issues, warnings))
+    Ok((issues, warnings, passed))
 }
 
 // -- step 10b (§436): the slideshows, the link transitions and the Blu-ray ----------

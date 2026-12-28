@@ -69,6 +69,8 @@ pub mod contract;
 pub mod edl;
 pub mod encode;
 pub mod later;
+pub mod lights;
+pub mod lines;
 pub mod settings;
 pub mod silencechapters;
 pub mod tools;

@@ -304,7 +304,7 @@ class TestApp(unittest.TestCase):
         menu = lambda: self.project()["menus"][0]
         with sync_playwright() as p:
             browser, page, errors = self.open(p, ".nav-item[data-view=menu][data-id=main]")
-            self.fill(page, "#inspector input[data-k=highlight_width]", "30")
+            self.fill(page, "#inspector input[data-cs-w=highlight_width]", "30")
             self.until(page, lambda: menu().get("highlight_width") == 30, f"hw: {menu()}")
             self.fill(page, "#inspector input[data-k=font_size]", "2")
             self.until(page, lambda: menu().get("font_size") == 2, f"font: {menu()}")

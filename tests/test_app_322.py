@@ -42,8 +42,8 @@ class TestOneWord(unittest.TestCase):
             self.assertEqual(lang["tbtn_sel"], lang["sp_activated"])
             self.assertEqual(lang["nl_hl"], lang["highlight"])
             self.assertEqual(lang["nl_sel"], lang["select_color"])
-        self.assertEqual((self.en["highlight"], self.en["select_color"]), ("Selected colour", "Activated colour"))
-        self.assertEqual((self.ja["highlight"], self.ja["select_color"]), ("選択中の色", "決定時の色"))
+        self.assertEqual((self.en["highlight"], self.en["select_color"]), ("Frame colour, selected", "Activated colour"))
+        self.assertEqual((self.ja["highlight"], self.ja["select_color"]), ("選択中の枠の色", "決定時の色"))
 
     def test_menu_length(self):
         self.same(("theme_duration", "duration", "cm_duration"), "Menu length (s)", "メニューの長さ（秒）")
@@ -52,7 +52,7 @@ class TestOneWord(unittest.TestCase):
             self.assertIn("5 秒", self.ja[k], k)
 
     def test_old_words_gone(self):
-        en, ja = "\n".join(self.en.values()), "\n".join(self.ja.values())
+        en, ja = "\n".join(self.en.values()), "\n".join(self.ja.values()).replace("非選択時", "")  # (not selected; §581)
         for w in ("end action", "Then (override)", "After the last", "Pressed", "Exact preview",
                   "Untranscoded", "Loop length", "Still menu length", "passthrough or DTS"):
             self.assertNotIn(w, en)
@@ -246,6 +246,8 @@ class TestApp322(unittest.TestCase):
             page.wait_for_function("(P().titles || []).some((x) => x.name === 'both')")
             clips = page.evaluate("P().titles.find((x) => x.name === 'both').clips.map((c) => c.source)")
             self.assertEqual(clips, ["media/sample_b.mp4", "media/sample_a.mp4"])
+            # (saved first: the check that follows a save would put its own answer in place of this one)
+            page.wait_for_function("() => S.saveState === 'saved'")
             # the issues: a button, and Replace for each missing file (#229)
             page.evaluate("""() => { const t = P().titles; t[0].source = 'media/gone1.mp4'; t[1].source = 'media/gone2.mp4';
                 S.check = { issues: [{ path: 'titles[0].source', error: 'x' }, { path: 'titles[1].source', error: 'y' }] }; renderStatus(); }""")

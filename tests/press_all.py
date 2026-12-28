@@ -28,7 +28,9 @@ QUIET = {
         ".hint", "h2", "h3", "legend", ".seg-label", ".sub-head", ".layer-group", ".muted", ".fl", "label", "label > span", "div.field > span", ".empty",
         ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",
         ".align-tools", ".look-ends span", "#sim-status", "#sim-status > b", ".unused-label", ".design-bar > span:first-child",
-        ".as-how", ".as-problems b.warn"],
+        ".as-how", ".as-problems b.warn", ".cset .pct", ".cs-head > span:first-child"],
+    # (§581: the menu's own buttons, small, beside the colours they have then)
+    "the picture that shows a state's colours": [".cs-sample", ".cs-sample *"],
     # (a pixel wide: whether a point of the grid lies on one is the window's size and the fonts' doing)
     "the edge of a window, and the line between two groups of buttons": [".float-window", ".sep"],
     # (what is pressed there is the menu's buttons, the video and the remote's keys; two presses on the
@@ -38,7 +40,7 @@ QUIET = {
         ".welcome", ".np-dialog", ".np-brand", ".np-brand > img", ".dlg-title", ".dlg-page", "#np-tx", ".np-info > span", ".modal-card", "#qd-unit"],
     # (.monitor-screen: the ground round the Monitor's picture, as .stage-wrap is round a menu's; it has a grey of its own since §495)
     "the empty part of a panel, a bar or a list": [
-        "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-screen", ".monitor-bar",
+        "#topbar", "#menurow", "#toolbar", "#layout", ".cs-set", ".cs-head", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-screen", ".monitor-bar",
         ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-row.lane-over > .tl-label", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", "#as-panel", ".next-step", ".panel-foot",
         ".job-ask", ".fw-title", ".fw-body", ".chapter-list li", "#flow", "svg.flow-svg", ".stage-wrap", ".insp-foot", "#statusbar", "#stage", "#stage > .bg", ".tl-empty .tl-ruler", ".group", ".row", "hr", ".sim-screen",
         ".as-panel", ".as-problems li"],
@@ -113,9 +115,12 @@ def more(d, fmt, media, ff):
     # 2.0 menus
     d["menus"].append({"id": "designed", "design": {"id": "programme", "view": "left", "set": "designed", "part": "top", "pictures": [{"title": "t1", "time": 1}],
                                                     "colors": {"deep": "#0A0A20", "ink": "#FFF6E6", "accent": "#F0CF94"}},
-                       "background_color": "#0A0A20", "shapes": [{"x": 0, "y": 0, "w": 460, "h": 480, "color": "#0A0A20E0", "role": "veil", "fade": {"to": "right", "hold": 0.3}}],
+                       "background_color": "#0A0A20", "normal_color": "#FFFFFF", "highlight_text_color": "#FFD400", "normal_width": 1, "shapes": [{"x": 0, "y": 0, "w": 460, "h": 480, "color": "#0A0A20E0", "role": "veil", "fade": {"to": "right", "hold": 0.3}},
+                                                                {"x": 500, "y": 60, "w": 160, "h": 90, "filled": False, "border": {"color": "#FFFFFF", "width": 3}}],
                        "texts": [{"text": "Heading", "x": 84, "y": 120, "size": 50, "role": "heading"}],
-                       "buttons": [{"id": "play", "label": "Play", "x": 84, "y": 394, "size": 22, "action": "title:t1", "role": "item"}]})
+                       "buttons": [{"id": "play", "label": "Play", "x": 84, "y": 394, "size": 22, "action": "title:t1", "role": "item"},
+                                   {"id": "lined", "label": "Scene", "x": 500, "y": 300, "size": 18, "action": "title:t2", "highlight": "text",
+                                    "thumbnail": {"x": 500, "y": 200, "w": 128, "h": 85, "border": {"color": "#FFFFFF", "gap_x": 4, "gap_y": 4}}}]})
     # 2.0 look
     # 2.0 check
     # 2.0 reopen

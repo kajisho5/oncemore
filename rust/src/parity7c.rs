@@ -354,6 +354,7 @@ fn menu(root: &str, d: &Json) -> X<VMenu> {
         still: val(g(d, "still")),
         up: val(g(d, "up")),
         letterbox_buttons: val(g(d, "letterbox_buttons")),
+        emphasis: vec![],
     })
 }
 
@@ -1223,6 +1224,8 @@ fn layouts(root: &str, v: &Json) -> X<Vec<(String, videots::Layout)>> {
                         nav: g(d, "nav").clone(),
                         auto: gb(d, "auto"),
                         stroke: 3,
+                        idle: None,
+                        words: vec![],
                     })
                 })
                 .collect::<X<Vec<_>>>()?;

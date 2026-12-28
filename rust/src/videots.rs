@@ -193,7 +193,7 @@ fn need<'a>(o: &'a Json, k: &str) -> Result<&'a Json> {
 /// _menu(project, disc, m, stream, geoms, overlay, buttons_texts, pre, post, cells, entry)
 #[allow(clippy::too_many_arguments)]
 fn menu_chain(p: &Project, disc: &mut vtskit::lang::Disc, m: &Menu, stream: Option<String>,
-              geoms: &[crate::menu::ButtonGeom], overlay: Option<vtskit::spu::Overlay>, texts: &[String], pre: &str,
+              geoms: &[crate::menu::ButtonGeom], kinds: Option<&png4::Canvas>, texts: &[String], pre: &str,
               post: &str, cells: Vec<vtskit::py::Num>, entry: Option<&str>,
               probe: &mut dyn FnMut(&Json) -> Result<Json>) -> Result<vtskit::menu::Menu> {
     use vtskit::py::Val;
@@ -223,9 +223,18 @@ fn menu_chain(p: &Project, disc: &mut vtskit::lang::Disc, m: &Menu, stream: Opti
             auto: g.auto,
         });
     }
-    let hl = ycc(&m.highlight_color.to_str())?;
-    let sel = ycc(&m.select_color.to_str())?;
-    let normal = if m.normal_color.truthy() { Some(ints4(ycc(&m.normal_color.to_str())?)) } else { None };
+    let ink = |c: &Json| -> Result<Option<Vec<Val>>> { Ok(if c.truthy() { Some(ints4(ycc(&c.to_str())?)) } else { None }) };
+    let (mut overlay, mut inks) = (None, vec![]);
+    if let Some(kinds) = kinds.filter(|_| !geoms.is_empty()) {
+        let (codes, colours) = crate::lights::dvd_codes(m, geoms, kinds)?;
+        overlay = Some(vt(vtskit::spu::Overlay::new(kinds.width, kinds.height, codes))?);
+        for c in &colours {
+            inks.push(c.iter().map(ink).collect::<Result<Vec<_>>>()?);
+        }
+    }
+    let mut first = if inks.is_empty() { vec![] } else { inks.remove(0) }.into_iter();
+    let normal = first.next().unwrap_or(ink(&m.normal_color)?);
+    let (chosen, pressed) = (first.next().flatten(), first.next().flatten());
     let pre = if pre.is_empty() { vec![] } else { cmds(vt(disc.compile(pre, "vtsm", 1))?) };
     let still = match still_time(m, probe)? {
         Json::Null => Val::None,
@@ -246,8 +255,8 @@ fn menu_chain(p: &Project, disc: &mut vtskit::lang::Disc, m: &Menu, stream: Opti
         stream,
         buttons,
         overlay,
-        highlight: ints4(hl),
-        select: ints4(sel),
+        highlight: chosen.map_or_else(|| Ok(ints4(ycc(&m.highlight_color.to_str())?)), Ok)?,
+        select: pressed.map_or_else(|| Ok(ints4(ycc(&m.select_color.to_str())?)), Ok)?,
         normal,
         cells,
         pre,
@@ -259,6 +268,7 @@ fn menu_chain(p: &Project, disc: &mut vtskit::lang::Disc, m: &Menu, stream: Opti
         still,
         up: Val::Int(up),
         letterbox_buttons: Val::Bool(letterbox),
+        emphasis: inks,
     })
 }
 
@@ -282,7 +292,6 @@ pub fn write(p: &Project, menu_files: &Json, title_files: &Json, dest: &str, tra
     use vtskit::titleset::{Audio, Part, Subpicture, Title as VTitle};
     let mut disc = disc_of(p).lang();
     let video_ts = crate::pypath::join(dest, "VIDEO_TS");
-    let (w, h) = (p.disc.width(), p.disc.height());
     let pan_scan = p.disc.aspect != "16:9";
     let fps = p.disc.fps();
 
@@ -290,12 +299,6 @@ pub fn write(p: &Project, menu_files: &Json, title_files: &Json, dest: &str, tra
     for m in &p.menus {
         let Some((_, (geoms, canvas))) = layouts.iter().find(|(k, _)| *k == m.id) else {
             return crate::errors::key_error(&Json::str(&m.id));
-        };
-        let overlay = if geoms.is_empty() {
-            None
-        } else {
-            let px = canvas.pixels.iter().map(|x| u8::from(*x != 0)).collect();
-            Some(vt(vtskit::spu::Overlay::new(w, h, px))?)
         };
         let texts = m.buttons.iter().map(|b| author::menu_button_command(p, m, b)).collect::<Result<Vec<_>>>()?;
         let pre = author::menu_pre(p, m)?;
@@ -311,7 +314,7 @@ pub fn write(p: &Project, menu_files: &Json, title_files: &Json, dest: &str, tra
                                    &format!("jump menu {};", m.loop_pgc), vec![Num::Float(0.0)], entry, probe)?;
             chains.insert(m.number, intro);
             let again = author::button_pre(p, m, true)?.join(" ");
-            let lp = menu_chain(p, &mut disc, m, Some(pair.1), geoms, overlay, &texts, &again, &post,
+            let lp = menu_chain(p, &mut disc, m, Some(pair.1), geoms, Some(canvas), &texts, &again, &post,
                                 vec![Num::Float(0.0)], None, probe)?;
             chains.insert(m.loop_pgc, lp);
         } else {
@@ -320,7 +323,7 @@ pub fn write(p: &Project, menu_files: &Json, title_files: &Json, dest: &str, tra
             } else {
                 vec![Num::Float(0.0)]
             };
-            let c = menu_chain(p, &mut disc, m, Some(files.to_str()), geoms, overlay, &texts, &pre, &post, cells,
+            let c = menu_chain(p, &mut disc, m, Some(files.to_str()), geoms, Some(canvas), &texts, &pre, &post, cells,
                                entry, probe)?;
             chains.insert(m.number, c);
         }

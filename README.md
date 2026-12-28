@@ -470,9 +470,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   is kept when the project's chapter menu has that page. On the command
   line the result is checked before any file is copied: an import that is
   refused leaves `media/` as it was.
-* **Colour set** (menu Properties): Normal (buttons while not selected,
-  optional), Highlight and Activated colours, each with an opacity; previews
-  and the simulator show them as the player will.
+* **Colour set** (menu Properties): the colour of the frames, the colour of
+  the text and the width of the frames, each for the selected button and for
+  the others, and the colour of an activated one, with opacities; previews
+  and the simulator show them as the player will, on a DVD as on a Blu-ray
+  (§581). Every colour in the app has its number beside it, to copy or to
+  paste: `#FFD400`, RGB or CMYK.
 * **Chapter markers from the file**: a video that carries chapter markers
   (MP4, MOV, MKV …) brings them along, names included, when it becomes a
   title; Timeline > Import chapter markers from the source reads them again
@@ -639,6 +642,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   *Routing* draws where the remote's arrow keys go from each
   button (solid: set by you in Properties, dashed: automatic), exactly as the
   disc will have it; drag an arrow onto another button to send that key there.
+  A button put beside a chapter menu's BACK and NEXT is joined to them by the left
+  and right keys, and one those keys pass over is said, with a way to join it (§578).
   Double-click a text or a button's words to type them in place (Esc ends it;
   a browser too old for plain-text editing still types there). Of a
   button's thumbnail and its words the one dragged moves (or both, when told
@@ -839,7 +844,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **One word for one thing** (§322–§327): what follows a title, playlist or
   menu is *When it ends* everywhere (the button's *When it ends (override)*,
   the check's field name too); button states are *Selected* and *Activated*
-  (*Selected colour*, *Activated colour*), and *Highlight* is only the
+  (*Frame colour, selected*, *Activated colour*), and *Highlight* is only the
   shape; the three menu lengths (Disc theme, a menu, a title's chapter
   menu) are each *Menu length (s)* and say what an empty one takes. The
   Project panel's encoding column says *Encoded* / *At build* / *As it
@@ -1338,7 +1343,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `layer_break` | DVD9: where the second layer starts: `auto` \| `<title id>:<chapter>` | `auto` (the first chapter past the middle) |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`. A title or playlist played first (an opening video) whose `end_action` is `stop` leaves the disc stopped after it; on a disc with menus give it `"end_action": "menu:<id>"` to show the menu next (the check warns, and the app says so when *Play first when the disc starts* is chosen) | first menu, else first title |
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | the menu the disc starts with |
-| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width, highlight_style}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 s or more; at most 1800 s on a DVD) is the loop of a still menu with no music or video; the app's menu editor shows it too; `font_size` is 2 to 576 (under 12 is hard to read on a TV); `highlight_width` (1 to 576 px) is how thick the highlight's frames and underlines are; `highlight_style` (`underline`, `shape` or `frame`) is the highlight of a button that chooses none (a picture button never gets an underline: it gets a frame) | none (the built-in colours, 32, 5 s, 3 px, underline for text and frame for a picture) |
+| `theme` | `{highlight_color, highlight_text_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width, normal_width, highlight_style}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 s or more; at most 1800 s on a DVD) is the loop of a still menu with no music or video; the app's menu editor shows it too; `font_size` is 2 to 576 (under 12 is hard to read on a TV); `highlight_width` (1 to 576 px) is how thick the highlight's frames and underlines are; `highlight_style` (`underline`, `shape` or `frame`) is the highlight of a button that chooses none (a picture button never gets an underline: it gets a frame) | none (the built-in colours, 32, 5 s, 3 px, underline for text and frame for a picture) |
 | `output_folder` | where the app's Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project or a full path (the command line writes where `-o` says). A folder in the project is not listed as its media and *Save as* does not copy it | `output` |
 | `burn_speed` | how fast the app burns a disc: `"max"` or a whole number from 1 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`; a writer goes no faster than it can, so there is no highest: §315). A lower speed is often more reliable on cheap blanks | the writer chooses |
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 or more (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
@@ -1532,14 +1537,16 @@ with the frame round its picture (§389).
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
 | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
 | `highlight_width` | how thick the highlight's frames and underlines are, 1 to 576 px of the DVD menu (on a Blu-ray they grow with the frame, as the letters do; 1.6.35, §532); a width that makes buttons overlap is an error (a frame round a picture grows over the picture's edge; round a label, outwards) | the theme's, else `3` |
+| `highlight_text_color` | the colour of a selected button's text, apart from its frame's `highlight_color` (§581); `null`: none, whatever the theme says | the theme's, else the text lights with the shape of its highlight, in `highlight_color` |
+| `normal_width` | how thick the frames and lines of the buttons that are not selected are (with `normal_color`; §581) | the theme's, else `highlight_width` |
 | `highlight_style` | the highlight of this menu's buttons that choose none: `underline`, `shape` or `frame` (a picture button gets a frame for `underline`); a button then shows *The menu's* in the app | the theme's, else underline / frame |
 | `theme_colors` | on a page of names: the colours (`background_color`, `highlight_color`, `select_color`, `text_color`) it took from the disc's `theme`, written by oncemore; a theme changed later replaces those that are still the same, never one set by hand | none |
 | `hidden` (buttons, texts, shapes, images) | switched off in the Layers panel: kept in the project, not on the disc | `false` |
 | `rotate`, `flip` (buttons, texts, shapes, images) | degrees turned clockwise about the object's centre, and `horizontal` / `vertical` / `both` to mirror it first (Object > Rotate / Flip, the Rotate tool). A button's label or picture turns with its highlight; its thumbnail stays as it is | `0`, none |
 | `guides` | `{horizontal: [y…], vertical: [x…]}` guides for placing objects (View > New Guide; dragged in the editor; read from a Photoshop file's guides). Kept with the menu, never on the disc | none |
-| `normal_color` | colour of the buttons' highlight shapes while not selected (the colour set's Normal state); none when absent | — |
+| `normal_color` | colour of the buttons' highlight shapes while not selected (the colour set's *Frame colour, not selected*); none when absent | — |
 | `texts[]` | `{text, x, y, size?, color?, animate?}` decorative text, plus the text style keys below | `[]` |
-| `shapes[]` | `{x, y, w, h, color}` filled rectangles (bars, panels; `#RRGGBBAA` for translucent) drawn under texts and buttons | `[]` |
+| `shapes[]` | `{x, y, w, h, color, filled, border}` rectangles (bars, panels; `#RRGGBBAA` for translucent) drawn under texts and buttons. `border` `{color, width}` is a line along the inside of the edge, `width` pixels thick (2); with `filled: false` it is the line alone (§579) | `[]` |
 | `images[]` | `{file, x, y, w, h, opacity, adjust}` pictures that are not buttons (logos, photos; PNG keeps its transparency), drawn over the rectangles and under texts and buttons; `adjust` as `background_adjust`, the cropped part filling `w` × `h`. In the app: Tools > Picture, or right-click an image > Place on the menu | `[]` |
 | `animate` (texts, images) | `{start, duration, dx, dy, scale, fade}`: the object **comes in** once, `start` seconds into the menu over `duration` (default 0 and 1): from `dx`, `dy` pixels away, growing from `scale` (pictures, 0.0001–1; `start` and `duration` up to 1800 s, the longest menu; one that starts after the menu ends never comes in) and fading in (`fade`), to where and as it is. The menu becomes a motion menu (DVD, Blu-ray and the web version); set its `loop_point` after the animation to play it once (the project check reminds you). Previews show the objects at rest. Or **key frames**, `{keys: [{t, dx, dy, opacity}, ...]}` (2 to 98: ffmpeg's expressions nest a level a key and stop at 99; times rising, nothing else beside them): at each time `t` (seconds into the menu) the object is `dx`, `dy` pixels from where it is placed, at that `opacity` (0–1, default 1); between two it moves and fades in a straight line, before the first and after the last it stays, so it can come in, wait and go out again (§247). In the app: the text's or picture's Properties > Comes in (and Key frames instead: one a line, time, x away, y away, opacity) | none |
 | `buttons[]` | 1–36 buttons | required |
@@ -1634,7 +1641,7 @@ file: §317). It is made before the build, from the menus as they are at
 rest (a motion menu's first picture), kept in the project's cache, and
 then played like a video (§246). In the app: the button's Properties >
 Made transition.
-`thumbnail` `{x, y, w, h, time, offset, animated, mask, mask_image}` on a `title:` /
+`thumbnail` `{x, y, w, h, time, offset, animated, mask, mask_image, border}` on a `title:` /
 `chapter:` button draws a frame of what it plays into that rectangle (`time`
 seconds into it; without it, `offset` seconds after the chapter's start,
 default the disc's `thumbnail_offset`, following the chapter; `animated` plays it in a motion menu). `mask`
@@ -1645,7 +1652,11 @@ shows the menu; the button's highlight is still drawn as the button says
 (a drawn ellipse area matches an ellipse). The frame drawn is the disc's whole
 picture, so a rectangle whose `h` is `w` × 480 / 720 (576 / 720 on a PAL disc)
 is filled by it, and another shape has black beside it; a button may be a
-thumbnail alone, with no `label`.
+thumbnail alone, with no `label`. `border` `{color, width, gap_x, gap_y}` is a
+line round it that is always there, `width` pixels thick (2) on every side,
+along its shape; `gap_x` and `gap_y` are how far it stands off the picture (0;
+below 0 it is over the picture). It is no highlight and no part of the
+button's area (§579).
 **Image buttons**: `image` (a picture, transparent PNG works best) replaces the
 label (then optional), drawn with its top-left at `x`/`y`; `width` on the
 720-wide grid (default: the picture's own width; the height follows its

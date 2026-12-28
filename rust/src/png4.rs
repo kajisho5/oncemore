@@ -110,7 +110,7 @@ impl Canvas {
 }
 
 /// A binary mask as row runs (y, x0, x1), half-open.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Mask {
     pub width: i64,
     pub height: i64,

@@ -131,3 +131,53 @@ pub fn compute(buttons: &[(Json, Rect, Json)]) -> Json {
     }
     Json::Obj(result)
 }
+
+/// A button the left and right keys never stop at, though it stands in a row with others
+pub struct Passed {
+    pub button: usize,
+    /// the two the keys go between, past it
+    pub from: usize,
+    pub to: usize,
+    /// all of the row, from left to right
+    pub row: Vec<usize>,
+}
+
+/// The buttons `compute`'s left and right pass over (DECISIONS §578). Only an entry of a button's own can: the
+/// nearest one lies between. A row: buttons beside each other by half the height of the lower one or more.
+pub fn passed_over(buttons: &[(Json, Rect, Json)]) -> Vec<Passed> {
+    let own = |i: usize, d: &str| buttons[i].2.get(d).and_then(|v| buttons.iter().position(|b| json::py_eq(&b.0, v)));
+    if !(0..buttons.len()).any(|i| own(i, "left").or(own(i, "right")).is_some()) {
+        return vec![];
+    }
+    let rects: Vec<Rect> = buttons.iter().map(|b| b.1).collect();
+    let to = |i: usize, d: &str| match buttons[i].2.get(d) {
+        Some(_) => own(i, d),
+        None => Some(neighbour(d, i, &rects)),
+    };
+    let beside = |a: &Rect, b: &Rect| a[3].min(b[3]) - a[1].max(b[1]) >= (a[3] - a[1]).min(b[3] - b[1]) / 2.0;
+    let mut out = vec![];
+    for i in 0..buttons.len() {
+        let mut row: Vec<usize> = (0..buttons.len()).filter(|&j| j == i || beside(&rects[i], &rects[j])).collect();
+        row.sort_by(|&a, &b| center(&rects[a]).0.total_cmp(&center(&rects[b]).0));
+        if row.iter().any(|&j| j != i && (to(j, "left") == Some(i) || to(j, "right") == Some(i))) {
+            continue;
+        }
+        let (n, at) = (row.len(), |j: usize| row.iter().position(|&x| x == j));
+        let here = at(i).unwrap_or(0);
+        // (from one of the row to another of it, round its end too, with this one on the way)
+        let past = [("right", 1), ("left", n - 1)].iter().find_map(|&(d, step)| {
+            row.iter().enumerate().find_map(|(k, &j)| {
+                let end = own(j, d).filter(|&x| x != j && j != i).and_then(&at)?;
+                let mut x = (k + step) % n;
+                while x != end && x != here {
+                    x = (x + step) % n;
+                }
+                (x == here && end != here).then(|| (j, row[end]))
+            })
+        });
+        if let Some((from, to)) = past {
+            out.push(Passed { button: i, from, to, row });
+        }
+    }
+    out
+}

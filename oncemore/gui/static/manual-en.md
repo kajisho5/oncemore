@@ -519,7 +519,7 @@ A title can have buttons over its picture (DVD): areas the viewer selects
 with the arrow keys and presses with OK while the title plays, each from a
 start to an end, such as a "skip intro" over the opening or "next episode"
 over the credits. Draw what they look like into the video; the disc lights
-the area in the *Selected colour* when one is selected and the *Activated
+the area in *Frame colour, selected* when one is selected and the *Activated
 colour* when it is pressed.
 
 * In **Properties > Buttons over the title**, **+ Button** adds one at the
@@ -723,6 +723,19 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
   in its Properties: the rectangle takes the picture's shape.
 * A thumbnail can be cut to a **Shape**: rounded corners, an ellipse, or a
   picture whose opaque part shows it (still thumbnails), as the menu shows.
+* A thumbnail's **Border** is a line that is always there. Click the
+  thumbnail, tick **Border** in Properties, and choose its colour and
+  **Thickness**. **Border width** and **Border height** are the size inside the
+  line: the same as the picture's, and it touches the picture; larger, and it
+  stands off it; smaller, and it is over it. **Fit to the picture** puts that
+  back. Round a rounded or an elliptic thumbnail it follows the shape. It goes
+  along when the thumbnail is moved or resized, and several buttons can be
+  given one together. The frame of the selected button is another thing, set
+  under **Highlight**. The border is no part of the button's area, so it may
+  meet other buttons.
+* A rectangle with **Fill** unticked is a line alone. **Border** sets the
+  line's colour and thickness. It is drawn inside the rectangle's edge, so the
+  frame is as large as the rectangle. It can have both.
 * **Comes in** (a text's or picture's Properties): the object comes in once,
   from a time into the menu over a time, moving from a distance away (a
   picture also growing from smaller) and fading in, to where it is on the
@@ -756,9 +769,9 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
 
 ### Button highlights and colours {#highlights}
 
-When the viewer moves to a button it lights up in the *Selected colour*;
-when they press OK it shows the *Activated colour*. *Highlight* is the
-shape that lights up.
+When the viewer moves to a button it lights up; when they press OK it shows
+the *Activated colour*. *Highlight* is the shape that lights up, and the
+**Colour set** says in which colours and how thick.
 
 * A button's **Highlight** (Properties): a frame around it, only the text (no
   frame), a line under it, or a rectangle or ellipse drawn on the menu. Drag
@@ -768,28 +781,41 @@ shape that lights up.
   *Frame around its text*. A highlight picture can replace it.
 * A menu made from the **Blank** one has a white frame around every button, and
   the frame of the selected button changes its colour. For a frame on the
-  selected button only, untick **Normal colour** in the *Colour set*. Designs,
+  selected button only, untick **Frame colour, not selected** in the *Colour set*. Designs,
   templates and menus made before keep their own way, and a button you add
   follows the others of its menu.
 * **Only the text (no frame)** changes the colour of the text and draws nothing
-  else, so give the *Selected colour* another colour than the text has.
+  else, so give it another colour than the text has.
 * A frame is drawn close around the letters, the same way for every button, and
   follows the text when you change it. For a larger one choose **A shape I
   draw** and drag its corner on the menu. To give several buttons the same
   frame, select them together and change *Highlight*.
 * **Colour set** (a button's Properties, or **Menu > Edit menu colour set…**):
-  the Normal colour (buttons while not selected, optional), the Selected and the
-  Activated colour, each with its opacity. Every button of the menu has them,
-  and the menu editor shows them.
+  the colour of the frame, the colour of the text and the width of the frame,
+  first while the button is **Selected**, then while it is **Not selected**, and
+  the *Activated colour*. Every button of the menu has them, and the menu editor
+  shows them. Lines under the text take the frame's colour and width.
+* **The frame stays white and only the text turns yellow:** tick **Text colour,
+  selected**, choose yellow, and press **Keep the frame as it is**.
+* **Thumbnails with a yellow frame beside words that turn yellow:** give the
+  thumbnails the highlight *Frame around the picture and the text*, the words
+  *Only the text (no frame)*, choose yellow as **Frame colour, selected**, and
+  untick **Frame colour, not selected**. The words take the frame's colour until
+  you tick **Text colour, selected**.
+* **A colour by its number.** Beside every colour is its number, to copy or to
+  replace: `#FFD400`, `255, 212, 0` (RGB) or `0, 17, 100, 0` (CMYK). oncemore
+  turns CMYK into the screen's colour by the simple formula, so Photoshop, which
+  uses a print profile, may show it a little differently; for an exact match
+  copy the `#` number from Photoshop.
 * For the words of one button alone, use that button's **Colour**, and
-  **Underline** for a line that is always there. With a Normal colour close to
-  the Selected one, the button selected cannot be told from the others;
+  **Underline** for a line that is always there. When a button looks
+  nearly the same selected and not, it cannot be told from the others;
   Properties says so then.
 * A chapter menu's colours are the **Colour set** under **Chapter menu** in the
   title's Properties. For every menu at once, use the **Theme** in the disc's
   Properties.
 * **View > Show highlights** shows every button as the disc will in the
-  Normal, Selected or Activated state; **View > Show the menu as on the disc** renders the
+  Not selected, Selected or Activated state; **View > Show the menu as on the disc** renders the
   menu exactly as the disc will show it, with the buttons' hit areas.
 * Buttons whose areas overlap are outlined in red: the remote could not tell
   them apart, so **Check project** lists them and a disc cannot be built
@@ -835,6 +861,15 @@ where the disc goes next.
   *Show button routing* draws where each key goes (solid: set by you,
   dashed: automatic); drag an arrow onto another button to send that key
   there.
+* The left and right keys go through a chapter menu's BACK, PREV and NEXT in
+  the order they stand, and round at the end. So they do after *Convert to
+  ordinary menus…*: add a button to that row, move one or delete one, and the
+  row is joined in order again. A row in which you sent a key somewhere else
+  stays as you made it.
+* When the left and right keys pass over a button, the bar at the top and the
+  warnings at the bottom left say so. **Join them in order** lets the keys go
+  through that row one by one. If you want it passed over, **Leave it** is
+  not said again until it changes.
 * A button can play a short clip before it goes (a **link transition**), and
   can change where the title it starts goes when it ends (*When it ends (override)*).
 * **Remote keys**: a title or menu can turn off keys (for example a notice
@@ -1693,11 +1728,15 @@ Select the button that has the picture. At the top of Properties press **Only ar
 
 **How do I take away the frames around the buttons?**
 
-To have a frame only on the selected button, click a button and untick **Normal colour** in the **Colour set** in Properties. To have none at all, choose **Only the text (no frame)** under **Highlight** too. Then only the colour of the text changes, so choose a *Selected colour* that differs from the text. See [Button highlights and colours](#highlights).
+To have a frame only on the selected button, click a button and untick **Frame colour, not selected** in the **Colour set** in Properties. To have none at all, choose **Only the text (no frame)** under **Highlight** too. Then only the colour of the text changes, so choose one that differs from the text's own. See [Button highlights and colours](#highlights).
 
 **The frame of PLAY, which has a thumbnail, is larger than the others. Can they be the same?**
 
 Yes. Click PLAY and press **Only around its text** at the top of Properties. For the other buttons, choose **Frame around it** under **Highlight**. With the same text size the frames are the same size. In 2.3.1, **Only around its text** drew a slightly larger frame. See [Button highlights and colours](#highlights).
+
+**The arrow keys do not go to a button I added. Why?**
+
+The left and right keys of the buttons beside it lead past it. In versions up to 2.4.0 this happened to a button put between BACK and NEXT of a chapter menu converted to ordinary menus. Press **Join them in order** in the bar at the top. A button you add from now on is joined from the start. The up and down keys, and every key you set yourself, stay as they are. See [Links and navigation](#links).
 
 **I drag PLAY and its picture stays behind. Can they move together?**
 
@@ -1750,6 +1789,14 @@ font** in the disc's properties, or for one text in its own. Emoji cannot be
 drawn. If a font lacks a character, the build stops and says so. See [When
 something goes wrong](#trouble).
 
+**Can a thumbnail have a frame that is always there?**
+
+Yes. Click the thumbnail and tick **Border** in Properties; its colour, thickness and size are yours to choose. If you had put a rectangle behind the thumbnail to serve as a frame, delete that first. See [Menus](#menus).
+
+**One line of the rectangle behind my thumbnail is missing on the disc. Why?**
+
+In versions up to 2.4.0, a picture whose X or Y was odd stood one pixel nearer the top or the left on the disc, and hid a thin line. Now it stands where the menu shows it. A menu made before is put right when the disc is built again.
+
 **Can a button be a thumbnail alone, with no words?**
 
 Yes. Double-click the thumbnail on the menu, leave **Words on the button**
@@ -1783,7 +1830,7 @@ spacing** in the text's Properties. See [Menus](#menus).
 **Can a button's words always be yellow, with a line under them?**
 
 Yes. Click the button, make its **Colour** yellow in Properties and tick
-**Underline**. The **Normal colour** under **Colour set** changes every button
+**Underline**. The **Frame colour, not selected** under **Colour set** changes every button
 of the menu. See [Menus](#menus).
 
 **How do I give the words under a thumbnail the same line as my other buttons?**

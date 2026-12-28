@@ -754,11 +754,11 @@ impl<'a, 'h> WebMenus<'_, '_, 'a, 'h> {
         run(mb.t, &cmd, None, None, "ffmpeg (menu for the web)", Some(600))
     }
 
-    fn overlay(&mut self, m: &Menu, geoms: &[menu::ButtonGeom], state: &str, color: &Json, name: &str) -> Result<String> {
+    fn overlay(&mut self, m: &Menu, geoms: &[menu::ButtonGeom], state: &str, name: &str) -> Result<String> {
         let mb = self.mb()?;
         let canvas = mb.state_canvas(m, geoms, state, None, true, false)?;
         let src = join(&mb.work, &format!("{}.web-{name}.png", m.id));
-        let pal: Vec<Vec<i64>> = mb.state_palette(m, color)?.iter().map(|c| c.to_vec()).collect();
+        let pal: Vec<Vec<i64>> = mb.state_palette(m, geoms, state)?.iter().map(|c| c.to_vec()).collect();
         let data = crate::png4::encode(&canvas, &pal, None, mb.py312)?;
         pyos::write(&src, &data)?;
         let file = format!("{}-{name}.png", m.id);
@@ -831,9 +831,9 @@ impl web::Menus for WebMenus<'_, '_, '_, '_> {
             ("size".to_string(), Json::Arr(vec![Json::Int(dw), Json::Int(h)])),
             ("duration".into(), Json::Float(py::round_to(dur, 3))),
         ];
-        e.push(("highlight".into(), Json::Str(self.overlay(m, &assets.buttons, "highlight", &m.highlight_color, "highlight")?)));
+        e.push(("highlight".into(), Json::Str(self.overlay(m, &assets.buttons, "highlight", "highlight")?)));
         if m.normal_color.truthy() {
-            e.push(("normal".into(), Json::Str(self.overlay(m, &assets.buttons, "normal", &Json::Null, "normal")?)));
+            e.push(("normal".into(), Json::Str(self.overlay(m, &assets.buttons, "normal", "normal")?)));
         }
         let some = |x: &Option<String>| x.as_ref().is_some_and(|v| !v.is_empty());
         let video = some(&m.background_video) || some(&m.audio) || menu::animated(m);

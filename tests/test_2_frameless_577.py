@@ -273,7 +273,7 @@ class TestNewOnes(OnThePage):
             colours = page.evaluate("[...document.querySelectorAll('.stage .el.button.framed')].map((e) => getComputedStyle(e, '::after').borderTopColor)")
             self.assertEqual(colours, ["rgb(255, 212, 0)", "rgb(255, 255, 255)"])
             # and what to do for no frame while not chosen is said where the kind is, and does it
-            self.assertIn("「カラーセット」の「通常時の色」のチェックを外します。", page.locator("#inspector").inner_text())
+            self.assertIn("「カラーセット」の「非選択時の枠の色」のチェックを外します。", page.locator("#inspector").inner_text())
             page.locator("#inspector [data-cs-on='normal_color']").uncheck()
             page.wait_for_function("() => document.querySelectorAll('.stage .el.button.framed').length === 1")
             self.assertNotIn("normal_color", page.evaluate("S.project.menus[1]"))

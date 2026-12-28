@@ -429,7 +429,7 @@ class TestAppFields(unittest.TestCase):
                                      ("fade_out", "2.5", 2.5), ("fade_out", "50", 50),
                                      ("fade_out", "0", None), ("highlight_width", "20", 20), ("highlight_width", "1000", 576),
                                      ("highlight_width", "5", 5)):
-                self.set(page, f"#inspector [data-k={key}]", value)
+                self.set(page, f"#inspector [data-k={key}], #inspector [data-cs-w={key}]", value)
                 self.until(page, lambda d, key=key: main(d).get(key), want, f"{key} {value}")
             page.click(".nav-item[data-view=disc]")
             page.wait_for_selector("#inspector [data-k='theme.highlight_width']")
