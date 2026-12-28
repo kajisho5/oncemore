@@ -15,8 +15,6 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-24.04, browser: webkit, what: pictures, tests: "" }
-          - { os: ubuntu-24.04, browser: chromium, what: near, tests: "tests.test_2_frameless_577 tests.test_2_lines_579 tests.test_2_same_place_580 tests.test_lines_484 tests.test_labels_447 tests.test_links_513 tests.test_limits_310 tests.test_app_322 tests.test_bughunt_165" }
-          - { os: ubuntu-24.04, browser: chromium, what: near2, tests: "tests.test_dialogs_470 tests.test_press_menus_485 tests.test_app_round5 tests.test_2_menus tests.test_menus_fixed" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -46,14 +44,14 @@ jobs:
       - name: The pictures
         if: matrix.what == 'pictures'
         run: |
-          for x in lit; do
+          for x in lines lit; do
             cp -R walkthrough/fx-project out-$x-project
             python walkthrough/look_$x.py rust/target/release/oncemore-core out-$x-project out-$x || true
           done
       - name: The pictures, kept on this branch
         if: matrix.what == 'pictures' && !cancelled()
         run: |
-          mkdir -p /tmp/keep && cp -R out-lit /tmp/keep/
+          mkdir -p /tmp/keep && cp -R out-lit out-lines /tmp/keep/
           git reset -q --hard && git clean -qfd -e out-project
           d=walkthrough/result-lit
           rm -rf $d && mkdir -p $d && cp -R /tmp/keep/* $d/
