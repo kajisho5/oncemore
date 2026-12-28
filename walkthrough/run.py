@@ -3,7 +3,7 @@
 欄やボタンは、画面に見えている日本語の名前で探し、マウスとキーボードで操作する。アプリの関数や id は、
 操作には使わない（記録のために状態を読むことだけはする）。素材と名前はすべて架空。
 
-    python run.py <oncemore-core> <static> <ffmpeg> <ffprobe> <out> <browser>
+    python run.py <oncemore-core> <static> <ffmpeg> <ffprobe> <out> <browser> <通すもの>
 """
 import copy
 import json
@@ -17,11 +17,11 @@ import time
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CORE, STATIC, FFMPEG, FFPROBE, OUT, BROWSER = sys.argv[1:7]
+CORE, STATIC, FFMPEG, FFPROBE, OUT, BROWSER, ONLY = sys.argv[1:8]
 OUT = os.path.abspath(OUT)
 os.makedirs(OUT, exist_ok=True)
 ENV = dict(os.environ, ONCEMORE_GUI_STATIC=STATIC, ONCEMORE_FFMPEG=FFMPEG, ONCEMORE_FFPROBE=FFPROBE,
-           ONCEMORE_CONFIG=os.path.join(OUT, "config-" + BROWSER), ONCEMORE_UPDATE_AT_START="0")
+           ONCEMORE_CONFIG=os.path.join(OUT, f"config-{BROWSER}-{ONLY}"), ONCEMORE_UPDATE_AT_START="0")
 
 
 # ---- 出発点 ------------------------------------------------------------------
@@ -47,6 +47,13 @@ def project(kind, fmt, normal):
          "buttons": [play, making, menu]}
     if normal:
         m["normal_color"] = "#FFFFFF"
+    if kind == "lines":          # 下線が文字の設定ではなく、ハイライトの下線（通常時の色）で出ている場合。太字も付いている
+        play.update(x=384, y=318, size=26, thumbnail={"x": 340, "y": 84, "w": 330, "h": 200})
+        making.update(x=462, y=318, size=26)
+        menu.update(x=576, y=316, size=30)
+        for b in m["buttons"]:
+            del b["underline"]
+            b["bold"] = True
     return {"version": 1, "disc": disc,
             "titles": [{"id": "t1", "name": "PLAY", "source": "media/stage.mp4", "chapters": ["00:00:00", "00:00:08", "00:00:16"],
                         "end_action": "menu:menu1", "auto_chapter_menu": {"id": "chapters", "back": "menu:menu1"}},
@@ -101,7 +108,7 @@ class Walk:
     def shot(self, what):
         self.page.wait_for_timeout(900)            # （画面の描き直しと、重なりの赤枠を待つ）
         self.n += 1
-        self.page.screenshot(path=os.path.join(self.dir, f"{self.n:02d}-{what}.png"))
+        self.page.screenshot(path=os.path.join(self.dir, f"{self.n:02d}-{what}.jpg"), type="jpeg", quality=84)
         s = {"step": what, "state": self.page.evaluate(STATE), "red": self.page.locator("#stage .overlap").count(),
              "bar": self.page.locator("#statusbar").inner_text().replace("\n", " ")[:120]}
         self.log.append(s)
@@ -174,7 +181,7 @@ class Walk:
         return self.page.locator("#inspector h2").first.inner_text()
 
     # ---- 下書きの手順 ----
-    def go(self, order=("幅", "高さ", "X", "Y"), save_as=False):
+    def go(self, order=("幅", "高さ", "X", "Y"), save_as=False, bold=True):
         p = self.page
         self.shot("00-はじめ")
         # はじめの状態で試すと、エラーになるか
@@ -216,6 +223,8 @@ class Walk:
         self.colour("色", "#ffffff")
         self.choose("フォント", "OncemoreArchivo-Medium")
         self.number("文字間隔", 2)
+        if bold:
+            self.tick("太字", False)
         self.tick("下線", False)
         self.choose("ハイライト", "描いた図形")
         self.shot("02-まとめて変えたあと")
@@ -248,6 +257,7 @@ class Walk:
         b.click()
         p.wait_for_timeout(500)
         self.shot("05-長方形を足したところ")
+        print("   はじめの不透明度:", self.field("不透明度").input_value(), "塗り:", self.field("塗り").input_value())
         self.names_rect = p.evaluate(NAMES)
         print("\n".join("      " + v for v in self.names_rect))
         for k, v in (("X", 352), ("Y", 100), ("幅", 292), ("高さ", 196)):
@@ -367,12 +377,16 @@ def walk(p, name, kind, fmt, normal, **how):
     return out
 
 
+WALKS = {
+    "tried-dvd": lambda p: walk(p, "tried-dvd", "tried", "dvd", False, save_as=True),
+    "tried-bluray": lambda p: walk(p, "tried-bluray", "tried", "bluray", True),
+    "now-dvd": lambda p: walk(p, "now-dvd", "now", "dvd", False),
+    "lines-dvd": lambda p: walk(p, "lines-dvd", "lines", "dvd", True),
+    "lines-bluray": lambda p: walk(p, "lines-bluray", "lines", "bluray", True),
+    "bold-left": lambda p: walk(p, "bold-left", "lines", "dvd", True, bold=False),               # 太字を外さないと
+    "screen-order": lambda p: walk(p, "screen-order", "tried", "dvd", False, order=("X", "Y", "幅", "高さ")),
+}
 with sync_playwright() as p:
-    runs = [walk(p, "tried-dvd", "tried", "dvd", False, save_as=True),
-            walk(p, "tried-bluray", "tried", "bluray", True),
-            walk(p, "now-dvd", "now", "dvd", False),
-            walk(p, "screen-order", "tried", "dvd", False, order=("X", "Y", "幅", "高さ"))]
-print("\n==== まとめ")
-for r in runs:
-    print(r["browser"], r["name"], "通った" if r["done"] else "止まった: " + r.get("stopped", ""), "| チェック", r["ok"], "| 見つからない", r["missing"])
-sys.exit(0 if all(r["done"] and r["ok"] for r in runs[:3]) else 1)
+    r = WALKS[ONLY](p)
+print("==== まとめ:", r["browser"], r["name"], "通った" if r["done"] else "止まった: " + r.get("stopped", ""), "| チェック", r["ok"], "| 見つからない", r["missing"])
+sys.exit(0 if ONLY == "bold-left" or (r["done"] and r["ok"]) else 1)
