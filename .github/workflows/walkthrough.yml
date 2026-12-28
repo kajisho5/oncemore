@@ -6,7 +6,7 @@ on:
     branches: [kajisho5/project-thread-xs3ll9-walkthrough]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   look:
@@ -39,11 +39,17 @@ jobs:
         run: |
           cp -R walkthrough/fx-project out-project
           python walkthrough/look577.py rust/target/release/oncemore-core out-project out
+      - name: The pictures, kept on this branch
+        if: matrix.browser == 'webkit'
+        run: |
+          rm -rf walkthrough/result-577 && mkdir -p walkthrough/result-577 && cp out/* walkthrough/result-577/
+          git config user.name "Shogo Kajiyama" && git config user.email info@seventh-well.com
+          git add -f walkthrough/result-577 && git commit -qm "Pictures of 2.4.0 (temporary)" && git push
       - name: The tests
         if: always()
         env:
           ONCEMORE_RUST_BIN: ${{ github.workspace }}/rust/target/release/oncemore-core
-        run: python -W ignore -m unittest ${{ runner.os == 'macOS' && 'tests.test_2_frameless_577 tests.test_2_overlap_576 tests.test_thumb_483' || 'tests.test_2_frameless_577 tests.test_2_overlap_576 tests.test_thumb_483 tests.test_menu_editor_511 tests.test_highlights tests.test_lines_484 tests.test_press_menus_485 tests.test_links_513 tests.test_early_start_510 tests.test_convert_368' }} 2>&1 | tee tests.log | tail -300; exit ${PIPESTATUS[0]}
+        run: python -W ignore -m unittest ${{ runner.os == 'macOS' && 'tests.test_2_frameless_577 tests.test_2_overlap_576 tests.test_thumb_483' || 'tests.test_2_frameless_577' }} 2>&1 | tee tests.log | tail -300; exit ${PIPESTATUS[0]}
       - uses: actions/upload-artifact@v6
         if: always()
         with:

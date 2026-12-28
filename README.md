@@ -521,8 +521,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   text with no frame (a picture button: its opaque pixels), a line under it, or
   a rectangle or ellipse drawn on the menu (drag it, and its corner to resize;
   filled or just its outline). The highlight picture can still replace it. A
-  button added and a menu made in the app start with the frame, and with nothing
-  on the buttons not selected (§577).
+  menu made from the blank one has a white frame round every button, and the
+  frame of the selected one changes its colour (§577).
 * **Multi-angle titles** (a title's Properties > Angles, DVD and Blu-ray):
   other videos of the same scene, switched with the remote's Angle key; on
   a DVD without a break (the new angle from the next interleaved unit,
@@ -1563,7 +1563,8 @@ A button's `highlight` says how it lights up: `shape` (its own pixels: an image
 button's opaque pixels, a text button's letters), `text` (text buttons: the
 letters alone, and the button's area goes around them and leaves its thumbnail
 out, so that small words can stand side by side under a large picture; §577),
-`frame` (a frame around it),
+`frame` (a frame around it), `text_frame` (text buttons: a frame around the
+letters as large as `frame` draws it, the thumbnail left out as with `text`),
 `underline` (text buttons: the letters and a line under them; the default for
 them, `frame` for image buttons) or `drawn`: the rectangle or ellipse in
 `highlight_area` (`{x, y, w, h, form: "rectangle" | "ellipse", filled}`, on the

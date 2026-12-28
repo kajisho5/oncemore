@@ -317,7 +317,7 @@ class TestEachByItself(OnThePage):
             self.drag(page, WORDS, 0, 50)
             page.wait_for_function("() => S.project.menus[0].buttons[0].y !== 342")
             self.assertEqual(self.b(page)["thumbnail"]["y"], 100)
-            self.assertGreater(page.locator(f"{WORDS}.framed").bounding_box()["y"], a["y"] + 30)
+            self.assertGreater(page.locator(f"{WORDS}.framed").bounding_box()["y"], a["y"] + 15)
             # (one drawn round it goes with it as well)
             page.evaluate("() => undo()")
             page.locator(KIND).select_option(label="描いた図形")

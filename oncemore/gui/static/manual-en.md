@@ -763,13 +763,20 @@ shape that lights up.
 * A button's **Highlight** (Properties): a frame around it, only the text (no
   frame), a line under it, or a rectangle or ellipse drawn on the menu. Drag
   that shape to move it without its button, its corner to resize it. For a
-  picture button: a frame, or the picture's own shape (its opaque pixels). A
-  highlight picture can replace it.
-* A button you add, and a menu you make, start with **Frame around it**: the
-  selected button has a frame, the others have none. A design you choose, and
-  menus made before 2.4.0, keep their own way.
+  picture button: a frame, or the picture's own shape (its opaque pixels). For
+  one with a thumbnail and text: *Frame around the picture and the text* or
+  *Frame around its text*. A highlight picture can replace it.
+* A menu made from the **Blank** one has a white frame around every button, and
+  the frame of the selected button changes its colour. For a frame on the
+  selected button only, untick **Normal colour** in the *Colour set*. Designs,
+  templates and menus made before keep their own way, and a button you add
+  follows the others of its menu.
 * **Only the text (no frame)** changes the colour of the text and draws nothing
   else, so give the *Selected colour* another colour than the text has.
+* A frame is drawn close around the letters, the same way for every button, and
+  follows the text when you change it. For a larger one choose **A shape I
+  draw** and drag its corner on the menu. To give several buttons the same
+  frame, select them together and change *Highlight*.
 * **Colour set** (a button's Properties, or **Menu > Edit menu colour set…**):
   the Normal colour (buttons while not selected, optional), the Selected and the
   Activated colour, each with its opacity. Every button of the menu has them,
@@ -790,8 +797,8 @@ shape that lights up.
 * The area of a button with a thumbnail and text is one rectangle around both.
   Buttons set beside the text, under the picture, overlap it. Select the button:
   the top of Properties says so, with two ways to set them apart: **Only around
-  its text** puts a frame around the text (*a shape I draw*), and **Only the text
-  (no frame)** changes the text's colour and draws no frame.
+  its text** puts a frame around the text, as large as the other buttons have,
+  and **Only the text (no frame)** changes the text's colour and draws no frame.
 
 ### Menus from Photoshop {#photoshop}
 
@@ -1682,11 +1689,15 @@ Yes. Open the chapter menu and click an empty part of its picture. In Properties
 
 **I want PLAY and other words in a row under one large picture, and it says that they overlap. What can I do?**
 
-Select the button that has the picture. At the top of Properties press **Only around its text** for a frame around the text, or **Only the text (no frame)** to change just the colour of the text. The button's area is then around its text alone, and the others fit beside it. Drag the frame's corner on the menu to resize it. In the web version, press the text to play, not the picture. See [Button highlights and colours](#highlights).
+Select the button that has the picture. At the top of Properties press **Only around its text** for a frame around the text, or **Only the text (no frame)** to change just the colour of the text. The button's area is then around its text alone, and the others fit beside it. In the web version, press the text to play, not the picture. See [Button highlights and colours](#highlights).
 
-**How do I take away the frame around the selected button?**
+**How do I take away the frames around the buttons?**
 
-Click the button and choose **Only the text (no frame)** under **Highlight** in Properties. When you move to the button only the colour of its text changes, so choose a *Selected colour* that differs from the text. If buttons that are not selected have a frame too, untick **Normal colour** in the **Colour set**. See [Button highlights and colours](#highlights).
+To have a frame only on the selected button, click a button and untick **Normal colour** in the **Colour set** in Properties. To have none at all, choose **Only the text (no frame)** under **Highlight** too. Then only the colour of the text changes, so choose a *Selected colour* that differs from the text. See [Button highlights and colours](#highlights).
+
+**The frame of PLAY, which has a thumbnail, is larger than the others. Can they be the same?**
+
+Yes. Click PLAY and press **Only around its text** at the top of Properties. For the other buttons, choose **Frame around it** under **Highlight**. With the same text size the frames are the same size. In 2.3.1, **Only around its text** drew a slightly larger frame. See [Button highlights and colours](#highlights).
 
 **I drag PLAY and its picture stays behind. Can they move together?**
 
