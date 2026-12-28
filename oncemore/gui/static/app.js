@@ -5108,6 +5108,9 @@ function renderInspector() {
   const other = el.dataset.what !== what;
   if (other) { leaveProps(el, kind); el.dataset.what = what; el.dataset.kind = kind; }
   drawProperties(el);
+  // (each colour gets its number before anything is measured: a row is lower with it in Safari, and the field looked at
+  // came to stand higher with every item chosen; §580, §581)
+  dressColours();
   if (other) findProps(el, S.propsAt[kind]);
 }
 // ---- Properties of one thing after another of the same kind: the field looked at stays where it was (§580) ----

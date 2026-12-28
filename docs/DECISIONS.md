@@ -16541,6 +16541,8 @@ had to scroll down to it each time, and called it a small but steady annoyance. 
 * **Another kind begins at the top**, as before, and what was kept is forgotten: a text after a button, a title after a
   menu. A button's picture, when it is what was pressed (§579), counts as a kind of its own, for its settings stand in
   another order.
+* **Colours are finished first.** A colour gets its number beside it (§581) before the place is looked for. In Safari a
+  row is lower with the number than without, and the field came to stand 40 pixels higher with every item chosen.
 * **A field the next one has not:** the nearest one above it that both have stays where it was, so what follows is what
   stands in its place. With none in common, the top.
 * What leads to one field (*To the disc's settings…*, the assistant) goes there after this, as before. The note about

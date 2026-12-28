@@ -18,7 +18,8 @@ from .test_2_overlap_576 import ROW, Overlap
 CLUT_CHANGE = 10       # (libdvdnav's DVDNAV_SPU_CLUT_CHANGE)
 LIBDVDNAV, LIBBLURAY = dvdnav_sim.load_library(), bluray_sim.load_library()
 WHITE, YELLOW, BLUE, RED = "#FFFFFF", "#FFD400", "#3060FF", "#FF2000"
-FRAMES = [{**ROW[0], "highlight": "text_frame"}, {**ROW[1], "highlight": "frame"}, {**ROW[2], "highlight": "frame"}]
+# (the last one further off: letters are wider on a Mac, whose fonts are others, and a thick frame reached the next)
+FRAMES = [{**ROW[0], "highlight": "text_frame"}, {**ROW[1], "highlight": "frame"}, {**ROW[2], "highlight": "frame", "x": 600}]
 # what is asked for: the letters alone change; both change, each in its own colour; thicker chosen, and thinner
 LOOKS = {
     "letters": {"normal_color": WHITE, "highlight_color": WHITE, "highlight_text_color": YELLOW},
