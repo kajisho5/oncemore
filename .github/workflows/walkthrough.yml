@@ -1,63 +1,56 @@
-name: The page of 2.4.0, by hand (temporary)
+name: Why a test of 2.5.0 fails on a Mac (temporary)
 
-# 2.4.0 とその次で変えた画面を、本物のブラウザで先に確かめる。main には入れない。
+# Mac の WebKit だけで落ちたテストの原因を見る。main には入れない。
 on:
   push:
     branches: [kajisho5/project-thread-xs3ll9-walkthrough]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   look:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-24.04, browser: webkit, what: pictures, tests: "" }
+        os: [macos-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 30
     env:
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-      ONCEMORE_TEST_BROWSER: ${{ matrix.browser }}
+      ONCEMORE_TEST_BROWSER: webkit
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: What comes after 2.4.0
+      - name: What is to come out
         run: |
-          git fetch -q --depth 1 origin main && git checkout -q FETCH_HEAD -- .
-          git apply walkthrough/nav.patch
+          git fetch -q --depth 1 origin kajisho5/project-thread-xs3ll9 && git checkout -q FETCH_HEAD -- .
+          cp walkthrough/colours581.py tests/test_2_colours_581.py
+          cp walkthrough/why580.py tests/why580.py
+      - id: tools-key
+        if: runner.os == 'macOS'
+        run: echo "key=$(macos/ci_tools.sh key)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        if: runner.os == 'macOS'
+        with:
+          path: ~/oncemore-tools
+          key: ${{ steps.tools-key.outputs.key }}
       - name: The tools
         run: |
           if [ "$RUNNER_OS" = macOS ]; then macos/ci_tools.sh install
           else sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg fonts-noto-cjk xorriso libdvdnav4 libbluray2; fi
-          python -m pip install playwright==1.56.0
-          python -m playwright install --with-deps ${{ matrix.browser }}
+          python -m pip install -q playwright==1.56.0
+          python -m playwright install --with-deps webkit
           rustup toolchain install stable --profile minimal && rustup default stable
       - name: The engine
         run: |
           cargo build --release --manifest-path rust/Cargo.toml
           echo "ONCEMORE_TEST_ENGINE=$PWD/rust/target/release/oncemore-core" >> "$GITHUB_ENV"
           echo "ONCEMORE_RUST_BIN=$PWD/rust/target/release/oncemore-core" >> "$GITHUB_ENV"
-      - name: The pictures
-        if: matrix.what == 'pictures'
-        run: |
-          for x in lines lit; do
-            cp -R walkthrough/fx-project out-$x-project
-            python walkthrough/look_$x.py rust/target/release/oncemore-core out-$x-project out-$x || true
-          done
-      - name: The pictures, kept on this branch
-        if: matrix.what == 'pictures' && !cancelled()
-        run: |
-          mkdir -p /tmp/keep && cp -R out-lit out-lines /tmp/keep/
-          git reset -q --hard && git clean -qfd -e out-project
-          d=walkthrough/result-lit
-          rm -rf $d && mkdir -p $d && cp -R /tmp/keep/* $d/
-          git config user.name "Shogo Kajiyama" && git config user.email info@seventh-well.com
-          git add -f $d && git commit -qm "Pictures of 2.5.0 (temporary)" -- $d
-          git pull --rebase --autostash -q && git push
-      - name: The tests
-        if: matrix.tests != ''
-        run: python -m unittest -v ${{ matrix.tests }}
+      - name: Why
+        run: python -W ignore -m tests.why580
+      - name: The discs
+        if: runner.os == 'macOS' && !cancelled()
+        run: python -W ignore -m unittest -v tests.test_2_colours_581.TestTheDisc tests.test_2_colours_581.TestWhatIsSaid
