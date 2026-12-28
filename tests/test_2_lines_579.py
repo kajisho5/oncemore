@@ -162,6 +162,9 @@ class TestOnThePage(Drawn):
                 f.fill(v)
                 f.press("Tab")
             page.wait_for_function("() => S.project.menus[0].buttons[1].thumbnail.border.gap_y === 6")
+            # Tab commits first, then redraws after the key event (§511).
+            # Change the colour on the redrawn panel and measure that stage.
+            page.wait_for_function("() => document.querySelector('#th-line-y')?.defaultValue === '124'")
             page.evaluate("() => { const c = document.querySelector('#th-line-c'); c.value = '#ffd400'; c.dispatchEvent(new Event('change')); }")
             self.assertEqual(self.thumb(page), {**PIC, "border": {"color": "#FFD400", "width": 4, "gap_x": 10, "gap_y": 6}})
             self.near(self.line(page), [290 - 2 * side, 90, 510 + 2 * side, 222])

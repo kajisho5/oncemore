@@ -1161,6 +1161,29 @@ impl Builder<'_> {
                 menus.extend(made);
             }
         }
+        // Resolve after expanding regular and chapter pages. Leave the source
+        // project untouched. A uniform width must never shrink on just one page.
+        let uniform = self.themed("uniform_frame_width");
+        if uniform.truthy() {
+            for m in &mut menus {
+                m.uniform_frames = true;
+                m.align_thumbnail_frames = self.themed("align_thumbnail_frames").truthy();
+                m.highlight_width = uniform.clone();
+                m.normal_width = uniform.clone();
+                m.themed_width = false;
+                m.themed_normal = false;
+                for b in &mut m.buttons {
+                    if let Some(line) = b.thumb.as_mut().and_then(|t| t.border.as_mut()) {
+                        line.width = uniform.f();
+                    }
+                }
+                for sh in &mut m.shapes {
+                    if let Some(line) = &mut sh.border {
+                        line.width = uniform.f();
+                    }
+                }
+            }
+        }
         let ids: Vec<String> = menus.iter().map(|m| m.id.clone()).collect();
         self.unique(&ids, "menus");
         for m in &menus {
@@ -3589,6 +3612,8 @@ impl Builder<'_> {
             dynamic_range: opt_str(&getn(&m, "dynamic_range")),
             popup_shows: get_or(&m, "popup_shows", s("buttons")),
             even_frames: truthy(&m, "even_frames"),
+            uniform_frames: false,
+            align_thumbnail_frames: false,
             generated: false,
             number: 0,
             loop_pgc: 0,
@@ -4074,7 +4099,7 @@ impl Builder<'_> {
                         x: Json::Int(x),
                         y: Json::Int(y + thumb_h + 2),
                         w: Json::Int(thumb_w),
-                        h: Json::Int(LINE_H),
+                        h: self.themed_or("uniform_frame_width", Json::Int(LINE_H)),
                         form: s("rectangle"),
                         filled: Json::Bool(true),
                     });
@@ -4234,6 +4259,8 @@ impl Builder<'_> {
                 return_to: getn(spec, "return_to"),
                 dynamic_range: opt_str(&getn(spec, "dynamic_range")),
                 even_frames: label_frame == s("even"),
+                uniform_frames: false,
+                align_thumbnail_frames: false,
                 number: 0,
                 background_adjust,
                 loop_: Json::Null,

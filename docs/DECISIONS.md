@@ -16588,3 +16588,18 @@ is not, in words that say which is which.
   number that is kept and not used would go stale when the colour is picked anew. What is printed can keep its own.
 
 `tests/test_2_colours_581.py`.
+
+## 583. One frame width across menu pages
+
+An optional disc.theme.uniform_frame_width (1–576 menu pixels) overrides
+each expanded menu's active and idle widths and the borders already present
+on thumbnails and rectangles. It leaves the source settings intact. The
+layout treats it as explicit so it reports collisions instead of narrowing
+one menu. DVD columns account for the display aspect. HD uses its existing
+scale. No outline is added to a button with no frame.
+
+With align_thumbnail_frames a caption adjacent to its picture shares the
+picture's edges and bottom stroke. The text height is measured across the
+page. Rotated labels and custom artwork keep their own geometry. Both flags
+enter the cache signature only when enabled. tests/test_2_uniform_583.py
+checks the editor and reads back all three DVD states with libdvdnav.
