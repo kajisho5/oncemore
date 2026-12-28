@@ -16408,3 +16408,26 @@ DVD had no faults in `oncemore try`, and every chapter began within 0.033 s of i
 The texts said that it works in the free version. That is what people report of such scripts,
 not something seen here: the app, the manuals, the READMEs and the release notes say so now.
 Neither was it run on a Mac, where the script opens oncemore itself.
+
+## 576. A button whose text stands apart from its thumbnail
+
+A person wanted one large thumbnail and, in a row under it, PLAY and two more buttons. The area of
+a button with a thumbnail and text is one rectangle around both, so every button beside the text
+overlapped it. The app said to move them apart, which no place in that row does. It could be done
+before: a drawn highlight (§91) is a button's whole area. Nothing said so, and the shape
+began around the thumbnail.
+
+* The top of Properties says why, for a button with a thumbnail and text that overlaps others, with
+  *Only around its text*: the highlight becomes a drawn outline around the text. One Undo takes it back.
+* A drawn highlight begins around the text; around the thumbnail when there is no text.
+* The error that names the two buttons says it too, when one of them is such a button.
+
+The project's format, the layout and the discs are as they were. Two ways were not taken: a
+setting for the area alone, which is a new key for what the drawn shape does already, and letting
+areas overlap, which leaves the remote without one answer. In the web version a click on the
+picture of such a button does nothing, as its area is the text's.
+
+Walking through it by hand found one more. A text with *Bold* ticked in a font that has no bold
+face cannot be drawn: the build refused it, the Simulator was black with one English
+sentence, and the status bar said that all was well, because the check of the menus failed with it
+and said nothing. The check names each such text now, and the sentence is in Japanese too.
