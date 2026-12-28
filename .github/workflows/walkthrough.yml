@@ -1,6 +1,6 @@
 name: The page of 2.4.0, by hand (temporary)
 
-# 2.4.0 で変えた画面だけを、Mac の WebKit と Linux の Chromium で先に確かめる。main には入れない。
+# 2.4.0 とその次で変えた画面を、本物のブラウザで先に確かめる。main には入れない。
 on:
   push:
     branches: [kajisho5/project-thread-xs3ll9-walkthrough]
@@ -14,8 +14,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, browser: webkit }
-          - { os: ubuntu-24.04, browser: chromium }
+          - { os: macos-latest, browser: webkit, what: from231 }
+          - { os: ubuntu-24.04, browser: chromium, what: tests }
+          - { os: ubuntu-24.04, browser: webkit, what: fx }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -26,6 +27,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: The effects
+        if: matrix.what == 'fx'
+        run: git apply walkthrough/fx.patch
       - name: The tools
         run: |
           if [ "$RUNNER_OS" = macOS ]; then macos/ci_tools.sh install
@@ -34,25 +38,23 @@ jobs:
           python -m playwright install --with-deps ${{ matrix.browser }}
           rustup toolchain install stable --profile minimal && rustup default stable
       - name: The engine
-        run: cargo build --release --manifest-path rust/Cargo.toml
-      - name: The new test
-        if: matrix.browser == 'chromium'
-        run: ONCEMORE_TEST_ENGINE=$PWD/rust/target/release/oncemore-core ONCEMORE_RUST_BIN=$PWD/rust/target/release/oncemore-core python -m unittest -v tests.test_2_frameless_577 tests.test_early_build_514.TestSaid
+        run: |
+          cargo build --release --manifest-path rust/Cargo.toml
+          echo "ONCEMORE_TEST_ENGINE=$PWD/rust/target/release/oncemore-core" >> "$GITHUB_ENV"
+          echo "ONCEMORE_RUST_BIN=$PWD/rust/target/release/oncemore-core" >> "$GITHUB_ENV"
       - name: The pictures
-        if: matrix.browser == 'webkit'
+        if: matrix.what != 'tests'
         run: |
           cp -R walkthrough/fx-project out-project
-          python walkthrough/from231.py rust/target/release/oncemore-core out-project out
+          python walkthrough/${{ matrix.what == 'fx' && 'look578' || 'from231' }}.py rust/target/release/oncemore-core out-project out
       - name: The pictures, kept on this branch
-        if: matrix.browser == 'webkit'
+        if: matrix.what != 'tests' && !cancelled()
         run: |
-          rm -rf walkthrough/result-from231 && mkdir -p walkthrough/result-from231 && cp out/* walkthrough/result-from231/
+          d=walkthrough/result-${{ matrix.what }}
+          rm -rf $d && mkdir -p $d && cp out/* $d/
           git config user.name "Shogo Kajiyama" && git config user.email info@seventh-well.com
-          git add -f walkthrough/result-from231 && git commit -qm "A menu of 2.3.1 in 2.4.0, pictures (temporary)" && git push
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: look-${{ matrix.browser }}
-          path: |
-            out
-            tests.log
+          git add -f $d && git commit -qm "Pictures of ${{ matrix.what }} (temporary)" -- $d
+          git pull --rebase --autostash -q && git push
+      - name: The tests
+        if: matrix.what != 'from231' && !cancelled()
+        run: python -m unittest -v ${{ matrix.what == 'fx' && 'tests.test_2_effects_578' || 'tests.test_2_frameless_577 tests.test_early_build_514.TestSaid' }}

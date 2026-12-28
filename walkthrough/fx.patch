@@ -1,0 +1,2143 @@
+diff --git a/README.ja.md b/README.ja.md
+index 945f30d..fc7db85 100644
+--- a/README.ja.md
++++ b/README.ja.md
+@@ -242,7 +242,7 @@ oncemore gui my-disc          # ブラウザで http://127.0.0.1:…/ が開き
+   取り消し 1 回で元に戻ります（コピーしたファイルは `media/` に残ります）。
+ * **メニュー**：「＋追加」で白紙かテンプレート（クラシック・バナー・ミニマル・設定）から作り、ボタン・テキスト・
+ * **メニュー**：「＋追加」で白紙かテンプレート（クラシック・バナー・ミニマル・設定。文字とボタンはタイトルセーフの内側に置かれ、日本語の名前は実際の幅で切り詰めます）から作り、ボタン・テキスト・
+-  四角形をドラッグで配置。Shift+クリック（または ⌘+クリック）か、周りを囲むドラッグで複数選択して（メニュー上でもレイヤーパネルでも。もう一度クリックすると選択から外れます）整列・等間隔配置（ボタンは画像の下に出ます。§464）、サイズ・色・フォント・縁取り・影・太字など、1 つに設定できることはプロパティでまとめて設定（ボタンはハイライトの形も。§513）、
++  四角形をドラッグで配置。Shift+クリック（または ⌘+クリック）か、周りを囲むドラッグで複数選択して（メニュー上でもレイヤーパネルでも。もう一度クリックすると選択から外れます）整列・等間隔配置（ボタンは画像の下に出ます。§464）、サイズ・色・フォント・縁取り・影・光・グラデーション・太字など、1 つに設定できることはプロパティでまとめて設定（ボタンはハイライトの形も。§513）、
+   スナップのガイド、矢印キーでの微調整、⌘D で複製ができます。Shift+ドラッグでまっすぐ移動、Alt（⌥）+ドラッグで
+   コピーを置き、ドラッグ中に ⌘ / Ctrl を押すとスナップしません。選択した四角形や画像はハンドルで大きさを変えられます
+   （Shift で縦横比を保つ、Alt で中心から）。テキストやボタンは角のハンドルで文字の大きさを変えられます。スライド・クリップ・
+@@ -327,7 +327,8 @@ oncemore gui my-disc          # ブラウザで http://127.0.0.1:…/ が開き
+ * **マイスタイル**（ライブラリ）：テキスト・ボタン・図形の見た目（フォント・サイズ・色・縁取り・影・太字・斜体・文字間隔）を名前を付けて保存し、どのプロジェクトのオブジェクトにも適用できます。フォントもスタイルと一緒に保存します。
+ * **段落**（テキストのプロパティ）：複数行のテキストを、左揃え・中央揃え・右揃えと行間を指定して置けます。
+ * **太字・斜体・文字間隔・カーニング**（テキストやボタンのプロパティ）：太字と斜体は、フォントファミリーの太字・斜体のフォントで描きます（ファミリーにある場合に選べます）。文字間隔で文字の間を広げたり詰めたりでき、カーニングも外せます。
+-* **ボタンのハイライト**（ボタンのプロパティ > ハイライト）：周りの枠・文字だけ（枠なし。画像のボタンでは画像の不透明部分）・下線・メニュー上に描いた四角形か楕円（ドラッグで移動、角のつまみで大きさを変更。塗りつぶしか輪郭のみ）から選べます。ハイライト画像で置き換えることもできます。白紙から作ったメニューでは、どのボタンにも白い枠が付き、選んだボタンの枠だけ色が変わります（§577）。
++* **文字の見た目**（テキストやボタンのプロパティ）：「ネオン」「影」「金」「銀」を 1 回押すだけで付けられます。光・影のぼかし・グラデーションを 1 つずつ決めることもできます（§578）。
++* **ボタンのハイライト**（ボタンのプロパティ > ハイライト）：周りの枠・文字だけ（枠なし。画像のボタンでは画像の不透明部分）・下線・メニュー上に描いた四角形か楕円（ドラッグで移動、角のつまみで大きさを変更。塗りつぶしか輪郭のみ）から選べます。ハイライト画像で置き換えることもできます。白紙から作ったメニューでは、どのボタンにも白い枠が付き、選んだボタンの枠だけ色が変わります（§577）。メニューのプロパティの「ハイライトの光」で、Blu-ray と Web 版では選んだボタンのまわりを光らせられます。
+ * **マルチアングル**（タイトルのプロパティ > アングル、DVD と Blu-ray）：同じ場面の別の映像を、リモコンのアングルキーで切り替えられます。DVD では途切れずに切り替わり（次のインターリーブユニット、約 1 秒後から新しいアングル）、Blu-ray では少し途切れます（プレーヤーはその時刻のキーフレームから別のアングルのクリップを続けて再生します）。追加・選択・並べ替え・削除はそこで行います（タイトル自身の動画がアングル 1）。タイムラインではタイトルの映像の下に各アングルの動画が並び、フローチャートはタイトルのアングル数を示します。ボタンのリンクには「アングル n」（`angle:<n>`。タイトルを再生するアングルを選ぶもので、メニューでのカメラ選びに使います。メニューではそのまま留まり、タイトル上のボタンでは切り替えて再生を続けます）を選べ、プレビューにはアングルキー（A キー、またはリモコンの ANGLE。次のアングルへ進み、その映像を表示。`oncemore simulate` では `angle`）があります。Web 版は各アングルを別の MP4 として再生し、アングルキー（A）で同じ時刻のまま次のアングルへ移ります。Blu-ray ではアングルのボタンは何もせず、警告で知らせます。bdmvkit 0.12.0 にはアングルを変えるナビゲーションコマンドがないため、Blu-ray ではリモコンのアングルキーで切り替えます（§403、§404、§410）。
+ * **タイトル上のボタン**（タイトルのプロパティ > タイトル上のボタン、DVD）：タイトルの再生中に選んで押せる映像上の領域で、それぞれ開始から終了までの間だけ現れます（オープニングの「スキップ」、エンドロールの「次の話へ」など）。見た目は映像に描き、ディスクはその領域を光らせます。選んである字幕は、そのあとのタイトルでもそのままです（§566）。再生位置で追加し、リンクと時刻をそこで設定し、映像上の枠をドラッグして位置と大きさを決めます。矢印キーはその時点で出ているボタンの間を移り、リンクはタイトルやチャプターの再生、メニューを開く（メニューキーと同じくレジュームで戻れます）、音声・字幕・アングルの切り替えができます。プレビュー（「タイトル内の時刻」）とディスクシミュレーター（`seek:<秒>`）でも動き、Web 版では省かれます（Blu-ray のビルドはこれがあると止まります）。時刻として読めない値や、開始より後でない終了は、トリムと同じく受け付けません（§266）。
+ * **ナビゲーションスクリプト**（ディスクのプロパティ > ナビゲーションスクリプト、DVD）：リンクだけではできないこと（押した回数を数える、選んだものを覚えておく、ランダムに選ぶ）を数行のナビゲーションで書けます。**＋スクリプト** で追加すると、入力欄の下に使う変数と行き先（または誤り）を表示します（同じ文面は一度だけ確かめ、画面を描き直すたびには問い合わせません）。ボタン、メニューのタイムアウト、タイトル・プレイリストの終了時のリンクに *スクリプト：<名前>* を選びます。スクリプトの名前を変えてもリンクは保たれ、メニューやタイトルの名前を変えるとスクリプト内のリンクも更新します。スクリプトが再生するボタンを削除する（またはテキストにする）と、ほかのリンクと同じくそのメニューを開くリンクに変わります（まだ作っていないボタンを書いたスクリプトはそのままです）。プレビューはスクリプトを実行して変数を表示します。詳しくは [ナビゲーションスクリプト](#ナビゲーションスクリプト)。
+@@ -788,7 +789,7 @@ oncemore は標準ライブラリだけ・オフラインのままです（「
+ | `layer_break` | DVD9：2 層目が始まる位置：`auto` \| `<タイトル id>:<チャプター>` | `auto`（中ほどより後の最初のチャプター） |
+ | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`。最初に再生するタイトルやプレイリスト（オープニング映像など）の `end_action` が `stop` だと、再生後にディスクが止まります。メニューのあるディスクでは `"end_action": "menu:<id>"` にすると続けてメニューを表示します（チェックで警告し、アプリでは「ディスク挿入時に再生」を選んだときに知らせます） | 最初のメニュー、無ければ最初のタイトル |
+ | `title_key` | リモコンのタイトル／トップメニューキーで開くもの：`menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | ディスクが最初に開くメニュー |
+-| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width, highlight_style}`：すべてのメニュー（自動生成のチャプターメニューと、新しく作る名前のメニューも）とタイトルのボタンが、自分で指定しないときに使う値。メニュー自身の指定、さらに要素の指定が優先します。`font_size` は自分で作るメニュー用（自動生成のメニューは独自のサイズのまま）。`menu_duration`（1 秒以上。DVD では 1800 秒まで）は音楽も動画もない静止メニューの長さ。アプリのメニューエディタの表示にも使います。`font_size` は 2〜576（12 より小さいとテレビでは読みにくくなります）。`highlight_width`（1〜576 px）はハイライトの枠と下線の太さ。`highlight_style`（`underline`・`shape`・`frame`）はハイライトを選んでいないボタンのハイライト（画像のボタンは下線にならず枠になります） | なし（既定の色、32、5 秒、3 px、文字は下線・画像は枠） |
++| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width, highlight_glow, highlight_style}`：すべてのメニュー（自動生成のチャプターメニューと、新しく作る名前のメニューも）とタイトルのボタンが、自分で指定しないときに使う値。メニュー自身の指定、さらに要素の指定が優先します。`font_size` は自分で作るメニュー用（自動生成のメニューは独自のサイズのまま）。`menu_duration`（1 秒以上。DVD では 1800 秒まで）は音楽も動画もない静止メニューの長さ。アプリのメニューエディタの表示にも使います。`font_size` は 2〜576（12 より小さいとテレビでは読みにくくなります）。`highlight_width`（1〜576 px）はハイライトの枠と下線の太さ。`highlight_style`（`underline`・`shape`・`frame`）はハイライトを選んでいないボタンのハイライト（画像のボタンは下線にならず枠になります） | なし（既定の色、32、5 秒、3 px、文字は下線・画像は枠） |
+ | `output_folder` | アプリのビルドがディスクイメージ、ディスクのフォルダー、Web 版、MP4 を書き出す場所。プロジェクト内のフォルダー名かフルパス（コマンドラインは `-o` の場所に書きます）。プロジェクト内のフォルダーの中身はプロジェクトパネルに出ず、「別名で保存」でもコピーしません | `output` |
+ | `burn_speed` | アプリでディスクに書き込む速度。`"max"` か 1 以上の整数（ディスクの等速の何倍か。`hdiutil burn -speed`、`growisofs -speed=N`。ドライブは出せる速度までしか出さないので上限はありません。§315）。安い空ディスクでは遅いほうが失敗しにくくなります | ドライブに任せる |
+ | `thumbnail_offset` | チャプターの始まりから何秒後の絵をサムネイルにするか。0 以上（チャプターの半分より後にはしません）。チャプターメニューと、チャプターに付いて動くサムネイルに効きます。`auto_chapter_menu.thumbnail_offset` でタイトルごとに変えられます | `1` |
+@@ -940,6 +941,7 @@ id が 100 文字を超えるページ（長いタイトル ID から付いた
+ | `popup_shows` | Blu-ray：タイトルのポップアップメニュー（`remote_menu`）として映像の上に出すもの。`buttons` はボタンだけ、`all` はボタンの外にあるテキスト・画像・図形も（背景は出しません）。それらは矢印キーで選ばれない部分として入ります（§248）。アプリではメニューのプロパティ > ポップアップメニューに出すもの | `buttons` |
+ | `font_size`、`text_color` | テキスト・ボタンの既定値 | `32`、`#FFFFFF` |
+ | `highlight_color`、`select_color` | 選択中／決定時のボタンの色。`#RRGGBBAA` で半透明（DVD の不透明度は 16 段階） | `#FFD400`、`#FF5A00` |
++| `highlight_glow` | 選んだボタンの枠・下線・文字のまわりが、ハイライトの色で光る広さ：0（光らない）〜720（DVD のメニューでのピクセル数。Blu-ray では 2.25 倍）。となりのボタンとの間の半分で止まります。Blu-ray と Web 版で光り、ハイライトが 1 色の DVD では光りません（§578） | テーマの値、無ければ `0` |
+ | `highlight_width` | ハイライトの枠と下線の太さ（DVD のメニューでの 1〜576 px。Blu-ray では文字と同じように画面に合わせて大きくなります（1.6.35、§532）。ボタンどうしが重なる太さはエラー）。サムネイルや画像の枠は絵の縁へ向かって、ラベルの枠は外へ太くなります | テーマの値、無ければ `3` |
+ | `highlight_style` | このメニューでハイライトを選んでいないボタンのハイライト：`underline`・`shape`・`frame`（画像のボタンは `underline` のとき枠）。アプリのボタン側には「メニューの設定」が表示されます | テーマの値、無ければ下線／枠 |
+ | `theme_colors` | 名前のメニューのページで、ディスクの `theme` から取った色（`background_color`、`highlight_color`、`select_color`、`text_color`）。oncemore が書きます。あとでテーマを変えると、同じままの色だけを置き換え、手で変えた色は変えません | なし |
+@@ -956,7 +958,7 @@ id が 100 文字を超えるページ（長いタイトル ID から付いた
+ 文字スタイル（テキストと文字ボタン）：`font`（この要素用のフォントファイル。全文字を含む必要あり）、
+ `outline` と `outline_width`（縁取り）、`shadow` と `shadow_offset`（影）、`bold` と `italic`（フォントファミリーの太字・斜体のフォント。フォントと同じ場所に置くかインストールしておく）、
+ `letter_spacing`（文字の間に足すピクセル数）、`kerning`（`false` でカーニングを使わない）。
+-テキストやボタンの `size` は 2〜576（1 では 1 ピクセルも描かれません。12 より小さいとテレビでは読みにくくなります）、`outline_width` は 1〜150（Blu-ray では 2.25 倍の太さで描きます。ffmpeg の drawtext は約 430 ピクセルで落ちました）、`shadow_offset` は 0（文字の真下）〜720、`letter_spacing` と段落の `line_spacing` は画面の大きさまで（±720、±576）、ボックスの `width`・`height`、画像ボタンの `width`、サムネイルの `w`・`h` は 1 から（§310）。メニューの `shapes` と `images`、ディスクの `rom_files`、ナビゲーションスクリプトの長さには個数・文字数の上限がありません。
++テキストやボタンの `size` は 2〜576（1 では 1 ピクセルも描かれません。12 より小さいとテレビでは読みにくくなります）、`outline_width` は 1〜150（Blu-ray では 2.25 倍の太さで描きます。ffmpeg の drawtext は約 430 ピクセルで落ちました）、`shadow_offset` は 0（文字の真下）〜720、`shadow_blur` は影のぼかしで 0（くっきり）〜720、`glow` は文字のまわりの光で `{color, size?, strength?}`（`size` は光が届く広さで 1〜720、既定は 16。`strength` は 0.01〜1）、`gradient` は文字の上から下への 2〜5 色（`color` の代わり。§578）、`letter_spacing` と段落の `line_spacing` は画面の大きさまで（±720、±576）、ボックスの `width`・`height`、画像ボタンの `width`、サムネイルの `w`・`h` は 1 から（§310）。メニューの `shapes` と `images`、ディスクの `rom_files`、ナビゲーションスクリプトの長さには個数・文字数の上限がありません。
+ ボタンの `highlight_image` は、
+ 選択時に不透明部分が光る画像で、自動のハイライトの代わりに使われます。
+ ボタンの `highlight` は光り方：`shape`（ボタン自身の形。画像ボタンは不透明部分、文字ボタンは文字）、`text`（文字ボタン：文字だけ。
+diff --git a/README.md b/README.md
+index f13f57a..89d8e6a 100644
+--- a/README.md
++++ b/README.md
+@@ -337,7 +337,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
+   the menu or in the Layers panel; clicked again, one is taken out), with
+   align / distribute buttons (under the picture, §464), snapping guides, arrow-key nudging and ⌘D to
+   duplicate. Properties sets for all of them what one has: size, colour, font, outline, shadow,
+-  bold and the like, and how the buttons are shown when chosen (§513). Shift-drag moves in a straight line, Alt (⌥)-drag leaves a copy,
++  glow, gradient, bold and the like, and how the buttons are shown when chosen (§513). Shift-drag moves in a straight line, Alt (⌥)-drag leaves a copy,
+   and holding ⌘ / Ctrl while dragging turns snapping off. A selected
+   rectangle or picture has handles to resize it (Shift: keep the
+   proportions, Alt: from the centre); a text or button has corner handles
+@@ -522,7 +522,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
+   a rectangle or ellipse drawn on the menu (drag it, and its corner to resize;
+   filled or just its outline). The highlight picture can still replace it. A
+   menu made from the blank one has a white frame round every button, and the
+-  frame of the selected one changes its colour (§577).
++  frame of the selected one changes its colour (§577). *Highlight glow* in the menu's
++  Properties puts a light around the selected one on a Blu-ray and in the web version.
++* **Looks for words** (a text's or button's Properties): *Neon*, *Shadow*, *Gold* and
++  *Silver* with one press, or a glow, a soft shadow and a gradient set one by one (§578).
+ * **Multi-angle titles** (a title's Properties > Angles, DVD and Blu-ray):
+   other videos of the same scene, switched with the remote's Angle key; on
+   a DVD without a break (the new angle from the next interleaved unit,
+@@ -1338,7 +1341,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
+ | `layer_break` | DVD9: where the second layer starts: `auto` \| `<title id>:<chapter>` | `auto` (the first chapter past the middle) |
+ | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`. A title or playlist played first (an opening video) whose `end_action` is `stop` leaves the disc stopped after it; on a disc with menus give it `"end_action": "menu:<id>"` to show the menu next (the check warns, and the app says so when *Play first when the disc starts* is chosen) | first menu, else first title |
+ | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | the menu the disc starts with |
+-| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width, highlight_style}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 s or more; at most 1800 s on a DVD) is the loop of a still menu with no music or video; the app's menu editor shows it too; `font_size` is 2 to 576 (under 12 is hard to read on a TV); `highlight_width` (1 to 576 px) is how thick the highlight's frames and underlines are; `highlight_style` (`underline`, `shape` or `frame`) is the highlight of a button that chooses none (a picture button never gets an underline: it gets a frame) | none (the built-in colours, 32, 5 s, 3 px, underline for text and frame for a picture) |
++| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width, highlight_glow, highlight_style}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 s or more; at most 1800 s on a DVD) is the loop of a still menu with no music or video; the app's menu editor shows it too; `font_size` is 2 to 576 (under 12 is hard to read on a TV); `highlight_width` (1 to 576 px) is how thick the highlight's frames and underlines are; `highlight_style` (`underline`, `shape` or `frame`) is the highlight of a button that chooses none (a picture button never gets an underline: it gets a frame) | none (the built-in colours, 32, 5 s, 3 px, underline for text and frame for a picture) |
+ | `output_folder` | where the app's Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project or a full path (the command line writes where `-o` says). A folder in the project is not listed as its media and *Save as* does not copy it | `output` |
+ | `burn_speed` | how fast the app burns a disc: `"max"` or a whole number from 1 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`; a writer goes no faster than it can, so there is no highest: §315). A lower speed is often more reliable on cheap blanks | the writer chooses |
+ | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 or more (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
+@@ -1531,6 +1534,7 @@ with the frame round its picture (§389).
+ | `popup_shows` | Blu-ray: what the menu shows as a title's pop-up menu (`remote_menu`) over the picture: `buttons`, or `all`, its texts, pictures and shapes outside the buttons too (never its background); they come as parts of the pop-up the arrow keys pass over (§248). In the app: the menu's Properties > As a pop-up menu | `buttons` |
+ | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
+ | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
++| `highlight_glow` | how far a light in the highlight's colour reaches round the selected button's frame, line or letters: 0 (none) to 720 px of the DVD menu, 2.25 times that on a Blu-ray. It stops half way to the next button. A Blu-ray and the web version show it; a DVD, whose highlight has one colour, does not (§578) | the theme's, else `0` |
+ | `highlight_width` | how thick the highlight's frames and underlines are, 1 to 576 px of the DVD menu (on a Blu-ray they grow with the frame, as the letters do; 1.6.35, §532); a width that makes buttons overlap is an error (a frame round a picture grows over the picture's edge; round a label, outwards) | the theme's, else `3` |
+ | `highlight_style` | the highlight of this menu's buttons that choose none: `underline`, `shape` or `frame` (a picture button gets a frame for `underline`); a button then shows *The menu's* in the app | the theme's, else underline / frame |
+ | `theme_colors` | on a page of names: the colours (`background_color`, `highlight_color`, `select_color`, `text_color`) it took from the disc's `theme`, written by oncemore; a theme changed later replaces those that are still the same, never one set by hand | none |
+@@ -1552,7 +1556,11 @@ added between the characters) and `kerning` (`false`: no kerning pairs).
+ A text's or button's `size` is 2 to 576 (at 1 no pixel is drawn; under 12
+ is hard to read on a TV), `outline_width` 1 to 150 (drawn 2.25 times as
+ wide on a Blu-ray; ffmpeg's drawtext crashed at about 430 pixels),
+-`shadow_offset` 0 (right under the letters) to 720, `letter_spacing` and a
++`shadow_offset` 0 (right under the letters) to 720, `shadow_blur` 0 (a hard
++edge) to 720 (how soft the shadow is), `glow` `{color, size?, strength?}` (a
++light round the letters: `size` 1 to 720, else 16, how far it reaches;
++`strength` 0.01 to 1), `gradient` (2 to 5 colours from the top of the letters
++to their foot, in place of `color`; §578), `letter_spacing` and a
+ paragraph's `line_spacing` up to the frame either way (±720, ±576), a box
+ `width` / `height`, an image button's `width` and a thumbnail's `w` / `h`
+ from 1 (§310). A menu's `shapes` and `images`, the disc's `rom_files` and
+diff --git a/docs/DECISIONS.md b/docs/DECISIONS.md
+index a9fef0e..50e0084 100644
+--- a/docs/DECISIONS.md
++++ b/docs/DECISIONS.md
+@@ -16472,3 +16472,31 @@ a frame round every button at all times, which changes its colour on the one sel
+ In the web version a click on the picture of a button with its text alone does nothing, as in §576.
+ 
+ `tests/test_2_frameless_577.py`, `tests/test_thumb_483.py`.
++
++## 578. A light, a soft shadow and colours from top to foot on a menu's text; a light round the selected button
++
++The owner asked for text that shines "and other effects", after a menu someone wanted had a soft light round the
++button that is selected. Two things that look alike are made in two ways: what a text always has is drawn into the
++menu's picture, and what shows while a button is selected is laid over it by the player.
++
++* **On the text**: `glow` (colour, size, strength), `shadow_blur` for the shadow there is, `gradient` (2 to 5 colours,
++  each line from the top of its letters to their foot). They are in the picture, so a DVD, a Blu-ray and the web
++  version show the same. The order from the back: shadow, glow, outline, letters. The size is counted as an outline's
++  is, 2.25 times as large on a Blu-ray. The letters of a lit button are in the highlight's colour, as before.
++* **The engine draws these itself** (`textfx.rs`): ffmpeg gives the letters as a white mask, the blur and the colours
++  are worked out in Rust, and the result is laid on as one picture. The colours need the rows each line's letters take
++  up, which no filter of ffmpeg tells, and so it is the same picture on every ffmpeg. A text with none of the three is
++  drawn by `drawtext`, by the same command as ever, so that no disc made before changes.
++* **One press**: *Neon*, *Shadow*, *Gold*, *Silver* and *None* write those same settings; there is no name of a look in
++  the project. They leave the outline alone.
++* **`highlight_glow`** (a menu's or the theme's): a light round the frame, the line or the letters of the button
++  selected, in its colour. A Blu-ray's buttons have 255 colours, each with its own opacity; the light takes 48. It ends
++  half way to the next button, so that no area grows into another.
++* **None on a DVD.** A DVD's highlight is four colours for a button, one of them clear. A light in two steps was tried;
++  enlarged, it looks rough, and the owner chose to leave it out. The project keeps the number, the web version of it
++  shines, and the page says at the field that a DVD does not.
++
++Not made: a light that blinks or runs along the letters (a highlight cannot move, and a menu would have to), effects on
++subtitles and on the buttons over a title's picture.
++
++`tests/test_2_effects_578.py`.
+diff --git a/oncemore/gui/static/app.css b/oncemore/gui/static/app.css
+index a94ff6a..018f8fb 100644
+--- a/oncemore/gui/static/app.css
++++ b/oncemore/gui/static/app.css
+@@ -278,8 +278,10 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
+ .stage .rz-h[data-h=sw] { left: 0; top: 100%; cursor: nesw-resize; } .stage .rz-h[data-h=w] { left: 0; top: 50%; cursor: ew-resize; }
+ .stage .marquee { position: absolute; border: 1px dashed var(--c-select-line); background: color-mix(in srgb, var(--c-select-line) 12%, transparent); pointer-events: none; z-index: 5; }
+ /* (the lines and frames of a highlight, in its colour and as thick as on the disc; §484) */
+-.stage { --lc: transparent; --lx: 0px; --ly: 0px; --ox: 0px; --oy: 0px; }
++.stage { --lc: transparent; --lx: 0px; --ly: 0px; --ox: 0px; --oy: 0px; --gr: 0px; --gc: transparent; }
+ .stage .el.framed::after, .stage .thumb-pv.lit::after { content: ""; position: absolute; inset: calc(-1 * var(--oy)) calc(-1 * var(--ox)); border: solid var(--lc); border-width: var(--ly) var(--lx); pointer-events: none; }
++/* (the light round the frame of the button chosen first, --gr far; textfx.rs, §578) */
++.stage .el.framed::after, .stage .thumb-pv.lit::after, .stage .hl-area { box-shadow: 0 0 var(--gr) var(--gc), inset 0 0 var(--gr) var(--gc); }
+ .stage .el .lit-px { position: absolute; inset: 0; }
+ /* the outline and shadow of words are the letters' alone, as on the disc: words with a line under or through them carry
+    them on a copy behind, which the line does not reach (it is out of the flow); while they are typed, on themselves */
+@@ -1645,3 +1647,11 @@ button.tried-shot:hover { color: var(--c-text); }
+ .edl-list { max-height: 240px; overflow-y: auto; margin-top: var(--sp-3); }
+ .edl-list div { padding: 2px 0; white-space: pre-wrap; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+ .rm-steps { margin: var(--sp-3) 0; padding-inline-start: 1.6em; line-height: 1.9; }
++
++/* the looks one press gives a text (§578) */
++.fx-looks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 2px 0 var(--sp-3); }
++.fx-looks button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; min-width: 0; }
++.fx-looks button b { font-size: 17px; line-height: 1.35; padding: 0 3px; }
++.fx-looks button span { font-size: var(--fs-xs); white-space: nowrap; }
++.fx-looks button.on { outline: 2px solid var(--focus); outline-offset: -1px; }
++.fx-ramp input[type=color] { flex: 0 1 34px; width: 34px; min-width: 22px; }
+diff --git a/oncemore/gui/static/app.js b/oncemore/gui/static/app.js
+index d7152b7..691df14 100644
+--- a/oncemore/gui/static/app.js
++++ b/oncemore/gui/static/app.js
+@@ -291,6 +291,8 @@ const I18N = {
+     flowchart: "Flowchart", menu: "Menu", title: "Title",
+     ws_author: "Author", ws_preview: "Project Preview", properties: "Properties", project: "Project", library: "Library",
+     lib_templates: "Menu templates", lib_backgrounds: "Backgrounds", lib_text_styles: "Text styles",
++    fx_none: "None", fx_neon: "Neon", fx_soft: "Shadow", fx_gold: "Gold", fx_silver: "Silver", fx_looks: "One-press looks", glow: "Glow", glow_size: "Size", glow_strength: "Glow strength", glow_hint: "Larger than half the text's size, the letters get hard to read.", shadow_blur: "Shadow blur", gradient: "Gradient", grad_color: "Colour {n} from the top", grad_hint: "The colours go from the top of the letters to their foot.",
++    highlight_glow: "Highlight glow (px)", highlight_glow_hint: "How far a light in the Selected colour reaches round the selected button. Empty: none. It stops before the next button.", highlight_glow_dvd: "A DVD cannot show it: there the frame or the letters change their colour only. The web version shows it.",
+     lib_style_hint: "Select buttons or texts in a menu, then click a style.",
+     style_plain: "Plain", style_outline: "Outline", style_shadow: "Shadow", style_outline_shadow: "Outline + shadow",
+     layers: "Layers", buttons: "Buttons", texts: "Texts", shapes: "Rectangles", rectangle: "Rectangle",
+@@ -1387,6 +1389,8 @@ const I18N = {
+     flowchart: "フローチャート", menu: "メニュー", title: "タイトル",
+     ws_author: "オーサリング", ws_preview: "プロジェクトプレビュー", properties: "プロパティ", project: "プロジェクト", library: "ライブラリ",
+     lib_templates: "メニューテンプレート", lib_backgrounds: "背景", lib_text_styles: "文字スタイル",
++    fx_none: "なし", fx_neon: "ネオン", fx_soft: "影", fx_gold: "金", fx_silver: "銀", fx_looks: "ひと押しの見た目", glow: "光", glow_size: "大きさ", glow_strength: "光の強さ", glow_hint: "文字の大きさの半分を超えると、文字が読みにくくなります。", shadow_blur: "影のぼかし", gradient: "グラデーション", grad_color: "上から {n} 番目の色", grad_hint: "文字の上から下へ、色が変わります。",
++    highlight_glow: "ハイライトの光（px）", highlight_glow_hint: "選んだボタンのまわりが、選択中の色で光ります。数字は光が届く広さです。空欄なら光りません。となりのボタンの手前で止まります。", highlight_glow_dvd: "DVD では光りません。枠や文字の色だけが変わります。Web への書き出しでは光ります。",
+     lib_style_hint: "メニューのボタンやテキストを選んでからスタイルをクリックします。",
+     style_plain: "なし", style_outline: "縁取り", style_shadow: "影", style_outline_shadow: "縁取り＋影",
+     layers: "レイヤー", buttons: "ボタン", texts: "テキスト", shapes: "長方形", rectangle: "長方形",
+@@ -3432,6 +3436,72 @@ function setHighlight(o, kind, i) {
+   o.highlight_area = { x: x0, y: y0, w: Math.max(4, Math.min(720 - x0, Math.round(w + 16))), h: Math.max(4, Math.min(H - y0, Math.round(h + 12))) };
+ }
+ 
++// -- what lies round and in the letters beside their outline: a shadow and how soft it is, a light, colours from the
++// top of the letters to their foot (textfx.rs; §578). `its`: the texts and buttons it is for, one or several
++const FX_KEYS = ["shadow", "shadow_offset", "shadow_blur", "glow", "gradient"];
++const FX_SOFT = { shadow: "#000000", shadow_offset: 2, shadow_blur: 6 };
++// what one press gives; an outline is left as it is
++const FX_LOOKS = { none: {}, neon: { glow: { color: "#3FA9FF" } }, soft: FX_SOFT,
++  gold: { gradient: ["#FFF6CF", "#E9B949", "#B57A1E", "#FBE08A"], ...FX_SOFT }, silver: { gradient: ["#FFFFFF", "#C9D1DB", "#8390A0", "#EEF2F7"], ...FX_SOFT } };
++const fxOf = (o) => JSON.stringify(FX_KEYS.map((k) => o[k] ?? null));
++// a colour as clear as `k` (0 to 1) makes it
++const fainter = (c, k) => { const m = /^(#[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(c || ""); return m ? m[1] + Math.round(Math.min(1, k) * (m[2] ? parseInt(m[2], 16) : 255)).toString(16).padStart(2, "0") : c; };
++const glowHint = () => `<div class="hint">${esc(t("highlight_glow_hint"))}</div>${isBD() ? "" : `<div class="hint" data-no-glow>${esc(t("highlight_glow_dvd"))}</div>`}`;
++function looksHtml(its) {
++  const now = its.map(fxOf), on = (k) => now.every((x) => x === fxOf(FX_LOOKS[k]));
++  const sample = (l) => (l.gradient ? `color:transparent;background:linear-gradient(${l.gradient.join(",")});-webkit-background-clip:text;background-clip:text;` : "") + (l.glow ? `text-shadow:0 0 3px ${l.glow.color},0 0 9px ${l.glow.color},0 0 9px ${l.glow.color};` : l.shadow && !l.gradient ? "text-shadow:2px 2px 4px #000,2px 2px 4px #000;" : "");
++  return `<div class="fx-looks" role="group" aria-label="${esc(t("fx_looks"))}">${Object.entries(FX_LOOKS).map(([k, l]) => `<button type="button" data-fx-look="${k}" class="${on(k) ? "on" : ""}" aria-pressed="${on(k)}"><b style="${sample(l)}">Aあ</b><span>${esc(t("fx_" + k))}</span></button>`).join("")}</div>`;
++}
++function fxHtml(its) {
++  const of = (k) => its.find((o) => o[k]) || {}, tick = (k) => `<input type="checkbox" data-fx-on="${k}" ${its.every((o) => o[k]) ? "checked" : its.some((o) => o[k]) ? "data-some" : ""}>`;
++  const colour = (at, v, l) => `<input type="color" data-fx="${at}" value="${esc(v.slice(0, 7).toLowerCase())}" title="${esc(l)}" aria-label="${esc(l)}">`;
++  const s = of("shadow"), g = of("glow").glow || { color: "#3FA9FF" }, on = its.some((o) => o.glow), ramp = of("gradient").gradient || ["#FFF6CF", "#E9B949"], strength = Math.round((g.strength ?? 1) * 100);
++  return `${s.shadow ? `<label class="field"><span>${t("shadow_blur")}</span><input type="number" data-fx="blur" min="0" max="720" value="${s.shadow_blur || 0}" style="width:72px"></label>` : ""}
++    <label class="field"><span>${tick("glow")} ${t("glow")}</span><span class="row">${colour("glow", g.color, t("glow"))}<span class="shrink">${t("glow_size")}</span><input type="number" data-fx="glow_size" min="1" max="720" value="${g.size ?? 16}" style="width:64px" aria-label="${esc(t("glow_size"))}"></span>${on ? `<div class="hint">${esc(t("glow_hint"))}</div>` : ""}</label>
++    ${on ? `<label class="field"><span>${t("glow_strength")}</span><span class="row cset"><input type="range" data-fx="strength" min="1" max="100" value="${strength}"><span class="shrink pct mono" data-fx-pct>${strength}%</span></span></label>` : ""}
++    <label class="field"><span>${tick("gradient")} ${t("gradient")}</span><span class="row fx-ramp">${ramp.map((c, i) => colour("ramp" + i, c, t("grad_color", { n: i + 1 }))).join("")}</span>${its.some((o) => o.gradient) ? `<div class="hint">${esc(t("grad_hint"))}</div>` : ""}</label>`;
++}
++function bindFx(el, its, each) {
++  el.querySelectorAll("[data-fx-look]").forEach((b) => (b.onclick = () => each((o) => { for (const k of FX_KEYS) delete o[k]; Object.assign(o, JSON.parse(JSON.stringify(FX_LOOKS[b.dataset.fxLook]))); })));
++  const v = (k) => el.querySelector(`[data-fx="${k}"]`), num = (k, lo, hi, def, name) => clampSay(v(k).value === "" ? def : Number(v(k).value), lo, hi, true, t(name)) ?? def;
++  // (a colour as it is shown, and as clear as the one before was)
++  const same = (was, now) => (was && was.slice(0, 7).toLowerCase() === now ? was : now.toUpperCase() + (was || "").slice(7));
++  const glow = (o) => {
++    const size = num("glow_size", 1, 720, 16, "glow_size"), k = v("strength") ? Number(v("strength").value) / 100 : 1;
++    o.glow = { color: same(o.glow?.color, v("glow").value), ...(size === 16 ? {} : { size }), ...(k === 1 ? {} : { strength: k }) };
++  };
++  const ramp = (o) => { o.gradient = [...el.querySelectorAll('[data-fx^="ramp"]')].map((x, i) => same(o.gradient?.[i], x.value)); };
++  const put = { glow, gradient: ramp };
++  el.querySelectorAll("[data-fx-on]").forEach((b) => {
++    const k = b.dataset.fxOn;
++    b.indeterminate = "some" in b.dataset;
++    b.onchange = () => each((o) => { if (b.checked) put[k](o); else delete o[k]; });
++  });
++  // (what is chosen turns it on, as with the shadow; §470)
++  el.querySelectorAll("[data-fx]").forEach((x) => (x.onchange = () => {
++    const k = x.dataset.fx;
++    if (k === "blur") { const n = num("blur", 0, 720, 0, "shadow_blur"); each((o) => { if (n && o.shadow) o.shadow_blur = n; else delete o.shadow_blur; }); }
++    else each(k.startsWith("ramp") ? ramp : glow);
++  }));
++  const s = v("strength");
++  if (s) s.oninput = () => { el.querySelector("[data-fx-pct]").textContent = `${s.value}%`; };
++}
++// the colours of a line of words on the stage, over the letters' own height there (`L`: lines the browser breaks, as
++// far apart as that)
++function rampCss(colors, e, words, scale, L) {
++  const stop = (a, b) => colors.map((c, i) => `${cssColor(c)} ${(a + (b - a) * i / (colors.length - 1)).toFixed(2)}px`).join(",");
++  let grad;
++  if (e.vertical) grad = `linear-gradient(${colors.map(cssColor).join(",")})`;
++  else {
++    const font = e.face || e.font, own = font && loadedFonts.has(font) && document.fonts.check(`20px ${fontFamily(font)}`);
++    inkPen.font = `${e.italic ? "italic " : ""}${font && !e.bold ? 400 : 700} ${e.size * scale}px ${own ? fontFamily(font) : `"Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif`}`;
++    const m = inkPen.measureText(words.trim() ? words : "H"), up = m.fontBoundingBoxAscent, lead = L ? Math.floor((L - up - m.fontBoundingBoxDescent) / 2) : 0, base = lead + up;
++    const at = stop(base - m.actualBoundingBoxAscent, base + m.actualBoundingBoxDescent);
++    grad = L ? `repeating-linear-gradient(${at},${cssColor(colors[colors.length - 1])} ${L.toFixed(2)}px)` : `linear-gradient(${at})`;
++  }
++  return `color:transparent;background:${grad};-webkit-background-clip:text;background-clip:text;`;
++}
++
+ // Several chosen on a menu: the lettering of the texts and text buttons among them (`its`) and how the buttons
+ // (`btns`) are shown when chosen, for all of them at once. A box half ticked: some have it (§513)
+ function severalHtml(its, btns) {
+@@ -3443,7 +3513,8 @@ function severalHtml(its, btns) {
+   // (round its text: a way for all of them when one of them has a thumbnail to leave out)
+   const has = (b, k) => hlKinds(b).includes(k) || (k === "text_frame" && !b.image && btns.some(picAndText)), named = (k) => hlName(k, k === "frame" && !btns.every(picAndText) ? null : alike);
+   const kinds = [...(k0 ? [] : [["", t("multi_mixed")]]), ...(styled ? [["__none__", t("hl_menu_default", { k: hlName(hlDefault(btns[0] || {}), alike) })]] : []), ...HL_KINDS.filter((k) => btns.every((b) => has(b, k))).map((k) => [k, named(k)])];
+-  return `<div id="several" data-nobind>${its.length ? `<div class="grid2">${edge("outline", "outline_width", 2, 1, 150)}${edge("shadow", "shadow_offset", 3, 0, 720)}</div>
++  return `<div id="several" data-nobind>${its.length ? `${looksHtml(its)}<div class="grid2">${edge("outline", "outline_width", 2, 1, 150)}${edge("shadow", "shadow_offset", 3, 0, 720)}</div>
++      ${fxHtml(its)}
+       ${row(box(its, "bold", "b") + box(its, "italic", "i"))}
+       <label class="field"><span>${t("letter_spacing")}</span><input type="number" id="ms-tracking" min="-720" max="720" value="${one ? ls : ""}" placeholder="${one ? "" : esc(t("multi_mixed"))}"></label>
+       ${row(box(its, "underline", "u") + box(its, "strikethrough", "s"))}
+@@ -3460,6 +3531,7 @@ function bindSeveral(el, its, each, eachBtn) {
+   });
+   const ls = $("#ms-tracking"), hl = $("#ms-highlight");
+   if (ls) ls.onchange = () => { const v = clampSay(Number(ls.value) || 0, -720, 720, true, t("letter_spacing")); each((o) => { if (v) o.letter_spacing = v; else delete o.letter_spacing; }); };
++  bindFx(el, its, each);
+   if (hl) hl.onchange = () => { if (hl.value) eachBtn((o, i) => setHighlight(o, hl.value === "__none__" ? null : hl.value, i)); };
+   // (a face one of their fonts has not: as for one text)
+   if (ls) Promise.all([...new Set(its.map((o) => o.font))].map((f) => fontFaces(f))).then((all) => [["bold", "italic"], ["italic", "bold"]].forEach(([k, other]) => {
+@@ -3471,7 +3543,7 @@ function bindSeveral(el, its, each, eachBtn) {
+     if (!on) return;
+     const set = () => {
+       const w = clampSay(of[1].value === "" ? d : Number(of[1].value), lo, hi, true, t(k)) ?? d;
+-      each((o) => { delete o[k]; delete o[n]; if (!on.checked) return; o[k] = of[0].value.toUpperCase() + (k === "shadow" ? "B0" : ""); if (w !== d) o[n] = w; });
++      each((o) => { delete o[k]; delete o[n]; if (!on.checked) { if (k === "shadow") delete o.shadow_blur; return; } o[k] = of[0].value.toUpperCase() + (k === "shadow" ? "B0" : ""); if (w !== d) o[n] = w; });
+     };
+     on.onchange = set;
+     of.forEach((x) => (x.onchange = () => { on.checked = true; set(); }));
+@@ -5609,6 +5681,7 @@ function renderDisc(m) {
+       ${[["highlight_color", "highlight", "#FFD400"], ["select_color", "select_color", "#FF5A00"], ["text_color", "text_color", "#FFFFFF"], ["background_color", "background_color", "#000000"]].map(([k, l, ph]) =>
+         `<label class="field" data-theme-colour="${k}"><span>${t(l)}</span><span class="row"><input type="color" class="shrink" data-theme-pick="${k}" value="${splitColour(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test((d.theme || {})[k] || "") ? d.theme[k] : ph).rgb}" title="${esc(t(l))}"><input class="mono" data-k="theme.${k}" maxlength="9" style="width:110px" value="${esc((d.theme || {})[k] || "")}" placeholder="${ph}"></span><div class="hint warn" data-theme-bad hidden>${esc(t("theme_colour_bad"))}</div></label>`).join("")}
+       <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="theme.highlight_width" min="1" max="576" step="1" style="width:90px" value="${(d.theme || {}).highlight_width ?? ""}" placeholder="3"><div class="hint">${esc(t("highlight_width_hint"))}</div></label>
++      <label class="field"><span>${t("highlight_glow")}</span><input type="number" data-k="theme.highlight_glow" min="0" max="720" step="1" style="width:90px" value="${(d.theme || {}).highlight_glow ?? ""}" placeholder="0">${glowHint()}</label>
+       <label class="field"><span>${t("highlight_style")}</span>${selectHtml("theme.highlight_style", [["__none__", t("hl_auto")], ...["frame", "shape", "underline"].map((k) => [k, t("hl_" + k)])], (d.theme || {}).highlight_style || "__none__", 'id="theme-hl"')}<div class="hint">${esc(t("hl_theme_hint"))}</div></label>
+       <label class="field"><span>${t("theme_font_size")}</span><input type="number" data-k="theme.font_size" min="2" max="576" style="width:90px" value="${(d.theme || {}).font_size ?? ""}" placeholder="32"><div class="hint">${esc(t("size_hint"))}</div></label>
+       <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" ${bd ? "" : 'max="1800"'} step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"><div class="hint">${esc(t("theme_duration_hint"))}</div></label>
+@@ -5653,7 +5726,7 @@ function renderDisc(m) {
+     commit((p) => { p.disc.label = e.target.value; });
+   };
+   bindFields(m, (p) => p.disc, {
+-    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "subtitle_style.line_spacing", "thumbnail_offset", "theme.font_size", "theme.menu_duration", "theme.highlight_width", "bluray.quality", "bluray.end_black"],
++    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "subtitle_style.line_spacing", "thumbnail_offset", "theme.font_size", "theme.menu_duration", "theme.highlight_width", "theme.highlight_glow", "bluray.quality", "bluray.end_black"],
+     onAfter: (p, key, val) => {
+       const st = p.disc.subtitle_style;
+       if (st && (key.endsWith(".color") || key.endsWith(".outline"))) st[key.split(".")[1]] = val.toUpperCase();
+@@ -5689,6 +5762,7 @@ function renderDisc(m) {
+         if (k.endsWith("_color")) { if (typeof v === "string" && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v.trim())) th[k] = v.trim().toUpperCase(); else delete th[k]; }
+         if (k === "font_size") { const n = clampSay(v, 2, 576, true, t("theme_font_size")); if (n === undefined) delete th[k]; else th[k] = n; }
+         if (k === "menu_duration") { const n = inRange(v, 1, isBD() ? Infinity : 1800); if (n === undefined) delete th[k]; else th[k] = n; }
++        if (k === "highlight_glow") { const n = clampSay(v, 0, 720, true, t("highlight_glow")); if (!n) delete th[k]; else th[k] = n; }
+         if (k === "highlight_width") { const n = clampSay(v, 1, 576, true, t("highlight_width")); if (n === undefined) delete th[k]; else th[k] = n; }
+         if (!Object.keys(th).length) delete p.disc.theme;
+       }
+@@ -6234,7 +6308,7 @@ function bindNameOffer() {
+ // The pages of one menu (chapters_t1, chapters_t1-2 …) are menus of their own:
+ // what makes their look, given from one to the others (DECISIONS §466)
+ const PAGE_LOOK = ["background", "background_video", "background_adjust", "background_color", "audio", "still", "font_size", "text_color",
+-  "highlight_color", "select_color", "normal_color", "highlight_width", "highlight_style", "theme_colors"];
++  "highlight_color", "select_color", "normal_color", "highlight_width", "highlight_glow", "highlight_style", "theme_colors"];
+ function otherPages(menu, p = P()) {
+   return menuGroup(menu.id, p).filter((id) => id !== menu.id).map((id) => (p.menus || []).find((m) => m.id === id)).filter(Boolean);
+ }
+@@ -9159,7 +9233,7 @@ function renderPlaylist(m) {
+ // stage draws with it, and so do the cards of the designs (§494).
+ function menuParts(menu, shown, scale, sx, pics = {}) {
+   const defSize = themed(menu, "font_size", 32), defColor = themed(menu, "text_color", "#FFFFFF"), hiColor = themed(menu, "highlight_color", "#FFD400");
+-  const styleOf = (x) => ({ font: x.font, outline: x.outline, outline_width: x.outline_width || 2, shadow: x.shadow, shadow_offset: x.shadow_offset || 3,
++  const styleOf = (x) => ({ font: x.font, outline: x.outline, outline_width: x.outline_width || 2, shadow: x.shadow, shadow_offset: x.shadow_offset ?? 3, shadow_blur: x.shadow_blur || 0, glow: x.glow, gradient: x.gradient,
+     bold: !!x.bold, italic: !!x.italic, tracking: x.letter_spacing || 0, kerning: x.kerning !== false });
+   const els = [
+     ...(menu.shapes || []).map((x, i) => ({ kind: "shape", i, x: x.x, y: x.y, w: x.w, h: x.h, color: x.color || "#00000080", fade: x.fade, ...turnOf(x) })),
+@@ -9183,8 +9257,15 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
+   // Normal when the menu has one (§484); the lines as thick as there, in pixels of the page
+   const noColor = menu.normal_color || null, hw = Math.max(1, Number(themed(menu, "highlight_width", 3)) || 3);
+   const lookOf = (i) => buttonLook(menu, menu.buttons[i], i === firstBtn ? hiColor : noColor);
++  // (the letters of a lit button are in the highlight's colour, whatever theirs are)
++  const ramp = (e) => (e.gradient?.length > 1 && !(e.kind === "button" && lookOf(e.i).letters) ? e.gradient : null);
++  // how far the light round the button chosen first reaches (a DVD has none; §578)
++  const shine = isBD() ? Number(themed(menu, "highlight_glow", 0)) || 0 : 0;
++  const shineCss = (i) => (shine && i === firstBtn ? `--gr:${shine / 1.2 * scale}px;--gc:${cssColor(fainter(hiColor, 0.65))};` : "");
+   // (words the browser draws a line under or through: app.css keeps their outline off it; §532)
+-  const ruled = (e) => !!(e.under || e.strike || (e.kind === "button" && !inked(e) && lookOf(e.i).line));
++  // (and those whose colour goes from their top to their foot: that is behind letters that are clear, and so would the
++  // shadow be seen through them; §578)
++  const ruled = (e) => !!(e.under || e.strike || ramp(e) || (e.kind === "button" && !inked(e) && lookOf(e.i).line));
+   const lineCss = (c, out) => `--lc:${cssColor(c)};--ly:${hw * scale}px;--lx:${hw * sx * scale}px;--oy:${out * scale}px;--ox:${out * sx * scale}px;`;
+   const pixels = (path, c) => { const u = `url('${imgUrl("file", { path })}')`; return `background:${cssColor(c)};-webkit-mask:${u} 0 0/100% 100% no-repeat;mask:${u} 0 0/100% 100% no-repeat;`; };
+   const css = (e) => {
+@@ -9215,12 +9296,16 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
+     // (the words' own line where the disc draws it, not where the browser would: too near the letters, whose outline
+     // then covers it; oncemore/menu.py _lines, §532)
+     else if (e.under || e.strike) st += `text-underline-offset:${Math.max(1, Math.round(e.size * 0.08)) * scale}px;text-decoration-thickness:${Math.max(1, Math.round(e.size / 15)) * scale}px;`;
++    if (e.kind === "button") st += shineCss(e.i);
+     if (look.frame) st += lineCss(look.frame, e.image ? Math.min(4, hw + 1) : hw + 1);
+     const sh = [];
+     if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push([dx, dy, e.outline]); }
+-    if (e.shadow) sh.push([e.shadow_offset * scale, e.shadow_offset * scale, e.shadow]);
++    if (e.kind === "button" && look.letters && shine && e.i === firstBtn) sh.push([0, 0, fainter(hiColor, 0.65), shine / 1.2 * scale]);
++    // (the light and the soft shadow as textfx.rs draws them: a wide light and a narrow one; §578)
++    if (e.glow) { const g = e.glow, r = (g.size ?? 16) * scale, k = g.strength ?? 1; for (const [part, a] of [[3, 0.9], [1, 1], [1, 0.9]]) sh.push([0, 0, fainter(g.color, a * k), r / part]); }
++    if (e.shadow) sh.push([e.shadow_offset * scale, e.shadow_offset * scale, e.shadow, e.shadow_blur * scale]);
+     // (app.css puts them on the letters, or on a copy of the words behind them, never on a line; §532)
+-    if (sh.length) st += `--edge:${sh.map(([x, y, c]) => `${x}px ${y}px 0 ${cssColor(c)}`).join(",")};`;
++    if (sh.length) st += `--edge:${sh.map(([x, y, c, soft = 0]) => `${x}px ${y}px ${soft}px ${cssColor(c)}`).join(",")};`;
+     return st;
+   };
+   // (words the page's own way: their lines as far apart as the disc's, the first where one alone would stand; §511)
+@@ -9228,14 +9313,16 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
+   // Each line in a box of its own, as far down as on the disc: WebKit makes a line a whole number of pixels high, and
+   // every further line stood higher than there (§547). Words that the browser breaks in a box are its lines.
+   const wordsHtml = (e) => {
+-    const copy = (w) => (ruled(e) ? `data-words="${esc(w)}"` : ""), own = inked(e);
++    const copy = (w) => (ruled(e) ? `data-words="${esc(w)}"` : ""), own = inked(e), colors = ramp(e);
++    // (each line's own colours, from the top of its letters to their foot; words set down a column: all of it once)
++    const painted = (w, L = 0) => (colors ? rampCss(colors, e, w, scale, L) : "");
+     if (e.vertical ? e.boxH : e.boxW) {
+       const { L, up } = linesOf(e);
+-      return `<span class="set" ${copy(e.words)} ${own ? "" : `style="line-height:${L}px;margin-block:${up}px"`}>${esc(e.words)}</span>`;
++      return `<span class="set" ${copy(e.words)} style="${own ? "" : `line-height:${L}px;margin-block:${up}px;`}${painted(e.words, L)}">${esc(e.words)}</span>`;
+     }
+     const lines = e.words.split(/\r\n|[\r\n]/), last = lines.length - 1;
+     if (!last && !ruled(e)) return esc(e.words);
+-    return lines.map((w, i) => `<span class="set" ${copy(w)} ${i < last ? `style="block-size:${pitchOf(e) * scale}px"` : ""}>${esc(w)}${i < last ? "\n" : ""}</span>`).join("");
++    return lines.map((w, i) => `<span class="set" ${copy(w)} style="${i < last ? `block-size:${pitchOf(e) * scale}px;` : ""}${painted(w)}">${esc(w)}${i < last ? "\n" : ""}</span>`).join("");
+   };
+   const inner = (e) => (e.kind === "shape" ? "" : e.kind === "image"
+     ? `<img src="${pics[e.file]?.(e.adjust, 720, e.w * sx) || adjustedUrl(e.file, e.adjust, 720, false, e.w * sx)}" alt="" draggable="false" style="display:block;width:100%;height:100%">`
+@@ -9246,7 +9333,7 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
+     : wordsHtml(e));
+   // the classes its words' line asks for
+   const lined = (e) => (e.kind === "button" && inked(e) && lookOf(e.i).line ? "lined" : "") + (ruled(e) ? " ruled" : "");
+-  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf };
++  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf, shineCss };
+ }
+ function renderMenu(m) {
+   const menu = curMenu();
+@@ -9278,7 +9365,7 @@ function renderMenu(m) {
+   let bg = "";
+   if (shown.background_video) bg = `<img class="bg" src="${adjustedUrl(shown.background_video, shown.background_adjust, 960, true, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
+   else if (shown.background) bg = `<img class="bg" src="${adjustedUrl(shown.background, shown.background_adjust, 960, false, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
+-  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf } = menuParts(menu, shown, scale, sx);
++  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn, lined, linesOf, shineCss } = menuParts(menu, shown, scale, sx);
+   // selection: S.sels (all selected), S.element (the one the inspector shows)
+   if (!S.element) S.sels = [];
+   else if (!(S.sels || []).some((x) => x.kind === S.element.kind && x.i === S.element.i)) S.sels = [S.element];
+@@ -9302,13 +9389,13 @@ function renderMenu(m) {
+           : th.mask === "ellipse" ? "border-radius:50%;" : th.mask === "rounded" ? `border-radius:${Math.round(Math.min(th.w * sx, th.h) * 0.15 * scale)}px;` : "";
+         const bi = menu.buttons.indexOf(b);
+         const lit = lookOf(bi).pic;
+-        return `<div class="thumb-pv ${isSel({ kind: "button", i: bi }) ? "on" : ""} ${lit ? "lit" : ""}" data-thumb="${bi}" title="${esc(t("thumb_stage_tip"))}" style="left:${th.x * sx * scale}px;top:${th.y * scale}px;width:${th.w * sx * scale}px;height:${th.h * scale}px;${lit ? lineCss(lit, Math.min(4, hw + 1)) : ""}"><span class="thumb-in" style="${shape}">${src ? `<img src="${src}" alt="" draggable="false">` : ""}</span></div>`;
++        return `<div class="thumb-pv ${isSel({ kind: "button", i: bi }) ? "on" : ""} ${lit ? "lit" : ""}" data-thumb="${bi}" title="${esc(t("thumb_stage_tip"))}" style="left:${th.x * sx * scale}px;top:${th.y * scale}px;width:${th.w * sx * scale}px;height:${th.h * scale}px;${lit ? lineCss(lit, Math.min(4, hw + 1)) + shineCss(bi) : ""}"><span class="thumb-in" style="${shape}">${src ? `<img src="${src}" alt="" draggable="false">` : ""}</span></div>`;
+       }).join("")}
+       ${els.filter((e) => e.kind === "button" && menu.buttons[e.i].highlight_area).map((e) => {
+         const a = menu.buttons[e.i].highlight_area, on = isSel(e) && S.sels.length === 1, c = lookOf(e.i).area, hc = cssColor(c);
+         const lit = c ? (a.filled === false ? `border-color:${hc};border-style:solid;border-width:${Math.max(1, hw * scale)}px;` : `background:${hc};opacity:.45;`) : "";
+         return `<div class="hl-area ${a.form === "ellipse" ? "ellipse" : ""} ${on ? "on" : ""}" data-hl="${e.i}" title="${esc(t("hl_drawn"))}"
+-          style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
++          style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}${c ? shineCss(e.i) : ""}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
+       }).join("")}
+       ${els.map((e) => `<div class="el ${e.kind} ${e.kind === "text" || (e.kind === "button" && !e.image && !e.hl) ? "words" : ""} ${isSel(e) ? "selected" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).frame ? "framed" : ""} ${lined(e)} ${e.bare ? "bare" : ""}"
+           data-kind="${e.kind}" data-i="${e.i}" style="${css(e)}">${inner(e)}</div>`).join("")}
+@@ -10512,7 +10599,7 @@ function renderMenuInspector(el) {
+         <label class="field"><span></span><span class="row">
+           <label><input type="checkbox" data-k="vertical" ${it.vertical ? "checked" : ""}> ${t("vertical_text")}</label></span></label>
+       </div><div class="hint">${esc(t("paragraph_hint"))} ${esc(t("box_hint"))}</div>` : ""}
+-      ${isImage ? "" : `<h3>${t("text_style")}</h3>
++      ${isImage ? "" : `<h3>${t("text_style")}</h3><div data-nobind>${looksHtml([it])}</div>
+       <label class="field"><span>${t("font")}</span>${selectHtml("font", fonts, it.font || "__none__")}<div class="hint">${esc(t("font_hint"))}</div></label>
+       <div class="grid2" data-nobind>
+         <label class="field"><span><input type="checkbox" id="st-outline" ${it.outline ? "checked" : ""}> ${t("outline")}</span>
+@@ -10520,6 +10607,7 @@ function renderMenuInspector(el) {
+         <label class="field"><span><input type="checkbox" id="st-shadow" ${it.shadow ? "checked" : ""}> ${t("shadow")}</span>
+           <span class="row"><input type="color" id="st-shadow-c" value="${esc((it.shadow || "#000000").slice(0, 7))}"><input type="number" id="st-shadow-o" min="0" max="720" value="${it.shadow_offset ?? 3}" style="width:56px"></span></label>
+       </div>
++      <div data-nobind>${fxHtml([it])}</div>
+       <div class="grid2" data-nobind>
+         <label class="field"><span></span><span class="row">
+           <label><input type="checkbox" id="st-bold" ${it.bold ? "checked" : ""}> <b>${t("bold")}</b></label>
+@@ -10648,9 +10736,10 @@ function renderMenuInspector(el) {
+           const raw = $(num).value === "" ? def : Number($(num).value);
+           const n = clampSay(raw, k === "shadow" ? 0 : 1, k === "shadow" ? 720 : 150, true, t(k)) ?? def;
+           if (n !== def) o[nk] = n; else delete o[nk];
+-        } else { delete o[k]; delete o[nk]; }
++        } else { delete o[k]; delete o[nk]; if (k === "shadow") delete o.shadow_blur; }
+       }
+     });
++    bindFx(el, [it], (fn) => commit((p) => fn((sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i])));
+     // (a colour or a size chosen turns it on, as with a button's colours: it went back unsaid; §470, §511)
+     el.querySelectorAll("#st-outline, #st-outline-c, #st-outline-w, #st-shadow, #st-shadow-c, #st-shadow-o").forEach((x) => (x.onchange = () => {
+       if (/-[cwo]$/.test(x.id) && x.value !== "") $("#" + x.id.slice(0, -2)).checked = true;
+@@ -10721,6 +10810,7 @@ function renderMenuInspector(el) {
+     </div>
+     ${colourSetHtml(menu)}
+     <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="highlight_width" min="1" max="576" step="1" style="width:90px" value="${menu.highlight_width ?? ""}" placeholder="${themed(null, "highlight_width", 3)}"><div class="hint">${esc(t("highlight_width_menu_hint"))}</div></label>
++    <label class="field"><span>${t("highlight_glow")}</span><input type="number" data-k="highlight_glow" min="0" max="720" step="1" style="width:90px" value="${menu.highlight_glow ?? ""}" placeholder="${themed(null, "highlight_glow", 0)}">${glowHint()}</label>
+     <label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight_style", [["__none__", P().disc.theme?.highlight_style ? t("hl_menu_theme", { k: t("hl_" + P().disc.theme.highlight_style) }) : t("hl_auto")], ...["frame", "shape", "underline"].map((k) => [k, t("hl_" + k)])], menu.highlight_style || "__none__", 'id="menu-hl"')}<div class="hint">${esc(t("hl_menu_hint"))}</div></label>
+     <h3>${t("playback")}</h3>
+     <label class="field"><span>${t("loop")}</span>${selectHtml("loop", [["forever", t("loop_forever")], ...[1, 2, 3, 5, 10].map((n) => [String(n), t("loop_n", { n })])], String(menu.loop || "forever"))}</label>
+@@ -10743,7 +10833,7 @@ function renderMenuInspector(el) {
+     ${orderHtml(t("order_menu"))}
+     <h3></h3><button class="danger" id="del-menu">${t("delete")}</button>`;
+   bindFields(el, find, {
+-    numeric: ["font_size", "duration", "loop_point", "fade_in", "fade_out", "button_offset", "highlight_width"],
++    numeric: ["font_size", "duration", "loop_point", "fade_in", "fade_out", "button_offset", "highlight_width", "highlight_glow"],
+     onAfter: (p, key, val) => {
+       const mm = find(p);
+       // (a number in its range, emptied for the default: a length from 1 s
+@@ -10757,8 +10847,8 @@ function renderMenuInspector(el) {
+       }
+       // (a size 2 to 576, a highlight 1 to 576 px, an offset that keeps the
+       // last button's number at 99 or under: said when brought into it; §310)
+-      if (key === "font_size" || key === "highlight_width" || key === "button_offset") {
+-        const [lo, hi] = key === "font_size" ? [2, 576] : key === "highlight_width" ? [1, 576] : [0, offsetMax(mm)];
++      if (["font_size", "highlight_width", "highlight_glow", "button_offset"].includes(key)) {
++        const [lo, hi] = key === "font_size" ? [2, 576] : key === "highlight_width" ? [1, 576] : key === "highlight_glow" ? [0, 720] : [0, offsetMax(mm)];
+         const n = clampSay(val, lo, hi, true, fieldName(el.querySelector(`[data-k="${key}"]`)));
+         if (n === undefined) delete mm[key]; else mm[key] = n;
+       }
+@@ -11999,7 +12089,7 @@ async function renderLibrary() {
+       for (const k of anyEl) {
+         const it = mm[KIND_LIST[k.kind]][k.i];
+         if (k.kind === "shape") { if (r.props.color) it.color = r.props.color; continue; }
+-        for (const f of ["font", "size", "color", "outline", "outline_width", "shadow", "shadow_offset", "bold", "italic", "letter_spacing", "kerning", "underline", "strikethrough"]) delete it[f];
++        for (const f of ["font", "size", "color", "outline", "outline_width", ...FX_KEYS, "bold", "italic", "letter_spacing", "kerning", "underline", "strikethrough"]) delete it[f];
+         Object.assign(it, r.props);
+       }
+     });
+@@ -12028,7 +12118,7 @@ async function renderLibrary() {
+       const mm = p.menus.find((x) => x.id === menu.id);
+       for (const k of sels) {
+         const it = (k.kind === "button" ? mm.buttons : mm.texts)[k.i];
+-        for (const f of ["outline", "outline_width", "shadow", "shadow_offset"]) delete it[f];
++        for (const f of ["outline", "outline_width", ...FX_KEYS]) delete it[f];
+         Object.assign(it, st);
+       }
+     });
+@@ -18393,7 +18483,7 @@ function dropShadowBox() {
+       for (const k of ks) {
+         const it = elementList(mm, k.kind)[k.i];
+         for (const [a, w, wdef] of [["shadow", "shadow_offset", 3], ["outline", "outline_width", 2]]) {
+-          if (!on(`#ds-${a}-on`)) { delete it[a]; delete it[w]; continue; }
++          if (!on(`#ds-${a}-on`)) { delete it[a]; delete it[w]; if (a === "shadow") delete it.shadow_blur; continue; }
+           it[a] = v(`#ds-${a}`).toUpperCase();
+           // (an outline 1 to 150 px, a shadow 0 to 720 px, as the project
+           // takes them; said when brought into it; §310)
+diff --git a/oncemore/gui/static/manual-en.md b/oncemore/gui/static/manual-en.md
+index ef041b6..ef70ce4 100644
+--- a/oncemore/gui/static/manual-en.md
++++ b/oncemore/gui/static/manual-en.md
+@@ -693,8 +693,8 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
+   a page now gone opens the last one.
+ * Click to select; Shift-click (or ⌘-click) or a box dragged around objects
+   selects several. ⌘A selects all. With several selected, Properties changes
+-  all of them at once: size, colour, font, outline, shadow, bold, italic,
+-  underline, strikethrough, letter spacing and kerning, and for the buttons
++  all of them at once: size, colour, font, outline, shadow, glow, gradient,
++  bold, italic, underline, strikethrough, letter spacing and kerning, and for the buttons
+   *Highlight* and *Run on selection*. A box with a dash in it is ticked for
+   some of them only.
+ * Drag to move; Shift-drag moves in a straight line, Alt (⌥)-drag leaves a
+@@ -742,11 +742,18 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
+   it). A text or a button left without words gets its old ones back: to take
+   it away, choose it and press Delete. Ctrl + right click (⌘-Control-click on a Mac) lists the objects under
+   the pointer, to pick one that is covered.
+-* The words of a text or a button: font, size, colour, outline, shadow, bold,
+-  italic, underline, strikethrough, letter spacing and kerning. A text also has
++* The words of a text or a button: font, size, colour, outline, shadow, glow,
++  gradient, bold, italic, underline, strikethrough, letter spacing and kerning. A text also has
+   several lines aligned left, centred or right (one line alone needs a **Box
+   width** for that). **My styles**
+   in the Library saves a look under a name for any project.
++* **Neon**, **Shadow**, **Gold** and **Silver** change the look of the words with
++  one press, and **None** takes it away. To set it yourself, use the fields
++  below: **Glow** (its colour, size and strength), **Shadow blur** (there once
++  the text has a shadow; 0 is a hard edge) and **Gradient** (colours from the
++  top of the letters to their foot). They go with an outline. The words always
++  look so, and the same on a DVD, a Blu-ray and the web version. A glow larger
++  than half the text's size makes the letters hard to read.
+ * **Layers**: the eye switches an object off; it stays in the project but is
+   not on the disc. A link to a button that is off opens the button's menu
+   meanwhile.
+@@ -777,6 +784,11 @@ shape that lights up.
+   follows the text when you change it. For a larger one choose **A shape I
+   draw** and drag its corner on the menu. To give several buttons the same
+   frame, select them together and change *Highlight*.
++* **Highlight glow** (the menu's Properties): a light in the *Selected colour*
++  around the frame or the letters of the button selected. The number is how far
++  it reaches; it stops before the next button. A Blu-ray and the web version
++  show it. On a DVD only the colour of the frame or the letters changes. For
++  words that always shine, use the text's own **Glow**.
+ * **Colour set** (a button's Properties, or **Menu > Edit menu colour set…**):
+   the Normal colour (buttons while not selected, optional), the Selected and the
+   Activated colour, each with its opacity. Every button of the menu has them,
+@@ -1695,6 +1707,10 @@ Select the button that has the picture. At the top of Properties press **Only ar
+ 
+ To have a frame only on the selected button, click a button and untick **Normal colour** in the **Colour set** in Properties. To have none at all, choose **Only the text (no frame)** under **Highlight** too. Then only the colour of the text changes, so choose a *Selected colour* that differs from the text. See [Button highlights and colours](#highlights).
+ 
++**Can a text glow?**
++
++Yes. Click the text or the button and press **Neon** in Properties; **Glow** below it has the colour and the size. For a light only around the button selected, put a number in **Highlight glow** in the menu's Properties. That one is for a Blu-ray and the web version: on a DVD only the colour changes. See [Button highlights and colours](#highlights).
++
+ **The frame of PLAY, which has a thumbnail, is larger than the others. Can they be the same?**
+ 
+ Yes. Click PLAY and press **Only around its text** at the top of Properties. For the other buttons, choose **Frame around it** under **Highlight**. With the same text size the frames are the same size. In 2.3.1, **Only around its text** drew a slightly larger frame. See [Button highlights and colours](#highlights).
+@@ -2262,7 +2278,7 @@ and building](#build).
+ 
+ * Highlights on a DVD have hard edges and one colour for each state (normal,
+   selected, activated); a Blu-ray shows the same shapes in any colour and
+-  opacity.
++  opacity, and the **Highlight glow** too.
+ * Subtitles use one font for the whole disc (each track can have its own size,
+   margin and alignment); emoji are not drawn.
+ * Sound track *n* and subtitle track *n* have one language on the whole disc.
+diff --git a/oncemore/gui/static/manual-ja.md b/oncemore/gui/static/manual-ja.md
+index 2276f09..6b2bd79 100644
+--- a/oncemore/gui/static/manual-ja.md
++++ b/oncemore/gui/static/manual-ja.md
+@@ -482,8 +482,8 @@ oncemore は、動画や写真からメニュー付きの DVD と Blu-ray を作
+   ようなボタンが出ます。押すと、ほかのページも同じ見た目になります。
+ * 自動で作るチャプターメニューのページが減ったときは、無くなったページを開くボタンが、最後のページを開くように変わります。
+ * クリックで選択します。Shift＋クリック（または ⌘＋クリック）か、周りを囲むドラッグで複数を選びます。⌘A ですべてを選択します。
+-  複数を選ぶと、プロパティで全部をまとめて変えられます：サイズ、色、フォント、縁取り、影、太字、斜体、下線、取り消し線、文字間隔、
+-  カーニング。ボタンは *ハイライト* と *選んだだけで実行* も変えられます。横線の入ったチェックは、一部だけに付いているという印です。
++  複数を選ぶと、プロパティで全部をまとめて変えられます：サイズ、色、フォント、縁取り、影、光、グラデーション、太字、斜体、下線、
++  取り消し線、文字間隔、カーニング。ボタンは *ハイライト* と *選んだだけで実行* も変えられます。横線の入ったチェックは、一部だけに付いているという印です。
+ * ドラッグで移動します。Shift＋ドラッグでまっすぐ移動、Alt（⌥）＋ドラッグでコピーを置き、ドラッグ中に ⌘ / Ctrl を
+   押すとスナップしません。矢印キーで 1 ピクセル、Shift 付きで 10 ピクセル動きます。⌘D で複製します。
+ * 選択した長方形や画像はハンドルで大きさを変えられます（Shift で縦横比を保つ、Alt で中心から）。テキストやボタンは
+@@ -516,9 +516,13 @@ oncemore は、動画や写真からメニュー付きの DVD と Blu-ray を作
+   変えると、**チャプターの名前も変える** を選べます。テキストやボタンの文字を空にすると、元の文字に戻ります。なくすときは、
+   選んで Delete キーを押します。Ctrl＋右クリック（Mac では
+   ⌘＋Control＋クリック）で、ポインタの下に重なったオブジェクトの一覧から選べます。
+-* テキストとボタンの文字：フォント、サイズ、色、縁取り、影、太字、斜体、下線、取り消し線、文字間隔、カーニング。
++* テキストとボタンの文字：フォント、サイズ、色、縁取り、影、光、グラデーション、太字、斜体、下線、取り消し線、文字間隔、カーニング。
+   テキストは、複数行の左揃え・中央揃え・右揃えもできます（1 行だけのときは、**ボックスの幅** を入れると効きます）。
+   ライブラリの**マイスタイル**で、見た目に名前を付けて保存し、どのプロジェクトでも使えます。
++* **ネオン**・**影**・**金**・**銀** を押すと、文字の見た目が 1 回で変わります。**なし** で元に戻ります。
++  細かく決めるときは、その下で **光**（色・大きさ・光の強さ）、**影のぼかし**（影を付けると出ます。0 ならくっきりした影）、
++  **グラデーション**（文字の上から下への色）を変えます。縁取りと一緒に使えます。いつも付いている見た目で、
++  DVD・Blu-ray・Web のどれでも同じように出ます。光は、文字の大きさの半分を超えると読みにくくなります。
+ * **レイヤー**：目のアイコンでオブジェクトを非表示にします。プロジェクトには残りますが、ディスクには入りません。
+   非表示のボタンを直接指すリンクは、その間、ボタンのあるメニューを開きます。
+ * **表示**：表示倍率（＋／−、⌘0 でウィンドウに合わせる。ズームツール（Z）はクリックした所を大きくします）、セーフエリア、スナップ、ガイド（⌘; で表示、
+@@ -537,6 +541,9 @@ oncemore は、動画や写真からメニュー付きの DVD と Blu-ray を作
+ * **文字だけ（枠なし）** は、文字の色だけが変わります。*選択中の色* は、文字と違う色にしてください。
+ * 枠は、どのボタンでも文字の形に合わせて付き、文字を変えるとついてきます。もっと大きな枠にするには、**描いた図形** を選び、
+   メニューの上で角をドラッグします。いくつかのボタンの枠をそろえるには、まとめて選んでハイライトを変えます。
++* **ハイライトの光**（メニューのプロパティ）：選んだボタンの枠や文字のまわりが、*選択中の色* で光ります。数字は光が届く広さで、
++  となりのボタンの手前で止まります。Blu-ray と Web への書き出しで光ります。DVD では光らず、枠や文字の色だけが変わります。
++  いつも光らせておく文字には、文字の **光** を使います。
+ * **カラーセット**（ボタンのプロパティ、または **メニュー > メニューカラーセットを編集…**）：通常時（選ばれていない
+   ボタン。任意）、選択中、決定時の色と、それぞれの不透明度。メニューのすべてのボタンに共通です。編集画面にもこの色で表示します。
+ * 1 つのボタンの文字だけ色を変えるときは、そのボタンの **色** を使います。いつも下線を付けておくなら **下線** です。
+@@ -1180,6 +1187,10 @@ Tab で移れます。
+ 
+ 選んでいないときの枠だけを消すには、ボタンをクリックし、プロパティの **カラーセット** で **通常時の色** の印を外します。選んだときの枠も消すには、**ハイライト** で **文字だけ（枠なし）** を選びます。文字の色だけが変わるので、*選択中の色* は文字と違う色にしてください。[ボタンのハイライトと色](#highlights) を見てください。
+ 
++**文字を光らせられますか？**
++
++光らせられます。文字かボタンをクリックし、プロパティの **ネオン** を押します。色と大きさは、下の **光** で変えます。選んだときだけ光らせるには、メニューのプロパティの **ハイライトの光** に数字を入れます。こちらは Blu-ray と Web だけで、DVD では色だけが変わります。[ボタンのハイライトと色](#highlights) を見てください。
++
+ **サムネイルの付いた PLAY だけ、枠が大きくなります。ほかのボタンとそろえられますか？**
+ 
+ そろえられます。PLAY をクリックし、プロパティのいちばん上の **文字のまわりだけにする** を押します。ほかのボタンは、**ハイライト** で **周りに枠** を選びます。文字の大きさが同じなら、枠の大きさもそろいます。2.3.1 の **文字のまわりだけにする** は、少し大きな枠を描いていました。[ボタンのハイライトと色](#highlights) を見てください。
+@@ -1554,7 +1565,8 @@ oncemore 2.1.0 以前で作った DVD だからです。そのタイトルを再
+ 
+ ## 既知の制限 {#limits}
+ 
+-* DVD のハイライトは縁がくっきりしていて、状態（通常・選択・決定）ごとに 1 色です。Blu-ray は同じ形を任意の色と不透明度で表示します。
++* DVD のハイライトは縁がくっきりしていて、状態（通常・選択・決定）ごとに 1 色です。Blu-ray は同じ形を任意の色と不透明度で表示し、
++  **ハイライトの光** も出ます。
+ * 字幕のフォントはディスク全体で 1 つです（文字サイズ・余白・配置はトラックごとに変えられます）。絵文字は描けません。
+ * *n* 番目の音声トラックと字幕トラックは、ディスク全体で 1 つの言語です。
+ * タイトル上のボタンは DVD のみで、字幕のあるタイトルにはまだ置けません。
+diff --git a/oncemore/project.schema.json b/oncemore/project.schema.json
+index 2375d31..7e6d824 100644
+--- a/oncemore/project.schema.json
++++ b/oncemore/project.schema.json
+@@ -276,6 +276,7 @@
+             "font_size": {"type": "integer", "minimum": 2, "maximum": 576, "description": "The text size of every menu (default 32): 2 to 576, the PAL frame's height (at 1 the letters draw no pixel; DECISIONS §310). Under 12 is hard to read on a TV."},
+             "menu_duration": {"type": "number", "minimum": 1, "description": "The loop length of a still menu with no music or video of its own (default 5 s); at most 1800 s on a DVD (DECISIONS §181, §317)."},
+             "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181), up to the PAL frame's height (DECISIONS §310); a width that makes buttons overlap is an error on a menu laid out by hand (DECISIONS §191)."},
++            "highlight_glow": {"type": "integer", "minimum": 0, "maximum": 720, "description": "How far the light round the selected button (its frame, line or letters, in the highlight colour, and in the select colour when pressed) reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray); 0 or nothing: no light. It stops half way to the nearest button. On a Blu-ray, an Ultra HD Blu-ray and in the web version; a DVD has too few colours for it and leaves it out (DECISIONS §578)."},
+             "highlight_style": {"enum": ["underline", "shape", "frame"], "description": "The highlight of a button that gives none: underline, shape (the letters) or frame (default: underline for text, frame for a picture; a picture button never takes underline; DECISIONS §338)."}
+           }
+         },
+@@ -1310,6 +1311,31 @@
+           "default": 3,
+           "description": "How far the shadow falls right and down, in pixels: 0 (right under the letters) to 720, the frame's width (DECISIONS §310)."
+         },
++        "shadow_blur": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 720,
++          "default": 0,
++          "description": "How soft the shadow is, in pixels: 0 (hard edges) to 720. Used with shadow (DECISIONS §578)."
++        },
++        "glow": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["color"],
++          "description": "A light round the letters, always there, drawn into the menu's picture: smooth on every kind of disc and in the web version (DECISIONS §578). The light of the selected button is the menu's highlight_glow.",
++          "properties": {
++            "color": {"$ref": "#/$defs/color"},
++            "size": {"type": "integer", "minimum": 1, "maximum": 720, "default": 16, "description": "How far it reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray). Much more than half the text's size makes the letters hard to read."},
++            "strength": {"type": "number", "minimum": 0.01, "maximum": 1, "default": 1, "description": "How bright it is: 0.01 to 1."}
++          }
++        },
++        "gradient": {
++          "type": "array",
++          "minItems": 2,
++          "maxItems": 5,
++          "items": {"$ref": "#/$defs/color"},
++          "description": "2 to 5 colours the letters go through from their top to their foot, evenly apart, each line on its own (vertical text: all of it once), in place of color. The letters of a lit button are in the highlight colour (DECISIONS §578)."
++        },
+         "bold": {
+           "type": "boolean",
+           "default": false,
+@@ -1561,6 +1587,31 @@
+           "default": 3,
+           "description": "How far the shadow falls right and down, in pixels: 0 (right under the letters) to 720, the frame's width (DECISIONS §310)."
+         },
++        "shadow_blur": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 720,
++          "default": 0,
++          "description": "How soft the shadow is, in pixels: 0 (hard edges) to 720. Used with shadow (DECISIONS §578)."
++        },
++        "glow": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["color"],
++          "description": "A light round the letters, always there, drawn into the menu's picture: smooth on every kind of disc and in the web version (DECISIONS §578). The light of the selected button is the menu's highlight_glow.",
++          "properties": {
++            "color": {"$ref": "#/$defs/color"},
++            "size": {"type": "integer", "minimum": 1, "maximum": 720, "default": 16, "description": "How far it reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray). Much more than half the text's size makes the letters hard to read."},
++            "strength": {"type": "number", "minimum": 0.01, "maximum": 1, "default": 1, "description": "How bright it is: 0.01 to 1."}
++          }
++        },
++        "gradient": {
++          "type": "array",
++          "minItems": 2,
++          "maxItems": 5,
++          "items": {"$ref": "#/$defs/color"},
++          "description": "2 to 5 colours the letters go through from their top to their foot, evenly apart, each line on its own (vertical text: all of it once), in place of color. The letters of a lit button are in the highlight colour (DECISIONS §578)."
++        },
+         "bold": {
+           "type": "boolean",
+           "default": false,
+@@ -1931,6 +1982,12 @@
+           "maximum": 576,
+           "description": "How thick the highlight's frames and underlines are, in pixels, up to the PAL frame's height (DECISIONS §310); one that makes buttons overlap is an error (DECISIONS §191). Default: the theme's, else 3."
+         },
++        "highlight_glow": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 720,
++          "description": "How far the light round the selected button (its frame, line or letters, in the highlight colour, and in the select colour when pressed) reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray); 0 or nothing: no light. It stops half way to the nearest button. On a Blu-ray, an Ultra HD Blu-ray and in the web version; a DVD has too few colours for it and leaves it out (DECISIONS §578). Default: the theme's, else none."
++        },
+         "highlight_style": {
+           "enum": ["underline", "shape", "frame"],
+           "description": "The highlight of this menu's buttons that give none (default: the theme's highlight_style; a picture button never takes underline; DECISIONS §338)."
+diff --git a/rust/src/autolink.rs b/rust/src/autolink.rs
+index f9835bf..300d836 100644
+--- a/rust/src/autolink.rs
++++ b/rust/src/autolink.rs
+@@ -935,8 +935,8 @@ fn button_id(menu: &[(String, Json)], to: &str) -> String {
+ }
+ 
+ /// What a new button takes of the look of one that is there
+-const LOOK: [&str; 16] = [
+-    "size", "color", "font", "outline", "outline_width", "shadow", "shadow_offset", "bold", "italic", "letter_spacing", "kerning", "underline", "strikethrough", "transition", "transition_effect",
++const LOOK: [&str; 19] = [
++    "size", "color", "font", "outline", "outline_width", "shadow", "shadow_offset", "shadow_blur", "glow", "gradient", "bold", "italic", "letter_spacing", "kerning", "underline", "strikethrough", "transition", "transition_effect",
+     "transition_duration",
+ ];
+ 
+diff --git a/rust/src/bdmenu.rs b/rust/src/bdmenu.rs
+index 7b1bb33..17e3e1d 100644
+--- a/rust/src/bdmenu.rs
++++ b/rust/src/bdmenu.rs
+@@ -98,6 +98,10 @@ impl Map {
+         st.shadow_offset =
+             if st.shadow_offset.truthy() { at_least(1, rnd(num(&st.shadow_offset, self.ky)?)?) } else { Json::Int(0) };
+         st.letter_spacing = rnd(num(&st.letter_spacing, self.ky)?)?;
++        st.shadow_blur *= self.ky;
++        if let Some(g) = st.glow.as_mut() {
++            g.size *= self.ky;
++        }
+         Ok(())
+     }
+ }
+@@ -335,8 +339,8 @@ pub fn popup_states(
+                     return raise("IndexError", "index out of range");
+                 };
+                 if s != 0 {
+-                    selected.extend(over(&hl, &px).iter().map(|v| *v as u8));
+-                    activated.extend(over(&sel, &px).iter().map(|v| *v as u8));
++                    selected.extend(over(&lit_in(hl, s), &px).iter().map(|v| *v as u8));
++                    activated.extend(over(&lit_in(sel, s), &px).iter().map(|v| *v as u8));
+                 } else {
+                     selected.extend_from_slice(&px);
+                     activated.extend_from_slice(&px);
+@@ -454,21 +458,23 @@ const ACQUISITION_POINT: u8 = 0x40;
+ /// The commands a menu's button runs (bluray.Nav's `button`, or a pop-up's own).
+ pub type Commands<'c> = &'c mut dyn FnMut(&crate::model::Button) -> Result<Vec<Vec<u8>>>;
+ 
+-fn shape_in(c: &Json, shape: &[u8]) -> Result<Option<Vec<u8>>> {
++/// The colour of a pixel `p` of the canvas of highlights when its button is lit in `c`: its own shape in `c`, the
++/// light round it (textfx.rs) as clear as it is there, nothing elsewhere
++fn lit_in(c: [i64; 4], p: u8) -> [i64; 4] {
++    match p {
++        0 => [0, 0, 0, 0],
++        p if p < crate::textfx::FIRST => c,
++        p => crate::textfx::lit(c, p - crate::textfx::FIRST + 1),
++    }
++}
++
++fn shape_in(c: &Json, shape: &[u8], light: bool) -> Result<Option<Vec<u8>>> {
+     if !c.truthy() {
+         return Ok(None);
+     }
+     let rgba = png4::parse_color(&c.to_str())?;
+-    let px: Vec<u8> = rgba.iter().map(|v| *v as u8).collect();
+-    let mut out = Vec::with_capacity(shape.len() * 4);
+-    for p in shape {
+-        if *p != 0 {
+-            out.extend_from_slice(&px);
+-        } else {
+-            out.extend_from_slice(&[0, 0, 0, 0]);
+-        }
+-    }
+-    Ok(Some(out))
++    let of = |p: &u8| lit_in(rgba, if *p >= crate::textfx::FIRST && !light { 0 } else { *p }).map(|v| v as u8);
++    Ok(Some(shape.iter().flat_map(of).collect()))
+ }
+ 
+ /// again_at(sup, seconds): the buttons `sup` (igs.ig_stream) once more,
+@@ -544,9 +550,9 @@ pub fn ig_stream(
+                     shape.extend_from_slice(&canvas.pixels[s.min(e)..e]);
+                 }
+                 (
+-                    shape_in(&menu.normal_color, &shape)?,
+-                    shape_in(&menu.highlight_color, &shape)?,
+-                    shape_in(&menu.select_color, &shape)?,
++                    shape_in(&menu.normal_color, &shape, false)?,
++                    shape_in(&menu.highlight_color, &shape, true)?,
++                    shape_in(&menu.select_color, &shape, true)?,
+                 )
+             }
+         };
+diff --git a/rust/src/build.rs b/rust/src/build.rs
+index bede24d..26b1c29 100644
+--- a/rust/src/build.rs
++++ b/rust/src/build.rs
+@@ -2735,12 +2735,23 @@ impl Builder<'_> {
+         let font = self.file(&format!("{at}.font"), &getn(spec, "font"));
+         let ls = getn(spec, "letter_spacing");
+         let (rotate, flip) = Self::transform(spec)?;
++        let glow = match spec.get("glow") {
++            Some(g @ Json::Obj(_)) => Some(Glow {
++                color: str_of(&getn(g, "color")),
++                size: float(&get_or(g, "size", Json::Int(16)))?,
++                strength: float(&get_or(g, "strength", Json::Int(1)))?,
++            }),
++            _ => None,
++        };
+         Ok(Style {
+             font,
+             outline: getn(spec, "outline"),
+             outline_width: get_or(spec, "outline_width", Json::Int(2)),
+             shadow: getn(spec, "shadow"),
+             shadow_offset: get_or(spec, "shadow_offset", Json::Int(3)),
++            shadow_blur: float(&get_or(spec, "shadow_blur", Json::Int(0)))?,
++            glow,
++            gradient: arr_of(spec.get("gradient")).iter().map(str_of).collect(),
+             bold: get_or(spec, "bold", Json::Bool(false)).truthy(),
+             italic: get_or(spec, "italic", Json::Bool(false)).truthy(),
+             letter_spacing: int(&if ls.truthy() { ls } else { Json::Int(0) })?,
+@@ -3571,6 +3582,7 @@ impl Builder<'_> {
+             normal_color: getn(&m, "normal_color"),
+             highlight_width: get_or(&m, "highlight_width", self.themed("highlight_width")),
+             themed_width: !has(&m, "highlight_width"),
++            highlight_glow: float(&get_or(&m, "highlight_glow", self.themed_or("highlight_glow", Json::Int(0))))?,
+             texts,
+             buttons,
+             still,
+@@ -4212,6 +4224,7 @@ impl Builder<'_> {
+                 normal_color: getn(page, "normal_color"),
+                 highlight_width: self.themed("highlight_width"),
+                 themed_width: true,
++                highlight_glow: float(&self.themed_or("highlight_glow", Json::Int(0)))?,
+                 texts: vec![heading_text],
+                 buttons,
+                 generated: true,
+diff --git a/rust/src/designs.rs b/rust/src/designs.rs
+index 91fa8fe..34433d4 100644
+--- a/rust/src/designs.rs
++++ b/rust/src/designs.rs
+@@ -2134,14 +2134,14 @@ fn soft_look() -> Vec<(&'static str, Json)> {
+ }
+ 
+ /// The keys of a button a design decides; everything else on it is the person's
+-const LOOKS: [&str; 21] = [
+-    "x", "y", "size", "color", "font", "page", "role", "width", "outline", "outline_width", "shadow", "shadow_offset", "bold", "italic", "letter_spacing",
++const LOOKS: [&str; 24] = [
++    "x", "y", "size", "color", "font", "page", "role", "width", "outline", "outline_width", "shadow", "shadow_offset", "shadow_blur", "glow", "gradient", "bold", "italic", "letter_spacing",
+     "highlight", "highlight_area", "highlight_image", "rotate", "flip", "underline",
+ ];
+ /// The keys of a menu a design decides
+-const DRESS: [&str; 16] = [
++const DRESS: [&str; 17] = [
+     "design", "background", "background_color", "background_adjust", "shapes", "images", "texts", "buttons", "pages", "page_looks", "text_color", "highlight_color",
+-    "select_color", "normal_color", "highlight_style", "highlight_width",
++    "select_color", "normal_color", "highlight_style", "highlight_width", "highlight_glow",
+ ];
+ 
+ const CANVAS: (usize, usize) = (240, 160);
+diff --git a/rust/src/fades.rs b/rust/src/fades.rs
+index 80183f1..eaf9e57 100644
+--- a/rust/src/fades.rs
++++ b/rust/src/fades.rs
+@@ -43,7 +43,7 @@ pub fn edge(edges: &[f64; 4], fx: f64, fy: f64) -> f64 {
+     one(edges[0], fx) * one(edges[1], 1.0 - fx) * one(edges[2], fy) * one(edges[3], 1.0 - fy)
+ }
+ 
+-fn dithered(v: f64, x: usize, y: usize) -> u8 {
++pub(crate) fn dithered(v: f64, x: usize, y: usize) -> u8 {
+     (v * 255.0 + BAYER[y % 8][x % 8] as f64 / 64.0).floor().clamp(0.0, 255.0) as u8
+ }
+ 
+diff --git a/rust/src/lib.rs b/rust/src/lib.rs
+index 51e4b04..e430838 100644
+--- a/rust/src/lib.rs
++++ b/rust/src/lib.rs
+@@ -40,6 +40,7 @@ pub mod space;
+ pub mod splitdisc;
+ pub mod subtitles;
+ pub mod templates;
++pub mod textfx;
+ pub mod typeset;
+ pub mod unicode;
+ pub mod uops;
+diff --git a/rust/src/menu.rs b/rust/src/menu.rs
+index 4126fc4..eddf423 100644
+--- a/rust/src/menu.rs
++++ b/rust/src/menu.rs
+@@ -870,6 +870,19 @@ impl Sh {
+     }
+ }
+ 
++/// A text drawn by the engine (textfx.rs): its picture in the work folder and where it goes
++struct Lettered {
++    file: String,
++    x: usize,
++    y: usize,
++}
++
++/// How far a style's light and soft shadow reach past the letters
++fn effects_reach(st: &crate::model::Style) -> i64 {
++    let shadow = st.shadow.truthy().then(|| (iv(&st.shadow_offset) as f64, st.shadow_blur));
++    crate::textfx::reach(st.glow.as_ref().map(|g| g.size), shadow)
++}
++
+ /// ButtonGeom: a button's area, highlight shapes and routing.
+ #[derive(Clone, Debug)]
+ pub struct ButtonGeom {
+@@ -880,11 +893,13 @@ pub struct ButtonGeom {
+     pub nav: Json,
+     pub auto: bool,
+     pub stroke: i64,
++    /// how far the light round its highlight reaches, across and down (§578)
++    pub light: (f64, f64),
+ }
+ 
+ impl ButtonGeom {
+     fn new(id: &str, rect: [i64; 4], shape: Vec<Sh>, action: &str, auto: bool) -> ButtonGeom {
+-        ButtonGeom { id: id.into(), rect, shape, action: action.into(), nav: Json::Obj(vec![]), auto, stroke: 3 }
++        ButtonGeom { id: id.into(), rect, shape, action: action.into(), nav: Json::Obj(vec![]), auto, stroke: 3, light: (0.0, 0.0) }
+     }
+ 
+     pub fn json(&self) -> Json {
+@@ -1151,6 +1166,8 @@ pub struct MenuBuilder<'a, 'h> {
+     pub longest: Option<f64>,
+     /// getattr(disc, "nav_scale", (1, 1))
+     pub nav_scale: (f64, f64),
++    /// Whether the lit button can have a light round it: a DVD has four colours a button (§578)
++    pub lights: bool,
+     caches: Caches,
+     pub py312: bool,
+ }
+@@ -1192,6 +1209,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+             warnings: reporter.then(Vec::new),
+             longest: Some(MAX_MENU_SECONDS),
+             nav_scale: p.disc.hd.map_or((1.0, 1.0), |h| (h.2, h.3)),
++            lights: p.disc.format.as_str() != Some("dvd"),
+             caches: Caches::default(),
+             py312,
+         })
+@@ -1940,6 +1958,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+                 let st = el.style();
+                 margin += (if st.outline.truthy() { iv(&st.outline_width) } else { 0 })
+                     + (if st.shadow.truthy() { iv(&st.shadow_offset) } else { 0 })
++                    + (if st.effects() { effects_reach(st) } else { 0 })
+                     + 8;
+             }
+         }
+@@ -2219,9 +2238,38 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+         for g in geoms.iter_mut() {
+             g.nav = nav.get(&g.id).cloned().unwrap_or(Json::Null);
+         }
++        if self.lights && menu.highlight_glow > 0.0 {
++            self.give_room(&mut geoms, menu.highlight_glow * ky);
++        }
+         Ok(geoms)
+     }
+ 
++    /// The buttons' areas made wider for the light round the lit one (`wanted` lines of the frame), for all alike and
++    /// no further than half way to the nearest: two areas that touch are an error on a disc (§578)
++    fn give_room(&self, geoms: &mut [ButtonGeom], wanted: f64) {
++        let (w, h) = (self.w(), self.h());
++        let mut n = wanted;
++        for (i, a) in geoms.iter().enumerate() {
++            for b in &geoms[i + 1..] {
++                let (a, b) = (a.rect, b.rect);
++                let across = (b[0] - a[2]).max(a[0] - b[2]) as f64 * self.sx;
++                let down = (b[1] - a[3]).max(a[1] - b[3]) as f64;
++                // (an area's rows are even: one more may go to each side of the gap)
++                n = n.min(((across - self.sx) / 2.0).max((down - 3.0) / 2.0));
++            }
++        }
++        if n < 1.0 {
++            return;
++        }
++        let (nx, ny) = ((n / self.sx).floor() as i64, n.floor() as i64);
++        for g in geoms.iter_mut() {
++            let r = g.rect;
++            let (y0, y1) = ((r[1] - ny).max(0), (r[3] + ny).min(h - 2));
++            g.rect = [(r[0] - nx).max(0), y0 - y0.rem_euclid(2), (r[2] + nx).min(w - 1), y1 + y1.rem_euclid(2)];
++            g.light = (n / self.sx, n);
++        }
++    }
++
+     /// _turn_geom: a turned button's highlight turned with it
+     fn turn_geom(&mut self, menu: &Menu, g: &mut ButtonGeom, b: &Button, pic: i64) -> Result<()> {
+         let (w, h) = (self.w(), self.h());
+@@ -2273,6 +2321,9 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+                     }
+                 }
+             }
++            if idx == 1 && g.light.1 > 0.0 {
++                self.shine(&mut c, g);
++            }
+             if outline {
+                 c.stroke_rect(g.rect[0], g.rect[1], g.rect[2] + 1, g.rect[3] + 1, 2, 1)?;
+             }
+@@ -2280,6 +2331,21 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+         Ok(c)
+     }
+ 
++    /// The light round what a lit button has drawn into `c`, inside its area
++    fn shine(&self, c: &mut Canvas, g: &ButtonGeom) {
++        let [x0, y0, x1, y1] = g.rect.map(|v| v.max(0) as usize);
++        let (w, wide) = (x1 + 1 - x0, c.width as usize);
++        let own = |y: usize| (y0 + y) * wide + x0;
++        let shape: Vec<bool> = (0..=y1 - y0).flat_map(|y| c.pixels[own(y)..own(y) + w].iter().map(|p| *p == 1)).collect();
++        for (y, row) in crate::textfx::light(&shape, w, g.light).chunks(w).enumerate() {
++            for (p, level) in c.pixels[own(y)..own(y) + w].iter_mut().zip(row) {
++                if *level > 0 && *p == 0 {
++                    *p = crate::textfx::FIRST + level - 1;
++                }
++            }
++        }
++    }
++
+     /// state_canvas(menu, geoms, state, button, every, outline)
+     pub fn state_canvas(&self, menu: &Menu, geoms: &[ButtonGeom], state: &str, button: Option<&str>, every: bool, outline: bool) -> Result<Canvas> {
+         let mut active: Vec<Option<String>> = vec![];
+@@ -2305,7 +2371,18 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+     /// state_palette(menu, color)
+     pub fn state_palette(&self, menu: &Menu, color: &Json) -> Result<Vec<[i64; 4]>> {
+         let or_clear = |c: &Json| if c.truthy() { c.clone() } else { Json::str("#00000000") };
+-        Ok(vec![[0, 0, 0, 0], parse_color(&or_clear(color))?, [0, 255, 255, 255], parse_color(&or_clear(&menu.normal_color))?])
++        let c = parse_color(&or_clear(color))?;
++        let mut pal = vec![[0, 0, 0, 0], c, [0, 255, 255, 255], parse_color(&or_clear(&menu.normal_color))?];
++        self.add_light(&mut pal, menu, c);
++        Ok(pal)
++    }
++
++    /// The light's own entries of a palette, where the menu has one
++    fn add_light(&self, pal: &mut Vec<[i64; 4]>, menu: &Menu, c: [i64; 4]) {
++        if self.lights && menu.highlight_glow > 0.0 {
++            pal.resize(crate::textfx::FIRST as usize, [0, 0, 0, 0]);
++            pal.extend((1..=crate::textfx::LEVELS).map(|l| crate::textfx::lit(c, l)));
++        }
+     }
+ 
+     // -- rendering ------------------------------------------------------------------------
+@@ -2690,20 +2767,35 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+             cur = format!("bg{i}");
+         }
+         let mut draws: Vec<String> = vec![];
++        // (each a source of the frame's size with the words on nothing)
+         let mut turned: Vec<(String, Turn, (i64, i64, i64))> = vec![];
+         let mut coming: Vec<(String, &Animate, Option<(i64, i64, i64)>, Turn)> = vec![];
++        let alone = format!("color=c=0x00000000:s={}x{h}:d=1,format=rgba,", self.dw);
++        let playing = format!("color=c=0x00000000:s={}x{h}:r={num}/{den}:d={d3},format=rgba,", self.dw);
+         for (i, t) in menu.texts.iter().enumerate() {
+             let tf = self.textfile(&format!("{}.text{i}.txt", menu.id), &s(&t.text))?;
+-            let text = self.drawtext(&tf, &t.x, &t.y, iv(&t.size), &t.color, El::Text(t), true)?;
+             let turn = El::Text(t).turn();
+-            if moving && t.animate.is_some() {
+-                let pv = if turn.on() { Some(self.pivot(&menu.id, Piv::El(El::Text(t), i))?) } else { None };
+-                coming.push((text, t.animate.as_ref().unwrap(), pv, turn));
+-            } else if turn.on() {
+-                let pv = self.pivot(&menu.id, Piv::El(El::Text(t), i))?;
+-                turned.push((text, turn, pv));
++            let comes = moving && t.animate.is_some();
++            let text = if t.style.effects() {
++                let Some(d) = self.lettering(&tf, &t.x, &t.y, iv(&t.size), &t.color, El::Text(t))? else { continue };
++                if !comes && !turn.on() {
++                    self.lay(&d, &mut draws, &mut inputs, &mut chains, &mut cur);
++                    continue;
++                }
++                self.source(&d, if comes { &lp } else { &[] }, &mut inputs)
+             } else {
+-                draws.push(text);
++                let text = self.drawtext(&tf, &t.x, &t.y, iv(&t.size), &t.color, El::Text(t), true)?;
++                if !comes && !turn.on() {
++                    draws.push(text);
++                    continue;
++                }
++                format!("{}{text}", if comes { &playing } else { &alone })
++            };
++            let pv = if turn.on() { Some(self.pivot(&menu.id, Piv::El(El::Text(t), i))?) } else { None };
++            match (pv, &t.animate) {
++                (pv, Some(a)) if comes => coming.push((text, a, pv, turn)),
++                (Some(pv), _) => turned.push((text, turn, pv)),
++                _ => {}
+             }
+         }
+         for b in &menu.buttons {
+@@ -2711,30 +2803,39 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+                 continue;
+             }
+             let tf = self.textfile(&format!("{}.{}.label.txt", menu.id, b.id), &s(&b.label))?;
+-            let text = self.drawtext(&tf, &b.x, &b.y, iv(&b.size), &b.color, El::Button(b), true)?;
+             let turn = El::Button(b).turn();
+-            if turn.on() {
+-                let pv = self.pivot(&menu.id, Piv::El(El::Button(b), 0))?;
+-                turned.push((text, turn, pv));
++            let text = if b.style.effects() {
++                let Some(d) = self.lettering(&tf, &b.x, &b.y, iv(&b.size), &b.color, El::Button(b))? else { continue };
++                if !turn.on() {
++                    self.lay(&d, &mut draws, &mut inputs, &mut chains, &mut cur);
++                    continue;
++                }
++                self.source(&d, &[], &mut inputs)
+             } else {
+-                draws.push(text);
+-            }
++                let text = self.drawtext(&tf, &b.x, &b.y, iv(&b.size), &b.color, El::Button(b), true)?;
++                if !turn.on() {
++                    draws.push(text);
++                    continue;
++                }
++                format!("{alone}{text}")
++            };
++            let pv = self.pivot(&menu.id, Piv::El(El::Button(b), 0))?;
++            turned.push((text, turn, pv));
+         }
+         if !draws.is_empty() {
+             chains.push(format!("[{cur}]{}[txt]", draws.join(",")));
+             cur = "txt".into();
+         }
+         for (k, (text, turn, pv)) in turned.iter().enumerate() {
+-            let (chain, x, y) = self.turned_layer(&format!("color=c=0x00000000:s={}x{h}:d=1,format=rgba,{text}", self.dw), turn, *pv);
++            let (chain, x, y) = self.turned_layer(text, turn, *pv);
+             chains.push(format!("{chain}[turn{k}]"));
+             chains.push(format!("[{cur}][turn{k}]overlay={x}:{y}[tl{k}]"));
+             cur = format!("tl{k}");
+         }
+         for (k, (text, a, pv, turn)) in coming.iter().enumerate() {
+-            let layer = format!("color=c=0x00000000:s={}x{h}:r={num}/{den}:d={d3},format=rgba,{text}", self.dw);
+             let (mut chain, x, y) = match pv {
+-                Some(pv) => self.turned_layer(&layer, turn, *pv),
+-                None => (layer, 0, 0),
++                Some(pv) => self.turned_layer(text, turn, *pv),
++                None => (text.clone(), 0, 0),
+             };
+             if let Some(keys) = a.keys.as_ref().filter(|k| !k.is_empty()) {
+                 chain += &self.key_fade(&format!("colorchannelmixer@{}_tx{k}", menu.id), keys)?;
+@@ -2764,6 +2865,82 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+         Ok((inputs, chains.join(";")))
+     }
+ 
++    /// The letters of a text or a button whose style has effects, with what lies under them, as a picture in the
++    /// work folder; None when no letter is on the menu (§578)
++    fn lettering(&mut self, tf: &str, x: &Json, y: &Json, size: i64, color: &Json, el: El) -> Result<Option<Lettered>> {
++        let white = Json::str("#FFFFFF");
++        let st = el.style().clone();
++        let letters = self.drawtext(tf, x, y, size, &white, el, false)?;
++        let ink = self.render_gray(&letters)?;
++        let edge = if st.outline.truthy() {
++            // (as drawtext draws it, white and with no shadow of its own)
++            let plain = crate::model::Style { outline: white.clone(), shadow: Json::Null, ..st.clone() };
++            let filter = match el {
++                El::Text(t) => self.drawtext(tf, x, y, size, &white, El::Text(&Text { style: plain, ..t.clone() }), true)?,
++                El::Button(b) => self.drawtext(tf, x, y, size, &white, El::Button(&Button { style: plain, ..b.clone() }), true)?,
++            };
++            Some((self.render_gray(&filter)?, parse_color(&st.outline)?))
++        } else {
++            None
++        };
++        let colors = if st.gradient.is_empty() { vec![color.clone()] } else { st.gradient.iter().map(|c| Json::str(c)).collect() };
++        let colors = colors.iter().map(parse_color).collect::<Result<Vec<_>>>()?;
++        let tops = if colors.len() < 2 || el.vertical() { vec![0] } else { self.line_tops(tf, iv(y), size, el)? };
++        let t = crate::textfx::Lettering {
++            size: (self.dw as usize, self.h() as usize),
++            edge: edge.as_ref().map(|(m, c)| (m.as_slice(), *c)),
++            shadow: if st.shadow.truthy() { Some((parse_color(&st.shadow)?, iv(&st.shadow_offset), st.shadow_blur)) } else { None },
++            glow: match &st.glow {
++                Some(g) => Some((parse_color(&Json::str(&g.color))?, g.size, g.strength)),
++                None => None,
++            },
++            colors,
++            lines: crate::textfx::line_rows(&ink, self.dw as usize, &tops),
++            ink: &ink,
++        };
++        let Some(d) = crate::textfx::draw(&t) else { return Ok(None) };
++        let file = format!("{}.pam", splitext(tf).0);
++        pyos::write(&join(&self.work, &file), &d.pam)?;
++        Ok(Some(Lettered { file, x: d.x, y: d.y }))
++    }
++
++    /// Where each line of a text may begin: as far over its baseline as letters go
++    fn line_tops(&mut self, tf: &str, y: i64, size: i64, el: El) -> Result<Vec<i64>> {
++        let tf = self.wrapped(tf, size, el)?;
++        let text = self.read(&tf)?;
++        let n = text.split('\n').count() as i64;
++        if n < 2 {
++            return Ok(vec![y]);
++        }
++        let font = self.font_for(el)?;
++        let (ascent, pitch) = self.line_metrics(&font, size, &text, iv(&el.line_spacing()))?;
++        Ok((0..n).map(|k| y + ascent + k * pitch - round(size as f64 * 0.93)).collect())
++    }
++
++    /// `d` over the menu so far, after the words that are to be under it
++    fn lay(&self, d: &Lettered, draws: &mut Vec<String>, inputs: &mut Vec<String>, chains: &mut Vec<String>, cur: &mut String) {
++        let k = inputs.iter().filter(|x| *x == "-i").count();
++        if !draws.is_empty() {
++            chains.push(format!("[{cur}]{}[txt{k}]", draws.join(",")));
++            draws.clear();
++            *cur = format!("txt{k}");
++        }
++        inputs.extend(["-i".to_string(), d.file.clone()]);
++        chains.push(format!("[{cur}][{k}:v]overlay={}:{}:format=rgb[fx{k}]", d.x, d.y));
++        *cur = format!("fx{k}");
++    }
++
++    /// `d` as a source of the frame's size (`play`: the options that make it last)
++    fn source(&self, d: &Lettered, play: &[String], inputs: &mut Vec<String>) -> String {
++        let k = inputs.iter().filter(|x| *x == "-i").count();
++        if !play.is_empty() {
++            inputs.extend(["-f".to_string(), "image2".into()]);
++            inputs.extend(play.iter().cloned());
++        }
++        inputs.extend(["-i".to_string(), d.file.clone()]);
++        format!("[{k}:v]format=rgba,pad={}:{}:{}:{}:color=0x00000000", self.dw, self.h(), d.x, d.y)
++    }
++
+     /// key_fade(name, keys): colorchannelmixer's alpha set by sendcmd (§247)
+     pub fn key_fade(&mut self, name: &str, keys: &[(f64, Json, Json, f64)]) -> Result<String> {
+         if keys.iter().all(|k| k.3 == 1.0) {
+@@ -2818,12 +2995,18 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+         let canvas = self.highlight_canvas(&geoms, None, false, &|_| 1)?;
+         let hl = join(&self.work, &format!("{}.highlight.png", menu.id));
+         let sel = join(&self.work, &format!("{}.select.png", menu.id));
+-        self.write_png(&hl, &canvas, &[[0, 0, 0, 0], parse_color(&menu.highlight_color)?])?;
+-        self.write_png(&sel, &canvas, &[[0, 0, 0, 0], parse_color(&menu.select_color)?])?;
++        for (file, color) in [(&hl, &menu.highlight_color), (&sel, &menu.select_color)] {
++            let c = parse_color(color)?;
++            let mut pal = vec![[0, 0, 0, 0], c];
++            self.add_light(&mut pal, menu, c);
++            self.write_png(file, &canvas, &pal)?;
++        }
+         let mut normal = None;
+         if menu.normal_color.truthy() {
+             let n = join(&self.work, &format!("{}.normal.png", menu.id));
+-            self.write_png(&n, &canvas, &[[0, 0, 0, 0], parse_color(&menu.normal_color)?])?;
++            let mut pal = vec![[0, 0, 0, 0], parse_color(&menu.normal_color)?];
++            self.add_light(&mut pal, menu, [0, 0, 0, 0]); // (only the lit button has a light)
++            self.write_png(&n, &canvas, &pal)?;
+             normal = Some(n);
+         }
+         Ok(MenuAssets {
+diff --git a/rust/src/model.rs b/rust/src/model.rs
+index 6b2a2a8..7ff704d 100644
+--- a/rust/src/model.rs
++++ b/rust/src/model.rs
+@@ -659,6 +659,16 @@ impl Animate {
+     }
+ }
+ 
++/// A light round the letters (DECISIONS §578)
++#[derive(Clone, Debug, PartialEq)]
++pub struct Glow {
++    pub color: String,
++    /// how far it reaches, in lines of the menu's height
++    pub size: f64,
++    /// 0 to 1
++    pub strength: f64,
++}
++
+ /// The text style of a Text and a Button (`style()` of the builder).
+ #[derive(Clone, Debug)]
+ pub struct Style {
+@@ -667,6 +677,10 @@ pub struct Style {
+     pub outline_width: Json,
+     pub shadow: Json,
+     pub shadow_offset: Json,
++    /// 2.4 (DECISIONS §578): 0, None and none leave the text as drawtext draws it
++    pub shadow_blur: f64,
++    pub glow: Option<Glow>,
++    pub gradient: Vec<String>,
+     pub bold: bool,
+     pub italic: bool,
+     pub letter_spacing: Json,
+@@ -675,6 +689,27 @@ pub struct Style {
+     pub flip: Json,
+ }
+ 
++impl Style {
++    /// Whether the engine draws its letters itself (textfx.rs), not ffmpeg's drawtext
++    pub fn effects(&self) -> bool {
++        self.glow.is_some() || !self.gradient.is_empty() || (self.shadow.truthy() && self.shadow_blur > 0.0)
++    }
++
++    /// (only when set: what the menus made before are kept under stays)
++    fn effects_json(&self, out: &mut Json) {
++        let Json::Obj(o) = out else { return };
++        if self.shadow_blur > 0.0 {
++            o.push(("shadow_blur".into(), Json::Float(self.shadow_blur)));
++        }
++        if let Some(g) = &self.glow {
++            o.push(("glow".into(), Json::Arr(vec![s(&g.color), Json::Float(g.size), Json::Float(g.strength)])));
++        }
++        if !self.gradient.is_empty() {
++            o.push(("gradient".into(), arr(&self.gradient, |c| s(c))));
++        }
++    }
++}
++
+ impl Default for Style {
+     fn default() -> Self {
+         Style {
+@@ -683,6 +718,9 @@ impl Default for Style {
+             outline_width: Json::Int(2),
+             shadow: Json::Null,
+             shadow_offset: Json::Int(3),
++            shadow_blur: 0.0,
++            glow: None,
++            gradient: vec![],
+             bold: false,
+             italic: false,
+             letter_spacing: Json::Int(0),
+@@ -735,7 +773,7 @@ impl Text {
+ 
+     fn to_json(&self) -> Json {
+         let st = &self.style;
+-        obj(vec![
++        let mut out = obj(vec![
+             ("text", self.text.clone()),
+             ("x", self.x.clone()),
+             ("y", self.y.clone()),
+@@ -761,7 +799,9 @@ impl Text {
+             ("underline", Json::Bool(self.underline)),
+             ("strikethrough", Json::Bool(self.strikethrough)),
+             ("animate", opt(&self.animate, |a| a.to_json())),
+-        ])
++        ]);
++        st.effects_json(&mut out);
++        out
+     }
+ }
+ 
+@@ -945,7 +985,7 @@ impl Button {
+ 
+     fn to_json(&self) -> Json {
+         let st = &self.style;
+-        obj(vec![
++        let mut out = obj(vec![
+             ("id", s(&self.id)),
+             ("label", self.label.clone()),
+             ("x", self.x.clone()),
+@@ -1010,7 +1050,9 @@ impl Button {
+             ("rotate", Json::Float(st.rotate)),
+             ("flip", st.flip.clone()),
+             ("page", self.page.clone()),
+-        ])
++        ]);
++        st.effects_json(&mut out);
++        out
+     }
+ }
+ 
+@@ -1041,6 +1083,8 @@ pub struct Menu {
+     pub fade_out: f64,
+     pub highlight_width: Json,
+     pub themed_width: bool,
++    /// how far the light round the lit button reaches, in lines of the menu's height; 0: none (§578)
++    pub highlight_glow: f64,
+     pub buttons_at_loop: bool,
+     pub loop_pgc: i64,
+     pub prohibit: Vec<String>,
+@@ -1090,7 +1134,7 @@ impl Menu {
+                 ("animate", opt(&p.animate, |a| a.to_json())),
+             ])
+         });
+-        obj(vec![
++        let mut out = obj(vec![
+             ("id", s(&self.id)),
+             ("background", os(&self.background)),
+             ("background_color", self.background_color.clone()),
+@@ -1127,7 +1171,12 @@ impl Menu {
+             ("return_to", self.return_to.clone()),
+             ("even_frames", Json::Bool(self.even_frames)),
+             ("popup_shows", self.popup_shows.clone()),
+-        ])
++        ]);
++        // (only when set, as the effects of a text: §578)
++        if let (Json::Obj(o), true) = (&mut out, self.highlight_glow > 0.0) {
++            o.push(("highlight_glow".into(), Json::Float(self.highlight_glow)));
++        }
++        out
+     }
+ }
+ 
+diff --git a/rust/src/parity7c.rs b/rust/src/parity7c.rs
+index 1a62787..54d786e 100644
+--- a/rust/src/parity7c.rs
++++ b/rust/src/parity7c.rs
+@@ -1223,6 +1223,7 @@ fn layouts(root: &str, v: &Json) -> X<Vec<(String, videots::Layout)>> {
+                         nav: g(d, "nav").clone(),
+                         auto: gb(d, "auto"),
+                         stroke: 3,
++                        light: (0.0, 0.0),
+                     })
+                 })
+                 .collect::<X<Vec<_>>>()?;
+diff --git a/rust/src/textfx.rs b/rust/src/textfx.rs
+new file mode 100644
+index 0000000..892f8ef
+--- /dev/null
++++ b/rust/src/textfx.rs
+@@ -0,0 +1,330 @@
++//! What lies round and in the letters of a menu's text beside an outline and a hard shadow (DECISIONS §578): a
++//! light, a soft shadow, colours that go from the top of the letters to their foot. ffmpeg draws the letters white
++//! on black; the rest is worked out here and written as a picture with alpha (a PAM), so that it is the same on
++//! every ffmpeg the app meets. The light round the lit button of a Blu-ray menu is worked out here too.
++
++use crate::fades::dithered;
++
++/// The levels a lit button's light has: more than the eye tells apart, few enough for the 255 colours of a
++/// Blu-ray's buttons
++pub const LEVELS: u8 = 48;
++/// The index in a canvas of highlights of the light's first level (0 is clear, 1 the highlight, 2 the outline, 3
++/// the normal colour: menu.rs state_canvas)
++pub const FIRST: u8 = 4;
++
++/// `m` (w across) softened to and fro in each row: three running means, which come out as a Gaussian of `sigma`
++fn across(m: &mut [f32], w: usize, sigma: f64) {
++    if sigma <= 0.0 || w == 0 {
++        return;
++    }
++    // (`k` pixels whole to each side and `part` of the next, so that the three together are as wide as asked)
++    let k = (((4.0 * sigma * sigma + 1.0).sqrt() - 1.0) / 2.0).floor() as usize;
++    let (n, own) = (k as f64, sigma * sigma / 3.0);
++    let part = (2.0 * n + 1.0) * (own - n * (n + 1.0) / 3.0) / (2.0 * ((n + 1.0) * (n + 1.0) - own));
++    let all = 2.0 * n + 1.0 + 2.0 * part;
++    let mut was = vec![0f32; w];
++    for row in m.chunks_mut(w) {
++        if row.iter().all(|v| *v == 0.0) {
++            continue;
++        }
++        for _ in 0..3 {
++            was.copy_from_slice(row);
++            let at = |i: usize| was.get(i).map_or(0.0, |v| *v as f64);
++            let mut sum: f64 = was[..w.min(k + 1)].iter().map(|v| *v as f64).sum();
++            for x in 0..w {
++                let (left, right) = (if x > k { at(x - k - 1) } else { 0.0 }, at(x + k + 1));
++                row[x] = ((sum + part * (left + right)) / all).max(0.0) as f32;
++                sum += right - if x >= k { at(x - k) } else { 0.0 };
++            }
++        }
++    }
++}
++
++fn turned(m: &[f32], w: usize) -> Vec<f32> {
++    let h = m.len() / w.max(1);
++    let mut out = vec![0f32; m.len()];
++    for y in 0..h {
++        for x in 0..w {
++            out[x * h + y] = m[y * w + x];
++        }
++    }
++    out
++}
++
++/// `m` (w across) softened by a Gaussian of `sx` across and `sy` down; nothing is outside it
++pub fn soften(mut m: Vec<f32>, w: usize, sx: f64, sy: f64) -> Vec<f32> {
++    let h = m.len() / w.max(1);
++    across(&mut m, w, sx);
++    let mut t = turned(&m, w);
++    across(&mut t, h, sy);
++    turned(&t, h)
++}
++
++/// How bright the light round `shape` (w across) is at each of its pixels, 0 to LEVELS, none in the shape itself:
++/// brightest at the shape, nothing `reach` (across, down) from it
++pub fn light(shape: &[bool], w: usize, reach: (f64, f64)) -> Vec<u8> {
++    // (what a Gaussian has left where the light ends, taken off all of it: its end is not seen as an edge)
++    const WIDE: f64 = 2.4;
++    let end = (-WIDE * WIDE / 2.0).exp();
++    let m = soften(shape.iter().map(|on| f32::from(u8::from(*on))).collect(), w, reach.0 / WIDE, reach.1 / WIDE);
++    let top = m.iter().copied().fold(0f32, f32::max) as f64;
++    if top <= 0.0 {
++        return vec![0; shape.len()];
++    }
++    let level = |v: f32| ((v as f64 / top - end) / (1.0 - end) * 1.15).clamp(0.0, 1.0);
++    shape.iter().zip(&m).map(|(on, v)| if *on { 0 } else { (level(*v) * 0.65 * LEVELS as f64).round() as u8 }).collect()
++}
++
++/// A colour of the light: `c` as clear as `level` (1 to LEVELS) makes it
++pub fn lit(c: [i64; 4], level: u8) -> [i64; 4] {
++    [c[0], c[1], c[2], (c[3] as f64 * level as f64 / LEVELS as f64).round() as i64]
++}
++
++/// A text as it is to be drawn, in pixels of the picture
++pub struct Lettering<'a> {
++    /// the size of `ink` and `edge`
++    pub size: (usize, usize),
++    /// how much of each pixel is letters (0 to 255)
++    pub ink: &'a [u8],
++    /// the letters with their outline, and its colour
++    pub edge: Option<(&'a [u8], [i64; 4])>,
++    /// colour, how far it falls, how soft it is
++    pub shadow: Option<([i64; 4], i64, f64)>,
++    /// colour, how far it reaches, 0 to 1
++    pub glow: Option<([i64; 4], f64, f64)>,
++    /// the letters' colours from the top of a line to its foot (one: all the letters')
++    pub colors: Vec<[i64; 4]>,
++    /// the top and the foot of each line
++    pub lines: Vec<(usize, usize)>,
++}
++
++/// Its picture: where it begins, its size, and a PAM with alpha
++pub struct Drawn {
++    pub x: usize,
++    pub y: usize,
++    pub w: usize,
++    pub h: usize,
++    pub pam: Vec<u8>,
++}
++
++fn bbox(m: &[u8], w: usize) -> Option<(usize, usize, usize, usize)> {
++    let mut b: Option<(usize, usize, usize, usize)> = None;
++    for (y, row) in m.chunks(w).enumerate() {
++        let Some(x0) = row.iter().position(|v| *v > 0) else { continue };
++        let x1 = row.iter().rposition(|v| *v > 0).unwrap_or(x0);
++        b = Some(b.map_or((x0, y, x1, y), |(a, t, c, _)| (a.min(x0), t, c.max(x1), y)));
++    }
++    b
++}
++
++/// The colour `f` of the way (0 to 1) through `colors`, which are evenly apart
++pub fn between(colors: &[[i64; 4]], f: f64) -> [f32; 4] {
++    let last = colors.len().saturating_sub(1);
++    let at = f.clamp(0.0, 1.0) * last as f64;
++    let k = (at.floor() as usize).min(last.saturating_sub(1));
++    let (a, b) = (colors[k], colors[(k + 1).min(last)]);
++    std::array::from_fn(|i| (a[i] as f64 + (b[i] - a[i]) as f64 * (at - k as f64)) as f32)
++}
++
++/// How far what a style puts round its letters reaches past them, in pixels
++pub fn reach(glow: Option<f64>, shadow: Option<(f64, f64)>) -> i64 {
++    let g = glow.map_or(0.0, |s| s * 1.5);
++    let s = shadow.map_or(0.0, |(off, blur)| off + blur * 1.5);
++    g.max(s).ceil() as i64
++}
++
++/// The letters over their outline, their light and their shadow; None when there is no letter
++pub fn draw(t: &Lettering) -> Option<Drawn> {
++    let (fw, fh) = t.size;
++    let (x0, y0, x1, y1) = bbox(t.edge.map_or(t.ink, |e| e.0), fw).or_else(|| bbox(t.ink, fw))?;
++    let r = reach(t.glow.map(|g| g.1), t.shadow.map(|s| (s.1 as f64, s.2))).max(0) as usize + 1;
++    let (x0, y0) = (x0.saturating_sub(r), y0.saturating_sub(r));
++    let (w, h) = ((x1 + r + 1).min(fw) - x0, (y1 + r + 1).min(fh) - y0);
++    let part = |m: &[u8], off: i64| -> Vec<f32> {
++        let mut out = vec![0f32; w * h];
++        for y in 0..h {
++            for x in 0..w {
++                let (sx, sy) = ((x0 + x) as i64 - off, (y0 + y) as i64 - off);
++                if sx >= 0 && sy >= 0 && sx < fw as i64 && sy < fh as i64 {
++                    out[y * w + x] = m[sy as usize * fw + sx as usize] as f32 / 255.0;
++                }
++            }
++        }
++        out
++    };
++    // (each layer over those before it, its colour times its alpha)
++    let mut px = vec![[0f32; 4]; w * h];
++    let mut lay = |m: &[f32], gain: f32, color: &dyn Fn(usize) -> [f32; 4]| {
++        for (y, (row, own)) in px.chunks_mut(w).zip(m.chunks(w)).enumerate() {
++            let c = color(y);
++            for (p, v) in row.iter_mut().zip(own) {
++                let a = (v * gain).min(1.0) * c[3] / 255.0;
++                if a > 0.0 {
++                    for i in 0..3 {
++                        p[i] = c[i] * a + p[i] * (1.0 - a);
++                    }
++                    p[3] = a + p[3] * (1.0 - a);
++                }
++            }
++        }
++    };
++    let whole = |c: [i64; 4]| move |_: usize| c.map(|v| v as f32);
++    let ink = part(t.ink, 0);
++    if let Some((c, off, blur)) = t.shadow {
++        let m = part(t.ink, off);
++        lay(&if blur > 0.0 { soften(m, w, blur / 2.0, blur / 2.0) } else { m }, 1.0, &whole(c));
++    }
++    let edge = t.edge.map(|(m, c)| (part(m, 0), c));
++    if let Some((c, size, strength)) = t.glow {
++        // (from the outline's edge where there is one: a wide light, and a narrow one that is bright at the letters)
++        let from = edge.as_ref().map_or(&ink, |e| &e.0);
++        for (part, gain) in [(2.0, 1.9), (6.0, 0.9)] {
++            lay(&soften(from.clone(), w, size / part, size / part), (gain * strength) as f32, &whole(c));
++        }
++    }
++    if let Some((m, c)) = &edge {
++        lay(m, 1.0, &whole(*c));
++    }
++    lay(&ink, 1.0, &|y| {
++        // (the line this row is of: the last that begins above it)
++        let y = y0 + y;
++        let (a, b) = t.lines.iter().rev().find(|l| l.0 <= y).or(t.lines.first()).copied().unwrap_or((y0, y0 + h));
++        between(&t.colors, (y as f64 - a as f64) / (b as f64 - a as f64).max(1.0))
++    });
++    let mut pam = format!("P7\nWIDTH {w}\nHEIGHT {h}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n").into_bytes();
++    pam.reserve(w * h * 4);
++    for (i, p) in px.iter().enumerate() {
++        let a = p[3].min(1.0);
++        let c = |v: f32| if a > 0.0 { (v / a).round().clamp(0.0, 255.0) as u8 } else { 0 };
++        pam.extend([c(p[0]), c(p[1]), c(p[2]), dithered(a as f64, i % w, i / w)]);
++    }
++    Some(Drawn { x: x0, y: y0, w, h, pam })
++}
++
++/// The top and the foot of the letters of each line: `tops` are where the lines may begin, one after the other
++pub fn line_rows(ink: &[u8], w: usize, tops: &[i64]) -> Vec<(usize, usize)> {
++    let rows: Vec<i64> = ink.chunks(w).enumerate().filter(|(_, r)| r.iter().any(|v| *v > 40)).map(|(y, _)| y as i64).collect();
++    let mut out = vec![];
++    for (k, top) in tops.iter().enumerate() {
++        let from = if k == 0 { i64::MIN } else { *top };
++        let to = tops.get(k + 1).copied().unwrap_or(i64::MAX);
++        let mut own = rows.iter().filter(|y| **y >= from && **y < to);
++        if let Some(a) = own.next() {
++            out.push((*a as usize, *own.last().unwrap_or(a) as usize));
++        }
++    }
++    out
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const WHITE: [i64; 4] = [255, 255, 255, 255];
++
++    /// a 60 x 40 picture with a block of letters at 20..40 x 15..25
++    fn block() -> Vec<u8> {
++        (0..60 * 40).map(|i| if (20..40).contains(&(i % 60)) && (15..25).contains(&(i / 60)) { 255 } else { 0 }).collect()
++    }
++
++    fn of(ink: &[u8]) -> Lettering<'_> {
++        Lettering { size: (60, 40), ink, edge: None, shadow: None, glow: None, colors: vec![WHITE], lines: vec![] }
++    }
++
++    /// r, g, b, a at (x, y) of the menu's picture
++    fn at(d: &Drawn, x: usize, y: usize) -> [u8; 4] {
++        let px = &d.pam[d.pam.len() - d.w * d.h * 4..];
++        let i = ((y - d.y) * d.w + x - d.x) * 4;
++        [px[i], px[i + 1], px[i + 2], px[i + 3]]
++    }
++
++    #[test]
++    fn a_mean_keeps_what_there_is_and_spreads_it_evenly() {
++        for sigma in [0.4, 1.0, 3.3, 9.0] {
++            let mut m = vec![0f32; 121 * 121];
++            m[60 * 121 + 60] = 1.0;
++            let m = soften(m, 121, sigma, sigma);
++            let sum: f64 = m.iter().map(|v| *v as f64).sum();
++            assert!((sum - 1.0).abs() < 1e-3, "{sigma}: {sum}");
++            let var: f64 = m.iter().enumerate().map(|(i, v)| *v as f64 * ((i % 121) as f64 - 60.0).powi(2)).sum();
++            assert!((var.sqrt() - sigma).abs() < 0.02 * sigma + 0.02, "{sigma}: {}", var.sqrt());
++            assert!((m[60 * 121 + 63] - m[60 * 121 + 57]).abs() < 1e-6 && (m[63 * 121 + 60] - m[60 * 121 + 63]).abs() < 1e-6);
++        }
++    }
++
++    #[test]
++    fn a_glow_is_round_the_letters_and_fades() {
++        let ink = block();
++        let d = draw(&Lettering { glow: Some(([0, 128, 255, 255], 8.0, 1.0)), ..of(&ink) }).unwrap();
++        assert_eq!(at(&d, 30, 20), [255, 255, 255, 255], "the letters are as they were");
++        let (near, far) = (at(&d, 30, 13), at(&d, 30, 9));
++        assert_eq!(near[..3], [0, 128, 255]);
++        assert!(near[3] > 150 && far[3] < near[3] / 2 && far[3] > 0, "{near:?} {far:?}");
++        let half = draw(&Lettering { glow: Some(([0, 128, 255, 255], 8.0, 0.5)), ..of(&ink) }).unwrap();
++        assert!(at(&half, 30, 13)[3] < near[3]);
++    }
++
++    #[test]
++    fn a_soft_shadow_falls_where_a_hard_one_does() {
++        let ink = block();
++        let hard = draw(&Lettering { shadow: Some(([0, 0, 0, 255], 4, 0.0)), ..of(&ink) }).unwrap();
++        assert_eq!([at(&hard, 42, 27)[3], at(&hard, 45, 27)[3]], [255, 0]);
++        let soft = draw(&Lettering { shadow: Some(([0, 0, 0, 255], 4, 6.0)), ..of(&ink) }).unwrap();
++        let v = [at(&soft, 42, 26)[3], at(&soft, 45, 26)[3], at(&soft, 48, 26)[3]];
++        assert!(v[0] > v[1] && v[1] > v[2] && v[2] > 0 && v[0] < 255, "{v:?}");
++    }
++
++    #[test]
++    fn a_gradient_goes_down_each_line() {
++        // (two lines of letters)
++        let mut ink = block();
++        for y in 28..38 {
++            ink[y * 60 + 20..y * 60 + 40].fill(255);
++        }
++        let lines = line_rows(&ink, 60, &[14, 27]);
++        assert_eq!(lines, [(15, 24), (28, 37)]);
++        let d = draw(&Lettering { colors: vec![[255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255]], lines, ..of(&ink) }).unwrap();
++        for top in [15, 28] {
++            assert_eq!(at(&d, 30, top), [255, 0, 0, 255]);
++            assert_eq!(at(&d, 30, top + 9), [0, 0, 255, 255]);
++            assert!(at(&d, 30, top + 4)[1] > 200);
++        }
++    }
++
++    #[test]
++    fn an_outline_lies_over_the_glow_and_under_the_letters() {
++        let ink = block();
++        let wide: Vec<u8> = (0..60 * 40).map(|i| if (18..42).contains(&(i % 60)) && (13..27).contains(&(i / 60)) { 255 } else { 0 }).collect();
++        let d = draw(&Lettering { edge: Some((&wide, [200, 0, 0, 255])), glow: Some(([0, 0, 255, 255], 6.0, 1.0)), ..of(&ink) }).unwrap();
++        assert_eq!([at(&d, 30, 20), at(&d, 30, 14)], [[255, 255, 255, 255], [200, 0, 0, 255]]);
++        assert_eq!(at(&d, 30, 11)[..3], [0, 0, 255]);
++    }
++
++    #[test]
++    fn letters_at_the_frame_and_none_at_all() {
++        let mut ink = vec![0u8; 60 * 40];
++        ink[..3].fill(255);
++        let d = draw(&Lettering { glow: Some((WHITE, 20.0, 1.0)), ..of(&ink) }).unwrap();
++        assert_eq!((d.x, d.y), (0, 0));
++        assert!(draw(&of(&vec![0; 60 * 40])).is_none());
++    }
++
++    #[test]
++    fn the_light_of_a_frame_ends_where_it_says() {
++        // a frame 2 thick, 80 x 40, with 10 round it
++        let (w, h) = (100, 60);
++        let shape: Vec<bool> = (0..w * h)
++            .map(|i| {
++                let (x, y) = (i % w, i / w);
++                (10..90).contains(&x) && (10..50).contains(&y) && !((12..88).contains(&x) && (12..48).contains(&y))
++            })
++            .collect();
++        let l = light(&shape, w, (10.0, 10.0));
++        assert_eq!(l[30 * w + 10], 0, "the frame itself is the highlight's");
++        let row: Vec<u8> = (0..10).map(|k| l[30 * w + 9 - k]).collect();
++        assert!(row[0] > LEVELS / 2 && row.windows(2).all(|p| p[0] >= p[1]) && row[9] <= 1, "{row:?}");
++        assert!(l[30 * w + 14] > 0, "and inside it");
++        assert!(l.iter().all(|v| *v <= LEVELS));
++        assert_eq!(lit([1, 2, 3, 255], LEVELS), [1, 2, 3, 255]);
++    }
++}
+diff --git a/rust/src/userstyles.rs b/rust/src/userstyles.rs
+index cc4e770..1d6499c 100644
+--- a/rust/src/userstyles.rs
++++ b/rust/src/userstyles.rs
+@@ -10,7 +10,7 @@ use crate::pypath::{basename, dirname, join, splitext};
+ use crate::usertemplates::{dump, get_or, id_ok, join_any, load_json, no_attr, or, realpath, same, slug};
+ 
+ /// What a style carries (a shape uses its colour only).
+-pub const PROPS: [&str; 13] = [
++pub const PROPS: [&str; 16] = [
+     "font",
+     "size",
+     "color",
+@@ -18,6 +18,9 @@ pub const PROPS: [&str; 13] = [
+     "outline_width",
+     "shadow",
+     "shadow_offset",
++    "shadow_blur",
++    "glow",
++    "gradient",
+     "bold",
+     "italic",
+     "letter_spacing",
+diff --git a/rust/src/work.rs b/rust/src/work.rs
+index 719c4db..bd2aab7 100644
+--- a/rust/src/work.rs
++++ b/rust/src/work.rs
+@@ -815,6 +815,7 @@ impl web::Menus for WebMenus<'_, '_, '_, '_> {
+         let Some(t) = self.t.take() else { return raise("RuntimeError", "one menu renderer a build") };
+         let mut mb = MenuBuilder::new(self.p, work, true, font.as_str(), t, &crate::gui::sys::SysFc, self.cx.candidates())?;
+         mb.longest = None; // (no DVD file to fit: as long as its music; §317)
++        mb.lights = true; // (a browser has every colour, whatever the disc is; §578)
+         self.mb = Some(mb);
+         (self.out, self.work, self.fast) = (out_dir.to_string(), work.to_string(), fast);
+         Ok(())
+diff --git a/schema/project.schema.json b/schema/project.schema.json
+index 2375d31..7e6d824 100644
+--- a/schema/project.schema.json
++++ b/schema/project.schema.json
+@@ -276,6 +276,7 @@
+             "font_size": {"type": "integer", "minimum": 2, "maximum": 576, "description": "The text size of every menu (default 32): 2 to 576, the PAL frame's height (at 1 the letters draw no pixel; DECISIONS §310). Under 12 is hard to read on a TV."},
+             "menu_duration": {"type": "number", "minimum": 1, "description": "The loop length of a still menu with no music or video of its own (default 5 s); at most 1800 s on a DVD (DECISIONS §181, §317)."},
+             "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181), up to the PAL frame's height (DECISIONS §310); a width that makes buttons overlap is an error on a menu laid out by hand (DECISIONS §191)."},
++            "highlight_glow": {"type": "integer", "minimum": 0, "maximum": 720, "description": "How far the light round the selected button (its frame, line or letters, in the highlight colour, and in the select colour when pressed) reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray); 0 or nothing: no light. It stops half way to the nearest button. On a Blu-ray, an Ultra HD Blu-ray and in the web version; a DVD has too few colours for it and leaves it out (DECISIONS §578)."},
+             "highlight_style": {"enum": ["underline", "shape", "frame"], "description": "The highlight of a button that gives none: underline, shape (the letters) or frame (default: underline for text, frame for a picture; a picture button never takes underline; DECISIONS §338)."}
+           }
+         },
+@@ -1310,6 +1311,31 @@
+           "default": 3,
+           "description": "How far the shadow falls right and down, in pixels: 0 (right under the letters) to 720, the frame's width (DECISIONS §310)."
+         },
++        "shadow_blur": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 720,
++          "default": 0,
++          "description": "How soft the shadow is, in pixels: 0 (hard edges) to 720. Used with shadow (DECISIONS §578)."
++        },
++        "glow": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["color"],
++          "description": "A light round the letters, always there, drawn into the menu's picture: smooth on every kind of disc and in the web version (DECISIONS §578). The light of the selected button is the menu's highlight_glow.",
++          "properties": {
++            "color": {"$ref": "#/$defs/color"},
++            "size": {"type": "integer", "minimum": 1, "maximum": 720, "default": 16, "description": "How far it reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray). Much more than half the text's size makes the letters hard to read."},
++            "strength": {"type": "number", "minimum": 0.01, "maximum": 1, "default": 1, "description": "How bright it is: 0.01 to 1."}
++          }
++        },
++        "gradient": {
++          "type": "array",
++          "minItems": 2,
++          "maxItems": 5,
++          "items": {"$ref": "#/$defs/color"},
++          "description": "2 to 5 colours the letters go through from their top to their foot, evenly apart, each line on its own (vertical text: all of it once), in place of color. The letters of a lit button are in the highlight colour (DECISIONS §578)."
++        },
+         "bold": {
+           "type": "boolean",
+           "default": false,
+@@ -1561,6 +1587,31 @@
+           "default": 3,
+           "description": "How far the shadow falls right and down, in pixels: 0 (right under the letters) to 720, the frame's width (DECISIONS §310)."
+         },
++        "shadow_blur": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 720,
++          "default": 0,
++          "description": "How soft the shadow is, in pixels: 0 (hard edges) to 720. Used with shadow (DECISIONS §578)."
++        },
++        "glow": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["color"],
++          "description": "A light round the letters, always there, drawn into the menu's picture: smooth on every kind of disc and in the web version (DECISIONS §578). The light of the selected button is the menu's highlight_glow.",
++          "properties": {
++            "color": {"$ref": "#/$defs/color"},
++            "size": {"type": "integer", "minimum": 1, "maximum": 720, "default": 16, "description": "How far it reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray). Much more than half the text's size makes the letters hard to read."},
++            "strength": {"type": "number", "minimum": 0.01, "maximum": 1, "default": 1, "description": "How bright it is: 0.01 to 1."}
++          }
++        },
++        "gradient": {
++          "type": "array",
++          "minItems": 2,
++          "maxItems": 5,
++          "items": {"$ref": "#/$defs/color"},
++          "description": "2 to 5 colours the letters go through from their top to their foot, evenly apart, each line on its own (vertical text: all of it once), in place of color. The letters of a lit button are in the highlight colour (DECISIONS §578)."
++        },
+         "bold": {
+           "type": "boolean",
+           "default": false,
+@@ -1931,6 +1982,12 @@
+           "maximum": 576,
+           "description": "How thick the highlight's frames and underlines are, in pixels, up to the PAL frame's height (DECISIONS §310); one that makes buttons overlap is an error (DECISIONS §191). Default: the theme's, else 3."
+         },
++        "highlight_glow": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 720,
++          "description": "How far the light round the selected button (its frame, line or letters, in the highlight colour, and in the select colour when pressed) reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray); 0 or nothing: no light. It stops half way to the nearest button. On a Blu-ray, an Ultra HD Blu-ray and in the web version; a DVD has too few colours for it and leaves it out (DECISIONS §578). Default: the theme's, else none."
++        },
+         "highlight_style": {
+           "enum": ["underline", "shape", "frame"],
+           "description": "The highlight of this menu's buttons that give none (default: the theme's highlight_style; a picture button never takes underline; DECISIONS §338)."
+diff --git a/tests/test_2_effects_578.py b/tests/test_2_effects_578.py
+new file mode 100644
+index 0000000..63be177
+--- /dev/null
++++ b/tests/test_2_effects_578.py
+@@ -0,0 +1,263 @@
++"""A light, a soft shadow and colours from top to foot on a menu's text, and a light round the selected button of a
++Blu-ray menu (DECISIONS §578). Needs ffmpeg, and Playwright for the page's part."""
++
++import glob
++import re
++import subprocess
++import unittest
++
++from oncemore import tools
++
++from .engine20 import main
++from .test_2_overlap_576 import ROW, Overlap
++
++WORDS = {"text": "SAMPLE", "x": 80, "y": 60, "size": 60, "color": "#FFFFFF"}
++GLOW = {"color": "#3FA9FF"}
++
++
++class Pictures(Overlap):
++    def menu(self, fmt="dvd", texts=(WORDS,), buttons=ROW[1:], **menu):
++        d = self.disc(buttons, texts)
++        p = self.read(d)
++        p["disc"]["format"] = fmt
++        p["menus"][0].update(background_color="#000000", **menu)
++        self.write(d, p)
++        return d
++
++    def picture(self, d, *args):
++        """(w, h, its pixels) of the menu as the disc shows it."""
++        png = d + "/menu.png"
++        self.cli("preview-menu", d, "--menu", "top", *args, "-o", png)
++        size = subprocess.run([tools.find("ffprobe"), "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", png],
++                              capture_output=True, text=True, check=True).stdout.split(",")
++        w, h = (int(x) for x in size)
++        px = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-i", png, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
++        return w, h, px
++
++    def part(self, pic, box):
++        """The pixels of a box in the menu's own 720 x 480."""
++        w, h, px = pic
++        x0, y0, x1, y1 = (box[0] * w // 720, box[1] * h // 480, box[2] * w // 720, box[3] * h // 480)
++        return [tuple(px[(y * w + x) * 3:(y * w + x) * 3 + 3]) for y in range(y0, y1) for x in range(x0, x1)]
++
++
++@unittest.skipUnless(tools.find("ffmpeg"), "needs ffmpeg")
++class TestOnTheDisc(Pictures):
++    AROUND = (60, 40, 420, 150)
++
++    def test_a_light(self):
++        for fmt in ("dvd", "bluray"):
++            with self.subTest(fmt):
++                plain, lit = (self.picture(self.menu(fmt, [{**WORDS, **more}])) for more in ({}, {"glow": GLOW}))
++                was, now = self.part(plain, self.AROUND), self.part(lit, self.AROUND)
++                blue = lambda l: [c for c in l if c[2] > c[0] + 40]
++                self.assertEqual(len(blue(was)), 0)
++                self.assertGreater(len(blue(now)), len(now) // 10)
++                # it fades: more than a few levels of it
++                self.assertGreater(len({c[2] // 8 for c in blue(now)}), 12)
++                # the letters are as white as they were
++                self.assertGreaterEqual(sum(min(c) > 220 for c in now), sum(min(c) > 220 for c in was))
++                # and all else is as it was
++                self.assertEqual(self.part(plain, (0, 240, 720, 480)), self.part(lit, (0, 240, 720, 480)))
++
++    def test_its_size_and_strength(self):
++        count = lambda glow: sum(c[2] > c[0] + 40 for c in self.part(self.picture(self.menu(texts=[{**WORDS, "glow": {**GLOW, **glow}}])), self.AROUND))
++        usual = count({})
++        self.assertGreater(count({"size": 32}), usual * 1.2)
++        self.assertLess(count({"strength": 0.2}), usual)
++
++    def test_a_soft_shadow(self):
++        look = {"shadow": "#FF0000", "shadow_offset": 0}
++        hard, soft = (self.part(self.picture(self.menu(texts=[{**WORDS, **look, **more}])), self.AROUND) for more in ({}, {"shadow_blur": 10}))
++        red = lambda l: [c for c in l if c[0] > c[1] + 30]
++        self.assertGreater(len(red(soft)), len(red(hard)) * 2)
++        # one blurred by nothing is the shadow it always was
++        none = self.part(self.picture(self.menu(texts=[{**WORDS, **look, "shadow_blur": 0}])), self.AROUND)
++        self.assertEqual(none, hard)
++
++    def test_colours_from_top_to_foot(self):
++        for fmt in ("dvd", "bluray"):
++            with self.subTest(fmt):
++                w, h, px = self.picture(self.menu(fmt, [{**WORDS, "text": "HHHH", "gradient": ["#FF0000", "#0000FF"]}]))
++                rows = []
++                for y in range(h):
++                    on = [px[(y * w + x) * 3:(y * w + x) * 3 + 3] for x in range(80 * w // 720, 300 * w // 720) if y < h // 3]
++                    on = [c for c in on if max(c[0], c[2]) > 90]
++                    if len(on) > w // 40:
++                        rows.append((sum(c[0] for c in on) / len(on), sum(c[2] for c in on) / len(on)))
++                self.assertGreater(len(rows), h * 30 // 480)
++                (r0, b0), (r1, b1), mid = rows[1], rows[-2], rows[len(rows) // 2]
++                self.assertGreater(r0, b0 + 120)
++                self.assertGreater(b1, r1 + 120)
++                self.assertLess(abs(mid[0] - mid[1]), 90, rows)
++
++    def test_what_has_none_is_as_it_was(self):
++        """Texts beside one with an effect are drawn as they are without it."""
++        other = {**WORDS, "text": "BESIDE", "y": 220, "outline": "#FF0000", "shadow": "#00FF00B0"}
++        a, b = (self.picture(self.menu(texts=[{**WORDS, **more}, other])) for more in ({}, {"glow": GLOW}))
++        self.assertEqual(self.part(a, (0, 200, 720, 480)), self.part(b, (0, 200, 720, 480)))
++
++    def test_on_text_that_comes_in(self):
++        """A text that moves in and fades in has its light with it, at the end as where nothing moves."""
++        still = self.menu(texts=[{**WORDS, "glow": GLOW}])
++        d = self.menu(duration=3, texts=[{**WORDS, "glow": GLOW, "animate": {"start": 0.5, "duration": 1, "dy": 60, "fade": True}}])
++        self.cli("build", d, "-o", d + "/out", "--fast", "--no-try")
++        vob, = glob.glob(d + "/out/VIDEO_TS/VTS_01_0.VOB")
++        frame = lambda t: (720, 480, self.ffmpeg("-ss", t, "-i", vob, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"))
++        blue = lambda pic: sum(c[2] > c[0] + 40 for c in self.part(pic, self.AROUND))
++        self.assertEqual(blue(frame(0.2)), 0)
++        self.assertLess(abs(blue(frame(2.5)) - blue(self.picture(still))), blue(self.picture(still)) // 5)
++
++    def test_what_is_refused(self):
++        for look, at in (({"glow": {"color": "blue"}}, "glow"), ({"glow": {}}, "glow"), ({"gradient": ["#FFFFFF"]}, "gradient"), ({"gradient": ["#FFFFFF"] * 6}, "gradient"),
++                         ({"shadow_blur": -1}, "shadow_blur")):
++            with self.subTest(look):
++                r = self.cli("validate", self.menu(texts=[{**WORDS, **look}]), ok=False)
++                self.assertIn(at, r.stdout + r.stderr)
++
++
++@unittest.skipUnless(tools.find("ffmpeg"), "needs ffmpeg")
++class TestTheSelectedButton(Pictures):
++    LOOK = {"highlight_color": "#FF0000", "select_color": "#00FF00", "highlight_glow": 14}
++    BUTTONS = [{**b, "highlight": "frame"} for b in ROW[1:]]
++    LEFT, RIGHT = (440, 310, 556, 400), (560, 310, 700, 400)
++
++    def red(self, d, box, *args):
++        return [c for c in self.part(self.picture(d, *args), box) if c[0] > c[1] + 30 and c[0] > c[2] + 30]
++
++    def test_it_shines_on_a_blu_ray(self):
++        dim, lit = (self.menu("bluray", (), self.BUTTONS, **{**self.LOOK, "highlight_glow": n}) for n in (0, 14))
++        args = ("--button", "making", "--state", "highlight")
++        self.assertGreater(len(self.red(lit, self.LEFT, *args)), len(self.red(dim, self.LEFT, *args)) * 2)
++        # the one beside it is not lit, whatever the light's reach: it ends before
++        self.assertEqual(self.red(lit, self.RIGHT, *args), [])
++        # nor is there any before it is chosen
++        self.assertEqual(self.red(lit, self.LEFT, "--button", "making", "--state", "normal"), [])
++        self.cli("validate", lit)
++
++    def test_a_dvd_is_as_it_was(self):
++        args = ("--button", "making", "--state", "highlight")
++        a, b = (self.picture(self.menu("dvd", (), self.BUTTONS, **{**self.LOOK, "highlight_glow": n}), *args) for n in (0, 14))
++        self.assertEqual(a, b)
++
++    def test_it_shines_on_the_web(self):
++        """The web version of a DVD's project too: a browser has every colour."""
++        for n, few in ((0, True), (14, False)):
++            d = self.menu("dvd", (), self.BUTTONS, **{**self.LOOK, "highlight_glow": n})
++            self.cli("build", d, "-o", d + "/web", "--format", "web", "--fast")
++            alpha = self.ffmpeg("-i", d + "/web/menus/top-highlight.png", "-vf", "format=rgba,alphaextract", "-f", "rawvideo", "-pix_fmt", "gray", "-")
++            self.assertEqual(len(set(alpha)) < 4, few, sorted(set(alpha)))
++
++    def test_letters_alone(self):
++        buttons = [{**b, "highlight": "text"} for b in ROW[1:]]
++        args = ("--button", "making", "--state", "highlight")
++        dim, lit = (self.menu("bluray", (), buttons, **{**self.LOOK, "highlight_glow": n}) for n in (0, 14))
++        self.assertGreater(len(self.red(lit, self.LEFT, *args)), len(self.red(dim, self.LEFT, *args)) * 2)
++
++
++@unittest.skipUnless(tools.find("ffmpeg"), "needs ffmpeg")
++class TestOnThePage(Pictures):
++    def open(self, page, menu=False):
++        page.wait_for_function("() => S.project?.menus?.length === 1")
++        page.evaluate("""(menu) => { LANG = 'ja'; select('menu', 'top'); if (!menu) { S.element = { kind: 'text', i: 0 }; S.sels = [S.element]; } renderAll(); }""", menu)
++        page.locator(".stage .el").first.wait_for()
++
++    def text(self, page, i=0):
++        return page.evaluate(f"S.project.menus[0].texts[{i}]")
++
++    def edge(self, page):
++        """What is drawn behind the letters of the text on the stage."""
++        return page.evaluate("""() => { const e = document.querySelector(".stage .el:not(.button)"), all = [e, ...e.querySelectorAll('*')];
++          return all.flatMap((x) => [getComputedStyle(x).textShadow, getComputedStyle(x, '::before').textShadow]).filter((x) => x && x !== 'none').join(' '); }""")
++
++    def test_one_press(self):
++        d = self.menu()
++        with self.page(self.serve(d), "ja-JP") as page:
++            self.open(page)
++            looks = page.get_by_role("group", name="ひと押しの見た目").get_by_role("button")
++            self.assertEqual([x.split()[-1] for x in looks.all_inner_texts()], ["なし", "ネオン", "影", "金", "銀"])
++            on = lambda: page.locator(".fx-looks button[aria-pressed='true'] span").all_inner_texts()
++            self.assertEqual(on(), ["なし"])
++            looks.filter(has_text="ネオン").click()
++            page.wait_for_function("() => S.project.menus[0].texts[0].glow")
++            self.assertEqual(self.text(page), {**WORDS, "glow": GLOW})
++            self.assertEqual(on(), ["ネオン"])
++            self.assertIn("rgba(63, 169, 255", self.edge(page))
++            # another in its place, not beside it
++            looks.filter(has_text="金").click()
++            page.wait_for_function("() => S.project.menus[0].texts[0].gradient")
++            now = self.text(page)
++            self.assertNotIn("glow", now)
++            self.assertEqual((len(now["gradient"]), now["shadow_blur"]), (4, 6))
++            self.assertIn("linear-gradient", page.evaluate("""() => [...document.querySelectorAll(".stage .el:not(.button) .set")].map((x) => getComputedStyle(x).backgroundImage).join()"""))
++            self.saved(page)
++            self.cli("validate", d)
++            page.evaluate("() => undo()")
++            page.wait_for_function("() => S.project.menus[0].texts[0].glow && !S.project.menus[0].texts[0].gradient")
++            looks.filter(has_text="なし").click()
++            page.wait_for_function("() => !S.project.menus[0].texts[0].glow")
++            self.assertEqual(self.text(page), WORDS)
++            self.saved(page)
++        self.assertEqual(self.read(d)["menus"][0]["texts"], [WORDS])
++
++    def test_each_by_itself(self):
++        with self.page(self.serve(self.menu()), "ja-JP") as page:
++            self.open(page)
++            put = lambda k, v: (page.locator(f"#inspector [data-fx='{k}']").fill(str(v)), page.locator(f"#inspector [data-fx='{k}']").dispatch_event("change"))
++            # the size alone turns the light on, in the colour shown
++            put("glow_size", 24)
++            page.wait_for_function("() => S.project.menus[0].texts[0].glow?.size === 24")
++            self.assertEqual(self.text(page)["glow"], {**GLOW, "size": 24})
++            put("strength", 40)
++            page.wait_for_function("() => S.project.menus[0].texts[0].glow?.strength === 0.4")
++            page.locator("#inspector [data-fx-on='glow']").uncheck()
++            page.wait_for_function("() => !S.project.menus[0].texts[0].glow")
++            page.locator("#inspector [data-fx-on='gradient']").check()
++            page.wait_for_function("() => S.project.menus[0].texts[0].gradient")
++            put("ramp1", "#112233")
++            page.wait_for_function("() => S.project.menus[0].texts[0].gradient[1] === '#112233'")
++            # how soft a shadow is stands beside a shadow only
++            self.assertEqual(page.locator("#inspector [data-fx='blur']").count(), 0)
++            page.evaluate("() => commit((p) => { p.menus[0].texts[0].shadow = '#000000B0'; })")
++            put("blur", 9)
++            page.wait_for_function("() => S.project.menus[0].texts[0].shadow_blur === 9")
++            self.assertEqual(self.text(page)["shadow"], "#000000B0")
++
++    def test_several_at_once(self):
++        with self.page(self.serve(self.menu(texts=[WORDS, {**WORDS, "y": 180}])), "ja-JP") as page:
++            self.open(page)
++            page.evaluate("() => { S.sels = [{ kind: 'text', i: 0 }, { kind: 'text', i: 1 }]; S.element = S.sels[1]; renderMain(); renderInspector(); }")
++            page.get_by_role("button", name="ネオン").click()
++            page.wait_for_function("() => S.project.menus[0].texts.every((x) => x.glow)")
++            page.evaluate("() => undo()")
++            page.wait_for_function("() => S.project.menus[0].texts.every((x) => !x.glow)")
++
++    def test_no_word_of_its_fields_is_broken(self):
++        with self.page(self.serve(self.menu(texts=[{**WORDS, "shadow": "#000000", "glow": GLOW}])), "ja-JP") as page:
++            self.open(page)
++            for lang in ("ja", "en"):
++                with self.subTest(lang):
++                    page.evaluate("(l) => { LANG = l; renderAll(); }", lang)
++                    self.assertEqual(page.evaluate("""() => [...document.querySelectorAll('#inspector label:has([data-fx], [data-fx-on]) > span:first-child, .fx-looks span')].filter((x) => {
++                      const r = document.createRange(); r.selectNodeContents(x); const tops = new Set([...r.getClientRects()].filter((q) => q.width > 4).map((q) => Math.round(q.top / 12)));
++                      return tops.size > 1 || x.scrollWidth > x.clientWidth + 1; }).map((x) => x.innerText)"""), [])
++
++    def test_the_light_of_the_selected_button(self):
++        """Where a DVD's menu asks for it, the page says at once that a DVD cannot show it."""
++        for fmt in ("dvd", "bluray"):
++            d = self.menu(fmt, (), [{**b, "highlight": "frame"} for b in ROW[1:]])
++            with self.subTest(fmt), self.page(self.serve(d), "ja-JP") as page:
++                self.open(page, menu=True)
++                field = page.locator("#inspector [data-k='highlight_glow']")
++                field.fill("14")
++                field.dispatch_event("change")
++                page.wait_for_function("() => S.project.menus[0].highlight_glow === 14")
++                self.assertEqual(page.locator("#inspector [data-no-glow]").count(), 1 if fmt == "dvd" else 0)
++                shine = page.evaluate("""() => [...document.querySelectorAll('.stage .el.button.framed')].map((x) => getComputedStyle(x, '::after').boxShadow)""")
++                self.assertEqual([not re.fullmatch(r"none|(rgba\(0, 0, 0, 0\) 0px 0px 0px 0px( inset)?(, )?)+", x) for x in shine], [fmt != "dvd", False], shine)
++                self.saved(page)
++                self.cli("validate", d)
++
++
++if __name__ == "__main__":
++    main()
