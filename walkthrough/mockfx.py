@@ -35,6 +35,7 @@ PANEL = r"""(o) => {
   const css = document.createElement('style');
   css.textContent = `.fx-cap { flex: 0 0 auto; color: var(--label-text); font-size: var(--fs-sm); margin-left: 4px; }
     #inspector .fx-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } #inspector .fx-row > * { flex: 0 0 auto; }
+    #inspector .fx-row input[type=color] { flex: 0 0 40px; width: 40px; min-width: 0; } #inspector .fx-row input[type=range] { flex: 1 1 80px; min-width: 0; }
     .fx-looks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 2px 0 10px; }
     .fx-looks button { display: grid; justify-items: center; gap: 3px; padding: 6px 0 5px; font-size: var(--fs-sm); }
     .fx-looks b { font-size: 19px; line-height: 1.15; font-weight: 700; } .fx-looks .on { outline: 2px solid var(--c-accent); outline-offset: -1px; }`;
@@ -43,12 +44,13 @@ PANEL = r"""(o) => {
   const metal = (c) => `background:linear-gradient(${c});-webkit-background-clip:text;-webkit-text-fill-color:transparent`;
   const h = [...document.querySelectorAll('#inspector h3')].find((x) => x.textContent.trim() === '文字のスタイル');
   h.insertAdjacentHTML('afterend', `<div class="fx-looks">${look('なし', '', o.look === 'none')}${look('ネオン', 'color:#fff;text-shadow:0 0 7px #3FA9FF,0 0 7px #3FA9FF,0 0 2px #3FA9FF', o.look === 'neon')}${
-    look('やわらかい影', 'text-shadow:1px 2px 5px #000,1px 2px 5px #000', false)}${look('金', metal('#FFF6CF 15%,#E9B949 48%,#B57A1E 58%,#FBE08A 90%'), o.look === 'gold')}${look('銀', metal('#FFFFFF 15%,#C9D1DB 48%,#8390A0 58%,#EEF2F7 90%'), false)}</div>`);
+    look('ソフト影', 'text-shadow:1px 2px 5px #000,1px 2px 5px #000', false)}${look('金', metal('#FFF6CF 15%,#E9B949 48%,#B57A1E 58%,#FBE08A 90%'), o.look === 'gold')}${look('銀', metal('#FFFFFF 15%,#C9D1DB 48%,#8390A0 58%,#EEF2F7 90%'), false)}</div>`);
   const outline = box.querySelector('#st-outline').closest('label'); outline.querySelector('.row').classList.add('fx-row');
   const sh = box.querySelector('#st-shadow').closest('label'); sh.querySelector('.row').classList.add('fx-row');
   if (o.shadow) { sh.querySelector('#st-shadow').checked = true; sh.querySelector('#st-shadow-o').value = 2; }
   sh.querySelector('.row').insertAdjacentHTML('beforeend', cap('ぼかし') + num(o.shadow ? 6 : 0));
-  sh.insertAdjacentHTML('afterend', row('光', o.glow, `<input type="color" value="#3fa9ff">${cap('大きさ')}${num(16)}${cap('強さ')}${num(100, 58)}${cap('%')}`)
+  sh.insertAdjacentHTML('afterend', row('光', o.glow, `<input type="color" value="#3fa9ff">${cap('大きさ')}${num(16)}`)
+    + (o.glow ? `<label class="field"><span>光の強さ</span><span class="row fx-row"><input type="range" min="0" max="100" value="100"><span class="mono">100%</span></span></label>` : '')
     + row('グラデーション', o.ramp, `<input type="color" value="#fff6cf">${cap('から')}<input type="color" value="#fbe08a">`));
   h.scrollIntoView({ block: 'start' });
 }"""
@@ -59,7 +61,7 @@ MENU = r"""() => {
 }"""
 server = test_gui.GuiServer(PROJECT, CORE)
 with sync_playwright() as pw:
-    browser = pw.webkit.launch()
+    browser = pw.chromium.launch()
     page = browser.new_page(viewport={"width": 1560, "height": 1000}, locale="ja-JP", device_scale_factor=2)
     page.goto(f"{server.base}/#token={server.app.token}")
     page.wait_for_function("() => typeof S === 'object' && S.project?.menus?.length === 1")

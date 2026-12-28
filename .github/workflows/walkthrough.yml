@@ -10,29 +10,26 @@ permissions:
 
 jobs:
   look:
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: The released app, 2.3.0
+      - name: The released engine, 2.3.0, and the browser
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v2.3.0 --repo "$GITHUB_REPOSITORY" --pattern 'Oncemore-2.3.0-AppleSilicon.zip' --dir app
-          ditto -x -k app/Oncemore-2.3.0-AppleSilicon.zip app/
-      - name: The browser
-        run: |
+          gh release download v2.3.0 --repo "$GITHUB_REPOSITORY" --pattern 'oncemore-linux-x86_64.tar.gz' --dir app
+          tar -xzf app/oncemore-linux-x86_64.tar.gz -C app && find app -maxdepth 3 | head -20
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg fonts-noto-cjk
           python -m pip install playwright==1.56.0
-          python -m playwright install webkit
+          python -m playwright install --with-deps chromium
       - name: The mock
         run: |
-          APP="$(find "$PWD/app" -maxdepth 2 -name 'Oncemore*.app' | head -1)"
-          export PATH="$APP/Contents/Resources/ffmpeg:$PATH"
           cp -R walkthrough/fx-project out-project
-          python walkthrough/mockfx.py "$APP/Contents/MacOS/oncemore-core" out-project out > look.log 2>&1 || true
+          python walkthrough/mockfx.py "$(find "$PWD/app" -path '*bin/*' -type f -name 'oncemore*' | head -1)" out-project out > look.log 2>&1 || true
           cat look.log
       - name: The pictures, on this branch
         if: always()
