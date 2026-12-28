@@ -1,0 +1,28 @@
+{
+ "1-overlap": {
+  "bar": "⚠ 問題 2 件を表示 /Users/runner/work/oncemore/oncemore/out/before/project-webkit",
+  "red": 3,
+  "top": null,
+  "area": null
+ },
+ "5-simulator-overlap": [
+  "メニュー「menu1」のボタン「PLAY」と「MAKING」が重なっています。離してください。"
+ ],
+ "6-bold": {
+  "bar": "✓ 問題なし /Users/runner/work/oncemore/oncemore/out/before/project-webkit",
+  "red": 0,
+  "top": null,
+  "area": {
+   "x": 354,
+   "y": 336,
+   "w": 73,
+   "h": 28,
+   "filled": false
+  }
+ },
+ "6-issues": [],
+ "7-simulator-bold": [
+  "the font family 'Oncemore Archivo' has no bold face"
+ ],
+ "errors": []
+}

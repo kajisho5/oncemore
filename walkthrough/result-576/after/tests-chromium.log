@@ -1,0 +1,29 @@
+test_the_check_says_which_text_has_no_bold (tests.test_2_overlap_576.TestNoSuchFace.test_the_check_says_which_text_has_no_bold) ... /Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/case.py:669: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  function, args, kwargs = self._cleanups.pop()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_drawn_shape_begins_around_the_text (tests.test_2_overlap_576.TestOnThePage.test_a_drawn_shape_begins_around_the_text) ... ok
+test_a_narrow_row (tests.test_2_overlap_576.TestOnThePage.test_a_narrow_row)
+The outline keeps clear of buttons that stand close, on a DVD and on a Blu-ray's larger picture. ... /Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/json/decoder.py:354: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  obj, end = self.scan_once(s, idx)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_no_bold_face_is_said_in_words (tests.test_2_overlap_576.TestOnThePage.test_no_bold_face_is_said_in_words) ... ok
+test_one_press_sets_them_apart (tests.test_2_overlap_576.TestOnThePage.test_one_press_sets_them_apart) ... /Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/json/decoder.py:354: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+  obj, end = self.scan_once(s, idx)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/json/decoder.py:354: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  obj, end = self.scan_once(s, idx)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/json/decoder.py:354: ResourceWarning: unclosed file <_io.BufferedReader name=6>
+  obj, end = self.scan_once(s, idx)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_saved_versions_by_their_name (tests.test_2_overlap_576.TestOnThePage.test_saved_versions_by_their_name) ... ok
+test_the_error_says_how (tests.test_2_overlap_576.TestOnThePage.test_the_error_says_how) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 37.177s
+
+OK
+exit 0
