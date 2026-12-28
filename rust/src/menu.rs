@@ -670,6 +670,30 @@ pub fn check_element_fonts(p: &Project, font: Option<&str>, fc: &dyn Fc) -> Resu
     Ok(())
 }
 
+/// The texts and buttons whose bold or italic their font does not have, each as a problem of its own: the build
+/// refuses the first of them (check_element_fonts), and no menu can be laid out with one (§576)
+pub fn faces_missing(p: &Project, font: Option<&str>, fc: &dyn Fc) -> Vec<Json> {
+    let mut out = vec![];
+    for (i, m) in p.menus.iter().enumerate() {
+        let texts = m.texts.iter().enumerate().map(|(j, t)| (format!("menus[{i}].texts[{j}]"), El::Text(t)));
+        let buttons = m.buttons.iter().enumerate().filter(|(_, b)| !some_text(&b.image)).map(|(j, b)| (format!("menus[{i}].buttons[{j}]"), El::Button(b)));
+        for (place, el) in texts.chain(buttons) {
+            let st = el.style();
+            let Some(path) = el.font().or(font.filter(|f| !f.is_empty())) else { continue };
+            if !(st.bold || st.italic) || !pyos::isfile(path) {
+                continue;
+            }
+            if let Err(e) = face_of(path, st.bold, st.italic, fc) {
+                if is_oncemore(&e.kind) {
+                    let said = format!("menu {}: {}", py::repr_str(&m.id), parts(&e).0);
+                    out.push(crate::errors::issue(Json::Str(place), Json::Str(said), Json::Null, vec![]));
+                }
+            }
+        }
+    }
+    out
+}
+
 fn lacks(menu: &str, font: &str, lack: &[char]) -> Result<()> {
     oncemore(
         "OncemoreError",
