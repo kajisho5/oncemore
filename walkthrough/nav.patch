@@ -1,0 +1,2137 @@
+diff --git a/README.ja.md b/README.ja.md
+index 945f30d..7877826 100644
+--- a/README.ja.md
++++ b/README.ja.md
+@@ -364,7 +364,8 @@ oncemore gui my-disc          # ブラウザで http://127.0.0.1:…/ が開き
+   写真として入ります（§510）。使えないファイルは、まとめて 1 回で、
+   どうすればよいかと一緒に伝えます。「ルーティング」をオンにすると、各ボタンからリモコンの
+   矢印キーで移る先を矢印で表示します（実線：プロパティで指定、破線：自動）。ディスクと同じ計算結果です。矢印を別のボタンへ
+-  ドラッグするとそのキーの移り先になります。テキストやボタンの文字はダブルクリックでその場で入力でき（Esc で終了。プレーンテキストの編集に対応していない古いブラウザでも入力できます）、
++  ドラッグするとそのキーの移り先になります。チャプターメニューの BACK や NEXT の列に足したボタンは、
++  左右のキーで並び順に移れるようにつなぎます。飛ばされるボタンは知らせて、1 回押せばつなげます（§578）。テキストやボタンの文字はダブルクリックでその場で入力でき（Esc で終了。プレーンテキストの編集に対応していない古いブラウザでも入力できます）、
+   ボタンのサムネイルと文字は、つかんだほうだけが動きます（一緒に動かす設定もあります。§577）。サムネイルは角で大きさを変え、ダブルクリックで場面と文字を選べます。ボタンは、ディスクで表示される色・線・枠で編集画面に出ます。
+   テキストの道具（T）は、クリックすると何が起きるかをメニューの上に表示します（空いた所なら新しいテキスト、文字の上ならその文字の編集）。
+   Ctrl＋右クリック（Mac では ⌘＋Control＋クリック）でポインタの下に重なったオブジェクトの一覧から選べます。
+@@ -948,7 +949,7 @@ id が 100 文字を超えるページ（長いタイトル ID から付いた
+ | `guides` | `{horizontal: [y…], vertical: [x…]}` オブジェクトを配置するためのガイド（表示 > 新規ガイド。エディタでドラッグ。Photoshop ファイルのガイドも読み込み）。メニューと一緒に保存され、ディスクには出ない | なし |
+ | `normal_color` | 選択されていないボタンのハイライト形状の色（カラーセットの通常時）。無指定なら表示しない | — |
+ | `texts[]` | `{text, x, y, size?, color?, animate?}` 装飾テキスト（下の文字スタイルも指定可） | `[]` |
+-| `shapes[]` | `{x, y, w, h, color}` 塗りつぶしの四角形（帯やパネル。`#RRGGBBAA` で半透明）。テキストとボタンの下に描画 | `[]` |
++| `shapes[]` | `{x, y, w, h, color, filled, border}` 四角形（帯やパネル。`#RRGGBBAA` で半透明）。テキストとボタンの下に描画。`border` `{color, width}` はふちの内側に引く線で、`width` は太さ（ピクセル、既定 2）。`filled: false` なら線だけになる（§579） | `[]` |
+ | `images[]` | `{file, x, y, w, h, opacity, adjust}` ボタンではない画像（ロゴ・写真。PNG は透明部分を保持）。四角形の上、テキストとボタンの下に描画。`adjust` は `background_adjust` と同じで、切り抜いた部分が `w` × `h` に収まります。アプリでは ツール > 画像、または画像を右クリック > メニューに配置 | `[]` |
+ | `animate`（テキスト・画像） | `{start, duration, dx, dy, scale, fade}`：オブジェクトがメニュー開始から `start` 秒の時点で `duration` 秒かけて（既定 0 と 1）一度だけ**登場**します。`dx`・`dy` ピクセルずれた位置から、`scale` の大きさから大きくなりながら（画像のみ、0.0001〜1。`start` と `duration` は最長のメニューと同じ 1800 秒まで。メニューが終わった後に始まるものは現れません）、`fade` でフェードインしながら、メニュー上の位置と大きさへ動きます。メニューはモーションメニューになります（DVD・Blu-ray・Web 版）。一度だけ再生するには `loop_point` をアニメーションの後に置いてください（プロジェクトのチェックでも知らせます）。プレビューは止まった状態を表示します。または**キーフレーム** `{keys: [{t, dx, dy, opacity}, ...]}`（2〜98 個。ffmpeg の式はキー 1 つごとに 1 段入れ子になり、99 段で止まるため。時刻は増える順、ほかのキーとは一緒に使えません）：メニュー開始から `t` 秒の時点で、置いた位置から `dx`・`dy` ピクセルずれたところに、不透明度 `opacity`（0〜1、既定 1）でいます。2 つのあいだはまっすぐ動いて変わり、最初より前と最後より後はそのままなので、入ってきて、止まり、また出ていく動きも作れます（§247）。アプリではテキストや画像のプロパティ > 登場（「キーフレームで動かす」：1 行に時刻、横のずれ、縦のずれ、不透明度） | なし |
+ | `buttons[]` | 1〜36 個 | 必須 |
+@@ -1006,12 +1007,14 @@ DVD ではメニュー領域の独立したプログラムとして、Blu-ray 
+ `transition_duration` 秒（0.2 以上、既定 1。DVD ではメニューのファイルに入るので、メニューと同じく 1800 まで。§317）かけて変わります。ビルドの前に、止まった状態のメニュー
+ （モーションメニューは最初の絵）から作ってプロジェクトのキャッシュに置き、あとはビデオと同じように再生します（§246）。
+ アプリではボタンのプロパティ > 自動で作るトランジション。
+-`title:` / `chapter:` のボタンの `thumbnail` `{x, y, w, h, time, offset, animated, mask, mask_image}` は、再生する内容の 1 フレームを
++`title:` / `chapter:` のボタンの `thumbnail` `{x, y, w, h, time, offset, animated, mask, mask_image, border}` は、再生する内容の 1 フレームを
+ その矩形に描きます（`time` はその中の秒数。指定しなければチャプターの始まりから `offset` 秒後で、既定はディスクの `thumbnail_offset`。チャプターに付いて動きます。`animated` はモーションメニューで再生）。`mask` で形に切り抜けます：
+ `rounded`（短い辺の 15 % の角丸）または `ellipse`（楕円）。`mask_image` は不透明な部分にだけサムネイルを表示する画像
+ （額縁の形、ハートなど）で、矩形に合わせて伸ばします（静止したサムネイルのみ）。それ以外の部分にはメニューが見えます。
+ ボタンのハイライトはボタンの設定どおりに描きます（楕円には、描いた楕円のハイライト領域が合います）。描くのはディスクの画面全体なので、`h` が `w` × 480 ÷ 720（PAL は 576 ÷ 720）の矩形ならちょうど埋まり、
+-ほかの形では横か上下が黒くなります。`label` を付けずに、サムネイルだけのボタンにもできます。
++ほかの形では横か上下が黒くなります。`label` を付けずに、サムネイルだけのボタンにもできます。`border` `{color, width, gap_x, gap_y}` は、
++いつも出ている枠線です。サムネイルの形に沿って、どの辺も `width` ピクセル（既定 2）の太さで引きます。`gap_x` と `gap_y` は画像からの
++すき間で（既定 0）、0 より小さいと画像の上に重なります。ハイライトではなく、ボタンの範囲にも入りません（§579）。
+ **画像ボタン**：`image`（画像。透過 PNG がおすすめ）を指定するとラベルの代わりに画像を `x`/`y` を左上として
+ 表示します（このとき `label` は省略可）。`width` は 720 幅の座標での幅（既定は画像の元の幅。高さは縦横比に従う）、
+ `highlight` は `frame`（既定。周りに枠）か `shape`（画像の不透明部分をハイライト色で表示）か `drawn`（描いた図形。上記）。
+diff --git a/README.md b/README.md
+index f13f57a..358315e 100644
+--- a/README.md
++++ b/README.md
+@@ -639,6 +639,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
+   *Routing* draws where the remote's arrow keys go from each
+   button (solid: set by you in Properties, dashed: automatic), exactly as the
+   disc will have it; drag an arrow onto another button to send that key there.
++  A button put beside a chapter menu's BACK and NEXT is joined to them by the left
++  and right keys, and one those keys pass over is said, with a way to join it (§578).
+   Double-click a text or a button's words to type them in place (Esc ends it;
+   a browser too old for plain-text editing still types there). Of a
+   button's thumbnail and its words the one dragged moves (or both, when told
+@@ -1539,7 +1541,7 @@ with the frame round its picture (§389).
+ | `guides` | `{horizontal: [y…], vertical: [x…]}` guides for placing objects (View > New Guide; dragged in the editor; read from a Photoshop file's guides). Kept with the menu, never on the disc | none |
+ | `normal_color` | colour of the buttons' highlight shapes while not selected (the colour set's Normal state); none when absent | — |
+ | `texts[]` | `{text, x, y, size?, color?, animate?}` decorative text, plus the text style keys below | `[]` |
+-| `shapes[]` | `{x, y, w, h, color}` filled rectangles (bars, panels; `#RRGGBBAA` for translucent) drawn under texts and buttons | `[]` |
++| `shapes[]` | `{x, y, w, h, color, filled, border}` rectangles (bars, panels; `#RRGGBBAA` for translucent) drawn under texts and buttons. `border` `{color, width}` is a line along the inside of the edge, `width` pixels thick (2); with `filled: false` it is the line alone (§579) | `[]` |
+ | `images[]` | `{file, x, y, w, h, opacity, adjust}` pictures that are not buttons (logos, photos; PNG keeps its transparency), drawn over the rectangles and under texts and buttons; `adjust` as `background_adjust`, the cropped part filling `w` × `h`. In the app: Tools > Picture, or right-click an image > Place on the menu | `[]` |
+ | `animate` (texts, images) | `{start, duration, dx, dy, scale, fade}`: the object **comes in** once, `start` seconds into the menu over `duration` (default 0 and 1): from `dx`, `dy` pixels away, growing from `scale` (pictures, 0.0001–1; `start` and `duration` up to 1800 s, the longest menu; one that starts after the menu ends never comes in) and fading in (`fade`), to where and as it is. The menu becomes a motion menu (DVD, Blu-ray and the web version); set its `loop_point` after the animation to play it once (the project check reminds you). Previews show the objects at rest. Or **key frames**, `{keys: [{t, dx, dy, opacity}, ...]}` (2 to 98: ffmpeg's expressions nest a level a key and stop at 99; times rising, nothing else beside them): at each time `t` (seconds into the menu) the object is `dx`, `dy` pixels from where it is placed, at that `opacity` (0–1, default 1); between two it moves and fades in a straight line, before the first and after the last it stays, so it can come in, wait and go out again (§247). In the app: the text's or picture's Properties > Comes in (and Key frames instead: one a line, time, x away, y away, opacity) | none |
+ | `buttons[]` | 1–36 buttons | required |
+@@ -1634,7 +1636,7 @@ file: §317). It is made before the build, from the menus as they are at
+ rest (a motion menu's first picture), kept in the project's cache, and
+ then played like a video (§246). In the app: the button's Properties >
+ Made transition.
+-`thumbnail` `{x, y, w, h, time, offset, animated, mask, mask_image}` on a `title:` /
++`thumbnail` `{x, y, w, h, time, offset, animated, mask, mask_image, border}` on a `title:` /
+ `chapter:` button draws a frame of what it plays into that rectangle (`time`
+ seconds into it; without it, `offset` seconds after the chapter's start,
+ default the disc's `thumbnail_offset`, following the chapter; `animated` plays it in a motion menu). `mask`
+@@ -1645,7 +1647,11 @@ shows the menu; the button's highlight is still drawn as the button says
+ (a drawn ellipse area matches an ellipse). The frame drawn is the disc's whole
+ picture, so a rectangle whose `h` is `w` × 480 / 720 (576 / 720 on a PAL disc)
+ is filled by it, and another shape has black beside it; a button may be a
+-thumbnail alone, with no `label`.
++thumbnail alone, with no `label`. `border` `{color, width, gap_x, gap_y}` is a
++line round it that is always there, `width` pixels thick (2) on every side,
++along its shape; `gap_x` and `gap_y` are how far it stands off the picture (0;
++below 0 it is over the picture). It is no highlight and no part of the
++button's area (§579).
+ **Image buttons**: `image` (a picture, transparent PNG works best) replaces the
+ label (then optional), drawn with its top-left at `x`/`y`; `width` on the
+ 720-wide grid (default: the picture's own width; the height follows its
+diff --git a/contract/contract.json b/contract/contract.json
+index 67cec1b..713183e 100644
+--- a/contract/contract.json
++++ b/contract/contract.json
+@@ -1 +1 @@
+-{"event": "result", "ok": true, "skill_id": "oncemore", "id": "oncemore", "version": "2.4.0", "contract_version": "1.0", "provides": [{"id": "disc.create_project", "lifecycle": "STABLE", "tool_id": "oncemore/init"}, {"id": "disc.test_disc", "lifecycle": "STABLE", "tool_id": "oncemore/testdisc"}, {"id": "disc.validate", "lifecycle": "STABLE", "tool_id": "oncemore/validate"}, {"id": "disc.menu_from_psd", "lifecycle": "STABLE", "tool_id": "oncemore/import-psd"}, {"id": "disc.menus_from_design", "lifecycle": "STABLE", "tool_id": "oncemore/design"}, {"id": "disc.simulate", "lifecycle": "STABLE", "tool_id": "oncemore/simulate"}, {"id": "disc.author", "lifecycle": "STABLE", "tool_id": "oncemore/build"}, {"id": "disc.image", "lifecycle": "STABLE", "tool_id": "oncemore/iso"}, {"id": "disc.batch_images", "lifecycle": "STABLE", "tool_id": "oncemore/batch"}, {"id": "disc.queue_builds", "lifecycle": "STABLE", "tool_id": "oncemore/queue"}, {"id": "disc.build_request", "lifecycle": "STABLE", "tool_id": "oncemore/request"}, {"id": "disc.folder_image", "lifecycle": "STABLE", "tool_id": "oncemore/disc-image"}, {"id": "disc.try", "lifecycle": "STABLE", "tool_id": "oncemore/try"}, {"id": "disc.burn", "lifecycle": "STABLE", "tool_id": "oncemore/burn"}, {"id": "disc.chapter_suggestions", "lifecycle": "STABLE", "tool_id": "oncemore/scenes"}, {"id": "disc.chapters_from_silence", "lifecycle": "STABLE", "tool_id": "oncemore/chapters"}, {"id": "disc.transcode", "lifecycle": "STABLE", "tool_id": "oncemore/transcode"}, {"id": "disc.preview_menu", "lifecycle": "STABLE", "tool_id": "oncemore/preview-menu"}], "dependencies": [], "vendored": ["bdmvkit", "vtskit", "udfkit", "dvdcc"], "external_tools": {"required": ["ffmpeg", "ffprobe"], "report": ["oncemore", "doctor", "--json"]}, "not_provided": ["editing, grading or mixing the titles (the video production Skills)", "copy protection of any kind", "network access (but the app's own Help > Check for Updates, when asked, and one check at start if the person turned it on)"], "tools": [{"tool_id": "oncemore/init", "command": "init", "description": "create a sample project"}, {"tool_id": "oncemore/testdisc", "command": "testdisc", "description": "create a disc project for testing a set-top player"}, {"tool_id": "oncemore/validate", "command": "validate", "description": "check project, media and size"}, {"tool_id": "oncemore/import-psd", "command": "import-psd", "description": "make a menu from a layered Photoshop file"}, {"tool_id": "oncemore/design", "command": "design", "description": "make the disc's menus from a design, with pictures taken from its videos"}, {"tool_id": "oncemore/simulate", "command": "simulate", "description": "press remote-control keys on the project (no encoding)"}, {"tool_id": "oncemore/build", "command": "build", "description": "author VIDEO_TS (or a Blu-ray BDMV) into a directory"}, {"tool_id": "oncemore/iso", "command": "iso", "description": "build and write an ISO image"}, {"tool_id": "oncemore/batch", "command": "batch", "description": "one verified DVD image per row of a CSV, with a manifest"}, {"tool_id": "oncemore/queue", "command": "queue", "description": "build several projects one after another, each into its own output folder"}, {"tool_id": "oncemore/request", "command": "request", "description": "check a typed build request (titles, chapters, menu texts, subtitle tracks) and give the token build / iso --request --confirm need"}, {"tool_id": "oncemore/disc-image", "command": "disc-image", "description": "make a disc image of a finished disc's folder, or say whether all of it is there"}, {"tool_id": "oncemore/try", "command": "try", "description": "try a disc image, folder or disc: its keys pressed and all of it read, faults named"}, {"tool_id": "oncemore/burn", "command": "burn", "description": "write a disc image to a blank DVD or BD"}, {"tool_id": "oncemore/scenes", "command": "scenes", "description": "find the scene changes in a video: chapter suggestions"}, {"tool_id": "oncemore/chapters", "command": "chapters", "description": "chapters where a recording falls silent, named from an Excel or CSV list, with a menu of the names"}, {"tool_id": "oncemore/transcode", "command": "transcode", "description": "encode titles now; the next build or iso reuses them"}, {"tool_id": "oncemore/preview-menu", "command": "preview-menu", "description": "render a menu to PNG"}], "build_request": {"schema": "oncemore/build-request@1", "schema_file": "schema/build-request.schema.json", "check": ["oncemore", "request", "<request.json>", "--json"], "run": ["oncemore", "iso", "--request", "<request.json>", "--confirm", "<token>", "-o", "<disc.iso>", "--json"], "confirm": "the token is the request's SHA-256 with the size and modification time of every file it names; a changed request or file needs a new one", "verified": "a DVD image is read back: each title's chapters are the request's"}, "execution": {"canonical_invocation": ["oncemore", "<command>", "...", "--json"], "output": "JSON Lines on stdout with --json; the last line is the result", "mcp": ["oncemore", "mcp"], "network": false, "shell": false}}
++{"event": "result", "ok": true, "skill_id": "oncemore", "id": "oncemore", "version": "2.5.0", "contract_version": "1.0", "provides": [{"id": "disc.create_project", "lifecycle": "STABLE", "tool_id": "oncemore/init"}, {"id": "disc.test_disc", "lifecycle": "STABLE", "tool_id": "oncemore/testdisc"}, {"id": "disc.validate", "lifecycle": "STABLE", "tool_id": "oncemore/validate"}, {"id": "disc.menu_from_psd", "lifecycle": "STABLE", "tool_id": "oncemore/import-psd"}, {"id": "disc.menus_from_design", "lifecycle": "STABLE", "tool_id": "oncemore/design"}, {"id": "disc.simulate", "lifecycle": "STABLE", "tool_id": "oncemore/simulate"}, {"id": "disc.author", "lifecycle": "STABLE", "tool_id": "oncemore/build"}, {"id": "disc.image", "lifecycle": "STABLE", "tool_id": "oncemore/iso"}, {"id": "disc.batch_images", "lifecycle": "STABLE", "tool_id": "oncemore/batch"}, {"id": "disc.queue_builds", "lifecycle": "STABLE", "tool_id": "oncemore/queue"}, {"id": "disc.build_request", "lifecycle": "STABLE", "tool_id": "oncemore/request"}, {"id": "disc.folder_image", "lifecycle": "STABLE", "tool_id": "oncemore/disc-image"}, {"id": "disc.try", "lifecycle": "STABLE", "tool_id": "oncemore/try"}, {"id": "disc.burn", "lifecycle": "STABLE", "tool_id": "oncemore/burn"}, {"id": "disc.chapter_suggestions", "lifecycle": "STABLE", "tool_id": "oncemore/scenes"}, {"id": "disc.chapters_from_silence", "lifecycle": "STABLE", "tool_id": "oncemore/chapters"}, {"id": "disc.transcode", "lifecycle": "STABLE", "tool_id": "oncemore/transcode"}, {"id": "disc.preview_menu", "lifecycle": "STABLE", "tool_id": "oncemore/preview-menu"}], "dependencies": [], "vendored": ["bdmvkit", "vtskit", "udfkit", "dvdcc"], "external_tools": {"required": ["ffmpeg", "ffprobe"], "report": ["oncemore", "doctor", "--json"]}, "not_provided": ["editing, grading or mixing the titles (the video production Skills)", "copy protection of any kind", "network access (but the app's own Help > Check for Updates, when asked, and one check at start if the person turned it on)"], "tools": [{"tool_id": "oncemore/init", "command": "init", "description": "create a sample project"}, {"tool_id": "oncemore/testdisc", "command": "testdisc", "description": "create a disc project for testing a set-top player"}, {"tool_id": "oncemore/validate", "command": "validate", "description": "check project, media and size"}, {"tool_id": "oncemore/import-psd", "command": "import-psd", "description": "make a menu from a layered Photoshop file"}, {"tool_id": "oncemore/design", "command": "design", "description": "make the disc's menus from a design, with pictures taken from its videos"}, {"tool_id": "oncemore/simulate", "command": "simulate", "description": "press remote-control keys on the project (no encoding)"}, {"tool_id": "oncemore/build", "command": "build", "description": "author VIDEO_TS (or a Blu-ray BDMV) into a directory"}, {"tool_id": "oncemore/iso", "command": "iso", "description": "build and write an ISO image"}, {"tool_id": "oncemore/batch", "command": "batch", "description": "one verified DVD image per row of a CSV, with a manifest"}, {"tool_id": "oncemore/queue", "command": "queue", "description": "build several projects one after another, each into its own output folder"}, {"tool_id": "oncemore/request", "command": "request", "description": "check a typed build request (titles, chapters, menu texts, subtitle tracks) and give the token build / iso --request --confirm need"}, {"tool_id": "oncemore/disc-image", "command": "disc-image", "description": "make a disc image of a finished disc's folder, or say whether all of it is there"}, {"tool_id": "oncemore/try", "command": "try", "description": "try a disc image, folder or disc: its keys pressed and all of it read, faults named"}, {"tool_id": "oncemore/burn", "command": "burn", "description": "write a disc image to a blank DVD or BD"}, {"tool_id": "oncemore/scenes", "command": "scenes", "description": "find the scene changes in a video: chapter suggestions"}, {"tool_id": "oncemore/chapters", "command": "chapters", "description": "chapters where a recording falls silent, named from an Excel or CSV list, with a menu of the names"}, {"tool_id": "oncemore/transcode", "command": "transcode", "description": "encode titles now; the next build or iso reuses them"}, {"tool_id": "oncemore/preview-menu", "command": "preview-menu", "description": "render a menu to PNG"}], "build_request": {"schema": "oncemore/build-request@1", "schema_file": "schema/build-request.schema.json", "check": ["oncemore", "request", "<request.json>", "--json"], "run": ["oncemore", "iso", "--request", "<request.json>", "--confirm", "<token>", "-o", "<disc.iso>", "--json"], "confirm": "the token is the request's SHA-256 with the size and modification time of every file it names; a changed request or file needs a new one", "verified": "a DVD image is read back: each title's chapters are the request's"}, "execution": {"canonical_invocation": ["oncemore", "<command>", "...", "--json"], "output": "JSON Lines on stdout with --json; the last line is the result", "mcp": ["oncemore", "mcp"], "network": false, "shell": false}}
+diff --git a/docs/DECISIONS.md b/docs/DECISIONS.md
+index a9fef0e..a43b9da 100644
+--- a/docs/DECISIONS.md
++++ b/docs/DECISIONS.md
+@@ -16472,3 +16472,78 @@ a frame round every button at all times, which changes its colour on the one sel
+ In the web version a click on the picture of a button with its text alone does nothing, as in §576.
+ 
+ `tests/test_2_frameless_577.py`, `tests/test_thumb_483.py`.
++
++## 578. A button put in a row comes into the round of the left and right keys
++
++BACK, PREV and NEXT of a chapter menu lead to each other by the left and right keys, in a round that the app writes into
++them: worked out by distance, the keys would go up to the thumbnails. A chapter menu converted to ordinary menus keeps that round,
++as keys set for each button. A person put a PREV between BACK and NEXT on a last page and could not reach it: BACK's right
++key led to NEXT, NEXT's left to BACK, and only the thumbnail above it led down to the new button. The remote on the disc
++did the same.
++
++* **A change keeps the round.** When a button is added, copied, pasted, moved or deleted, a row whose left and right keys
++  went round in the order the buttons stand, all of them, is joined again in the order they stand now. One that left the
++  row loses the two keys (they are worked out for it again). It is one step with the change, for Undo.
++* **What a person set stays.** A row with one left or right key that leads anywhere else is not touched, nor is a button
++  that comes with such a key of its own. A round someone made by hand in the same order cannot be told from the app's and
++  is kept as one.
++* **A menu made before is said, not changed.** Opening a project changes nothing. The check that lays the menus out finds
++  the buttons that a key set on another one passes over and that no button of their row leads to; "a button nothing leads
++  to" would not do, as the thumbnail above one leads down to it. The assistant says which and between which two, with
++  *Join them in order* and *Leave it*, and it is among the warnings. `validate` says it too. It never stops a build.
++* A row: buttons that stand beside each other by half the height of the lower one or more. Up and down stay as they are.
++
++`tests/test_2_row_keys_578.py`.
++
++## 579. A picture where the menu shows it, and a line round a thumbnail or a rectangle
++
++**One pixel off.** A person had put a white rectangle, one pixel larger on each side, behind a thumbnail to serve as a
++frame, and its upper line was missing on the disc while the lower one was twice as thick. ffmpeg's `overlay` works, when
++told nothing, on a picture with one colour for each two by two pixels, and rounds the place of what it lays down to an
++even one. Thumbnails, pictures, picture buttons, what is turned and what comes in all went through it; the stage, the
++highlights and the buttons' areas had the right place.
++
++* An overlay at an odd place, across (of the picture as it is seen, 854 wide) or down, is told `format=rgb` and stands
++  where it should. At an even one it is told nothing, as before: those menus come out the same to the byte. A menu kept
++  encoded in the project's cache is made again only where something may be at an odd place (`placed` in its key).
++* The owner knew that a menu made before moves by that pixel when its disc is built again, and agreed.
++
++**A line of its own.** The same person asked for a border with a thickness, and the owner for one round the thumbnail,
++"of any size and any thickness".
++
++* `border` on a thumbnail (`color`, `width`, `gap_x`, `gap_y`) and on a rectangle (`color`, `width`), and `filled: false`
++  for a rectangle that is its line alone. Nothing gets one by itself.
++* A rectangle's line is inside its edge: its size is the frame's. A thumbnail's is outside the picture, along its shape
++  (round its rectangle where the shape is a picture's); its size is kept as how far it stands off, so that it follows
++  when the thumbnail is resized. The app shows it as a width and a height, as people think of a frame, those inside the
++  line, which are the picture's own where it touches.
++* It is no highlight. The two are named apart (*Border* and *Highlight*), it is set with the thumbnail and not with the
++  highlight, and it is no part of the button's area: however large it is, no buttons overlap for it.
++* The engine draws it itself (`rust/src/lines.rs`), as thick on every side as it says on the picture as it is seen. Two
++  `drawbox` would do for a rectangle and not for the round shapes. On a Blu-ray it is 2.25 times as thick, as the rest is.
++* In Properties, what was pressed comes first: the thumbnail's settings when the picture was pressed, which stood below
++  everything else and were not found; the button's when its words were.
++* A chapter menu that the app makes has no such setting yet; converted to ordinary menus, its thumbnails have.
++
++`tests/test_2_lines_579.py`.
++
++## 580. Properties of one thing after another of the same kind: the field looked at stays where it is
++
++A part of §458 is taken back. It had Properties start at the top for whatever is chosen next, which is right for a thing
++of another kind, whose settings are others. A person setting the same field of one button after another, page after page,
++had to scroll down to it each time, and called it a small but steady annoyance. The owner agreed to the change.
++
++* **The same kind, the same place.** From a button to a button, a menu to a menu, a text to a text: the field that was
++  used last, or the first one seen where that is out of sight, stays at the same height. Buttons have different settings
++  (with a picture or without, with a note or without), so the place is kept by the field and not as a number.
++* **The next page too.** To reach a button of another page, the page itself is chosen in between. A menu's own place and
++  that of the thing chosen on it are therefore kept beside each other.
++* **Another kind begins at the top**, as before, and what was kept is forgotten: a text after a button, a title after a
++  menu. A button's picture, when it is what was pressed (§579), counts as a kind of its own, for its settings stand in
++  another order.
++* **A field the next one has not:** the nearest one above it that both have stays where it was, so what follows is what
++  stands in its place. With none in common, the top.
++* What leads to one field (*To the disc's settings…*, the assistant) goes there after this, as before. The note about
++  overlapping buttons appears above the highlight a moment later than the rest; what is looked at below it does not move.
++
++`tests/test_2_same_place_580.py`; `tests/test_walk_458.py` holds the other half.
+diff --git a/docs/release-notes/v2.5.0.md b/docs/release-notes/v2.5.0.md
+new file mode 100644
+index 0000000..399e55e
+--- /dev/null
++++ b/docs/release-notes/v2.5.0.md
+@@ -0,0 +1,64 @@
++**oncemore 2.5.0.** Changes since 2.4.0:
++
++> Every feature is tested automatically on each change, and discs are played back through libdvdnav and libbluray (the libraries VLC uses), but **not yet on set-top players**. Please burn the player test disc (`oncemore testdisc`), try it on your DVD or Blu-ray player and [report the results](https://github.com/kajisho5/oncemore/issues/new?template=player-test.md).
++
++This release adds borders for thumbnails and rectangles, and makes the remote's left and right keys reach the buttons you add to a chapter menu.
++
++## New
++
++- **A border round a thumbnail.** Click the thumbnail and tick **Border** in Properties. You choose the colour, the thickness and the size of the frame. It is always there, follows the shape of a rounded or elliptic thumbnail, and moves with it. You can give one to several thumbnails at once. It is not part of the button's area, so buttons do not overlap because of it.
++- **A rectangle that is a line alone.** Untick **Fill** for a frame, and set its thickness and colour under **Border**. A rectangle can also have both.
++- **What you click comes first.** Click a button's thumbnail and its settings are at the top of Properties.
++- **Properties stay where you were.** Choose another button, text or page, and the setting you were looking at stays in place, so you can set the same thing on one after another, page after page. For a different kind of thing they start at the top as before.
++
++## Fixed
++
++- **A thin line behind a picture could be missing on the disc.** Thumbnails, pictures and picture buttons whose X or Y was odd stood one pixel nearer the top or the left on the disc than in the editor. They now stand where you see them.
++- **A button put between BACK and NEXT was passed over.** In a chapter menu converted to ordinary menus, the left and right keys went from BACK straight to NEXT, so a button placed between them could not be reached that way, in the preview or on the disc. Now a button you add, paste, move or delete in that row leaves the row joined in the order the buttons stand. A row in which you sent a key somewhere else stays as you made it.
++- **A menu you have already made says so.** When the left and right keys pass over a button, the bar at the top names it, and **Join them in order** puts the row right with one press. Undo takes it back. If you want it passed over, press **Leave it**. It never stops a build.
++
++**Your projects and encoded videos stay as they are.** Opening a project changes nothing. When you build a disc again, a picture at an odd X or Y moves by that one pixel; every other menu comes out the same as before.
++
++## Install
++
++**Mac app:** download `Oncemore-2.5.0-AppleSilicon.zip` (a Mac with an M1, M2, M3, M4 or later chip) or `Oncemore-2.5.0-Intel.zip` (a Mac with an Intel processor) below; *Apple menu › About This Mac* shows which you have. Unzip it and move *Oncemore.app* to Applications. It is signed and notarised, and needs nothing else installed. With 1.5.0, *Help › Check for Updates…* downloads it for you.
++
++**The `oncemore` command:** it is in the app. In the Terminal: `sudo mkdir -p /usr/local/bin && sudo ln -sf /Applications/Oncemore.app/Contents/MacOS/oncemore-core /usr/local/bin/oncemore`. If you installed an older one with `pip`, take it away first: `pip uninstall oncemore`.
++
++**Linux** (Ubuntu 22.04, Debian 12 and later): `sudo apt-get install ffmpeg`, unpack `oncemore-linux-x86_64.tar.gz` (or `-aarch64`) below, and run `oncemore/bin/oncemore gui`. See the [README](https://github.com/kajisho5/oncemore#install).
++
++The source of the app's ffmpeg (GPL) is attached below. No copy protection or region codes, ever. GPL-3.0.
++
++---
++
++**oncemore 2.5.0 です。** 2.4.0 からの変更：
++
++> すべての機能は変更のたびに自動テストし、作ったディスクを libdvdnav・libbluray（VLC が使うライブラリ）で再生して確かめていますが、**家庭用プレーヤーの実機ではまだ確認していません。** 実機テスト用ディスク（`oncemore testdisc`）を焼いて DVD・Blu-ray プレーヤーで試し、[結果を報告](https://github.com/kajisho5/oncemore/issues/new?template=player-test.md)してください。
++
++このリリースでは、サムネイルと長方形に枠線を付けられるようにしました。チャプターメニューに足したボタンへも、リモコンの左右のキーで移れるようになりました。
++
++## 新しいこと
++
++- **サムネイルの枠線。** サムネイルをクリックして、プロパティの **枠線** に印を付けます。色、太さ、枠の大きさを選べます。いつも出ている線で、角丸や楕円のサムネイルではその形に沿い、動かすと付いてきます。いくつかのサムネイルにまとめて付けることもできます。ボタンの範囲には入らないので、枠線のために「重なっています」が出ることはありません。
++- **線だけの長方形。** **塗り** の印を外すと枠になり、**枠線** で太さと色を選べます。塗りと枠線の両方を付けることもできます。
++- **クリックしたものの設定が、いちばん上に出ます。** ボタンのサムネイルをクリックすると、プロパティのいちばん上にサムネイルの設定が出ます。
++- **プロパティの位置が戻らなくなりました。** ほかのボタン・文字・ページを選んでも、見ていた項目が同じ位置に残ります。ページをまたいで同じ設定を続けて直せます。種類の違うものを選んだときは、これまでどおり上から表示します。
++
++## 直したこと
++
++- **画像の後ろに敷いた細い線が、ディスクで消えることがありました。** X か Y が奇数のサムネイル・画像・画像ボタンが、ディスクでは編集画面より 1 ピクセル手前に寄っていました。画面のとおりの位置に出るようにしました。
++
++- **BACK と NEXT の間に足したボタンが、飛ばされていました。** チャプターメニューを通常のメニューに変換したあと、左右のキーは BACK から NEXT へ直接移るため、間に置いたボタンを選べませんでした（プレビューでもディスクでも）。その列にボタンを足す・貼り付ける・動かす・消すと、並び順につなぎ直すようになりました。どれかのキーの移り先を自分で変えた列は、そのままです。
++- **作成済みのメニューでは、知らせて 1 回で直せます。** 左右のキーで飛ばされるボタンがあると、上の帯に名前が出ます。**並び順につなぐ** を押すと直り、取り消すで戻せます。わざと飛ばしているときは **このままにする** を押してください。ビルドは止まりません。
++
++**プロジェクトとエンコードした動画は前のままです。** プロジェクトを開いただけでは何も変わりません。ディスクを作り直すと、X か Y が奇数の画像はその 1 ピクセルだけ動きます。ほかのメニューは前と同じ絵になります。
++
++## インストール
++
++**Mac アプリ：** 下の `Oncemore-2.5.0-AppleSilicon.zip`（M1・M2・M3・M4 などのチップの Mac）または `Oncemore-2.5.0-Intel.zip`（Intel プロセッサの Mac）をダウンロードしてください。どちらの Mac かは、アップルメニューの「この Mac について」で分かります。展開して *Oncemore.app* を「アプリケーション」に入れてください。署名・公証済みで、ほかに入れるものはありません。1.5.0 からは「ヘルプ › アップデートを確認…」でダウンロードできます。
++
++**`oncemore` コマンド：** アプリに入っています。ターミナルで `sudo mkdir -p /usr/local/bin && sudo ln -sf /Applications/Oncemore.app/Contents/MacOS/oncemore-core /usr/local/bin/oncemore` を実行してください。以前 `pip` で入れた場合は、先に `pip uninstall oncemore` で消してください。
++
++**Linux**（Ubuntu 22.04・Debian 12 以降）：`sudo apt-get install ffmpeg` のあと、下の `oncemore-linux-x86_64.tar.gz`（ARM は `-aarch64`）を展開し、`oncemore/bin/oncemore gui` を実行してください。詳しくは [README](https://github.com/kajisho5/oncemore/blob/main/README.ja.md#インストール) を見てください。
++
++アプリに入っている ffmpeg（GPL）のソースを下に添付しています。コピーガードとリージョンコードは今後も一切入れません。GPL-3.0。
+diff --git a/oncemore/__init__.py b/oncemore/__init__.py
+index 3bf9fc0..29345f6 100644
+--- a/oncemore/__init__.py
++++ b/oncemore/__init__.py
+@@ -1,3 +1,3 @@
+ """oncemore — DVD-Video authoring with menus, chapters and ISO output."""
+ 
+-__version__ = "2.4.0"
++__version__ = "2.5.0"
+diff --git a/oncemore/gui/static/app.css b/oncemore/gui/static/app.css
+index a94ff6a..926a44c 100644
+--- a/oncemore/gui/static/app.css
++++ b/oncemore/gui/static/app.css
+@@ -581,6 +581,9 @@ input, textarea { background: var(--c-field); color: var(--c-text-field); border
+ input[readonly] { background: var(--c-bg-4); color: var(--c-text); }
+ .stage .thumb-pv { position: absolute; cursor: move; outline: 1px dashed var(--c-select-line); }
+ .stage .thumb-in { position: absolute; inset: 0; overflow: hidden; background: var(--c-picture); }
++/* (its own line, laid over it as the disc lays it; §579) */
++.stage .thumb-line { position: absolute; box-sizing: border-box; pointer-events: none; }
++.line-row input[type=number] { width: 56px; }
+ .stage .thumb-pv.on { outline: 1px solid var(--c-select-line); }
+ .stage.tool-text .thumb-pv, .stage.tool-zoom .thumb-pv, .stage.tool-text .hl-area, .stage.tool-zoom .hl-area { pointer-events: none; }
+ /* (whole in its rectangle, as the disc draws it: black beside it where the shapes differ; §483) */
+diff --git a/oncemore/gui/static/app.js b/oncemore/gui/static/app.js
+index d7152b7..3cca160 100644
+--- a/oncemore/gui/static/app.js
++++ b/oncemore/gui/static/app.js
+@@ -83,6 +83,9 @@ const I18N = {
+     thumb_stage_tip: "Drag: move. A corner: resize. Double-click: choose the scene and the words", thumb_stage_hint: "Drag the picture on the menu to move it, and its corners to resize it.",
+     thumb_together: "Move the picture and the words together", thumb_words: "Words on the button", thumb_no_words: "No words: the picture alone", thumb_words_hint: "Leave it empty for a button that is only the picture.",
+     thumb_time: "Frame at (s)", thumb_anim: "Play it (motion menus)",
++    line: "Border", line_color: "Border colour", line_width: "Thickness", line_w: "Border width", line_h: "Border height", line_fit: "Fit to the picture",
++    line_thumb_hint: "A line that is always there. Its width and height are those inside the line: the same as the picture's, and it touches the picture. The frame of the selected button is set under Highlight.",
++    line_shape_hint: "The line is drawn inside the rectangle's edge. Untick Fill for a line alone.",
+     thumb_mask: "Shape", mask_rect: "Rectangle", mask_rounded: "Rounded corners", mask_ellipse: "Ellipse", mask_picture: "Picture…",
+     thumb_mask_image: "Shape picture", thumb_mask_hint: "The thumbnail shows where the picture is opaque (a frame shape, a heart), stretched to its rectangle. Still thumbnails only.",
+     sub_style: "Subtitle look (all tracks)", sub_margin: "Bottom margin", outline_w: "Outline width",
+@@ -834,6 +837,7 @@ const I18N = {
+     as_did_brighten: "Bright pictures chosen: {n}.", as_no_bright: "No bright picture was found near the start of these chapters.", as_busy: "Looking through the video…",
+     as_stale: "“{m}” does not show these chapters as they are now: {l}. A name or a thumbnail was changed after the menu was made.", as_stale_pic: "“{m}” shows other pictures than the thumbnails you chose for these chapters: {l}",
+     as_fix_refresh: "Show them as they are now", as_tip_refresh: "Puts the chapters' names and thumbnails on these buttons. Their places and look stay.", as_did_refresh: "Buttons put right: {n}.",
++    as_passed: "In “{m}”, the left and right arrow keys pass over {l}: they go from “{a}” to “{b}”.", as_fix_keys: "Join them in order", as_tip_keys: "The left and right keys go from button to button of this row as they stand, and round its end. Up and down stay as they are.", as_did_keys: "The left and right keys now reach {l}.",
+     as_fix_leave: "Leave it", as_tip_leave: "Not said again until it changes",
+     label_lines: "Enter starts another line", name_offer: "Chapter {n} is still named “{name}”.", name_offer_do: "Rename the chapter too",
+     pages_look: "The other pages of this menu look different.", pages_look_do: "Same look on all {n} pages", pages_look_hint: "Gives the other pages this page's background, music, colours and text size. Their buttons and texts stay.", pages_look_did: "All {n} pages have the same look now.",
+@@ -1183,6 +1187,9 @@ const I18N = {
+     thumb_stage_tip: "ドラッグ：移動　角：大きさ　ダブルクリック：場面と文字を選ぶ", thumb_stage_hint: "メニューの画面で、画像をつかむと動かせます。角をつかむと大きさが変わります。",
+     thumb_together: "画像と文字を一緒に動かす", thumb_words: "ボタンの文字", thumb_no_words: "文字なし（画像だけ）", thumb_words_hint: "空欄にすると、画像だけのボタンになります。",
+     thumb_time: "フレーム位置（秒）", thumb_anim: "再生する（モーションメニュー）",
++    line: "枠線", line_color: "枠線の色", line_width: "太さ", line_w: "枠の幅", line_h: "枠の高さ", line_fit: "画像の大きさに合わせる",
++    line_thumb_hint: "いつも出る線です。幅と高さは線の内側の大きさで、画像と同じなら画像のふちに付きます。選んだときの枠は「ハイライト」で決めます。",
++    line_shape_hint: "線は長方形のふちの内側に引きます。塗りの印を外すと、線だけの枠になります。",
+     thumb_mask: "形", mask_rect: "長方形", mask_rounded: "角丸", mask_ellipse: "楕円", mask_picture: "画像…",
+     thumb_mask_image: "形の画像", thumb_mask_hint: "画像の不透明な部分にだけサムネイルを表示します（額縁の形、ハートなど）。サムネイルの長方形に合わせて伸ばします。静止したサムネイルのみ。",
+     sub_style: "字幕の見た目（全トラック）", sub_margin: "下の余白", outline_w: "縁取りの太さ",
+@@ -1926,6 +1933,7 @@ const I18N = {
+     as_did_brighten: "チャプター {n} 個に、明るい場面を選びました。", as_no_bright: "これらのチャプターの始めのほうに、明るい場面が見つかりませんでした。", as_busy: "動画の中を探しています…",
+     as_stale: "「{m}」のチャプター {l} が、今の内容と違います。メニューを作ったあとに、名前かサムネイルが変わりました。", as_stale_pic: "「{m}」のチャプター {l} の画像が、選んだサムネイルと違います。",
+     as_fix_refresh: "今の内容にそろえる", as_tip_refresh: "チャプターの名前とサムネイルをボタンに入れ直します。位置と見た目は変わりません。", as_did_refresh: "ボタン {n} 個を、チャプターの今の内容にそろえました。",
++    as_passed: "「{m}」では、左右の矢印キーで{l}が飛ばされます。「{a}」から「{b}」に移ります。", as_fix_keys: "並び順につなぐ", as_tip_keys: "この列のボタンを、並んでいる順に左右の矢印キーで移れるようにします。端まで行くと反対の端に戻ります。上下のキーは変わりません。", as_did_keys: "左右の矢印キーで{l}に移れるようになりました。",
+     as_fix_leave: "このままにする", as_tip_leave: "変わるまで、もう知らせません",
+     label_lines: "Enter で改行できます", name_offer: "チャプター {n} の名前は「{name}」のままです。", name_offer_do: "チャプターの名前も変える",
+     pages_look: "このメニューのほかのページと、見た目が違います。", pages_look_do: "全 {n} ページをこの見た目にする", pages_look_hint: "このページの背景・音楽・色・文字サイズを、ほかのページにも使います。ボタンとテキストは変わりません。", pages_look_did: "全 {n} ページを同じ見た目にしました。",
+@@ -2330,6 +2338,7 @@ const SAID_COPY = [
+ ];
+ const SAID_JA = [
+   [/^(.+?): (.+) is outside the title-safe area \(x (.+) to (.+), y (.+) to (.+)\); a TV may cut it off$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}がセーフエリアの外にはみ出しています。テレビによっては端が切れます。`],
++  [/^(menu .+?): (button .+?): the left and right keys pass over it, from (.+) to (.+)$/, (p, x, a, b) => `${saidAt(p)}：左右の矢印キーで${saidWhat(x)}が飛ばされます。${saidQ(a)}から${saidQ(b)}に移ります。`],
+   [/^(.+?): (.+) is drawn partly off the picture \((.+)\); what is past the edge is not shown$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}が画面からはみ出しています。はみ出した部分は映りません。`],
+   [/^(.+): (.+) has sound and no picture; the title shows a black picture \(give it a still: .+\)$/, (p, x) => `${saidAt(p)}：「${x}」は音だけで映像がないため、画面は黒くなります。静止画を付けるか、スライドショーにしてください。`],
+   [/^(.+?)\.picture: the source has a picture of its own; the still is not used$/, (p) => `${saidAt(p)}：素材に映像があるので、静止画は使いません。`],
+@@ -3266,6 +3275,36 @@ function newLook(menu) {
+   return !k || k === "drawn" ? {} : { highlight: { text: "shape", text_frame: "frame" }[k] || k };
+ }
+ // a button of a thumbnail and nothing else: a frame goes round the picture, whatever its highlight is (§484)
++// ---- the line round a thumbnail or a rectangle, always there (`border`; no highlight, §579) ----
++const LINE = { color: "#FFFFFF", width: 2 };
++const lineWide = (l) => Math.max(1, Number(l.width ?? LINE.width) || LINE.width);
++// (`o`: a thumbnail or a shape of the project. How far it stands off a picture stays as it was)
++function setLine(o, color, width) {
++  o.border = { ...o.border, color: color.toUpperCase() };
++  if (width === LINE.width) delete o.border.width; else o.border.width = width;
++}
++const lineHtml = (id, l, some) => `<label class="field"><span><input type="checkbox" id="${id}" ${l && !some ? "checked" : ""} ${some ? "data-some" : ""}> ${t("line")}</span><span class="row line-row"><input type="color" id="${id}-c" title="${esc(t("line_color"))}" aria-label="${esc(t("line_color"))}" value="${esc((l?.color || LINE.color).slice(0, 7))}"><span>${t("line_width")}</span><input type="number" id="${id}-w" min="1" max="576" aria-label="${esc(t("line_width"))}" value="${l ? lineWide(l) : LINE.width}"></span></label>`;
++// `each(fn)`: fn for each thing it is set for; `off`: what else goes with its line
++function bindLine(id, each, off) {
++  const on = $("#" + id), color = $(`#${id}-c`), wide = $(`#${id}-w`);
++  if (!on) return;
++  on.indeterminate = "some" in on.dataset;
++  const set = () => {
++    const w = clampSay(wide.value === "" ? undefined : Number(wide.value), 1, 576, true, t("line_width")) ?? LINE.width;
++    each((o) => { if (on.checked) setLine(o, color.value, w); else { delete o.border; off?.(o); } });
++  };
++  on.onchange = set;
++  for (const x of [color, wide]) x.onchange = () => { on.checked = true; set(); };
++}
++// the line on the stage: along the picture's shape, or round its rectangle where that shape is a picture's
++function thumbLine(th, sx, scale) {
++  const l = th.border;
++  if (!l) return "";
++  const wide = lineWide(l) * scale, x = (l.gap_x || 0) * sx * scale, y = (l.gap_y || 0) * scale;
++  const round = th.mask_image ? "0" : th.mask === "ellipse" ? "50%" : th.mask === "rounded" ? `${Math.max(0, Math.min(th.w * sx, th.h) * 0.15 * scale + Math.min(x, y)) + wide}px` : "0";
++  return `<span class="thumb-line" style="inset:${-y - wide}px ${-x - wide}px;border:${wide}px solid ${cssColor(l.color)};border-radius:${round}"></span>`;
++}
++
+ const picAlone = (b) => !!b?.thumbnail && !b.image && !b.highlight_image && !String(b.label ?? "").trim();
+ // one of a thumbnail and text
+ const picAndText = (b) => !!b?.thumbnail && !!String(b.label ?? "").trim() && !b.image && !b.highlight_image;
+@@ -3386,6 +3425,7 @@ const picHigh = (im, w) => { const d = Math.max(2, Math.round(w * displayW() / 7
+ // the part of a button that moves: its thumbnail or its words, whichever was pressed (its words when it was chosen in
+ // a list), or "" for both: when they are to move together, and with other things chosen beside it (§483, §577)
+ const thumbKey = (menu, b) => `${menu?.id}/${b.id}`;
++const picPressed = (o) => !!o?.thumbnail && (picAlone(o) || S.thumbPressed === thumbKey(curMenu(), o));
+ const thumbPart = (o) => (o?.thumbnail && S.sels.length === 1 && !picAlone(o) && !store.get("thumb_together", false) ? (S.thumbPressed === thumbKey(curMenu(), o) ? "pic" : "words") : "");
+ 
+ // a button whose area takes in its thumbnail and its text, and so whatever stands between or beside them (§576)
+@@ -3399,9 +3439,12 @@ function sayBothInOne() {
+   // (once a frame goes round its text alone, that there need be none; and round one drawn as an outline, which is as
+   // large as it was drawn, how it gets the frame the others have; §577)
+   const says = over.length ? "both_in_one" : !picAndText(b) ? "" : kind === "text_frame" ? "framed_words" : kind === "drawn" && b.highlight_area?.filled === false ? "drawn_words" : "";
++  const el = $("#inspector"), at = el.scrollTop, high = box.offsetHeight;
+   box.innerHTML = says ? `<div class="hint ${over.length ? "warn" : ""}">${esc(t(says, { l: saidNames(over) }))}</div>
+     <div class="both-ways">${says === "framed_words" ? "" : `<button class="small" id="both-fix">${esc(t("both_in_one_fix"))}</button>`}<button class="small" id="both-bare">${esc(t("hl_letters_do"))}</button></div>` : "";
+   for (const [id, to] of [["#both-fix", "text_frame"], ["#both-bare", "shape"]]) if ($(id)) $(id).onclick = () => commit((p) => setHighlight(p.menus.find((x) => x.id === menu.id).buttons[S.element.i], to));
++  // (said once the menu is laid out: what is looked at below it stays where it is; §580)
++  if (at > 0) el.scrollTop = at + box.offsetHeight - high;
+ }
+ 
+ // "shape" for a button to be lit by its letters alone, and "text" where it has a thumbnail too, which is then not in
+@@ -3439,6 +3482,7 @@ function severalHtml(its, btns) {
+   const row = (a) => `<label class="field"><span></span><span class="row">${a}</span></label>`, ls = its[0]?.letter_spacing || 0, one = its.every((o) => (o.letter_spacing || 0) === ls);
+   const edge = (k, n, d, lo, hi) => { const o = its.find((x) => x[k]) || {}; return `<label class="field"><span>${tick(its, k)} ${t(k)}</span><span class="row"><input type="color" data-ms-of="${k}" title="${esc(t(k))}" value="${esc((o[k] || "#000000").slice(0, 7))}"><input type="number" data-ms-of="${k}" title="${esc(t(k))}" min="${lo}" max="${hi}" value="${o[n] ?? d}" style="width:56px"></span></label>`; };
+   const alike = btns.every((b) => !b.image) || btns.every((b) => b.image) ? btns[0] : null;      // (words, or pictures: named so)
++  const pics = btns.filter((b) => b.thumbnail);
+   const styled = !!hlStyleSet(), kind = (b) => (styled && !b.highlight && !b.highlight_area ? "__none__" : hlShown(b)), k0 = !btns.length ? "" : btns.every((b) => kind(b) === kind(btns[0])) ? kind(btns[0]) : btns.every((b) => kind(b) === (picAndText(b) ? "text_frame" : "frame")) ? "text_frame" : "";
+   // (round its text: a way for all of them when one of them has a thumbnail to leave out)
+   const has = (b, k) => hlKinds(b).includes(k) || (k === "text_frame" && !b.image && btns.some(picAndText)), named = (k) => hlName(k, k === "frame" && !btns.every(picAndText) ? null : alike);
+@@ -3450,7 +3494,8 @@ function severalHtml(its, btns) {
+       ${row(box(its, "kerning", "span", (o) => o.kerning !== false))}` : ""}
+     ${btns.length ? `<h3>${t("buttons")}</h3><div class="hint">${esc(t("multi_btn_hint", { n: btns.length }))}</div>
+       <label class="field"><span>${t("highlight_style")}</span>${selectHtml("ms-highlight", kinds, k0, 'id="ms-highlight"')}</label>
+-      ${row(box(btns, "auto_activate"))}` : ""}</div>`;
++      ${row(box(btns, "auto_activate"))}
++      ${pics.length ? `<h3>${t("thumb_section")}</h3>${lineHtml("ms-line", (pics.find((b) => b.thumbnail.border) || pics[0]).thumbnail.border, !pics.every((b) => b.thumbnail.border) && pics.some((b) => b.thumbnail.border))}` : ""}` : ""}</div>`;
+ }
+ function bindSeveral(el, its, each, eachBtn) {
+   el.querySelectorAll("[data-ms]").forEach((b) => {
+@@ -3459,6 +3504,7 @@ function bindSeveral(el, its, each, eachBtn) {
+     if (!/^(outline|shadow)$/.test(k)) b.onchange = () => (k === "auto_activate" ? eachBtn : each)((o) => { if (b.checked === (k === "kerning")) delete o[k]; else o[k] = b.checked; });
+   });
+   const ls = $("#ms-tracking"), hl = $("#ms-highlight");
++  bindLine("ms-line", (fn) => eachBtn((o) => { if (o.thumbnail) fn(o.thumbnail); }));
+   if (ls) ls.onchange = () => { const v = clampSay(Number(ls.value) || 0, -720, 720, true, t("letter_spacing")); each((o) => { if (v) o.letter_spacing = v; else delete o.letter_spacing; }); };
+   if (hl) hl.onchange = () => { if (hl.value) eachBtn((o, i) => setHighlight(o, hl.value === "__none__" ? null : hl.value, i)); };
+   // (a face one of their fonts has not: as for one text)
+@@ -3595,6 +3641,7 @@ function commit(fn, { render = true, asked = false } = {}) {
+   S.redo = []; S.chOffer = null;
+   const had = menuButtonLinks(S.project), pics = postersOf(S.project), gen = generatedMenus(S.project);
+   fn(S.project);
++  rowsFollow(S.project, S.undo[S.undo.length - 1]);
+   thumbsFollow(S.project, pics);
+   pagesFollow(S.project, gen);
+   dropLostButtonLinks(S.project, had);
+@@ -3605,6 +3652,45 @@ function commit(fn, { render = true, asked = false } = {}) {
+   scheduleSave();
+   if (render) renderAll();
+ }
++// A row of buttons that the left and right keys go round in the order they stand: the app makes one of a chapter menu's
++// BACK, PREV and NEXT (build.rs). A button put beside them comes into it, and one moved along it, away from it or taken
++// out leaves it in order. A row with a key that leads elsewhere is the person's own and stays as it is (§578)
++const besideWords = (b) => !b.image && !!String(b.label ?? "").trim();
++function buttonSpan(menu, b) {                                      // its top and its foot
++  if (!besideWords(b) && b.thumbnail) return [b.thumbnail.y, b.thumbnail.y + b.thumbnail.h];
++  const pic = b.image && S.probes[b.image];
++  return [b.y, b.y + (pic?.width ? (b.width || 160) * displayW() / 720 * pic.height / pic.width : (b.size || themed(menu, "font_size", 32)) * 1.2)];
++}
++function rowAround(menu, list, b) {
++  const [y0, y1] = buttonSpan(menu, b), left = (x) => (!besideWords(x) && x.thumbnail ? x.thumbnail.x : x.x);
++  return list.filter((x) => { const [a0, a1] = buttonSpan(menu, x); return x === b || Math.min(y1, a1) - Math.max(y0, a0) >= Math.min(y1 - y0, a1 - a0) / 2; }).sort((x, y) => left(x) - left(y));
++}
++const keysRound = (row) => row.map((b, i) => [b, { left: row[(i || row.length) - 1].id, right: row[(i + 1) % row.length].id }]);
++const joinRow = (row) => { for (const [b, to] of keysRound(row)) b.nav = { ...b.nav, ...to }; };
++function rowsFollow(p, was) {
++  if (!was.includes('"nav":{')) return;
++  const before = JSON.parse(was).menus || [], seen = (m, n) => (m.buttons || []).filter((b) => !b.hidden && (pagesOf(m) < 2 || b.page === n));
++  for (const m of p.menus || []) {
++    const old = before.find((x) => x.id === m.id);
++    if (!old || JSON.stringify(old.buttons) === JSON.stringify(m.buttons)) continue;
++    for (let n = 1, done = new Set(); n <= pagesOf(old); n++) for (const first of seen(old, n)) {
++      if (done.has(first)) continue;
++      const row = rowAround(old, seen(old, n), first), had = new Map(keysRound(row).map(([b, to]) => [b.id, to]));
++      row.forEach((b) => done.add(b));
++      const round = (b, to = had.get(b.id)) => b.nav?.left === to.left && b.nav?.right === to.right;
++      const left = m.buttons.filter((b) => had.has(b.id)), on = seen(m, n);
++      if (row.length < 2 || !row.every((b) => round(b)) || !left.every((b) => round(b))) continue;
++      // (where most of them stand now, with those beside them that lead nowhere of their own)
++      let now = [];
++      for (const b of left.filter((x) => on.includes(x))) {
++        const r = rowAround(m, on, b).filter((x) => had.has(x.id) || !(x.nav?.left || x.nav?.right)), many = (l) => l.filter((x) => had.has(x.id)).length;
++        if (many(r) > many(now)) now = r;
++      }
++      for (const b of left) if (now.length < 2 || !now.includes(b)) { delete b.nav.left; delete b.nav.right; if (!Object.keys(b.nav).length) delete b.nav; }
++      if (now.length > 1) joinRow(now);
++    }
++  }
++}
+ // what the server made of the project (a disc brought in, a paste, a template), put in
+ // its place: what was changed while it worked stays (each part one side changed is
+ // taken from that side), and it never goes into another project (§462)
+@@ -4285,8 +4371,10 @@ function menuCheckLater() {
+     try {
+       const r = await api("/api/menu_check", { method: "POST", body: {} });
+       if (r.stale || dir !== S.dir || r.rev !== S.rev) return;   // (an earlier save's answer)
++      const passed = JSON.stringify(S.menuCheck?.passed || []);
+       S.menuCheck = r;
+       renderStatus();
++      if (JSON.stringify(r.passed || []) !== passed && document.activeElement?.id !== "as-q") renderAssist();      // (§578)
+     } catch (e) { console.error(e); }
+   }, 500);
+ }
+@@ -4991,9 +5079,46 @@ function renderInspector() {
+   const el = $("#inspector");
+   if (!el.dataset.tips) { el.dataset.tips = "1"; new MutationObserver(() => tipFieldLabels(el)).observe(el, { childList: true, subtree: true }); }
+   if (!P()) { el.innerHTML = ""; return; }
+-  // (another item: its properties from the top, not where the last one's stood; §458)
+-  const what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia, S.piece && [S.piece.title, S.piece.lane, S.piece.i]]);
+-  if (el.dataset.what !== what) { el.dataset.what = what; el.scrollTop = 0; }
++  // (another item: its properties from the top, not where the last one's stood; one of the same kind: at the field
++  // looked at before; §458, §580)
++  const kind = propsKind(), what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia, S.piece && [S.piece.title, S.piece.lane, S.piece.i], kind]);
++  const other = el.dataset.what !== what;
++  if (other) { leaveProps(el, kind); el.dataset.what = what; el.dataset.kind = kind; }
++  drawProperties(el);
++  if (other) findProps(el, S.propsAt[kind]);
++}
++// ---- Properties of one thing after another of the same kind: the field looked at stays where it was (§580) ----
++// The kind of what is chosen. A button's picture has its own settings first, so it is a kind of its own (§579).
++function propsKind() {
++  const v = S.sel.view, k = v === "menu" ? S.element : null;
++  if (S.selectedMedia) return "file";
++  if (v === "title" && S.piece) return "piece";
++  return !k ? v : (S.sels || []).length > 1 ? "several" : k.kind === "button" && picPressed(curMenu()?.buttons?.[k.i]) ? "picture of a button" : k.kind;
++}
++// a field by what it sets, the same for each thing of a kind
++const propsKey = (f) => { const c = f.querySelector("input, select, textarea, button"); return (c && [...c.attributes].filter((a) => a.name === "id" || a.name.startsWith("data-")).map((a) => `${a.name}=${a.value}`).join(" ")) || f.textContent.trim(); };
++const propsFields = (el) => { const top = el.getBoundingClientRect().top; return [...el.querySelectorAll(".field")].map((f) => { const r = f.getBoundingClientRect(); return { key: propsKey(f), y: r.top - top, end: r.bottom - top }; }); };
++// Where its properties stand is kept as they are left: the field used last where it is seen, else the first one seen,
++// and those above it, for a thing that has no such field. A menu lies between one's button and another's: the two are
++// kept beside each other. Any other kind begins at the top, and what was kept is forgotten.
++function leaveProps(el, kind) {
++  const was = el.dataset.kind, at = S.propsAt = S.propsAt || {};
++  if (!was) return;
++  const all = el.scrollTop > 0 ? propsFields(el) : [], seen = (f) => f.y >= 0 && f.end <= el.clientHeight;
++  let i = all.findIndex((f) => f.key === S.propsUsed && seen(f));
++  if (i < 0) i = all.findIndex(seen);
++  at[was] = i < 0 ? null : all.slice(0, i + 1).reverse();
++  const by = was === "menu" || kind === "menu";      // (into a menu, or from one to a thing of it)
++  for (const k of Object.keys(at)) if (kind === was || by ? kind !== "menu" && k !== kind && k !== "menu" : true) delete at[k];
++}
++function findProps(el, place) {
++  el.scrollTop = 0;
++  if (!place) return;
++  const now = new Map(propsFields(el).reverse().map((f) => [f.key, f.y])), f = place.find((x) => now.has(x.key));
++  if (f) el.scrollTop = now.get(f.key) - f.y;
++}
++document.addEventListener("focusin", (e) => { const f = e.target.closest?.("#inspector .field"); if (f) S.propsUsed = propsKey(f); });
++function drawProperties(el) {
+   if (S.selectedMedia) return renderMediaInspector(el);
+   const v = S.sel.view;
+   if (v === "title") {
+@@ -9162,7 +9287,7 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
+   const styleOf = (x) => ({ font: x.font, outline: x.outline, outline_width: x.outline_width || 2, shadow: x.shadow, shadow_offset: x.shadow_offset || 3,
+     bold: !!x.bold, italic: !!x.italic, tracking: x.letter_spacing || 0, kerning: x.kerning !== false });
+   const els = [
+-    ...(menu.shapes || []).map((x, i) => ({ kind: "shape", i, x: x.x, y: x.y, w: x.w, h: x.h, color: x.color || "#00000080", fade: x.fade, ...turnOf(x) })),
++    ...(menu.shapes || []).map((x, i) => ({ kind: "shape", i, x: x.x, y: x.y, w: x.w, h: x.h, color: x.color || "#00000080", fade: x.fade, filled: x.filled !== false, line: x.border, ...turnOf(x) })),
+     ...(menu.images || []).map((x, i) => ({ kind: "image", i, x: x.x, y: x.y, w: x.w, h: x.h, file: x.file, adjust: x.adjust, opacity: x.opacity ?? 1, ...turnOf(x) })),
+     ...(menu.texts || []).map((x, i) => ({ kind: "text", i, x: x.x, y: x.y, size: x.size || defSize, color: x.color || defColor, label: x.text, align: x.align, ls: x.line_spacing || 0,
+       boxW: x.width, boxH: x.height, vertical: !!x.vertical, under: !!x.underline, strike: !!x.strikethrough, ...styleOf(x), ...turnOf(x) })),
+@@ -9190,7 +9315,7 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
+   const css = (e) => {
+     const look = e.kind === "button" ? lookOf(e.i) : {};
+     let st = `left:${e.x * sx * scale}px;top:${e.y * scale}px;${turnCss(e.rot, e.flip)}`;
+-    if (e.kind === "shape") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;background:${cssColor(e.color)};${fadeCss(e.fade)}`;
++    if (e.kind === "shape") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;background:${e.filled ? cssColor(e.color) : "none"};${e.line ? `box-sizing:border-box;border:${lineWide(e.line) * scale}px solid ${cssColor(e.line.color)};` : ""}${fadeCss(e.fade)}`;
+     if (e.kind === "image") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;opacity:${e.opacity};${edgeCss(e.adjust)}`;
+     st += `font-size:${e.size * scale}px;color:${esc(look.letters ? paintOver(e.color, look.letters) : e.color)};`;
+     if (e.face) { loadFont(e.face); st += `font-family:${fontFamily(e.face)},sans-serif;`; }
+@@ -9302,7 +9427,7 @@ function renderMenu(m) {
+           : th.mask === "ellipse" ? "border-radius:50%;" : th.mask === "rounded" ? `border-radius:${Math.round(Math.min(th.w * sx, th.h) * 0.15 * scale)}px;` : "";
+         const bi = menu.buttons.indexOf(b);
+         const lit = lookOf(bi).pic;
+-        return `<div class="thumb-pv ${isSel({ kind: "button", i: bi }) ? "on" : ""} ${lit ? "lit" : ""}" data-thumb="${bi}" title="${esc(t("thumb_stage_tip"))}" style="left:${th.x * sx * scale}px;top:${th.y * scale}px;width:${th.w * sx * scale}px;height:${th.h * scale}px;${lit ? lineCss(lit, Math.min(4, hw + 1)) : ""}"><span class="thumb-in" style="${shape}">${src ? `<img src="${src}" alt="" draggable="false">` : ""}</span></div>`;
++        return `<div class="thumb-pv ${isSel({ kind: "button", i: bi }) ? "on" : ""} ${lit ? "lit" : ""}" data-thumb="${bi}" title="${esc(t("thumb_stage_tip"))}" style="left:${th.x * sx * scale}px;top:${th.y * scale}px;width:${th.w * sx * scale}px;height:${th.h * scale}px;${lit ? lineCss(lit, Math.min(4, hw + 1)) : ""}"><span class="thumb-in" style="${shape}">${src ? `<img src="${src}" alt="" draggable="false">` : ""}</span>${thumbLine(th, sx, scale)}</div>`;
+       }).join("")}
+       ${els.filter((e) => e.kind === "button" && menu.buttons[e.i].highlight_area).map((e) => {
+         const a = menu.buttons[e.i].highlight_area, on = isSel(e) && S.sels.length === 1, c = lookOf(e.i).area, hc = cssColor(c);
+@@ -10457,9 +10582,10 @@ function renderMenuInspector(el) {
+         <label class="field"><span>${t("height")}</span><input type="number" data-k="h" min="1" max="${discH()}" value="${it.h}"></label>
+       </div>
+       <div class="grid2" data-nobind>
+-        <label class="field"><span>${t("fill")}</span><input type="color" id="shape-rgb" value="${esc(c.slice(0, 7))}"></label>
++        <label class="field"><span><input type="checkbox" id="shape-fill" ${it.filled === false ? "" : "checked"}> ${t("fill")}</span><input type="color" id="shape-rgb" value="${esc(c.slice(0, 7))}"></label>
+         <label class="field"><span>${t("opacity")}</span><input type="range" id="shape-a" min="0" max="255" value="${c.length > 7 ? parseInt(c.slice(7), 16) : 255}"></label>
+       </div>
++      <div data-nobind>${lineHtml("shape-line", it.border)}<div class="hint">${esc(t("line_shape_hint"))}</div></div>
+       ${is2() ? fadeHtml(it) : ""}
+       ${pageHtml(menu, it)}${transformHtml(it, "shape")}
+       <button class="danger" id="del-el">${t("delete")}</button>`;
+@@ -10469,7 +10595,16 @@ function renderMenuInspector(el) {
+     const setColor = () => commit((p) => {
+       const a = Number($("#shape-a").value);
+       find(p).shapes[sel.i].color = $("#shape-rgb").value.toUpperCase() + (a >= 255 ? "" : a.toString(16).padStart(2, "0").toUpperCase());
++      delete find(p).shapes[sel.i].filled;
++    });
++    // (its fill or its line, one of them at least: a rectangle with neither is not there to be chosen again; §579)
++    $("#shape-fill").onchange = (e) => commit((p) => {
++      const o = find(p).shapes[sel.i];
++      if (e.target.checked) { delete o.filled; return; }
++      o.filled = false;
++      if (!o.border) setLine(o, c.slice(0, 7), LINE.width);
+     });
++    bindLine("shape-line", (fn) => commit((p) => fn(find(p).shapes[sel.i])), (o) => delete o.filled);
+     $("#shape-rgb").onchange = setColor; $("#shape-a").onchange = setColor;
+     bindFade(el, (p) => find(p).shapes[sel.i]);
+     $("#del-el").onclick = () => { commit((p) => { find(p).shapes.splice(sel.i, 1); if (!find(p).shapes.length) delete find(p).shapes; }); S.element = null; S.sels = []; renderAll(); };
+@@ -10484,8 +10619,25 @@ function renderMenuInspector(el) {
+     const btnIds = [["__none__", t("nav_auto")], ...menu.buttons.filter((b) => b !== it && (!b.page || b.page === it.page)).map((b) => [b.id, `${b.id} (${buttonName(b)})`])];
+     const numbered = menu.buttons.map((b, i) => [b, i]).filter(([b]) => onPage(menu, b));
+     const isImage = sel.kind === "button" && it.image;
++    const thumbHtml = sel.kind === "button" && /^(title|chapter):/.test(it.action || "") ? `<h3>${t("thumb_section")}</h3><div data-nobind>
++        ${thumbButton() ? `<button class="small primary" id="th-edit">${esc(t("cm_edit_label"))}</button><div class="hint">${esc(t("thumb_stage_hint"))}</div>` : ""}
++        <label class="field"><span></span><label><input type="checkbox" id="th-on" ${it.thumbnail ? "checked" : ""}> ${t("thumb_on")}</label></label>
++        ${it.thumbnail ? `<label class="field"><span></span><label><input type="checkbox" id="th-together" ${store.get("thumb_together", false) ? "checked" : ""}> ${t("thumb_together")}</label></label>
++        <div class="grid2">${["x", "y", "w", "h"].map((k) =>
++          `<label class="field"><span>${k === "w" ? t("width") : k === "h" ? t("height") : k.toUpperCase()}</span><input type="number" data-th="${k}" min="${k === "w" || k === "h" ? 1 : 0}" max="${k === "y" || k === "h" ? discH() : 720}" value="${it.thumbnail[k]}"></label>`).join("")}
++          <label class="field"><span>${t("thumb_time")}</span><input type="number" data-th="time" min="0" step="0.1" value="${it.thumbnail.time ?? ""}" placeholder="${it.thumbnail.offset ?? P().disc?.thumbnail_offset ?? 1}"></label></div><div class="hint">${esc(t("thumb_size_hint"))}</div>
++          ${thumbBars(it.thumbnail) ? `<div class="hint warn" id="th-bars">${esc(t("thumb_bars"))} <button class="small" id="th-fit">${esc(t("thumb_fit"))}</button></div>` : ""}
++          <label class="field"><span></span><label><input type="checkbox" id="th-anim" ${it.thumbnail.animated ? "checked" : ""} ${menuShown(menu).background_video ? "" : greyed("why_needs_motion")}> ${t("thumb_anim")}</label></label>
++          <label class="field"><span>${t("thumb_mask")}</span>${selectHtml("th-mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")], ...(it.thumbnail.animated || !mediaOf("image").length ? [] : [["picture", t("mask_picture")]])], it.thumbnail.mask_image ? "picture" : it.thumbnail.mask || "rectangle", 'id="th-mask"')}</label>
++          ${it.thumbnail.mask_image !== undefined ? `<label class="field"><span>${t("thumb_mask_image")}</span>${selectHtml("th-mask-image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], it.thumbnail.mask_image || "__none__", 'id="th-mask-image"')}<div class="hint">${esc(t("thumb_mask_hint"))}</div></label>` : ""}
++          ${lineHtml("th-line", it.thumbnail.border)}
++          ${it.thumbnail.border ? `<div class="grid2"><label class="field"><span>${t("line_w")}</span><input type="number" id="th-line-x" min="1" value="${it.thumbnail.w + 2 * (it.thumbnail.border.gap_x || 0)}"></label>
++            <label class="field"><span>${t("line_h")}</span><input type="number" id="th-line-y" min="1" value="${it.thumbnail.h + 2 * (it.thumbnail.border.gap_y || 0)}"></label></div>
++          <div class="hint">${esc(t("line_thumb_hint"))}${it.thumbnail.border.gap_x || it.thumbnail.border.gap_y ? ` <button class="small" id="th-line-fit">${esc(t("line_fit"))}</button>` : ""}</div>` : ""}` : ""}</div>` : "";
++    // (the picture was the part pressed: what is set for it comes first; §579)
++    const picFirst = sel.kind === "button" && picPressed(it);
+     el.innerHTML = `<h2>${sel.kind === "button" ? t("button") : t("text")}</h2>
+-      ${sel.kind === "button" ? `<div id="both-in-one"></div><label class="field"><span>${t("text")}</span><textarea data-k="label" id="label-body" rows="${Math.min(4, Math.max(1, String(it.label ?? "").split("\n").length))}" title="${esc(t(it.thumbnail ? "label_lines" : "label_one_line"))}">${esc(it.label ?? "")}</textarea></label>
++      ${sel.kind === "button" ? `<div id="both-in-one"></div>${picFirst ? thumbHtml + `<h3>${t("button")}</h3>` : ""}<label class="field"><span>${t("text")}</span><textarea data-k="label" id="label-body" rows="${Math.min(4, Math.max(1, String(it.label ?? "").split("\n").length))}" title="${esc(t(it.thumbnail ? "label_lines" : "label_one_line"))}">${esc(it.label ?? "")}</textarea></label>
+         ${nameOfferHtml(menu, it)}
+         <label class="field"><span>${t("action")} ${whipHtml("action")}</span>${selectHtml("action", actionOptions(), it.action)}${it.action === "stop" ? `<div class="hint warn" id="link-none">${esc(t("link_none"))}</div>` : ""}</label>
+         ${/^(title|chapter):/.test(it.action || "") ? `<label class="field"><span>${t("override")}</span>${selectHtml("override", [["__none__", t("override_none")], ...actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true, allowScripts: false })], it.override || "__none__")}<div class="hint">${esc(t("override_hint"))}</div></label>` : ""}
+@@ -10531,17 +10683,7 @@ function renderMenuInspector(el) {
+         <label><input type="checkbox" data-k="strikethrough" ${it.strikethrough ? "checked" : ""}> <s>${t("strikethrough")}</s></label></span></label><div class="hint">${esc(t("style_hint"))}</div>
+       <label class="field" data-nobind><span></span><label><input type="checkbox" id="st-kerning" ${it.kerning === false ? "" : "checked"}> ${t("kerning")}</label></label>
+       <div class="hint">${esc(t("faces_hint"))}</div>`}
+-      ${sel.kind === "button" && /^(title|chapter):/.test(it.action || "") ? `<h3>${t("thumb_section")}</h3><div data-nobind>
+-        ${thumbButton() ? `<button class="small primary" id="th-edit">${esc(t("cm_edit_label"))}</button><div class="hint">${esc(t("thumb_stage_hint"))}</div>` : ""}
+-        <label class="field"><span></span><label><input type="checkbox" id="th-on" ${it.thumbnail ? "checked" : ""}> ${t("thumb_on")}</label></label>
+-        ${it.thumbnail ? `<label class="field"><span></span><label><input type="checkbox" id="th-together" ${store.get("thumb_together", false) ? "checked" : ""}> ${t("thumb_together")}</label></label>
+-        <div class="grid2">${["x", "y", "w", "h"].map((k) =>
+-          `<label class="field"><span>${k === "w" ? t("width") : k === "h" ? t("height") : k.toUpperCase()}</span><input type="number" data-th="${k}" min="${k === "w" || k === "h" ? 1 : 0}" max="${k === "y" || k === "h" ? discH() : 720}" value="${it.thumbnail[k]}"></label>`).join("")}
+-          <label class="field"><span>${t("thumb_time")}</span><input type="number" data-th="time" min="0" step="0.1" value="${it.thumbnail.time ?? ""}" placeholder="${it.thumbnail.offset ?? P().disc?.thumbnail_offset ?? 1}"></label></div><div class="hint">${esc(t("thumb_size_hint"))}</div>
+-          ${thumbBars(it.thumbnail) ? `<div class="hint warn" id="th-bars">${esc(t("thumb_bars"))} <button class="small" id="th-fit">${esc(t("thumb_fit"))}</button></div>` : ""}
+-          <label class="field"><span></span><label><input type="checkbox" id="th-anim" ${it.thumbnail.animated ? "checked" : ""} ${menuShown(menu).background_video ? "" : greyed("why_needs_motion")}> ${t("thumb_anim")}</label></label>
+-          <label class="field"><span>${t("thumb_mask")}</span>${selectHtml("th-mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")], ...(it.thumbnail.animated || !mediaOf("image").length ? [] : [["picture", t("mask_picture")]])], it.thumbnail.mask_image ? "picture" : it.thumbnail.mask || "rectangle", 'id="th-mask"')}</label>
+-          ${it.thumbnail.mask_image !== undefined ? `<label class="field"><span>${t("thumb_mask_image")}</span>${selectHtml("th-mask-image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], it.thumbnail.mask_image || "__none__", 'id="th-mask-image"')}<div class="hint">${esc(t("thumb_mask_hint"))}</div></label>` : ""}` : ""}</div>` : ""}
++      ${picFirst ? "" : thumbHtml}
+       ${sel.kind === "button" ? highlightHtml(it) : ""}
+       ${sel.kind === "button" ? `<label class="field"><span>${t("highlight_image")}</span>${selectHtml("highlight_image", [["__none__", t("auto")], ...mediaOf("image").map((x) => [x, x])], it.highlight_image || "__none__", 'data-mk="image"')}<div class="hint">${esc(t("highlight_image_hint"))}</div></label>` : ""}
+       ${sel.kind === "button" ? `<label class="field" data-nobind><span>${t("button_number")}</span>${selectHtml("number", numbered.map(([, i], k) => [String(i), menu.button_offset ? t("number_on_remote", { n: k + 1, k: k + 1 + menu.button_offset }) : String(k + 1)]), String(sel.i), 'id="btn-number"')}<div class="hint">${esc(t("button_number_hint"))}</div></label>
+@@ -10624,6 +10766,13 @@ function renderMenuInspector(el) {
+       const th = o.thumbnail, w = Math.min(th.w, Math.max(1, Math.round(th.h * 720 / discH()))), h = Math.min(th.h, Math.max(1, thumbHigh(th.w)));
+       Object.assign(th, { x: th.x + Math.round((th.w - w) / 2), y: th.y + Math.round((th.h - h) / 2), w, h });
+     });
++    bindLine("th-line", (fn) => thSet((o) => fn(o.thumbnail)));
++    for (const [id, gap, side] of [["#th-line-x", "gap_x", "w"], ["#th-line-y", "gap_y", "h"]]) if ($(id)) $(id).onchange = (e) => thSet((o) => {
++      const th = o.thumbnail, v = clampSay(e.target.value === "" ? undefined : Number(e.target.value), 1, th[side] + 2 * (side === "w" ? 720 : 576), true, fieldName(e.target));
++      const g = ((v ?? th[side]) - th[side]) / 2;
++      if (g) th.border[gap] = g; else delete th.border[gap];
++    });
++    if ($("#th-line-fit")) $("#th-line-fit").onclick = () => thSet((o) => { delete o.thumbnail.border.gap_x; delete o.thumbnail.border.gap_y; });
+     if ($("#th-anim")) $("#th-anim").onchange = (e) => thSet((o) => {
+       if (e.target.checked) { o.thumbnail.animated = true; delete o.thumbnail.mask_image; } else delete o.thumbnail.animated;
+     });
+@@ -19199,6 +19348,10 @@ const ASSIST_FIX = {
+     return t("as_did_refresh", { n: pr.stale.length });
+   },
+   leave: (pr) => { leaveAsIs(pr); return ""; },
++  keys: (pr) => {
++    commit((p) => { const l = p.menus.find((m) => m.id === menuId(pr.id)).buttons; joinRow(pr.row.map((id) => l.find((b) => b.id === id))); });
++    return t("as_did_keys", { l: pr.said });
++  },
+   drop: (pr) => {
+     const gone = menuGroup(pr.id);
+     commit((p) => {
+@@ -19251,6 +19404,19 @@ function assistProblems(notes, p = P()) {
+     const n = (m.buttons || []).findIndex((b) => b.label === "BUTTON" && b.action === "stop" && !b.hidden);
+     if (n >= 0) out.push({ kind: "menu", id: m.id, node: `menu:${m.id}`, action: `menu:${m.id}`, element: { kind: "button", i: n }, label: menuName(m.id), warn: true, text: t("as_new_button", { m: menuName(m.id) }), fixes: ["link"] });
+   }
++  // (buttons the left and right keys never stop at, as the menus were laid out last; a row at a time, §578)
++  const rows = new Map();
++  for (const x of S.menuCheck?.passed || []) {
++    const m = (p.menus || []).find((y) => y.id === menuId(x.menu)), of = (id) => m?.buttons?.find((b) => b.id === id), keys = of(x.from)?.nav || {};
++    if (!x.row.every(of) || (keys.left !== x.to && keys.right !== x.to)) continue;
++    const k = `${x.menu} ${x.row.join(" ")}`, had = rows.get(k);
++    if (had) had.over.push(of(x.button)); else rows.set(k, { x, m, over: [of(x.button)], from: of(x.from), to: of(x.to) });
++  }
++  for (const { x, m, over, from, to } of rows.values()) {
++    const pr = { kind: "menu", id: x.menu, node: `menu:${x.menu}`, action: `menu:${x.menu}`, element: { kind: "button", i: m.buttons.indexOf(over[0]) }, row: x.row, names: null, leave: `keys:${x.menu}`,
++      sig: JSON.stringify([x.row, x.from, x.to]), label: menuName(x.menu), warn: true, said: saidNames(over), text: t("as_passed", { m: menuName(x.menu), l: saidNames(over), a: buttonName(from), b: buttonName(to) }), fixes: ["keys", "leave"] };
++    if (!isLeft(pr)) out.push(pr);
++  }
+   for (const ti of p.titles || []) {
+     const auto = gen.find((x) => x.title === ti.id), names = auto && namesMenuOf(ti.id, p);
+     if (!names || out.some((x) => x.title === ti.id)) continue;
+diff --git a/oncemore/gui/static/manual-en.md b/oncemore/gui/static/manual-en.md
+index ef041b6..c05ebe5 100644
+--- a/oncemore/gui/static/manual-en.md
++++ b/oncemore/gui/static/manual-en.md
+@@ -723,6 +723,19 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
+   in its Properties: the rectangle takes the picture's shape.
+ * A thumbnail can be cut to a **Shape**: rounded corners, an ellipse, or a
+   picture whose opaque part shows it (still thumbnails), as the menu shows.
++* A thumbnail's **Border** is a line that is always there. Click the
++  thumbnail, tick **Border** in Properties, and choose its colour and
++  **Thickness**. **Border width** and **Border height** are the size inside the
++  line: the same as the picture's, and it touches the picture; larger, and it
++  stands off it; smaller, and it is over it. **Fit to the picture** puts that
++  back. Round a rounded or an elliptic thumbnail it follows the shape. It goes
++  along when the thumbnail is moved or resized, and several buttons can be
++  given one together. The frame of the selected button is another thing, set
++  under **Highlight**. The border is no part of the button's area, so it may
++  meet other buttons.
++* A rectangle with **Fill** unticked is a line alone. **Border** sets the
++  line's colour and thickness. It is drawn inside the rectangle's edge, so the
++  frame is as large as the rectangle. It can have both.
+ * **Comes in** (a text's or picture's Properties): the object comes in once,
+   from a time into the menu over a time, moving from a distance away (a
+   picture also growing from smaller) and fading in, to where it is on the
+@@ -835,6 +848,15 @@ where the disc goes next.
+   *Show button routing* draws where each key goes (solid: set by you,
+   dashed: automatic); drag an arrow onto another button to send that key
+   there.
++* The left and right keys go through a chapter menu's BACK, PREV and NEXT in
++  the order they stand, and round at the end. So they do after *Convert to
++  ordinary menus…*: add a button to that row, move one or delete one, and the
++  row is joined in order again. A row in which you sent a key somewhere else
++  stays as you made it.
++* When the left and right keys pass over a button, the bar at the top and the
++  warnings at the bottom left say so. **Join them in order** lets the keys go
++  through that row one by one. If you want it passed over, **Leave it** is
++  not said again until it changes.
+ * A button can play a short clip before it goes (a **link transition**), and
+   can change where the title it starts goes when it ends (*When it ends (override)*).
+ * **Remote keys**: a title or menu can turn off keys (for example a notice
+@@ -1699,6 +1721,10 @@ To have a frame only on the selected button, click a button and untick **Normal
+ 
+ Yes. Click PLAY and press **Only around its text** at the top of Properties. For the other buttons, choose **Frame around it** under **Highlight**. With the same text size the frames are the same size. In 2.3.1, **Only around its text** drew a slightly larger frame. See [Button highlights and colours](#highlights).
+ 
++**The arrow keys do not go to a button I added. Why?**
++
++The left and right keys of the buttons beside it lead past it. In versions up to 2.4.0 this happened to a button put between BACK and NEXT of a chapter menu converted to ordinary menus. Press **Join them in order** in the bar at the top. A button you add from now on is joined from the start. The up and down keys, and every key you set yourself, stay as they are. See [Links and navigation](#links).
++
+ **I drag PLAY and its picture stays behind. Can they move together?**
+ 
+ Yes. Click the button and tick **Move the picture and the words together** under **Thumbnail** in Properties. Before 2.4.0 they moved together unless you said otherwise. See [Menus](#menus).
+@@ -1750,6 +1776,14 @@ font** in the disc's properties, or for one text in its own. Emoji cannot be
+ drawn. If a font lacks a character, the build stops and says so. See [When
+ something goes wrong](#trouble).
+ 
++**Can a thumbnail have a frame that is always there?**
++
++Yes. Click the thumbnail and tick **Border** in Properties; its colour, thickness and size are yours to choose. If you had put a rectangle behind the thumbnail to serve as a frame, delete that first. See [Menus](#menus).
++
++**One line of the rectangle behind my thumbnail is missing on the disc. Why?**
++
++In versions up to 2.4.0, a picture whose X or Y was odd stood one pixel nearer the top or the left on the disc, and hid a thin line. Now it stands where the menu shows it. A menu made before is put right when the disc is built again.
++
+ **Can a button be a thumbnail alone, with no words?**
+ 
+ Yes. Double-click the thumbnail on the menu, leave **Words on the button**
+diff --git a/oncemore/gui/static/manual-ja.md b/oncemore/gui/static/manual-ja.md
+index 2276f09..53a2c66 100644
+--- a/oncemore/gui/static/manual-ja.md
++++ b/oncemore/gui/static/manual-ja.md
+@@ -488,6 +488,8 @@ oncemore は、動画や写真からメニュー付きの DVD と Blu-ray を作
+   押すとスナップしません。矢印キーで 1 ピクセル、Shift 付きで 10 ピクセル動きます。⌘D で複製します。
+ * 選択した長方形や画像はハンドルで大きさを変えられます（Shift で縦横比を保つ、Alt で中心から）。テキストやボタンは
+   角のハンドルで文字の大きさを変えられます。
++* 長方形は、プロパティの **塗り** の印を外すと、線だけの枠になります。**枠線** で線の色と **太さ** を選べます。線は長方形のふちの
++  内側に引くので、枠の大きさは長方形の大きさと同じです。塗りと枠線の両方を付けることもできます。
+ * **オブジェクト > 整列**、**分布**、**重ね順** で、オブジェクトを揃え、等間隔に並べ、前後を入れ替えます
+   （⌘[／⌘]／⇧⌘[／⇧⌘]）。1 つだけ選んでいるときはセーフエリアに揃えます。メニューはディスクと同じように、
+   奥から順に、長方形、画像、サムネイル、文字と重なります。**重ね順** で変わるのは、同じ種類どうしの前後です。
+@@ -502,6 +504,11 @@ oncemore は、動画や写真からメニュー付きの DVD と Blu-ray を作
+ * サムネイルの横や上下に黒い帯が付いたら、プロパティの **黒い帯をなくす** を押します。枠が画像の形に合います。
+ * サムネイルは **形** で切り抜けます：角丸、楕円、または不透明な部分にだけ表示する画像（静止したサムネイルのみ）。
+   メニュー上にもそのとおり表示します。
++* サムネイルの **枠線** は、いつも出ている線です。サムネイルをクリックし、プロパティの **枠線** に印を付けて、色と **太さ** を選びます。
++  **枠の幅** と **枠の高さ** は線の内側の大きさです。画像と同じなら画像のふちに付き、大きくすると画像から離れ、小さくすると画像の上に
++  重なります。**画像の大きさに合わせる** で元に戻ります。角丸や楕円のサムネイルでは、その形に沿います。サムネイルを動かしたり大きさを
++  変えたりすると、枠線も付いてきます。いくつかのボタンを選んで、まとめて付けることもできます。選んだときに光る枠は **ハイライト** の
++  設定で、枠線とは別です。枠線はボタンの範囲に入らないので、ほかのボタンと重なっても問題になりません。
+ * **登場**（テキストや画像のプロパティ）：メニュー開始から指定の時刻に、指定の長さで一度だけ、ずらした位置から
+   （画像は小さい大きさからも）フェードインしながらメニュー上の位置へ動きます。メニューはモーションメニューになります。
+   一度だけ再生するにはループポイントをアニメーションの後に置いてください。メニュー編集画面には止まった状態を表示します。
+@@ -577,6 +584,11 @@ oncemore は、動画や写真からメニュー付きの DVD と Blu-ray を作
+   ドロップすると、1 本ずつボタンを作ります。画像も、まとめてドロップした分を全部置きます。
+ * **ルーティング**：リモコンの矢印キーでのボタン間の移動は自動で決まります。「ボタンのルーティングを表示」で各キーの
+   移り先を矢印で示し（実線：自分で指定、破線：自動）、矢印を別のボタンへドラッグすると、そのキーの移り先になります。
++* チャプターメニューの BACK・PREV・NEXT は、左右の矢印キーで並び順に移り、端まで行くと反対の端に戻ります。**通常のメニューに変換…** の
++  あとも同じで、その列にボタンを足したり、動かしたり、消したりすると、並び順につなぎ直します。どれかのキーの移り先を自分で変えた列は、
++  そのままにします。
++* 左右の矢印キーで飛ばされるボタンがあると、上の帯と、左下の警告で知らせます。**並び順につなぐ** を押すと、その列のボタンに順に移れます。
++  わざと飛ばしているときは **このままにする** を押すと、変わるまで知らせません。
+ * ボタンは、移る前に短いクリップ（**リンクトランジション**）を再生でき、また、開始するタイトルの「再生終了後」を変えられます（*再生終了後（上書き）*）。
+ * **リモコンキー**：タイトルやメニューごとに、使えなくするキーを選べます（飛ばせない注意書きなど）。**タイトル**キーで
+   開くものはディスクの設定、**メニュー**キーで開くものはタイトルごとの設定です。
+@@ -1184,6 +1196,10 @@ Tab で移れます。
+ 
+ そろえられます。PLAY をクリックし、プロパティのいちばん上の **文字のまわりだけにする** を押します。ほかのボタンは、**ハイライト** で **周りに枠** を選びます。文字の大きさが同じなら、枠の大きさもそろいます。2.3.1 の **文字のまわりだけにする** は、少し大きな枠を描いていました。[ボタンのハイライトと色](#highlights) を見てください。
+ 
++**足したボタンに、矢印キーで移れません。どうしてですか？**
++
++隣のボタンの左右のキーが、そのボタンを飛ばした先につながっているからです。チャプターメニューを通常のメニューに変換したあとで、BACK と NEXT の間にボタンを足すと、2.4.0 までのバージョンでは飛ばされていました。上の帯に出る **並び順につなぐ** を押すと直ります。これから足すボタンは、はじめから並び順につながります。上下のキーと、自分で決めた移り先は変わりません。[リンクとナビゲーション](#links) を見てください。
++
+ **PLAY をドラッグすると、サムネイルが付いてきません。一緒に動かせますか？**
+ 
+ 動かせます。ボタンをクリックし、プロパティの **サムネイル** にある **画像と文字を一緒に動かす** に印を付けます。2.4.0 より前は、何もしなければ一緒に動いていました。[メニュー](#menus) を見てください。
+@@ -1217,6 +1233,14 @@ Tab で移れます。
+ 
+ 使えます。`.ttf` か `.otf` のファイルをプロジェクトに追加し、ディスクのプロパティの **ディスクのフォント** か、文字ごとのプロパティで選びます。絵文字は描けません。フォントにない文字があると、ビルドを止めて知らせます。[うまくいかないとき](#trouble) を見てください。
+ 
++**サムネイルに、いつも出ている枠を付けられますか？**
++
++付けられます。サムネイルをクリックし、プロパティの **枠線** に印を付けます。色、太さ、枠の大きさを選べます。後ろに長方形を敷いて枠の代わりにしていたときは、その長方形を消してから付けてください。[メニュー](#menus) を見てください。
++
++**サムネイルの後ろに敷いた長方形の線が、1 本だけ消えます。なぜですか？**
++
++2.4.0 までのバージョンでは、画像の X か Y が奇数のとき、ディスクでは画像が 1 ピクセル手前に寄り、細い線を隠していました。いまは画面のとおりの位置に出ます。前に作ったメニューも、作り直すと直ります。
++
+ **サムネイルだけで、文字のないボタンにできますか？**
+ 
+ できます。メニューの上のサムネイルをダブルクリックして **ボタンの文字** を空欄にし、**OK** を押します。[メニュー](#menus) を見てください。
+diff --git a/oncemore/project.schema.json b/oncemore/project.schema.json
+index 2375d31..cd7a30e 100644
+--- a/oncemore/project.schema.json
++++ b/oncemore/project.schema.json
+@@ -1611,7 +1611,19 @@
+             "offset": {"type": "number", "minimum": 0, "description": "Without time: seconds after the chapter's start that the picture is grabbed, instead of disc.thumbnail_offset (never later than half way through the chapter). A chapter menu made an ordinary one keeps its own this way (DECISIONS §368)."},
+             "animated": {"type": "boolean", "default": false, "description": "Play the chapter in a motion menu."},
+             "mask": {"enum": ["rectangle", "rounded", "ellipse"], "default": "rectangle", "description": "The shape the picture is cut to: its rectangle, the rectangle with rounded corners, or the ellipse in it; the rest shows the menu."},
+-            "mask_image": {"type": "string", "description": "A picture whose opaque pixels show the thumbnail (a frame shape, a heart); stretched to the thumbnail's rectangle. Still thumbnails only."}
++            "mask_image": {"type": "string", "description": "A picture whose opaque pixels show the thumbnail (a frame shape, a heart); stretched to the thumbnail's rectangle. Still thumbnails only."},
++            "border": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": ["color"],
++              "description": "A line round the picture, always there (the highlight is what a selected button gets). It goes round the picture's shape, rounded or an ellipse, and round its rectangle where the shape is a picture's; the button's area is not larger for it (DECISIONS §579).",
++              "properties": {
++                "color": {"$ref": "#/$defs/color"},
++                "width": {"type": "number", "minimum": 1, "maximum": 576, "default": 2, "description": "How thick it is, in pixels, the same on every side (drawn 2.25 times as thick on a Blu-ray)."},
++                "gap_x": {"type": "number", "minimum": -720, "maximum": 720, "default": 0, "description": "How far it stands off the picture on the left and the right, in pixels. Below 0 it is over the picture."},
++                "gap_y": {"type": "number", "minimum": -576, "maximum": 576, "default": 0, "description": "The same above and below."}
++              }
++            }
+           }
+         }
+       },
+@@ -1957,7 +1969,7 @@
+           "items": {
+             "$ref": "#/$defs/shape"
+           },
+-          "description": "Filled rectangles drawn under the texts and buttons (bars, panels)."
++          "description": "Rectangles drawn under the texts and buttons, filled (bars, panels) or a line alone (frames)."
+         },
+         "images": {
+           "type": "array",
+@@ -2102,6 +2114,29 @@
+         "color": {
+           "$ref": "#/$defs/color",
+           "description": "Fill colour, #RRGGBBAA for translucent. Default #00000080."
++        },
++        "filled": {
++          "type": "boolean",
++          "default": true,
++          "description": "false: no colour inside, its line alone (border; DECISIONS §579)."
++        },
++        "border": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["color"],
++          "description": "A line along its edge, inside the rectangle (DECISIONS §579).",
++          "properties": {
++            "color": {
++              "$ref": "#/$defs/color"
++            },
++            "width": {
++              "type": "number",
++              "minimum": 1,
++              "maximum": 576,
++              "default": 2,
++              "description": "How thick it is, in pixels, the same on every side (drawn 2.25 times as thick on a Blu-ray)."
++            }
++          }
+         }
+       }
+     },
+diff --git a/pyproject.toml b/pyproject.toml
+index a9f4fa6..6cd709a 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
+ 
+ [project]
+ name = "oncemore"
+-version = "2.4.0"
++version = "2.5.0"
+ description = "DVD-Video authoring with menus, chapters and ISO output (CLI core)."
+ readme = "README.md"
+ requires-python = ">=3.11"
+diff --git a/rust/src/bdmenu.rs b/rust/src/bdmenu.rs
+index 7b1bb33..8bca9d7 100644
+--- a/rust/src/bdmenu.rs
++++ b/rust/src/bdmenu.rs
+@@ -154,6 +154,9 @@ pub fn scale_menu(m: &Menu, d: &Disc, probe: &mut dyn FnMut(&str) -> Result<Json
+             th.y = map.y(&th.y)?;
+             th.w = map.w(&th.w)?;
+             th.h = map.y(&th.h)?;
++            if let Some(l) = th.border.as_mut() {
++                l.scale(kx, ky);
++            }
+         }
+         if let Some(a) = b.area.as_mut() {
+             a.x = map.x(&a.x)?;
+@@ -184,6 +187,9 @@ pub fn scale_menu(m: &Menu, d: &Disc, probe: &mut dyn FnMut(&str) -> Result<Json
+         s.y = map.y(&s.y)?;
+         s.w = map.w(&s.w)?;
+         s.h = map.y(&s.h)?;
++        if let Some(l) = s.border.as_mut() {
++            l.scale(kx, ky);
++        }
+     }
+     // (a blur is as wide a part of the HD picture as of the DVD's; §494)
+     if let Some(a) = out.background_adjust.as_mut() {
+diff --git a/rust/src/build.rs b/rust/src/build.rs
+index bede24d..089c4ea 100644
+--- a/rust/src/build.rs
++++ b/rust/src/build.rs
+@@ -3123,6 +3123,7 @@ impl Builder<'_> {
+             mask: if mask == s("rectangle") { Json::Null } else { mask },
+             mask_image,
+             offset,
++            border: crate::lines::Border::of(spec),
+         }))
+     }
+ 
+@@ -3518,6 +3519,8 @@ impl Builder<'_> {
+                 flip,
+                 page: get_or(&sh, "page", Json::Int(0)),
+                 fade: sh.get("fade").filter(|f| f.truthy()).map(|f| (str_of(&getn(f, "to")), get_or(f, "hold", Json::Int(0)).f())),
++                filled: !has(&sh, "filled") || truthy(&sh, "filled"),
++                border: crate::lines::Border::of(&sh),
+             });
+         }
+         let mut images = Vec::new();
+@@ -4083,6 +4086,7 @@ impl Builder<'_> {
+                     mask: mask.clone(),
+                     mask_image: None,
+                     offset,
++                    border: None,
+                 });
+                 buttons.push(b);
+             }
+diff --git a/rust/src/buildflow.rs b/rust/src/buildflow.rs
+index b07e081..4f29059 100644
+--- a/rust/src/buildflow.rs
++++ b/rust/src/buildflow.rs
+@@ -2505,6 +2505,10 @@ impl<'e> Build<'e> {
+         if self.names_no_colours(&Json::Null, videos.into_iter()) {
+             kv.push(("colours", s("709")));
+         }
++        // (one of before 2.5 had what is at an odd place a pixel away; §579)
++        if crate::menu::odd_places(&p.disc, m) && !crate::contract::as_1_6() {
++            kv.push(("placed", s("odd")));
++        }
+         self.cache_key("menu", kv)
+     }
+ 
+diff --git a/rust/src/contract.rs b/rust/src/contract.rs
+index bbb1ad0..0bac42f 100644
+--- a/rust/src/contract.rs
++++ b/rust/src/contract.rs
+@@ -6,7 +6,7 @@ use crate::tools::REQUIRED;
+ 
+ /// oncemore.__version__ (the Python package's; tests/test_rust_parity.py
+ /// compares the contract, which carries it)
+-pub const VERSION: &str = "2.4.0";
++pub const VERSION: &str = "2.5.0";
+ 
+ /// ONCEMORE_AS_1_6=1, set by the parity tests alone: what 2.0 does otherwise
+ /// for an old project too (a correction, a word in an answer) is left out,
+diff --git a/rust/src/fades.rs b/rust/src/fades.rs
+index 80183f1..f1b72c9 100644
+--- a/rust/src/fades.rs
++++ b/rust/src/fades.rs
+@@ -43,7 +43,7 @@ pub fn edge(edges: &[f64; 4], fx: f64, fy: f64) -> f64 {
+     one(edges[0], fx) * one(edges[1], 1.0 - fx) * one(edges[2], fy) * one(edges[3], 1.0 - fy)
+ }
+ 
+-fn dithered(v: f64, x: usize, y: usize) -> u8 {
++pub fn dithered(v: f64, x: usize, y: usize) -> u8 {
+     (v * 255.0 + BAYER[y % 8][x % 8] as f64 / 64.0).floor().clamp(0.0, 255.0) as u8
+ }
+ 
+diff --git a/rust/src/gui/run.rs b/rust/src/gui/run.rs
+index bfee9ea..d696fc1 100644
+--- a/rust/src/gui/run.rs
++++ b/rust/src/gui/run.rs
+@@ -978,7 +978,7 @@ impl App {
+                 return Ok(stale());
+             }
+             let r = tools::cancellable(Some(token.clone()), || prodenv::menu_checks(&p, Some(&font), &cx.candidates()));
+-            let (issues, warnings) = match r {
++            let (issues, warnings, passed) = match r {
+                 Err(e) if e.kind == "Cancelled" => return Ok(stale()),
+                 r => r?,
+             };
+@@ -987,7 +987,7 @@ impl App {
+                 all.clear();
+             }
+             let warnings = warnings.into_iter().map(Json::Str).collect();
+-            let x = vec![("issues".to_string(), Json::Arr(issues)), ("warnings".to_string(), Json::Arr(warnings))];
++            let x = vec![("issues".to_string(), Json::Arr(issues)), ("warnings".to_string(), Json::Arr(warnings)), ("passed".to_string(), Json::Arr(passed))];
+             all.insert(key, Json::Obj(x.clone()));
+             Ok(x)
+         })();
+diff --git a/rust/src/lib.rs b/rust/src/lib.rs
+index 51e4b04..b9459fb 100644
+--- a/rust/src/lib.rs
++++ b/rust/src/lib.rs
+@@ -69,6 +69,7 @@ pub mod contract;
+ pub mod edl;
+ pub mod encode;
+ pub mod later;
++pub mod lines;
+ pub mod settings;
+ pub mod silencechapters;
+ pub mod tools;
+diff --git a/rust/src/lines.rs b/rust/src/lines.rs
+new file mode 100644
+index 0000000..9233fb0
+--- /dev/null
++++ b/rust/src/lines.rs
+@@ -0,0 +1,149 @@
++//! The line round a rectangle or a thumbnail (DECISIONS §579): the project's
++//! `border`. The engine draws it itself, pixel by pixel: a line is as thick on
++//! every side as it says, on a picture whose pixels are square.
++
++use crate::errors::Result;
++use crate::json::Json;
++
++/// A line along an edge, always there (no highlight). Round a thumbnail,
++/// `gap_x` and `gap_y` are how far it stands off the picture, or, below 0,
++/// over it.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Border {
++    pub width: f64,
++    pub color: Json,
++    pub gap_x: f64,
++    pub gap_y: f64,
++}
++
++impl Border {
++    pub fn of(spec: &Json) -> Option<Border> {
++        let b = spec.get("border").filter(|b| b.truthy())?;
++        let n = |k: &str, d: f64| b.get(k).map_or(d, Json::f);
++        Some(Border { width: n("width", 2.0), color: b.get("color").cloned().unwrap_or(Json::Null), gap_x: n("gap_x", 0.0), gap_y: n("gap_y", 0.0) })
++    }
++
++    pub fn to_json(&self) -> Json {
++        Json::Arr(vec![Json::Float(self.width), self.color.clone(), Json::Float(self.gap_x), Json::Float(self.gap_y)])
++    }
++
++    /// The same on a picture `kx` times as wide and `ky` times as high.
++    pub fn scale(&mut self, kx: f64, ky: f64) {
++        self.width *= ky;
++        self.gap_x *= kx;
++        self.gap_y *= ky;
++    }
++
++    /// In whole pixels, one at least.
++    pub fn thick(&self) -> i64 {
++        crate::py::round_i(self.width).max(1)
++    }
++}
++
++/// What the line goes along.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum Edge {
++    Square,
++    /// the radius of its outer corners
++    Rounded(f64),
++    Ellipse,
++}
++
++/// How much of the pixel (x, y) is in the figure of w x h, `inset` in from its edge: 0 to 1
++fn inside(edge: Edge, (w, h): (f64, f64), inset: f64, x: usize, y: usize) -> f64 {
++    let within = |px: f64, py: f64| {
++        let (hw, hh) = (w / 2.0 - inset, h / 2.0 - inset);
++        let (dx, dy) = ((px - w / 2.0).abs(), (py - h / 2.0).abs());
++        if hw <= 0.0 || hh <= 0.0 || dx > hw || dy > hh {
++            return false;
++        }
++        match edge {
++            Edge::Square => true,
++            Edge::Ellipse => (dx / hw).powi(2) + (dy / hh).powi(2) <= 1.0,
++            Edge::Rounded(r) => {
++                let r = (r - inset).max(0.0).min(hw).min(hh);
++                (dx - (hw - r)).max(0.0).hypot((dy - (hh - r)).max(0.0)) <= r
++            }
++        }
++    };
++    const N: usize = 4;
++    let mut n = 0;
++    for j in 0..N {
++        for i in 0..N {
++            n += within(x as f64 + (i as f64 + 0.5) / N as f64, y as f64 + (j as f64 + 0.5) / N as f64) as usize;
++        }
++    }
++    n as f64 / (N * N) as f64
++}
++
++/// A PAM of w x h: `line` along its edge, `inner` in from it, over `fill`; each pixel's alpha times
++/// `keep(fx, fy)`.
++pub fn pam((w, h): (usize, usize), edge: Edge, inner: f64, line: Option<[i64; 4]>, fill: Option<[i64; 4]>, keep: &dyn Fn(f64, f64) -> f64) -> Vec<u8> {
++    let mut out = format!("P7\nWIDTH {w}\nHEIGHT {h}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n").into_bytes();
++    out.reserve(w * h * 4);
++    let size = (w as f64, h as f64);
++    for y in 0..h {
++        for x in 0..w {
++            let all = inside(edge, size, 0.0, x, y);
++            let on = if line.is_some() { (all - inside(edge, size, inner, x, y)).max(0.0) } else { 0.0 };
++            // the line over the fill
++            let (lc, fc) = (line.unwrap_or([0; 4]), fill.unwrap_or([0; 4]));
++            let (la, fa) = (lc[3] as f64 / 255.0 * on, fc[3] as f64 / 255.0 * all);
++            let a = la + fa * (1.0 - la);
++            for i in 0..3 {
++                let v = if a > 0.0 { (lc[i] as f64 * la + fc[i] as f64 * fa * (1.0 - la)) / a } else { 0.0 };
++                out.push(v.round() as u8);
++            }
++            out.push(crate::fades::dithered(a * keep((x as f64 + 0.5) / size.0, (y as f64 + 0.5) / size.1), x, y));
++        }
++    }
++    out
++}
++
++pub fn colour(b: &Border) -> Result<[i64; 4]> {
++    crate::png4::parse_color(b.color.as_str().unwrap_or("#FFFFFF"))
++}
++
++/// The line in a menu's JSON (what a menu made before is known by), only where there is one.
++pub fn put(o: &mut Json, border: &Option<Border>) {
++    if let (Json::Obj(o), Some(b)) = (o, border) {
++        o.push(("border".into(), b.to_json()));
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn at(d: &[u8], w: usize, x: usize, y: usize) -> [u8; 4] {
++        let head = d.len() - d[d.windows(7).position(|s| s == b"ENDHDR\n").unwrap() + 7..].len();
++        d[head + (y * w + x) * 4..][..4].try_into().unwrap()
++    }
++
++    #[test]
++    fn a_line_is_as_thick_on_each_side() {
++        let d = pam((20, 12), Edge::Square, 3.0, Some([255, 255, 255, 255]), None, &|_, _| 1.0);
++        for (x, y) in [(0, 0), (2, 6), (17, 6), (19, 11), (10, 2), (10, 9)] {
++            assert_eq!(at(&d, 20, x, y), [255, 255, 255, 255], "{x} {y}");
++        }
++        for (x, y) in [(3, 3), (16, 6), (10, 8)] {
++            assert_eq!(at(&d, 20, x, y)[3], 0, "{x} {y}");
++        }
++    }
++
++    #[test]
++    fn a_line_over_a_fill() {
++        let d = pam((20, 12), Edge::Square, 3.0, Some([255, 0, 0, 255]), Some([0, 0, 255, 128]), &|_, _| 1.0);
++        assert_eq!((at(&d, 20, 1, 6), at(&d, 20, 10, 6)), ([255, 0, 0, 255], [0, 0, 255, 128]));
++        let d = pam((20, 12), Edge::Square, 0.0, None, Some([0, 0, 255, 128]), &|_, _| 1.0);
++        assert_eq!(at(&d, 20, 0, 0), [0, 0, 255, 128]);
++    }
++
++    #[test]
++    fn a_line_round_an_ellipse_and_round_corners() {
++        for edge in [Edge::Ellipse, Edge::Rounded(10.0)] {
++            let d = pam((60, 40), edge, 4.0, Some([255, 255, 255, 255]), None, &|_, _| 1.0);
++            assert_eq!((at(&d, 60, 0, 0)[3], at(&d, 60, 30, 1)[3], at(&d, 60, 1, 20)[3], at(&d, 60, 30, 20)[3]), (0, 255, 255, 0), "{edge:?}");
++        }
++    }
++}
+diff --git a/rust/src/menu.rs b/rust/src/menu.rs
+index 4126fc4..ba47053 100644
+--- a/rust/src/menu.rs
++++ b/rust/src/menu.rs
+@@ -19,6 +19,7 @@ use crate::encode::{self, Caches, EDisc, ETitle, Encoder, FitOpts};
+ use crate::errors::{oncemore, raise, value_error, PyErr, Result};
+ use crate::fontfaces::{self, Fc, Font};
+ use crate::json::{self, Json};
++use crate::lines::Edge;
+ use crate::model::{Animate, Button, Disc, HighlightArea, Menu, Project, Text, Title};
+ use crate::png4::{self, Canvas, Mask};
+ use crate::py;
+@@ -153,6 +154,18 @@ pub fn display_width(d: &Disc) -> i64 {
+     crate::linkfx::display_width(d)
+ }
+ 
++/// Whether something laid on the menu may be at an odd place of the picture it is drawn on: one made before had it a
++/// pixel before (§579). (What is turned goes about a point found from its letters: counted as one that may.)
++pub fn odd_places(d: &Disc, m: &Menu) -> bool {
++    let sx = display_width(d) as f64 / d.width() as f64;
++    let odd = |x: &Json, y: &Json| round(x.f() * sx) % 2 != 0 || iv(y) % 2 != 0;
++    let turned = |el: El| el.turn().on();
++    m.images.iter().any(|p| Turn { rotate: p.rotate, flip: p.flip.clone() }.on() || odd(&p.x, &p.y))
++        || m.shapes.iter().any(|x| Turn { rotate: x.rotate, flip: x.flip.clone() }.on())
++        || m.texts.iter().any(|t| turned(El::Text(t)))
++        || m.buttons.iter().any(|b| turned(El::Button(b)) || some_text(&b.image) && odd(&b.x, &b.y) || b.thumb.as_ref().is_some_and(|t| odd(&t.x, &t.y)))
++}
++
+ /// animated(menu): something on it comes in
+ pub fn animated(m: &Menu) -> bool {
+     m.images.iter().any(|x| x.animate.is_some()) || m.texts.iter().any(|x| x.animate.is_some())
+@@ -977,6 +990,24 @@ struct Overlay {
+     opts: Vec<String>,
+ }
+ 
++/// The rest of an overlay's options where it is laid at an odd place: by
++/// itself the filter works on a picture with a colour for each two pixels, and
++/// puts what it lays at the even place before (§579). At an even one it is left
++/// as it was, and the picture with it.
++fn placed(x: &str, y: &str) -> &'static str {
++    // (a place that moves is `'12+...'`: where it comes to rest)
++    let odd = |at: &str| {
++        let at = at.trim_start_matches('\'');
++        let end = at.char_indices().find(|(i, c)| !(c.is_ascii_digit() || *i == 0 && *c == '-')).map_or(at.len(), |x| x.0);
++        at[..end].parse::<i64>().is_ok_and(|n| n % 2 != 0)
++    };
++    if (odd(x) || odd(y)) && !crate::contract::as_1_6() {
++        ":format=rgb"
++    } else {
++        ""
++    }
++}
++
+ fn ov(path: &str, x: String, y: String, pre: Option<String>) -> Overlay {
+     Overlay { path: path.to_string(), x, y, pre, opts: vec![] }
+ }
+@@ -2372,6 +2403,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+                     self.write_png(&path, &c, &[[0, 0, 0, 255]])?;
+                 }
+                 out.push(self.masked(menu, b, &path, size)?);
++                out.extend(self.thumb_line(menu, b, size)?);
+                 continue;
+             }
+             if t.animated && some_text(&menu.background_video) {
+@@ -2392,14 +2424,42 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+                 let mut o = ov(&source, self.dx(&t.x).to_string(), s(&t.y), Some(vf));
+                 o.opts = vec!["-ss".into(), fixed(start, 3), "-t".into(), fixed(dur, 3)];
+                 out.push(o);
++                out.extend(self.thumb_line(menu, b, size)?);
+                 continue;
+             }
+             self.encoder(|e| e.extract_thumbnail(&source, &info, &disc, at, size, &path, &log, Some(&fit), &look))?;
+             out.push(self.masked(menu, b, &path, size)?);
++            out.extend(self.thumb_line(menu, b, size)?);
+         }
+         Ok(out)
+     }
+ 
++    /// The line round a thumbnail (`border`), laid over it: round its shape,
++    /// or round its rectangle where that shape is a picture's (§579).
++    fn thumb_line(&mut self, menu: &Menu, b: &Button, (w, h): (i64, i64)) -> Result<Option<Overlay>> {
++        let t = b.thumb.as_ref().unwrap();
++        let Some(l) = &t.border else { return Ok(None) };
++        let thick = l.thick();
++        let side = |at: i64, long: i64, gap: f64| {
++            let (a, b) = (round(at as f64 - gap), round((at + long) as f64 + gap));
++            if b < a { ((a + b) / 2, 0) } else { (a, b - a) }
++        };
++        let ((x, iw), (y, ih)) = (side(self.dx(&t.x), w, l.gap_x * self.sx), side(iv(&t.y), h, l.gap_y));
++        let gap = (l.gap_x * self.sx).min(l.gap_y);
++        let edge = match t.mask.as_str() {
++            _ if some_text(&t.mask_image) => Edge::Square,
++            Some("ellipse") => Edge::Ellipse,
++            Some("rounded") => Edge::Rounded((1.max(round(w.min(h) as f64 * 0.15)) as f64 + gap).max(0.0) + thick as f64),
++            _ => Edge::Square,
++        };
++        // (a round picture is cut at whole pixels: the line reaches one in over it, or the menu showed between them)
++        let inner = thick as f64 + if edge != Edge::Square && gap == 0.0 { 1.0 } else { 0.0 };
++        let path = join(&self.work, &format!("{}.{}.line.pam", menu.id, b.id));
++        let size = ((iw + 2 * thick) as usize, (ih + 2 * thick) as usize);
++        pyos::write(&path, &crate::lines::pam(size, edge, inner, Some(crate::lines::colour(l)?), None, &|_, _| 1.0))?;
++        Ok(Some(ov(&path, (x - thick).to_string(), (y - thick).to_string(), None)))
++    }
++
+     fn masked(&mut self, menu: &Menu, b: &Button, path: &str, size: (i64, i64)) -> Result<Overlay> {
+         let t = b.thumb.as_ref().unwrap();
+         let (x, y) = (self.dx(&t.x).to_string(), s(&t.y));
+@@ -2563,7 +2623,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+                 cur = "bgf".into();
+             }
+         }
+-        if menu.shapes.iter().any(|x| x.fade.is_some() || shape_turn(x).on()) || (!menu.shapes.is_empty() && transparent) {
++        let lined = |x: &crate::model::Shape| x.border.is_some() || !x.filled;
++        if menu.shapes.iter().any(|x| x.fade.is_some() || shape_turn(x).on() || lined(x)) || (!menu.shapes.is_empty() && transparent) {
+             for (k, sh) in menu.shapes.iter().enumerate() {
+                 let (w, hh) = (1.max(self.dx(&sh.w)), s(&sh.h));
+                 let (mut x, mut y, mut turn) = (self.dx(&sh.x).to_string(), s(&sh.y), String::new());
+@@ -2574,10 +2635,18 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+                     x = (cx - r).to_string();
+                     y = (cy - r).to_string();
+                 }
+-                let mut how = "";
+-                if let Some((to, hold)) = &sh.fade {
++                let mut how = placed(&x, &y);
++                if sh.fade.is_some() || lined(sh) {
+                     let file = format!("{}.shape{k}.pam", menu.id);
+-                    let px = crate::fades::pam(w as usize, iv(&sh.h).max(1) as usize, parse_color(&sh.color)?, &|fx, fy| crate::fades::left(to, *hold, fx, fy));
++                    let keep = |fx: f64, fy: f64| sh.fade.as_ref().map_or(1.0, |(to, hold)| crate::fades::left(to, *hold, fx, fy));
++                    let size = (w as usize, iv(&sh.h).max(1) as usize);
++                    let px = if lined(sh) {
++                        let line = sh.border.as_ref().map(crate::lines::colour).transpose()?;
++                        let fill = if sh.filled { Some(parse_color(&sh.color)?) } else { None };
++                        crate::lines::pam(size, Edge::Square, sh.border.as_ref().map_or(0, |l| l.thick()) as f64, line, fill, &keep)
++                    } else {
++                        crate::fades::pam(size.0, size.1, parse_color(&sh.color)?, &keep)
++                    };
+                     pyos::write(&join(&self.work, &file), &px)?;
+                     ramps.push(file);
+                     chains.push(format!("[{}:v]format=rgba{turn}[shape{k}]", ramps.len()));
+@@ -2686,7 +2755,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+                 chains.push(format!("{src}{pre}[im{i}]"));
+                 src = format!("[im{i}]");
+             }
+-            chains.push(format!("[{cur}]{src}overlay={}:{}[bg{i}]", o.x, o.y));
++            chains.push(format!("[{cur}]{src}overlay={}:{}{}[bg{i}]", o.x, o.y, placed(&o.x, &o.y)));
+             cur = format!("bg{i}");
+         }
+         let mut draws: Vec<String> = vec![];
+@@ -2727,7 +2796,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+         for (k, (text, turn, pv)) in turned.iter().enumerate() {
+             let (chain, x, y) = self.turned_layer(&format!("color=c=0x00000000:s={}x{h}:d=1,format=rgba,{text}", self.dw), turn, *pv);
+             chains.push(format!("{chain}[turn{k}]"));
+-            chains.push(format!("[{cur}][turn{k}]overlay={x}:{y}[tl{k}]"));
++            chains.push(format!("[{cur}][turn{k}]overlay={x}:{y}{}[tl{k}]", placed(&x.to_string(), &y.to_string())));
+             cur = format!("tl{k}");
+         }
+         for (k, (text, a, pv, turn)) in coming.iter().enumerate() {
+@@ -2740,9 +2809,10 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+                 chain += &self.key_fade(&format!("colorchannelmixer@{}_tx{k}", menu.id), keys)?;
+                 chains.push(format!("{chain}[come{k}]"));
+                 chains.push(format!(
+-                    "[{cur}][come{k}]overlay=x='{x}+{}':y='{y}+{}'[cm{k}]",
++                    "[{cur}][come{k}]overlay=x='{x}+{}':y='{y}+{}'{}[cm{k}]",
+                     keyed(keys, 1, self.sx),
+-                    keyed(keys, 2, 1.0)
++                    keyed(keys, 2, 1.0),
++                    placed(&x.to_string(), &y.to_string())
+                 ));
+                 cur = format!("cm{k}");
+                 continue;
+@@ -2752,11 +2822,12 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
+             }
+             chains.push(format!("{chain}[come{k}]"));
+             chains.push(format!(
+-                "[{cur}][come{k}]overlay=x='{x}+{}*(1-{})':y='{y}+{}*(1-{})'[cm{k}]",
++                "[{cur}][come{k}]overlay=x='{x}+{}*(1-{})':y='{y}+{}*(1-{})'{}[cm{k}]",
+                 round(a.dx.f() * self.sx),
+                 progress(a, "t"),
+                 s(&a.dy),
+-                progress(a, "t")
++                progress(a, "t"),
++                placed(&x.to_string(), &y.to_string())
+             ));
+             cur = format!("cm{k}");
+         }
+diff --git a/rust/src/model.rs b/rust/src/model.rs
+index 6b2a2a8..93ff9b5 100644
+--- a/rust/src/model.rs
++++ b/rust/src/model.rs
+@@ -777,6 +777,9 @@ pub struct Shape {
+     pub page: Json,
+     /// the side its colour ends at, and the part that stays whole (§494)
+     pub fade: Option<(String, f64)>,
++    /// its line alone when not, and that line (§579)
++    pub filled: bool,
++    pub border: Option<crate::lines::Border>,
+ }
+ 
+ #[derive(Clone, Debug, PartialEq)]
+@@ -868,6 +871,8 @@ pub struct Thumb {
+     pub mask: Json,
+     pub mask_image: Option<String>,
+     pub offset: f64,
++    /// the line round it (§579)
++    pub border: Option<crate::lines::Border>,
+ }
+ 
+ #[derive(Clone, Debug)]
+@@ -957,7 +962,7 @@ impl Button {
+             (
+                 "thumb",
+                 opt(&self.thumb, |t| {
+-                    obj(vec![
++                    let mut o = obj(vec![
+                         ("title_id", s(&t.title_id)),
+                         ("time", Json::Float(t.time)),
+                         ("x", t.x.clone()),
+@@ -969,7 +974,9 @@ impl Button {
+                         ("mask", t.mask.clone()),
+                         ("mask_image", os(&t.mask_image)),
+                         ("offset", Json::Float(t.offset)),
+-                    ])
++                    ]);
++                    crate::lines::put(&mut o, &t.border);
++                    o
+                 }),
+             ),
+             ("image", os(&self.image)),
+@@ -1073,6 +1080,10 @@ impl Menu {
+             if let (Json::Obj(o), Some((to, hold))) = (&mut o, &x.fade) {
+                 o.push(("fade".into(), Json::Arr(vec![s(to), Json::Float(*hold)])));
+             }
++            if let (Json::Obj(o), false) = (&mut o, x.filled) {
++                o.push(("filled".into(), Json::Bool(false)));
++            }
++            crate::lines::put(&mut o, &x.border);
+             o
+         });
+         let images = arr(&self.images, |p| {
+diff --git a/rust/src/navigation.rs b/rust/src/navigation.rs
+index dd7c25b..b0c6c53 100644
+--- a/rust/src/navigation.rs
++++ b/rust/src/navigation.rs
+@@ -131,3 +131,53 @@ pub fn compute(buttons: &[(Json, Rect, Json)]) -> Json {
+     }
+     Json::Obj(result)
+ }
++
++/// A button the left and right keys never stop at, though it stands in a row with others
++pub struct Passed {
++    pub button: usize,
++    /// the two the keys go between, past it
++    pub from: usize,
++    pub to: usize,
++    /// all of the row, from left to right
++    pub row: Vec<usize>,
++}
++
++/// The buttons `compute`'s left and right pass over (DECISIONS §578). Only an entry of a button's own can: the
++/// nearest one lies between. A row: buttons beside each other by half the height of the lower one or more.
++pub fn passed_over(buttons: &[(Json, Rect, Json)]) -> Vec<Passed> {
++    let own = |i: usize, d: &str| buttons[i].2.get(d).and_then(|v| buttons.iter().position(|b| json::py_eq(&b.0, v)));
++    if !(0..buttons.len()).any(|i| own(i, "left").or(own(i, "right")).is_some()) {
++        return vec![];
++    }
++    let rects: Vec<Rect> = buttons.iter().map(|b| b.1).collect();
++    let to = |i: usize, d: &str| match buttons[i].2.get(d) {
++        Some(_) => own(i, d),
++        None => Some(neighbour(d, i, &rects)),
++    };
++    let beside = |a: &Rect, b: &Rect| a[3].min(b[3]) - a[1].max(b[1]) >= (a[3] - a[1]).min(b[3] - b[1]) / 2.0;
++    let mut out = vec![];
++    for i in 0..buttons.len() {
++        let mut row: Vec<usize> = (0..buttons.len()).filter(|&j| j == i || beside(&rects[i], &rects[j])).collect();
++        row.sort_by(|&a, &b| center(&rects[a]).0.total_cmp(&center(&rects[b]).0));
++        if row.iter().any(|&j| j != i && (to(j, "left") == Some(i) || to(j, "right") == Some(i))) {
++            continue;
++        }
++        let (n, at) = (row.len(), |j: usize| row.iter().position(|&x| x == j));
++        let here = at(i).unwrap_or(0);
++        // (from one of the row to another of it, round its end too, with this one on the way)
++        let past = [("right", 1), ("left", n - 1)].iter().find_map(|&(d, step)| {
++            row.iter().enumerate().find_map(|(k, &j)| {
++                let end = own(j, d).filter(|&x| x != j && j != i).and_then(&at)?;
++                let mut x = (k + step) % n;
++                while x != end && x != here {
++                    x = (x + step) % n;
++                }
++                (x == here && end != here).then(|| (j, row[end]))
++            })
++        });
++        if let Some((from, to)) = past {
++            out.push(Passed { button: i, from, to, row });
++        }
++    }
++    out
++}
+diff --git a/rust/src/prodenv.rs b/rust/src/prodenv.rs
+index 3ca888a..5aa1dd2 100644
+--- a/rust/src/prodenv.rs
++++ b/rust/src/prodenv.rs
+@@ -362,7 +362,8 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
+                 // (build.py's menu_checks lays the menus out in a folder of its
+                 // own; the overlaps are refused, the rest are warnings)
+                 let p = self.p()?.clone();
+-                let (issues, warnings) = menu_checks(&p, str_of("font").as_deref(), &self.candidates)?;
++                let (issues, mut warnings, passed) = menu_checks(&p, str_of("font").as_deref(), &self.candidates)?;
++                warnings.extend(passed.iter().map(passed_text));
+                 Ok(Json::Arr(vec![Json::Arr(issues), Json::Arr(warnings.into_iter().map(Json::Str).collect())]))
+             }
+             "reopen.pictures" => {
+@@ -564,20 +565,26 @@ impl Env for ProdEnv<'_, '_> {
+     }
+ }
+ 
++/// What the check says of a button the keys pass over (the page has its own words for it; §578)
++fn passed_text(x: &Json) -> String {
++    let of = |k: &str| py::repr_str(&x.get(k).map(Json::to_str).unwrap_or_default());
++    format!("menu {}: button {}: the left and right keys pass over it, from {} to {}", of("menu"), of("button"), of("from"), of("to"))
++}
++
+ /// A text or a button menu_checks draws, its own or moved to the corner
+ enum Drawn {
+     Text(crate::model::Text),
+     Button(crate::model::Button),
+ }
+ 
+-/// build.menu_checks(project, font): (issues, warnings) of the menus laid
++/// build.menu_checks(project, font): (issues, warnings, buttons the keys pass over) of the menus laid
+ /// out as the build lays them out (overlapping buttons; texts and buttons
+ /// off the picture or outside the title-safe area)
+-pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidates) -> Result<(Vec<Json>, Vec<String>)> {
++pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidates) -> Result<(Vec<Json>, Vec<String>, Vec<Json>)> {
+     use crate::menu::El;
+-    let (mut issues, mut warnings): (Vec<Json>, Vec<String>) = (vec![], vec![]);
++    let (mut issues, mut warnings, mut passed): (Vec<Json>, Vec<String>, Vec<Json>) = (vec![], vec![], vec![]);
+     if p.menus.is_empty() {
+-        return Ok((issues, warnings));
++        return Ok((issues, warnings, passed));
+     }
+     let (w, h) = (p.disc.width(), p.disc.height());
+     let r = |v: f64| py::round_i(v);
+@@ -678,6 +685,18 @@ pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidate
+                     vec![("menu".into(), s(&m.id)), ("a".into(), s(&a)), ("b".into(), s(&b))],
+                 ));
+             }
++            // (§578)
++            let keys: Vec<_> = m.buttons.iter().zip(&geoms).map(|(b, g)| (s(&b.id), g.rect.map(|v| v as f64), Json::Obj(b.nav.clone()))).collect();
++            for x in crate::navigation::passed_over(&keys) {
++                let id = |k: usize| s(&m.buttons[k].id);
++                passed.push(Json::Obj(vec![
++                    ("menu".into(), s(&m.id)),
++                    ("button".into(), id(x.button)),
++                    ("from".into(), id(x.from)),
++                    ("to".into(), id(x.to)),
++                    ("row".into(), Json::Arr(x.row.iter().map(|&k| id(k)).collect())),
++                ]));
++            }
+             let (where_, safe) = (format!("menu {}", py::repr_str(&m.id)), !m.generated);
+             for (j, t) in m.texts.iter().enumerate() {
+                 let text = t.text.to_str();
+@@ -726,7 +745,7 @@ pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidate
+     })();
+     pyos::rmtree(&work);
+     res?;
+-    Ok((issues, warnings))
++    Ok((issues, warnings, passed))
+ }
+ 
+ // -- step 10b (§436): the slideshows, the link transitions and the Blu-ray ----------
+diff --git a/schema/project.schema.json b/schema/project.schema.json
+index 2375d31..cd7a30e 100644
+--- a/schema/project.schema.json
++++ b/schema/project.schema.json
+@@ -1611,7 +1611,19 @@
+             "offset": {"type": "number", "minimum": 0, "description": "Without time: seconds after the chapter's start that the picture is grabbed, instead of disc.thumbnail_offset (never later than half way through the chapter). A chapter menu made an ordinary one keeps its own this way (DECISIONS §368)."},
+             "animated": {"type": "boolean", "default": false, "description": "Play the chapter in a motion menu."},
+             "mask": {"enum": ["rectangle", "rounded", "ellipse"], "default": "rectangle", "description": "The shape the picture is cut to: its rectangle, the rectangle with rounded corners, or the ellipse in it; the rest shows the menu."},
+-            "mask_image": {"type": "string", "description": "A picture whose opaque pixels show the thumbnail (a frame shape, a heart); stretched to the thumbnail's rectangle. Still thumbnails only."}
++            "mask_image": {"type": "string", "description": "A picture whose opaque pixels show the thumbnail (a frame shape, a heart); stretched to the thumbnail's rectangle. Still thumbnails only."},
++            "border": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": ["color"],
++              "description": "A line round the picture, always there (the highlight is what a selected button gets). It goes round the picture's shape, rounded or an ellipse, and round its rectangle where the shape is a picture's; the button's area is not larger for it (DECISIONS §579).",
++              "properties": {
++                "color": {"$ref": "#/$defs/color"},
++                "width": {"type": "number", "minimum": 1, "maximum": 576, "default": 2, "description": "How thick it is, in pixels, the same on every side (drawn 2.25 times as thick on a Blu-ray)."},
++                "gap_x": {"type": "number", "minimum": -720, "maximum": 720, "default": 0, "description": "How far it stands off the picture on the left and the right, in pixels. Below 0 it is over the picture."},
++                "gap_y": {"type": "number", "minimum": -576, "maximum": 576, "default": 0, "description": "The same above and below."}
++              }
++            }
+           }
+         }
+       },
+@@ -1957,7 +1969,7 @@
+           "items": {
+             "$ref": "#/$defs/shape"
+           },
+-          "description": "Filled rectangles drawn under the texts and buttons (bars, panels)."
++          "description": "Rectangles drawn under the texts and buttons, filled (bars, panels) or a line alone (frames)."
+         },
+         "images": {
+           "type": "array",
+@@ -2102,6 +2114,29 @@
+         "color": {
+           "$ref": "#/$defs/color",
+           "description": "Fill colour, #RRGGBBAA for translucent. Default #00000080."
++        },
++        "filled": {
++          "type": "boolean",
++          "default": true,
++          "description": "false: no colour inside, its line alone (border; DECISIONS §579)."
++        },
++        "border": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["color"],
++          "description": "A line along its edge, inside the rectangle (DECISIONS §579).",
++          "properties": {
++            "color": {
++              "$ref": "#/$defs/color"
++            },
++            "width": {
++              "type": "number",
++              "minimum": 1,
++              "maximum": 576,
++              "default": 2,
++              "description": "How thick it is, in pixels, the same on every side (drawn 2.25 times as thick on a Blu-ray)."
++            }
++          }
+         }
+       }
+     },
+diff --git a/tests/press_all.py b/tests/press_all.py
+index 579a001..86c3990 100644
+--- a/tests/press_all.py
++++ b/tests/press_all.py
+@@ -113,9 +113,12 @@ def more(d, fmt, media, ff):
+     # 2.0 menus
+     d["menus"].append({"id": "designed", "design": {"id": "programme", "view": "left", "set": "designed", "part": "top", "pictures": [{"title": "t1", "time": 1}],
+                                                     "colors": {"deep": "#0A0A20", "ink": "#FFF6E6", "accent": "#F0CF94"}},
+-                       "background_color": "#0A0A20", "shapes": [{"x": 0, "y": 0, "w": 460, "h": 480, "color": "#0A0A20E0", "role": "veil", "fade": {"to": "right", "hold": 0.3}}],
++                       "background_color": "#0A0A20", "shapes": [{"x": 0, "y": 0, "w": 460, "h": 480, "color": "#0A0A20E0", "role": "veil", "fade": {"to": "right", "hold": 0.3}},
++                                                                {"x": 500, "y": 60, "w": 160, "h": 90, "filled": False, "border": {"color": "#FFFFFF", "width": 3}}],
+                        "texts": [{"text": "Heading", "x": 84, "y": 120, "size": 50, "role": "heading"}],
+-                       "buttons": [{"id": "play", "label": "Play", "x": 84, "y": 394, "size": 22, "action": "title:t1", "role": "item"}]})
++                       "buttons": [{"id": "play", "label": "Play", "x": 84, "y": 394, "size": 22, "action": "title:t1", "role": "item"},
++                                   {"id": "lined", "label": "Scene", "x": 500, "y": 300, "size": 18, "action": "title:t2", "highlight": "text",
++                                    "thumbnail": {"x": 500, "y": 200, "w": 128, "h": 85, "border": {"color": "#FFFFFF", "gap_x": 4, "gap_y": 4}}}]})
+     # 2.0 look
+     # 2.0 check
+     # 2.0 reopen
+diff --git a/tests/test_2_lines_579.py b/tests/test_2_lines_579.py
+new file mode 100644
+index 0000000..5212e0c
+--- /dev/null
++++ b/tests/test_2_lines_579.py
+@@ -0,0 +1,228 @@
++"""What is laid on a menu at an odd place stands there on the disc as on the stage, and a line of its own goes round a
++thumbnail or a rectangle: how thick, in which colour, how large (DECISIONS §579). Needs ffmpeg, and Playwright for the
++page's part."""
++
++import os
++import subprocess
++import unittest
++
++from oncemore import tools
++
++from .engine20 import main
++from .test_2_overlap_576 import ROW, Overlap
++
++PLAIN = {"id": "back", "label": "BACK", "x": 60, "y": 420, "size": 20, "action": "title:t1", "highlight": "text"}
++PIC = {"x": 300, "y": 100, "w": 200, "h": 112}
++PLAY = {"id": "play", "label": "PLAY", "x": 300, "y": 240, "size": 20, "action": "title:t1", "highlight": "text", "thumbnail": PIC}
++WHITE = {"color": "#FFFFFF"}
++
++
++def play(border=None, **k):
++    pic = {**PIC, **k}
++    return {**PLAY, "thumbnail": {**pic, "border": border} if border else pic}
++
++
++class Drawn(Overlap):
++    def drawn(self, menu, fmt="dvd"):
++        """The menu's picture: at(x, y) is the colour there, x and y of the stage's 720 x 480."""
++        d = self.disc([PLAIN])
++        p = self.read(d)
++        p["disc"]["format"] = fmt
++        subprocess.run([tools.find("ffmpeg"), "-v", "error", "-y", "-f", "lavfi", "-i", "color=red:s=100x80:d=1", "-frames:v", "1", d + "/media/red.png"], check=True)
++        p["menus"][0].update({"background_color": "#000080", **menu})
++        self.write(d, p)
++        png = d + "/menu.png"
++        self.cli("preview-menu", d, "--menu", "top", "--button", "back", "-o", png)
++        w, h = (int(x) for x in subprocess.run([tools.find("ffprobe"), "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", png], capture_output=True, text=True, check=True).stdout.split(","))
++        px = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-i", png, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
++        self.k = w / 720
++
++        def at(x, y):
++            i = (int(y) * w + min(w - 1, int(x))) * 3
++            return tuple(px[i:i + 3])
++        return at
++
++    def down(self, at, x, y0, y1, on):
++        """The rows from y0 to y1 where the colour at column x is `on`."""
++        return [y for y in range(y0, y1) if on(at(x * self.k, y))]
++
++
++def red(c):
++    return c[0] > 150 and c[2] < 90
++
++
++def white(c):
++    return min(c) > 170
++
++
++@unittest.skipUnless(tools.find("ffmpeg"), "needs ffmpeg")
++class TestTheDisc(Drawn):
++    def test_at_an_odd_place(self):
++        """It stood at the even place before: one line up, over what was drawn round it."""
++        for y in (100, 101):
++            pic, thumb = {"x": 300, "y": y, "w": 100, "h": 80}, play(y=y)
++            for what, menu in {"picture": {"images": [{"file": "media/red.png", **pic}]},
++                               "picture button": {"buttons": [PLAIN, {"id": "red", "image": "media/red.png", "width": 100, "x": 300, "y": y, "action": "title:t1"}]}}.items():
++                with self.subTest(what, y=y):
++                    self.assertEqual(self.down(self.drawn(menu), 350, 60, 220, red)[0], y)
++            # a thumbnail in front of a rectangle one larger on each side: a line of one on all four
++            with self.subTest("thumbnail", y=y):
++                at = self.drawn({"shapes": [{"x": 298, "y": y - 1, "w": 204, "h": 114, "color": "#FFFFFF"}], "buttons": [PLAIN, thumb]})
++                self.assertEqual([r for r in self.down(at, 303, y - 6, y + 120, white) if not y + 2 < r < y + 110], [y - 1, y + 112])
++
++    def test_as_thick_on_each_side(self):
++        for mask in (None, "rounded", "ellipse"):
++            for wide in (1, 2, 5):
++                for y in (100, 101):
++                    with self.subTest(mask=mask, wide=wide, y=y):
++                        at = self.drawn({"buttons": [PLAIN, play({**WHITE, "width": wide}, y=y, **({"mask": mask} if mask else {}))]})
++                        rows = self.down(at, 400, y - 12, y + 130, white)
++                        over = {None: 0}.get(mask, 1)              # (a round line reaches one in over the picture)
++                        self.assertEqual([r for r in rows if r < y + 20], list(range(y - wide, y + over)))
++                        self.assertEqual([r for r in rows if r > y + 90], list(range(y + 112 - over, y + 112 + wide)))
++                        # the sides too, on a picture 854 wide
++                        x0, x1 = 300 * self.k, 500 * self.k
++                        left = [x for x in range(int(x0) - 14, int(x0) + 14) if white(at(x, y + 56))]
++                        right = [x for x in range(int(x1) - 14, int(x1) + 14) if white(at(x, y + 56))]
++                        self.assertLessEqual(abs(len(left) - wide - over), 1, left)
++                        self.assertLessEqual(abs(len(right) - wide - over), 1, right)
++
++    def test_its_own_size(self):
++        at = self.drawn({"buttons": [PLAIN, play({**WHITE, "width": 3, "gap_x": 10, "gap_y": 6})]})
++        rows = self.down(at, 400, 60, 260, white)
++        self.assertEqual([r for r in rows if r < 110 or r > 205], [91, 92, 93, 218, 219, 220])
++        # smaller than the picture: over it
++        at = self.drawn({"buttons": [PLAIN, play({**WHITE, "width": 3, "gap_x": -10, "gap_y": -6})]})
++        self.assertEqual(self.down(at, 303, 60, 230, white), [])
++        self.assertEqual([r for r in self.down(at, 400, 60, 260, white) if r < 112], [103, 104, 105])
++
++    def test_a_rectangle_that_is_a_line(self):
++        box = {"x": 100, "y": 101, "w": 200, "h": 100}
++        at = self.drawn({"shapes": [{**box, "filled": False, "border": {**WHITE, "width": 3}}]})
++        self.assertEqual(self.down(at, 200, 60, 260, white), [101, 102, 103, 198, 199, 200])
++        self.assertLess(at(200 * self.k, 150)[0], 40)                       # (the menu is seen through it)
++        at = self.drawn({"shapes": [{**box, "color": "#FF0000", "border": {**WHITE, "width": 3}}]})
++        self.assertEqual((self.down(at, 200, 60, 260, white), len(self.down(at, 200, 60, 260, red))), ([101, 102, 103, 198, 199, 200], 94))
++
++    def test_no_part_of_the_button(self):
++        """However large the line is, the buttons' areas stay as they are and nothing overlaps for it."""
++        areas = []
++        for border in (None, {**WHITE, "width": 20, "gap_x": 40, "gap_y": 60}):
++            for fmt in ("dvd", "bluray"):
++                row = [{**ROW[0], "highlight": "text_frame", "thumbnail": {**ROW[0]["thumbnail"], **({"border": border} if border else {})}}, *ROW[1:]]
++                d = self.disc(row)
++                p = self.read(d)
++                p["disc"]["format"] = fmt
++                self.write(d, p)
++                self.cli("validate", d)
++                code, r = self.serve(d).call("/api/routing", "POST", {"project": p, "menu": "top"})
++                self.assertEqual(code, 200, r)
++                areas.append([b["rect"] for b in r["buttons"]])
++        self.assertEqual(areas[:2], areas[2:])
++
++
++@unittest.skipUnless(tools.find("ffmpeg"), "needs ffmpeg")
++class TestOnThePage(Drawn):
++    def open(self, page, n=2):
++        page.wait_for_function("() => S.project?.menus?.length === 1")
++        page.evaluate("() => { LANG = 'ja'; S.snap = false; S.snapGuides = false; select('menu', 'top'); renderAll(); }")
++        page.wait_for_function(f"() => document.querySelectorAll('.stage .el.button').length === {n}")
++
++    def thumb(self, page, i=1):
++        return page.evaluate("(i) => S.project.menus[0].buttons[i].thumbnail", i)
++
++    def line(self, page, sel=".stage .thumb-line"):
++        """Its outer edge on the stage, in the menu's units."""
++        return page.evaluate("""(sel) => { const s = document.querySelector('#stage').getBoundingClientRect(), r = document.querySelector(sel).getBoundingClientRect(), k = 480 / s.height, kx = 720 / s.width;
++          return [(r.left - s.left) * kx, (r.top - s.top) * k, (r.right - s.left) * kx, (r.bottom - s.top) * k]; }""", sel)
++
++    def near(self, got, want):
++        for a, b in zip(got, want):
++            self.assertAlmostEqual(a, b, delta=0.6, msg=f"{got} {want}")
++
++    def test_round_a_thumbnail(self):
++        d = self.disc([PLAIN, PLAY])
++        with self.page(self.serve(d), "ja-JP") as page:
++            self.open(page)
++            self.assertEqual(page.locator(".stage .thumb-line").count(), 0)
++            pic = page.locator(".stage .thumb-pv[data-thumb='1']")
++            # the words pressed: what is set for them first; the picture: what is set for it
++            page.locator(".stage .el.button[data-i='1']").click()
++            self.assertGreater(page.locator("#th-line").bounding_box()["y"], page.locator("#label-body").bounding_box()["y"])
++            pic.click()
++            page.wait_for_function("() => document.querySelector('#th-line').getBoundingClientRect().top < document.querySelector('#label-body').getBoundingClientRect().top")
++            page.locator("#inspector").get_by_label("枠線", exact=True).check()
++            page.locator(".stage .thumb-line").wait_for()
++            self.assertEqual(self.thumb(page), {**PIC, "border": {"color": "#FFFFFF"}})
++            side = 2 * 480 / 540 * 720 / 480 / (16 / 9) * (9 / 8)        # (2 of the height, in the width's units)
++            self.near(self.line(page), [300 - side, 98, 500 + side, 214])
++            # thicker, larger, in another colour
++            for name, v in (("太さ", "4"), ("枠の幅", "220"), ("枠の高さ", "124")):
++                f = page.locator("#inspector").get_by_label(name, exact=True)
++                f.fill(v)
++                f.press("Tab")
++            page.wait_for_function("() => S.project.menus[0].buttons[1].thumbnail.border.gap_y === 6")
++            page.evaluate("() => { const c = document.querySelector('#th-line-c'); c.value = '#ffd400'; c.dispatchEvent(new Event('change')); }")
++            self.assertEqual(self.thumb(page), {**PIC, "border": {"color": "#FFD400", "width": 4, "gap_x": 10, "gap_y": 6}})
++            self.near(self.line(page), [290 - 2 * side, 90, 510 + 2 * side, 222])
++            # it goes with the picture, and keeps off it as far when the picture is made larger
++            page.evaluate("() => commit((p) => Object.assign(p.menus[0].buttons[1].thumbnail, { x: 280, w: 240 }))")
++            page.wait_for_function("() => document.querySelector('.stage .thumb-pv').style.width && S.project.menus[0].buttons[1].thumbnail.w === 240")
++            self.near(self.line(page), [270 - 2 * side, 90, 530 + 2 * side, 222])
++            page.get_by_role("button", name="画像の大きさに合わせる").click()
++            page.wait_for_function("() => S.project.menus[0].buttons[1].thumbnail.border.gap_x === undefined")
++            self.assertEqual(self.thumb(page)["border"], {"color": "#FFD400", "width": 4})
++            # no part of a highlight, and nothing overlaps
++            self.assertEqual(page.locator(".stage .overlap, .stage .thumb-pv.lit").count(), 0)
++            self.saved(page)
++            self.cli("validate", d)
++            page.locator("#inspector").get_by_label("枠線", exact=True).uncheck()
++            page.wait_for_function("() => !S.project.menus[0].buttons[1].thumbnail.border")
++            self.assertEqual(page.locator(".stage .thumb-line").count(), 0)
++
++    def test_several_at_once(self):
++        two = [{**PLAY, "id": f"c{i}", "label": f"C{i}", "x": x, "thumbnail": {**PIC, "x": x, "w": 150, "h": 84}} for i, x in ((1, 60), (2, 260), (3, 460))]
++        with self.page(self.serve(self.disc(two)), "ja-JP") as page:
++            self.open(page, 3)
++            for i in range(3):
++                page.locator(f".stage .thumb-pv[data-thumb='{i}']").click(modifiers=["Shift"] if i else [])
++            page.locator("#ms-line").check()
++            page.wait_for_function("() => document.querySelectorAll('.stage .thumb-line').length === 3")
++            f = page.locator("#ms-line-w")
++            f.fill("3")
++            f.press("Tab")
++            page.wait_for_function("() => S.project.menus[0].buttons.every((b) => b.thumbnail.border?.width === 3)")
++            page.evaluate("() => { undo(); undo(); }")
++            page.wait_for_function("() => !S.project.menus[0].buttons.some((b) => b.thumbnail.border)")
++
++    def test_a_rectangle(self):
++        d = self.disc([PLAIN])
++        p = self.read(d)
++        box = {"x": 100, "y": 101, "w": 200, "h": 100, "color": "#FFFFFF"}
++        p["menus"][0]["shapes"] = [box]
++        self.write(d, p)
++        with self.page(self.serve(d), "ja-JP") as page:
++            self.open(page, 1)
++            page.locator(".stage .el.shape").click()
++            shape = lambda: page.evaluate("S.project.menus[0].shapes[0]")   # noqa: E731
++            look = lambda: page.evaluate("(({ backgroundColor: b, borderTopWidth: w }) => [b, parseFloat(w) > 0])(getComputedStyle(document.querySelector('.stage .el.shape')))")   # noqa: E731
++            self.assertEqual(look(), ["rgb(255, 255, 255)", False])
++            # its fill off: a line in the same colour, in its place
++            page.locator("#inspector").get_by_label("塗り", exact=True).uncheck()
++            page.wait_for_function("() => S.project.menus[0].shapes[0].filled === false")
++            self.assertEqual(shape(), {**box, "filled": False, "border": {"color": "#FFFFFF"}})
++            self.assertEqual(look(), ["rgba(0, 0, 0, 0)", True])
++            f = page.locator("#inspector").get_by_label("太さ", exact=True)
++            f.fill("5")
++            f.press("Tab")
++            page.wait_for_function("() => S.project.menus[0].shapes[0].border.width === 5")
++            self.saved(page)
++            self.cli("validate", d)
++            # never without both: the line off, and it is filled again
++            page.locator("#inspector").get_by_label("枠線", exact=True).uncheck()
++            page.wait_for_function("() => !S.project.menus[0].shapes[0].border")
++            self.assertEqual(shape(), box)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tests/test_2_row_keys_578.py b/tests/test_2_row_keys_578.py
+new file mode 100644
+index 0000000..858a1ae
+--- /dev/null
++++ b/tests/test_2_row_keys_578.py
+@@ -0,0 +1,179 @@
++"""A row of buttons and the left and right keys (DECISIONS §578): a button put beside BACK and NEXT of a chapter menu comes
++into the round the keys go, and a menu made before, whose keys pass one over, is said and put right with one press. Needs
++ffmpeg, and Playwright for the page's part."""
++
++import json
++import unittest
++
++from oncemore import tools
++
++from .engine20 import main
++from .test_2_overlap_576 import Overlap
++
++
++def ring(*ids):
++    return {x: {"left": ids[i - 1], "right": ids[(i + 1) % len(ids)]} for i, x in enumerate(ids)}
++
++
++def last_page(row, **own):
++    """The last page of a chapter menu made into one's own: two chapters, and below them a row (id, words, x), each with
++    the keys `own` gives it."""
++    pics = [{"id": f"c{n}", "label": f"{n}. Song", "x": x, "y": 200, "size": 18, "action": f"chapter:t1:{n}",
++             "thumbnail": {"x": x, "y": 110, "w": 150, "h": 84}} for n, x in ((1, 90), (2, 280))]
++    return pics + [{"id": i, "label": words, "x": x, "y": 400, "size": 26, "action": "title:t1", "highlight": "text", **({"nav": own[i]} if i in own else {})} for i, words, x in row]
++
++
++BACK, PREV, NEXT = ("back", "BACK", 80), ("button5", "PREV", 400), ("next", "NEXT", 540)
++PASSED = last_page((BACK, NEXT, PREV), **ring("back", "next"))
++JOINED = last_page((BACK, NEXT, PREV), **ring("back", "button5", "next"))
++
++
++class Row(Overlap):
++    def menu(self, buttons, fmt="dvd"):
++        d = self.disc(buttons)
++        p = self.read(d)
++        p["disc"]["format"] = fmt
++        p["titles"][0]["chapters"] = [0, 1, 2]
++        self.write(d, p)
++        return d
++
++    def keys(self, server, d):
++        """{button: {key: where it leads}} as the disc has it."""
++        code, r = server.call("/api/routing", "POST", {"project": self.read(d), "menu": "top"})
++        self.assertEqual(code, 200, r)
++        return {b["id"]: b["nav"] for b in r["buttons"]}
++
++
++@unittest.skipUnless(tools.find("ffmpeg"), "needs ffmpeg")
++class TestTheCheck(Row):
++    def passed(self, buttons, fmt="dvd"):
++        d = self.menu(buttons, fmt)
++        code, r = self.serve(d).call("/api/menu_check", "POST", {})
++        self.assertEqual((code, r["issues"]), (200, []), r)
++        said = [w for w in self.cli("validate", d).stderr.splitlines() if "pass over" in w]
++        self.assertEqual(len(said), len(r["passed"]))
++        return r["passed"], said
++
++    def test_a_button_the_keys_pass_over(self):
++        for fmt in ("dvd", "bluray"):
++            with self.subTest(fmt):
++                (one,), (said,) = self.passed(PASSED, fmt)
++                self.assertEqual(one, {"menu": "top", "button": "button5", "from": "back", "to": "next", "row": ["back", "button5", "next"]})
++                self.assertIn("menu 'top': button 'button5': the left and right keys pass over it, from 'back' to 'next'", said)
++                self.assertEqual(self.passed(JOINED, fmt), ([], []))
++
++    def test_at_the_end_of_the_row(self):
++        """NEXT leads round to BACK, though one stands right of it."""
++        (one,), _ = self.passed(last_page((("back", "BACK", 80), ("next", "NEXT", 300), ("more", "MORE", 540)), **ring("back", "next")))
++        self.assertEqual((one["button"], one["from"], one["to"], one["row"]), ("more", "next", "back", ["back", "next", "more"]))
++
++    def test_what_is_not_said(self):
++        for what, buttons in {
++            "no keys of their own": last_page((BACK, PREV, NEXT)),
++            "past it one way, to it the other": last_page((BACK, PREV, NEXT), back={"right": "next"}),
++            "not in the row": last_page((BACK, NEXT), **ring("back", "next")) + [{"id": "high", "label": "HIGH", "x": 400, "y": 300, "action": "title:t1"}],
++            "a key that leads out of the row": last_page((BACK, PREV, NEXT), back={"right": "c1"}, next={"left": "c2"}),
++        }.items():
++            with self.subTest(what):
++                self.assertEqual(self.passed(buttons), ([], []))
++
++
++@unittest.skipUnless(tools.find("ffmpeg"), "needs ffmpeg")
++class TestInTheApp(Row):
++    def open(self, page, n=5):
++        page.wait_for_function("() => S.project?.menus?.length === 1")
++        page.evaluate("() => { LANG = 'ja'; S.snap = false; S.snapGuides = false; select('menu', 'top'); renderAll(); }")
++        page.wait_for_function(f"() => document.querySelectorAll('.stage .el.button').length === {n}")
++
++    def nav(self, page):
++        return page.evaluate("Object.fromEntries(S.project.menus[0].buttons.filter((b) => b.nav).map((b) => [b.id, b.nav]))")
++
++    def drag(self, page, i, dx, dy, key=None):
++        k = page.evaluate("() => { const r = document.querySelector('#stage').getBoundingClientRect(); return [r.width / 720, r.height / 480]; }")
++        r, m = page.locator(f".stage .el.button[data-i='{i}']").bounding_box(), page.mouse
++        x, y = r["x"] + r["width"] / 2, r["y"] + r["height"] / 2
++        if key:
++            page.keyboard.down(key)
++        m.move(x, y)
++        m.down()
++        m.move(x + dx * k[0], y + dy * k[1], steps=8)
++        m.up()
++        if key:
++            page.keyboard.up(key)
++
++    def test_a_copy_put_between(self):
++        start = last_page((BACK, NEXT), **ring("back", "next"))
++        d = self.menu(start)
++        server = self.serve(d)
++        with self.page(server, "ja-JP") as page:
++            self.open(page, 4)
++            self.drag(page, 3, -150, 0, "Alt")
++            page.wait_for_function("() => S.project.menus[0].buttons.length === 5")
++            new = page.evaluate("S.project.menus[0].buttons[4].id")
++            self.assertEqual(self.nav(page), ring("back", new, "next"))
++            self.saved(page)
++            keys = self.keys(server, d)
++            self.assertEqual([keys["back"]["right"], keys[new]["right"], keys["next"]["left"], keys[new]["left"]], [new, "next", new, "back"])
++            # moved past NEXT, taken out of the row, and back into it
++            self.drag(page, 4, 260, 0)
++            page.wait_for_function("() => S.project.menus[0].buttons[1 + 1].nav.left === S.project.menus[0].buttons[4].id")
++            self.assertEqual(self.nav(page), ring("back", "next", new))
++            self.drag(page, 4, -200, -90)
++            page.wait_for_function("() => !S.project.menus[0].buttons[4].nav")
++            self.assertEqual(self.nav(page), ring("back", "next"))
++            # each with the one step that made it
++            page.evaluate("() => { undo(); undo(); undo(); }")
++            page.wait_for_function("() => S.project.menus[0].buttons.length === 4")
++            self.saved(page)
++        self.assertEqual(self.read(d)["menus"][0]["buttons"], start)
++
++    def test_one_deleted_leaves_a_round(self):
++        with self.page(self.serve(self.menu(JOINED)), "ja-JP") as page:
++            self.open(page)
++            page.locator(".stage .el.button[data-i='4']").click()
++            page.keyboard.press("Delete")
++            page.wait_for_function("() => S.project.menus[0].buttons.length === 4")
++            self.assertEqual(self.nav(page), ring("back", "next"))
++
++    def test_keys_a_person_set_stay(self):
++        own = {**ring("back", "next"), "back": {"left": "next", "right": "c1"}}
++        d = self.menu(last_page((BACK, NEXT), **own))
++        with self.page(self.serve(d), "ja-JP") as page:
++            self.open(page, 4)
++            self.drag(page, 3, -150, 0, "Alt")
++            page.wait_for_function("() => S.project.menus[0].buttons.length === 5")
++            self.assertEqual(self.nav(page), own)
++
++    def test_a_menu_made_before(self):
++        d = self.menu(PASSED)
++        server = self.serve(d)
++        with self.page(server, "ja-JP") as page:
++            self.open(page)
++            says = page.locator("#assistant .as-text")
++            says.filter(has_text="左右の矢印キー").wait_for()
++            self.assertIn("「top」では、左右の矢印キーで「PREV」が飛ばされます。「BACK」から「NEXT」に移ります。", says.inner_text())
++            self.assertIn("1", page.locator("#st-warnings").inner_text())
++            # nothing is changed for having been opened or moved
++            self.assertEqual(self.nav(page), ring("back", "next"))
++            self.assertEqual(self.keys(server, d)["back"]["right"], "next")
++            page.get_by_role("button", name="並び順につなぐ").click()
++            page.wait_for_function("() => S.project.menus[0].buttons[4].nav")
++            self.assertEqual(self.nav(page), ring("back", "button5", "next"))
++            self.assertIn("左右の矢印キーで「PREV」に移れるようになりました。", page.locator("#assistant").inner_text())
++            self.assertEqual(page.evaluate("assistProblems(S.nav.notes).filter((x) => x.row).length"), 0)
++            self.saved(page)
++            keys = self.keys(server, d)
++            self.assertEqual([keys[x][k] for x, k in (("back", "right"), ("button5", "right"), ("next", "right"), ("next", "left"), ("button5", "left"))], ["button5", "next", "back", "button5", "back"])
++            # one step to take back
++            page.locator("#assistant").get_by_role("button", name="取り消す").click()
++            page.wait_for_function("() => !S.project.menus[0].buttons[4].nav")
++            self.saved(page)
++            self.assertEqual(self.read(d)["menus"][0]["buttons"], json.loads(json.dumps(PASSED)))
++            # who wants it so says so once
++            page.get_by_role("button", name="このままにする").click()
++            page.wait_for_function("() => !assistProblems(S.nav.notes).some((x) => x.row)")
++            self.assertEqual(self.nav(page), ring("back", "next"))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tests/test_2_same_place_580.py b/tests/test_2_same_place_580.py
+new file mode 100644
+index 0000000..81a7a00
+--- /dev/null
++++ b/tests/test_2_same_place_580.py
+@@ -0,0 +1,109 @@
++"""Properties of one thing after another of the same kind (DECISIONS §580): the field looked at stays where it was, on
++the next page too; another kind of thing begins at the top. Needs ffmpeg, and Playwright."""
++
++import unittest
++
++from oncemore import tools
++
++from .engine20 import main
++from .test_2_overlap_576 import ROW, Overlap
++
++PIC, WORDS, MORE = ROW
++TEXT = {"text": "SAMPLE", "x": 80, "y": 60, "size": 30}
++
++
++@unittest.skipUnless(tools.find("ffmpeg"), "needs ffmpeg")
++class TestTheSamePlace(Overlap):
++    def two_pages(self):
++        d = self.disc([PIC, WORDS, MORE], [TEXT])
++        p = self.read(d)
++        p["menus"].append({**p["menus"][0], "id": "next"})
++        self.write(d, p)
++        return d
++
++    def open(self, page):
++        page.set_viewport_size({"width": 1280, "height": 760})
++        page.wait_for_function("() => S.project?.menus?.length === 2")
++        page.evaluate("() => { LANG = 'ja'; S.leftTab = 'menus'; select('menu', 'top'); renderAll(); }")
++        page.locator(".stage .thumb-pv[data-thumb='0'] img").wait_for()
++
++    def press(self, page, sel):
++        page.locator(sel).click()
++        page.wait_for_function("() => S.element")
++        page.wait_for_timeout(200)       # (what is said once the menu is laid out)
++
++    def menu(self, page, id):
++        """Another page, by its name in the panel, as a person does: its own properties lie between."""
++        page.evaluate("(id) => select('menu', id)", id)
++        page.wait_for_function("(id) => S.sel.id === id && !S.element && document.querySelectorAll('.stage .el.button').length === 3", arg=id)
++
++    def y(self, page, field):
++        return page.evaluate("(f) => document.querySelector(`#inspector ${f}`).closest('.field').getBoundingClientRect().top - document.querySelector('#inspector').getBoundingClientRect().top", field)
++
++    def down(self, page):
++        return page.evaluate("document.querySelector('#inspector').scrollTop")
++
++    def bring(self, page, field, y=150):
++        """Scrolled by hand until the field is `y` below the top."""
++        page.evaluate("([f, y]) => { const el = document.querySelector('#inspector'); el.scrollTop += document.querySelector(`#inspector ${f}`).closest('.field').getBoundingClientRect().top - el.getBoundingClientRect().top - y; }", [field, y])
++        self.assertAlmostEqual(self.y(page, field), y, delta=2)
++
++    def test_the_same_kind_stays_and_another_begins_at_the_top(self):
++        field, making, extra, play, text = "#st-tracking", *(f".stage .el.button[data-i='{i}']" for i in (1, 2, 0)), ".stage .el.text"
++        with self.page(self.serve(self.two_pages()), "ja-JP") as page:
++            self.open(page)
++            self.press(page, making)
++            self.assertEqual(self.down(page), 0)
++            self.bring(page, field)
++            page.locator("#st-tracking").focus()
++            # the next button, and one with a picture, which has more to set
++            self.press(page, extra)
++            self.assertAlmostEqual(self.y(page, field), 150, delta=2)
++            self.press(page, play)
++            self.assertAlmostEqual(self.y(page, field), 150, delta=2)
++            # another page: its own properties from the top, and its button where the last one's were
++            self.menu(page, "next")
++            self.assertEqual(self.down(page), 0)
++            self.press(page, making)
++            self.assertAlmostEqual(self.y(page, field), 150, delta=2)
++            # pages one after another
++            self.menu(page, "top")
++            self.bring(page, "[data-k='background']", 40)
++            self.menu(page, "next")
++            self.assertAlmostEqual(self.y(page, "[data-k='background']"), 40, delta=2)
++            # a text is another kind, and so is a button after it
++            self.press(page, making)
++            self.assertAlmostEqual(self.y(page, field), 150, delta=2)
++            self.press(page, text)
++            self.assertEqual(self.down(page), 0)
++            self.press(page, extra)
++            self.assertEqual(self.down(page), 0)
++
++    def test_a_field_that_the_next_one_has_not(self):
++        """The one above it that both have stays where it was."""
++        with self.page(self.serve(self.two_pages()), "ja-JP") as page:
++            self.open(page)
++            self.press(page, ".stage .el.button[data-i='0']")
++            self.bring(page, "[data-th='w']", 200)
++            page.locator("#inspector [data-th='w']").focus()
++            above = "#st-kerning"
++            y = self.y(page, above)
++            self.press(page, ".stage .el.button[data-i='1']")
++            self.assertEqual(page.locator("#inspector [data-th='w']").count(), 0)
++            self.assertAlmostEqual(self.y(page, above), max(y, self.y(page, above)) if self.at_the_end(page) else y, delta=2)
++
++    def at_the_end(self, page):
++        return page.evaluate("(() => { const el = document.querySelector('#inspector'); return el.scrollTop + el.clientHeight >= el.scrollHeight - 2; })()")
++
++    def test_a_way_to_a_field_still_leads_there(self):
++        with self.page(self.serve(self.two_pages()), "ja-JP") as page:
++            self.open(page)
++            self.press(page, ".stage .el.button[data-i='1']")
++            self.bring(page, "#st-tracking")
++            page.evaluate("() => gotoDiscField('label')")
++            page.wait_for_function("() => document.activeElement?.dataset.k === 'label' && S.sel.view === 'disc'")
++            page.wait_for_function("""() => { const f = document.activeElement.getBoundingClientRect(), e = document.querySelector('#inspector').getBoundingClientRect(); return f.top >= e.top && f.bottom <= e.bottom; }""")
++
++
++if __name__ == "__main__":
++    main()

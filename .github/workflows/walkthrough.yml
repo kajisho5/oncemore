@@ -14,8 +14,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04, browser: webkit, what: fx }
-          - { os: ubuntu-24.04, browser: chromium, what: fx }
+          - { os: ubuntu-24.04, browser: webkit, what: pictures, tests: "" }
+          - { os: ubuntu-24.04, browser: webkit, what: new, tests: "tests.test_2_row_keys_578 tests.test_2_lines_579 tests.test_2_same_place_580 tests.test_walk_458" }
+          - { os: ubuntu-24.04, browser: chromium, what: new, tests: "tests.test_2_row_keys_578 tests.test_2_lines_579 tests.test_2_same_place_580 tests.test_walk_458" }
+          - { os: ubuntu-24.04, browser: chromium, what: near-1, tests: "tests.test_press_menus_485 tests.test_menu_editor_511" }
+          - { os: ubuntu-24.04, browser: chromium, what: near-2, tests: "tests.test_2_frameless_577 tests.test_2_overlap_576 tests.test_said_in_japanese_476 tests.test_early_build_514.TestSaid tests.test_app_322" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -26,9 +29,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: The effects
-        if: matrix.what == 'fx'
-        run: git apply walkthrough/fx.patch
+      - name: What comes after 2.4.0
+        run: |
+          git fetch -q --depth 1 origin main && git checkout -q FETCH_HEAD -- .
+          git apply walkthrough/nav.patch
       - name: The tools
         run: |
           if [ "$RUNNER_OS" = macOS ]; then macos/ci_tools.sh install
@@ -42,18 +46,22 @@ jobs:
           echo "ONCEMORE_TEST_ENGINE=$PWD/rust/target/release/oncemore-core" >> "$GITHUB_ENV"
           echo "ONCEMORE_RUST_BIN=$PWD/rust/target/release/oncemore-core" >> "$GITHUB_ENV"
       - name: The pictures
-        if: matrix.what != 'tests' && matrix.browser == 'webkit'
+        if: matrix.what == 'pictures'
         run: |
-          cp -R walkthrough/fx-project out-project
-          python walkthrough/${{ matrix.what == 'fx' && 'look578' || 'from231' }}.py rust/target/release/oncemore-core out-project out
+          for x in keys lines; do
+            cp -R walkthrough/fx-project out-$x-project
+            python walkthrough/look_$x.py rust/target/release/oncemore-core out-$x-project out-$x || true
+          done
       - name: The pictures, kept on this branch
-        if: matrix.what != 'tests' && matrix.browser == 'webkit' && !cancelled()
+        if: matrix.what == 'pictures' && !cancelled()
         run: |
-          d=walkthrough/result-${{ matrix.what }}
-          rm -rf $d && mkdir -p $d && cp out/* $d/
+          mkdir -p /tmp/keep && cp -R out-keys out-lines /tmp/keep/
+          git reset -q --hard && git clean -qfd -e out-project
+          d=walkthrough/result-250
+          rm -rf $d && mkdir -p $d && cp -R /tmp/keep/* $d/
           git config user.name "Shogo Kajiyama" && git config user.email info@seventh-well.com
-          git add -f $d && git commit -qm "Pictures of ${{ matrix.what }} (temporary)" -- $d
+          git add -f $d && git commit -qm "Pictures of 2.5.0 (temporary)" -- $d
           git pull --rebase --autostash -q && git push
       - name: The tests
-        if: matrix.what != 'from231' && !cancelled()
-        run: python -m unittest -v ${{ matrix.what == 'fx' && 'tests.test_2_effects_578 tests.test_2_frameless_577 tests.test_press_menus_485 tests.test_menu_editor_511 tests.test_early_build_514.TestSaid tests.test_said_in_japanese_476' || 'tests.test_2_frameless_577 tests.test_early_build_514.TestSaid' }}
+        if: matrix.tests != ''
+        run: python -m unittest -v ${{ matrix.tests }}
