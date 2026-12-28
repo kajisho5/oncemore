@@ -19,6 +19,10 @@ p = json.load(open(f, encoding="utf-8"))
 m = p["menus"][0]
 m["highlight_color"], m["select_color"], m["normal_color"] = "#FFD400", "#FF5A00", "#FFFFFF"
 m["texts"][2].update(text="架空バンド 冬のライブ", size=22)
+# サムネイルの枠：後ろに敷いた白い長方形（X・Y は 2 小さく、幅・高さは 4 大きく）。PLAY の枠は手で小さくしてある
+m["shapes"] = [{"x": 350, "y": 98, "w": 300, "h": 204, "color": "#FFFFFF"}]
+m["buttons"][0]["highlight_area"] = {"x": 356, "y": 340, "w": 70, "h": 28, "filled": False}
+START = json.loads(json.dumps(m["buttons"][0]))
 for i, b in enumerate(m["buttons"]):
     if i:
         b.pop("highlight_area", None)
@@ -78,6 +82,22 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="ディスクと同じ画で表示").click()
     page.locator(".stage img.exact").wait_for(timeout=60000)
     shot("e-as-on-the-disc")
+    page.get_by_role("button", name="ディスクと同じ画で表示").click()
+    say("shapes:", page.evaluate("JSON.stringify(S.project.menus[0].shapes)"))
+    # 4. 使った人と同じ順：ハイライトを枠に変える（赤い線）→「文字のまわりだけにする」
+    page.evaluate("(b) => commit((p) => { p.menus[0].buttons[0] = b; })", START)
+    page.wait_for_function("() => S.project.menus[0].buttons[0].highlight_area")
+    page.locator(".stage .el.button", has_text="PLAY").click()
+    sel = page.locator("#inspector select[data-k='highlight']")
+    say("kinds:", sel.locator("option").all_inner_texts())
+    sel.select_option(label="画像と文字に枠")
+    page.locator("#both-fix").wait_for()
+    shot("f-frame-around-both")
+    say("says:", page.locator("#both-in-one .hint").inner_text(), page.locator("#both-in-one button").all_inner_texts())
+    page.get_by_role("button", name="文字のまわりだけにする", exact=True).click()
+    page.wait_for_function("() => S.project.menus[0].buttons[0].highlight === 'text_frame'")
+    shot("g-pressed-after-that")
+    say("PLAY:", page.evaluate("JSON.stringify(S.project.menus[0].buttons[0])"))
     page.wait_for_function("() => S.saveState === 'saved' && !S.saveTimer")
     server.close()
     browser.close()
