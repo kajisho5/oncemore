@@ -1437,9 +1437,13 @@ Every command of the menu bar, with its shortcut:
 Short answers to what people ask most. Each names the place in the app and
 links to the part of this help that says more.
 
-### How do I match the frame on every thumbnail? {#faq-uniform-frames}
+### Menu frames {#faq-uniform-frames}
+
+**How do I match the frame on every thumbnail?**
 
 In Properties for a disc, menu or chapter menu, turn on **Match frame widths across all menus** or enter a width in pixels. This one setting covers the normal, selected and pressed frames, including automatic chapter pages, thumbnail borders and rectangle borders. It keeps the colours and which frames appear. Turn it off to recover each width, even after reopening the project.
+
+**How can the thumbnail and its caption share one line?**
 
 For a caption just below a thumbnail, enable **Align adjacent thumbnail and caption frames with one divider**. Check the menu preview and check the project after increasing the width. Move crowded buttons apart or choose a smaller width. Lines drawn into image files and custom masks are unchanged. The width is in menu design pixels. HD output scales with the picture and DVD rounds to whole columns.
 
