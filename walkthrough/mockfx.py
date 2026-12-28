@@ -48,8 +48,7 @@ PANEL = r"""(o) => {
   const outline = box.querySelector('#st-outline').closest('label'); outline.querySelector('.row').classList.add('fx-row');
   const sh = box.querySelector('#st-shadow').closest('label'); sh.querySelector('.row').classList.add('fx-row');
   if (o.shadow) { sh.querySelector('#st-shadow').checked = true; sh.querySelector('#st-shadow-o').value = 2; }
-  sh.querySelector('.row').insertAdjacentHTML('beforeend', cap('ぼかし') + num(o.shadow ? 6 : 0, 40));
-  sh.insertAdjacentHTML('afterend', row('光', o.glow, `<input type="color" value="#3fa9ff">${cap('大きさ')}${num(16)}`)
+  sh.insertAdjacentHTML('afterend', (o.shadow ? `<label class="field"><span>影のぼかし</span><span class="row fx-row">${num(6)}</span></label>` : '') + row('光', o.glow, `<input type="color" value="#3fa9ff">${cap('大きさ')}${num(16)}`)
     + (o.glow ? `<label class="field"><span>光の強さ</span><span class="row fx-row"><input type="range" min="0" max="100" value="100"><span class="mono">100%</span></span></label>` : '')
     + row('グラデーション', o.ramp, `<input type="color" value="#fff6cf">${cap('から')}<input type="color" value="#fbe08a">`));
   h.scrollIntoView({ block: 'start' });
