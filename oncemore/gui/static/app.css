@@ -374,7 +374,7 @@ table.clips select { min-width: 92px; }
 .sim-screen .hit { position: absolute; cursor: pointer; }
 .sim-screen .hit:hover { outline: 1px dashed rgba(255,255,255,.35); }
 .sim-osd { position: absolute; left: 12px; top: 10px; background: rgba(0,0,0,.6); color: var(--c-on-picture); padding: 4px 10px; border-radius: var(--r-sm); font-size: var(--fs-md); }
-.sim-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--c-on-picture); opacity: .8; }
+.sim-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--c-on-picture); opacity: .8; text-align: center; white-space: pre-line; padding: 0 16px; }
 /* the player preparing (§199): what it does, a turning mark, the seconds gone by */
 .sim-busy { flex-direction: column; gap: 8px; opacity: 1; background: var(--c-scrim); text-align: center; padding: 0 16px; }
 .sim-busy-time { font-size: var(--fs-sm); opacity: .75; min-height: 1em; }
@@ -1056,6 +1056,9 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 .sim-screen .tbtn-sim { border: 1px dashed var(--c-hit); opacity: .6; }
 .sim-seek { margin: 6px 0; }
 .hint.warn { color: var(--c-warning); }
+/* (a button whose area takes in its thumbnail and its text, over others: why, and what sets it apart; §576) */
+#both-in-one:not(:empty) { margin-bottom: var(--sp-3); padding-bottom: var(--sp-3); border-bottom: 1px solid var(--line); }
+#both-in-one button { margin-top: 6px; }
 /* an empty slot of a project template (§184): obvious, and a place to drop the recording */
 .empty-slot { border: 2px dashed var(--c-warning); }
 .empty-slot.drop-on { outline: 2px dashed var(--c-kind-remote); outline-offset: 2px; }

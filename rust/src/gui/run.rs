@@ -952,6 +952,11 @@ impl App {
             }
             let cx = self.cx();
             let font = cx.find_font(p.disc.font.as_deref(), &menu::menu_text(&p)?)?;
+            // (letters no font draws: nothing can be laid out, and the page said that all was well; §576)
+            let faces = menu::faces_missing(&p, Some(&font), &sys::SysFc);
+            if !faces.is_empty() {
+                return Ok(vec![("issues".to_string(), Json::Arr(faces)), ("warnings".to_string(), Json::Arr(vec![]))]);
+            }
             let mut pictures: Vec<String> = vec![];
             for b in p.menus.iter().flat_map(|m| &m.buttons) {
                 for x in [&b.image, &b.highlight_image].into_iter().flatten().filter(|x| !x.is_empty()) {

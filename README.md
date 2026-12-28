@@ -699,7 +699,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   routing, snapping, guides and *New guide*, and *Highlights: Normal /
   Selected / Activated* showing every button as the disc will in that state.
   Buttons whose areas overlap are outlined in red, and *Check project*
-  lists them (a disc cannot be built with them). *Check project* (and
+  lists them (a disc cannot be built with them). A button's area takes in its
+  thumbnail and its text; when that overlaps others, Properties says so and
+  *Only around its text* sets them apart (§576). Bold or italic that a text's
+  font does not have is said among the issues, too. *Check project* (and
   `validate`) also warns about a text or button drawn partly off the
   picture, and, on a menu of your own, one outside the title-safe area
   (10 % in from each edge), which a TV may cut off. The status bar says
