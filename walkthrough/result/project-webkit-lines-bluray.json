@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "disc": {
+    "label": "SAMPLE_STAGE",
+    "standard": "NTSC",
+    "aspect": "16:9",
+    "first_play": "menu:menu1",
+    "font": null,
+    "format": "bluray"
+  },
+  "titles": [
+    {
+      "id": "t1",
+      "name": "PLAY",
+      "source": "media/stage.mp4",
+      "chapters": [
+        "00:00:00",
+        "00:00:08",
+        "00:00:16"
+      ],
+      "end_action": "menu:menu1",
+      "auto_chapter_menu": {
+        "id": "chapters",
+        "back": "menu:menu1"
+      }
+    },
+    {
+      "id": "t2",
+      "name": "MAKING",
+      "source": "media/making.mp4",
+      "chapters": [
+        0
+      ],
+      "end_action": "menu:menu1"
+    }
+  ],
+  "menus": [
+    {
+      "id": "menu1",
+      "background": "media/background.png",
+      "background_color": "#0B1A2E",
+      "highlight_color": "#9FD8FF",
+      "select_color": "#FF5A00",
+      "texts": [],
+      "buttons": [
+        {
+          "id": "b1",
+          "label": "PLAY",
+          "x": 362,
+          "y": 342,
+          "size": 22,
+          "action": "title:t1",
+          "thumbnail": {
+            "x": 354,
+            "y": 102,
+            "w": 288,
+            "h": 192
+          },
+          "color": "#FFFFFF",
+          "font": "media/fonts/OncemoreArchivo-Medium.ttf",
+          "letter_spacing": 2,
+          "highlight_area": {
+            "x": 346,
+            "y": 332,
+            "w": 88,
+            "h": 36,
+            "filled": false
+          }
+        },
+        {
+          "id": "b2",
+          "label": "MAKING",
+          "x": 448,
+          "y": 342,
+          "size": 22,
+          "action": "title:t2",
+          "color": "#FFFFFF",
+          "font": "media/fonts/OncemoreArchivo-Medium.ttf",
+          "letter_spacing": 2,
+          "highlight_area": {
+            "x": 440,
+            "y": 332,
+            "w": 108,
+            "h": 36,
+            "filled": false
+          }
+        },
+        {
+          "id": "b3",
+          "label": "MENU",
+          "x": 569,
+          "y": 342,
+          "size": 22,
+          "color": "#FFFFFF",
+          "action": "menu:chapters",
+          "font": "media/fonts/OncemoreArchivo-Medium.ttf",
+          "letter_spacing": 2,
+          "highlight_area": {
+            "x": 558,
+            "y": 332,
+            "w": 88,
+            "h": 36,
+            "filled": false
+          }
+        }
+      ],
+      "shapes": [
+        {
+          "x": 352,
+          "y": 100,
+          "w": 292,
+          "h": 196,
+          "color": "#DCEBFF"
+        }
+      ],
+      "highlight_width": 2
+    }
+  ]
+}

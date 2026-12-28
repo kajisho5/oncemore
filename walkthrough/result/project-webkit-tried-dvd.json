@@ -1,0 +1,91 @@
+{
+ "version": 1,
+ "disc": {
+  "label": "SAMPLE_STAGE",
+  "standard": "NTSC",
+  "aspect": "16:9",
+  "first_play": "menu:menu1",
+  "font": null,
+  "target": "DVD5"
+ },
+ "titles": [
+  {
+   "id": "t1",
+   "name": "PLAY",
+   "source": "media/stage.mp4",
+   "chapters": [
+    "00:00:00",
+    "00:00:08",
+    "00:00:16"
+   ],
+   "end_action": "menu:menu1",
+   "auto_chapter_menu": {
+    "id": "chapters",
+    "back": "menu:menu1"
+   }
+  },
+  {
+   "id": "t2",
+   "name": "MAKING",
+   "source": "media/making.mp4",
+   "chapters": [
+    0
+   ],
+   "end_action": "menu:menu1"
+  }
+ ],
+ "menus": [
+  {
+   "id": "menu1",
+   "background": "media/background.png",
+   "background_color": "#0B1A2E",
+   "highlight_color": "#FFD400",
+   "select_color": "#FF5A00",
+   "texts": [
+    {
+     "text": "MY DISC",
+     "x": 84,
+     "y": 60,
+     "size": 44,
+     "shadow": "#000000AA"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "b1",
+     "label": "PLAY",
+     "x": 384,
+     "y": 318,
+     "size": 26,
+     "underline": true,
+     "action": "title:t1",
+     "thumbnail": {
+      "x": 340,
+      "y": 84,
+      "w": 330,
+      "h": 200
+     }
+    },
+    {
+     "id": "b2",
+     "label": "MAKING",
+     "x": 462,
+     "y": 318,
+     "size": 26,
+     "underline": true,
+     "action": "title:t2"
+    },
+    {
+     "id": "b3",
+     "label": "MENU",
+     "x": 576,
+     "y": 316,
+     "size": 30,
+     "underline": true,
+     "color": "#FFD400",
+     "action": "menu:chapters"
+    }
+   ]
+  }
+ ]
+}

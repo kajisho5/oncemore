@@ -1,0 +1,1261 @@
+{
+ "name": "lines-bluray",
+ "browser": "webkit",
+ "version": "26.0",
+ "done": true,
+ "missing": [],
+ "first_try": "「menu1」から始める この画面を編集  ディスクを入れ直す メニュー「menu1」のボタン「PLAY」と「MAKING」が重なっています。離してください。   OK   MENU TITLE      ANGLE 現在: メニュー menu1 · 音声 1 · 字幕オフ ディスク挿入時 → メニュー：menu1 → メニュー：menu1",
+ "keys": [
+  [
+   "はじめ",
+   "現在: メニュー menu1 · PLAY · 音声 1 · 字幕オフ"
+  ],
+  [
+   "ArrowRight",
+   "現在: メニュー menu1 · MAKING · 音声 1 · 字幕オフ"
+  ],
+  [
+   "ArrowRight",
+   "現在: メニュー menu1 · MENU · 音声 1 · 字幕オフ"
+  ],
+  [
+   "ArrowLeft",
+   "現在: メニュー menu1 · MAKING · 音声 1 · 字幕オフ"
+  ],
+  [
+   "ArrowLeft",
+   "現在: メニュー menu1 · PLAY · 音声 1 · 字幕オフ"
+  ]
+ ],
+ "errors": [],
+ "log": [
+  {
+   "step": "00-はじめ",
+   "state": {
+    "texts": [
+     "MY DISC"
+    ],
+    "shapes": [],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 384,
+      "y": 318,
+      "size": 26,
+      "thumb": {
+       "x": 340,
+       "y": 84,
+       "w": 330,
+       "h": 200
+      },
+      "area": null,
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 462,
+      "y": 318,
+      "size": 26,
+      "thumb": null,
+      "area": null,
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 576,
+      "y": 316,
+      "size": 30,
+      "thumb": null,
+      "area": null,
+      "underline": false
+     }
+    ]
+   },
+   "red": 3,
+   "bar": "⚠ 問題 2 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "00-はじめのまま試す",
+   "state": {
+    "texts": [
+     "MY DISC"
+    ],
+    "shapes": [],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 384,
+      "y": 318,
+      "size": 26,
+      "thumb": {
+       "x": 340,
+       "y": 84,
+       "w": 330,
+       "h": 200
+      },
+      "area": null,
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 462,
+      "y": 318,
+      "size": 26,
+      "thumb": null,
+      "area": null,
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 576,
+      "y": 316,
+      "size": 30,
+      "thumb": null,
+      "area": null,
+      "underline": false
+     }
+    ]
+   },
+   "red": 0,
+   "bar": "⚠ 問題 2 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray "
+  },
+  {
+   "step": "01-MY-DISCを削除",
+   "state": {
+    "texts": [],
+    "shapes": [],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 384,
+      "y": 318,
+      "size": 26,
+      "thumb": {
+       "x": 340,
+       "y": 84,
+       "w": 330,
+       "h": 200
+      },
+      "area": null,
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 462,
+      "y": 318,
+      "size": 26,
+      "thumb": null,
+      "area": null,
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 576,
+      "y": 316,
+      "size": 30,
+      "thumb": null,
+      "area": null,
+      "underline": false
+     }
+    ]
+   },
+   "red": 3,
+   "bar": "⚠ 問題 2 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "02-3つ選んだところ",
+   "state": {
+    "texts": [],
+    "shapes": [],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 384,
+      "y": 318,
+      "size": 26,
+      "thumb": {
+       "x": 340,
+       "y": 84,
+       "w": 330,
+       "h": 200
+      },
+      "area": null,
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 462,
+      "y": 318,
+      "size": 26,
+      "thumb": null,
+      "area": null,
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 576,
+      "y": 316,
+      "size": 30,
+      "thumb": null,
+      "area": null,
+      "underline": false
+     }
+    ]
+   },
+   "red": 3,
+   "bar": "⚠ 問題 2 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "02-まとめて変えたあと",
+   "state": {
+    "texts": [],
+    "shapes": [],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 384,
+      "y": 318,
+      "size": 22,
+      "thumb": {
+       "x": 340,
+       "y": 84,
+       "w": 330,
+       "h": 200
+      },
+      "area": {
+       "x": 332,
+       "y": 78,
+       "w": 346,
+       "h": 212
+      },
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 462,
+      "y": 318,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 454,
+       "y": 309,
+       "w": 112,
+       "h": 36
+      },
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 576,
+      "y": 316,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 568,
+       "y": 307,
+       "w": 86,
+       "h": 36
+      },
+      "underline": false
+     }
+    ]
+   },
+   "red": 2,
+   "bar": "⚠ 問題 1 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "03-PLAY-文字の位置を入れたところ",
+   "state": {
+    "texts": [],
+    "shapes": [],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 362,
+      "y": 342,
+      "size": 22,
+      "thumb": {
+       "x": 318,
+       "y": 108,
+       "w": 330,
+       "h": 200
+      },
+      "area": {
+       "x": 310,
+       "y": 102,
+       "w": 346,
+       "h": 212
+      },
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 462,
+      "y": 318,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 454,
+       "y": 309,
+       "w": 112,
+       "h": 36
+      },
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 576,
+      "y": 316,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 568,
+       "y": 307,
+       "w": 86,
+       "h": 36
+      },
+      "underline": false
+     }
+    ]
+   },
+   "red": 3,
+   "bar": "⚠ 問題 3 件を表示 ⚠ 警告 2 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "03-PLAY-図形まで入れたところ",
+   "state": {
+    "texts": [],
+    "shapes": [],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 362,
+      "y": 342,
+      "size": 22,
+      "thumb": {
+       "x": 318,
+       "y": 108,
+       "w": 330,
+       "h": 200
+      },
+      "area": {
+       "x": 346,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 462,
+      "y": 318,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 454,
+       "y": 309,
+       "w": 112,
+       "h": 36
+      },
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 576,
+      "y": 316,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 568,
+       "y": 307,
+       "w": 86,
+       "h": 36
+      },
+      "underline": false
+     }
+    ]
+   },
+   "red": 2,
+   "bar": "⚠ 問題 1 件を表示 ⚠ 警告 1 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "03-MAKING-文字の位置を入れたところ",
+   "state": {
+    "texts": [],
+    "shapes": [],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 362,
+      "y": 342,
+      "size": 22,
+      "thumb": {
+       "x": 318,
+       "y": 108,
+       "w": 330,
+       "h": 200
+      },
+      "area": {
+       "x": 346,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 448,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 440,
+       "y": 333,
+       "w": 112,
+       "h": 36
+      },
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 576,
+      "y": 316,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 568,
+       "y": 307,
+       "w": 86,
+       "h": 36
+      },
+      "underline": false
+     }
+    ]
+   },
+   "red": 0,
+   "bar": "✓ 問題なし ⚠ 警告 1 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "03-MAKING-図形まで入れたところ",
+   "state": {
+    "texts": [],
+    "shapes": [],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 362,
+      "y": 342,
+      "size": 22,
+      "thumb": {
+       "x": 318,
+       "y": 108,
+       "w": 330,
+       "h": 200
+      },
+      "area": {
+       "x": 346,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 448,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 440,
+       "y": 332,
+       "w": 108,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 576,
+      "y": 316,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 568,
+       "y": 307,
+       "w": 86,
+       "h": 36
+      },
+      "underline": false
+     }
+    ]
+   },
+   "red": 0,
+   "bar": "✓ 問題なし ⚠ 警告 1 件 /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "03-MENU-文字の位置を入れたところ",
+   "state": {
+    "texts": [],
+    "shapes": [],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 362,
+      "y": 342,
+      "size": 22,
+      "thumb": {
+       "x": 318,
+       "y": 108,
+       "w": 330,
+       "h": 200
+      },
+      "area": {
+       "x": 346,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 448,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 440,
+       "y": 332,
+       "w": 108,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 569,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 561,
+       "y": 333,
+       "w": 86,
+       "h": 36
+      },
+      "underline": false
+     }
+    ]
+   },
+   "red": 0,
+   "bar": "✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "03-MENU-図形まで入れたところ",
+   "state": {
+    "texts": [],
+    "shapes": [],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 362,
+      "y": 342,
+      "size": 22,
+      "thumb": {
+       "x": 318,
+       "y": 108,
+       "w": 330,
+       "h": 200
+      },
+      "area": {
+       "x": 346,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 448,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 440,
+       "y": 332,
+       "w": 108,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 569,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 558,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     }
+    ]
+   },
+   "red": 0,
+   "bar": "✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "04-サムネイル",
+   "state": {
+    "texts": [],
+    "shapes": [],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 362,
+      "y": 342,
+      "size": 22,
+      "thumb": {
+       "x": 354,
+       "y": 102,
+       "w": 288,
+       "h": 192
+      },
+      "area": {
+       "x": 346,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 448,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 440,
+       "y": 332,
+       "w": 108,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 569,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 558,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     }
+    ]
+   },
+   "red": 0,
+   "bar": "✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "05-長方形を足したところ",
+   "state": {
+    "texts": [],
+    "shapes": [
+     {
+      "x": 60,
+      "y": 336,
+      "w": 600,
+      "h": 60,
+      "color": "#00000080"
+     }
+    ],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 362,
+      "y": 342,
+      "size": 22,
+      "thumb": {
+       "x": 354,
+       "y": 102,
+       "w": 288,
+       "h": 192
+      },
+      "area": {
+       "x": 346,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 448,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 440,
+       "y": 332,
+       "w": 108,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 569,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 558,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     }
+    ]
+   },
+   "red": 0,
+   "bar": "✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "05-長方形の数字と色",
+   "state": {
+    "texts": [],
+    "shapes": [
+     {
+      "x": 352,
+      "y": 100,
+      "w": 292,
+      "h": 196,
+      "color": "#DCEBFF"
+     }
+    ],
+    "normal": "#FFFFFF",
+    "highlight": "#FFD400",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 362,
+      "y": 342,
+      "size": 22,
+      "thumb": {
+       "x": 354,
+       "y": 102,
+       "w": 288,
+       "h": 192
+      },
+      "area": {
+       "x": 346,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 448,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 440,
+       "y": 332,
+       "w": 108,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 569,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 558,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     }
+    ]
+   },
+   "red": 0,
+   "bar": "✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "06-カラーセット",
+   "state": {
+    "texts": [],
+    "shapes": [
+     {
+      "x": 352,
+      "y": 100,
+      "w": 292,
+      "h": 196,
+      "color": "#DCEBFF"
+     }
+    ],
+    "normal": null,
+    "highlight": "#9FD8FF",
+    "width": null,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 362,
+      "y": 342,
+      "size": 22,
+      "thumb": {
+       "x": 354,
+       "y": 102,
+       "w": 288,
+       "h": 192
+      },
+      "area": {
+       "x": 346,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 448,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 440,
+       "y": 332,
+       "w": 108,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 569,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 558,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     }
+    ]
+   },
+   "red": 0,
+   "bar": "✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "07-ハイライトの太さ",
+   "state": {
+    "texts": [],
+    "shapes": [
+     {
+      "x": 352,
+      "y": 100,
+      "w": 292,
+      "h": 196,
+      "color": "#DCEBFF"
+     }
+    ],
+    "normal": null,
+    "highlight": "#9FD8FF",
+    "width": 2,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 362,
+      "y": 342,
+      "size": 22,
+      "thumb": {
+       "x": 354,
+       "y": 102,
+       "w": 288,
+       "h": 192
+      },
+      "area": {
+       "x": 346,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 448,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 440,
+       "y": 332,
+       "w": 108,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 569,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 558,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     }
+    ]
+   },
+   "red": 0,
+   "bar": "✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray"
+  },
+  {
+   "step": "08-試したところ",
+   "state": {
+    "texts": [],
+    "shapes": [
+     {
+      "x": 352,
+      "y": 100,
+      "w": 292,
+      "h": 196,
+      "color": "#DCEBFF"
+     }
+    ],
+    "normal": null,
+    "highlight": "#9FD8FF",
+    "width": 2,
+    "buttons": [
+     {
+      "label": "PLAY",
+      "x": 362,
+      "y": 342,
+      "size": 22,
+      "thumb": {
+       "x": 354,
+       "y": 102,
+       "w": 288,
+       "h": 192
+      },
+      "area": {
+       "x": 346,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MAKING",
+      "x": 448,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 440,
+       "y": 332,
+       "w": 108,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     },
+     {
+      "label": "MENU",
+      "x": 569,
+      "y": 342,
+      "size": 22,
+      "thumb": null,
+      "area": {
+       "x": 558,
+       "y": 332,
+       "w": 88,
+       "h": 36,
+       "filled": false
+      },
+      "underline": false
+     }
+    ]
+   },
+   "red": 0,
+   "bar": "✓ 問題なし /Users/runner/work/oncemore/oncemore/out/projects/webkit-lines-bluray "
+  }
+ ],
+ "names_3": [
+  "■ 3 個選択中",
+  "■ 文字のスタイル",
+  "  サイズ",
+  "  色",
+  "  フォント",
+  "  縁取り",
+  "  影",
+  "  太字 斜体",
+  "  太字",
+  "  斜体",
+  "  文字間隔",
+  "  下線 取り消し線",
+  "  下線",
+  "  取り消し線",
+  "  カーニング",
+  "  カーニング",
+  "■ ボタン",
+  "  ハイライト",
+  "  選んだだけで実行（決定キー不要）",
+  "  選んだだけで実行（決定キー不要）"
+ ],
+ "names_1": [
+  "■ ボタン",
+  "  テキスト",
+  "  リンク先",
+  "  再生終了後（上書き） このボタンで再生したタイトルが終わったときの行き先。タイトル自身の「再生終了後」の代わりに使われま",
+  "  リンクトランジション 読み込む… ボタンを押したとき、リンク先の前に再生する短い動画。たとえばこのメニューが次のメニュー",
+  "  自動で作るトランジション",
+  "  選んだだけで実行（決定キー不要）",
+  "  選んだだけで実行（決定キー不要）",
+  "  画像 読み込む… 画像ボタンは文字の代わりに画像を表示します（透過 PNG がおすすめ）。",
+  "  X",
+  "  Y",
+  "  サイズ 2〜576。12 より小さいとテレビでは読みにくくなります。プレビューで確かめてください。",
+  "  色",
+  "■ カラーセット（メニューの全ボタン共通）",
+  "  通常時の色 100%",
+  "  選択中の色 100%",
+  "  決定時の色 100%",
+  "■ 文字のスタイル",
+  "  フォント .ttf / .otf ファイルをプロジェクトに読み込む（ウィンドウにドロップ）と、ここで選べます。",
+  "  縁取り",
+  "  影",
+  "  太字 斜体",
+  "  太字",
+  "  斜体",
+  "  文字間隔",
+  "  下線 取り消し線",
+  "  下線",
+  "  取り消し線",
+  "  カーニング",
+  "  カーニング",
+  "■ サムネイル",
+  "  リンク先のタイトル／チャプターの絵を表示",
+  "  リンク先のタイトル／チャプターの絵を表示",
+  "  画像と文字を別々に動かす",
+  "  画像と文字を別々に動かす",
+  "  X",
+  "  Y",
+  "  幅",
+  "  高さ",
+  "  フレーム位置（秒）",
+  "  再生する（モーションメニュー）",
+  "  再生する（モーションメニュー）",
+  "  形",
+  "  ハイライト",
+  "  図形",
+  "  塗りつぶし",
+  "  塗りつぶし",
+  "  X",
+  "  Y",
+  "  幅",
+  "  高さ",
+  "  ハイライト画像 読み込む… 任意：不透明な部分が選択中に光る画像。",
+  "  番号 ボタンの番号：リモコンの数字キーでこの番号のボタンを選びます。他のボタンの番号は詰めて付け直されます。",
+  "■ リモコンの移動先",
+  "  上",
+  "  下",
+  "  左",
+  "  右",
+  "■ 回転と反転",
+  "  回転（時計回りの角度）",
+  "  反転"
+ ],
+ "names_rect": [
+  "■ 長方形",
+  "  X",
+  "  Y",
+  "  幅",
+  "  高さ",
+  "  塗り",
+  "  不透明度",
+  "■ 回転と反転",
+  "  回転（時計回りの角度）",
+  "  反転"
+ ],
+ "check": "Project OK: SAMPLE_STAGE (NTSC 16:9, BD25)\n\n  title 1 t1             24.0s  3 chapter(s)  ac3  -> menu:menu1  [40.00 + 192k, 118.4 MiB]\n  title 2 t2             24.0s  1 chapter(s)  ac3  -> menu:menu1  [40.00 + 192k, 118.4 MiB]\n  menu  1 menu1      3 button(s)\n  menu  2 chapters   4 button(s) (generated)\n\n  video bitrate: 40.00 Mbit/s average\n  estimated size: 0.28 GiB of 23.31 GiB\n  menus 9.9 MiB, free 23.03 GiB",
+ "ok": true,
+ "menu": {
+  "id": "menu1",
+  "background": "media/background.png",
+  "background_color": "#0B1A2E",
+  "highlight_color": "#9FD8FF",
+  "select_color": "#FF5A00",
+  "texts": [],
+  "buttons": [
+   {
+    "id": "b1",
+    "label": "PLAY",
+    "x": 362,
+    "y": 342,
+    "size": 22,
+    "action": "title:t1",
+    "thumbnail": {
+     "x": 354,
+     "y": 102,
+     "w": 288,
+     "h": 192
+    },
+    "color": "#FFFFFF",
+    "font": "media/fonts/OncemoreArchivo-Medium.ttf",
+    "letter_spacing": 2,
+    "highlight_area": {
+     "x": 346,
+     "y": 332,
+     "w": 88,
+     "h": 36,
+     "filled": false
+    }
+   },
+   {
+    "id": "b2",
+    "label": "MAKING",
+    "x": 448,
+    "y": 342,
+    "size": 22,
+    "action": "title:t2",
+    "color": "#FFFFFF",
+    "font": "media/fonts/OncemoreArchivo-Medium.ttf",
+    "letter_spacing": 2,
+    "highlight_area": {
+     "x": 440,
+     "y": 332,
+     "w": 108,
+     "h": 36,
+     "filled": false
+    }
+   },
+   {
+    "id": "b3",
+    "label": "MENU",
+    "x": 569,
+    "y": 342,
+    "size": 22,
+    "color": "#FFFFFF",
+    "action": "menu:chapters",
+    "font": "media/fonts/OncemoreArchivo-Medium.ttf",
+    "letter_spacing": 2,
+    "highlight_area": {
+     "x": 558,
+     "y": 332,
+     "w": 88,
+     "h": 36,
+     "filled": false
+    }
+   }
+  ],
+  "shapes": [
+   {
+    "x": 352,
+    "y": 100,
+    "w": 292,
+    "h": 196,
+    "color": "#DCEBFF"
+   }
+  ],
+  "highlight_width": 2
+ },
+ "build": "> Checking sources\n    video up to 40.0 Mbit/s, at most 0.28 of 23.31 GiB (BD25)\n==> Encoding title 't1' in HD (24.0s)\n==> Encoding title 't2' in HD (24.0s)\n==> Rendering menu 'menu1' in HD\n==> Rendering menu 'chapters' in HD\n==> Making the black after the titles\n==> Writing BDMV\n==> Trying the disc"
+}
