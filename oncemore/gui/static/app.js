@@ -366,6 +366,11 @@ const I18N = {
     took_audio: "“{x}” is now a sound track of “{t}”.", took_music: "“{x}” is now the music of “{t}”.", took_voice: "“{x}” is now a voice in “{t}”.", took_subtitle: "“{x}” is now subtitles of “{t}”.", took_image: "“{x}” is now a slide of “{t}”.",
     media_removed: "Removed from the project: {x}", restore_gone: "{x} cannot be put back: it is no longer in the \"removed\" folder of the project.", chg_files: "file “{n}”", remove_media_linked: "A linked recording itself stays where it is.",
     cmd_quick_disc: "Quick disc…", qd_hint: "Drop a recording (one or more video files) and choose DVD or Blu-ray: oncemore makes the project, a title of each file, chapters and a chapter menu, then builds the disc. The project is an ordinary one afterwards, to change as you like.",
+    uniform_frame: "Match frame widths across all menus",
+    uniform_hint: "Applies to normal, selected and pressed frames, chapter pages, thumbnail borders and rectangles. Keeps colours and visibility. Turn off to restore individual widths. Check for overlaps after increasing the width.",
+    uniform_join: "Align adjacent thumbnail and caption frames with one divider",
+    uniform_fixed: "This width follows the project. Change it in “Match frame widths across all menus”.",
+    uniform_skip: "Embedded lines in pictures and custom highlight images keep their original appearance.",
     qd_drop: "Drop video files here", qd_choose: "Choose files…", qd_preset: "Preset", qd_basic_hint: "Basic: a title of each file, each with a chapter menu, and a top menu from the Classic template.", qd_preset_hint: "A built-in preset is listed when it has as many titles as there are files.",
     qd_every: "Every few minutes", qd_scenes: "At scene changes", qd_burn: "Burn a disc when it is built", qd_make: "Make the disc",
     qd_step_project: "Making the project…", qd_step_upload: "Bringing in the files…", qd_step_chapters: "Placing the chapters…", qd_step_menu: "Making the menu…",
@@ -1470,6 +1475,11 @@ const I18N = {
     took_audio: "「{x}」を「{t}」の音声トラックに追加しました。", took_music: "「{x}」を「{t}」の音楽にしました。", took_voice: "「{x}」を「{t}」の声にしました。", took_subtitle: "「{x}」を「{t}」の字幕に追加しました。", took_image: "「{x}」を「{t}」のスライドに追加しました。",
     media_removed: "プロジェクトから削除しました：{x}", restore_gone: "{x} は戻せません。プロジェクトの「removed」フォルダーに、もうありません。", chg_files: "ファイル「{n}」", remove_media_linked: "リンクした動画そのものは、元の場所に残ります。",
     cmd_quick_disc: "クイックディスク…", qd_hint: "録画（1 つまたは複数の動画ファイル）をドロップして DVD か Blu-ray を選ぶと、プロジェクト、ファイルごとのタイトル、チャプター、チャプターメニューを作り、そのままディスクをビルドします。できたプロジェクトは通常のものと同じで、あとから自由に変更できます。",
+    uniform_frame: "全メニューの枠線を統一",
+    uniform_hint: "非選択・選択・決定時の枠、自動チャプターの全ページ、サムネイルと長方形の枠が対象です。色と表示の有無は維持します。オフで元の太さに戻ります。太くしたら重なりを確認してください。",
+    uniform_join: "サムネイルと直下の文字枠をそろえ、境目を1本にする",
+    uniform_fixed: "全メニュー共通の太さです。「全メニューの枠線を統一」で変更できます。",
+    uniform_skip: "画像に描かれた枠とハイライト画像自体の線は対象外です。",
     qd_drop: "ここに動画ファイルをドロップ", qd_choose: "ファイルを選択…", qd_preset: "プリセット", qd_basic_hint: "基本：ファイルごとにタイトルを作り、それぞれにチャプターメニューを付け、トップメニューはクラシックのテンプレートで作ります。", qd_preset_hint: "組み込みのプリセットは、タイトルの数がファイルの数と同じものだけが表示されます。",
     qd_every: "数分ごと", qd_scenes: "シーンチェンジで", qd_burn: "ビルド後にディスクに書き込む", qd_make: "ディスクを作成",
     qd_step_project: "プロジェクトを作成しています…", qd_step_upload: "ファイルを取り込んでいます…", qd_step_chapters: "チャプターを配置しています…", qd_step_menu: "メニューを作成しています…",
@@ -3285,7 +3295,8 @@ function newLook(menu) {
 // a button of a thumbnail and nothing else: a frame goes round the picture, whatever its highlight is (§484)
 // ---- the line round a thumbnail or a rectangle, always there (`border`; no highlight, §579) ----
 const LINE = { color: "#FFFFFF", width: 2 };
-const lineWide = (l) => Math.max(1, Number(l.width ?? LINE.width) || LINE.width);
+const frameWidth = () => P()?.disc?.theme?.uniform_frame_width;
+const lineWide = (l) => frameWidth() || Math.max(1, Number(l.width ?? LINE.width) || LINE.width);
 // (`o`: a thumbnail or a shape of the project. How far it stands off a picture stays as it was)
 function setLine(o, color, width) {
   o.border = { ...o.border, color: color.toUpperCase() };
@@ -3299,7 +3310,7 @@ function bindLine(id, each, off) {
   on.indeterminate = "some" in on.dataset;
   const set = () => {
     const w = clampSay(wide.value === "" ? undefined : Number(wide.value), 1, 576, true, t("line_width")) ?? LINE.width;
-    each((o) => { if (on.checked) setLine(o, color.value, w); else { delete o.border; off?.(o); } });
+    each((o) => { if (on.checked) setLine(o, color.value, frameWidth() ? o.border?.width ?? LINE.width : w); else { delete o.border; off?.(o); } });
   };
   on.onchange = set;
   for (const x of [color, wide]) x.onchange = () => { on.checked = true; set(); };
@@ -5095,6 +5106,47 @@ function tipFieldLabels(root) {
     if (s && !sp.title) sp.title = s;
   }
 }
+// A global override, applied by the engine after expanding every menu page.
+function frameControls(el) {
+  const cm = el.querySelector("#cm-settings"), width = frameWidth();
+  if (!is2() || !P()?.disc || !el.children.length) return;
+  if (!cm && !el.querySelector('[data-cs-w], [data-k="theme.highlight_width"], #shape-line, #th-line, #ms-line, #cm-frame-go')
+      && !(S.sel.view === "menu" && !S.element)) return;
+  const panel = document.createElement("div");
+  panel.className = "uniform-frame"; panel.dataset.nobind = "";
+  const current = width || curMenu()?.highlight_width || P().disc.theme?.highlight_width || 3;
+  panel.innerHTML = `<div class="row"><label><input type="checkbox" id="frame-all" ${width ? "checked" : ""}> ${esc(t("uniform_frame"))}</label>
+    <input type="number" class="shrink" min="1" max="576" step="1" id="frame-px" aria-label="${esc(t("line_width"))}" value="${esc(current)}"> px</div>
+    <label ${width ? "" : "hidden"}><input type="checkbox" id="frame-join" ${P().disc.theme?.align_thumbnail_frames ? "checked" : ""}> ${esc(t("uniform_join"))}</label>
+    <div class="hint" ${width ? "" : "hidden"}>${esc(t("uniform_hint"))} ${esc(t("uniform_skip"))}</div>`;
+  panel.title = t("uniform_hint");
+  if (cm) cm.prepend(panel); else el.prepend(panel);
+  const on = panel.querySelector("#frame-all"), px = panel.querySelector("#frame-px"), join = panel.querySelector("#frame-join");
+  const apply = () => {
+    const n = Number(px.value);
+    if (on.checked && (!Number.isInteger(n) || n < 1 || n > 576)) {
+      px.required = true; px.reportValidity(); on.checked = !!width; return;
+    }
+    commit((p) => {
+      const theme = p.disc.theme ||= {};
+      if (on.checked) theme.uniform_frame_width = n;
+      else delete theme.uniform_frame_width;
+      if (on.checked && join.checked) theme.align_thumbnail_frames = true;
+      else delete theme.align_thumbnail_frames;
+      if (!Object.keys(theme).length) delete p.disc.theme;
+    });
+  };
+  on.onchange = join.onchange = apply;
+  px.onchange = () => { on.checked = true; apply(); };
+  if (width) lockFrameFields(el);
+}
+function lockFrameFields(el) {
+  if (!frameWidth()) return;
+  for (const input of el.querySelectorAll('[data-cs-w], [data-k="theme.highlight_width"], [data-k="theme.normal_width"], #shape-line-w, #th-line-w, #ms-line-w')) {
+    input.value = frameWidth();
+    input.disabled = true; input.title = input.dataset.why = t("uniform_fixed");
+  }
+}
 function renderInspector() {
   postMenuSpec();
   $("#right-head").innerHTML = tabStrip([["props", t("properties")]], "props", "data-rt");
@@ -5108,6 +5160,7 @@ function renderInspector() {
   const other = el.dataset.what !== what;
   if (other) { leaveProps(el, kind); el.dataset.what = what; el.dataset.kind = kind; }
   drawProperties(el);
+  frameControls(el);
   // (each colour gets its number before anything is measured: a row is lower with it in Safari, and the field looked at
   // came to stand higher with every item chosen; §580, §581)
   dressColours();
@@ -9342,7 +9395,7 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
   const lookOf = (i) => lookIn(menu, menu.buttons[i], light, i === firstBtn);
   // (words the browser draws a line under or through: app.css keeps their outline off it; §532)
   const ruled = (e) => !!(e.under || e.strike || (e.kind === "button" && !inked(e) && lookOf(e.i).line));
-  const lineCss = (c, out, hw) => `--lc:${cssColor(c)};--ly:${hw * scale}px;--lx:${hw * sx * scale}px;--oy:${out * scale}px;--ox:${out * sx * scale}px;`;
+  const lineCss = (c, out, hw) => `--lc:${cssColor(c)};--ly:${hw * scale}px;--lx:${hw * (frameWidth() ? 1 : sx) * scale}px;--oy:${out * scale}px;--ox:${out * sx * scale}px;`;
   const pixels = (path, c) => { const u = `url('${imgUrl("file", { path })}')`; return `background:${cssColor(c)};-webkit-mask:${u} 0 0/100% 100% no-repeat;mask:${u} 0 0/100% 100% no-repeat;`; };
   const css = (e) => {
     const look = e.kind === "button" ? lookOf(e.i) : {}, hw = e.kind === "button" ? hwOf(e.i) : 0;
@@ -9404,6 +9457,25 @@ function menuParts(menu, shown, scale, sx, pics = {}) {
   // the classes its words' line asks for
   const lined = (e) => (e.kind === "button" && inked(e) && lookOf(e.i).line ? "lined" : "") + (ruled(e) ? " ruled" : "");
   return { els, css, lookOf, lineCss, inner, hwOf, shownBtns, firstBtn, lined, linesOf };
+}
+function alignFramePreview(stage, menu, sx, scale) {
+  const line = frameWidth() * scale;
+  for (const node of stage.querySelectorAll(".thumb-pv.lit")) {
+    const b = menu.buttons[node.dataset.thumb], th = b.thumbnail, border = th.border;
+    let x = Math.min(4, frameWidth() + 1) * sx * scale, y = Math.min(4, frameWidth() + 1) * scale;
+    if (border && !th.mask_image && !["ellipse", "rounded"].includes(th.mask)) {
+      x = line + (border.gap_x || 0) * sx * scale; y = line + (border.gap_y || 0) * scale;
+      node.style.setProperty("--ox", x + "px"); node.style.setProperty("--oy", y + "px");
+    }
+    if (!P().disc.theme?.align_thumbnail_frames || !b.label || b.rotate || b.flip) continue;
+    const caption = stage.querySelector(`.el.framed[data-kind="button"][data-i="${node.dataset.thumb}"]`);
+    if (!caption) continue;
+    const a = node.getBoundingClientRect(), r = caption.getBoundingClientRect();
+    if (r.right <= a.left || r.left >= a.right || r.top < a.bottom - 8 * scale || r.top > a.bottom + y + 16 * scale) continue;
+    caption.style.setProperty("--caption-top", (a.bottom + y - line - r.top) + "px");
+    caption.style.setProperty("--caption-left", (a.left - x - r.left) + "px");
+    caption.style.setProperty("--caption-right", (r.right - a.right - x) + "px");
+  }
 }
 function renderMenu(m) {
   const menu = curMenu();
@@ -9498,6 +9570,7 @@ function renderMenu(m) {
   $("#add-page").onclick = addPage;
   const stage = $("#stage");
   if (look) lookAgain(look);
+  if (frameWidth()) alignFramePreview(stage, menu, sx, scale);
   // stacked as the disc draws them: what is in front there is in front here, and is what a press takes (§511)
   const layer = ({ dataset: d }) => (d.thumb !== undefined ? 2 : d.hl !== undefined ? 3 : layerOf(d.kind, menu[KIND_LIST[d.kind]][d.i]));
   [...stage.querySelectorAll(".el, .thumb-pv, .hl-area")].sort((a, b) => layer(a) - layer(b)).forEach((n) => stage.insertBefore(n, stage.querySelector(".guide")));
@@ -10228,6 +10301,7 @@ const joinColour = (rgb, pct) => rgb.toUpperCase() + (pct >= 100 ? "" : Math.rou
 // a menu's look as the disc gets it (project.themed): the menu's own value,
 // else the disc theme's, else the built-in one (DECISIONS §163)
 function themed(menu, key, builtIn) {
+  if (frameWidth() && ["highlight_width", "normal_width"].includes(key)) return frameWidth();
   const own = menu?.[key], th = P()?.disc?.theme || {};
   return own != null && own !== "" ? own : th[key] != null && th[key] !== "" ? th[key] : builtIn;
 }
@@ -10281,6 +10355,7 @@ function colourSetHtml(menu, base, title = t("colour_set")) {
 }
 // (`set`: a chapter menu's, whose `base` has a colour of the letters to refuse, or the theme has one: null)
 function bindColourSet(root, menu, set, base) {
+  lockFrameFields(root);
   const change = (vals, more) => {
     if (set) { Object.entries(vals).forEach(([k, v]) => set(k, v)); return; }
     commit((p) => {

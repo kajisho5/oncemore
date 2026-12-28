@@ -1667,3 +1667,13 @@ button.tried-shot:hover { color: var(--c-text); }
 .edl-list { max-height: 240px; overflow-y: auto; margin-top: var(--sp-3); }
 .edl-list div { padding: 2px 0; white-space: pre-wrap; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rm-steps { margin: var(--sp-3) 0; padding-inline-start: 1.6em; line-height: 1.9; }
+
+.uniform-frame { border-block: 1px solid var(--c-line); padding-block: var(--sp-3); margin-block: var(--sp-3); }
+.uniform-frame .row { flex-wrap: wrap; margin-bottom: 4px; }
+.uniform-frame .row label { flex: 1 1 125px; }
+.uniform-frame #frame-px { width: 62px; }
+.stage .el.framed::after {
+  top: var(--caption-top, calc(-1 * var(--oy)));
+  left: var(--caption-left, calc(-1 * var(--ox)));
+  right: var(--caption-right, calc(-1 * var(--ox)));
+}
