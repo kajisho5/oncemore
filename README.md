@@ -1059,6 +1059,14 @@ The fade belongs to the clip leading into the join. At the end it waits. You can
 
 Shift-click the buttons and choose a made transition in Properties. Changing the effect keeps individual durations. Editing seconds changes only buttons with an automatic effect. The list explains which destinations and transition videos are left alone. Removing an effect clears its duration too.
 
+**Can I compare files before replacing one?**
+
+Right-click a file and choose Replace asset. An unused file has no uses to replace. Choose a source in the project and pick a replacement explicitly, even for identical filenames. Compare the paths, types and pictures side by side. The checked uses determine which picture or sound is required. OK waits for that check.
+
+**Why can’t I apply the list of chapter names?**
+
+Read the status beside OK. If the counts differ, jump to the names or the detection settings, correct them and select Find again. The status shows when the new list is ready.
+
 **Will a shorter replacement cut off my music?**
 
 Right-click the music or a clip on the timeline and choose Replace asset. Check the selected uses and the new file length before applying. The dialog lists affected ranges or repeat intervals. You can also select all uses and undo the replacement in one step.

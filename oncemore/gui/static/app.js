@@ -691,6 +691,13 @@ const I18N = {
     err_chapter_file_line: "{where}: the line is not CHAPTERnn= or CHAPTERnnNAME= with its time.", err_chapter_file_xml: "The chapter XML cannot be read as Matroska chapters ({why}).",
     err_chapter_file_empty: "The chapter file has no chapters.",
     no_source_chapters: "The source has no chapter markers.", ra_what: "Replace", ra_with: "With", ra_uses: "Used {n} time(s) in the project.", ra_missing: "missing",
+    ra_unused: "“{file}” is unused. Choose a file used in this project.",
+    ra_need: "Required for these uses — {types}",
+    ra_read: "Checking the picture and sound…",
+    nl_conditions: "Edit detection settings",
+    nl_edit_list: "Edit names",
+    nl_again: "Edit the names or detection settings, then find again.",
+    nl_ready: "Ready to apply {n} chapters.",
     ra_none: "The project uses no files yet.", psd_changed: "The Photoshop file of this menu has changed.", open_failed: "This system has no program to open the file with.",
     colour_set: "Colour set", cs_normal: "Frame colour, not selected", 
     cs_normal_hint: "Unticked: buttons have no frame while they are not selected",
@@ -2042,6 +2049,13 @@ const I18N = {
     ci_zero: "0 より大きい数を入力してください。", ch_time_hint: "このチャプターの始まる時刻です。クリックするとそこへ移り、入力すると時刻を変えられます。", ch_time_range: "チャプター {n} は前後のチャプターの間に置きます。{a} より後で {b} より前の時刻を入力してください。",
     ci_every: "チャプターの間隔", ci_minutes: "分", ci_seconds: "秒", ci_replace: "今あるチャプターを消す（最初のチャプターは残します）",
     ci_preview: "{d} の中にチャプターが {n} 個になります。", ch_capped: "このディスクでは 1 つのタイトルにチャプターを {max} 個までしか入れられません。{n} 個を省き、残りをタイトル全体に均等に配置します。", ra_what: "置き換えるファイル", ra_with: "新しいファイル", ra_uses: "プロジェクト内で {n} か所で使われています。", ra_missing: "見つかりません",
+    ra_unused: "「{file}」はプロジェクトで使われていません。使用中の素材を選んでください。",
+    ra_need: "選んだ箇所で必要な種類は「{types}」です。",
+    ra_read: "映像と音声を確認中です…",
+    nl_conditions: "検出条件を修正",
+    nl_edit_list: "名前を修正",
+    nl_again: "名前か検出条件を修正して、もう一度検出してください。",
+    nl_ready: "チャプター {n} 個を反映できます。",
     ra_none: "プロジェクトはまだファイルを使っていません。", psd_changed: "このメニューの Photoshop ファイルが変更されました。", open_failed: "このシステムにはファイルを開くプログラムがありません。",
     colour_set: "カラーセット", cs_normal: "非選択時の枠の色", 
     cs_normal_hint: "チェックを外すと、選んでいないボタンには枠が付きません",
@@ -23893,7 +23907,9 @@ function chaptersFromList() {
       <label class="field"><span>${t("nl_columns")}</span>${selectHtml("nlcols", [["", "2"], ["1", "1"], ["3", "3"]], String((last.menu || {}).columns || ""), 'data-nl="columns"')}</label>
       <div class="hint">${esc(t("nl_look_preview"))}</div><div class="nl-look-pv"><img id="nl-look-img" alt="${esc(t("nl_look_preview"))}"></div><div class="hint" id="nl-look-msg"></div></details>
     <div class="hint" id="nl-preview"></div></div>
-    <div class="dlg-buttons"><button id="nl-find" data-why="${esc(t("why_dlg_wait"))}">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled data-why="${esc(whyFind("why_dlg_find", "nl_find"))}">OK</button></div>`, "fixed-buttons");
+    <div class="dlg-buttons"><button id="nl-find" data-why="${esc(t("why_dlg_wait"))}">${t("nl_find")}</button><span class="hint" id="nl-status" role="status" style="flex:1;min-width:0;overflow-wrap:anywhere"></span>
+    <button id="nl-edit" class="small" hidden>${esc(t("nl_edit_list"))}</button>
+    <button id="nl-conditions" class="small" hidden>${esc(t("nl_conditions"))}</button><button id="nl-ok" class="primary" disabled data-why="${esc(whyFind("why_dlg_find", "nl_find"))}">OK</button></div>`, "fixed-buttons");
   // (answered: what Find said is in the preview, so a change says why it
   // went; §323)
   let found = null, asked = 0, reading = null, answered = false;
@@ -23966,7 +23982,15 @@ function chaptersFromList() {
   // names or way, so it is dropped; §155)
   // (a result Find showed, or one coming, is not dropped without a word:
   // the scene dialog's line says to Find again; §323)
-  const reset = () => { const had = answered || reading; asked++; found = null; answered = false; stopReading(); $("#nl-ok").disabled = true; $("#nl-ok").dataset.why = whyFind("why_dlg_find", "nl_find"); $("#nl-preview").textContent = had ? t("sc_changed") : ""; $("#nl-find").disabled = false; };
+  function tell(message, mismatch = false) {
+    $("#nl-status").textContent = $("#nl-ok").dataset.why = message;
+    $("#nl-edit").hidden = $("#nl-conditions").hidden = !mismatch;
+    $("#nl-ok").disabled = !found;
+  }
+  $("#nl-edit").onclick = () => $("#nl-names").focus();
+  $("#nl-conditions").onclick = () => $($("#nl-by").value === "silence" ? "#nl-seconds" : "#nl-match").focus();
+  tell($("#nl-ok").dataset.why);
+  const reset = () => { const had = answered || reading; asked++; found = null; answered = false; stopReading(); tell(had ? t("sc_changed") : whyFind("why_dlg_find", "nl_find")); $("#nl-preview").textContent = had ? t("sc_changed") : ""; $("#nl-find").disabled = false; };
   mode();
   $("#nl-names").addEventListener("input", () => { S.nlNames[ti.id] = $("#nl-names").value; renderMarks(); });
   $("#nl-by").onchange = () => { mode(); reset(); S.nlLast = { ...last, ...(S.nlLast || {}), by: $("#nl-by").value }; };
@@ -24020,10 +24044,10 @@ function chaptersFromList() {
   };
   $("#nl-find").onclick = async () => {
     const list = names();
-    if (!list.length) { $("#nl-preview").textContent = t("nl_none"); return; }
+    if (!list.length) { tell($("#nl-preview").textContent = t("nl_none")); return; }
     const by = $("#nl-by").value, byMarker = by === "marker", byHere = by === "here";
-    if (byMarker && !$("#nl-sound").value) { $("#nl-preview").textContent = t("nl_no_sound"); return; }
-    if (byHere && !$("#nl-from").value.trim()) { $("#nl-preview").textContent = t("nl_no_from"); return; }
+    if (byMarker && !$("#nl-sound").value) { tell($("#nl-preview").textContent = t("nl_no_sound")); return; }
+    if (byHere && !$("#nl-from").value.trim()) { tell($("#nl-preview").textContent = t("nl_no_from")); return; }
     // (a time typed with the Japanese keyboard on: １２：３０ is 12:30)
     const from = $("#nl-from").value.normalize("NFKC").trim();
     const body = { project: P(), title: ti.id, names: list,
@@ -24047,7 +24071,7 @@ function chaptersFromList() {
       first_at_play: $("#nl-first-at-play").checked };
     const box = $("#nl-preview");
     $("#nl-find").disabled = true; box.textContent = t("nl_looking");
-    $("#nl-ok").dataset.why = t("nl_looking");
+    found = null; tell(t("nl_looking"));
     try {
       const r = await api("/api/chapters_plan", { method: "POST", body });
       if (reading === body.plan) reading = null;
@@ -24061,7 +24085,7 @@ function chaptersFromList() {
       $("#nl-preview").innerHTML = `${esc(t(found.menu_id ? "nl_found" : "nl_found_only", { n: found.chapters.length }))}<pre class="log">${found.chapters.map((c, i) =>
         `<span ${seen("frame", "seen_frame", `data-id="${esc(ti.id)}" data-t="${c.time}"`)}>${String(i + 1).padStart(2, "0")}  ${clock(c.time)}  ${esc(c.name ?? (found.head && !i ? t("nl_head_row") : ""))}</span>`).join("\n")}</pre>`
         + (fx.length ? `<div class="hint warn" id="nl-effects">${esc(t("nl_fx_head"))}<ul>${fx.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
-      $("#nl-ok").disabled = false;
+      tell(t("nl_ready", {n:found.chapters.length}));
       box.scrollIntoView({ block: "nearest" });
     } catch (e) {
       if (reading === body.plan) reading = null;
@@ -24079,7 +24103,8 @@ function chaptersFromList() {
             : typeof d.edge === "number" && d.edge !== 1 ? " " + t("nl_edge_said", { s: d.edge }) : "")
           + (by !== "silence" ? " " + t("nl_noattack_hint") : "")
         : nlError(e);
-      $("#nl-ok").dataset.why = Array.isArray(d.parts) ? t("nl_mismatch", { names: expected, parts: d.parts.length }) : box.textContent;
+      const mismatch = Array.isArray(d.parts) && typeof expected === "number";
+      tell(mismatch ? t("nl_mismatch", { names: expected, parts: d.parts.length }) + " " + t("nl_again") : box.textContent, mismatch);
       box.scrollIntoView({ block: "nearest" });
     } finally { if (box.isConnected && mine === asked && $("#nl-find")) $("#nl-find").disabled = false; }
   };
@@ -24089,7 +24114,7 @@ function chaptersFromList() {
     // the project as the server made it from this one: the chapters, the
     // menus of names in their places, links to pages a longer list had moved
     // to the first; not put in over a change made meanwhile (§155)
-    if (JSON.stringify(P()) !== r.sent) { reset(); $("#nl-preview").textContent = t("nl_changed"); return; }
+    if (JSON.stringify(P()) !== r.sent) { reset(); tell($("#nl-preview").textContent = t("nl_changed")); return; }
     closeModal();
     // (names put on two lines by hand keep their break; §458)
     const breaks = Object.fromEntries(chapterEntries(P().titles.find((y) => y.id === ti.id)).filter((c) => c.broken).map((c) => [c.name, c.broken]));
@@ -24173,10 +24198,12 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
   const uses = assetRefs(), have = new Set(S.media.map((m) => m.path));
   const refs = [...uses.keys()].sort((a, b) => (have.has(a) - have.has(b)) || a.localeCompare(b));   // missing first
   if (!refs.length) { openModal(`<h2>${t("cmd_replace_asset")}</h2><p class="hint">${esc(t("ra_none"))}</p>`); return; }
-  const cur = from && uses.has(from) ? from : refs[0];
+  const unused = from && !uses.has(from);
+  const cur = unused ? "" : from || refs[0];
   openModal(`<h2>${t("cmd_replace_asset")}</h2>
-    <label class="field"><span>${t("ra_what")}</span><select id="ra-from">${refs.map((r) => `<option value="${esc(r)}" ${r === cur ? "selected" : ""}>${esc(r)}${have.has(r) ? "" : ` — ⚠ ${esc(t("ra_missing"))}`}</option>`).join("")}</select></label>
+    <label class="field"><span>${t("ra_what")}</span><select id="ra-from">${unused ? `<option value="">${esc(t("ra_unused", {file:from}))}</option>` : ""}${refs.map((r) => `<option value="${esc(r)}" ${r === cur ? "selected" : ""}>${esc(r)}${have.has(r) ? "" : ` — ⚠ ${esc(t("ra_missing"))}`}</option>`).join("")}</select></label>
     <label class="field"><span>${t("ra_with")}</span><span class="row"><select id="ra-to"><option value="">${esc(t("ra_pick"))}</option>${S.media.map((m) => `<option value="${esc(m.path)}">${esc(m.path)}</option>`).join("")}</select><button class="small shrink" id="ra-choose">${esc(t("ra_choose"))}</button></span></label>
+    <div id="ra-compare" class="row hint"></div><div id="ra-need" class="hint" role="status"></div>
     <div class="hint" id="ra-uses"></div><div class="hint">${esc(t("ra_select"))}</div>
     <label><input type="checkbox" id="ra-all"> ${esc(t("ra_all"))}</label>
     <div id="ra-list" class="others-list"></div><div id="ra-impact" role="status" class="hint" style="white-space:pre-line;overflow-wrap:anywhere"></div><p id="ra-error" role="alert"></p>
@@ -24184,6 +24211,15 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
   const list = $("#ra-list"), ok = $("#ra-ok"), to = $("#ra-to"), source = $("#ra-from");
   const all = $("#ra-all"), impact = $("#ra-impact");
   let rows = [], revision = 0;
+  const kindName = kind => kind === "psd" ? "Photoshop" : t(kind === "subtitle" ? "subtitles" : kind);
+  function card(file, label) {
+    const kind = assetKind(file);
+    const url = !have.has(file) ? "" : kind === "video" ? imgUrl("frame", {path:file, t:0, w:160})
+      : kind === "image" ? imgUrl("file", {path:file}) : "";
+    return `<div style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(t(label))}</b><br>${file
+      ? `${esc(kindName(kind))} · ${esc(file)}${have.has(file) ? "" : " · " + esc(t("ra_missing"))}` : "—"}
+      ${url ? `<img style="display:block;width:100%;height:76px;object-fit:contain" alt="" src="${url}">` : ""}</div>`;
+  }
   const selected = () => rows.filter((u, i) => list.querySelector(`[data-use="${i}"]`).checked);
   function validate() {
     const chosen = selected();
@@ -24192,16 +24228,32 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
       o.disabled = o.value === source.value || !!o.value && chosen.some((u) => assetNeed(u) !== kind && !(assetNeed(u) === "audio" && kind === "video"));
     }
     if (to.selectedOptions[0]?.disabled) to.value = "";
+    to.disabled = $("#ra-choose").disabled = !source.value;
+    all.disabled = !rows.length;
+    $("#ra-compare").innerHTML = card(source.value, "ra_what") + card(to.value, "ra_with");
+    const needs = [...new Set(chosen.map(assetNeed))];
+    $("#ra-need").textContent = !source.value ? t("ra_unused", {file:from}) : !needs.length ? t("ra_select")
+      : t("ra_need", {types:needs.map(kindName).join(" + ")});
     ok.disabled = !to.value || !chosen.length;
+    ok.dataset.why = !source.value || !chosen.length ? $("#ra-need").textContent : t("why_dlg_newfile");
     $("#ra-uses").textContent = t("ra_uses", { n: rows.length }) + ` (${chosen.length}/${rows.length})`;
     $("#ra-error").textContent = "";
-    all.checked = chosen.length === rows.length;
+    all.checked = !!rows.length && chosen.length === rows.length;
     all.indeterminate = chosen.length > 0 && !all.checked;
     const current = ++revision;
     impact.textContent = "";
     if (ok.disabled || !chosen.some((u) => ["video", "audio"].includes(assetNeed(u)))) return;
+    ok.disabled = true;
+    impact.textContent = ok.dataset.why = t("ra_read");
     Promise.all([have.has(source.value) ? probe(source.value) : null, probe(to.value)]).then(([old, next]) => {
-      if (current !== revision || !impact.isConnected || !(old?.duration > next?.duration)) return;
+      if (current !== revision || !impact.isConnected) return;
+      impact.textContent = "";
+      if (!next || next.error || needs.includes("video") && !next.width || needs.includes("audio") && !next.audio_streams) {
+        $("#ra-error").textContent = ok.dataset.why = t("ra_wrong");
+        return;
+      }
+      ok.disabled = false;
+      if (!(old?.duration > next.duration)) return;
       impact.textContent = [t("ra_lengths", {a:fmtTime(old.duration), b:fmtTime(next.duration)}),
         ...chosen.map((u) => useLabel(u) + " · " + useImpact(u, old.duration, next.duration))].join("\n");
     });
@@ -24212,8 +24264,7 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
       const label = useLabel(u);
       return `<label><input type="checkbox" data-use="${i}" ${(locations ? locations.has(JSON.stringify(u.keys)) : !focus || focus === u.parent) ? "checked" : ""}> ${esc(label)}</label>`;
     }).join("");
-    const same = S.media.find((m) => m.path !== source.value && m.path.split("/").pop() === source.value.split("/").pop());
-    to.value = picked || same?.path || "";
+    to.value = picked || "";
     validate();
   }
   source.onchange = () => { locations = focus = picked = null; show(); };
@@ -24233,7 +24284,6 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
     });
   };
   ok.onclick = async () => {
-    validate();
     if (ok.disabled) return;
     const a = source.value, b = to.value, chosen = selected(), needs = chosen.map(assetNeed);
     ok.disabled = true;
@@ -24559,7 +24609,7 @@ function mediaMenu(path) {
   if (item.kind === "audio" && menu) out.push({ label: t("use_as_music"), run: () => mediaAction("music", path) });
   if (item.kind === "design") out.push({ label: t("make_menu_from_psd"), run: () => mediaAction("psd", path) });
   if (out.length) out.push("-");
-  out.push({ label: t("cmd_replace_asset"), disabled: !assetRefs().has(path), run: () => replaceAssetBox(path) });
+  out.push({ label: t("cmd_replace_asset"), run: () => replaceAssetBox(path) });
   out.push({ label: t("reveal_file"), run: () => api("/api/reveal", { method: "POST", body: { path } }).catch((e) => alert(errText(e))) });
   out.push("-", { label: t("remove_media"), danger: true, run: () => removeMedia(mediaChoice().includes(path) ? mediaChoice() : path) });
   return out;
