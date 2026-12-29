@@ -4062,7 +4062,7 @@ function wordsTyped(b, was) {
 function incompatibleLink(b, action) {
   const noLead = !TRANSITION_RE.test(action);
   return [
-    !/^(title|chapter):/.test(action) && b.override && actionLabel(b.override),
+    !/^(title|chapter):/.test(action) && b.override && `${actionLabel(b.override)} (${b.override})`,
     noLead && b.transition,
     noLead && b.transition_effect && effectLabel(b.transition_effect),
   ].filter(Boolean);
