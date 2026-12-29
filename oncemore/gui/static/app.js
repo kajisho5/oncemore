@@ -3364,8 +3364,10 @@ function bindAdjust(el, find, key) {
   const box = el.querySelector("[data-adjust]");
   if (!box) return;
   // Preserve the exact values of untouched fields, including fractional crop and fade.
-  const put = typeof key === "function" ? key : (a) => commit((p) => { const o = find(p); if (a) o[key] = a; else delete o[key]; });
-  const initial = JSON.parse(box.dataset.adjust);
+  const write = typeof key === "function" ? key : (a) => commit((p) => { const o = find(p); if (a) o[key] = a; else delete o[key]; });
+  // A second field can change before the deferred redraw creates new inputs.
+  let initial = JSON.parse(box.dataset.adjust);
+  const put = a => { initial = a || {}; write(a); };
   const axes = { left: "x", top: "y", width: "w", height: "h" };
   box.querySelectorAll("[data-adj], [data-soft]").forEach((input) => {
     const k = input.dataset.adj || input.dataset.soft;
@@ -14021,6 +14023,22 @@ function bindSharing(m) {
   panel.querySelectorAll("[data-share-title]").forEach((x) => (x.onchange = () =>
     set([...panel.querySelectorAll("[data-share-title]:checked")].map((b) => b.dataset.shareTitle))));
   bindShareAudio(panel);
+  // Undo clears the probe cache. Read any missing durations from Build
+  // too, even if the title inspector has already been closed.
+  if (buildFormat() === "mp4" && S.mp4Joined) {
+    const paths = sharedTitles("mp4").flatMap(x => [
+      x.source, ...(x.clips || []).map(c => c.source),
+      ...(x.slideshow?.fit_to_audio ? [x.slideshow.audio].flat() : []),
+    ]);
+    const missing = [...new Set(paths.filter(path => path && !S.probes[path]))];
+    const cache = S.probes;
+    if (missing.length) (async () => {
+      while (missing.length && panel.isConnected && S.probes === cache) {
+        await Promise.all(missing.splice(0, 3).map(probe));
+      }
+      if (panel.isConnected && S.probes === cache) renderSidebar();
+    })();
+  }
 }
 function buildFormat() { return S.buildFormat || P()?.disc?.format || "dvd"; }
 // a title's scan choices: a Blu-ray keeps no fields (interlaced becomes frames), so

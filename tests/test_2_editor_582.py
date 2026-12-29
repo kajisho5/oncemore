@@ -418,6 +418,7 @@ class Editor(Pages):
             pg.check('input[name=mp4kind][value=joined]')
             pg.check("#share-prefix")
             self.assertIn("00:00:01.500 春の空 — 海", pg.inner_text("#share-panel"))
+            pg.locator("#share-panel", has_text="00:00:03.000 秋の庭").wait_for()
             self.assertIn("00:00:03.000 秋の庭", pg.inner_text("#share-panel"))
             pg.uncheck('[data-share-title="t1"]')
             self.assertIn("00:00:00.000 秋の庭", pg.inner_text("#share-panel"))
