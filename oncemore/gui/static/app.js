@@ -10962,7 +10962,7 @@ function renderTitleInspector(el) {
       for (const key of ["background", "background_video", "background_color", "background_adjust"]) {
         if (from[key] == null) delete spec[key]; else spec[key] = clone(from[key]);
       }
-      chapterMotion(x, spec, p.disc.chapter_menu || {});
+      chapterMotion(x, spec, dcm);
       x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
     }, { encode: false, can: (x) => !!x.auto_chapter_menu });
   }
