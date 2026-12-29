@@ -1495,6 +1495,24 @@ Quick Disc shows order and file size. If the name, size and modification time al
 
 In a playlist, preview up to three seconds at either boundary of a range. The preview uses the source. The total is for one pass. An unavailable duration is shown as a dash. In the list of saved versions, expand a comparison to see disc and title names, chapter counts and changes to the media list. A saved version restores project settings. Changes made to external files are outside that history.
 
+### Button colours and timing {#faq-button-states}
+
+**Can just one button have different frame and text colours when selected?**
+
+Select a framed button on a menu and open **This button · 3 states…** in Properties. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
+
+**How can I change the length of a slideshow?**
+
+Press the total above the monitor to go to the first picture’s duration, the option to fit to music, or the manual advance time, depending on what sets the length. For a disabled copy or loudness setting, hover over the control to see what it needs.
+
+**How do I reach overlapping buttons on a title?**
+
+Look for the time range and both IDs in the title’s button list. Press either ID to seek to the overlap and edit the position. Start and end have separate rows with milliseconds. The four fields below show X, Y, width and height. Buttons that appear at different times can share a place.
+
+**Where do chapters start in a joined MP4?**
+
+Select the joined MP4 in Build to see estimated chapter times and names for the selected titles in order. The estimate takes trims into account. When a duration is unknown the later times are marked pending. Including title names leaves the disc’s chapter names intact.
+
 ### Menu frames {#faq-uniform-frames}
 
 **How do I match the frame on every thumbnail?**

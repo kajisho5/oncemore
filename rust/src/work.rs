@@ -474,7 +474,12 @@ impl Cx {
 
     /// web.build_web(project, out, reporter, fast, keep_work)
     pub fn build_web(&self, rep: &mut Reporter, p: &mut Project, out: &str, fast: bool, keep_work: bool) -> Result<Json> {
-        self.on_web(rep, p, |e, p, rep, ins, menus| {
+        // Web uses the full palette even when the project was authored for DVD.
+        let mut web = p.clone();
+        for button in web.menus.iter_mut().flat_map(|m| &mut m.buttons) {
+            button.state_colors = std::mem::replace(&mut button.web_state_colors, Json::Null);
+        }
+        self.on_web(rep, &mut web, |e, p, rep, ins, menus| {
             let player = player_dir()?;
             let r = web::build_web(e, p, out, rep, ins, menus, &player.0, fast, keep_work);
             drop(player);
@@ -832,8 +837,10 @@ impl web::Menus for WebMenus<'_, '_, '_, '_> {
             ("duration".into(), Json::Float(py::round_to(dur, 3))),
         ];
         e.push(("highlight".into(), Json::Str(self.overlay(m, &assets.buttons, "highlight", "highlight")?)));
-        e.push(("select".into(), Json::Str(self.overlay(m, &assets.buttons, "select", "select")?)));
-        if m.normal_color.truthy() {
+        if !crate::contract::as_1_6() {
+            e.push(("select".into(), Json::Str(self.overlay(m, &assets.buttons, "select", "select")?)));
+        }
+        if m.normal_color.truthy() || m.buttons.iter().any(|b| b.state_colors.truthy()) {
             e.push(("normal".into(), Json::Str(self.overlay(m, &assets.buttons, "normal", "normal")?)));
         }
         let some = |x: &Option<String>| x.as_ref().is_some_and(|v| !v.is_empty());
@@ -864,7 +871,7 @@ impl web::Menus for WebMenus<'_, '_, '_, '_> {
                 ("auto", Json::Bool(g.auto)),
             ];
             if let Some(b) = b {
-                if let Some(label) = b.label.as_str().filter(|s| !s.trim().is_empty()) {
+                if let Some(label) = b.label.as_str().filter(|s| !crate::contract::as_1_6() && !s.trim().is_empty()) {
                     d.push(("label", s(label)));
                 }
                 if let Some(o) = b.override_.as_ref().filter(|o| !o.is_empty()) {

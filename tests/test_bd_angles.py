@@ -302,6 +302,8 @@ class TestApp(unittest.TestCase):
         s = GuiServer(tmp)
         self.addCleanup(s.close)
         s.call("/api/new", "POST", {"sample": True})
+        # Leave the original too-short sample in the project, offer a full-length angle too.
+        shutil.copy(os.path.join(tmp, "media", "sample_a.mp4"), os.path.join(tmp, "media", "sample_c.mp4"))
         path = os.path.join(tmp, "project.oncemore.json")
         with open(path) as f:
             d = json.load(f)
@@ -329,7 +331,7 @@ class TestApp(unittest.TestCase):
                 if title().get("angles"):
                     break
                 page.wait_for_timeout(100)
-            self.assertEqual(len(title().get("angles", [])), 1)
+            self.assertEqual(title().get("angles", []), ["media/sample_c.mp4"] if page.evaluate("is2()") else ["media/sample_b.mp4"])
             # a Menu-key menu as well: it is said it cannot be
             page.select_option("select[data-k=remote_menu]", d["menus"][0]["id"])
             page.locator("#angle-popup").wait_for()

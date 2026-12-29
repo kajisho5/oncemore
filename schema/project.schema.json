@@ -1478,6 +1478,19 @@
         "action": {
           "$ref": "#/$defs/action"
         },
+        "state_colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Per-button overrides for framed buttons in Blu-ray and Web menus. Omitted colours inherit the menu. A transparent frame hides it.",
+          "properties": {
+            "normal_frame": {"$ref": "#/$defs/color"},
+            "highlight_frame": {"$ref": "#/$defs/color"},
+            "select_frame": {"$ref": "#/$defs/color"},
+            "normal_text": {"$ref": "#/$defs/color"},
+            "highlight_text": {"$ref": "#/$defs/color"},
+            "select_text": {"$ref": "#/$defs/color"}
+          }
+        },
         "hide_normal": {
           "type": "boolean",
           "default": false,

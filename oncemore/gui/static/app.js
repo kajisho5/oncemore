@@ -466,6 +466,12 @@ const I18N = {
     cm_limit: "Estimated fit for {n} per page, labels {l}, heading {h}, navigation {v}, margin {m}. Try a change below and check with your font.",
     cm_digits: "Shortened labels would look alike. Showing chapter numbers on this page.",
     hide_normal: "Hide the normal highlight on this button only",
+    ink_states: "This button · 3 states…", ink_title: "Frame and text colours for this button", ink_line: "Frame", ink_letters: "Text",
+    ink_menu: "Inherit", ink_pick: "Custom", ink_none: "Hide frame", ink_reset: "Reset all to inherited colours",
+    ink_platform: "These colours are saved for framed buttons on Blu-ray and in Web exports. A DVD has a four-entry overlay palette including transparency. DVD output keeps the menu colours. Use the normal visibility option or draw a permanent border instead.",
+    ink_frame: "Choose a frame highlight to use separate frame and text colours. A picture used as the highlight keeps its own shape.",
+    ink_hd: "The menu supplies the other buttons’ colours. With a custom colour only this button changes.",
+    ink_saved: "Individual state colours are saved for Blu-ray and Web. This format uses the menu colours.",
     button_states: "Base text colour and normal visibility belong to this button. Highlight colours are shared across this menu. DVD has three visible pixel types. Use equal frame widths with separate text colours and mixed visibility.",
     key_switch: "Switching modes restores the other version while you edit. Only the active mode is saved. Scale is available in simple mode, intermediate points and partial opacity in key frames.",
     key_add: "Add a point",
@@ -479,6 +485,15 @@ const I18N = {
     hw_status: "Eligible SDR titles {n} of {all}. The setting is saved even if this computer uses x265.",
     hw_unknown: "The HEVC test failed. Run Check before building.",
     hw_ok: "This computer can encode 10-bit HEVC. HDR10 uses x265.",
+    overlap_time: "Overlap from {a} to {b}. Move one button or change its times.",
+    joined_time: "Estimated chapter times from the start of the joined file. Encoding can shift the times slightly.",
+    unknown_time: "Time pending", ink_pressed: "Pressed",
+    ss_timing: "Go to the settings that determine the length", backup_mark: "Select this line to copy it",
+    need_picture: "Select another picture to receive the settings.",
+    need_rule: "Choose a restriction to copy first.", need_level: "Select a title with measured audio first.",
+    need_measure: "A loudness measurement is needed. Check that the source contains sound.",
+    need_choice: "Choose whether to add or skip each possible duplicate.", need_grid: "Choose a difference to apply.",
+    need_transition: "This destination cannot use a transition.",
     same_recording: "Same name, size and date as a recording already listed. Add separately",
     uniform_width: "Frame thickness for all menus",
     frame_restore: "Enable to use {n} px again. Individual widths apply for now.",
@@ -1715,6 +1730,12 @@ const I18N = {
     cm_limit: "1ページ{n}個、ラベル{l}、見出し{h}、ナビゲーション{v}、余白{m}では収まらない見込みです。変更後に使用フォントで確認してください。",
     cm_digits: "省略すると同じ表示になるため、このページでは章番号を表示しています。",
     hide_normal: "このボタンだけ非選択時の枠・ハイライトを消す",
+    ink_states: "このボタンの3状態…", ink_title: "このボタンの枠と文字の色", ink_line: "枠", ink_letters: "文字",
+    ink_menu: "継承", ink_pick: "個別", ink_none: "枠なし", ink_reset: "すべて継承に戻す",
+    ink_platform: "個別の色は保存され、Web書き出しとBlu-rayの枠付きボタンに反映されます。DVDの重ね絵は透明を含めて4種類の画素で表すため、DVD出力ではメニューの共通色を使います。非選択時の枠を消すか、常に見せる線を画像に描く方法があります。",
+    ink_frame: "枠と文字を別々に調整するにはハイライトを枠にしてください。ハイライト専用画像はそのまま使われます。",
+    ink_hd: "継承はメニューや基本文字色に連動します。個別に変えた色はこのボタンだけに反映されます。",
+    ink_saved: "ボタン別の色はBlu-ray・Web用に保存されています。この形式のメニューは共通色を使います。",
     button_states: "基本文字色と非選択時の表示はこのボタンだけに適用されます。ハイライト色はメニュー共通です。DVDで使える画素は透明以外に3種類です。文字色を分けて枠の有無も混在させるときは枠の太さをそろえてください。",
     key_switch: "切替前の値は編集中に戻せます。ファイルには有効な側だけを保存します。倍率は簡易設定で、中間点と途中の不透明度はキーフレームで指定します。",
     key_add: "点を追加",
@@ -1728,6 +1749,15 @@ const I18N = {
     hw_status: "内蔵エンコーダーの対象は全{all}本中{n}本です。この端末で x265 を使う場合も設定を保存できます。",
     hw_unknown: "HEVC の動作を確認できませんでした。ビルド前にチェックを実行してください。",
     hw_ok: "この端末は10ビットHEVCをエンコードできます。HDR10には x265 を使います。",
+    overlap_time: "{a} 〜 {b} で重なります。どちらかの位置か表示時間を変更してください。",
+    joined_time: "章の時刻は結合後の先頭からの概算です。変換後にわずかにずれる場合があります。",
+    unknown_time: "時刻未確定", ink_pressed: "決定時",
+    ss_timing: "長さを決める設定に移動", backup_mark: "この行を選択してコピーできるようにする",
+    need_picture: "コピー先の写真にチェックを入れてください。",
+    need_rule: "先にコピーしたい操作制限を選んでください。", need_level: "音量を測定できたタイトルを選んでください。",
+    need_measure: "音量の測定が必要です。素材に音声が入っているか確認してください。",
+    need_choice: "重複の可能性がある動画ごとに、追加するかスキップするか選んでください。", need_grid: "そろえたい差がある項目にチェックを入れてください。",
+    need_transition: "このリンク先にはトランジションを設定できません。",
     same_recording: "名前・サイズ・更新日時が同じ動画があります。別の動画として追加",
     uniform_width: "全メニュー共通の枠線の太さ",
     frame_restore: "現在は個別の太さです。オンに戻すと {n} px で再開します。",
@@ -3681,7 +3711,17 @@ function menuLit(menu) {
   return { line, normal, wide, idle, own, words: own || undefined, still: !!own && !!normal && idle === wide && !menu?.buttons?.some((b) => b.hide_normal) && sameColour(normal, line) };
 }
 // a button's look in it, chosen or not
-const lookIn = (menu, b, lit, chosen) => (chosen ? buttonLook(menu, b, lit.line, lit.words) : buttonLook(menu, b, b.hide_normal ? null : lit.normal, lit.own ? null : undefined));
+const buttonInkEnabled = (menu, b) => !b.highlight_image && ["frame", "text_frame"].includes(highlightOf(b, menu));
+const buttonInkFormat = () => ["bluray", "web"].includes(P()?.disc?.format);
+function stateLook(menu, b, lit, state, local = buttonInkFormat()) {
+  const idle = state === "normal", press = state === "select";
+  const ink = local && buttonInkEnabled(menu, b) && b.state_colors;
+  const active = press ? themed(menu, "select_color", COLOUR_SET.select_color[1]) : lit.line;
+  const line = idle ? lit.normal : press && lit.still ? lit.line : active;
+  const words = lit.own ? idle ? null : press ? active : lit.own : undefined;
+  return buttonLook(menu, b, idle && b.hide_normal ? null : ink?.[state + "_frame"] ?? line, ink?.[state + "_text"] ?? words);
+}
+const lookIn = (menu, b, lit, chosen) => stateLook(menu, b, lit, chosen ? "highlight" : "normal");
 // the buttons that look the same chosen or not: lit in the colour they had, with no line or frame
 // the others lack (§484)
 function sameChosen(menu) {
@@ -5629,6 +5669,7 @@ function thumbnailGridBox(menu) {
       edits.some((e) => e.fixed) && t("grid_shared"), t("grid_review")];
     $("#grid-notes").textContent = notes.filter(Boolean).join(" ");
     $("#grid-notes").className = conflict || near.length ? "warn" : "hint";
+    $("#grid-apply").title = conflict ? t("grid_risk") : parts.some((x) => x.checked && counts[x.dataset.gridPart]) ? "" : t("need_grid");
     $("#grid-apply").disabled = conflict || !parts.some((x) => x.checked && counts[x.dataset.gridPart]);
   };
   $("#grid-sample").onchange = update;
@@ -5719,6 +5760,13 @@ function drawProperties(el) {
   if (v === "menu") {
     renderMenuInspector(el);
     if (S.element?.kind === "button" && el.querySelector("#btn-colours")) {
+      if (is2() && curMenu().buttons[S.element.i]) {
+        const b = curMenu().buttons[S.element.i], open = document.createElement("button");
+        open.type = "button"; open.id = "btn-state-ink"; open.className = "small";
+        open.textContent = t("ink_states");
+        open.onclick = () => buttonInkBox(curMenu(), b);
+        el.prepend(open);
+      }
       quickFields(el, [["text_color", '[data-k="color"]'], ["colour_set", "#btn-colours"], ["highlight_style", '[data-k="highlight"]'], ["transition", '[data-k="transition"]']]);
     }
     return;
@@ -6173,7 +6221,10 @@ function quickDiscBox(dropped, folderName = "") {
     sel.innerHTML = opt("", t("new_project_basic"), was) + fits().map((x) => opt(x.id, loc(x.name), was)).join("");
     describe();
     $("#qd-n").hidden = $("#qd-unit").hidden = $("#qd-ch").value !== "interval";
-    $("#qd-go").disabled = !files.length || pending.length > 0;
+    const go = $("#qd-go");
+    go.disabled = !files.length || pending.length > 0;
+    go.dataset.why = t(pending.length ? "need_choice" : "why_dlg_video");
+    go.title = go.disabled ? go.dataset.why : "";
     if ($("#qd-uhd")) $("#qd-uhd").hidden = mode() !== "uhd";
   };
   api("/api/project_templates").then((r) => { presets = r.presets || []; show(); }, () => {});
@@ -8038,7 +8089,7 @@ function renderSlideshow(m, ti) {
   }
   const total = sh.fit_to_audio && music.length ? (lengths.every((n) => n > 0) ? lengths.reduce((a, b) => a + b, 0) : null) : slideLengthOf(ti);
   m.innerHTML = `<div class="card">
-    <div class="row"><h2 class="shrink">${esc(ti.name || ti.id)}</h2><span class="muted">${esc(t("slideshow"))} · ${slides.length} · <span id="ss-length">${manual ? esc(t("ss_manual_time")) : total == null ? esc(t("ss_fitting")) : total.toFixed(1) + "s"}</span></span></div>
+    <div class="row"><h2 class="shrink">${esc(ti.name || ti.id)}</h2><span class="muted">${esc(t("slideshow"))} · ${slides.length} · <button class="small" id="ss-length" title="${esc(t("ss_timing"))}">${manual ? esc(t("ss_manual_time")) : total == null ? esc(t("ss_fitting")) : total.toFixed(1) + "s"}</button></span></div>
     <div class="viewer" id="ss-viewer" style="aspect-ratio:${(ti.aspect || P().disc.aspect).replace(":", " / ")}">
       <video id="player" playsinline controls hidden></video>${is2() ? `<div class="snd-black" id="snd-black" style="opacity:0"></div><div class="rec-count" id="rec-count" hidden></div>` : ""}<span class="proxy-msg" id="proxy-msg" hidden></span>
       <span class="hint" id="ss-hint">${esc(t("slideshow_preview_hint"))}</span></div>
@@ -8046,7 +8097,7 @@ function renderSlideshow(m, ti) {
     <div class="transport"><button id="ss-play" class="primary">▶ ${t("render_play")}</button>${sndAsHtml(ti)}</div>
     <div class="slides">${slides.map((s, i) => `<div class="slide" data-slide="${i}">
         ${manual ? "" : `<label><input type="checkbox" data-sl-check="${i}"> ${i + 1}</label>
-        <button class="small" data-sl-apply disabled>${esc(t("ss_batch"))}</button>
+        <button class="small" data-sl-apply disabled title="${esc(t("need_picture"))}">${esc(t("ss_batch"))}</button>
         ${i + 1 === slides.length && s.transition ? `<div class="hint">${esc(t("ss_last"))} (${esc(s.transition)})</div>` : ""}`}
         <img src="${imgUrl("file", { path: s.image })}" alt="">
         <label class="row" title="${esc(t("ss_swap"))}">${selectHtml("slideImage", mediaOf("image").map((path) => [path, path.replace(/^media\//, "")]), s.image, `data-swap-picture aria-label="${esc(t("ss_swap"))}"`)}</label>
@@ -8075,12 +8126,18 @@ function renderSlideshow(m, ti) {
       <label class="field"><span>${t("background_color")}</span><input type="color" id="ss-bg" value="${esc(sh.background_color || "#000000")}"></label>
     </div>
     <div class="hint">${esc(t("slideshow_chapters"))}</div></div>`;
+  $("#ss-length").onclick = () => {
+    const target = m.querySelector(manual ? "#ss-manual-s" : sh.fit_to_audio && music.length ? "#ss-fitaudio" : '[data-f="duration"]') || $("#ss-manual");
+    target.scrollIntoView({ block: "center" });
+    target.focus({ preventScroll: true });
+    if (target.type === "number") target.select();
+  };
   const edit = (fn, more) => { const moved = partsMove(sndTitle(ti.id) || ti); commit((p) => { const own = p.titles.find((x) => x.id === ti.id); fn(own.slideshow); more?.(own); if (S.slideLen) delete S.slideLen[own.id]; }); moved(); };
   m.querySelectorAll("[data-slide]").forEach((card) => {
     const i = Number(card.dataset.slide);
     const check = card.querySelector("[data-sl-check]"), selected = () => [...m.querySelectorAll("[data-sl-check]:checked")].map((b) => Number(b.dataset.slCheck));
     if (check) {
-      check.onchange = () => m.querySelectorAll("[data-sl-apply]").forEach((b, k) => (b.disabled = !selected().some((j) => j !== k)));
+      check.onchange = () => m.querySelectorAll("[data-sl-apply]").forEach((b, k) => { b.disabled = !selected().some((j) => j !== k); b.title = b.disabled ? t("need_picture") : ""; });
       card.querySelector("[data-sl-apply]").onclick = () => {
         const ids = selected(), source = slides[i];
         openModal(`<h2>${esc(t("ss_batch"))} (${i + 1} → ${ids.filter((k) => k !== i).map((k) => k + 1).join(", ")})</h2>
@@ -8957,11 +9014,11 @@ async function renderSimScreen() {
         s.audio = Number(e.target.value);
         const video = scr.querySelector("video");
         if (!video) return;
-        const running = !video.paused;
-        ti.time = Math.max(0, video.currentTime - cut.a);
-        video.pause(); video.remove();
-        S.simPlay = running;
-        if (running) simVideo(sim, true);
+        // Keep the same picture and position, even when switching during loading.
+        titleSound(own, video, { track: s.audio - 1, selected: true, say: (text) => {
+          if (scr.isConnected && video.isConnected) $("#sim-still").textContent = text;
+        } });
+        video.dataset.sound = "1";
       };
     }
     $("#sim-video").onclick = () => simVideo(sim);
@@ -9182,7 +9239,7 @@ function bindUops(root, find) {
   const all = root.querySelector("[data-uopall]");
   if (all?.dataset.uopall === "title") {
     const ti = find(P());
-    all.insertAdjacentHTML("beforebegin", `<button class="small" id="uop-some" ${ti.prohibit?.length ? "" : "disabled"}>${esc(t("uop_some"))}</button>`);
+    all.insertAdjacentHTML("beforebegin", `<button class="small" id="uop-some" ${ti.prohibit?.length ? "" : `disabled title="${esc(t("need_rule"))}"`}>${esc(t("uop_some"))}</button>`);
     $("#uop-some").onclick = () => titlesPicker(ti, t("uop_some"), [], (x) => {
       x.prohibit = [...new Set([...(x.prohibit || []), ...ti.prohibit])];
     }, { encode: false, can: () => true });
@@ -9245,7 +9302,7 @@ function bindAngles(el, find) {
     const label = (v) => `${v.replace(/^media\//, "")} · ${S.probes[v]?.duration?.toFixed(2) || "?"} s`;
     const valid = (v) => S.probes[v]?.duration >= S.probes[x.source]?.duration;
     const tell = document.createElement("div");
-    tell.className = "hint"; add.after(tell);
+    tell.className = "hint"; tell.id = "angle-reason"; tell.setAttribute("role", "status"); add.after(tell);
     const describe = () => {
       if (!add.isConnected) return;
       tell.textContent = t("angle_need", { n: S.probes[x.source]?.duration?.toFixed(2) || "…" });
@@ -9280,6 +9337,23 @@ function bindAngles(el, find) {
 function titleButtonActions() {
   return actionOptions({ forButton: true, allowLast: true }).filter(([v]) => v !== "resume" && !v.startsWith("page:"));
 }
+// Only the time shared by two visible rectangles is ambiguous.
+function titleButtonConflicts(ti) {
+  const list = ti.buttons || [], rows = [], duration = sndLength(ti) || Infinity;
+  const jump = (k, at) => `<button class="small" data-tbtn-jump="${k}" data-at="${at}">${esc(list[k].id)}</button>`;
+  list.forEach((b, i) => {
+    for (let j = 0; j < i; j++) {
+      const a = list[j];
+      if (a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y) continue;
+      const start = Math.max(sndTime(a.start), sndTime(b.start));
+      const end = Math.min(a.end == null ? duration : sndTime(a.end), b.end == null ? duration : sndTime(b.end), duration);
+      if (end <= start) continue;
+      const note = t("overlap_time", { a: fmtTime(start), b: Number.isFinite(end) ? fmtTime(end) : t("tbtn_to_end") });
+      rows.push(`<div class="hint warn" data-tbtn-overlap>${jump(j, start)} ${jump(i, start)} ${esc(note)}</div>`);
+    }
+  });
+  return rows.join("");
+}
 function titleButtonsHtml(ti) {
   const list = ti.buttons || [], subs = (ti.subtitles || []).length > 0, cols = ti.button_colors || {};
   const acts = titleButtonActions();
@@ -9287,15 +9361,19 @@ function titleButtonsHtml(ti) {
     <div class="hint">${esc(t("tbtn_hint"))}</div>
     ${subs ? `<div class="hint warn">${esc(t("tbtn_subs"))}</div>` : ""}
     ${isBD() ? `<div class="hint warn">${esc(t("tbtn_bd"))}</div>` : ""}
+    ${titleButtonConflicts(ti)}
     ${list.map((b, i) => `<div class="tbtn-row${S.tbox === i ? " on" : ""}" data-tbtn="${i}" data-nobind>
       <div class="row"><input class="mono shrink" style="width:90px" data-k="id" value="${esc(b.id)}" title="${esc(t("id"))}">
         ${selectHtml("action", acts, b.action)}
         <button class="small danger shrink" data-del-tbtn="${i}" aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>
-      <div class="row"><span class="shrink hint">${t("tbtn_from")}</span><input class="mono" data-k="start" value="${esc(fmtTime(Number(b.start) || 0))}">
-        <button class="small shrink" data-here="start" title="${esc(t("tbtn_here"))}">⏱</button>
-        <span class="shrink hint">${t("tbtn_to")}</span><input class="mono" data-k="end" value="${b.end == null ? "" : esc(fmtTime(Number(b.end)))}" placeholder="${esc(t("tbtn_to_end"))}">
-        <button class="small shrink" data-here="end" title="${esc(t("tbtn_here"))}">⏱</button></div>
-      <div class="row">${["x", "y", "width", "height"].map((k) => `<input type="number" min="0" class="shrink" style="width:64px" data-k="${k}" value="${b[k]}" title="${k}">`).join("")}</div></div>`).join("")}
+      <div class="tbtn-times">${["start", "end"].map((k) => {
+        const title = t(k === "start" ? "tbtn_from" : "tbtn_to");
+        return `<label for="tbtn-${i}-${k}">${esc(title)}</label>
+          <input class="mono" id="tbtn-${i}-${k}" data-k="${k}" value="${k === "end" && b.end == null ? "" : esc(fmtTime(sndTime(b[k])))}" placeholder="${k === "end" ? esc(t("tbtn_to_end")) : ""}">
+          <button class="small" data-here="${k}" title="${esc(t("tbtn_here"))}" aria-label="${esc(title + " · " + t("tbtn_here"))}">⏱</button>`;
+      }).join("")}</div>
+      <div class="tbtn-rect">${["x", "y", "width", "height"].map((k) => `<label>${esc(k.length === 1 ? k.toUpperCase() : t(k))}
+        <input type="number" min="0" data-k="${k}" value="${b[k]}"></label>`).join("")}</div></div>`).join("")}
     <button class="small" id="add-tbtn" ${limitAttrs("title_buttons", list.length, !subs && !isBD(), subs ? "why_tbtn_subs" : "why_tbtn_bd")}>${t("tbtn_add")}</button>
     ${limitNote("title_buttons", list.length)}
     ${list.length ? `<div class="row" style="margin-top:6px" data-nobind>
@@ -9303,6 +9381,12 @@ function titleButtonsHtml(ti) {
       <label class="shrink">${t("tbtn_sel")} <input type="color" data-tbtn-color="select" value="${esc((cols.select || "#FF5A00").slice(0, 7))}"></label></div>` : ""}`;
 }
 function bindTitleButtons(el, find) {
+  el.querySelectorAll("[data-tbtn-jump]").forEach((btn) => (btn.onclick = () => {
+    const i = Number(btn.dataset.tbtnJump);
+    S.titleSeek?.(Number(btn.dataset.at));
+    chooseTbox(i);
+    flashField(`[data-tbtn="${i}"] [data-k="x"]`);
+  }));
   el.querySelectorAll("[data-tbtn]").forEach((row) => {
     const i = Number(row.dataset.tbtn);
     row.querySelectorAll("[data-k]").forEach((inp) => inp.addEventListener("change", () => {
@@ -9514,7 +9598,7 @@ function soundLevelsBox() {
   openModal(`<h2>${t("lv_all_title")}</h2><div class="hint">${esc(t("lv_all_hint"))}</div><div id="lv-table"></div>
     <div class="dlg-buttons"><span id="lv-said" class="hint"></span><span class="spacer"></span><button id="lv-to" title="${esc(t("lv_all_to_hint"))}">${t("lv_all_to")}</button><button id="lv-ok" class="primary">OK</button></div>`);
   const chosen = new Set();
-  $("#lv-to").insertAdjacentHTML("beforebegin", `<button id="lv-some" disabled>${esc(t("lv_some"))}</button>`);
+  $("#lv-to").insertAdjacentHTML("beforebegin", `<button id="lv-some" disabled title="${esc(t("need_level"))}">${esc(t("lv_some"))}</button>`);
   let open = true;
   const draw = () => {
     if (!open) return;
@@ -9522,12 +9606,13 @@ function soundLevelsBox() {
     const on = all.map((x) => x.on).filter((v) => v !== null).sort((a, b) => a - b), mid = on[on.length >> 1];
     const word = (x) => (x.on === null || on.length < 2 ? "" : x.on <= mid - 3 ? t("lv_quiet") : x.on >= mid + 3 ? t("lv_loud") : "");
     $("#lv-table").innerHTML = `<table class="budget-table"><tr><th>${t("col_name")}</th><th>${t("lv_col_file")}</th><th>${t("lv_col_peak")}</th><th>${t("lv_col_disc")}</th><th></th></tr>${all.map((x) => `<tr data-lv="${esc(x.id)}">
-      <td><input type="checkbox" data-match-level="${esc(x.id)}" aria-label="${esc(x.ti.name || x.ti.id)}" ${levelCopied(x.ti) || x.on == null ? "disabled" : ""} ${chosen.has(x.id) ? "checked" : ""}><span ${seen("loud", "seen_edit", `data-id="${esc(x.id)}"`, x.ti.name || x.ti.id)}>${esc(x.ti.name || x.ti.id)}</span>${levelPlaces(x.ti).length > 1 ? ` <span class="hint" ${seen("loud", "seen_edit", `data-id="${esc(x.id)}"`, x.place.path)}>${esc(x.place.path.replace(/^media\//, ""))}${x.place.stream ? " #" + x.place.stream : ""}</span>` : ""}</td>
+      <td><input type="checkbox" data-match-level="${esc(x.id)}" aria-label="${esc(x.ti.name || x.ti.id)}" ${levelCopied(x.ti) || x.on == null ? `disabled title="${esc(t(levelCopied(x.ti) ? "why_snd_copied" : "need_measure"))}"` : ""} ${chosen.has(x.id) ? "checked" : ""}><span ${seen("loud", "seen_edit", `data-id="${esc(x.id)}"`, x.ti.name || x.ti.id)}>${esc(x.ti.name || x.ti.id)}</span>${levelPlaces(x.ti).length > 1 ? ` <span class="hint" ${seen("loud", "seen_edit", `data-id="${esc(x.id)}"`, x.place.path)}>${esc(x.place.path.replace(/^media\//, ""))}${x.place.stream ? " #" + x.place.stream : ""}</span>` : ""}</td>
       <td class="mono">${!x.r ? "…" : x.r.none ? "—" : x.r.loudness == null ? "—" : levelNumber(x.r.loudness)}</td><td class="mono">${x.r?.peak != null ? levelNumber(x.r.peak) + " dB" : ""}</td>
       <td class="mono">${x.on === null ? "" : levelNumber(x.on)}</td><td class="warn">${esc([word(x), levelCopied(x.ti) ? t("lv_copied") : ""].filter(Boolean).join(LANG === "ja" ? "、" : ", "))}</td></tr>`).join("")}</table>`;
     document.querySelectorAll("[data-match-level]").forEach((box) => (box.onchange = () => {
       if (box.checked) chosen.add(box.dataset.matchLevel); else chosen.delete(box.dataset.matchLevel);
       $("#lv-some").disabled = !chosen.size;
+      $("#lv-some").title = chosen.size ? "" : t("need_level");
     }));
     $("#lv-said").textContent = levelJob ? levelBusyText() : on.length > 1 && all.every((x) => x.r) && !all.some(word) ? t("lv_even") : "";
     $("#lv-to").disabled = !all.some((x) => x.on !== null && !levelCopied(x.ti) && Math.abs(x.on + 23) >= 1);
@@ -12022,7 +12107,7 @@ function renderMenuInspector(el) {
         : `<label class="field"><span>${t("size")}</span><input type="number" data-k="size" min="2" max="576" value="${it.size || ""}" placeholder="${themed(menu, "font_size", 32)}"><div class="hint">${esc(t("size_hint"))}</div></label>
         <label class="field"><span>${t("color")}</span><input type="color" data-k="color" value="${esc(String(it.color || themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>`}
       </div>
-      ${sel.kind === "button" && !isImage && lookIn(menu, it, menuLit(menu), false).letters ? `<div class="hint">${esc(t("normal_ink", { color: menuLit(menu).normal }))}</div>` : ""}
+      ${sel.kind === "button" && !isImage && lookIn(menu, it, menuLit(menu), false).letters ? `<div class="hint">${esc(t("normal_ink", { color: lookIn(menu, it, menuLit(menu), false).letters }))}</div>` : ""}
       ${!isImage && it.color ? `<button class="small" id="ink-reset">${esc(t("inherit_ink"))}</button>` : ""}
       ${sel.kind === "button" ? `<div id="btn-colours">${colourSetHtml(menu, null, t("colour_set_all"))}<div class="hint">${esc(t("cs_all_buttons"))}</div></div>` : ""}
       ${sel.kind === "text" ? `<h3>${t("paragraph")}</h3><div class="grid2">
@@ -12790,6 +12875,7 @@ function shareTrack(ti) {
 }
 function shareWarnings(fmt) {
   const titles = sharedTitles(fmt), notices = [], d = P().disc;
+  if (["dvd", "avchd", "uhd"].includes(fmt) && P().menus?.some((m) => m.buttons.some((b) => b.state_colors))) notices.push(t("ink_saved"));
   if (fmt === "avchd") {
     if (d.rom_files?.length) notices.push(t("share_rom") + " " + d.rom_files.join(", "));
     if (titles.some((x) => x.angles?.length)) notices.push(t("share_angles"));
@@ -12809,13 +12895,24 @@ function shareWarnings(fmt) {
   }
   return notices.map((x) => `<p class="hint warn">${esc(x)}</p>`).join("");
 }
-function shareName(ti) {
+function joinedOffsets(titles) {
+  const offsets = new Map();
+  let at = 0;
+  for (const ti of titles) {
+    offsets.set(ti, at);
+    const [start, end] = sndKept(ti);
+    at = end > start ? at + end - start : NaN;
+  }
+  return offsets;
+}
+function shareName(ti, offsets) {
   const w = P().disc.web || {}, h = w.height || 720, src = S.probes[ti.source];
   const size = h === 1080 && src?.height && src.height < h ? 720 : h;
   const title = ti.name || ti.id;
-  const chapters = S.mp4Joined && buildFormat() === "mp4" ? playlistChapters(ti).map((c, i) => {
+  const chapters = offsets?.has(ti) ? playlistChapters(ti).map((c, i) => {
     const name = c.name ? S.prefixChapters && c.name !== title ? title + " — " + c.name : c.name : title + (i ? " " + (i + 1) : "");
-    return fmtTime(c.time) + " " + name;
+    const at = offsets.get(ti) + c.time;
+    return (Number.isFinite(at) ? fmtTime(at) : t("unknown_time")) + " " + name;
   }) : [];
   return [ti.name || ti.id, (h === 1080 && !src?.height ? "≤ " : "") + size + "p", src?.fps && t("source_rate", { n: src.fps }), "CRF " + (ti.web_quality ?? w.quality ?? 21),
     w.audio_bitrate || "160k", chapters.join(" / ")].filter(Boolean).join(" · ");
@@ -12829,11 +12926,13 @@ function sharePanel(fmt, report = false) {
     const options = ti.audio_tracks.map((a, i) => [String(i), [i + 1, a.lang, a.source || ti.source, a.default && t("share_primary")].filter(Boolean).join(" · ")]);
     return `<label class="field"><span>${esc(ti.name || ti.id)}</span>${report ? esc(options[shareTrack(ti)][1]) : selectHtml("share", options, String(shareTrack(ti)), `data-share-audio="${esc(ti.id)}"`)}</label>`;
   });
+  const offsets = fmt === "mp4" && S.mp4Joined ? joinedOffsets(titles) : null;
   const rows = fmt !== "mp4" ? "" : `<h3>${esc(t("share_titles"))}</h3><p class="hint">${esc(t("share_edit"))}</p>
+    ${offsets ? `<p class="hint">${esc(t("joined_time"))}</p>` : ""}
     ${S.mp4Joined && !report ? `<label><input id="share-prefix" type="checkbox" ${S.prefixChapters ? "checked" : ""}>${esc(t("prefix_chapters"))}</label><br>` : ""}
     ${report ? "" : `<button class="small" id="share-all">${esc(t("share_all"))}</button>
       <button class="small" id="share-current" ${all.some((x) => x.id === current) ? "" : "disabled"}>${esc(t("share_current"))}</button>`}
-    ${(report ? titles : all).map((ti) => `<label style="display:block;overflow-wrap:anywhere">${report ? "" : `<input type="checkbox" data-share-title="${esc(ti.id)}" ${selected.has(ti) ? "checked" : ""}>`} ${esc(shareName(ti))}</label>`).join("")}
+    ${(report ? titles : all).map((ti) => `<label style="display:block;overflow-wrap:anywhere">${report ? "" : `<input type="checkbox" data-share-title="${esc(ti.id)}" ${selected.has(ti) ? "checked" : ""}>`} ${esc(shareName(ti, offsets))}</label>`).join("")}
     <b>${esc(titles.length ? t("share_count", { n: titles.length, files: S.mp4Joined ? 1 : titles.length }) : t("share_none"))}</b>`;
   return `<div id="${report ? "share-report" : "share-panel"}" data-nobind>${rows}${sounds.length ? `<p class="hint">${esc(t("share_audio"))}</p>${sounds.join("")}` : ""}${notices}</div>`;
 }
@@ -14699,7 +14798,8 @@ function pictureContext(target) {
   if (!n || !inTitle() || !ti?.clips) return null;
   const i = [...n.parentElement.querySelectorAll(".tl-clip.clip")].indexOf(n);
   const go = (fn) => () => { S.picClip = ti.id; S.titleSeek?.(Number(n.dataset.cstart)); fn(); };
-  return [{ label: t("cmd_replace_asset"), run: () => replaceAssetBox(ti.clips[i].source, ti.clips[i]) }, { label: t("ctx_clip_adjust"), run: go(adjustPicture) }, { label: t("ctx_clip_crop"), run: go(cropPicture) }, "-",
+  return [{ label: t("ctx_clip_adjust"), run: go(adjustPicture) }, { label: t("ctx_clip_crop"), run: go(cropPicture) },
+    { label: t("cmd_replace_asset"), run: () => replaceAssetBox(ti.clips[i].source, ti.clips[i]) }, "-",
     { label: t("ctx_clip_plain"), disabled: !["adjust", "rotate", "flip"].some((k) => ti.clips[i]?.[k] != null), why: t("why_clip_same"),
       run: () => changePicture(ti, (x) => { for (const k of ["adjust", "rotate", "flip"]) delete x.clips[i][k]; }) }];
 }
@@ -15888,7 +15988,7 @@ function titleSound(ti, video, { track = 0, say = () => {}, selected = false } =
       if (r.loudness === "measuring" && !busy) measure();
       if (!video.paused) await sound.play();
     } catch (e) { if (!gone && e.name !== "AbortError") { say(errText(e)); video.muted = false; stop(); } }
-    finally { video.pause_ = false; }
+    finally { if (!gone) video.pause_ = false; }
   };
   // (its loudness is not known yet: it plays without it, is measured, and changes over)
   const measure = async () => {
@@ -15926,12 +16026,13 @@ function titleSound(ti, video, { track = 0, say = () => {}, selected = false } =
     if (gone) return;
     gone = true; clearTimeout(timer); sound.pause(); sound.removeAttribute("src"); sound.load();
     video.removeEventListener("play", onplay); video.removeEventListener("pause", onpause); video.removeEventListener("seeked", onseeked);
-    video.playbackRate = 1; S.titleSounds.delete(self);
+    video.pause_ = false; video.playbackRate = 1; S.titleSounds.delete(self);
     if (busy) api("/api/stop", { method: "POST", body: { stop_id: busy } }).catch(() => {});
     over(mine);
   }
   const self = { stop, sound, video };
   S.titleSounds.add(self);
+  if (selected && !video.paused) begin(video.currentTime);
   follow();
   return self;
 }
@@ -18481,7 +18582,7 @@ function convertElement() {
 
 // what only a button takes, and only a text (project.schema.json; tests/test_lines_484.py): left out
 // when one becomes the other, or the project could not be opened (§484)
-const BUTTON_ONLY = ["id", "label", "action", "nav", "auto_activate", "hide_normal", "image", "width", "highlight", "highlight_area", "highlight_image", "thumbnail",
+const BUTTON_ONLY = ["id", "label", "action", "nav", "auto_activate", "hide_normal", "state_colors", "image", "width", "highlight", "highlight_area", "highlight_image", "thumbnail",
   "override", "transition", "transition_effect", "transition_duration", "audio", "subtitle"];
 const TEXT_ONLY = ["text", "align", "line_spacing", "width", "height", "vertical", "animate"];
 const without = (o, keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
@@ -20207,14 +20308,80 @@ function setDefaultButton() {
   const i = S.element.i;
   commit((p) => { const mm = p.menus.find((x) => x.id === S.sel.id); mm.default_button = mm.buttons[i].id; });
 }
+function buttonInkBox(menu, b) {
+  const local = b.state_colors || {}, text = !b.image && !!b.label?.trim();
+  const enabled = buttonInkEnabled(menu, b), view = { ...b, state_colors: undefined, hide_normal: false };
+  const lit = menuLit(menu), base = b.color || themed(menu, "text_color", "#FFFFFF");
+  const cell = (state, title, kind, value) => {
+    const key = state + "_" + kind, given = local[key], frame = kind === "frame";
+    const label = t(title) + " · " + t(frame ? "ink_line" : "ink_letters");
+    const hidden = frame && (given === "#00000000" || state === "normal" && b.hide_normal);
+    const mode = hidden ? "none" : given ? "pick" : "menu";
+    return `<div class="ink-cell" data-ink="${key}">
+      <select aria-label="${esc(label)}">${["menu", "pick", ...(frame ? ["none"] : [])].map((v) =>
+        `<option value="${v}" ${mode === v ? "selected" : ""}>${esc(t("ink_" + v))}</option>`).join("")}</select>
+      <input type="color" aria-label="${esc(label)}" value="${splitColour(!hidden && given || value || lit.line).rgb}">
+      <div class="hint">${esc(t("ink_menu"))} · ${esc(value || t("ink_none"))}</div></div>`;
+  };
+  const groups = [["normal", "cs_off"], ["highlight", "cs_on"], ["select", "ink_pressed"]];
+  openModal(`<h2>${esc(t("ink_title"))} · ${esc(buttonName(b))}</h2>
+    <p class="hint">${esc(t(buttonInkFormat() ? "ink_hd" : "ink_platform"))}</p>
+    ${!enabled ? `<p class="hint warn">${esc(t("ink_frame"))}</p>` : `<div id="ink-states">${groups.map(([k, name]) => {
+      const look = stateLook(menu, view, lit, k, false);
+      return `<section><h3>${esc(t(name))}</h3><b>${esc(t("ink_line"))}</b>
+        ${cell(k, name, "frame", look.frame || look.pic)}
+        ${text ? `<b>${esc(t("ink_letters"))}</b>${cell(k, name, "text", look.letters || base)}` : ""}</section>`;
+    }).join("")}</div>`}
+    <div class="dlg-buttons"><button id="ink-clear">${esc(t("ink_reset"))}</button>
+      <button id="ink-close">${esc(t("cancel"))}</button>${enabled ? `<button id="ink-apply" class="primary">${esc(t("ep_apply"))}</button>` : ""}</div>`);
+  const cells = [...document.querySelectorAll("[data-ink]")];
+  for (const c of cells) {
+    const mode = c.querySelector("select"), picker = c.querySelector("input");
+    const sync = () => {
+      c.classList.toggle("no-ink", mode.value === "none");
+      if (mode.value !== "pick" && c.querySelector(".clr-bad")) {
+        c.querySelector(".clr-bad").remove();
+        c.querySelector(".clr-text").value = colourText(picker);
+      }
+    };
+    mode.onchange = sync;
+    sync();
+    picker.addEventListener("input", () => { mode.value = "pick"; });
+    picker.addEventListener("change", () => { mode.value = "pick"; });
+  }
+  $("#ink-close").onclick = closeModal;
+  const put = (next, hide) => {
+    closeModal();
+    if (menu !== curMenu() || !menu.buttons.includes(b)) return;
+    commit(() => {
+      if (Object.keys(next).length) b.state_colors = next; else delete b.state_colors;
+      if (hide) b.hide_normal = true; else delete b.hide_normal;
+    });
+  };
+  $("#ink-clear").onclick = () => put({}, false);
+  if ($("#ink-apply")) $("#ink-apply").onclick = () => {
+    if ($("#ink-states .clr-bad")) { $("#ink-states .clr-bad").parentElement.querySelector(".clr-text").focus(); return; }
+    const next = { ...local };
+    let hide = false;
+    for (const c of cells) {
+      const k = c.dataset.ink, mode = c.querySelector("select").value, rgb = c.querySelector('[type="color"]').value;
+      if (mode === "menu") delete next[k];
+      else if (mode === "none") {
+        if (k === "normal_frame") { hide = true; delete next[k]; }
+        else next[k] = "#00000000";
+      } else if (!local[k] || local[k] === "#00000000" || splitColour(local[k]).rgb !== rgb) next[k] = rgb.toUpperCase();
+    }
+    put(next, hide);
+  };
+}
 function buttonStates(menu, b) {
   const lit = menuLit(menu), ink = b.color || themed(menu, "text_color", "#FFFFFF");
-  const press = themed(menu, "select_color", COLOUR_SET.select_color[1]);
   const samples = [["cs_off", lookIn(menu, b, lit, false)], ["cs_on", lookIn(menu, b, lit, true)],
-    ["select_color", buttonLook(menu, b, lit.still ? lit.line : press, lit.own ? press : undefined)]];
-  return `<div class="hint">${esc(t("button_states"))}</div>
+    ["select_color", stateLook(menu, b, lit, "select")]];
+  return `<div class="hint">${esc(t(buttonInkFormat() && buttonInkEnabled(menu, b) ? "ink_hd" : "button_states"))}</div>
     <div class="btn-states">${samples.map(([name, look]) => {
-      const edge = look.frame || look.line || look.pic || look.shape || look.mask || look.area;
+      const colour = look.frame || look.line || look.pic || look.shape || look.mask || look.area;
+      const edge = colour === "#00000000" ? null : colour;
       const fg = !b.image && b.label ? look.letters || ink : "";
       return `<div><b>${esc(t(name))}</b><br>□ ${esc(edge || "—")}<br>A ${esc(fg || "—")}</div>`;
     }).join("")}</div>
@@ -20225,11 +20392,15 @@ function copyButtonStyle(menu, source) {
   openModal(`<h2>${esc(t("style_give"))}</h2><p>${esc(t("style_keep"))}</p>
     ${transition ? `<label><input id="copy-link-fx" type="checkbox"> ${esc(t("target_only"))}</label>` : ""}
     <div class="others-list">${menu.buttons.map((b, i) => b === source ? "" : `<label><input type="checkbox" data-copy-btn="${i}"> ${esc(b.label || b.id)} · ${esc(b.action)}</label>`).join("")}</div>
-    <div class="dlg-buttons"><button class="primary" id="copy-btn-ok" disabled>${esc(t("apply_checked"))}</button></div>`);
+    <div class="dlg-buttons"><button class="primary" id="copy-btn-ok" disabled title="${esc(t("why_none_ticked"))}">${esc(t("apply_checked"))}</button></div>`);
   const boxes = [...document.querySelectorAll("[data-copy-btn]")], fx = () => !!$("#copy-link-fx")?.checked;
   const update = () => {
-    for (const c of boxes) c.disabled = fx() && !TRANSITION_RE.test(menu.buttons[c.dataset.copyBtn].action);
+    for (const c of boxes) {
+      c.disabled = fx() && !TRANSITION_RE.test(menu.buttons[c.dataset.copyBtn].action);
+      c.title = c.disabled ? t("need_transition") : "";
+    }
     $("#copy-btn-ok").disabled = !boxes.some((c) => !c.disabled && c.checked);
+    $("#copy-btn-ok").title = $("#copy-btn-ok").disabled ? t("why_none_ticked") : "";
   };
   $("#modal-body").querySelectorAll("input").forEach((b) => (b.onchange = update));
   $("#copy-btn-ok").onclick = () => {
@@ -20238,10 +20409,10 @@ function copyButtonStyle(menu, source) {
     commit(() => {
       for (const b of targets) {
         const keys = only ? ["transition", "transition_effect", "transition_duration"] :
-          ["color", "font", "size", "bold", "italic", "outline", "shadow", "tracking", "line_spacing", "underline", "strikethrough", "highlight", "hide_normal"];
+          ["color", "font", "size", "bold", "italic", "outline", "shadow", "tracking", "line_spacing", "underline", "strikethrough", "highlight", "hide_normal", "state_colors"];
         for (const k of keys) {
           if (k === "highlight" && (b.highlight_area || b.highlight_image || source.highlight_area || source.highlight_image || source.highlight === "drawn" || b.image && source.highlight === "underline")) continue;
-          if (!only && k !== "highlight" && k !== "hide_normal" && (source.image || b.image)) continue;
+          if (!only && k !== "highlight" && k !== "hide_normal" && k !== "state_colors" && (source.image || b.image)) continue;
           if (source[k] === undefined) delete b[k]; else b[k] = clone(source[k]);
         }
       }
@@ -21635,10 +21806,10 @@ async function backupsBox() {
     const then = new Map(b.title_names);
     const names = [...new Set([...now.keys(), ...then.keys()])].map((id) => {
       const a = now.get(id), z = then.get(id);
-      return `<div>${esc(id)} · ${esc(a || "—")}${a !== z ? " → " + esc(z || "—") : ""}</div>`;
+      return `<div class="backup-line" role="button" tabindex="0" title="${esc(t("backup_mark"))}">${esc(id)} · ${esc(a || "—")}${a !== z ? " → " + esc(z || "—") : ""}</div>`;
     });
     return `<details data-compare="${esc(b.name)}"><summary>${esc(t("backup_diff"))}</summary>
-      <div>${esc(P().disc.label || "—")} → ${esc(b.label || "—")}</div>${names.join("")}
+      <div class="backup-line" role="button" tabindex="0" title="${esc(t("backup_mark"))}">${esc(P().disc.label || "—")} → ${esc(b.label || "—")}</div>${names.join("")}
       <div class="backup-assets" role="status"></div><div class="hint">${esc(t("backup_files"))}</div></details>`;
   };
   openModal(`<h2>${t("cmd_revert_backup")}</h2><div class="hint">${esc(t("backups_hint", { m: Math.round(r.every / 60) }))}</div>
@@ -21646,6 +21817,11 @@ async function backupsBox() {
       <td class="hint">${esc(t("backup_counts", { t: b.titles, m: b.menus }))}${compare(b)}</td><td class="mono">${esc(fmtBytes(b.bytes))}</td>
       <td><button class="small" data-backup="${esc(b.name)}">${t("revert")}</button></td></tr>`).join("")}</table>`
       : `<p class="hint">${esc(t("no_backups"))}</p>`}`);
+  for (const row of document.querySelectorAll(".backup-line")) row.onclick = row.onkeydown = (e) => {
+    if (e.type === "keydown" && !["Enter", " "].includes(e.key)) return;
+    e.preventDefault();
+    window.getSelection()?.selectAllChildren(row);
+  };
   for (const box of document.querySelectorAll("[data-compare]")) box.ontoggle = async () => {
     if (!box.open || box.dataset.busy) return;
     const info = box.querySelector(".backup-assets");
@@ -22618,9 +22794,9 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked) {
     ok.disabled = true;
     if (needs.some((k) => k === "video" || k === "audio")) {
       const [info, old] = await Promise.all([probe(b), have.has(a) ? probe(a) : null]);
-      if (!ok.isConnected || b !== to.value || a !== source.value || JSON.stringify(selected().map((u) => u.keys)) !== JSON.stringify(chosen.map((u) => u.keys))) return;
+      if (!ok.isConnected || $("#modal").hidden || b !== to.value || a !== source.value || JSON.stringify(selected().map((u) => u.keys)) !== JSON.stringify(chosen.map((u) => u.keys))) return;
       if (!info || info.error || needs.includes("video") && !info.width || needs.includes("audio") && !info.audio_streams) {
-        $("#ra-error").textContent = t("ra_wrong"); return;
+        validate(); $("#ra-error").textContent = t("ra_wrong"); return;
       }
       if (info.duration < old?.duration && !confirm(t("ra_short", { a: fmtTime(old.duration), b: fmtTime(info.duration) }))) { validate(); return; }
     }

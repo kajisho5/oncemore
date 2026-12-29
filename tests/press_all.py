@@ -121,6 +121,10 @@ def more(d, fmt, media, ff):
                        "buttons": [{"id": "play", "label": "Play", "x": 84, "y": 394, "size": 22, "action": "title:t1", "role": "item"},
                                    {"id": "lined", "label": "Scene", "x": 500, "y": 300, "size": 18, "action": "title:t2", "highlight": "text",
                                     "thumbnail": {"x": 500, "y": 200, "w": 128, "h": 85, "border": {"color": "#FFFFFF", "gap_x": 4, "gap_y": 4}}}]})
+    d["menus"][-1].update(audio="media/talk.wav", audio_start=0.1, audio_gain_db=-1)
+    d["menus"][-1]["buttons"][0].update(hide_normal=True, state_colors={"highlight_text": "#EEFF00"})
+    d["menus"][-1]["shapes"][1].update(above_images=True, locked=False)
+    d["menus"][0]["images"][0]["locked"] = False
     # 2.0 look
     # 2.0 check
     # 2.0 reopen

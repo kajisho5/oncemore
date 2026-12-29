@@ -71,7 +71,7 @@ class Editor(Pages):
                                  chapters=[dict(time=f"00:00:0{i}", name=str(i)) for i in (0, 2, 4, 9)])) as pg:
             self.title(pg)
             pg.evaluate("runCommand('chapter_playlist')")
-            self.assertIn("(2)", pg.inner_text("#cp-title"))
+            self.assertIn("(2)", pg.locator("#cp-title option:checked").text_content())
             pg.click("#cp-ok")
             self.assertEqual(pg.evaluate("P().playlists[0].items"), ["t1:1", "t1:2"])
             self.assertEqual(pg.evaluate("playlistChapters(P().titles[0]).map(c => [c.name, c.time])"), [["2", 0], ["4", 1]])
@@ -232,6 +232,8 @@ class Editor(Pages):
                            titles=[dict(id="t1", slideshow=dict(slides=slides))], menus=[]))
         with self.page(self.serve(d)) as pg:
             pg.evaluate("select('title','t1')")
+            pg.click("#ss-length")
+            self.assertTrue(pg.evaluate("document.activeElement.matches('[data-f=duration]')"))
             for selector, value in [("[data-slide-fade]", "0.3"), ("[data-focus=focus_x]", "0")]:
                 f = pg.locator(selector).first
                 f.fill(value)
@@ -258,13 +260,15 @@ class Editor(Pages):
         self.write(d, p)
         with self.page(self.serve(d)) as pg:
             pg.evaluate("runCommand('preview')")
+            pg.wait_for_function("() => document.querySelector('#sim-screen video') && !document.querySelector('#sim-video').disabled")
+            pg.evaluate("window.playingNow = document.querySelector('#sim-screen video')")
             pg.select_option("#sim-audio", "2")
+            self.assertTrue(pg.evaluate("window.playingNow === document.querySelector('#sim-screen video')"))
+            if pg.evaluate("window.playingNow.paused"):
+                pg.click("#sim-video")
             pg.select_option("#sim-sub", "1")
             pg.locator("#sim-screen .sub-now", has_text="Selected").wait_for()
-            pg.wait_for_function("""() => {
-                if (!document.querySelector('#sim-screen video')) document.querySelector('#sim-video:not([disabled])')?.click();
-                return [...S.titleSounds][0]?.sound.currentTime > 0.1;
-            }""", polling=500)
+            pg.wait_for_function("() => [...S.titleSounds][0]?.sound.currentTime > 0.1")
             self.assertEqual(pg.evaluate("S.sim.state.audio"), 2)
 
     def test_chapter_size_suggestion(self):
@@ -320,6 +324,16 @@ class Editor(Pages):
                                           dict(source="media/other.wav", lang="en")]
         self.write(d, p)
         server = self.serve(d)
+        with self.page(server) as pg:
+            self.title(pg)
+            pg.click("[data-lt=build]")
+            pg.select_option("#bformat", "mp4")
+            pg.check('input[name=mp4kind][value=joined]')
+            pg.check("#share-prefix")
+            self.assertIn("00:00:01.500 春の空 — 海", pg.inner_text("#share-panel"))
+            self.assertIn("00:00:03.000 秋の庭", pg.inner_text("#share-panel"))
+            pg.uncheck('[data-share-title="t1"]')
+            self.assertIn("00:00:00.000 秋の庭", pg.inner_text("#share-panel"))
         for fmt, joined in (("mp4", False), ("web", False), ("mp4", True)):
             choices = dict(audio={"t2": 1}, prefix_chapters=joined)
             if fmt == "mp4" and not joined:
@@ -355,6 +369,25 @@ class Editor(Pages):
             pg.click("#add-tbtn")
             pg.click("#add-tbtn")
             self.assertEqual(len(set(pg.evaluate("curTitle().buttons.map(b=>b.x)"))), 2)
+            self.assertFalse(pg.locator("[data-tbtn-overlap]").count())
+            field = pg.locator('[data-tbtn="1"] [data-k=x]')
+            field.fill("240")
+            field.press("Tab")
+            note = pg.locator("[data-tbtn-overlap]")
+            self.assertTrue(pg.evaluate("""() => [...document.querySelectorAll('.tbtn-times input')].every(x =>
+                x.scrollWidth <= x.clientWidth + 1 && x.labels.length === 1)"""))
+            self.assertEqual(pg.locator(".tbtn-rect label").count(), 8)
+            self.assertIn("00:00:05.000", note.inner_text())
+            for i in [0, 1]:
+                note.locator("button").nth(i).click()
+                self.assertEqual(pg.evaluate("S.tbox"), i)
+            start = pg.locator('[data-tbtn="1"] [data-k=start]')
+            stop = pg.locator('[data-tbtn="1"] [data-k=end]')
+            stop.fill("7")
+            stop.press("Tab")
+            start.fill("5")
+            start.press("Tab")
+            self.assertFalse(note.count())
             self.assertTrue(pg.is_disabled("#add-sub"))
             pg.evaluate("window.messages = []; window.alert = x => window.messages.push(x)")
             pg.evaluate("mediaAction('sub', 'media/words.srt', 't1')")

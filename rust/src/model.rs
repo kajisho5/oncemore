@@ -905,6 +905,9 @@ pub struct Button {
     pub image: Option<String>,
     pub auto_activate: bool,
     pub hide_normal: bool,
+    pub state_colors: Json,
+    /// An export of a DVD project to Web can still use its saved colours.
+    pub web_state_colors: Json,
     pub style: Style,
     /// lines of its own under or through its words (DECISIONS §484)
     pub underline: bool,
@@ -939,6 +942,8 @@ impl Button {
             image: None,
             auto_activate: false,
             hide_normal: false,
+            state_colors: Json::Null,
+            web_state_colors: Json::Null,
             style: Style::default(),
             underline: false,
             strikethrough: false,
@@ -1026,6 +1031,11 @@ impl Button {
             ("flip", st.flip.clone()),
             ("page", self.page.clone()),
         ]);
+        if self.state_colors.truthy() {
+            if let Json::Obj(o) = &mut out {
+                o.push(("state_colors".into(), self.state_colors.clone()));
+            }
+        }
         if self.hide_normal {
             if let Json::Obj(o) = &mut out {
                 o.push(("hide_normal".into(), Json::Bool(true)));

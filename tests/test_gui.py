@@ -2240,8 +2240,8 @@ class TestGuiBrowser(unittest.TestCase):
             self.assertTrue(box.is_checked() and box.is_disabled())
             self.assertEqual(page.locator("#inspector select[data-k='audio.channels']").input_value(), "6")
             page.select_option("#inspector select[data-k='audio.codec']", "ac3")
-            self.poll(lambda: "audio" not in self.project()["titles"][0]
-                      or self.project()["titles"][0]["audio"] == {"codec": "ac3"})
+            # The original AC-3 settings come back after leaving DTS.
+            self.poll(lambda: self.project()["titles"][0]["audio"] == {"codec": "ac3", "bitrate": "192k"})
             # film with 3:2 pulldown, then back to automatic
             page.select_option("#inspector select[data-k=scan]", "pulldown")
             self.wait_saved(page)
@@ -3093,6 +3093,13 @@ class TestGuiBrowser(unittest.TestCase):
             self.assertEqual(self.project()["menus"][0]["buttons"][2]["transition"],
                              "media/sample_b.mp4")
             self.assertTrue(self.s.app.check(self.project())["valid"])
+            replies = []
+            page.once("dialog", lambda d: (replies.append(d.message), d.dismiss()))
+            page.select_option("#inspector select[data-k=action]", "menu:main")
+            self.assertIn("menu:chapters", replies[0])
+            self.assertEqual(page.evaluate("curMenu().buttons[2].override"), "menu:chapters")
+            self.assertIn("thumbnail", page.evaluate("curMenu().buttons[2]"))
+            page.once("dialog", lambda d: d.accept())
             page.select_option("#inspector select[data-k=action]", "menu:main")
             self.wait_saved(page)
             b = self.project()["menus"][0]["buttons"][2]

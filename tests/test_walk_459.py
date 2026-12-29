@@ -60,6 +60,7 @@ class TestFiles(unittest.TestCase):
             fc.value.set_files(new)
             until(page, "document.querySelector('#ra-to')?.value === 'media/chosen.mp4'")
             page.click("#ra-ok")
+            until(page, "document.querySelector('#modal').hidden")
             self.assertEqual(self.project(page)["titles"][1]["source"], "media/chosen.mp4")
             self.assertEqual(errors, [])
             browser.close()

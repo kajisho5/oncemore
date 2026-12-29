@@ -775,12 +775,11 @@ fn build_stage(
             let name = format!("titles/{}.sub{}.vtt", t.id, j + 1);
             write_text(&join(out_dir, &name), &to_vtt(&cues, &sub.position))?;
             let lang = if sub.lang.truthy() { sub.lang.clone() } else { s("") };
-            subs.push(Json::Obj(vec![
-                ("src".into(), s(&name)),
-                ("lang".into(), lang),
-                ("default".into(), Json::Bool(sub.default)),
-                ("forced".into(), Json::Bool(sub.forced)),
-            ]));
+            let mut fields = vec![("src".into(), s(&name)), ("lang".into(), lang), ("default".into(), Json::Bool(sub.default))];
+            if !crate::contract::as_1_6() {
+                fields.push(("forced".into(), Json::Bool(sub.forced)));
+            }
+            subs.push(Json::Obj(fields));
         }
         json::set(&mut entry, "subtitles", Json::Arr(subs));
         titles.push((t.id.clone(), Json::Obj(entry)));

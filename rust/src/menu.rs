@@ -2266,9 +2266,10 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         for g in geoms.iter_mut() {
             g.stroke = hw;
         }
-        if menu.highlight_text_color.truthy() {
+        if menu.highlight_text_color.truthy() || menu.buttons.iter().any(|b| b.state_colors.truthy()) {
             for (g, b) in geoms.iter_mut().zip(&menu.buttons) {
-                if b.label.truthy() && !some_text(&b.image) {
+                let own = ["normal_text", "highlight_text", "select_text"].iter().any(|k| b.state_colors.get(k).is_some());
+                if (own || menu.highlight_text_color.truthy()) && b.label.truthy() && !some_text(&b.image) {
                     let mut mask = self.measure(&menu.id, b)?;
                     if Self::turned_button(b) {
                         let pv = self.pivot(&menu.id, Piv::El(El::Button(b), 0))?;
@@ -2455,14 +2456,20 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 active = vec![button.map(str::to_string)];
             }
         }
-        let show_normal = menu.normal_color.truthy() && state != "none";
+        let local = menu.buttons.iter().any(|b| b.state_colors.truthy());
+        let mut palette = if local { self.base_palette(menu, geoms, state)? } else { vec![] };
         let mut c = Canvas::new(self.w(), self.h(), 0)?;
-        for g in geoms {
-            if active.contains(&Some(g.id.clone())) {
-                lights::draw(&mut c, &g.shape, g.stroke, 1)?;
-                lights::draw(&mut c, &g.words, 1, 4)?;
-            } else if show_normal {
-                lights::draw_idle(&mut c, g, 3)?;
+        for (i, g) in geoms.iter().enumerate() {
+            let chosen = active.contains(&Some(g.id.clone()));
+            let ink = if local { self.button_inks(menu, i, state, &mut palette)? } else { [1, 4, 3, 0] };
+            if chosen {
+                lights::draw(&mut c, &g.shape, g.stroke, ink[0])?;
+                lights::draw(&mut c, &g.words, 1, ink[1])?;
+            } else if state != "none" && (menu.normal_color.truthy() || local) {
+                lights::draw_idle(&mut c, g, ink[2])?;
+                if ink[3] != 0 {
+                    lights::draw(&mut c, &g.words, 1, ink[3])?;
+                }
             }
             if outline {
                 c.stroke_rect(g.rect[0], g.rect[1], g.rect[2] + 1, g.rect[3] + 1, 2, 1)?;
@@ -2474,6 +2481,44 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
     /// The colours of state_canvas in this state: nothing, a chosen button's frames and lines, the buttons' areas,
     /// the frames of the others, and a chosen button's letters where they have a colour of their own (§581)
     pub fn state_palette(&self, menu: &Menu, geoms: &[ButtonGeom], state: &str) -> Result<Vec<[i64; 4]>> {
+        let mut palette = self.base_palette(menu, geoms, state)?;
+        if menu.buttons.iter().any(|b| b.state_colors.truthy()) {
+            for i in 0..geoms.len() {
+                self.button_inks(menu, i, state, &mut palette)?;
+            }
+        }
+        Ok(palette)
+    }
+
+    // Assign in menu order, independent of the focused button. Thus the same
+    // palette serves every overlay of the simulator and the whole Web page.
+    fn button_inks(&self, menu: &Menu, i: usize, state: &str, palette: &mut Vec<[i64; 4]>) -> Result<[i64; 4]> {
+        let mut ink = [1, if menu.highlight_text_color.truthy() { 4 } else { 0 }, 3, 0];
+        let Some(b) = menu.buttons.get(i).filter(|b| b.state_colors.truthy()) else { return Ok(ink) };
+        let keys = match state {
+            "highlight" => ["highlight_frame", "highlight_text", "normal_frame", "normal_text"],
+            "select" => ["select_frame", "select_text", "normal_frame", "normal_text"],
+            _ => ["", "", "normal_frame", "normal_text"],
+        };
+        for (idx, key) in keys.iter().enumerate() {
+            if let Some(value) = b.state_colors.get(key) {
+                let c = parse_color(value)?;
+                let index = if let Some(pos) = palette.iter().position(|&v| v == c) {
+                    pos
+                } else {
+                    if palette.len() >= 256 {
+                        return raise("ValueError", "too many button colours in the menu overlay (256 at most)");
+                    }
+                    palette.push(c);
+                    palette.len() - 1
+                };
+                ink[idx] = index as i64;
+            }
+        }
+        Ok(ink)
+    }
+
+    fn base_palette(&self, menu: &Menu, geoms: &[ButtonGeom], state: &str) -> Result<Vec<[i64; 4]>> {
         let or_clear = |c: &Json| if c.truthy() { c.clone() } else { Json::str("#00000000") };
         let l = lights::lit(menu, geoms)?;
         let (line, words) = match state {

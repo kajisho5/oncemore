@@ -16683,3 +16683,22 @@ missing slots into the project just created. Tests cover an interrupted
 namesake import, a shortened playlist, the width reported by layout and
 a comparison that leaves the project untouched in test_quick_disc,
 test_2_editor_582 and test_2_uniform_583.
+
+## 586. One button’s colours and the time shown when editing
+
+The three states of a framed button can inherit independently. An absent
+key follows the menu or base letters. A transparent frame keeps the hit
+area. Normal visibility also works on DVD, whose limited overlay palette
+still uses common colours. Web output takes the saved overrides even when
+the source project targets DVD. The button palette uses a stable order
+regardless of focus. Absent music offsets and gain mean zero.
+
+A title button overlap needs both time and area in common. Either ID
+opens the affected interval. Joined MP4 times accumulate the selected
+durations after trimming, with unknown lengths left undecided. The
+slideshow total opens the setting responsible for its length. A line of
+the backup comparison can be selected for copying without restoring.
+An unavailable action explains what to change, including pending
+duplicate choices. Tests cover those choices and the restored AC-3
+settings. The 1.6 comparison still uses its original chapter labels,
+command help and Web metadata.
