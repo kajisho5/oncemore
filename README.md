@@ -1081,6 +1081,10 @@ For a button, choose no transition, an automatic effect or a video. Returning to
 
 Select the picture or text over the video and open **Use for other titles…**. If it appears more than once, choose the copy by time and coordinates. Select only position to keep its size and timing. Adding a new copy takes all settings.
 
+**How do I start a DVD title on camera 2?**
+
+Add the second video in the title’s Angles section. Give one menu button the Angle 2 link and another the link to the title. Choose the camera first, then play the title. Switching during playback takes effect at the next switch point, usually about a second later. The Angles section links to existing angle buttons. Blu-ray uses the player’s Angle key and may pause briefly.
+
 **Can I replace just one copy of a logo over the video?**
 
 Select it on the timeline and choose another imported picture in Properties. Compare both versions before applying. Keep the new proportions or, if you entered a height, stretch the replacement to the same box. The position, timing, fades, rotation and other copies stay put. Turn on Keep aspect ratio to resize both dimensions together. With automatic height the picture follows its cropped proportions.
