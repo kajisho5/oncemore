@@ -27,6 +27,20 @@ class Edges(Overlap):
             self.assertEqual(pg.evaluate("curMenu().buttons[0].shadow"), "#33AA7781")
             self.assertEqual(pg.evaluate("curMenu().texts[0].shadow"), "#33AA7722")
 
+    def test_ok_reads_visible_colour_before_input_event(self):
+        with self.page(self.serve(self.sample())) as pg:
+            pg.evaluate("""() => {
+                select('menu', 'top');
+                S.sels = [{kind:'button',i:0}, {kind:'text',i:0}]; S.element=S.sels[0]; dropShadowBox();
+            }""")
+            pg.locator("#ds-shadow + .clr-text").evaluate("""field => {
+                field.value = '#33AA77';
+                field.focus();
+                document.querySelector('#ds-ok').click();
+            }""")
+            self.assertEqual(pg.evaluate("curMenu().buttons[0].shadow"), "#33AA7781")
+            self.assertEqual(pg.evaluate("curMenu().texts[0].shadow"), "#33AA7722")
+
     def test_mixed_style_edits_only_the_given_property(self):
         d = self.sample()
         before = self.read(d)["menus"][0]
@@ -46,8 +60,14 @@ class Edges(Overlap):
                 before[part][0]["outline_width"] = 7
             self.assertEqual(pg.evaluate("curMenu()"), before)
             pg.evaluate(choose)
-            pg.fill("#ds-shadow + .clr-text", "#33AA77")
-            pg.press("#ds-shadow + .clr-text", "Enter")
+            rgb = pg.locator("#ds-shadow + .clr-text")
+            rgb.click()
+            rgb.fill("#33AA77")
+            self.assertEqual(rgb.input_value(), "#33AA77")
+            self.assertIsNone(rgb.get_attribute("list"))
+            rgb.press("Enter")
+            self.assertEqual(pg.input_value("#ds-shadow"), "#33aa77")
+            self.assertEqual(rgb.input_value(), "#33AA7781")
             pg.click("#ds-ok")
             for part in ["texts", "buttons"]:
                 row = before[part][0]
@@ -66,8 +86,13 @@ class Edges(Overlap):
                 pg.fill("#st-outline-w", "5")
                 pg.press("#st-outline-w", "Tab")
                 self.assertEqual(pg.evaluate(f"curMenu().{key}[0].shadow"), old)
-                pg.fill("#st-shadow-c + .clr-text", "#33119981")
-                pg.press("#st-shadow-c + .clr-text", "Enter")
+                pg.wait_for_function("() => !left && !renderDepth")
+                rgb = pg.locator("#st-shadow-c + .clr-text")
+                rgb.click()
+                rgb.fill("#33119981")
+                self.assertEqual(rgb.input_value(), "#33119981")
+                self.assertIsNone(rgb.get_attribute("list"))
+                rgb.press("Enter")
                 self.assertEqual(pg.evaluate(f"curMenu().{key}[0].shadow"), "#33119981")
                 self.assertEqual(pg.input_value("#st-shadow-alpha"), "51")
                 pg.press(".row:has(> #st-shadow-alpha) > [data-edge-slider]", "ArrowRight")

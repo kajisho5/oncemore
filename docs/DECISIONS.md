@@ -16709,7 +16709,9 @@ is not, in words that say which is which.
 
 A multiple selection can contain different outlines and shadows. Opening
 the dialog is a read. Apply only controls edited since it opened. Keep
-each item's original alpha byte on RGB edits. The slider and percentage
+each item's original alpha byte on RGB edits. Compare the visible text
+with the last displayed value at focus and OK, including when the native
+input event has not arrived. The slider and percentage
 share a value, while an eight-digit entry supplies an exact byte.
 With no existing shadow both controls start at opaque black, as before
 the opacity field was added. Editing only the offset preserves that colour.

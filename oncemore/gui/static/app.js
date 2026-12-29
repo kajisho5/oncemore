@@ -13016,7 +13016,13 @@ function colourField(c) {
     recentRGB = [rgb, ...recentRGB.filter((v) => v !== rgb)].slice(0, 12);
   });
   c.replaceWith(box); box.append(c, x);
-  const show = () => { x.value = colourText(c); x.classList.toggle("off", c.classList.contains("off")); }, bad = () => box.querySelector(".clr-bad");
+  let displayed;
+  const show = () => {
+    displayed = colourText(c);
+    x.value = displayed;
+    x.classList.toggle("off", c.classList.contains("off"));
+  };
+  const bad = () => box.querySelector(".clr-bad");
   const alpha = opacityOf(c), slider = alpha?.closest(".row")?.querySelector("[data-edge-slider]");
   if (slider) {
     c.dataset.csByte = alpha.dataset.byte;
@@ -13040,9 +13046,10 @@ function colourField(c) {
   opacityOf(c)?.addEventListener("input", show);
   // WebKit may refocus the field or send the dialog button click before
   // the native change event. Preserve the typed text through that focus.
-  let pending = false;
+  // A native text edit can be visible before input/change is delivered.
+  // Compare with what we last displayed, not a rounded opacity percentage.
+  const pending = () => x.value !== displayed;
   const take = () => {
-    pending = false;
     if (x.value.trim().toUpperCase() === colourText(c)) { show(); bad()?.remove(); return; }
     const got = readColour(x.value);
     if (!got) {
@@ -13067,7 +13074,6 @@ function colourField(c) {
   // Complete hex values need no completion. Keep suggestions while typing
   // a prefix and use keyup if only the release reached the input.
   x.addEventListener("input", () => {
-    pending = true;
     if (/^#?(?:[a-f0-9]{6}|[a-f0-9]{8})$/i.test(x.value.trim())) x.removeAttribute("list");
     else if (!x.hasAttribute("list")) x.setAttribute("list", "project-rgb");
   });
@@ -13082,8 +13088,8 @@ function colourField(c) {
     handled = false;
   });
   x.addEventListener("blur", () => { handled = false; x.setAttribute("list", "project-rgb"); });
-  x.addEventListener("focus", () => { projectColours(); if (!pending && !bad()) show(); x.select(); });
-  x.addEventListener("commit-colour", () => { if (pending) take(); });
+  x.addEventListener("focus", () => { projectColours(); if (!pending() && !bad()) show(); x.select(); });
+  x.addEventListener("commit-colour", () => { if (pending()) take(); });
 }
 // (every colour field there is, on whichever part of the page it is drawn)
 const dressColours = () => document.querySelectorAll('input[type="color"]:not([data-text]):not([data-theme-pick])').forEach(colourField);

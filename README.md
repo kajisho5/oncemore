@@ -1047,7 +1047,7 @@ Select the rectangle in Layers, choose Bring to front and reduce the fill opacit
 
 **Can I match outline widths without changing the shadows?**
 
-Select the buttons or text and open Drop Shadow. If values differ, the first item supplies the sample. Only the fields you edit are applied. New shadows start at 100% opacity. Each effect has its own opacity slider and percentage. Six hex digits keep the opacity, eight include it.
+Select the buttons or text and open Drop Shadow. If values differ, the first item supplies the sample. Only the fields you edit are applied. New shadows start at 100% opacity. Each effect has its own opacity slider and percentage. Enter six hex digits and click OK to keep each item’s opacity. Eight digits set the opacity too.
 
 **How do I compare two subtitle tracks?**
 
