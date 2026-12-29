@@ -41,6 +41,18 @@ class Reach(Overlap):
             self.assertFalse(pg.evaluate("'thumbnail_offset' in P().titles[0].auto_chapter_menu"))
             self.assertIn("1", pg.inner_text("#cm-time-count"))
 
+    def test_each_state_opens_its_frame(self):
+        d = self.make()
+        p = self.read(d)
+        p["menus"][0]["buttons"][0]["highlight"] = "frame"
+        self.write(d, p)
+        with self.page(self.serve(d), lang="ja-JP", size=(1280, 720)) as pg:
+            pg.evaluate("gotoPath('menus[0].buttons[0].action')")
+            for state in ("normal", "highlight", "select"):
+                pg.click(f'[data-state-jump="{state}"]')
+                pg.wait_for_selector(f'[data-ink="{state}_frame"] select:focus')
+                pg.click("#ink-close")
+
     def test_sticky_and_search(self):
         with self.page(self.serve(self.make()), lang="ja-JP", size=(1280, 720)) as pg:
             pg.evaluate("gotoPath('menus[0].buttons[0].action')")

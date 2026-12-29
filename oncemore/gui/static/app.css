@@ -1752,6 +1752,6 @@ button.tried-shot:hover { color: var(--c-text); }
 .quick-fields {
   position: sticky; top: 0; z-index: 5; background: var(--panel);
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1);
-  padding-block: var(--sp-1); border-bottom: 1px solid var(--line);
+  padding-block: var(--sp-1);
 }
 .quick-fields button.small { min-width: 0; padding-inline: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

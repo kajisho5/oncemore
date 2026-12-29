@@ -6143,6 +6143,11 @@ function drawProperties(el) {
         open.type = "button"; open.id = "btn-state-ink"; open.className = "small";
         open.textContent = t("ink_states");
         open.onclick = () => buttonInkBox(curMenu(), b);
+        el.querySelectorAll("[data-state-jump]").forEach(sample => sample.onclick = () => {
+          open.click();
+          const key = sample.dataset.stateJump + "_frame";
+          $(`[data-ink="${key}"] select`)?.focus();
+        });
         el.prepend(open);
       }
       quickFields(el, [["jump_link", 'select[data-k="action"]'], ["text_color", '[data-k="color"]'], ["jump_style", '[data-k="highlight"]'],
@@ -21743,7 +21748,10 @@ function buttonStates(menu, b) {
       const colour = look.frame || look.line || look.pic || look.shape || look.mask || look.area;
       const edge = colour === "#00000000" ? null : colour;
       const fg = !b.image && b.label ? look.letters || ink : "";
-      return `<div><b>${esc(t(name))}</b><br>□ ${esc(edge || "—")}<br>A ${esc(fg || "—")}</div>`;
+      const summary = `<b>${esc(t(name))}</b><br>□ ${esc(edge || "—")}<br>A ${esc(fg || "—")}`;
+      const state = {cs_off:"normal", cs_on:"highlight", select_color:"select"}[name];
+      return is2() ? `<button type="button" class="small" data-state-jump="${state}" title="${esc(t("ink_states"))}">${summary}</button>`
+        : `<div class="hint">${summary}</div>`;
     }).join("")}</div>
     <label><input type="checkbox" data-k="hide_normal" ${b.hide_normal ? "checked" : ""}> ${esc(t("hide_normal"))}</label>`;
 }
