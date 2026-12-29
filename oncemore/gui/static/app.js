@@ -6157,7 +6157,7 @@ async function gotoTitleField(tid, sel) {
   flashField(typeof sel === "function" ? sel() : sel);
 }
 function flashField(sel) {
-  const inp = $(`#inspector ${sel}`), f = inp?.closest(".field") || inp?.closest(".row") || inp;
+  const inp = $(`#inspector ${sel}`), f = inp?.closest("#snd-fade-props") || inp?.closest(".field") || inp?.closest(".row") || inp;
   if (!f) return;
   f.scrollIntoView({ block: "center" });
   f.classList.remove("flash"); void f.offsetWidth; f.classList.add("flash");
