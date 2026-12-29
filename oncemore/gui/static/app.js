@@ -5439,7 +5439,7 @@ function frameControls(el) {
   panel.className = "uniform-frame"; panel.dataset.nobind = "";
   const current = width || curMenu()?.highlight_width || P().disc.theme?.highlight_width || 3;
   panel.innerHTML = `<div class="row"><label><input type="checkbox" id="frame-all" ${width ? "checked" : ""}> ${esc(t("uniform_frame"))}</label>
-    <input type="number" class="shrink" min="1" max="576" step="1" id="frame-px" aria-label="${esc(t("uniform_width"))}" value="${esc(current)}"> px</div>
+    <input type="number" class="shrink" min="1" max="576" step="1" id="frame-px" aria-label="${esc(t("uniform_width"))}" value="${esc(current)}"> <label class="shrink" for="frame-px">px</label></div>
     <label ${width ? "" : "hidden"}><input type="checkbox" id="frame-join" ${P().disc.theme?.align_thumbnail_frames ? "checked" : ""}> ${esc(t("uniform_join"))}</label>
     <div class="hint" ${width ? "" : "hidden"}>${esc(t("uniform_hint"))} ${esc(t("uniform_skip"))}</div>`;
   panel.title = t("uniform_hint");
@@ -10324,13 +10324,19 @@ function alignFramePreview(stage, menu, sx, scale) {
       node.style.setProperty("--ox", x + "px"); node.style.setProperty("--oy", y + "px");
     }
     if (!P().disc.theme?.align_thumbnail_frames || !b.label || b.rotate || b.flip) continue;
-    const caption = stage.querySelector(`.el.framed[data-kind="button"][data-i="${node.dataset.thumb}"]`);
+    const caption = stage.querySelector(`.el.words.framed[data-kind="button"][data-i="${node.dataset.thumb}"]`);
     if (!caption) continue;
     const a = node.getBoundingClientRect(), r = caption.getBoundingClientRect();
-    if (r.right <= a.left || r.left >= a.right || r.top < a.bottom - 8 * scale || r.top > a.bottom + y + 16 * scale) continue;
+    const edge = getComputedStyle(caption, "::after");
+    const top = r.top + parseFloat(edge.top);
+    const left = r.left + parseFloat(edge.left), right = r.right - parseFloat(edge.right);
+    if (right <= a.left - x || left >= a.right + x || top < a.bottom - (frameWidth() + 5) * scale || top > a.bottom + y + 12 * scale) continue;
+    const start = Math.min(left, a.left - x), end = Math.max(right, a.right + x);
     caption.style.setProperty("--caption-top", (a.bottom + y - line - r.top) + "px");
-    caption.style.setProperty("--caption-left", (a.left - x - r.left) + "px");
-    caption.style.setProperty("--caption-right", (r.right - a.right - x) + "px");
+    caption.style.setProperty("--caption-left", (start - r.left) + "px");
+    caption.style.setProperty("--caption-right", (r.right - end) + "px");
+    node.style.setProperty("--thumb-left", (start - a.left) + "px");
+    node.style.setProperty("--thumb-right", (a.right - end) + "px");
   }
 }
 function renderMenu(m) {

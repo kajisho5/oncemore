@@ -1,15 +1,14 @@
-# 引き継ぎ（2026-12-28 23:20 JST）
+# 引き継ぎ（2026-12-29）
 
-oncemore 2.5.0 を作っている途中の状態。これだけ読めば、別の人や別の AI が続けられるように書いた。リポジトリの決まりは `CLAUDE.md`、決定とその理由は `docs/DECISIONS.md`。
+oncemore 2.5.0 を公開した時点の状態。これだけ読めば、別の人や別の AI が続けられるように書いた。リポジトリの決まりは `CLAUDE.md`、決定とその理由は `docs/DECISIONS.md`。
 
 ## いまの状態
 
-- 公開済みの最新は **2.4.0**（main は `fc964ef`）。
-- **2.5.0** はブランチ `kajisho5/project-thread-xs3ll9` と、その PR。機能は全部入っている。残りは CI、main への取り込み、公開。
-- **vtskit 1.1.0** は公開済み（kajisho5/vtskit#59、PyPI と GitHub のリリースの両方を確かめた）。このブランチに取り込み済み（`oncemore/_vendor/vtskit` と `rust/vendor/vtskit`）。
+- 公開済みの最新は **2.5.0**（main は `523a3e4`、#367）。作りかけで main に入っていないものは、次の行だけ。
 - **文字のエフェクト**（2.6.0 の予定）の作りかけは、ブランチ `kajisho5/project-thread-xs3ll9-effects`。
+- **vtskit 1.1.0** は公開済み（kajisho5/vtskit#59）で、取り込んである（`oncemore/_vendor/vtskit` と `rust/vendor/vtskit`）。
 
-## 2.5.0 に入るもの
+## 2.5.0 に入れたもの
 
 | 中身 | 決定の記録 | テスト |
 | --- | --- | --- |
@@ -26,28 +25,22 @@ oncemore 2.5.0 を作っている途中の状態。これだけ読めば、別�
 - 設定の総当たりの確認はしない。頼まれた機能を先に出す。
 - CI は、変えた所と関係のない組を待たなくてよい。テストを消す・無効にする・落ちても通す、はしない。
 
-## 終わっていないこと（この順で）
-
-1. PR の CI を通す。`test_2_colours_581.TestOnThePage`（画面の操作）は、CI で初めて動く。
-2. main に入れる。
-3. 公開して、配布物を確かめる。
-
-手元で済んだこと：エンジンのテスト（§577〜§581 の画面を使わない分）、契約、取り込んだライブラリの照合。2.4.0 のエンジンと同じプロジェクトを DVD と Blu-ray に作り、新しい項目を使わなければ全部のファイルがバイト単位で同じだった（1 ピクセルずれていた画像のある Blu-ray だけは、直しのとおりに変わる）。
+## 作る・試す・公開する
 
 ```bash
 # エンジン（速く作る設定。Cargo.toml は変えない）
 cd rust && CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_INCREMENTAL=1 cargo build --release && cd ..
 export ONCEMORE_TEST_ENGINE=$PWD/rust/target/release/oncemore-core ONCEMORE_RUST_BIN=$PWD/rust/target/release/oncemore-core
 python -m unittest tests.test_2_colours_581 tests.test_2_lines_579 tests.test_2_row_keys_578 tests.test_2_same_place_580 tests.test_2_frameless_577 tests.test_ci_needs
-# main に入ったあとの公開（22 分くらい）
+# main に入ったあとの公開（22 分くらい。例は 2.5.0 のとき。Mac は同時に 5 台までなので、ほかの CI が動いていると待つ）
 gh api -X POST repos/kajisho5/oncemore/actions/workflows/release.yml/dispatches -f ref=main -f 'inputs[tag]=v2.5.0' -f 'inputs[publish]=true'
 ```
 
-公開の文は `docs/release-notes/v2.5.0.md`。公開したら、リリースが下書きでないこと、ファイルと SHA256SUMS、アプリのバージョン、公証（ジョブのログの `status: Accepted`）、Linux の `oncemore --version` を見る。
+公開の文は `docs/release-notes/` に、バージョンごとに書く。公開したら、リリースが下書きでないこと、ファイルと SHA256SUMS、アプリのバージョン、公証（ジョブのログの `status: Accepted`）、Linux の `oncemore --version` を見る。
 
 ## 分かっている不具合・確かめていないこと
 
-- 上下反転・両方反転にした文字やボタンは、置く位置によって縦に 1 ピクセルずれることがある。原因は調べていない。2.5.0 は待たせない。
+- 上下反転・両方反転にした文字やボタンは、置く位置によって縦に 1 ピクセルずれることがある。原因は調べていない。
 - 家庭用のプレーヤーとテレビでは見ていない。DVD は libdvdnav、Blu-ray は libbluray で再生して確かめている。
 - 4K と Web の新しい色は、編集画面と同じ絵の処理を使うことをコードで見ただけ。
 - 設定の組み合わせを総当たりでは試していない。

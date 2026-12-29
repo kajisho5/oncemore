@@ -1398,7 +1398,14 @@ input.off { opacity: .45; }
 .stage .el.words::before { outline: 1px dashed transparent; }
 .stage .el.words:hover::before { outline-color: rgba(255,255,255,.35); }
 .stage .el.words.selected::before, .stage .el.words.editing::before { outline: 1px solid var(--focus); }
-.stage .el.words.framed::after { inset: calc(var(--ink-t) - var(--oy)) calc(-1 * var(--ox)) calc(var(--ink-b) - var(--oy)); }
+.stage .thumb-pv.lit { --thumb-left: calc(-1 * var(--ox)); --thumb-right: calc(-1 * var(--ox)); }
+.stage .thumb-pv.lit::after { left: var(--thumb-left); right: var(--thumb-right); }
+.stage .el.words.framed {
+  --caption-top: calc(var(--ink-t) - var(--oy));
+  --caption-left: calc(-1 * var(--ox));
+  --caption-right: calc(-1 * var(--ox));
+}
+.stage .el.words.framed::after { inset: var(--caption-top) var(--caption-right) calc(var(--ink-b) - var(--oy)) var(--caption-left); }
 .stage .fade-frame { position: absolute; pointer-events: none; z-index: 6; }
 .stage .fade-grip { position: absolute; pointer-events: auto; background: var(--focus); }
 .stage .fade-grip.v { top: 0; bottom: 0; width: 1px; cursor: ew-resize; }
@@ -1681,15 +1688,10 @@ button.tried-shot:hover { color: var(--c-text); }
 .btn-states { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-block: var(--sp-3); font-size: var(--fs-sm); }
 .key-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 3px; margin-bottom: 4px; } .key-row input { width: 100%; min-width: 0; }
 
-.uniform-frame { border-block: 1px solid var(--c-line); padding-block: var(--sp-3); margin-block: var(--sp-3); }
+.uniform-frame { padding-block: var(--sp-3); margin-block: var(--sp-3); }
 .uniform-frame .row { flex-wrap: wrap; margin-bottom: 4px; }
-.uniform-frame .row label { flex: 1 1 125px; }
+.uniform-frame .row label:first-child { flex: 1 1 125px; }
 .uniform-frame #frame-px { width: 62px; }
-.stage .el.framed::after {
-  top: var(--caption-top, calc(-1 * var(--oy)));
-  left: var(--caption-left, calc(-1 * var(--ox)));
-  right: var(--caption-right, calc(-1 * var(--ox)));
-}
 #grid-choices { display: grid; gap: 6px; margin-block: 12px; }
 .grid-diagram { position: relative; background: #152033; margin-top: 4px; overflow: hidden; }
 .grid-diagram > div { position: absolute; display: grid; place-items: center; box-sizing: border-box; background: #3a617e; border: 1px solid #bedcf8; color: white; font-variant-numeric: tabular-nums; }

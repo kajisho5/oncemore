@@ -1483,9 +1483,13 @@ Choose the menu music's start in seconds and gain in dB. In the project preview,
 
 Open an ISO as a DVD in a player that supports DVD navigation. For Web, inspect the video's Network response when jumping. A Range request should normally receive HTTP 206 and Content-Range. Check the hosting service if you always see 200. In a joined MP4 the first title sets the frame size and rate when conversion is needed. Named chapters keep their names. Enable the title prefix for both names. The list shows times relative to each title.
 
-### How do I match the frame on every thumbnail? {#faq-uniform-frames}
+### Menu frames {#faq-uniform-frames}
+
+**How do I match the frame on every thumbnail?**
 
 In Properties for a disc, menu or chapter menu, turn on **Match frame widths across all menus** or enter a width in pixels. This one setting covers the normal, selected and pressed frames, including automatic chapter pages, thumbnail borders and rectangle borders. It keeps the colours and which frames appear. Turn it off to recover each width, even after reopening the project.
+
+**How can the thumbnail and its caption share one line?**
 
 For a caption just below a thumbnail, enable **Align adjacent thumbnail and caption frames with one divider**. Check the menu preview and check the project after increasing the width. Move crowded buttons apart or choose a smaller width. Lines drawn into image files and custom masks are unchanged. The width is in menu design pixels. HD output scales with the picture and DVD rounds to whole columns.
 
