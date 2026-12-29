@@ -1501,6 +1501,14 @@ In a playlist, preview up to three seconds at either boundary of a range. The pr
 
 Select a framed button on a menu and open **This button · 3 states…** in Properties. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
 
+**Can I line up a repeated logo without changing when it appears?**
+
+Select the picture or text over the video and open **Use for other titles…**. If it appears more than once, choose the copy by time and coordinates. Select only position to keep its size and timing. Adding a new copy takes all settings.
+
+**Will the last subtitle still fit if I delay the track by half a second?**
+
+For an external file open **Compare subtitle times…**, choose Later and enter 0.5. Check the original and adjusted times and any lines outside the title. Applying replaces the previous offset and leaves the file unchanged.
+
 **How can I change the length of a slideshow?**
 
 Press the total above the monitor to go to the first picture’s duration, the option to fit to music, or the manual advance time, depending on what sets the length. For a disabled copy or loudness setting, hover over the control to see what it needs.

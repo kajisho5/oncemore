@@ -432,7 +432,15 @@ const I18N = {
     ss_batch: "Copy to selected pictures",
     ss_last: "Saved for the next picture. The last picture has no outgoing transition.",
     ss_stills: "Generated stills are initially left out. Click a still to include it.",
-    update_match: "Update the last overlay with the same picture or text if present",
+    part_ov_position: "Position", part_ov_style: "Size and appearance", part_ov_times: "Timing and fades",
+    ov_match: "Same content", ov_copy: "Add as new", ov_skip: "Skip this title",
+    ov_where: "Select all skips duplicates until you choose a layer by time and position or add a new one. New layers take all settings. Hidden layers stay hidden.",
+    ov_sections: "Choose what to update", ov_target: "Layer in {name}",
+    shift_seconds: "Seconds", shift_open: "Compare subtitle times…", shift_title: "Shift all subtitles", shift_early: "Earlier", shift_late: "Later",
+    shift_note: "The amount is measured from the original file. Applying replaces this track’s offset, including a timecode origin. The file is unchanged.",
+    shift_now: "Current offset", shift_before: "Source", shift_after: "After shift", shift_end: "Outside the title",
+    shift_cut: "Partly outside", shift_wait: "The end of the title is unknown.", shift_bad: "Enter a non-negative number of seconds, for example 0.5.",
+    shift_count: "{n} cues, {m} partly or fully outside", shift_empty: "No cues to shift.",
     time_empty: "No part would be visible. Set the end after the start and inside the kept range.",
     pal_auto: "3:2 pulldown and inverse telecine require NTSC. Reset these titles to automatic scanning and switch to PAL?",
     bg_wait: "The video is playing. Clear the background video to show this image.",
@@ -487,7 +495,7 @@ const I18N = {
     hw_ok: "This computer can encode 10-bit HEVC. HDR10 uses x265.",
     overlap_time: "Overlap from {a} to {b}. Move one button or change its times.",
     joined_time: "Estimated chapter times from the start of the joined file. Encoding can shift the times slightly.",
-    unknown_time: "Time pending", ink_pressed: "Pressed",
+    unknown_time: "Time pending", ink_pressed: "Activated",
     ss_timing: "Go to the settings that determine the length", backup_mark: "Select this line to copy it",
     need_picture: "Select another picture to receive the settings.",
     need_rule: "Choose a restriction to copy first.", need_level: "Select a title with measured audio first.",
@@ -1696,7 +1704,15 @@ const I18N = {
     ss_batch: "選んだ写真にコピー",
     ss_last: "最後の写真なので切り替えは使われません。次に写真が来るとこの設定を使います。",
     ss_stills: "自動生成した静止画は初期選択から外しています。使いたい画像をクリックしてください。",
-    update_match: "同じ画像・文字が既にある場合は一番上のものを更新する",
+    part_ov_position: "位置", part_ov_style: "大きさと見た目", part_ov_times: "時間とフェード",
+    ov_match: "同じ素材あり", ov_copy: "新しく追加", ov_skip: "このタイトルをスキップ",
+    ov_where: "同じ素材が複数あるタイトルは、時間と位置で更新先を選ぶか「新しく追加」を選ぶまで、全選択の対象から外れます。新規追加にはすべての設定を使います。非表示の素材は更新しても非表示のままです。",
+    ov_sections: "更新する項目を選んでください", ov_target: "「{name}」の更新先",
+    shift_seconds: "秒", shift_open: "字幕の時刻を比較…", shift_title: "字幕全体の時間を調整", shift_early: "早める", shift_late: "遅らせる",
+    shift_note: "元ファイルの時刻を基準にします。適用すると、このトラックのオフセット（タイムコード起点を含む）を置き換えます。元ファイルは変わりません。",
+    shift_now: "現在のオフセット", shift_before: "元の時刻", shift_after: "補正後", shift_end: "映像の範囲外",
+    shift_cut: "一部が範囲外", shift_wait: "映像の終了時刻は未確定です。", shift_bad: "0以上の秒数を入力してください（例 0.5）。",
+    shift_count: "全{n}行のうち、一部または全部が範囲外になるのは{m}行です。", shift_empty: "調整できる字幕がありません。",
     time_empty: "表示時間がなくなります。切り出し範囲内で、終了を開始より後に設定してください。",
     pal_auto: "3:2 プルダウンと逆テレシネには NTSC が必要です。次のタイトルの走査方式を自動にして PAL に切り替えますか？",
     bg_wait: "背景には動画を使います。画像を表示するには背景動画を「なし」にしてください。",
@@ -9841,6 +9857,70 @@ function followTitleName(p, ti, was) {
     for (const [, b] of linked) b.label = ti.name;
   }
 }
+// Times in the source file are immutable. Preview the absolute offset
+// from that file so the editor cannot shift an already shifted list twice.
+async function shiftTrackBox(ti, i) {
+  const track = ti.subtitles[i], old = track.offset ?? 0, value = Number(old);
+  const amount = Number.isFinite(value) ? Math.abs(value) : "";
+  openModal(`<h2>${esc(t("shift_title"))} · ${i+1}</h2>
+    <p class="hint">${esc(t("shift_note"))}</p>
+    <p class="hint">${esc(t("shift_now"))} · ${esc(old)}</p>
+    <div class="row">
+      <select id="shift-dir" aria-label="${esc(t("shift_title"))}">
+        <option value="earlier">${esc(t("shift_early"))}</option>
+        <option value="later" ${value < 0 ? "selected" : ""}>${esc(t("shift_late"))}</option>
+      </select>
+      <label class="row"><input id="shift-by" class="mono" inputmode="decimal" value="${amount}" aria-describedby="shift-bad">${esc(t("shift_seconds"))}</label>
+    </div>
+    <div id="shift-bad" class="hint warn" role="alert"></div>
+    <p class="hint" id="shift-summary" role="status">${esc(t("preparing", {p:"…"}))}</p>
+    <div id="shift-rows" tabindex="0" aria-label="${esc(t("shift_title"))}"></div>
+    <div class="dlg-buttons"><button id="shift-cancel">${esc(t("cancel"))}</button>
+      <button id="shift-apply" class="primary" disabled title="${esc(t("preparing", {p:"…"}))}">${esc(t("ep_apply"))}</button></div>`);
+  const rows = $("#shift-rows"), error = $("#shift-bad"), sum = $("#shift-summary"), apply = $("#shift-apply");
+  const input = $("#shift-by"), dir = $("#shift-dir");
+  const live = () => rows.isConnected && !$("#modal").hidden && ti.subtitles?.[i] === track;
+  $("#shift-cancel").onclick = closeModal;
+  let cues, offset;
+  const show = () => {
+    const raw = input.value.normalize("NFKC").trim();
+    const valid = /^(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)$/.test(raw) && Number.isSafeInteger(Math.round(Number(raw)*1000));
+    error.textContent = valid ? "" : t("shift_bad");
+    input.setAttribute("aria-invalid", String(!valid));
+    apply.disabled = !valid || !cues?.length;
+    apply.title = !valid ? error.textContent : apply.disabled ? sum.textContent : "";
+    if (apply.disabled) return;
+    offset = Number(raw) * (dir.value === "later" ? -1 : 1);
+    const [a,b] = sndKept(ti), length = b > a ? b - a : Infinity;
+    const range = (start, end) => fmtTime(start) + " – " + fmtTime(end);
+    let n = 0;
+    const html = cues.map((c,k) => {
+      const start = c.start - offset, end = c.end - offset;
+      const out = end <= 0 || start >= length, clipped = start < 0 || end > length;
+      const note = out ? t("shift_end") : clipped ? t("shift_cut") : "";
+      if (note) n++;
+      return `<tr><td>${k+1} · ${esc(c.text || c.image || "")}</td><td class="mono">${range(c.start,c.end)}</td>
+        <td class="mono">${out ? "" : range(start, end)}${note ? ` <span class="warn">${esc(note)}</span>` : ""}</td></tr>`;
+    }).join("");
+    rows.innerHTML = `<table><thead><tr><th>${esc(t("subtitles"))}</th><th>${esc(t("shift_before"))}</th><th>${esc(t("shift_after"))}</th></tr></thead><tbody>${html}</tbody></table>`;
+    sum.textContent = t("shift_count", {n:cues.length, m:n}) + (Number.isFinite(length) ? "" : " " + t("shift_wait"));
+  };
+  input.oninput = dir.onchange = show;
+  apply.onclick = () => {
+    if (!live() || apply.disabled || !P().titles.includes(ti)) return;
+    closeModal();
+    commit(() => { if (offset) track.offset = offset; else delete track.offset; });
+  };
+  try {
+    const r = await api("/api/subtitles?" + new URLSearchParams({path:track.file}));
+    if (!live()) return;
+    cues = r.cues;
+    sum.textContent = cues.length ? "" : t("shift_empty");
+    show();
+  } catch (e) {
+    if (live()) { sum.textContent = errText(e); apply.title = sum.textContent; }
+  }
+}
 function renderTitleInspector(el) {
   const ti = curTitle();
   if (!ti) { el.innerHTML = ""; return; }
@@ -9929,7 +10009,8 @@ function renderTitleInspector(el) {
         <input type="color" class="shrink${s.color ? "" : " off"}" style="width:44px" data-k="color" value="${esc(s.color || "#ffffff")}"></div>
         <div class="row" style="margin:-6px 0 10px" data-sub="${i}" data-nobind><span class="shrink hint">${t("sub_offset")}</span>
         <input class="mono" data-k="offset" value="${esc(s.offset ?? "")}" placeholder="0" title="${esc(t("sub_offset_hint"))}"></div>
-        ${is2() ? `<div class="hint">${esc(t("offset_signed"))}</div>` : ""}
+        ${is2() ? `<div class="hint">${esc(t("offset_signed"))}</div>
+          ${s.file && !s.stream ? `<button class="small" data-shift-track="${i}">${esc(t("shift_open"))}</button>` : ""}` : ""}
         <div class="row" style="margin:-6px 0 4px;flex-wrap:wrap" data-sub="${i}" data-nobind><span class="shrink hint" title="${esc(t("sub_own_look_hint"))}">${t("sub_own_look")}</span>
         <label class="shrink hint">${t("size")} <input type="number" style="width:56px" data-k="style.size" min="2" max="576" value="${s.style?.size ?? ""}" placeholder="${P().disc.subtitle_style?.size ?? (P().disc.standard === "PAL" ? 36 : 30)}"></label>
         <label class="shrink hint">${t("sub_margin")} <input type="number" style="width:56px" data-k="style.margin" min="0" max="575" value="${s.style?.margin ?? ""}" placeholder="${P().disc.subtitle_style?.margin ?? (P().disc.standard === "PAL" ? 43 : 36)}"></label></div>
@@ -10042,6 +10123,7 @@ function renderTitleInspector(el) {
       });
     }));
   });
+  el.querySelectorAll("[data-shift-track]").forEach((btn) => (btn.onclick = () => shiftTrackBox(ti, +btn.dataset.shiftTrack)));
   el.querySelectorAll("[data-sub]").forEach((row) => {
     const i = Number(row.dataset.sub);
     row.querySelectorAll("[data-k]").forEach((inp) => inp.addEventListener("change", () => {
@@ -14746,6 +14828,78 @@ function titlesPicker(ti, head, parts, use, { encode = true, can = canPicture } 
     sayNote(t("others_done", { n: ids.length - kept.length }) + (kept.length ? ` ${t("others_kept")} ${kept.join(", ")}` : ""), true);
   };
 }
+// Identify duplicates by layer, not by a file name alone. An ambiguous
+// destination stays out of Select All until the user resolves it.
+function copyOverlayBox(ti, source) {
+  const same = (v) => source.text != null ? v.text === source.text : v.file === source.file;
+  const parts = [["ov_position", true], ["ov_style", true], ["ov_times", true]];
+  const position = ["x", "y"], times = ["start", "end", "fade_in", "fade_out"];
+  const choices = new Map();
+  titlesPicker(ti, t("look_others") + " · " + overName(source), parts, (x, what) => {
+    const target = choices.get(x.id)?.value ?? "add";
+    if (target === "skip") return;
+    if (target === "add") {
+      toEncode(x);
+      (x.overlays ||= []).push(clone(source));
+      return;
+    }
+    const current = x.overlays?.[Number(target)];
+    if (!current || !same(current)) return;
+    const next = { ...current };
+    for (const k of new Set([...Object.keys(current), ...Object.keys(source)])) {
+      if (["file", "text", "hidden"].includes(k)) continue;
+      const part = position.includes(k) ? "ov_position" : times.includes(k) ? "ov_times" : "ov_style";
+      if (!what[part]) continue;
+      if (source[k] == null) delete next[k]; else next[k] = clone(source[k]);
+    }
+    if (JSON.stringify(current) !== JSON.stringify(next)) {
+      toEncode(x);
+      x.overlays[Number(target)] = next;
+    }
+  }, { encode: false });
+  const list = $("#modal-body .others-list"), use = $("#others-use"), all = $("#others-all");
+  list.insertAdjacentHTML("beforebegin", `<p class="hint">${esc(t("ov_where"))}</p>`);
+  const boxes = [...list.querySelectorAll("[data-other]")];
+  const refresh = () => {
+    const eligible = boxes.filter((c) => !c.disabled), checked = eligible.filter((c) => c.checked);
+    all.checked = !!eligible.length && eligible.length === checked.length;
+    all.indeterminate = checked.length > 0 && !all.checked;
+    const hasPart = $("#modal-body [data-part]:checked");
+    use.disabled = !checked.length || !hasPart;
+    use.title = !eligible.length ? t("ov_where") : !checked.length ? t("why_choose_title") : !hasPart ? t("ov_sections") : "";
+  };
+  for (const box of boxes) {
+    const x = P().titles.find((v) => v.id === box.dataset.other);
+    const matches = (x.overlays || []).flatMap((v, i) => same(v) ? [[v, i]] : []);
+    const row = box.parentElement;
+    if (x.transcode === false) row.append(" · " + t("others_copied"));
+    if (!matches.length) { row.append(" · " + t("ov_copy")); continue; }
+    row.append(" · " + t("ov_match") + " (" + matches.length + ")");
+    const choose = document.createElement("select");
+    choose.dataset.ovMatch = x.id;
+    choose.setAttribute("aria-label", t("ov_target", { name: x.name || x.id }));
+    choose.add(new Option(t("ov_skip"), "skip"));
+    choose.add(new Option(t("ov_copy"), "add"));
+    for (const [v, i] of matches) {
+      const end = v.end == null ? t("tbtn_to_end") : fmtTime(overEnd(v));
+      choose.add(new Option(`[${i + 1}] ${fmtTime(overStart(v))} – ${end} · X ${v.x} Y ${v.y} · ${overName(v)}`, String(i)));
+    }
+    choices.set(x.id, choose);
+    row.after(choose);
+    choose.value = matches.length > 1 ? "skip" : String(matches[0][1]);
+    const sync = (pressed) => {
+      box.disabled = choose.value === "skip";
+      box.title = box.disabled ? choose.getAttribute("aria-label") : "";
+      box.checked = pressed && !box.disabled;
+      refresh();
+    };
+    choose.onchange = () => sync(true);
+    sync(false);
+  }
+  all.onchange = () => { for (const b of boxes) b.checked = all.checked && !b.disabled; refresh(); };
+  for (const b of [...boxes, ...document.querySelectorAll("#modal-body [data-part]")]) b.onchange = refresh;
+  refresh();
+}
 function lookToOthers(ti, clip) {
   const l = lookOf(ti, clip), colour = LOOK_KEYS.some((k) => l[k] !== LOOK_NONE[k]);
   titlesPicker(ti, t("look_others"), [["colour", colour || (!l.crop && !l.turn && !l.fx && !l.fy)], ["crop", !colour && !!l.crop], ["turn", false]], (x, what) => {
@@ -15097,16 +15251,7 @@ function overInspector(el, ti, o) {
   $("#ov-del").onclick = () => OVER_DO.delete(ti, i);
   $("#ov-whole").onclick = () => set((x) => { delete x.start; delete x.end; });
   if ($("#ov-file")) $("#ov-file").onchange = (ev) => set((x) => { x.file = ev.target.value; });
-  $("#ov-others").onclick = () => {
-    const same = (v) => text ? v.text === o.text : v.file === o.file;
-    let update;
-    titlesPicker(ti, t("look_others"), [], (x) => {
-      const list = x.overlays ||= [], index = update.checked ? list.findLastIndex(same) : -1;
-      if (index >= 0) list[index] = clone(o); else list.push(clone(o));
-    });
-    $("#modal-body .others-list").insertAdjacentHTML("beforebegin", `<label><input type="checkbox" id="ov-update" checked> ${esc(t("update_match"))}</label>`);
-    update = $("#ov-update");
-  };
+  $("#ov-others").onclick = () => copyOverlayBox(ti, o);
   q("[data-over-text]").forEach((n) => (n.onchange = () => { const v = n.value.replace(/\s+$/, ""); if (v) set((x) => { x.text = v; }); else renderInspector(); }));
   q("[data-over]").forEach((n) => (n.onchange = () => {
     const k = n.dataset.over, v = Number(n.value), whole = !k.startsWith("fade");

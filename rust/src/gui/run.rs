@@ -619,8 +619,6 @@ impl App {
                 ("format", format),
                 ("fast", Json::Bool(fast)),
                 ("no_cache", Json::Bool(no_cache)),
-                ("sources", selected_sources(&data, &choices)),
-                ("choices", choices),
                 ("joined", Json::Bool(joined && fmt == Some("mp4"))),
                 ("state", s("waiting")),
                 ("job", Json::Null),
@@ -628,6 +626,10 @@ impl App {
                 unreachable!()
             };
             let mut entry = entry;
+            if choices != Json::Null {
+                entry.push(("sources".into(), selected_sources(&data, &choices)));
+                entry.push(("choices".into(), choices));
+            }
             if !tries {
                 entry.push(("try".into(), Json::Bool(false)));
             }

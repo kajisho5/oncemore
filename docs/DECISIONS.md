@@ -16702,3 +16702,19 @@ An unavailable action explains what to change, including pending
 duplicate choices. Tests cover those choices and the restored AC-3
 settings. The 1.6 comparison still uses its original chapter labels,
 command help and Web metadata.
+
+## 587. Choose the copy and compare subtitle times
+
+Match an overlay by its file or text, then let the editor choose a
+particular occurrence by time and coordinates. Select all skips ambiguous
+matches until a choice is made. A new layer copies every setting. Updating
+an existing one preserves its visibility and the unchecked groups.
+
+The subtitle comparison reads the original cues. It previews an absolute
+offset, warns about clipped or missing lines and keeps the last valid
+table during invalid input. Only Apply changes the track. Both this table
+and the backup comparison allow text selection in the Mac app.
+
+Queue entries with no export selection retain their original fields.
+Only a selected export carries the choices and the source snapshot.
+The English button state follows the existing term “Activated”.
