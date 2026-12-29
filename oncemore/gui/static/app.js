@@ -12480,7 +12480,24 @@ function colourField(c) {
   // (its own change is no change of the project's: the colour field's is)
   for (const k of ["change", "input"]) x.addEventListener(k, (e) => { e.stopPropagation(); if (k === "change") take(); });
   x.addEventListener("paste", () => setTimeout(take, 0));
-  x.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); take(); } });
+  // WebKit on macOS can consume Return in the native suggestion window.
+  // Complete hex values need no completion. Keep suggestions while typing
+  // a prefix and use keyup if only the release reached the input.
+  x.addEventListener("input", () => {
+    if (/^#?(?:[a-f0-9]{6}|[a-f0-9]{8})$/i.test(x.value.trim())) x.removeAttribute("list");
+    else if (!x.hasAttribute("list")) x.setAttribute("list", "project-rgb");
+  });
+  let handled = false;
+  x.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault(); e.stopPropagation(); handled = true; take();
+  });
+  x.addEventListener("keyup", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    if (!handled && x.isConnected && readColour(x.value)) take();
+    handled = false;
+  });
+  x.addEventListener("blur", () => { handled = false; x.setAttribute("list", "project-rgb"); });
   x.addEventListener("focus", () => { projectColours(); if (!bad()) show(); x.select(); });
 }
 // (every colour field there is, on whichever part of the page it is drawn)
