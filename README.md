@@ -1075,7 +1075,7 @@ In Properties, the background names the file used for output. Switch between the
 
 **How do I switch a button effect or image without losing its settings?**
 
-For a button, choose no transition, an automatic effect or a video. Returning to automatic restores the effect and duration. A link that cannot use the ending or transition lists what would be removed. Changing to an image explains how to replace a text highlight. Replacing an image keeps its position and asks before shrinking its width. Horizontal and vertical text remember their own wrapping sizes. Temporary choices last during this edit and are cleared by Undo or reopening the project.
+For a button, choose no transition, an automatic effect or a video. Returning to automatic restores the effect and duration. A link that cannot use the ending or transition lists what would be removed. Changing to an image explains how to replace a text highlight. Replacing an image keeps its position and asks before shrinking its width. Switching back to horizontal text restores the wrapping width. Vertical text remembers its own height. Temporary choices last during this edit and are cleared by Undo or reopening the project.
 
 **Can I line up a repeated logo without changing when it appears?**
 

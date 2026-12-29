@@ -149,16 +149,31 @@ class MenuChoices(Overlap):
         d = self.make(texts=[dict(text="One two three\nfour five", size=22, x=30, y=140, width=114)])
         with self.page(self.serve(d)) as pg:
             pg.evaluate("gotoPath('menus[0].texts[0].text')")
-            pg.evaluate("document.fonts.ready")
-            box = pg.locator('#stage .el[data-kind="text"]').first
-            before = box.screenshot()
+
+            def picture():
+                # The app's line pitch arrives separately from document.fonts.
+                # Its redraw replaces the node even if the letters look the same.
+                pg.evaluate("""async () => {
+                    await fontFaces(P().disc.font);
+                    await letGo();
+                    await Promise.all(fontWaits.values());
+                    await document.fonts.ready;
+                }""")
+                pg.wait_for_function("() => !left && !renderDepth")
+                box = pg.locator('#stage .el[data-kind="text"]').first
+                box.wait_for(state="visible")
+                rect = box.bounding_box()
+                self.assertIsNotNone(rect)
+                return rect, pg.screenshot(clip=rect)
+
+            before = picture()
             vertical = "#inspector [data-k=vertical]"
             pg.check(vertical)
             self.assertEqual(pg.input_value("#text-box"), "")
             self.field(pg, "height", 130)
             pg.uncheck(vertical)
             self.assertEqual(pg.input_value("#text-box"), "114")
-            self.assertEqual(box.screenshot(), before)
+            self.assertEqual(picture(), before)
             self.field(pg, "width", "")
             pg.check(vertical)
             self.assertEqual(pg.input_value("#text-box"), "130")

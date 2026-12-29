@@ -17045,5 +17045,7 @@ both repairs. Check links go to a visible chooser even when the problem hides th
 field. Explain incompatible highlights at image selection. Round a replacement's
 display width before its height and confirm any reduction. Compare the same
 multiline text before and after a trip through vertical type, with automatic and
-explicit dimensions kept separately (#368, #369, #371, #372, #384, #385, #388,
+explicit dimensions kept separately. Wait for the engine’s line metrics before
+comparing the bounds and pixels, since they can replace the node in WebKit
+(#368, #369, #371, #372, #384, #385, #388,
 #391, #393).
