@@ -92,6 +92,12 @@ const I18N = {
     thumb_mask_image: "Shape picture", thumb_mask_hint: "The thumbnail shows where the picture is opaque (a frame shape, a heart), stretched to its rectangle. Still thumbnails only.",
     sub_style: "Subtitle look (all tracks)", sub_margin: "Bottom margin", outline_w: "Outline width",
     sub_font: "Subtitle font", sub_font_hint: "Auto: the disc font. A font of their own must have every character of the subtitles.",
+    edge_mixed: "Different values. The first item is shown. Only edited fields change.",
+    track_spacing_own: "This track",
+    track_spacing_default: "Disc",
+    track_disc_go: "Disc subtitle settings",
+    track_back: "Back to {title} · subtitle {n}",
+    track_style_reset: "Use disc {field}",
     sub_pitch: "Line pitch", sub_pitch_hint: "From one line to the next, in font sizes (0.01 or more; empty: 1.25). Under 1 the lines overlap.", sub_size_hint: "2 to 576 pixels. Under about 20 is hard to read on a TV; a cue too tall or too wide for the picture is drawn smaller.", sub_margin_hint: "0 to the frame's height less 1 (479 NTSC, 575 PAL); past it the lines would be off the picture.", sub_outline_hint: "0 to 576 pixels. Wider than about a third of the size fills the letters in.", sub_align_hint: "Left and right: as far from the edge as the bottom margin.",
     cm_heading: "Heading", cm_label_format: "Labels ({n} = number)", cm_back_label: "BACK button",
     cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_label_size_hint: "2 or more. Under 12 is hard to read on a TV (a 720 \u00d7 480 menu): check it in the preview.", cm_off_hint: "Tick the box above to make the chapter menu; these settings are used once it is ticked.", cm_labels: "Labels under the pictures", cm_labels_hint: "Untick it for pictures alone: they grow into the room the labels took. The label settings are then not used; how the selected chapter is shown is chosen below.",
@@ -598,6 +604,8 @@ const I18N = {
     offset_signed: "Seconds to subtract. Use −0.5 to delay by 0.5 s, 0.5 to start earlier. The file stays unchanged. Shifted cues are read-only.",
     offset_invalid: "Enter seconds, a time or a timecode, for example −0.5 or 00:01:00.",
     script_target: "Destination not found — {id}",
+    cue_next_line: "Next subtitle",
+    cue_prev_line: "Previous subtitle",
     cue_back: "Return to properties",
     front_image: "Above pictures, below text",
     shape_front: "Rectangles above pictures", shape_back: "Rectangles behind pictures",
@@ -1531,6 +1539,12 @@ const I18N = {
     thumb_mask_image: "形の画像", thumb_mask_hint: "画像の不透明な部分にだけサムネイルを表示します（額縁の形、ハートなど）。サムネイルの長方形に合わせて伸ばします。静止したサムネイルのみ。",
     sub_style: "字幕の見た目（全トラック）", sub_margin: "下の余白", outline_w: "縁取りの太さ",
     sub_font: "字幕のフォント", sub_font_hint: "自動ならディスクのフォントを使います。別のフォントにするときは、字幕の全文字を描けるものを選んでください。",
+    edge_mixed: "設定が混在しています。先頭の値を表示し、編集した項目だけを変更します。",
+    track_spacing_own: "このトラック",
+    track_spacing_default: "ディスク",
+    track_disc_go: "ディスクの字幕設定へ",
+    track_back: "「{title}」の字幕{n}に戻る",
+    track_style_reset: "{field}をディスクに合わせる",
     sub_pitch: "行送り", sub_pitch_hint: "行から次の行までの間隔を文字サイズの何倍かで指定します（0.01 以上、空欄は 1.25）。1 より小さいと行が重なります。", sub_size_hint: "2〜576 ピクセル。20 くらいより小さいとテレビでは読みにくくなります。画面に収まらない字幕は小さくして描きます。", sub_margin_hint: "0 から画面の高さより 1 小さい値まで（NTSC は 479、PAL は 575）。それを超えると行が画面の外に出ます。", sub_outline_hint: "0〜576 ピクセル。文字サイズの 3 分の 1 くらいより太いと、文字が縁取りで埋まります。", sub_align_hint: "左揃え・右揃えでは、画面の端から「下の余白」と同じ距離をあけます。",
     cm_heading: "見出し", cm_label_format: "ラベル（{n} = 番号）", cm_back_label: "BACK ボタン",
     cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2 以上。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_labels: "サムネイルの下にラベルを付ける", cm_labels_hint: "印を外すとサムネイルだけになり、ラベルの分だけ大きくなります。ラベルの設定は使いません。選んでいるチャプターの示し方は下で選びます。",
@@ -2033,6 +2047,8 @@ const I18N = {
     offset_signed: "秒数を引きます。-0.5 なら 0.5 秒遅く、0.5 なら早く表示します。元ファイルは変更しません。補正中の字幕は読み取り専用です。",
     offset_invalid: "秒数、時刻またはタイムコードを入力してください（例 -0.5、00:01:00）。",
     script_target: "行き先 {id} が見つかりません。",
+    cue_next_line: "次の字幕",
+    cue_prev_line: "前の字幕",
     cue_back: "プロパティに戻る",
     front_image: "画像の上、文字の下に重ねる",
     shape_front: "画像の手前の長方形", shape_back: "画像の奥の長方形",
@@ -7004,6 +7020,12 @@ function webSubExample() {
     </svg></div>`;
 }
 
+function subStyleBack() {
+  const back = S.styleTrack;
+  const title = back && P().titles.find(x => x.id === back.id);
+  return title && title.subtitles?.[back.i] && title.subtitles[back.i].file === back.file ?
+    `<button type="button" class="small" id="sub-style-back">${esc(t("track_back", {title:title.name || title.id, n:back.i + 1}))}</button>` : "";
+}
 function renderDisc(m) {
   const d = P().disc, label0 = d.label, ss = d.subtitle_style || {}, pal = d.standard === "PAL", bd = isBD(), uhd = d.format === "uhd";
   const fp = actionOptions({ forButton: false, allowStop: false, includeChapters: false, allowPlayAll: true, allowScripts: false });
@@ -7052,6 +7074,7 @@ function renderDisc(m) {
       <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" ${bd ? "" : 'max="1800"'} step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"><div class="hint">${esc(t("theme_duration_hint"))}</div></label>
     </div>
     <h3>${t("sub_style")}</h3>
+    ${subStyleBack()}
     <div class="grid2">
       <label class="field"><span>${t("size")}</span><input type="number" data-k="subtitle_style.size" min="2" max="576" value="${ss.size ?? ""}" placeholder="${pal ? 36 : 30}"><div class="hint">${esc(t("sub_size_hint"))}</div></label>
       <label class="field"><span>${t("sub_margin")}</span><input type="number" data-k="subtitle_style.margin" min="0" max="${pal ? 575 : 479}" value="${ss.margin ?? ""}" placeholder="${pal ? 43 : 36}"><div class="hint">${esc(t("sub_margin_hint"))}</div></label>
@@ -7112,6 +7135,12 @@ function renderDisc(m) {
   };
   const standard = m.querySelector('[data-k="standard"]');
   const film = (p) => (p.titles || []).filter((x) => ["pulldown", "ivtc"].includes(x.scan));
+  const back = m.querySelector("#sub-style-back");
+  if (back) back.onclick = () => {
+    const {id, i} = S.styleTrack;
+    S.styleTrack = null;
+    gotoTitleField(id, `[data-sub="${i}"] [data-k="style.outline_width"]`);
+  };
   standard?.addEventListener("change", (ev) => {
     if (standard.value === "PAL" && film(P()).length && !confirm(t("pal_auto") + "\n" + film(P()).map((x) => x.name || x.id).join(", "))) {
       ev.stopImmediatePropagation(); standard.value = d.standard || "NTSC";
@@ -8602,6 +8631,18 @@ async function renderSubEditor(ti, playhead, seek) {
       Object.assign(box.style, { left: panel.left + "px", top: panel.top + "px", width: panel.width + "px", height: panel.height + "px" });
       box.insertAdjacentHTML("afterbegin", `<button class="small" id="cue-back">${esc(t("cue_back"))}</button>`);
       $("#cue-back").onclick = () => { box.classList.remove("cue-dock"); box.removeAttribute("style"); $("#cue-back").remove(); };
+      box.querySelectorAll("[data-go]").forEach(button => {
+        const index = Number(button.dataset.go);
+        for (const delta of [-1, 1]) {
+          const target = shown[index + delta];
+          if (!target) continue;
+          const go = document.createElement("button");
+          go.className = "small"; go.dataset.stepCue = String(delta);
+          go.textContent = t(delta < 0 ? "cue_prev_line" : "cue_next_line");
+          go.onclick = () => openCue(ti.id, S.subTrack, target.start);
+          button.parentElement.append(go);
+        }
+      });
       box.querySelectorAll("textarea[data-f=text]").forEach((field) => {
         field.oninput = () => {
           const cue = shown[+field.closest("tr").dataset.cue], old = cue.text;
@@ -11019,6 +11060,13 @@ function renderTitleInspector(el) {
         <div class="row" style="margin:0 0 6px;flex-wrap:wrap" data-sub="${i}" data-nobind>
         <label class="shrink hint">${t("outline_w")} <input type="number" data-k="style.outline_width" min="0" max="576" style="width:64px" value="${s.style?.outline_width ?? ""}" placeholder="${P().disc.subtitle_style?.outline_width ?? 3}"></label>
         <label class="shrink hint">${t("sub_pitch")} <input type="number" data-k="style.line_spacing" min="0.01" step="0.05" style="width:64px" value="${s.style?.line_spacing ?? ""}" placeholder="${P().disc.subtitle_style?.line_spacing ?? 1.25}"></label></div>
+        <div class="row" style="flex-wrap:wrap" data-sub="${i}" data-nobind>
+        ${[["outline_width","outline_w",3],["line_spacing","sub_pitch",1.25]].map(([k,label,def]) => {
+          const own = s.style?.[k] != null, value = s.style?.[k] ?? P().disc.subtitle_style?.[k] ?? def;
+          return `<span class="hint">${esc(t(label))} ${esc(value)} · ${esc(t(own ? "track_spacing_own" : "track_spacing_default"))}</span>
+            ${own ? `<button class="small" data-track-inherit="${k}">${esc(t("track_style_reset",{field:t(label)}))}</button>` : ""}`;
+        }).join("")}
+        <button class="small" data-track-disc>${esc(t("track_disc_go"))}</button></div>
         <div class="row" style="margin:0 0 10px" data-sub="${i}" data-nobind><span class="shrink hint">${t("para_align")}</span>
         ${selectHtml("style.align", [["", t("sub_align_disc")], ["center", t("para_center")], ["left", t("para_left")], ["right", t("para_right")]], s.style?.align || "")}</div>`).join("")}
     <button class="small" id="add-sub" ${limitAttrs("subtitles", subs.length, mediaOf("subtitle").length > 0, "why_no_sub_file")}>${t("add_sub")}</button>
@@ -11130,6 +11178,16 @@ function renderTitleInspector(el) {
   el.querySelectorAll("[data-shift-track]").forEach((btn) => (btn.onclick = () => shiftTrackBox(ti, +btn.dataset.shiftTrack)));
   el.querySelectorAll("[data-sub]").forEach((row) => {
     const i = Number(row.dataset.sub);
+    const disc = row.querySelector("[data-track-disc]");
+    if (disc) disc.onclick = () => {
+      S.styleTrack = {id:ti.id, i, file:ti.subtitles[i].file};
+      gotoDiscField("subtitle_style.outline_width");
+    };
+    row.querySelectorAll("[data-track-inherit]").forEach(button => button.onclick = () => commit(p => {
+      const sub = find(p).subtitles[i];
+      delete sub.style[button.dataset.trackInherit];
+      if (!Object.keys(sub.style).length) delete sub.style;
+    }));
     const reset = row.querySelector("[data-reset-track-ink]");
     if (reset) reset.onclick = () => commit((p) => { find(p).subtitles[i].color = "#FFFF00"; });
     row.querySelectorAll("[data-k]").forEach((inp) => inp.addEventListener("change", () => {
@@ -12651,10 +12709,13 @@ function readColour(text) {
 // the opacity beside a colour field, where it has one
 function edgeOpacity(id, colour, fallback = 100) {
   const v = colour ? splitColour(colour).pct : fallback;
-  return `<input type="number" id="${id}-alpha" data-alpha min="0" max="100" aria-label="${esc(t("opacity"))}" title="${esc(t("opacity"))}" style="width:58px" value="${v}"><span class="hint shrink">%</span>`;
+  return `<input type="range" min="0" max="100" value="${v}" aria-label="${esc(t("opacity"))}" data-edge-slider style="flex:1 0 64px;min-width:64px;max-width:120px">
+    <input type="number" id="${id}-alpha" data-alpha data-byte="${esc(colour?.slice(7) || "")}" min="0" max="100" aria-label="${esc(t("opacity"))}" title="${esc(t("opacity"))}" style="width:58px" value="${v}"><span class="hint shrink">%</span>`;
 }
 function edgeColour(old, rgb, field) {
   const alpha = clampSay(Number(field.value), 0, 100, true, t("opacity")) ?? 100;
+  if (field.dataset.exact && splitColour(rgb + field.dataset.exact).pct === alpha)
+    return rgb.toUpperCase() + field.dataset.exact;
   // A byte cannot be losslessly converted to a whole percent and back.
   if (old && splitColour(old).pct === alpha) return rgb.toUpperCase() + old.slice(7);
   return joinColour(rgb, alpha);
@@ -12694,6 +12755,24 @@ function colourField(c) {
   });
   c.replaceWith(box); box.append(c, x);
   const show = () => { x.value = colourText(c); x.classList.toggle("off", c.classList.contains("off")); }, bad = () => box.querySelector(".clr-bad");
+  const alpha = opacityOf(c), slider = alpha?.closest(".row")?.querySelector("[data-edge-slider]");
+  if (slider) {
+    c.dataset.csByte = alpha.dataset.byte;
+    const sync = () => { slider.value = alpha.value; };
+    alpha.addEventListener("input", () => {
+      delete alpha.dataset.exact; sync();
+    });
+    for (const event of ["input", "change"]) slider.addEventListener(event, () => {
+      alpha.value = slider.value;
+      alpha.dispatchEvent(new Event(event, {bubbles: true}));
+    });
+    c.addEventListener("input", () => {
+      if (c.dataset.withOpacity) {
+        alpha.dataset.exact = c.dataset.csByte;
+        sync();
+      }
+    });
+  }
   show();
   c.addEventListener("input", show); c.addEventListener("change", show);
   opacityOf(c)?.addEventListener("input", show);
@@ -12718,7 +12797,24 @@ function colourField(c) {
   // (its own change is no change of the project's: the colour field's is)
   for (const k of ["change", "input"]) x.addEventListener(k, (e) => { e.stopPropagation(); if (k === "change") take(); });
   x.addEventListener("paste", () => setTimeout(take, 0));
-  x.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); take(); } });
+  // WebKit on macOS can consume Return in the native suggestion window.
+  // Complete hex values need no completion. Keep suggestions while typing
+  // a prefix and use keyup if only the release reached the input.
+  x.addEventListener("input", () => {
+    if (/^#?(?:[a-f0-9]{6}|[a-f0-9]{8})$/i.test(x.value.trim())) x.removeAttribute("list");
+    else if (!x.hasAttribute("list")) x.setAttribute("list", "project-rgb");
+  });
+  let handled = false;
+  x.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault(); e.stopPropagation(); handled = true; take();
+  });
+  x.addEventListener("keyup", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    if (!handled && x.isConnected && readColour(x.value)) take();
+    handled = false;
+  });
+  x.addEventListener("blur", () => { handled = false; x.setAttribute("list", "project-rgb"); });
   x.addEventListener("focus", () => { projectColours(); if (!bad()) show(); x.select(); });
 }
 // (every colour field there is, on whichever part of the page it is drawn)
@@ -13428,9 +13524,9 @@ function renderMenuInspector(el) {
       <label class="field"><span>${t("font")}</span>${selectHtml("font", fonts, it.font || "__none__")}<div class="hint">${esc(t("font_hint"))}</div></label>
       <div class="grid2" data-nobind>
         <label class="field"><span><input type="checkbox" id="st-outline" ${it.outline ? "checked" : ""}> ${t("outline")}</span>
-          <span class="row"><input type="color" id="st-outline-c" value="${esc((it.outline || "#000000").slice(0, 7))}">${edgeOpacity("st-outline", it.outline)}<input type="number" id="st-outline-w" min="1" max="150" value="${it.outline_width || 2}" style="width:56px"></span></label>
+          <span class="row"><input type="color" id="st-outline-c" value="${esc((it.outline || "#000000").slice(0, 7))}">${edgeOpacity("st-outline", it.outline)}<input type="number" aria-label="${esc(t("outline_w"))}" title="${esc(t("outline_w"))}" id="st-outline-w" min="1" max="150" value="${it.outline_width || 2}" style="width:56px"><span class="hint shrink">px</span></span></label>
         <label class="field"><span><input type="checkbox" id="st-shadow" ${it.shadow ? "checked" : ""}> ${t("shadow")}</span>
-          <span class="row"><input type="color" id="st-shadow-c" value="${esc((it.shadow || "#000000").slice(0, 7))}">${edgeOpacity("st-shadow", it.shadow, 69)}<input type="number" id="st-shadow-o" min="0" max="720" value="${it.shadow_offset ?? 3}" style="width:56px"></span></label>
+          <span class="row"><input type="color" id="st-shadow-c" value="${esc((it.shadow || "#000000").slice(0, 7))}">${edgeOpacity("st-shadow", it.shadow, 69)}<input type="number" aria-label="${esc(t("shadow_offset"))}" title="${esc(t("shadow_offset"))}" id="st-shadow-o" min="0" max="720" value="${it.shadow_offset ?? 3}" style="width:56px"><span class="hint shrink">px</span></span></label>
       </div>
       <div class="grid2" data-nobind>
         <label class="field"><span></span><span class="row">
@@ -13572,12 +13668,14 @@ function renderMenuInspector(el) {
       if (e.target.value === "__none__") delete o.thumbnail.mask_image; else o.thumbnail.mask_image = e.target.value;
     });
     // outline / shadow: checkbox + colour + size
-    const style = () => commit((p) => {
+    const style = (changed) => commit((p) => {
       const o = (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i];
       for (const [k, cb, col, num, nk, def] of [["outline", "#st-outline", "#st-outline-c", "#st-outline-w", "outline_width", 2],
         ["shadow", "#st-shadow", "#st-shadow-c", "#st-shadow-o", "shadow_offset", 3]]) {
+        if (!changed.id.startsWith("st-" + k)) continue;
         if ($(cb).checked) {
-          o[k] = edgeColour(o[k], $(col).value, $(cb + "-alpha"));
+          if (changed !== $(num) || !o[k]) o[k] = edgeColour(o[k], $(col).value, $(cb + "-alpha"));
+          if (changed !== $(num)) continue;
           // (an outline 1 to 150 px, a shadow 0 to 720 px: 0 is right under
           // the letters; said when brought into it; §310)
           const raw = $(num).value === "" ? def : Number($(num).value);
@@ -13590,7 +13688,7 @@ function renderMenuInspector(el) {
     el.querySelectorAll("#st-outline, #st-outline-c, #st-outline-w, #st-outline-alpha, #st-shadow, #st-shadow-c, #st-shadow-o, #st-shadow-alpha").forEach((x) => (x.onchange = () => {
       if (x.id.endsWith("-alpha")) $("#" + x.id.slice(0, -6)).checked = true;
       if (/-[cwo]$/.test(x.id) && x.value !== "") $("#" + x.id.slice(0, -2)).checked = true;
-      style();
+      style(x);
     }));
     // bold / italic (the faces the family has), letter spacing, kerning
     const face = () => commit((p) => {
@@ -21315,6 +21413,7 @@ async function loadRecent() {
 function projectSwitched(r) {
   S.omitButtons = S.convertDts = S.shareAngles = null; S.avFiles = null; S.shareIDs = null; S.shareAudio = null; S.prefixChapters = false; S.joinHeight = S.joinRate = null; recentRGB = [];
   clearTimeout(S.saveTimer); S.saveTimer = null;     // (nothing of the project left behind is saved into this one)
+  S.styleTrack = null;
   if (P() && S.dir !== r.dir) S.cameFrom = S.dir;    // (the start screen's way back; §510)
   applyState(r);
   S.saveState = "saved"; S.saveProblem = null;
@@ -22174,29 +22273,52 @@ function dropShadowBox() {
   const row = (k, def, w, wdef, wl) => `<label class="field" data-nobind><span>${t(k === "shadow" ? "shadow" : "outline")}</span><div class="row cset">
       <input type="checkbox" class="shrink" id="ds-${k}-on" ${first[k] ? "checked" : ""}>
       <input type="color" class="shrink" id="ds-${k}" value="${esc((first[k] || def).slice(0, 7).toLowerCase())}">
-      ${edgeOpacity("ds-" + k, first[k])}
+      ${edgeOpacity("ds-" + k, first[k], k === "shadow" ? 69 : 100)}
       <input type="number" class="shrink" style="width:64px" min="${k === "shadow" ? 0 : 1}" max="${k === "shadow" ? 720 : 150}" id="ds-${w}" value="${first[w] ?? wdef}" title="${esc(t(wl))}"><span class="hint shrink">px</span></div></label>`;
+  const mixed = ks.some(k => {
+    const o = elementList(menu, k.kind)[k.i];
+    return ["shadow", "outline", "shadow_offset", "outline_width"].some(key => o[key] !== first[key]);
+  });
   openModal(`<h2>${t("cmd_drop_shadow")}</h2><div class="hint">${esc(t("n_selected", { n: ks.length }))}</div>
+    ${mixed ? `<p class="hint" id="edge-mixed">${esc(t("edge_mixed"))}</p>` : ""}
     ${row("shadow", "#000000", "shadow_offset", 3, "shadow_offset")}${row("outline", "#000000", "outline_width", 2, "outline_width")}
     <div class="hint">${esc(t("style_hint"))}</div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="ds-ok" class="primary">OK</button></div>`);
-  for (const [k, w] of [["shadow", "shadow_offset"], ["outline", "outline_width"]])
-    for (const x of [$(`#ds-${k}`), $(`#ds-${w}`), $(`#ds-${k}-alpha`)]) x.onchange = () => { if (x.value !== "") $(`#ds-${k}-on`).checked = true; };      // (as in Properties; §511)
+  const edits = new Set();
+  const effects = [["shadow", "shadow_offset", 3], ["outline", "outline_width", 2]];
+  for (const [a, w] of effects) {
+    const on = $("#ds-" + a + "-on");
+    for (const key of [a + "-on", a, a + "-alpha", w]) {
+      const x = $("#ds-" + key);
+      x.onchange = () => {
+        edits.add(key);
+        if (x !== on && x.value !== "") on.checked = true;
+        if (x.dataset.withOpacity) edits.add(a + "-alpha");
+      };
+    }
+  }
   $("#ds-ok").onclick = () => {
-    const v = (id) => $(id).value, on = (id) => $(id).checked;
+    if ($("#modal-body .clr-bad")) return;
+    const fields = effects.map(([a, w, def]) => ({
+      a, w, def, on: $("#ds-" + a + "-on").checked, rgb: $("#ds-" + a).value,
+      opacity: $("#ds-" + a + "-alpha"), width: $("#ds-" + w).value,
+    }));
     closeModal();
+    if (!edits.size) return;
     commit((p) => {
       const mm = p.menus.find((x) => x.id === menu.id);
       for (const k of ks) {
         const it = elementList(mm, k.kind)[k.i];
-        for (const [a, w, wdef] of [["shadow", "shadow_offset", 3], ["outline", "outline_width", 2]]) {
-          if (!on(`#ds-${a}-on`)) { delete it[a]; delete it[w]; continue; }
-          it[a] = edgeColour(it[a], v(`#ds-${a}`), $(`#ds-${a}-alpha`));
-          // (an outline 1 to 150 px, a shadow 0 to 720 px, as the project
-          // takes them; said when brought into it; §310)
-          const raw = v(`#ds-${w}`) === "" ? wdef : Number(v(`#ds-${w}`));
-          const n = clampSay(raw, a === "shadow" ? 0 : 1, a === "shadow" ? 720 : 150, true, t(a)) ?? wdef;
-          if (n === wdef) delete it[w]; else it[w] = n;
+        for (const {a, w, def, on, rgb, opacity, width} of fields) {
+          const visible = edits.has(a + "-on"), colour = edits.has(a), alpha = edits.has(a + "-alpha");
+          if (!visible && !colour && !alpha && !edits.has(w)) continue;
+          if (!on) { delete it[a]; delete it[w]; continue; }
+          const old = it[a], base = colour || !old ? rgb : old.slice(0, 7);
+          if (!old || alpha) it[a] = edgeColour(old, base, opacity);
+          else if (colour) it[a] = base.toUpperCase() + old.slice(7);
+          if (!edits.has(w)) continue;
+          const n = clampSay(width === "" ? def : Number(width), a === "shadow" ? 0 : 1, a === "shadow" ? 720 : 150, true, t(a)) ?? def;
+          if (n === def) delete it[w]; else it[w] = n;
         }
       }
     });
