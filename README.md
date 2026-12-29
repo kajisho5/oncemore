@@ -951,6 +951,14 @@ The fade in plays only once. Move the loop point to the end of the fade or short
 
 Select the start, end and target to see the changes for each title, including settings that will be removed. Check the notices for titles that copy the video or sound unchanged.
 
+**Can I estimate space before rendering a slideshow?**
+
+Check the project to see an estimate first. Start a full check to render any missing videos. The dialog shows which title is rendering and its progress. Cancel to stop. Completed videos can be reused and unfinished ones start over.
+
+**How do I reach the controls for a picture button or a chapter menu problem?**
+
+For an underline on a picture button, follow the problem to the highlight control or use Image to change the picture. Chapter menu suggestions use the selected font’s height when available. Change the count or text size, then open the menu beside the count to check how long names wrap.
+
 **Will my text disappear when I trim the video?**
 
 If a layer would have less than one frame left, compare its times with the proposed adjustment. Cancel keeps the video and its layers unchanged. After applying, one Undo restores both.

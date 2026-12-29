@@ -7855,6 +7855,12 @@ that the server's key does not hold; that is left as it is.
 
 ## 289. Scene detection, the exact preview, the check and the player's keys can be stopped
 
+**Slideshow preflight (#364).** An estimate runs the planning pass with
+preparation off. The full check still renders missing media. Only that
+check can set the checked-project flag. For its lifetime the stop ID also
+identifies the latest slideshow event. The page polls just while this
+dialog is open and ignores late replies after cancellation.
+
 Audit issue #253, items 78, 81, 86 and 88. Each was checked in the code
 first; all four were as the audit says.
 
@@ -16772,6 +16778,12 @@ visible, take the main link to the count above its suggestions. Keep page
 overrides separate. Look up disabled audio controls after drawing the
 title and focus the copy switch or the codec that unlocks them. On an
 overlay, bring the start or end field into view with the selected layer.
+
+**Related controls (#370, #380).** Offer the alternative picture, audio
+and processing fields in the problem list. Scroll to the button field
+after selecting it. Chapter grid suggestions account for the font extent
+and available thumbnail width. Place a preview shortcut by the count so
+the editor can check wrapping after a change.
 
 ## 591. The new menu dialog opens before its layouts arrive
 

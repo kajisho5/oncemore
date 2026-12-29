@@ -284,6 +284,13 @@ fn menu_check(ctx: &mut Ctx) -> Res<()> {
 fn validate(ctx: &mut Ctx) -> Res<()> {
     let body = ctx.body_json()?;
     let app = ctx.app;
+    let id = text_or(&body, "stop_id");
+    let mode = if crate::contract::as_1_6() { String::new() } else { text_or(&body, "check_mode") };
+    if mode == "progress" {
+        let event = lock(&app.jobs).check_events.iter().find(|(k, _)| k == &id).map(|(_, e)| e.clone());
+        ctx.json(&obj(vec![("progress", event.unwrap_or(Json::Null))]));
+        return Ok(());
+    }
     let fmt = match get(&body, "format") {
         x if !x.truthy() => None,
         Json::Str(x) if x == "mp4" => Some("web".to_string()), // (made as the web version's titles are; §200)
@@ -296,7 +303,22 @@ fn validate(ctx: &mut Ctx) -> Res<()> {
         let mut p = app.build(&data, true, false, fmt.as_deref())?;
         let fmt = fmt.unwrap_or_else(|| p.disc.format.to_str());
         let mut rep = Reporter::new(true, true, false);
-        Ok(app.cx().inspect(&mut rep, &mut p, true, &fmt)?.summary)
+        let watch = mode == "watch" && !id.is_empty();
+        if watch {
+            let (owner, key) = (Arc::clone(app), id.clone());
+            rep.sink = Some(Box::new(move |event| {
+                if get(&event, "step").as_str() == Some("slideshow") {
+                    json::set(&mut lock(&owner.jobs).check_events, &key, Json::Obj(event));
+                }
+            }));
+        }
+        // The existing planning pass estimates duration and rate without
+        // rendering any missing slideshows. Only a full check certifies it.
+        let result = app.cx().inspect(&mut rep, &mut p, mode != "estimate", &fmt);
+        if watch {
+            lock(&app.jobs).check_events.retain(|(key, _)| *key != id);
+        }
+        Ok(result?.summary)
     })?;
     ctx.json(&obj(vec![("valid", Json::Bool(true)), ("summary", summary)]));
     Ok(())

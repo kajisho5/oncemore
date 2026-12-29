@@ -474,7 +474,11 @@ const I18N = {
     cm_exceptions: "Individual thumbnail times",
     cm_reset_times: "Use the disc time for these titles",
     cm_time_ask: "Remove the individual thumbnail times listed here?",
-    check_slides: "Checking may render these slideshows and store video in the cache. Cancel to stop.",
+    check_quick: "Slideshow estimate",
+    check_slides: "This estimate uses timings and bit rates. A full check renders any missing videos to check the actual output. Completed videos are cached for reuse.",
+    check_deep: "Run full check",
+    check_slide_work: "Rendering {name}",
+    check_slide_stop: "Stopped during {step}. Completed videos can be reused. An unfinished one will start over.",
     also_names: "Update the matching button labels on these menus too? Custom labels stay unchanged.",
     normal_ink: "The normal highlight paints these letters in {color}. Turn off the normal colour or set a separate selected text colour to see this button’s text colour.",
     no_cut: "Cut labels can look alike. Make the letters smaller or use fewer chapters per page.",
@@ -1755,7 +1759,11 @@ const I18N = {
     cm_exceptions: "サムネイルの秒数を個別に指定しているタイトル",
     cm_reset_times: "これらのタイトルにディスクの秒数を使う",
     cm_time_ask: "一覧のタイトルの個別指定を解除しますか？",
-    check_slides: "次のスライドショーはチェック中に動画を生成し、キャッシュに保存する場合があります。キャンセルで停止できます。",
+    check_quick: "スライドショーを含むプロジェクトの概算",
+    check_slides: "時間とビットレートから概算しています。詳細チェックでは、実際の映像を調べるために未生成のスライドショーを動画にします。完成した動画はキャッシュから再利用します。",
+    check_deep: "詳細チェックを開始",
+    check_slide_work: "「{name}」の動画を生成中",
+    check_slide_stop: "中止した工程　{step}。完成した動画は再利用できます。生成途中の動画は次回作り直します。",
     also_names: "次のメニューで旧タイトル名と一致するボタンも改名しますか？ 個別に変えた文字は維持します。",
     normal_ink: "通常時のハイライトで文字を {color} にしています。個別の文字色を出すには通常時の色を外すか、選択中の文字色を別に指定します。",
     no_cut: "省略で行き先の区別がつかなくなる場合があります。ラベルを小さくするか、1 ページの個数を減らしてください。",
@@ -4927,6 +4935,19 @@ function idProblem(nid, current, taken) {
 // apply a suggested size, or require scrolling from the background (§590).
 function issueFields(issue) {
   const to = pathPlace(issue.path);
+  const jump = (path, key) => `<button class="small" data-seen="path" data-path="${esc(path)}">${esc(t(key))}</button>`;
+  if (to?.view === "menu" && /^\.buttons\[\d+\]\.highlight$/.test(to.rest)) {
+    return jump(issue.path.replace(/\.highlight$/, ".image"), "image");
+  }
+  if (to?.view === "title" && /^\.(audio(\.|$)|fade)/.test(to.rest)) {
+    const ti = P().titles.find(x => x.id === to.id);
+    const base = `title:${to.id}`;
+    const links = [["audio.codec", "codec"]];
+    if (ti?.audio?.passthrough) links.push(["audio.passthrough", "passthrough"]);
+    if (ti?.audio?.denoise_db) links.push(["audio.denoise_db", "less_noise"]);
+    if (ti?.fade) links.push(["fade", "snd_fades"]);
+    return `<div class="row" style="flex-wrap:wrap">${links.filter(([k]) => "." + k !== to.rest).map(([k, label]) => jump(base + "." + k, label)).join("")}</div>`;
+  }
   if (to?.view !== "title" || to.rest !== ".auto_chapter_menu") return "";
   const cm = P().titles.find((x) => x.id === to.id)?.auto_chapter_menu;
   if (!cm) return "";
@@ -5958,6 +5979,11 @@ function gotoPath(path) {
     }
   }
   if (to.view === "title") {
+    if (to.rest === ".audio.denoise_db") return gotoTitleField(to.id, () => {
+      const field = '#snd-props [data-k="denoise_db"]';
+      if ($(field)?.matches(":enabled")) return field;
+      return $('#inspector [data-k="audio.passthrough"]:checked:enabled') ? '[data-k="audio.passthrough"]' : '[data-k="audio.codec"]';
+    });
     const audioKey = /^\.audio\.(codec|gain_db|delay_ms|loudness|channels|passthrough|bitrate|lpcm_bits|dither)$/.exec(to.rest);
     const cm = /^\.auto_chapter_menu\.(chapters_per_page|label_size|heading_size|nav_size|margin)$/.exec(to.rest);
     if (cm) return gotoTitleField(to.id, `[data-cmn="${cm[1]}"]`);
@@ -5994,7 +6020,10 @@ function gotoPath(path) {
   const x = curMenu()[key]?.[+i];
   if (!x) return;
   if (!onPage(curMenu(), x)) (S.pages = S.pages || {})[to.id] = x.page || 1;
+  S.activeFrame = "props";
   S.element = { kind, i: +i }; S.sels = [S.element]; renderMain(); renderInspector();
+  const field = /\]\.(highlight|image|action|label|x|y|width|height)$/.exec(to.rest);
+  if (field) flashField(`[data-k="${field[1]}"]`);
 }
 const pathHtml = (path) => `<span class="path" title="${esc(path)}" ${pathPlace(path) ? `data-seen="path" data-path="${esc(path)}" role="button" tabindex="0"` : ""}>${esc(pathText(path))}</span>`;
 // What a greyed button of a dialog waits for, said beside it (DECISIONS §470):
@@ -10334,38 +10363,56 @@ function renderTitleInspector(el) {
   });
   const perField = el.querySelector("#cm-per-page");
   if (perField) {
-    // One line at the standard font height. The native layout checks
-    // measured font extents and wrapping when the project is checked.
+    // Use the same single-line grid and measured font extent as chapter_grid.
+    // The full check also wraps the actual names and measures their widths.
     const size = (k, d) => cmo[k] ?? dcm[k] ?? d;
     const n = size("chapters_per_page", 6), l = size("label_size", n <= 6 ? 22 : 20);
     const h = size("heading_size", 32), v = size("nav_size", 26), m = size("margin", 84);
-    const fits = ({ per = n, label = l, heading = h, nav = v, margin = m }) => {
-      const cols = [0,1,2,3,2,3,3,4,4,3,4,4,4][per], rows = per <= 3 ? 1 : per <= 8 ? 2 : 3;
-      const k = discH() / 480, top = 90 * k + Math.max(0, heading - 32) * 1.3;
-      const bottom = Math.round(0.9 * discH() - nav * 1.45) - 8 + 4 * k;
-      const area = cmLabels ? 56 * k + Math.max(0, label - 22) * 1.25 : 24 * k;
-      const width = Math.floor((720 - 2 * margin - (cols - 1) * 24) / cols);
-      return Math.floor((bottom - top) / rows - area + 1e-9) >= 40 * k && width >= 60;
-    };
-    if (!fits({})) {
-      const tip = document.createElement("div");
-      tip.id = "cm-limit"; tip.className = "hint warn"; tip.setAttribute("role", "status");
-      tip.textContent = t("cm_limit", { n, l, h, v, m });
-      perField.after(tip);
-      for (const [field, key, max, min, name] of [
-        ["chapters_per_page", "per", n, 1, "cm_per_page"], ["label_size", "label", l, 2, "cm_label_size"],
-        ["heading_size", "heading", h, 2, "cm_heading_size"], ["nav_size", "nav", v, 2, "cm_nav_size"],
-        ["margin", "margin", m, 0, "cm_margin"]]) {
-        for (let j = Math.min(max - 1, 720); j >= min; --j) {
-          if (!fits({ [key]: j })) continue;
-          const b = document.createElement("button");
-          b.className = "small"; b.textContent = t(name) + " → " + j;
-          b.dataset.limit = field; b.onclick = () => cmSet(field, j);
-          tip.append(b);
-          break;
+    const font = cmo.font || dcm.font || P().disc.font || "";
+    const suggest = (tall) => {
+      el.querySelector("#cm-limit")?.remove();
+      const fits = ({ per = n, label = size("label_size", per <= 6 ? 22 : 20), heading = h, nav = v, margin = m }) => {
+        const cols = [0,1,2,3,2,3,3,4,4,3,4,4,4][per], rows = per <= 3 ? 1 : per <= 8 ? 2 : 3;
+        const k = discH() / 480, top = 90 * k + Math.max(0, heading - 32) * 1.3;
+        const bottom = Math.round(0.9 * discH() - nav * Math.max(1.45, tall)) - 8 + 4 * k;
+        const area = cmLabels ? 56 * k + Math.max(0, label - 22) * 1.25 + Math.max(0, Math.ceil(label * tall) - Math.ceil(label * 1.45)) : 24 * k;
+        const width = Math.floor((720 - 2 * margin - (cols - 1) * 24) / cols);
+        const thumb = Math.floor(Math.min(Math.floor(720 / (cols + 1)), width) * discH() / 720);
+        return Math.min(thumb, Math.floor((bottom - top) / rows - area + 1e-9)) >= 40 * k;
+      };
+      if (!fits({})) {
+        const tip = document.createElement("div");
+        tip.id = "cm-limit"; tip.className = "hint warn"; tip.setAttribute("role", "status");
+        tip.textContent = t("cm_limit", { n, l, h, v, m });
+        perField.after(tip);
+        for (const [field, key, max, min, name] of [
+          ["chapters_per_page", "per", n, 1, "cm_per_page"], ["label_size", "label", l, 2, "cm_label_size"],
+          ["heading_size", "heading", h, 2, "cm_heading_size"], ["nav_size", "nav", v, 2, "cm_nav_size"],
+          ["margin", "margin", m, 0, "cm_margin"]]) {
+          for (let j = Math.min(max - 1, 720); j >= min; --j) {
+            if (!fits({ [key]: j })) continue;
+            const b = document.createElement("button");
+            b.className = "small"; b.textContent = t(name) + " → " + j;
+            b.dataset.limit = field; b.onclick = () => {
+              cmSet(field, j);
+              flashField(`[data-cmn="${field}"]`);
+            };
+            tip.append(b);
+            break;
+          }
         }
       }
-    }
+    };
+    const cached = fontFaceCache.get(font)?.line;
+    suggest(cached || 1.45);
+    if (is2() && !cached) fontFaces(font).then(f => {
+      if (f?.line && f.line !== 1.45 && perField.isConnected) suggest(f.line);
+    });
+    const preview = document.createElement("button");
+    preview.id = "cm-check-preview"; preview.className = "small";
+    preview.textContent = t("cm_open");
+    preview.onclick = () => cmOpen?.click();
+    perField.after(preview);
   }
   // these settings as every title's chapter menu's: kept on the disc, left
   // out of this title (what names this title's menu stays here; #235, §338).
@@ -13241,29 +13288,68 @@ function refuseAtLimit(k, n) {
   alert(limitText(k));
   return true;
 }
-async function runCheck() {
+async function runCheck(fullCheck = false) {
   const late = dialogLate();
   // (the server checks the project saved: never an older file than the page shows)
   if (!(await savedOrSay())) return;
   if (late()) return;
   // (Cancel, ✕ or Esc: the check is stopped on the server and its answer
   // dropped, no dialog of its own coming back later; §289)
-  openModal(`<h2>${t("check")}</h2><p class="muted">${esc(t("checking_wait"))}</p>
-    ${P()?.titles?.some((x) => x.slideshow) ? `<div class="hint">${esc(t("check_slides"))} ${P().titles.filter((x) => x.slideshow).map((x) => esc(x.name || x.id)).join(", ")}</div>` : ""}
+  const slides = is2() && P()?.titles?.filter(x => x.slideshow) || [];
+  const estimate = slides.length && fullCheck !== true;
+  const watch = slides.length && !estimate;
+  openModal(`<h2>${t(estimate ? "check_quick" : "check")}</h2><p class="muted">${esc(t("checking_wait"))}</p>
+    ${slides.length ? `<p class="hint">${esc(t("check_slides"))}</p><div id="check-render" role="status">${slides.map(x => esc(x.name || x.id)).join(", ")}</div>` : ""}
     <div class="dlg-buttons"><span class="spacer"></span><button id="check-cancel">${esc(t("cancel"))}</button></div>`);
   const stopId = `ck-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  let gone = false;
-  S.onModalGone = () => { gone = true; api("/api/stop", { method: "POST", body: { stop_id: stopId } }).catch(() => {}); };
+  let gone = false, timer, step = t("checking_wait");
+  const panel = $("#check-render");
+  const progress = async () => {
+    try {
+      const { progress: event } = await api("/api/validate", { method: "POST", body: { check_mode: "progress", stop_id: stopId } });
+      if (gone || !panel.isConnected) return;
+      if (event?.item) {
+        step = t("check_slide_work", { name: titleName(event.item) });
+        panel.textContent = step + (Number.isFinite(event.fraction) ? ` · ${Math.round(event.fraction * 100)}%` : "");
+        const bar = document.createElement("progress");
+        bar.max = 1;
+        if (Number.isFinite(event.fraction)) bar.value = event.fraction;
+        bar.setAttribute("aria-label", step);
+        panel.append(document.createElement("br"), bar);
+      }
+    } catch { /* the check itself reports any failure */ }
+    if (!gone && panel.isConnected) timer = setTimeout(progress, 450);
+  };
+  if (watch) timer = setTimeout(progress, 350);
+  S.onModalGone = () => {
+    gone = true;
+    clearTimeout(timer);
+    api("/api/stop", { method: "POST", body: { stop_id: stopId } }).catch(() => {});
+    if (watch) sayNote(t("check_slide_stop", { step }));
+  };
   $("#check-cancel").onclick = closeModal;
   const fmt = buildFormat();       // (checked as it is built: DVD, Blu-ray or the web version)
   try {
     const checked = JSON.stringify(S.project);
     let r;
-    try { r = await api("/api/validate", { method: "POST", body: { format: fmt, stop_id: stopId } }); }
+    try { r = await api("/api/validate", { method: "POST", body: { format: fmt, stop_id: stopId,
+      check_mode: estimate ? "estimate" : watch ? "watch" : undefined } }); }
     catch (e) { if (gone) return; throw e; }
+    finally { clearTimeout(timer); }
     if (gone) return;
     S.onModalGone = null;
     const s = r.summary;
+    if (estimate) {
+      openModal(`<h2>${esc(t("check_quick"))}</h2>
+        <p>${esc(t("check_slides"))}</p>
+        ${sharePanel(fmt, true)}
+        ${["web", "mp4"].includes(fmt) ? titlesHtml(s) : `<p>${t("estimated")} · <b>${fmtBytes(s.estimated_bytes)}</b> ${t("of")} ${fmtBytes(s.capacity_bytes)}</p>${budgetHtml(s)}`}
+        <div class="dlg-buttons"><button id="check-estimate-close">${t("ep_close")}</button><span class="spacer"></span>
+          <button class="primary" id="check-full">${esc(t("check_deep"))}</button></div>`);
+      $("#check-estimate-close").onclick = closeModal;
+      $("#check-full").onclick = () => { closeModal(); runCheck(true); };
+      return;
+    }
     S.checkedProject = checked;           // (the next step is Build until the project changes: §199)
     S.check = { ...S.check, summary: s };   // (its plan, until the project is saved anew: a 4K title says its rate, and a build's warnings their language)
     keepFound(null);
