@@ -993,6 +993,7 @@ impl crate::scaffold::Fonts for WorkFonts<'_> {
 pub struct Make<'x, 'r> {
     /// For a shared MP4 only. Empty means all, as on the command line.
     pub title_ids: &'r [String],
+    pub join_format: web::JoinFormat,
     pub cx: &'x Cx,
     pub rep: &'r mut Reporter,
     /// what is made is tried, and a disc with faults is not burned (2.0; the app)
@@ -1021,7 +1022,9 @@ impl Make<'_, '_> {
 
 impl crate::buildqueue::Builds for Make<'_, '_> {
     fn export_mp4(&mut self, p: &Project, out: &str, joined: bool, fast: bool) -> Result<Json> {
-        self.cx.export_mp4(self.rep, &mut p.clone(), out, joined, self.title_ids, fast, false)
+        self.cx.on_web(self.rep, &mut p.clone(), |e, p, rep, ins, _| {
+            web::export_with_format(e, p, out, rep, ins, joined, self.title_ids, fast, false, self.join_format)
+        })
     }
     fn build_web(&mut self, p: &Project, out: &str, fast: bool) -> Result<Json> {
         self.cx.build_web(self.rep, &mut p.clone(), out, fast, false)

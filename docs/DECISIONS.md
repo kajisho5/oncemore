@@ -16746,3 +16746,15 @@ time and both changes form one undo step. An individual time edit that
 leaves less than one frame is refused with the boundary and the interval.
 A rename lists each affected button and estimates room for the new label
 with the editor's font. The menu remains the place to check the result.
+
+## 589. Choose the picture and rate of a joined MP4
+
+The app and queue carry optional output height and frame rate separately
+from the project. Accept only the sizes and rational rates offered in
+Build. Automatic uses the first encoded part. With no override and
+matching parts the original copy path stays available.
+
+When converting, fit each part inside the output frame. Set the cadence
+again after concatenation, as a longer audio stream can otherwise leave
+a gap of a frame at a join. Chapter positions still come from the parts.
+The 1.6 comparison retains its original filter graph.

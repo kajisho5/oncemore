@@ -443,7 +443,7 @@ impl App {
                 work::wait_until(when.as_ref(), rep)?;
                 let mut p = p.expect("a build has its project");
                 let ids = export_choices(&mut p, f.as_deref(), &choices, joined)?;
-                buildqueue::build_output(&p, &k, f.as_deref(), &mut Make { cx, rep, tries, title_ids: &ids }, fast, cache, &device, joined, &cx.home)
+                buildqueue::build_output(&p, &k, f.as_deref(), &mut Make { cx, rep, tries, title_ids: &ids, join_format: crate::web::JoinFormat::from_choices(&choices)? }, fast, cache, &device, joined, &cx.home)
             }),
             project: Some(self.path()),
             path: None,
@@ -659,7 +659,7 @@ impl App {
                 work: Box::new(move |cx, p, rep| {
                     let mut p = p.expect("a queued build has its project");
                     let ids = export_choices(&mut p, Some(&fmt), &choices, joined)?;
-                    buildqueue::build_output(&p, &k, Some(&fmt), &mut Make { cx, rep, tries, title_ids: &ids }, fast, cache, &Json::Null, joined, &cx.home)
+                    buildqueue::build_output(&p, &k, Some(&fmt), &mut Make { cx, rep, tries, title_ids: &ids, join_format: crate::web::JoinFormat::from_choices(&choices)? }, fast, cache, &Json::Null, joined, &cx.home)
                 }),
                 project: Some(join(&field(&e, "dir").to_str(), PROJECT_FILENAME)),
                 path: None,

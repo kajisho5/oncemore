@@ -907,6 +907,31 @@ fn with_chapters(e: &mut Encoder, src: &str, meta: &str, out: &str, work: &str, 
     pyos::replace(&tmp, out)
 }
 
+/// Output choices for a single joined file, never part of the saved disc.
+#[derive(Clone, Copy, Default)]
+pub struct JoinFormat {
+    pub size: Option<(i64, i64)>,
+    pub rate: Option<&'static str>,
+}
+
+impl JoinFormat {
+    pub fn from_choices(opts: &Json) -> Result<Self> {
+        let size = match opts.get("join_height") {
+            None => None,
+            Some(Json::Int(480)) => Some((854, 480)),
+            Some(Json::Int(720)) => Some((1280, 720)),
+            Some(Json::Int(1080)) => Some((1920, 1080)),
+            _ => return raise("ValueError", "choose a joined MP4 height of 480, 720 or 1080"),
+        };
+        let rate = match opts.get("join_rate") {
+            None => None,
+            Some(v) => Some(["24000/1001", "25", "30000/1001"].into_iter().find(|r| Some(*r) == v.as_str())
+                .ok_or_else(|| PyErr { kind: "ValueError".into(), message: "choose a joined MP4 rate of 23.976, 25 or 29.97".into() })?),
+        };
+        Ok(Self { size, rate })
+    }
+}
+
 /// export_mp4(project, out, reporter, joined, title_ids, fast, keep_work)
 #[allow(clippy::too_many_arguments)]
 pub fn export_mp4(
@@ -919,6 +944,22 @@ pub fn export_mp4(
     title_ids: &[String],
     fast: bool,
     keep_work: bool,
+) -> Result<Json> {
+    export_with_format(e, p, out, rep, ins, joined, title_ids, fast, keep_work, JoinFormat::default())
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn export_with_format(
+    e: &mut Encoder,
+    p: &Project,
+    out: &str,
+    rep: &mut dyn Reporter,
+    ins: &mut dyn Inspect,
+    joined: bool,
+    title_ids: &[String],
+    fast: bool,
+    keep_work: bool,
+    format: JoinFormat,
 ) -> Result<Json> {
     e.t.require(&["ffmpeg", "ffprobe"], false, false, "auto")?;
     let mut out = out.to_string();
@@ -944,7 +985,7 @@ pub fn export_mp4(
     pyos::makedirs(&folder, true)?;
     let work = join(&folder, &format!(".{}.work", basename(&out)));
     pyos::makedirs(&join(&work, "logs"), true)?;
-    let r = export_steps(e, p, &out, rep, ins, joined, &titles, fast, &work);
+    let r = export_steps(e, p, &out, rep, ins, joined, &titles, fast, &work, format);
     let files = match r {
         Ok(f) => f,
         Err(mut err) => {
@@ -984,6 +1025,7 @@ fn export_steps(
     titles: &[&Title],
     fast: bool,
     work: &str,
+    format: JoinFormat,
 ) -> Result<Vec<String>> {
     rep.step("probe", "Checking sources", None);
     let (infos, plan) = ins.inspect(p)?;
@@ -1035,7 +1077,7 @@ fn export_steps(
             at += d;
         }
         let whole = join(work, "joined.mp4");
-        join_parts(e, &parts, &whole, work, &wd, fast, at)?;
+        join_parts(e, &parts, &whole, work, &wd, fast, at, format)?;
         let meta = join(work, "joined.ffmeta");
         let name = match &p.disc.name {
             Some(n) if !n.is_empty() => s(n),
@@ -1072,10 +1114,11 @@ fn same_shape(a: &Json, b: &Json) -> bool {
 }
 
 /// _join(parts, out, work, disc, fast, total)
-fn join_parts(e: &mut Encoder, parts: &[(&Title, String, Json)], out: &str, work: &str, disc: &WebDisc, fast: bool, total: f64) -> Result<()> {
+#[allow(clippy::too_many_arguments)]
+fn join_parts(e: &mut Encoder, parts: &[(&Title, String, Json)], out: &str, work: &str, disc: &WebDisc, fast: bool, total: f64, format: JoinFormat) -> Result<()> {
     let first = &parts[0].2;
     let log = join(&join(work, "logs"), "join.log");
-    if parts.iter().all(|(_, _, p)| same_shape(p, first)) {
+    if format.size.is_none() && format.rate.is_none() && parts.iter().all(|(_, _, p)| same_shape(p, first)) {
         let lst = join(work, "join.txt");
         let mut text = String::new();
         for (_, part, _) in parts {
@@ -1085,7 +1128,10 @@ fn join_parts(e: &mut Encoder, parts: &[(&Title, String, Json)], out: &str, work
         let args = strs(&["-f", "concat", "-safe", "0", "-i", &lst, "-map", "0", "-c", "copy", out]);
         return e.run_ffmpeg(&args, total, &log, None, Some(work), "ffmpeg (joining the titles)", None);
     }
-    let (w, h) = (get(first, "width")?.to_str(), get(first, "height")?.to_str());
+    let (w, h) = match format.size {
+        Some((w, h)) => (w.to_string(), h.to_string()),
+        None => (get(first, "width")?.to_str(), get(first, "height")?.to_str()),
+    };
     let fps = first.get("fps").filter(|f| f.truthy()).cloned().unwrap_or(Json::Int(25));
     let rate = match &fps {
         Json::Float(x) => py::fixed(*x, 3),
@@ -1095,6 +1141,7 @@ fn join_parts(e: &mut Encoder, parts: &[(&Title, String, Json)], out: &str, work
             None => other.to_str(),
         },
     };
+    let rate = format.rate.unwrap_or(&rate);
     let (mut inputs, mut chains, mut pieces) = (vec![], vec![], String::new());
     for (k, (_, part, _)) in parts.iter().enumerate() {
         inputs.extend(["-i".to_string(), part.clone()]);
@@ -1104,7 +1151,16 @@ fn join_parts(e: &mut Encoder, parts: &[(&Title, String, Json)], out: &str, work
         chains.push(format!("[{k}:a:0]aresample=48000[a{k}]"));
         pieces += &format!("[v{k}][a{k}]");
     }
-    let graph = format!("{};{pieces}concat=n={}:v=1:a=1[v][a]", chains.join(";"), parts.len());
+    // concat advances to the end of the longer stream (often AAC).
+    // Quantise the whole video too so a seam cannot hold for two frames.
+    // Whichever title comes last, use the same total as the chapter
+    // clock. A final partial frame may otherwise vanish in rate conversion.
+    let tail = if crate::contract::as_1_6() {
+        "[v][a]".to_string()
+    } else {
+        format!("[joined][a];[joined]fps={rate},tpad=stop_mode=clone:stop=2,trim=duration={total:.6}[v]")
+    };
+    let graph = format!("{};{pieces}concat=n={}:v=1:a=1{tail}", chains.join(";"), parts.len());
     let mut args = inputs;
     args.extend(strs(&["-filter_complex", &graph, "-map", "[v]", "-map", "[a]"]));
     args.extend(video_args(fast, &disc.web_quality));

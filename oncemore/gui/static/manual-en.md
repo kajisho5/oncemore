@@ -1501,6 +1501,10 @@ In a playlist, preview up to three seconds at either boundary of a range. The pr
 
 Select a framed button on a menu and open **This button · 3 states…** in Properties. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
 
+**Can I set the size and frame rate of a single MP4 without changing the order?**
+
+In Build choose MP4 and join the titles in one file. Set the joined picture and frame rate separately. An automatic setting follows the first title after conversion. This can differ from the recording. Check the expected output and the list of titles that need conversion. Fixed settings re-encode the joined picture. A fixed size uses a 16 by 9 frame with padding for other proportions. Enlarging a small picture cannot recover detail. The choices apply to this export and its queue entry. They leave the project and separate MP4 files unchanged.
+
 **Why does my menu repeat from a later point?**
 
 The fade in plays only once. Move the loop point to the end of the fade or shorten the fade. If the loop point is zero, you can remove the fade.

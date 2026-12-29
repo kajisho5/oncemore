@@ -394,7 +394,9 @@ const I18N = {
     share_all: "All titles",
     share_count: "{n} titles · {files} MP4 files",
     share_none: "Select at least one title.",
-    share_join: "The first title ({name}) determines the size and frame rate of the whole file. An existing first chapter name takes priority over the title name.",
+    share_join: "Automatic follows the encoded first title ({name}). An existing first chapter name takes priority over the title name.",
+    join_size: "Joined picture", join_rate: "Joined frame rate", join_auto: "Automatic", join_before: "Expected output", join_changed: "Converted for the join", join_wait: "Check after reading the source",
+    join_hint: "Fixed settings re-encode the joined picture, padding it to fit. Enlarging a small picture cannot recover detail. The project and title order stay unchanged.",
     share_omit_angles: "{name}: MP4 includes only angle 1. Use Web for all angles.",
     share_subtitles: "The browser draws Web subtitles. Font, size, colour, outline and margins may differ. If there is no default track, the first forced track starts on. Viewers can switch it off.",
     share_host: "For chapter links use a server that supports byte ranges (HTTP 206).",
@@ -1672,7 +1674,9 @@ const I18N = {
     share_all: "すべてのタイトル",
     share_count: "{n} タイトル・MP4 {files} 本",
     share_none: "タイトルを1本以上選んでください。",
-    share_join: "先頭の「{name}」に全編のサイズとフレームレートを合わせます。最初の章名がある場合、タイトル名より優先します。",
+    share_join: "自動の項目は先頭の「{name}」を変換した後の値に合わせます。最初の章名がある場合、タイトル名より優先します。",
+    join_size: "結合後のサイズ", join_rate: "結合後のフレームレート", join_auto: "自動", join_before: "出力の見込み", join_changed: "結合時に変換する映像", join_wait: "素材の読み取り後に確認",
+    join_hint: "固定すると結合時に再変換し、縦横比が異なる映像には余白が付きます。小さな映像を拡大しても細部は増えません。プロジェクトとタイトル順は変わりません。",
     share_omit_angles: "「{name}」はアングル1だけを収録します。全アングルを切り替えるには Web を選びます。",
     share_subtitles: "Web の字幕はブラウザーが描画します。フォント・サイズ・色・縁・余白の指定は反映されない場合があります。初期選択がなければ最初の強制字幕を表示します。視聴者はオフにできます。",
     share_host: "章のリンクには動画の範囲取得（HTTP 206）に対応したサーバーを使ってください。",
@@ -13040,7 +13044,12 @@ function shareChoices(fmt) {
   for (const ti of titles) if (ti.audio_tracks?.length > 1) audio[ti.id] = shareTrack(ti);
   const selected = fmt === "mp4" && S.shareIDs ? titles.map((x) => x.id) : undefined;
   const prefix = fmt === "mp4" && S.mp4Joined && S.prefixChapters;
-  return selected || Object.keys(audio).length || prefix ? { titles: selected, audio, prefix_chapters: !!prefix } : undefined;
+  const fixed = fmt === "mp4" && S.mp4Joined && (S.joinHeight || S.joinRate);
+  return selected || Object.keys(audio).length || prefix || fixed ? {
+    ...(selected ? { titles: selected } : {}), audio, prefix_chapters: !!prefix,
+    ...(fixed && S.joinHeight ? {join_height: S.joinHeight} : {}),
+    ...(fixed && S.joinRate ? {join_rate: S.joinRate} : {}),
+  } : undefined;
 }
 function shareTrack(ti) {
   const choice = S.shareAudio?.get(ti.id);
@@ -13090,6 +13099,41 @@ function shareName(ti, offsets) {
   return [ti.name || ti.id, (h === 1080 && !src?.height ? "≤ " : "") + size + "p", src?.fps && t("source_rate", { n: src.fps }), "CRF " + (ti.web_quality ?? w.quality ?? 21),
     w.audio_bitrate || "160k", chapters.join(" / ")].filter(Boolean).join(" · ");
 }
+// Match frame_for and video_mode for ordinary video sources. A clip
+// sequence or a generated picture needs the engine's inspection.
+const JOIN_SIZES = {480: "854 × 480", 720: "1280 × 720", 1080: "1920 × 1080"};
+const JOIN_RATES = {"24000/1001": "23.976", "25": "25", "30000/1001": "29.97"};
+function joinedPicture(ti) {
+  const info = S.probes[ti.source], d = P().disc;
+  if (!info?.height || !info.fps || ti.clips || ti.slideshow || ti.angles?.length) return {};
+  const [n, den = 1] = String(info.fps).split(/[/:]/).map(Number);
+  const film = ["pulldown", "ivtc"].includes(ti.scan) || ((!ti.scan || ti.scan === "auto") &&
+    !info.interlaced && Math.abs(n / den - 24000 / 1001) < 0.01);
+  const height = d.web?.height === 1080 && info.height < 1080 ? 720 : d.web?.height || 720;
+  const [a, b] = (ti.aspect || d.aspect || "16:9").split(":").map(Number);
+  return {size: Math.round(height * a / b / 2) * 2 + " × " + height,
+    rate: d.standard === "PAL" ? "25" : film ? "24000/1001" : "30000/1001"};
+}
+function joinPanel(titles, report) {
+  if (!titles.length) return "";
+  const rows = titles.map(joinedPicture);
+  const size = JOIN_SIZES[S.joinHeight] || rows[0].size, rate = S.joinRate || rows[0].rate;
+  const changed = [], unknown = [];
+  rows.forEach((row, i) => {
+    const name = titles[i].name || titles[i].id;
+    if (!row.size || !size || !rate) unknown.push(name);
+    else if (row.size !== size || row.rate !== rate) changed.push(name);
+  });
+  const field = (key, options, value) => `<label class="field"><span>${esc(t("join_" + key))}</span>${selectHtml("join_" + key,
+    [["", t("join_auto")], ...options], String(value || ""), `id="join-${key}"`)}</label>`;
+  return `<div id="join-plan">
+    ${report ? "" : field("size", Object.entries(JOIN_SIZES), S.joinHeight) +
+      field("rate", ["24000/1001", "25", "30000/1001"].map((k) => [k, JOIN_RATES[k] + " fps"]), S.joinRate)}
+    <b>${esc(t("join_before"))} · ${esc(size || "—")} · ${rate ? JOIN_RATES[rate] + " fps" : "—"}</b>
+    ${changed.length ? `<div class="hint warn">${esc(t("join_changed"))} · ${esc(changed.join(", "))}</div>` : ""}
+    ${unknown.length ? `<div class="hint">${esc(t("join_wait"))} · ${esc(unknown.join(", "))}</div>` : ""}
+    ${S.joinHeight || S.joinRate ? `<div class="hint">${esc(t("join_hint"))}</div>` : ""}</div>`;
+}
 function sharePanel(fmt, report = false) {
   const notices = shareWarnings(fmt);
   if (!is2() || !["mp4", "web"].includes(fmt)) return notices;
@@ -13101,6 +13145,7 @@ function sharePanel(fmt, report = false) {
   });
   const offsets = fmt === "mp4" && S.mp4Joined ? joinedOffsets(titles) : null;
   const rows = fmt !== "mp4" ? "" : `<h3>${esc(t("share_titles"))}</h3><p class="hint">${esc(t("share_edit"))}</p>
+    ${offsets ? joinPanel(titles, report) : ""}
     ${offsets ? `<p class="hint">${esc(t("joined_time"))}</p>` : ""}
     ${S.mp4Joined && !report ? `<label><input id="share-prefix" type="checkbox" ${S.prefixChapters ? "checked" : ""}>${esc(t("prefix_chapters"))}</label><br>` : ""}
     ${report ? "" : `<button class="small" id="share-all">${esc(t("share_all"))}</button>
@@ -13113,6 +13158,8 @@ function bindSharing(m) {
   const panel = m.querySelector("#share-panel");
   if (!panel) return;
   const set = (ids) => { S.shareIDs = ids; renderSidebar(); };
+  if ($("#join-size")) $("#join-size").onchange = (e) => { S.joinHeight = Number(e.target.value) || null; renderSidebar(); };
+  if ($("#join-rate")) $("#join-rate").onchange = (e) => { S.joinRate = e.target.value || null; renderSidebar(); };
   if ($("#share-prefix")) $("#share-prefix").onchange = (e) => { S.prefixChapters = e.target.checked; renderSidebar(); };
   if ($("#share-all")) $("#share-all").onclick = () => set(null);
   if ($("#share-current")) $("#share-current").onclick = () => set([S.sel?.view === "title" ? S.sel.id : S.tl?.id]);
@@ -19684,7 +19731,7 @@ async function loadRecent() {
 }
 // after File > Open / New / Save as: another project folder, a fresh start
 function projectSwitched(r) {
-  S.shareIDs = null; S.shareAudio = null; S.prefixChapters = false; recentRGB = [];
+  S.shareIDs = null; S.shareAudio = null; S.prefixChapters = false; S.joinHeight = S.joinRate = null; recentRGB = [];
   clearTimeout(S.saveTimer); S.saveTimer = null;     // (nothing of the project left behind is saved into this one)
   if (P() && S.dir !== r.dir) S.cameFrom = S.dir;    // (the start screen's way back; §510)
   applyState(r);
