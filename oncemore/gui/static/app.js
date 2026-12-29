@@ -8958,14 +8958,14 @@ async function renderSimScreen() {
   const said = (line) => { const m = /^(menu|(?:resume )?title) (\S+)/.exec(line); return m ? lead(m[1] === "menu" ? "menu" : "title", m[2], esc(simLogText(line))) : esc(simLogText(line)); };
   const log = `<div class="hint" id="sim-log">${(s.log || []).map(said).join(" → ")}</div>`;
   const vars = Object.entries(s.vars || {}).map(([k, v]) => `$${k} = ${v}`).join(", ");
-  const flags = [s.audio ? t("audio_n", { n: s.audio }) : "", s.subtitle ? t("sub_n", { n: s.subtitle }) : t("sub_off"),
+  const flags = () => [s.audio ? t("audio_n", { n: s.audio }) : "", s.subtitle ? t("sub_n", { n: s.subtitle }) : t("sub_off"),
     s.playall ? t("in_playall") : "", s.playlist ? t("in_playlist") : "", vars ? `${t("sim_vars")}: ${vars}` : ""].filter(Boolean).join(" · ");
   if (s.domain !== "title") S.simPlay = true;
   if (s.domain === "menu") {
     let mm;
     const nameOf = (id) => { const pb = pageAt(s.menu)?.menu.buttons?.find((x) => x.id === id); return pb ? buttonName(pb) : id; };
     const menuNow = `${t("menu")} ${lead("menu", s.menu, esc(menuName(s.menu)))}${menuName(s.menu) !== s.menu && !pageAt(s.menu) ? ` <span class="mono muted">${esc(s.menu)}</span>` : ""}`;
-    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(flags)}${log}`;
+    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(flags())}${log}`;
     if (!scr.dataset.menu || scr.dataset.menu !== s.menu) { scr.innerHTML = ""; scr.dataset.menu = ""; simBusy(t("sim_drawing_menu", { m: menuName(s.menu) })); }
     try { mm = await simMenu(s.menu); } catch (e) { simBusyEnd(); scr.innerHTML = `<div class="sim-msg">${esc(errText(e))}</div>`; return; }
     if (S.sim !== sim) return;
@@ -8981,7 +8981,7 @@ async function renderSimScreen() {
     const [, mid, mpage] = /^(.*?)(?:~(\d+))?$/.exec(s.menu), base = (P().menus || []).find((x) => x.id === mid), own = base && menuShown(base, Number(mpage) || 1);
     // (what the picture here leaves out is said, not left to be wondered at; §458)
     const quiet = own && (own.background_video || own.audio || (own.buttons || []).some((x) => x.thumbnail?.animated)) || generatedMoves(s.menu);
-    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(b ? nameOf(b.id) : "—")} · ${esc(flags)}<div class="hint" id="sim-idle"></div>${film || quiet ? `<div class="hint" id="sim-quiet">${esc(t(film ? "sim_pop" : "sim_quiet"))}</div>` : ""}${log}`;
+    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(b ? nameOf(b.id) : "—")} · ${esc(flags())}<div class="hint" id="sim-idle"></div>${film || quiet ? `<div class="hint" id="sim-quiet">${esc(t(film ? "sim_pop" : "sim_quiet"))}</div>` : ""}${log}`;
     simWait(sim, own);
   } else if (s.domain === "title") {
     simBusyEnd();
@@ -9001,7 +9001,7 @@ async function renderSimScreen() {
     if (seenAt) overStills(own, ti.time ?? start, ti.duration || Infinity, scr);
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
     const cut = simCut(own), end = ti.duration || Math.max(0, (cut.b ?? titleLength(own)) - cut.a) || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
-    st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${lead("title", ti.id, esc(ti.name || ti.id))}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · <span id="sim-chapter" ${own.id ? seen("simchapter", "seen_edit", `data-id="${esc(ti.id)}"`) : ""}>${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}</span>${angleNow(seen("simangle", "sim_angle_key"))} · ${esc(flags)}
+    st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${lead("title", ti.id, esc(ti.name || ti.id))}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · <span id="sim-chapter" ${own.id ? seen("simchapter", "seen_edit", `data-id="${esc(ti.id)}"`) : ""}>${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}</span>${angleNow(seen("simangle", "sim_angle_key"))} · <span id="sim-flags" aria-live="polite">${esc(flags())}</span>
       ${ti.times ? `<div class="row sim-seek"><span class="shrink hint">${t("sim_time")}</span><input type="range" id="sim-seek" min="0" max="${end}" step="0.1" value="${ti.time}"><span class="shrink mono">${fmtTime(ti.time)}</span></div>` : ""}
       <div class="row sim-play"><button class="small primary shrink" id="sim-video">▶ ${esc(t("sim_video"))}</button><span class="hint" id="sim-still">${esc(t("sim_still"))}</span></div>
       ${is2() && !(ti.angle > 1) && !soundOnly(ti.source) ? simTrackControls(own, s) : ""}
@@ -9024,10 +9024,12 @@ async function renderSimScreen() {
       show();
       if ($("#sim-sub")) $("#sim-sub").onchange = (e) => {
         s.subtitle = Number(e.target.value);
+        $("#sim-flags").textContent = flags();
         show();
       };
       if ($("#sim-audio")) $("#sim-audio").onchange = (e) => {
         s.audio = Number(e.target.value);
+        $("#sim-flags").textContent = flags();
         const video = scr.querySelector("video");
         if (!video) return;
         // Keep the same picture and position, even when switching during loading.
@@ -9066,7 +9068,10 @@ const generatedMoves = (id) => {
 // what of a title is not heard or seen here, as the disc will have it
 function simTrackControls(ti, s) {
   const tracks = ti.audio_tracks || [], subs = ti.subtitles || [];
-  const options = (list) => list.map((x, i) => [String(i + 1), `${i + 1} ${x.lang || x.file?.split("/").pop() || ""}`]);
+  const options = (list) => list.map((x, i) => {
+    const name = (x.file || x.source || ti.source || "").split("/").pop();
+    return [String(i + 1), [i + 1, x.lang, name].filter(Boolean).join(" · ")];
+  });
   if (!tracks.length && !subs.length) return "";
   return `<div id="sim-tracks" class="row" data-nobind>
     ${tracks.length ? `<label>${esc(t("audio"))} ${selectHtml("sim-audio", options(tracks), String(s.audio || 1), 'id="sim-audio"')}</label>` : ""}
@@ -16141,7 +16146,7 @@ function sndBlack(ti, time) {
 // `say(text)`: a line under the picture. Returns { stop }; null when the recording's own sound is played.
 function titleSound(ti, video, { track = 0, say = () => {}, selected = false } = {}) {
   for (const x of S.titleSounds) x.stop();
-  if ((!selected && !sndMade(ti)) || S.asRecorded) { video.muted = false; return null; }
+  if (!selected && (!sndMade(ti) || S.asRecorded)) { video.muted = false; return null; }
   const sound = new Audio();
   let gone = false, first = 0, ask = 0, busy = null, mine = null;
   // (by its name: this may come after the next one has begun; §543)
@@ -16150,9 +16155,17 @@ function titleSound(ti, video, { track = 0, say = () => {}, selected = false } =
   const project = JSON.stringify(S.project);
   const load = async (from, wait = false) => {
     const me = ++ask;
-    const r = await api("/api/sound_preview", { method: "POST", body: { project: JSON.parse(project), title: ti.id, track, from, ...(wait ? { wait: true, stop_id: busy } : {}) } });
-    if (gone) over(r.id);
-    if (gone || me !== ask) return null;
+    // The engine has one preview slot. An earlier request that reaches
+    // it last would evict the newer track before a single byte is heard.
+    const start = async () => {
+      if (gone || me !== ask) return null;
+      return api("/api/sound_preview", { method: "POST", body: { project: JSON.parse(project), title: ti.id, track, from, ...(wait ? { wait: true, stop_id: busy } : {}) } });
+    };
+    const pending = (S.soundStart || Promise.resolve()).then(start);
+    S.soundStart = pending.then(() => {}, () => {});
+    const r = await pending;
+    if (!r) return null;
+    if (gone || me !== ask) { over(r.id); return null; }
     return r;
   };
   const use = (r) => { first = r.from; mine = r.id; S.sndNow = r; sound.src = imgUrl("sound_preview", { id: r.id }); };

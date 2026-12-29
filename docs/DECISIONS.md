@@ -16724,3 +16724,10 @@ on a jump to this title or one of its chapters follows the track by
 default. A switch shared across titles starts unchecked. Other titles'
 direct links, subtitle off and script text are left alone. Undo includes
 the selected switches and the track move in one step.
+
+The engine holds one sound preview. Start requests run in order so
+a slow request for a previous track cannot evict the current one.
+A pending start no longer wanted is skipped and an unused response
+is ended by ID. The simulator keeps the picture and identifies tracks
+by file name as well as language and number.
+The status follows audio and subtitle changes without replacing the video.

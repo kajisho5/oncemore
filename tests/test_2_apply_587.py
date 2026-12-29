@@ -107,3 +107,40 @@ class Shift(Overlap):
             pg.click('#track-apply')
             self.assertEqual(pg.evaluate('P().menus[0].buttons'),
                              [buttons[0], dict(buttons[1], action="subtitle:2"), buttons[2]])
+
+    def test_a_late_start_cannot_evict_the_new_sound(self):
+        d = self.disc()
+        p = self.read(d)
+        self.ffmpeg("-f", "lavfi", "-i", "sine=frequency=880:duration=4", Path(d, "media", "other.wav"))
+        p["titles"][0].update(audio_tracks=[dict(source="media/a.mp4", lang="ja"),
+                                            dict(source="media/other.wav", lang="ja")])
+        Path(d, "media", "words.srt").write_text("1\n00:00:00,000 --> 00:00:04,000\nHi\n", encoding="utf-8")
+        p["titles"][0]["subtitles"] = [dict(file="media/words.srt", lang="en")]
+        p["disc"]["first_play"] = "title:t1"
+        self.write(d, p)
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("""() => {
+              const f = window.fetch;
+              window.starts = [];
+              window.fetch = async (u, o) => {
+                if (u === '/api/sound_preview' && o?.method === 'POST') {
+                  const {track} = JSON.parse(o.body);
+                  if (!track && !window.release) await new Promise(r => window.release = r);
+                  window.starts.push(track);
+                }
+                return f(u, o);
+              };
+              runCommand('preview');
+            }""")
+            pg.wait_for_function("() => !!window.release && !document.querySelector('#sim-video').disabled")
+            self.assertIn("other.wav", pg.text_content("#sim-audio"))
+            pg.select_option("#sim-audio", "2")
+            self.assertIn("Audio 2", pg.inner_text("#sim-flags"))
+            pg.select_option("#sim-sub", "1")
+            self.assertIn("Audio 2 · Subtitles 1", pg.inner_text("#sim-flags"))
+            pg.select_option("#sim-sub", "0")
+            self.assertIn("Audio 2 · Subtitles off", pg.inner_text("#sim-flags"))
+            pg.evaluate("window.release()")
+            pg.wait_for_function("() => window.starts.length >= 2")
+            self.assertEqual(pg.evaluate("window.starts.slice(0, 2)"), [0, 1])
+            pg.wait_for_function("() => [...S.titleSounds][0]?.sound.currentTime > 0.1")
