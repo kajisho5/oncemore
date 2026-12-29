@@ -734,6 +734,20 @@ fn run(t: &mut Tools, cmd: &[String], cwd: Option<&str>, log: Option<&str>, what
     tools::run(t, cmd, o).map(|_| ())
 }
 
+// Web button artwork has a palette. Scale only its indices to square
+// pixels. FFmpeg's palette -> RGBA scale can change both RGB and alpha.
+// Sample the centre of each destination pixel, preserving every row.
+fn web_button_pixels(src: &crate::png4::Canvas, width: i64) -> Result<crate::png4::Canvas> {
+    let mut dst = crate::png4::Canvas::new(width, src.height, 0)?;
+    let columns: Vec<usize> = (0..width).map(|x| (((2 * x + 1) * src.width) / (2 * width)) as usize).collect();
+    for (row, scaled) in src.pixels.chunks_exact(src.width as usize).zip(dst.pixels.chunks_exact_mut(width as usize)) {
+        for (pixel, &x) in scaled.iter_mut().zip(&columns) {
+            *pixel = row[x];
+        }
+    }
+    Ok(dst)
+}
+
 impl<'a, 'h> WebMenus<'_, '_, 'a, 'h> {
     fn mb(&mut self) -> Result<&mut MenuBuilder<'a, 'h>> {
         match self.mb.as_mut() {
@@ -764,11 +778,19 @@ impl<'a, 'h> WebMenus<'_, '_, 'a, 'h> {
         let canvas = mb.state_canvas(m, geoms, state, None, true, false)?;
         let src = join(&mb.work, &format!("{}.web-{name}.png", m.id));
         let pal: Vec<Vec<i64>> = mb.state_palette(m, geoms, state)?.iter().map(|c| c.to_vec()).collect();
-        let data = crate::png4::encode(&canvas, &pal, None, mb.py312)?;
+        let (dw, py312) = (mb.dw, mb.py312);
+        let data = crate::png4::encode(&canvas, &pal, None, py312)?;
         pyos::write(&src, &data)?;
         let file = format!("{}-{name}.png", m.id);
         let dst = join(&join(&self.out, "menus"), &file);
-        self.scale_png(&src, &dst, "neighbor")?;
+        if crate::contract::as_1_6() {
+            self.scale_png(&src, &dst, "neighbor")?;
+        } else if dw == canvas.width {
+            pyos::write(&dst, &data)?;
+        } else {
+            let scaled = web_button_pixels(&canvas, dw)?;
+            pyos::write(&dst, &crate::png4::encode(&scaled, &pal, None, py312)?)?;
+        }
         Ok(format!("menus/{file}"))
     }
 

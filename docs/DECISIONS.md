@@ -16737,6 +16737,14 @@ namesake import, a shortened playlist, the width reported by layout and
 a comparison that leaves the project untouched in test_quick_disc,
 test_2_editor_582 and test_2_uniform_583.
 
+### Web menu overlays at square pixel width
+
+Resizing the palette artwork through FFmpeg can round both RGB and alpha by a
+level. Map each destination pixel centre back to a column of the indexed
+canvas and write it with the original palette. Keep the unscaled work image.
+Only the Web button layers change. The Web background still uses bicubic
+scaling and the 1.6 comparison still follows the original command.
+
 ## 586. One button’s colours and the time shown when editing
 
 The three states of a framed button can inherit independently. An absent
