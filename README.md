@@ -931,6 +931,10 @@ For a caption just below a thumbnail, enable **Align adjacent thumbnail and capt
 
 Select a framed button on a menu and open **This button · 3 states…** in Properties. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
 
+**Can I start a blank menu while the layouts load?**
+
+Choose Blank immediately. If loading fails, press Reload layouts to try again. Close the dialog with Escape to cancel. A late response leaves it closed.
+
 **How do I reach a chapter label that does not fit or an audio level I cannot change?**
 
 Press the problem count at the bottom of the window. In the chapter menu entry, choose the number per page, a type size or the margin. This takes you to the field and leaves its value alone. A suggestion beneath the number per page changes just the setting it names. When copying audio prevents a level or timing change, press the problem’s location to reach the copy switch. For DTS, change the codec.

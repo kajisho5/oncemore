@@ -271,6 +271,36 @@ class Editor(Pages):
             pg.wait_for_function("() => [...S.titleSounds][0]?.sound.currentTime > 0.1")
             self.assertEqual(pg.evaluate("S.sim.state.audio"), 2)
 
+    def test_new_menu_while_layouts_are_pending(self):
+        with self.page(self.open()) as pg:
+            self.title(pg)
+            pg.evaluate("""() => {
+                const real = api;
+                window.layouts = [];
+                api = (url, ...args) => url === "/api/templates"
+                    ? new Promise((ok, fail) => layouts.push({ok, fail})) : real(url, ...args);
+            }""")
+            pg.click("#add-menu")
+            pg.locator("#nm-layouts [role=status]").wait_for()
+            pg.keyboard.press("Escape")
+            pg.locator("#modal").wait_for(state="hidden")
+            pg.click("#add-menu")
+            pg.evaluate("layouts[0].ok({templates:[{id:'old', en:'Old'}]})")
+            self.assertFalse(pg.locator('[data-template="old"]').count())
+            pg.evaluate("layouts[1].fail(new Error('offline'))")
+            pg.locator("#nm-layouts [role=alert]").wait_for()
+            pg.click("#nm-again")
+            pg.evaluate("layouts[2].ok({templates:[{id:'classic', en:'Classic'}]})")
+            pg.locator('[data-template="classic"]').wait_for()
+            pg.keyboard.press("Escape")
+            pg.click("#add-menu")
+            pg.click('[data-template=""]')
+            pg.wait_for_function("() => P().menus?.length === 1")
+            pg.evaluate("layouts[3].ok({templates:[{id:'late', en:'Late'}]})")
+            self.assertTrue(pg.is_hidden("#modal"))
+            self.assertFalse(pg.locator('[data-template="late"]').count())
+            self.assertEqual(pg.evaluate("P().menus.length"), 1)
+
     def test_problem_links_reach_the_editable_field(self):
         d, p = self.show(title=dict(chapters=["00:00:00", "00:00:03"],
                                     auto_chapter_menu=dict(chapters_per_page=11, label_size=31)),

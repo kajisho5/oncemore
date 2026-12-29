@@ -70,6 +70,7 @@ const I18N = {
     faces_hint: "Bold and italic use those faces of the font's family: put their files next to the font (or install them). Letter spacing and kerning off draw the characters one by one.",
     no_face: "This font's family has no such face",
     highlight_image: "Highlight picture", highlight_image_hint: "Optional: a picture whose opaque pixels light up when the button is selected.",
+    nm_wait: "Loading layouts…", nm_failed: "The layouts could not be loaded. You can still start with a blank menu.", nm_again: "Reload layouts",
     new_menu: "New menu", blank_menu: "Blank", template_hint: "Start from a layout; everything stays editable.",
     bring: "Import…", bring_hint: "Bring in a file and use it here", cm_scope: "Which pages this is for", cm_scope_all: "All {n} pages", cm_scope_page: "Only page {n}", cm_as_all: "As the other pages ({x})", cm_same_all: "As the other pages", looks_differ: "With something of their own: page {p}", cm_pages_differ: "{n} pages have one of their own. A choice here is for every page.", cm_pages_same: "All pages are the same now, those with one of their own too. Edit > Undo brings them back.", cm_colour_under: "Under the picture or the video: seen with both set to None.", ctx_background: "Background…", sim_edit: "Edit this screen", sim_edit_hint: "Opens what is on the screen to edit it (two presses on its empty part do too)",
     motion_bg: "Motion background", animated_thumbs: "Thumbnails play the chapter",
@@ -1354,6 +1355,7 @@ const I18N = {
     faces_hint: "太字・斜体には、同じフォントファミリーの太字・斜体のフォントを使います（フォントと同じ場所に置くか、インストールしてください）。文字間隔やカーニングを外したときは、1 文字ずつ描きます。",
     no_face: "このフォントファミリーにはこの書体がありません",
     highlight_image: "ハイライト画像", highlight_image_hint: "任意：不透明な部分が選択中に光る画像。",
+    nm_wait: "レイアウトを読み込んでいます…", nm_failed: "レイアウトを読み込めませんでした。白紙からの作成はできます。", nm_again: "レイアウトを再読み込み",
     new_menu: "新しいメニュー", blank_menu: "白紙", template_hint: "レイアウトから始められます。あとから全部編集できます。",
     bring: "読み込む…", bring_hint: "ファイルを読み込んで、ここで使う", cm_scope: "どのページに使うか", cm_scope_all: "全 {n} ページ", cm_scope_page: "{n} ページ目だけ", cm_as_all: "ほかのページと同じ（{x}）", cm_same_all: "ほかのページと同じにする", looks_differ: "別の設定があるページ：{p}", cm_pages_differ: "{n} ページには別の設定があります。ここで選ぶと、すべてのページが同じになります。", cm_pages_same: "別の設定だったページも含めて、すべてのページを同じにしました（編集 > 取り消し で戻せます）。", cm_colour_under: "画像や動画の下になります。どちらも「なし」にすると見えます。", ctx_background: "背景…", sim_edit: "この画面を編集", sim_edit_hint: "表示中の画面を編集で開きます（何もないところのダブルクリックでも開きます）",
     motion_bg: "動く背景", animated_thumbs: "サムネイルでチャプターを再生",
@@ -10460,14 +10462,10 @@ function renderTitleInspector(el) {
 // ---------------------------------------------------------------- menus
 const curMenu = () => (P().menus || []).find((x) => x.id === S.sel.id);
 async function addMenu() {
-  const late = dialogLate();
   if (refuseAtLimit("menus", (P().menus || []).length)) return;
-  let list = [];
-  try { list = (await api("/api/templates")).templates; } catch (e) { list = []; }
-  if (late()) return;
   openModal(`<h2>${t("new_menu")}</h2>${is2() ? `<div class="dz-first">${designButton("nm-design", canDesign() ? "primary" : "")}<div class="hint">${esc(t("dz_open_hint"))}</div></div><h3>${t("dz_plain")}</h3>` : ""}<div class="hint">${esc(t("template_hint"))}</div>
     <div class="template-list"><button class="template" data-template="">${esc(t("blank_menu"))}</button>
-    ${list.map((x) => `<button class="template" data-template="${esc(x.id)}">${esc(x[LANG] || x.en)}</button>`).join("")}</div>
+      <div id="nm-layouts" aria-live="polite"></div></div>
     <h3>${t("import_psd")}</h3><div class="hint">${esc(t("import_psd_hint"))}</div>
     ${mediaOf("design").length ? `<div class="row" style="margin-top:8px">${selectHtml("psd", mediaOf("design").map((x) => [x, x.replace(/^media\//, "")]), mediaOf("design")[0], 'id="psd-file"')}
       <button class="primary shrink" id="psd-go">${t("import")}</button></div>` : `<div class="hint">${esc(t("no_psd"))}</div>`}`);
@@ -10477,7 +10475,8 @@ async function addMenu() {
     const id = uniqueId(path.replace(/^.*\//, "").replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]+/g, "_").toLowerCase() || "menu", allMenuIds());
     closeModal(); importPsd(path, id);
   };
-  document.querySelectorAll("[data-template]").forEach((b) => (b.onclick = async () => {
+  const list = $("#nm-layouts"), active = () => list.isConnected && !$("#modal").hidden;
+  const choose = async (b) => {
     closeModal();
     const id = uniqueId(b.dataset.template || "menu", allMenuIds());
     if (!b.dataset.template) return addBlankMenu(id);
@@ -10487,7 +10486,24 @@ async function addMenu() {
     catch (e) { alert(errText(e)); return; }
     commit((p) => { (p.menus = p.menus || []).push(r.menu); });
     select("menu", id);
-  }));
+  };
+  $("#modal-body [data-template]").onclick = (e) => choose(e.currentTarget);
+  // Blank and PSD do not depend on the list. The original node belongs
+  // to this opening only, even when another New menu is already open.
+  const load = async () => {
+    list.innerHTML = `<div class="hint" role="status">${esc(t("nm_wait"))}</div>`;
+    try {
+      const { templates } = await api("/api/templates");
+      if (!active()) return;
+      list.innerHTML = templates.map((x) => `<button class="template" data-template="${esc(x.id)}">${esc(x[LANG] || x.en)}</button>`).join("");
+      list.querySelectorAll("[data-template]").forEach((b) => (b.onclick = () => choose(b)));
+    } catch (e) {
+      if (!active()) return;
+      list.innerHTML = `<div class="hint warn" role="alert">${esc(t("nm_failed"))}</div><button id="nm-again">${esc(t("nm_again"))}</button>`;
+      $("#nm-again").onclick = load;
+    }
+  };
+  await load();
 }
 async function importPsd(path, id) {
   openModal(`<h2>${t("import_psd")}</h2><p class="hint">${esc(t("importing"))}</p>`);

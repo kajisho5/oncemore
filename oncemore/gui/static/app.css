@@ -332,6 +332,8 @@ table.clips select { min-width: 92px; }
   table.clips td { border: 0; }
   table.clips td.src { flex: 1 1 calc(100% - 3em); }
 }
+/* Reserve the four rows while the layouts load so Blank stays under the pointer. */
+#nm-layouts { display: grid; gap: 8px; min-height: 184px; min-height: max(184px, calc(4lh + 112px)); align-content: start; }
 .template-list .template { text-align: left; padding: 10px 12px; }
 .stage .rect { position: absolute; border: 1px solid var(--c-hit); pointer-events: none; }
 .stage .exact { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

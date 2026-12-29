@@ -16772,3 +16772,10 @@ visible, take the main link to the count above its suggestions. Keep page
 overrides separate. Look up disabled audio controls after drawing the
 title and focus the copy switch or the codec that unlocks them. On an
 overlay, bring the start or end field into view with the selected layer.
+
+## 591. The new menu dialog opens before its layouts arrive
+
+A slow list left no sign of the press and opened a dialog even after
+Escape. Show Blank immediately and reserve space for the layouts.
+Update only the list in the original, still visible dialog. A failed
+request offers a retry there while the other choices remain available.
