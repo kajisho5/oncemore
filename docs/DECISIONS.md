@@ -1379,6 +1379,14 @@ written that fails before the fix, and then the fix:
   in the simulator and in the player in a browser, comparing the domain,
   menu, button, title and chapter after each.
 
+**Web text styling (#431).** Keep subtitles switchable with native
+controls. WebVTT carries left/right alignment and a custom bottom margin
+as a percentage. Top cues still start on line zero. Only non-default
+colours, sizes and outlines need a player rule. The rule follows the
+showing track and scales with the picture. Browsers can override it. The
+inspector and Build show an illustration of the disc defaults and name
+the limits before export. Never copy a font path into the web folder.
+
 ## 80. Closed captions
 
 * A DVD carries line-21 captions inside its video: user data after every

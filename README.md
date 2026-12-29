@@ -943,6 +943,10 @@ Press the problem count at the bottom of the window. In the chapter menu entry, 
 
 In Build choose MP4 and join the titles in one file. Set the joined picture and frame rate separately. An automatic setting follows the first title after conversion. This can differ from the recording. Check the expected output and the list of titles that need conversion. The preview warns you when fixed settings will re-encode the joined picture. A fixed size uses a 16 by 9 frame with padding for other proportions. Enlarging a small picture cannot recover detail. The choices apply to this export and its queue entry. They leave the project and separate MP4 files unchanged.
 
+**How will subtitles look on the web?**
+
+See the example in the disc subtitle settings or choose Web in Build. Each track can override the disc settings. WebVTT carries the words, timing and top or bottom position. Colour, size, alignment, bottom margin and outline (approximated with a shadow) depend on the browser and the viewer’s settings. Font files, line spacing and picture subtitles are left out. Before publishing, switch languages in the browser your viewers will use.
+
 **Why does my menu repeat from a later point?**
 
 The fade in plays only once. Move the loop point to the end of the fade or shorten the fade. If the loop point is zero, you can remove the fade.

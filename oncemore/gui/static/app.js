@@ -399,7 +399,7 @@ const I18N = {
     join_size: "Joined picture", join_rate: "Joined frame rate", join_auto: "Automatic", join_before: "Expected output", join_changed: "Converted for the join", join_wait: "Check after reading the source",
     join_fixed_hint: "Fixed settings re-encode the joined picture, padding it to fit. Enlarging a small picture cannot recover detail. The project and title order stay unchanged.",
     share_omit_angles: "{name}: MP4 includes only angle 1. Use Web for all angles.",
-    share_subtitles: "The browser draws Web subtitles. Font, size, colour, outline and margins may differ. If there is no default track, the first forced track starts on. Viewers can switch it off.",
+    share_subtitles: "If there is no default track, the first forced track starts on. Viewers can switch it off.",
     share_host: "For chapter links use a server that supports byte ranges (HTTP 206).",
     share_rom: "AVCHD (both card and ISO) leaves out computer files. Choose DVD or Blu-ray to include them.",
     share_dts: "AVCHD accepts AC-3 or LPCM. To keep DTS choose Blu-ray.",
@@ -420,7 +420,9 @@ const I18N = {
     reset_light: "Reset brightness only",
     reset_crop: "Reset crop only",
     cancel_colours: "Cancel changes",
-    share_sub_look: "Web uses browser styling. For essential text, check the exported page.",
+    share_sub_look: "Web keeps text, timing and top/bottom placement. Colour, size, alignment, bottom margin and outline (a shadow) depend on the browser and viewer settings. Font files and line spacing do not carry over.",
+    web_sub_example: "Web example · disc defaults (tracks can override these)",
+    web_sub_sample: "Night at sea",
     copy_pause: "Copying cannot apply sound edits or audio fades. Temporarily set these aside? Switch back in this editing session to restore them.",
     fade_copy: "Copied sound cannot fade. Choose picture only, or encode sound using AC-3 or LPCM.",
     stereo_pcm: "LPCM uses stereo here. For 5.1, select AC-3 or copy a compatible DTS source.",
@@ -1680,7 +1682,7 @@ const I18N = {
     join_size: "結合後のサイズ", join_rate: "結合後のフレームレート", join_auto: "自動", join_before: "出力の見込み", join_changed: "結合時に変換する映像", join_wait: "素材の読み取り後に確認",
     join_fixed_hint: "固定すると結合時に再変換し、縦横比が異なる映像には余白が付きます。小さな映像を拡大しても細部は増えません。プロジェクトとタイトル順は変わりません。",
     share_omit_angles: "「{name}」はアングル1だけを収録します。全アングルを切り替えるには Web を選びます。",
-    share_subtitles: "Web の字幕はブラウザーが描画します。フォント・サイズ・色・縁・余白の指定は反映されない場合があります。初期選択がなければ最初の強制字幕を表示します。視聴者はオフにできます。",
+    share_subtitles: "初期選択がなければ最初の強制字幕を表示します。視聴者はオフにできます。",
     share_host: "章のリンクには動画の範囲取得（HTTP 206）に対応したサーバーを使ってください。",
     share_rom: "AVCHD はカード・ISO ともにパソコン向けのファイルを省きます。資料を同梱するには DVD または Blu-ray を選んでください。",
     share_dts: "AVCHD は AC-3 または LPCM に対応します。DTS を残すには Blu-ray を選んでください。",
@@ -1701,7 +1703,9 @@ const I18N = {
     reset_light: "明るさのみリセット",
     reset_crop: "切り抜きのみリセット",
     cancel_colours: "変更を取り消す",
-    share_sub_look: "Web ではブラウザーの書式が使われます。必須の字幕は出力後に表示を確認してください。",
+    share_sub_look: "Web には本文・表示時刻・上下の位置が引き継がれます。色・サイズ・左右揃え・下余白・縁（影で再現）はブラウザーや視聴者の設定で変わります。フォントファイルと行間は引き継がれません。",
+    web_sub_example: "Web 表示例（ディスクの設定。トラックの個別指定が優先されます）",
+    web_sub_sample: "夜の海",
     copy_pause: "音声コピー中は音量・ずれ・雑音低減・ミックス・音声フェードを使えません。該当する編集を一時的に外しますか？ この編集中にコピーを解除すると戻せます。",
     fade_copy: "コピー中の音声はフェードできません。映像だけにするか、AC-3 または LPCM で音声を再エンコードしてください。",
     stereo_pcm: "この設定の LPCM はステレオです。5.1ch には AC-3 または対応する DTS 音源のコピーを選んでください。",
@@ -6461,6 +6465,23 @@ function thumbnailExceptions() {
     ${own.map((x) => `<button class="linky" data-thumb-exception="${esc(x.id)}">${esc(x.name || x.id)} · ${x.auto_chapter_menu.thumbnail_offset} s</button>`).join(" ")}
     <button class="small" id="cm-reset-times">${esc(t("cm_reset_times"))}</button></div>`;
 }
+// A scale drawing, not a second subtitle renderer. The exported player
+// leaves captions in the browser so viewers can use their own settings.
+function webSubExample() {
+  const d = P().disc, ss = d.subtitle_style || {}, h = discH();
+  const w = Math.round(h * (d.aspect === "4:3" ? 4 / 3 : 16 / 9));
+  const colour = (v, fallback) => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v) ? v : fallback;
+  const size = Number(ss.size ?? h / 16), margin = Number(ss.margin ?? Math.round(h * 0.075));
+  const inset = Math.max(margin, ss.outline_width ?? 3);
+  const [x, anchor] = ss.align === "left" ? [inset, "start"] : ss.align === "right" ? [w - inset, "end"] : [w / 2, "middle"];
+  return `<div class="web-sub-example"><p class="hint">${esc(t("web_sub_example"))}</p>
+    <svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;max-width:360px;background:#202833" aria-hidden="true">
+      <text x="${x}" y="${h - margin - size * 0.2}" text-anchor="${anchor}" style="font-size:${size}px"
+        fill="${colour(ss.color, "#FFFFFF")}" stroke="${colour(ss.outline, "#000000")}" stroke-width="${2 * (ss.outline_width ?? 3)}"
+        paint-order="stroke" stroke-linejoin="round">${esc(t("web_sub_sample"))}</text>
+    </svg></div>`;
+}
+
 function renderDisc(m) {
   const d = P().disc, label0 = d.label, ss = d.subtitle_style || {}, pal = d.standard === "PAL", bd = isBD(), uhd = d.format === "uhd";
   const fp = actionOptions({ forButton: false, allowStop: false, includeChapters: false, allowPlayAll: true, allowScripts: false });
@@ -6519,6 +6540,7 @@ function renderDisc(m) {
       <label class="field"><span>${t("para_align")}</span>${selectHtml("subtitle_style.align", [["center", t("para_center")], ["left", t("para_left")], ["right", t("para_right")]], ss.align || "center")}<div class="hint">${esc(t("sub_align_hint"))}</div></label>
     </div>
     <label class="field"><span>${t("sub_font")}</span>${selectHtml("subtitle_style.font", [["__none__", t("auto")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])], ss.font || "__none__", 'data-mk="font"')}<div class="hint">${esc(t("sub_font_hint"))}</div></label>
+    ${is2() ? `<p class="hint">${esc(t("share_sub_look"))}</p>${webSubExample()}` : ""}
   </div>
   ${scriptsHtml()}`;
   renderToolsInfo(m);
@@ -13105,7 +13127,7 @@ function shareWarnings(fmt) {
     if (titles.some((x) => x.angles?.length)) notices.push(t("share_angles"));
   }
   if (fmt === "web") {
-    if (titles.some((x) => x.subtitles?.length)) notices.push(t("share_subtitles"));
+    if (titles.some((x) => x.subtitles?.length)) notices.push(t("share_sub_look") + " " + t("share_subtitles"));
     if (P().menus?.some((m) => m.select_color) || d.theme?.select_color) notices.push(t("share_press"));
     notices.push(t("share_host"));
   }
@@ -13194,7 +13216,7 @@ function sharePanel(fmt, report = false) {
       <button class="small" id="share-current" ${all.some((x) => x.id === current) ? "" : "disabled"}>${esc(t("share_current"))}</button>`}
     ${(report ? titles : all).map((ti) => `<label style="display:block;overflow-wrap:anywhere">${report ? "" : `<input type="checkbox" data-share-title="${esc(ti.id)}" ${selected.has(ti) ? "checked" : ""}>`} ${esc(shareName(ti, offsets))}</label>`).join("")}
     <b>${esc(titles.length ? t("share_count", { n: titles.length, files: S.mp4Joined ? 1 : titles.length }) : t("share_none"))}</b>`;
-  return `<div id="${report ? "share-report" : "share-panel"}" data-nobind>${rows}${sounds.length ? `<p class="hint">${esc(t("share_audio"))}</p>${sounds.join("")}` : ""}${notices}</div>`;
+  return `<div id="${report ? "share-report" : "share-panel"}" data-nobind>${rows}${sounds.length ? `<p class="hint">${esc(t("share_audio"))}</p>${sounds.join("")}` : ""}${notices}${fmt === "web" && !report && titles.some(x => x.subtitles?.length) ? webSubExample() : ""}</div>`;
 }
 function bindSharing(m) {
   const panel = m.querySelector("#share-panel");
