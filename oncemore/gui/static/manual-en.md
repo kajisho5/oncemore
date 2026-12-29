@@ -1541,6 +1541,10 @@ In Try the disc, play a title and check the track number, language and file name
 
 Use the arrows in a row to move the file and its settings together. Check each affected button that should keep selecting the same track. Shared switches start unchecked because they can affect other titles. Check any numbers in scripts yourself.
 
+**How do I put a translucent band over a picture and behind the words?**
+
+Select the rectangle in Layers, choose Bring to front and reduce the fill opacity. The band sits above pictures and thumbnails and below text. Send to back takes it behind the pictures. Layers groups rectangles by which side of the pictures they are on. Use the arrows or drag within a group to reorder it.
+
 **Can I line up a repeated logo without changing when it appears?**
 
 Select the picture or text over the video and open **Use for other titles…**. If it appears more than once, choose the copy by time and coordinates. Select only position to keep its size and timing. Adding a new copy takes all settings.

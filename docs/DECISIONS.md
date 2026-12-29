@@ -15234,6 +15234,13 @@ and a new field for an order across the kinds would change how discs are drawn, 
 The command goes past the next of its own kind that is seen on this page. Where there is none it did nothing
 and said nothing; it says now what lies over what.
 
+**Rectangles can cross pictures (#402).** With the app's two drawing passes,
+Bring to front and Send to back can set or clear `above_images` and reorder
+the rectangle in one undo step. A single step crosses the pictures at the
+edge of the current group. Layers separates the two groups so dragging a
+row or pressing an arrow cannot just change an index with no visible effect.
+The inspector explains the limit before the move. Text stays above both.
+
 **Nothing on a menu is left empty.** A text without words, a button without words, picture and thumbnail, a
 rectangle without a place: each made a project no disc can be made of, with nothing to see on the menu.
 What was there before comes back, and one sentence says so and how to take the thing away (`keepPlace`, `keepSeen`,
