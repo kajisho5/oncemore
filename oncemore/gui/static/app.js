@@ -387,6 +387,22 @@ const I18N = {
     try_previous: "Compare with the project from the previous check",
     link_discard: "The new destination cannot use these settings: {items}. A return destination needs a title or chapter. A transition needs a destination to play. Remove these settings and change the link?",
     hold_conflict: "Holding the last picture conflicts with the loop point, delayed buttons and fade out. Clear these settings? Turning Hold off will restore them during this edit.",
+    ss_pick_count: "{n} selected. Click a numbered picture to remove it. Use the arrows to move it.",
+    ss_range: "Shift-click another number to select a range.",
+    ss_inherit: "Reset selected pictures to defaults ({n})",
+    ss_confirm_defaults: "Reset duration, fit, motion and transition on {n} pictures?",
+    ss_clean: "Skip pictures with their own settings for these items",
+    ss_count: "Apply to {n} pictures",
+    ss_empty: "Select an item and include at least one other picture.",
+    ss_before: "Previous picture · restore",
+    ss_mat: "Picture margin colour",
+    ss_why_mat: "Visible where a whole picture leaves space. Fill crops the picture to the frame. Individual fit choices take priority.",
+    ss_mat_reset: "Restore black",
+    ss_song: "Replace this track",
+    ss_silent: "Removing the last track pauses fitting and the music fade. Add music again during this edit to restore them.",
+    ss_hand: "Hand advance holds each picture until Next or Play. Only cuts are used and music is off. Clear this box to return to automatic playback.",
+    ss_weights: "Seconds set the proportions. Fitted times include the minimum duration needed for each transition.",
+    ss_short: "The pictures need {n} s longer than the music. Shorten transitions or add music.",
     ss_swap: "Replace picture",
     ss_fitting: "Length follows the music. Play the show to check individual times.",
     ss_manual_time: "Next or Play advances each picture.",
@@ -1726,6 +1742,22 @@ const I18N = {
     try_previous: "前回の検査で使ったプロジェクトと比べる",
     link_discard: "変更後は「{items}」を使えません。終了後の行き先にはタイトルか章が、切り替え効果には再生先が必要です。設定を外してリンクを変更しますか？",
     hold_conflict: "最後の画面を止めると、繰り返し位置・ボタンの遅延・フェードアウトは使えません。一時的に外しますか？ 編集中にオフに戻すと復元します。",
+    ss_pick_count: "選択中は{n}枚です。番号付きの写真を押すと選択を解除し、矢印で順番を変更できます。",
+    ss_range: "別の番号をShiftキーを押しながらクリックすると、間の写真も選べます。",
+    ss_inherit: "選んだ{n}枚を全体の設定に戻す",
+    ss_confirm_defaults: "選んだ{n}枚の秒数・表示方法・動き・切り替えを全体の設定に戻しますか？",
+    ss_clean: "選んだ項目を個別に調整した写真は除く",
+    ss_count: "{n}枚に反映",
+    ss_empty: "項目を選び、反映先にほかの写真を1枚以上含めてください。",
+    ss_before: "変更前の写真に戻す",
+    ss_mat: "写真の余白の色",
+    ss_why_mat: "写真全体を表示して余白がある場合に見えます。画面いっぱいにすると余白は見えません。写真ごとの表示方法が優先されます。",
+    ss_mat_reset: "既定の黒に戻す",
+    ss_song: "この曲を差し替え",
+    ss_silent: "最後の曲を外すと長さ合わせと音楽のフェードを解除します。編集中に曲を追加すると復元できます。",
+    ss_hand: "手動送りでは「次へ」か「再生」まで1枚ずつ待機するため、切り替えはカットのみで音楽は使えません。チェックを外すと自動送りに戻ります。",
+    ss_weights: "入力した秒数は時間配分の比率です。調整後の秒数には切り替えに必要な最短時間も含みます。",
+    ss_short: "写真の表示に曲より{n}秒長くかかります。切り替えを短くするか、曲を追加してください。",
     ss_swap: "写真を差し替え",
     ss_fitting: "長さは音楽に合わせます。各写真の秒数は再生して確認できます。",
     ss_manual_time: "次へ・再生で写真を進めます。",
@@ -3384,6 +3416,7 @@ function parseTime(v) {
   const text = String(v).normalize("NFKC").trim();
   return text ? text.split(":").map(Number).reduce((acc, p) => acc * 60 + p, 0) : NaN;
 }
+const tickTime = (sec) => fmtTime(sec).replace(/^00:/, "").replace(/\.000$/, "").replace(/\.500$/, ".5");
 function fmtTime(sec, ms = true) {
   // (to the millisecond first: 59.9996 s is 00:01:00.000, not 00:00:60.000)
   sec = Math.max(0, ms ? Math.round(sec * 1000) / 1000 : sec);
@@ -5318,7 +5351,7 @@ function morphKids(a, b) {
 function lenOf(ti) {
   const sh = ti.slideshow, of = (path) => S.probes[path]?.duration ?? NaN, sum = (l, f) => (l || []).reduce((a, x) => a + f(x), 0);
   const cut = (c) => (c.out != null ? parseTime(c.out) : of(c.source)) - parseTime(c.in ?? 0);
-  const secs = sh ? (sh.advance === "manual" ? 0 : sh.fit_to_audio ? sum([sh.audio].flat(), of) : sum(sh.slides, (x) => x.duration || 5))
+  const secs = sh ? (sh.advance === "manual" ? 0 : sh.fit_to_audio ? fittedSlides(sh)?.total : sum(sh.slides, (x) => x.duration || 5))
     : ti.clips ? clipJoinNow(ti)?.duration ?? sum(ti.clips, (c) => (isStill(c) ? parseTime(c.duration ?? 5) : cut(c))) : cut(ti);
   return secs > 0 ? fmtTime(secs, false) : "";
 }
@@ -8443,23 +8476,34 @@ async function encodePresetsBox(titleId) {
   draw();
 }
 // the pictures of a new slideshow, chosen and put in order: each click adds a
-// picture at the end, a second click leaves it out (DECISIONS §256). All of
-// them, in Media's order, are chosen to begin with, so OK alone makes what
-// + Slideshow made before.
+// picture at the end, a second click leaves it out (DECISIONS §256).
+// An explicit selection takes priority, even for generated stills.
 function slideshowPickBox(images) {
-  let order = images.filter((x) => !x.startsWith("media/stills/"));
+  const chosen = mediaChoice().filter((x) => images.includes(x));
+  let order = chosen.length ? chosen : images.filter((x) => !x.startsWith("media/stills/"));
   const base = (x) => x.replace(/^media\//, "");
-  openModal(`<h2>${t("ss_pick_title")}</h2><p class="hint">${esc(t("ss_pick_hint"))} ${order.length < images.length ? esc(t("ss_stills")) : ""}</p>
+  openModal(`<h2>${t("ss_pick_title")}</h2><p class="hint">${esc(t("ss_pick_hint"))} ${!chosen.length && order.length < images.length ? esc(t("ss_stills")) : ""}</p>
     <div class="row" data-nobind><button class="small" id="ss-pick-all">${t("ss_pick_all")}</button><button class="small" id="ss-pick-none">${t("ss_pick_none")}</button></div>
-    <div class="lib-grid ss-pick-grid" id="ss-pick-grid">${images.map((x, i) => `<button class="lib-item ss-pick" data-pick="${i}" aria-pressed="true" title="${esc(base(x))}">
-      <img src="${imgUrl("file", { path: x })}" alt=""><span class="ss-pick-n"></span><span class="ss-pick-name">${esc(base(x))}</span></button>`).join("")}</div>
+    <div class="hint" id="ss-pick-count" aria-live="polite"></div>
+    <div class="lib-grid ss-pick-grid" id="ss-pick-grid">${images.map((x, i) => `<div class="ss-choice"><button class="lib-item ss-pick" data-pick="${i}" aria-pressed="true" title="${esc(base(x))}">
+      <img src="${imgUrl("file", { path: x })}" alt=""><span class="ss-pick-n"></span><span class="ss-pick-name">${esc(base(x))}</span></button>
+      <div class="row"><button class="small" data-pick-up aria-label="${esc(t("slide_back"))}">${ICONS.left}</button>
+      <button class="small" data-pick-down aria-label="${esc(t("slide_on"))}">${ICONS.right}</button></div></div>`).join("")}</div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="ss-pick-cancel">${t("cancel")}</button><button class="primary" id="ss-pick-ok" data-why="${esc(t("why_dlg_picture"))}"></button></div>`);
   const update = () => {
     $("#modal").querySelectorAll("[data-pick]").forEach((b) => {
       const at = order.indexOf(images[Number(b.dataset.pick)]);
       b.setAttribute("aria-pressed", at >= 0 ? "true" : "false");
       b.querySelector(".ss-pick-n").textContent = at >= 0 ? String(at + 1) : "";
+      b.nextElementSibling.hidden = at < 0;
+      for (const [i, arrow] of [...b.nextElementSibling.children].entries()) {
+        const next = at + (i ? 1 : -1);
+        arrow.disabled = at < 0 || next < 0 || next >= order.length;
+        arrow.title = t(arrow.disabled ? (i ? "why_last" : "why_first") : (i ? "slide_on" : "slide_back"));
+        arrow.onclick = () => { [order[at], order[next]] = [order[next], order[at]]; update(); };
+      }
     });
+    $("#ss-pick-count").textContent = t("ss_pick_count", {n: order.length});
     $("#ss-pick-ok").textContent = t("ss_pick_make", { n: order.length });
     $("#ss-pick-ok").disabled = !order.length;
   };
@@ -8482,21 +8526,30 @@ function slidePz(s) {
   if (s.pan_zoom === false) return "off";
   return (typeof s.pan_zoom === "object" && ["in", "out"].includes(s.pan_zoom.direction)) ? s.pan_zoom.direction : "on";
 }
+const previousSlideImage = new WeakMap();
+const slideParts = [["duration", "seconds"], ["fit", "fit"], ["pan_zoom", "pan_zoom"], ["transition", "tr_next"]];
+const slideSettingKeys = [...slideParts.map(([k]) => k), "transition_duration"];
+
+// Match slideshow::fit_to before a render, including minimums when the song is too short.
+function fittedSlides(sh) {
+  if (!sh.fit_to_audio || !sh.audio || sh.advance === "manual" || !sh.slides?.length) return null;
+  const lengths = [sh.audio].flat().map((path) => S.probes[path]?.duration);
+  if (!lengths.length || !lengths.every((n) => n > 0)) return null;
+  const sum = (a) => a.reduce((n, x) => n + x, 0), round = (n) => Math.round(n * 1000) / 1000;
+  const music = sum(lengths), weights = sh.slides.map((s) => s.duration || 5), scale = music / sum(weights);
+  const least = sh.slides.slice(0, -1).reduce((n, s) => (s.transition || sh.transition) === "none" ? n :
+    Math.max(n, (s.transition_duration ?? sh.transition_duration ?? 1) + 0.1), 0.5);
+  const times = weights.map((n) => Math.max(least, round(n * scale)));
+  times[times.length - 1] = Math.max(least, round(times.at(-1) + music - sum(times)));
+  return { times, music, total: sum(times) };
+}
 function renderSlideshow(m, ti) {
   const sh = ti.slideshow, slides = sh.slides || [];
   const music = sh.audio ? (Array.isArray(sh.audio) ? sh.audio : [sh.audio]) : [];
   const manual = sh.advance === "manual";
-  const lengths = music.map((path) => S.probes[path]?.duration);
-  if (sh.fit_to_audio && music.some((p) => !S.probes[p])) {
-    const id = ti.id;
-    Promise.all(music.map(probe)).then(() => {
-      if (!$("#ss-length") || S.sel.id !== id || ti.slideshow !== sh || !sh.fit_to_audio) return;
-      const length = sndLength(ti);
-      if (length) $("#ss-length").textContent = length.toFixed(1) + " s";
-      renderTimeline();
-    });
-  }
-  const total = sh.fit_to_audio && music.length ? (lengths.every((n) => n > 0) ? lengths.reduce((a, b) => a + b, 0) : null) : slideLengthOf(ti);
+  const fitting = !manual && sh.fit_to_audio && music.length;
+  const total = fitting ? fittedSlides(sh)?.total : slideLengthOf(ti);
+  const aspect = (ti.aspect || P().disc.aspect).replace(":", " / ");
   m.innerHTML = `<div class="card">
     <div class="row"><h2 class="shrink">${esc(ti.name || ti.id)}</h2><span class="muted">${esc(t("slideshow"))} · ${slides.length} · <button class="small" id="ss-length" title="${esc(t("ss_timing"))}">${manual ? esc(t("ss_manual_time")) : total == null ? esc(t("ss_fitting")) : total.toFixed(1) + "s"}</button></span></div>
     <div class="viewer" id="ss-viewer" style="aspect-ratio:${(ti.aspect || P().disc.aspect).replace(":", " / ")}">
@@ -8504,12 +8557,15 @@ function renderSlideshow(m, ti) {
       <span class="hint" id="ss-hint">${esc(t("slideshow_preview_hint"))}</span></div>
     ${is2() ? `<div class="rec-bar" id="rec-bar" hidden></div>` : ""}
     <div class="transport"><button id="ss-play" class="primary">▶ ${t("render_play")}</button>${sndAsHtml(ti)}</div>
+    ${fitting ? `<div class="hint">${esc(t("ss_weights"))}</div><div id="ss-overrun" class="hint warn" hidden></div>` : ""}
+    ${!manual && slides.length > 1 ? `<div class="row"><div class="hint">${esc(t("ss_range"))}</div><button class="small" id="ss-reset-selected" hidden></button></div>` : ""}
     <div class="slides">${slides.map((s, i) => `<div class="slide" data-slide="${i}">
         ${manual ? "" : `<label><input type="checkbox" data-sl-check="${i}"> ${i + 1}</label>
         <button class="small" data-sl-apply disabled title="${esc(t("need_picture"))}">${esc(t("ss_batch"))}</button>
         ${i + 1 === slides.length && s.transition ? `<div class="hint">${esc(t("ss_last"))} (${esc(s.transition)})</div>` : ""}`}
-        <img src="${imgUrl("file", { path: s.image })}" alt="">
-        <label class="row" title="${esc(t("ss_swap"))}">${selectHtml("slideImage", mediaOf("image").map((path) => [path, path.replace(/^media\//, "")]), s.image, `data-swap-picture aria-label="${esc(t("ss_swap"))}"`)}</label>
+        <img src="${imgUrl("file", { path: s.image })}" alt="" data-current>
+        ${previousSlideImage.has(s) ? `<button class="small" data-previous><img src="${imgUrl("file", {path:previousSlideImage.get(s)})}" alt="">${esc(t("ss_before"))}</button>` : ""}
+        <label>${esc(t("ss_swap"))}${selectHtml("slideImage", mediaOf("image").map((path) => [path, path.replace(/^media\//, "")]), s.image, `data-swap-picture aria-label="${esc(t("ss_swap"))}"`)}</label>
         <div class="row" ${manual ? 'style="display:none"' : ""}><input type="number" min="0.5" step="0.5" data-f="duration" value="${s.duration || 5}" title="${esc(t("seconds"))} (${esc(t("slide_secs_hint"))})"> s${slides.length > 1 ? ` <button class="small" data-sdall title="${esc(t("slide_secs_all_hint"))}">${t("apply_all_short")}</button>` : ""} <span class="muted" data-fitted></span></div>
         <div class="row">${selectHtml("sfit", [["", t("fit_own")], ["fit", t("fit_fit")], ["fill", t("fit_fill")]], s.fit || "", `data-f="fit" title="${esc(t("fit"))}"`)}</div>
         ${manual ? "" : `<div class="row">${selectHtml("spz", [["", t("pz_own")], ["on", t("pz_on")], ["in", t("pz_in_pic")], ["out", t("pz_out_pic")], ["off", t("pz_off")]], slidePz(s), `data-f="pan_zoom" title="${esc(t("pan_zoom"))}"`)}</div>`}
@@ -8521,20 +8577,40 @@ function renderSlideshow(m, ti) {
         <div class="row"><button class="small" data-mv="-1" aria-label="${esc(t("slide_back"))}" ${i ? "" : greyed("why_first")}>${ICONS.left}</button><button class="small" data-mv="1" aria-label="${esc(t("slide_on"))}" ${i + 1 < slides.length ? "" : greyed("why_last")}>${ICONS.right}</button><button class="small danger" data-rm ${slides.length > 1 ? "" : greyed("why_only_picture")} aria-label="${esc(t("delete"))}">${ICONS.close}</button></div></div>`).join("")}
       <div class="slide add">${selectHtml("addimg", [["", t("ss_add_picture")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], "", 'id="ss-add"')}</div></div>
     <label style="display:block;margin-top:12px"><input type="checkbox" id="ss-manual" ${manual ? "checked" : ""}> ${t("advance_manual")}</label>
+    <div class="hint" id="ss-manual-note">${esc(t("ss_hand"))}</div>
     ${manual ? `<label class="field" title="${esc(t("manual_seconds_hint"))}"><span>${t("manual_seconds")}</span><input type="number" id="ss-manual-s" min="0.5" step="0.5" style="width:90px" value="${sh.manual_seconds ?? ""}" placeholder="1"></label>` : ""}
     <div class="grid2" style="margin-top:12px${manual ? ";display:none" : ""}">
       <label class="field"><span>${t("ss_transition")}</span>${selectHtml("transition", transitionOptions(), sh.transition || "crossfade", 'id="ss-tr"')}</label>
       <label class="field"><span>${t("transition_duration")}</span><input type="number" id="ss-td" min="0.1" step="0.1" value="${sh.transition_duration || 1}"><div class="hint">${esc(t("ss_td_hint"))}</div></label>
-      <div class="field"><span>${t("music")}</span><div>${music.map((x, i) => `<div class="row ss-music"><span class="mono" ${seen("media", "seen_media", `data-path="${esc(x)}"`)}>${esc(x.replace(/^media\//, ""))}</span><span class="spacer"></span><button class="small danger" data-rmmusic="${i}" aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>`).join("")}
+      <div class="field"><span>${t("music")}</span><div>${music.map((x, i) => `<div class="ss-music"><span class="mono" ${seen("media", "seen_media", `data-path="${esc(x)}"`)}>${esc(x.replace(/^media\//, ""))}</span><label>${esc(t("ss_song"))}${selectHtml("swapMusic", mediaOf("audio").map((path) => [path, path.replace(/^media\//, "")]), x, `data-swap-music="${i}"`)}</label><button class="small danger" data-rmmusic="${i}" aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>`).join("")}
+        ${music.length === 1 && (sh.fit_to_audio || sh.audio_fade != null) ? `<div class="hint">${esc(t("ss_silent"))}</div>` : ""}
         ${selectHtml("addmusic", [["", t("add_music")], ...mediaOf("audio").map((x) => [x, x.replace(/^media\//, "")])], "", 'id="ss-audio"')}
         <label><input type="checkbox" id="ss-fitaudio" ${sh.fit_to_audio ? "checked" : ""} ${music.length ? "" : greyed("why_no_music")}> ${t("fit_to_music")}</label>
         <label class="row" title="${esc(t("audio_fade_hint"))}">${t("audio_fade")} <input type="number" id="ss-afade" min="0" step="0.5" style="width:70px" value="${sh.audio_fade ?? ""}" placeholder="2" ${music.length ? "" : greyed("why_no_music")}> s</label></div></div>
       <label class="field"><span></span><span><label><input type="checkbox" id="ss-pz" ${sh.pan_zoom ? "checked" : ""}> ${t("pan_zoom")}</label>
         ${sh.pan_zoom ? `<span class="row">${t("pz_amount")} <input type="number" id="ss-pza" min="0.1" max="900" step="1" style="width:60px" title="${esc(t("pz_amount_hint"))}" value="${typeof sh.pan_zoom === "object" && sh.pan_zoom.amount != null ? Math.round(sh.pan_zoom.amount * 1000) / 10 : ""}" placeholder="10"> % ${selectHtml("pzd", [["alternate", t("pz_alternate")], ["in", t("pz_in")], ["out", t("pz_out")]], (typeof sh.pan_zoom === "object" && sh.pan_zoom.direction) || "alternate", 'id="ss-pzd"')}</span>` : ""}</span></label>
+    </div>
+    <div class="grid2">
       <label class="field"><span>${t("fit")}</span>${selectHtml("fit", [["fit", t("fit_fit")], ["fill", t("fit_fill")]], sh.fit || "fit", 'id="ss-fit"')}</label>
-      <label class="field"><span>${t("background_color")}</span><input type="color" id="ss-bg" value="${esc(sh.background_color || "#000000")}"></label>
+      <div><label class="field"><span>${t("ss_mat")}</span><input type="color" id="ss-bg" value="${esc(sh.background_color || "#000000")}"></label>
+        ${sh.background_color ? `<button class="small" id="ss-bg-reset">${esc(t("ss_mat_reset"))}</button>` : ""}
+        <div class="hint">${esc(t("ss_why_mat"))}</div></div>
     </div>
     <div class="hint">${esc(t("slideshow_chapters"))}</div></div>`;
+  const badge = $("#ss-length");
+  const showTimes = () => {
+    const fitted = fittedSlides(sh);
+    if (!badge.isConnected || !fitted) return;
+    badge.textContent = fitted.total.toFixed(1) + " s";
+    const warn = $("#ss-overrun");
+    warn.hidden = fitted.total - fitted.music < 0.05;
+    if (!warn.hidden) warn.textContent = t("ss_short", {n: (fitted.total - fitted.music).toFixed(1)});
+    m.querySelectorAll("[data-fitted]").forEach((el, i) => { el.textContent = t("fitted_to", { d: fitted.times[i].toFixed(1) + " s" }); });
+  };
+  if (fitting) {
+    if (total) showTimes();
+    else Promise.all(music.map(probe)).then(() => { if (badge.isConnected) { showTimes(); renderTimeline(); renderSidebar(); } });
+  }
   $("#ss-length").onclick = () => {
     const target = m.querySelector(manual ? "#ss-manual-s" : sh.fit_to_audio && music.length ? "#ss-fitaudio" : '[data-f="duration"]') || $("#ss-manual");
     target.scrollIntoView({ block: "center" });
@@ -8542,27 +8618,62 @@ function renderSlideshow(m, ti) {
     if (target.type === "number") target.select();
   };
   const edit = (fn, more) => { const moved = partsMove(sndTitle(ti.id) || ti); commit((p) => { const own = p.titles.find((x) => x.id === ti.id); fn(own.slideshow); more?.(own); if (S.slideLen) delete S.slideLen[own.id]; }); moved(); };
+  const checks = [...m.querySelectorAll("[data-sl-check]")], reset = $("#ss-reset-selected");
+  const selected = () => checks.filter((b) => b.checked).map((b) => Number(b.dataset.slCheck));
+  let anchor;
+  if (reset) reset.onclick = () => {
+    const ids = selected();
+    if (ids.length && confirm(t("ss_confirm_defaults", {n: ids.length}))) edit((x) => {
+      for (const j of ids) for (const key of slideSettingKeys) delete x.slides[j][key];
+    });
+  };
   m.querySelectorAll("[data-slide]").forEach((card) => {
-    const i = Number(card.dataset.slide);
-    const check = card.querySelector("[data-sl-check]"), selected = () => [...m.querySelectorAll("[data-sl-check]:checked")].map((b) => Number(b.dataset.slCheck));
+    const i = Number(card.dataset.slide), check = checks[i], slide = slides[i];
     if (check) {
-      check.onchange = () => m.querySelectorAll("[data-sl-apply]").forEach((b, k) => { b.disabled = !selected().some((j) => j !== k); b.title = b.disabled ? t("need_picture") : ""; });
+      check.onclick = (e) => {
+        if (e.shiftKey && anchor != null) for (let j = Math.min(anchor, i); j <= Math.max(anchor, i); j++) checks[j].checked = check.checked;
+        anchor = i;
+        const ids = selected();
+        if (reset) { reset.hidden = !ids.length; reset.textContent = t("ss_inherit", {n: ids.length}); }
+        m.querySelectorAll("[data-sl-apply]").forEach((b, k) => { b.disabled = !ids.some((j) => j !== k); b.title = b.disabled ? t("need_picture") : ""; });
+      };
       card.querySelector("[data-sl-apply]").onclick = () => {
-        const ids = selected(), source = slides[i];
-        openModal(`<h2>${esc(t("ss_batch"))} (${i + 1} → ${ids.filter((k) => k !== i).map((k) => k + 1).join(", ")})</h2>
-          ${[["duration", "seconds"], ["pan_zoom", "pan_zoom"], ["transition", "tr_next"]].map(([k, v]) => `<label><input type="checkbox" data-sl-part="${k}" checked>${esc(t(v))}</label>`).join("")}
-          <div class="dlg-buttons"><button class="primary" id="ss-apply-ok">OK</button></div>`);
-        $("#ss-apply-ok").onclick = () => {
+        const ids = selected().filter((j) => j !== i);
+        openModal(`<h2>${esc(t("ss_batch"))} (${i + 1} → ${ids.map((k) => k + 1).join(", ")})</h2>
+          ${slideParts.map(([k, v]) => `<label><input type="checkbox" data-sl-part="${k}" ${k === "fit" ? "" : "checked"}>${esc(t(v))}</label>`).join("")}
+          <div><label><input type="checkbox" id="ss-untouched">${esc(t("ss_clean"))}</label></div>
+          <div class="dlg-buttons"><button class="primary" id="ss-apply-ok"></button></div>`);
+        const update = () => {
           const keys = [...document.querySelectorAll("[data-sl-part]:checked")].map((b) => b.dataset.slPart);
           if (keys.includes("transition")) keys.push("transition_duration");
-          closeModal();
-          edit((x) => { for (const j of ids) for (const k of keys) {
-            if (source[k] === undefined) delete x.slides[j][k]; else x.slides[j][k] = clone(source[k]);
-          } });
+          const targets = ids.filter((j) => !$("#ss-untouched").checked || !keys.some((k) => slides[j][k] !== undefined));
+          const ok = $("#ss-apply-ok");
+          ok.disabled = !keys.length || !targets.length;
+          ok.dataset.why = ok.disabled ? t("ss_empty") : "";
+          ok.textContent = t("ss_count", {n: keys.length ? targets.length : 0});
+          sayWhyOff();
+          ok.onclick = () => {
+            closeModal();
+            edit((x) => { for (const j of targets) for (const k of keys) {
+              if (slide[k] === undefined) delete x.slides[j][k]; else x.slides[j][k] = clone(slide[k]);
+            } });
+          };
         };
+        document.querySelectorAll("[data-sl-part], #ss-untouched").forEach((b) => { b.onchange = update; });
+        update();
       };
     }
-    card.querySelector("[data-swap-picture]").onchange = (e) => edit((x) => { x.slides[i].image = e.target.value; });
+    const img = card.querySelector("[data-current]");
+    img.style.objectFit = (slide.fit || sh.fit) === "fill" ? "cover" : "contain";
+    img.style.aspectRatio = aspect;
+    img.style.backgroundColor = sh.background_color || "#000000";
+    const swap = (path) => edit((x) => {
+      previousSlideImage.set(x.slides[i], x.slides[i].image);
+      x.slides[i].image = path;
+    });
+    card.querySelector("[data-swap-picture]").onchange = (e) => swap(e.target.value);
+    const previous = card.querySelector("[data-previous]");
+    if (previous) previous.onclick = () => swap(previousSlideImage.get(slide));
     // (0.5 s or more, as the schema; 5, the default, leaves no key; §274, §317)
     card.querySelector("[data-f=duration]").onchange = (e) => edit((x) => { const v = Number(e.target.value.normalize("NFKC")); if (e.target.value.trim() !== "" && Number.isFinite(v) && Math.max(0.5, v) !== 5) x.slides[i].duration = Math.max(0.5, v); else delete x.slides[i].duration; });
     card.querySelector("[data-f=fit]").onchange = (e) => edit((x) => { if (e.target.value) x.slides[i].fit = e.target.value; else delete x.slides[i].fit; });
@@ -8619,6 +8730,9 @@ function renderSlideshow(m, ti) {
       x.audio = list.length === 1 ? list[0] : list;
     }
   };
+  m.querySelectorAll("[data-swap-music]").forEach((input) => {
+    input.onchange = () => edit((x) => setMusic(x, music.map((path, i) => i === Number(input.dataset.swapMusic) ? input.value : path)));
+  });
   $("#ss-audio").onchange = (e) => { if (e.target.value) edit((x) => setMusic(x, [...music, e.target.value])); };
   m.querySelectorAll("[data-rmmusic]").forEach((b) => (b.onclick = () => edit((x) => setMusic(x, music.filter((_, i) => i !== Number(b.dataset.rmmusic))))));
   // by hand: a still per picture, so no timing, transitions or music
@@ -8668,6 +8782,7 @@ function renderSlideshow(m, ti) {
     const v = Number(e.target.value.normalize("NFKC"));
     if (e.target.value.trim() === "" || !Number.isFinite(v)) delete x.audio_fade; else x.audio_fade = Math.max(0, v);   // (a quarter of the show at most, when made; §317)
   });
+  if ($("#ss-bg-reset")) $("#ss-bg-reset").onclick = () => edit((x) => { delete x.background_color; });
   $("#ss-bg").onchange = (e) => edit((x) => { x.background_color = e.target.value.toUpperCase(); });
   $("#ss-fit").onchange = (e) => edit((x) => { if (e.target.value === "fill") x.fit = "fill"; else delete x.fit; });
   // (the picture plays it, as the Monitor's does; §471)
@@ -15046,7 +15161,7 @@ async function renderTimeline() {
   // anew as it is scrolled, so that a long title zoomed in has them to its end
   // (200 pictures from the start, it was; §472)
   const ticksAt = (from) => Array.from({ length: 200 }, (_, k) => (Math.floor(from / pps / step) + k) * step).filter((x) => x <= dur)
-    .map((x) => `<span class="tick" style="left:${x * pps}px">${fmtTime(x).replace(/\.\d+$/, "").replace(/^00:/, "")}</span>`).join("");
+    .map((x) => `<span class="tick" style="left:${x * pps}px">${tickTime(x)}</span>`).join("");
   // (asked for as they come into view, not all at once; §286)
   const thumbW = 78, nThumb = Math.ceil(width / thumbW);
   // (one more than the room takes: the first starts before it)
@@ -16498,8 +16613,7 @@ function sndLength(ti) {
   if (ti.slideshow) {
     const sh = ti.slideshow;
     if (sh.fit_to_audio && sh.audio && sh.advance !== "manual") {
-      const durations = [sh.audio].flat().map((x) => S.probes[x]?.duration);
-      return S.slideLen?.[ti.id] || (durations.every((n) => n > 0) ? durations.reduce((a, b) => a + b, 0) : 0);
+      return fittedSlides(sh)?.total || S.slideLen?.[ti.id] || 0;
     }
     return slideLengthOf(ti);
   }
@@ -16656,8 +16770,12 @@ function mixWithout(x, k) {
 }
 // What lies over clips or a slideshow's pictures stays at its time when they are moved, taken out or cut: the page says
 // so when something else is under it now. Asked before the change; what it gives is called after it
+function slidePartsOf(x) {
+  const fitted = fittedSlides(x.slideshow);
+  return (x.slideshow.slides || []).map((s, i) => ({of: s.image, lasts: fitted?.times[i] ?? slideSeconds(x, s)}));
+}
 const titleParts = (x) => (x.slideshow
-  ? (x.slideshow.slides || []).map((s) => ({ of: s.image, lasts: x.slideshow.fit_to_audio && x.slideshow.audio && S.slideLen?.[x.id] ? S.slideLen[x.id] / x.slideshow.slides.length : slideSeconds(x, s) }))
+  ? slidePartsOf(x)
   : (x.clips || [{ source: x.source }]).map((c) => ({ of: `${c.source} ${sndTime(c.in)}`, lasts: isStill(c) ? c.duration || 5 : Math.max(0, (c.out != null ? sndTime(c.out) : S.probes[c.source]?.duration || 0) - sndTime(c.in)) })));
 function partsMove(ti) {
   if (!is2() || !ti.clips && !ti.slideshow) return () => {};
@@ -17506,12 +17624,13 @@ function tlPickBind(ti) {
 // A slideshow's timeline: a ruler, its music and its voices (its pictures are above, in the Monitor's place)
 function renderSlideTimeline(ti) {
   const box = $("#tl"), LABEL = 184, dur = sndLength(ti), width = Math.max(200, (box.clientWidth || 800) - LABEL - 16), pps = dur ? width / dur : 1;
+  if (dur && S.playhead[ti.id] > dur) S.playhead[ti.id] = dur;
   S.tl = { id: ti.id, x0: LABEL, pps, dur, zoom: 1, zoomMax: 1, at: LABEL, fps: 30 };
   const step = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((s) => s * pps >= 70) || 1200;
   $("#tl-head").innerHTML = `${tlPickHtml(ti)}<span class="spacer"></span>`;
   tlPickBind(ti);
   const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${way}><span class="tl-ico">${kind === "add" ? "＋" : ICONS.audio}</span><b>${esc(label)}</b></span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
-  box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px"><div class="tl-row tl-top"><span class="tl-label tl-tcs"><span ${seen("time", "seen_time")}>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc">${fmtTime(S.playhead[ti.id] || 0)}</b></span><span ${seen("end", "seen_end")}>${esc(t("tc_source"))}:<br><b class="tc-amber" id="tl-len">${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px">${Array.from({ length: Math.floor(dur / step) + 1 }, (_, k) => `<span class="tick" style="left:${k * step * pps}px">${fmtTime(k * step, false).replace(/^00:/, "")}</span>`).join("")}</div></div>
+  box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px"><div class="tl-row tl-top"><span class="tl-label tl-tcs"><span ${seen("time", "seen_time")}>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc">${fmtTime(S.playhead[ti.id] || 0)}</b></span><span ${seen("end", "seen_end")}>${esc(t("tc_source"))}:<br><b class="tc-amber" id="tl-len">${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px">${Array.from({ length: Math.floor(dur / step) + 1 }, (_, k) => `<span class="tick" style="left:${k * step * pps}px">${tickTime(k * step)}</span>`).join("")}</div></div>
     ${sndLanes(ti, lane, S.tl, box)}<div class="tl-playhead" id="tl-playhead"></div></div>`;
   S.tl.x0 = $("#tl-ruler").offsetLeft;
   const seek = (e, el) => { const at = Math.max(0, Math.min(dur, (e.clientX - el.getBoundingClientRect().left) / pps)); S.playhead[ti.id] = at; tlPlayhead(at); $("#tl-tc").textContent = fmtTime(at); const v = $("#player"); if (v && !v.hidden && v.readyState) v.currentTime = at; };

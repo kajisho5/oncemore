@@ -1146,6 +1146,15 @@ input.off { opacity: .45; }
 .join-list { margin: 4px 0 8px 18px; padding: 0; }
 /* the pictures chosen for a new slideshow, numbered in the order clicked (§256) */
 .ss-pick-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); max-height: 52vh; overflow: auto; }
+.ss-choice { min-width: 0; }
+.ss-choice .ss-pick { width: 100%; }
+.ss-choice .row { justify-content: center; margin-top: var(--sp-1); }
+.ss-music { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-1); margin-bottom: var(--sp-2); }
+.ss-music label { grid-row: 2; grid-column: 1 / -1; }
+.ss-music button { grid-column: 2; grid-row: 1; }
+.slide select, .ss-music select { display: block; width: 100%; min-width: 0; }
+.slide [data-previous] img { max-width: 70px; display: block; margin: 0 auto; }
+.slide, .ss-music { min-width: 0; overflow-wrap: anywhere; }
 .ss-pick { position: relative; }
 .ss-pick[aria-pressed="false"] img { opacity: .4; }
 .ss-pick[aria-pressed="true"] { border-color: var(--c-ui); box-shadow: 0 0 0 1px var(--c-ui); }
