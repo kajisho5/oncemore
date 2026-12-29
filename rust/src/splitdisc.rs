@@ -886,6 +886,39 @@ pub struct Split<'a> {
 /// split(path, into, texts, force): the two projects written; their
 /// discs, the cut and the notes.
 pub fn split(s: &Split, path: &str, into: Option<&str>, texts: &Json, force: bool) -> Result<Json> {
+    split_with_media(s, path, into, texts, force, false)
+}
+
+// The GUI serves media only from inside the open project. Make independent
+// copies after planning so that failed trial cuts never copy large files.
+fn copy_media(data: &Json, path: &str, base: &str, folder: &str, host: &dyn Host) -> Result<()> {
+    use std::path::{Component, Path};
+    let root = std::fs::canonicalize(base).map_err(|e| pypath::os_error(&e, base))?;
+    let mut files = paths(data, path, host);
+    files.sort();
+    files.dedup();
+    for file in files {
+        let rel = Path::new(&file);
+        let src = root.join(rel).canonicalize().map_err(|e| pypath::os_error(&e, &file))?;
+        if !src.starts_with(&root) || !src.is_file()
+            || rel.components().any(|c| !matches!(c, Component::Normal(_) | Component::CurDir))
+        {
+            return refuse("invalid", "media outside the project folder", vec![("detail", Json::Str(file))]);
+        }
+        let dest = Path::new(folder).join(rel);
+        let copy = || -> std::io::Result<()> {
+            std::fs::create_dir_all(dest.parent().unwrap())?;
+            let mut input = std::fs::File::open(src)?;
+            let mut output = std::fs::File::create_new(&dest)?;
+            std::io::copy(&mut input, &mut output)?;
+            Ok(())
+        };
+        copy().map_err(|e| pypath::os_error(&e, &file))?;
+    }
+    Ok(())
+}
+
+pub fn split_with_media(s: &Split, path: &str, into: Option<&str>, texts: &Json, force: bool, portable: bool) -> Result<Json> {
     let path = crate::project::resolve_project_path(path);
     let base = pypath::dirname(&pypath::abspath(&path));
     let data = match crate::project::read_json(&path, s.v313)? {
@@ -995,8 +1028,8 @@ pub fn split(s: &Split, path: &str, into: Option<&str>, texts: &Json, force: boo
     let mut fits = |half: &Json, side: i64| -> Result<bool> {
         let folder = &folders[side as usize - 1];
         let target = pypath::join(folder, filename);
-        let half = rebase(half, &read, &base, folder);
-        let checked_plan = match built(&half, &target, s.schema, s.host)? {
+        let half = if portable { half.clone() } else { rebase(half, &read, &base, folder) };
+        let checked_plan = match built(&half, if portable { &path } else { &target }, s.schema, s.host)? {
             Ok(p) => s.inspect.inspect(&p, false),
             Err(e) => Err(e),
         };
@@ -1031,9 +1064,26 @@ pub fn split(s: &Split, path: &str, into: Option<&str>, texts: &Json, force: boo
     for side in 0..2 {
         let (half, plan_) = checked[side].clone().unwrap();
         let folder = &folders[side];
-        std::fs::create_dir_all(folder).map_err(|e| pypath::os_error(&e, folder))?;
         let target = pypath::join(folder, filename);
-        crate::writes::put(&target, &half)?;
+        if portable {
+            if let Err(e) = std::fs::create_dir(folder) {
+                for prev in &folders[..side] {
+                    let _ = std::fs::remove_dir_all(prev);
+                }
+                return Err(pypath::os_error(&e, folder));
+            }
+            let result = copy_media(&half, &path, &base, folder, s.host)
+                .and_then(|_| crate::writes::put(&target, &half));
+            if let Err(e) = result {
+                for created in &folders[..=side] {
+                    let _ = std::fs::remove_dir_all(created);
+                }
+                return Err(e);
+            }
+        } else {
+            std::fs::create_dir_all(folder).map_err(|e| pypath::os_error(&e, folder))?;
+            crate::writes::put(&target, &half)?;
+        }
         let titles = list(half.get("titles"));
         let tids: Vec<String> = titles.iter().map(id_of).collect::<Result<_>>()?;
         let secs = match cut {

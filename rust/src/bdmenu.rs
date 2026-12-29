@@ -515,7 +515,7 @@ fn loop_start(menu: &Menu, (num, den): (i64, i64)) -> f64 {
 pub type States = [(crate::png4::Canvas, Vec<[i64; 4]>); 3];
 
 fn states(mb: &crate::menu::MenuBuilder, menu: &Menu, geoms: &[crate::menu::ButtonGeom], popup: bool) -> Result<Option<States>> {
-    let more = menu.highlight_text_color.truthy() || geoms.iter().any(|g| g.idle.is_some());
+    let more = menu.highlight_text_color.truthy() || menu.buttons.iter().any(|b| b.state_colors.truthy()) || geoms.iter().any(|g| g.idle.is_some());
     if !more && !(popup && menu.normal_color.truthy()) {
         return Ok(None);
     }
@@ -575,7 +575,7 @@ pub fn ig_stream(
         let (w, h) = (x1 - x0 + 1, y1 - y0 + 1);
         let (normal, selected, activated) = match (lights, &crops) {
             (Some([n, s, a]), _) => {
-                let shown = look.is_some() || menu.normal_color.truthy();
+                let shown = look.is_some() || menu.normal_color.truthy() || menu.buttons.get(k).is_some_and(|b| b.state_colors.truthy());
                 (if shown { Some(state_in(n, g.rect, look)?) } else { None }, Some(state_in(s, g.rect, look)?), Some(state_in(a, g.rect, look)?))
             }
             (None, Some(c)) if !c.is_empty() => {
@@ -784,7 +784,7 @@ pub fn encode_menu(
         if menu.fade_out != 0.0 {
             afade += &aout;
         }
-        graph += &format!(";{src}aresample=48000{afade},apad[a]");
+        graph += &format!(";{src}aresample=48000{}{afade},apad[a]", crate::menu::music_filters(menu));
         maps.extend(["-map".into(), "[a]".into()]);
         audio = vec!["-c:a".into(), "ac3".into(), "-b:a".into(), "192000".into(), "-ac".into(), "2".into(), "-streamid".into(),
                      format!("1:{AUDIO_PID}")];

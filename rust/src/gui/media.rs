@@ -327,7 +327,7 @@ fn split_disc(ctx: &mut Ctx) -> Res<()> {
     let res = cx.flows(&mut rep, None, |b| {
         let inspect = crate::buildflow::bd::FlowInspect { build: std::cell::RefCell::new(b) };
         let sp = splitdisc::Split { host: &host, inspect: &inspect, schema: &app.schema, compensated: !cx.py311, v313: cx.v313 };
-        splitdisc::split(&sp, &app.path(), None, &Json::Obj(texts), get(&body, "force").truthy())
+        splitdisc::split_with_media(&sp, &app.path(), None, &Json::Obj(texts), get(&body, "force").truthy(), true)
     })?;
     ctx.json(&res);
     Ok(())
@@ -815,10 +815,8 @@ fn subtitle_cues(app: &App, full: &str, offset: &Json) -> Res<(Vec<subtitles::Cu
     let off = crate::unicode::strip(&off);
     let off = if off.is_empty() {
         0.0
-    } else if subtitles::timecode(off).is_some() {
-        subtitles::timecode_seconds(off, &standard)?
     } else {
-        crate::project::parse_time(&s(off))?
+        subtitles::offset_seconds(&s(off), &standard)?
     };
     Ok((subtitles::shifted(cues, off), off != 0.0))
 }
@@ -1241,7 +1239,7 @@ fn build(ctx: &mut Ctx) -> Res<()> {
     let device = opt(&body, "device", "device must be a string")?.map_or(Json::Null, Json::Str);
     let at = at_of(&body)?;
     let on = |k: &str| get(&body, k).truthy();
-    let job = ctx.app.start_build(&kind, on("fast"), !on("no_cache"), device, fmt, on("joined"), &at, !off(&body, "try"))?;
+    let job = ctx.app.start_build(&kind, on("fast"), !on("no_cache"), device, fmt, on("joined"), get(&body, "choices"), &at, !off(&body, "try"))?;
     job_answer(ctx, &job.id)
 }
 
@@ -1309,7 +1307,7 @@ fn queue(ctx: &mut Ctx) -> Res<()> {
     };
     let on = |k: &str| get(&body, k).truthy();
     let kind = get_or(&body, "kind", s("iso"));
-    let id = app.queue_add(&folder, &kind, fmt.as_deref(), on("fast"), on("no_cache"), on("joined"), !off(&body, "try"))?;
+    let id = app.queue_add(&folder, &kind, fmt.as_deref(), on("fast"), on("no_cache"), on("joined"), !off(&body, "try"), get(&body, "choices"))?;
     let q = queue_state(app);
     ctx.json(&obj(vec![("entry", Json::Str(id)), ("queue", q)]));
     Ok(())

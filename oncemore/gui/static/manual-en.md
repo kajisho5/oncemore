@@ -230,7 +230,7 @@ project's assets; they live in `media/`.
   another Mac, does not carry it (find it again with **Locate asset…**).
   Linking a file again after it was moved replaces its broken link (a file
   in `media/` is never replaced).
-* **File > Replace asset…** points every use of one file to another. It is
+* **File > Replace asset…** lets you replace selected uses or every use of a file. It is
   also how a missing file is found again: **Locate asset…** offers the
   missing ones first.
 * **Remove from project** (right-click a file in the Project panel) and **File >
@@ -1437,6 +1437,126 @@ Every command of the menu bar, with its shortcut:
 Short answers to what people ask most. Each names the place in the app and
 links to the part of this help that says more.
 
+### Can I change just one thing? {#faq-edit-parts}
+
+**Can I replace one use of a recording?**
+
+Select the file in Project and choose **Replace asset…**. Tick only the titles, clips or pieces of music to change. The clip and music context menus start with one use selected. A shorter replacement can affect trim points. Check them after the change. Undo restores the references. Quick Disc shows which files failed to import. Before reverting a project, expand the saved version to compare title names.
+
+**How can I try a colour or a transition safely?**
+
+Select the button. The shortcuts in Properties lead to its text, colour set, highlight and transition. Clear the text override to follow the menu again. Changing a palette colour in the design bar keeps the button positions. Escape cancels the colour-set dialog. Use **Copy appearance to other buttons…** to choose other buttons, or copy just a link transition. Choosing targets leaves their words and links in place. The chapter menu preview has a shortcut to its selection frame.
+
+**Can I keep the sound settings when I try another format?**
+
+Changing to audio copy puts incompatible processing aside after confirmation. Switch back in the same editing session to recover the values. Temporary values do not survive reopening the project or restoring an earlier version. DTS copies its source. Copied sound cannot fade. Choose the picture alone or encode the sound. Choosing a fade target alone leaves the durations at zero. In the sound comparison, tick titles to set a common loudness while keeping their gain. You can copy gain, delay or one end of a fade separately.
+
+**Can I adjust the pictures together?**
+
+Tick the destination pictures in a slideshow, press **Copy to selected pictures** on the source, then choose seconds, pan and zoom or transition. A transition on the last picture becomes active when another picture follows. Use the file list on one picture to replace it. Manual advance puts timed effects aside. Switch back before closing to recover them. A background colour fills the bars beside a portrait.
+
+**How can I see the picture as I type subtitles?**
+
+Double-click a subtitle on the timeline. The editor opens beside the Monitor. Return to Properties when done. For a whole track enter `0.5` in Offset for half a second earlier or `-0.5` for half a second later. The file is unchanged. Clear the offset to edit the original cues. A cue shifted entirely before the start disappears from playback.
+
+**What will be in my shared files?**
+
+Select MP4 in Build and check the titles, order, chapters and settings for the joined file. Web and MP4 use one sound track per title. Choose it before adding the job to the queue. Web uses browser subtitles and shows the first forced track when there is no default. Viewers may turn captions off. Use a server with byte-range support for chapter seeking. On the Web player the pressed colour appears briefly and a screen reader reads the button label.
+
+**Will the new DVD projects still play after splitting?**
+
+Allow room beside the original project for copies of the media in each part. In the app you can split even when a single disc would fit. After trimming, check existing playlist ranges. New chapter playlists start with the chapter playing at the in point. When testing an image, clear both comparison boxes to ignore previous builds.
+
+**Can one button have a frame only when selected?**
+
+Select that button and hide its normal highlight. Its base text colour is independent. The menu supplies the highlight colours. Keep the two line widths equal when mixing normal visibility and a separate selected text colour on DVD. Its overlay has three visible pixel types. Focus the colour code field for recent and project colours. When chapter labels become indistinguishable after shortening, the page uses chapter numbers if they fit. Size suggestions assume a standard font. Check the layout with your chosen font.
+
+**How do I adjust a moving photograph?**
+
+In Layers unlock the picture to move it. A rectangle can appear over pictures, below text. In Key frames focus a number to see the position and opacity, then apply the rows. A simple animation can include a starting scale. Only the active version is saved. On a slideshow photo the zoom centre goes from 0% at the left or top to 100% at the right or bottom. The transition length belongs to that photo.
+
+**How do I check what people will hear and see?**
+
+Choose the menu music's start in seconds and gain in dB. In the project preview, try the audio and text subtitle selectors on a title. Check the finished disc for playback on a player. The restore dialog lists changed titles. If tracks change while waiting, choose the audio again and requeue the build.
+
+**Why did the chapter jump miss?**
+
+Open an ISO as a DVD in a player that supports DVD navigation. For Web, inspect the video's Network response when jumping. A Range request should normally receive HTTP 206 and Content-Range. Check the hosting service if you always see 200. In a joined MP4 the first title sets the frame size and rate when conversion is needed. Named chapters keep their names. Enable the title prefix for both names. The list shows times relative to each title.
+
+**Can I switch between individual and shared frames to compare them?**
+
+Switch the shared width off and on. During this editing session the last width and divider are remembered. In the disc theme, expand the list of local widths to reset just those overrides. If buttons are too close for the theme width, Properties shows the menu and the reduced width. Move the buttons apart. In the layout diagram the bars below the pictures show the relative caption positions. Check the numbers below the diagrams for precise changes.
+
+**What if two recordings have the same name?**
+
+Quick Disc shows order and file size. If the name, size and modification time all match, choose whether to add the second recording. An interrupted import stops before authoring. Retry just the missing recordings without selecting the others again.
+
+**Can I check a cut or saved version without changing my work?**
+
+In a playlist, preview up to three seconds at either boundary of a range. The preview uses the source. The total is for one pass. An unavailable duration is shown as a dash. In the list of saved versions, expand a comparison to see disc and title names, chapter counts and changes to the media list. A saved version restores project settings. Changes made to external files are outside that history.
+
+### Button colours and timing {#faq-button-states}
+
+**Can just one button have different frame and text colours when selected?**
+
+Select a framed button on a menu and open **This button · 3 states…** in Properties. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
+
+**Can I start a blank menu while the layouts load?**
+
+Choose Blank immediately. If loading fails, press Reload layouts to try again. Close the dialog with Escape to cancel. A late response leaves it closed.
+
+**How do I reach a chapter label that does not fit or an audio level I cannot change?**
+
+Press the problem count at the bottom of the window. In the chapter menu entry, choose the number per page, a type size or the margin. This takes you to the field and leaves its value alone. A suggestion beneath the number per page changes just the setting it names. When copying audio prevents a level or timing change, press the problem’s location to reach the copy switch. For DTS, change the codec.
+
+**Can I set the size and frame rate of a single MP4 without changing the order?**
+
+In Build choose MP4 and join the titles in one file. Set the joined picture and frame rate separately. An automatic setting follows the first title after conversion. This can differ from the recording. Check the expected output and the list of titles that need conversion. The preview warns you when fixed settings will re-encode the joined picture. A fixed size uses a 16 by 9 frame with padding for other proportions. Enlarging a small picture cannot recover detail. The choices apply to this export and its queue entry. They leave the project and separate MP4 files unchanged.
+
+**Why does my menu repeat from a later point?**
+
+The fade in plays only once. Move the loop point to the end of the fade or shorten the fade. If the loop point is zero, you can remove the fade.
+
+**What will I lose if I copy fades to other titles?**
+
+Select the start, end and target to see the changes for each title, including settings that will be removed. Check the notices for titles that copy the video or sound unchanged.
+
+**Will my text disappear when I trim the video?**
+
+If a layer would have less than one frame left, compare its times with the proposed adjustment. Cancel keeps the video and its layers unchanged. After applying, one Undo restores both.
+
+**Which buttons will change when I rename a title?**
+
+The list shows the menus and button IDs with matching labels. An estimate warns if the text may run past the right edge. Custom labels stay as they are. Open the menu afterwards to check the layout.
+
+**How can I tell two tracks in the same language apart?**
+
+In Try the disc, play a title and check the track number, language and file name in the audio list. The status shows the new sound and subtitle choices immediately. If you switch while the sound is loading, the last track you picked plays with the same picture.
+
+**Will menu buttons still select the same sound or subtitles after I reorder the tracks?**
+
+Use the arrows in a row to move the file and its settings together. Check each affected button that should keep selecting the same track. Shared switches start unchecked because they can affect other titles. Check any numbers in scripts yourself.
+
+**Can I line up a repeated logo without changing when it appears?**
+
+Select the picture or text over the video and open **Use for other titles…**. If it appears more than once, choose the copy by time and coordinates. Select only position to keep its size and timing. Adding a new copy takes all settings.
+
+**Will the last subtitle still fit if I delay the track by half a second?**
+
+For an external file open **Compare subtitle times…**, choose Later and enter 0.5. Check the original and adjusted times and any lines outside the title. Applying replaces the previous offset and leaves the file unchanged.
+
+**How can I change the length of a slideshow?**
+
+Press the total above the monitor to go to the first picture’s duration, the option to fit to music, or the manual advance time, depending on what sets the length. For a disabled copy or loudness setting, hover over the control to see what it needs.
+
+**How do I reach overlapping buttons on a title?**
+
+Look for the time range and both IDs in the title’s button list. Press either ID to seek to the overlap and edit the position. Start and end have separate rows with milliseconds. The four fields below show X, Y, width and height. Buttons that appear at different times can share a place.
+
+**Where do chapters start in a joined MP4?**
+
+Select the joined MP4 in Build to see estimated chapter times and names for the selected titles in order. The estimate takes trims into account. When a duration is unknown the later times are marked pending. Including title names leaves the disc’s chapter names intact.
+
 ### Menu frames {#faq-uniform-frames}
 
 **How do I match the frame on every thumbnail?**
@@ -1446,6 +1566,10 @@ In Properties for a disc, menu or chapter menu, turn on **Match frame widths acr
 **How can the thumbnail and its caption share one line?**
 
 For a caption just below a thumbnail, enable **Align adjacent thumbnail and caption frames with one divider**. Check the menu preview and check the project after increasing the width. Move crowded buttons apart or choose a smaller width. Lines drawn into image files and custom masks are unchanged. The width is in menu design pixels. HD output scales with the picture and DVD rounds to whole columns.
+
+**How do I find uneven thumbnail rows?**
+
+In a menu with several thumbnails, use **Check thumbnail layout**. Choose a reference and inspect the counts for picture size, top edges, horizontal gaps, caption spacing and text size. Compare both diagrams before applying. Undo restores the group. Check the rendered captions too.
 
 ### Which one do I use? {#faq-which}
 

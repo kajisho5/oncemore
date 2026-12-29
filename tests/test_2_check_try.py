@@ -197,6 +197,15 @@ class Examples(Try):
         end = self.events("build", p, "-o", out, "--format", "avchd", "--fast", "--try")[-1]
         self.assertEqual((end["tried"].get("faults"), end["tried"].get("first")), (0, None), end["tried"])
 
+    def test_card_with_work_beside_it(self):
+        p = self.project(check_kinds.project("pal", True))
+        out = self.folder()
+        self.events("build", p, "-o", out, "--format", "avchd", "--fast", "--keep-work")
+        self.assertEqual(self.said(self.report(out, p)["faults"]), [])
+        with open(os.path.join(out, "PRIVATE", "AVCHD", "BDMV", "TOOLONGNAME.TXT"), "wb") as f:
+            f.write(b"test")
+        self.assertIn("TOOLONGNAME", str(self.report(out, p)["faults"]))
+
 
 class Broken(Try):
     """One thing broken in a disc that is right."""

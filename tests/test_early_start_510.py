@@ -240,6 +240,10 @@ class TestEarlyStart(unittest.TestCase):
             self.drop(page, "#qd-label", "two.mp4", "film.mp4")
             until(page, "document.querySelectorAll('#qd-files .qd-file').length === 3")
             self.assertEqual(files(), ["film.mp4", "cut.mp4", "two.mp4"])
+            self.assertTrue(page.is_disabled("#qd-go"))
+            self.assertIn("skip", page.get_attribute("#qd-go", "title"))
+            page.click("[data-qd-duplicate] + button")
+            self.assertEqual(files(), ["film.mp4", "cut.mp4", "two.mp4"])
             # a file that cannot be read stops it before anything is made of it, by its name
             page.click("#qd-go")
             page.locator("#qd-error").wait_for(timeout=120000)

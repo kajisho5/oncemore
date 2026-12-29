@@ -500,6 +500,26 @@ class TestQueue(Queued):
             self.assertEqual(self.ask(what, 422, id="nope", step=1)["code"], "queue_gone")
         self.assertEqual((self.queue(), self.programs.calls("ffmpeg")), ([], []))
 
+    def test_changed_sound_in_a_waiting_job(self):
+        self.ask(format="web", fast=True)
+        self.programs.at("a")
+        folder = self.dirs["b"]
+        path = os.path.join(folder, "project.oncemore.json")
+        shutil.copyfile(os.path.join(folder, "media", "b.mp4"), os.path.join(folder, "media", "other.mp4"))
+        with open(path, encoding="utf-8") as f:
+            p = json.load(f)
+        tracks = [{"source": "media/b.mp4"}, {"source": "media/other.mp4"}]
+        p["titles"][0]["audio_tracks"] = tracks
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(p, f)
+        self.ask(path=folder, format="mp4", fast=True, choices={"audio": {"b": 1}})
+        tracks.reverse()
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(p, f)
+        self.programs.go("a")
+        self.comes(("A", "done"), ("B", "failed"))
+        self.assertIn("audio tracks changed", self.queue()[-1]["error"])
+
     def test_web_and_mp4_are_folders(self):
         self.ask(format="web", kind="iso", fast=True)
         self.programs.at("a")

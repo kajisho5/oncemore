@@ -474,7 +474,12 @@ impl Cx {
 
     /// web.build_web(project, out, reporter, fast, keep_work)
     pub fn build_web(&self, rep: &mut Reporter, p: &mut Project, out: &str, fast: bool, keep_work: bool) -> Result<Json> {
-        self.on_web(rep, p, |e, p, rep, ins, menus| {
+        // Web uses the full palette even when the project was authored for DVD.
+        let mut web = p.clone();
+        for button in web.menus.iter_mut().flat_map(|m| &mut m.buttons) {
+            button.state_colors = std::mem::replace(&mut button.web_state_colors, Json::Null);
+        }
+        self.on_web(rep, &mut web, |e, p, rep, ins, menus| {
             let player = player_dir()?;
             let r = web::build_web(e, p, out, rep, ins, menus, &player.0, fast, keep_work);
             drop(player);
@@ -790,7 +795,7 @@ impl<'a, 'h> WebMenus<'_, '_, 'a, 'h> {
         let n = inputs.iter().filter(|x| *x == "-i").count();
         if let Some(a) = m.audio.as_ref().filter(|a| !a.is_empty()) {
             inputs.extend(strs(&["-i", a]));
-            graph += &format!(";[{n}:a:0]aresample=48000,apad[a]");
+            graph += &format!(";[{n}:a:0]aresample=48000{},apad[a]", menu::music_filters(m));
         } else if match &bg {
             Some(b) => mb.probe(b)?.get("has_audio").is_some_and(Json::truthy),
             None => false,
@@ -832,7 +837,10 @@ impl web::Menus for WebMenus<'_, '_, '_, '_> {
             ("duration".into(), Json::Float(py::round_to(dur, 3))),
         ];
         e.push(("highlight".into(), Json::Str(self.overlay(m, &assets.buttons, "highlight", "highlight")?)));
-        if m.normal_color.truthy() {
+        if !crate::contract::as_1_6() {
+            e.push(("select".into(), Json::Str(self.overlay(m, &assets.buttons, "select", "select")?)));
+        }
+        if m.normal_color.truthy() || m.buttons.iter().any(|b| b.state_colors.truthy()) {
             e.push(("normal".into(), Json::Str(self.overlay(m, &assets.buttons, "normal", "normal")?)));
         }
         let some = |x: &Option<String>| x.as_ref().is_some_and(|v| !v.is_empty());
@@ -863,6 +871,9 @@ impl web::Menus for WebMenus<'_, '_, '_, '_> {
                 ("auto", Json::Bool(g.auto)),
             ];
             if let Some(b) = b {
+                if let Some(label) = b.label.as_str().filter(|s| !crate::contract::as_1_6() && !s.trim().is_empty()) {
+                    d.push(("label", s(label)));
+                }
                 if let Some(o) = b.override_.as_ref().filter(|o| !o.is_empty()) {
                     d.push(("override", s(o)));
                 }
@@ -980,6 +991,9 @@ impl crate::scaffold::Fonts for WorkFonts<'_> {
 
 /// buildqueue's builds, run for real.
 pub struct Make<'x, 'r> {
+    /// For a shared MP4 only. Empty means all, as on the command line.
+    pub title_ids: &'r [String],
+    pub join_format: web::JoinFormat,
     pub cx: &'x Cx,
     pub rep: &'r mut Reporter,
     /// what is made is tried, and a disc with faults is not burned (2.0; the app)
@@ -1008,7 +1022,9 @@ impl Make<'_, '_> {
 
 impl crate::buildqueue::Builds for Make<'_, '_> {
     fn export_mp4(&mut self, p: &Project, out: &str, joined: bool, fast: bool) -> Result<Json> {
-        self.cx.export_mp4(self.rep, &mut p.clone(), out, joined, &[], fast, false)
+        self.cx.on_web(self.rep, &mut p.clone(), |e, p, rep, ins, _| {
+            web::export_with_format(e, p, out, rep, ins, joined, self.title_ids, fast, false, self.join_format)
+        })
     }
     fn build_web(&mut self, p: &Project, out: &str, fast: bool) -> Result<Json> {
         self.cx.build_web(self.rep, &mut p.clone(), out, fast, false)

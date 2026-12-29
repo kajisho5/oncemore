@@ -16589,6 +16589,54 @@ is not, in words that say which is which.
 
 `tests/test_2_colours_581.py`.
 
+## 582. Keeping edits when trying settings and choosing what to export
+
+On the 2.5.0 baseline, the editor uses the current project as the record of
+what the engine can render. Settings incompatible with a temporary choice
+can be put aside on that object in a WeakMap. They are deliberately absent
+from saved JSON and disappear on reopening or replacing the object. Confirmation
+is required for conflicts such as switching a processed sound to copying.
+Bulk changes use one project edit. Choosing a fade target never creates a
+duration. A playlist made after trimming starts at the chapter playing at
+the in point. Subtitle offsets are signed in seconds, with negative values
+moving cues later. Other times retain their existing lower bounds.
+
+Quick Disc imports namesakes in order. The native upload endpoint reserves
+the partial file exclusively. Replacing media enumerates individual uses,
+checks the requested picture or sound before changing references and keeps
+the referencing objects. The GUI split operation copies relative files
+inside each new project after the cut has been planned. Command-line splits
+retain relative links. Adjusted previews use the same authenticated image
+requests as video frames. Standalone disc checks bypass previous comparison
+choices. A file ending in .bdmv is distinct from a BDMV directory.
+
+The Build panel submits optional title IDs for MP4 and zero-based audio
+indices for MP4 and Web. Choices belong to the job, including queued jobs.
+They are applied to the build copy of the project, including the mix-track
+mapping. An unknown title or missing stream fails validation. The Web menu
+ships a separate pressed overlay and button labels. Initial Web subtitle
+selection prefers a default, then the first forced track. A viewer's explicit
+selection takes precedence. The browser remains responsible for WebVTT
+presentation. See tests/test_2_editor_582.py and the regressions in the
+Quick Disc, sound, disc check and job tests.
+
+Button.hide_normal suppresses the idle shape for that button. DVD keeps
+the selected-only pixel code even when all buttons omit the idle state.
+If all four visible kinds occur, the DVD approximation keeps selected-only
+pixels distinct. Use matching widths to avoid that approximation. Rectangles
+may sit above pictures. Picture and shape locks are editor metadata.
+Chapter layout suggestions estimate one line. If truncation collides,
+the renderer tries numbering the page before drawing it.
+
+Menu audio_start and audio_gain_db apply to the music. A slide may specify
+transition_duration and the zoom's normalised focus_x and focus_y.
+The simulator can audition another track or display a text subtitle.
+The queue records the requested source and stream and refuses a changed
+selection when a job starts. Joined MP4 can prefix chapter names on the
+build copy. The Web player checks the actual playback position after a
+chapter seek and reports a missed jump. Tests include decoded DVD highlights,
+menu music and stills, subtitle timing, joined metadata and queue edits.
+
 ## 583. One frame width across menu pages
 
 An optional disc.theme.uniform_frame_width (1–576 menu pixels) overrides
@@ -16603,3 +16651,131 @@ picture's edges and bottom stroke. The text height is measured across the
 page. Rotated labels and custom artwork keep their own geometry. Both flags
 enter the cache signature only when enabled. tests/test_2_uniform_583.py
 checks the editor and reads back all three DVD states with libdvdnav.
+
+## 584. Comparing the thumbnails on one page
+
+The editor compares the visible thumbnails with a reference picture. The
+proposed positions are computed on copies, grouped by row. A person may
+choose size, top, horizontal gaps, caption spacing or caption size. Shared
+pictures, rotated captions and links stay in place. Applying is one edit.
+A picture outside the frame or overlapping another blocks the change.
+The 5% margin is a hint. Caption text is checked in the rendered preview.
+See test_thumbnail_alignment_can_be_undone in tests/test_2_editor_582.py.
+
+## 585. Comparing changes before applying them and recovering an interrupted import
+
+The width used by the menu layout is reported with the saved revision when
+crowded buttons make an inherited width smaller. The inspector lists local
+widths separately. Removing those overrides is one undoable edit. Turning
+the shared frame off remembers the last width and divider until another
+project is loaded. That memory never enters a project file. The grid diagram
+marks caption positions and gives exact numeric changes below it.
+
+The playlist shows each range and one pass through the list. Start and end
+samples use up to three seconds of the source proxy including the trim
+offset. A missing duration stays unknown. History loads the media comparison
+only when the entry is expanded. Restoring settings cannot restore a media
+file that changed outside the project.
+
+Quick Disc keeps each file in its original slot. Files with identical
+metadata require an explicit choice before starting. A retry sends only
+missing slots into the project just created. Tests cover an interrupted
+namesake import, a shortened playlist, the width reported by layout and
+a comparison that leaves the project untouched in test_quick_disc,
+test_2_editor_582 and test_2_uniform_583.
+
+## 586. One button’s colours and the time shown when editing
+
+The three states of a framed button can inherit independently. An absent
+key follows the menu or base letters. A transparent frame keeps the hit
+area. Normal visibility also works on DVD, whose limited overlay palette
+still uses common colours. Web output takes the saved overrides even when
+the source project targets DVD. The button palette uses a stable order
+regardless of focus. Absent music offsets and gain mean zero.
+
+A title button overlap needs both time and area in common. Either ID
+opens the affected interval. Joined MP4 times accumulate the selected
+durations after trimming, with unknown lengths left undecided. The
+slideshow total opens the setting responsible for its length. A line of
+the backup comparison can be selected for copying without restoring.
+An unavailable action explains what to change, including pending
+duplicate choices. Tests cover those choices and the restored AC-3
+settings. The 1.6 comparison still uses its original chapter labels,
+command help and Web metadata.
+
+## 587. Choose the copy and compare subtitle times
+
+Match an overlay by its file or text, then let the editor choose a
+particular occurrence by time and coordinates. Select all skips ambiguous
+matches until a choice is made. A new layer copies every setting. Updating
+an existing one preserves its visibility and the unchecked groups.
+
+The subtitle comparison reads the original cues. It previews an absolute
+offset, warns about clipped or missing lines and keeps the last valid
+table during invalid input. Only Apply changes the track. Both this table
+and the backup comparison allow text selection in the Mac app.
+
+Queue entries with no export selection retain their original fields.
+Only a selected export carries the choices and the source snapshot.
+The English button state follows the existing term “Activated”.
+
+A track move lists affected menu buttons with both numbers. A switch
+on a jump to this title or one of its chapters follows the track by
+default. A switch shared across titles starts unchecked. Other titles'
+direct links, subtitle off and script text are left alone. Undo includes
+the selected switches and the track move in one step.
+
+The engine holds one sound preview. Start requests run in order so
+a slow request for a previous track cannot evict the current one.
+A pending start no longer wanted is skipped and an unused response
+is ended by ID. The simulator keeps the picture and identifies tracks
+by file name as well as language and number.
+The status follows audio and subtitle changes without replacing the video.
+
+## 588. What a fade, a trim and a new name will change
+
+The effective menu loop starts after the fade even if the saved point
+is zero. Offer both adjustments through the existing fields, including
+the handling of buttons held until the intro ends. A title fade shared
+with other titles uses one calculation for the comparison and the edit.
+Show each removal and every copy restriction at its destination.
+
+If trimming removes the last frame of a layer, show the affected times.
+Offer up to one second inside the cut. Only confirmation changes either
+time and both changes form one undo step. An individual time edit that
+leaves less than one frame is refused with the boundary and the interval.
+A rename lists each affected button and estimates room for the new label
+with the editor's font. The menu remains the place to check the result.
+
+## 589. Choose the picture and rate of a joined MP4
+
+The app and queue carry optional output height and frame rate separately
+from the project. Accept only the sizes and rational rates offered in
+Build. Automatic uses the first encoded part. With no override and
+matching parts the original copy path stays available.
+
+When converting, fit each part inside the output frame. Set the cadence
+again after concatenation, as a longer audio stream can otherwise leave
+a gap of a frame at a join. Chapter positions still come from the parts.
+The 1.6 comparison retains its original filter graph.
+
+Keep the advice about ordering source files separate from the warning
+about converting titles on export. Give each its own translation key.
+The button boundary test checks both committed intervals before waiting
+for the warning to disappear on the deferred panel redraw (§511).
+
+## 590. A problem leads to a control that can be used
+
+The chapter grid can fail for several reasons at once. Offer links to its
+individual fields without applying a new value. When the grid warning is
+visible, take the main link to the count above its suggestions. Keep page
+overrides separate. Look up disabled audio controls after drawing the
+title and focus the copy switch or the codec that unlocks them. On an
+overlay, bring the start or end field into view with the selected layer.
+
+## 591. The new menu dialog opens before its layouts arrive
+
+A slow list left no sign of the press and opened a dialog even after
+Escape. Show Blank immediately and reserve space for the layouts.
+Update only the list in the original, still visible dialog. A failed
+request offers a retry there while the other choices remain available.

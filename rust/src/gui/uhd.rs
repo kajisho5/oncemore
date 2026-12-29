@@ -15,6 +15,12 @@ pub fn dispatch(ctx: &mut Ctx, key: &str) -> Option<Res<()>> {
 fn time(ctx: &mut Ctx) -> Res<()> {
     let app = ctx.app;
     let on = |k: &str| ctx.q(k).is_some_and(|v| v == "1");
+    // The same five-frame probe as the build, even for an unfinished project.
+    if on("hardware") {
+        let works = app.cx().tools(crate::uhd::hardware_works)?;
+        ctx.json(&Json::Obj(vec![("available".into(), Json::Bool(works))]));
+        return Ok(());
+    }
     let (fast, anew) = (on("fast"), on("anew"));
     let data = super::api::load(app)?.unwrap_or(Json::Null);
     let mut p = app.build(&data, true, false, Some("uhd"))?;

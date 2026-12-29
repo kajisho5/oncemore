@@ -1070,10 +1070,10 @@
               },
               "offset": {
                 "anyOf": [
-                  {"type": "number", "minimum": 0},
+                  {"type": "number"},
                   {"type": "string"}
                 ],
-                "description": "Subtracted from every subtitle's time: the start of the source's own timecode the file was timed against (seconds, \"HH:MM:SS[.mmm]\", or a timecode such as \"01;00;00;00\"). Default 0."
+                "description": "Negative seconds delay subtitles. Positive offsets are subtracted from every subtitle's time: the start of the source's own timecode the file was timed against (seconds, \"HH:MM:SS[.mmm]\", or a timecode such as \"01;00;00;00\"). Default 0."
               },
               "lang": {
                 "$ref": "#/$defs/lang"
@@ -1478,6 +1478,24 @@
         "action": {
           "$ref": "#/$defs/action"
         },
+        "state_colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Per-button overrides for framed buttons in Blu-ray and Web menus. Omitted colours inherit the menu. A transparent frame hides it.",
+          "properties": {
+            "normal_frame": {"$ref": "#/$defs/color"},
+            "highlight_frame": {"$ref": "#/$defs/color"},
+            "select_frame": {"$ref": "#/$defs/color"},
+            "normal_text": {"$ref": "#/$defs/color"},
+            "highlight_text": {"$ref": "#/$defs/color"},
+            "select_text": {"$ref": "#/$defs/color"}
+          }
+        },
+        "hide_normal": {
+          "type": "boolean",
+          "default": false,
+          "description": "Omit the menu's normal highlight for just this button. The selected and activated colours still apply."
+        },
         "auto_activate": {
           "type": "boolean",
           "default": false,
@@ -1831,6 +1849,8 @@
           ],
           "description": "Optional looping background music."
         },
+        "audio_start": {"type": "number", "minimum": 0, "description": "Start of the music in seconds."},
+        "audio_gain_db": {"type": "number", "minimum": -144, "maximum": 144, "description": "Gain in dB applied to the music alone."},
         "duration": {
           "type": "number",
           "minimum": 1,
@@ -2087,6 +2107,8 @@
           "since": "2.0",
           "description": "What it is in the menu's design, so that another design can take its place. It draws nothing; without it, the element is the person's own (DECISIONS §494)."
         },
+        "locked": {"type": "boolean", "description": "Keep this layer in place in the editor."},
+        "above_images": {"type": "boolean", "description": "Draw this rectangle over pictures and under text."},
         "hidden": {
           "type": "boolean",
           "description": "Switched off in the Layers panel: not on the disc."
@@ -2400,6 +2422,7 @@
           "since": "2.0",
           "description": "What it is in the menu's design, so that another design can take its place. It draws nothing; without it, the element is the person's own (DECISIONS §494)."
         },
+        "locked": {"type": "boolean", "description": "Keep this layer in place in the editor."},
         "hidden": {
           "type": "boolean",
           "description": "Switched off in the Layers panel: not on the disc."
@@ -2489,6 +2512,7 @@
                 "enum": ["crossfade", "dissolve", "fadeblack", "fadewhite", "wipeleft", "wiperight", "wipeup", "wipedown", "slideleft", "slideright", "slideup", "slidedown", "circleopen", "circleclose", "radial", "pixelize", "random", "none"],
                 "description": "The change from this picture to the next (default: the slideshow's)."
               },
+              "transition_duration": {"type": "number", "minimum": 0.1, "description": "Seconds for the transition to the next picture."},
               "pan_zoom": {
                 "anyOf": [
                   {"type": "boolean"},
@@ -2497,6 +2521,8 @@
                     "additionalProperties": false,
                     "properties": {
                       "amount": {"type": "number", "minimum": 0.001, "maximum": 9, "default": 0.1},
+                      "focus_x": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.5},
+                      "focus_y": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.5},
                       "direction": {"enum": ["alternate", "in", "out"], "default": "alternate"}
                     }
                   }

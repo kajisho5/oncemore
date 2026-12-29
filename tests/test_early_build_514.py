@@ -569,14 +569,19 @@ class TestSaid(Page):
             page.click("[data-lt=build]")
             page.select_option("#bformat", "bluray")
             until(page, f"document.querySelector('{field}-said')?.textContent.includes('H.264 ではなく mpeg4')")
+            # The DVD copy problem is gone. Quiz has its own DVD-only buttons.
+            self.assertEqual(page.evaluate("S.faults.map(x => x.path)"), ["titles[3].buttons"])
+            self.assertIn("映像上のボタン", page.evaluate("S.faults[0].message"))
+            page.evaluate("window.quizButtons = P().titles[3].buttons; delete P().titles[3].buttons; renderStatus()")
             self.assertIn("問題なし", page.inner_text("#statusbar"))
+            page.evaluate("P().titles[3].buttons = window.quizButtons; renderStatus()")
             page.select_option("#bformat", "dvd")
             until(page, on_dvd)
             self.assertIn("問題 1 件", page.inner_text("#statusbar"))
             # one that is not the title's to choose names the setting too
             page.evaluate("commit((p) => { p.titles[3].transcode = false; })")
             until(page, "S.saveState === 'saved'")
-            self.assertIn(f"タイトル「Quiz」の「{name}」\n元の動画の開始から終了までを使うタイトルには、「{'そのまま入れる' if new else name}」を設定できません。", self.check(page))
+            self.assertIn(f"タイトル「Quiz」の「{name}」\n開始または終了を指定して切り出したタイトルには、「{'そのまま入れる' if new else name}」を設定できません。「すべて残す」で切り出しを解除してください。", self.check(page))
             self.assertEqual(self.errors, [])
 
     def test_what_fills_no_disc_is_not_measured_as_one(self):

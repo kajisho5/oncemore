@@ -104,6 +104,11 @@ class Jobs(App):
         # against the project as it is now: another ending
         ok, now, _ = self.job("try", {"path": r["iso"], "compare": True})
         self.assertGreater(now["tried"]["faults"], 0, now)
+        # An explicit standalone check must not inherit that manual comparison.
+        ok, alone, _ = self.job("try", {"path": r["iso"], "standalone": True})
+        self.assertTrue(ok, alone)
+        self.assertEqual(alone["tried"]["faults"], 0)
+        self.assertFalse(self.ask("try?path=" + r["iso"])["report"]["compared"])
         # not asked for: no step, no word of it
         ok, r, steps = self.job("build", {"kind": "iso", "fast": True, "try": False})
         self.assertTrue(ok, r)

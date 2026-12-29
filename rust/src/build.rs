@@ -1411,6 +1411,9 @@ impl Builder<'_> {
 
     fn subtitle_offset(&mut self, at: &str, value: &Json) -> f64 {
         let r = (|| -> Result<f64> {
+            if at.contains(".subtitles[") && !crate::contract::as_1_6() {
+                return subtitles::offset_seconds(value, &self.disc().standard);
+            }
             if let Json::Str(s) = value {
                 if subtitles::timecode(unicode::strip(s)).is_some() {
                     return subtitles::timecode_seconds(s, &self.disc().standard.clone());
@@ -2674,6 +2677,7 @@ impl Builder<'_> {
                 duration: float(&get_or(sl, "duration", Json::Int(5)))?,
                 fit: getn(sl, "fit"),
                 transition: getn(sl, "transition"),
+                transition_duration: getn(sl, "transition_duration"),
                 pan_zoom: own_pz(sl),
             });
         }
@@ -3313,6 +3317,11 @@ impl Builder<'_> {
             };
             let area = self.highlight_area(&bw, b);
             let transition = self.file(&format!("{bw}.transition"), &getn(b, "transition"));
+            let state_colors = if matches!(highlight.as_str(), Some("frame" | "text_frame")) && !has(b, "highlight_image") {
+                getn(b, "state_colors")
+            } else {
+                Json::Null
+            };
             buttons.push(Button {
                 id: str_of(&getn(b, "id")),
                 label,
@@ -3325,6 +3334,9 @@ impl Builder<'_> {
                 thumb: None,
                 image,
                 auto_activate: truthy(b, "auto_activate"),
+                hide_normal: truthy(b, "hide_normal"),
+                state_colors: if self.built_as() == "bluray" { state_colors.clone() } else { Json::Null },
+                web_state_colors: state_colors,
                 style,
                 underline: truthy(b, "underline"),
                 strikethrough: truthy(b, "strikethrough"),
@@ -3538,6 +3550,7 @@ impl Builder<'_> {
         for sh in arr_of(m.get("shapes")) {
             let (rotate, flip) = Self::transform(&sh)?;
             shapes.push(Shape {
+                above_images: truthy(&sh, "above_images"),
                 x: getn(&sh, "x"),
                 y: getn(&sh, "y"),
                 w: getn(&sh, "w"),
@@ -3578,6 +3591,8 @@ impl Builder<'_> {
         let audio = self.file(&format!("{at}.audio"), &getn(&m, "audio"));
         Ok(Menu {
             id: str_of(&getn(&m, "id")),
+            audio_start: get_or(&m, "audio_start", Json::Float(0.0)).f(),
+            audio_gain_db: get_or(&m, "audio_gain_db", Json::Float(0.0)).f(),
             pages,
             loop_: loop_.clone(),
             loop_point,
@@ -4053,7 +4068,23 @@ impl Builder<'_> {
             };
             let labels: Vec<Vec<char>> = if labelled {
                 let texts: Vec<Vec<char>> = chaps.iter().map(|&ci| names[ci].clone()).collect();
-                ms.fit_apart(&texts, label_w as f64, ls, lines)
+                let fitted = ms.fit_apart(&texts, label_w as f64, ls, lines);
+                // A common prefix and even the ellipsis can leave no space for
+                // the one digit that distinguishes two chapters (§582).
+                let lost = fitted.iter().enumerate().any(|(i, x)| {
+                    (0..i).any(|j| fitted[j] == *x && texts[i] != texts[j])
+                });
+                if lost && !crate::contract::as_1_6() {
+                    let numbers: Vec<Vec<char>> = chaps.iter()
+                        .map(|&ci| (ci + 1).to_string().chars().collect()).collect();
+                    if numbers.iter().all(|x| ms.fits_lines(x, label_w as f64, ls, lines)) {
+                        numbers
+                    } else {
+                        fitted
+                    }
+                } else {
+                    fitted
+                }
             } else {
                 vec![vec![]; chaps.len()]
             };
@@ -4235,6 +4266,8 @@ impl Builder<'_> {
             heading_text.style.font = heading_font;
             out.push(Menu {
                 id: ids[p].clone(),
+                audio_start: 0.0,
+                audio_gain_db: 0.0,
                 background_video,
                 background,
                 background_color: get_or(

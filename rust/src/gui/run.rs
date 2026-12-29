@@ -19,6 +19,79 @@ use crate::tools::{self, CancelToken, Tools};
 use crate::work::{self, Cx, Make};
 use crate::{buildqueue, burn, convertmenu, menu, png4, prodenv, py, pyos};
 
+// Audio indices are relative to the track list at queue time. A reordered
+// list must never cause a different recording to be silently exported.
+fn selected_sources(data: &Json, choices: &Json) -> Json {
+    let Some(Json::Obj(audio)) = choices.get("audio") else { return Json::Null };
+    let mut sources = vec![];
+    for t in data.get("titles").and_then(Json::as_arr).into_iter().flatten() {
+        let Some(id) = t.get("id").and_then(Json::as_str) else { continue };
+        let Some((_, Json::Int(k))) = audio.iter().find(|(key, _)| key == id) else { continue };
+        let track = t.get("audio_tracks").and_then(Json::as_arr).and_then(|a| a.get(*k as usize));
+        let source = track.and_then(|a| a.get("source")).or_else(|| t.get("source"));
+        let stream = track.and_then(|a| a.get("stream")).cloned().unwrap_or(Json::Int(0));
+        sources.push((id.to_owned(), Json::Arr(vec![source.cloned().unwrap_or(Json::Null), stream])));
+    }
+    sources.sort_by(|a, b| a.0.cmp(&b.0));
+    Json::Obj(sources)
+}
+
+// A selection is an instruction for one export, never a project edit. Check
+// again when a queued job starts: a removed title must not turn into "all".
+fn export_choices(p: &mut Project, fmt: Option<&str>, choices: &Json, joined: bool) -> Result<Vec<String>> {
+    let mut ids = Vec::new();
+    if *choices == Json::Null {
+        return Ok(ids);
+    }
+    if !matches!(fmt, Some("mp4" | "web")) || !matches!(choices, Json::Obj(_)) {
+        return raise("ValueError", "export choices need Web or MP4");
+    }
+    if let Some(list) = choices.get("titles") {
+        let Some(list) = list.as_arr() else { return raise("ValueError", "expected a list of title IDs") };
+        if fmt != Some("mp4") || list.is_empty() {
+            return raise("ValueError", "select at least one MP4 title");
+        }
+        for value in list {
+            let id = value.as_str().unwrap_or("");
+            if p.title(id).is_none() || ids.iter().any(|x| x == id) {
+                return raise("ValueError", format!("check the MP4 title selection: {id}"));
+            }
+            ids.push(id.to_string());
+        }
+    }
+    if joined && fmt == Some("mp4") && choices.get("prefix_chapters") == Some(&Json::Bool(true)) {
+        for title in &mut p.titles {
+            let prefix = title.name.to_str();
+            for name in title.chapter_names.iter_mut().filter(|n| n.truthy()) {
+                if !prefix.is_empty() && prefix != name.to_str() {
+                    *name = s(&format!("{prefix} — {}", name.to_str()));
+                }
+            }
+        }
+    }
+    if let Some(audio) = choices.get("audio") {
+        let Json::Obj(tracks) = audio else { return raise("ValueError", "expected audio track numbers") };
+        for (id, index) in tracks {
+            let Some(t) = p.titles.iter_mut().find(|t| &t.id == id) else {
+                return raise("ValueError", format!("no title {id} for the selected audio"));
+            };
+            let Json::Int(k) = index else { return raise("ValueError", "expected an audio track number") };
+            let Some(track) = t.audio_tracks.get(*k as usize).cloned() else {
+                return raise("ValueError", format!("{id}: choose the audio track again"));
+            };
+            // The shared file encodes its one selected stream as track 1.
+            if let Some(Json::Arr(on)) = t.mix.get("mix_tracks") {
+                let include = on.contains(&Json::Int(*k + 1));
+                if let Json::Obj(mix) = &mut t.mix {
+                    crate::json::set(mix, "mix_tracks", Json::Arr(if include { vec![Json::Int(1)] } else { vec![] }));
+                }
+            }
+            t.audio_tracks = vec![track];
+        }
+    }
+    Ok(ids)
+}
+
 fn s(x: &str) -> Json {
     Json::str(x)
 }
@@ -307,6 +380,14 @@ impl App {
                             Ok(d) => d,
                             Err(r) => return convertmenu::refused(&r),
                         };
+                        if let Some(id) = entry.as_deref() {
+                            let jobs = self.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                            if let Some(e) = jobs.queue.iter().find(|e| field(e, "id").as_str() == Some(id)) {
+                                if *field(e, "sources") != selected_sources(&data, field(e, "choices")) {
+                                    return raise("ValueError", "audio tracks changed after queueing; choose the tracks and queue again");
+                                }
+                            }
+                        }
                         Some(self.project(&data, path, false, fmt.as_deref())?)
                     }
                     None => None,
@@ -350,6 +431,7 @@ impl App {
         device: Json,
         fmt: Option<String>,
         joined: bool,
+        choices: Json,
         at: &Json,
         tries: bool,
     ) -> Res<Arc<Job>> {
@@ -359,8 +441,9 @@ impl App {
             kind: kind.into(),
             work: Box::new(move |cx, p, rep| {
                 work::wait_until(when.as_ref(), rep)?;
-                let p = p.expect("a build has its project");
-                buildqueue::build_output(&p, &k, f.as_deref(), &mut Make { cx, rep, tries }, fast, cache, &device, joined, &cx.home)
+                let mut p = p.expect("a build has its project");
+                let ids = export_choices(&mut p, f.as_deref(), &choices, joined)?;
+                buildqueue::build_output(&p, &k, f.as_deref(), &mut Make { cx, rep, tries, title_ids: &ids, join_format: crate::web::JoinFormat::from_choices(&choices)? }, fast, cache, &device, joined, &cx.home)
             }),
             project: Some(self.path()),
             path: None,
@@ -471,7 +554,7 @@ impl App {
     // -- the queue (DECISIONS §237) ---------------------------------------------------------
 
     /// App.queue_add: the entry's id
-    pub fn queue_add(self: &Arc<App>, folder: &str, kind: &Json, fmt: Option<&str>, fast: bool, no_cache: bool, joined: bool, tries: bool) -> Res<String> {
+    pub fn queue_add(self: &Arc<App>, folder: &str, kind: &Json, fmt: Option<&str>, fast: bool, no_cache: bool, joined: bool, tries: bool, choices: Json) -> Res<String> {
         let folder = sys::realpath(folder);
         let path = join(&folder, PROJECT_FILENAME);
         if !pyos::isfile(&path) {
@@ -543,6 +626,10 @@ impl App {
                 unreachable!()
             };
             let mut entry = entry;
+            if choices != Json::Null {
+                entry.push(("sources".into(), selected_sources(&data, &choices)));
+                entry.push(("choices".into(), choices));
+            }
             if !tries {
                 entry.push(("try".into(), Json::Bool(false)));
             }
@@ -561,6 +648,7 @@ impl App {
         let Some(e) = j.queue.iter().find(|e| field(e, "state").as_str() == Some("waiting")).cloned() else { return };
         let on = |k: &str| field(&e, k).truthy();
         let (fast, cache, joined) = (on("fast"), !on("no_cache"), on("joined"));
+        let choices = field(&e, "choices").clone();
         let tries = field(&e, "try") != &Json::Bool(false);
         let (kind, fmt, id) = (field(&e, "kind").to_str(), field(&e, "format").to_str(), field(&e, "id").to_str());
         let k = kind.clone();
@@ -569,8 +657,9 @@ impl App {
             Start {
                 kind,
                 work: Box::new(move |cx, p, rep| {
-                    let p = p.expect("a queued build has its project");
-                    buildqueue::build_output(&p, &k, Some(&fmt), &mut Make { cx, rep, tries }, fast, cache, &Json::Null, joined, &cx.home)
+                    let mut p = p.expect("a queued build has its project");
+                    let ids = export_choices(&mut p, Some(&fmt), &choices, joined)?;
+                    buildqueue::build_output(&p, &k, Some(&fmt), &mut Make { cx, rep, tries, title_ids: &ids, join_format: crate::web::JoinFormat::from_choices(&choices)? }, fast, cache, &Json::Null, joined, &cx.home)
                 }),
                 project: Some(join(&field(&e, "dir").to_str(), PROJECT_FILENAME)),
                 path: None,
@@ -977,7 +1066,8 @@ impl App {
             if token.cancelled() || api::rev(self) != rev {
                 return Ok(stale());
             }
-            let r = tools::cancellable(Some(token.clone()), || prodenv::menu_checks(&p, Some(&font), &cx.candidates()));
+            let mut reduced = Vec::new();
+            let r = tools::cancellable(Some(token.clone()), || prodenv::menu_checks_with_widths(&p, Some(&font), &cx.candidates(), &mut reduced));
             let (issues, warnings, passed) = match r {
                 Err(e) if e.kind == "Cancelled" => return Ok(stale()),
                 r => r?,
@@ -988,6 +1078,9 @@ impl App {
             }
             let warnings = warnings.into_iter().map(Json::Str).collect();
             let mut x = vec![("issues".to_string(), Json::Arr(issues)), ("warnings".to_string(), Json::Arr(warnings))];
+            if !reduced.is_empty() {
+                x.push(("reduced_widths".to_string(), Json::Arr(reduced)));
+            }
             if !passed.is_empty() {
                 x.push(("passed".to_string(), Json::Arr(passed)));
             }

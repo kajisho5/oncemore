@@ -1150,11 +1150,6 @@ fn post_upload(ctx: &mut Ctx) -> Res<()> {
     let target = resolve(app, Some("media"))?;
     std::fs::create_dir_all(&target).map_err(|e| os_fail(&e, &target))?;
     let (stem, ext) = crate::pypath::splitext(&name);
-    let (mut dest, mut n) = (numbered(&target, &stem, &ext, 1), 2);
-    while sys::exists(&dest) {
-        dest = numbered(&target, &stem, &ext, n);
-        n += 1;
-    }
     let mut remaining = ctx.content_length()?;
     if let Err(e) = crate::space::check_here(&target, remaining, "the imported file") {
         // (read, not kept: the page then gets the answer; §188)
@@ -1168,10 +1163,28 @@ fn post_upload(ctx: &mut Ctx) -> Res<()> {
         }
         return Err(e.into());
     }
-    let part = beside(&dest, ".part");
-    {
+    // Reserve a distinct name even while another request is writing its first bytes.
+    // Do not expose a partial recording to the media list, or truncate a stale part.
+    let mut n = 0;
+    let (dest, part, mut f) = loop {
+        n += 1;
+        let dest = numbered(&target, &stem, &ext, n);
+        let part = beside(&dest, ".part");
+        let f = match std::fs::File::create_new(&part) {
+            Ok(f) => f,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(os_fail(&e, &part)),
+        };
+        // A previous writer may have published the file just before create_new.
+        if std::fs::symlink_metadata(&dest).is_ok() {
+            drop(f);
+            let _ = std::fs::remove_file(&part);
+            continue;
+        }
+        break (dest, part, f);
+    };
+    let write = (|| -> Res<()> {
         use std::io::{Read, Write};
-        let mut f = std::fs::File::create(&part).map_err(|e| os_fail(&e, &part))?;
         let mut buf = vec![0u8; 1 << 20];
         while remaining > 0 {
             let want = (remaining as usize).min(buf.len());
@@ -1182,12 +1195,17 @@ fn post_upload(ctx: &mut Ctx) -> Res<()> {
             f.write_all(&buf[..got]).map_err(|e| os_fail(&e, &part))?;
             remaining -= got as i64;
         }
-    }
-    if remaining > 0 {
+        if remaining > 0 {
+            return Err(Fail::Bad("upload interrupted".into()));
+        }
+        drop(f);
+        std::fs::rename(&part, &dest).map_err(|e| os_fail(&e, &dest))?;
+        Ok(())
+    })();
+    if write.is_err() {
         let _ = std::fs::remove_file(&part);
-        return Err(Fail::Bad("upload interrupted".into()));
     }
-    std::fs::rename(&part, &dest).map_err(|e| os_fail(&e, &dest))?;
+    write?;
     let m = media(app)?;
     ctx.json(&obj(vec![
         ("path", Json::Str(rel(app, &dest))),
@@ -1845,14 +1863,24 @@ fn get_backups(ctx: &mut Ctx) -> Res<()> {
             let label = dict_get(&disc, "label")?;
             let titles = py_len(&or(dict_get(&data, "titles")?, Json::Arr(vec![])))?;
             let menus = py_len(&or(dict_get(&data, "menus")?, Json::Arr(vec![])))?;
-            out.push(obj(vec![
+            let mut summary = vec![
                 ("name", Json::Str(n)),
                 ("time", Json::Float(sys::mtime_of(&m))),
                 ("bytes", Json::Int(m.len() as i64)),
                 ("label", label),
                 ("titles", Json::Int(titles)),
                 ("menus", Json::Int(menus)),
-            ]));
+            ];
+            if ctx.q("details") == Some("1") {
+                // Only return the outline, never a copy of every full project.
+                let names = data.get("titles").and_then(Json::as_arr).into_iter().flatten().map(|t| {
+                    let id = t.get("id").and_then(Json::as_str).unwrap_or("");
+                    let name = t.get("name").and_then(Json::as_str).filter(|s| !s.is_empty()).unwrap_or(id);
+                    Json::Arr(vec![Json::str(id), Json::str(name)])
+                }).collect();
+                summary.push(("title_names", Json::Arr(names)));
+            }
+            out.push(obj(summary));
         }
     }
     ctx.json(&obj(vec![

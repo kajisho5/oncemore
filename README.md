@@ -895,11 +895,93 @@ app shows them at `/styleguide.html`.
 The app listens on 127.0.0.1 only, with a random per-launch key in the URL;
 it reads and writes files only inside the project folder.
 
+### Editing and sharing a project
+
+* In Quick Disc check the file count and label before writing. Files with the
+  same name are imported in order. An interrupted import lists the missing files.
+  In **Replace asset**, choose the uses to change. Undo restores them together.
+* Use the shortcuts above Properties for sound, subtitles and chapter menus.
+  Double-click a subtitle on the timeline to edit it beside the picture.
+  A track offset of `-0.5` delays its cues by half a second without rewriting the file.
+  If you try audio copy, you can switch back during the same editing session
+  to recover the processing settings. Undo is available for saved edits.
+* Copy a button's appearance or transition without changing its link. Escape
+  cancels a live colour-set edit. A chapter playlist counts chapters after trimming.
+  Select pictures in a slideshow to copy their timing, motion or transitions as a group.
+* In Build choose the titles for MP4, and one sound track per title for MP4
+  or Web. These choices follow the queued job. The Web player uses button
+  labels for screen readers and starts the first forced subtitle if no track
+  is marked as the default. Browsers handle subtitle appearance.
+* Splitting a DVD in the app copies the media each new project uses. Check
+  free space first. To test a disc on its own, clear both comparison boxes.
+
+* Select a menu button to hide its normal highlight separately. Its selected
+  and activated colours follow the menu. In Layers, lock pictures and bands
+  in place. A rectangle can go above pictures. Menu music has a start time
+  and gain. For a slideshow, set the zoom centre and transition length on a photo.
+* When joining MP4s, you can prefix named chapters with the title. For Web,
+  host the video files on a server that honours HTTP byte range requests.
+  The player reports a missed jump and shows the chapter actually playing.
+
 ### Consistent menu frames
 
 In Properties for a disc, menu or chapter menu, turn on **Match frame widths across all menus** or enter a width in pixels. This one setting covers the normal, selected and pressed frames, including automatic chapter pages, thumbnail borders and rectangle borders. It keeps the colours and which frames appear. Turn it off to recover each width, even after reopening the project.
 
 For a caption just below a thumbnail, enable **Align adjacent thumbnail and caption frames with one divider**. Check the menu preview and check the project after increasing the width. Move crowded buttons apart or choose a smaller width. Lines drawn into image files and custom masks are unchanged. The width is in menu design pixels. HD output scales with the picture and DVD rounds to whole columns.
+
+Select a framed button on a menu and open **This button · 3 states…** in Properties. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
+
+**Can I start a blank menu while the layouts load?**
+
+Choose Blank immediately. If loading fails, press Reload layouts to try again. Close the dialog with Escape to cancel. A late response leaves it closed.
+
+**How do I reach a chapter label that does not fit or an audio level I cannot change?**
+
+Press the problem count at the bottom of the window. In the chapter menu entry, choose the number per page, a type size or the margin. This takes you to the field and leaves its value alone. A suggestion beneath the number per page changes just the setting it names. When copying audio prevents a level or timing change, press the problem’s location to reach the copy switch. For DTS, change the codec.
+
+**Can I set the size and frame rate of a single MP4 without changing the order?**
+
+In Build choose MP4 and join the titles in one file. Set the joined picture and frame rate separately. An automatic setting follows the first title after conversion. This can differ from the recording. Check the expected output and the list of titles that need conversion. The preview warns you when fixed settings will re-encode the joined picture. A fixed size uses a 16 by 9 frame with padding for other proportions. Enlarging a small picture cannot recover detail. The choices apply to this export and its queue entry. They leave the project and separate MP4 files unchanged.
+
+**Why does my menu repeat from a later point?**
+
+The fade in plays only once. Move the loop point to the end of the fade or shorten the fade. If the loop point is zero, you can remove the fade.
+
+**What will I lose if I copy fades to other titles?**
+
+Select the start, end and target to see the changes for each title, including settings that will be removed. Check the notices for titles that copy the video or sound unchanged.
+
+**Will my text disappear when I trim the video?**
+
+If a layer would have less than one frame left, compare its times with the proposed adjustment. Cancel keeps the video and its layers unchanged. After applying, one Undo restores both.
+
+**Which buttons will change when I rename a title?**
+
+The list shows the menus and button IDs with matching labels. An estimate warns if the text may run past the right edge. Custom labels stay as they are. Open the menu afterwards to check the layout.
+
+**How can I tell two tracks in the same language apart?**
+
+In Try the disc, play a title and check the track number, language and file name in the audio list. The status shows the new sound and subtitle choices immediately. If you switch while the sound is loading, the last track you picked plays with the same picture.
+
+**Will menu buttons still select the same sound or subtitles after I reorder the tracks?**
+
+Use the arrows in a row to move the file and its settings together. Check each affected button that should keep selecting the same track. Shared switches start unchecked because they can affect other titles. Check any numbers in scripts yourself.
+
+**Can I line up a repeated logo without changing when it appears?**
+
+Select the picture or text over the video and open **Use for other titles…**. If it appears more than once, choose the copy by time and coordinates. Select only position to keep its size and timing. Adding a new copy takes all settings.
+
+**Will the last subtitle still fit if I delay the track by half a second?**
+
+For an external file open **Compare subtitle times…**, choose Later and enter 0.5. Check the original and adjusted times and any lines outside the title. Applying replaces the previous offset and leaves the file unchanged.
+
+Press the total above the monitor to go to the first picture’s duration, the option to fit to music, or the manual advance time, depending on what sets the length. For a disabled copy or loudness setting, hover over the control to see what it needs.
+
+Look for the time range and both IDs in the title’s button list. Press either ID to seek to the overlap and edit the position. Start and end have separate rows with milliseconds. The four fields below show X, Y, width and height. Buttons that appear at different times can share a place. Select the joined MP4 in Build to see estimated chapter times and names for the selected titles in order. The estimate takes trims into account. When a duration is unknown the later times are marked pending. Including title names leaves the disc’s chapter names intact.
+
+In a menu with several thumbnails, use **Check thumbnail layout**. Choose a reference and inspect the counts for picture size, top edges, horizontal gaps, caption spacing and text size. Compare both diagrams before applying. Undo restores the group. Check the rendered captions too.
+
+Compare caption gaps, text sizes and individual frame widths before changing a menu. Preview either end of a playlist range, compare saved projects and retry interrupted Quick Disc imports.
 
 ## Quick start: the command line
 

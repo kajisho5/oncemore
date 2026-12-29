@@ -1530,6 +1530,14 @@ impl<'e> Build<'e> {
             for (what, path) in [("background", &m.background), ("audio", &m.audio), ("background_video", &m.background_video)] {
                 let Some(path) = nonempty(path) else { continue };
                 let info = self.probe(path)?;
+                if what == "audio" && m.audio_start > 0.0 && truthy(&info, "duration") && m.audio_start >= get(&info, "duration").f() {
+                    issues.push(coded(
+                        format!("menu {}.audio_start", py::repr_str(&m.id)),
+                        "music starts beyond the end of its file".into(),
+                        "music_past_end",
+                        vec![],
+                    ));
+                }
                 if what == "audio" && !truthy(&info, "has_audio") {
                     issues.push(coded(format!("menu {}.audio", py::repr_str(&m.id)), "no audio stream".into(), "no_audio", vec![]));
                 }

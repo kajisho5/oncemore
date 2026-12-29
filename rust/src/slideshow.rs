@@ -22,6 +22,7 @@ pub struct Slide {
     pub duration: Json,
     pub fit: Json,
     pub transition: Json,
+    pub transition_duration: Json,
     pub pan_zoom: Json,
 }
 
@@ -59,6 +60,7 @@ impl Show {
                 duration: g(s, "duration", Json::Float(5.0)),
                 fit: g(s, "fit", Json::Null),
                 transition: g(s, "transition", Json::Null),
+                transition_duration: g(s, "transition_duration", Json::Null),
                 pan_zoom: g(s, "pan_zoom", Json::Null),
             })
             .collect();
@@ -89,6 +91,7 @@ impl Show {
                     duration: Json::Float(s.duration),
                     fit: s.fit.clone(),
                     transition: s.transition.clone(),
+                    transition_duration: s.transition_duration.clone(),
                     pan_zoom: s.pan_zoom.clone(),
                 })
                 .collect(),
@@ -210,7 +213,16 @@ impl Show {
         let mut out: Vec<Json> = self
             .changes()
             .iter()
-            .map(|c| if c.truthy() { self.transition_duration.clone() } else { Json::Float(0.0) })
+            .zip(&self.slides)
+            .map(|(c, slide)| {
+                if !c.truthy() {
+                    Json::Float(0.0)
+                } else if slide.transition_duration != Json::Null {
+                    slide.transition_duration.clone()
+                } else {
+                    self.transition_duration.clone()
+                }
+            })
             .collect();
         out.push(Json::Float(0.0));
         out
@@ -368,8 +380,13 @@ pub fn graph(show: &Show, d: &Disc, part: Option<(usize, usize)>, compensated: b
             args.push("-i".into());
             args.push(image.clone());
             let z = show.zoom(k as i64, &Json::Int(frames))?;
+            let origin = |axis: &str, span: &str| match sl.pan_zoom.get(axis) {
+                Some(v) => format!("({span}-{span}/zoom)*{}", v.f().clamp(0.0, 1.0)),
+                None => format!("{span}/2-({span}/zoom/2)"),
+            };
+            let (x, y) = (origin("focus_x", "iw"), origin("focus_y", "ih"));
             chain = format!(
-                "[{i}:v]{},zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={w}x{h}:fps={num_}/{den}",
+                "[{i}:v]{},zoompan=z='{z}':x='{x}':y='{y}':d={frames}:s={w}x{h}:fps={num_}/{den}",
                 framed(2 * w, 2 * h, fit, &bg)
             );
         } else {
@@ -531,6 +548,9 @@ pub fn output_path(base: &str, show: &Show, d: &Disc, cache: Option<&str>, code:
         }
         if s.transition.truthy() {
             e.push(s.transition.clone());
+        }
+        if s.transition_duration != Json::Null {
+            e.push(Json::Obj(vec![("transition_duration".into(), s.transition_duration.clone())]));
         }
         if !matches!(s.pan_zoom, Json::Null) {
             e.push(Json::Obj(vec![("pz".into(), s.pan_zoom.clone())]));

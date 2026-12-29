@@ -223,7 +223,10 @@ class TestCopiedSoundInTheApp(unittest.TestCase):
             page.press("#ti-delay", "Tab")
             page.select_option("#ti-loud", "-23")
             until(page, lambda x: x["titles"][0]["audio"].get("loudness") == -23, "set")
+            questions = []
+            page.once("dialog", lambda d: (questions.append(d.message), d.accept()))
             page.check("#inspector input[data-k='audio.passthrough']")
+            self.assertIn("音声コピー", questions[0])
             until(page, lambda x: x["titles"][0].get("audio", {}).get("passthrough"), "passthrough")
             audio = project()["titles"][0]["audio"]
             self.assertNotIn("delay_ms", audio)

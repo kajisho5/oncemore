@@ -51,13 +51,14 @@ pub fn menu_seconds(m: &Menu, probe: &mut dyn FnMut(&Json) -> Result<Json>, long
     if let Some(d) = m.duration.filter(|d| *d != 0.0) {
         return Ok(d);
     }
-    for path in [&m.background_video, &m.audio].into_iter().flatten() {
+    for (file, start) in [(&m.background_video, 0.0), (&m.audio, m.audio_start)] {
+        let Some(path) = file else { continue };
         if path.is_empty() {
             continue;
         }
         let d = probe(&Json::str(path))?.get("duration").cloned().unwrap_or(Json::Null);
         if d.truthy() {
-            let d = py::max2(d.f(), 1.0);
+            let d = py::max2(d.f() - start, 1.0);
             return Ok(match longest {
                 None => d,
                 Some(l) => py::min2(d, l),

@@ -332,6 +332,8 @@ table.clips select { min-width: 92px; }
   table.clips td { border: 0; }
   table.clips td.src { flex: 1 1 calc(100% - 3em); }
 }
+/* Reserve the four rows while the layouts load so Blank stays under the pointer. */
+#nm-layouts { display: grid; gap: 8px; min-height: 184px; min-height: max(184px, calc(4lh + 112px)); align-content: start; }
 .template-list .template { text-align: left; padding: 10px 12px; }
 .stage .rect { position: absolute; border: 1px solid var(--c-hit); pointer-events: none; }
 .stage .exact { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -1675,7 +1677,51 @@ button.tried-shot:hover { color: var(--c-text); }
 .edl-list div { padding: 2px 0; white-space: pre-wrap; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rm-steps { margin: var(--sp-3) 0; padding-inline-start: 1.6em; line-height: 1.9; }
 
+/* Timeline cue editing leaves the Monitor in view, even on a short screen. */
+#sub-editor.cue-dock {
+  position: fixed; z-index: 8; box-sizing: border-box; overflow: auto; padding: var(--sp-3);
+  background: var(--panel); color: var(--text);
+}
+.cue-dock #cue-back { position: sticky; top: 0; z-index: 1; }
+.cue-dock .cues tr { display: flex; flex-wrap: wrap; border-top: 1px solid var(--line); }
+.cue-dock .cues td { display: block; border: 0; }
+.cue-dock .cues td:nth-child(-n+2) { flex: 1; min-width: 92px; }
+.cue-dock .cues input.mono { width: 100%; }
+.btn-states { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-block: var(--sp-3); font-size: var(--fs-sm); }
+.key-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 3px; margin-bottom: 4px; } .key-row input { width: 100%; min-width: 0; }
+
 .uniform-frame { padding-block: var(--sp-3); margin-block: var(--sp-3); }
 .uniform-frame .row { flex-wrap: wrap; margin-bottom: 4px; }
 .uniform-frame .row label:first-child { flex: 1 1 125px; }
 .uniform-frame #frame-px { width: 62px; }
+#grid-choices { display: grid; gap: 6px; margin-block: 12px; }
+.grid-diagram { position: relative; background: var(--c-bg-1); margin-top: 4px; overflow: hidden; }
+.grid-diagram > div { position: absolute; display: grid; place-items: center; box-sizing: border-box; background: var(--c-bg-4); border: 1px solid var(--c-text-2); color: var(--c-text); font-variant-numeric: tabular-nums; }
+.grid-diagram .fixed { background: var(--c-bg-2); border-style: dashed; }
+.grid-diagram .sample { border-color: var(--c-text); color: var(--c-bg-1); background: var(--c-text); font-weight: bold; }
+.grid-diagram > i { position: absolute; background: var(--c-text); border-radius: 1px; }
+.backup-assets { white-space: pre-line; overflow-wrap: anywhere; }
+.row[data-item] label.shrink { flex: 1 1 180px; min-width: 0; max-width: 100%; }
+.row[data-item] label select { max-width: 100%; }
+.row[data-item] .pl-len { flex-basis: 100%; padding-block-end: var(--sp-2); border-bottom: 1px solid var(--line); }
+#ink-states { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: var(--sp-3); }
+#ink-states h3 { color: var(--c-text); margin-block: var(--sp-2); }
+.ink-cell { display: grid; gap: var(--sp-2); margin-block: var(--sp-2) var(--sp-3); }
+.ink-cell .hint { overflow-wrap: anywhere; }
+.ink-cell.no-ink .clr { visibility: hidden; }
+.backup-line { cursor: text; -webkit-user-select: text; user-select: text; overflow-wrap: anywhere; }
+.tbtn-times, .tbtn-rect { display: grid; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
+.tbtn-times { grid-template-columns: max-content minmax(0,1fr) auto; }
+.tbtn-rect { grid-template-columns: repeat(auto-fit,minmax(min(62px,100%),1fr)); }
+.tbtn-times input, .tbtn-rect input { min-width: 0; width: 100%; }
+.tbtn-rect label { display: grid; min-width: 0; gap: var(--sp-1); }
+#shift-rows { max-height: 40vh; overflow: auto; font-size: var(--fs-sm); -webkit-user-select: text; user-select: text; }
+#shift-rows table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+#shift-rows th, #shift-rows td { border-bottom: 1px solid var(--c-line); padding: var(--sp-2); text-align: left; overflow-wrap: anywhere; }
+#shift-rows th { position: sticky; top: 0; background: var(--c-bg-1); }
+#shift-rows td { cursor: text; }
+#shift-by { width: 96px; }
+.others-list select[data-ov-match] { width: 100%; min-width: 0; }
+#sim-tracks { flex-wrap: wrap; }
+#sim-tracks label { min-width: 0; max-width: 100%; }
+#sim-tracks select { max-width: 100%; }

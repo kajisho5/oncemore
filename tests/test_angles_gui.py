@@ -25,6 +25,9 @@ class TestAnglesEditor(unittest.TestCase):
         self.s = GuiServer(self.dir)
         self.addCleanup(self.s.close)
         self.s.call("/api/new", "POST", {"sample": True})
+        # Angles cover the full source. The original sample B lasts only half as long.
+        shutil.copy(os.path.join(self.dir, "media", "sample_a.mp4"),
+                    os.path.join(self.dir, "media", "sample_b.mp4"))
         # a third video, so two angles can differ
         shutil.copy(os.path.join(self.dir, "media", "sample_b.mp4"),
                     os.path.join(self.dir, "media", "sample_c.mp4"))
