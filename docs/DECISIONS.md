@@ -16756,6 +16756,17 @@ duplicate choices. Tests cover those choices and the restored AC-3
 settings. The 1.6 comparison still uses its original chapter labels,
 command help and Web metadata.
 
+### Editing the colour source and reusing a style
+
+Identical RGB values can mean different things after a theme change. Expose inheritance
+separately from the base colour and identify the normal text override that wins at
+render time. Colour set edits preview live but form one undo step on acceptance.
+Cancelling restores the original values, remembered inactive colours and history.
+
+Copy style takes a snapshot so a designer can change the original before pasting.
+Both paste and the existing multi-target dialog use the same appearance fields.
+Geometry, actions and custom highlight artwork belong to the destination.
+
 ## 587. Choose the copy and compare subtitle times
 
 Match an overlay by its file or text, then let the editor choose a
