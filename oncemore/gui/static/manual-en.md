@@ -1499,7 +1499,7 @@ In a playlist, preview up to three seconds at either boundary of a range. The pr
 
 **Can just one button have different frame and text colours when selected?**
 
-Select a framed button on a menu and open **This button · 3 states…** in Properties. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
+Select a framed button on a menu and open **This button · 3 states…** in Properties. Click a state sample to jump to its frame setting. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
 
 **Can I hear where menu music starts and where it loops?**
 
@@ -1528,6 +1528,12 @@ In the comparison, select titles and enter a target in LUFS. The estimate includ
 **How do I reach a chapter label that does not fit or an audio level I cannot change?**
 
 Press the problem count at the bottom of the window. In the chapter menu entry, choose the number per page, a type size or the margin. This takes you to the field and leaves its value alone. A suggestion beneath the number per page changes just the setting it names. When copying audio prevents a level or timing change, press the problem’s location to reach the copy switch. For DTS, change the codec.
+
+**How do I keep the disc settings when making another version?**
+
+In Build, choose the format. For Blu-ray, UHD and AVCHD you can leave out buttons over the picture for this output. For AVCHD choose AC-3 or stereo LPCM for the listed DTS titles. The card uses the PRIVATE folder. Check and the queue use the same choices.
+For MP4 choose the titles and one picture per title. The sound follows the title. To keep separate angles, use a different output folder each time. Use Web to switch during playback. The size, quality and sound rate controls apply to Web and MP4 together. A title’s own quality takes precedence.
+The queue shows the titles in order. Use View queue to return to the added build or remove the last addition while it waits.
 
 **Can I set the size and frame rate of a single MP4 without changing the order?**
 
@@ -1561,6 +1567,14 @@ Replacing a track keeps fitting and the fade. Remove the last track and add one 
 
 Check the project to see an estimate first. Start a full check to render any missing videos. The dialog shows which title is rendering and its progress. Cancel to stop. Completed videos can be reused and unfinished ones start over.
 
+**How can I reach another setting without scrolling to the top?**
+
+Use the shortcuts at the top of Properties. For a menu button, choose its own states or the colours shared by the menu. An image or shape with a padlock stays visible and in the output. Unlock it in Layers to move it. The task guide can also search the manual with the same words. An audio stream already in use needs a different source or stream to add another track. The angle settings show how much shorter each recording is. If none can be added, choose Import files there.
+
+**Can I change the chapter highlight on the page I am viewing?**
+
+Choose the frame, letters or line beside the colours. The selection style applies to all pages of that chapter menu. If you open the detailed settings here, use the page number beside the selection field to return. The background tells you when moving thumbnails are paused. In the disc settings you can return individual titles to the disc thumbnail time. An explicit zero uses the start of the chapter.
+
 **How do I reach the controls for a picture button or a chapter menu problem?**
 
 For an underline on a picture button, follow the problem to the highlight control or use Image to change the picture. Chapter menu suggestions use the selected font’s height when available. Change the count or text size, then open the menu beside the count to check how long names wrap.
@@ -1568,6 +1582,10 @@ For an underline on a picture button, follow the problem to the highlight contro
 **Will my text disappear when I trim the video?**
 
 If a layer would have less than one frame left, compare its times with the proposed adjustment. Cancel keeps the video and its layers unchanged. After applying, one Undo restores both.
+
+**How do I copy just one setting to other titles?**
+
+Select the destination titles and review the changes beside their names. Picture adjustments can copy a single colour control, leaving clip and camera overrides in place. Chapter menu settings can copy just the background or include text, selection and layout. Page overrides still apply. Remote restrictions can be added, lifted or replaced. When switching to PAL, review the listed NTSC scan settings before resetting them.
 
 **Which buttons will change when I rename a title?**
 
@@ -1593,6 +1611,14 @@ Use the arrows in a row to move the file and its settings together. Check each a
 
 Select the rectangle in Layers, choose Bring to front and reduce the fill opacity. The band sits above pictures and thumbnails and below text. Send to back takes it behind the pictures. Layers groups rectangles by which side of the pictures they are on. Use the arrows or drag within a group to reorder it.
 
+**Can I match outline widths without changing the shadows?**
+
+Select the buttons or text and open Drop Shadow. If values differ, the first item supplies the sample. Only the fields you edit are applied. New shadows start at 100% opacity. Each effect has its own opacity slider and percentage. Enter six hex digits and click OK to keep each item’s opacity. Eight digits set the opacity too.
+
+**How do I compare two subtitle tracks?**
+
+Each track shows the effective outline width and line pitch. Reset either value to follow the disc. You can jump to the disc settings and return to that track. Double-click a subtitle in the timeline to type beside the picture and use Previous subtitle or Next subtitle to move between lines.
+
 **Can I change the colour and keep the exact opacity?**
 
 Paste six hex digits into the menu colour set to keep the opacity, or eight to specify it. This also works when you right-click a button and choose This button · 3 states. Switch a normal menu colour or a subtitle track colour off and back on during editing to recover it. Use Reset to white at 40% or Reset to yellow for a fresh start. Colours left off do not survive reopening the project.
@@ -1609,9 +1635,21 @@ Select the button to see which normal colour takes priority. You can clear a but
 
 Right-click the original button and choose Copy style. Select the destination, right-click it and choose Paste style. Shift-click to select several destinations at once. Positions, links and labels stay in place. Image buttons skip text settings.
 
+**Can I try a menu setting and get the previous one back?**
+
+In Properties, the background names the file used for output. Switch between the image and video there. A fixed repeat count restores the ending after repeating forever. If its destination is gone, playback stops. Holding the last picture offers to clear the loop point, delayed buttons and fade-out. Turn holding off to restore them. Without a loop point or fade-in, buttons appear immediately. Set either time again to restore the delay.
+
+**How do I switch a button effect or image without losing its settings?**
+
+For a button, choose no transition, an automatic effect or a video. Returning to automatic restores the effect and duration. A link that cannot use the ending or transition lists what would be removed. Changing to an image explains how to replace a text highlight. Replacing an image keeps its position and asks before shrinking its width. Switching back to horizontal text restores the wrapping width. Vertical text remembers its own height. Temporary choices last during this edit and are cleared by Undo or reopening the project.
+
 **Can I line up a repeated logo without changing when it appears?**
 
 Select the picture or text over the video and open **Use for other titles…**. If it appears more than once, choose the copy by time and coordinates. Select only position to keep its size and timing. Adding a new copy takes all settings.
+
+**How do I start a DVD title on camera 2?**
+
+Add the second video in the title’s Angles section. Give one menu button the Angle 2 link and another the link to the title. Choose the camera first, then play the title. Switching during playback takes effect at the next switch point, usually about a second later. The Angles section links to existing angle buttons. Blu-ray uses the player’s Angle key and may pause briefly.
 
 **Can I replace just one copy of a logo over the video?**
 
@@ -1632,6 +1670,30 @@ The fade belongs to the clip leading into the join. At the end it waits. You can
 **Can I change the transitions of several buttons without changing their links?**
 
 Shift-click the buttons and choose a made transition in Properties. Changing the effect keeps individual durations. Editing seconds changes only buttons with an automatic effect. The list explains which destinations and transition videos are left alone. Removing an effect clears its duration too.
+
+**How do I change the Web player language?**
+
+Use the language button beside the remote to switch between Japanese and English. The remote starts in the browser language when supported. The disc keeps its own labels. A button without text uses its action, such as the title name and chapter number. Switching languages keeps the current selection.
+
+**Which project did the disc check use?**
+
+The report gives the time of the check and its source. A previous check may have used a different version from the one used to build the disc. Clear both comparison boxes to check the disc alone. If only content differs, check the project version first.
+
+**Will splitting a DVD improve picture quality?**
+
+When Check warns about a low average rate you can split the show even if it fits. A fixed bitrate stays fixed, so choose automatic or increase it on the copies. A single recording needs a chapter inside the kept part. Each new project includes its own local media. Allow room for both copies.
+
+**Can I compare files before replacing one?**
+
+Right-click a file and choose Replace asset. An unused file has no uses to replace. Choose a source in the project and pick a replacement explicitly, even for identical filenames. Compare the paths, types and pictures side by side. Click either picture to return to its file selector. The checked uses determine which picture or sound is required. OK waits for that check.
+
+**Why can’t I apply the list of chapter names?**
+
+Read the status beside OK. If the counts differ, jump to the names or the detection settings, correct them and select Find again. The status shows when the new list is ready.
+
+**Can I see how two photos move and change over?**
+
+In an automatic slideshow, choose Set zoom on the photo, click to place the inner frame and set the amount and direction. Use slideshow zoom clears that photo’s override. Preview this pair plays the photo and the next one without sound. It keeps the timing fitted to the music and the zoom direction each photo has in the full show.
 
 **Will a shorter replacement cut off my music?**
 

@@ -754,6 +754,9 @@ fn build_stage(
             ("duration".to_string(), round3(&duration)),
             ("subtitles".to_string(), Json::Arr(vec![])),
         ];
+        if !crate::contract::as_1_6() && t.name.truthy() {
+            entry.push(("name".to_string(), t.name.clone()));
+        }
         let mut angles = vec![];
         if !t.angles.is_empty() {
             angles.push(s(&src));
@@ -960,8 +963,9 @@ fn with_chapters(e: &mut Encoder, src: &str, meta: &str, out: &str, work: &str, 
 }
 
 /// Output choices for a single joined file, never part of the saved disc.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 pub struct JoinFormat {
+    angles: Vec<(String, usize)>,
     pub size: Option<(i64, i64)>,
     pub rate: Option<&'static str>,
 }
@@ -980,7 +984,15 @@ impl JoinFormat {
             Some(v) => Some(["24000/1001", "25", "30000/1001"].into_iter().find(|r| Some(*r) == v.as_str())
                 .ok_or_else(|| PyErr { kind: "ValueError".into(), message: "choose a joined MP4 rate of 23.976, 25 or 29.97".into() })?),
         };
-        Ok(Self { size, rate })
+        let mut angles = vec![];
+        if let Some(Json::Obj(items)) = opts.get("angles") {
+            for (id, item) in items {
+                let Some(Json::Int(n)) = item.get("index") else { return raise("ValueError", "expected an angle number") };
+                if *n < 1 || *n > 8 { return raise("ValueError", "choose a valid MP4 angle"); }
+                angles.push((id.clone(), *n as usize - 1));
+            }
+        }
+        Ok(Self { size, rate, angles })
     }
 }
 
@@ -1102,7 +1114,19 @@ fn export_steps(
         {
             let tid = t.id.clone();
             let mut on = |f: f64| rep.progress("encode", f, &tid);
-            encode_title(e, &etitle(t), t.aspect.as_deref(), &t.web_quality, &info, &wd, &part, work, fast, &probes, Some(&mut on))?;
+            // Change the picture at the same point as the Web angle encoder.
+            // Keep the original title duration and the selected sound track.
+            let mut et = etitle(t);
+            let mut picture = info;
+            if let Some((_, i)) = format.angles.iter().find(|(id, _)| id == &t.id) {
+                let Some(Some(path)) = t.angles.get(*i) else {
+                    return raise("ValueError", format!("{}: choose the MP4 angle again", t.id));
+                };
+                et.source = path.clone();
+                et.look = t.angle_look(*i);
+                picture = with(&probe_or(e, &probes, path)?, vec![("duration", duration)]);
+            }
+            encode_title(e, &et, t.aspect.as_deref(), &t.web_quality, &picture, &wd, &part, work, fast, &probes, Some(&mut on))?;
         }
         let pinfo = e.probe(&part)?;
         parts.push((t, part, pinfo));

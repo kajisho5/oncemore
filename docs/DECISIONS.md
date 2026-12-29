@@ -691,6 +691,11 @@ Verified with libdvdnav: a playlist "t1:2, t2:2-3, t1:1" plays exactly
   its own: importing replaces the menu's pictures, and the person may still
   be saving in between.
 
+Replacing an unused selection leaves the source blank. Require an explicit
+destination even when two files share a basename. Show both pictures and the
+kinds the selection needs. Ignore answers for prior selections. Check streams
+before enabling OK and commit all selected references in one edit.
+
 ## 44. Colour sets
 
 * A DVD button subpicture has three pictures: the display image (always
@@ -1386,6 +1391,11 @@ colours, sizes and outlines need a player rule. The rule follows the
 showing track and scales with the picture. Browsers can override it. The
 inspector and Build show an illustration of the disc defaults and name
 the limits before export. Never copy a font path into the web folder.
+
+The Web remote starts in the browser language and can switch in place.
+Use the button label, or describe its action. Export the title name so
+image links to a chapter have a spoken destination. Allow focused buttons
+to handle Enter and Space in the browser.
 
 ## 80. Closed captions
 
@@ -8093,6 +8103,11 @@ A project that is not split is built as before. Test:
 recordings said to be 30 minutes long, and the app's check offering the
 split in Japanese).
 
+The Rust app copies the referenced media next to each project. The offer
+and the split both include the uncoded warning below 3 Mbit/s. Keep the
+old warning-code rule for the 1.6 contract (§491). Say before
+splitting when a fixed rate will stay fixed or a single title lacks a cut.
+
 ## 309. Chapter-menu labels down to size 2
 
 §228 set the floor of `auto_chapter_menu.label_size` at 6 because that was
@@ -8406,6 +8421,11 @@ they are now always shown, greyed (their checkboxes disabled) with *Can be
 marked when acts start where a jingle plays, once the names are typed.*
 What is sent to the server is unchanged: the marks are still sent only for
 the jingle ways. Test: `tests/test_app_322.py`.
+
+Keep the count mismatch and links to both corrections beside OK. Finding
+again invalidates the previous result immediately. Only the last request
+can enable OK. The quick disc preview also covers a Japanese project name
+and the separate ASCII disc label.
 
 ## 324. The drive's device field only for Other…
 
@@ -10724,6 +10744,13 @@ simulate`, and a web build with its player in Chromium),
 flowchart, the link's options, the Project Preview's ANGLE and A key and
 an angle button), and `tests/test_e2e.py` `TestAngles.test_angle_button`
 (the built disc through libdvdnav).
+
+The DVD angle picker explains the difference between a menu selection
+before Play and a switch at the next interleaved unit during playback.
+Links there open existing angle buttons for editing. On an eight-second
+test title at 30000/1001, selecting angle 2 in the menu gave 240 blue frames.
+Changing immediately after Play gave 36 red and then 204 blue frames.
+This is an example, not a fixed delay.
 
 ## 404. Multi-angle titles on a Blu-ray (bdmvkit 0.12.0)
 
@@ -14592,6 +14619,11 @@ in a row only the sign, over its corner; the words are in its tip and in the
 list. Written at a fixed width it lay over the next button. The names of the
 menus and titles lead to them, as everywhere in the app.
 
+Keep the actual comparison source and the time with each new report.
+For manual checks whose findings are all content differences, explain how
+to check the revision and read the disc by itself. Keep all individual
+codes and counts, and the burn gate.
+
 ## 497. Discs opened again
 
 A disc that is finished can be opened again (2.0): burned or made into an image as it is, its titles used in another
@@ -15910,6 +15942,11 @@ and the effective fit on each card. Range selection, a count, per-field
 exclusions and a reset let a person work on just some pictures (#362,
 #399, #400, #413). Selection order is editable before making the title.
 
+The zoom frame uses the same fraction of remaining space as zoompan. A pair
+preview fits the full list to music before slicing it and resolves alternation
+at the original indexes. Render a silent copy through the slideshow endpoint,
+without saving it or changing the full-length timeline.
+
 ## 543. A sound that ends says which one
 
 A change to a title's sound while it plays ends the preview's sound and asks
@@ -16616,6 +16653,21 @@ had to scroll down to it each time, and called it a small but steady annoyance. 
 
 `tests/test_2_same_place_580.py`; `tests/test_walk_458.py` holds the other half.
 
+At 1280 by 720, keep a compact set of shortcuts in sight. Include counts
+for titles and distinguish individual button colours from the shared set.
+Keep the highlighted style with the three states (#340, #353). Explain
+locked layers at the row. Offer task search results for everyday words
+and pass an unmatched query to Help (#342, #366, #403). Say why an audio
+stream is already taken and show how short an angle candidate is before
+addition (#349, #351). Mark the status busy while reading durations. Once
+there is no suitable unused camera, explain why and offer Import files right there.
+
+Share the chapter selection field and its setter with the generated page.
+Return to the page that led to the details. Display the effective background
+and thumbnail state. Pause moving thumbnails on a batch background change
+as on an individual one. Count titles following the disc time, distinguishing
+explicit zero, and reset a single exception directly (#341, #387, #392).
+
 ## 581. The colours and thickness of buttons, chosen and not, for their frames and for their letters; a colour as text
 
 A person wanted thumbnails that get a yellow frame when they are chosen, and words beside them that turn yellow
@@ -16654,6 +16706,19 @@ is not, in words that say which is which.
   number that is kept and not used would go stale when the colour is picked anew. What is printed can keep its own.
 
 `tests/test_2_colours_581.py`.
+
+A multiple selection can contain different outlines and shadows. Opening
+the dialog is a read. Apply only controls edited since it opened. Keep
+each item's original alpha byte on RGB edits. Compare the visible text
+with the last displayed value at focus and OK, including when the native
+input event has not arrived. The slider and percentage
+share a value, while an eight-digit entry supplies an exact byte.
+With no existing shadow both controls start at opaque black, as before
+the opacity field was added. Editing only the offset preserves that colour.
+
+Subtitle tracks show where their line pitch and outline width come from.
+Returning from disc settings checks the title, track index and file.
+Adjacent cues in the dock use the same seek and edit path as the timeline.
 
 ## 582. Keeping edits when trying settings and choosing what to export
 
@@ -16773,6 +16838,9 @@ scaling and the 1.6 comparison still follows the original command.
 
 ## 586. One button’s colours and the time shown when editing
 
+Each state sample opens the corresponding frame control. In the older
+editor, which only has the menu colour set, it leads to that colour.
+
 The three states of a framed button can inherit independently. An absent
 key follows the menu or base letters. A transparent frame keeps the hit
 area. Normal visibility also works on DVD, whose limited overlay palette
@@ -16844,6 +16912,13 @@ The status follows audio and subtitle changes without replacing the video.
 
 **Subtitle timing while loading.** Read the subtitle file and the sources that determine the title length in parallel. Use the latest input once both reads finish, so a quick subtitle response cannot enable Apply with a stale zero count. Keep the unknown-end message for unreadable durations.
 
+Show the differences per destination before changing remote restrictions,
+picture controls and chapter menu settings. Picture controls change the
+title, leaving each clip's and angle's overrides intact. Individual pages
+and the disc defaults remain independent when copying chapter settings.
+The first page's sample reads the actual preview labels, including the
+number-only fallback. PAL conversion lists the affected film settings.
+
 ## 588. What a fade, a trim and a new name will change
 
 The effective menu loop starts after the fade even if the saved point
@@ -16876,6 +16951,17 @@ about converting titles on export. Give each its own translation key.
 The button boundary test checks both committed intervals before waiting
 for the warning to disappear on the deferred panel redraw (§511).
 
+Build can select a different camera for each MP4. As in Web, change
+only the picture, its adjustments and probe after inspection, retaining
+the title duration, chapters and sound. A queued selection checks the
+angle list before reading the index. The queue reports the order and
+distinguishes a folder export from an ISO even with ISO selected for DVD.
+
+Omitting title buttons and converting DTS are explicit choices for the
+listed titles. Apply them to the in-memory input to validation and builds,
+including the queue. Refuse stale choices. For a completed AVCHD folder
+reveal the root containing PRIVATE. The ISO still takes precedence.
+
 ## 590. A problem leads to a control that can be used
 
 The chapter grid can fail for several reasons at once. Offer links to its
@@ -16902,7 +16988,8 @@ request offers a retry there while the other choices remain available.
 
 A resize or late font can replace the stage while the key frame field still has focus (#462).
 Reattach that row's preview and drag handler to the new element. Wait for a drag in progress
-to finish before replacing the stage so it keeps pointer capture.
+to finish before replacing the stage so it keeps pointer capture. Inspect the live
+node and its offsets in one browser evaluation, since a redraw clears the old node.
 
 The simulator and the listen buttons share the interval of an ordinary menu.
 For automatic length subtract the recording offset unless the background
@@ -16942,8 +17029,27 @@ Use the joined preview for a sample across the actual boundary. On menu
 buttons, a bulk change of automatic effect preserves each duration. Ignore
 custom movies and links the engine cannot lead into. Explain both exclusions.
 
+Link each comparison picture to its own file selector (#356).
 For a shorter replacement, distinguish the in point in the file from the
 start of a piece of audio in its title. Keep the checked uses through import.
 Show the Web player's initial subtitle choice and any forced tracks it leaves
 out. Following initial audio resolves to an explicit track when queuing a
 Web or MP4 export. The disc's track order and initial selection stay intact.
+
+## 595. Trying a menu setting and getting back
+
+Keep inactive menu choices on their owner for this edit (§582). A zero loop point or
+fade-out can be cleared even on a held menu. The check and the repair name the same
+fields. A missing end destination is called out before playback returns to a fixed
+count. With both intro times at zero, remove the delayed start and explain how to
+restore it. Show which background wins and offer the previous video while available.
+
+Give a link one transition method. An older project containing two methods offers
+both repairs. Check links go to a visible chooser even when the problem hides the
+field. Explain incompatible highlights at image selection. Round a replacement's
+display width before its height and confirm any reduction. Compare the same
+multiline text before and after a trip through vertical type, with automatic and
+explicit dimensions kept separately. Wait for the engine’s line metrics before
+comparing the bounds and pixels, since they can replace the node in WebKit
+(#368, #369, #371, #372, #384, #385, #388,
+#391, #393).

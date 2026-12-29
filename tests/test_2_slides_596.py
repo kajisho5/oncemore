@@ -24,6 +24,39 @@ class Choices(Case):
                            titles=[dict(id="t1", slideshow=dict(slides=slides, **options))], menus=[]))
         return d
 
+    def test_preview_only_the_pair(self):
+        d = self.project(3, audio="media/6.wav", fit_to_audio=True, audio_fade=0.4, pan_zoom=True)
+        with self.page(self.serve(d), lang="ja-JP") as pg:
+            pg.evaluate("select('title','t1')")
+            pg.locator("[data-zoom-box]").nth(1).click()
+            self.assertEqual(pg.input_value("#ss-way"), "out")
+            pg.fill("#ss-amount", "25")
+            pg.click("#ss-photo", position={"x": 12, "y": 10})
+            self.assertLess(float(pg.input_value("#ss-point-x")), 10)
+            self.assertEqual(pg.locator("#ss-rect").evaluate("el => el.style.width"), "80%")
+            pg.click("#ss-zoom-ok")
+            self.saved(pg)
+            before = self.read(d)
+            slide = before["titles"][0]["slideshow"]["slides"][1]
+            self.assertEqual(slide["pan_zoom"]["amount"], .25)
+            self.assertEqual(pg.locator("[data-ss-pair]").count(), 2)
+            with pg.expect_request("**/api/slideshow", timeout=120000) as req:
+                pg.locator("[data-ss-pair]").nth(1).click()
+            pair = req.value.post_data_json["project"]["titles"][0]["slideshow"]
+            self.assertNotIn("audio", pair)
+            self.assertEqual(len(pair["slides"]), 2)
+            self.assertEqual(pair["slides"][0]["pan_zoom"]["direction"], "out")
+            self.assertAlmostEqual(sum(s["duration"] for s in pair["slides"]), 4.90, places=2)
+            pg.wait_for_function("""() => document.querySelector('#ss-pair-video').readyState >= 2 ||
+                !document.querySelector('#ss-making').hidden && /error|失敗|できません/i.test(document.querySelector('#ss-making').textContent)""", timeout=180000)
+            self.assertTrue(pg.is_visible("#ss-pair-video"), pg.inner_text("#ss-making"))
+            self.assertEqual(self.read(d), before)
+            pg.keyboard.press("Escape")
+            pg.locator("[data-zoom-box]").nth(1).click()
+            pg.click("#ss-clear-motion")
+            self.saved(pg)
+            self.assertNotIn("pan_zoom", self.read(d)["titles"][0]["slideshow"]["slides"][1])
+
     def test_music_and_manual(self):
         d = self.project(audio="media/6.wav", fit_to_audio=True, audio_fade=0.4)
         with self.page(self.serve(d), lang="ja-JP") as pg:
@@ -90,10 +123,15 @@ class Choices(Case):
             pg.evaluate("undo()")
             self.assertEqual(pg.evaluate("curTitle().slideshow.slides"), before)
             rgb = pg.locator("#ss-bg + .clr-text")
+            rgb.click()
             rgb.fill("#13579B")
+            self.assertIsNone(rgb.get_attribute("list"))
             rgb.press("Enter")
             pg.wait_for_function("() => curTitle().slideshow.background_color === '#13579B'")
             self.assertEqual(pg.locator("[data-slide] img").first.evaluate("i => getComputedStyle(i).backgroundColor"), "rgb(19, 87, 155)")
+            rgb.fill("#2468AC")
+            rgb.dispatch_event("keyup", {"key": "Enter"})
+            pg.wait_for_function("() => curTitle().slideshow.background_color === '#2468AC'")
             pg.select_option("#ss-fit", "fill")
             self.assertEqual(pg.locator("[data-slide] img").last.evaluate("i => getComputedStyle(i).objectFit"), "cover")
             pg.click("#ss-bg-reset")

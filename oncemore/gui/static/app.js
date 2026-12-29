@@ -92,6 +92,12 @@ const I18N = {
     thumb_mask_image: "Shape picture", thumb_mask_hint: "The thumbnail shows where the picture is opaque (a frame shape, a heart), stretched to its rectangle. Still thumbnails only.",
     sub_style: "Subtitle look (all tracks)", sub_margin: "Bottom margin", outline_w: "Outline width",
     sub_font: "Subtitle font", sub_font_hint: "Auto: the disc font. A font of their own must have every character of the subtitles.",
+    edge_mixed: "Different values. The first item is shown. Only edited fields change.",
+    track_spacing_own: "This track",
+    track_spacing_default: "Disc",
+    track_disc_go: "Disc subtitle settings",
+    track_back: "Back to {title} · subtitle {n}",
+    track_style_reset: "Use disc {field}",
     sub_pitch: "Line pitch", sub_pitch_hint: "From one line to the next, in font sizes (0.01 or more; empty: 1.25). Under 1 the lines overlap.", sub_size_hint: "2 to 576 pixels. Under about 20 is hard to read on a TV; a cue too tall or too wide for the picture is drawn smaller.", sub_margin_hint: "0 to the frame's height less 1 (479 NTSC, 575 PAL); past it the lines would be off the picture.", sub_outline_hint: "0 to 576 pixels. Wider than about a third of the size fills the letters in.", sub_align_hint: "Left and right: as far from the edge as the bottom margin.",
     cm_heading: "Heading", cm_label_format: "Labels ({n} = number)", cm_back_label: "BACK button",
     cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_label_size_hint: "2 or more. Under 12 is hard to read on a TV (a 720 \u00d7 480 menu): check it in the preview.", cm_off_hint: "Tick the box above to make the chapter menu; these settings are used once it is ticked.", cm_labels: "Labels under the pictures", cm_labels_hint: "Untick it for pictures alone: they grow into the room the labels took. The label settings are then not used; how the selected chapter is shown is chosen below.",
@@ -331,6 +337,8 @@ const I18N = {
     limit_reached: "The disc can have at most {n} of these, so there is no room for another.",
     tbtn: "Buttons over the title", tbtn_add: "+ Button", tbtn_hint: "Areas of the picture the viewer selects with the arrow keys and presses with OK while the title plays (DVD only: a Blu-ray build stops on them; the web version plays the title without them). Draw what they look like into the video; the disc lights the area. On the picture, drag a box to move it and its corner to resize it.", tbtn_from: "From", tbtn_to: "To", tbtn_to_end: "the end", tbtn_here: "Set to the playhead", tbtn_subs: "A title with subtitles cannot have buttons over it yet: the player lights the buttons in the subtitle stream it shows.", tbtn_hl: "Selected", tbtn_sel: "Activated", tbtn_link: "Link", sim_time: "Time in the title",
     tbtn_bd: "This project is made for a Blu-ray, which has no buttons over a title: a Blu-ray build stops on them (they still go on a DVD).",
+    angles_start: "During DVD playback the picture changes at the next switch point, usually about a second later. To start on another camera, set a menu button’s Link to Angle 2, then use a separate button to play the title.",
+    angles_open: "{menu} · {angle} · Edit link",
     angles_bd: "On a Blu-ray, changing angle has a short break (on a DVD it has none).", angles_bd_popup: "A Blu-ray title with angles cannot have a pop-up menu: clear its Menu-key menu or its angles.",
     cc_bd: "This project is made for a Blu-ray: its build leaves closed captions out (they still go on a DVD).",
     scripts_bd: "This project is made for a Blu-ray, which has no navigation scripts yet: links cannot choose them, and a Blu-ray build stops on those that do (they still work on a DVD).",
@@ -350,7 +358,7 @@ const I18N = {
     adj_brightness: "Brightness", adj_contrast: "Contrast %", adj_saturation: "Saturation %", adj_reset: "Reset",
     adj_hint: "Made to the picture before it is placed (crop, then brightness, contrast and saturation), as the disc gets it.",
     scripts: "Navigation scripts", scripts_hint: "A few lines of navigation for what a link cannot do: count, remember, choose at random. A menu's or a title's button, a menu's time-out or the end of a title or playlist runs one when its link is “Script: …”. $name is a variable (0 when the disc starts); play <link>; goes somewhere, e.g. play menu:main; or play title:t1;. DVD only.", add_script: "+ Script", script_item: "Script: {s}", script_ok: "Variables: {v} · goes to: {a}", script_none: "none", sim_vars: "Variables",
-    angles: "Angles", add_angle: "+ Angle", angle_n: "Angle {n}", angle_item: "Angle {n}", angle_of: "Angle {n} of {m}", n_angles: "{n} angles", sim_angle_key: "Angle key (A): the next angle of a title with angles", sim_no_angles: "No angles here", tl_angle: "Angle {n}", angles_hint: "Other views of the same scene, switched with the remote's Angle key (AVCHD cards and images leave them out. MP4 uses angle 1). Each video must be at least as long as the title's; it is encoded with the title's settings and sound.", angles_none: "Angles need a single video file as the title's source.", angles_no_video: "To add an angle, import another video first: the project has no video but this title's.",
+    angles: "Angles", add_angle: "+ Angle", angle_n: "Angle {n}", angle_item: "Angle {n}", angle_of: "Angle {n} of {m}", n_angles: "{n} angles", sim_angle_key: "Angle key (A): the next angle of a title with angles", sim_no_angles: "No angles here", tl_angle: "Angle {n}", angles_hint: "Other views of the same scene, switched with the remote's Angle key (AVCHD cards and images leave them out. choose one angle per MP4 title in Build). Each video must be at least as long as the title's; it is encoded with the title's settings and sound.", angles_none: "Angles need a single video file as the title's source.", angles_no_video: "To add an angle, import another video first: the project has no video but this title's.",
     frame_err: "Cannot show this frame", preview_err: "Preview failed",
     confirm_delete: "Delete “{x}”?", chapter_at: "Chapter {n}", playhead: "Playhead",
     workspace: "Workspace", menu_bar: "Menu bar", drag_resize: "Drag to resize", close_window: "Close", ws_default: "Default", monitor: "Monitor", no_menus: "(no Menus)", no_timelines: "(no Timelines)",
@@ -384,8 +392,32 @@ const I18N = {
     qd_names: "Image: {file} · Disc label on older players: {label}",
     qd_use_preset: "The preset supplies the disc name. Edit the label to use a different name.",
     try_alone: "Leave both boxes clear to check the disc alone.",
+    compared_changed: "The open project changed since this comparison. Check again to compare its current contents.",
     try_previous: "Compare with the project from the previous check",
     link_discard: "The new destination cannot use these settings: {items}. A return destination needs a title or chapter. A transition needs a destination to play. Remove these settings and change the link?",
+    hold_clear: "Clear {items} and hold the last picture",
+    hold_empty: "Zero has no effect. Clear these fields to leave them blank.",
+    intro_pause: "Without a loop point or fade-in the buttons appear immediately. Set either again during this edit to restore the delay.",
+    intro_clear: "Setting both times to zero also makes buttons appear immediately.",
+    end_pause: "Repeating forever. Set a count again during this edit to restore “{dest}”.",
+    end_lost: "“{dest}” is gone. A fixed repeat count will now end with Stop.",
+    bg_used: "Menu background in the output — {file}",
+    bg_image: "Show the image",
+    bg_restore: "Restore video “{file}”",
+    bg_choose: "Choosing an image pauses the video. You can restore it here during this edit.",
+    bg_keep: "A video takes priority. The image stays available.",
+    link_needs: "Overriding the ending needs a title or chapter. Stop has no destination for a transition.",
+    link_remove: "Remove incompatible settings ({items})",
+    use_made: "Make automatically",
+    og_link_video: "Use a video",
+    link_method: "Choose one transition per link. Switching back to automatic during this edit restores the effect and duration.",
+    keep_video: "Keep only the video",
+    keep_made: "Keep only {effect} ({s} s)",
+    image_as: "This text highlight cannot be used on an image. Switch to “{style}”?",
+    image_fix: "Use “{style}” on this image",
+    image_fit: "At this position the replacement would extend past the edge. Reduce the width from {old} to {width} px? Cancel keeps the original image and size.",
+    image_space: "There is too little space for this image. Move the button away from the edge first.",
+    box_switch: "Width and height, including automatic size, are remembered separately while editing.",
     hold_conflict: "Holding the last picture conflicts with the loop point, delayed buttons and fade out. Clear these settings? Turning Hold off will restore them during this edit.",
     ss_pick_count: "{n} selected. Click a numbered picture to remove it. Use the arrows to move it.",
     ss_range: "Shift-click another number to select a range.",
@@ -394,6 +426,13 @@ const I18N = {
     ss_clean: "Skip pictures with their own settings for these items",
     ss_count: "Apply to {n} pictures",
     ss_empty: "Select an item and include at least one other picture.",
+    ss_pair: "Preview this pair",
+    ss_pair_silent: "Photos {a} and {b} only, without sound.",
+    ss_zoom_box: "Set zoom on the photo",
+    ss_zoom_tip: "Click to position the smaller frame. The outer edge is the full picture.",
+    ss_zoom_in: "Full picture → inner frame",
+    ss_zoom_out: "Inner frame → full picture",
+    ss_reset_zoom: "Use slideshow zoom",
     ss_before: "Previous picture · restore",
     ss_mat: "Picture margin colour",
     ss_why_mat: "Visible where a whole picture leaves space. Fill crops the picture to the frame. Individual fit choices take priority.",
@@ -409,12 +448,22 @@ const I18N = {
     ss_no_room: "There is no free space at this time. Choose a different time or move an existing button.",
     track_dup: "Audio {n} already uses this stream. Choose another file or stream.",
     subs_conflict: "Remove the buttons over this title before adding subtitles. The player uses the subtitle layer to highlight buttons.",
+    image_auto_frame: "Images cannot be underlined. Choosing an image uses a frame. Undo restores the text button.",
     hl_image_frame: "An image button needs an outline instead of an underline. Switch to a frame?",
     loop_starts: "Playback repeats from {time} s. The fade in plays only on the first pass.",
     loop_move: "Start the loop at {n} s", loop_shorten: "Shorten the fade to {n} s", loop_clear: "Remove fade in",
     fade_skip: "The selected fade cannot be applied. The copied streams cannot fade.",
     fade_ignore: "No fade duration. The target alone has no effect.",
     fade_copy_limit: "Copy mode limits what can fade.", fade_gone: "Remove", fade_keep: "Unchanged",
+    share_override: "title setting",
+    share_pending: "{format} has not been checked with these settings.",
+    share_keep: "Keep the project unchanged",
+    share_skip: "Omit picture buttons for this {format} output only",
+    share_convert: "Convert DTS for this AVCHD output only",
+    share_wait: "Choose a conversion",
+    share_pcm: "LPCM (stereo)",
+    share_dolby: "AC-3 (keep channel count)",
+    share_picture: "{name} · MP4 picture",
     share_settings: "Size, quality and audio bitrate are shared by Web and MP4. Changes here apply to both.",
     share_audio: "Choose one audio track for this export. Disc order and defaults stay the same.",
     share_primary: "Initial track",
@@ -427,7 +476,7 @@ const I18N = {
     share_join: "Automatic follows the encoded first title ({name}). An existing first chapter name takes priority over the title name.",
     join_size: "Joined picture", join_rate: "Joined frame rate", join_auto: "Automatic", join_before: "Expected output", join_changed: "Converted for the join", join_wait: "Check after reading the source",
     join_fixed_hint: "Fixed settings re-encode the joined picture, padding it to fit. Enlarging a small picture cannot recover detail. The project and title order stay unchanged.",
-    share_omit_angles: "{name}: MP4 includes only angle 1. Use Web for all angles.",
+    share_omit_angles: "{name} · MP4 includes only angle {n}, with the title’s sound. To save each angle separately, change the output folder and export each in turn. Use Web for switchable angles.",
     web_forced_tip: "Web shows the track marked on at start, or the first forced track if none is set. Viewers can turn it off. Include essential translations in every language or place them as text over the video.",
     web_initial: "Web starts with {track}.",
     web_excluded: "These forced tracks will not appear alongside it — {tracks}.",
@@ -438,12 +487,14 @@ const I18N = {
     av_files_copy: "Copy these items into a separate .files folder beside the card folder or ISO",
     av_files_saved: "Computer files saved separately",
     share_dts: "AVCHD accepts AC-3 or LPCM. To keep DTS choose Blu-ray.",
-    share_buttons: "{format} cannot use buttons over the picture. Remove the buttons or build a DVD.",
+    share_buttons: "{format} cannot use buttons over the picture. Omit them for this output or build a DVD.",
     share_hw: "This computer will use x265. The switch is for a Mac with an HEVC encoder.",
     share_hdr: "HDR10 uses x265 even when hardware encoding is selected.",
     share_edit: "These choices apply to the next build and its queue entry.",
     share_angles: "AVCHD omits extra angles on both card and ISO.",
     share_press: "The Web player briefly shows the activated colour when a button is pressed.",
+    queue_view: "View queue · {running} running · {waiting} waiting",
+    queue_undo: "Remove last addition",
     queue_duplicate: "This build is already waiting or running. Add it again?",
     quick_fields: "Jump to a setting",
     ink_base: "Base text colour", ink_source: "Colour source", ink_follow: "Follow menu",
@@ -501,8 +552,40 @@ const I18N = {
     ra_wrong: "Cannot read the required picture or sound. Choose another file.",
     ra_short: "The replacement is shorter ({a} → {b}). Check trim points and timing. Continue?",
     split_local: "Each new folder will also contain a copy of the media it uses. Allow extra disk space.",
+    split_fixed: "A fixed bitrate stays the same on both discs. For higher quality, switch to automatic bitrate or raise the rate on each copy.",
+    split_add: "Add a chapter inside the part you are keeping, or add another title. You can also select DVD9.",
+    split_single: "This title cannot be split at a chapter. Use separate titles or select DVD9.",
+    split_list: "A playlist crosses every possible cut. Shorten the playlist or select DVD9.",
     split_force: "Split even if the project fits on one disc",
     trim_lists: "Trimming changes chapter numbers. Review these playlists before export. Continue?",
+    gd_button_style: "Change the selected button’s highlight or underline",
+    gd_button_ink: "Change a button’s text colour",
+    gd_level_goal: "Adjust volume by loudness",
+    gd_angle_track: "Choose a camera angle",
+    gd_nav_script: "Edit a DVD navigation script",
+    gd_printed: "Find the case insert and disc label print commands",
+    gd_manual_query: "Search the manual for “{q}”",
+    gd_auto_style: "Change the chapter frame, text or underline",
+    cm_time_count: "{n} chapter menus use the disc time.",
+    cm_inherit_time: "Use the disc time",
+    cm_on_page: "Back to page {n}",
+    cm_showing: "Background “{file}” · {state}",
+    cm_still_here: "Still thumbnails",
+    cm_frames_all: "This selection style applies to every page of this chapter menu.",
+    at_taken: "This stream is already a track. Choose another source or stream.",
+    angle_short_by: "{file} is {n} s too short.",
+    angle_unreadable: "Could not read the length of {file}.",
+    angle_used: "All other videos have already been added.",
+    angle_reading: "Checking the length of {file}…",
+    layer_fixed: "Locked. Use the padlock in Layers to move this item. It remains in the output.",
+    jump_video: "Video",
+    jump_fades: "Fades",
+    jump_remote: "Controls", jump_states: "States", jump_buttons: "Buttons",
+    jump_chapter: "Chapters",
+    jump_style: "Highlight",
+    jump_common: "All colours",
+    jump_link: "Link",
+    jump_switch: "Transition",
     gd_frame: "Button frame, text colour and highlight",
     gd_sound_gain: "Adjust volume and gain",
     gd_sound_delay: "Fix sound delay and sync",
@@ -522,7 +605,22 @@ const I18N = {
     rename_count: "Matching buttons · {n}", rename_edge: "The new text may run past the right edge. Check the menu.",
     trim_keep_layer: "Keep at least one frame ({n} ms) of each layer. Apply the proposed times with the trim? Cancel keeps the original trim and layers.",
     trim_frame: "Allow at least one frame ({n} ms) in the kept video.",
-    pal_auto: "3:2 pulldown and inverse telecine require NTSC. Reset these titles to automatic scanning and switch to PAL?",
+    pal_scan_warn: "PAL runs at 25 fps. Choose Automatic or a PAL scan instead of {scan}.",
+    rule_add: "Add restrictions",
+    rule_remove: "Allow these operations",
+    rule_replace: "Replace all restrictions",
+    rule_lost: "Newly allowed",
+    rule_gain: "Newly restricted",
+    new_same: "Unchanged",
+    part_cm_scene: "Background",
+    part_cm_type: "Text and fonts",
+    part_cm_ink: "Selection and frames",
+    part_cm_grid: "Layout",
+    cm_can_keep: "Individual page settings take precedence.",
+    cm_result: "First page on disc",
+    copy_default: "default",
+    copy_picture_keep: "Clip and angle overrides stay in place.",
+    pal_auto: "PAL runs at 25 fps. The following 3:2 conversions require NTSC. Reset these titles to automatic scanning and switch to PAL?",
     bg_wait: "The video is playing. Clear the background video to show this image.",
     cm_moving: "Motion thumbnails need a video. The setting will return if you choose a video again during this editing session.",
     style_give: "Copy appearance to other buttons…",
@@ -531,12 +629,15 @@ const I18N = {
     angle_need: "Use a video at least {n} s long. Shorter or unreadable files cannot be added.",
     lv_some: "Apply to selected titles",
     uop_some: "Add these restrictions to selected titles…",
-    cm_some: "Copy the background to selected titles…",
+    rule_manage: "Edit restrictions on selected titles…",
+    cm_some: "Copy chapter menu settings to selected titles…",
     backup_diff: "Compare with this project",
     apply_checked: "Apply to selected items",
     offset_signed: "Seconds to subtract. Use −0.5 to delay by 0.5 s, 0.5 to start earlier. The file stays unchanged. Shifted cues are read-only.",
     offset_invalid: "Enter seconds, a time or a timecode, for example −0.5 or 00:01:00.",
     script_target: "Destination not found — {id}",
+    cue_next_line: "Next subtitle",
+    cue_prev_line: "Previous subtitle",
     cue_back: "Return to properties",
     front_image: "Above pictures, below text",
     shape_front: "Rectangles above pictures", shape_back: "Rectangles behind pictures",
@@ -710,6 +811,13 @@ const I18N = {
     err_chapter_file_line: "{where}: the line is not CHAPTERnn= or CHAPTERnnNAME= with its time.", err_chapter_file_xml: "The chapter XML cannot be read as Matroska chapters ({why}).",
     err_chapter_file_empty: "The chapter file has no chapters.",
     no_source_chapters: "The source has no chapter markers.", ra_what: "Replace", ra_with: "With", ra_uses: "Used {n} time(s) in the project.", ra_missing: "missing",
+    ra_unused: "“{file}” is unused. Choose a file used in this project.",
+    ra_need: "Required for these uses — {types}",
+    ra_read: "Checking the picture and sound…",
+    nl_conditions: "Edit detection settings",
+    nl_edit_list: "Edit names",
+    nl_again: "Edit the names or detection settings, then find again.",
+    nl_ready: "Ready to apply {n} chapters.",
     ra_none: "The project uses no files yet.", psd_changed: "The Photoshop file of this menu has changed.", open_failed: "This system has no program to open the file with.",
     colour_set: "Colour set", cs_normal: "Frame colour, not selected", 
     cs_normal_hint: "Unticked: buttons have no frame while they are not selected",
@@ -1344,7 +1452,7 @@ const I18N = {
     av_smooth_note: "Only a player made for AVCHD 2.0 (AVCHD Progressive) shows it. Others may show nothing, or stop. Try it on yours first.",
     av_to: "Put it on", av_card: "Card or USB stick (a folder)", av_disc: "Blu-ray disc (an image to burn)",
     av_note: "A Blu-ray in the layout camcorders use: TVs and players that know AVCHD play it from a memory card or a USB stick.",
-    av_done_card: "Copy the folder PRIVATE to the card's top level.", av_done_disc: "Burn this image to a Blu-ray disc (File > Burn a finished disc).",
+    av_done_card: "The AVCHD file name check covers PRIVATE/AVCHD/BDMV. Copy PRIVATE to the card’s top level. Leave work files behind.", av_done_disc: "Burn this image to a Blu-ray disc (File > Burn a finished disc).",
     av_title: "Motion on AVCHD", av_as_disc: "As the disc", av_t_usual: "Usual", av_t_smooth: "Smoother ({fps} pictures a second)",
     av_title_hint: "Fast movement in 50p, 60p and interlaced video becomes smoother. Only a player made for AVCHD 2.0 shows it.",
     av_others: "Use for other titles…", why_av_format: "This is for AVCHD: choose AVCHD as the format in Build first", why_av_copied: "The recording goes on as it is, with its own motion", why_av_one: "There is no other title with a picture",
@@ -1470,6 +1578,12 @@ const I18N = {
     thumb_mask_image: "形の画像", thumb_mask_hint: "画像の不透明な部分にだけサムネイルを表示します（額縁の形、ハートなど）。サムネイルの長方形に合わせて伸ばします。静止したサムネイルのみ。",
     sub_style: "字幕の見た目（全トラック）", sub_margin: "下の余白", outline_w: "縁取りの太さ",
     sub_font: "字幕のフォント", sub_font_hint: "自動ならディスクのフォントを使います。別のフォントにするときは、字幕の全文字を描けるものを選んでください。",
+    edge_mixed: "設定が混在しています。先頭の値を表示し、編集した項目だけを変更します。",
+    track_spacing_own: "このトラック",
+    track_spacing_default: "ディスク",
+    track_disc_go: "ディスクの字幕設定へ",
+    track_back: "「{title}」の字幕{n}に戻る",
+    track_style_reset: "{field}をディスクに合わせる",
     sub_pitch: "行送り", sub_pitch_hint: "行から次の行までの間隔を文字サイズの何倍かで指定します（0.01 以上、空欄は 1.25）。1 より小さいと行が重なります。", sub_size_hint: "2〜576 ピクセル。20 くらいより小さいとテレビでは読みにくくなります。画面に収まらない字幕は小さくして描きます。", sub_margin_hint: "0 から画面の高さより 1 小さい値まで（NTSC は 479、PAL は 575）。それを超えると行が画面の外に出ます。", sub_outline_hint: "0〜576 ピクセル。文字サイズの 3 分の 1 くらいより太いと、文字が縁取りで埋まります。", sub_align_hint: "左揃え・右揃えでは、画面の端から「下の余白」と同じ距離をあけます。",
     cm_heading: "見出し", cm_label_format: "ラベル（{n} = 番号）", cm_back_label: "BACK ボタン",
     cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2 以上。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_labels: "サムネイルの下にラベルを付ける", cm_labels_hint: "印を外すとサムネイルだけになり、ラベルの分だけ大きくなります。ラベルの設定は使いません。選んでいるチャプターの示し方は下で選びます。",
@@ -1705,6 +1819,8 @@ const I18N = {
     limit_reached: "ディスクに入れられるのは {n} 個までなので、これ以上は追加できません。",
     tbtn: "タイトル上のボタン", tbtn_add: "＋ボタン", tbtn_hint: "タイトルの再生中に、矢印キーで選び 決定で押せる映像上の領域です（DVD のみ。Blu-ray のビルドはこれがあると止まり、Web 版はボタンなしで再生します）。見た目は映像に描いておき、ディスクはその領域を光らせます。映像上の枠はドラッグで移動、角のドラッグで大きさを変えられます。", tbtn_from: "開始", tbtn_to: "終了", tbtn_to_end: "最後まで", tbtn_here: "再生位置にする", tbtn_subs: "字幕のあるタイトルには、まだボタンを置けません（プレーヤーは表示中の字幕ストリームの上でボタンを光らせるため）。", tbtn_hl: "選択中", tbtn_sel: "決定時", tbtn_link: "リンク", sim_time: "タイトル内の時刻",
     tbtn_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはタイトル上のボタンがありません。Blu-ray のビルドはこれがあると止まります（DVD には入ります）。",
+    angles_start: "DVDの再生中は次の切り替え点（約1秒後）で映像が変わります。最初から別のカメラを映すには、メニューボタンのリンクを「アングル 2」に設定します。視聴時はそのボタンを選んでから、別のボタンで本編を再生します。",
+    angles_open: "{menu}・{angle}のリンクを編集",
     angles_bd: "Blu-ray ではアングルを切り替えるときに映像が少し途切れます（DVD では途切れません）。", angles_bd_popup: "アングルのある Blu-ray のタイトルにはポップアップメニューを付けられません。メニューキーのメニューかアングルを外してください。",
     cc_bd: "このプロジェクトは Blu-ray 向けです。Blu-ray のビルドではクローズドキャプションを省きます（DVD には入ります）。",
     scripts_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはナビゲーションスクリプトがまだありません。リンクからは選べず、選んでいるものがあると Blu-ray のビルドは止まります（DVD では動きます）。",
@@ -1724,7 +1840,7 @@ const I18N = {
     adj_brightness: "明るさ", adj_contrast: "コントラスト %", adj_saturation: "彩度 %", adj_reset: "リセット",
     adj_hint: "配置する前の画像に対して行います（切り抜き、続いて明るさ・コントラスト・彩度）。ディスクにもこのとおり入ります。",
     scripts: "ナビゲーションスクリプト", scripts_hint: "リンクだけではできないこと（回数を数える、覚えておく、ランダムに選ぶ）を数行のナビゲーションで書けます。メニューやタイトルのボタン、メニューのタイムアウト、タイトル・プレイリストの終了時のリンクを「スクリプト：…」にすると実行されます。$name は変数（ディスク開始時は 0）、play <リンク>; で移動します（例：play menu:main; play title:t1;）。DVD のみ。", add_script: "＋スクリプト", script_item: "スクリプト：{s}", script_ok: "変数：{v} · 行き先：{a}", script_none: "なし", sim_vars: "変数",
-    angles: "アングル", add_angle: "＋アングル", angle_n: "アングル {n}", angle_item: "アングル {n}", angle_of: "アングル {n}／{m}", n_angles: "{n} アングル", sim_angle_key: "アングルキー（A）：アングルのあるタイトルで次のアングルへ", sim_no_angles: "ここにはアングルがありません", tl_angle: "アングル {n}", angles_hint: "同じ場面の別の映像で、リモコンのアングルキーで切り替えます（AVCHD はカード・ISO ともに省き、MP4 はアングル1のみ収録します）。各動画はタイトルの長さ以上が必要で、タイトルと同じ設定・音声でエンコードします。", angles_none: "アングルを使うには、タイトルのソースが 1 本の動画ファイルである必要があります。", angles_no_video: "アングルにできる動画がほかにありません。先に別の動画を読み込んでください。",
+    angles: "アングル", add_angle: "＋アングル", angle_n: "アングル {n}", angle_item: "アングル {n}", angle_of: "アングル {n}／{m}", n_angles: "{n} アングル", sim_angle_key: "アングルキー（A）：アングルのあるタイトルで次のアングルへ", sim_no_angles: "ここにはアングルがありません", tl_angle: "アングル {n}", angles_hint: "同じ場面の別の映像で、リモコンのアングルキーで切り替えます（AVCHD はカード・ISO ともに省き、MP4 はビルドでタイトルごとに1つ選びます）。各動画はタイトルの長さ以上が必要で、タイトルと同じ設定・音声でエンコードします。", angles_none: "アングルを使うには、タイトルのソースが 1 本の動画ファイルである必要があります。", angles_no_video: "アングルにできる動画がほかにありません。先に別の動画を読み込んでください。",
     frame_err: "このフレームを表示できません", preview_err: "プレビューに失敗",
     confirm_delete: "「{x}」を削除しますか？", chapter_at: "チャプター {n}", playhead: "再生位置",
     workspace: "ワークスペース", menu_bar: "メニューバー", drag_resize: "ドラッグしてサイズを変更", close_window: "閉じる", ws_default: "初期設定", monitor: "モニター", no_menus: "（メニューなし）", no_timelines: "（タイムラインなし）",
@@ -1758,8 +1874,32 @@ const I18N = {
     qd_names: "イメージ名の目安：{file}　従来の機器向けラベル：{label}",
     qd_use_preset: "プリセットのディスク名を使います。別の名前を付けるにはラベルを編集してください。",
     try_alone: "どちらもオフなら、ディスク単体で検査します。",
+    compared_changed: "検査時と比べてプロジェクトが変わっています。今の内容と比べるには再検査してください。",
     try_previous: "前回の検査で使ったプロジェクトと比べる",
     link_discard: "変更後は「{items}」を使えません。終了後の行き先にはタイトルか章が、切り替え効果には再生先が必要です。設定を外してリンクを変更しますか？",
+    hold_clear: "{items}を解除して最後の画面を止める",
+    hold_empty: "0秒は動作に影響しません。解除すると空欄に戻ります。",
+    intro_pause: "開始位置とフェードインが両方0秒のため、ボタンは最初から表示されます。編集中にどちらかを設定すると遅延表示を復元します。",
+    intro_clear: "開始位置とフェードインを両方0秒にすると、ボタンも最初から表示されます。",
+    end_pause: "無限に繰り返します。編集中に回数を指定すると「{dest}」を復元します。",
+    end_lost: "「{dest}」がなくなりました。回数を指定すると再生終了後は「停止」になります。",
+    bg_used: "出力に使う背景は「{file}」です。",
+    bg_image: "画像に戻す",
+    bg_restore: "動画「{file}」に戻す",
+    bg_choose: "画像を選ぶと動画を外します。編集中はここで元の動画に戻せます。",
+    bg_keep: "動画を選ぶと動画が優先され、画像の指定も残ります。",
+    link_needs: "終了後の行き先を上書きできるのはタイトルかチャプターだけです。「停止」には切り替え先がありません。",
+    link_remove: "使えない設定を外す（{items}）",
+    use_made: "自動で作る",
+    og_link_video: "用意した動画",
+    link_method: "切り替えは1リンクにつき1方式です。編集中に「自動で作る」に戻すと効果と秒数を復元します。",
+    keep_video: "動画だけを残す",
+    keep_made: "{effect}（{s}秒）だけを残す",
+    image_as: "画像には文字用のハイライトを使えません。「{style}」に変更しますか？",
+    image_fix: "画像で使える「{style}」に変更",
+    image_fit: "この位置では新しい画像が画面をはみ出します。幅を{old}pxから{width}pxに縮めますか？ キャンセルで元の画像と幅を保ちます。",
+    image_space: "画像が収まりません。ボタンを画面の端から離してください。",
+    box_switch: "編集中は自動サイズも含め、横書きの幅と縦書きの高さを別々に記憶します。",
     hold_conflict: "最後の画面を止めると、繰り返し位置・ボタンの遅延・フェードアウトは使えません。一時的に外しますか？ 編集中にオフに戻すと復元します。",
     ss_pick_count: "選択中は{n}枚です。番号付きの写真を押すと選択を解除し、矢印で順番を変更できます。",
     ss_range: "別の番号をShiftキーを押しながらクリックすると、間の写真も選べます。",
@@ -1768,6 +1908,13 @@ const I18N = {
     ss_clean: "選んだ項目を個別に調整した写真は除く",
     ss_count: "{n}枚に反映",
     ss_empty: "項目を選び、反映先にほかの写真を1枚以上含めてください。",
+    ss_pair: "次の写真まで試す",
+    ss_pair_silent: "写真 {a} と {b} だけを音声なしで再生します。",
+    ss_zoom_box: "写真上でズームを調整",
+    ss_zoom_tip: "写真をクリックして内側の枠を移動します。外側が全体の表示範囲です。",
+    ss_zoom_in: "全体から内枠へ拡大",
+    ss_zoom_out: "内枠から全体へ縮小",
+    ss_reset_zoom: "全体のズーム設定に戻す",
     ss_before: "変更前の写真に戻す",
     ss_mat: "写真の余白の色",
     ss_why_mat: "写真全体を表示して余白がある場合に見えます。画面いっぱいにすると余白は見えません。写真ごとの表示方法が優先されます。",
@@ -1783,12 +1930,22 @@ const I18N = {
     ss_no_room: "この時間に置ける空きがありません。時刻を変えるか、別のボタンを移動してください。",
     track_dup: "音声 {n} と同じ音声です。別のファイルかストリームを選んでください。",
     subs_conflict: "映像上のボタンを光らせるのに字幕を使います。字幕を追加するには、このタイトルのボタンを先に外してください。",
+    image_auto_frame: "画像には下線を付けられないので、画像を選ぶと枠に変わります。取り消すと文字ボタンに戻ります。",
     hl_image_frame: "画像ボタンには下線を付けられません。枠に変更しますか？",
     loop_starts: "フェードインは最初の1回だけです。実際は {time} 秒から繰り返します。",
     loop_move: "開始を {n} 秒に合わせる", loop_shorten: "フェードを {n} 秒に短縮", loop_clear: "フェードインを解除",
     fade_skip: "そのままコピーする映像・音声にはフェードできないため、この指定は反映されません。",
     fade_ignore: "時間が未指定のため、対象だけを選んでも反映されません。",
     fade_copy_limit: "そのままコピーする側にはフェードをかけません。", fade_gone: "解除", fade_keep: "変更なし",
+    share_override: "タイトル別設定",
+    share_pending: "この設定での {format} は未チェックです。",
+    share_keep: "プロジェクトの設定はそのまま",
+    share_skip: "今回の {format} 出力だけ映像上のボタンを省く",
+    share_convert: "今回の AVCHD 出力だけ DTS を変換",
+    share_wait: "変換方法を選択",
+    share_pcm: "LPCM（ステレオ）",
+    share_dolby: "AC-3（チャンネル数を維持）",
+    share_picture: "{name} の MP4 映像",
     share_settings: "サイズ・画質・音声ビットレートは Web と MP4 の共通設定です。ここで変更すると両方に反映されます。",
     share_audio: "今回収録する音声を1本選びます。ディスクの順序と初期音声は変わりません。",
     share_primary: "初期音声",
@@ -1801,7 +1958,7 @@ const I18N = {
     share_join: "自動の項目は先頭の「{name}」を変換した後の値に合わせます。最初の章名がある場合、タイトル名より優先します。",
     join_size: "結合後のサイズ", join_rate: "結合後のフレームレート", join_auto: "自動", join_before: "出力の見込み", join_changed: "結合時に変換する映像", join_wait: "素材の読み取り後に確認",
     join_fixed_hint: "固定すると結合時に再変換し、縦横比が異なる映像には余白が付きます。小さな映像を拡大しても細部は増えません。プロジェクトとタイトル順は変わりません。",
-    share_omit_angles: "「{name}」はアングル1だけを収録します。全アングルを切り替えるには Web を選びます。",
+    share_omit_angles: "「{name}」の映像はアングル{n}のみ、音声はタイトルのものを使います。別々に保存するには出力先を変えて1つずつ書き出します。切り替えを残すには Web を選びます。",
     web_forced_tip: "Webでは「最初から表示」が優先され、未指定なら最初の強制字幕を表示します。視聴者はオフにできます。必須の訳は各言語の字幕に含めるか、映像上の文字にしてください。",
     web_initial: "Webの初期表示は{track}です。",
     web_excluded: "次の強制字幕は同時には表示されません。{tracks}",
@@ -1812,12 +1969,14 @@ const I18N = {
     av_files_copy: "カード用フォルダーまたは ISO の隣に、資料を別フォルダー（.files）で保存する",
     av_files_saved: "資料の保存先",
     share_dts: "AVCHD は AC-3 または LPCM に対応します。DTS を残すには Blu-ray を選んでください。",
-    share_buttons: "{format} では映像上のボタンを使えません。ボタンを外すか DVD でビルドしてください。",
+    share_buttons: "{format} では映像上のボタンを使えません。今回だけ省くか DVD でビルドしてください。",
     share_hw: "この端末では x265 を使います。高速化は HEVC エンコーダーを備えた Mac 向けの設定です。",
     share_hdr: "HDR10 は高速化をオンにしても x265 を使います。",
     share_edit: "この選択は今回のビルドとキューへの追加に使います。",
     share_angles: "AVCHD はカード・ISO ともに別アングルを省きます。",
     share_press: "Web ではボタンを押した瞬間に決定時の色が表示されます。",
+    queue_view: "キューを見る · 実行中 {running} · 待機中 {waiting}",
+    queue_undo: "直前の追加を取り消す",
     queue_duplicate: "同じ設定のビルドが実行中または待機中です。もう一度追加しますか？",
     quick_fields: "設定へ移動",
     ink_base: "基本の文字色", ink_source: "色の指定", ink_follow: "メニューに従う",
@@ -1875,8 +2034,40 @@ const I18N = {
     ra_wrong: "必要な映像または音声が読み取れません。別の素材を選んでください。",
     ra_short: "新しい素材は短くなります（{a} → {b}）。切り出し位置や時間を再確認してください。続けますか？",
     split_local: "各フォルダに使用素材もコピーします。保存先の空き容量をご確認ください。",
+    split_fixed: "固定ビットレートは分割後も同じです。画質を上げるには自動に戻すか、分割後に各ディスクのビットレートを上げてください。",
+    split_add: "残す区間の途中にチャプターを追加するか、別のタイトルを追加してください。容量をDVD9に変更する方法もあります。",
+    split_single: "このタイトルはチャプターで分割できません。タイトルを分けるか、容量をDVD9に変更してください。",
+    split_list: "プレイリストが分割位置をまたぎます。再生する範囲を短くするか、容量をDVD9に変更してください。",
     split_force: "1 枚に収まる場合も分割する",
     trim_lists: "切り出しでチャプターの番号が変わります。次のプレイリストの範囲を出力前に見直してください。続けますか？",
+    gd_button_style: "選んだボタンのハイライト・枠・下線を変える",
+    gd_button_ink: "ボタンの文字の色を変える",
+    gd_level_goal: "音量をラウドネスで調整する",
+    gd_angle_track: "アングルの映像を選ぶ",
+    gd_nav_script: "DVDのナビゲーションスクリプトを編集する",
+    gd_printed: "印刷物の作り方と印刷用ファイルの場所を確認する",
+    gd_manual_query: "「{q}」をヘルプで検索",
+    gd_auto_style: "章の枠・文字色・下線を変える",
+    cm_time_count: "ディスクの秒数が反映されるチャプターメニューは{n}件です。",
+    cm_inherit_time: "ディスクの秒数に戻す",
+    cm_on_page: "{n}ページ目に戻る",
+    cm_showing: "背景「{file}」・{state}",
+    cm_still_here: "静止サムネイル",
+    cm_frames_all: "この選択表示はこのチャプターメニューの全ページに反映します。",
+    at_taken: "この音声は追加済みです。別のファイルかストリームを選んでください。",
+    angle_short_by: "{file}は{n}秒不足しています。",
+    angle_unreadable: "{file}の長さを読み取れません。",
+    angle_used: "ほかの動画はすべて追加済みです。",
+    angle_reading: "{file}の長さを確認中…",
+    layer_fixed: "ロック中です。移動するにはレイヤー欄の鍵を押してください。書き出しには含まれます。",
+    jump_video: "映像",
+    jump_fades: "フェード",
+    jump_remote: "操作制限", jump_states: "個別の3状態", jump_buttons: "ボタン",
+    jump_chapter: "章メニュー",
+    jump_style: "枠・下線",
+    jump_common: "共通色",
+    jump_link: "リンク",
+    jump_switch: "切り替え",
     gd_frame: "ボタンの枠・文字色・ハイライトを変える",
     gd_sound_gain: "音量・ゲインを調整する",
     gd_sound_delay: "音ずれ・音声のずれ・同期を直す",
@@ -1896,7 +2087,22 @@ const I18N = {
     rename_count: "一致したボタン {n} 個", rename_edge: "文字が右端を越えるおそれがあります。メニューで確認してください。",
     trim_keep_layer: "表示には最低1フレーム（{n}ミリ秒）が必要です。下の時刻に調整し、映像を切り出しますか？ キャンセルすると映像も素材も元の時刻に戻ります。",
     trim_frame: "映像の範囲内で最低1フレーム（{n}ミリ秒）空けてください。",
-    pal_auto: "3:2 プルダウンと逆テレシネには NTSC が必要です。次のタイトルの走査方式を自動にして PAL に切り替えますか？",
+    pal_scan_warn: "PAL は 25 fps です。「{scan}」は使えません。自動または PAL 対応の走査方式に変更してください。",
+    rule_add: "制限を追加",
+    rule_remove: "制限を解除",
+    rule_replace: "制限を全置換",
+    rule_lost: "新たに許可",
+    rule_gain: "新たに禁止",
+    new_same: "変更なし",
+    part_cm_scene: "背景",
+    part_cm_type: "文字とフォント",
+    part_cm_ink: "選択表示と枠",
+    part_cm_grid: "配置",
+    cm_can_keep: "ページごとの個別設定が優先されます。",
+    cm_result: "ディスクの1ページ目",
+    copy_default: "既定値",
+    copy_picture_keep: "クリップ・アングルごとの個別調整は保持します。",
+    pal_auto: "PAL は 25 fps のため NTSC 用の 3:2 変換は使えません。次のタイトルの走査方式を自動にして PAL に切り替えますか？",
     bg_wait: "背景には動画を使います。画像を表示するには背景動画を「なし」にしてください。",
     cm_moving: "動くサムネイルには背景動画が必要です。この編集中に動画を選び直すと元の設定に戻ります。",
     style_give: "ほかのボタンに見た目をコピー…",
@@ -1905,12 +2111,15 @@ const I18N = {
     angle_need: "{n} 秒以上の動画を読み込んでください。短い動画と読み込めないファイルは追加できません。",
     lv_some: "選んだタイトルに反映",
     uop_some: "選んだタイトルにこの制限を追加…",
-    cm_some: "選んだタイトルに背景だけをコピー…",
+    rule_manage: "選んだタイトルの操作制限を変更…",
+    cm_some: "選んだタイトルに章メニューの設定をコピー…",
     backup_diff: "現在のプロジェクトと比較",
     apply_checked: "選択した項目に適用",
     offset_signed: "秒数を引きます。-0.5 なら 0.5 秒遅く、0.5 なら早く表示します。元ファイルは変更しません。補正中の字幕は読み取り専用です。",
     offset_invalid: "秒数、時刻またはタイムコードを入力してください（例 -0.5、00:01:00）。",
     script_target: "行き先 {id} が見つかりません。",
+    cue_next_line: "次の字幕",
+    cue_prev_line: "前の字幕",
     cue_back: "プロパティに戻る",
     front_image: "画像の上、文字の下に重ねる",
     shape_front: "画像の手前の長方形", shape_back: "画像の奥の長方形",
@@ -2080,6 +2289,13 @@ const I18N = {
     ci_zero: "0 より大きい数を入力してください。", ch_time_hint: "このチャプターの始まる時刻です。クリックするとそこへ移り、入力すると時刻を変えられます。", ch_time_range: "チャプター {n} は前後のチャプターの間に置きます。{a} より後で {b} より前の時刻を入力してください。",
     ci_every: "チャプターの間隔", ci_minutes: "分", ci_seconds: "秒", ci_replace: "今あるチャプターを消す（最初のチャプターは残します）",
     ci_preview: "{d} の中にチャプターが {n} 個になります。", ch_capped: "このディスクでは 1 つのタイトルにチャプターを {max} 個までしか入れられません。{n} 個を省き、残りをタイトル全体に均等に配置します。", ra_what: "置き換えるファイル", ra_with: "新しいファイル", ra_uses: "プロジェクト内で {n} か所で使われています。", ra_missing: "見つかりません",
+    ra_unused: "「{file}」はプロジェクトで使われていません。使用中の素材を選んでください。",
+    ra_need: "選んだ箇所で必要な種類は「{types}」です。",
+    ra_read: "映像と音声を確認中です…",
+    nl_conditions: "検出条件を修正",
+    nl_edit_list: "名前を修正",
+    nl_again: "名前か検出条件を修正して、もう一度検出してください。",
+    nl_ready: "チャプター {n} 個を反映できます。",
     ra_none: "プロジェクトはまだファイルを使っていません。", psd_changed: "このメニューの Photoshop ファイルが変更されました。", open_failed: "このシステムにはファイルを開くプログラムがありません。",
     colour_set: "カラーセット", cs_normal: "非選択時の枠の色", 
     cs_normal_hint: "チェックを外すと、選んでいないボタンには枠が付きません",
@@ -2709,7 +2925,7 @@ const I18N = {
     av_smooth_note: "AVCHD 2.0（AVCHD Progressive）対応の機器でだけ再生できます。ほかの機器では映らないか、途中で止まることがあります。先にお手持ちの機器で試してください。",
     av_to: "入れ先", av_card: "カード・USB メモリー（フォルダー）", av_disc: "Blu-ray ディスク（書き込み用イメージ）",
     av_note: "撮影用のカメラと同じ形式の Blu-ray です。メモリーカードや USB メモリーから、対応するテレビやプレーヤーで再生できます。",
-    av_done_card: "PRIVATE フォルダーを、カードの一番上の階層にコピーしてください。", av_done_disc: "このイメージを Blu-ray ディスクに書き込んでください（ファイル > 完成したディスクを書き込む）。",
+    av_done_card: "AVCHD のファイル名検査対象は PRIVATE/AVCHD/BDMV です。作業ファイルは含めず、PRIVATE フォルダーをカードの一番上の階層にコピーしてください。", av_done_disc: "このイメージを Blu-ray ディスクに書き込んでください（ファイル > 完成したディスクを書き込む）。",
     av_title: "AVCHD での動き", av_as_disc: "ディスクの設定", av_t_usual: "標準", av_t_smooth: "なめらか（毎秒 {fps} 枚）",
     av_title_hint: "動きの速い 50p・60p やインターレースの映像がなめらかになります。AVCHD 2.0 対応の機器でだけ再生できます。",
     av_others: "ほかのタイトルにも使う…", why_av_format: "AVCHD で書き出すときの設定です。先に「ビルド」のフォーマットで AVCHD を選んでください", why_av_copied: "録画をそのまま入れるので、動きは録画のままです", why_av_one: "ほかに映像のタイトルがありません",
@@ -2775,6 +2991,7 @@ function errParams(p) {
   if (out.menu) out.menu = menuName(out.menu);
   for (const k of ["button", "a", "b"]) if (p?.menu && out[k]) { const b = own.find((x) => x.id === out[k]); if (b) out[k] = buttonName(b); }
   for (const k of ["key", "keys"]) if (out[k]) out[k] = out[k].split(", ").map((x) => (x.endsWith("transcode") ? asItIs() : settingName(x.split(".").pop()))).join(LANG === "ja" ? "、" : ", ");
+  if (out.what && /^(?:loop_point|fade_out|buttons_at_loop)(?:, (?:loop_point|fade_out|buttons_at_loop))*$/.test(out.what)) out.what = holdNames(out.what.split(", "));
   if (out.tool) out.tool = toolName(out.tool);
   return out;
 }
@@ -3243,7 +3460,7 @@ const FIELD_LABELS = { get transcode() { return is2() ? "enc_how" : "no_transcod
   fit: "fit", background_color: "background_color", picture: "picture", codec: "codec", bitrate: "bitrate", channels: "channels", passthrough: "passthrough", lpcm_bits: "lpcm_bits",
   dither: "dither", loudness: "loudness", gain_db: "audio_gain", delay_ms: "audio_delay", lang: "language", stream: "stream", page: "pages", pages: "pages", nav: "nav", override: "override",
   transition: "transition", transition_effect: "transition_effect", transition_duration: "transition_duration", highlight: "highlight_style", highlight_area: "highlight_style",
-  button_offset: "button_offset", buttons_at_loop: "buttons_at_loop", return_to: "return_to", remote_menu: "menu_key", chapter_menu: "chapter_menu", auto_chapter_menu: "chapter_menu", rom_files: "rom_files" };
+  still: "menu_still", override: "override", button_offset: "button_offset", buttons_at_loop: "buttons_at_loop", return_to: "return_to", remote_menu: "menu_key", chapter_menu: "chapter_menu", auto_chapter_menu: "chapter_menu", rom_files: "rom_files" };
 // a button the engine names by its menu, or by its transition's file, as the project lists it
 function asListed(path) {
   const s = String(path || ""), at = /^menu '([^']*)' button '([^']*)'/.exec(s), file = /^transition '([^']*)'$/.exec(s);
@@ -3974,6 +4191,7 @@ const hlName = (k, b) => t(k === "shape" && b ? (b.image ? "hl_pixels" : "hl_let
 // (nothing to its letters where they have a colour of their own when it is chosen; §581)
 const hlAlways = (k, menu) => (menu?.normal_color && k !== "drawn" && (/frame/.test(k) || !menuLit(menu).own) ? `<div class="hint">${esc(t(/frame/.test(k) ? "hl_frame_always" : "hl_colour_always"))}</div>` : "");
 
+const imageStyle = (k) => k === "text" ? "shape" : ["text_frame", "underline"].includes(k) ? "frame" : k;
 function highlightHtml(b) {
   const kinds = hlKinds(b), now = hlShown(b);
   const a = b.highlight_area, H = discH();
@@ -3981,6 +4199,7 @@ function highlightHtml(b) {
   const styled = !!hlStyleSet();
   const opts = [...(styled ? [["__none__", t("hl_menu_default", { k: hlName(hlDefault(b), b) })]] : []), ...kinds.map((k) => [k, hlName(k, b)])];
   return `<label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight", opts, styled && !b.highlight && !b.highlight_area ? "__none__" : now)}${now === "shape" && !b.image ? `<div class="hint">${esc(t("hl_letters_hint"))}</div>` : ""}${b.hide_normal ? "" : hlAlways(now, curMenu())}</label>
+    ${b.image && imageStyle(b.highlight) !== b.highlight ? `<button id="fix-image-hl" class="small">${esc(t("image_fix", {style: hlName(imageStyle(b.highlight), b)}))}</button>` : ""}
     ${a ? `<div data-nobind><div class="grid2">
       <label class="field"><span>${t("hl_form")}</span>${selectHtml("hla-form", [["rectangle", t("hl_rect")], ["ellipse", t("hl_ellipse")]], a.form || "rectangle", 'data-hla="form"')}</label>
       <label class="field"><span></span><label><input type="checkbox" data-hla="filled" ${a.filled === false ? "" : "checked"}> ${t("hl_filled")}</label></label>
@@ -4081,12 +4300,18 @@ function wordsTyped(b, was) {
 }
 // a button plays something else, by whichever way it was linked (Properties, a drop, the pick whip, the
 // Flowchart): what the new link cannot have goes. `quiet`: the caller has said it (§511)
+function incompatibleLink(b, action) {
+  const noLead = !TRANSITION_RE.test(action);
+  return [
+    !/^(title|chapter):/.test(action) && b.override && `${actionLabel(b.override)} (${b.override})`,
+    noLead && b.transition,
+    noLead && b.transition_effect && effectLabel(b.transition_effect),
+  ].filter(Boolean);
+}
+const effectLabel = (k) => t(k === "crossfade" ? k : "tr_" + k);
 function setLink(b, action, quiet = false) {
   const title = (x) => String(x || "").split(":")[1], other = title(b.action) !== title(action);
-  const removed = [
-    !/^(title|chapter):/.test(action) && b.override,
-    !TRANSITION_RE.test(action) && (b.transition || b.transition_effect),
-  ].filter(Boolean);
+  const removed = incompatibleLink(b, action);
   if (!quiet && removed.length && !confirm(t("link_discard", { items: removed.join(t("nl_fx_sep")) }))) return;
   b.action = action;
   const gone = !!b.thumbnail && !/^(title|chapter):/.test(action);
@@ -4368,6 +4593,9 @@ function bindOrder(el, listName, id) {
 // Temporary values belong to an object in the open document. They must never
 // become project keys, follow a different row, or survive Undo or a reload.
 const inactiveFields = new WeakMap();
+const holdKeys = ["loop_point", "fade_out", "buttons_at_loop"];
+const holdNames = (keys) => keys.map((k) => t("nl_fx_page", { id: t(k) })).join(t("nl_fx_sep"));
+const paused = (obj, group) => inactiveFields.get(obj)?.get(group);
 function suspendFields(obj, group, keys) {
   const store = inactiveFields.get(obj) || new Map();
   store.set(group, Object.fromEntries(keys.filter((k) => obj[k] !== undefined).map((k) => [k, obj[k]])));
@@ -5130,24 +5358,37 @@ function menuCheckLater() {
 // What the last check or build found (the check at each save reads no files), for the status bar: until one goes
 // well, or the project, the format to build or a file changes (§514)
 function keepFound(issues, of = JSON.stringify(S.project)) {
-  S.lastFound = issues?.length ? { of, fmt: buildFormat(), issues: inOne(issues), media: Object.fromEntries(S.media.map((m) => [m.path, m.bytes])) } : null;
+  S.lastFound = issues?.length ? { of, fmt: buildFormat(), choices: JSON.stringify(shareChoices(buildFormat())), issues: inOne(issues), media: Object.fromEntries(S.media.map((m) => [m.path, m.bytes])) } : null;
   renderStatus();
 }
 function foundLately(issues) {
   const l = S.lastFound, had = new Set(issues.map((x) => x.path));
-  if (!l || l.fmt !== buildFormat() || l.of !== JSON.stringify(S.project) || S.media.some((m) => l.media[m.path] !== m.bytes)) return issues;
+  if (!l || l.fmt !== buildFormat() || l.of !== JSON.stringify(S.project) || l.choices !== JSON.stringify(shareChoices(buildFormat())) || S.media.some((m) => l.media[m.path] !== m.bytes)) return issues;
   return [...issues, ...l.issues.filter((x) => !had.has(x.path))];
 }
 // what is wrong with the project, as far as it is known: what the engine says of each save and of the menus, and the
 // titles whose video or sound could not be read, which it does not open then (§510)
+function discChoices(fmt) {
+  if (!is2() || !["bluray", "uhd", "avchd"].includes(fmt)) return {};
+  const result = {};
+  const buttons = Object.fromEntries(P().titles.filter(x => x.buttons?.length).map(x => [x.id, x.buttons]));
+  const dts = Object.fromEntries(P().titles.filter(x => x.audio?.codec === "dts").map(x => [x.id, x.audio]));
+  if (S.omitButtons?.get(fmt) === JSON.stringify(buttons)) result.omit_buttons = buttons;
+  if (fmt === "avchd" && S.convertDts?.of === JSON.stringify(dts)) {
+    result.convert_dts = S.convertDts.codec;
+    result.dts_titles = dts;
+  }
+  return result;
+}
 function formatConflicts(fmt = buildFormat()) {
   const issues = [];
   if (!P()) return issues;
+  const choices = discChoices(fmt);
   (P().titles || []).forEach((ti, i) => {
     const add = (key, message) => issues.push({ path: `titles[${i}].${key}`, message });
-    if (["bluray", "uhd", "avchd"].includes(fmt) && ti.buttons?.length)
+    if (["bluray", "uhd", "avchd"].includes(fmt) && ti.buttons?.length && !choices.omit_buttons)
       add("buttons", t("share_buttons", { format: t("format_" + fmt) }));
-    if (fmt === "avchd" && ti.audio?.codec === "dts") add("audio.codec", t("share_dts"));
+    if (fmt === "avchd" && ti.audio?.codec === "dts" && !choices.convert_dts) add("audio.codec", t("share_dts"));
   });
   return issues;
 }
@@ -5871,15 +6112,20 @@ function tipFieldLabels(root) {
 function quickFields(el, fields) {
   const available = fields.filter(([, selector]) => el.querySelector(selector));
   if (!available.length) return;
-  const row = document.createElement("div");
-  row.className = "row"; row.dataset.nobind = "";
-  row.style.cssText = "flex-wrap:wrap;margin:4px 0 10px";
+  const row = document.createElement("nav");
+  row.className = "quick-fields"; row.dataset.nobind = "";
   row.setAttribute("role", "navigation");
   row.setAttribute("aria-label", t("quick_fields"));
-  for (const [label, selector] of available) {
+  for (const [label, selector, count] of available) {
     const b = document.createElement("button");
-    b.className = "small"; b.type = "button"; b.textContent = t(label);
-    b.onclick = () => flashField(selector);
+    b.className = "small"; b.type = "button"; b.dataset.jump = selector;
+    b.textContent = t(label) + (count != null ? " " + count : "");
+    b.title = t(({jump_states: "ink_states", jump_buttons: "tbtn", jump_remote: "uops", jump_common: "colour_set_all",
+      jump_chapter: "chapter_menu", jump_style: "highlight_style", jump_fades: "snd_fades"})[label] || label);
+    b.onclick = () => {
+      if (["#ti-trim-goto", "#ti-cm-goto", "#btn-state-ink"].includes(selector)) el.querySelector(selector).click();
+      else flashField(selector);
+    };
     row.append(b);
   }
   el.prepend(row);
@@ -6144,8 +6390,11 @@ function drawProperties(el) {
     if (q) return sndPieceInspector(el, curTitle(), q);
     renderTitleInspector(el);
     if (is2() && curTitle()) sndTitleBind(el, curTitle());
-    quickFields(el, [["audio_tracks", '[data-k="audio.codec"]'], ["angles", "#add-angle"], ["subtitles", el.querySelector("[data-sub]") ? "[data-sub]" : "#add-sub"],
-      ["tbtn", "#add-tbtn"], ["uops", "[data-uop]"], ["chapter_menu", "#cm-bg"], ["snd_fades", "#snd-fade-props"]]);
+    const ti = curTitle();
+    quickFields(el, [["jump_video", "#ti-enc"], ["audio", '[data-k="audio.codec"]', ti.audio_tracks?.length || 1],
+      ["subtitles", el.querySelector("[data-sub]") ? "[data-sub]" : "#add-sub", ti.subtitles?.length || 0],
+      ["angles", "#add-angle", ti.angles?.length || 0], ["jump_chapter", "#ti-cm-goto", chapterEntries(ti).length],
+      ["jump_buttons", "#add-tbtn", ti.buttons?.length || 0], ["trim", "#ti-trim-goto"], ["jump_fades", "#snd-fade-props"], ["jump_remote", "[data-uop]"]]);
     return;
   }
   if (v === "menu") {
@@ -6156,9 +6405,20 @@ function drawProperties(el) {
         open.type = "button"; open.id = "btn-state-ink"; open.className = "small";
         open.textContent = t("ink_states");
         open.onclick = () => buttonInkBox(curMenu(), b);
+        el.querySelectorAll("[data-state-jump]").forEach(sample => sample.onclick = () => {
+          open.click();
+          const key = sample.dataset.stateJump + "_frame";
+          $(`[data-ink="${key}"] select`)?.focus();
+        });
         el.prepend(open);
+      } else {
+        el.querySelectorAll("[data-state-jump]").forEach(sample => sample.onclick = () => {
+          const state = sample.dataset.stateJump;
+          flashField(`#btn-colours [data-cs${state === "normal" ? "-on" : ""}="${state}_color"]`);
+        });
       }
-      quickFields(el, [["choose_link", 'select[data-k="action"]'], ["text_color", '[data-k="color"]'], ["colour_set", "#btn-colours"], ["highlight_style", '[data-k="highlight"]'], ["transition", '[data-k="transition"]']]);
+      quickFields(el, [["jump_link", 'select[data-k="action"]'], ["text_color", '[data-k="color"]'], ["jump_style", '[data-k="highlight"]'],
+        ["jump_common", "#btn-colours"], ["jump_switch", '[data-k="transition"]'], ["jump_states", "#btn-state-ink"]]);
     }
     return;
   }
@@ -6350,8 +6610,12 @@ function gotoPath(path) {
   if (!onPage(curMenu(), x)) (S.pages = S.pages || {})[to.id] = x.page || 1;
   S.activeFrame = "props";
   S.element = { kind, i: +i }; S.sels = [S.element]; renderMain(); renderInspector();
-  const field = /\]\.(highlight|image|action|label|x|y|width|height)$/.exec(to.rest);
-  if (field) flashField(`[data-k="${field[1]}"]`);
+  const field = /\]\.(highlight|image|action|label|x|y|width|height|override|transition|transition_effect|transition_duration)$/.exec(to.rest);
+  if (field) {
+    const k = field[1];
+    const target = $(`#inspector [data-k="${k}"]`) ? k : k.startsWith("transition") && $('#inspector [data-k="transition"]') ? "transition" : "action";
+    flashField(`[data-k="${target}"]`);
+  }
 }
 const pathHtml = (path) => `<span class="path" title="${esc(path)}" ${pathPlace(path) ? `data-seen="path" data-path="${esc(path)}" role="button" tabindex="0"` : ""}>${esc(pathText(path))}</span>`;
 // What a greyed button of a dialog waits for, said beside it (DECISIONS §470):
@@ -6813,9 +7077,13 @@ function thumbSrc(b) {
 
 function thumbnailExceptions() {
   const own = P().titles.filter((x) => x.auto_chapter_menu?.thumbnail_offset != null);
-  if (!own.length) return "";
-  return `<div data-nobind class="hint">${esc(t("cm_exceptions"))}
-    ${own.map((x) => `<button class="linky" data-thumb-exception="${esc(x.id)}">${esc(x.name || x.id)} · ${x.auto_chapter_menu.thumbnail_offset} s</button>`).join(" ")}
+  const total = P().titles.filter((x) => x.auto_chapter_menu).length;
+  if (!total) return "";
+  const count = `<div class="hint" id="cm-time-count">${esc(t("cm_time_count", {n: total - own.length}))}</div>`;
+  if (!own.length) return count;
+  return count + `<div data-nobind class="hint">${esc(t("cm_exceptions"))}
+    ${own.map((x) => `<button class="linky" data-thumb-exception="${esc(x.id)}">${esc(x.name || x.id)} · ${esc(x.auto_chapter_menu.thumbnail_offset)} s</button>
+      <button class="small" data-thumb-inherit="${esc(x.id)}" aria-label="${esc(t("cm_inherit_time") + " " + (x.name || x.id))}">${esc(t("cm_inherit_time"))}</button>`).join(" ")}
     <button class="small" id="cm-reset-times">${esc(t("cm_reset_times"))}</button></div>`;
 }
 // A scale drawing, not a second subtitle renderer. The exported player
@@ -6835,6 +7103,12 @@ function webSubExample() {
     </svg></div>`;
 }
 
+function subStyleBack() {
+  const back = S.styleTrack;
+  const title = back && P().titles.find(x => x.id === back.id);
+  return title && title.subtitles?.[back.i] && title.subtitles[back.i].file === back.file ?
+    `<button type="button" class="small" id="sub-style-back">${esc(t("track_back", {title:title.name || title.id, n:back.i + 1}))}</button>` : "";
+}
 function renderDisc(m) {
   const d = P().disc, label0 = d.label, ss = d.subtitle_style || {}, pal = d.standard === "PAL", bd = isBD(), uhd = d.format === "uhd";
   const fp = actionOptions({ forButton: false, allowStop: false, includeChapters: false, allowPlayAll: true, allowScripts: false });
@@ -6883,6 +7157,7 @@ function renderDisc(m) {
       <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" ${bd ? "" : 'max="1800"'} step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"><div class="hint">${esc(t("theme_duration_hint"))}</div></label>
     </div>
     <h3>${t("sub_style")}</h3>
+    ${subStyleBack()}
     <div class="grid2">
       <label class="field"><span>${t("size")}</span><input type="number" data-k="subtitle_style.size" min="2" max="576" value="${ss.size ?? ""}" placeholder="${pal ? 36 : 30}"><div class="hint">${esc(t("sub_size_hint"))}</div></label>
       <label class="field"><span>${t("sub_margin")}</span><input type="number" data-k="subtitle_style.margin" min="0" max="${pal ? 575 : 479}" value="${ss.margin ?? ""}" placeholder="${pal ? 43 : 36}"><div class="hint">${esc(t("sub_margin_hint"))}</div></label>
@@ -6928,6 +7203,11 @@ function renderDisc(m) {
     commit((p) => { p.disc.label = e.target.value; });
   };
   m.querySelectorAll("[data-thumb-exception]").forEach((b) => (b.onclick = () => gotoTitleField(b.dataset.thumbException, "[data-cmf=thumbnail_offset]")));
+  m.querySelectorAll("[data-thumb-inherit]").forEach((b) => (b.onclick = () => commit((p) => {
+    const x = p.titles.find((x) => x.id === b.dataset.thumbInherit);
+    delete x.auto_chapter_menu.thumbnail_offset;
+    if (!Object.keys(x.auto_chapter_menu).length) x.auto_chapter_menu = true;
+  })));
   if ($("#cm-reset-times")) $("#cm-reset-times").onclick = () => {
     if (confirm(t("cm_time_ask"))) commit((p) => {
       for (const x of p.titles || []) if (x.auto_chapter_menu?.thumbnail_offset != null) {
@@ -6938,8 +7218,14 @@ function renderDisc(m) {
   };
   const standard = m.querySelector('[data-k="standard"]');
   const film = (p) => (p.titles || []).filter((x) => ["pulldown", "ivtc"].includes(x.scan));
+  const back = m.querySelector("#sub-style-back");
+  if (back) back.onclick = () => {
+    const {id, i} = S.styleTrack;
+    S.styleTrack = null;
+    gotoTitleField(id, `[data-sub="${i}"] [data-k="style.outline_width"]`);
+  };
   standard?.addEventListener("change", (ev) => {
-    if (standard.value === "PAL" && film(P()).length && !confirm(t("pal_auto") + "\n" + film(P()).map((x) => x.name || x.id).join(", "))) {
+    if (standard.value === "PAL" && film(P()).length && !confirm(t("pal_auto") + "\n" + film(P()).map((x) => (x.name || x.id) + " · " + t("scan_" + x.scan)).join(", "))) {
       ev.stopImmediatePropagation(); standard.value = d.standard || "NTSC";
     }
   });
@@ -8428,6 +8714,18 @@ async function renderSubEditor(ti, playhead, seek) {
       Object.assign(box.style, { left: panel.left + "px", top: panel.top + "px", width: panel.width + "px", height: panel.height + "px" });
       box.insertAdjacentHTML("afterbegin", `<button class="small" id="cue-back">${esc(t("cue_back"))}</button>`);
       $("#cue-back").onclick = () => { box.classList.remove("cue-dock"); box.removeAttribute("style"); $("#cue-back").remove(); };
+      box.querySelectorAll("[data-go]").forEach(button => {
+        const index = Number(button.dataset.go);
+        for (const delta of [-1, 1]) {
+          const target = shown[index + delta];
+          if (!target) continue;
+          const go = document.createElement("button");
+          go.className = "small"; go.dataset.stepCue = String(delta);
+          go.textContent = t(delta < 0 ? "cue_prev_line" : "cue_next_line");
+          go.onclick = () => openCue(ti.id, S.subTrack, target.start);
+          button.parentElement.append(go);
+        }
+      });
       box.querySelectorAll("textarea[data-f=text]").forEach((field) => {
         field.oninput = () => {
           const cue = shown[+field.closest("tr").dataset.cue], old = cue.text;
@@ -8626,6 +8924,74 @@ function fittedSlides(sh) {
   times[times.length - 1] = Math.max(least, round(times.at(-1) + music - sum(times)));
   return { times, music, total: sum(times) };
 }
+function slideMotion(sh, i) {
+  const own = sh.slides[i].pan_zoom, base = sh.pan_zoom;
+  if (!(own ?? base)) return false;
+  const motion = {...base, ...own};
+  if (!motion.direction || motion.direction === "alternate") motion.direction = i % 2 ? "out" : "in";
+  return motion;
+}
+async function previewSlidePair(ti, i) {
+  const project = JSON.parse(JSON.stringify(P()));
+  const sh = project.titles.find(x => x.id === ti.id).slideshow;
+  openModal(`<h2>${esc(t("ss_pair"))}</h2><p class="hint">${esc(t("ss_pair_silent", {a:i+1,b:i+2}))}</p>
+    <p role="status" id="ss-making">${esc(t("rendering"))}</p>
+    <video hidden id="ss-pair-video" controls muted playsinline style="width:100%;max-height:60vh"></video>`);
+  const player = $("#ss-pair-video"), msg = $("#ss-making");
+  const here = () => player.isConnected && !$("#modal").hidden;
+  S.onModalGone = () => { player.pause(); player.removeAttribute("src"); player.load(); };
+  try {
+    if (sh.fit_to_audio && sh.audio) {
+      await Promise.all([sh.audio].flat().map(probe));
+      if (!here()) return;
+      const fit = fittedSlides(sh);
+      if (!fit) throw new Error(t("play_err"));
+      sh.slides.forEach((sl, j) => { sl.duration = fit.times[j]; });
+    }
+    // Alternation follows the original position, even when the pair starts on an even photo.
+    sh.slides = [i, i + 1].map(j => ({...sh.slides[j], pan_zoom:slideMotion(sh, j)}));
+    delete sh.audio; delete sh.audio_fade; delete sh.fit_to_audio;
+    const r = await api("/api/slideshow", {method:"POST", body:{title:ti.id, project}});
+    if (!here()) return;
+    const format = await proxyReady(r.path, here, p => { msg.textContent = t("preparing", {p}); });
+    if (!here() || !format) return;
+    player.src = imgUrl("proxy", {path:r.path, format});
+    player.hidden = false; msg.hidden = true;
+    player.play().catch(() => {});
+  } catch (err) { if (here()) msg.textContent = errText(err); }
+}
+function slideZoomBox(ti, i, edit) {
+  const sh = ti.slideshow, sl = sh.slides[i], zoom = slideMotion(sh, i) || {direction:"in"};
+  const ratio = (ti.aspect || P().disc.aspect).replace(":", " / ");
+  openModal(`<h2>${esc(t("ss_zoom_box"))}</h2>
+    <div class="hint">${esc(t("ss_zoom_tip"))}</div>
+    <div id="ss-photo" style="width:min(100%,calc(48vh * ${ratio}));aspect-ratio:${ratio};margin:auto;position:relative;overflow:hidden;cursor:crosshair;background:${esc(sh.background_color || "#000000")}">
+    <img alt="" draggable="false" src="${imgUrl("file",{path:sl.image})}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:${(sl.fit||sh.fit)==="fill" ? "cover":"contain"}">
+    <div id="ss-rect" style="position:absolute;pointer-events:none;border:2px solid white;box-shadow:0 0 0 1px black,inset 0 0 0 1px black,0 0 0 100vmax #0007"></div></div>
+    <div class="row"><select id="ss-way" aria-label="${esc(t("pan_zoom"))}">${["in","out"].map(k => `<option value="${k}" ${zoom.direction === k ? "selected":""}>${esc(t("ss_zoom_"+k))}</option>`).join("")}</select>
+    <label>${esc(t("pz_amount"))} <input id="ss-amount" type="number" min="0.1" max="900" step="any" style="width:70px" value="${+((zoom.amount ?? .1)*100).toFixed(5)}"> %</label></div>
+    <div class="row">${["x","y"].map(k => `<label>${k.toUpperCase()} <input type="number" min="0" max="100" step="any" id="ss-point-${k}" value="${+((zoom["focus_"+k] ?? .5)*100).toFixed(5)}"> %</label>`).join("")}</div>
+    <div class="dlg-buttons"><button id="ss-clear-motion">${esc(t("ss_reset_zoom"))}</button><span class="spacer"></span><button id="ss-zoom-ok" class="primary">OK</button></div>`);
+  const frame = $("#ss-photo"), amount = $("#ss-amount"), x = $("#ss-point-x"), y = $("#ss-point-y");
+  const paint = () => {
+    const size = 100 / (1 + Number(amount.value) / 100);
+    Object.assign($("#ss-rect").style, {width:size+"%",height:size+"%",left:x.value*(1-size/100)+"%",top:y.value*(1-size/100)+"%"});
+  };
+  for (const field of [x,y,amount]) { field.required = true; field.oninput = paint; }
+  frame.onclick = ev => {
+    const r = frame.getBoundingClientRect();
+    x.value = Math.round(100 * (ev.clientX-r.left)/r.width);
+    y.value = Math.round(100 * (ev.clientY-r.top)/r.height);
+    paint();
+  };
+  paint();
+  $("#ss-clear-motion").onclick = () => { closeModal(); edit(sh => { delete sh.slides[i].pan_zoom; }); };
+  $("#ss-zoom-ok").onclick = () => {
+    if (![x,y,amount].every(el => el.reportValidity())) return;
+    const next = {direction:$("#ss-way").value, amount:Number(amount.value)/100, focus_x:x.value/100, focus_y:y.value/100};
+    closeModal(); edit(sh => { sh.slides[i].pan_zoom = next; });
+  };
+}
 function renderSlideshow(m, ti) {
   const sh = ti.slideshow, slides = sh.slides || [];
   const music = sh.audio ? (Array.isArray(sh.audio) ? sh.audio : [sh.audio]) : [];
@@ -8647,6 +9013,8 @@ function renderSlideshow(m, ti) {
         <button class="small" data-sl-apply disabled title="${esc(t("need_picture"))}">${esc(t("ss_batch"))}</button>
         ${i + 1 === slides.length && s.transition ? `<div class="hint">${esc(t("ss_last"))} (${esc(s.transition)})</div>` : ""}`}
         <img src="${imgUrl("file", { path: s.image })}" alt="" data-current>
+        ${is2() && !manual ? `<button class="small" data-zoom-box>${esc(t("ss_zoom_box"))}</button>
+        ${i+1 < slides.length ? `<button class="small" data-ss-pair>${esc(t("ss_pair"))}</button>` : ""}` : ""}
         ${previousSlideImage.has(s) ? `<button class="small" data-previous><img src="${imgUrl("file", {path:previousSlideImage.get(s)})}" alt="">${esc(t("ss_before"))}</button>` : ""}
         <label>${esc(t("ss_swap"))}${selectHtml("slideImage", mediaOf("image").map((path) => [path, path.replace(/^media\//, "")]), s.image, `data-swap-picture aria-label="${esc(t("ss_swap"))}"`)}</label>
         <div class="row" ${manual ? 'style="display:none"' : ""}><input type="number" min="0.5" step="0.5" data-f="duration" value="${s.duration || 5}" title="${esc(t("seconds"))} (${esc(t("slide_secs_hint"))})"> s${slides.length > 1 ? ` <button class="small" data-sdall title="${esc(t("slide_secs_all_hint"))}">${t("apply_all_short")}</button>` : ""} <span class="muted" data-fitted></span></div>
@@ -8747,6 +9115,9 @@ function renderSlideshow(m, ti) {
       };
     }
     const img = card.querySelector("[data-current]");
+    const zoomBox = card.querySelector("[data-zoom-box]"), pair = card.querySelector("[data-ss-pair]");
+    if (zoomBox) zoomBox.onclick = () => slideZoomBox(ti, i, edit);
+    if (pair) pair.onclick = () => previewSlidePair(ti, i);
     img.style.objectFit = (slide.fit || sh.fit) === "fill" ? "cover" : "contain";
     img.style.aspectRatio = aspect;
     img.style.backgroundColor = sh.background_color || "#000000";
@@ -9939,15 +10310,56 @@ function uopsHtml(obj, kind) {
     <div class="uop-grid" data-nobind>${UOPS.map((k) => `<label><input type="checkbox" data-uop="${k}" ${on.has(k) ? "checked" : ""}> ${esc(t("uop_" + k))}</label>`).join("")}</div>
     ${(P()[kind === "title" ? "titles" : "menus"] || []).length > 1 ? `<div class="row"><span class="spacer"></span><button class="small" data-uopall="${kind}">${t(kind === "title" ? "uops_all_titles" : "uops_all_menus")}</button></div>` : ""}`;
 }
+// Show the exact scope beside each destination, including settings
+// that will return to defaults or become available again.
+function copyDetails(controls, describe) {
+  const list = $("#modal-body .others-list");
+  list.insertAdjacentHTML("beforebegin", controls);
+  const update = () => {
+    for (const box of list.querySelectorAll("[data-other]")) {
+      const title = P().titles.find(x => x.id === box.dataset.other);
+      let note = box.parentElement.querySelector("[data-copy-note]");
+      if (!note) {
+        note = document.createElement("div"); note.className = "hint";
+        note.dataset.copyNote = title.id; box.parentElement.append(note);
+      }
+      note.textContent = describe(title) || t("new_same");
+    }
+  };
+  list.closest("#modal-body").querySelectorAll("input,select").forEach(field => field.addEventListener("change", update));
+  update();
+}
 function bindUops(root, find) {
   // these keys for every title (or every menu), in one step (#245, §338)
   const all = root.querySelector("[data-uopall]");
   if (all?.dataset.uopall === "title") {
     const ti = find(P());
-    all.insertAdjacentHTML("beforebegin", `<button class="small" id="uop-some" ${ti.prohibit?.length ? "" : `disabled title="${esc(t("need_rule"))}"`}>${esc(t("uop_some"))}</button>`);
-    $("#uop-some").onclick = () => titlesPicker(ti, t("uop_some"), [], (x) => {
-      x.prohibit = [...new Set([...(x.prohibit || []), ...ti.prohibit])];
-    }, { encode: false, can: () => true });
+    all.insertAdjacentHTML("beforebegin", `<button class="small" id="uop-some" title="${esc(t("uop_some"))}">${esc(t("rule_manage"))}</button>`);
+    $("#uop-some").onclick = () => {
+      const rules = () => [...document.querySelectorAll("[data-rule]:checked")].map(c => c.dataset.rule);
+      const result = (x) => {
+        const mode = $("#rule-mode").value, chosen = rules();
+        return UOPS.filter(k => mode === "replace" ? chosen.includes(k) : mode === "add" ?
+          chosen.includes(k) || x.prohibit?.includes(k) : x.prohibit?.includes(k) && !chosen.includes(k));
+      };
+      const planned = new Map();
+      titlesPicker(ti, t("rule_manage"), [], x => {
+        const list = planned.get(x.id);
+        if (list.length) x.prohibit = list; else delete x.prohibit;
+      }, {encode:false, can:() => true});
+      const controls = `<label class="field"><span>${esc(t("uops"))}</span>
+        ${selectHtml("rules", ["add","remove","replace"].map(k => [k,t("rule_" + k)]), "add", 'id="rule-mode"')}</label>
+        <div class="uop-grid">${UOPS.map(k => `<label><input type="checkbox" data-rule="${k}" ${ti.prohibit?.includes(k) ? "checked" : ""}>${esc(t("uop_" + k))}</label>`).join("")}</div>`;
+      copyDetails(controls, x => {
+        const next = result(x), was = x.prohibit || [];
+        planned.set(x.id, next);
+        const delta = (key, a, b) => {
+          const names = a.filter(k => !b.includes(k)).map(k => t("uop_" + k));
+          return names.length ? t(key) + " " + names.join(", ") : "";
+        };
+        return [delta("rule_gain",next,was), delta("rule_lost",was,next)].filter(Boolean).join(" · ");
+      });
+    };
   }
   if (all) all.onclick = () => {
     const list = all.dataset.uopall === "title" ? "titles" : "menus";
@@ -9975,7 +10387,14 @@ function anglesHtml(ti) {
   const vids = angleChoices(ti), trimmed = isTrimmed(ti);
   return `<h3>${t("angles")}</h3>
     <div class="hint">${esc(t("angles_hint"))}</div>
-    ${isBD() ? `<div class="hint">${esc(t("angles_bd"))}</div>` : ""}
+    ${isBD() ? `<div class="hint">${esc(t("angles_bd"))}</div>` :
+      `<div class="hint" id="angle-start">${esc(t("angles_start"))}</div>
+       ${angles.length ? (P().menus || []).flatMap((m, mi) => (m.buttons || []).map((b, bi) => {
+         const n = /^angle:([1-9])$/.exec(b.action)?.[1];
+         if (!n || +n > angles.length + 1) return "";
+         const name = t("angles_open", {menu:m.name || m.id, angle:t("angle_item", {n})});
+         return `<button class="small" data-angle-link="menus[${mi}].buttons[${bi}]">${esc(name)}${b.label ? " · " + esc(b.label) : ""}</button>`;
+       })).join("") : ""}`}
     ${isBD() && angles.length && ti.remote_menu ? `<div class="hint warn" id="angle-popup">${esc(t("angles_bd_popup"))}</div>` : ""}
     <div class="row" style="margin:6px 0"><span class="shrink hint">${esc(t("angle_n", { n: 1 }))}</span><span class="mono">${esc(ti.source || "")}</span></div>
     ${angles.map((a, i) => `<div class="row" style="margin:6px 0" data-angle="${i}" data-nobind>
@@ -9984,11 +10403,16 @@ function anglesHtml(ti) {
       <button class="small shrink" data-angle-up="${i}" ${i ? "" : "disabled"} title="${esc(t("move_up"))}" aria-label="${esc(t("move_up"))}">${ICONS.up}</button>
       <button class="small danger shrink" data-del-angle="${i}" aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>`).join("")}
     <button class="small" id="add-angle" ${limitAttrs("angles", angles.length, ok && !trimmed && vids.length > 0, !ok ? "why_clips" : trimmed ? "why_trimmed" : "why_no_video2")}>${t("add_angle")}</button>
+    ${is2() && ok && !trimmed && !vids.length && !full("angles", angles.length) ? `<button class="small" id="angle-import">${esc(t("cmd_import_files"))}</button>` : ""}
     ${limitNote("angles", angles.length)}
     ${full("angles", angles.length) ? "" : !ok || trimmed ? `<div class="hint" id="angle-why">${esc(t(ok ? "why_trimmed" : "angles_none"))}</div>`
       : !vids.length ? `<div class="hint" id="angle-why">${esc(t("angles_no_video"))}</div>` : ""}`;
 }
 function bindAngles(el, find) {
+  el.querySelectorAll("[data-angle-link]").forEach(btn => btn.onclick = () => {
+    gotoPath(btn.dataset.angleLink);
+    flashField('select[data-k="action"]');
+  });
   el.querySelectorAll("[data-angle]").forEach((row) => {
     const i = Number(row.dataset.angle), sel = row.querySelector("select");
     sel.addEventListener("change", () => commit((p) => { find(p).angles[i] = sel.value; }));
@@ -10003,19 +10427,47 @@ function bindAngles(el, find) {
   })));
   const add = el.querySelector("#add-angle");
   if (add && is2()) {
-    const x = find(P()), candidates = angleChoices(x);
+    const x = find(P()), candidates = angleChoices(x), canAdd = !add.disabled;
+    const browse = el.querySelector("#angle-import");
+    if (browse) browse.onclick = pickFiles;
+    let adding = false, importInstead = false;
     const label = (v) => `${v.replace(/^media\//, "")} · ${S.probes[v]?.duration?.toFixed(2) || "?"} s`;
-    const valid = (v) => S.probes[v]?.duration >= S.probes[x.source]?.duration;
+    const valid = (v) => S.probes[x.source]?.duration > 0 && S.probes[v]?.duration >= S.probes[x.source].duration;
     const tell = document.createElement("div");
     tell.className = "hint"; tell.id = "angle-reason"; tell.setAttribute("role", "status"); add.after(tell);
     const describe = () => {
       if (!add.isConnected) return;
-      tell.textContent = t("angle_need", { n: S.probes[x.source]?.duration?.toFixed(2) || "…" });
+      const needed = S.probes[x.source]?.duration, all = candidates.filter((v) => !x.angles?.includes(v));
+      const waiting = [x.source, ...all].find((v) => !S.probes[v]);
+      const short = all.filter((v) => S.probes[v]?.duration < needed);
+      const unreadable = [x.source, ...all].filter((v) => v && S.probes[v] && !S.probes[v].duration);
+      tell.setAttribute("aria-busy", String(!!waiting));
+      tell.textContent = [t("angle_need", {n: needed?.toFixed(2) || "…"}),
+        !all.length && candidates.length ? t("angle_used") : "",
+        ...unreadable.map(file => t("angle_unreadable", {file})),
+        waiting ? t("angle_reading", {file: waiting}) : "",
+        ...short.map((v) => t("angle_short_by", {file: label(v), n: (needed - S.probes[v].duration).toFixed(2)}))].filter(Boolean).join(" ");
+      if (canAdd) {
+        importInstead = !waiting && !all.some(valid);
+        add.disabled = adding;
+        add.textContent = t(importInstead ? "cmd_import_files" : "add_angle");
+        add.title = importInstead || adding ? tell.textContent : "";
+      }
       el.querySelectorAll("[data-angle] option").forEach((o) => { o.textContent = label(o.value); o.disabled = !valid(o.value); });
     };
-    if (x.angles?.length) Promise.all([x.source, ...candidates].map(probe)).then(describe);
+    if (x.angles?.length || candidates.length && !add.disabled) {
+      describe();
+      (async () => {
+        for (const path of [x.source, ...candidates]) {
+          if (!add.isConnected) return;
+          if (!S.probes[path]) { await probe(path); describe(); }
+        }
+      })();
+    }
     add.onclick = async () => {
-      add.disabled = true;
+      if (importInstead) return pickFiles();
+      adding = true;
+      describe();
       try {
         await probe(x.source);
         const unused = candidates.filter((v) => !x.angles?.includes(v));
@@ -10024,9 +10476,7 @@ function bindAngles(el, find) {
           if (!add.isConnected) return;
           if (valid(v)) { commit(() => (x.angles ||= []).push(v)); return; }
         }
-        describe();
-        tell.textContent += " " + candidates.map(label).join(", ");
-      } finally { add.disabled = false; }
+      } finally { adding = false; describe(); }
     };
     return;
   }
@@ -10408,7 +10858,30 @@ function cmSelectionHtml(cmo, dcm, labels) {
 // A chapter menu's background, music, heading and colours, for all its pages
 // or for one of them (auto_chapter_menu.pages; §471). `k`: the page, from 0;
 // null: all.
+function bindChapterSelection(ti, cmLabels) {
+  if ($("#cm-selection")) $("#cm-selection").onchange = (e) => commit((p) => {
+    const x = p.titles.find((x) => x.id === ti.id), spec = x.auto_chapter_menu === true ? {} : x.auto_chapter_menu, d = p.disc.chapter_menu || {};
+    const v = e.target.value, line = v === "line";
+    if (line === (d.selection === "line")) delete spec.selection; else spec.selection = line ? "line" : "frame";
+    if (!line && cmLabels) {
+      // (Automatic is no key: label_frame has no value for it)
+      if (v === "auto" || v === (d.label_frame || "auto")) delete spec.label_frame; else spec.label_frame = v;
+    }
+    x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
+  });
+}
 const pausedThumbs = new WeakSet();
+function chapterMotion(ti, spec, dcm) {
+  if (!(spec.background_video === undefined ? dcm.background_video : spec.background_video) && !spec.pages?.some((x) => x?.background_video)) {
+    if (spec.animated_thumbnails) { pausedThumbs.add(ti); delete spec.animated_thumbnails; }
+  } else if (pausedThumbs.delete(ti) && spec.animated_thumbnails === undefined) spec.animated_thumbnails = true;
+}
+function chapterMotionNote(ti, page) {
+  const shown = cmShown(ti, page), file = shown.background_video || shown.background;
+  const state = shown.background_video && shown.animated_thumbnails ? "animated_thumbs" : "cm_still_here";
+  return `<div class="hint" id="cm-motion-note">${esc(t("cm_showing", {file: file || t("none"), state: t(state)}))}
+    ${pausedThumbs.has(ti) ? esc(t("cm_moving")) : ""}</div>`;
+}
 const CM_LOOK_KEYS = ["background", "background_color", "text_color", "background_video", "audio", "title", "highlight_color", "select_color", "normal_color", "highlight_text_color", "highlight_width", "normal_width"];
 const cmOf = (ti) => (ti && typeof ti.auto_chapter_menu === "object" && ti.auto_chapter_menu) || {};
 const cmOwn = (ti, k) => (k == null ? null : cmOf(ti).pages?.[k]) || {};
@@ -10438,9 +10911,7 @@ function cmSetLook(tid, k, vals) {
     pages = pages.map((x) => (x && Object.keys(x).length ? x : null));
     while (pages.length && !pages[pages.length - 1]) pages.pop();
     if (pages.length) spec.pages = pages; else delete spec.pages;
-    if (!(spec.background_video === undefined ? dcm.background_video : spec.background_video) && !pages.some((x) => x?.background_video)) {
-      if (spec.animated_thumbnails) { pausedThumbs.add(ti); delete spec.animated_thumbnails; }
-    } else if (pausedThumbs.delete(ti) && spec.animated_thumbnails === undefined) spec.animated_thumbnails = true;
+    chapterMotion(ti, spec, dcm);
     ti.auto_chapter_menu = Object.keys(spec).length ? spec : true;
   });
   if (others) sayNote(t("cm_pages_same"));
@@ -10514,7 +10985,7 @@ function putLook(mm, n, vals) {
     for (const [k, v] of Object.entries(vals)) if (v === undefined) delete own[k]; else own[k] = v;
   } else {
     let others = false;
-    if (vals.background) delete mm.background_video;
+    if (vals.background && mm.background_video) suspendFields(mm, "backdrop", ["background_video"]);
     for (const [k, v] of Object.entries(vals)) {
       if (v === undefined || v === null) delete mm[k]; else mm[k] = v;
       for (const x of mm.page_looks || []) if (x && k in x) { others = true; delete x[k]; }
@@ -10537,20 +11008,28 @@ function renderChapterMenuInspector(el, auto) {
   const cmo = cmOf(ti), dcm = P().disc.chapter_menu || {}, own = cmOwn(ti, k), all = cmShown(ti, null);
   el.innerHTML = `<h2>${esc(menuName(auto.id))}</h2>
     ${pages.length > 1 ? scopeHtml("cm-scope", one, pages.length, at + 1) : ""}
-    <button id="cm-frame-go" class="small">${esc(t("cm_selection"))}</button>
+    <button id="cm-frame-go" class="small">${esc(t("chapter_menu"))}</button>
     <div id="cm-look">${cmLookHtml(ti, k)}
       <label class="field"><span>${t("cm_heading")}</span><input id="cm-title" value="${esc((one ? own : cmo).title ?? "")}" placeholder="${esc((one ? all.title : null) ?? (ti.name || ti.id))}"></label>
+      ${chapterMotionNote(ti, at)}
       <div id="cm-colours">${colourSetHtml(one ? own : cmo, one ? all : dcm)}</div></div>
+    ${cmSelectionHtml(cmo, dcm, (cmo.labels ?? dcm.labels) !== false)}
+    <div class="hint">${esc(t("cm_frames_all"))}</div>
     <div class="hint">${esc(t("auto_menu_hint", { t: titleName(auto.title) }))}</div>
     <div class="auto-menu">${autoMenuActions(auto.title).map((x, i) => `<button data-auto="${i}" ${x.danger ? 'class="danger"' : ""}>${esc(x.label)}</button>`).join("")}</div>`;
   bindScope(el, "cm-scope", "cmScope");
   bindCmLook(el, ti.id, k);
-  $("#cm-frame-go").onclick = () => gotoTitleField(ti.id, "#cm-selection");
+  bindChapterSelection(ti, (cmo.labels ?? dcm.labels) !== false);
+  $("#cm-frame-go").onclick = () => { S.cmReturn = auto.id; gotoTitleField(ti.id, "#cm-selection"); };
   $("#cm-title").onchange = (e) => cmSetLook(ti.id, k, { title: e.target.value.trim() || undefined });
   bindColourSet($("#cm-colours"), one ? own : cmo, (key, v) => cmSetLook(ti.id, k, { [key]: v }), one ? all : dcm);
   el.querySelectorAll("[data-auto]").forEach((b) => (b.onclick = autoMenuActions(auto.title)[Number(b.dataset.auto)].run));
 }
 // the empty part of its picture: the background, in Properties (§471)
+function chapterReturnHtml(ti) {
+  const i = generatedMenus().filter((g) => g.title === ti.id).findIndex((g) => g.id === S.cmReturn);
+  return i < 0 ? "" : `<button class="small" id="cm-return">${esc(t("cm_on_page", {n: i + 1}))}</button>`;
+}
 function chapterMenuBack() { S.activeFrame = "props"; renderInspector(); flashField("#cm-bg"); }
 // a file put on its picture: the background, the video behind it or its music
 function dropOnChapterMenu(gen, path) {
@@ -10754,6 +11233,7 @@ function renderTitleInspector(el) {
     ${buildFormat() === "avchd" ? `<div class="hint">${esc(t("share_dts"))}</div>` : ""}
     ${audio.codec === "lpcm" ? `<div class="hint">${esc(t("stereo_pcm"))}</div>` : ""}
     ${lpcmHtml(audio)}
+    ${buildFormat() === "avchd" && audio.codec === "dts" ? discOptions("avchd", false, true) : ""}
     ${soundHtml(audio, own)}
     <div id="ti-level" data-nobind></div>
     ${sndTitleHtml(ti)}
@@ -10802,6 +11282,13 @@ function renderTitleInspector(el) {
         <div class="row" style="margin:0 0 6px;flex-wrap:wrap" data-sub="${i}" data-nobind>
         <label class="shrink hint">${t("outline_w")} <input type="number" data-k="style.outline_width" min="0" max="576" style="width:64px" value="${s.style?.outline_width ?? ""}" placeholder="${P().disc.subtitle_style?.outline_width ?? 3}"></label>
         <label class="shrink hint">${t("sub_pitch")} <input type="number" data-k="style.line_spacing" min="0.01" step="0.05" style="width:64px" value="${s.style?.line_spacing ?? ""}" placeholder="${P().disc.subtitle_style?.line_spacing ?? 1.25}"></label></div>
+        <div class="row" style="flex-wrap:wrap" data-sub="${i}" data-nobind>
+        ${[["outline_width","outline_w",3],["line_spacing","sub_pitch",1.25]].map(([k,label,def]) => {
+          const own = s.style?.[k] != null, value = s.style?.[k] ?? P().disc.subtitle_style?.[k] ?? def;
+          return `<span class="hint">${esc(t(label))} ${esc(value)} · ${esc(t(own ? "track_spacing_own" : "track_spacing_default"))}</span>
+            ${own ? `<button class="small" data-track-inherit="${k}">${esc(t("track_style_reset",{field:t(label)}))}</button>` : ""}`;
+        }).join("")}
+        <button class="small" data-track-disc>${esc(t("track_disc_go"))}</button></div>
         <div class="row" style="margin:0 0 10px" data-sub="${i}" data-nobind><span class="shrink hint">${t("para_align")}</span>
         ${selectHtml("style.align", [["", t("sub_align_disc")], ["center", t("para_center")], ["left", t("para_left")], ["right", t("para_right")]], s.style?.align || "")}</div>`).join("")}
     <button class="small" id="add-sub" ${limitAttrs("subtitles", subs.length, mediaOf("subtitle").length > 0, "why_no_sub_file")}>${t("add_sub")}</button>
@@ -10819,7 +11306,7 @@ function renderTitleInspector(el) {
       <label class="field" id="cm-per-page"><span>${t("cm_per_page")}</span><input type="number" data-cmn="chapters_per_page" min="1" max="12" step="1" style="width:90px" value="${cmo.chapters_per_page == null ? "" : cmo.chapters_per_page}" placeholder="${dcm.chapters_per_page ?? 6}"></label>
       <label class="field"><span>${t("cm_back_to")}</span>${selectHtml("back", [["__none__", t("auto")], ...actionOptions({ forButton: false, includeChapters: false })], cmo.back || "__none__", 'id="cm-back"')}</label>
       ${cmLookHtml(ti, null)}
-      <label><input type="checkbox" id="cm-anim" ${cmo.animated_thumbnails ? "checked" : ""} ${cmo.background_video ? "" : greyed("why_needs_motion")}> ${t("animated_thumbs")}</label>
+      <label><input type="checkbox" id="cm-anim" ${cmo.animated_thumbnails ? "checked" : ""} ${cmShown(ti, null).background_video || cmo.pages?.some((x) => x?.background_video) ? "" : greyed("why_needs_motion")}> ${t("animated_thumbs")}</label>
       ${[["title", "cm_heading", ti.name || ti.id], ["label_format", "cm_label_format", "Chapter {n}"], ["back_label", "cm_back_label", "BACK"],
         ["prev_label", "cm_prev_label", "PREV"], ["next_label", "cm_next_label", "NEXT"]].map(([k, l, ph]) =>
         `<label class="field"><span>${t(l)}</span><input data-cm="${k}" value="${esc(cmo[k] || "")}" placeholder="${esc(dcm[k] || ph)}" ${noLabel(k)}></label>`).join("")}
@@ -10834,8 +11321,9 @@ function renderTitleInspector(el) {
         ["label_align", "cm_label_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
         ["thumbnail_mask", "thumb_mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")]], "rectangle"]].map(([k, l, opts, d0]) =>
         `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, cmo[k] || dcm[k] || d0, `data-cms="${k}" data-default="${dcm[k] || d0}" ${noLabel(k)}`)}</label>`).join("")}
-      ${pausedThumbs.has(ti) ? `<div class="hint">${esc(t("cm_moving"))}</div>` : ""}
+      ${chapterMotionNote(ti, null)}
       ${cmSelectionHtml(cmo, dcm, cmLabels)}
+      ${chapterReturnHtml(ti)}
       <div id="cm-colours">${colourSetHtml(cmo, dcm)}</div>
       <label class="field"><span>${t("cm_page_format")}</span><input class="mono" data-cmp="page_format" value="${esc(cmo.page_format ?? "")}" placeholder="  ({p}/{pages})"><div class="hint">${esc(t("cm_page_format_hint"))}</div></label>
       <div class="row"><span class="spacer"></span><button class="small" id="cm-to-disc" title="${esc(t(cmLook ? "cm_to_disc_hint" : "cm_to_disc_none"))}" ${cmLook ? "" : "disabled"}>${t("cm_to_disc")}</button></div>
@@ -10893,7 +11381,7 @@ function renderTitleInspector(el) {
     const x = find(p);
     if (copy.checked) { x.transcode = false; delete x.scan; delete x.video_bitrate; } else delete x.transcode;
   });
-  bindShareAudio(el);
+  bindShareAudio(el); bindDiscOptions(el);
   el.querySelectorAll("[data-track]").forEach((row) => {
     const i = Number(row.dataset.track);
     row.querySelectorAll("[data-k]").forEach((inp) => inp.addEventListener("change", () => {
@@ -10912,6 +11400,16 @@ function renderTitleInspector(el) {
   el.querySelectorAll("[data-shift-track]").forEach((btn) => (btn.onclick = () => shiftTrackBox(ti, +btn.dataset.shiftTrack)));
   el.querySelectorAll("[data-sub]").forEach((row) => {
     const i = Number(row.dataset.sub);
+    const disc = row.querySelector("[data-track-disc]");
+    if (disc) disc.onclick = () => {
+      S.styleTrack = {id:ti.id, i, file:ti.subtitles[i].file};
+      gotoDiscField("subtitle_style.outline_width");
+    };
+    row.querySelectorAll("[data-track-inherit]").forEach(button => button.onclick = () => commit(p => {
+      const sub = find(p).subtitles[i];
+      delete sub.style[button.dataset.trackInherit];
+      if (!Object.keys(sub.style).length) delete sub.style;
+    }));
     const reset = row.querySelector("[data-reset-track-ink]");
     if (reset) reset.onclick = () => commit((p) => { find(p).subtitles[i].color = "#FFFF00"; });
     row.querySelectorAll("[data-k]").forEach((inp) => inp.addEventListener("change", () => {
@@ -11054,6 +11552,24 @@ function renderTitleInspector(el) {
     preview.textContent = t("cm_open");
     preview.onclick = () => cmOpen?.click();
     perField.after(preview);
+    const first = generatedMenus().find(m => m.title === ti.id);
+    if (cmLabels && first) {
+      const snapshot = JSON.stringify(S.project);
+      setTimeout(() => {
+        if (!preview.isConnected || snapshot !== JSON.stringify(S.project)) return;
+        api("/api/preview", {method:"POST", body:{project:S.project, menu:first.id, outline:true}}).then(r => {
+          if (!preview.isConnected || snapshot !== JSON.stringify(S.project)) return;
+          const buttons = (r.buttons || []).filter(b => /^chapter:/.test(b.action));
+          if (!buttons.length) return;
+          const numbers = buttons.map(b => b.action.split(":").pop());
+          const labels = buttons.map(b => String(b.label ?? ""));
+          const digits = labels.every((v,i) => v === numbers[i]) && labels.some((v,i) =>
+            (chapterEntries(ti)[+numbers[i]-1]?.name || (size("label_format","Chapter {n}")).replace("{n}",numbers[i])) !== v);
+          const warning = digits ? t("cm_digits") : new Set(labels).size < labels.length ? t("no_cut") : "";
+          preview.insertAdjacentHTML("afterend", `<div id="cm-actual" class="hint ${warning ? "warn" : ""}">${esc(t("cm_result"))} · ${esc(labels.join(" / "))} ${esc(warning)}</div>`);
+        }).catch(() => {}); // the existing chapter size check lists invalid layouts
+      }, 350);
+    }
   }
   // these settings as every title's chapter menu's: kept on the disc, left
   // out of this title (what names this title's menu stays here; #235, §338).
@@ -11061,14 +11577,36 @@ function renderTitleInspector(el) {
   // its own go over the disc's, and the disc's others stay (§383).
   if ($("#cm-to-disc") && P().titles.some((x) => x !== ti && x.auto_chapter_menu)) {
     $("#cm-to-disc").insertAdjacentHTML("beforebegin", `<button id="cm-some" class="small">${esc(t("cm_some"))}</button>`);
-    $("#cm-some").onclick = () => titlesPicker(ti, t("cm_some"), [], (x) => {
-      const spec = { ...cmOf(x) }, from = cmShown(ti, null);
-      for (const key of ["background", "background_video", "background_color", "background_adjust"]) {
-        if (from[key] == null) delete spec[key]; else spec[key] = clone(from[key]);
+    const groups = {
+      cm_scene:["background","background_video","background_color","background_adjust"],
+      cm_type:["text_color","font","heading_font","label_size","heading_size","nav_size","label_format","label_align"],
+      cm_ink:["selection","label_frame","normal_color","highlight_color","highlight_text_color","select_color","normal_width","highlight_width"],
+      cm_grid:["margin","chapters_per_page"],
+    };
+    const from = cmShown(ti, null);
+    const applyChapter = (x, what) => {
+      const spec = {...cmOf(x)};
+      for (const [group, keys] of Object.entries(groups)) if (what[group]) {
+        for (const key of keys) {
+          if (!(key in from)) delete spec[key]; else spec[key] = clone(from[key]);
+        }
       }
-      if (!spec.background_video && !spec.pages?.some((p) => p?.background_video)) delete spec.animated_thumbnails;
+      if (!what.cm_scene) {
+        x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
+        return;
+      }
+      chapterMotion(x, spec, dcm);
       x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
-    }, { encode: false, can: (x) => !!x.auto_chapter_menu });
+    };
+    $("#cm-some").onclick = () => {
+      titlesPicker(ti, t("cm_some"), Object.keys(groups).map(k => [k,k === "cm_scene"]), applyChapter,
+        {encode:false, can:x => !!x.auto_chapter_menu});
+      copyDetails(`<p class="hint">${esc(t("cm_can_keep"))}</p>`, x => {
+        const dest = cmShown(x, null);
+        return Object.entries(groups).filter(([k, keys]) => $(`[data-part="${k}"]`).checked &&
+          keys.some(key => JSON.stringify(dest[key]) !== JSON.stringify(from[key]))).map(([k]) => t("part_" + k)).join(" · ");
+      });
+    };
   }
   if ($("#cm-to-disc")) $("#cm-to-disc").onclick = () => {
     if (!confirm(t("cm_to_disc_ask"))) return;
@@ -11110,16 +11648,8 @@ function renderTitleInspector(el) {
   el.querySelectorAll("[data-cms]").forEach((sel) => (sel.onchange = () => cmSet(sel.dataset.cms, sel.value === sel.dataset.default ? undefined : sel.value)));
   // (how the selected chapter is shown: the line is selection's, the frames
   // label_frame's; what is the disc's leaves no key; §393)
-  if ($("#cm-selection")) $("#cm-selection").onchange = (e) => commit((p) => {
-    const x = find(p), spec = x.auto_chapter_menu === true ? {} : x.auto_chapter_menu, d = p.disc.chapter_menu || {};
-    const v = e.target.value, line = v === "line";
-    if (line === (d.selection === "line")) delete spec.selection; else spec.selection = line ? "line" : "frame";
-    if (!line && cmLabels) {
-      // (Automatic is no key: label_frame has no value for it)
-      if (v === "auto" || v === (d.label_frame || "auto")) delete spec.label_frame; else spec.label_frame = v;
-    }
-    x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
-  });
+  bindChapterSelection(ti, cmLabels);
+  if ($("#cm-return")) $("#cm-return").onclick = () => select("menu", S.cmReturn);
   // (the page number: spaces kept; {p} and {pages} and no other {...})
   el.querySelectorAll("[data-cmp]").forEach((inp) => (inp.onchange = () => {
     const v = inp.value;
@@ -12441,10 +12971,13 @@ function readColour(text) {
 // the opacity beside a colour field, where it has one
 function edgeOpacity(id, colour, fallback = 100) {
   const v = colour ? splitColour(colour).pct : fallback;
-  return `<input type="number" id="${id}-alpha" data-alpha min="0" max="100" aria-label="${esc(t("opacity"))}" title="${esc(t("opacity"))}" style="width:58px" value="${v}"><span class="hint shrink">%</span>`;
+  return `<input type="range" min="0" max="100" value="${v}" aria-label="${esc(t("opacity"))}" data-edge-slider style="flex:1 0 64px;min-width:64px;max-width:120px">
+    <input type="number" id="${id}-alpha" data-alpha data-byte="${esc(colour?.slice(7) || "")}" min="0" max="100" aria-label="${esc(t("opacity"))}" title="${esc(t("opacity"))}" style="width:58px" value="${v}"><span class="hint shrink">%</span>`;
 }
 function edgeColour(old, rgb, field) {
   const alpha = clampSay(Number(field.value), 0, 100, true, t("opacity")) ?? 100;
+  if (field.dataset.exact && splitColour(rgb + field.dataset.exact).pct === alpha)
+    return rgb.toUpperCase() + field.dataset.exact;
   // A byte cannot be losslessly converted to a whole percent and back.
   if (old && splitColour(old).pct === alpha) return rgb.toUpperCase() + old.slice(7);
   return joinColour(rgb, alpha);
@@ -12483,10 +13016,39 @@ function colourField(c) {
     recentRGB = [rgb, ...recentRGB.filter((v) => v !== rgb)].slice(0, 12);
   });
   c.replaceWith(box); box.append(c, x);
-  const show = () => { x.value = colourText(c); x.classList.toggle("off", c.classList.contains("off")); }, bad = () => box.querySelector(".clr-bad");
+  let displayed;
+  const show = () => {
+    displayed = colourText(c);
+    x.value = displayed;
+    x.classList.toggle("off", c.classList.contains("off"));
+  };
+  const bad = () => box.querySelector(".clr-bad");
+  const alpha = opacityOf(c), slider = alpha?.closest(".row")?.querySelector("[data-edge-slider]");
+  if (slider) {
+    c.dataset.csByte = alpha.dataset.byte;
+    const sync = () => { slider.value = alpha.value; };
+    alpha.addEventListener("input", () => {
+      delete alpha.dataset.exact; sync();
+    });
+    for (const event of ["input", "change"]) slider.addEventListener(event, () => {
+      alpha.value = slider.value;
+      alpha.dispatchEvent(new Event(event, {bubbles: true}));
+    });
+    c.addEventListener("input", () => {
+      if (c.dataset.withOpacity) {
+        alpha.dataset.exact = c.dataset.csByte;
+        sync();
+      }
+    });
+  }
   show();
   c.addEventListener("input", show); c.addEventListener("change", show);
   opacityOf(c)?.addEventListener("input", show);
+  // WebKit may refocus the field or send the dialog button click before
+  // the native change event. Preserve the typed text through that focus.
+  // A native text edit can be visible before input/change is delivered.
+  // Compare with what we last displayed, not a rounded opacity percentage.
+  const pending = () => x.value !== displayed;
   const take = () => {
     if (x.value.trim().toUpperCase() === colourText(c)) { show(); bad()?.remove(); return; }
     const got = readColour(x.value);
@@ -12508,8 +13070,26 @@ function colourField(c) {
   // (its own change is no change of the project's: the colour field's is)
   for (const k of ["change", "input"]) x.addEventListener(k, (e) => { e.stopPropagation(); if (k === "change") take(); });
   x.addEventListener("paste", () => setTimeout(take, 0));
-  x.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); take(); } });
-  x.addEventListener("focus", () => { projectColours(); if (!bad()) show(); x.select(); });
+  // WebKit on macOS can consume Return in the native suggestion window.
+  // Complete hex values need no completion. Keep suggestions while typing
+  // a prefix and use keyup if only the release reached the input.
+  x.addEventListener("input", () => {
+    if (/^#?(?:[a-f0-9]{6}|[a-f0-9]{8})$/i.test(x.value.trim())) x.removeAttribute("list");
+    else if (!x.hasAttribute("list")) x.setAttribute("list", "project-rgb");
+  });
+  let handled = false;
+  x.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault(); e.stopPropagation(); handled = true; take();
+  });
+  x.addEventListener("keyup", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    if (!handled && x.isConnected && readColour(x.value)) take();
+    handled = false;
+  });
+  x.addEventListener("blur", () => { handled = false; x.setAttribute("list", "project-rgb"); });
+  x.addEventListener("focus", () => { projectColours(); if (!pending() && !bad()) show(); x.select(); });
+  x.addEventListener("commit-colour", () => { if (pending()) take(); });
 }
 // (every colour field there is, on whichever part of the page it is drawn)
 const dressColours = () => document.querySelectorAll('input[type="color"]:not([data-text]):not([data-theme-pick])').forEach(colourField);
@@ -13178,18 +13758,23 @@ function renderMenuInspector(el) {
           ${it.thumbnail.mask_image !== undefined ? `<label class="field"><span>${t("thumb_mask_image")}</span>${selectHtml("th-mask-image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], it.thumbnail.mask_image || "__none__", 'id="th-mask-image"')}<div class="hint">${esc(t("thumb_mask_hint"))}</div></label>` : ""}` : ""}</div>` : "";
     // (the picture was the part pressed: what is set for it comes first; §579)
     const picFirst = sel.kind === "button" && picPressed(it);
+    const badLink = sel.kind === "button" && incompatibleLink(it, it.action);
     el.innerHTML = `<h2>${sel.kind === "button" ? t("button") : t("text")}</h2>
       ${sel.kind === "button" ? `<div id="both-in-one"></div>${picFirst ? thumbHtml + `<h3>${t("button")}</h3>` : ""}<label class="field"><span>${t("text")}</span><textarea data-k="label" id="label-body" rows="${Math.min(4, Math.max(1, String(it.label ?? "").split("\n").length))}" title="${esc(t(it.thumbnail ? "label_lines" : "label_one_line"))}">${esc(it.label ?? "")}</textarea></label>
         ${nameOfferHtml(menu, it)}
         <label class="field"><span>${t("action")} ${whipHtml("action")}</span>${selectHtml("action", actionOptions(), it.action)}${it.action === "stop" ? `<div class="hint warn" id="link-none">${esc(t("link_none"))}</div>` : ""}</label>
+        ${!/^(title|chapter):/.test(it.action || "") ? `<div class="hint">${esc(t("link_needs"))}</div>` : ""}
+        ${badLink.length ? `<button class="small" id="remove-unlinked">${esc(t("link_remove", {items: badLink.join(t("nl_fx_sep"))}))}</button>` : ""}
         ${/^(title|chapter):/.test(it.action || "") ? `<label class="field"><span>${t("override")}</span>${selectHtml("override", [["__none__", t("override_none")], ...actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true, allowScripts: false })], it.override || "__none__")}<div class="hint">${esc(t("override_hint"))}</div></label>` : ""}
-        ${TRANSITION_RE.test(it.action || "") ? `<label class="field"><span>${t("transition")}</span>${selectHtml("transition", [["__none__", t("none")], ...mediaOf("video").map((x) => [x, x])], it.transition || "__none__", 'data-mk="video"')}<div class="hint">${esc(t("transition_hint"))}</div></label>` : ""}
+        ${TRANSITION_RE.test(it.action || "") ? `<label class="field"><span>${t("transition")}</span>${selectHtml("transition", [["__none__", t("none")], ["__made__", t("use_made")], ...mediaOf("video").map((x) => [x, x, "link_video"])], it.transition || (it.transition_effect ? "__made__" : "__none__"), 'data-mk="video"')}<div class="hint">${esc(t("link_method"))} ${it.transition ? esc(t("transition_hint")) : ""}</div></label>
+        ${it.transition && it.transition_effect ? `<div class="row" style="flex-wrap:wrap"><button class="small" id="keep-video">${esc(t("keep_video"))}</button>
+        <button class="small" id="keep-made">${esc(t("keep_made", {effect: effectLabel(it.transition_effect), s: it.transition_duration ?? 1}))}</button></div>` : ""}` : ""}
         ${TRANSITION_RE.test(it.action || "") && !it.transition ? `<div class="grid2"><label class="field"><span>${t("transition_effect")}</span>${selectHtml("transition_effect", [["__none__", t("none")], ["crossfade", t("crossfade")], ...TRANSITION_KINDS.map((k) => [k, t("tr_" + k)])], it.transition_effect || "__none__")}</label>
           ${it.transition_effect ? `<label class="field"><span>${t("transition_duration")}</span><input type="number" data-k="transition_duration" min="0.2" ${isBD() ? "" : 'max="1800"'} step="0.1" value="${it.transition_duration ?? 1}"></label>` : ""}</div><div class="hint">${esc(t("transition_effect_hint"))}</div>` : ""}
         ${streamsHtml(it)}
         <label class="field"><span></span><label><input type="checkbox" data-k="auto_activate" ${it.auto_activate ? "checked" : ""}> ${t("auto_activate")}</label></label>
         <label class="field" data-nobind><span>${t("image")}</span>${selectHtml("image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x])], it.image || "__none__", 'data-mk="image"')}
-          <div class="hint">${esc(t("image_hint"))}</div></label>`
+          <div class="hint">${esc(t("image_hint"))} ${!it.image && highlightOf(it, menu) === "underline" ? esc(t("image_auto_frame")) : ""}</div></label>`
         : `<label class="field"><span>${t("text")}</span><textarea data-k="text" id="text-body" rows="${Math.min(8, Math.max(2, String(it.text).split("\n").length))}">${esc(it.text)}</textarea></label>`}
       <div class="grid2">
         <label class="field"><span>X</span><input type="number" data-k="x" min="0" max="719" value="${it.x}"></label>
@@ -13200,6 +13785,7 @@ function renderMenuInspector(el) {
         <label class="field"><span>${t("ink_base")}</span><input type="color" data-k="color" value="${esc(String(it.color || themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>`}
       </div>
       ${sel.kind === "button" && !isImage ? normalInkNote(menu, it) : ""}
+      ${sel.kind === "button" ? highlightHtml(it) + buttonStates(menu, it) : ""}
       ${sel.kind === "button" ? `<div id="btn-colours">${colourSetHtml(menu, null, t("colour_set_all"))}<div class="hint">${esc(t("cs_all_buttons"))}</div></div>` : ""}
       ${sel.kind === "text" ? `<h3>${t("paragraph")}</h3><div class="grid2">
         <label class="field"><span>${t("para_align")}</span>${selectHtml("align", [["left", t("para_left")], ["center", t("para_center")], ["right", t("para_right")]], it.align || "left")}</label>
@@ -13207,14 +13793,14 @@ function renderMenuInspector(el) {
         <label class="field"><span>${t(it.vertical ? "box_height" : "box_width")}</span><input type="number" data-k="${it.vertical ? "height" : "width"}" id="text-box" min="1" max="${it.vertical ? 576 : 720}" value="${(it.vertical ? it.height : it.width) || ""}" placeholder="${t("box_none")}"></label>
         <label class="field"><span></span><span class="row">
           <label><input type="checkbox" data-k="vertical" ${it.vertical ? "checked" : ""}> ${t("vertical_text")}</label></span></label>
-      </div><div class="hint">${esc(t("paragraph_hint"))} ${esc(t("box_hint"))}</div>` : ""}
+      </div><div class="hint">${esc(t("paragraph_hint"))} ${esc(t("box_hint"))} ${esc(t("box_switch"))}</div>` : ""}
       ${isImage ? "" : `<h3>${t("text_style")}</h3>
       <label class="field"><span>${t("font")}</span>${selectHtml("font", fonts, it.font || "__none__")}<div class="hint">${esc(t("font_hint"))}</div></label>
       <div class="grid2" data-nobind>
         <label class="field"><span><input type="checkbox" id="st-outline" ${it.outline ? "checked" : ""}> ${t("outline")}</span>
-          <span class="row"><input type="color" id="st-outline-c" value="${esc((it.outline || "#000000").slice(0, 7))}">${edgeOpacity("st-outline", it.outline)}<input type="number" id="st-outline-w" min="1" max="150" value="${it.outline_width || 2}" style="width:56px"></span></label>
+          <span class="row"><input type="color" id="st-outline-c" value="${esc((it.outline || "#000000").slice(0, 7))}">${edgeOpacity("st-outline", it.outline)}<input type="number" aria-label="${esc(t("outline_w"))}" title="${esc(t("outline_w"))}" id="st-outline-w" min="1" max="150" value="${it.outline_width || 2}" style="width:56px"><span class="hint shrink">px</span></span></label>
         <label class="field"><span><input type="checkbox" id="st-shadow" ${it.shadow ? "checked" : ""}> ${t("shadow")}</span>
-          <span class="row"><input type="color" id="st-shadow-c" value="${esc((it.shadow || "#000000").slice(0, 7))}">${edgeOpacity("st-shadow", it.shadow, 69)}<input type="number" id="st-shadow-o" min="0" max="720" value="${it.shadow_offset ?? 3}" style="width:56px"></span></label>
+          <span class="row"><input type="color" id="st-shadow-c" value="${esc((it.shadow || "#000000").slice(0, 7))}">${edgeOpacity("st-shadow", it.shadow)}<input type="number" aria-label="${esc(t("shadow_offset"))}" title="${esc(t("shadow_offset"))}" id="st-shadow-o" min="0" max="720" value="${it.shadow_offset ?? 3}" style="width:56px"><span class="hint shrink">px</span></span></label>
       </div>
       <div class="grid2" data-nobind>
         <label class="field"><span></span><span class="row">
@@ -13229,7 +13815,7 @@ function renderMenuInspector(el) {
       <div class="hint">${esc(t("faces_hint"))}</div>
       ${sel.kind === "button" ? `<div class="hint" id="button-type-note">${esc(t("shared_type"))}</div>` : ""}`}
       ${picFirst ? "" : thumbHtml}
-      ${sel.kind === "button" ? highlightHtml(it) + buttonStates(menu, it) : ""}
+
       ${sel.kind === "button" ? `<label class="field"><span>${t("highlight_image")}</span>${selectHtml("highlight_image", [["__none__", t("auto")], ...mediaOf("image").map((x) => [x, x])], it.highlight_image || "__none__", 'data-mk="image"')}<div class="hint">${esc(t("highlight_image_hint"))}</div></label>` : ""}
       ${sel.kind === "button" ? `<label class="field" data-nobind><span>${t("button_number")}</span>${selectHtml("number", numbered.map(([, i], k) => [String(i), menu.button_offset ? t("number_on_remote", { n: k + 1, k: k + 1 + menu.button_offset }) : String(k + 1)]), String(sel.i), 'id="btn-number"')}<div class="hint">${esc(t("button_number_hint"))}</div></label>
         <h3>${t("nav")}</h3><div class="grid2">${["up", "down", "left", "right"].map((d) =>
@@ -13294,8 +13880,11 @@ function renderMenuInspector(el) {
         if (key === "auto_activate" && !o.auto_activate) delete o.auto_activate;
         if (key === "action") { const to = o.action; o.action = was.action; setLink(o, to); }
         if (key === "transition") {
-          if (o.transition && !was.transition) suspendFields(o, "automatic", ["transition_effect", "transition_duration"]);
-          if (!o.transition) restoreFields(o, "automatic");
+          if (o.transition === "__made__") {
+            delete o.transition;
+            restoreFields(o, "automatic");
+            o.transition_effect ||= "crossfade";
+          } else if (o.transition_effect) suspendFields(o, "automatic", ["transition_effect", "transition_duration"]);
         }                                    // a video instead
         if (!o.transition_effect || (key === "transition_duration" && o.transition_duration === 1)) delete o.transition_duration;
         if (key === "transition_duration" && Number.isFinite(o.transition_duration)) o.transition_duration = Math.min(isBD() ? Infinity : 1800, Math.max(0.2, o.transition_duration));   // (as a menu's length; §317)
@@ -13353,12 +13942,14 @@ function renderMenuInspector(el) {
       if (e.target.value === "__none__") delete o.thumbnail.mask_image; else o.thumbnail.mask_image = e.target.value;
     });
     // outline / shadow: checkbox + colour + size
-    const style = () => commit((p) => {
+    const style = (changed) => commit((p) => {
       const o = (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i];
       for (const [k, cb, col, num, nk, def] of [["outline", "#st-outline", "#st-outline-c", "#st-outline-w", "outline_width", 2],
         ["shadow", "#st-shadow", "#st-shadow-c", "#st-shadow-o", "shadow_offset", 3]]) {
+        if (!changed.id.startsWith("st-" + k)) continue;
         if ($(cb).checked) {
-          o[k] = edgeColour(o[k], $(col).value, $(cb + "-alpha"));
+          if (changed !== $(num) || !o[k]) o[k] = edgeColour(o[k], $(col).value, $(cb + "-alpha"));
+          if (changed !== $(num)) continue;
           // (an outline 1 to 150 px, a shadow 0 to 720 px: 0 is right under
           // the letters; said when brought into it; §310)
           const raw = $(num).value === "" ? def : Number($(num).value);
@@ -13371,7 +13962,7 @@ function renderMenuInspector(el) {
     el.querySelectorAll("#st-outline, #st-outline-c, #st-outline-w, #st-outline-alpha, #st-shadow, #st-shadow-c, #st-shadow-o, #st-shadow-alpha").forEach((x) => (x.onchange = () => {
       if (x.id.endsWith("-alpha")) $("#" + x.id.slice(0, -6)).checked = true;
       if (/-[cwo]$/.test(x.id) && x.value !== "") $("#" + x.id.slice(0, -2)).checked = true;
-      style();
+      style(x);
     }));
     // bold / italic (the faces the family has), letter spacing, kerning
     const face = () => commit((p) => {
@@ -13390,6 +13981,10 @@ function renderMenuInspector(el) {
         if (!has && !box.checked) { box.disabled = true; box.parentElement.title = t("no_face"); }
       }
     });
+    if ($("#remove-unlinked")) $("#remove-unlinked").onclick = () => commit(() => setLink(it, it.action, true));
+    if ($("#keep-video")) $("#keep-video").onclick = () => commit(() => suspendFields(it, "automatic", ["transition_effect", "transition_duration"]));
+    if ($("#keep-made")) $("#keep-made").onclick = () => commit(() => { delete it.transition; });
+    if ($("#fix-image-hl")) $("#fix-image-hl").onclick = () => commit(() => { it.highlight = imageStyle(it.highlight); });
     // picking an image: start at a width that keeps the whole picture on screen
     const imgSel = el.querySelector("select[data-k=image]");
     if (imgSel) imgSel.addEventListener("change", async () => {
@@ -13397,18 +13992,26 @@ function renderMenuInspector(el) {
       const path = imgSel.value === "__none__" ? null : imgSel.value;
       let width = null;
       if (path) {
-        if (was.highlight === "underline" && !confirm(t("hl_image_frame"))) {
+        const style = highlightOf(was, menu);
+        if (!oldPath && was.highlight && style !== imageStyle(style) && !confirm(style === "underline" ? t("hl_image_frame") : t("image_as", {style: hlName(imageStyle(style), {image: path})}))) {
           imgSel.value = oldPath || "__none__";
           return;
         }
         const info = await probe(path), sx = displayW() / 720;
         if (!imgSel.isConnected || imgSel.value !== path || !info || info.error) return;
         const nw = info.width || 160, nh = info.height || 160;
-        width = Math.round(Math.max(8, Math.min(oldPath && oldWidth ? oldWidth : Math.min(nw / sx, 160), 720 - it.x, Math.floor((discH() - it.y) * nw / nh / sx) - 1)));
+        // Round the display width before the height, as the menu renderer does.
+        width = Math.min(oldPath && oldWidth ? oldWidth : Math.max(8, Math.round(Math.min(nw / sx, 160))), 720 - it.x);
+        while (width > 0 && picHigh({naturalWidth: nw, naturalHeight: nh}, width) > discH() - it.y) width--;
+        if (width < 1 || (oldPath && oldWidth > width && !confirm(t("image_fit", {old: oldWidth, width})))) {
+          imgSel.value = oldPath || "__none__";
+          if (width < 1) sayNote(t("image_space"));
+          return;
+        }
       }
       commit((p) => {
         const o = find(p).buttons[sel.i];
-        if (path) { o.image = path; o.width = width; if (o.highlight === "underline") o.highlight = "frame"; if (/^text/.test(o.highlight)) o.highlight = o.highlight === "text" ? "shape" : "frame"; }
+        if (path) { o.image = path; o.width = width; if (o.highlight) o.highlight = imageStyle(o.highlight); }
         else { delete o.image; delete o.width; delete o.highlight; if (!o.label) o.label = "BUTTON"; }
       });
     });
@@ -13424,8 +14027,13 @@ function renderMenuInspector(el) {
   // (a menu that holds its picture has no loop point or fade-out: those
   // fields are greyed while it does, with the reason; one that still holds
   // a value stays open to clear it, and the clash is said under the box; §333)
-  const stillClash = menu.still ? ["loop_point", "fade_out", "buttons_at_loop"].filter((k) => menu[k]).map((k) => t("nl_fx_page", { id: t(k) })) : [];
-  const stillOff = (k) => (menu.still && !menu[k] ? `disabled title="${esc(t("still_off_hint"))}"` : "");
+  const clearable = holdKeys.filter((k) => k === "buttons_at_loop" ? menu[k] : menu[k] != null);
+  const stillClash = menu.still && clearable.filter((k) => menu[k]);
+  const stillOff = (k) => (menu.still && menu[k] == null ? `disabled title="${esc(t("still_off_hint"))}"` : "");
+  const heldEnd = paused(menu, "finite")?.end_action;
+  const lostEnd = heldEnd && !linkLeads(P())({ to: heldEnd, m: menu });
+  const video = menu.background_video, savedVideo = paused(menu, "backdrop")?.background_video;
+  const canRestore = !video && savedVideo && mediaOf("video").includes(savedVideo);
   const npages = pagesOf(menu), onlyPage = lookPage(menu);
   el.innerHTML = `<h2>${t("prop_menu")}</h2><div class="hint">${esc(t("nothing_selected"))}</div>${pagesLookHtml(menu)}
     ${namesTi ? `${namesStaleHtml(namesTi.id)}<button class="small" id="names-remake" title="${esc(t("names_remake_hint"))}">${esc(t("names_remake"))}</button>` : ""}<h3></h3>
@@ -13434,6 +14042,9 @@ function renderMenuInspector(el) {
     ${onlyPage != null ? `<div id="page-look">${lookHtml(true, pageLook(menu), menu, menuShown(menu), {}, null)}</div>` : `<label class="field"><span>${t("background")}</span>${selectHtml("background", [...none, ...mediaOf("image").map((x) => [x, x])], menu.background || "__none__", 'data-mk="image"')}</label>
     ${menu.background && menu.background_video ? `<div class="hint">${esc(t("bg_wait"))}</div>` : ""}
     <label class="field"><span>${t("background_video")}</span>${selectHtml("background_video", [...none, ...mediaOf("video").map((x) => [x, x])], menu.background_video || "__none__", 'data-mk="video"')}</label>
+    ${video || menu.background ? `<div class="hint" id="effective-bg">${esc(t("bg_used", {file: video || menu.background}))}
+      ${esc(t(video ? "bg_choose" : "bg_keep"))}</div>` : ""}
+    ${video && menu.background || canRestore ? `<button class="small" id="swap-bg">${esc(video ? t("bg_image") : t("bg_restore", {file: savedVideo}))}</button>` : ""}
     ${menu.background || menu.background_video ? `<div id="bg-adjust">${adjustHtml(menu.background_adjust)}</div>` : ""}
     <label class="field"><span>${t("background_color")}</span><input type="color" data-k="background_color" value="${esc(String(themed(menu, "background_color", "#000000")).slice(0, 7))}"></label>
     ${npages > 1 && menu.page_looks ? `<div class="hint">${esc(t("looks_differ", { p: menu.page_looks.map((x, i) => (x ? i + 1 : 0)).filter(Boolean).join(", ") }))}</div>` : ""}
@@ -13452,6 +14063,7 @@ function renderMenuInspector(el) {
     <label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight_style", [["__none__", P().disc.theme?.highlight_style ? t("hl_menu_theme", { k: t("hl_" + P().disc.theme.highlight_style) }) : t("hl_auto")], ...["frame", "shape", "underline"].map((k) => [k, t("hl_" + k)])], menu.highlight_style || "__none__", 'id="menu-hl"')}<div class="hint">${esc(t("hl_menu_hint"))}</div></label>
     <h3>${t("playback")}</h3>
     <label class="field"><span>${t("loop")}</span>${selectHtml("loop", [["forever", t("loop_forever")], ...[1, 2, 3, 5, 10].map((n) => [String(n), t("loop_n", { n })])], String(menu.loop || "forever"))}</label>
+    ${heldEnd ? `<div class="hint${lostEnd ? " warn" : ""}" id="end-paused">${esc(t(lostEnd ? "end_lost" : "end_pause", {dest: actionLabel(heldEnd) || heldEnd}))}</div>` : ""}
     ${menu.loop && menu.loop !== "forever" ? `<label class="field"><span>${t("menu_end")}</span>${selectHtml("end_action", actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true }), menu.end_action || "stop")}${menu.end_action ? "" : `<div class="hint warn" id="menu-end-unset">${esc(t("menu_end_unset"))}</div>`}</label>` : ""}
     <div class="grid2">
       <label class="field"><span>${t("loop_point")}</span><input type="number" data-k="loop_point" min="0" step="0.1" value="${menu.loop_point ?? ""}" placeholder="0" ${stillOff("loop_point")}></label>
@@ -13462,8 +14074,12 @@ function renderMenuInspector(el) {
       <button class="small" id="loop-shorten">${esc(menu.loop_point ? t("loop_shorten", {n: parseTime(menu.loop_point)}) : t("loop_clear"))}</button></div></div>` : ""}
       <label class="field"><span>${t("fade_out")}</span><input type="number" data-k="fade_out" min="0" step="0.1" value="${menu.fade_out ?? ""}" placeholder="0" ${stillOff("fade_out")}><div class="hint">${esc(t("menu_fade_hint"))}</div></label>
     </div>
-    ${menu.loop_point || menu.fade_in ? `<label class="field"><span></span><label><input type="checkbox" id="btn-at-loop" ${menu.buttons_at_loop ? "checked" : ""}> ${t("buttons_at_loop")}</label></label>` : ""}
-    <label class="field"><span></span><label><input type="checkbox" data-k="still" ${menu.still ? "checked" : ""}> ${t("menu_still")}</label><div class="hint">${esc(t("menu_still_hint"))}</div>${stillClash.length ? `<div class="hint warn" id="still-clash">${esc(t("err_still_moving", { what: stillClash.join(t("nl_fx_sep")) }))}</div>` : ""}</label>
+    ${!menu.still && (menu.loop_point || menu.fade_in) ? `<label class="field"><span></span><label><input type="checkbox" id="btn-at-loop" ${menu.buttons_at_loop ? "checked" : ""}> ${t("buttons_at_loop")}</label></label>` : ""}
+    ${!menu.still && (menu.buttons_at_loop || paused(menu, "intro")?.buttons_at_loop) ? `<div class="hint" id="intro-paused">${esc(t(menu.buttons_at_loop ? "intro_clear" : "intro_pause"))}</div>` : ""}
+    <label class="field"><span></span><label><input type="checkbox" data-k="still" ${menu.still ? "checked" : ""}> ${t("menu_still")}</label><div class="hint">${esc(t("menu_still_hint"))}</div></label>
+    ${stillClash?.length ? `<div class="hint warn" id="still-clash">${esc(t("err_still_moving", { what: holdNames(stillClash) }))}</div>` : ""}
+    ${menu.still && clearable.length && !stillClash.length ? `<div class="hint">${esc(t("hold_empty"))}</div>` : ""}
+    ${clearable.length ? `<button class="small" id="hold-clear">${esc(t("hold_clear", {items: holdNames(clearable)}))}</button>` : ""}
     ${(P().titles || []).some((ti) => ti.remote_menu === menu.id) ? `<label class="field"><span>${t("popup_shows")}</span>${selectHtml("popup_shows", [["__none__", t("popup_buttons")], ["all", t("popup_all")]], menu.popup_shows || "__none__")}<div class="hint">${esc(t("popup_shows_hint"))}</div></label>` : ""}
     ${is2() && uhdHere() ? `<label class="field"><span>${t("uhd_title")}</span>${selectHtml("dynamic_range", [["__none__", t("uhd_as_disc")], ["hdr10", "HDR10"], ["sdr", t("uhd_t_sdr")]], menu.dynamic_range || "__none__", 'id="menu-range"')}<div class="hint">${esc(t("uhd_menu_hint"))}</div></label>` : ""}
     ${isBD() ? "" : `<label class="field"><span>${t("return_to")}</span>${selectHtml("return_to", [...none, ...allMenuIds().filter((id) => id !== menu.id).map((id) => [id, t("menu_item", { m: menuName(id) })])], menu.return_to || "__none__")}<div class="hint">${esc(t("return_to_hint"))}</div></label>`}
@@ -13474,6 +14090,16 @@ function renderMenuInspector(el) {
     ${uopsHtml(menu, "menu")}
     ${orderHtml(t("order_menu"))}
     <h3></h3><button class="danger" id="del-menu">${t("delete")}</button>`;
+  if ($("#hold-clear")) $("#hold-clear").onclick = () => commit((p) => {
+    const mm = find(p);
+    mm.still = true;
+    suspendFields(mm, "motion", holdKeys);
+  });
+  if ($("#swap-bg")) $("#swap-bg").onclick = () => commit((p) => {
+    const mm = find(p);
+    if (video) suspendFields(mm, "backdrop", ["background_video"]);
+    else restoreFields(mm, "backdrop");
+  });
   bindFields(el, find, {
     numeric: ["audio_start", "audio_gain_db", "font_size", "duration", "loop_point", "fade_in", "fade_out", "button_offset"],
     onAfter: (p, key, val) => {
@@ -13505,21 +14131,30 @@ function renderMenuInspector(el) {
       if (key === "button_offset" && !mm.button_offset) delete mm.button_offset;
       if (key === "still") {
         if (!val) { delete mm.still; restoreFields(mm, "motion"); }
-        else if (mm.loop_point || mm.fade_out || mm.buttons_at_loop) {
-          if (!confirm(t("hold_conflict"))) delete mm.still;
-          else suspendFields(mm, "motion", ["loop_point", "fade_out", "buttons_at_loop"]);
+        else if (clearable.length) {
+          if (clearable.some((k) => mm[k]) && !confirm(holdNames(clearable) + "\n" + t("hold_conflict"))) delete mm.still;
+          else suspendFields(mm, "motion", holdKeys);
         }
+      }
+      if (key === "background_video") {
+        if (mm.background_video) inactiveFields.get(mm)?.delete("backdrop");
+        else if (video) { mm.background_video = video; suspendFields(mm, "backdrop", ["background_video"]); }
       }
       if (LOOK_OF_PAGE.includes(key)) putLook(mm, null, { [key]: mm[key] });
       if (key === "loop") {
         if (val === "forever") { delete mm.loop; suspendFields(mm, "finite", ["end_action"]); }
-        else { mm.loop = Number(val); restoreFields(mm, "finite"); }
+        else {
+          mm.loop = Number(val);
+          restoreFields(mm, "finite");
+          if (lostEnd) { mm.end_action = "stop"; sayNote(t("end_lost", {dest: heldEnd})); }
+        }
       }
       // (a loop point from 0, a fade-in from 0, as the fade-out; §274, §317)
       if (key === "loop_point" && Number.isFinite(val)) mm.loop_point = Math.max(0, val);
       if (key === "fade_in" && Number.isFinite(val)) mm.fade_in = inRange(val, 0, Infinity);
       if (key === "loop_point" || key === "fade_in") {
         if (!mm[key]) delete mm[key];
+        if (mm.still) return;
         if (mm.loop_point || mm.fade_in) restoreFields(mm, "intro");
         else if (mm.buttons_at_loop) suspendFields(mm, "intro", ["buttons_at_loop"]);
       }
@@ -13984,14 +14619,19 @@ function avFilesSelected() {
   return files?.length && S.avFiles === JSON.stringify(files);
 }
 function shareChoices(fmt) {
-  if (is2() && fmt === "avchd" && avFilesSelected()) return { avchd_files: P().disc.rom_files.slice() };
+  const disc = discChoices(fmt);
+  if (is2() && fmt === "avchd" && avFilesSelected()) disc.avchd_files = P().disc.rom_files.slice();
+  if (Object.keys(disc).length) return disc;
   if (!is2() || !["web", "mp4"].includes(fmt)) return undefined;
   const titles = sharedTitles(fmt), audio = Object.create(null);
   for (const ti of titles) if (ti.audio_tracks?.length > 1) audio[ti.id] = shareTrack(ti);
   const selected = fmt === "mp4" && S.shareIDs ? titles.map((x) => x.id) : undefined;
   const prefix = fmt === "mp4" && S.mp4Joined && S.prefixChapters;
   const fixed = fmt === "mp4" && S.mp4Joined && (S.joinHeight || S.joinRate);
-  return selected || Object.keys(audio).length || prefix || fixed ? {
+  const angles = fmt === "mp4" ? Object.fromEntries(titles.filter(x => shareAngle(x)).map(x =>
+    [x.id, {index: shareAngle(x), files: x.angles}])) : {};
+  return selected || Object.keys(audio).length || prefix || fixed || Object.keys(angles).length ? {
+    ...(Object.keys(angles).length ? {angles} : {}),
     ...(selected ? { titles: selected } : {}), audio, prefix_chapters: !!prefix,
     ...(fixed && S.joinHeight ? {join_height: S.joinHeight} : {}),
     ...(fixed && S.joinRate ? {join_rate: S.joinRate} : {}),
@@ -14043,7 +14683,7 @@ function shareWarnings(fmt, report = false) {
     notices.push(t("share_host"));
   }
   if (fmt === "mp4") {
-    for (const x of titles) if (x.angles?.length) notices.push(t("share_omit_angles", { name: x.name || x.id }));
+    for (const x of titles) if (x.angles?.length) notices.push(t("share_omit_angles", { name: x.name || x.id, n: shareAngle(x) + 1 }));
     if (S.mp4Joined && titles.length > 1) notices.push(t("share_join", { name: titles[0].name || titles[0].id }));
   }
   if (fmt === "uhd" && d.uhd?.hardware_encoder) {
@@ -14063,7 +14703,7 @@ function joinedOffsets(titles) {
   return offsets;
 }
 function shareName(ti, offsets) {
-  const w = P().disc.web || {}, h = w.height || 720, src = S.probes[ti.source];
+  const w = P().disc.web || {}, h = w.height || 720, src = S.probes[shareSource(ti)];
   const size = h === 1080 && src?.height && src.height < h ? 720 : h;
   const title = ti.name || ti.id;
   const chapters = offsets?.has(ti) ? playlistChapters(ti).map((c, i) => {
@@ -14071,7 +14711,7 @@ function shareName(ti, offsets) {
     const at = offsets.get(ti) + c.time;
     return (Number.isFinite(at) ? fmtTime(at) : t("unknown_time")) + " " + name;
   }) : [];
-  return [ti.name || ti.id, (h === 1080 && !src?.height ? "≤ " : "") + size + "p", src?.fps && t("source_rate", { n: src.fps }), "CRF " + (ti.web_quality ?? w.quality ?? 21),
+  return [ti.name || ti.id, (h === 1080 && !src?.height ? "≤ " : "") + size + "p", src?.fps && t("source_rate", { n: src.fps }), "CRF " + (ti.web_quality ?? w.quality ?? 21) + (ti.web_quality != null ? " (" + t("share_override") + ")" : ""),
     w.audio_bitrate || "160k", chapters.join(" / ")].filter(Boolean).join(" · ");
 }
 // Match frame_for and video_mode for ordinary video sources. A clip
@@ -14079,8 +14719,8 @@ function shareName(ti, offsets) {
 const JOIN_SIZES = {480: "854 × 480", 720: "1280 × 720", 1080: "1920 × 1080"};
 const JOIN_RATES = {"24000/1001": "23.976", "25": "25", "30000/1001": "29.97"};
 function joinedPicture(ti) {
-  const info = S.probes[ti.source], d = P().disc;
-  if (!info?.height || !info.fps || ti.clips || ti.slideshow || ti.angles?.length) return {};
+  const info = S.probes[shareSource(ti)], d = P().disc;
+  if (!info?.height || !info.fps || ti.clips || ti.slideshow) return {};
   const [n, den = 1] = String(info.fps).split(/[/:]/).map(Number);
   const film = ["pulldown", "ivtc"].includes(ti.scan) || ((!ti.scan || ti.scan === "auto") &&
     !info.interlaced && Math.abs(n / den - 24000 / 1001) < 0.01);
@@ -14109,9 +14749,56 @@ function joinPanel(titles, report) {
     ${unknown.length ? `<div class="hint">${esc(t("join_wait"))} · ${esc(unknown.join(", "))}</div>` : ""}
     ${S.joinHeight || S.joinRate ? `<div class="hint">${esc(t("join_fixed_hint"))}</div>` : ""}</div>`;
 }
+function shareAngle(ti) {
+  const choice = S.shareAngles?.get(ti.id);
+  return choice && choice.of === JSON.stringify(ti.angles) ? choice.index : 0;
+}
+function shareSource(ti) { return shareAngle(ti) ? ti.angles[shareAngle(ti) - 1] : ti.source; }
+function shareAngleField(ti) {
+  const opts = [ti.source, ...ti.angles].map((src, i) => [String(i), t("angle_n", {n: i + 1}) + " · " + src]);
+  return `<label class="field"><span>${esc(t("share_picture", {name:ti.name || ti.id}))}</span>
+    ${selectHtml("picture", opts, String(shareAngle(ti)), `data-share-angle="${esc(ti.id)}"`)}</label>`;
+}
+function discOptions(fmt, report, soundOnly = false) {
+  if (!is2() || !["bluray", "uhd", "avchd"].includes(fmt)) return "";
+  const options = discChoices(fmt), format = t("format_" + fmt), fields = [];
+  const names = (list) => esc(list.map(x => x.name || x.id).join(", "));
+  const buttons = P().titles.filter(x => x.buttons?.length);
+  if (!soundOnly && buttons.length) {
+    const label = esc(t("share_skip", {format}));
+    fields.push(`<div class="hint">${names(buttons)} · ${esc(t("share_buttons", {format}))}</div>
+      ${report ? options.omit_buttons ? "✓ " + label : "" : `<label><input type="checkbox" data-omit-buttons ${options.omit_buttons ? "checked" : ""}> ${label}</label>`}`);
+  }
+  const dts = P().titles.filter(x => x.audio?.codec === "dts");
+  if (fmt === "avchd" && dts.length) {
+    const opts = [["",t("share_wait")],["ac3",t("share_dolby")],["lpcm",t("share_pcm")]];
+    const chosen = options.convert_dts || "";
+    fields.push(`<div class="hint">${names(dts)} · DTS ${soundOnly ? "" : "· " + esc(t("share_dts"))}</div>
+      <label class="field"><span>${esc(t("share_convert"))}</span>
+      ${report ? esc(opts.find(x => x[0] === chosen)[1]) : selectHtml("convert", opts, chosen, "data-convert-dts")}</label>`);
+  }
+  return fields.length ? `<div data-nobind><div class="hint">${esc(t("share_keep"))}</div>${fields.join("")}</div>` : "";
+}
+function outputChanged() {
+  S.checkedProject = null;
+  renderSidebar(); renderInspector(); renderStatus();
+}
+function bindDiscOptions(panel) {
+  const omit = panel.querySelector("[data-omit-buttons]"), sound = panel.querySelector("[data-convert-dts]");
+  if (omit) omit.onchange = () => {
+    const buttons = P().titles.filter(x => x.buttons?.length).map(x => [x.id, x.buttons]);
+    (S.omitButtons ||= new Map()).set(buildFormat(), omit.checked ? JSON.stringify(Object.fromEntries(buttons)) : null);
+    outputChanged();
+  };
+  if (sound) sound.onchange = () => {
+    const dts = P().titles.filter(x => x.audio?.codec === "dts").map(x => [x.id, x.audio]);
+    S.convertDts = sound.value ? {of: JSON.stringify(Object.fromEntries(dts)), codec: sound.value} : null;
+    outputChanged();
+  };
+}
 function sharePanel(fmt, report = false) {
   const notices = shareWarnings(fmt, report);
-  if (!is2() || !["mp4", "web"].includes(fmt)) return notices;
+  if (!is2() || !["mp4", "web"].includes(fmt)) return discOptions(fmt, report) + notices;
   const titles = sharedTitles(fmt), selected = new Set(titles), all = P().titles || [];
   const current = S.sel?.view === "title" ? S.sel.id : S.tl?.id;
   const sounds = titles.filter((x) => x.audio_tracks?.length > 1).map((ti) => shareAudioField(ti, ti.name || ti.id, report));
@@ -14124,12 +14811,18 @@ function sharePanel(fmt, report = false) {
       <button class="small" id="share-current" ${all.some((x) => x.id === current) ? "" : "disabled"}>${esc(t("share_current"))}</button>`}
     ${(report ? titles : all).map((ti) => `<label style="display:block;overflow-wrap:anywhere">${report ? "" : `<input type="checkbox" data-share-title="${esc(ti.id)}" ${selected.has(ti) ? "checked" : ""}>`} ${esc(shareName(ti, offsets))}</label>`).join("")}
     <b>${esc(titles.length ? t("share_count", { n: titles.length, files: S.mp4Joined ? 1 : titles.length }) : t("share_none"))}</b>`;
-  return `<div id="${report ? "share-report" : "share-panel"}" data-nobind>${rows}${sounds.length ? `<p class="hint">${esc(t("share_audio"))}</p>${sounds.join("")}` : ""}${notices}${fmt === "web" && !report && titles.some(x => x.subtitles?.length) ? webSubExample() : ""}</div>`;
+  return `<div id="${report ? "share-report" : "share-panel"}" data-nobind>${rows}${fmt === "mp4" && !report ? titles.filter(x => x.angles?.length).map(shareAngleField).join("") : ""}${sounds.length ? `<p class="hint">${esc(t("share_audio"))}</p>${sounds.join("")}` : ""}${notices}${fmt === "web" && !report && titles.some(x => x.subtitles?.length) ? webSubExample() : ""}</div>`;
 }
 function bindSharing(m) {
+  bindDiscOptions(m);
+  m.querySelectorAll("[data-share-angle]").forEach(el => el.onchange = () => {
+    const ti = P().titles.find(x => x.id === el.dataset.shareAngle);
+    (S.shareAngles ||= new Map()).set(ti.id, {index: Number(el.value), of: JSON.stringify(ti.angles)});
+    outputChanged();
+  });
   const panel = m.querySelector("#share-panel");
   if (!panel) return;
-  const set = (ids) => { S.shareIDs = ids; renderSidebar(); };
+  const set = (ids) => { S.shareIDs = ids; outputChanged(); };
   if ($("#join-size")) $("#join-size").onchange = (e) => { S.joinHeight = Number(e.target.value) || null; renderSidebar(); };
   if ($("#join-rate")) $("#join-rate").onchange = (e) => { S.joinRate = e.target.value || null; renderSidebar(); };
   if ($("#share-prefix")) $("#share-prefix").onchange = (e) => { S.prefixChapters = e.target.checked; renderSidebar(); };
@@ -14159,7 +14852,8 @@ function buildFormat() { return S.buildFormat || P()?.disc?.format || "dvd"; }
 // a title's scan choices: a Blu-ray keeps no fields (interlaced becomes frames), so
 // it offers that choice only when the title already has it
 function scanOptions(ti) {
-  return [["__none__", t("scan_auto")], ["progressive", t("scan_progressive")],
+  const invalid = P().disc.standard === "PAL" && ["ivtc", "pulldown"].includes(ti.scan);
+  return [...(invalid ? [[ti.scan, t("pal_scan_warn", {scan:t("scan_" + ti.scan)})]] : []),["__none__", t("scan_auto")], ["progressive", t("scan_progressive")],
     ...(!isBD() || ti.scan === "interlaced" ? [["interlaced", t("scan_interlaced")]] : []),
     ...(P().disc.standard === "NTSC" ? [["pulldown", t("scan_pulldown")], ["ivtc", t("scan_ivtc")]] : [])];
 }
@@ -14228,7 +14922,7 @@ async function runCheck(fullCheck = false) {
   try {
     const checked = JSON.stringify(S.project);
     let r;
-    try { r = await api("/api/validate", { method: "POST", body: { format: fmt, stop_id: stopId,
+    try { r = await api("/api/validate", { method: "POST", body: { format: fmt, choices: shareChoices(fmt), stop_id: stopId,
       check_mode: estimate ? "estimate" : watch ? "watch" : undefined } }); }
     catch (e) { if (gone) return; throw e; }
     finally { clearTimeout(timer); }
@@ -14249,7 +14943,7 @@ async function runCheck(fullCheck = false) {
     S.checkedProject = checked;           // (the next step is Build until the project changes: §199)
     S.check = { ...S.check, summary: s };   // (its plan, until the project is saved anew: a 4K title says its rate, and a build's warnings their language)
     keepFound(null);
-    if (S.leftTab !== "build") renderSidebar();
+    if (S.leftTab !== "build") renderSidebar(); else $("#output-pending")?.remove();
     renderAssist();
     // (a picture that will break into blocks decides whether the disc is worth making: it is said first; §514)
     const low = (w) => /^low_rate/.test(s.warning_codes?.[w]?.code) || VERY_LOW_RE.test(w), thin = s.warnings.filter(low);
@@ -14282,7 +14976,27 @@ async function runCheck(fullCheck = false) {
 }
 // Split into two discs (§305): offered where the check says the DVD is too
 // full (or its picture too thin); two projects beside this one, which stays
-function splitButtonHtml() { return `<button id="split-disc" title="${esc(t("split_disc_hint"))}">${esc(t("split_disc"))}</button>`; }
+function splitButtonHtml() {
+  const titles = P()?.titles || [], ti = titles[0], last = titles.at(-1);
+  const fixed = P()?.disc.video_bitrate || titles.some(x => x.video_bitrate);
+  let why = "";
+  if (ti && is2()) {
+    const crosses = P().playlists?.some(pl => {
+      const ids = new Set(pl.items?.map(it => String(it).split(":")[0]));
+      return ids.has(ti.id) && ids.has(last.id);
+    });
+    if (crosses) why = t("split_list");
+    else if (titles.length === 1) {
+      const canTrim = ti.source && !["clips","slideshow","audio_tracks","angles","picture","buttons"].some(k => k in ti)
+        && ti.transcode !== false && !ti.audio?.passthrough && ti.audio?.codec !== "dts";
+      if (!canTrim) why = t("split_single");
+      else if (!playlistChapters(ti).some(c => c.time > 0)) why = t("split_add");
+    }
+  }
+  const note = why || (fixed ? t("split_fixed") : "");
+  return `<button id="split-disc" title="${esc(why || t("split_disc_hint"))}" ${why ? `disabled data-why="${esc(why)}"` : ""}>${esc(t("split_disc"))}</button>
+    ${note ? `<span class="hint" id="split-note">${esc(note)}</span>` : ""}`;
+}
 function bindSplitButton() { const b = $("#split-disc"); if (b) b.onclick = () => splitDisc(); }
 async function splitDisc() {
   const late = dialogLate();
@@ -14437,7 +15151,13 @@ function renderBuild(m, jobOnly = false) {
   const bindJob = () => {
     uhdTime();
     $("#start").onclick = startBuild;
-    $("#queue-add").onclick = () => queueAdd(null).catch((e) => alert(errText(e)));
+    $("#queue-add").onclick = async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try { await queueAdd(null); }
+      catch (e) { alert(errText(e)); }
+      finally { button.disabled = false; }
+    };
     if ($("#cancel-job")) $("#cancel-job").onclick = async () => {
       if (await cancelJob(/^burn/.test(steps.at(-1)?.step || "")) && S.job) { S.job.cancelling = true; renderSidebar(); }
     };
@@ -14460,6 +15180,7 @@ function renderBuild(m, jobOnly = false) {
   m.innerHTML = `<div class="build-panel">
     <div class="build-top">${topHtml}</div>
     ${is2() && cmdCan("final_check") ? `<div class="row" id="build-final"><button class="small" id="btn-final">${esc(t("fc_button"))}</button><span class="hint">${esc(t("fc_line"))}</span></div>` : ""}
+    <div id="queue-summary" class="row" aria-live="polite"></div>
     <div id="build-why"></div>
     <div id="build-job">${jobHtml}</div>
     ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="hint" id="burn-no-pause">${esc(t("burn_no_pause"))}</div>` : ""}
@@ -14471,6 +15192,7 @@ function renderBuild(m, jobOnly = false) {
         ${is2() ? `<option value="uhd" ${fmt === "uhd" ? "selected" : ""}>${t("format_uhd")}</option>` : ""}
         <option value="web" ${fmt === "web" ? "selected" : ""}>${t("format_web")}</option>
         <option value="mp4" ${fmt === "mp4" ? "selected" : ""}>${t("format_mp4")}</option></select></label>
+      ${is2() && S.checkedProject !== JSON.stringify(P()) ? `<div class="hint" id="output-pending">${esc(t("share_pending", {format:t("format_" + fmt)}))}</div>` : ""}
       ${fmt === "mp4" ? `<div class="frow"><span class="fl"></span><span class="hint">${esc(t("mp4_note"))}</span></div>` : ""}
       ${fmt === "web" ? `<div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_note"))}</span></div>` : ""}
       ${fmt === "web" || fmt === "mp4" ? `<p class="hint">${esc(t("share_settings"))}</p>
@@ -14519,7 +15241,7 @@ function renderBuild(m, jobOnly = false) {
   </div>
   <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>`;
   m.querySelectorAll("input[name=kind]").forEach((r) => (r.onchange = () => { S.buildKind = r.value; renderSidebar(); }));
-  $("#bformat").onchange = (e) => { S.buildFormat = e.target.value; S.checkedProject = null; renderSidebar(); renderInspector(); renderStatus(); };
+  $("#bformat").onchange = (e) => { S.buildFormat = e.target.value; outputChanged(); };
   // (each setting kept apart: BD25 and 1080 are the defaults and leave no key)
   const setBluray = (key, value, dflt) => commit(() => {
     const b = { ...(d.bluray || {}) };
@@ -14702,21 +15424,25 @@ async function pollJob() {
 S.queue = []; S.queueShown = 0; S.queueSeen = null; S.queueTimer = null;
 async function queueAdd(path) {
   askToNotify();
-  const fmt = buildFormat(), kind = buildKind() === "folder" ? "folder" : "iso";
+  const fmt = buildFormat(), kind = buildKind() === "folder" || (!path && ["mp4", "web"].includes(fmt)) ? "folder" : "iso";
   if (!path && fmt === "mp4" && S.shareIDs && !sharedTitles(fmt).length) return alert(t("share_none"));
   if (!path && formatConflicts(fmt).length) return showIssues(formatConflicts(fmt));
   if (!path && !(await savedOrSay())) return;
   const body = path ? { path, kind } : { kind, format: fmt, fast: !!S.buildFast, no_cache: !!S.buildNoCache, joined: fmt === "mp4" && !!S.mp4Joined, choices: shareChoices(fmt) };
   if (path) Object.assign(body, { fast: !!S.buildFast, no_cache: !!S.buildNoCache });
   Object.assign(body, tryAsked());
-  if (!path && S.queue?.some((e) => e.dir === S.dir && ["waiting", "running"].includes(e.state)
+  const previous = !path && S.queue?.find((e) => e.dir === S.dir && ["waiting", "running"].includes(e.state)
     && e.kind === kind && e.format === fmt && !!e.joined === !!body.joined && !!e.fast === !!body.fast
     && !!e.no_cache === !!body.no_cache && (e.try !== false) === (body.try !== false)
-    && JSON.stringify(e.choices || null) === JSON.stringify(body.choices || null))
-    && !confirm(t("queue_duplicate"))) return;
+    && JSON.stringify(e.choices || null) === JSON.stringify(body.choices || null));
+  if (previous) {
+    showQueueRow(previous.id);
+    if (!confirm(previous.name + " · " + t("format_" + fmt) + " · " + t("queue_" + previous.state) + "\n" + t("queue_duplicate"))) return;
+  }
   const r = await api("/api/queue", { method: "POST", body });
+  S.lastQueued = r.entry;
   queueShow(r.queue);
-  $("#queue-box")?.scrollIntoView({ block: "nearest" });
+  showQueueRow(S.lastQueued);
 }
 // a build that failed or was stopped, put in the queue once more as it was; its old row goes (§514)
 async function queueAgain(e) {
@@ -14768,6 +15494,16 @@ function queueEnded(e) {
   if (!document.hidden && document.hasFocus()) return;
   try { if (window.Notification && Notification.permission === "granted") new Notification(title, { body }); } catch (err) { /* not offered */ }
 }
+function queuedTitles(e) {
+  if (e.format !== "mp4") return "";
+  const ids = e.choices?.titles || Object.keys(e.titles || {});
+  if (!ids.length) return " · " + esc(t("share_all"));
+  const labels = ids.map(id => {
+    const angle = e.choices?.angles?.[id]?.index;
+    return (e.titles?.[id] || id) + (angle ? " (" + t("angle_n", {n: angle + 1}) + ")" : "");
+  });
+  return " · " + esc(labels.join(" → ") + " · " + t("share_count", {n: ids.length, files:e.joined ? 1 : ids.length}));
+}
 function queueHtml() {
   const q = S.queue || [];
   const waiting = q.filter((e) => e.state === "waiting");
@@ -14791,7 +15527,7 @@ function queueHtml() {
     const detail = e.state === "done" ? `<span ${seen("press", "seen_reveal", "", e.output)}>${esc(e.output || "")}</span>`
       : ["failed", "cancelled"].includes(e.state) && e.error !== "Stopped" ? ofQueued(e, () => [jobError(e), jobHint(e)].filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")
         + (e.issues ? `<ul class="issues">${inOne(e.issues).map((i) => `<li>${e.dir === S.dir ? pathHtml(i.path) : esc(pathText(i.path))} ${esc(errText(i))}</li>`).join("")}</ul>` : "")) : "";
-    return `<li class="queue-item q-${e.state}" data-q="${esc(e.id)}"><div class="label"><span><b>${esc(e.name)}</b> <span class="muted">${esc(what(e))}${e.choices?.titles ? " · " + esc(e.choices.titles.map((id) => e.titles?.[id] || id).join(" → ")) : ""}</span></span><span class="row">${tools}</span></div>
+    return `<li class="queue-item q-${e.state}" data-q="${esc(e.id)}"><div class="label"><span><b>${esc(e.name)}</b> <span class="muted">${esc(what(e))}${queuedTitles(e)}</span></span><span class="row">${tools}</span></div>
       <div class="hint mono" title="${esc(e.dir)}">${esc(e.dir)}</div><div class="hint q-status">${status}</div>${detail ? `<div class="hint q-detail${e.state === "done" ? " mono" : ""}">${detail}</div>` : ""}${e.state === "done" && e.tried ? `<div class="hint q-tried ${e.tried.faults ? "warn" : ""}">${esc(saidIn(e.tried.line))}${e.tried.report ? ` <button class="linky" data-tried="${esc(e.tried.path)}">${esc(t(e.tried.faults ? "try_see_faults" : "try_see"))}</button>` : ""}</div>` : ""}</li>`;
   };
   return `<h3>${t("queue")}</h3>
@@ -14800,7 +15536,29 @@ function queueHtml() {
       ${q.some((e) => !["waiting", "running"].includes(e.state)) ? `<button class="small" id="queue-clear">${t("queue_clear")}</button>` : ""}</div>
     <p class="hint">${esc(t("queue_add_hint"))}</p>`;
 }
+function showQueueRow(id) {
+  const row = [...document.querySelectorAll("#queue-box [data-q]")].find(x => x.dataset.q === id);
+  (row || $("#queue-box"))?.scrollIntoView({block:"center"});
+}
+function queueSummary() {
+  const box = $("#queue-summary"), q = S.queue || [];
+  if (!box) return;
+  const counts = {running:q.filter(e => e.state === "running").length, waiting:q.filter(e => e.state === "waiting").length};
+  const undo = q.find(e => e.state === "waiting" && e.id === S.lastQueued);
+  const html = q.length ? `<button class="small" id="queue-view">${esc(t("queue_view", counts))}</button>
+    ${undo ? `<button class="small" id="queue-undo" title="${esc(undo.name)}">${esc(t("queue_undo"))}</button>` : ""}` : "";
+  const state = JSON.stringify([q.length, counts, undo?.id, undo?.name]);
+  if (box.dataset.state === state) return;
+  box.dataset.state = state;
+  box.innerHTML = html;
+  if ($("#queue-view")) $("#queue-view").onclick = () => showQueueRow(S.lastQueued);
+  if (undo) $("#queue-undo").onclick = () => {
+    const row = [...document.querySelectorAll("[data-q-remove]")].find(x => x.dataset.qRemove === undo.id);
+    row?.click();
+  };
+}
 function bindQueue() {
+  queueSummary();
   const box = $("#queue-box");
   if (!box) return;
   const post = (what, body) => api(`/api/queue_${what}`, { method: "POST", body }).then((r) => queueShow(r.queue)).catch((e) => alert(errText(e)));
@@ -15166,11 +15924,13 @@ function renderLayers() {
       commit(() => { if (item.locked) delete item.locked; else item.locked = true; });
     };
     if (item.locked) {
+      r.title = t("layer_fixed");
       r.querySelectorAll("[data-ldel],[data-lmove]").forEach((b) => (b.disabled = true));
       r.draggable = false;
     }
     r.onclick = (e) => {
-      if (item.locked || e.target.closest("button")) return;
+      if (e.target.closest("button")) return;
+      if (item.locked) { sayNote(t("layer_fixed")); lock?.focus(); return; }
       const key = { kind: k, i };
       // (Shift / ⌘ / Ctrl-click: added, or taken out if it was in, as on the menu; §279)
       const others = (S.sels || []).filter((x) => !(x.kind === k && x.i === i));
@@ -16174,14 +16934,15 @@ function lookToOthers(ti, clip) {
     if (what.crop) to.crop = l.crop;
     if (what.turn) Object.assign(to, { turn: l.turn, fx: l.fx, fy: l.fy });
     writeLook(x, to);
-    // (what a clip or an angle said of its own gives way)
-    for (const c of [...(x.clips || []), ...(x.angle_looks || [])]) {
-      const own = looked(c, to);
-      if (what.colour) for (const k of what.keys) own[k] = to[k];
-      if (what.crop) own.crop = to.crop;
-      if (what.turn) Object.assign(own, { turn: to.turn, fx: to.fx, fy: to.fy });
-      writeLook(c, own, to);
-    }
+    // Clip and camera overrides remain local, including explicit zeroes.
+  });
+  copyDetails(`<p class="hint">${esc(t("copy_picture_keep"))}</p>`, x => {
+    const before = looked(x);
+    const changes = [...document.querySelectorAll('[data-detail="colour"]:checked:enabled')].map(b => b.value)
+      .filter(k => l[k] !== before[k]).map(k => t("look_" + k) + " " + Math.round(before[k]*100) + " → " +
+        Math.round(l[k]*100) + (l[k] === LOOK_NONE[k] ? " (" + t("copy_default") + ")" : ""));
+    for (const k of ["turn","crop"]) if ($(`[data-part="${k}"]`).checked) changes.push(t("part_" + k));
+    return changes.join(" · ");
   });
 }
 
@@ -18675,9 +19436,10 @@ function triedView(r, changed, back) {
     ["disc", t("tried_disc")], r.notes.length && ["notes", t("tried_notes")], ["unseen", t("tried_unseen")]].filter(Boolean);
   openModal(`<div class="tried"><nav class="tried-nav" aria-label="${esc(t("tried_title"))}">${nav.map(([k, w]) => `<button data-go="${k}">${esc(w)}</button>`).join("")}</nav>
     <div class="tried-body" tabindex="0" role="region" aria-label="${esc(t("tried_title"))}"><h2>${esc(t("tried_title"))}</h2><p class="mono hint">${esc(r.path)}</p>
+      ${r.comparison ? `<p class="hint" id="tried-source" style="overflow-wrap:anywhere">${esc(saidIn(r.comparison))}</p>` : ""}
       <p id="tried-head" class="${n ? "warn" : ""}">${esc(saidIn(r.line))}</p><p>${esc(saidIn(r.end))}</p>
       ${r.kind === "dvd" && /\.iso$/i.test(r.path) ? `<p class="hint">${esc(t("dvd_open_as"))}</p>` : ""}
-      ${changed ? `<p class="warn" id="tried-changed">${esc(t("tried_changed"))}</p>` : ""}${faults}
+      ${changed ? `<p class="warn" id="tried-changed">${esc(t(r.comparison_source && r.comparison_source !== "build" ? "compared_changed" : "tried_changed"))}</p>` : ""}${faults}
       ${first ? `<section id="tr-first"><h3>${esc(t("tried_starts"))} ${disc()}</h3><figure class="tried-shot tried-one">${pic(r.first_picture, first)}<figcaption>${esc(first.charAt(0).toUpperCase() + first.slice(1))}</figcaption></figure></section>` : ""}
       ${r.menus.length ? `<p class="hint">${esc(t("tried_hint"))}</p>` : ""}${r.menus.map(menu).join("")}${r.titles.map(title).join("")}
       <section id="tr-disc"><h3>${esc(t("tried_disc"))} ${disc()}</h3><table class="tried-table"><tbody>${r.disc.map((d) => `<tr><th>${esc(saidIn(d.name))}</th><td>${esc(saidIn(d.value))}</td></tr>`).join("")}</tbody></table></section>
@@ -20946,8 +21708,9 @@ async function loadRecent() {
 }
 // after File > Open / New / Save as: another project folder, a fresh start
 function projectSwitched(r) {
-  S.avFiles = null; S.shareIDs = null; S.shareAudio = null; S.prefixChapters = false; S.joinHeight = S.joinRate = null; recentRGB = [];
+  S.omitButtons = S.convertDts = S.shareAngles = null; S.avFiles = null; S.shareIDs = null; S.shareAudio = null; S.prefixChapters = false; S.joinHeight = S.joinRate = null; recentRGB = [];
   clearTimeout(S.saveTimer); S.saveTimer = null;     // (nothing of the project left behind is saved into this one)
+  S.styleTrack = null;
   if (P() && S.dir !== r.dir) S.cameFrom = S.dir;    // (the start screen's way back; §510)
   applyState(r);
   S.saveState = "saved"; S.saveProblem = null;
@@ -21809,27 +22572,51 @@ function dropShadowBox() {
       <input type="color" class="shrink" id="ds-${k}" value="${esc((first[k] || def).slice(0, 7).toLowerCase())}">
       ${edgeOpacity("ds-" + k, first[k])}
       <input type="number" class="shrink" style="width:64px" min="${k === "shadow" ? 0 : 1}" max="${k === "shadow" ? 720 : 150}" id="ds-${w}" value="${first[w] ?? wdef}" title="${esc(t(wl))}"><span class="hint shrink">px</span></div></label>`;
+  const mixed = ks.some(k => {
+    const o = elementList(menu, k.kind)[k.i];
+    return ["shadow", "outline", "shadow_offset", "outline_width"].some(key => o[key] !== first[key]);
+  });
   openModal(`<h2>${t("cmd_drop_shadow")}</h2><div class="hint">${esc(t("n_selected", { n: ks.length }))}</div>
+    ${mixed ? `<p class="hint" id="edge-mixed">${esc(t("edge_mixed"))}</p>` : ""}
     ${row("shadow", "#000000", "shadow_offset", 3, "shadow_offset")}${row("outline", "#000000", "outline_width", 2, "outline_width")}
     <div class="hint">${esc(t("style_hint"))}</div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="ds-ok" class="primary">OK</button></div>`);
-  for (const [k, w] of [["shadow", "shadow_offset"], ["outline", "outline_width"]])
-    for (const x of [$(`#ds-${k}`), $(`#ds-${w}`), $(`#ds-${k}-alpha`)]) x.onchange = () => { if (x.value !== "") $(`#ds-${k}-on`).checked = true; };      // (as in Properties; §511)
+  const edits = new Set();
+  const effects = [["shadow", "shadow_offset", 3], ["outline", "outline_width", 2]];
+  for (const [a, w] of effects) {
+    const on = $("#ds-" + a + "-on");
+    for (const key of [a + "-on", a, a + "-alpha", w]) {
+      const x = $("#ds-" + key);
+      x.onchange = () => {
+        edits.add(key);
+        if (x !== on && x.value !== "") on.checked = true;
+        if (x.dataset.withOpacity) edits.add(a + "-alpha");
+      };
+    }
+  }
   $("#ds-ok").onclick = () => {
-    const v = (id) => $(id).value, on = (id) => $(id).checked;
+    for (const field of document.querySelectorAll("#modal-body .clr-text")) field.dispatchEvent(new Event("commit-colour"));
+    if ($("#modal-body .clr-bad")) return;
+    const fields = effects.map(([a, w, def]) => ({
+      a, w, def, on: $("#ds-" + a + "-on").checked, rgb: $("#ds-" + a).value,
+      opacity: $("#ds-" + a + "-alpha"), width: $("#ds-" + w).value,
+    }));
     closeModal();
+    if (!edits.size) return;
     commit((p) => {
       const mm = p.menus.find((x) => x.id === menu.id);
       for (const k of ks) {
         const it = elementList(mm, k.kind)[k.i];
-        for (const [a, w, wdef] of [["shadow", "shadow_offset", 3], ["outline", "outline_width", 2]]) {
-          if (!on(`#ds-${a}-on`)) { delete it[a]; delete it[w]; continue; }
-          it[a] = edgeColour(it[a], v(`#ds-${a}`), $(`#ds-${a}-alpha`));
-          // (an outline 1 to 150 px, a shadow 0 to 720 px, as the project
-          // takes them; said when brought into it; §310)
-          const raw = v(`#ds-${w}`) === "" ? wdef : Number(v(`#ds-${w}`));
-          const n = clampSay(raw, a === "shadow" ? 0 : 1, a === "shadow" ? 720 : 150, true, t(a)) ?? wdef;
-          if (n === wdef) delete it[w]; else it[w] = n;
+        for (const {a, w, def, on, rgb, opacity, width} of fields) {
+          const visible = edits.has(a + "-on"), colour = edits.has(a), alpha = edits.has(a + "-alpha");
+          if (!visible && !colour && !alpha && !edits.has(w)) continue;
+          if (!on) { delete it[a]; delete it[w]; continue; }
+          const old = it[a], base = colour || !old ? rgb : old.slice(0, 7);
+          if (!old || alpha) it[a] = edgeColour(old, base, opacity);
+          else if (colour) it[a] = base.toUpperCase() + old.slice(7);
+          if (!edits.has(w)) continue;
+          const n = clampSay(width === "" ? def : Number(width), a === "shadow" ? 0 : 1, a === "shadow" ? 720 : 150, true, t(a)) ?? def;
+          if (n === def) delete it[w]; else it[w] = n;
         }
       }
     });
@@ -21935,7 +22722,9 @@ function buttonStates(menu, b) {
       const colour = look.frame || look.line || look.pic || look.shape || look.mask || look.area;
       const edge = colour === "#00000000" ? null : colour;
       const fg = !b.image && b.label ? look.letters || ink : "";
-      return `<div><b>${esc(t(name))}</b><br>□ ${esc(edge || "—")}<br>A ${esc(fg || "—")}</div>`;
+      const summary = `<b>${esc(t(name))}</b><br>□ ${esc(edge || "—")}<br>A ${esc(fg || "—")}`;
+      const state = {cs_off:"normal", cs_on:"highlight", select_color:"select"}[name];
+      return `<button type="button" class="small" data-state-jump="${state}" title="${esc(t(is2() ? "ink_states" : "colour_set_all"))}">${summary}</button>`;
     }).join("")}</div>
     <label><input type="checkbox" data-k="hide_normal" ${b.hide_normal ? "checked" : ""}> ${esc(t("hide_normal"))}</label>`;
 }
@@ -22169,7 +22958,14 @@ function addAudioTrackBox() {
   const room = () => limitOf("audio_tracks") - (find(P()).audio_tracks || [{}]).length;
   // (a number typed and a language chosen stay as they are; before, both follow the file: §512)
   let streams = [], typed = false, spoken = false;
-  const speak = () => { if (!spoken) $("#at-lang").value = langOf(streams[Number($("#at-stream").value)]); };
+  const speak = () => {
+    const stream = Number($("#at-stream").value), key = `${$("#at-src").value}#${stream}`;
+    if (!spoken) $("#at-lang").value = langOf(streams[stream]);
+    const ok = $("#at-ok");
+    ok.disabled = have().includes(key);
+    ok.dataset.why = ok.disabled ? t("at_taken") : "";
+    sayWhyOff();
+  };
   $("#at-stream").oninput = () => { typed = true; speak(); };
   $("#at-lang").onchange = () => { spoken = true; };
   // the source's sound streams, as probed: chosen from a list, not typed (#242, §338)
@@ -22189,6 +22985,7 @@ function addAudioTrackBox() {
     speak();
     $("#at-all").disabled = first < 0; $("#at-all").dataset.why = t("why_at_all");
   };
+  speak();
   $("#at-src").onchange = () => { typed = false; streams = []; $("#at-stream").value = "0"; speak(); return fill(); };
   fill();
   $("#at-ok").onclick = () => {
@@ -23051,6 +23848,13 @@ function assistPanel(problems, fixes) {
 // are gd_<id>; where it lands is said from the app's own labels: the menu
 // path of its command, then `where` (label keys).
 const GUIDE = [
+  { id: "button_style", group: "menus", go: { need: "button", at: "#inspector select[data-k=highlight]", where: ["properties", "button", "highlight_style"] } },
+  { id: "button_ink", group: "menus", go: { need: "button", at: "#inspector input[data-k=color]", where: ["properties", "button", "text_color"] } },
+  { id: "auto_style", group: "menus", go: { need: "chapter_menu", at: "#cm-selection", where: ["properties", "chapter_menu", "cm_selection"] } },
+  { id: "level_goal", group: "sound", go: { need: "title", at: "#ti-loud", where: ["properties", "prop_title", "loudness"] } },
+  { id: "angle_track", group: "start", go: { need: "recording", at: "#add-angle", where: ["properties", "angles"] } },
+  { id: "nav_script", group: "start", go: { view: "disc", at: "#add-script", where: ["properties", "scripts"] } },
+  { id: "printed", group: "write", go: { manual: "print" } },
   { id: "frame", group: "menus", go: { need: "button", cmd: "colour_set", at: "#modal-body .cs-set" } },
   { id: "sound_gain", group: "sound", go: { need: "title", at: "#ti-gain", where: ["properties", "prop_title", "audio_gain"] } },
   { id: "sound_delay", group: "sound", go: { need: "title", at: "#ti-delay", where: ["properties", "prop_title", "audio_delay"] } },
@@ -23186,7 +23990,10 @@ function gdNeed(need) {
     : need === "chapter_menu" ? (x) => x && !!x.auto_chapter_menu && generatedMenus().some((g) => g.title === x.id) : (x) => !!x;
   const ti = [S.sel.view === "title" ? curTitle() : null, ts.find((x) => x.id === S.lastTitle), ...ts].find(fits);
   if (!ti) return need === "recording" ? (ts.length ? "gd_need_recording" : "why_no_titles") : need === "chapter_menu" ? "gd_need_chapter_menu" : "why_no_titles";
-  if (need === "chapter_menu") select("menu", generatedMenus().find((g) => g.title === ti.id).id);
+  if (need === "chapter_menu") {
+    const current = S.sel.view === "menu" && generatedMenus().find((g) => g.id === S.sel.id);
+    select("menu", current?.id || generatedMenus().find((g) => g.title === ti.id).id);
+  }
   else if (!(S.sel.view === "title" && S.sel.id === ti.id)) select("title", ti.id);
   return null;
 }
@@ -23194,8 +24001,17 @@ function gdNeed(need) {
 // where it landed, for the tests
 async function guideGo(id, go) {
   S.guideLanded = { id, ok: false };
+  if (go.need === "button" && ["button_style", "button_ink", "frame"].includes(id) && S.sel.view === "menu" && generatedMenus().some((x) => x.id === S.sel.id)) {
+    closeModal();
+    const at = id === "button_ink" ? "#cm-ink" : id === "frame" ? "#cm-colours" : "#cm-selection";
+    if ($(at)) { guideFlash($(at), at); S.guideLanded.ok = true; }
+    return;
+  }
   if (go.chart) { await guideBox("chart"); S.guideLanded.ok = !!$("#gd-chart"); return; }
   if (go.manual) { await openHelp(go.manual); S.guideLanded.ok = !!$(`#help-${CSS.escape(go.manual)}`); return; }
+  if (go.need === "button" && id === "button_ink" && S.sel.view === "menu" && S.element?.kind === "button" && curMenu()?.buttons[S.element.i]?.image) {
+    guideSay(t("image_hint")); return;
+  }
   const why = gdNeed(go.need) || (go.view && !P() ? "why_no_project" : null);
   if (why) { guideSay(t(why)); return; }
   closeModal();
@@ -23280,19 +24096,35 @@ async function guideBox(tab, said) {
     <p class="hint warn" id="gd-said" ${said ? "" : "hidden"}>${esc(said || "")}</p>
     ${tab === "tasks" ? `<div class="gd-body" id="gd-tasks"><p class="hint">${esc(t("gd_tasks_hint"))}</p>
       ${GUIDE_GROUPS.map((k) => `<section class="gd-group" data-group="${k}"><h3>${esc(t("gd_group_" + k))}</h3><ul>${GUIDE.filter((g) => g.group === k && (!g.in2 || is2())).map(entry).join("")}</ul></section>`).join("")}
-      <p class="help-none" hidden>${esc(t("help_none"))}</p></div>`
+      <p class="help-none" hidden>${esc(t("help_none"))} <button class="small" id="gd-manual"></button></p></div>`
     : `<div class="gd-body"><p class="hint">${esc(t("gd_chart_hint"))}</p><div class="gd-chart-wrap"><div class="gd-chart" id="gd-chart">${guideChartHtml()}</div></div></div>`}
   </div>`, "help-card");
   const root = $("#guide");
   root.querySelectorAll("[data-gdtab]").forEach((b) => (b.onclick = () => guideBox(b.dataset.gdtab)));
   root.querySelectorAll("[data-guide]").forEach((b) => (b.onclick = () => guideGo(b.dataset.guide, GUIDE.find((g) => g.id === b.dataset.guide).go)));
   if (tab === "tasks") {
+    const aliases = {
+      button_style: "枠を消す 枠線 非選択 選んだ時 下線 ハイライト outline underline highlight",
+      button_ink: "文字色 文字の色 非選択 選んだ時 text color text colour",
+      frame: "枠を消す 非選択 選んだ時 カラーセット 共通色 normal selected palette",
+      auto_style: "自動チャプター 枠を消す 非選択 選んだ時 文字の色 カラーセット chapter frame",
+      cut_ends: "トリミング トリム カット trim", picture_bars: "クロップ 切り抜き crop",
+      as_it_is: "エンコード 画質 encode", sound_gain: "音量 音の大きさ volume",
+      sound_delay: "音ズレ 音ずれ sync", export_queue: "キュー queue", printed: "ジャケット レーベル 印刷物 pdf",
+    };
+    $("#gd-manual").onclick = async () => {
+      const q = $("#gd-search").value.trim();
+      await openHelp();
+      const search = $("#help-search");
+      if (search) { search.value = q; search.dispatchEvent(new Event("input")); search.focus(); }
+    };
     $("#gd-search").oninput = (e) => {
       const q = e.target.value.trim().toLowerCase();
       let shown = 0;
-      root.querySelectorAll(".gd-task").forEach((b) => { const hit = !q || b.textContent.toLowerCase().includes(q) || b.dataset.guide === "cut_ends" && /トリミング|トリム|カット|trim/.test(q); b.parentElement.hidden = !hit; shown += hit; });
+      root.querySelectorAll(".gd-task").forEach((b) => { const hit = !q || b.textContent.toLowerCase().includes(q) || (aliases[b.dataset.guide] || "").includes(q); b.parentElement.hidden = !hit; shown += hit; });
       root.querySelectorAll(".gd-group").forEach((s) => (s.hidden = !s.querySelector("li:not([hidden])")));
       root.querySelector(".help-none").hidden = shown > 0;
+      if (!shown) $("#gd-manual").textContent = t("gd_manual_query", {q: e.target.value.trim()});
     };
     $("#gd-search").focus({ preventScroll: true });
   } else bindGuideChart(root);
@@ -24074,7 +24906,9 @@ function chaptersFromList() {
       <label class="field"><span>${t("nl_columns")}</span>${selectHtml("nlcols", [["", "2"], ["1", "1"], ["3", "3"]], String((last.menu || {}).columns || ""), 'data-nl="columns"')}</label>
       <div class="hint">${esc(t("nl_look_preview"))}</div><div class="nl-look-pv"><img id="nl-look-img" alt="${esc(t("nl_look_preview"))}"></div><div class="hint" id="nl-look-msg"></div></details>
     <div class="hint" id="nl-preview"></div></div>
-    <div class="dlg-buttons"><button id="nl-find" data-why="${esc(t("why_dlg_wait"))}">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled data-why="${esc(whyFind("why_dlg_find", "nl_find"))}">OK</button></div>`, "fixed-buttons");
+    <div class="dlg-buttons"><button id="nl-find" data-why="${esc(t("why_dlg_wait"))}">${t("nl_find")}</button><span class="hint" id="nl-status" role="status" style="flex:1;min-width:0;overflow-wrap:anywhere"></span>
+    <button id="nl-edit" class="small" hidden>${esc(t("nl_edit_list"))}</button>
+    <button id="nl-conditions" class="small" hidden>${esc(t("nl_conditions"))}</button><button id="nl-ok" class="primary" disabled data-why="${esc(whyFind("why_dlg_find", "nl_find"))}">OK</button></div>`, "fixed-buttons");
   // (answered: what Find said is in the preview, so a change says why it
   // went; §323)
   let found = null, asked = 0, reading = null, answered = false;
@@ -24147,7 +24981,15 @@ function chaptersFromList() {
   // names or way, so it is dropped; §155)
   // (a result Find showed, or one coming, is not dropped without a word:
   // the scene dialog's line says to Find again; §323)
-  const reset = () => { const had = answered || reading; asked++; found = null; answered = false; stopReading(); $("#nl-ok").disabled = true; $("#nl-ok").dataset.why = whyFind("why_dlg_find", "nl_find"); $("#nl-preview").textContent = had ? t("sc_changed") : ""; $("#nl-find").disabled = false; };
+  function tell(message, mismatch = false) {
+    $("#nl-status").textContent = $("#nl-ok").dataset.why = message;
+    $("#nl-edit").hidden = $("#nl-conditions").hidden = !mismatch;
+    $("#nl-ok").disabled = !found;
+  }
+  $("#nl-edit").onclick = () => $("#nl-names").focus();
+  $("#nl-conditions").onclick = () => $($("#nl-by").value === "silence" ? "#nl-seconds" : "#nl-match").focus();
+  tell($("#nl-ok").dataset.why);
+  const reset = () => { const had = answered || reading; asked++; found = null; answered = false; stopReading(); tell(had ? t("sc_changed") : whyFind("why_dlg_find", "nl_find")); $("#nl-preview").textContent = had ? t("sc_changed") : ""; $("#nl-find").disabled = false; };
   mode();
   $("#nl-names").addEventListener("input", () => { S.nlNames[ti.id] = $("#nl-names").value; renderMarks(); });
   $("#nl-by").onchange = () => { mode(); reset(); S.nlLast = { ...last, ...(S.nlLast || {}), by: $("#nl-by").value }; };
@@ -24201,10 +25043,10 @@ function chaptersFromList() {
   };
   $("#nl-find").onclick = async () => {
     const list = names();
-    if (!list.length) { $("#nl-preview").textContent = t("nl_none"); return; }
+    if (!list.length) { tell($("#nl-preview").textContent = t("nl_none")); return; }
     const by = $("#nl-by").value, byMarker = by === "marker", byHere = by === "here";
-    if (byMarker && !$("#nl-sound").value) { $("#nl-preview").textContent = t("nl_no_sound"); return; }
-    if (byHere && !$("#nl-from").value.trim()) { $("#nl-preview").textContent = t("nl_no_from"); return; }
+    if (byMarker && !$("#nl-sound").value) { tell($("#nl-preview").textContent = t("nl_no_sound")); return; }
+    if (byHere && !$("#nl-from").value.trim()) { tell($("#nl-preview").textContent = t("nl_no_from")); return; }
     // (a time typed with the Japanese keyboard on: １２：３０ is 12:30)
     const from = $("#nl-from").value.normalize("NFKC").trim();
     const body = { project: P(), title: ti.id, names: list,
@@ -24228,7 +25070,7 @@ function chaptersFromList() {
       first_at_play: $("#nl-first-at-play").checked };
     const box = $("#nl-preview");
     $("#nl-find").disabled = true; box.textContent = t("nl_looking");
-    $("#nl-ok").dataset.why = t("nl_looking");
+    found = null; tell(t("nl_looking"));
     try {
       const r = await api("/api/chapters_plan", { method: "POST", body });
       if (reading === body.plan) reading = null;
@@ -24242,7 +25084,7 @@ function chaptersFromList() {
       $("#nl-preview").innerHTML = `${esc(t(found.menu_id ? "nl_found" : "nl_found_only", { n: found.chapters.length }))}<pre class="log">${found.chapters.map((c, i) =>
         `<span ${seen("frame", "seen_frame", `data-id="${esc(ti.id)}" data-t="${c.time}"`)}>${String(i + 1).padStart(2, "0")}  ${clock(c.time)}  ${esc(c.name ?? (found.head && !i ? t("nl_head_row") : ""))}</span>`).join("\n")}</pre>`
         + (fx.length ? `<div class="hint warn" id="nl-effects">${esc(t("nl_fx_head"))}<ul>${fx.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
-      $("#nl-ok").disabled = false;
+      tell(t("nl_ready", {n:found.chapters.length}));
       box.scrollIntoView({ block: "nearest" });
     } catch (e) {
       if (reading === body.plan) reading = null;
@@ -24260,7 +25102,8 @@ function chaptersFromList() {
             : typeof d.edge === "number" && d.edge !== 1 ? " " + t("nl_edge_said", { s: d.edge }) : "")
           + (by !== "silence" ? " " + t("nl_noattack_hint") : "")
         : nlError(e);
-      $("#nl-ok").dataset.why = Array.isArray(d.parts) ? t("nl_mismatch", { names: expected, parts: d.parts.length }) : box.textContent;
+      const mismatch = Array.isArray(d.parts) && typeof expected === "number";
+      tell(mismatch ? t("nl_mismatch", { names: expected, parts: d.parts.length }) + " " + t("nl_again") : box.textContent, mismatch);
       box.scrollIntoView({ block: "nearest" });
     } finally { if (box.isConnected && mine === asked && $("#nl-find")) $("#nl-find").disabled = false; }
   };
@@ -24270,7 +25113,7 @@ function chaptersFromList() {
     // the project as the server made it from this one: the chapters, the
     // menus of names in their places, links to pages a longer list had moved
     // to the first; not put in over a change made meanwhile (§155)
-    if (JSON.stringify(P()) !== r.sent) { reset(); $("#nl-preview").textContent = t("nl_changed"); return; }
+    if (JSON.stringify(P()) !== r.sent) { reset(); tell($("#nl-preview").textContent = t("nl_changed")); return; }
     closeModal();
     // (names put on two lines by hand keep their break; §458)
     const breaks = Object.fromEntries(chapterEntries(P().titles.find((y) => y.id === ti.id)).filter((c) => c.broken).map((c) => [c.name, c.broken]));
@@ -24354,10 +25197,12 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
   const uses = assetRefs(), have = new Set(S.media.map((m) => m.path));
   const refs = [...uses.keys()].sort((a, b) => (have.has(a) - have.has(b)) || a.localeCompare(b));   // missing first
   if (!refs.length) { openModal(`<h2>${t("cmd_replace_asset")}</h2><p class="hint">${esc(t("ra_none"))}</p>`); return; }
-  const cur = from && uses.has(from) ? from : refs[0];
+  const unused = from && !uses.has(from);
+  const cur = unused ? "" : from || refs[0];
   openModal(`<h2>${t("cmd_replace_asset")}</h2>
-    <label class="field"><span>${t("ra_what")}</span><select id="ra-from">${refs.map((r) => `<option value="${esc(r)}" ${r === cur ? "selected" : ""}>${esc(r)}${have.has(r) ? "" : ` — ⚠ ${esc(t("ra_missing"))}`}</option>`).join("")}</select></label>
+    <label class="field"><span>${t("ra_what")}</span><select id="ra-from">${unused ? `<option value="">${esc(t("ra_unused", {file:from}))}</option>` : ""}${refs.map((r) => `<option value="${esc(r)}" ${r === cur ? "selected" : ""}>${esc(r)}${have.has(r) ? "" : ` — ⚠ ${esc(t("ra_missing"))}`}</option>`).join("")}</select></label>
     <label class="field"><span>${t("ra_with")}</span><span class="row"><select id="ra-to"><option value="">${esc(t("ra_pick"))}</option>${S.media.map((m) => `<option value="${esc(m.path)}">${esc(m.path)}</option>`).join("")}</select><button class="small shrink" id="ra-choose">${esc(t("ra_choose"))}</button></span></label>
+    <div id="ra-compare" class="row hint"></div><div id="ra-need" class="hint" role="status"></div>
     <div class="hint" id="ra-uses"></div><div class="hint">${esc(t("ra_select"))}</div>
     <label><input type="checkbox" id="ra-all"> ${esc(t("ra_all"))}</label>
     <div id="ra-list" class="others-list"></div><div id="ra-impact" role="status" class="hint" style="white-space:pre-line;overflow-wrap:anywhere"></div><p id="ra-error" role="alert"></p>
@@ -24365,6 +25210,15 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
   const list = $("#ra-list"), ok = $("#ra-ok"), to = $("#ra-to"), source = $("#ra-from");
   const all = $("#ra-all"), impact = $("#ra-impact");
   let rows = [], revision = 0;
+  const kindName = kind => kind === "psd" ? "Photoshop" : t(kind === "subtitle" ? "subtitles" : kind);
+  function card(file, label, field) {
+    const kind = assetKind(file);
+    const url = !have.has(file) ? "" : kind === "video" ? imgUrl("frame", {path:file, t:0, w:160})
+      : kind === "image" ? imgUrl("file", {path:file}) : "";
+    return `<label for="${field.id}" style="flex:1;min-width:0;display:block;overflow-wrap:anywhere;cursor:${field.disabled ? "default" : "pointer"}"><b>${esc(t(label))}</b><br>${file
+      ? `${esc(kindName(kind))} · ${esc(file)}${have.has(file) ? "" : " · " + esc(t("ra_missing"))}` : "—"}
+      ${url ? `<img style="display:block;width:100%;height:76px;object-fit:contain" alt="" src="${url}">` : ""}</label>`;
+  }
   const selected = () => rows.filter((u, i) => list.querySelector(`[data-use="${i}"]`).checked);
   function validate() {
     const chosen = selected();
@@ -24373,16 +25227,32 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
       o.disabled = o.value === source.value || !!o.value && chosen.some((u) => assetNeed(u) !== kind && !(assetNeed(u) === "audio" && kind === "video"));
     }
     if (to.selectedOptions[0]?.disabled) to.value = "";
+    to.disabled = $("#ra-choose").disabled = !source.value;
+    all.disabled = !rows.length;
+    $("#ra-compare").innerHTML = card(source.value, "ra_what", source) + card(to.value, "ra_with", to);
+    const needs = [...new Set(chosen.map(assetNeed))];
+    $("#ra-need").textContent = !source.value ? t("ra_unused", {file:from}) : !needs.length ? t("ra_select")
+      : t("ra_need", {types:needs.map(kindName).join(" + ")});
     ok.disabled = !to.value || !chosen.length;
+    ok.dataset.why = !source.value || !chosen.length ? $("#ra-need").textContent : t("why_dlg_newfile");
     $("#ra-uses").textContent = t("ra_uses", { n: rows.length }) + ` (${chosen.length}/${rows.length})`;
     $("#ra-error").textContent = "";
-    all.checked = chosen.length === rows.length;
+    all.checked = !!rows.length && chosen.length === rows.length;
     all.indeterminate = chosen.length > 0 && !all.checked;
     const current = ++revision;
     impact.textContent = "";
     if (ok.disabled || !chosen.some((u) => ["video", "audio"].includes(assetNeed(u)))) return;
+    ok.disabled = true;
+    impact.textContent = ok.dataset.why = t("ra_read");
     Promise.all([have.has(source.value) ? probe(source.value) : null, probe(to.value)]).then(([old, next]) => {
-      if (current !== revision || !impact.isConnected || !(old?.duration > next?.duration)) return;
+      if (current !== revision || !impact.isConnected) return;
+      impact.textContent = "";
+      if (!next || next.error || needs.includes("video") && !next.width || needs.includes("audio") && !next.audio_streams) {
+        $("#ra-error").textContent = ok.dataset.why = t("ra_wrong");
+        return;
+      }
+      ok.disabled = false;
+      if (!(old?.duration > next.duration)) return;
       impact.textContent = [t("ra_lengths", {a:fmtTime(old.duration), b:fmtTime(next.duration)}),
         ...chosen.map((u) => useLabel(u) + " · " + useImpact(u, old.duration, next.duration))].join("\n");
     });
@@ -24393,8 +25263,7 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
       const label = useLabel(u);
       return `<label><input type="checkbox" data-use="${i}" ${(locations ? locations.has(JSON.stringify(u.keys)) : !focus || focus === u.parent) ? "checked" : ""}> ${esc(label)}</label>`;
     }).join("");
-    const same = S.media.find((m) => m.path !== source.value && m.path.split("/").pop() === source.value.split("/").pop());
-    to.value = picked || same?.path || "";
+    to.value = picked || "";
     validate();
   }
   source.onchange = () => { locations = focus = picked = null; show(); };
@@ -24414,7 +25283,6 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
     });
   };
   ok.onclick = async () => {
-    validate();
     if (ok.disabled) return;
     const a = source.value, b = to.value, chosen = selected(), needs = chosen.map(assetNeed);
     ok.disabled = true;
@@ -24740,7 +25608,7 @@ function mediaMenu(path) {
   if (item.kind === "audio" && menu) out.push({ label: t("use_as_music"), run: () => mediaAction("music", path) });
   if (item.kind === "design") out.push({ label: t("make_menu_from_psd"), run: () => mediaAction("psd", path) });
   if (out.length) out.push("-");
-  out.push({ label: t("cmd_replace_asset"), disabled: !assetRefs().has(path), run: () => replaceAssetBox(path) });
+  out.push({ label: t("cmd_replace_asset"), run: () => replaceAssetBox(path) });
   out.push({ label: t("reveal_file"), run: () => api("/api/reveal", { method: "POST", body: { path } }).catch((e) => alert(errText(e))) });
   out.push("-", { label: t("remove_media"), danger: true, run: () => removeMedia(mediaChoice().includes(path) ? mediaChoice() : path) });
   return out;

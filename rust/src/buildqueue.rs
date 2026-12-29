@@ -88,6 +88,10 @@ pub fn output_of(res: &Json) -> Json {
             return v.clone();
         }
     }
+    // Reveal the folder containing PRIVATE, not the nested stream directory.
+    if let Some(card) = res.get("avchd").filter(|v| v.truthy()) {
+        return res.get("root").filter(|v| v.truthy()).unwrap_or(card).clone();
+    }
     Json::Null
 }
 

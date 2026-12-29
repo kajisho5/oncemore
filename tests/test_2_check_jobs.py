@@ -101,14 +101,22 @@ class Jobs(App):
         self.assertTrue(ok, again)
         got = self.ask("try?path=" + r["iso"])
         self.assertEqual((again["tried"]["faults"], got["report"]["every_picture"], got["report"]["compared"]), (0, True, True))
+        self.assertEqual(got["report"]["comparison_source"], "previous")
         # against the project as it is now: another ending
         ok, now, _ = self.job("try", {"path": r["iso"], "compare": True})
         self.assertGreater(now["tried"]["faults"], 0, now)
+        current = self.ask("try?path=" + r["iso"])["report"]
+        self.assertEqual(current["comparison_source"], "current")
+        self.assertIn("T", current["checked_at"])
+        self.assertIn("Open project", current["comparison"]["en"])
+        self.assertIn("差", current["line"]["ja"])
+        self.assertNotIn("damage", current["end"]["en"])
         # An explicit standalone check must not inherit that manual comparison.
         ok, alone, _ = self.job("try", {"path": r["iso"], "standalone": True})
         self.assertTrue(ok, alone)
         self.assertEqual(alone["tried"]["faults"], 0)
         self.assertFalse(self.ask("try?path=" + r["iso"])["report"]["compared"])
+        self.assertEqual(self.ask("try?path=" + r["iso"])["report"]["comparison_source"], "alone")
         # not asked for: no step, no word of it
         ok, r, steps = self.job("build", {"kind": "iso", "fast": True, "try": False})
         self.assertTrue(ok, r)

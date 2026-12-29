@@ -551,6 +551,11 @@ class TestApp(unittest.TestCase):
             page.locator("#nl-preview", has_text="名前は 2 個ですが、録画は 3 個に分かれました").wait_for(
                 timeout=120000)
             self.assertIn("無音の長さを長く", page.inner_text("#nl-preview"))
+            self.assertIn("名前は 2 個ですが、録画は 3 個", page.inner_text("#nl-status"))
+            page.click("#nl-conditions")
+            self.assertEqual(page.evaluate("document.activeElement.id"), "nl-seconds")
+            page.click("#nl-edit")
+            self.assertEqual(page.evaluate("document.activeElement.id"), "nl-names")
             self.assertTrue(page.is_disabled("#nl-ok"))
             page.select_option("#nl-by", "here")
             page.fill("#nl-from", "")

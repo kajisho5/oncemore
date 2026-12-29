@@ -1045,7 +1045,7 @@ impl Make<'_, '_> {
 impl crate::buildqueue::Builds for Make<'_, '_> {
     fn export_mp4(&mut self, p: &Project, out: &str, joined: bool, fast: bool) -> Result<Json> {
         self.cx.on_web(self.rep, &mut p.clone(), |e, p, rep, ins, _| {
-            web::export_with_format(e, p, out, rep, ins, joined, self.title_ids, fast, false, self.join_format)
+            web::export_with_format(e, p, out, rep, ins, joined, self.title_ids, fast, false, self.join_format.clone())
         })
     }
     fn build_web(&mut self, p: &Project, out: &str, fast: bool) -> Result<Json> {

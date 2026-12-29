@@ -18,17 +18,38 @@
   };
   window.oncemorePlayer = { state: S, press, disc: D };
   let timer = null;
-  const ja = navigator.language?.toLowerCase().startsWith("ja");
-  if (ja) {
-    document.documentElement.lang = "ja";
-    $("remote").setAttribute("aria-label", "リモコン");
-    for (const [key, name] of Object.entries({ title: "タイトル", menu: "メニュー", prev: "前のチャプター", next: "次のチャプター", angle: "アングル" })) {
+  let ja = navigator.language?.toLowerCase().startsWith("ja");
+  const language = $("language");
+  function buttonName(b) {
+    if (b.label?.trim()) return b.label;
+    const [kind, target, num] = parse(b.action);
+    const title = D.titles[target]?.name || (ja ? "タイトル " : "Title ") + (D.order.indexOf(target) + 1);
+    const names = ja
+      ? { title, chapter: title + " チャプター " + num, playall:"すべて再生", menu:"メニュー", playlist:"プレイリスト", resume:"再生を再開", lastmenu:"前のメニュー", stop:"停止", subtitle:num ? "字幕 " + num : "字幕オフ", audio:"音声 " + num, angle:"アングル " + num }
+      : { title, chapter: title + " Chapter " + num, playall:"Play all", menu:"Menu", playlist:"Playlist", resume:"Resume", lastmenu:"Previous menu", stop:"Stop", subtitle:num ? "Subtitles " + num : "Subtitles off", audio:"Audio " + num, angle:"Angle " + num };
+    const name = names[kind];
+    if (["menu", "playlist"].includes(kind)) return name + " " + (Object.keys(kind === "menu" ? D.menus : D.playlists).indexOf(target) + 1);
+    return name || (ja ? "ボタン " : "Button ") + b.number;
+  }
+  function setLanguage() {
+    document.documentElement.lang = ja ? "ja" : "en";
+    language.textContent = ja ? "English" : "日本語";
+    language.lang = ja ? "en" : "ja";
+    $("remote").setAttribute("aria-label", ja ? "リモコン" : "Remote");
+    screen.setAttribute("aria-label", D.name || D.label || (ja ? "ディスク" : "Disc"));
+    const keys = ja ? { title: "タイトル", menu: "メニュー", prev: "前のチャプター", next: "次のチャプター", angle: "アングル" }
+      : { title: "Title", menu: "Menu", prev: "Previous chapter", next: "Next chapter", angle: "Angle" };
+    for (const [key, name] of Object.entries(keys)) {
       const button = document.querySelector(`#remote [data-key="${key}"]`);
       button.setAttribute("aria-label", name);
       if (!["prev", "next"].includes(key)) button.textContent = name;
     }
+    $("restart").setAttribute("aria-label", ja ? "最初から" : "Restart");
+    if (S.domain === "menu") D.menus[S.menu].buttons.forEach((b, i) =>
+      hotspots.children[i].setAttribute("aria-label", buttonName(b)));
   }
-  $("restart").setAttribute("aria-label", ja ? "最初から" : "Restart");
+  setLanguage();
+  language.onclick = () => { ja = !ja; setLanguage(); };
   const selected = new Image();
   selected.alt = "";
   selected.style.pointerEvents = "none";
@@ -115,7 +136,7 @@
       Object.assign(el.style, { left: `${(x0 / w) * 100}%`, top: `${(y0 / h) * 100}%`,
         width: `${((x1 - x0) / w) * 100}%`, height: `${((y1 - y0) / h) * 100}%` });
       el.type = "button"; el.dataset.id = b.id; el.title = String(b.number);
-      el.setAttribute("aria-label", b.label || b.id);
+      el.setAttribute("aria-label", buttonName(b));
       el.onfocus = () => select(i);
       el.onmouseenter = () => select(i);
       el.onclick = (e) => { e.preventDefault(); select(i); activate(); };
@@ -425,6 +446,7 @@
   }
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.("button") && ["Enter", " "].includes(e.key)) return;
     let key = DIRS[e.key] || null;
     if (e.key === "Enter") key = "enter";
     else if (e.key === "m" || e.key === "M") key = "menu";

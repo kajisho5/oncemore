@@ -147,6 +147,33 @@ class TestQuickDiscApp(unittest.TestCase):
                     self.assertEqual(f.read(), value)
             browser.close()
 
+    def test_japanese_name_from_an_open_project(self):
+        self.s.call("/api/new", "POST", {"sample": True})
+        with sync_playwright() as p:
+            browser, page, errors = self.open_project(p)
+            page.evaluate("window.oncemoreCommand('quick_disc')")
+            page.fill("#fb-path", self.root)
+            page.locator("#fb-path").dispatch_event("change")
+            page.fill("#fb-name", "夏の旅行")
+            page.click("#fb-ok")
+            page.locator("#qd-choose").wait_for()
+            self.assertEqual(page.input_value("#qd-label"), "夏の旅行")
+            self.assertIn("夏の旅行.iso", page.inner_text("#qd-names"))
+            self.assertIn("DVD_VIDEO", page.inner_text("#qd-names"))
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_japanese_name_before_choosing_a_movie(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.fill("#np-label", "春の会 2026")
+            page.click("#np-quick")
+            self.assertEqual(page.input_value("#qd-label"), "春の会 2026")
+            self.assertIn("春の会 2026.iso", page.inner_text("#qd-names"))
+            self.assertIn("2026", page.inner_text("#qd-names").replace("春の会 2026.iso", ""))
+            self.assertEqual(errors, [])
+            browser.close()
+
     def test_retry_keeps_order_and_does_not_recreate_the_project(self):
         clips = [self.clip(name + ".mp4", seconds) for name, seconds in [("one", 6), ("two", 12)]]
         with sync_playwright() as p:

@@ -45,6 +45,39 @@ class Editor(Pages):
             pg.click("#others-use")
             self.assertEqual(pg.evaluate("P().titles[1].fade"), {"in": 2, "out": 3, "what": "picture"})
 
+    def test_replace_requires_a_choice_and_compares_files(self):
+        d, p = self.show()
+        media = Path(d, "media")
+        shutil.copyfile(media / "film.mp4", media / "other.mp4")
+        (media / "broken.mp4").write_bytes(b"not a movie")
+        with self.page(self.serve(d)) as pg:
+            self.title(pg)
+            pg.evaluate("S.selectedMedia = 'media/other.mp4'; runCommand('replace_asset')")
+            self.assertEqual(pg.input_value("#ra-from"), "")
+            self.assertIn("other.mp4", pg.inner_text("#ra-need"))
+            self.assertTrue(pg.is_disabled("#ra-choose"))
+            pg.select_option("#ra-from", "media/film.mp4")
+            self.assertFalse(pg.is_disabled("#ra-choose"))
+            pg.select_option("#ra-to", "media/broken.mp4")
+            pg.wait_for_selector("#ra-error:not(:empty)")
+            self.assertTrue(pg.is_disabled("#ra-ok"))
+            self.assertEqual(pg.evaluate("curTitle().source"), "media/film.mp4")
+            pg.evaluate("""() => {
+                S.media.push({path: 'media/folder/film.mp4', kind:'video'});
+                replaceAssetBox('media/film.mp4');
+            }""")
+            self.assertEqual(pg.input_value("#ra-to"), "")
+            pg.select_option("#ra-to", "media/other.mp4")
+            pg.wait_for_selector("#ra-ok:enabled")
+            pg.wait_for_function("""() => [...document.querySelectorAll('#ra-compare img')]
+                .filter(img => img.naturalWidth).length === 2""")
+            self.assertIn("other.mp4", pg.inner_text("#ra-compare"))
+            for field in ("ra-from", "ra-to"):
+                pg.click(f'#ra-compare [for="{field}"] img')
+                self.assertEqual(pg.evaluate("document.activeElement.id"), field)
+            pg.click("#ra-ok")
+            pg.wait_for_function("() => curTitle().source === 'media/other.mp4'")
+
     def test_only_the_selected_use_changes(self):
         d, p = self.show()
         p["titles"].append(dict(p["titles"][0], id="t2", name="media/film.mp4"))
@@ -370,7 +403,24 @@ class Editor(Pages):
             pg.fill('[data-point="0"][data-col="3"]', "0.3")
             for j, value in enumerate(["60", "30", "0.6"], 1):
                 pg.fill(f'[data-point="2"][data-col="{j}"]', value)
-            self.assertIn("px", pg.eval_on_selector('#stage .el[data-kind="image"]', "x=>x.style.translate"))
+            # A late font redraw clears the old element. Read the live stage in one turn.
+            def position():
+                return pg.evaluate("""() => {
+                    const stage = document.querySelector('#stage');
+                    const image = stage.querySelector('.el[data-kind="image"]');
+                    const {translate, opacity} = image.style;
+                    return [translate, opacity, stage.clientWidth, stage.clientHeight, discH()];
+                }""")
+
+            for redraw in (False, True):
+                if redraw:
+                    pg.evaluate("renderMain()")
+                offset, opacity, width, height, lines = position()
+                self.assertIn("px", offset)
+                x, y = [float(v.removesuffix("px")) for v in offset.split()]
+                self.assertAlmostEqual(x, 60 * width / 720, delta=.01)
+                self.assertAlmostEqual(y, 30 * height / lines, delta=.01)
+                self.assertEqual(opacity, "0.6")
             pg.click("[data-save-keys]")
             anim = "curMenu().images[0].animate"
             expected = dict(keys=[dict(t=0, opacity=.3), dict(t=1, dx=60, dy=30, opacity=.6), dict(t=2)])
