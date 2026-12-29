@@ -16673,6 +16673,8 @@ A multiple selection can contain different outlines and shadows. Opening
 the dialog is a read. Apply only controls edited since it opened. Keep
 each item's original alpha byte on RGB edits. The slider and percentage
 share a value, while an eight-digit entry supplies an exact byte.
+With no existing shadow both controls start at opaque black, as before
+the opacity field was added. Editing only the offset preserves that colour.
 
 Subtitle tracks show where their line pitch and outline width come from.
 Returning from disc settings checks the title, track index and file.
