@@ -8104,7 +8104,8 @@ recordings said to be 30 minutes long, and the app's check offering the
 split in Japanese).
 
 The Rust app copies the referenced media next to each project. The offer
-and the split both include the uncoded warning below 3 Mbit/s. Say before
+and the split both include the uncoded warning below 3 Mbit/s. Keep the
+old warning-code rule for the 1.6 contract (§491). Say before
 splitting when a fixed rate will stay fixed or a single title lacks a cut.
 
 ## 309. Chapter-menu labels down to size 2
@@ -17017,6 +17018,7 @@ Use the joined preview for a sample across the actual boundary. On menu
 buttons, a bulk change of automatic effect preserves each duration. Ignore
 custom movies and links the engine cannot lead into. Explain both exclusions.
 
+Link each comparison picture to its own file selector (#356).
 For a shorter replacement, distinguish the in point in the file from the
 start of a piece of audio in its title. Keep the checked uses through import.
 Show the Web player's initial subtitle choice and any forced tracks it leaves

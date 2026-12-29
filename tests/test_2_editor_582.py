@@ -72,6 +72,9 @@ class Editor(Pages):
             pg.wait_for_function("""() => [...document.querySelectorAll('#ra-compare img')]
                 .filter(img => img.naturalWidth).length === 2""")
             self.assertIn("other.mp4", pg.inner_text("#ra-compare"))
+            for field in ("ra-from", "ra-to"):
+                pg.click(f'#ra-compare [for="{field}"] img')
+                self.assertEqual(pg.evaluate("document.activeElement.id"), field)
             pg.click("#ra-ok")
             pg.wait_for_function("() => curTitle().source === 'media/other.mp4'")
 

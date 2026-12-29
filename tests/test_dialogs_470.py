@@ -159,6 +159,8 @@ LINKED = "Object.assign(LINKS, { of: JSON.stringify([S.dir, LANG, S.project]), a
 MISSING = ("[{ id: 'a', what: 'link', menu: 'main', button: 'play', label: 'Part one', was: 'BUTTON', to: 'title:t1', on: true }, { id: 'b', what: 'button', menu: 'main', label: 'Two', to: 'chapter:t1:1', on: false, why: 'play_all' }, "
            "{ id: 'c', what: 'turn', menu: 'main', page: 2, label: 'NEXT', to: 'page:next', on: true }, { id: 'd', what: 'first', to: 'menu:main', on: true }, { id: 'e', what: 'end', from: 'title:t1', to: 'menu:main', on: false, why: 'stops' }]")
 DIALOGS_2_0 = {
+    "slideZoomBox": [("select('title','t3'); $('[data-zoom-box]').click()", "#ss-zoom-ok")],
+    "previewSlidePair": [("select('title','t3'); $('[data-ss-pair]').click()", "#ss-pair-video")],
     "overReplacement": [(T1 + "overReplacement(curTitle(), {file:'media/photo.png', x:36, y:48, w:144, h:64}, "
                          "'media/photo.png', () => {})", "#ov-swap-apply:enabled")],
     "moveTrackBox": [(T1 + "const b = P().menus[0].buttons[0], was = b.action; b.action = 'subtitle:1'; moveTrackBox({id:'t1', subtitles:[{lang:'ja'},{lang:'en'}]}, 'subtitles', 0, 1); b.action = was", "#track-apply")],

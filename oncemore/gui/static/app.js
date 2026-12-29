@@ -25172,13 +25172,13 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
   const all = $("#ra-all"), impact = $("#ra-impact");
   let rows = [], revision = 0;
   const kindName = kind => kind === "psd" ? "Photoshop" : t(kind === "subtitle" ? "subtitles" : kind);
-  function card(file, label) {
+  function card(file, label, field) {
     const kind = assetKind(file);
     const url = !have.has(file) ? "" : kind === "video" ? imgUrl("frame", {path:file, t:0, w:160})
       : kind === "image" ? imgUrl("file", {path:file}) : "";
-    return `<div style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(t(label))}</b><br>${file
+    return `<label for="${field.id}" style="flex:1;min-width:0;display:block;overflow-wrap:anywhere;cursor:${field.disabled ? "default" : "pointer"}"><b>${esc(t(label))}</b><br>${file
       ? `${esc(kindName(kind))} · ${esc(file)}${have.has(file) ? "" : " · " + esc(t("ra_missing"))}` : "—"}
-      ${url ? `<img style="display:block;width:100%;height:76px;object-fit:contain" alt="" src="${url}">` : ""}</div>`;
+      ${url ? `<img style="display:block;width:100%;height:76px;object-fit:contain" alt="" src="${url}">` : ""}</label>`;
   }
   const selected = () => rows.filter((u, i) => list.querySelector(`[data-use="${i}"]`).checked);
   function validate() {
@@ -25190,7 +25190,7 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
     if (to.selectedOptions[0]?.disabled) to.value = "";
     to.disabled = $("#ra-choose").disabled = !source.value;
     all.disabled = !rows.length;
-    $("#ra-compare").innerHTML = card(source.value, "ra_what") + card(to.value, "ra_with");
+    $("#ra-compare").innerHTML = card(source.value, "ra_what", source) + card(to.value, "ra_with", to);
     const needs = [...new Set(chosen.map(assetNeed))];
     $("#ra-need").textContent = !source.value ? t("ra_unused", {file:from}) : !needs.length ? t("ra_select")
       : t("ra_need", {types:needs.map(kindName).join(" + ")});

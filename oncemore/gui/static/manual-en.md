@@ -1681,7 +1681,7 @@ When Check warns about a low average rate you can split the show even if it fits
 
 **Can I compare files before replacing one?**
 
-Right-click a file and choose Replace asset. An unused file has no uses to replace. Choose a source in the project and pick a replacement explicitly, even for identical filenames. Compare the paths, types and pictures side by side. The checked uses determine which picture or sound is required. OK waits for that check.
+Right-click a file and choose Replace asset. An unused file has no uses to replace. Choose a source in the project and pick a replacement explicitly, even for identical filenames. Compare the paths, types and pictures side by side. Click either picture to return to its file selector. The checked uses determine which picture or sound is required. OK waits for that check.
 
 **Why can’t I apply the list of chapter names?**
 
