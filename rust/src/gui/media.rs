@@ -299,7 +299,8 @@ fn validate(ctx: &mut Ctx) -> Res<()> {
         _ => return bad("format must be dvd, bluray or web"),
     };
     let summary = stoppable(app, &body, || {
-        let data = load(app)?.unwrap_or(Json::Null);
+        let mut data = load(app)?.unwrap_or(Json::Null);
+        super::run::for_output(&mut data, get(&body, "format").as_str(), &get(&body, "choices"))?;
         let mut p = app.build(&data, true, false, fmt.as_deref())?;
         let fmt = fmt.unwrap_or_else(|| p.disc.format.to_str());
         let mut rep = Reporter::new(true, true, false);

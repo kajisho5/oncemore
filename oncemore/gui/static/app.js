@@ -350,7 +350,7 @@ const I18N = {
     adj_brightness: "Brightness", adj_contrast: "Contrast %", adj_saturation: "Saturation %", adj_reset: "Reset",
     adj_hint: "Made to the picture before it is placed (crop, then brightness, contrast and saturation), as the disc gets it.",
     scripts: "Navigation scripts", scripts_hint: "A few lines of navigation for what a link cannot do: count, remember, choose at random. A menu's or a title's button, a menu's time-out or the end of a title or playlist runs one when its link is “Script: …”. $name is a variable (0 when the disc starts); play <link>; goes somewhere, e.g. play menu:main; or play title:t1;. DVD only.", add_script: "+ Script", script_item: "Script: {s}", script_ok: "Variables: {v} · goes to: {a}", script_none: "none", sim_vars: "Variables",
-    angles: "Angles", add_angle: "+ Angle", angle_n: "Angle {n}", angle_item: "Angle {n}", angle_of: "Angle {n} of {m}", n_angles: "{n} angles", sim_angle_key: "Angle key (A): the next angle of a title with angles", sim_no_angles: "No angles here", tl_angle: "Angle {n}", angles_hint: "Other views of the same scene, switched with the remote's Angle key (AVCHD cards and images leave them out. MP4 uses angle 1). Each video must be at least as long as the title's; it is encoded with the title's settings and sound.", angles_none: "Angles need a single video file as the title's source.", angles_no_video: "To add an angle, import another video first: the project has no video but this title's.",
+    angles: "Angles", add_angle: "+ Angle", angle_n: "Angle {n}", angle_item: "Angle {n}", angle_of: "Angle {n} of {m}", n_angles: "{n} angles", sim_angle_key: "Angle key (A): the next angle of a title with angles", sim_no_angles: "No angles here", tl_angle: "Angle {n}", angles_hint: "Other views of the same scene, switched with the remote's Angle key (AVCHD cards and images leave them out. choose one angle per MP4 title in Build). Each video must be at least as long as the title's; it is encoded with the title's settings and sound.", angles_none: "Angles need a single video file as the title's source.", angles_no_video: "To add an angle, import another video first: the project has no video but this title's.",
     frame_err: "Cannot show this frame", preview_err: "Preview failed",
     confirm_delete: "Delete “{x}”?", chapter_at: "Chapter {n}", playhead: "Playhead",
     workspace: "Workspace", menu_bar: "Menu bar", drag_resize: "Drag to resize", close_window: "Close", ws_default: "Default", monitor: "Monitor", no_menus: "(no Menus)", no_timelines: "(no Timelines)",
@@ -439,6 +439,15 @@ const I18N = {
     fade_skip: "The selected fade cannot be applied. The copied streams cannot fade.",
     fade_ignore: "No fade duration. The target alone has no effect.",
     fade_copy_limit: "Copy mode limits what can fade.", fade_gone: "Remove", fade_keep: "Unchanged",
+    share_override: "title setting",
+    share_pending: "{format} has not been checked with these settings.",
+    share_keep: "Keep the project unchanged",
+    share_skip: "Omit picture buttons for this {format} output only",
+    share_convert: "Convert DTS for this AVCHD output only",
+    share_wait: "Choose a conversion",
+    share_pcm: "LPCM (stereo)",
+    share_dolby: "AC-3 (keep channel count)",
+    share_picture: "{name} · MP4 picture",
     share_settings: "Size, quality and audio bitrate are shared by Web and MP4. Changes here apply to both.",
     share_audio: "Choose one audio track for this export. Disc order and defaults stay the same.",
     share_primary: "Initial track",
@@ -451,7 +460,7 @@ const I18N = {
     share_join: "Automatic follows the encoded first title ({name}). An existing first chapter name takes priority over the title name.",
     join_size: "Joined picture", join_rate: "Joined frame rate", join_auto: "Automatic", join_before: "Expected output", join_changed: "Converted for the join", join_wait: "Check after reading the source",
     join_fixed_hint: "Fixed settings re-encode the joined picture, padding it to fit. Enlarging a small picture cannot recover detail. The project and title order stay unchanged.",
-    share_omit_angles: "{name}: MP4 includes only angle 1. Use Web for all angles.",
+    share_omit_angles: "{name} · MP4 includes only angle {n}, with the title’s sound. To save each angle separately, change the output folder and export each in turn. Use Web for switchable angles.",
     web_forced_tip: "Web shows the track marked on at start, or the first forced track if none is set. Viewers can turn it off. Include essential translations in every language or place them as text over the video.",
     web_initial: "Web starts with {track}.",
     web_excluded: "These forced tracks will not appear alongside it — {tracks}.",
@@ -462,12 +471,14 @@ const I18N = {
     av_files_copy: "Copy these items into a separate .files folder beside the card folder or ISO",
     av_files_saved: "Computer files saved separately",
     share_dts: "AVCHD accepts AC-3 or LPCM. To keep DTS choose Blu-ray.",
-    share_buttons: "{format} cannot use buttons over the picture. Remove the buttons or build a DVD.",
+    share_buttons: "{format} cannot use buttons over the picture. Omit them for this output or build a DVD.",
     share_hw: "This computer will use x265. The switch is for a Mac with an HEVC encoder.",
     share_hdr: "HDR10 uses x265 even when hardware encoding is selected.",
     share_edit: "These choices apply to the next build and its queue entry.",
     share_angles: "AVCHD omits extra angles on both card and ISO.",
     share_press: "The Web player briefly shows the activated colour when a button is pressed.",
+    queue_view: "View queue · {running} running · {waiting} waiting",
+    queue_undo: "Remove last addition",
     queue_duplicate: "This build is already waiting or running. Add it again?",
     quick_fields: "Jump to a setting",
     ink_base: "Base text colour", ink_source: "Colour source", ink_follow: "Follow menu",
@@ -1394,7 +1405,7 @@ const I18N = {
     av_smooth_note: "Only a player made for AVCHD 2.0 (AVCHD Progressive) shows it. Others may show nothing, or stop. Try it on yours first.",
     av_to: "Put it on", av_card: "Card or USB stick (a folder)", av_disc: "Blu-ray disc (an image to burn)",
     av_note: "A Blu-ray in the layout camcorders use: TVs and players that know AVCHD play it from a memory card or a USB stick.",
-    av_done_card: "Copy the folder PRIVATE to the card's top level.", av_done_disc: "Burn this image to a Blu-ray disc (File > Burn a finished disc).",
+    av_done_card: "The AVCHD file name check covers PRIVATE/AVCHD/BDMV. Copy PRIVATE to the card’s top level. Leave work files behind.", av_done_disc: "Burn this image to a Blu-ray disc (File > Burn a finished disc).",
     av_title: "Motion on AVCHD", av_as_disc: "As the disc", av_t_usual: "Usual", av_t_smooth: "Smoother ({fps} pictures a second)",
     av_title_hint: "Fast movement in 50p, 60p and interlaced video becomes smoother. Only a player made for AVCHD 2.0 shows it.",
     av_others: "Use for other titles…", why_av_format: "This is for AVCHD: choose AVCHD as the format in Build first", why_av_copied: "The recording goes on as it is, with its own motion", why_av_one: "There is no other title with a picture",
@@ -1774,7 +1785,7 @@ const I18N = {
     adj_brightness: "明るさ", adj_contrast: "コントラスト %", adj_saturation: "彩度 %", adj_reset: "リセット",
     adj_hint: "配置する前の画像に対して行います（切り抜き、続いて明るさ・コントラスト・彩度）。ディスクにもこのとおり入ります。",
     scripts: "ナビゲーションスクリプト", scripts_hint: "リンクだけではできないこと（回数を数える、覚えておく、ランダムに選ぶ）を数行のナビゲーションで書けます。メニューやタイトルのボタン、メニューのタイムアウト、タイトル・プレイリストの終了時のリンクを「スクリプト：…」にすると実行されます。$name は変数（ディスク開始時は 0）、play <リンク>; で移動します（例：play menu:main; play title:t1;）。DVD のみ。", add_script: "＋スクリプト", script_item: "スクリプト：{s}", script_ok: "変数：{v} · 行き先：{a}", script_none: "なし", sim_vars: "変数",
-    angles: "アングル", add_angle: "＋アングル", angle_n: "アングル {n}", angle_item: "アングル {n}", angle_of: "アングル {n}／{m}", n_angles: "{n} アングル", sim_angle_key: "アングルキー（A）：アングルのあるタイトルで次のアングルへ", sim_no_angles: "ここにはアングルがありません", tl_angle: "アングル {n}", angles_hint: "同じ場面の別の映像で、リモコンのアングルキーで切り替えます（AVCHD はカード・ISO ともに省き、MP4 はアングル1のみ収録します）。各動画はタイトルの長さ以上が必要で、タイトルと同じ設定・音声でエンコードします。", angles_none: "アングルを使うには、タイトルのソースが 1 本の動画ファイルである必要があります。", angles_no_video: "アングルにできる動画がほかにありません。先に別の動画を読み込んでください。",
+    angles: "アングル", add_angle: "＋アングル", angle_n: "アングル {n}", angle_item: "アングル {n}", angle_of: "アングル {n}／{m}", n_angles: "{n} アングル", sim_angle_key: "アングルキー（A）：アングルのあるタイトルで次のアングルへ", sim_no_angles: "ここにはアングルがありません", tl_angle: "アングル {n}", angles_hint: "同じ場面の別の映像で、リモコンのアングルキーで切り替えます（AVCHD はカード・ISO ともに省き、MP4 はビルドでタイトルごとに1つ選びます）。各動画はタイトルの長さ以上が必要で、タイトルと同じ設定・音声でエンコードします。", angles_none: "アングルを使うには、タイトルのソースが 1 本の動画ファイルである必要があります。", angles_no_video: "アングルにできる動画がほかにありません。先に別の動画を読み込んでください。",
     frame_err: "このフレームを表示できません", preview_err: "プレビューに失敗",
     confirm_delete: "「{x}」を削除しますか？", chapter_at: "チャプター {n}", playhead: "再生位置",
     workspace: "ワークスペース", menu_bar: "メニューバー", drag_resize: "ドラッグしてサイズを変更", close_window: "閉じる", ws_default: "初期設定", monitor: "モニター", no_menus: "（メニューなし）", no_timelines: "（タイムラインなし）",
@@ -1863,6 +1874,15 @@ const I18N = {
     fade_skip: "そのままコピーする映像・音声にはフェードできないため、この指定は反映されません。",
     fade_ignore: "時間が未指定のため、対象だけを選んでも反映されません。",
     fade_copy_limit: "そのままコピーする側にはフェードをかけません。", fade_gone: "解除", fade_keep: "変更なし",
+    share_override: "タイトル別設定",
+    share_pending: "この設定での {format} は未チェックです。",
+    share_keep: "プロジェクトの設定はそのまま",
+    share_skip: "今回の {format} 出力だけ映像上のボタンを省く",
+    share_convert: "今回の AVCHD 出力だけ DTS を変換",
+    share_wait: "変換方法を選択",
+    share_pcm: "LPCM（ステレオ）",
+    share_dolby: "AC-3（チャンネル数を維持）",
+    share_picture: "{name} の MP4 映像",
     share_settings: "サイズ・画質・音声ビットレートは Web と MP4 の共通設定です。ここで変更すると両方に反映されます。",
     share_audio: "今回収録する音声を1本選びます。ディスクの順序と初期音声は変わりません。",
     share_primary: "初期音声",
@@ -1875,7 +1895,7 @@ const I18N = {
     share_join: "自動の項目は先頭の「{name}」を変換した後の値に合わせます。最初の章名がある場合、タイトル名より優先します。",
     join_size: "結合後のサイズ", join_rate: "結合後のフレームレート", join_auto: "自動", join_before: "出力の見込み", join_changed: "結合時に変換する映像", join_wait: "素材の読み取り後に確認",
     join_fixed_hint: "固定すると結合時に再変換し、縦横比が異なる映像には余白が付きます。小さな映像を拡大しても細部は増えません。プロジェクトとタイトル順は変わりません。",
-    share_omit_angles: "「{name}」はアングル1だけを収録します。全アングルを切り替えるには Web を選びます。",
+    share_omit_angles: "「{name}」の映像はアングル{n}のみ、音声はタイトルのものを使います。別々に保存するには出力先を変えて1つずつ書き出します。切り替えを残すには Web を選びます。",
     web_forced_tip: "Webでは「最初から表示」が優先され、未指定なら最初の強制字幕を表示します。視聴者はオフにできます。必須の訳は各言語の字幕に含めるか、映像上の文字にしてください。",
     web_initial: "Webの初期表示は{track}です。",
     web_excluded: "次の強制字幕は同時には表示されません。{tracks}",
@@ -1886,12 +1906,14 @@ const I18N = {
     av_files_copy: "カード用フォルダーまたは ISO の隣に、資料を別フォルダー（.files）で保存する",
     av_files_saved: "資料の保存先",
     share_dts: "AVCHD は AC-3 または LPCM に対応します。DTS を残すには Blu-ray を選んでください。",
-    share_buttons: "{format} では映像上のボタンを使えません。ボタンを外すか DVD でビルドしてください。",
+    share_buttons: "{format} では映像上のボタンを使えません。今回だけ省くか DVD でビルドしてください。",
     share_hw: "この端末では x265 を使います。高速化は HEVC エンコーダーを備えた Mac 向けの設定です。",
     share_hdr: "HDR10 は高速化をオンにしても x265 を使います。",
     share_edit: "この選択は今回のビルドとキューへの追加に使います。",
     share_angles: "AVCHD はカード・ISO ともに別アングルを省きます。",
     share_press: "Web ではボタンを押した瞬間に決定時の色が表示されます。",
+    queue_view: "キューを見る · 実行中 {running} · 待機中 {waiting}",
+    queue_undo: "直前の追加を取り消す",
     queue_duplicate: "同じ設定のビルドが実行中または待機中です。もう一度追加しますか？",
     quick_fields: "設定へ移動",
     ink_base: "基本の文字色", ink_source: "色の指定", ink_follow: "メニューに従う",
@@ -2809,7 +2831,7 @@ const I18N = {
     av_smooth_note: "AVCHD 2.0（AVCHD Progressive）対応の機器でだけ再生できます。ほかの機器では映らないか、途中で止まることがあります。先にお手持ちの機器で試してください。",
     av_to: "入れ先", av_card: "カード・USB メモリー（フォルダー）", av_disc: "Blu-ray ディスク（書き込み用イメージ）",
     av_note: "撮影用のカメラと同じ形式の Blu-ray です。メモリーカードや USB メモリーから、対応するテレビやプレーヤーで再生できます。",
-    av_done_card: "PRIVATE フォルダーを、カードの一番上の階層にコピーしてください。", av_done_disc: "このイメージを Blu-ray ディスクに書き込んでください（ファイル > 完成したディスクを書き込む）。",
+    av_done_card: "AVCHD のファイル名検査対象は PRIVATE/AVCHD/BDMV です。作業ファイルは含めず、PRIVATE フォルダーをカードの一番上の階層にコピーしてください。", av_done_disc: "このイメージを Blu-ray ディスクに書き込んでください（ファイル > 完成したディスクを書き込む）。",
     av_title: "AVCHD での動き", av_as_disc: "ディスクの設定", av_t_usual: "標準", av_t_smooth: "なめらか（毎秒 {fps} 枚）",
     av_title_hint: "動きの速い 50p・60p やインターレースの映像がなめらかになります。AVCHD 2.0 対応の機器でだけ再生できます。",
     av_others: "ほかのタイトルにも使う…", why_av_format: "AVCHD で書き出すときの設定です。先に「ビルド」のフォーマットで AVCHD を選んでください", why_av_copied: "録画をそのまま入れるので、動きは録画のままです", why_av_one: "ほかに映像のタイトルがありません",
@@ -5242,24 +5264,37 @@ function menuCheckLater() {
 // What the last check or build found (the check at each save reads no files), for the status bar: until one goes
 // well, or the project, the format to build or a file changes (§514)
 function keepFound(issues, of = JSON.stringify(S.project)) {
-  S.lastFound = issues?.length ? { of, fmt: buildFormat(), issues: inOne(issues), media: Object.fromEntries(S.media.map((m) => [m.path, m.bytes])) } : null;
+  S.lastFound = issues?.length ? { of, fmt: buildFormat(), choices: JSON.stringify(shareChoices(buildFormat())), issues: inOne(issues), media: Object.fromEntries(S.media.map((m) => [m.path, m.bytes])) } : null;
   renderStatus();
 }
 function foundLately(issues) {
   const l = S.lastFound, had = new Set(issues.map((x) => x.path));
-  if (!l || l.fmt !== buildFormat() || l.of !== JSON.stringify(S.project) || S.media.some((m) => l.media[m.path] !== m.bytes)) return issues;
+  if (!l || l.fmt !== buildFormat() || l.of !== JSON.stringify(S.project) || l.choices !== JSON.stringify(shareChoices(buildFormat())) || S.media.some((m) => l.media[m.path] !== m.bytes)) return issues;
   return [...issues, ...l.issues.filter((x) => !had.has(x.path))];
 }
 // what is wrong with the project, as far as it is known: what the engine says of each save and of the menus, and the
 // titles whose video or sound could not be read, which it does not open then (§510)
+function discChoices(fmt) {
+  if (!is2() || !["bluray", "uhd", "avchd"].includes(fmt)) return {};
+  const result = {};
+  const buttons = Object.fromEntries(P().titles.filter(x => x.buttons?.length).map(x => [x.id, x.buttons]));
+  const dts = Object.fromEntries(P().titles.filter(x => x.audio?.codec === "dts").map(x => [x.id, x.audio]));
+  if (S.omitButtons?.get(fmt) === JSON.stringify(buttons)) result.omit_buttons = buttons;
+  if (fmt === "avchd" && S.convertDts?.of === JSON.stringify(dts)) {
+    result.convert_dts = S.convertDts.codec;
+    result.dts_titles = dts;
+  }
+  return result;
+}
 function formatConflicts(fmt = buildFormat()) {
   const issues = [];
   if (!P()) return issues;
+  const choices = discChoices(fmt);
   (P().titles || []).forEach((ti, i) => {
     const add = (key, message) => issues.push({ path: `titles[${i}].${key}`, message });
-    if (["bluray", "uhd", "avchd"].includes(fmt) && ti.buttons?.length)
+    if (["bluray", "uhd", "avchd"].includes(fmt) && ti.buttons?.length && !choices.omit_buttons)
       add("buttons", t("share_buttons", { format: t("format_" + fmt) }));
-    if (fmt === "avchd" && ti.audio?.codec === "dts") add("audio.codec", t("share_dts"));
+    if (fmt === "avchd" && ti.audio?.codec === "dts" && !choices.convert_dts) add("audio.codec", t("share_dts"));
   });
   return issues;
 }
@@ -10935,6 +10970,7 @@ function renderTitleInspector(el) {
     ${buildFormat() === "avchd" ? `<div class="hint">${esc(t("share_dts"))}</div>` : ""}
     ${audio.codec === "lpcm" ? `<div class="hint">${esc(t("stereo_pcm"))}</div>` : ""}
     ${lpcmHtml(audio)}
+    ${buildFormat() === "avchd" && audio.codec === "dts" ? discOptions("avchd", false, true) : ""}
     ${soundHtml(audio, own)}
     <div id="ti-level" data-nobind></div>
     ${sndTitleHtml(ti)}
@@ -11075,7 +11111,7 @@ function renderTitleInspector(el) {
     const x = find(p);
     if (copy.checked) { x.transcode = false; delete x.scan; delete x.video_bitrate; } else delete x.transcode;
   });
-  bindShareAudio(el);
+  bindShareAudio(el); bindDiscOptions(el);
   el.querySelectorAll("[data-track]").forEach((row) => {
     const i = Number(row.dataset.track);
     row.querySelectorAll("[data-k]").forEach((inp) => inp.addEventListener("change", () => {
@@ -14211,14 +14247,19 @@ function avFilesSelected() {
   return files?.length && S.avFiles === JSON.stringify(files);
 }
 function shareChoices(fmt) {
-  if (is2() && fmt === "avchd" && avFilesSelected()) return { avchd_files: P().disc.rom_files.slice() };
+  const disc = discChoices(fmt);
+  if (is2() && fmt === "avchd" && avFilesSelected()) disc.avchd_files = P().disc.rom_files.slice();
+  if (Object.keys(disc).length) return disc;
   if (!is2() || !["web", "mp4"].includes(fmt)) return undefined;
   const titles = sharedTitles(fmt), audio = Object.create(null);
   for (const ti of titles) if (ti.audio_tracks?.length > 1) audio[ti.id] = shareTrack(ti);
   const selected = fmt === "mp4" && S.shareIDs ? titles.map((x) => x.id) : undefined;
   const prefix = fmt === "mp4" && S.mp4Joined && S.prefixChapters;
   const fixed = fmt === "mp4" && S.mp4Joined && (S.joinHeight || S.joinRate);
-  return selected || Object.keys(audio).length || prefix || fixed ? {
+  const angles = fmt === "mp4" ? Object.fromEntries(titles.filter(x => shareAngle(x)).map(x =>
+    [x.id, {index: shareAngle(x), files: x.angles}])) : {};
+  return selected || Object.keys(audio).length || prefix || fixed || Object.keys(angles).length ? {
+    ...(Object.keys(angles).length ? {angles} : {}),
     ...(selected ? { titles: selected } : {}), audio, prefix_chapters: !!prefix,
     ...(fixed && S.joinHeight ? {join_height: S.joinHeight} : {}),
     ...(fixed && S.joinRate ? {join_rate: S.joinRate} : {}),
@@ -14270,7 +14311,7 @@ function shareWarnings(fmt, report = false) {
     notices.push(t("share_host"));
   }
   if (fmt === "mp4") {
-    for (const x of titles) if (x.angles?.length) notices.push(t("share_omit_angles", { name: x.name || x.id }));
+    for (const x of titles) if (x.angles?.length) notices.push(t("share_omit_angles", { name: x.name || x.id, n: shareAngle(x) + 1 }));
     if (S.mp4Joined && titles.length > 1) notices.push(t("share_join", { name: titles[0].name || titles[0].id }));
   }
   if (fmt === "uhd" && d.uhd?.hardware_encoder) {
@@ -14290,7 +14331,7 @@ function joinedOffsets(titles) {
   return offsets;
 }
 function shareName(ti, offsets) {
-  const w = P().disc.web || {}, h = w.height || 720, src = S.probes[ti.source];
+  const w = P().disc.web || {}, h = w.height || 720, src = S.probes[shareSource(ti)];
   const size = h === 1080 && src?.height && src.height < h ? 720 : h;
   const title = ti.name || ti.id;
   const chapters = offsets?.has(ti) ? playlistChapters(ti).map((c, i) => {
@@ -14298,7 +14339,7 @@ function shareName(ti, offsets) {
     const at = offsets.get(ti) + c.time;
     return (Number.isFinite(at) ? fmtTime(at) : t("unknown_time")) + " " + name;
   }) : [];
-  return [ti.name || ti.id, (h === 1080 && !src?.height ? "≤ " : "") + size + "p", src?.fps && t("source_rate", { n: src.fps }), "CRF " + (ti.web_quality ?? w.quality ?? 21),
+  return [ti.name || ti.id, (h === 1080 && !src?.height ? "≤ " : "") + size + "p", src?.fps && t("source_rate", { n: src.fps }), "CRF " + (ti.web_quality ?? w.quality ?? 21) + (ti.web_quality != null ? " (" + t("share_override") + ")" : ""),
     w.audio_bitrate || "160k", chapters.join(" / ")].filter(Boolean).join(" · ");
 }
 // Match frame_for and video_mode for ordinary video sources. A clip
@@ -14306,8 +14347,8 @@ function shareName(ti, offsets) {
 const JOIN_SIZES = {480: "854 × 480", 720: "1280 × 720", 1080: "1920 × 1080"};
 const JOIN_RATES = {"24000/1001": "23.976", "25": "25", "30000/1001": "29.97"};
 function joinedPicture(ti) {
-  const info = S.probes[ti.source], d = P().disc;
-  if (!info?.height || !info.fps || ti.clips || ti.slideshow || ti.angles?.length) return {};
+  const info = S.probes[shareSource(ti)], d = P().disc;
+  if (!info?.height || !info.fps || ti.clips || ti.slideshow) return {};
   const [n, den = 1] = String(info.fps).split(/[/:]/).map(Number);
   const film = ["pulldown", "ivtc"].includes(ti.scan) || ((!ti.scan || ti.scan === "auto") &&
     !info.interlaced && Math.abs(n / den - 24000 / 1001) < 0.01);
@@ -14336,9 +14377,56 @@ function joinPanel(titles, report) {
     ${unknown.length ? `<div class="hint">${esc(t("join_wait"))} · ${esc(unknown.join(", "))}</div>` : ""}
     ${S.joinHeight || S.joinRate ? `<div class="hint">${esc(t("join_fixed_hint"))}</div>` : ""}</div>`;
 }
+function shareAngle(ti) {
+  const choice = S.shareAngles?.get(ti.id);
+  return choice && choice.of === JSON.stringify(ti.angles) ? choice.index : 0;
+}
+function shareSource(ti) { return shareAngle(ti) ? ti.angles[shareAngle(ti) - 1] : ti.source; }
+function shareAngleField(ti) {
+  const opts = [ti.source, ...ti.angles].map((src, i) => [String(i), t("angle_n", {n: i + 1}) + " · " + src]);
+  return `<label class="field"><span>${esc(t("share_picture", {name:ti.name || ti.id}))}</span>
+    ${selectHtml("picture", opts, String(shareAngle(ti)), `data-share-angle="${esc(ti.id)}"`)}</label>`;
+}
+function discOptions(fmt, report, soundOnly = false) {
+  if (!is2() || !["bluray", "uhd", "avchd"].includes(fmt)) return "";
+  const options = discChoices(fmt), format = t("format_" + fmt), fields = [];
+  const names = (list) => esc(list.map(x => x.name || x.id).join(", "));
+  const buttons = P().titles.filter(x => x.buttons?.length);
+  if (!soundOnly && buttons.length) {
+    const label = esc(t("share_skip", {format}));
+    fields.push(`<div class="hint">${names(buttons)} · ${esc(t("share_buttons", {format}))}</div>
+      ${report ? options.omit_buttons ? "✓ " + label : "" : `<label><input type="checkbox" data-omit-buttons ${options.omit_buttons ? "checked" : ""}> ${label}</label>`}`);
+  }
+  const dts = P().titles.filter(x => x.audio?.codec === "dts");
+  if (fmt === "avchd" && dts.length) {
+    const opts = [["",t("share_wait")],["ac3",t("share_dolby")],["lpcm",t("share_pcm")]];
+    const chosen = options.convert_dts || "";
+    fields.push(`<div class="hint">${names(dts)} · DTS ${soundOnly ? "" : "· " + esc(t("share_dts"))}</div>
+      <label class="field"><span>${esc(t("share_convert"))}</span>
+      ${report ? esc(opts.find(x => x[0] === chosen)[1]) : selectHtml("convert", opts, chosen, "data-convert-dts")}</label>`);
+  }
+  return fields.length ? `<div data-nobind><div class="hint">${esc(t("share_keep"))}</div>${fields.join("")}</div>` : "";
+}
+function outputChanged() {
+  S.checkedProject = null;
+  renderSidebar(); renderInspector(); renderStatus();
+}
+function bindDiscOptions(panel) {
+  const omit = panel.querySelector("[data-omit-buttons]"), sound = panel.querySelector("[data-convert-dts]");
+  if (omit) omit.onchange = () => {
+    const buttons = P().titles.filter(x => x.buttons?.length).map(x => [x.id, x.buttons]);
+    (S.omitButtons ||= new Map()).set(buildFormat(), omit.checked ? JSON.stringify(Object.fromEntries(buttons)) : null);
+    outputChanged();
+  };
+  if (sound) sound.onchange = () => {
+    const dts = P().titles.filter(x => x.audio?.codec === "dts").map(x => [x.id, x.audio]);
+    S.convertDts = sound.value ? {of: JSON.stringify(Object.fromEntries(dts)), codec: sound.value} : null;
+    outputChanged();
+  };
+}
 function sharePanel(fmt, report = false) {
   const notices = shareWarnings(fmt, report);
-  if (!is2() || !["mp4", "web"].includes(fmt)) return notices;
+  if (!is2() || !["mp4", "web"].includes(fmt)) return discOptions(fmt, report) + notices;
   const titles = sharedTitles(fmt), selected = new Set(titles), all = P().titles || [];
   const current = S.sel?.view === "title" ? S.sel.id : S.tl?.id;
   const sounds = titles.filter((x) => x.audio_tracks?.length > 1).map((ti) => shareAudioField(ti, ti.name || ti.id, report));
@@ -14351,12 +14439,18 @@ function sharePanel(fmt, report = false) {
       <button class="small" id="share-current" ${all.some((x) => x.id === current) ? "" : "disabled"}>${esc(t("share_current"))}</button>`}
     ${(report ? titles : all).map((ti) => `<label style="display:block;overflow-wrap:anywhere">${report ? "" : `<input type="checkbox" data-share-title="${esc(ti.id)}" ${selected.has(ti) ? "checked" : ""}>`} ${esc(shareName(ti, offsets))}</label>`).join("")}
     <b>${esc(titles.length ? t("share_count", { n: titles.length, files: S.mp4Joined ? 1 : titles.length }) : t("share_none"))}</b>`;
-  return `<div id="${report ? "share-report" : "share-panel"}" data-nobind>${rows}${sounds.length ? `<p class="hint">${esc(t("share_audio"))}</p>${sounds.join("")}` : ""}${notices}${fmt === "web" && !report && titles.some(x => x.subtitles?.length) ? webSubExample() : ""}</div>`;
+  return `<div id="${report ? "share-report" : "share-panel"}" data-nobind>${rows}${fmt === "mp4" && !report ? titles.filter(x => x.angles?.length).map(shareAngleField).join("") : ""}${sounds.length ? `<p class="hint">${esc(t("share_audio"))}</p>${sounds.join("")}` : ""}${notices}${fmt === "web" && !report && titles.some(x => x.subtitles?.length) ? webSubExample() : ""}</div>`;
 }
 function bindSharing(m) {
+  bindDiscOptions(m);
+  m.querySelectorAll("[data-share-angle]").forEach(el => el.onchange = () => {
+    const ti = P().titles.find(x => x.id === el.dataset.shareAngle);
+    (S.shareAngles ||= new Map()).set(ti.id, {index: Number(el.value), of: JSON.stringify(ti.angles)});
+    outputChanged();
+  });
   const panel = m.querySelector("#share-panel");
   if (!panel) return;
-  const set = (ids) => { S.shareIDs = ids; renderSidebar(); };
+  const set = (ids) => { S.shareIDs = ids; outputChanged(); };
   if ($("#join-size")) $("#join-size").onchange = (e) => { S.joinHeight = Number(e.target.value) || null; renderSidebar(); };
   if ($("#join-rate")) $("#join-rate").onchange = (e) => { S.joinRate = e.target.value || null; renderSidebar(); };
   if ($("#share-prefix")) $("#share-prefix").onchange = (e) => { S.prefixChapters = e.target.checked; renderSidebar(); };
@@ -14455,7 +14549,7 @@ async function runCheck(fullCheck = false) {
   try {
     const checked = JSON.stringify(S.project);
     let r;
-    try { r = await api("/api/validate", { method: "POST", body: { format: fmt, stop_id: stopId,
+    try { r = await api("/api/validate", { method: "POST", body: { format: fmt, choices: shareChoices(fmt), stop_id: stopId,
       check_mode: estimate ? "estimate" : watch ? "watch" : undefined } }); }
     catch (e) { if (gone) return; throw e; }
     finally { clearTimeout(timer); }
@@ -14476,7 +14570,7 @@ async function runCheck(fullCheck = false) {
     S.checkedProject = checked;           // (the next step is Build until the project changes: §199)
     S.check = { ...S.check, summary: s };   // (its plan, until the project is saved anew: a 4K title says its rate, and a build's warnings their language)
     keepFound(null);
-    if (S.leftTab !== "build") renderSidebar();
+    if (S.leftTab !== "build") renderSidebar(); else $("#output-pending")?.remove();
     renderAssist();
     // (a picture that will break into blocks decides whether the disc is worth making: it is said first; §514)
     const low = (w) => /^low_rate/.test(s.warning_codes?.[w]?.code) || VERY_LOW_RE.test(w), thin = s.warnings.filter(low);
@@ -14664,7 +14758,13 @@ function renderBuild(m, jobOnly = false) {
   const bindJob = () => {
     uhdTime();
     $("#start").onclick = startBuild;
-    $("#queue-add").onclick = () => queueAdd(null).catch((e) => alert(errText(e)));
+    $("#queue-add").onclick = async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try { await queueAdd(null); }
+      catch (e) { alert(errText(e)); }
+      finally { button.disabled = false; }
+    };
     if ($("#cancel-job")) $("#cancel-job").onclick = async () => {
       if (await cancelJob(/^burn/.test(steps.at(-1)?.step || "")) && S.job) { S.job.cancelling = true; renderSidebar(); }
     };
@@ -14687,6 +14787,7 @@ function renderBuild(m, jobOnly = false) {
   m.innerHTML = `<div class="build-panel">
     <div class="build-top">${topHtml}</div>
     ${is2() && cmdCan("final_check") ? `<div class="row" id="build-final"><button class="small" id="btn-final">${esc(t("fc_button"))}</button><span class="hint">${esc(t("fc_line"))}</span></div>` : ""}
+    <div id="queue-summary" class="row" aria-live="polite"></div>
     <div id="build-why"></div>
     <div id="build-job">${jobHtml}</div>
     ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="hint" id="burn-no-pause">${esc(t("burn_no_pause"))}</div>` : ""}
@@ -14698,6 +14799,7 @@ function renderBuild(m, jobOnly = false) {
         ${is2() ? `<option value="uhd" ${fmt === "uhd" ? "selected" : ""}>${t("format_uhd")}</option>` : ""}
         <option value="web" ${fmt === "web" ? "selected" : ""}>${t("format_web")}</option>
         <option value="mp4" ${fmt === "mp4" ? "selected" : ""}>${t("format_mp4")}</option></select></label>
+      ${is2() && S.checkedProject !== JSON.stringify(P()) ? `<div class="hint" id="output-pending">${esc(t("share_pending", {format:t("format_" + fmt)}))}</div>` : ""}
       ${fmt === "mp4" ? `<div class="frow"><span class="fl"></span><span class="hint">${esc(t("mp4_note"))}</span></div>` : ""}
       ${fmt === "web" ? `<div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_note"))}</span></div>` : ""}
       ${fmt === "web" || fmt === "mp4" ? `<p class="hint">${esc(t("share_settings"))}</p>
@@ -14746,7 +14848,7 @@ function renderBuild(m, jobOnly = false) {
   </div>
   <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>`;
   m.querySelectorAll("input[name=kind]").forEach((r) => (r.onchange = () => { S.buildKind = r.value; renderSidebar(); }));
-  $("#bformat").onchange = (e) => { S.buildFormat = e.target.value; S.checkedProject = null; renderSidebar(); renderInspector(); renderStatus(); };
+  $("#bformat").onchange = (e) => { S.buildFormat = e.target.value; outputChanged(); };
   // (each setting kept apart: BD25 and 1080 are the defaults and leave no key)
   const setBluray = (key, value, dflt) => commit(() => {
     const b = { ...(d.bluray || {}) };
@@ -14929,21 +15031,25 @@ async function pollJob() {
 S.queue = []; S.queueShown = 0; S.queueSeen = null; S.queueTimer = null;
 async function queueAdd(path) {
   askToNotify();
-  const fmt = buildFormat(), kind = buildKind() === "folder" ? "folder" : "iso";
+  const fmt = buildFormat(), kind = buildKind() === "folder" || (!path && ["mp4", "web"].includes(fmt)) ? "folder" : "iso";
   if (!path && fmt === "mp4" && S.shareIDs && !sharedTitles(fmt).length) return alert(t("share_none"));
   if (!path && formatConflicts(fmt).length) return showIssues(formatConflicts(fmt));
   if (!path && !(await savedOrSay())) return;
   const body = path ? { path, kind } : { kind, format: fmt, fast: !!S.buildFast, no_cache: !!S.buildNoCache, joined: fmt === "mp4" && !!S.mp4Joined, choices: shareChoices(fmt) };
   if (path) Object.assign(body, { fast: !!S.buildFast, no_cache: !!S.buildNoCache });
   Object.assign(body, tryAsked());
-  if (!path && S.queue?.some((e) => e.dir === S.dir && ["waiting", "running"].includes(e.state)
+  const previous = !path && S.queue?.find((e) => e.dir === S.dir && ["waiting", "running"].includes(e.state)
     && e.kind === kind && e.format === fmt && !!e.joined === !!body.joined && !!e.fast === !!body.fast
     && !!e.no_cache === !!body.no_cache && (e.try !== false) === (body.try !== false)
-    && JSON.stringify(e.choices || null) === JSON.stringify(body.choices || null))
-    && !confirm(t("queue_duplicate"))) return;
+    && JSON.stringify(e.choices || null) === JSON.stringify(body.choices || null));
+  if (previous) {
+    showQueueRow(previous.id);
+    if (!confirm(previous.name + " · " + t("format_" + fmt) + " · " + t("queue_" + previous.state) + "\n" + t("queue_duplicate"))) return;
+  }
   const r = await api("/api/queue", { method: "POST", body });
+  S.lastQueued = r.entry;
   queueShow(r.queue);
-  $("#queue-box")?.scrollIntoView({ block: "nearest" });
+  showQueueRow(S.lastQueued);
 }
 // a build that failed or was stopped, put in the queue once more as it was; its old row goes (§514)
 async function queueAgain(e) {
@@ -14995,6 +15101,16 @@ function queueEnded(e) {
   if (!document.hidden && document.hasFocus()) return;
   try { if (window.Notification && Notification.permission === "granted") new Notification(title, { body }); } catch (err) { /* not offered */ }
 }
+function queuedTitles(e) {
+  if (e.format !== "mp4") return "";
+  const ids = e.choices?.titles || Object.keys(e.titles || {});
+  if (!ids.length) return " · " + esc(t("share_all"));
+  const labels = ids.map(id => {
+    const angle = e.choices?.angles?.[id]?.index;
+    return (e.titles?.[id] || id) + (angle ? " (" + t("angle_n", {n: angle + 1}) + ")" : "");
+  });
+  return " · " + esc(labels.join(" → ") + " · " + t("share_count", {n: ids.length, files:e.joined ? 1 : ids.length}));
+}
 function queueHtml() {
   const q = S.queue || [];
   const waiting = q.filter((e) => e.state === "waiting");
@@ -15018,7 +15134,7 @@ function queueHtml() {
     const detail = e.state === "done" ? `<span ${seen("press", "seen_reveal", "", e.output)}>${esc(e.output || "")}</span>`
       : ["failed", "cancelled"].includes(e.state) && e.error !== "Stopped" ? ofQueued(e, () => [jobError(e), jobHint(e)].filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")
         + (e.issues ? `<ul class="issues">${inOne(e.issues).map((i) => `<li>${e.dir === S.dir ? pathHtml(i.path) : esc(pathText(i.path))} ${esc(errText(i))}</li>`).join("")}</ul>` : "")) : "";
-    return `<li class="queue-item q-${e.state}" data-q="${esc(e.id)}"><div class="label"><span><b>${esc(e.name)}</b> <span class="muted">${esc(what(e))}${e.choices?.titles ? " · " + esc(e.choices.titles.map((id) => e.titles?.[id] || id).join(" → ")) : ""}</span></span><span class="row">${tools}</span></div>
+    return `<li class="queue-item q-${e.state}" data-q="${esc(e.id)}"><div class="label"><span><b>${esc(e.name)}</b> <span class="muted">${esc(what(e))}${queuedTitles(e)}</span></span><span class="row">${tools}</span></div>
       <div class="hint mono" title="${esc(e.dir)}">${esc(e.dir)}</div><div class="hint q-status">${status}</div>${detail ? `<div class="hint q-detail${e.state === "done" ? " mono" : ""}">${detail}</div>` : ""}${e.state === "done" && e.tried ? `<div class="hint q-tried ${e.tried.faults ? "warn" : ""}">${esc(saidIn(e.tried.line))}${e.tried.report ? ` <button class="linky" data-tried="${esc(e.tried.path)}">${esc(t(e.tried.faults ? "try_see_faults" : "try_see"))}</button>` : ""}</div>` : ""}</li>`;
   };
   return `<h3>${t("queue")}</h3>
@@ -15027,7 +15143,29 @@ function queueHtml() {
       ${q.some((e) => !["waiting", "running"].includes(e.state)) ? `<button class="small" id="queue-clear">${t("queue_clear")}</button>` : ""}</div>
     <p class="hint">${esc(t("queue_add_hint"))}</p>`;
 }
+function showQueueRow(id) {
+  const row = [...document.querySelectorAll("#queue-box [data-q]")].find(x => x.dataset.q === id);
+  (row || $("#queue-box"))?.scrollIntoView({block:"center"});
+}
+function queueSummary() {
+  const box = $("#queue-summary"), q = S.queue || [];
+  if (!box) return;
+  const counts = {running:q.filter(e => e.state === "running").length, waiting:q.filter(e => e.state === "waiting").length};
+  const undo = q.find(e => e.state === "waiting" && e.id === S.lastQueued);
+  const html = q.length ? `<button class="small" id="queue-view">${esc(t("queue_view", counts))}</button>
+    ${undo ? `<button class="small" id="queue-undo" title="${esc(undo.name)}">${esc(t("queue_undo"))}</button>` : ""}` : "";
+  const state = JSON.stringify([q.length, counts, undo?.id, undo?.name]);
+  if (box.dataset.state === state) return;
+  box.dataset.state = state;
+  box.innerHTML = html;
+  if ($("#queue-view")) $("#queue-view").onclick = () => showQueueRow(S.lastQueued);
+  if (undo) $("#queue-undo").onclick = () => {
+    const row = [...document.querySelectorAll("[data-q-remove]")].find(x => x.dataset.qRemove === undo.id);
+    row?.click();
+  };
+}
 function bindQueue() {
+  queueSummary();
   const box = $("#queue-box");
   if (!box) return;
   const post = (what, body) => api(`/api/queue_${what}`, { method: "POST", body }).then((r) => queueShow(r.queue)).catch((e) => alert(errText(e)));
@@ -21175,7 +21313,7 @@ async function loadRecent() {
 }
 // after File > Open / New / Save as: another project folder, a fresh start
 function projectSwitched(r) {
-  S.avFiles = null; S.shareIDs = null; S.shareAudio = null; S.prefixChapters = false; S.joinHeight = S.joinRate = null; recentRGB = [];
+  S.omitButtons = S.convertDts = S.shareAngles = null; S.avFiles = null; S.shareIDs = null; S.shareAudio = null; S.prefixChapters = false; S.joinHeight = S.joinRate = null; recentRGB = [];
   clearTimeout(S.saveTimer); S.saveTimer = null;     // (nothing of the project left behind is saved into this one)
   if (P() && S.dir !== r.dir) S.cameFrom = S.dir;    // (the start screen's way back; §510)
   applyState(r);

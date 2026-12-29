@@ -1529,6 +1529,12 @@ In the comparison, select titles and enter a target in LUFS. The estimate includ
 
 Press the problem count at the bottom of the window. In the chapter menu entry, choose the number per page, a type size or the margin. This takes you to the field and leaves its value alone. A suggestion beneath the number per page changes just the setting it names. When copying audio prevents a level or timing change, press the problem’s location to reach the copy switch. For DTS, change the codec.
 
+**How do I keep the disc settings when making another version?**
+
+In Build, choose the format. For Blu-ray, UHD and AVCHD you can leave out buttons over the picture for this output. For AVCHD choose AC-3 or stereo LPCM for the listed DTS titles. The card uses the PRIVATE folder. Check and the queue use the same choices.
+For MP4 choose the titles and one picture per title. The sound follows the title. To keep separate angles, use a different output folder each time. Use Web to switch during playback. The size, quality and sound rate controls apply to Web and MP4 together. A title’s own quality takes precedence.
+The queue shows the titles in order. Use View queue to return to the added build or remove the last addition while it waits.
+
 **Can I set the size and frame rate of a single MP4 without changing the order?**
 
 In Build choose MP4 and join the titles in one file. Set the joined picture and frame rate separately. An automatic setting follows the first title after conversion. This can differ from the recording. Check the expected output and the list of titles that need conversion. The preview warns you when fixed settings will re-encode the joined picture. A fixed size uses a 16 by 9 frame with padding for other proportions. Enlarging a small picture cannot recover detail. The choices apply to this export and its queue entry. They leave the project and separate MP4 files unchanged.
