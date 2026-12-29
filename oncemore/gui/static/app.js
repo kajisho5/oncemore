@@ -574,6 +574,8 @@ const I18N = {
     cm_frames_all: "This selection style applies to every page of this chapter menu.",
     at_taken: "This stream is already a track. Choose another source or stream.",
     angle_short_by: "{file} is {n} s too short.",
+    angle_unreadable: "Could not read the length of {file}.",
+    angle_used: "All other videos have already been added.",
     angle_reading: "Checking the length of {file}…",
     layer_fixed: "Locked. Use the padlock in Layers to move this item. It remains in the output.",
     jump_video: "Video",
@@ -2054,6 +2056,8 @@ const I18N = {
     cm_frames_all: "この選択表示はこのチャプターメニューの全ページに反映します。",
     at_taken: "この音声は追加済みです。別のファイルかストリームを選んでください。",
     angle_short_by: "{file}は{n}秒不足しています。",
+    angle_unreadable: "{file}の長さを読み取れません。",
+    angle_used: "ほかの動画はすべて追加済みです。",
     angle_reading: "{file}の長さを確認中…",
     layer_fixed: "ロック中です。移動するにはレイヤー欄の鍵を押してください。書き出しには含まれます。",
     jump_video: "映像",
@@ -10399,6 +10403,7 @@ function anglesHtml(ti) {
       <button class="small shrink" data-angle-up="${i}" ${i ? "" : "disabled"} title="${esc(t("move_up"))}" aria-label="${esc(t("move_up"))}">${ICONS.up}</button>
       <button class="small danger shrink" data-del-angle="${i}" aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>`).join("")}
     <button class="small" id="add-angle" ${limitAttrs("angles", angles.length, ok && !trimmed && vids.length > 0, !ok ? "why_clips" : trimmed ? "why_trimmed" : "why_no_video2")}>${t("add_angle")}</button>
+    ${is2() && ok && !trimmed && !vids.length && !full("angles", angles.length) ? `<button class="small" id="angle-import">${esc(t("cmd_import_files"))}</button>` : ""}
     ${limitNote("angles", angles.length)}
     ${full("angles", angles.length) ? "" : !ok || trimmed ? `<div class="hint" id="angle-why">${esc(t(ok ? "why_trimmed" : "angles_none"))}</div>`
       : !vids.length ? `<div class="hint" id="angle-why">${esc(t("angles_no_video"))}</div>` : ""}`;
@@ -10422,9 +10427,12 @@ function bindAngles(el, find) {
   })));
   const add = el.querySelector("#add-angle");
   if (add && is2()) {
-    const x = find(P()), candidates = angleChoices(x);
+    const x = find(P()), candidates = angleChoices(x), canAdd = !add.disabled;
+    const browse = el.querySelector("#angle-import");
+    if (browse) browse.onclick = pickFiles;
+    let adding = false, importInstead = false;
     const label = (v) => `${v.replace(/^media\//, "")} · ${S.probes[v]?.duration?.toFixed(2) || "?"} s`;
-    const valid = (v) => S.probes[v]?.duration >= S.probes[x.source]?.duration;
+    const valid = (v) => S.probes[x.source]?.duration > 0 && S.probes[v]?.duration >= S.probes[x.source].duration;
     const tell = document.createElement("div");
     tell.className = "hint"; tell.id = "angle-reason"; tell.setAttribute("role", "status"); add.after(tell);
     const describe = () => {
@@ -10432,9 +10440,19 @@ function bindAngles(el, find) {
       const needed = S.probes[x.source]?.duration, all = candidates.filter((v) => !x.angles?.includes(v));
       const waiting = [x.source, ...all].find((v) => !S.probes[v]);
       const short = all.filter((v) => S.probes[v]?.duration < needed);
+      const unreadable = [x.source, ...all].filter((v) => v && S.probes[v] && !S.probes[v].duration);
+      tell.setAttribute("aria-busy", String(!!waiting));
       tell.textContent = [t("angle_need", {n: needed?.toFixed(2) || "…"}),
+        !all.length && candidates.length ? t("angle_used") : "",
+        ...unreadable.map(file => t("angle_unreadable", {file})),
         waiting ? t("angle_reading", {file: waiting}) : "",
         ...short.map((v) => t("angle_short_by", {file: label(v), n: (needed - S.probes[v].duration).toFixed(2)}))].filter(Boolean).join(" ");
+      if (canAdd) {
+        importInstead = !waiting && !all.some(valid);
+        add.disabled = adding;
+        add.textContent = t(importInstead ? "cmd_import_files" : "add_angle");
+        add.title = importInstead || adding ? tell.textContent : "";
+      }
       el.querySelectorAll("[data-angle] option").forEach((o) => { o.textContent = label(o.value); o.disabled = !valid(o.value); });
     };
     if (x.angles?.length || candidates.length && !add.disabled) {
@@ -10447,7 +10465,9 @@ function bindAngles(el, find) {
       })();
     }
     add.onclick = async () => {
-      add.disabled = true;
+      if (importInstead) return pickFiles();
+      adding = true;
+      describe();
       try {
         await probe(x.source);
         const unused = candidates.filter((v) => !x.angles?.includes(v));
@@ -10456,9 +10476,7 @@ function bindAngles(el, find) {
           if (!add.isConnected) return;
           if (valid(v)) { commit(() => (x.angles ||= []).push(v)); return; }
         }
-        describe();
-        tell.textContent += " " + candidates.filter((v) => !S.probes[v]?.duration).map(label).join(", ");
-      } finally { add.disabled = false; }
+      } finally { adding = false; describe(); }
     };
     return;
   }

@@ -1003,7 +1003,7 @@ Check the project to see an estimate first. Start a full check to render any mis
 
 **How can I reach another setting without scrolling to the top?**
 
-Use the shortcuts at the top of Properties. For a menu button, choose its own states or the colours shared by the menu. An image or shape with a padlock stays visible and in the output. Unlock it in Layers to move it. The task guide can also search the manual with the same words. An audio stream already in use needs a different source or stream to add another track. Angle choices show which recordings are too short.
+Use the shortcuts at the top of Properties. For a menu button, choose its own states or the colours shared by the menu. An image or shape with a padlock stays visible and in the output. Unlock it in Layers to move it. The task guide can also search the manual with the same words. An audio stream already in use needs a different source or stream to add another track. The angle settings show how much shorter each recording is. If none can be added, choose Import files there.
 
 **Can I change the chapter highlight on the page I am viewing?**
 

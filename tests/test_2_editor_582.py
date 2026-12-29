@@ -403,7 +403,24 @@ class Editor(Pages):
             pg.fill('[data-point="0"][data-col="3"]', "0.3")
             for j, value in enumerate(["60", "30", "0.6"], 1):
                 pg.fill(f'[data-point="2"][data-col="{j}"]', value)
-            self.assertIn("px", pg.eval_on_selector('#stage .el[data-kind="image"]', "x=>x.style.translate"))
+            # A late font redraw clears the old element. Read the live stage in one turn.
+            def position():
+                return pg.evaluate("""() => {
+                    const stage = document.querySelector('#stage');
+                    const image = stage.querySelector('.el[data-kind="image"]');
+                    const {translate, opacity} = image.style;
+                    return [translate, opacity, stage.clientWidth, stage.clientHeight, discH()];
+                }""")
+
+            for redraw in (False, True):
+                if redraw:
+                    pg.evaluate("renderMain()")
+                offset, opacity, width, height, lines = position()
+                self.assertIn("px", offset)
+                x, y = [float(v.removesuffix("px")) for v in offset.split()]
+                self.assertAlmostEqual(x, 60 * width / 720, delta=.01)
+                self.assertAlmostEqual(y, 30 * height / lines, delta=.01)
+                self.assertEqual(opacity, "0.6")
             pg.click("[data-save-keys]")
             anim = "curMenu().images[0].animate"
             expected = dict(keys=[dict(t=0, opacity=.3), dict(t=1, dx=60, dy=30, opacity=.6), dict(t=2)])

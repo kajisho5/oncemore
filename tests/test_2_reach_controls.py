@@ -82,9 +82,14 @@ class Reach(Overlap):
         self.ffmpeg("-f", "lavfi", "-i", "sine=duration=4", os.path.join(d, "media", "song.wav"))
         with self.page(self.serve(d)) as pg:
             pg.evaluate("select('title','t1')")
-            pg.wait_for_function("() => document.querySelector('#angle-reason')?.textContent.includes('short.mp4')")
-            self.assertIn("2.00 s", pg.inner_text("#angle-reason"))
+            pg.wait_for_selector('#angle-reason[aria-busy="false"]')
+            self.assertIn("short.mp4 · 2.00 s is 2.00 s too short.", pg.inner_text("#angle-reason"))
+            self.assertEqual(pg.inner_text("#add-angle"), "Import files…")
+            self.assertIn("short.mp4", pg.get_attribute("#add-angle", "title"))
             self.assertFalse(pg.evaluate("curTitle().angles"))
+            with pg.expect_file_chooser() as choose:
+                pg.click("#add-angle")
+            choose.value.set_files([])
             pg.evaluate("addAudioTrackBox()")
             pg.locator("#at-pick").wait_for()
             self.assertTrue(pg.is_disabled("#at-ok"))

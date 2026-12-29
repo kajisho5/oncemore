@@ -16659,7 +16659,8 @@ Keep the highlighted style with the three states (#340, #353). Explain
 locked layers at the row. Offer task search results for everyday words
 and pass an unmatched query to Help (#342, #366, #403). Say why an audio
 stream is already taken and show how short an angle candidate is before
-addition (#349, #351).
+addition (#349, #351). Mark the status busy while reading durations. Once
+there is no suitable unused camera, explain why and offer Import files right there.
 
 Share the chapter selection field and its setter with the generated page.
 Return to the page that led to the details. Display the effective background
@@ -16985,7 +16986,8 @@ request offers a retry there while the other choices remain available.
 
 A resize or late font can replace the stage while the key frame field still has focus (#462).
 Reattach that row's preview and drag handler to the new element. Wait for a drag in progress
-to finish before replacing the stage so it keeps pointer capture.
+to finish before replacing the stage so it keeps pointer capture. Inspect the live
+node and its offsets in one browser evaluation, since a redraw clears the old node.
 
 The simulator and the listen buttons share the interval of an ordinary menu.
 For automatic length subtract the recording offset unless the background
