@@ -17,6 +17,15 @@ class LayerControls(Pages):
         pg.locator("#over-panel").wait_for()
         self.assertTrue(pg.locator("#over-panel").evaluate("p => p.scrollWidth <= p.clientWidth"))
 
+    def finish_edit(self, pg, field, value):
+        field.click()
+        field.fill(value)
+        self.assertEqual(field.input_value(), value)
+        field.press("Tab")
+        # Leaving a typed field commits first, then repaints the other
+        # controls after focus moves (§511). Check both once that finishes.
+        pg.wait_for_function("() => !left && !renderDepth")
+
     def test_change_one_picture(self):
         first = dict(BOX, w=120, h=75, opacity=.7, fade_in=.5, rotate=20, flip="horizontal",
                      adjust=dict(brightness=.25, crop=dict(x=.123, y=0, w=.8, h=1)))
@@ -24,12 +33,11 @@ class LayerControls(Pages):
             self.select_layer(pg)
             self.assertTrue(pg.locator("#ov-ratio").count())
             pg.check("#ov-ratio")
-            pg.fill("[data-over=w]", "192")
-            pg.press("[data-over=w]", "Tab")
+            self.finish_edit(pg, pg.locator("[data-over=w]"), "192")
+            self.assertEqual(pg.evaluate("curTitle().overlays[0].h"), 120)
             self.assertEqual(pg.input_value("[data-over=h]"), "120")
             pg.uncheck("#ov-ratio")
-            pg.fill("[data-over=h]", "85")
-            pg.press("[data-over=h]", "Tab")
+            self.finish_edit(pg, pg.locator("[data-over=h]"), "85")
             before = [dict(first, w=192, h=85), dict(BOX, x=430)]
             self.assertEqual(pg.evaluate("curTitle().overlays"), before)
             pg.select_option("#ov-file", "media/tall.png")
@@ -56,8 +64,7 @@ class LayerControls(Pages):
             self.assertEqual(pg.input_value("#over-panel [data-adj=brightness]"), "25")
             field = pg.locator("#over-panel [data-adj=brightness] + .adj-percent")
             self.assertEqual(field.input_value(), "25")
-            field.fill("-12")
-            field.press("Tab")
+            self.finish_edit(pg, field, "-12")
             self.assertEqual(pg.input_value("#over-panel [data-adj=brightness]"), "-12")
             self.assertEqual(pg.evaluate("curTitle().overlays[0].adjust.crop"), crop)
             pg.select_option("#ov-flip", "__none__")
@@ -74,15 +81,13 @@ class LayerControls(Pages):
             self.select_layer(pg)
             self.assertTrue(pg.locator("#ov-shadow-alpha").count())
             self.assertEqual(pg.input_value("#ov-shadow-alpha"), "42")
-            pg.fill("#ov-shadow-alpha", "60")
-            pg.press("#ov-shadow-alpha", "Tab")
+            self.finish_edit(pg, pg.locator("#ov-shadow-alpha"), "60")
             pg.uncheck("[data-over-on=shadow]")
             pg.check("[data-over-on=shadow]")
             self.assertEqual(pg.evaluate("curTitle().overlays[0]"), dict(first, shadow="#ABCDEF99"))
             self.assertEqual(pg.evaluate("S.playhead[curTitle().id]"), 2)
             alpha = pg.locator("[data-over-alpha] + .adj-percent")
-            alpha.fill("35")
-            alpha.press("Tab")
+            self.finish_edit(pg, alpha, "35")
             self.assertEqual(pg.input_value("[data-over-alpha]"), "35")
             self.assertEqual(pg.evaluate("curTitle().overlays[0].opacity"), .35)
             self.assertEqual(pg.input_value("#ov-shadow-alpha"), "60")
