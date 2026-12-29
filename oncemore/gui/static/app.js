@@ -5079,12 +5079,12 @@ function menuCheckLater() {
 // What the last check or build found (the check at each save reads no files), for the status bar: until one goes
 // well, or the project, the format to build or a file changes (§514)
 function keepFound(issues, of = JSON.stringify(S.project)) {
-  S.lastFound = issues?.length ? { of, fmt: buildFormat(), issues: inOne(issues), media: Object.fromEntries(S.media.map((m) => [m.path, m.bytes])) } : null;
+  S.lastFound = issues?.length ? { of, fmt: buildFormat(), choices: JSON.stringify(shareChoices(buildFormat())), issues: inOne(issues), media: Object.fromEntries(S.media.map((m) => [m.path, m.bytes])) } : null;
   renderStatus();
 }
 function foundLately(issues) {
   const l = S.lastFound, had = new Set(issues.map((x) => x.path));
-  if (!l || l.fmt !== buildFormat() || l.of !== JSON.stringify(S.project) || S.media.some((m) => l.media[m.path] !== m.bytes)) return issues;
+  if (!l || l.fmt !== buildFormat() || l.of !== JSON.stringify(S.project) || l.choices !== JSON.stringify(shareChoices(buildFormat())) || S.media.some((m) => l.media[m.path] !== m.bytes)) return issues;
   return [...issues, ...l.issues.filter((x) => !had.has(x.path))];
 }
 // what is wrong with the project, as far as it is known: what the engine says of each save and of the menus, and the
@@ -13959,7 +13959,7 @@ function discOptions(fmt, report, soundOnly = false) {
   return fields.length ? `<div data-nobind><div class="hint">${esc(t("share_keep"))}</div>${fields.join("")}</div>` : "";
 }
 function outputChanged() {
-  S.checkedProject = null; S.lastFound = null;
+  S.checkedProject = null;
   renderSidebar(); renderInspector(); renderStatus();
 }
 function bindDiscOptions(panel) {
