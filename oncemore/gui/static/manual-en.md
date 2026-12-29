@@ -1507,7 +1507,7 @@ Choose music in the menu properties and set its start and level. Hear start play
 
 **Can I move just one key frame without moving the picture itself?**
 
-Select a picture or text in the menu and focus a value in the key frame row. Drag the object in the menu, check X and Y and press Apply. The original position and other points stay in place. Starting scale belongs to simple motion. Switching back restores the previous values during editing. Only the active version is saved.
+Select a picture or text in the menu and focus a value in the key frame row. Drag the object in the menu, check X and Y and press Apply. The original position and other points stay in place. Starting scale belongs to simple motion. Switching back restores the previous values during editing. Only the active version is saved. While the field has focus, resizing the window keeps the position and opacity preview and lets you continue dragging the same point.
 
 **Can I repair just one occurrence of a missing script destination?**
 
@@ -1845,6 +1845,10 @@ the same rules as on the disc. **View > Show the menu as on the disc** only
 shows how one menu will look. See [Project Preview](#preview).
 
 ### Chapters {#faq-chapters}
+
+**Can a menu button play from a particular chapter?**
+
+Open the title, then the menu. Drag a chapter from the Timelines panel onto the button. If media details arrive during the drag, the list waits until you finish before it refreshes.
 
 **Can I move a chapter?**
 
@@ -2299,6 +2303,10 @@ first one is. Correct its time in **Subtitle cues**. See [Sound and
 subtitles](#audio-subtitles).
 
 ### Projects and files {#faq-project}
+
+**Where is the ISO my AI assistant built?**
+
+Look in the output folder inside the project. When MCP build_status reports completion, the same reply includes the ISO path under result.iso on success or the reason under error on failure.
 
 **I dropped a file on the window, but it is not in my title. Why?**
 

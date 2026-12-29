@@ -935,9 +935,13 @@ Select a framed button on a menu and open **This button · 3 states…** in Prop
 
 Choose music in the menu properties and set its start and level. Hear start plays up to three seconds. Hear loop plays up to two seconds on each side of the return, with the fades. A menu that plays once offers only the start. Automatic length follows the background movie first, then the remaining recording from the selected start. When the music runs out, the menu continues in silence. A repeat starts no earlier than the end of the fade in.
 
+**Can a menu button play from a particular chapter?**
+
+Open the title, then the menu. Drag a chapter from the Timelines panel onto the button. If media details arrive during the drag, the list waits until you finish before it refreshes.
+
 **Can I move just one key frame without moving the picture itself?**
 
-Select a picture or text in the menu and focus a value in the key frame row. Drag the object in the menu, check X and Y and press Apply. The original position and other points stay in place. Starting scale belongs to simple motion. Switching back restores the previous values during editing. Only the active version is saved.
+Select a picture or text in the menu and focus a value in the key frame row. Drag the object in the menu, check X and Y and press Apply. The original position and other points stay in place. Starting scale belongs to simple motion. Switching back restores the previous values during editing. Only the active version is saved. While the field has focus, resizing the window keeps the position and opacity preview and lets you continue dragging the same point.
 
 **Can I repair just one occurrence of a missing script destination?**
 
@@ -1377,6 +1381,10 @@ your home folder are touched (`--root DIR`, repeatable, to allow others or
 narrow it). Nothing leaves your computer except through the assistant you
 connected. Both protocol eras are spoken: revision 2026-07-28 and the earlier
 ones that open with `initialize`.
+
+**Where is the ISO my AI assistant built?**
+
+Look in the output folder inside the project. When MCP build_status reports completion, the same reply includes the ISO path under result.iso on success or the reason under error on failure.
 
 The repository's root [`SKILL.md`](SKILL.md) is the same as a skill: when to
 use oncemore, every command and MCP tool with its options, the exit codes,

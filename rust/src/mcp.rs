@@ -1142,12 +1142,18 @@ fn csv_field(x: &str) -> String {
 
 /// What build_status says of a job
 fn build_status(job: &gui::jobs::Job) -> Json {
+    build_status_as(job, || ())
+}
+
+fn build_status_as(job: &gui::jobs::Job, between: impl FnOnce()) -> Json {
+    // As in Job::state, a final answer must include the last event (§574).
+    let done = job.is_done();
+    between();
     let events = job.reporter.lock().unwrap_or_else(|e| e.into_inner()).events.clone();
     let is = |e: &Json, kind: &str| e.get("event") == Some(&s(kind));
     let message = |e: &Json| e.get("message").cloned().unwrap_or(Json::Null);
     let steps: Vec<Json> = events.iter().filter(|e| is(e, "step")).map(message).collect();
     let progress = events.iter().rev().find(|e| is(e, "progress"));
-    let done = job.is_done();
     let ok = job.out.lock().unwrap_or_else(|e| e.into_inner()).ok;
     let mut out = vec![
         ("done", Json::Bool(done)),
@@ -1355,6 +1361,23 @@ fn run(roots: Option<Vec<String>>, env: &Env) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_finished_build_reports_its_outcome() {
+        for kind in ["result", "error"] {
+            let job = gui::jobs::Job::new("j".into(), "build", false);
+            let during = build_status_as(&job, || {
+                job.emit(vec![("event".into(), s(kind)), ("message".into(), s("end"))]);
+                job.out.lock().unwrap().ok = Some(kind == "result");
+                job.done.store(true, std::sync::atomic::Ordering::SeqCst);
+            });
+            assert!(during.get("done") == Some(&Json::Bool(false)) || during.get(kind).is_some());
+            let after = build_status(&job);
+            assert_eq!(after.get("done"), Some(&Json::Bool(true)));
+            assert_eq!(after.get("ok"), Some(&Json::Bool(kind == "result")));
+            assert_eq!(after.get(kind).and_then(|r| r.get("message")), Some(&s("end")));
+        }
+    }
 
     #[test]
     fn merge_patch_as_rfc_7386() {

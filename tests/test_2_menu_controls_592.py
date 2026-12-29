@@ -24,6 +24,11 @@ class Controls(Pages):
             pg.check("[data-anim-keys]")
             pg.click("[data-add-key]")
             pg.fill('[data-point="2"][data-col="3"]', "0.6")
+            # A resize redraws the menu while the point still owns the drag.
+            old_stage = pg.locator("#stage").element_handle()
+            pg.set_viewport_size({"width": 1320, "height": 840})
+            old_stage.wait_for_element_state("hidden")
+            self.assertEqual(pg.locator(picture).evaluate("el => el.style.opacity"), "0.6")
             self.drag(pg, picture, 35, 20)
             x, y = [int(pg.input_value(f'[data-point="2"][data-col="{j}"]')) for j in (1, 2)]
             self.assertGreater(x, 0)

@@ -15100,6 +15100,11 @@ through the Mac, and a question of the browser's own is answered by the tests.
 
 `tests/test_webkit_507.py`, `tests/press_all.py`, `tests/test_touch_471.py`.
 
+When the browser takes over a drag it can send `pointercancel` right after `dragstart`
+(#464). Releasing pending replies then let a redraw detach the source before its first
+dragover. Wait for drop or dragend, keeping ordinary pointer cancellation and the existing
+window blur and mouse release fallbacks. A prevented dragstart does not take over.
+
 ## 508. The released app makes a disc on CI's Mac, and takes the place of 1.6.31
 
 Nobody working on oncemore has a Mac at hand. The app with the Rust engine, the one that is released from 2.0 on, was
@@ -16433,10 +16438,18 @@ for it now.
 burn had failed before: its dialog had told it, and nothing was left to tell. The burn fails
 after the dialog is closed now.
 `test_2_menus` took its picture of a menu before the list of designs had come, and the menu is
-drawn again when it comes: it waits for the list and the fonts.
+drawn again when it comes: it waits for the list and the fonts. A later redraw during the screenshot
+can still detach the element. Both text and underline checks now capture the stage by its
+bounds, with the same guide-hiding rule applied across redraws and the same pixel limits.
+At 1.5x, sampling rows 348 and 350 missed the gold underline on row 349. Scan every
+screen row in the search region before mapping its ends back to disc coordinates (#465).
 `test_2_encode` read the engine's address and its number from one pipe, into which two programs
 write: the number could come into the middle of the address's line, and the test waited for ever
 (a part of CI, until its 90 minutes were over). Each has a pipe of its own.
+
+The MCP tool `build_status` had the same race when polling a 4K build (#461). Read the
+completion flag before taking the event snapshot in both engines. A caller that sees a
+pending build polls again. One that sees completion can already read the result or error.
 
 ## 575. What was tried in DaVinci Resolve, and what was not
 
@@ -16829,6 +16842,10 @@ Update only the list in the original, still visible dialog. A failed
 request offers a retry there while the other choices remain available.
 
 ## 592. A menu loop, a point and one occurrence of a script destination
+
+A resize or late font can replace the stage while the key frame field still has focus (#462).
+Reattach that row's preview and drag handler to the new element. Wait for a drag in progress
+to finish before replacing the stage so it keeps pointer capture.
 
 The simulator and the listen buttons share the interval of an ordinary menu.
 For automatic length subtract the recording offset unless the background
