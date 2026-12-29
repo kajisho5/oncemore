@@ -38,6 +38,34 @@ class Copies(Pages):
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
 class Shift(Overlap):
+    def test_subtitles_arrive_before_the_title_length(self):
+        d = self.disc()
+        p = self.read(d)
+        Path(d, "media", "words.srt").write_text("1\n00:00:03,000 --> 00:00:04,000\nEnd\n", encoding="utf-8")
+        p["titles"][0]["subtitles"] = [dict(file="media/words.srt", lang="en")]
+        self.write(d, p)
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("""() => {
+                const request = api, gate = new Promise(resolve => window.releaseLength = resolve);
+                S.probes = {};
+                window.api = async (path, ...args) => {
+                    if (path.startsWith('/api/probe?')) await gate;
+                    const result = await request(path, ...args);
+                    if (path.startsWith('/api/subtitles?')) document.body.dataset.haveWords = "yes";
+                    return result;
+                };
+                select('title','t1');
+            }""")
+            pg.click("[data-shift-track]")
+            pg.select_option("#shift-dir", "later")
+            pg.fill("#shift-by", "0.5")
+            pg.locator("body[data-have-words=yes]").wait_for()
+            self.assertTrue(pg.is_disabled("#shift-apply"), pg.inner_text("#shift-summary"))
+            pg.evaluate("releaseLength()")
+            pg.locator("#shift-rows td").first.wait_for()
+            self.assertIn("Partly outside", pg.inner_text("#shift-rows"))
+            self.assertTrue(pg.is_enabled("#shift-apply"))
+
     def test_compare_then_cancel_or_apply(self):
         d = self.disc()
         p = self.read(d)

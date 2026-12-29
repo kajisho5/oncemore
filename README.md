@@ -981,7 +981,7 @@ Select the picture or text over the video and open **Use for other titles…**. 
 
 **Will the last subtitle still fit if I delay the track by half a second?**
 
-For an external file open **Compare subtitle times…**, choose Later and enter 0.5. Check the original and adjusted times and any lines outside the title. Applying replaces the previous offset and leaves the file unchanged.
+For an external file open **Compare subtitle times…**, choose Later and enter 0.5. Check the original and adjusted times and any lines outside the title. Applying replaces the previous offset and leaves the file unchanged. You can enter the delay while the title length loads. The comparison and Apply button become available when loading finishes.
 
 Press the total above the monitor to go to the first picture’s duration, the option to fit to music, or the manual advance time, depending on what sets the length. For a disabled copy or loudness setting, hover over the control to see what it needs.
 

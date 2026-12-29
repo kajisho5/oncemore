@@ -10014,7 +10014,13 @@ async function shiftTrackBox(ti, i) {
     commit(() => { if (offset) track.offset = offset; else delete track.offset; });
   };
   try {
-    const r = await api("/api/subtitles?" + new URLSearchParams({path:track.file}));
+    // A fast subtitle response alone cannot tell us which cues cross the end.
+    const sh = ti.slideshow;
+    const [r] = await Promise.all([
+      api("/api/subtitles?" + new URLSearchParams({path:track.file})),
+      sh?.fit_to_audio && sh.audio && sh.advance !== "manual" && !S.slideLen?.[ti.id]
+        ? Promise.all([sh.audio].flat().map(probe)) : ti.clips ? clipsRead(ti) : probe(ti.source)
+    ]);
     if (!live()) return;
     cues = r.cues;
     sum.textContent = cues.length ? "" : t("shift_empty");

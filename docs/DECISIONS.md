@@ -16747,6 +16747,8 @@ is ended by ID. The simulator keeps the picture and identifies tracks
 by file name as well as language and number.
 The status follows audio and subtitle changes without replacing the video.
 
+**Subtitle timing while loading.** Read the subtitle file and the sources that determine the title length in parallel. Use the latest input once both reads finish, so a quick subtitle response cannot enable Apply with a stale zero count. Keep the unknown-end message for unreadable durations.
+
 ## 588. What a fade, a trim and a new name will change
 
 The effective menu loop starts after the fade even if the saved point
