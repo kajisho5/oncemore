@@ -1379,6 +1379,14 @@ written that fails before the fix, and then the fix:
   in the simulator and in the player in a browser, comparing the domain,
   menu, button, title and chapter after each.
 
+**Web text styling (#431).** Keep subtitles switchable with native
+controls. WebVTT carries left/right alignment and a custom bottom margin
+as a percentage. Top cues still start on line zero. Only non-default
+colours, sizes and outlines need a player rule. The rule follows the
+showing track and scales with the picture. Browsers can override it. The
+inspector and Build show an illustration of the disc defaults and name
+the limits before export. Never copy a font path into the web folder.
+
 ## 80. Closed captions
 
 * A DVD carries line-21 captions inside its video: user data after every
@@ -15245,6 +15253,13 @@ and a new field for an order across the kinds would change how discs are drawn, 
 The command goes past the next of its own kind that is seen on this page. Where there is none it did nothing
 and said nothing; it says now what lies over what.
 
+**Rectangles can cross pictures (#402).** With the app's two drawing passes,
+Bring to front and Send to back can set or clear `above_images` and reorder
+the rectangle in one undo step. A single step crosses the pictures at the
+edge of the current group. Layers separates the two groups so dragging a
+row or pressing an arrow cannot just change an index with no visible effect.
+The inspector explains the limit before the move. Text stays above both.
+
 **Nothing on a menu is left empty.** A text without words, a button without words, picture and thumbnail, a
 rectangle without a place: each made a project no disc can be made of, with nothing to see on the menu.
 What was there before comes back, and one sentence says so and how to take the thing away (`keepPlace`, `keepSeen`,
@@ -16750,6 +16765,8 @@ A pending start no longer wanted is skipped and an unused response
 is ended by ID. The simulator keeps the picture and identifies tracks
 by file name as well as language and number.
 The status follows audio and subtitle changes without replacing the video.
+
+**Subtitle timing while loading.** Read the subtitle file and the sources that determine the title length in parallel. Use the latest input once both reads finish, so a quick subtitle response cannot enable Apply with a stale zero count. Keep the unknown-end message for unreadable durations.
 
 ## 588. What a fade, a trim and a new name will change
 

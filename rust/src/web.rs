@@ -357,6 +357,12 @@ impl Cue {
 
 /// to_vtt(cues, position)
 pub fn to_vtt(cues: &[Cue], position: &Json) -> String {
+    styled_vtt(cues, position, None, None, 0.0)
+}
+
+// WebVTT owns placement, so individual cues can still override the track.
+// A custom bottom margin is a request, not a fixed location on every player.
+fn styled_vtt(cues: &[Cue], position: &Json, align: Option<&str>, margin: Option<(f64, f64)>, side: f64) -> String {
     let mut out = vec!["WEBVTT".to_string(), String::new()];
     for c in cues {
         if c.lines.is_empty() {
@@ -367,7 +373,21 @@ pub fn to_vtt(cues: &[Cue], position: &Json) -> String {
             _ => position.as_str().map(str::to_string),
         };
         let top = pos.as_deref() == Some("top");
-        out.push(format!("{} --> {}{}", vtt_time(c.start), vtt_time(c.end), if top { " line:0" } else { "" }));
+        let mut timing = format!("{} --> {}", vtt_time(c.start), vtt_time(c.end));
+        if top {
+            timing.push_str(" line:0");
+        } else if let Some((bottom, pitch)) = margin {
+            // Chromium ignores line:...%,end. Place the top of the cue
+            // explicitly, allowing for the browser's approximate line box.
+            let start = 100.0 - bottom - pitch * c.lines.len() as f64;
+            timing.push_str(&format!(" line:{:.2}%", start.clamp(0.0, 100.0)));
+        }
+        match align {
+            Some("left") => timing.push_str(&format!(" position:{side:.2}% align:left")),
+            Some("right") => timing.push_str(&format!(" position:{:.2}% align:right", 100.0 - side)),
+            _ => {}
+        }
+        out.push(timing);
         out.extend(c.lines.iter().map(|l| l.replace("-->", "->")));
         out.push(String::new());
     }
@@ -773,11 +793,43 @@ fn build_stage(
                 ));
             }
             let name = format!("titles/{}.sub{}.vtt", t.id, j + 1);
-            write_text(&join(out_dir, &name), &to_vtt(&cues, &sub.position))?;
+            let mut look = Vec::new();
+            let vtt = if crate::contract::as_1_6() {
+                to_vtt(&cues, &sub.position)
+            } else {
+                let style = crate::buildflow::track_style(p, &sub.style, 1.0)?;
+                let height = if p.disc.standard == "PAL" { 576.0 } else { 480.0 };
+                let size = num(get(&style, "size")?);
+                let margin = num(get(&style, "margin")?);
+                let align = style.get("align").and_then(Json::as_str);
+                let color = sub.color.as_str().or_else(|| style.get("color").and_then(Json::as_str));
+                let edge = style.get("outline").and_then(Json::as_str).unwrap_or("#000000");
+                let width = num(get(&style, "outline_width")?);
+                // Leave ordinary browser captions alone when there is no custom look.
+                if let Some(c) = color.filter(|c| !c.eq_ignore_ascii_case("#FFFFFF")) {
+                    look.push(("color".into(), s(c)));
+                }
+                if size != height / 16.0 {
+                    look.push(("size".into(), Json::Float(size / height)));
+                }
+                if width != 3.0 || edge != "#000000" {
+                    look.push(("outline".into(), s(edge)));
+                    look.push(("width".into(), Json::Float(width / height)));
+                }
+                let bottom = (margin != (height * 0.075_f64).round())
+                    .then_some((margin * 100.0 / height, size * 125.0 / height));
+                let (a, b) = aspect_parts(t.aspect.as_deref().unwrap_or(&wd.aspect))?;
+                let side = margin.max(width) * 100.0 * b as f64 / (height * a as f64);
+                styled_vtt(&cues, &sub.position, align, bottom, side.min(100.0))
+            };
+            write_text(&join(out_dir, &name), &vtt)?;
             let lang = if sub.lang.truthy() { sub.lang.clone() } else { s("") };
             let mut fields = vec![("src".into(), s(&name)), ("lang".into(), lang), ("default".into(), Json::Bool(sub.default))];
             if !crate::contract::as_1_6() {
                 fields.push(("forced".into(), Json::Bool(sub.forced)));
+                if !look.is_empty() {
+                    fields.push(("look".into(), Json::Obj(look)));
+                }
             }
             subs.push(Json::Obj(fields));
         }

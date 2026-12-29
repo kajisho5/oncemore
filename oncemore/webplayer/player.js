@@ -250,6 +250,33 @@
     if (!paused) play(tvideo);
     note(`angle ${S.angle} of ${n}`);
   }
+  // Keep native captions (including the viewer's controls). A ::cue rule
+  // applies to the video, so replace it on native track changes as well.
+  const cueSheet = document.createElement("style");
+  document.head.append(cueSheet);
+  function styleCues() {
+    const i = Array.from(tvideo.textTracks).findIndex(tr => tr.mode === "showing");
+    const look = D.titles[tvideo.dataset.title]?.subtitles?.[i]?.look;
+    const height = Math.min(tvideo.clientHeight, tvideo.clientWidth * tvideo.videoHeight / tvideo.videoWidth);
+    const rules = [];
+    const colour = c => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(c);
+    if (look && height > 0) {
+      if (colour(look.color)) rules.push(`color:${look.color}`);
+      if (Number.isFinite(look.size)) rules.push(`font-size:${height * look.size}px`);
+      if (colour(look.outline) && Number.isFinite(look.width)) {
+        const w = height * look.width;
+        const shadows = Array.from({ length: 24 }, (_, k) => {
+          const a = k * Math.PI / 12;
+          return `${(w * Math.cos(a)).toFixed(2)}px ${(w * Math.sin(a)).toFixed(2)}px 0 ${look.outline}`;
+        });
+        rules.push("text-shadow:" + (w ? shadows.join(",") : "none"));
+      }
+    }
+    cueSheet.textContent = rules.length ? `#title::cue { ${rules.join(";")} }` : "";
+  }
+  tvideo.textTracks.addEventListener("change", styleCues);
+  if (window.ResizeObserver) new ResizeObserver(styleCues).observe(tvideo);
+  else window.addEventListener("resize", styleCues);
   function applySubtitle() {
     if (S.subtitle == null) {
       const tracks = D.titles[S.title]?.subtitles || [];
@@ -257,9 +284,8 @@
         const forced = tracks.findIndex((s) => s.forced);
         if (forced >= 0 && tvideo.textTracks[forced]) tvideo.textTracks[forced].mode = "showing";
       }
-      return;
-    }
-    [...tvideo.textTracks].forEach((tr, i) => { tr.mode = i + 1 === S.subtitle ? "showing" : "disabled"; });
+    } else [...tvideo.textTracks].forEach((tr, i) => { tr.mode = i + 1 === S.subtitle ? "showing" : "disabled"; });
+    styleCues();
   }
   tvideo.addEventListener("loadedmetadata", () => {
     const s = +tvideo.dataset.start || 0;

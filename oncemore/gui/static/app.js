@@ -400,7 +400,7 @@ const I18N = {
     join_size: "Joined picture", join_rate: "Joined frame rate", join_auto: "Automatic", join_before: "Expected output", join_changed: "Converted for the join", join_wait: "Check after reading the source",
     join_fixed_hint: "Fixed settings re-encode the joined picture, padding it to fit. Enlarging a small picture cannot recover detail. The project and title order stay unchanged.",
     share_omit_angles: "{name}: MP4 includes only angle 1. Use Web for all angles.",
-    share_subtitles: "The browser draws Web subtitles. Font, size, colour, outline and margins may differ. If there is no default track, the first forced track starts on. Viewers can switch it off.",
+    share_subtitles: "If there is no default track, the first forced track starts on. Viewers can switch it off.",
     share_host: "For chapter links use a server that supports byte ranges (HTTP 206).",
     share_rom: "AVCHD cards and ISOs use a camera layout. Computer files stay outside it. Choose DVD or Blu-ray to include them.",
     av_files_count: "{n} items outside the AVCHD structure",
@@ -424,7 +424,9 @@ const I18N = {
     reset_light: "Reset brightness only",
     reset_crop: "Reset crop only",
     cancel_colours: "Cancel changes",
-    share_sub_look: "Web uses browser styling. For essential text, check the exported page.",
+    share_sub_look: "Web keeps text, timing and top/bottom placement. Colour, size, alignment, bottom margin and outline (a shadow) depend on the browser and viewer settings. Font files and line spacing do not carry over.",
+    web_sub_example: "Web example · disc defaults (tracks can override these)",
+    web_sub_sample: "Night at sea",
     copy_pause: "Copying cannot apply sound edits or audio fades. Temporarily set these aside? Switch back in this editing session to restore them.",
     fade_copy: "Copied sound cannot fade. Choose picture only, or encode sound using AC-3 or LPCM.",
     stereo_pcm: "LPCM uses stereo here. For 5.1, select AC-3 or copy a compatible DTS source.",
@@ -472,6 +474,8 @@ const I18N = {
     script_target: "Destination not found — {id}",
     cue_back: "Return to properties",
     front_image: "Above pictures, below text",
+    shape_front: "Rectangles above pictures", shape_back: "Rectangles behind pictures",
+    shape_order: "Bring to front moves a rectangle over pictures and thumbnails. Text stays on top. Send to back puts it behind pictures. Layer arrows and dragging only reorder rectangles on the same side.",
     lock_layer: "Lock this layer",
     unlock_layer: "Unlock this layer",
     focus_xy: "Zoom focus, from the left and top (%)",
@@ -1057,8 +1061,8 @@ const I18N = {
     thumb_gone: "Only a button that plays a title or a chapter has a thumbnail, so this one's is gone.",
     thumb_gone_words: "Only a button that plays a title or a chapter has a thumbnail. This one says “{w}” now.",
     thumb_no_turn: "A thumbnail always stands upright. Words, pictures and rectangles on the menu can be turned.",
-    stack_front: "It cannot come further forward. From the back: rectangles, pictures, thumbnails, words.",
-    stack_back: "It cannot go further back. From the back: rectangles, pictures, thumbnails, words.",
+    stack_front: "It cannot come further forward. The disc stacks objects by type. Rectangles can sit on either side of pictures, always below text.",
+    stack_back: "It cannot go further back. The disc stacks objects by type. Rectangles can sit on either side of pictures, always below text.",
     drop_one: "A menu takes one of these, so the first was used. The others are in the Project panel.",
     page_deleted_undo: "Deleted page {p} and the {n} object(s) on it. Edit > Undo brings them back.",
     why_chapter_near: "Not added: there is a chapter point within half a second of the playhead.", why_no_next_ch: "There is no chapter point after the playhead.", why_at_start: "The playhead is at the start.", name_empty: "Type a name first.",
@@ -1692,7 +1696,7 @@ const I18N = {
     join_size: "結合後のサイズ", join_rate: "結合後のフレームレート", join_auto: "自動", join_before: "出力の見込み", join_changed: "結合時に変換する映像", join_wait: "素材の読み取り後に確認",
     join_fixed_hint: "固定すると結合時に再変換し、縦横比が異なる映像には余白が付きます。小さな映像を拡大しても細部は増えません。プロジェクトとタイトル順は変わりません。",
     share_omit_angles: "「{name}」はアングル1だけを収録します。全アングルを切り替えるには Web を選びます。",
-    share_subtitles: "Web の字幕はブラウザーが描画します。フォント・サイズ・色・縁・余白の指定は反映されない場合があります。初期選択がなければ最初の強制字幕を表示します。視聴者はオフにできます。",
+    share_subtitles: "初期選択がなければ最初の強制字幕を表示します。視聴者はオフにできます。",
     share_host: "章のリンクには動画の範囲取得（HTTP 206）に対応したサーバーを使ってください。",
     share_rom: "AVCHD はカメラ用の構成を保つため、カード・ISO ともにパソコン向けのファイルを省きます。資料を同梱するには DVD または Blu-ray を選んでください。",
     av_files_count: "AVCHD に含まれない資料 {n} 件",
@@ -1716,7 +1720,9 @@ const I18N = {
     reset_light: "明るさのみリセット",
     reset_crop: "切り抜きのみリセット",
     cancel_colours: "変更を取り消す",
-    share_sub_look: "Web ではブラウザーの書式が使われます。必須の字幕は出力後に表示を確認してください。",
+    share_sub_look: "Web には本文・表示時刻・上下の位置が引き継がれます。色・サイズ・左右揃え・下余白・縁（影で再現）はブラウザーや視聴者の設定で変わります。フォントファイルと行間は引き継がれません。",
+    web_sub_example: "Web 表示例（ディスクの設定。トラックの個別指定が優先されます）",
+    web_sub_sample: "夜の海",
     copy_pause: "音声コピー中は音量・ずれ・雑音低減・ミックス・音声フェードを使えません。該当する編集を一時的に外しますか？ この編集中にコピーを解除すると戻せます。",
     fade_copy: "コピー中の音声はフェードできません。映像だけにするか、AC-3 または LPCM で音声を再エンコードしてください。",
     stereo_pcm: "この設定の LPCM はステレオです。5.1ch には AC-3 または対応する DTS 音源のコピーを選んでください。",
@@ -1764,6 +1770,8 @@ const I18N = {
     script_target: "行き先 {id} が見つかりません。",
     cue_back: "プロパティに戻る",
     front_image: "画像の上、文字の下に重ねる",
+    shape_front: "画像の手前の長方形", shape_back: "画像の奥の長方形",
+    shape_order: "「最前面へ」で画像・サムネイルの手前に、「最背面へ」で画像の奥に移せます。文字は常に長方形の手前です。レイヤー欄の矢印とドラッグは同じグループ内での並べ替えです。",
     lock_layer: "このレイヤーをロック",
     unlock_layer: "ロックを解除",
     focus_xy: "ズームの中心（左・上からの割合 %）",
@@ -2345,8 +2353,8 @@ const I18N = {
     thumb_gone: "サムネイルが付くのは、タイトルかチャプターを再生するボタンだけです。このボタンからは外しました。",
     thumb_gone_words: "サムネイルが付くのは、タイトルかチャプターを再生するボタンだけです。このボタンは文字「{w}」にしました。",
     thumb_no_turn: "サムネイルは回せません。メニューに置いた文字・画像・長方形は回せます。",
-    stack_front: "これより前には出せません。奥から順に、長方形、画像、サムネイル、文字と重なります。",
-    stack_back: "これより後ろには下げられません。奥から順に、長方形、画像、サムネイル、文字と重なります。",
+    stack_front: "これより前には出せません。ディスクでは種類ごとに重なります。長方形は画像の手前か奥に置けます。文字は長方形の手前です。",
+    stack_back: "これより後ろには下げられません。ディスクでは種類ごとに重なります。長方形は画像の手前か奥に置けます。文字は長方形の手前です。",
     drop_one: "メニューに使えるのは 1 つなので、最初のものを使いました。ほかはプロジェクトパネルにあります。",
     page_deleted_undo: "ページ {p} とその上の {n} 個のオブジェクトを削除しました。「編集」＞「取り消す」で戻せます。",
     why_chapter_near: "追加しませんでした：再生位置から 0.5 秒以内にチャプターポイントがあります。", why_no_next_ch: "再生位置より後ろにチャプターポイントはありません。", why_at_start: "再生位置は先頭です。", name_empty: "先に名前を入力してください。",
@@ -6489,6 +6497,23 @@ function thumbnailExceptions() {
     ${own.map((x) => `<button class="linky" data-thumb-exception="${esc(x.id)}">${esc(x.name || x.id)} · ${x.auto_chapter_menu.thumbnail_offset} s</button>`).join(" ")}
     <button class="small" id="cm-reset-times">${esc(t("cm_reset_times"))}</button></div>`;
 }
+// A scale drawing, not a second subtitle renderer. The exported player
+// leaves captions in the browser so viewers can use their own settings.
+function webSubExample() {
+  const d = P().disc, ss = d.subtitle_style || {}, h = discH();
+  const w = Math.round(h * (d.aspect === "4:3" ? 4 / 3 : 16 / 9));
+  const colour = (v, fallback) => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v) ? v : fallback;
+  const size = Number(ss.size ?? h / 16), margin = Number(ss.margin ?? Math.round(h * 0.075));
+  const inset = Math.max(margin, ss.outline_width ?? 3);
+  const [x, anchor] = ss.align === "left" ? [inset, "start"] : ss.align === "right" ? [w - inset, "end"] : [w / 2, "middle"];
+  return `<div class="web-sub-example"><p class="hint">${esc(t("web_sub_example"))}</p>
+    <svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;max-width:360px;background:#202833" aria-hidden="true">
+      <text x="${x}" y="${h - margin - size * 0.2}" text-anchor="${anchor}" style="font-size:${size}px"
+        fill="${colour(ss.color, "#FFFFFF")}" stroke="${colour(ss.outline, "#000000")}" stroke-width="${2 * (ss.outline_width ?? 3)}"
+        paint-order="stroke" stroke-linejoin="round">${esc(t("web_sub_sample"))}</text>
+    </svg></div>`;
+}
+
 function renderDisc(m) {
   const d = P().disc, label0 = d.label, ss = d.subtitle_style || {}, pal = d.standard === "PAL", bd = isBD(), uhd = d.format === "uhd";
   const fp = actionOptions({ forButton: false, allowStop: false, includeChapters: false, allowPlayAll: true, allowScripts: false });
@@ -6547,6 +6572,7 @@ function renderDisc(m) {
       <label class="field"><span>${t("para_align")}</span>${selectHtml("subtitle_style.align", [["center", t("para_center")], ["left", t("para_left")], ["right", t("para_right")]], ss.align || "center")}<div class="hint">${esc(t("sub_align_hint"))}</div></label>
     </div>
     <label class="field"><span>${t("sub_font")}</span>${selectHtml("subtitle_style.font", [["__none__", t("auto")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])], ss.font || "__none__", 'data-mk="font"')}<div class="hint">${esc(t("sub_font_hint"))}</div></label>
+    ${is2() ? `<p class="hint">${esc(t("share_sub_look"))}</p>${webSubExample()}` : ""}
   </div>
   ${scriptsHtml()}`;
   renderToolsInfo(m);
@@ -10143,7 +10169,13 @@ async function shiftTrackBox(ti, i) {
     commit(() => { if (offset) track.offset = offset; else delete track.offset; });
   };
   try {
-    const r = await api("/api/subtitles?" + new URLSearchParams({path:track.file}));
+    // A fast subtitle response alone cannot tell us which cues cross the end.
+    const sh = ti.slideshow;
+    const [r] = await Promise.all([
+      api("/api/subtitles?" + new URLSearchParams({path:track.file})),
+      sh?.fit_to_audio && sh.audio && sh.advance !== "manual" && !S.slideLen?.[ti.id]
+        ? Promise.all([sh.audio].flat().map(probe)) : ti.clips ? clipsRead(ti) : probe(ti.source)
+    ]);
     if (!live()) return;
     cues = r.cues;
     sum.textContent = cues.length ? "" : t("shift_empty");
@@ -12421,7 +12453,7 @@ function renderMenuInspector(el) {
     if (!it) { S.element = null; return renderMenuInspector(el); }
     const c = it.color || "#00000080";
     el.innerHTML = `<h2>${t("shape")}</h2>
-      ${is2() ? `<label><input type="checkbox" data-k="above_images" ${it.above_images ? "checked" : ""}> ${esc(t("front_image"))}</label>` : ""}
+      ${is2() ? `<label><input type="checkbox" data-k="above_images" ${it.above_images ? "checked" : ""}> ${esc(t("front_image"))}</label><div class="hint">${esc(t("shape_order"))}</div>` : ""}
       <div class="grid2">
         <label class="field"><span>X</span><input type="number" data-k="x" min="0" max="719" value="${it.x}"></label>
         <label class="field"><span>Y</span><input type="number" data-k="y" min="0" max="${discH() - 1}" value="${it.y}"></label>
@@ -13308,7 +13340,7 @@ function shareWarnings(fmt, report = false) {
     if (titles.some((x) => x.angles?.length)) notices.push(t("share_angles"));
   }
   if (fmt === "web") {
-    if (titles.some((x) => x.subtitles?.length)) notices.push(t("share_subtitles"));
+    if (titles.some((x) => x.subtitles?.length)) notices.push(t("share_sub_look") + " " + t("share_subtitles"));
     if (P().menus?.some((m) => m.select_color) || d.theme?.select_color) notices.push(t("share_press"));
     notices.push(t("share_host"));
   }
@@ -13397,7 +13429,7 @@ function sharePanel(fmt, report = false) {
       <button class="small" id="share-current" ${all.some((x) => x.id === current) ? "" : "disabled"}>${esc(t("share_current"))}</button>`}
     ${(report ? titles : all).map((ti) => `<label style="display:block;overflow-wrap:anywhere">${report ? "" : `<input type="checkbox" data-share-title="${esc(ti.id)}" ${selected.has(ti) ? "checked" : ""}>`} ${esc(shareName(ti, offsets))}</label>`).join("")}
     <b>${esc(titles.length ? t("share_count", { n: titles.length, files: S.mp4Joined ? 1 : titles.length }) : t("share_none"))}</b>`;
-  return `<div id="${report ? "share-report" : "share-panel"}" data-nobind>${rows}${sounds.length ? `<p class="hint">${esc(t("share_audio"))}</p>${sounds.join("")}` : ""}${notices}</div>`;
+  return `<div id="${report ? "share-report" : "share-panel"}" data-nobind>${rows}${sounds.length ? `<p class="hint">${esc(t("share_audio"))}</p>${sounds.join("")}` : ""}${notices}${fmt === "web" && !report && titles.some(x => x.subtitles?.length) ? webSubExample() : ""}</div>`;
 }
 function bindSharing(m) {
   const panel = m.querySelector("#share-panel");
@@ -14314,7 +14346,14 @@ function renderLayers() {
   const sel = (k, i) => (S.sels || []).some((x) => x.kind === k && x.i === i) || (S.element && S.element.kind === k && S.element.i === i);
   const listOfKind = (k) => menu[KIND_LIST[k]] || [];
   // ▲▼ step to the next one of its kind on the page shown, not one on another page (§275)
-  const step = (k, i, d) => { const l = listOfKind(k); for (let j = i + d; j >= 0 && j < l.length; j += d) if (onPage(menu, l[j])) return j; return -1; };
+  const step = (k, i, d) => {
+    const l = listOfKind(k);
+    for (let j = i + d; j >= 0 && j < l.length; j += d) {
+      if (!onPage(menu, l[j])) continue;
+      if (k !== "shape" || !!l[j].above_images === !!l[i].above_images) return j;
+    }
+    return -1;
+  };
   const row = (k, i, ico, name, to, n) => `<div class="layer-row ${sel(k, i) ? "selected" : ""} ${listOfKind(k)[i].hidden ? "off" : ""}" data-lk="${k}" data-li="${i}">
       ${is2() && ["image", "shape"].includes(k) ? `<button class="small" data-lock-layer aria-pressed="${!!listOfKind(k)[i].locked}" title="${esc(t(listOfKind(k)[i].locked ? "unlock_layer" : "lock_layer"))}" aria-label="${esc(t(listOfKind(k)[i].locked ? "unlock_layer" : "lock_layer"))}">${listOfKind(k)[i].locked ? "🔒" : "🔓"}</button>` : ""}
       <button class="eye" data-leye title="${esc(t(listOfKind(k)[i].hidden ? "layer_show" : "layer_hide"))}">${listOfKind(k)[i].hidden ? ICONS.eyeOff : ICONS.eye}</button>
@@ -14325,6 +14364,12 @@ function renderLayers() {
   const paged = pagesOf(menu) > 1, every = (x) => (paged && !x.page ? ` · ${t("page_all")}` : "");
   const rows = (list, fn) => list.map((x, i) => (onPage(menu, x) ? fn(x, i) : "")).join("");
   const count = (list) => list.filter((x) => onPage(menu, x)).length;
+  const shapeRows = (above) => {
+    const n = ss.filter((x) => onPage(menu, x) && !!x.above_images === above).length;
+    const name = is2() ? (above ? "shape_front" : "shape_back") : "shapes";
+    return !n ? "" : `<div class="layer-group">${esc(t(name))} (${n})</div>` +
+      rows(ss, (x, i) => !!x.above_images === above ? row("shape", i, ICONS.rect, `${t("rectangle")} ${i + 1}` + every(x), "", n) : "");
+  };
   // Show all / Hide others: the eyes of the page shown in one step (#250, §338)
   const onThis = [];
   for (const k of ["button", "text", "image", "shape"]) listOfKind(k).forEach((x, i) => { if (onPage(menu, x)) onThis.push([k, i, x]); });
@@ -14335,8 +14380,9 @@ function renderLayers() {
     ${paged ? `<div class="layer-group">${esc(t("page_of", { n: curPage(menu), m: pagesOf(menu) }))}</div>` : ""}
     <div class="layer-group">${t("buttons")} (${count(bs)})</div>${rows(bs, (b, i) => row("button", i, b.image || (b.thumbnail && !b.label) ? ICONS.image : b.label ? ICONS.button : ICONS.area, buttonName(b) + every(b), linkName(b.action), bs.length))}
     ${count(ts) ? `<div class="layer-group">${t("texts")} (${count(ts)})</div>${rows(ts, (x, i) => row("text", i, ICONS.text, (oneLine(x.text ?? "") || t("text")) + every(x), "", ts.length))}` : ""}
+    ${shapeRows(true)}
     ${count(ims) ? `<div class="layer-group">${t("pictures")} (${count(ims)})</div>${rows(ims, (x, i) => row("image", i, ICONS.picture, x.file.replace(/^media\//, "") + every(x), "", ims.length))}` : ""}
-    ${count(ss) ? `<div class="layer-group">${t("shapes")} (${count(ss)})</div>${rows(ss, (x, i) => row("shape", i, ICONS.rect, `${t("rectangle")} ${i + 1}` + every(x), "", ss.length))}` : ""}
+    ${shapeRows(false)}
     <div class="layer-group">${t("background")}</div><div class="layer-row" ${seen("menuback", "ctx_background")}><span class="ico">${ICONS.back}</span><span class="nm">${esc(menuShown(menu).background_video || menuShown(menu).background || themed(menuShown(menu), "background_color", "#000000"))}</span></div>`;
   const list = elementList;
   rovingLayers(onRow);
@@ -14357,7 +14403,9 @@ function renderLayers() {
   $("#layers-hide-others").onclick = () => bulkEye(true);
   // drag a layer up or down among its kind (its place in front of or behind the others)
   for (const kind of ["button", "text", "image", "shape"]) {
-    dragReorder([...body.querySelectorAll(`.layer-row[data-lk="${kind}"]`)].map((el) => ({ el, at: Number(el.dataset.li) })), (a, b) => {
+    const entries = [...body.querySelectorAll(`.layer-row[data-lk="${kind}"]`)].map((el) => ({ el, at: Number(el.dataset.li) }));
+    const groups = kind === "shape" ? [false, true].map(above => entries.filter(r => !!ss[r.at].above_images === above)) : [entries];
+    for (const group of groups) dragReorder(group, (a, b) => {
       if (listOfKind(kind)[a]?.locked) return;
       commit((p) => spliceMove(list(p.menus.find((x) => x.id === menu.id), kind), a, b));
       S.element = { kind, i: b }; S.sels = [S.element]; S.preview = null; renderMain(); renderInspector();
@@ -19132,7 +19180,28 @@ function arrangeElement(where) {
   // (one kind of object stacks over another, as the disc draws them: layerOf. It goes past the next of its
   // own kind that is seen on this page, and where there is none that is said; §511)
   const l = elementList(menu, k.kind), it = l[k.i], up = where === "front" || where === "forward";
+  if (!it || it.locked) return;
   const next = l.map((x, i) => i).filter((i) => (up ? i > k.i : i < k.i) && !l[i].hidden && onPage(menu, l[i]) && layerOf(k.kind, l[i]) === layerOf(k.kind, it));
+  // The two rectangle groups are separate passes in the compositor.
+  // A one-step move crosses pictures only at the edge of the current group.
+  if (is2() && k.kind === "shape" && !!it.above_images !== up &&
+      (where === "front" || where === "back" || !next.length)) {
+    const others = l.map((x, i) => i).filter(i => !!l[i].above_images === up && !l[i].hidden && onPage(menu, l[i]));
+    const last = where === "front" || where === "backward";
+    let to = k.i;
+    if (others.length) {
+      const edge = last ? others[others.length - 1] + 1 : others[0];
+      to = edge > k.i ? edge - 1 : edge;
+    }
+    commit((p) => {
+      const shapes = p.menus.find(x => x.id === menu.id).shapes;
+      if (up) shapes[k.i].above_images = true;
+      else delete shapes[k.i].above_images;
+      spliceMove(shapes, k.i, to);
+      S.element = { kind: k.kind, i: to }; S.sels = [S.element];
+    });
+    return;
+  }
   if (!next.length) return sayNote(t(up ? "stack_front" : "stack_back"));
   const to = where === "front" || where === "backward" ? next[next.length - 1] : next[0];
   commit((p) => {

@@ -1525,6 +1525,10 @@ Press the problem count at the bottom of the window. In the chapter menu entry, 
 
 In Build choose MP4 and join the titles in one file. Set the joined picture and frame rate separately. An automatic setting follows the first title after conversion. This can differ from the recording. Check the expected output and the list of titles that need conversion. The preview warns you when fixed settings will re-encode the joined picture. A fixed size uses a 16 by 9 frame with padding for other proportions. Enlarging a small picture cannot recover detail. The choices apply to this export and its queue entry. They leave the project and separate MP4 files unchanged.
 
+**How will subtitles look on the web?**
+
+See the example in the disc subtitle settings or choose Web in Build. Each track can override the disc settings. WebVTT carries the words, timing and top or bottom position. Colour, size, alignment, bottom margin and outline (approximated with a shadow) depend on the browser and the viewer’s settings. Font files, line spacing and picture subtitles are left out. Before publishing, switch languages in the browser your viewers will use.
+
 **Why does my menu repeat from a later point?**
 
 The fade in plays only once. Move the loop point to the end of the fade or shorten the fade. If the loop point is zero, you can remove the fade.
@@ -1557,13 +1561,17 @@ In Try the disc, play a title and check the track number, language and file name
 
 Use the arrows in a row to move the file and its settings together. Check each affected button that should keep selecting the same track. Shared switches start unchecked because they can affect other titles. Check any numbers in scripts yourself.
 
+**How do I put a translucent band over a picture and behind the words?**
+
+Select the rectangle in Layers, choose Bring to front and reduce the fill opacity. The band sits above pictures and thumbnails and below text. Send to back takes it behind the pictures. Layers groups rectangles by which side of the pictures they are on. Use the arrows or drag within a group to reorder it.
+
 **Can I line up a repeated logo without changing when it appears?**
 
 Select the picture or text over the video and open **Use for other titles…**. If it appears more than once, choose the copy by time and coordinates. Select only position to keep its size and timing. Adding a new copy takes all settings.
 
 **Will the last subtitle still fit if I delay the track by half a second?**
 
-For an external file open **Compare subtitle times…**, choose Later and enter 0.5. Check the original and adjusted times and any lines outside the title. Applying replaces the previous offset and leaves the file unchanged.
+For an external file open **Compare subtitle times…**, choose Later and enter 0.5. Check the original and adjusted times and any lines outside the title. Applying replaces the previous offset and leaves the file unchanged. You can enter the delay while the title length loads. The comparison and Apply button become available when loading finishes.
 
 **How can I change the length of a slideshow?**
 
