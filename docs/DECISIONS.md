@@ -16763,3 +16763,12 @@ Keep the advice about ordering source files separate from the warning
 about converting titles on export. Give each its own translation key.
 The button boundary test checks both committed intervals before waiting
 for the warning to disappear on the deferred panel redraw (§511).
+
+## 590. A problem leads to a control that can be used
+
+The chapter grid can fail for several reasons at once. Offer links to its
+individual fields without applying a new value. When the grid warning is
+visible, take the main link to the count above its suggestions. Keep page
+overrides separate. Look up disabled audio controls after drawing the
+title and focus the copy switch or the codec that unlocks them. On an
+overlay, bring the start or end field into view with the selected layer.

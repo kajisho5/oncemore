@@ -271,6 +271,36 @@ class Editor(Pages):
             pg.wait_for_function("() => [...S.titleSounds][0]?.sound.currentTime > 0.1")
             self.assertEqual(pg.evaluate("S.sim.state.audio"), 2)
 
+    def test_problem_links_reach_the_editable_field(self):
+        d, p = self.show(title=dict(chapters=["00:00:00", "00:00:03"],
+                                    auto_chapter_menu=dict(chapters_per_page=11, label_size=31)),
+                         audio=dict(passthrough=True, gain_db=-4, delay_ms=20))
+        with self.page(self.serve(d), size=(1270, 720)) as pg:
+            self.title(pg)
+            for height in (720, 900):
+                pg.set_viewport_size({"width": 1270, "height": height})
+                for path, selector in [
+                        ("audio.delay_ms", '[data-k="audio.passthrough"]'),
+                        ("auto_chapter_menu", '[data-cmn="chapters_per_page"]'),
+                        ("auto_chapter_menu.label_size", '[data-cmn="label_size"]')]:
+                    pg.click("#st-issues")
+                    pg.click(f'#modal-body [data-path="titles[0].{path}"]')
+                    pg.wait_for_function("""s => {
+                        const f = document.activeElement, r = f.getBoundingClientRect();
+                        return f.matches(s) && !f.disabled && r.top >= 0 && r.bottom <= innerHeight;
+                    }""", arg=selector)
+            self.assertEqual(pg.evaluate("curTitle().auto_chapter_menu.label_size"), 31)
+            pg.click('#cm-limit [data-limit="label_size"]')
+            pg.evaluate("flushSave()")
+            pg.wait_for_function("() => !problemsNow().some(x => x.path.endsWith('.auto_chapter_menu'))")
+            self.assertEqual(pg.evaluate("curTitle().auto_chapter_menu"), dict(chapters_per_page=11, label_size=25))
+            pg.click("#st-issues")
+            pg.click('#modal-body [data-path="titles[0].audio.delay_ms"]')
+            pg.uncheck('#inspector [data-k="audio.passthrough"]')
+            pg.evaluate("flushSave()")
+            pg.wait_for_function("() => !problemsNow().some(x => x.code === 'sound_copied')")
+            self.assertEqual(pg.evaluate("curTitle().audio.gain_db"), -4)
+
     def test_chapter_size_suggestion(self):
         with self.page(self.open(chapters=["00:00:00", "00:00:03"],
                                  auto_chapter_menu=dict(chapters_per_page=11, label_size=31))) as pg:

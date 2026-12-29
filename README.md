@@ -931,6 +931,10 @@ For a caption just below a thumbnail, enable **Align adjacent thumbnail and capt
 
 Select a framed button on a menu and open **This button · 3 states…** in Properties. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
 
+**How do I reach a chapter label that does not fit or an audio level I cannot change?**
+
+Press the problem count at the bottom of the window. In the chapter menu entry, choose the number per page, a type size or the margin. This takes you to the field and leaves its value alone. A suggestion beneath the number per page changes just the setting it names. When copying audio prevents a level or timing change, press the problem’s location to reach the copy switch. For DTS, change the codec.
+
 **Can I set the size and frame rate of a single MP4 without changing the order?**
 
 In Build choose MP4 and join the titles in one file. Set the joined picture and frame rate separately. An automatic setting follows the first title after conversion. This can differ from the recording. Check the expected output and the list of titles that need conversion. The preview warns you when fixed settings will re-encode the joined picture. A fixed size uses a 16 by 9 frame with padding for other proportions. Enlarging a small picture cannot recover detail. The choices apply to this export and its queue entry. They leave the project and separate MP4 files unchanged.

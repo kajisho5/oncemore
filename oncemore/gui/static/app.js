@@ -4921,6 +4921,19 @@ function idProblem(nid, current, taken) {
   if (nid !== current && taken.includes(nid)) return t("id_used", { x: nid });
   return null;
 }
+// The grid has several independent controls. Linking to one must not
+// apply a suggested size, or require scrolling from the background (§590).
+function issueFields(issue) {
+  const to = pathPlace(issue.path);
+  if (to?.view !== "title" || to.rest !== ".auto_chapter_menu") return "";
+  const cm = P().titles.find((x) => x.id === to.id)?.auto_chapter_menu;
+  if (!cm) return "";
+  const keys = [["chapters_per_page", "cm_per_page"], ["heading_size", "cm_heading_size"],
+    ["nav_size", "cm_nav_size"], ["margin", "cm_margin"]];
+  if ((cm.labels ?? P().disc.chapter_menu?.labels) !== false) keys.splice(1, 0, ["label_size", "cm_label_size"]);
+  return `<div class="row" style="flex-wrap:wrap">${keys.map(([k, title]) =>
+    `<button class="small shrink" data-seen="path" data-path="${esc(issue.path)}.${k}">${esc(t(title))}</button>`).join("")}</div>`;
+}
 function showIssues(issues, title) {
   issues = inOne(issues);
   const have = new Set(S.media.map((m) => m.path)), unread = issues.filter((i) => i.code === "cannot_read").map((i) => i.params?.file);
@@ -4936,7 +4949,7 @@ function showIssues(issues, title) {
   openModal(`<h2>${esc(title || t("issues", { n: issues.length }))}</h2><ul class="issues">${[...past].map(([id, l]) =>
     `<li><span ${seen("press", "seen_path")}>${esc(t("past_end_n", { n: l.length, t: titleName(id), end: l[0].params?.end }))}</span><div class="row"><button class="small shrink" data-past-open="${esc(id)}">${esc(t("past_end_open"))}</button><button class="small shrink" data-past-del="${esc(id)}">${esc(t("past_end_delete", { n: l.length }))}</button></div></li>`).join("")}${alone.map((i) =>
     i.path === "titles" && P() && !P().titles?.length ? `<li>${esc(emptyHint())} <button class="small" data-seen="cmd" data-cmd="${COMMANDS.new_timeline.when() ? "new_timeline" : "import_files"}">${esc(t(COMMANDS.new_timeline.when() ? "cmd_new_timeline" : "cmd_import_files"))}</button></li>` :
-    `<li>${i.path ? `${pathHtml(i.path)}<br>` : ""}${esc(errText(i))}</li>`).join("")}</ul>
+    `<li>${i.path ? `${pathHtml(i.path)}<br>` : ""}${esc(errText(i))}${issueFields(i)}</li>`).join("")}</ul>
     ${missing.length ? `<div class="dlg-buttons issues-replace"><span class="spacer"></span>${missing.map((r, i) => `<button data-replace="${i}" title="${esc(r)}">${esc(t("issues_replace", { file: r.replace(/^media\//, "") }))}</button>`).join("")}</div>` : ""}`);
   // (a button for each missing file, not the first alone; §327)
   document.querySelectorAll("#modal-body [data-past-open]").forEach((b) => (b.onclick = () => { closeModal(); select("title", b.dataset.pastOpen); }));
@@ -5830,7 +5843,7 @@ async function gotoTitleField(tid, sel) {
   // (Properties show a text over it: the title's come back)
   if (S.piece) { choosePiece(tid, S.piece.lane, null); renderMain(); }
   await null;
-  flashField(sel);
+  flashField(typeof sel === "function" ? sel() : sel);
 }
 function flashField(sel) {
   const inp = $(`#inspector ${sel}`), f = inp?.closest(".field") || inp?.closest(".row") || inp;
@@ -5944,7 +5957,15 @@ function gotoPath(path) {
   }
   if (to.view === "title") {
     const audioKey = /^\.audio\.(codec|gain_db|delay_ms|loudness|channels|passthrough|bitrate|lpcm_bits|dither)$/.exec(to.rest);
-    if (audioKey) return gotoTitleField(to.id, `[data-k="audio.${audioKey[1]}"]`);
+    const cm = /^\.auto_chapter_menu\.(chapters_per_page|label_size|heading_size|nav_size|margin)$/.exec(to.rest);
+    if (cm) return gotoTitleField(to.id, `[data-cmn="${cm[1]}"]`);
+    if (audioKey) return gotoTitleField(to.id, () => {
+      const field = `[data-k="audio.${audioKey[1]}"]`;
+      if (!$(`#inspector ${field}`)?.matches(":disabled")) return field;
+      // Copied audio locks processing. DTS and LPCM lock the copy switch itself.
+      const copy = '[data-k="audio.passthrough"]';
+      return $(`#inspector ${copy}`)?.matches(":checked:enabled") ? copy : '[data-k="audio.codec"]';
+    });
     if (key === "chapters" || key === "clips") { select("title", to.id); SEEN[key](); return; }
     // (a song, a voice; what the title's own sound and its fades are)
     const snd = is2() && /^\.audio\.(music|voice)\[(\d+)\]/.exec(to.rest);
@@ -5953,8 +5974,13 @@ function gotoPath(path) {
       gotoTitleField(to.id, key === "fade" ? "#snd-fade-props" : "#snd-props"); return;
     }
     if (is2() && to.rest === ".audio") { gotoTitleField(to.id, '[data-k="audio.codec"]'); return; }   // (its sound is copied)
-    if (key === "overlays" && i) { S.activeFrame = "props"; select("title", to.id); choosePiece(to.id, "overlays", +i); return; }
+    if (key === "overlays" && i) {
+      S.activeFrame = "props"; select("title", to.id); choosePiece(to.id, "overlays", +i);
+      flashField(to.rest.endsWith(".end") ? '[data-over-time="end"]' : '[data-over-time="start"]');
+      return;
+    }
     if (key === "buttons" && i) S.playhead[to.id] = Number(P().titles.find((x) => x.id === to.id).buttons?.[i]?.start) || 0;
+    if (to.rest === ".auto_chapter_menu") return gotoTitleField(to.id, () => $("#cm-limit") ? "#cm-per-page input" : "#cm-bg");
     gotoTitleField(to.id, key === "buttons" && i ? `[data-tbtn="${i}"]` : ["adjust", "rotate", "flip", "angle_looks"].includes(key) && is2() ? "#ti-look" : key === "audio_tracks" && i ? `[data-track="${i}"]` : key === "subtitles" && i ? `[data-sub="${i}"]` : key === "angles" ? "#add-angle"
       : key === "auto_chapter_menu" ? "#cm-bg" : `[data-k="${key || "name"}"]`);
     return;
