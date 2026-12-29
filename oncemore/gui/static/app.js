@@ -394,6 +394,13 @@ const I18N = {
     ss_clean: "Skip pictures with their own settings for these items",
     ss_count: "Apply to {n} pictures",
     ss_empty: "Select an item and include at least one other picture.",
+    ss_pair: "Preview this pair",
+    ss_silent: "Photos {a} and {b} only, without sound.",
+    ss_zoom_box: "Set zoom on the photo",
+    ss_zoom_tip: "Click to position the smaller frame. The outer edge is the full picture.",
+    ss_zoom_in: "Full picture → inner frame",
+    ss_zoom_out: "Inner frame → full picture",
+    ss_reset_zoom: "Use slideshow zoom",
     ss_before: "Previous picture · restore",
     ss_mat: "Picture margin colour",
     ss_why_mat: "Visible where a whole picture leaves space. Fill crops the picture to the frame. Individual fit choices take priority.",
@@ -1756,6 +1763,13 @@ const I18N = {
     ss_clean: "選んだ項目を個別に調整した写真は除く",
     ss_count: "{n}枚に反映",
     ss_empty: "項目を選び、反映先にほかの写真を1枚以上含めてください。",
+    ss_pair: "次の写真まで試す",
+    ss_silent: "写真 {a} と {b} だけを音声なしで再生します。",
+    ss_zoom_box: "写真上でズームを調整",
+    ss_zoom_tip: "写真をクリックして内側の枠を移動します。外側が全体の表示範囲です。",
+    ss_zoom_in: "全体から内枠へ拡大",
+    ss_zoom_out: "内枠から全体へ縮小",
+    ss_reset_zoom: "全体のズーム設定に戻す",
     ss_before: "変更前の写真に戻す",
     ss_mat: "写真の余白の色",
     ss_why_mat: "写真全体を表示して余白がある場合に見えます。画面いっぱいにすると余白は見えません。写真ごとの表示方法が優先されます。",
@@ -8557,6 +8571,74 @@ function fittedSlides(sh) {
   times[times.length - 1] = Math.max(least, round(times.at(-1) + music - sum(times)));
   return { times, music, total: sum(times) };
 }
+function slideMotion(sh, i) {
+  const own = sh.slides[i].pan_zoom, base = sh.pan_zoom;
+  if (!(own ?? base)) return false;
+  const motion = {...base, ...own};
+  if (!motion.direction || motion.direction === "alternate") motion.direction = i % 2 ? "out" : "in";
+  return motion;
+}
+async function previewSlidePair(ti, i) {
+  const project = JSON.parse(JSON.stringify(P()));
+  const sh = project.titles.find(x => x.id === ti.id).slideshow;
+  openModal(`<h2>${esc(t("ss_pair"))}</h2><p class="hint">${esc(t("ss_silent", {a:i+1,b:i+2}))}</p>
+    <p role="status" id="ss-making">${esc(t("rendering"))}</p>
+    <video hidden id="ss-pair-video" controls muted playsinline style="width:100%;max-height:60vh"></video>`);
+  const player = $("#ss-pair-video"), msg = $("#ss-making");
+  const here = () => player.isConnected && !$("#modal").hidden;
+  S.onModalGone = () => { player.pause(); player.removeAttribute("src"); player.load(); };
+  try {
+    if (sh.fit_to_audio && sh.audio) {
+      await Promise.all([sh.audio].flat().map(probe));
+      if (!here()) return;
+      const fit = fittedSlides(sh);
+      if (!fit) throw new Error(t("play_err"));
+      sh.slides.forEach((sl, j) => { sl.duration = fit.times[j]; });
+    }
+    // Alternation follows the original position, even when the pair starts on an even photo.
+    sh.slides = [i, i + 1].map(j => ({...sh.slides[j], pan_zoom:slideMotion(sh, j)}));
+    delete sh.audio; delete sh.audio_fade; delete sh.fit_to_audio;
+    const r = await api("/api/slideshow", {method:"POST", body:{title:ti.id, project}});
+    if (!here()) return;
+    const format = await proxyReady(r.path, here, p => { msg.textContent = t("preparing", {p}); });
+    if (!here() || !format) return;
+    player.src = imgUrl("proxy", {path:r.path, format});
+    player.hidden = false; msg.hidden = true;
+    player.play().catch(() => {});
+  } catch (err) { if (here()) msg.textContent = errText(err); }
+}
+function slideZoomBox(ti, i, edit) {
+  const sh = ti.slideshow, sl = sh.slides[i], zoom = slideMotion(sh, i) || {direction:"in"};
+  const ratio = (ti.aspect || P().disc.aspect).replace(":", " / ");
+  openModal(`<h2>${esc(t("ss_zoom_box"))}</h2>
+    <div class="hint">${esc(t("ss_zoom_tip"))}</div>
+    <div id="ss-photo" style="width:min(100%,calc(48vh * ${ratio}));aspect-ratio:${ratio};margin:auto;position:relative;overflow:hidden;cursor:crosshair;background:${esc(sh.background_color || "#000000")}">
+    <img alt="" draggable="false" src="${imgUrl("file",{path:sl.image})}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:${(sl.fit||sh.fit)==="fill" ? "cover":"contain"}">
+    <div id="ss-rect" style="position:absolute;pointer-events:none;border:2px solid white;box-shadow:0 0 0 1px black,inset 0 0 0 1px black,0 0 0 100vmax #0007"></div></div>
+    <div class="row"><select id="ss-way" aria-label="${esc(t("pan_zoom"))}">${["in","out"].map(k => `<option value="${k}" ${zoom.direction === k ? "selected":""}>${esc(t("ss_zoom_"+k))}</option>`).join("")}</select>
+    <label>${esc(t("pz_amount"))} <input id="ss-amount" type="number" min="0.1" max="900" step="any" style="width:70px" value="${+((zoom.amount ?? .1)*100).toFixed(5)}"> %</label></div>
+    <div class="row">${["x","y"].map(k => `<label>${k.toUpperCase()} <input type="number" min="0" max="100" step="any" id="ss-point-${k}" value="${+((zoom["focus_"+k] ?? .5)*100).toFixed(5)}"> %</label>`).join("")}</div>
+    <div class="dlg-buttons"><button id="ss-clear-motion">${esc(t("ss_reset_zoom"))}</button><span class="spacer"></span><button id="ss-zoom-ok" class="primary">OK</button></div>`);
+  const frame = $("#ss-photo"), amount = $("#ss-amount"), x = $("#ss-point-x"), y = $("#ss-point-y");
+  const paint = () => {
+    const size = 100 / (1 + Number(amount.value) / 100);
+    Object.assign($("#ss-rect").style, {width:size+"%",height:size+"%",left:x.value*(1-size/100)+"%",top:y.value*(1-size/100)+"%"});
+  };
+  for (const field of [x,y,amount]) { field.required = true; field.oninput = paint; }
+  frame.onclick = ev => {
+    const r = frame.getBoundingClientRect();
+    x.value = Math.round(100 * (ev.clientX-r.left)/r.width);
+    y.value = Math.round(100 * (ev.clientY-r.top)/r.height);
+    paint();
+  };
+  paint();
+  $("#ss-clear-motion").onclick = () => { closeModal(); edit(sh => { delete sh.slides[i].pan_zoom; }); };
+  $("#ss-zoom-ok").onclick = () => {
+    if (![x,y,amount].every(el => el.reportValidity())) return;
+    const next = {direction:$("#ss-way").value, amount:Number(amount.value)/100, focus_x:x.value/100, focus_y:y.value/100};
+    closeModal(); edit(sh => { sh.slides[i].pan_zoom = next; });
+  };
+}
 function renderSlideshow(m, ti) {
   const sh = ti.slideshow, slides = sh.slides || [];
   const music = sh.audio ? (Array.isArray(sh.audio) ? sh.audio : [sh.audio]) : [];
@@ -8578,6 +8660,8 @@ function renderSlideshow(m, ti) {
         <button class="small" data-sl-apply disabled title="${esc(t("need_picture"))}">${esc(t("ss_batch"))}</button>
         ${i + 1 === slides.length && s.transition ? `<div class="hint">${esc(t("ss_last"))} (${esc(s.transition)})</div>` : ""}`}
         <img src="${imgUrl("file", { path: s.image })}" alt="" data-current>
+        ${is2() && !manual ? `<button class="small" data-zoom-box>${esc(t("ss_zoom_box"))}</button>
+        ${i+1 < slides.length ? `<button class="small" data-ss-pair>${esc(t("ss_pair"))}</button>` : ""}` : ""}
         ${previousSlideImage.has(s) ? `<button class="small" data-previous><img src="${imgUrl("file", {path:previousSlideImage.get(s)})}" alt="">${esc(t("ss_before"))}</button>` : ""}
         <label>${esc(t("ss_swap"))}${selectHtml("slideImage", mediaOf("image").map((path) => [path, path.replace(/^media\//, "")]), s.image, `data-swap-picture aria-label="${esc(t("ss_swap"))}"`)}</label>
         <div class="row" ${manual ? 'style="display:none"' : ""}><input type="number" min="0.5" step="0.5" data-f="duration" value="${s.duration || 5}" title="${esc(t("seconds"))} (${esc(t("slide_secs_hint"))})"> s${slides.length > 1 ? ` <button class="small" data-sdall title="${esc(t("slide_secs_all_hint"))}">${t("apply_all_short")}</button>` : ""} <span class="muted" data-fitted></span></div>
@@ -8678,6 +8762,9 @@ function renderSlideshow(m, ti) {
       };
     }
     const img = card.querySelector("[data-current]");
+    const zoomBox = card.querySelector("[data-zoom-box]"), pair = card.querySelector("[data-ss-pair]");
+    if (zoomBox) zoomBox.onclick = () => slideZoomBox(ti, i, edit);
+    if (pair) pair.onclick = () => previewSlidePair(ti, i);
     img.style.objectFit = (slide.fit || sh.fit) === "fill" ? "cover" : "contain";
     img.style.aspectRatio = aspect;
     img.style.backgroundColor = sh.background_color || "#000000";

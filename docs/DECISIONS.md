@@ -15920,6 +15920,11 @@ and the effective fit on each card. Range selection, a count, per-field
 exclusions and a reset let a person work on just some pictures (#362,
 #399, #400, #413). Selection order is editable before making the title.
 
+The zoom frame uses the same fraction of remaining space as zoompan. A pair
+preview fits the full list to music before slicing it and resolves alternation
+at the original indexes. Render a silent copy through the slideshow endpoint,
+without saving it or changing the full-length timeline.
+
 ## 543. A sound that ends says which one
 
 A change to a title's sound while it plays ends the preview's sound and asks

@@ -1067,6 +1067,10 @@ Right-click a file and choose Replace asset. An unused file has no uses to repla
 
 Read the status beside OK. If the counts differ, jump to the names or the detection settings, correct them and select Find again. The status shows when the new list is ready.
 
+**Can I see how two photos move and change over?**
+
+In an automatic slideshow, choose Set zoom on the photo, click to place the inner frame and set the amount and direction. Use slideshow zoom clears that photo’s override. Preview this pair plays the photo and the next one without sound. It keeps the timing fitted to the music and the zoom direction each photo has in the full show.
+
 **Will a shorter replacement cut off my music?**
 
 Right-click the music or a clip on the timeline and choose Replace asset. Check the selected uses and the new file length before applying. The dialog lists affected ranges or repeat intervals. You can also select all uses and undo the replacement in one step.
