@@ -78,6 +78,7 @@ T1, MAIN = "select('title', 't1'); ", "select('menu', 'main'); "
 UP = "{ latest: '99.0.0', current: S.version, notes: 'x', asset: null }"
 # the function that opens it: (what is run, what is there when it is all drawn)
 DIALOGS = {
+    "askJoin": [("askJoin({source:'media/one.mp4', transition_duration:1.2}, 'media/two.mp4')", "#join-keep")],
     "playlistSample": [(T1 + "playlistSample(curTitle(), {start:0,end:2}, false)", "#pl-movie")],
     "copyButtonStyle": [(MAIN + "copyButtonStyle(curMenu(), curMenu().buttons[0])", "#copy-btn-ok")],
     "buttonInkBox": [(MAIN + "buttonInkBox(curMenu(), {...curMenu().buttons[0],highlight:'frame'})", "#ink-states")],

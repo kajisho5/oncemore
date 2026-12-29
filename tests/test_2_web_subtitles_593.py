@@ -54,3 +54,30 @@ class WebSubtitles(Pages):
             self.assertIn("web-sub-example", pg.evaluate("sharePanel('web')"))
             self.assertIn("ブラウザー", pg.evaluate("sharePanel('web', true)"))
             self.assertIn("フォントファイルと行間", pg.evaluate("sharePanel('web', true)"))
+
+    def test_which_forced_track_is_omitted_at_start(self):
+        d, p = self.example()
+        p["titles"][0]["subtitles"][1]["forced"] = True
+        self.write(d, p)
+        with self.page(self.serve(d), lang="ja-JP", size=(1280, 720)) as pg:
+            pg.evaluate("select('title','t1')")
+            pg.locator('[data-sub="1"] [data-k=forced]').wait_for()
+            warnings = pg.locator("#web-initial")
+            self.assertEqual(warnings.count(), 1)
+            for text in (warnings.inner_text(), pg.evaluate("shareWarnings('web', true)")):
+                self.assertIn("ja.srt", text)
+                self.assertIn("en.srt", text)
+                self.assertIn("同時には表示されません", text)
+            pg.uncheck('[data-sub="0"] [data-k=default]')
+            self.assertIn("en.srt", warnings.inner_text())
+            self.assertNotIn("同時には表示されません", warnings.inner_text())
+            self.assertNotIn("ja.srt", pg.evaluate("shareWarnings('web', true)"))
+            self.assertTrue(pg.is_checked('[data-sub="1"] [data-k=forced]'))
+            pg.evaluate("undo()")
+            pg.evaluate("flushSave()")
+        out = self.folder()
+        self.cli("build", d, "--format", "web", "--fast", "-o", out)
+        data = Path(out, "disc.js").read_text(encoding="utf-8").split("=", 1)[1]
+        ja, en = json.loads(data.rstrip().rstrip(";"))["titles"]["t1"]["subtitles"]
+        self.assertTrue(ja["default"] and en["forced"])
+        self.assertFalse(en["default"] or ja["forced"])

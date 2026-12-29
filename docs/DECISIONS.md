@@ -16876,3 +16876,17 @@ Edit just the selected adjustment, leaving the precision of the others
 alone. An unsuccessful menu picture request leaves the previous source for
 that placement and file revision available. Retry the requested image before
 replacing the fallback. A response for a discarded stage changes nothing.
+
+## 594. The effect stays on the outgoing clip
+
+A clip's join follows that clip (§338). Show an unused final fade and ask
+before applying it to an appended clip, including a drop of several files.
+Use the joined preview for a sample across the actual boundary. On menu
+buttons, a bulk change of automatic effect preserves each duration. Ignore
+custom movies and links the engine cannot lead into. Explain both exclusions.
+
+For a shorter replacement, distinguish the in point in the file from the
+start of a piece of audio in its title. Keep the checked uses through import.
+Show the Web player's initial subtitle choice and any forced tracks it leaves
+out. Following initial audio resolves to an explicit track when queuing a
+Web or MP4 export. The disc's track order and initial selection stay intact.
