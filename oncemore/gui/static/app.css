@@ -1746,3 +1746,12 @@ button.tried-shot:hover { color: var(--c-text); }
 .picture-retry > span { overflow-wrap: anywhere; }
 .picture-retry button { flex-shrink: 0; }
 #ov-adjust { margin-block: .7em; }
+
+/* Keep a compact route back to neighbouring controls as Properties scrolls. */
+#inspector:has(> .quick-fields) { scroll-padding-top: 86px; }
+.quick-fields {
+  position: sticky; top: 0; z-index: 5; background: var(--panel);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1);
+  padding-block: var(--sp-1); border-bottom: 1px solid var(--line);
+}
+.quick-fields button.small { min-width: 0; padding-inline: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

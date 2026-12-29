@@ -979,6 +979,14 @@ Select the start, end and target to see the changes for each title, including se
 
 Check the project to see an estimate first. Start a full check to render any missing videos. The dialog shows which title is rendering and its progress. Cancel to stop. Completed videos can be reused and unfinished ones start over.
 
+**How can I reach another setting without scrolling to the top?**
+
+Use the shortcuts at the top of Properties. For a menu button, choose its own states or the colours shared by the menu. An image or shape with a padlock stays visible and in the output. Unlock it in Layers to move it. The task guide can also search the manual with the same words. An audio stream already in use needs a different source or stream to add another track. Angle choices show which recordings are too short.
+
+**Can I change the chapter highlight on the page I am viewing?**
+
+Choose the frame, letters or line beside the colours. The selection style applies to all pages of that chapter menu. If you open the detailed settings here, use the page number beside the selection field to return. The background tells you when moving thumbnails are paused. In the disc settings you can return individual titles to the disc thumbnail time. An explicit zero uses the start of the chapter.
+
 **How do I reach the controls for a picture button or a chapter menu problem?**
 
 For an underline on a picture button, follow the problem to the highlight control or use Image to change the picture. Chapter menu suggestions use the selected font’s height when available. Change the count or text size, then open the menu beside the count to check how long names wrap.
