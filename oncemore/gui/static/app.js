@@ -13649,7 +13649,7 @@ function renderMenuInspector(el) {
         <label class="field"><span><input type="checkbox" id="st-outline" ${it.outline ? "checked" : ""}> ${t("outline")}</span>
           <span class="row"><input type="color" id="st-outline-c" value="${esc((it.outline || "#000000").slice(0, 7))}">${edgeOpacity("st-outline", it.outline)}<input type="number" aria-label="${esc(t("outline_w"))}" title="${esc(t("outline_w"))}" id="st-outline-w" min="1" max="150" value="${it.outline_width || 2}" style="width:56px"><span class="hint shrink">px</span></span></label>
         <label class="field"><span><input type="checkbox" id="st-shadow" ${it.shadow ? "checked" : ""}> ${t("shadow")}</span>
-          <span class="row"><input type="color" id="st-shadow-c" value="${esc((it.shadow || "#000000").slice(0, 7))}">${edgeOpacity("st-shadow", it.shadow, 69)}<input type="number" aria-label="${esc(t("shadow_offset"))}" title="${esc(t("shadow_offset"))}" id="st-shadow-o" min="0" max="720" value="${it.shadow_offset ?? 3}" style="width:56px"><span class="hint shrink">px</span></span></label>
+          <span class="row"><input type="color" id="st-shadow-c" value="${esc((it.shadow || "#000000").slice(0, 7))}">${edgeOpacity("st-shadow", it.shadow)}<input type="number" aria-label="${esc(t("shadow_offset"))}" title="${esc(t("shadow_offset"))}" id="st-shadow-o" min="0" max="720" value="${it.shadow_offset ?? 3}" style="width:56px"><span class="hint shrink">px</span></span></label>
       </div>
       <div class="grid2" data-nobind>
         <label class="field"><span></span><span class="row">
@@ -22419,7 +22419,7 @@ function dropShadowBox() {
   const row = (k, def, w, wdef, wl) => `<label class="field" data-nobind><span>${t(k === "shadow" ? "shadow" : "outline")}</span><div class="row cset">
       <input type="checkbox" class="shrink" id="ds-${k}-on" ${first[k] ? "checked" : ""}>
       <input type="color" class="shrink" id="ds-${k}" value="${esc((first[k] || def).slice(0, 7).toLowerCase())}">
-      ${edgeOpacity("ds-" + k, first[k], k === "shadow" ? 69 : 100)}
+      ${edgeOpacity("ds-" + k, first[k])}
       <input type="number" class="shrink" style="width:64px" min="${k === "shadow" ? 0 : 1}" max="${k === "shadow" ? 720 : 150}" id="ds-${w}" value="${first[w] ?? wdef}" title="${esc(t(wl))}"><span class="hint shrink">px</span></div></label>`;
   const mixed = ks.some(k => {
     const o = elementList(menu, k.kind)[k.i];
