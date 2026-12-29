@@ -366,6 +366,7 @@ const I18N = {
     took_audio: "“{x}” is now a sound track of “{t}”.", took_music: "“{x}” is now the music of “{t}”.", took_voice: "“{x}” is now a voice in “{t}”.", took_subtitle: "“{x}” is now subtitles of “{t}”.", took_image: "“{x}” is now a slide of “{t}”.",
     media_removed: "Removed from the project: {x}", restore_gone: "{x} cannot be put back: it is no longer in the \"removed\" folder of the project.", chg_files: "file “{n}”", remove_media_linked: "A linked recording itself stays where it is.",
     cmd_quick_disc: "Quick disc…", qd_hint: "Drop a recording (one or more video files) and choose DVD or Blu-ray: oncemore makes the project, a title of each file, chapters and a chapter menu, then builds the disc. The project is an ordinary one afterwards, to change as you like.",
+    qd_retry: "Retry the missing recordings", qd_skip: "Skip this duplicate",
     qd_missing: "Could not import {n} of {total} recordings: {files}. No disc was built.",
     qd_names: "Image: {file} · Disc label on older players: {label}",
     qd_use_preset: "The preset supplies the disc name. Edit the label to use a different name.",
@@ -443,7 +444,7 @@ const I18N = {
     lv_some: "Set selected titles to −23 LUFS and keep their gain",
     uop_some: "Add these restrictions to selected titles…",
     cm_some: "Copy the background to selected titles…",
-    backup_diff: "Compare title names with this project",
+    backup_diff: "Compare with this project",
     apply_checked: "Apply to selected items",
     offset_signed: "Seconds to subtract. Use −0.5 to delay by 0.5 s, 0.5 to start earlier. The file stays unchanged. Shifted cues are read-only.",
     offset_invalid: "Enter seconds, a time or a timecode, for example −0.5 or 00:01:00.",
@@ -480,13 +481,24 @@ const I18N = {
     hw_ok: "This computer can encode 10-bit HEVC. HDR10 uses x265.",
     same_recording: "Same name, size and date as a recording already listed. Add separately",
     uniform_width: "Frame thickness for all menus",
+    frame_restore: "Enable to use {n} px again. Individual widths apply for now.",
+    frame_local: "Menus and chapter settings with their own widths ({n})",
+    frame_theme: "Reset these widths to the theme",
+    frame_explain: "Selected / not selected in px. A dash inherits its value. Reset keeps colours, links and permanent borders.",
+    frame_both: "The common width takes priority. Switch it off above to use the theme.",
+    grid_details: "Caption gap / type size (px)",
+    frame_auto: "Reduced to avoid overlap (selected / not selected, px). Move the buttons apart to keep the theme width.",
+    pl_length: "Range", pl_sum: "Total, one pass", pl_start: "Preview start", pl_end: "Preview end",
+    pl_source: "Source preview. Sound processing and disc navigation are not included.",
+    backup_files: "Only project settings are restored. Changes to the source files and subtitles on disk are not undone.",
+    backup_counts_more: "{n} chapters · {m} files",
     uniform_frame: "Match frame widths across all menus",
     uniform_hint: "Applies to normal, selected and pressed frames, chapter pages, thumbnail borders and rectangles. Keeps colours and visibility. Turn off to restore individual widths. Check for overlaps after increasing the width.",
     uniform_join: "Align adjacent thumbnail and caption frames with one divider",
     uniform_fixed: "This width follows the project. Change it in “Match frame widths across all menus”.",
     uniform_skip: "Embedded lines in pictures and custom highlight images keep their original appearance.",
     grid_check: "Check thumbnail layout",
-    grid_scope: "This page only. Choose a reference picture and what to match. The diagrams show picture positions. Links and chapter names stay as they are.",
+    grid_scope: "This page only. Choose a reference picture and what to match. The bars below pictures show caption position and size. Links and chapter names stay as they are.",
     grid_sample: "Reference",
     grid_dims: "Picture size",
     grid_tops: "Top edges within each row",
@@ -498,7 +510,7 @@ const I18N = {
     grid_after: "Proposed layout",
     grid_risk: "The proposed pictures overlap or go outside the screen. Try a smaller reference or remove a change.",
     grid_safe: "Outside the 5% safety margins",
-    grid_shared: "Pictures shared across pages and rotated captions are left in place.",
+    grid_shared: "Locked pictures, shared pictures and rotated captions are left in place.",
     grid_review: "Check alignment and caption spacing in the menu preview before building.",
     qd_drop: "Drop video files here", qd_choose: "Choose files…", qd_preset: "Preset", qd_basic_hint: "Basic: a title of each file, each with a chapter menu, and a top menu from the Classic template.", qd_preset_hint: "A built-in preset is listed when it has as many titles as there are files.",
     qd_every: "Every few minutes", qd_scenes: "At scene changes", qd_burn: "Burn a disc when it is built", qd_make: "Make the disc",
@@ -1603,6 +1615,7 @@ const I18N = {
     took_audio: "「{x}」を「{t}」の音声トラックに追加しました。", took_music: "「{x}」を「{t}」の音楽にしました。", took_voice: "「{x}」を「{t}」の声にしました。", took_subtitle: "「{x}」を「{t}」の字幕に追加しました。", took_image: "「{x}」を「{t}」のスライドに追加しました。",
     media_removed: "プロジェクトから削除しました：{x}", restore_gone: "{x} は戻せません。プロジェクトの「removed」フォルダーに、もうありません。", chg_files: "ファイル「{n}」", remove_media_linked: "リンクした動画そのものは、元の場所に残ります。",
     cmd_quick_disc: "クイックディスク…", qd_hint: "録画（1 つまたは複数の動画ファイル）をドロップして DVD か Blu-ray を選ぶと、プロジェクト、ファイルごとのタイトル、チャプター、チャプターメニューを作り、そのままディスクをビルドします。できたプロジェクトは通常のものと同じで、あとから自由に変更できます。",
+    qd_retry: "失敗した動画だけ再試行", qd_skip: "この重複を追加しない",
     qd_missing: "動画 {total} 本のうち {n} 本を取り込めませんでした（{files}）。ディスクは作成していません。",
     qd_names: "イメージ名の目安：{file}　従来の機器向けラベル：{label}",
     qd_use_preset: "プリセットのディスク名を使います。別の名前を付けるにはラベルを編集してください。",
@@ -1680,7 +1693,7 @@ const I18N = {
     lv_some: "選んだタイトルを −23 LUFS にする（ゲインは維持）",
     uop_some: "選んだタイトルにこの制限を追加…",
     cm_some: "選んだタイトルに背景だけをコピー…",
-    backup_diff: "現在のタイトル名と比較",
+    backup_diff: "現在のプロジェクトと比較",
     apply_checked: "選択した項目に適用",
     offset_signed: "秒数を引きます。-0.5 なら 0.5 秒遅く、0.5 なら早く表示します。元ファイルは変更しません。補正中の字幕は読み取り専用です。",
     offset_invalid: "秒数、時刻またはタイムコードを入力してください（例 -0.5、00:01:00）。",
@@ -1717,13 +1730,24 @@ const I18N = {
     hw_ok: "この端末は10ビットHEVCをエンコードできます。HDR10には x265 を使います。",
     same_recording: "名前・サイズ・更新日時が同じ動画があります。別の動画として追加",
     uniform_width: "全メニュー共通の枠線の太さ",
+    frame_restore: "現在は個別の太さです。オンに戻すと {n} px で再開します。",
+    frame_local: "枠の太さを個別に設定したメニュー・章設定（{n}件）",
+    frame_theme: "個別の太さを解除してテーマに合わせる",
+    frame_explain: "選択中／非選択時の太さ（px）。— は継承。色・リンク先・常時表示の枠線は維持します。",
+    frame_both: "今は全メニュー共通の太さが優先です。上の統一をオフにするとテーマを使えます。",
+    grid_details: "文字までの間隔／文字サイズ（px）",
+    frame_auto: "重なりを避けて自動調整しました（選択中／非選択時、px）。テーマの太さを保つにはボタンを離してください。",
+    pl_length: "区間", pl_sum: "合計（1周）", pl_start: "開始を試聴", pl_end: "終了を試聴",
+    pl_source: "素材のプレビューです。音声加工やディスクの移動操作は含みません。",
+    backup_files: "復元の対象はプロジェクト設定です。外部の動画や字幕ファイル自体の変更は戻りません。",
+    backup_counts_more: "チャプター {n} 個・素材 {m} 件",
     uniform_frame: "全メニューの枠線を統一",
     uniform_hint: "非選択・選択・決定時の枠、自動チャプターの全ページ、サムネイルと長方形の枠が対象です。色と表示の有無は維持します。オフで元の太さに戻ります。太くしたら重なりを確認してください。",
     uniform_join: "サムネイルと直下の文字枠をそろえ、境目を1本にする",
     uniform_fixed: "全メニュー共通の太さです。「全メニューの枠線を統一」で変更できます。",
     uniform_skip: "画像に描かれた枠とハイライト画像自体の線は対象外です。",
     grid_check: "サムネイルの配置を確認",
-    grid_scope: "このページのサムネイルが対象です。基準とそろえる項目を選んでください。図は写真の位置を示します。リンク先と章名は変わりません。",
+    grid_scope: "このページのサムネイルが対象です。基準とそろえる項目を選んでください。図の写真下の帯は文字の位置と大きさです。リンク先と章名は変わりません。",
     grid_sample: "基準",
     grid_dims: "写真の縦横サイズ",
     grid_tops: "行ごとの上端",
@@ -1735,7 +1759,7 @@ const I18N = {
     grid_after: "変更後の配置",
     grid_risk: "変更後の写真が重なるか、画面からはみ出します。小さい写真を基準にするか、変更項目を減らしてください。",
     grid_safe: "画面端5%の安全域を超える写真",
-    grid_shared: "複数ページ共通の写真、回転済みの文字がある写真は移動しません。",
+    grid_shared: "ロックした写真、複数ページ共通の写真、回転済みの文字がある写真は移動しません。",
     grid_review: "適用後はメニューのプレビューで枠と文字の重なりを確認してください。",
     qd_drop: "ここに動画ファイルをドロップ", qd_choose: "ファイルを選択…", qd_preset: "プリセット", qd_basic_hint: "基本：ファイルごとにタイトルを作り、それぞれにチャプターメニューを付け、トップメニューはクラシックのテンプレートで作ります。", qd_preset_hint: "組み込みのプリセットは、タイトルの数がファイルの数と同じものだけが表示されます。",
     qd_every: "数分ごと", qd_scenes: "シーンチェンジで", qd_burn: "ビルド後にディスクに書き込む", qd_make: "ディスクを作成",
@@ -4702,6 +4726,7 @@ function menuCheckLater() {
       if (r.stale || dir !== S.dir || r.rev !== S.rev) return;   // (an earlier save's answer)
       const passed = JSON.stringify(S.menuCheck?.passed || []);
       S.menuCheck = r;
+      reducedFrameNote();
       renderStatus();
       if (JSON.stringify(r.passed || []) !== passed && document.activeElement?.id !== "as-q") renderAssist();      // (§578)
     } catch (e) { console.error(e); }
@@ -5430,6 +5455,26 @@ function quickFields(el, fields) {
   el.prepend(row);
 }
 // A global override, applied by the engine after expanding every menu page.
+function frameExceptions(project) {
+  const out = [];
+  const add = (o, name) => {
+    if (o?.highlight_width != null || o?.normal_width != null) out.push({o, name});
+    if (Array.isArray(o?.pages)) o.pages.forEach((page, i) => {
+      if (page?.highlight_width != null || page?.normal_width != null) out.push({o: page, name: name + " · " + (i + 1)});
+    });
+  };
+  for (const m of project.menus || []) add(m, m.id);
+  add(project.disc.chapter_menu, t("disc_settings_row"));
+  for (const ti of project.titles || []) add(ti.auto_chapter_menu, ti.name ? ti.name + " · " + ti.id : ti.id);
+  return out;
+}
+function reducedFrameNote() {
+  const note = $("#frame-reduced");
+  if (!note) return;
+  const changes = S.saveState === "saved" && S.menuCheck?.rev === S.rev && S.menuCheck?.reduced_widths;
+  note.hidden = !changes?.length;
+  if (!note.hidden) note.textContent = t("frame_auto") + " " + changes.map((x) => x.menu + " · " + x.selected + " / " + (x.normal ?? "—")).join(", ");
+}
 function frameControls(el) {
   const cm = el.querySelector("#cm-settings"), width = frameWidth();
   if (!is2() || !P()?.disc || !el.children.length) return;
@@ -5437,19 +5482,24 @@ function frameControls(el) {
       && !(S.sel.view === "menu" && !S.element)) return;
   const panel = document.createElement("div");
   panel.className = "uniform-frame"; panel.dataset.nobind = "";
-  const current = width || curMenu()?.highlight_width || P().disc.theme?.highlight_width || 3;
+  const last = !width && S.lastFrame;
+  const current = width || last?.width || curMenu()?.highlight_width || P().disc.theme?.highlight_width || 3;
   panel.innerHTML = `<div class="row"><label><input type="checkbox" id="frame-all" ${width ? "checked" : ""}> ${esc(t("uniform_frame"))}</label>
     <input type="number" class="shrink" min="1" max="576" step="1" id="frame-px" aria-label="${esc(t("uniform_width"))}" value="${esc(current)}"> <label class="shrink" for="frame-px">px</label></div>
-    <label ${width ? "" : "hidden"}><input type="checkbox" id="frame-join" ${P().disc.theme?.align_thumbnail_frames ? "checked" : ""}> ${esc(t("uniform_join"))}</label>
+    ${last ? `<div class="hint">${esc(t("frame_restore", { n: current }))}</div>` : ""}
+    <label ${width ? "" : "hidden"}><input type="checkbox" id="frame-join" ${(last ? last.join : P().disc.theme?.align_thumbnail_frames) ? "checked" : ""}> ${esc(t("uniform_join"))}</label>
     <div class="hint" ${width ? "" : "hidden"}>${esc(t("uniform_hint"))} ${esc(t("uniform_skip"))}</div>`;
   panel.title = t("uniform_hint");
+  panel.insertAdjacentHTML("beforeend", '<div id="frame-reduced" role="status" class="hint warn" hidden></div>');
   if (cm) cm.prepend(panel); else el.prepend(panel);
+  reducedFrameNote();
   const on = panel.querySelector("#frame-all"), px = panel.querySelector("#frame-px"), join = panel.querySelector("#frame-join");
   const apply = () => {
     const n = Number(px.value);
     if (on.checked && (!Number.isInteger(n) || n < 1 || n > 576)) {
       px.required = true; px.reportValidity(); on.checked = !!width; return;
     }
+    if (!on.checked) S.lastFrame = { width, join: join.checked };
     commit((p) => {
       const theme = p.disc.theme ||= {};
       if (on.checked) theme.uniform_frame_width = n;
@@ -5462,6 +5512,26 @@ function frameControls(el) {
   on.onchange = join.onchange = apply;
   px.onchange = () => { on.checked = true; apply(); };
   if (width) lockFrameFields(el);
+  const themeField = el.querySelector('[data-k="theme.normal_width"]');
+  if (themeField) {
+    const list = frameExceptions(P());
+    if (list.length) {
+      const details = document.createElement("details");
+      details.style.gridColumn = "1 / -1";
+      details.innerHTML = `<summary>${esc(t("frame_local", {n: list.length}))}</summary>
+        <div class="hint">${esc(t("frame_explain"))}</div>
+        <ul>${list.map(({o, name}) => `<li>${esc(name)} · ${esc(o.highlight_width ?? "—")} / ${esc(o.normal_width ?? "—")}</li>`).join("")}</ul>
+        ${width ? `<div class="hint">${esc(t("frame_both"))}</div>` : `<button class="small" id="frame-reset">${esc(t("frame_theme"))}</button>`}`;
+      themeField.closest("label").after(details);
+      const reset = details.querySelector("button");
+      if (reset) reset.onclick = () => commit((p) => {
+        for (const {o} of frameExceptions(p)) {
+          delete o.highlight_width;
+          delete o.normal_width;
+        }
+      });
+    }
+  }
   const menu = S.sel.view === "menu" && curMenu();
   if (menu && gridPictures(menu).length > 1) {
     const grid = document.createElement("button");
@@ -5486,7 +5556,7 @@ function gridPlan(menu, sample, keys) {
   for (const b of [...pics].sort((a,b) => a.thumbnail.y - b.thumbnail.y)) {
     const from = b.thumbnail;
     const row = rows.find(([r]) => Math.abs(r.from.y - from.y) < Math.min(from.h, r.from.h) * .35);
-    const e = { b, from, to: { ...from }, fixed: fixed(b) };
+    const e = { b, from, to: { ...from }, fixed: fixed(b), caption: below(b), font: font(b) };
     if (row) row.push(e); else rows.push([e]);
     edits.push(e);
     if (e.fixed) continue;
@@ -5538,11 +5608,23 @@ function thumbnailGridBox(menu) {
   const update = () => {
     const { edits, counts, near, conflict } = plan();
     for (const key of labels) $(`[data-grid-count="${key}"]`).textContent = t("grid_diff", { n: counts[key] || 0 });
+    const caption = (e, after) => {
+      const a = after ? e.to : e.from, c = after && e.label || e.b;
+      return { x: c.x, y: c.y, gap: c.y - a.y - a.h, size: c.size ?? e.font };
+    };
     $("#grid-compare").innerHTML = ["from", "to"].map((k, i) =>
       `<div>${esc(t(i ? "grid_after" : "grid_before"))}<div class="grid-diagram" style="aspect-ratio:720/${discH()}">${edits.map((e) => {
-        const a = e[k];
-        return `<div class="${e.fixed ? "fixed" : ""} ${e.b === pics[+$("#grid-sample").value] ? "sample" : ""}" style="left:${a.x / 7.2}%;top:${100 * a.y / discH()}%;width:${a.w / 7.2}%;height:${100 * a.h / discH()}%">${pics.indexOf(e.b) + 1}</div>`;
+        const a = e[k], c = caption(e, i);
+        const bar = e.caption ? `<i aria-hidden="true" style="left:${c.x / 7.2}%;top:${100*c.y/discH()}%;height:${100*c.size/discH()}%;width:${Math.min(a.w, c.size * [...e.b.label].length * .65)/7.2}%"></i>` : "";
+        return `${bar}<div class="${e.fixed ? "fixed" : ""} ${e.b === pics[+$("#grid-sample").value] ? "sample" : ""}" style="left:${a.x / 7.2}%;top:${100 * a.y / discH()}%;width:${a.w / 7.2}%;height:${100 * a.h / discH()}%">${pics.indexOf(e.b) + 1}</div>`;
       }).join("")}</div></div>`).join("");
+    $("#grid-diffs")?.remove();
+    const changes = edits.filter((e) => e.caption).map((e) => {
+      const a = caption(e, false), b = caption(e, true);
+      return a.gap === b.gap && a.size === b.size ? "" :
+        `[${pics.indexOf(e.b)+1}] ${esc(buttonName(e.b))} · ${a.gap} / ${a.size} → ${b.gap} / ${b.size}`;
+    }).filter(Boolean);
+    if (changes.length) $("#grid-compare").insertAdjacentHTML("afterend", `<div id="grid-diffs" class="hint" role="status">${esc(t("grid_details"))}<br>${changes.join("<br>")}</div>`);
     const notes = [conflict && t("grid_risk"), near.length && t("grid_safe") + " · " + near.join(", "),
       edits.some((e) => e.fixed) && t("grid_shared"), t("grid_review")];
     $("#grid-notes").textContent = notes.filter(Boolean).join(" ");
@@ -6042,6 +6124,7 @@ function quickDiscBox(dropped, folderName = "") {
   if (P()) return folderBox("new", (name) => quickDiscBox(dropped, name));
   let files = [], presets = [];
   // (what was chosen on the start screen behind it is what it begins with, its name too; §510)
+  const named = !!$("#np-label")?.dataset.named;
   const np = $("#np-label") && { mode: document.querySelector("input[name=np-mode]:checked").value, standard: $("#np-std").value, aspect: $("#np-aspect").value };
   const last = { ...(S.qdLast || { mode: "dvd", standard: "NTSC", aspect: "16:9", ch: "interval", n: 5, burn: false }), ...(np && (np.mode !== "dvd" || np.standard !== "NTSC" || np.aspect !== "16:9") ? np : {}) };
   const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`;
@@ -6063,7 +6146,7 @@ function quickDiscBox(dropped, folderName = "") {
   const loc = (x) => (x && typeof x === "object" ? x[LANG] || x.en : x) || "";
   // (a preset fits when it has a title for each file, of the format chosen)
   const fits = () => presets.filter((x) => x.format === mode() && x.titles.length === files.length);
-  let typed = !!($("#np-label")?.dataset.named || (!folderName && $("#qd-label").value !== "MY_DISC"));
+  let typed = named || (!folderName && $("#qd-label").value !== "MY_DISC");
   const presetName = () => !typed && !folderName && !!$("#qd-preset").value;
   const names = () => {
     const raw = $("#qd-label").value.trim() || "MY_DISC";
@@ -6081,13 +6164,16 @@ function quickDiscBox(dropped, folderName = "") {
   };
   const show = () => {
     if (!$("#qd-go")) return;
-    $("#qd-files").innerHTML = files.length ? files.map((f, i) => `<div class="qd-file"><span ${seen("press", "qd_choose", 'data-press="#qd-choose"')}>${esc(f.name)}</span> <button class="small" data-qd-out="${i}" title="${esc(t("qd_out"))}" aria-label="${esc(`${t("qd_out")}: ${f.name}`)}">${ICONS.close}</button></div>`).join("") : esc(t("qd_drop"));
-    document.querySelectorAll("[data-qd-out]").forEach((b) => (b.onclick = () => { files = files.filter((_, i) => i !== Number(b.dataset.qdOut)); show(); }));
+    $("#qd-files").innerHTML = files.length ? files.map((f, i) => `<div class="qd-file"><span ${seen("press", "qd_choose", 'data-press="#qd-choose"')}>${esc(f.name)}</span> <small class="hint">${i + 1} · ${f.size.toLocaleString()} B</small> <button class="small" data-qd-out="${i}" title="${esc(t("qd_out"))}" aria-label="${esc(`${t("qd_out")}: ${f.name}`)}">${ICONS.close}</button></div>`).join("") : esc(t("qd_drop"));
+    document.querySelectorAll("[data-qd-out]").forEach((b) => (b.onclick = () => { const at = Number(b.dataset.qdOut);
+      files.splice(at, 1);
+      pending.forEach((item, i) => { if (item.at - i > at) item.at--; });
+      show(); }));
     const sel = $("#qd-preset"), was = sel.value;
     sel.innerHTML = opt("", t("new_project_basic"), was) + fits().map((x) => opt(x.id, loc(x.name), was)).join("");
     describe();
     $("#qd-n").hidden = $("#qd-unit").hidden = $("#qd-ch").value !== "interval";
-    $("#qd-go").disabled = !files.length;
+    $("#qd-go").disabled = !files.length || pending.length > 0;
     if ($("#qd-uhd")) $("#qd-uhd").hidden = mode() !== "uhd";
   };
   api("/api/project_templates").then((r) => { presets = r.presets || []; show(); }, () => {});
@@ -6095,19 +6181,27 @@ function quickDiscBox(dropped, folderName = "") {
   const pending = [];
   const take = (list) => {
     const same = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified, left = [...list].filter((f) => !QD_VIDEO.test(f.name));
-    const add = [];
     for (const f of list) if (QD_VIDEO.test(f.name)) {
-      if (files.some((x) => same(x, f))) pending.push(f);
-      else add.push(f);
+      if (files.some((x) => same(x, f))) pending.push({ f, at: files.length + pending.length });
+      else files.push(f);
     }
-    files = files.concat(add);
     $("#qd-left").textContent = left.length ? t("qd_left", { x: left.map((f) => f.name).join(t("nl_fx_sep")) }) + (left.some((f) => noEnding(f.name)) ? " " + t("up_folder") : "") : "";
-    for (const f of pending) {
-      const b = document.createElement("button");
+    for (const item of pending) {
+      const { f } = item, choices = document.createElement("div");
+      const b = document.createElement("button"), skip = document.createElement("button");
       b.className = "small"; b.dataset.qdDuplicate = "1";
       b.textContent = t("same_recording") + " · " + f.name;
-      b.onclick = () => { pending.splice(pending.indexOf(f), 1); files.push(f); b.remove(); show(); };
-      $("#qd-left").append(b);
+      skip.textContent = t("qd_skip"); skip.className = "small";
+      const resolve = (use) => {
+        const pos = pending.indexOf(item);
+        pending.splice(pos, 1);
+        if (use) files.splice(item.at - pos, 0, f);
+        else for (const other of pending.slice(pos)) other.at--;
+        choices.remove(); show();
+      };
+      b.onclick = () => resolve(true);
+      skip.onclick = () => resolve(false);
+      choices.append(b, skip); $("#qd-left").append(choices);
     }
     show();
   };
@@ -6140,21 +6234,33 @@ function quickDiscBox(dropped, folderName = "") {
     quickDiscRun(o);
   };
 }
-async function quickDiscRun(o) {
+async function quickDiscRun(o, paths = []) {
   const head = `<h2>${esc(t("cmd_quick_disc").replace(/…$/, ""))}</h2>`;
   const step = (k) => openModal(`${head}<p class="hint" id="qd-step">${esc(t(k))}</p>`);
   const stop = (text) => openModal(`${head}<p id="qd-error">${esc(text)}</p><div class="hint">${esc(t("qd_stopped"))}</div>`);
   try {
     // 1. the project, as File > New project makes it (a preset's, or OK's)
-    step("qd_step_project");
-    const r = await api("/api/new", { method: "POST", body: { ...(o.preset ? { preset: o.preset } : {}), label: o.label, standard: o.standard, aspect: o.aspect, format: o.format, ...newFit() } });
-    applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
-    if (full("titles", o.files.length - 1)) return stop(limitText("titles"));
+    if (!paths.length) {
+      step("qd_step_project");
+      const r = await api("/api/new", { method: "POST", body: { ...(o.preset ? { preset: o.preset } : {}), label: o.label, standard: o.standard, aspect: o.aspect, format: o.format, ...newFit() } });
+      applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
+      if (full("titles", o.files.length - 1)) return stop(limitText("titles"));
+    }
     // 2. the files, brought in as a drop brings them
     step("qd_step_upload");
-    const paths = await uploadFiles(o.files, true);
-    const missing = o.files.filter((_, i) => !paths[i] || !QD_VIDEO.test(paths[i]));
-    if (missing.length) return stop(t("qd_missing", { n: missing.length, total: o.files.length, files: missing.map((f) => f.name).join(t("nl_fx_sep")) }));
+    const retry = o.files.map((_, i) => i).filter((i) => !paths[i]);
+    const taken = await uploadFiles(retry.map((i) => o.files[i]), true);
+    retry.forEach((i, j) => { paths[i] = QD_VIDEO.test(taken[j] || "") ? taken[j] : null; });
+    const missing = retry.filter((i) => !paths[i]);
+    if (missing.length) {
+      stop(t("qd_missing", { n: missing.length, total: o.files.length,
+        files: missing.map((i) => (i + 1) + " · " + o.files[i].name).join(t("nl_fx_sep")) }));
+      const button = document.createElement("button");
+      button.textContent = t("qd_retry"); button.id = "qd-retry";
+      button.onclick = () => quickDiscRun(o, paths);
+      $("#qd-error").after(button);
+      return;
+    }
     // (a video that cannot be read is said now, not when the build fails; §510)
     await Promise.all(paths.map(probe));
     const bad = paths.filter((x) => S.probes[x]?.error);
@@ -10167,6 +10273,37 @@ function playlistChapters(ti) {
   const first = entries.filter((c) => c.time <= a + 1e-6).at(-1);
   return [{ ...first, time: 0 }, ...entries.filter((c) => c.time > a + 1e-6 && (b == null || c.time < b - 1e-6)).map((c) => ({ ...c, time: c.time - a }))];
 }
+function playlistRange(ti, item) {
+  const list = playlistChapters(ti), cut = simCut(ti);
+  const begin = list[item.a - 1]?.time;
+  const last = Math.min(cut.b ?? Infinity, sndLength(ti) || Infinity) - cut.a;
+  const end = item.b && item.b < list.length ? list[item.b].time : last;
+  if (ti.slideshow?.advance === "manual" || !Number.isFinite(end) || !(end > begin)) return null;
+  return { start: cut.a + begin, end: cut.a + end, length: end - begin };
+}
+async function playlistSample(ti, range, tail) {
+  openModal(`<h2>${esc(t(tail ? "pl_end" : "pl_start"))} · ${esc(ti.name || ti.id)}</h2>
+    <p class="hint">${esc(t("pl_source"))}</p><div id="pl-progress" role="status"></div>
+    <video id="pl-movie" controls playsinline style="width:100%;max-height:50vh"></video>`);
+  const video = $("#pl-movie"), note = $("#pl-progress");
+  const here = () => video.isConnected && !$("#modal").hidden;
+  try {
+    let path = ti.source;
+    if (ti.clips) { note.textContent = t("joining"); path = (await clipJoin(ti)).path; }
+    if (ti.slideshow) { note.textContent = t("rendering"); path = (await slideshowReady(ti.id, here))?.path; }
+    if (!here() || !path) return;
+    const format = await proxyReady(path, here, (p) => { note.textContent = t("preparing", { p }); });
+    if (!format || !here()) return;
+    const from = tail ? Math.max(range.start, range.end - 3) : range.start;
+    const to = tail ? range.end : Math.min(range.end, range.start + 3);
+    note.textContent = fmtTime(from) + " – " + fmtTime(to);
+    video.src = imgUrl("proxy", {path, format}) + "#t=" + from + "," + to;
+    video.currentTime = from;
+    video.ontimeupdate = () => { if (video.currentTime >= to || !here()) video.pause(); };
+    video.onplay = () => { if (video.currentTime >= to - .02 || video.currentTime < from) video.currentTime = from; };
+    await video.play();
+  } catch (e) { if (here() && e.name !== "NotAllowedError") note.textContent = errText(e); }
+}
 function renderPlaylist(m) {
   const pl = curPlaylist();
   if (!pl) return select("disc");
@@ -10177,7 +10314,7 @@ function renderPlaylist(m) {
     <h3>${t("items")}</h3>
     ${pl.items.map((s, i) => {
       const it = parseItem(s), ti = titles.find((x) => x.id === it.tid), n = ti ? playlistChapters(ti).length : 1;
-      const chs = (ti ? playlistChapters(ti) : [{ time: 0 }]).map((c, k) => [String(k + 1), `${k + 1} ${c.name || ""} ${fmtTime(c.time, false)}`]);
+      const chs = (ti ? playlistChapters(ti) : [{ time: 0 }]).map((c, k) => [String(k + 1), `${k + 1} · ${fmtTime(c.time, false)} ${c.name || ""}`]);
       return `<div class="row" style="margin:6px 0" data-item="${i}" data-nobind>
         <span class="n shrink" style="width:22px">${i + 1}</span>
         ${selectHtml("tid", titles.map((x) => [x.id, x.name || x.id]), it.tid)}
@@ -10185,12 +10322,33 @@ function renderPlaylist(m) {
         <label class="shrink">${t("to_chapter")} ${selectHtml("b", [["0", t("to_end")], ...chs], String(it.b && it.b < n ? it.b : 0), 'class="shrink"')}</label>
         <button class="small shrink" data-item-move="-1" ${i ? "" : greyed("why_first")} aria-label="${esc(t("move_up"))}">${ICONS.up}</button>
         <button class="small shrink" data-item-move="1" ${i + 1 < pl.items.length ? "" : greyed("why_last")} aria-label="${esc(t("move_down"))}">${ICONS.down}</button>
-        <button class="small danger shrink" data-item-del ${pl.items.length > 1 ? "" : greyed("why_only_item")} aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>`;
+        <button class="small danger shrink" data-item-del ${pl.items.length > 1 ? "" : greyed("why_only_item")} aria-label="${esc(t("delete"))}">${ICONS.close}</button>
+        <div class="pl-len"></div></div>`;
     }).join("")}
+    <div class="hint" id="pl-sum"></div>
     <button class="small" id="add-item" ${pl.items.length >= PL_MOST ? `disabled title="${esc(t("limit_reached", { n: PL_MOST }))}"` : titles.length ? "" : "disabled"}>${t("add_item")}</button>
     <label class="field" style="margin-top:12px"><span>${t("playlist_order")}</span>${selectHtml("order", [["sequential", t("order_sequential")], ...["random", "shuffle"].map((o) => [o, isBD() ? t("order_" + o) : t("order_dvd", { o: t("order_" + o) })])], pl.order || "sequential")}<div class="hint">${esc(t("order_hint"))}</div></label>
     <label class="field"><span>${t("playlist_end")}</span>${selectHtml("end_action", ends, pl.end_action || "stop")}</label>
     <h3></h3><button class="danger" id="del-playlist">${t("delete")}</button></div>`;
+  const total = m.querySelector("#pl-sum");
+  const lengths = () => {
+    if (!total.isConnected) return;
+    let sum = 0;
+    for (const row of m.querySelectorAll("[data-item]")) {
+      const it = parseItem(pl.items[+row.dataset.item]), ti = titles.find((x) => x.id === it.tid);
+      const range = ti && playlistRange(ti, it), cell = row.querySelector(".pl-len");
+      if (!range) { cell.textContent = t("pl_length") + " —"; sum = NaN; continue; }
+      sum += range.length;
+      cell.innerHTML = `<span class="hint">${esc(t("pl_length"))} ${fmtTime(range.length)}</span>
+        <button class="small" data-pl-preview="start">${esc(t("pl_start"))}</button>
+        <button class="small" data-pl-preview="end">${esc(t("pl_end"))}</button>`;
+      for (const btn of cell.querySelectorAll("button")) btn.onclick = () => playlistSample(ti, range, btn.dataset.plPreview === "end");
+    }
+    total.textContent = t("pl_sum") + " " + (Number.isFinite(sum) ? fmtTime(sum) : "—");
+  };
+  lengths();
+  const pending = titles.filter((x) => x.source && !S.probes[x.source] && pl.items.some((item) => parseItem(item).tid === x.id));
+  if (pending.length) Promise.all(pending.map((x) => probe(x.source))).then(lengths);
   const find = (p) => p.playlists.find((x) => x.id === pl.id);
   bindFields(m, find, { onAfter: (p, key, val) => {
     if (key === "end_action" && val === "stop") delete find(p).end_action;
@@ -10971,7 +11129,7 @@ function bindAnimate(el, find) {
         <div class="key-row">${headers.map((name) => `<small>${esc(name)}</small>`).join("")}</div>
         ${rows.map((row, i) => `<div class="key-row">${row.map((v, j) =>
           `<input aria-label="${esc(headers[j])} ${i + 1}" type="number" min="${ranges[j][0]}" max="${ranges[j][1]}" step="${ranges[j][2]}" data-point="${i}" data-col="${j}" value="${esc(v)}">`).join("")}
-          <button type="button" data-drop-key="${i}" ${rows.length <= 2 ? "disabled" : ""} aria-label="${esc(t("delete"))} ${i + 1}">×</button></div>`).join("")}
+          <button type="button" data-drop-key="${i}" ${rows.length <= 2 ? "disabled" : ""} aria-label="${esc(t("delete"))} ${i + 1}">${ICONS.close}</button></div>`).join("")}
         <button type="button" data-add-key ${rows.length >= 98 ? "disabled" : ""}>${esc(t("key_add"))}</button>
         <button type="button" data-save-keys class="primary">${esc(t("ep_apply"))}</button>`;
       const save = points.querySelector("[data-save-keys]");
@@ -12414,7 +12572,7 @@ async function uploadFiles(files, keepSlots = false) {
   }));
   // (each answer lists the files as they were when it was written, and an older one can come last: read again once all are in)
   if (!alone || S.upNo !== turn) await refreshMedia();
-  if (refused.length || unread.length) alert(notTaken(refused, unread));
+  if (!keepSlots && (refused.length || unread.length)) alert(notTaken(refused, unread));
   return keepSlots ? paths : paths.filter(Boolean);
 }
 // (a folder comes as a file that cannot be read, or one without an ending)
@@ -18069,6 +18227,7 @@ async function graphOf(project) {
 
 // ---------------------------------------------------------------- boot
 function applyState(r) {
+  S.lastFrame = null;
   S.project = r.project; S.dir = r.dir; S.rev = r.rev; S.media = r.media; S.check = r.check;
   S.menuCheck = null; menuCheckLater();
   S.tools = r.tools; S.platform = r.platform; S.version = r.version; S.runningJob = r.job; S.runningJobs = r.jobs;
@@ -21478,13 +21637,29 @@ async function backupsBox() {
       const a = now.get(id), z = then.get(id);
       return `<div>${esc(id)} · ${esc(a || "—")}${a !== z ? " → " + esc(z || "—") : ""}</div>`;
     });
-    return `<details><summary>${esc(t("backup_diff"))}</summary>${names.join("")}</details>`;
+    return `<details data-compare="${esc(b.name)}"><summary>${esc(t("backup_diff"))}</summary>
+      <div>${esc(P().disc.label || "—")} → ${esc(b.label || "—")}</div>${names.join("")}
+      <div class="backup-assets" role="status"></div><div class="hint">${esc(t("backup_files"))}</div></details>`;
   };
   openModal(`<h2>${t("cmd_revert_backup")}</h2><div class="hint">${esc(t("backups_hint", { m: Math.round(r.every / 60) }))}</div>
     ${r.backups.length ? `<table class="shortcuts backups">${r.backups.map((b) => `<tr><td><span ${seen("press", "seen_revert")}>${esc(when(b.time))}</span></td>
       <td class="hint">${esc(t("backup_counts", { t: b.titles, m: b.menus }))}${compare(b)}</td><td class="mono">${esc(fmtBytes(b.bytes))}</td>
       <td><button class="small" data-backup="${esc(b.name)}">${t("revert")}</button></td></tr>`).join("")}</table>`
       : `<p class="hint">${esc(t("no_backups"))}</p>`}`);
+  for (const box of document.querySelectorAll("[data-compare]")) box.ontoggle = async () => {
+    if (!box.open || box.dataset.busy) return;
+    const info = box.querySelector(".backup-assets");
+    box.dataset.busy = "1";
+    try {
+      const { project } = await api("/api/backup?" + new URLSearchParams({ name: box.dataset.compare }));
+      if (!box.isConnected) return;
+      const current = assetRefs(), then = assetRefs(project);
+      const summary = (p, m) => t("backup_counts_more", { n: (p.titles || []).reduce((n, ti) => n + chapterEntries(ti).length, 0), m: m.size });
+      const added = (a, b, mark) => [...a.keys()].filter((file) => !b.has(file)).map((file) => mark + file);
+      info.textContent = [summary(P(), current) + " → " + summary(project, then),
+        ...added(current, then, "− "), ...added(then, current, "+ ")].join("\n");
+    } catch (e) { info.textContent = errText(e); delete box.dataset.busy; }
+  };
   document.querySelectorAll("[data-backup]").forEach((b) => (b.onclick = async () => {
     if (!confirm(t("confirm_revert"))) return;
     try {

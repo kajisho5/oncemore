@@ -1064,7 +1064,8 @@ impl App {
             if token.cancelled() || api::rev(self) != rev {
                 return Ok(stale());
             }
-            let r = tools::cancellable(Some(token.clone()), || prodenv::menu_checks(&p, Some(&font), &cx.candidates()));
+            let mut reduced = Vec::new();
+            let r = tools::cancellable(Some(token.clone()), || prodenv::menu_checks_with_widths(&p, Some(&font), &cx.candidates(), &mut reduced));
             let (issues, warnings, passed) = match r {
                 Err(e) if e.kind == "Cancelled" => return Ok(stale()),
                 r => r?,
@@ -1075,6 +1076,9 @@ impl App {
             }
             let warnings = warnings.into_iter().map(Json::Str).collect();
             let mut x = vec![("issues".to_string(), Json::Arr(issues)), ("warnings".to_string(), Json::Arr(warnings))];
+            if !reduced.is_empty() {
+                x.push(("reduced_widths".to_string(), Json::Arr(reduced)));
+            }
             if !passed.is_empty() {
                 x.push(("passed".to_string(), Json::Arr(passed)));
             }

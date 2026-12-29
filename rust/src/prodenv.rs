@@ -582,6 +582,10 @@ enum Drawn {
 /// out as the build lays them out (overlapping buttons; texts and buttons
 /// off the picture or outside the title-safe area)
 pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidates) -> Result<(Vec<Json>, Vec<String>, Vec<Json>)> {
+    menu_checks_with_widths(p, font, candidates, &mut vec![])
+}
+
+pub fn menu_checks_with_widths(p: &Project, font: Option<&str>, candidates: &menu::Candidates, reduced: &mut Vec<Json>) -> Result<(Vec<Json>, Vec<String>, Vec<Json>)> {
     use crate::menu::El;
     let (mut issues, mut warnings, mut passed): (Vec<Json>, Vec<String>, Vec<Json>) = (vec![], vec![], vec![]);
     if p.menus.is_empty() {
@@ -677,7 +681,17 @@ pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidate
         mb.glyphs_together(&letters)?;
         for (i, m) in p.menus.iter().enumerate() {
             let mut pairs = vec![];
-            let geoms = mb.layout(m, Some(&mut pairs))?;
+            let (geoms, (chosen, idle)) = mb.layout_widths(m, Some(&mut pairs))?;
+            let wide = m.highlight_width.f() as i64;
+            let normal = m.normal_color.truthy() && m.normal_width.truthy();
+            let narrow = if normal { m.normal_width.f() as i64 } else { wide };
+            if chosen < wide || (normal && idle < narrow) {
+                reduced.push(Json::Obj(vec![
+                    ("menu".into(), s(&m.id)),
+                    ("selected".into(), Json::Int(chosen)),
+                    ("normal".into(), if m.normal_color.truthy() { Json::Int(idle) } else { Json::Null }),
+                ]));
+            }
             for (a, b) in pairs {
                 issues.push(crate::errors::issue(
                     Json::Str(format!("menus[{i}].buttons")),

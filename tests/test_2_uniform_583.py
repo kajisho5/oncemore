@@ -19,6 +19,21 @@ class Uniform(Overlap):
         p["titles"][0].update(chapters=[0, 1, 2], auto_chapter_menu=dict(highlight_width=5, normal_width=1))
         return d, p
 
+    def test_effective_width_is_visible(self):
+        row = [dict(id=f"b{i}", x=100+i*45, y=120, size=22, label="HI", action="title:t1",
+                    highlight="frame") for i in range(2)]
+        d = self.disc(row)
+        p = self.read(d)
+        p["disc"]["theme"] = dict(highlight_width=24)
+        self.write(d, p)
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("select('menu','top')")
+            pg.locator("#frame-reduced").wait_for()
+            selected = pg.evaluate("S.menuCheck.reduced_widths[0].selected")
+            self.assertLess(selected, 24)
+            self.assertIn("top · " + str(selected), pg.inner_text("#frame-reduced"))
+            self.assertEqual(self.read(d)["disc"]["theme"]["highlight_width"], 24)
+
     def test_editor_keeps_the_individual_settings(self):
         d, p = self.project()
         self.write(d, p)

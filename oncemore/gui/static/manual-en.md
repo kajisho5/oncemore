@@ -230,7 +230,7 @@ project's assets; they live in `media/`.
   another Mac, does not carry it (find it again with **Locate asset…**).
   Linking a file again after it was moved replaces its broken link (a file
   in `media/` is never replaced).
-* **File > Replace asset…** points every use of one file to another. It is
+* **File > Replace asset…** lets you replace selected uses or every use of a file. It is
   also how a missing file is found again: **Locate asset…** offers the
   missing ones first.
 * **Remove from project** (right-click a file in the Project panel) and **File >
@@ -1441,11 +1441,11 @@ links to the part of this help that says more.
 
 **Can I replace one use of a recording?**
 
-Select the file in Project and choose **Replace asset**. Tick only the titles, clips or pieces of music to change. The clip and music context menus start with one use selected. A shorter replacement can affect trim points. Check them after the change. Undo restores the references. Quick Disc shows which files failed to import. Before reverting a project, expand the saved version to compare title names.
+Select the file in Project and choose **Replace asset…**. Tick only the titles, clips or pieces of music to change. The clip and music context menus start with one use selected. A shorter replacement can affect trim points. Check them after the change. Undo restores the references. Quick Disc shows which files failed to import. Before reverting a project, expand the saved version to compare title names.
 
 **How can I try a colour or a transition safely?**
 
-Select the button. The shortcuts in Properties lead to its text, colour set, highlight and transition. Clear the text override to follow the menu again. Changing a palette colour in the design bar keeps the button positions. Escape cancels the colour-set dialog. Use **Copy appearance** to choose other buttons, or copy just a link transition. Choosing targets leaves their words and links in place. The chapter menu preview has a shortcut to its selection frame.
+Select the button. The shortcuts in Properties lead to its text, colour set, highlight and transition. Clear the text override to follow the menu again. Changing a palette colour in the design bar keeps the button positions. Escape cancels the colour-set dialog. Use **Copy appearance to other buttons…** to choose other buttons, or copy just a link transition. Choosing targets leaves their words and links in place. The chapter menu preview has a shortcut to its selection frame.
 
 **Can I keep the sound settings when I try another format?**
 
@@ -1483,6 +1483,18 @@ Choose the menu music's start in seconds and gain in dB. In the project preview,
 
 Open an ISO as a DVD in a player that supports DVD navigation. For Web, inspect the video's Network response when jumping. A Range request should normally receive HTTP 206 and Content-Range. Check the hosting service if you always see 200. In a joined MP4 the first title sets the frame size and rate when conversion is needed. Named chapters keep their names. Enable the title prefix for both names. The list shows times relative to each title.
 
+**Can I switch between individual and shared frames to compare them?**
+
+Switch the shared width off and on. During this editing session the last width and divider are remembered. In the disc theme, expand the list of local widths to reset just those overrides. If buttons are too close for the theme width, Properties shows the menu and the reduced width. Move the buttons apart. In the layout diagram the bars below the pictures show the relative caption positions. Check the numbers below the diagrams for precise changes.
+
+**What if two recordings have the same name?**
+
+Quick Disc shows order and file size. If the name, size and modification time all match, choose whether to add the second recording. An interrupted import stops before authoring. Retry just the missing recordings without selecting the others again.
+
+**Can I check a cut or saved version without changing my work?**
+
+In a playlist, preview up to three seconds at either boundary of a range. The preview uses the source. The total is for one pass. An unavailable duration is shown as a dash. In the list of saved versions, expand a comparison to see disc and title names, chapter counts and changes to the media list. A saved version restores project settings. Changes made to external files are outside that history.
+
 ### Menu frames {#faq-uniform-frames}
 
 **How do I match the frame on every thumbnail?**
@@ -1495,7 +1507,7 @@ For a caption just below a thumbnail, enable **Align adjacent thumbnail and capt
 
 **How do I find uneven thumbnail rows?**
 
-In a menu with several thumbnails, use **Check thumbnail layout**. Choose a reference and inspect the counts for picture size, top edges, horizontal gaps, caption spacing and text size. Compare both diagrams before applying. Undo restores the group. The diagrams show picture boxes. Check the rendered captions too.
+In a menu with several thumbnails, use **Check thumbnail layout**. Choose a reference and inspect the counts for picture size, top edges, horizontal gaps, caption spacing and text size. Compare both diagrams before applying. Undo restores the group. Check the rendered captions too.
 
 ### Which one do I use? {#faq-which}
 

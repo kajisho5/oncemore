@@ -929,7 +929,9 @@ In Properties for a disc, menu or chapter menu, turn on **Match frame widths acr
 
 For a caption just below a thumbnail, enable **Align adjacent thumbnail and caption frames with one divider**. Check the menu preview and check the project after increasing the width. Move crowded buttons apart or choose a smaller width. Lines drawn into image files and custom masks are unchanged. The width is in menu design pixels. HD output scales with the picture and DVD rounds to whole columns.
 
-In a menu with several thumbnails, use **Check thumbnail layout**. Choose a reference and inspect the counts for picture size, top edges, horizontal gaps, caption spacing and text size. Compare both diagrams before applying. Undo restores the group. The diagrams show picture boxes. Check the rendered captions too.
+In a menu with several thumbnails, use **Check thumbnail layout**. Choose a reference and inspect the counts for picture size, top edges, horizontal gaps, caption spacing and text size. Compare both diagrams before applying. Undo restores the group. Check the rendered captions too.
+
+Compare caption gaps, text sizes and individual frame widths before changing a menu. Preview either end of a playlist range, compare saved projects and retry interrupted Quick Disc imports.
 
 ## Quick start: the command line
 

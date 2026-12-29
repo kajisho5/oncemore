@@ -2056,6 +2056,11 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
 
     /// layout(menu, overlaps): the buttons' areas, shapes and routing
     pub fn layout(&mut self, menu: &Menu, overlaps: Option<&mut Vec<(String, String)>>) -> Result<Vec<ButtonGeom>> {
+        Ok(self.layout_widths(menu, overlaps)?.0)
+    }
+
+    /// Keep the actual selected and idle widths in design pixels for the inspector.
+    pub fn layout_widths(&mut self, menu: &Menu, overlaps: Option<&mut Vec<(String, String)>>) -> Result<(Vec<ButtonGeom>, (i64, i64))> {
         // (how thick they are while their button is not chosen; they follow the other width when none is given)
         let hw = iv(&menu.highlight_width);
         let idle = (menu.normal_color.truthy() && menu.normal_width.truthy()).then(|| iv(&menu.normal_width));
@@ -2070,11 +2075,11 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             let mut found = vec![];
             let geoms = self.layout_at(menu, Some(&mut found), at(most))?;
             if found.is_empty() {
-                return Ok(geoms);
+                return Ok((geoms, at(most)));
             }
             most -= 1;
         }
-        self.layout_at(menu, overlaps, at(3))
+        Ok((self.layout_at(menu, overlaps, at(3))?, at(3)))
     }
 
     fn turned_button(b: &Button) -> bool {

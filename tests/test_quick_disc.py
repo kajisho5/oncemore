@@ -122,6 +122,7 @@ class TestQuickDiscApp(unittest.TestCase):
             page.evaluate("""() => {
                 for (const x of ['A', 'B']) S.qdTake([new File([x], 'same.mp4', { lastModified: 12 })]);
             }""")
+            self.assertTrue(page.is_disabled("#qd-go"))
             page.click("[data-qd-duplicate]")
             self.assertEqual(page.locator("#qd-files .qd-file").count(), 2)
             for _ in range(2):
@@ -136,6 +137,7 @@ class TestQuickDiscApp(unittest.TestCase):
             page.click("#qd-go")
             page.wait_for_selector("#qd-error")
             self.assertIn("旅行.mp4", page.inner_text("#qd-error"))
+            self.assertTrue(page.is_visible("#qd-retry"))
             self.assertEqual(self.project()["titles"], [])
             page.unroute("**/api/upload?*")
             paths = page.evaluate("""() => uploadFiles(['left', 'right'].map(x => new File([x], 'take.mp4')))""")
@@ -144,6 +146,36 @@ class TestQuickDiscApp(unittest.TestCase):
                 with open(os.path.join(self.dir, path), "rb") as f:
                     self.assertEqual(f.read(), value)
             browser.close()
+
+    def test_retry_keeps_order_and_does_not_recreate_the_project(self):
+        clips = [self.clip(name + ".mp4", seconds) for name, seconds in [("one", 6), ("two", 12)]]
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.fill("#np-label", "MY_DISC")
+            page.click("#np-quick")
+            self.assertEqual(page.input_value("#qd-label"), "MY_DISC")
+            for path in clips:
+                with page.expect_file_chooser() as fc:
+                    page.click("#qd-choose")
+                with open(path, "rb") as f:
+                    fc.value.set_files(dict(name="take.mp4", mimeType="video/mp4", buffer=f.read()))
+            page.locator("#qd-files .qd-file").nth(1).wait_for()
+            self.assertEqual(page.locator(".qd-file small").count(), 2)
+            seen = []
+            def intercept(route):
+                seen.append(route.request.post_data_buffer)
+                route.abort() if len(seen) == 2 else route.continue_()
+            page.route("**/api/upload?*", intercept)
+            page.click("#qd-go")
+            page.click("#qd-retry")
+            page.wait_for_function("() => P().titles.length === 2")
+            self.assertEqual(len(seen), 3)
+            self.assertEqual(seen[1], seen[2])
+            self.assertEqual(page.evaluate("P().titles.map(x => x.source)"), ["media/take.mp4", "media/take-2.mp4"])
+            page.wait_for_selector(".result-ok, .result-err", timeout=600000)
+            self.assertEqual(page.locator(".result-ok").count(), 1, page.inner_text("#sidebar"))
+            browser.close()
+        self.assertEqual(errors, [])
 
     def test_basic_dvd_built(self):
         """Two recordings, Basic, a chapter every minute: two titles each with

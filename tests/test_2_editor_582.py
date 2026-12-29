@@ -75,6 +75,12 @@ class Editor(Pages):
             pg.click("#cp-ok")
             self.assertEqual(pg.evaluate("P().playlists[0].items"), ["t1:1", "t1:2"])
             self.assertEqual(pg.evaluate("playlistChapters(P().titles[0]).map(c => [c.name, c.time])"), [["2", 0], ["4", 1]])
+            self.assertIn("00:00:06", pg.inner_text("#pl-sum"))
+            self.assertIn("00:00:01", pg.locator(".pl-len").first.inner_text())
+            pg.locator('[data-pl-preview="end"]').last.click()
+            pg.wait_for_function("() => document.querySelector('#pl-movie')?.readyState >= 2")
+            self.assertIn("00:00:06", pg.inner_text("#pl-progress"))
+            self.assertIn("00:00:09", pg.inner_text("#pl-progress"))
 
     def test_both_split_projects_have_readable_local_media(self):
         # Use an extra level so both siblings are owned by the temporary folder.
@@ -373,6 +379,8 @@ class Editor(Pages):
             for k in ("dims", "tops", "gaps", "type", "caption"):
                 pg.check(f'[data-grid-part="{k}"]')
             self.assertEqual(pg.locator(".grid-diagram > div").count(), 6)
+            self.assertEqual(pg.locator(".grid-diagram i").count(), 6)
+            self.assertIn("11 / 18 → 5 / 16", pg.inner_text("#grid-diffs"))
             self.assertEqual(pg.evaluate("curMenu().buttons"), row)
             pg.click("#grid-apply")
             got = pg.evaluate("curMenu().buttons")
@@ -382,3 +390,52 @@ class Editor(Pages):
             self.assertEqual([b["y"] for b in got], [185]*3)
             pg.evaluate("undo()")
             self.assertEqual(pg.evaluate("curMenu().buttons"), row)
+
+    def test_frame_comparison_and_reset(self):
+        d, p = self.show()
+        p["disc"]["theme"] = dict(highlight_width=2)
+        p["disc"]["chapter_menu"] = dict(normal_width=5)
+        p["titles"][0].update(chapters=[0,1], auto_chapter_menu=dict(normal_width=2,
+            pages=[dict(highlight_width=9, background_color="#808080")]))
+        p["menus"] = [dict(id="top", highlight_width=6, normal_color="#123456",
+            buttons=[dict(id="a", label="Start", x=160, y=120, action="title:t1")])]
+        self.write(d, p)
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("select('menu','top')")
+            pg.fill("#frame-px", "4")
+            pg.press("#frame-px", "Tab")
+            pg.check("#frame-join")
+            pg.uncheck("#frame-all")
+            pg.evaluate("select('disc')")
+            pg.check("#frame-all")
+            self.assertEqual(pg.input_value("#frame-px"), "4")
+            self.assertTrue(pg.is_checked("#frame-join"))
+            pg.uncheck("#frame-all")
+            pg.locator("details:has(#frame-reset) summary").click()
+            self.assertEqual(pg.locator("details:has(#frame-reset) li").count(), 4)
+            prev = pg.evaluate("P()")
+            pg.click("#frame-reset")
+            after = pg.evaluate("P()")
+            self.assertEqual(after["disc"]["theme"], dict(highlight_width=2))
+            self.assertNotIn("highlight_width", after["menus"][0])
+            self.assertEqual(after["menus"][0]["normal_color"], "#123456")
+            self.assertEqual(after["titles"][0]["auto_chapter_menu"], dict(pages=[dict(background_color="#808080")]))
+            pg.evaluate("undo()")
+            self.assertEqual(pg.evaluate("P()"), prev)
+
+    def test_history_shows_assets_without_restoring(self):
+        import json
+        d, p = self.show()
+        folder = Path(d, ".oncemore-backup")
+        folder.mkdir(exist_ok=True)
+        old = json.loads(json.dumps(p))
+        old["titles"][0].update(name="Earlier title", chapters=[0, 2], source="media/old.mp4")
+        (folder / "project-20200101-000001.json").write_text(json.dumps(old))
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("backupsBox()")
+            pg.locator("[data-compare] summary").first.click()
+            pg.locator(".backup-assets", has_text="media/old.mp4").wait_for()
+            self.assertIn("Earlier title", pg.inner_text("[data-compare]"))
+            self.assertIn("media/film.mp4", pg.inner_text(".backup-assets"))
+            self.assertEqual(pg.evaluate("P().titles[0].source"), "media/film.mp4")
+            self.assertEqual(self.read(d), p)

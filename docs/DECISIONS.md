@@ -16661,3 +16661,25 @@ pictures, rotated captions and links stay in place. Applying is one edit.
 A picture outside the frame or overlapping another blocks the change.
 The 5% margin is a hint. Caption text is checked in the rendered preview.
 See test_thumbnail_alignment_can_be_undone in tests/test_2_editor_582.py.
+
+## 585. Comparing changes before applying them and recovering an interrupted import
+
+The width used by the menu layout is reported with the saved revision when
+crowded buttons make an inherited width smaller. The inspector lists local
+widths separately. Removing those overrides is one undoable edit. Turning
+the shared frame off remembers the last width and divider until another
+project is loaded. That memory never enters a project file. The grid diagram
+marks caption positions and gives exact numeric changes below it.
+
+The playlist shows each range and one pass through the list. Start and end
+samples use up to three seconds of the source proxy including the trim
+offset. A missing duration stays unknown. History loads the media comparison
+only when the entry is expanded. Restoring settings cannot restore a media
+file that changed outside the project.
+
+Quick Disc keeps each file in its original slot. Files with identical
+metadata require an explicit choice before starting. A retry sends only
+missing slots into the project just created. Tests cover an interrupted
+namesake import, a shortened playlist, the width reported by layout and
+a comparison that leaves the project untouched in test_quick_disc,
+test_2_editor_582 and test_2_uniform_583.
