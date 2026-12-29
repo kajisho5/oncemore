@@ -16767,6 +16767,18 @@ Copy style takes a snapshot so a designer can change the original before pasting
 Both paste and the existing multi-target dialog use the same appearance fields.
 Geometry, actions and custom highlight artwork belong to the destination.
 
+### Keep opacity through an RGB edit and keep the selected preview in sight
+
+An eight-digit colour has 256 opacity levels. A whole percentage cannot represent
+them all, so keep the byte alongside the picker until the editor changes opacity.
+Only the initial tick of an unused normal colour supplies provisional white at
+40%. Saved white at 40% is a choice. Reset it or an individual subtitle colour
+explicitly. The off switch continues to hold a temporary value per object.
+
+For a state preview at Fit, reserve room for the state controls under the stage
+and hide the editing handles once the rendering arrives. A fixed zoom still
+uses the existing pan position.
+
 ## 587. Choose the copy and compare subtitle times
 
 Match an overlay by its file or text, then let the editor choose a

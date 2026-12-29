@@ -27,7 +27,9 @@ class MenuColours(Overlap):
             before = pg.evaluate("curMenu()")
             for close in ("#cs-cancel", "Escape", "#cs-ok"):
                 pg.evaluate("colourSetBox()")
+                pg.locator('#modal [data-cs="highlight_color"] + .clr-text').click()
                 pg.fill('#modal [data-cs="highlight_color"] + .clr-text', "#115599")
+                self.assertEqual(pg.locator('#modal [data-cs="highlight_color"] + .clr-text').input_value(), "#115599")
                 pg.press('#modal [data-cs="highlight_color"] + .clr-text', "Enter")
                 pg.press('#modal [data-cs-a="normal_color"]', "ArrowRight")
                 self.assertEqual(pg.evaluate("curMenu().highlight_color"), "#115599")
@@ -57,7 +59,7 @@ class MenuColours(Overlap):
             self.assertEqual(pg.evaluate("curMenu().buttons[1].color"), "#FFFEEE")
             buttons.first.click(modifiers=["Shift"])
             self.assertEqual(pg.input_value("#ms-ink-source"), "")
-            self.assertIn("混在", pg.inner_text("#ms-ink-source"))
+            self.assertIn("混在", pg.locator("#ms-ink-source option:checked").text_content())
             pg.select_option("#ms-ink-source", "menu")
             pg.evaluate("flushSave()")
             self.assertTrue(all("color" not in b for b in self.read(self.dir)["menus"][0]["buttons"]))

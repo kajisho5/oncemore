@@ -152,6 +152,8 @@ const I18N = {
     rom_gone: "Not found: {x}. Tick it in the list, or correct its line.", rom_gone_line: "Not found: {x}. Correct its line, or choose it with {f} > {c}.",
     rom_own: "oncemore makes the folders VIDEO_TS and AUDIO_TS itself: take them out.",
     no_cache: "Encode everything again (ignore the cache)", fast_cache_hint: "Fast encoding is for a trial disc. Encode everything again when an encoded title or menu looks wrong. Both are for this session only: they are off again when oncemore starts.",
+    drawing_states: "Rendering…",
+    reset_normal_ink: "Reset to white at 40%", reset_track_ink: "Reset to yellow",
     sub_bottom: "Bottom", sub_top: "Top", sub_color: "Own colour",
     add_slideshow: "+ Slideshow", slideshow: "Slideshow", slideshow_hint: "A title made from pictures",
     slideshow_need_images: "Add some pictures to the project first (drop them onto the window).",
@@ -1458,6 +1460,8 @@ const I18N = {
     rom_gone: "見つかりません：{x}。一覧でチェックを付けるか、その行を直してください。", rom_gone_line: "見つかりません：{x}。その行を直すか、「{f}」›「{c}」で選んでください。",
     rom_own: "VIDEO_TS と AUDIO_TS のフォルダーは oncemore が作るので、外してください。",
     no_cache: "すべてエンコードし直す（キャッシュを使わない）", fast_cache_hint: "高速エンコードは試しに作るディスク向けです。エンコード済みのタイトルやメニューがおかしいときは、すべてエンコードし直してください。どちらも今回の起動中だけの設定で、oncemore を起動し直すとオフに戻ります。",
+    drawing_states: "描画中…",
+    reset_normal_ink: "白40%に戻す", reset_track_ink: "黄色に戻す",
     sub_bottom: "下", sub_top: "上", sub_color: "色を指定",
     add_slideshow: "＋スライドショー", slideshow: "スライドショー", slideshow_hint: "写真から作るタイトル",
     slideshow_need_images: "先に写真をプロジェクトに読み込んでください（ウィンドウにドロップ）。",
@@ -5895,7 +5899,7 @@ function drawProperties(el) {
         open.onclick = () => buttonInkBox(curMenu(), b);
         el.prepend(open);
       }
-      quickFields(el, [["text_color", '[data-k="color"]'], ["colour_set", "#btn-colours"], ["highlight_style", '[data-k="highlight"]'], ["transition", '[data-k="transition"]']]);
+      quickFields(el, [["choose_link", 'select[data-k="action"]'], ["text_color", '[data-k="color"]'], ["colour_set", "#btn-colours"], ["highlight_style", '[data-k="highlight"]'], ["transition", '[data-k="transition"]']]);
     }
     return;
   }
@@ -10364,7 +10368,8 @@ function renderTitleInspector(el) {
         <div class="row" style="margin:0 0 10px" data-sub="${i}" data-nobind>
         ${selectHtml("position", [["bottom", t("sub_bottom")], ["top", t("sub_top")]], s.position || "bottom", 'class="shrink" style="width:90px"')}
         <label class="shrink"><input type="checkbox" data-k="has_color" ${s.color ? "checked" : ""}> ${t("sub_color")}</label>
-        <input type="color" class="shrink${s.color ? "" : " off"}" style="width:44px" data-k="color" value="${esc(s.color || "#ffffff")}"></div>
+        <input type="color" class="shrink${s.color ? "" : " off"}" style="width:44px" data-k="color" value="${esc(s.color || "#ffffff")}">
+        ${s.color ? `<button type="button" class="small" data-reset-track-ink>${esc(t("reset_track_ink"))}</button>` : ""}</div>
         <div class="row" style="margin:-6px 0 10px" data-sub="${i}" data-nobind><span class="shrink hint">${t("sub_offset")}</span>
         <input class="mono" data-k="offset" value="${esc(s.offset ?? "")}" placeholder="0" title="${esc(t("sub_offset_hint"))}"></div>
         ${is2() ? `<div class="hint">${esc(t("offset_signed"))}</div>
@@ -10484,6 +10489,8 @@ function renderTitleInspector(el) {
   el.querySelectorAll("[data-shift-track]").forEach((btn) => (btn.onclick = () => shiftTrackBox(ti, +btn.dataset.shiftTrack)));
   el.querySelectorAll("[data-sub]").forEach((row) => {
     const i = Number(row.dataset.sub);
+    const reset = row.querySelector("[data-reset-track-ink]");
+    if (reset) reset.onclick = () => commit((p) => { find(p).subtitles[i].color = "#FFFF00"; });
     row.querySelectorAll("[data-k]").forEach((inp) => inp.addEventListener("change", () => {
       if (inp.dataset.k === "offset" && is2() && inp.value.trim()) {
         const raw = inp.value.normalize("NFKC").trim().replace("−", "-");
@@ -11052,7 +11059,10 @@ function renderMenu(m) {
   const H = discH(), DW = displayW();
   const avail = Math.max(Math.min(320, m.clientWidth - 16), Math.min(m.clientWidth - 96, 1000));     // (never wider than its frame: the right side was cut in a narrow window)
   // zoom: fit the viewer, or a fixed size (100% = the menu as a TV shows it)
-  const scale = S.menuZoom ? S.menuZoom : avail / DW, sx = DW / 720;
+  // Keep the state switch and the entire rendered picture visible together.
+  // A deliberate zoom still pans just like the editing canvas.
+  const fit = !gen && S.spView ? Math.min(avail / DW, Math.max(90, m.clientHeight - 66) / H) : avail / DW;
+  const scale = S.menuZoom || fit, sx = DW / 720;
   const w = Math.round(DW * scale), h = Math.round(H * scale);
   if (gen) {
     const ti = P().titles.find((x) => x.id === gen.title);
@@ -11113,6 +11123,10 @@ function renderMenu(m) {
       ${tool === "select" ? "" : `<div class="tool-tip" role="status">${esc(t("tool_tip_" + tool, { k: IS_MAC ? "⌥" : "Alt" }))}</div>`}
       ${S.showGuides === false ? "" : guidesHtml(menu, scale, sx, "uline")}
     </div></div>
+    <div class="viewer-bar" id="menu-states">
+      <span class="seg" title="${esc(t("subpictures_hint"))}"><span class="seg-label">${t("subpictures")}</span>${[["normal", "sp_normal"], ["highlight", "sp_selected"], ["select", "sp_activated"]].map(([k, l]) => `<button class="small ${S.spView === k ? "on" : ""}" data-sp="${k}">${t(l)}</button>`).join("")}</span>
+      <span class="hint" id="state-progress" role="status">${S.previewBusy ? esc(t("drawing_states")) : ""}</span>
+    </div>
     ${S.sels.length > 1 ? `<div class="stage-tools align-tools">${t("align")}:
       ${[["left", ICONS.alignL], ["hcenter", ICONS.alignC], ["right", ICONS.alignR], ["top", ICONS.alignT], ["vcenter", ICONS.alignM], ["bottom", ICONS.alignB]].map(([k, i]) => `<button class="small" data-align="${k}" title="${esc(t("align_" + k))}" aria-label="${esc(t("align_" + k))}">${i}</button>`).join("")}
       ${S.sels.length > 2 ? `<button class="small" data-distribute="h" title="${esc(t("distribute_h"))}" aria-label="${esc(t("distribute_h"))}">${ICONS.spreadH}</button><button class="small" data-distribute="v" title="${esc(t("distribute_v"))}" aria-label="${esc(t("distribute_v"))}">${ICONS.spreadV}</button>` : ""}
@@ -11125,7 +11139,6 @@ function renderMenu(m) {
       <label><input type="checkbox" id="snap" ${S.snap === false ? "" : "checked"}> ${t("snap")}</label>
       <label title="${esc(t("guide_hint"))}"><input type="checkbox" id="show-guides" ${S.showGuides === false ? "" : "checked"}> ${t("guides")}</label>
       <button class="small" id="new-guide" title="${esc(t("cmd_new_guide"))}">${t("new_guide")}</button>
-      <span class="seg" title="${esc(t("subpictures_hint"))}"><span class="seg-label">${t("subpictures")}</span>${[["normal", "sp_normal"], ["highlight", "sp_selected"], ["select", "sp_activated"]].map(([k, l]) => `<button class="small ${S.spView === k ? "on" : ""}" data-sp="${k}">${t(l)}</button>`).join("")}</span>
       <span class="spacer"></span>
       <button id="exact" class="small ${S.preview && !S.spView || S.previewBusy ? "" : "primary"}">${esc(exactLabel())}</button>
     </div>
@@ -11529,6 +11542,10 @@ function renderMenu(m) {
   stage.classList.toggle("tool-zoom", tool === "zoom");
   stage.classList.toggle("tool-rotate", tool === "rotate");
   checkOverlaps(stage, menu, scale, sx);
+  if (S.spView && !S.menuZoom) {
+    const box = stage.parentElement;
+    m.scrollTop += box.getBoundingClientRect().top - m.getBoundingClientRect().top;
+  }
 }
 // The place of a zoomed menu that is looked at (the one pressed with the zoom tool, else the middle of what
 // is seen): where on the screen it is and what part of the menu, so that it is there again when the menu is
@@ -11911,7 +11928,7 @@ function readColour(text) {
   const hex = /^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(v);
   if (hex) {
     const h = (hex[1].length < 6 ? [...hex[1]].map((x) => x + x).join("") : hex[1]).toLowerCase();
-    return { rgb: "#" + h.slice(0, 6), pct: h.length > 6 ? Math.round(parseInt(h.slice(6), 16) / 255 * 100) : null };
+    return { rgb: "#" + h.slice(0, 6), byte: h.slice(6).toUpperCase(), pct: h.length > 6 ? Math.round(parseInt(h.slice(6), 16) / 255 * 100) : null };
   }
   const kind = /^(rgba?|(?:device-)?cmyk)\b/i.exec(v)?.[1].toLowerCase() || "", N = "([0-9]*\\.?[0-9]+)\\s*(%?)", gap = "[\\s,/]*";
   const named = (letters) => new RegExp("^" + [...letters].map((c) => `${c}\\s*[:=]?\\s*${N}`).join(gap) + "$", "i").exec(v);
@@ -11948,7 +11965,13 @@ function edgeColour(old, rgb, field) {
   return joinColour(rgb, alpha);
 }
 const opacityOf = (c) => c.closest(".row")?.querySelector("[data-alpha]") || c.closest(".cset")?.querySelector("[data-cs-a]") || (c.id === "shape-rgb" ? $("#shape-a") : null);
-const colourText = (c) => { const a = opacityOf(c), pct = a && !a.classList.contains("off") ? Math.round((Number(a.value) - Number(a.min || 0)) / (Number(a.max) - Number(a.min || 0)) * 100) : 100; return joinColour(c.value, pct); };
+const colourText = (c) => {
+  const a = opacityOf(c);
+  const pct = a && !a.classList.contains("off") ? Math.round((Number(a.value) - Number(a.min || 0)) / (Number(a.max) - Number(a.min || 0)) * 100) : 100;
+  if (c.dataset.csByte && (!a || !a.classList.contains("off") && splitColour(c.value + c.dataset.csByte).pct === pct))
+    return c.value.toUpperCase() + c.dataset.csByte;
+  return joinColour(c.value, pct);
+};
 // Offer RGB only, so reusing a colour leaves each destination's opacity alone.
 let recentRGB = [];
 function projectColours() {
@@ -11990,10 +12013,12 @@ function colourField(c) {
     const a = opacityOf(c);
     c.value = got.rgb;
     if (a && got.pct != null) { a.value = Number(a.min || 0) + Math.round(got.pct / 100 * (Number(a.max) - Number(a.min || 0))); a.classList.remove("off"); c.dataset.withOpacity = "1"; }
+    if (got.pct != null && c.hasAttribute("data-cs-byte"))
+      c.dataset.csByte = got.byte || joinColour(got.rgb, got.pct).slice(7);
     c.dispatchEvent(new Event("input", { bubbles: true }));
     c.dispatchEvent(new Event("change", { bubbles: true }));
     delete c.dataset.withOpacity;
-    if (got.cmyk) sayNote(t("clr_cmyk", { c: got.rgb.toUpperCase() })); else if (!a && got.pct != null && got.pct < 100) sayNote(t("clr_no_opacity"));
+    if (got.cmyk) sayNote(t("clr_cmyk", { c: got.rgb.toUpperCase() })); else if (!a && !c.hasAttribute("data-cs-byte") && got.pct != null && got.pct < 100) sayNote(t("clr_no_opacity"));
   };
   // (its own change is no change of the project's: the colour field's is)
   for (const k of ["change", "input"]) x.addEventListener(k, (e) => { e.stopPropagation(); if (k === "change") take(); });
@@ -12045,7 +12070,7 @@ function colourSetHtml(menu, base, title = t("colour_set")) {
     const on = def || menu[k] || given, c = splitColour(menu[k] || given, def || (k === "highlight_text_color" ? lit.line : "#FFFFFF66"));
     return `<div class="field" data-nobind><span>${t(l)}</span><div class="cset">
       ${def ? "" : `<input type="checkbox" class="shrink" data-cs-on="${k}" ${on ? "checked" : ""} aria-label="${esc(t(l))}" ${k === "normal_color" ? `title="${esc(t("cs_normal_hint"))}"` : ""}>`}
-      <input type="color" class="shrink${on ? "" : " off"}" data-cs="${k}" value="${c.rgb}" aria-label="${esc(t(l))}">
+      <input type="color" class="shrink${on ? "" : " off"}" data-cs="${k}" data-cs-byte="${esc(String(menu[k] || given || def || "").slice(7).toUpperCase())}" value="${c.rgb}" aria-label="${esc(t(l))}">
       <span class="cs-a"><input type="range" min="0" max="100" step="1" data-cs-a="${k}" value="${c.pct}" ${on ? "" : 'class="off"'} title="${esc(t("opacity"))}" aria-label="${esc(t("opacity"))}">
       <span class="shrink pct mono" data-cs-p="${k}">${c.pct}%</span></span></div></div>`;
   };
@@ -12064,6 +12089,7 @@ function colourSetHtml(menu, base, title = t("colour_set")) {
     ${width("highlight_width", base?.highlight_width ?? themed(null, "highlight_width", 3))}</div>
     <div class="cs-set">${head("cs_off", false)}
     ${colour("normal_color")}
+    ${cm ? "" : `<button type="button" class="small" data-reset-normal-ink ${menu.normal_color ? "" : "hidden"}>${esc(t("reset_normal_ink"))}</button>`}
     ${worded.length ? `<label class="field" data-nobind><span>${t("cs_words_off")}</span><input type="color" class="shrink" data-cs-ink value="${esc(inks[0].slice(0, 7).toLowerCase())}"><div class="hint">${esc(t(inks.length > 1 ? "cs_words_mixed" : "cs_words_all"))}</div></label>` : ""}
     ${lit.normal ? width("normal_width", base?.normal_width ?? themed(null, "normal_width", menu.highlight_width ?? base?.highlight_width ?? themed(null, "highlight_width", 3))) : ""}</div>
     <div class="cs-set">${colour("select_color")}</div>
@@ -12081,41 +12107,74 @@ function bindColourSet(root, menu, set, base) {
       more?.(mm);
     });
   };
+  const reset = root.querySelector("[data-reset-normal-ink]");
+  const syncReset = (on) => { if (reset) reset.hidden = !on; };
   const write = (k) => {
     const on = root.querySelector(`[data-cs-on="${k}"]`);
     const rgb = root.querySelector(`[data-cs="${k}"]`).value, pct = Number(root.querySelector(`[data-cs-a="${k}"]`).value);
     const none = k === "highlight_text_color" && (base?.[k] || P()?.disc?.theme?.[k]) ? null : undefined;
-    change({ [k]: on && !on.checked ? none : joinColour(rgb, pct) });
+    if (k === "normal_color") syncReset(on.checked);
+    const byte = root.querySelector(`[data-cs="${k}"]`).dataset.csByte;
+    change({ [k]: on && !on.checked ? none : byte ? rgb.toUpperCase() + byte : joinColour(rgb, pct) });
   };
   // (a colour or its opacity set turns it on: it was greyed until the box beside it was ticked; §470)
   const turnOn = (k) => { const on = root.querySelector(`[data-cs-on="${k}"]`); if (on) on.checked = true; root.querySelectorAll(`[data-cs="${k}"], [data-cs-a="${k}"]`).forEach((x) => x.classList.remove("off")); };
+  // The first tick offers a provisional white. A saved white with the same
+  // opacity is deliberate. Do not infer which one it is from the RGB value.
+  const pending = () => inactiveFields.get(menu)?.has("firstNormal");
+  const picked = (k) => { if (k === "normal_color") inactiveFields.get(menu)?.delete("firstNormal"); };
+  const showStored = (k, value) => {
+    const picker = root.querySelector(`[data-cs="${k}"]`), alpha = root.querySelector(`[data-cs-a="${k}"]`);
+    const restored = splitColour(value);
+    if (k === "normal_color") syncReset(true);
+    turnOn(k);
+    picker.dataset.csByte = value.slice(7).toUpperCase();
+    picker.value = restored.rgb;
+    alpha.value = restored.pct;
+    alpha.dispatchEvent(new Event("input"));
+  };
+  if (reset) reset.onclick = () => {
+    picked("normal_color");
+    showStored("normal_color", "#FFFFFF66");
+    change({normal_color: "#FFFFFF66"});
+  };
   // (a colour chosen for one that was off is seen whole: it started at the 40% of the empty box, and
   // looked as if it did nothing; §484. So is one chosen after the box was ticked: the 40% is nobody's; §513)
   root.querySelectorAll("[data-cs]").forEach((x) => (x.onchange = () => {
     const k = x.dataset.cs, on = root.querySelector(`[data-cs-on="${k}"]`), a = root.querySelector(`[data-cs-a="${k}"]`);
-    if (on && !x.dataset.withOpacity && (!on.checked || (x.defaultValue === "#ffffff" && a.defaultValue === "40" && a.value === "40"))) a.value = 100;
+    if (on && !x.dataset.withOpacity && (!on.checked || (k === "normal_color" && pending()))) {
+      a.value = 100; x.dataset.csByte = "";
+    }
+    picked(k);
     turnOn(k); a.dispatchEvent(new Event("input")); write(k);
   }));
   root.querySelectorAll("[data-cs-a]").forEach((x) => {
     x.oninput = () => { root.querySelector(`[data-cs-p="${x.dataset.csA}"]`).textContent = `${x.value}%`; };
-    x.onchange = () => { turnOn(x.dataset.csA); write(x.dataset.csA); };
+    x.onchange = () => {
+      const k = x.dataset.csA;
+      picked(k);
+      root.querySelector(`[data-cs="${k}"]`).dataset.csByte = "";
+      turnOn(k); x.dispatchEvent(new Event("input")); write(k);
+    };
   });
   root.querySelectorAll("[data-cs-on]").forEach((x) => (x.onchange = () => {
     const k = x.dataset.csOn;
+    picked(k);
     if (!set && menu) {
       if (!x.checked && menu[k]) {
         const cache = inactiveFields.get(menu) || new Map();
         cache.set("colour:" + k, { [k]: menu[k] });
         inactiveFields.set(menu, cache);
       } else if (x.checked && inactiveFields.get(menu)?.has("colour:" + k)) {
-        const values = inactiveFields.get(menu).get("colour:" + k), restored = splitColour(values[k]);
-        const picker = root.querySelector(`[data-cs="${k}"]`), alpha = root.querySelector(`[data-cs-a="${k}"]`);
-        turnOn(k);
-        picker.value = restored.rgb;
-        alpha.value = restored.pct;
-        alpha.dispatchEvent(new Event("input"));
+        const values = inactiveFields.get(menu).get("colour:" + k);
+        showStored(k, values[k]);
         return change(values);
       }
+    }
+    if (x.checked && k === "normal_color") {
+      const cache = inactiveFields.get(menu) || new Map();
+      cache.set("firstNormal", true);
+      inactiveFields.set(menu, cache);
     }
     write(k);
   }));
@@ -12403,6 +12462,8 @@ function exactLabel() {
   return S.preview && !S.spView ? t("hide_preview") : t("exact_preview");
 }
 function showPreviewBusy() {
+  const progress = $("#state-progress");
+  if (progress) progress.textContent = S.previewBusy ? t("drawing_states") : "";
   const ex = $("#exact");
   if (!ex) return;
   ex.textContent = exactLabel();
@@ -21133,7 +21194,7 @@ function buttonInkBox(menu, b) {
     return `<div class="ink-cell" data-ink="${key}">
       <select aria-label="${esc(label)}">${["menu", "pick", ...(frame ? ["none"] : [])].map((v) =>
         `<option value="${v}" ${mode === v ? "selected" : ""}>${esc(t("ink_" + v))}</option>`).join("")}</select>
-      <input type="color" aria-label="${esc(label)}" value="${splitColour(!hidden && given || value || lit.line).rgb}">
+      <input type="color" aria-label="${esc(label)}" data-cs-byte="${esc(!hidden && given ? given.slice(7).toUpperCase() : "")}" value="${splitColour(!hidden && given || value || lit.line).rgb}">
       <div class="hint">${esc(t("ink_menu"))} · ${esc(value || t("ink_none"))}</div></div>`;
   };
   const groups = [["normal", "cs_off"], ["highlight", "cs_on"], ["select", "ink_pressed"]];
@@ -21182,7 +21243,7 @@ function buttonInkBox(menu, b) {
       else if (mode === "none") {
         if (k === "normal_frame") { hide = true; delete next[k]; }
         else next[k] = "#00000000";
-      } else if (!local[k] || local[k] === "#00000000" || splitColour(local[k]).rgb !== rgb) next[k] = rgb.toUpperCase();
+      } else next[k] = rgb.toUpperCase() + c.querySelector('[type="color"]').dataset.csByte;
     }
     put(next, hide);
   };
@@ -21269,6 +21330,8 @@ function colourSetBox() {
   };
   $("#cs-cancel").onclick = closeModal;
   $("#cs-ok").onclick = () => {
+    const bad = $("#modal-body .clr-bad");
+    if (bad) return bad.parentElement.querySelector(".clr-text").focus();
     if (P() === project) {
       const changed = JSON.stringify(before) !== JSON.stringify(menu);
       S.undo = changed ? [...undo, snapshot].slice(-200) : undo;
@@ -24000,6 +24063,8 @@ function stageMenu(el) {
   return [
     ...(thumbButton() ? [{ label: t("cm_edit_label"), run: () => editThumbnail() }] : []),
     ...(k.kind === "button" && S.sels.length === 1 ? [{ label: t("choose_link"), key: keyLabel("mod+l"), run: () => $("#inspector select[data-k=action]")?.focus() }, "-"] : []),
+    ...(k.kind === "button" && S.sels.length === 1 && $("#btn-state-ink") ?
+      [{ label: t("ink_states"), run: () => $("#btn-state-ink")?.click() }] : []),
     ...(k.kind === "button" ? styleActions(curMenu(), curMenu().buttons[k.i]) : []),
     { label: t("cmd_duplicate"), key: keyLabel("mod+d"), run: () => duplicateElements(false) },
     { label: t("copy"), key: keyLabel("mod+c"), run: copyElements },
