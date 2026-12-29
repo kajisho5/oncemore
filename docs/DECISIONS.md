@@ -16850,6 +16850,17 @@ about converting titles on export. Give each its own translation key.
 The button boundary test checks both committed intervals before waiting
 for the warning to disappear on the deferred panel redraw (§511).
 
+Build can select a different camera for each MP4. As in Web, change
+only the picture, its adjustments and probe after inspection, retaining
+the title duration, chapters and sound. A queued selection checks the
+angle list before reading the index. The queue reports the order and
+distinguishes a folder export from an ISO even with ISO selected for DVD.
+
+Omitting title buttons and converting DTS are explicit choices for the
+listed titles. Apply them to the in-memory input to validation and builds,
+including the queue. Refuse stale choices. For a completed AVCHD folder
+reveal the root containing PRIVATE. The ISO still takes precedence.
+
 ## 590. A problem leads to a control that can be used
 
 The chapter grid can fail for several reasons at once. Offer links to its

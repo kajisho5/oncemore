@@ -146,6 +146,7 @@ fn make_or_burn(ctx: &mut Ctx) -> Res<()> {
             device: None,
             entry: None,
             fmt: None,
+            choices: Json::Null,
         })?
     };
     let Json::Obj(mut out) = found else { return Err(Fail::Drop("report".into())) };
@@ -209,6 +210,7 @@ fn burn_folder(app: &Arc<App>, path: &str, label: Option<String>, body: &[(Strin
         device,
         entry: None,
         fmt: None,
+        choices: Json::Null,
     })?;
     *job.run.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = kept;
     Ok(job)
@@ -247,6 +249,7 @@ fn import(ctx: &mut Ctx) -> Res<()> {
         device: None,
         entry: None,
         fmt: None,
+        choices: Json::Null,
     })?;
     ctx.json(&obj(vec![("job", s(&job.id))]));
     Ok(())

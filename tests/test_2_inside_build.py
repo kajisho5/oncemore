@@ -548,6 +548,32 @@ WINDOW = """window.told = []; window.webkit = { messageHandlers: { oncemoreNotif
 
 
 class TestQueuePage(Queued):
+    def test_mp4_duplicate_and_remove_from_summary(self):
+        with self.page(self.server) as page:
+            page.evaluate("oncemoreCommand('win_build')")
+            page.select_option("#bformat", "mp4")
+            page.click("#queue-add")
+            page.locator("#queue-box .q-running").wait_for()
+            self.assertIn("1 running", page.inner_text("#queue-view"))
+            replies = []
+            page.once("dialog", lambda d: replies.append(d.message))
+            page.click("#queue-add")
+            page.wait_for_function("() => document.querySelector('#queue-add') && !document.querySelector('#queue-add').disabled")
+            self.assertTrue(replies and "MP4" in replies[0], replies)
+            page.locator("#queue-box .q-waiting").wait_for()
+            page.click("#queue-undo")
+            page.locator("#queue-box .q-waiting").wait_for(state="detached")
+            self.assertEqual(len(self.queue()), 1)
+            page.select_option("#bformat", "web")
+            page.click("#queue-add")
+            page.locator("#queue-box .q-waiting").wait_for()
+            self.assertIn("1 waiting", page.inner_text("#queue-view"))
+            page.click("#queue-undo")
+            page.locator("#queue-box .q-waiting").wait_for(state="detached")
+            self.assertEqual(self.states(), [("A", "running")])
+            self.programs.go("a")
+            page.locator("#queue-box .q-done").wait_for()
+
     def test_the_queue_in_the_build_panel(self):
         with self.page(self.server) as page:
             page.evaluate(WINDOW)

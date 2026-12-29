@@ -19,6 +19,64 @@ use crate::tools::{self, CancelToken, Tools};
 use crate::work::{self, Cx, Make};
 use crate::{buildqueue, burn, convertmenu, menu, png4, prodenv, py, pyos};
 
+// Only the in-memory build copy changes. Check the source values that
+// the author agreed to omit or convert, including on a delayed queue run.
+pub(super) fn for_output(data: &mut Json, fmt: Option<&str>, choices: &Json) -> Result<()> {
+    let codec = choices.get("convert_dts").and_then(Json::as_str);
+    if choices.get("convert_dts").is_some() && (fmt != Some("avchd") || !matches!(codec, Some("ac3" | "lpcm"))) {
+        return raise("ValueError", "choose AC-3 or LPCM for AVCHD");
+    }
+    if codec.is_some() != choices.get("dts_titles").is_some() {
+        return raise("ValueError", "select the DTS titles and conversion together");
+    }
+    for key in ["omit_buttons", "dts_titles", "angles"] {
+        let Some(values) = choices.get(key) else { continue };
+        let allowed = match key {
+            "angles" => fmt == Some("mp4"),
+            "omit_buttons" => matches!(fmt, Some("bluray" | "uhd" | "avchd")),
+            _ => codec.is_some(),
+        };
+        let Json::Obj(items) = values else { return raise("ValueError", "expected title choices") };
+        if !allowed { return raise("ValueError", "check the format of the export choices"); }
+        let Json::Obj(project) = data else { return raise("ValueError", "expected a project") };
+        let Some((_, Json::Arr(titles))) = project.iter_mut().find(|(k, _)| k == "titles") else {
+            return raise("ValueError", "expected titles");
+        };
+        for (id, expected) in items {
+            let Some(title) = titles.iter_mut().find(|t| t.get("id").and_then(Json::as_str) == Some(id)) else {
+                return raise("ValueError", format!("choose the export titles again: {id}"));
+            };
+            let field = match key { "angles" => "angles", "omit_buttons" => "buttons", _ => "audio" };
+            let expected = if key == "angles" {
+                let files = expected.get("files").and_then(Json::as_arr);
+                if !matches!(expected.get("index"), Some(Json::Int(k)) if *k >= 1 && *k <= 8 && files.is_some_and(|a| *k as usize <= a.len())) {
+                    return raise("ValueError", format!("{id}: choose a valid MP4 angle"));
+                }
+                expected.get("files")
+            } else { Some(expected) };
+            if expected.is_none() || title.get(field) != expected {
+                return raise("ValueError", format!("{id}: {field} changed; choose the export settings again"));
+            }
+            let Json::Obj(parts) = title else { unreachable!() };
+            if key == "omit_buttons" {
+                parts.retain(|(k, _)| k != "buttons");
+            } else if key == "dts_titles" {
+                let Some(Json::Obj(audio)) = parts.iter_mut().find(|(k, _)| k == "audio").map(|(_, v)| v) else {
+                    return raise("ValueError", "expected DTS audio");
+                };
+                if !audio.iter().any(|(k, v)| k == "codec" && v.as_str() == Some("dts")) {
+                    return raise("ValueError", "expected DTS audio");
+                }
+                audio.retain(|(k, _)| !matches!(k.as_str(), "passthrough" | "bitrate" | "dts_hd"));
+                let stereo = codec == Some("lpcm") || audio.iter().any(|(k, v)| k == "channels" && *v == Json::Int(2));
+                json::set(audio, "codec", s(codec.unwrap()));
+                json::set(audio, "channels", Json::Int(if stereo { 2 } else { 6 }));
+            }
+        }
+    }
+    Ok(())
+}
+
 // Audio indices are relative to the track list at queue time. A reordered
 // list must never cause a different recording to be silently exported.
 fn selected_sources(data: &Json, choices: &Json) -> Json {
@@ -110,6 +168,10 @@ fn export_choices(p: &mut Project, fmt: Option<&str>, choices: &Json, joined: bo
             }) {
             return raise("ValueError", "computer files changed; choose the files again");
         }
+        return Ok(ids);
+    }
+    if matches!(fmt, Some("avchd" | "uhd" | "bluray")) && choices.get("avchd_files").is_none()
+        && (choices.get("omit_buttons").is_some() || choices.get("dts_titles").is_some()) {
         return Ok(ids);
     }
     if choices.get("avchd_files").is_some() || !matches!(fmt, Some("mp4" | "web")) || !matches!(choices, Json::Obj(_)) {
@@ -261,6 +323,7 @@ pub struct Start {
     pub entry: Option<String>,
     /// the format it is built as, whose limits the project is checked against
     pub fmt: Option<String>,
+    pub choices: Json,
 }
 
 /// A refusal of the server's as the job it stops says it
@@ -439,7 +502,7 @@ impl App {
         let mut rep = Reporter::new(true, true, false);
         let to = job.clone();
         rep.sink = Some(Box::new(move |o| to.emit(o)));
-        let Start { work, project, fmt, entry, .. } = st;
+        let Start { work, project, fmt, choices, entry, .. } = st;
         let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<Json> {
             let res = tools::cancellable(Some(job.token.clone()), || {
                 let p = match &project {
@@ -457,6 +520,8 @@ impl App {
                                 }
                             }
                         }
+                        let mut data = data;
+                        for_output(&mut data, fmt.as_deref(), &choices)?;
                         Some(self.project(&data, path, false, fmt.as_deref())?)
                     }
                     None => None,
@@ -508,6 +573,7 @@ impl App {
         let (k, f) = (kind.to_string(), fmt.clone());
         self.start_job(Start {
             kind: kind.into(),
+            choices: choices.clone(),
             work: Box::new(move |cx, p, rep| {
                 work::wait_until(when.as_ref(), rep)?;
                 let mut p = p.expect("a build has its project");
@@ -546,6 +612,7 @@ impl App {
             device: None,
             entry: None,
             fmt: None,
+            choices: Json::Null,
         })
     }
 
@@ -616,6 +683,7 @@ impl App {
             device,
             entry: None,
             fmt: None,
+            choices: Json::Null,
         })?;
         *job.run.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = run;
         Ok(job)
@@ -663,6 +731,8 @@ impl App {
             let of = |k| t.get(k).and_then(Json::as_str);
             if let (Some(id), Some(name)) = (of("id"), of("name").filter(|n| !n.is_empty())) {
                 json::set(&mut titles, id, s(name));
+            } else if let (Some("mp4"), Some(id)) = (fmt, of("id")) {
+                json::set(&mut titles, id, s(id));
             }
         }
         let format = match fmt {
@@ -736,7 +806,8 @@ impl App {
                 path: None,
                 device: None,
                 entry: Some(id.clone()),
-                fmt: None,
+                fmt: Some(field(&e, "format").to_str()),
+                choices: field(&e, "choices").clone(),
             },
         );
         if let Err(Fail::Oncemore { message, .. }) = started {

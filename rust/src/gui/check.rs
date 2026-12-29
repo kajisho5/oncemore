@@ -170,6 +170,7 @@ impl App {
             device: None,
             entry: None,
             fmt: None,
+            choices: Json::Null,
         }).map_err(|f| Fail::from(py_of(f)))
     }
 }
