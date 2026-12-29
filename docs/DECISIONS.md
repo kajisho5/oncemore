@@ -16432,7 +16432,11 @@ for it now.
 burn had failed before: its dialog had told it, and nothing was left to tell. The burn fails
 after the dialog is closed now.
 `test_2_menus` took its picture of a menu before the list of designs had come, and the menu is
-drawn again when it comes: it waits for the list and the fonts.
+drawn again when it comes: it waits for the list and the fonts. A later redraw during the screenshot
+can still detach the element. Both text and underline checks now capture the stage by its
+bounds, with the same guide-hiding rule applied across redraws and the same pixel limits.
+At 1.5x, sampling rows 348 and 350 missed the gold underline on row 349. Scan every
+screen row in the search region before mapping its ends back to disc coordinates (#465).
 `test_2_encode` read the engine's address and its number from one pipe, into which two programs
 write: the number could come into the middle of the address's line, and the test waited for ever
 (a part of CI, until its 90 minutes were over). Each has a pipe of its own.

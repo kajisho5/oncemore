@@ -221,9 +221,15 @@ class Stage(Drawn):
         disc = self.picture(d)[0]
         with self.page(server) as pg:
             self.stage(pg)
-            pg.evaluate("document.querySelectorAll('.stage .safe, .stage .uline').forEach((n) => n.remove())")
+            # Keep guides hidden if a late response replaces the stage during capture.
+            pg.evaluate("document.styleSheets[0].insertRule('.stage .safe, .stage .uline { display: none !important; }')")
             shot = os.path.join(d, "stage.png")
-            pg.locator("#stage").screenshot(path=shot)
+            # Its bounds stay the same even when its DOM node changes.
+            clip = pg.evaluate("""() => {
+                const {x, y, width, height} = document.querySelector('#stage').getBoundingClientRect();
+                return {x, y, width, height};
+            }""")
+            pg.screenshot(path=shot, clip=clip)
             w = self.probe(shot)["streams"][0]
             raw = self.ffmpeg("-i", shot, "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1")
             page = lambda x, y: raw[min(w["height"] - 1, round(y * w["height"] / 480)) * w["width"] + min(w["width"] - 1, round(x * w["width"] / 720))]
@@ -254,16 +260,18 @@ class Stage(Drawn):
                 raw = self.ffmpeg("-i", shot, "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1")
 
                 def page(x, y):
-                    k = (min(w["height"] - 1, round(y * w["height"] / 480)) * w["width"] + min(w["width"] - 1, round(x * w["width"] / 720))) * 3
+                    k = (y * w["width"] + min(w["width"] - 1, round(x * w["width"] / 720))) * 3
                     return tuple(raw[k:k + 3])
                 gold = lambda c: abs(c[0] - 255) < 40 and abs(c[1] - 210) < 40 and abs(c[2] - 122) < 40
                 x0 = 90 if first == "b" else 400
 
-                def line(px):
-                    rows = [r for r in range(202, 260) if sum(gold(px(c, r)) for c in range(x0, x0 + 220)) > 90]
+                # At 1.5x a one-pixel line can sit between two sampled rows.
+                # Find it on the original grid before converting to disc coordinates.
+                def line(px, scale=1):
+                    rows = [r for r in range(round(202 * scale), round(260 * scale)) if sum(gold(px(c, r)) for c in range(x0, x0 + 220)) > 90]
                     across = [c for c in range(x0 - 10, x0 + 260) if rows and gold(px(c, rows[-1]))]
-                    return (rows[0], rows[-1], across[0], across[-1]) if across else None
-                on_disc, on_page = line(disc), line(page)
+                    return (round(rows[0] / scale), round(rows[-1] / scale), across[0], across[-1]) if across else None
+                on_disc, on_page = line(disc), line(page, w["height"] / 480)
                 self.assertTrue(on_disc, f"{words[first]}: the line has the button's colour on the disc's picture")
                 self.assertTrue(on_page, f"{words[first]}: the line is on the page")
                 for a, b in zip(on_disc, on_page):
