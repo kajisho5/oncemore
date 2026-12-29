@@ -931,6 +931,18 @@ For a caption just below a thumbnail, enable **Align adjacent thumbnail and capt
 
 Select a framed button on a menu and open **This button · 3 states…** in Properties. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
 
+**Can I hear where menu music starts and where it loops?**
+
+Choose music in the menu properties and set its start and level. Hear start plays up to three seconds. Hear loop plays up to two seconds on each side of the return, with the fades. A menu that plays once offers only the start. Automatic length follows the background movie first, then the remaining recording from the selected start. When the music runs out, the menu continues in silence. A repeat starts no earlier than the end of the fade in.
+
+**Can I move just one key frame without moving the picture itself?**
+
+Select a picture or text in the menu and focus a value in the key frame row. Drag the object in the menu, check X and Y and press Apply. The original position and other points stay in place. Starting scale belongs to simple motion. Switching back restores the previous values during editing. Only the active version is saved.
+
+**Can I repair just one occurrence of a missing script destination?**
+
+Press the problem location to reach the script in the disc settings. Go to caller opens the setting that uses it. Press a line number to select that occurrence of the missing destination. Choose a replacement below it to change that occurrence alone.
+
 **Can I start a blank menu while the layouts load?**
 
 Choose Blank immediately. If loading fails, press Reload layouts to try again. Close the dialog with Escape to cancel. A late response leaves it closed.

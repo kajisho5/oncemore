@@ -29,6 +29,7 @@ pub fn dispatch(ctx: &mut Ctx, key: &str) -> Option<Res<()>> {
     Some(match key {
         "post_speech" => speech(ctx),
         "post_mix_levels" => mix_levels(ctx),
+        "post_menu_sound" => menu_sound(ctx),
         "post_sound_preview" => start_preview(ctx),
         "get_sound_preview" => get_preview(ctx),
         "post_sound_preview_end" => {
@@ -178,6 +179,66 @@ fn wav_head(bytes: u64) -> Vec<u8> {
     h.extend(b"\x04\0\x10\0data");
     h.extend((bytes as u32).to_le_bytes());
     h
+}
+
+/// A short audition independent of the streaming title player. Seek to each
+/// excerpt, including the return from the end of the menu to its loop point.
+fn menu_sound(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let full = resolve_j(ctx.app, get(&body, "path").unwrap_or(&Json::Null))?;
+    if super::api::media_kind(&full) != Some("audio") || !sys::isfile(&full) {
+        return Err(Fail::Bad("expected an audio file in the project".into()));
+    }
+    let start = number(&body, "start", 0.0)?;
+    let duration = number(&body, "duration", 0.0)?;
+    let fade = number(&body, "fade", 0.0)?;
+    let out = number(&body, "out", 0.0)?.min(duration);
+    let point = number(&body, "point", 0.0)?.max(fade);
+    let gain = match get(&body, "gain") {
+        None => 0.0,
+        Some(v @ (Json::Int(_) | Json::Float(_))) if (-144.0..=144.0).contains(&v.f()) => v.f(),
+        _ => return Err(Fail::Bad("invalid music level".into())),
+    };
+    let across = matches!(get(&body, "across"), Some(Json::Bool(true)));
+    if duration <= 0.0 || (across && point >= duration) {
+        return Err(Fail::Bad("invalid menu interval".into()));
+    }
+    let parts = if across {
+        let tail = duration.min(2.0);
+        vec![(duration - tail, tail), (point, (duration - point).min(2.0))]
+    } else {
+        vec![(0.0, duration.min(3.0))]
+    };
+    let mut pcm = Vec::new();
+    ctx.app.cx().tools(|tools| {
+        tools.require(&["ffmpeg"], false, false, "auto")?;
+        for (at, len) in parts {
+            let mut filters = format!("aresample=48000,volume={gain:.3}dB,asetpts=PTS-STARTPTS+{at:.6}/TB");
+            if fade > 0.0 {
+                filters.push_str(&format!(",afade=t=in:st=0:d={fade:.3}"));
+            }
+            if out > 0.0 {
+                filters.push_str(&format!(",afade=t=out:st={:.3}:d={out:.3}", duration - out));
+            }
+            filters.push_str(",asetpts=PTS-STARTPTS");
+            let mut cmd = vec![tools.find("ffmpeg").unwrap_or_default()];
+            let (seek, span) = (format!("{:.6}", start + at), format!("{len:.6}"));
+            cmd.extend(["-nostdin", "-v", "error", "-ss", &seek, "-i", &full, "-map", "0:a:0", "-t", &span,
+                "-af", &filters, "-ac", "2", "-ar", "48000", "-f", "s16le", "-"].map(String::from));
+            let r = tools::run(tools, &cmd, tools::RunOpts {
+                timeout: Some(Json::Int(30)), what: Some("ffmpeg (menu music)".into()), ..Default::default()
+            })?;
+            // The disc pads a short recording with silence, up to the menu's end.
+            let end = pcm.len() + (len * 48000.0).round() as usize * 4;
+            pcm.extend(r.stdout.unwrap_or_default());
+            pcm.resize(end, 0);
+        }
+        Ok(())
+    })?;
+    let mut wav = wav_head(pcm.len() as u64);
+    wav.extend(pcm);
+    ctx.send(200, &wav, "audio/wav", &[]);
+    Ok(())
 }
 
 /// The title's sound from `from` on (times of the recording, as the page's playhead has them)

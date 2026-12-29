@@ -763,6 +763,7 @@ pub const NEW_IN_2: &[&str] = &[
     // sound
     "post_speech",
     "post_mix_levels",
+    "post_menu_sound",
     "post_sound_preview",
     "get_sound_preview",
     "post_sound_preview_end",
