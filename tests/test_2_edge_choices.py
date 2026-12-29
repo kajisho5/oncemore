@@ -11,6 +11,22 @@ class Edges(Overlap):
                                shadow="#00000081", shadow_offset=6, outline_width=3)],
                          [dict(text="Text", x=100, y=300, shadow="#FFFFFF22", outline="#123456DD", outline_width=9)])
 
+    def test_shadow_ok_before_change(self):
+        d = self.sample()
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("select('menu', 'top')")
+            pg.evaluate("""() => {
+                S.sels = [{kind:'button',i:0}, {kind:'text',i:0}]; S.element=S.sels[0]; dropShadowBox();
+            }""")
+            pg.locator("#ds-shadow + .clr-text").evaluate("""x => {
+                x.value = '#33AA77';
+                x.dispatchEvent(new Event('input', {bubbles:true}));
+                x.focus();
+                document.querySelector('#ds-ok').click();
+            }""")
+            self.assertEqual(pg.evaluate("curMenu().buttons[0].shadow"), "#33AA7781")
+            self.assertEqual(pg.evaluate("curMenu().texts[0].shadow"), "#33AA7722")
+
     def test_mixed_style_edits_only_the_given_property(self):
         d = self.sample()
         before = self.read(d)["menus"][0]

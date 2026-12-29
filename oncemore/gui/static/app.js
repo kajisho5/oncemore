@@ -425,7 +425,7 @@ const I18N = {
     ss_count: "Apply to {n} pictures",
     ss_empty: "Select an item and include at least one other picture.",
     ss_pair: "Preview this pair",
-    ss_silent: "Photos {a} and {b} only, without sound.",
+    ss_pair_silent: "Photos {a} and {b} only, without sound.",
     ss_zoom_box: "Set zoom on the photo",
     ss_zoom_tip: "Click to position the smaller frame. The outer edge is the full picture.",
     ss_zoom_in: "Full picture → inner frame",
@@ -1903,7 +1903,7 @@ const I18N = {
     ss_count: "{n}枚に反映",
     ss_empty: "項目を選び、反映先にほかの写真を1枚以上含めてください。",
     ss_pair: "次の写真まで試す",
-    ss_silent: "写真 {a} と {b} だけを音声なしで再生します。",
+    ss_pair_silent: "写真 {a} と {b} だけを音声なしで再生します。",
     ss_zoom_box: "写真上でズームを調整",
     ss_zoom_tip: "写真をクリックして内側の枠を移動します。外側が全体の表示範囲です。",
     ss_zoom_in: "全体から内枠へ拡大",
@@ -6403,6 +6403,11 @@ function drawProperties(el) {
           $(`[data-ink="${key}"] select`)?.focus();
         });
         el.prepend(open);
+      } else {
+        el.querySelectorAll("[data-state-jump]").forEach(sample => sample.onclick = () => {
+          const state = sample.dataset.stateJump;
+          flashField(`#btn-colours [data-cs${state === "normal" ? "-on" : ""}="${state}_color"]`);
+        });
       }
       quickFields(el, [["jump_link", 'select[data-k="action"]'], ["text_color", '[data-k="color"]'], ["jump_style", '[data-k="highlight"]'],
         ["jump_common", "#btn-colours"], ["jump_switch", '[data-k="transition"]'], ["jump_states", "#btn-state-ink"]]);
@@ -8921,7 +8926,7 @@ function slideMotion(sh, i) {
 async function previewSlidePair(ti, i) {
   const project = JSON.parse(JSON.stringify(P()));
   const sh = project.titles.find(x => x.id === ti.id).slideshow;
-  openModal(`<h2>${esc(t("ss_pair"))}</h2><p class="hint">${esc(t("ss_silent", {a:i+1,b:i+2}))}</p>
+  openModal(`<h2>${esc(t("ss_pair"))}</h2><p class="hint">${esc(t("ss_pair_silent", {a:i+1,b:i+2}))}</p>
     <p role="status" id="ss-making">${esc(t("rendering"))}</p>
     <video hidden id="ss-pair-video" controls muted playsinline style="width:100%;max-height:60vh"></video>`);
   const player = $("#ss-pair-video"), msg = $("#ss-making");
@@ -13000,7 +13005,11 @@ function colourField(c) {
   show();
   c.addEventListener("input", show); c.addEventListener("change", show);
   opacityOf(c)?.addEventListener("input", show);
+  // WebKit may refocus the field or send the dialog button click before
+  // the native change event. Preserve the typed text through that focus.
+  let pending = false;
   const take = () => {
+    pending = false;
     if (x.value.trim().toUpperCase() === colourText(c)) { show(); bad()?.remove(); return; }
     const got = readColour(x.value);
     if (!got) {
@@ -13025,6 +13034,7 @@ function colourField(c) {
   // Complete hex values need no completion. Keep suggestions while typing
   // a prefix and use keyup if only the release reached the input.
   x.addEventListener("input", () => {
+    pending = true;
     if (/^#?(?:[a-f0-9]{6}|[a-f0-9]{8})$/i.test(x.value.trim())) x.removeAttribute("list");
     else if (!x.hasAttribute("list")) x.setAttribute("list", "project-rgb");
   });
@@ -13039,7 +13049,8 @@ function colourField(c) {
     handled = false;
   });
   x.addEventListener("blur", () => { handled = false; x.setAttribute("list", "project-rgb"); });
-  x.addEventListener("focus", () => { projectColours(); if (!bad()) show(); x.select(); });
+  x.addEventListener("focus", () => { projectColours(); if (!pending && !bad()) show(); x.select(); });
+  x.addEventListener("commit-colour", () => { if (pending) take(); });
 }
 // (every colour field there is, on whichever part of the page it is drawn)
 const dressColours = () => document.querySelectorAll('input[type="color"]:not([data-text]):not([data-theme-pick])').forEach(colourField);
@@ -22545,6 +22556,7 @@ function dropShadowBox() {
     }
   }
   $("#ds-ok").onclick = () => {
+    for (const field of document.querySelectorAll("#modal-body .clr-text")) field.dispatchEvent(new Event("commit-colour"));
     if ($("#modal-body .clr-bad")) return;
     const fields = effects.map(([a, w, def]) => ({
       a, w, def, on: $("#ds-" + a + "-on").checked, rgb: $("#ds-" + a).value,
@@ -22673,8 +22685,7 @@ function buttonStates(menu, b) {
       const fg = !b.image && b.label ? look.letters || ink : "";
       const summary = `<b>${esc(t(name))}</b><br>□ ${esc(edge || "—")}<br>A ${esc(fg || "—")}`;
       const state = {cs_off:"normal", cs_on:"highlight", select_color:"select"}[name];
-      return is2() ? `<button type="button" class="small" data-state-jump="${state}" title="${esc(t("ink_states"))}">${summary}</button>`
-        : `<div class="hint">${summary}</div>`;
+      return `<button type="button" class="small" data-state-jump="${state}" title="${esc(t(is2() ? "ink_states" : "colour_set_all"))}">${summary}</button>`;
     }).join("")}</div>
     <label><input type="checkbox" data-k="hide_normal" ${b.hide_normal ? "checked" : ""}> ${esc(t("hide_normal"))}</label>`;
 }

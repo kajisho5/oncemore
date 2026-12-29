@@ -1499,7 +1499,7 @@ In a playlist, preview up to three seconds at either boundary of a range. The pr
 
 **Can just one button have different frame and text colours when selected?**
 
-Select a framed button on a menu and open **This button · 3 states…** in Properties. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
+Select a framed button on a menu and open **This button · 3 states…** in Properties. Click a state sample to jump to its frame setting. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
 
 **Can I hear where menu music starts and where it loops?**
 

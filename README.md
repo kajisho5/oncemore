@@ -915,8 +915,8 @@ it reads and writes files only inside the project folder.
 * Splitting a DVD in the app copies the media each new project uses. Check
   free space first. To test a disc on its own, clear both comparison boxes.
 
-* Select a menu button to hide its normal highlight separately. Its selected
-  and activated colours follow the menu. In Layers, lock pictures and bands
+* Select a menu button to hide its normal highlight separately. On DVD, selected
+  and activated colours follow the menu. Blu-ray and Web support overrides. In Layers, lock pictures and bands
   in place. A rectangle can go above pictures. Menu music has a start time
   and gain. For a slideshow, set the zoom centre and transition length on a photo.
 * When joining MP4s, you can prefix named chapters with the title. For Web,
@@ -929,7 +929,7 @@ In Properties for a disc, menu or chapter menu, turn on **Match frame widths acr
 
 For a caption just below a thumbnail, enable **Align adjacent thumbnail and caption frames with one divider**. Check the menu preview and check the project after increasing the width. Move crowded buttons apart or choose a smaller width. Lines drawn into image files and custom masks are unchanged. The width is in menu design pixels. HD output scales with the picture and DVD rounds to whole columns.
 
-Select a framed button on a menu and open **This button · 3 states…** in Properties. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
+Select a framed button on a menu and open **This button · 3 states…** in Properties. Click a state sample to jump to its frame setting. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
 
 **Can I hear where menu music starts and where it loops?**
 

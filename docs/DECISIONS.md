@@ -16827,6 +16827,9 @@ scaling and the 1.6 comparison still follows the original command.
 
 ## 586. One button’s colours and the time shown when editing
 
+Each state sample opens the corresponding frame control. In the older
+editor, which only has the menu colour set, it leads to that colour.
+
 The three states of a framed button can inherit independently. An absent
 key follows the menu or base letters. A transparent frame keeps the hit
 area. Normal visibility also works on DVD, whose limited overlay palette
