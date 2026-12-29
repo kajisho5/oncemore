@@ -3472,7 +3472,7 @@ function clipEditorHtml(ti, join) {
   if (!list.length) return `<h3>${t("clips")}</h3><div class="hint">${esc(t(sound ? "clip_sound_no" : "clip_source_hint"))}</div><div class="row clip-add-row">${add}</div>`;
   const last = list[list.length - 1];
   return `<h3>${t("clips")} (${list.length})</h3><div class="hint">${esc(t("clips_hint"))} ${esc(t("join_follows"))}</div>
-    ${last.transition === "fade" ? `<div id="clip-waiting" class="notice"><span class="hint" style="overflow-wrap:anywhere">${esc(t("join_waiting", {name:last.source.split("/").pop(), s:last.transition_duration ?? .5}))}</span>
+    ${last.transition === "fade" ? `<div id="clip-waiting" class="hint warn" style="overflow-wrap:anywhere">${esc(t("join_waiting", {name:last.source.split("/").pop(), s:last.transition_duration ?? .5}))}
       <button id="clip-clear" class="small">${esc(t("join_clear"))}</button></div>` : ""}
     <table class="clips"><tbody>${list.map((c, i) => {
       const j = join && join.clips[i];
@@ -6129,7 +6129,7 @@ const SEEN = {
   source: () => gotoTitleField(seenTitle(), '[data-k="source"]'),
   // (the list of how loud the titles are: the loudness of the one pressed; §480)
   loud: (el) => gotoTitleField(el.dataset.id, '[data-k="audio.loudness"]'),
-  clips: () => { const b = $("#clip-box"); if (b) { b.scrollIntoView({ block: "center" }); b.querySelector("input, select, button")?.focus({ preventScroll: true }); } else select("title", seenTitle()); },
+  clips: () => { const b = $("#clip-box"); if (b) { b.scrollIntoView({ block: "center" }); b.querySelector(".clips input, .clips select, #clip-add")?.focus({ preventScroll: true }); } else select("title", seenTitle()); },
   // (a sound of the title's own list, or the one sound it has)
   audio: (el) => { const id = seenTitle(), ti = P().titles.find((x) => x.id === id);
     gotoTitleField(id, ti?.audio_tracks?.length && !ti.clips ? `[data-track="${el.dataset.n}"]` : '[data-k="audio.codec"]'); },

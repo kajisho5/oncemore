@@ -60,6 +60,8 @@ class Choices(Overlap):
             self.assertEqual(pg.evaluate("curTitle().clips"), [b, a])
             self.assertEqual(pg.locator("#clip-waiting").count(), 1)
             self.assertIn("1.2", pg.inner_text("#clip-waiting"))
+            pg.click('.meta-line [data-seen="clips"]')
+            self.assertTrue(pg.evaluate("document.activeElement.matches('.clips input[data-cf=in]')"))
             pg.click("tr[data-clip='1'] [data-cmv='-1']")
             self.assertEqual(pg.evaluate("curTitle().clips"), [a, b])
             self.assertEqual(pg.locator("#clip-waiting").count(), 0)
