@@ -1007,6 +1007,22 @@ Use the arrows in a row to move the file and its settings together. Check each a
 
 Select the rectangle in Layers, choose Bring to front and reduce the fill opacity. The band sits above pictures and thumbnails and below text. Send to back takes it behind the pictures. Layers groups rectangles by which side of the pictures they are on. Use the arrows or drag within a group to reorder it.
 
+**Can I change the colour and keep the exact opacity?**
+
+Paste six hex digits into the menu colour set to keep the opacity, or eight to specify it. This also works when you right-click a button and choose This button · 3 states. Switch a normal menu colour or a subtitle track colour off and back on during editing to recover it. Use Reset to white at 40% or Reset to yellow for a fresh start. Colours left off do not survive reopening the project.
+
+**How can I see the frame without editing handles?**
+
+Choose a state just below the menu to render all buttons without editing handles. At Fit, the menu and the state controls fit in the viewer together. Press the same state again to return to editing.
+
+**Why is the normal button text different from the base colour?**
+
+Select the button to see which normal colour takes priority. You can clear a button’s own normal text colour there or jump to the shared setting with Show normal colour for all buttons. For the base text colour, choose Follow menu or Custom under Colour source. A mixed selection has different colours or sources. The colour set dialog previews changes immediately. Cancel restores the previous colours. After OK, one Undo restores the whole set.
+
+**How can I reuse a button’s style without changing its link?**
+
+Right-click the original button and choose Copy style. Select the destination, right-click it and choose Paste style. Shift-click to select several destinations at once. Positions, links and labels stay in place. Image buttons skip text settings.
+
 **Can I line up a repeated logo without changing when it appears?**
 
 Select the picture or text over the video and open **Use for other titles…**. If it appears more than once, choose the copy by time and coordinates. Select only position to keep its size and timing. Adding a new copy takes all settings.

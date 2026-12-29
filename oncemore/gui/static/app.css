@@ -336,7 +336,8 @@ table.clips select { min-width: 92px; }
 #nm-layouts { display: grid; gap: 8px; min-height: 184px; min-height: max(184px, calc(4lh + 112px)); align-content: start; }
 .template-list .template { text-align: left; padding: 10px 12px; }
 .stage .rect { position: absolute; border: 1px solid var(--c-hit); pointer-events: none; }
-.stage .exact { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stage:has(.exact) .rz { visibility: hidden; }
+.stage .exact { z-index: 7; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .stage-tools { display: flex; gap: 6px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
 .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); font-size: max(11px, var(--fs-xs)); color: var(--muted); }
 
@@ -976,6 +977,7 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 :root[data-skin="classic"] .tabbar .tab.active { background: var(--c-bg-1); height: 21px; box-shadow: none; }
 .notice { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-2) var(--sp-3) 0; padding: var(--sp-2) var(--sp-3);
           background: var(--c-bg-4); border: 1px solid var(--c-line-strong); border-radius: var(--r-md); font-size: var(--fs-sm); }
+.row[data-sub]:has([data-k="has_color"]) { flex-wrap: wrap; }
 .cset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
 .cset > .clr { flex: 1 1 100px; }
 .cset .cs-a { display: flex; align-items: center; gap: 6px; flex: 1 1 100%; min-width: 0; }
