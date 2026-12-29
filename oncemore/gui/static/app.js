@@ -589,7 +589,22 @@ const I18N = {
     rename_count: "Matching buttons · {n}", rename_edge: "The new text may run past the right edge. Check the menu.",
     trim_keep_layer: "Keep at least one frame ({n} ms) of each layer. Apply the proposed times with the trim? Cancel keeps the original trim and layers.",
     trim_frame: "Allow at least one frame ({n} ms) in the kept video.",
-    pal_auto: "3:2 pulldown and inverse telecine require NTSC. Reset these titles to automatic scanning and switch to PAL?",
+    pal_scan_warn: "PAL runs at 25 fps. Choose Automatic or a PAL scan instead of {scan}.",
+    rule_add: "Add restrictions",
+    rule_remove: "Allow these operations",
+    rule_replace: "Replace all restrictions",
+    rule_lost: "Newly allowed",
+    rule_gain: "Newly restricted",
+    new_same: "Unchanged",
+    part_cm_scene: "Background",
+    part_cm_type: "Text and fonts",
+    part_cm_ink: "Selection and frames",
+    part_cm_grid: "Layout",
+    cm_can_keep: "Individual page settings take precedence.",
+    cm_result: "First page on disc",
+    copy_default: "default",
+    copy_picture_keep: "Clip and angle overrides stay in place.",
+    pal_auto: "PAL runs at 25 fps. The following 3:2 conversions require NTSC. Reset these titles to automatic scanning and switch to PAL?",
     bg_wait: "The video is playing. Clear the background video to show this image.",
     cm_moving: "Motion thumbnails need a video. The setting will return if you choose a video again during this editing session.",
     style_give: "Copy appearance to other buttons…",
@@ -598,7 +613,8 @@ const I18N = {
     angle_need: "Use a video at least {n} s long. Shorter or unreadable files cannot be added.",
     lv_some: "Apply to selected titles",
     uop_some: "Add these restrictions to selected titles…",
-    cm_some: "Copy the background to selected titles…",
+    rule_manage: "Edit restrictions on selected titles…",
+    cm_some: "Copy chapter menu settings to selected titles…",
     backup_diff: "Compare with this project",
     apply_checked: "Apply to selected items",
     offset_signed: "Seconds to subtract. Use −0.5 to delay by 0.5 s, 0.5 to start earlier. The file stays unchanged. Shifted cues are read-only.",
@@ -2032,7 +2048,22 @@ const I18N = {
     rename_count: "一致したボタン {n} 個", rename_edge: "文字が右端を越えるおそれがあります。メニューで確認してください。",
     trim_keep_layer: "表示には最低1フレーム（{n}ミリ秒）が必要です。下の時刻に調整し、映像を切り出しますか？ キャンセルすると映像も素材も元の時刻に戻ります。",
     trim_frame: "映像の範囲内で最低1フレーム（{n}ミリ秒）空けてください。",
-    pal_auto: "3:2 プルダウンと逆テレシネには NTSC が必要です。次のタイトルの走査方式を自動にして PAL に切り替えますか？",
+    pal_scan_warn: "PAL は 25 fps です。「{scan}」は使えません。自動または PAL 対応の走査方式に変更してください。",
+    rule_add: "制限を追加",
+    rule_remove: "制限を解除",
+    rule_replace: "制限を全置換",
+    rule_lost: "新たに許可",
+    rule_gain: "新たに禁止",
+    new_same: "変更なし",
+    part_cm_scene: "背景",
+    part_cm_type: "文字とフォント",
+    part_cm_ink: "選択表示と枠",
+    part_cm_grid: "配置",
+    cm_can_keep: "ページごとの個別設定が優先されます。",
+    cm_result: "ディスクの1ページ目",
+    copy_default: "既定値",
+    copy_picture_keep: "クリップ・アングルごとの個別調整は保持します。",
+    pal_auto: "PAL は 25 fps のため NTSC 用の 3:2 変換は使えません。次のタイトルの走査方式を自動にして PAL に切り替えますか？",
     bg_wait: "背景には動画を使います。画像を表示するには背景動画を「なし」にしてください。",
     cm_moving: "動くサムネイルには背景動画が必要です。この編集中に動画を選び直すと元の設定に戻ります。",
     style_give: "ほかのボタンに見た目をコピー…",
@@ -2041,7 +2072,8 @@ const I18N = {
     angle_need: "{n} 秒以上の動画を読み込んでください。短い動画と読み込めないファイルは追加できません。",
     lv_some: "選んだタイトルに反映",
     uop_some: "選んだタイトルにこの制限を追加…",
-    cm_some: "選んだタイトルに背景だけをコピー…",
+    rule_manage: "選んだタイトルの操作制限を変更…",
+    cm_some: "選んだタイトルに章メニューの設定をコピー…",
     backup_diff: "現在のプロジェクトと比較",
     apply_checked: "選択した項目に適用",
     offset_signed: "秒数を引きます。-0.5 なら 0.5 秒遅く、0.5 なら早く表示します。元ファイルは変更しません。補正中の字幕は読み取り専用です。",
@@ -7142,7 +7174,7 @@ function renderDisc(m) {
     gotoTitleField(id, `[data-sub="${i}"] [data-k="style.outline_width"]`);
   };
   standard?.addEventListener("change", (ev) => {
-    if (standard.value === "PAL" && film(P()).length && !confirm(t("pal_auto") + "\n" + film(P()).map((x) => x.name || x.id).join(", "))) {
+    if (standard.value === "PAL" && film(P()).length && !confirm(t("pal_auto") + "\n" + film(P()).map((x) => (x.name || x.id) + " · " + t("scan_" + x.scan)).join(", "))) {
       ev.stopImmediatePropagation(); standard.value = d.standard || "NTSC";
     }
   });
@@ -10154,15 +10186,56 @@ function uopsHtml(obj, kind) {
     <div class="uop-grid" data-nobind>${UOPS.map((k) => `<label><input type="checkbox" data-uop="${k}" ${on.has(k) ? "checked" : ""}> ${esc(t("uop_" + k))}</label>`).join("")}</div>
     ${(P()[kind === "title" ? "titles" : "menus"] || []).length > 1 ? `<div class="row"><span class="spacer"></span><button class="small" data-uopall="${kind}">${t(kind === "title" ? "uops_all_titles" : "uops_all_menus")}</button></div>` : ""}`;
 }
+// Show the exact scope beside each destination, including settings
+// that will return to defaults or become available again.
+function copyDetails(controls, describe) {
+  const list = $("#modal-body .others-list");
+  list.insertAdjacentHTML("beforebegin", controls);
+  const update = () => {
+    for (const box of list.querySelectorAll("[data-other]")) {
+      const title = P().titles.find(x => x.id === box.dataset.other);
+      let note = box.parentElement.querySelector("[data-copy-note]");
+      if (!note) {
+        note = document.createElement("div"); note.className = "hint";
+        note.dataset.copyNote = title.id; box.parentElement.append(note);
+      }
+      note.textContent = describe(title) || t("new_same");
+    }
+  };
+  list.closest("#modal-body").querySelectorAll("input,select").forEach(field => field.addEventListener("change", update));
+  update();
+}
 function bindUops(root, find) {
   // these keys for every title (or every menu), in one step (#245, §338)
   const all = root.querySelector("[data-uopall]");
   if (all?.dataset.uopall === "title") {
     const ti = find(P());
-    all.insertAdjacentHTML("beforebegin", `<button class="small" id="uop-some" ${ti.prohibit?.length ? "" : `disabled title="${esc(t("need_rule"))}"`}>${esc(t("uop_some"))}</button>`);
-    $("#uop-some").onclick = () => titlesPicker(ti, t("uop_some"), [], (x) => {
-      x.prohibit = [...new Set([...(x.prohibit || []), ...ti.prohibit])];
-    }, { encode: false, can: () => true });
+    all.insertAdjacentHTML("beforebegin", `<button class="small" id="uop-some" title="${esc(t("uop_some"))}">${esc(t("rule_manage"))}</button>`);
+    $("#uop-some").onclick = () => {
+      const rules = () => [...document.querySelectorAll("[data-rule]:checked")].map(c => c.dataset.rule);
+      const result = (x) => {
+        const mode = $("#rule-mode").value, chosen = rules();
+        return UOPS.filter(k => mode === "replace" ? chosen.includes(k) : mode === "add" ?
+          chosen.includes(k) || x.prohibit?.includes(k) : x.prohibit?.includes(k) && !chosen.includes(k));
+      };
+      const planned = new Map();
+      titlesPicker(ti, t("rule_manage"), [], x => {
+        const list = planned.get(x.id);
+        if (list.length) x.prohibit = list; else delete x.prohibit;
+      }, {encode:false, can:() => true});
+      const controls = `<label class="field"><span>${esc(t("uops"))}</span>
+        ${selectHtml("rules", ["add","remove","replace"].map(k => [k,t("rule_" + k)]), "add", 'id="rule-mode"')}</label>
+        <div class="uop-grid">${UOPS.map(k => `<label><input type="checkbox" data-rule="${k}" ${ti.prohibit?.includes(k) ? "checked" : ""}>${esc(t("uop_" + k))}</label>`).join("")}</div>`;
+      copyDetails(controls, x => {
+        const next = result(x), was = x.prohibit || [];
+        planned.set(x.id, next);
+        const delta = (key, a, b) => {
+          const names = a.filter(k => !b.includes(k)).map(k => t("uop_" + k));
+          return names.length ? t(key) + " " + names.join(", ") : "";
+        };
+        return [delta("rule_gain",next,was), delta("rule_lost",was,next)].filter(Boolean).join(" · ");
+      });
+    };
   }
   if (all) all.onclick = () => {
     const list = all.dataset.uopall === "title" ? "titles" : "menus";
@@ -11330,6 +11403,24 @@ function renderTitleInspector(el) {
     preview.textContent = t("cm_open");
     preview.onclick = () => cmOpen?.click();
     perField.after(preview);
+    const first = generatedMenus().find(m => m.title === ti.id);
+    if (cmLabels && first) {
+      const snapshot = JSON.stringify(S.project);
+      setTimeout(() => {
+        if (!preview.isConnected || snapshot !== JSON.stringify(S.project)) return;
+        api("/api/preview", {method:"POST", body:{project:S.project, menu:first.id, outline:true}}).then(r => {
+          if (!preview.isConnected || snapshot !== JSON.stringify(S.project)) return;
+          const buttons = (r.buttons || []).filter(b => /^chapter:/.test(b.action));
+          if (!buttons.length) return;
+          const numbers = buttons.map(b => b.action.split(":").pop());
+          const labels = buttons.map(b => String(b.label ?? ""));
+          const digits = labels.every((v,i) => v === numbers[i]) && labels.some((v,i) =>
+            (chapterEntries(ti)[+numbers[i]-1]?.name || (size("label_format","Chapter {n}")).replace("{n}",numbers[i])) !== v);
+          const warning = digits ? t("cm_digits") : new Set(labels).size < labels.length ? t("no_cut") : "";
+          preview.insertAdjacentHTML("afterend", `<div id="cm-actual" class="hint ${warning ? "warn" : ""}">${esc(t("cm_result"))} · ${esc(labels.join(" / "))} ${esc(warning)}</div>`);
+        }).catch(() => {}); // the existing chapter size check lists invalid layouts
+      }, 350);
+    }
   }
   // these settings as every title's chapter menu's: kept on the disc, left
   // out of this title (what names this title's menu stays here; #235, §338).
@@ -11337,14 +11428,36 @@ function renderTitleInspector(el) {
   // its own go over the disc's, and the disc's others stay (§383).
   if ($("#cm-to-disc") && P().titles.some((x) => x !== ti && x.auto_chapter_menu)) {
     $("#cm-to-disc").insertAdjacentHTML("beforebegin", `<button id="cm-some" class="small">${esc(t("cm_some"))}</button>`);
-    $("#cm-some").onclick = () => titlesPicker(ti, t("cm_some"), [], (x) => {
-      const spec = { ...cmOf(x) }, from = cmShown(ti, null);
-      for (const key of ["background", "background_video", "background_color", "background_adjust"]) {
-        if (from[key] == null) delete spec[key]; else spec[key] = clone(from[key]);
+    const groups = {
+      cm_scene:["background","background_video","background_color","background_adjust"],
+      cm_type:["text_color","font","heading_font","label_size","heading_size","nav_size","label_format","label_align"],
+      cm_ink:["selection","label_frame","normal_color","highlight_color","highlight_text_color","select_color","normal_width","highlight_width"],
+      cm_grid:["margin","chapters_per_page"],
+    };
+    const from = cmShown(ti, null);
+    const applyChapter = (x, what) => {
+      const spec = {...cmOf(x)};
+      for (const [group, keys] of Object.entries(groups)) if (what[group]) {
+        for (const key of keys) {
+          if (!(key in from)) delete spec[key]; else spec[key] = clone(from[key]);
+        }
+      }
+      if (!what.cm_scene) {
+        x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
+        return;
       }
       chapterMotion(x, spec, dcm);
       x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
-    }, { encode: false, can: (x) => !!x.auto_chapter_menu });
+    };
+    $("#cm-some").onclick = () => {
+      titlesPicker(ti, t("cm_some"), Object.keys(groups).map(k => [k,k === "cm_scene"]), applyChapter,
+        {encode:false, can:x => !!x.auto_chapter_menu});
+      copyDetails(`<p class="hint">${esc(t("cm_can_keep"))}</p>`, x => {
+        const dest = cmShown(x, null);
+        return Object.entries(groups).filter(([k, keys]) => $(`[data-part="${k}"]`).checked &&
+          keys.some(key => JSON.stringify(dest[key]) !== JSON.stringify(from[key]))).map(([k]) => t("part_" + k)).join(" · ");
+      });
+    };
   }
   if ($("#cm-to-disc")) $("#cm-to-disc").onclick = () => {
     if (!confirm(t("cm_to_disc_ask"))) return;
@@ -14578,7 +14691,8 @@ function buildFormat() { return S.buildFormat || P()?.disc?.format || "dvd"; }
 // a title's scan choices: a Blu-ray keeps no fields (interlaced becomes frames), so
 // it offers that choice only when the title already has it
 function scanOptions(ti) {
-  return [["__none__", t("scan_auto")], ["progressive", t("scan_progressive")],
+  const invalid = P().disc.standard === "PAL" && ["ivtc", "pulldown"].includes(ti.scan);
+  return [...(invalid ? [[ti.scan, t("pal_scan_warn", {scan:t("scan_" + ti.scan)})]] : []),["__none__", t("scan_auto")], ["progressive", t("scan_progressive")],
     ...(!isBD() || ti.scan === "interlaced" ? [["interlaced", t("scan_interlaced")]] : []),
     ...(P().disc.standard === "NTSC" ? [["pulldown", t("scan_pulldown")], ["ivtc", t("scan_ivtc")]] : [])];
 }
@@ -16639,14 +16753,15 @@ function lookToOthers(ti, clip) {
     if (what.crop) to.crop = l.crop;
     if (what.turn) Object.assign(to, { turn: l.turn, fx: l.fx, fy: l.fy });
     writeLook(x, to);
-    // (what a clip or an angle said of its own gives way)
-    for (const c of [...(x.clips || []), ...(x.angle_looks || [])]) {
-      const own = looked(c, to);
-      if (what.colour) for (const k of what.keys) own[k] = to[k];
-      if (what.crop) own.crop = to.crop;
-      if (what.turn) Object.assign(own, { turn: to.turn, fx: to.fx, fy: to.fy });
-      writeLook(c, own, to);
-    }
+    // Clip and camera overrides remain local, including explicit zeroes.
+  });
+  copyDetails(`<p class="hint">${esc(t("copy_picture_keep"))}</p>`, x => {
+    const before = looked(x);
+    const changes = [...document.querySelectorAll('[data-detail="colour"]:checked:enabled')].map(b => b.value)
+      .filter(k => l[k] !== before[k]).map(k => t("look_" + k) + " " + Math.round(before[k]*100) + " → " +
+        Math.round(l[k]*100) + (l[k] === LOOK_NONE[k] ? " (" + t("copy_default") + ")" : ""));
+    for (const k of ["turn","crop"]) if ($(`[data-part="${k}"]`).checked) changes.push(t("part_" + k));
+    return changes.join(" · ");
   });
 }
 
