@@ -103,6 +103,31 @@ class TestInThePage(unittest.TestCase):
             self.assertEqual(self.errors, [])
             browser.close()
 
+    def test_native_drag_keeps_the_source_until_dragend(self):
+        with sync_playwright() as p:
+            browser, page = self.open(p)
+            page.evaluate("select('title','t1'); select('menu','main')")
+            page.click("#left-tabs [data-lt=timelines]")
+            until(page, "!hand.free")
+            # At the handover to a native drag the browser cancels the pointer,
+            # even though the user still holds the row. Queue a redraw as an API reply would.
+            state = page.locator(".crow[data-link='chapter:t1:2']").evaluate("""async el => {
+              const fire = type => el.dispatchEvent(new PointerEvent(type, {bubbles:true, button:0, isPrimary:true}));
+              fire("pointerdown");
+              el.dispatchEvent(new DragEvent("dragstart", {bubbles:true, cancelable:true, dataTransfer:new DataTransfer()}));
+              const redraw = letGo().then(renderSidebar);
+              fire("pointercancel");
+              // Run after the event handler's queued release, before the drop.
+              await new Promise(resolve => setTimeout(resolve, 0));
+              const held = el.isConnected && !!hand.free;
+              el.dispatchEvent(new DragEvent("dragend", {bubbles:true}));
+              await redraw;
+              return [held, !hand.free, !el.isConnected];
+            }""")
+            self.assertEqual(state, [True, True, True])
+            self.assertEqual(self.errors, [])
+            browser.close()
+
     def test_every_drag_is_one_the_mac_app_lets_drop(self):
         with sync_playwright() as p:
             browser, page = self.open(p)

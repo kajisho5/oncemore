@@ -15094,6 +15094,11 @@ through the Mac, and a question of the browser's own is answered by the tests.
 
 `tests/test_webkit_507.py`, `tests/press_all.py`, `tests/test_touch_471.py`.
 
+When the browser takes over a drag it can send `pointercancel` right after `dragstart`
+(#464). Releasing pending replies then let a redraw detach the source before its first
+dragover. Wait for drop or dragend, keeping ordinary pointer cancellation and the existing
+window blur and mouse release fallbacks. A prevented dragstart does not take over.
+
 ## 508. The released app makes a disc on CI's Mac, and takes the place of 1.6.31
 
 Nobody working on oncemore has a Mac at hand. The app with the Rust engine, the one that is released from 2.0 on, was

@@ -1838,6 +1838,10 @@ shows how one menu will look. See [Project Preview](#preview).
 
 ### Chapters {#faq-chapters}
 
+**Can a menu button play from a particular chapter?**
+
+Open the title, then the menu. Drag a chapter from the Timelines panel onto the button. If media details arrive during the drag, the list waits until you finish before it refreshes.
+
 **Can I move a chapter?**
 
 Yes. Drag its mark on the Timeline or over the slider under the picture, or

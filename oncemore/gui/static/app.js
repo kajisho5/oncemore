@@ -3168,16 +3168,21 @@ window.addEventListener("pointermove", (ev) => {
 // anew would take it from under the mouse, and the drag or the click with it, so an answer that comes
 // in meanwhile waits until it is let go (§487). (Not on a field: its own list or caret takes the mouse,
 // and may keep the letting go to itself; for the same reason a move with nothing held ends it too.)
-const hand = { free: null, open: null };
+const hand = { free: null, open: null, drag: null };
 const letGo = async () => { while (hand.free) await hand.free; };
-for (const what of ["pointerdown", "pointerup", "pointercancel", "pointermove", "dragend", "drop", "blur"]) {
+for (const what of ["pointerdown", "pointerup", "pointercancel", "pointermove", "dragstart", "dragend", "drop", "blur"]) {
   window.addEventListener(what, (ev) => {
     if (what === "pointerdown") {
       if (hand.free || ev.button !== 0 || secondaryClick(ev) || ev.target.closest?.("select, textarea, input:not([type=range]), [contenteditable=true]")) return;
       hand.free = new Promise((ok) => { hand.open = ok; });
+    } else if (what === "dragstart") {
+      if (hand.free) hand.drag = ev;
+    } else if (what === "pointercancel" && hand.drag && !hand.drag.defaultPrevented) {
+      // The browser has taken over the drag. Its source must survive until drop or dragend.
+      return;
     } else if (hand.free && !(what === "pointermove" && ev.buttons & 1) && !(what === "blur" && ev.target !== window)) {   // (a field left for it is no letting go)
       const { open } = hand;
-      setTimeout(() => { if (hand.open === open) hand.free = hand.open = null; open(); }, 0);     // (after what the letting go itself does)
+      setTimeout(() => { if (hand.open === open) hand.free = hand.open = hand.drag = null; open(); }, 0);     // (after what the letting go itself does)
     }
   }, true);
 }
