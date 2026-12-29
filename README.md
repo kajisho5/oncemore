@@ -1113,6 +1113,18 @@ The report gives the time of the check and its source. A previous check may have
 
 When Check warns about a low average rate you can split the show even if it fits. A fixed bitrate stays fixed, so choose automatic or increase it on the copies. A single recording needs a chapter inside the kept part. Each new project includes its own local media. Allow room for both copies.
 
+**Can I compare files before replacing one?**
+
+Right-click a file and choose Replace asset. An unused file has no uses to replace. Choose a source in the project and pick a replacement explicitly, even for identical filenames. Compare the paths, types and pictures side by side. The checked uses determine which picture or sound is required. OK waits for that check.
+
+**Why can’t I apply the list of chapter names?**
+
+Read the status beside OK. If the counts differ, jump to the names or the detection settings, correct them and select Find again. The status shows when the new list is ready.
+
+**Can I see how two photos move and change over?**
+
+In an automatic slideshow, choose Set zoom on the photo, click to place the inner frame and set the amount and direction. Use slideshow zoom clears that photo’s override. Preview this pair plays the photo and the next one without sound. It keeps the timing fitted to the music and the zoom direction each photo has in the full show.
+
 **Will a shorter replacement cut off my music?**
 
 Right-click the music or a clip on the timeline and choose Replace asset. Check the selected uses and the new file length before applying. The dialog lists affected ranges or repeat intervals. You can also select all uses and undo the replacement in one step.

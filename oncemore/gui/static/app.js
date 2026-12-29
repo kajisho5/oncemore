@@ -424,6 +424,13 @@ const I18N = {
     ss_clean: "Skip pictures with their own settings for these items",
     ss_count: "Apply to {n} pictures",
     ss_empty: "Select an item and include at least one other picture.",
+    ss_pair: "Preview this pair",
+    ss_silent: "Photos {a} and {b} only, without sound.",
+    ss_zoom_box: "Set zoom on the photo",
+    ss_zoom_tip: "Click to position the smaller frame. The outer edge is the full picture.",
+    ss_zoom_in: "Full picture → inner frame",
+    ss_zoom_out: "Inner frame → full picture",
+    ss_reset_zoom: "Use slideshow zoom",
     ss_before: "Previous picture · restore",
     ss_mat: "Picture margin colour",
     ss_why_mat: "Visible where a whole picture leaves space. Fill crops the picture to the frame. Individual fit choices take priority.",
@@ -800,6 +807,13 @@ const I18N = {
     err_chapter_file_line: "{where}: the line is not CHAPTERnn= or CHAPTERnnNAME= with its time.", err_chapter_file_xml: "The chapter XML cannot be read as Matroska chapters ({why}).",
     err_chapter_file_empty: "The chapter file has no chapters.",
     no_source_chapters: "The source has no chapter markers.", ra_what: "Replace", ra_with: "With", ra_uses: "Used {n} time(s) in the project.", ra_missing: "missing",
+    ra_unused: "“{file}” is unused. Choose a file used in this project.",
+    ra_need: "Required for these uses — {types}",
+    ra_read: "Checking the picture and sound…",
+    nl_conditions: "Edit detection settings",
+    nl_edit_list: "Edit names",
+    nl_again: "Edit the names or detection settings, then find again.",
+    nl_ready: "Ready to apply {n} chapters.",
     ra_none: "The project uses no files yet.", psd_changed: "The Photoshop file of this menu has changed.", open_failed: "This system has no program to open the file with.",
     colour_set: "Colour set", cs_normal: "Frame colour, not selected", 
     cs_normal_hint: "Unticked: buttons have no frame while they are not selected",
@@ -1888,6 +1902,13 @@ const I18N = {
     ss_clean: "選んだ項目を個別に調整した写真は除く",
     ss_count: "{n}枚に反映",
     ss_empty: "項目を選び、反映先にほかの写真を1枚以上含めてください。",
+    ss_pair: "次の写真まで試す",
+    ss_silent: "写真 {a} と {b} だけを音声なしで再生します。",
+    ss_zoom_box: "写真上でズームを調整",
+    ss_zoom_tip: "写真をクリックして内側の枠を移動します。外側が全体の表示範囲です。",
+    ss_zoom_in: "全体から内枠へ拡大",
+    ss_zoom_out: "内枠から全体へ縮小",
+    ss_reset_zoom: "全体のズーム設定に戻す",
     ss_before: "変更前の写真に戻す",
     ss_mat: "写真の余白の色",
     ss_why_mat: "写真全体を表示して余白がある場合に見えます。画面いっぱいにすると余白は見えません。写真ごとの表示方法が優先されます。",
@@ -2260,6 +2281,13 @@ const I18N = {
     ci_zero: "0 より大きい数を入力してください。", ch_time_hint: "このチャプターの始まる時刻です。クリックするとそこへ移り、入力すると時刻を変えられます。", ch_time_range: "チャプター {n} は前後のチャプターの間に置きます。{a} より後で {b} より前の時刻を入力してください。",
     ci_every: "チャプターの間隔", ci_minutes: "分", ci_seconds: "秒", ci_replace: "今あるチャプターを消す（最初のチャプターは残します）",
     ci_preview: "{d} の中にチャプターが {n} 個になります。", ch_capped: "このディスクでは 1 つのタイトルにチャプターを {max} 個までしか入れられません。{n} 個を省き、残りをタイトル全体に均等に配置します。", ra_what: "置き換えるファイル", ra_with: "新しいファイル", ra_uses: "プロジェクト内で {n} か所で使われています。", ra_missing: "見つかりません",
+    ra_unused: "「{file}」はプロジェクトで使われていません。使用中の素材を選んでください。",
+    ra_need: "選んだ箇所で必要な種類は「{types}」です。",
+    ra_read: "映像と音声を確認中です…",
+    nl_conditions: "検出条件を修正",
+    nl_edit_list: "名前を修正",
+    nl_again: "名前か検出条件を修正して、もう一度検出してください。",
+    nl_ready: "チャプター {n} 個を反映できます。",
     ra_none: "プロジェクトはまだファイルを使っていません。", psd_changed: "このメニューの Photoshop ファイルが変更されました。", open_failed: "このシステムにはファイルを開くプログラムがありません。",
     colour_set: "カラーセット", cs_normal: "非選択時の枠の色", 
     cs_normal_hint: "チェックを外すと、選んでいないボタンには枠が付きません",
@@ -8883,6 +8911,74 @@ function fittedSlides(sh) {
   times[times.length - 1] = Math.max(least, round(times.at(-1) + music - sum(times)));
   return { times, music, total: sum(times) };
 }
+function slideMotion(sh, i) {
+  const own = sh.slides[i].pan_zoom, base = sh.pan_zoom;
+  if (!(own ?? base)) return false;
+  const motion = {...base, ...own};
+  if (!motion.direction || motion.direction === "alternate") motion.direction = i % 2 ? "out" : "in";
+  return motion;
+}
+async function previewSlidePair(ti, i) {
+  const project = JSON.parse(JSON.stringify(P()));
+  const sh = project.titles.find(x => x.id === ti.id).slideshow;
+  openModal(`<h2>${esc(t("ss_pair"))}</h2><p class="hint">${esc(t("ss_silent", {a:i+1,b:i+2}))}</p>
+    <p role="status" id="ss-making">${esc(t("rendering"))}</p>
+    <video hidden id="ss-pair-video" controls muted playsinline style="width:100%;max-height:60vh"></video>`);
+  const player = $("#ss-pair-video"), msg = $("#ss-making");
+  const here = () => player.isConnected && !$("#modal").hidden;
+  S.onModalGone = () => { player.pause(); player.removeAttribute("src"); player.load(); };
+  try {
+    if (sh.fit_to_audio && sh.audio) {
+      await Promise.all([sh.audio].flat().map(probe));
+      if (!here()) return;
+      const fit = fittedSlides(sh);
+      if (!fit) throw new Error(t("play_err"));
+      sh.slides.forEach((sl, j) => { sl.duration = fit.times[j]; });
+    }
+    // Alternation follows the original position, even when the pair starts on an even photo.
+    sh.slides = [i, i + 1].map(j => ({...sh.slides[j], pan_zoom:slideMotion(sh, j)}));
+    delete sh.audio; delete sh.audio_fade; delete sh.fit_to_audio;
+    const r = await api("/api/slideshow", {method:"POST", body:{title:ti.id, project}});
+    if (!here()) return;
+    const format = await proxyReady(r.path, here, p => { msg.textContent = t("preparing", {p}); });
+    if (!here() || !format) return;
+    player.src = imgUrl("proxy", {path:r.path, format});
+    player.hidden = false; msg.hidden = true;
+    player.play().catch(() => {});
+  } catch (err) { if (here()) msg.textContent = errText(err); }
+}
+function slideZoomBox(ti, i, edit) {
+  const sh = ti.slideshow, sl = sh.slides[i], zoom = slideMotion(sh, i) || {direction:"in"};
+  const ratio = (ti.aspect || P().disc.aspect).replace(":", " / ");
+  openModal(`<h2>${esc(t("ss_zoom_box"))}</h2>
+    <div class="hint">${esc(t("ss_zoom_tip"))}</div>
+    <div id="ss-photo" style="width:min(100%,calc(48vh * ${ratio}));aspect-ratio:${ratio};margin:auto;position:relative;overflow:hidden;cursor:crosshair;background:${esc(sh.background_color || "#000000")}">
+    <img alt="" draggable="false" src="${imgUrl("file",{path:sl.image})}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:${(sl.fit||sh.fit)==="fill" ? "cover":"contain"}">
+    <div id="ss-rect" style="position:absolute;pointer-events:none;border:2px solid white;box-shadow:0 0 0 1px black,inset 0 0 0 1px black,0 0 0 100vmax #0007"></div></div>
+    <div class="row"><select id="ss-way" aria-label="${esc(t("pan_zoom"))}">${["in","out"].map(k => `<option value="${k}" ${zoom.direction === k ? "selected":""}>${esc(t("ss_zoom_"+k))}</option>`).join("")}</select>
+    <label>${esc(t("pz_amount"))} <input id="ss-amount" type="number" min="0.1" max="900" step="any" style="width:70px" value="${+((zoom.amount ?? .1)*100).toFixed(5)}"> %</label></div>
+    <div class="row">${["x","y"].map(k => `<label>${k.toUpperCase()} <input type="number" min="0" max="100" step="any" id="ss-point-${k}" value="${+((zoom["focus_"+k] ?? .5)*100).toFixed(5)}"> %</label>`).join("")}</div>
+    <div class="dlg-buttons"><button id="ss-clear-motion">${esc(t("ss_reset_zoom"))}</button><span class="spacer"></span><button id="ss-zoom-ok" class="primary">OK</button></div>`);
+  const frame = $("#ss-photo"), amount = $("#ss-amount"), x = $("#ss-point-x"), y = $("#ss-point-y");
+  const paint = () => {
+    const size = 100 / (1 + Number(amount.value) / 100);
+    Object.assign($("#ss-rect").style, {width:size+"%",height:size+"%",left:x.value*(1-size/100)+"%",top:y.value*(1-size/100)+"%"});
+  };
+  for (const field of [x,y,amount]) { field.required = true; field.oninput = paint; }
+  frame.onclick = ev => {
+    const r = frame.getBoundingClientRect();
+    x.value = Math.round(100 * (ev.clientX-r.left)/r.width);
+    y.value = Math.round(100 * (ev.clientY-r.top)/r.height);
+    paint();
+  };
+  paint();
+  $("#ss-clear-motion").onclick = () => { closeModal(); edit(sh => { delete sh.slides[i].pan_zoom; }); };
+  $("#ss-zoom-ok").onclick = () => {
+    if (![x,y,amount].every(el => el.reportValidity())) return;
+    const next = {direction:$("#ss-way").value, amount:Number(amount.value)/100, focus_x:x.value/100, focus_y:y.value/100};
+    closeModal(); edit(sh => { sh.slides[i].pan_zoom = next; });
+  };
+}
 function renderSlideshow(m, ti) {
   const sh = ti.slideshow, slides = sh.slides || [];
   const music = sh.audio ? (Array.isArray(sh.audio) ? sh.audio : [sh.audio]) : [];
@@ -8904,6 +9000,8 @@ function renderSlideshow(m, ti) {
         <button class="small" data-sl-apply disabled title="${esc(t("need_picture"))}">${esc(t("ss_batch"))}</button>
         ${i + 1 === slides.length && s.transition ? `<div class="hint">${esc(t("ss_last"))} (${esc(s.transition)})</div>` : ""}`}
         <img src="${imgUrl("file", { path: s.image })}" alt="" data-current>
+        ${is2() && !manual ? `<button class="small" data-zoom-box>${esc(t("ss_zoom_box"))}</button>
+        ${i+1 < slides.length ? `<button class="small" data-ss-pair>${esc(t("ss_pair"))}</button>` : ""}` : ""}
         ${previousSlideImage.has(s) ? `<button class="small" data-previous><img src="${imgUrl("file", {path:previousSlideImage.get(s)})}" alt="">${esc(t("ss_before"))}</button>` : ""}
         <label>${esc(t("ss_swap"))}${selectHtml("slideImage", mediaOf("image").map((path) => [path, path.replace(/^media\//, "")]), s.image, `data-swap-picture aria-label="${esc(t("ss_swap"))}"`)}</label>
         <div class="row" ${manual ? 'style="display:none"' : ""}><input type="number" min="0.5" step="0.5" data-f="duration" value="${s.duration || 5}" title="${esc(t("seconds"))} (${esc(t("slide_secs_hint"))})"> s${slides.length > 1 ? ` <button class="small" data-sdall title="${esc(t("slide_secs_all_hint"))}">${t("apply_all_short")}</button>` : ""} <span class="muted" data-fitted></span></div>
@@ -9004,6 +9102,9 @@ function renderSlideshow(m, ti) {
       };
     }
     const img = card.querySelector("[data-current]");
+    const zoomBox = card.querySelector("[data-zoom-box]"), pair = card.querySelector("[data-ss-pair]");
+    if (zoomBox) zoomBox.onclick = () => slideZoomBox(ti, i, edit);
+    if (pair) pair.onclick = () => previewSlidePair(ti, i);
     img.style.objectFit = (slide.fit || sh.fit) === "fill" ? "cover" : "contain";
     img.style.aspectRatio = aspect;
     img.style.backgroundColor = sh.background_color || "#000000";
@@ -24755,7 +24856,9 @@ function chaptersFromList() {
       <label class="field"><span>${t("nl_columns")}</span>${selectHtml("nlcols", [["", "2"], ["1", "1"], ["3", "3"]], String((last.menu || {}).columns || ""), 'data-nl="columns"')}</label>
       <div class="hint">${esc(t("nl_look_preview"))}</div><div class="nl-look-pv"><img id="nl-look-img" alt="${esc(t("nl_look_preview"))}"></div><div class="hint" id="nl-look-msg"></div></details>
     <div class="hint" id="nl-preview"></div></div>
-    <div class="dlg-buttons"><button id="nl-find" data-why="${esc(t("why_dlg_wait"))}">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled data-why="${esc(whyFind("why_dlg_find", "nl_find"))}">OK</button></div>`, "fixed-buttons");
+    <div class="dlg-buttons"><button id="nl-find" data-why="${esc(t("why_dlg_wait"))}">${t("nl_find")}</button><span class="hint" id="nl-status" role="status" style="flex:1;min-width:0;overflow-wrap:anywhere"></span>
+    <button id="nl-edit" class="small" hidden>${esc(t("nl_edit_list"))}</button>
+    <button id="nl-conditions" class="small" hidden>${esc(t("nl_conditions"))}</button><button id="nl-ok" class="primary" disabled data-why="${esc(whyFind("why_dlg_find", "nl_find"))}">OK</button></div>`, "fixed-buttons");
   // (answered: what Find said is in the preview, so a change says why it
   // went; §323)
   let found = null, asked = 0, reading = null, answered = false;
@@ -24828,7 +24931,15 @@ function chaptersFromList() {
   // names or way, so it is dropped; §155)
   // (a result Find showed, or one coming, is not dropped without a word:
   // the scene dialog's line says to Find again; §323)
-  const reset = () => { const had = answered || reading; asked++; found = null; answered = false; stopReading(); $("#nl-ok").disabled = true; $("#nl-ok").dataset.why = whyFind("why_dlg_find", "nl_find"); $("#nl-preview").textContent = had ? t("sc_changed") : ""; $("#nl-find").disabled = false; };
+  function tell(message, mismatch = false) {
+    $("#nl-status").textContent = $("#nl-ok").dataset.why = message;
+    $("#nl-edit").hidden = $("#nl-conditions").hidden = !mismatch;
+    $("#nl-ok").disabled = !found;
+  }
+  $("#nl-edit").onclick = () => $("#nl-names").focus();
+  $("#nl-conditions").onclick = () => $($("#nl-by").value === "silence" ? "#nl-seconds" : "#nl-match").focus();
+  tell($("#nl-ok").dataset.why);
+  const reset = () => { const had = answered || reading; asked++; found = null; answered = false; stopReading(); tell(had ? t("sc_changed") : whyFind("why_dlg_find", "nl_find")); $("#nl-preview").textContent = had ? t("sc_changed") : ""; $("#nl-find").disabled = false; };
   mode();
   $("#nl-names").addEventListener("input", () => { S.nlNames[ti.id] = $("#nl-names").value; renderMarks(); });
   $("#nl-by").onchange = () => { mode(); reset(); S.nlLast = { ...last, ...(S.nlLast || {}), by: $("#nl-by").value }; };
@@ -24882,10 +24993,10 @@ function chaptersFromList() {
   };
   $("#nl-find").onclick = async () => {
     const list = names();
-    if (!list.length) { $("#nl-preview").textContent = t("nl_none"); return; }
+    if (!list.length) { tell($("#nl-preview").textContent = t("nl_none")); return; }
     const by = $("#nl-by").value, byMarker = by === "marker", byHere = by === "here";
-    if (byMarker && !$("#nl-sound").value) { $("#nl-preview").textContent = t("nl_no_sound"); return; }
-    if (byHere && !$("#nl-from").value.trim()) { $("#nl-preview").textContent = t("nl_no_from"); return; }
+    if (byMarker && !$("#nl-sound").value) { tell($("#nl-preview").textContent = t("nl_no_sound")); return; }
+    if (byHere && !$("#nl-from").value.trim()) { tell($("#nl-preview").textContent = t("nl_no_from")); return; }
     // (a time typed with the Japanese keyboard on: １２：３０ is 12:30)
     const from = $("#nl-from").value.normalize("NFKC").trim();
     const body = { project: P(), title: ti.id, names: list,
@@ -24909,7 +25020,7 @@ function chaptersFromList() {
       first_at_play: $("#nl-first-at-play").checked };
     const box = $("#nl-preview");
     $("#nl-find").disabled = true; box.textContent = t("nl_looking");
-    $("#nl-ok").dataset.why = t("nl_looking");
+    found = null; tell(t("nl_looking"));
     try {
       const r = await api("/api/chapters_plan", { method: "POST", body });
       if (reading === body.plan) reading = null;
@@ -24923,7 +25034,7 @@ function chaptersFromList() {
       $("#nl-preview").innerHTML = `${esc(t(found.menu_id ? "nl_found" : "nl_found_only", { n: found.chapters.length }))}<pre class="log">${found.chapters.map((c, i) =>
         `<span ${seen("frame", "seen_frame", `data-id="${esc(ti.id)}" data-t="${c.time}"`)}>${String(i + 1).padStart(2, "0")}  ${clock(c.time)}  ${esc(c.name ?? (found.head && !i ? t("nl_head_row") : ""))}</span>`).join("\n")}</pre>`
         + (fx.length ? `<div class="hint warn" id="nl-effects">${esc(t("nl_fx_head"))}<ul>${fx.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
-      $("#nl-ok").disabled = false;
+      tell(t("nl_ready", {n:found.chapters.length}));
       box.scrollIntoView({ block: "nearest" });
     } catch (e) {
       if (reading === body.plan) reading = null;
@@ -24941,7 +25052,8 @@ function chaptersFromList() {
             : typeof d.edge === "number" && d.edge !== 1 ? " " + t("nl_edge_said", { s: d.edge }) : "")
           + (by !== "silence" ? " " + t("nl_noattack_hint") : "")
         : nlError(e);
-      $("#nl-ok").dataset.why = Array.isArray(d.parts) ? t("nl_mismatch", { names: expected, parts: d.parts.length }) : box.textContent;
+      const mismatch = Array.isArray(d.parts) && typeof expected === "number";
+      tell(mismatch ? t("nl_mismatch", { names: expected, parts: d.parts.length }) + " " + t("nl_again") : box.textContent, mismatch);
       box.scrollIntoView({ block: "nearest" });
     } finally { if (box.isConnected && mine === asked && $("#nl-find")) $("#nl-find").disabled = false; }
   };
@@ -24951,7 +25063,7 @@ function chaptersFromList() {
     // the project as the server made it from this one: the chapters, the
     // menus of names in their places, links to pages a longer list had moved
     // to the first; not put in over a change made meanwhile (§155)
-    if (JSON.stringify(P()) !== r.sent) { reset(); $("#nl-preview").textContent = t("nl_changed"); return; }
+    if (JSON.stringify(P()) !== r.sent) { reset(); tell($("#nl-preview").textContent = t("nl_changed")); return; }
     closeModal();
     // (names put on two lines by hand keep their break; §458)
     const breaks = Object.fromEntries(chapterEntries(P().titles.find((y) => y.id === ti.id)).filter((c) => c.broken).map((c) => [c.name, c.broken]));
@@ -25035,10 +25147,12 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
   const uses = assetRefs(), have = new Set(S.media.map((m) => m.path));
   const refs = [...uses.keys()].sort((a, b) => (have.has(a) - have.has(b)) || a.localeCompare(b));   // missing first
   if (!refs.length) { openModal(`<h2>${t("cmd_replace_asset")}</h2><p class="hint">${esc(t("ra_none"))}</p>`); return; }
-  const cur = from && uses.has(from) ? from : refs[0];
+  const unused = from && !uses.has(from);
+  const cur = unused ? "" : from || refs[0];
   openModal(`<h2>${t("cmd_replace_asset")}</h2>
-    <label class="field"><span>${t("ra_what")}</span><select id="ra-from">${refs.map((r) => `<option value="${esc(r)}" ${r === cur ? "selected" : ""}>${esc(r)}${have.has(r) ? "" : ` — ⚠ ${esc(t("ra_missing"))}`}</option>`).join("")}</select></label>
+    <label class="field"><span>${t("ra_what")}</span><select id="ra-from">${unused ? `<option value="">${esc(t("ra_unused", {file:from}))}</option>` : ""}${refs.map((r) => `<option value="${esc(r)}" ${r === cur ? "selected" : ""}>${esc(r)}${have.has(r) ? "" : ` — ⚠ ${esc(t("ra_missing"))}`}</option>`).join("")}</select></label>
     <label class="field"><span>${t("ra_with")}</span><span class="row"><select id="ra-to"><option value="">${esc(t("ra_pick"))}</option>${S.media.map((m) => `<option value="${esc(m.path)}">${esc(m.path)}</option>`).join("")}</select><button class="small shrink" id="ra-choose">${esc(t("ra_choose"))}</button></span></label>
+    <div id="ra-compare" class="row hint"></div><div id="ra-need" class="hint" role="status"></div>
     <div class="hint" id="ra-uses"></div><div class="hint">${esc(t("ra_select"))}</div>
     <label><input type="checkbox" id="ra-all"> ${esc(t("ra_all"))}</label>
     <div id="ra-list" class="others-list"></div><div id="ra-impact" role="status" class="hint" style="white-space:pre-line;overflow-wrap:anywhere"></div><p id="ra-error" role="alert"></p>
@@ -25046,6 +25160,15 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
   const list = $("#ra-list"), ok = $("#ra-ok"), to = $("#ra-to"), source = $("#ra-from");
   const all = $("#ra-all"), impact = $("#ra-impact");
   let rows = [], revision = 0;
+  const kindName = kind => kind === "psd" ? "Photoshop" : t(kind === "subtitle" ? "subtitles" : kind);
+  function card(file, label) {
+    const kind = assetKind(file);
+    const url = !have.has(file) ? "" : kind === "video" ? imgUrl("frame", {path:file, t:0, w:160})
+      : kind === "image" ? imgUrl("file", {path:file}) : "";
+    return `<div style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(t(label))}</b><br>${file
+      ? `${esc(kindName(kind))} · ${esc(file)}${have.has(file) ? "" : " · " + esc(t("ra_missing"))}` : "—"}
+      ${url ? `<img style="display:block;width:100%;height:76px;object-fit:contain" alt="" src="${url}">` : ""}</div>`;
+  }
   const selected = () => rows.filter((u, i) => list.querySelector(`[data-use="${i}"]`).checked);
   function validate() {
     const chosen = selected();
@@ -25054,16 +25177,32 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
       o.disabled = o.value === source.value || !!o.value && chosen.some((u) => assetNeed(u) !== kind && !(assetNeed(u) === "audio" && kind === "video"));
     }
     if (to.selectedOptions[0]?.disabled) to.value = "";
+    to.disabled = $("#ra-choose").disabled = !source.value;
+    all.disabled = !rows.length;
+    $("#ra-compare").innerHTML = card(source.value, "ra_what") + card(to.value, "ra_with");
+    const needs = [...new Set(chosen.map(assetNeed))];
+    $("#ra-need").textContent = !source.value ? t("ra_unused", {file:from}) : !needs.length ? t("ra_select")
+      : t("ra_need", {types:needs.map(kindName).join(" + ")});
     ok.disabled = !to.value || !chosen.length;
+    ok.dataset.why = !source.value || !chosen.length ? $("#ra-need").textContent : t("why_dlg_newfile");
     $("#ra-uses").textContent = t("ra_uses", { n: rows.length }) + ` (${chosen.length}/${rows.length})`;
     $("#ra-error").textContent = "";
-    all.checked = chosen.length === rows.length;
+    all.checked = !!rows.length && chosen.length === rows.length;
     all.indeterminate = chosen.length > 0 && !all.checked;
     const current = ++revision;
     impact.textContent = "";
     if (ok.disabled || !chosen.some((u) => ["video", "audio"].includes(assetNeed(u)))) return;
+    ok.disabled = true;
+    impact.textContent = ok.dataset.why = t("ra_read");
     Promise.all([have.has(source.value) ? probe(source.value) : null, probe(to.value)]).then(([old, next]) => {
-      if (current !== revision || !impact.isConnected || !(old?.duration > next?.duration)) return;
+      if (current !== revision || !impact.isConnected) return;
+      impact.textContent = "";
+      if (!next || next.error || needs.includes("video") && !next.width || needs.includes("audio") && !next.audio_streams) {
+        $("#ra-error").textContent = ok.dataset.why = t("ra_wrong");
+        return;
+      }
+      ok.disabled = false;
+      if (!(old?.duration > next.duration)) return;
       impact.textContent = [t("ra_lengths", {a:fmtTime(old.duration), b:fmtTime(next.duration)}),
         ...chosen.map((u) => useLabel(u) + " · " + useImpact(u, old.duration, next.duration))].join("\n");
     });
@@ -25074,8 +25213,7 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
       const label = useLabel(u);
       return `<label><input type="checkbox" data-use="${i}" ${(locations ? locations.has(JSON.stringify(u.keys)) : !focus || focus === u.parent) ? "checked" : ""}> ${esc(label)}</label>`;
     }).join("");
-    const same = S.media.find((m) => m.path !== source.value && m.path.split("/").pop() === source.value.split("/").pop());
-    to.value = picked || same?.path || "";
+    to.value = picked || "";
     validate();
   }
   source.onchange = () => { locations = focus = picked = null; show(); };
@@ -25095,7 +25233,6 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
     });
   };
   ok.onclick = async () => {
-    validate();
     if (ok.disabled) return;
     const a = source.value, b = to.value, chosen = selected(), needs = chosen.map(assetNeed);
     ok.disabled = true;
@@ -25421,7 +25558,7 @@ function mediaMenu(path) {
   if (item.kind === "audio" && menu) out.push({ label: t("use_as_music"), run: () => mediaAction("music", path) });
   if (item.kind === "design") out.push({ label: t("make_menu_from_psd"), run: () => mediaAction("psd", path) });
   if (out.length) out.push("-");
-  out.push({ label: t("cmd_replace_asset"), disabled: !assetRefs().has(path), run: () => replaceAssetBox(path) });
+  out.push({ label: t("cmd_replace_asset"), run: () => replaceAssetBox(path) });
   out.push({ label: t("reveal_file"), run: () => api("/api/reveal", { method: "POST", body: { path } }).catch((e) => alert(errText(e))) });
   out.push("-", { label: t("remove_media"), danger: true, run: () => removeMedia(mediaChoice().includes(path) ? mediaChoice() : path) });
   return out;

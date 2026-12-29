@@ -691,6 +691,11 @@ Verified with libdvdnav: a playlist "t1:2, t2:2-3, t1:1" plays exactly
   its own: importing replaces the menu's pictures, and the person may still
   be saving in between.
 
+Replacing an unused selection leaves the source blank. Require an explicit
+destination even when two files share a basename. Show both pictures and the
+kinds the selection needs. Ignore answers for prior selections. Check streams
+before enabling OK and commit all selected references in one edit.
+
 ## 44. Colour sets
 
 * A DVD button subpicture has three pictures: the display image (always
@@ -8416,6 +8421,11 @@ marked when acts start where a jingle plays, once the names are typed.*
 What is sent to the server is unchanged: the marks are still sent only for
 the jingle ways. Test: `tests/test_app_322.py`.
 
+Keep the count mismatch and links to both corrections beside OK. Finding
+again invalidates the previous result immediately. Only the last request
+can enable OK. The quick disc preview also covers a Japanese project name
+and the separate ASCII disc label.
+
 ## 324. The drive's device field only for Other…
 
 Issue #220. The Build panel's and the Burn disc image dialog's drive field
@@ -15923,6 +15933,11 @@ Keep its previous image in memory for comparison. Show the margin colour
 and the effective fit on each card. Range selection, a count, per-field
 exclusions and a reset let a person work on just some pictures (#362,
 #399, #400, #413). Selection order is editable before making the title.
+
+The zoom frame uses the same fraction of remaining space as zoompan. A pair
+preview fits the full list to music before slicing it and resolves alternation
+at the original indexes. Render a silent copy through the slideshow endpoint,
+without saving it or changing the full-length timeline.
 
 ## 543. A sound that ends says which one
 
