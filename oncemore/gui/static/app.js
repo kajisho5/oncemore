@@ -16128,14 +16128,14 @@ function overInspector(el, ti, o) {
   const num = (k, label, v, min, max, step = 1) => `<label class="field"><span>${esc(label)}${text && o[k] == null && ["size", "outline_width", "shadow_offset", "letter_spacing", "line_spacing"].includes(k) ? " (" + esc(t("ov_default")) + ")" : ""}</span><input type="number" data-over="${k}" min="${min}" max="${max}" step="${step}" value="${v ?? ""}"></label>`;
   const time = (k, label, v) => `<label class="field"><span>${esc(label)}</span><span class="row"><input class="mono" data-over-time="${k}" value="${esc(fmtTime(v))}"><button class="small shrink" data-over-now="${k}">${esc(t("ov_now"))}</button></span></label>`;
   const check = (k, label, on) => `<label><input type="checkbox" data-over-on="${k}" ${on ? "checked" : ""}> ${esc(label)}</label>`;
-  const color = (k, v) => `<span class="row"><input type="color" data-over-color="${k}" aria-label="${esc(t("ov_" + k))}" value="${esc(splitColour(v).rgb)}">${edgeOpacity("ov-" + k, v)}</span>`;
+  const color = (k, v) => `<span class="row"><input type="color" id="ov-${k}-rgb" data-over-color="${k}" aria-label="${esc(t("ov_" + k))}" value="${esc(splitColour(v).rgb)}">${edgeOpacity("ov-" + k, v)}</span>`;
   const fonts = [["__none__", t("disc_font")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])];
   const others = P().titles.filter((x) => x.id !== ti.id && canPicture(x)).length;
   el.innerHTML = `<h2>${esc(t(text ? "ov_head_text" : "ov_head_picture"))}</h2><button class="small" id="ov-back">${esc(t("ov_back"))}</button>
     <div data-nobind id="over-panel">
     ${text ? `<label class="field"><span>${esc(t("ov_text"))}</span><textarea data-over-text rows="3">${esc(o.text)}</textarea></label>
       <label class="field"><span>${esc(t("font"))}</span>${selectHtml("over-font", fonts, o.font || "__none__", 'data-over-font')}</label>
-      <div class="grid2">${num("size", t("ov_size"), o.size || 30, 2, 576)}<div class="ov-ink"><span>${esc(t("ov_color"))}</span>${color("color", o.color || "#ffffff")}</div></div>
+      <div class="grid2">${num("size", t("ov_size"), o.size || 30, 2, 576)}<div class="ov-ink"><label for="ov-color-rgb">${esc(t("ov_color"))}</label>${color("color", o.color || "#ffffff")}</div></div>
       <div class="field"><span></span><div class="row">${check("bold", t("ov_bold"), o.bold)}${check("italic", t("ov_italic"), o.italic)}</div></div>
       <h3>${esc(t("ov_edge"))}</h3>
       <div class="ov-ink">${check("outline", t("ov_outline"), o.outline)}${o.outline ? color("outline", o.outline) : ""}</div>
