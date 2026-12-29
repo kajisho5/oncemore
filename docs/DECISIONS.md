@@ -10744,6 +10744,13 @@ flowchart, the link's options, the Project Preview's ANGLE and A key and
 an angle button), and `tests/test_e2e.py` `TestAngles.test_angle_button`
 (the built disc through libdvdnav).
 
+The DVD angle picker explains the difference between a menu selection
+before Play and a switch at the next interleaved unit during playback.
+Links there open existing angle buttons for editing. On an eight-second
+test title at 30000/1001, selecting angle 2 in the menu gave 240 blue frames.
+Changing immediately after Play gave 36 red and then 204 blue frames.
+This is an example, not a fixed delay.
+
 ## 404. Multi-angle titles on a Blu-ray (bdmvkit 0.12.0)
 
 §93 and §251 left a title's angles off a Blu-ray with a warning: the public

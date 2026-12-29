@@ -337,6 +337,8 @@ const I18N = {
     limit_reached: "The disc can have at most {n} of these, so there is no room for another.",
     tbtn: "Buttons over the title", tbtn_add: "+ Button", tbtn_hint: "Areas of the picture the viewer selects with the arrow keys and presses with OK while the title plays (DVD only: a Blu-ray build stops on them; the web version plays the title without them). Draw what they look like into the video; the disc lights the area. On the picture, drag a box to move it and its corner to resize it.", tbtn_from: "From", tbtn_to: "To", tbtn_to_end: "the end", tbtn_here: "Set to the playhead", tbtn_subs: "A title with subtitles cannot have buttons over it yet: the player lights the buttons in the subtitle stream it shows.", tbtn_hl: "Selected", tbtn_sel: "Activated", tbtn_link: "Link", sim_time: "Time in the title",
     tbtn_bd: "This project is made for a Blu-ray, which has no buttons over a title: a Blu-ray build stops on them (they still go on a DVD).",
+    angles_start: "During DVD playback the picture changes at the next switch point, usually about a second later. To start on another camera, set a menu button’s Link to Angle 2, then use a separate button to play the title.",
+    angles_open: "{menu} · {angle} · Edit link",
     angles_bd: "On a Blu-ray, changing angle has a short break (on a DVD it has none).", angles_bd_popup: "A Blu-ray title with angles cannot have a pop-up menu: clear its Menu-key menu or its angles.",
     cc_bd: "This project is made for a Blu-ray: its build leaves closed captions out (they still go on a DVD).",
     scripts_bd: "This project is made for a Blu-ray, which has no navigation scripts yet: links cannot choose them, and a Blu-ray build stops on those that do (they still work on a DVD).",
@@ -1815,6 +1817,8 @@ const I18N = {
     limit_reached: "ディスクに入れられるのは {n} 個までなので、これ以上は追加できません。",
     tbtn: "タイトル上のボタン", tbtn_add: "＋ボタン", tbtn_hint: "タイトルの再生中に、矢印キーで選び 決定で押せる映像上の領域です（DVD のみ。Blu-ray のビルドはこれがあると止まり、Web 版はボタンなしで再生します）。見た目は映像に描いておき、ディスクはその領域を光らせます。映像上の枠はドラッグで移動、角のドラッグで大きさを変えられます。", tbtn_from: "開始", tbtn_to: "終了", tbtn_to_end: "最後まで", tbtn_here: "再生位置にする", tbtn_subs: "字幕のあるタイトルには、まだボタンを置けません（プレーヤーは表示中の字幕ストリームの上でボタンを光らせるため）。", tbtn_hl: "選択中", tbtn_sel: "決定時", tbtn_link: "リンク", sim_time: "タイトル内の時刻",
     tbtn_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはタイトル上のボタンがありません。Blu-ray のビルドはこれがあると止まります（DVD には入ります）。",
+    angles_start: "DVDの再生中は次の切り替え点（約1秒後）で映像が変わります。最初から別のカメラを映すには、メニューボタンのリンクを「アングル 2」に設定します。視聴時はそのボタンを選んでから、別のボタンで本編を再生します。",
+    angles_open: "{menu}・{angle}のリンクを編集",
     angles_bd: "Blu-ray ではアングルを切り替えるときに映像が少し途切れます（DVD では途切れません）。", angles_bd_popup: "アングルのある Blu-ray のタイトルにはポップアップメニューを付けられません。メニューキーのメニューかアングルを外してください。",
     cc_bd: "このプロジェクトは Blu-ray 向けです。Blu-ray のビルドではクローズドキャプションを省きます（DVD には入ります）。",
     scripts_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはナビゲーションスクリプトがまだありません。リンクからは選べず、選んでいるものがあると Blu-ray のビルドは止まります（DVD では動きます）。",
@@ -10379,7 +10383,14 @@ function anglesHtml(ti) {
   const vids = angleChoices(ti), trimmed = isTrimmed(ti);
   return `<h3>${t("angles")}</h3>
     <div class="hint">${esc(t("angles_hint"))}</div>
-    ${isBD() ? `<div class="hint">${esc(t("angles_bd"))}</div>` : ""}
+    ${isBD() ? `<div class="hint">${esc(t("angles_bd"))}</div>` :
+      `<div class="hint" id="angle-start">${esc(t("angles_start"))}</div>
+       ${angles.length ? (P().menus || []).flatMap((m, mi) => (m.buttons || []).map((b, bi) => {
+         const n = /^angle:([1-9])$/.exec(b.action)?.[1];
+         if (!n || +n > angles.length + 1) return "";
+         const name = t("angles_open", {menu:m.name || m.id, angle:t("angle_item", {n})});
+         return `<button class="small" data-angle-link="menus[${mi}].buttons[${bi}]">${esc(name)}${b.label ? " · " + esc(b.label) : ""}</button>`;
+       })).join("") : ""}`}
     ${isBD() && angles.length && ti.remote_menu ? `<div class="hint warn" id="angle-popup">${esc(t("angles_bd_popup"))}</div>` : ""}
     <div class="row" style="margin:6px 0"><span class="shrink hint">${esc(t("angle_n", { n: 1 }))}</span><span class="mono">${esc(ti.source || "")}</span></div>
     ${angles.map((a, i) => `<div class="row" style="margin:6px 0" data-angle="${i}" data-nobind>
@@ -10393,6 +10404,10 @@ function anglesHtml(ti) {
       : !vids.length ? `<div class="hint" id="angle-why">${esc(t("angles_no_video"))}</div>` : ""}`;
 }
 function bindAngles(el, find) {
+  el.querySelectorAll("[data-angle-link]").forEach(btn => btn.onclick = () => {
+    gotoPath(btn.dataset.angleLink);
+    flashField('select[data-k="action"]');
+  });
   el.querySelectorAll("[data-angle]").forEach((row) => {
     const i = Number(row.dataset.angle), sel = row.querySelector("select");
     sel.addEventListener("change", () => commit((p) => { find(p).angles[i] = sel.value; }));
