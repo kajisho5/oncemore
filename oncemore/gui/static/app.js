@@ -484,6 +484,32 @@ const I18N = {
     split_local: "Each new folder will also contain a copy of the media it uses. Allow extra disk space.",
     split_force: "Split even if the project fits on one disc",
     trim_lists: "Trimming changes chapter numbers. Review these playlists before export. Continue?",
+    gd_button_style: "Change the selected button’s highlight or underline",
+    gd_button_ink: "Change a button’s text colour",
+    gd_level_goal: "Adjust volume by loudness",
+    gd_angle_track: "Choose a camera angle",
+    gd_nav_script: "Edit a DVD navigation script",
+    gd_printed: "Find the case insert and disc label print commands",
+    gd_manual_query: "Search the manual for “{q}”",
+    gd_auto_style: "Change the chapter frame, text or underline",
+    cm_time_count: "{n} chapter menus use the disc time.",
+    cm_inherit_time: "Use the disc time",
+    cm_on_page: "Back to page {n}",
+    cm_showing: "Background “{file}” · {state}",
+    cm_still_here: "Still thumbnails",
+    cm_frames_all: "This selection style applies to every page of this chapter menu.",
+    at_taken: "This stream is already a track. Choose another source or stream.",
+    angle_short_by: "{file} is {n} s too short.",
+    angle_reading: "Checking the length of {file}…",
+    layer_fixed: "Locked. Use the padlock in Layers to move this item. It remains in the output.",
+    jump_video: "Video",
+    jump_fades: "Fades",
+    jump_remote: "Controls", jump_states: "States", jump_buttons: "Buttons",
+    jump_chapter: "Chapters",
+    jump_style: "Highlight",
+    jump_common: "All colours",
+    jump_link: "Link",
+    jump_switch: "Transition",
     gd_frame: "Button frame, text colour and highlight",
     gd_sound_gain: "Adjust volume and gain",
     gd_sound_delay: "Fix sound delay and sync",
@@ -1839,6 +1865,32 @@ const I18N = {
     split_local: "各フォルダに使用素材もコピーします。保存先の空き容量をご確認ください。",
     split_force: "1 枚に収まる場合も分割する",
     trim_lists: "切り出しでチャプターの番号が変わります。次のプレイリストの範囲を出力前に見直してください。続けますか？",
+    gd_button_style: "選んだボタンのハイライト・枠・下線を変える",
+    gd_button_ink: "ボタンの文字の色を変える",
+    gd_level_goal: "音量をラウドネスで調整する",
+    gd_angle_track: "アングルの映像を選ぶ",
+    gd_nav_script: "DVDのナビゲーションスクリプトを編集する",
+    gd_printed: "印刷物の作り方と印刷用ファイルの場所を確認する",
+    gd_manual_query: "「{q}」をヘルプで検索",
+    gd_auto_style: "章の枠・文字色・下線を変える",
+    cm_time_count: "ディスクの秒数が反映されるチャプターメニューは{n}件です。",
+    cm_inherit_time: "ディスクの秒数に戻す",
+    cm_on_page: "{n}ページ目に戻る",
+    cm_showing: "背景「{file}」・{state}",
+    cm_still_here: "静止サムネイル",
+    cm_frames_all: "この選択表示はこのチャプターメニューの全ページに反映します。",
+    at_taken: "この音声は追加済みです。別のファイルかストリームを選んでください。",
+    angle_short_by: "{file}は{n}秒不足しています。",
+    angle_reading: "{file}の長さを確認中…",
+    layer_fixed: "ロック中です。移動するにはレイヤー欄の鍵を押してください。書き出しには含まれます。",
+    jump_video: "映像",
+    jump_fades: "フェード",
+    jump_remote: "操作制限", jump_states: "個別の3状態", jump_buttons: "ボタン",
+    jump_chapter: "章メニュー",
+    jump_style: "枠・下線",
+    jump_common: "共通色",
+    jump_link: "リンク",
+    jump_switch: "切り替え",
     gd_frame: "ボタンの枠・文字色・ハイライトを変える",
     gd_sound_gain: "音量・ゲインを調整する",
     gd_sound_delay: "音ずれ・音声のずれ・同期を直す",
@@ -5831,15 +5883,20 @@ function tipFieldLabels(root) {
 function quickFields(el, fields) {
   const available = fields.filter(([, selector]) => el.querySelector(selector));
   if (!available.length) return;
-  const row = document.createElement("div");
-  row.className = "row"; row.dataset.nobind = "";
-  row.style.cssText = "flex-wrap:wrap;margin:4px 0 10px";
+  const row = document.createElement("nav");
+  row.className = "quick-fields"; row.dataset.nobind = "";
   row.setAttribute("role", "navigation");
   row.setAttribute("aria-label", t("quick_fields"));
-  for (const [label, selector] of available) {
+  for (const [label, selector, count] of available) {
     const b = document.createElement("button");
-    b.className = "small"; b.type = "button"; b.textContent = t(label);
-    b.onclick = () => flashField(selector);
+    b.className = "small"; b.type = "button"; b.dataset.jump = selector;
+    b.textContent = t(label) + (count != null ? " " + count : "");
+    b.title = t(({jump_states: "ink_states", jump_buttons: "tbtn", jump_remote: "uops", jump_common: "colour_set_all",
+      jump_chapter: "chapter_menu", jump_style: "highlight_style", jump_fades: "snd_fades"})[label] || label);
+    b.onclick = () => {
+      if (["#ti-trim-goto", "#ti-cm-goto", "#btn-state-ink"].includes(selector)) el.querySelector(selector).click();
+      else flashField(selector);
+    };
     row.append(b);
   }
   el.prepend(row);
@@ -6104,8 +6161,11 @@ function drawProperties(el) {
     if (q) return sndPieceInspector(el, curTitle(), q);
     renderTitleInspector(el);
     if (is2() && curTitle()) sndTitleBind(el, curTitle());
-    quickFields(el, [["audio_tracks", '[data-k="audio.codec"]'], ["angles", "#add-angle"], ["subtitles", el.querySelector("[data-sub]") ? "[data-sub]" : "#add-sub"],
-      ["tbtn", "#add-tbtn"], ["uops", "[data-uop]"], ["chapter_menu", "#cm-bg"], ["snd_fades", "#snd-fade-props"]]);
+    const ti = curTitle();
+    quickFields(el, [["jump_video", "#ti-enc"], ["audio", '[data-k="audio.codec"]', ti.audio_tracks?.length || 1],
+      ["subtitles", el.querySelector("[data-sub]") ? "[data-sub]" : "#add-sub", ti.subtitles?.length || 0],
+      ["angles", "#add-angle", ti.angles?.length || 0], ["jump_chapter", "#ti-cm-goto", chapterEntries(ti).length],
+      ["jump_buttons", "#add-tbtn", ti.buttons?.length || 0], ["trim", "#ti-trim-goto"], ["jump_fades", "#snd-fade-props"], ["jump_remote", "[data-uop]"]]);
     return;
   }
   if (v === "menu") {
@@ -6116,9 +6176,15 @@ function drawProperties(el) {
         open.type = "button"; open.id = "btn-state-ink"; open.className = "small";
         open.textContent = t("ink_states");
         open.onclick = () => buttonInkBox(curMenu(), b);
+        el.querySelectorAll("[data-state-jump]").forEach(sample => sample.onclick = () => {
+          open.click();
+          const key = sample.dataset.stateJump + "_frame";
+          $(`[data-ink="${key}"] select`)?.focus();
+        });
         el.prepend(open);
       }
-      quickFields(el, [["choose_link", 'select[data-k="action"]'], ["text_color", '[data-k="color"]'], ["colour_set", "#btn-colours"], ["highlight_style", '[data-k="highlight"]'], ["transition", '[data-k="transition"]']]);
+      quickFields(el, [["jump_link", 'select[data-k="action"]'], ["text_color", '[data-k="color"]'], ["jump_style", '[data-k="highlight"]'],
+        ["jump_common", "#btn-colours"], ["jump_switch", '[data-k="transition"]'], ["jump_states", "#btn-state-ink"]]);
     }
     return;
   }
@@ -6768,9 +6834,13 @@ function thumbSrc(b) {
 
 function thumbnailExceptions() {
   const own = P().titles.filter((x) => x.auto_chapter_menu?.thumbnail_offset != null);
-  if (!own.length) return "";
-  return `<div data-nobind class="hint">${esc(t("cm_exceptions"))}
-    ${own.map((x) => `<button class="linky" data-thumb-exception="${esc(x.id)}">${esc(x.name || x.id)} · ${x.auto_chapter_menu.thumbnail_offset} s</button>`).join(" ")}
+  const total = P().titles.filter((x) => x.auto_chapter_menu).length;
+  if (!total) return "";
+  const count = `<div class="hint" id="cm-time-count">${esc(t("cm_time_count", {n: total - own.length}))}</div>`;
+  if (!own.length) return count;
+  return count + `<div data-nobind class="hint">${esc(t("cm_exceptions"))}
+    ${own.map((x) => `<button class="linky" data-thumb-exception="${esc(x.id)}">${esc(x.name || x.id)} · ${esc(x.auto_chapter_menu.thumbnail_offset)} s</button>
+      <button class="small" data-thumb-inherit="${esc(x.id)}" aria-label="${esc(t("cm_inherit_time") + " " + (x.name || x.id))}">${esc(t("cm_inherit_time"))}</button>`).join(" ")}
     <button class="small" id="cm-reset-times">${esc(t("cm_reset_times"))}</button></div>`;
 }
 // A scale drawing, not a second subtitle renderer. The exported player
@@ -6883,6 +6953,11 @@ function renderDisc(m) {
     commit((p) => { p.disc.label = e.target.value; });
   };
   m.querySelectorAll("[data-thumb-exception]").forEach((b) => (b.onclick = () => gotoTitleField(b.dataset.thumbException, "[data-cmf=thumbnail_offset]")));
+  m.querySelectorAll("[data-thumb-inherit]").forEach((b) => (b.onclick = () => commit((p) => {
+    const x = p.titles.find((x) => x.id === b.dataset.thumbInherit);
+    delete x.auto_chapter_menu.thumbnail_offset;
+    if (!Object.keys(x.auto_chapter_menu).length) x.auto_chapter_menu = true;
+  })));
   if ($("#cm-reset-times")) $("#cm-reset-times").onclick = () => {
     if (confirm(t("cm_time_ask"))) commit((p) => {
       for (const x of p.titles || []) if (x.auto_chapter_menu?.thumbnail_offset != null) {
@@ -9927,10 +10002,23 @@ function bindAngles(el, find) {
     tell.className = "hint"; tell.id = "angle-reason"; tell.setAttribute("role", "status"); add.after(tell);
     const describe = () => {
       if (!add.isConnected) return;
-      tell.textContent = t("angle_need", { n: S.probes[x.source]?.duration?.toFixed(2) || "…" });
+      const needed = S.probes[x.source]?.duration, all = candidates.filter((v) => !x.angles?.includes(v));
+      const waiting = [x.source, ...all].find((v) => !S.probes[v]);
+      const short = all.filter((v) => S.probes[v]?.duration < needed);
+      tell.textContent = [t("angle_need", {n: needed?.toFixed(2) || "…"}),
+        waiting ? t("angle_reading", {file: waiting}) : "",
+        ...short.map((v) => t("angle_short_by", {file: label(v), n: (needed - S.probes[v].duration).toFixed(2)}))].filter(Boolean).join(" ");
       el.querySelectorAll("[data-angle] option").forEach((o) => { o.textContent = label(o.value); o.disabled = !valid(o.value); });
     };
-    if (x.angles?.length) Promise.all([x.source, ...candidates].map(probe)).then(describe);
+    if (x.angles?.length || candidates.length && !add.disabled) {
+      describe();
+      (async () => {
+        for (const path of [x.source, ...candidates]) {
+          if (!add.isConnected) return;
+          if (!S.probes[path]) { await probe(path); describe(); }
+        }
+      })();
+    }
     add.onclick = async () => {
       add.disabled = true;
       try {
@@ -9942,7 +10030,7 @@ function bindAngles(el, find) {
           if (valid(v)) { commit(() => (x.angles ||= []).push(v)); return; }
         }
         describe();
-        tell.textContent += " " + candidates.map(label).join(", ");
+        tell.textContent += " " + candidates.filter((v) => !S.probes[v]?.duration).map(label).join(", ");
       } finally { add.disabled = false; }
     };
     return;
@@ -10303,7 +10391,30 @@ function cmSelectionHtml(cmo, dcm, labels) {
 // A chapter menu's background, music, heading and colours, for all its pages
 // or for one of them (auto_chapter_menu.pages; §471). `k`: the page, from 0;
 // null: all.
+function bindChapterSelection(ti, cmLabels) {
+  if ($("#cm-selection")) $("#cm-selection").onchange = (e) => commit((p) => {
+    const x = p.titles.find((x) => x.id === ti.id), spec = x.auto_chapter_menu === true ? {} : x.auto_chapter_menu, d = p.disc.chapter_menu || {};
+    const v = e.target.value, line = v === "line";
+    if (line === (d.selection === "line")) delete spec.selection; else spec.selection = line ? "line" : "frame";
+    if (!line && cmLabels) {
+      // (Automatic is no key: label_frame has no value for it)
+      if (v === "auto" || v === (d.label_frame || "auto")) delete spec.label_frame; else spec.label_frame = v;
+    }
+    x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
+  });
+}
 const pausedThumbs = new WeakSet();
+function chapterMotion(ti, spec, dcm) {
+  if (!(spec.background_video === undefined ? dcm.background_video : spec.background_video) && !spec.pages?.some((x) => x?.background_video)) {
+    if (spec.animated_thumbnails) { pausedThumbs.add(ti); delete spec.animated_thumbnails; }
+  } else if (pausedThumbs.delete(ti) && spec.animated_thumbnails === undefined) spec.animated_thumbnails = true;
+}
+function chapterMotionNote(ti, page) {
+  const shown = cmShown(ti, page), file = shown.background_video || shown.background;
+  const state = shown.background_video && shown.animated_thumbnails ? "animated_thumbs" : "cm_still_here";
+  return `<div class="hint" id="cm-motion-note">${esc(t("cm_showing", {file: file || t("none"), state: t(state)}))}
+    ${pausedThumbs.has(ti) ? esc(t("cm_moving")) : ""}</div>`;
+}
 const CM_LOOK_KEYS = ["background", "background_color", "text_color", "background_video", "audio", "title", "highlight_color", "select_color", "normal_color", "highlight_text_color", "highlight_width", "normal_width"];
 const cmOf = (ti) => (ti && typeof ti.auto_chapter_menu === "object" && ti.auto_chapter_menu) || {};
 const cmOwn = (ti, k) => (k == null ? null : cmOf(ti).pages?.[k]) || {};
@@ -10333,9 +10444,7 @@ function cmSetLook(tid, k, vals) {
     pages = pages.map((x) => (x && Object.keys(x).length ? x : null));
     while (pages.length && !pages[pages.length - 1]) pages.pop();
     if (pages.length) spec.pages = pages; else delete spec.pages;
-    if (!(spec.background_video === undefined ? dcm.background_video : spec.background_video) && !pages.some((x) => x?.background_video)) {
-      if (spec.animated_thumbnails) { pausedThumbs.add(ti); delete spec.animated_thumbnails; }
-    } else if (pausedThumbs.delete(ti) && spec.animated_thumbnails === undefined) spec.animated_thumbnails = true;
+    chapterMotion(ti, spec, dcm);
     ti.auto_chapter_menu = Object.keys(spec).length ? spec : true;
   });
   if (others) sayNote(t("cm_pages_same"));
@@ -10432,20 +10541,28 @@ function renderChapterMenuInspector(el, auto) {
   const cmo = cmOf(ti), dcm = P().disc.chapter_menu || {}, own = cmOwn(ti, k), all = cmShown(ti, null);
   el.innerHTML = `<h2>${esc(menuName(auto.id))}</h2>
     ${pages.length > 1 ? scopeHtml("cm-scope", one, pages.length, at + 1) : ""}
-    <button id="cm-frame-go" class="small">${esc(t("cm_selection"))}</button>
+    <button id="cm-frame-go" class="small">${esc(t("chapter_menu"))}</button>
     <div id="cm-look">${cmLookHtml(ti, k)}
       <label class="field"><span>${t("cm_heading")}</span><input id="cm-title" value="${esc((one ? own : cmo).title ?? "")}" placeholder="${esc((one ? all.title : null) ?? (ti.name || ti.id))}"></label>
+      ${chapterMotionNote(ti, at)}
       <div id="cm-colours">${colourSetHtml(one ? own : cmo, one ? all : dcm)}</div></div>
+    ${cmSelectionHtml(cmo, dcm, (cmo.labels ?? dcm.labels) !== false)}
+    <div class="hint">${esc(t("cm_frames_all"))}</div>
     <div class="hint">${esc(t("auto_menu_hint", { t: titleName(auto.title) }))}</div>
     <div class="auto-menu">${autoMenuActions(auto.title).map((x, i) => `<button data-auto="${i}" ${x.danger ? 'class="danger"' : ""}>${esc(x.label)}</button>`).join("")}</div>`;
   bindScope(el, "cm-scope", "cmScope");
   bindCmLook(el, ti.id, k);
-  $("#cm-frame-go").onclick = () => gotoTitleField(ti.id, "#cm-selection");
+  bindChapterSelection(ti, (cmo.labels ?? dcm.labels) !== false);
+  $("#cm-frame-go").onclick = () => { S.cmReturn = auto.id; gotoTitleField(ti.id, "#cm-selection"); };
   $("#cm-title").onchange = (e) => cmSetLook(ti.id, k, { title: e.target.value.trim() || undefined });
   bindColourSet($("#cm-colours"), one ? own : cmo, (key, v) => cmSetLook(ti.id, k, { [key]: v }), one ? all : dcm);
   el.querySelectorAll("[data-auto]").forEach((b) => (b.onclick = autoMenuActions(auto.title)[Number(b.dataset.auto)].run));
 }
 // the empty part of its picture: the background, in Properties (§471)
+function chapterReturnHtml(ti) {
+  const i = generatedMenus().filter((g) => g.title === ti.id).findIndex((g) => g.id === S.cmReturn);
+  return i < 0 ? "" : `<button class="small" id="cm-return">${esc(t("cm_on_page", {n: i + 1}))}</button>`;
+}
 function chapterMenuBack() { S.activeFrame = "props"; renderInspector(); flashField("#cm-bg"); }
 // a file put on its picture: the background, the video behind it or its music
 function dropOnChapterMenu(gen, path) {
@@ -10712,7 +10829,7 @@ function renderTitleInspector(el) {
       <label class="field" id="cm-per-page"><span>${t("cm_per_page")}</span><input type="number" data-cmn="chapters_per_page" min="1" max="12" step="1" style="width:90px" value="${cmo.chapters_per_page == null ? "" : cmo.chapters_per_page}" placeholder="${dcm.chapters_per_page ?? 6}"></label>
       <label class="field"><span>${t("cm_back_to")}</span>${selectHtml("back", [["__none__", t("auto")], ...actionOptions({ forButton: false, includeChapters: false })], cmo.back || "__none__", 'id="cm-back"')}</label>
       ${cmLookHtml(ti, null)}
-      <label><input type="checkbox" id="cm-anim" ${cmo.animated_thumbnails ? "checked" : ""} ${cmo.background_video ? "" : greyed("why_needs_motion")}> ${t("animated_thumbs")}</label>
+      <label><input type="checkbox" id="cm-anim" ${cmo.animated_thumbnails ? "checked" : ""} ${cmShown(ti, null).background_video || cmo.pages?.some((x) => x?.background_video) ? "" : greyed("why_needs_motion")}> ${t("animated_thumbs")}</label>
       ${[["title", "cm_heading", ti.name || ti.id], ["label_format", "cm_label_format", "Chapter {n}"], ["back_label", "cm_back_label", "BACK"],
         ["prev_label", "cm_prev_label", "PREV"], ["next_label", "cm_next_label", "NEXT"]].map(([k, l, ph]) =>
         `<label class="field"><span>${t(l)}</span><input data-cm="${k}" value="${esc(cmo[k] || "")}" placeholder="${esc(dcm[k] || ph)}" ${noLabel(k)}></label>`).join("")}
@@ -10727,8 +10844,9 @@ function renderTitleInspector(el) {
         ["label_align", "cm_label_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
         ["thumbnail_mask", "thumb_mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")]], "rectangle"]].map(([k, l, opts, d0]) =>
         `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, cmo[k] || dcm[k] || d0, `data-cms="${k}" data-default="${dcm[k] || d0}" ${noLabel(k)}`)}</label>`).join("")}
-      ${pausedThumbs.has(ti) ? `<div class="hint">${esc(t("cm_moving"))}</div>` : ""}
+      ${chapterMotionNote(ti, null)}
       ${cmSelectionHtml(cmo, dcm, cmLabels)}
+      ${chapterReturnHtml(ti)}
       <div id="cm-colours">${colourSetHtml(cmo, dcm)}</div>
       <label class="field"><span>${t("cm_page_format")}</span><input class="mono" data-cmp="page_format" value="${esc(cmo.page_format ?? "")}" placeholder="  ({p}/{pages})"><div class="hint">${esc(t("cm_page_format_hint"))}</div></label>
       <div class="row"><span class="spacer"></span><button class="small" id="cm-to-disc" title="${esc(t(cmLook ? "cm_to_disc_hint" : "cm_to_disc_none"))}" ${cmLook ? "" : "disabled"}>${t("cm_to_disc")}</button></div>
@@ -10959,7 +11077,7 @@ function renderTitleInspector(el) {
       for (const key of ["background", "background_video", "background_color", "background_adjust"]) {
         if (from[key] == null) delete spec[key]; else spec[key] = clone(from[key]);
       }
-      if (!spec.background_video && !spec.pages?.some((p) => p?.background_video)) delete spec.animated_thumbnails;
+      chapterMotion(x, spec, dcm);
       x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
     }, { encode: false, can: (x) => !!x.auto_chapter_menu });
   }
@@ -11003,16 +11121,8 @@ function renderTitleInspector(el) {
   el.querySelectorAll("[data-cms]").forEach((sel) => (sel.onchange = () => cmSet(sel.dataset.cms, sel.value === sel.dataset.default ? undefined : sel.value)));
   // (how the selected chapter is shown: the line is selection's, the frames
   // label_frame's; what is the disc's leaves no key; §393)
-  if ($("#cm-selection")) $("#cm-selection").onchange = (e) => commit((p) => {
-    const x = find(p), spec = x.auto_chapter_menu === true ? {} : x.auto_chapter_menu, d = p.disc.chapter_menu || {};
-    const v = e.target.value, line = v === "line";
-    if (line === (d.selection === "line")) delete spec.selection; else spec.selection = line ? "line" : "frame";
-    if (!line && cmLabels) {
-      // (Automatic is no key: label_frame has no value for it)
-      if (v === "auto" || v === (d.label_frame || "auto")) delete spec.label_frame; else spec.label_frame = v;
-    }
-    x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
-  });
+  bindChapterSelection(ti, cmLabels);
+  if ($("#cm-return")) $("#cm-return").onclick = () => select("menu", S.cmReturn);
   // (the page number: spaces kept; {p} and {pages} and no other {...})
   el.querySelectorAll("[data-cmp]").forEach((inp) => (inp.onchange = () => {
     const v = inp.value;
@@ -13093,6 +13203,7 @@ function renderMenuInspector(el) {
         <label class="field"><span>${t("ink_base")}</span><input type="color" data-k="color" value="${esc(String(it.color || themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>`}
       </div>
       ${sel.kind === "button" && !isImage ? normalInkNote(menu, it) : ""}
+      ${sel.kind === "button" ? highlightHtml(it) + buttonStates(menu, it) : ""}
       ${sel.kind === "button" ? `<div id="btn-colours">${colourSetHtml(menu, null, t("colour_set_all"))}<div class="hint">${esc(t("cs_all_buttons"))}</div></div>` : ""}
       ${sel.kind === "text" ? `<h3>${t("paragraph")}</h3><div class="grid2">
         <label class="field"><span>${t("para_align")}</span>${selectHtml("align", [["left", t("para_left")], ["center", t("para_center")], ["right", t("para_right")]], it.align || "left")}</label>
@@ -13122,7 +13233,7 @@ function renderMenuInspector(el) {
       <div class="hint">${esc(t("faces_hint"))}</div>
       ${sel.kind === "button" ? `<div class="hint" id="button-type-note">${esc(t("shared_type"))}</div>` : ""}`}
       ${picFirst ? "" : thumbHtml}
-      ${sel.kind === "button" ? highlightHtml(it) + buttonStates(menu, it) : ""}
+
       ${sel.kind === "button" ? `<label class="field"><span>${t("highlight_image")}</span>${selectHtml("highlight_image", [["__none__", t("auto")], ...mediaOf("image").map((x) => [x, x])], it.highlight_image || "__none__", 'data-mk="image"')}<div class="hint">${esc(t("highlight_image_hint"))}</div></label>` : ""}
       ${sel.kind === "button" ? `<label class="field" data-nobind><span>${t("button_number")}</span>${selectHtml("number", numbered.map(([, i], k) => [String(i), menu.button_offset ? t("number_on_remote", { n: k + 1, k: k + 1 + menu.button_offset }) : String(k + 1)]), String(sel.i), 'id="btn-number"')}<div class="hint">${esc(t("button_number_hint"))}</div></label>
         <h3>${t("nav")}</h3><div class="grid2">${["up", "down", "left", "right"].map((d) =>
@@ -15043,11 +15154,13 @@ function renderLayers() {
       commit(() => { if (item.locked) delete item.locked; else item.locked = true; });
     };
     if (item.locked) {
+      r.title = t("layer_fixed");
       r.querySelectorAll("[data-ldel],[data-lmove]").forEach((b) => (b.disabled = true));
       r.draggable = false;
     }
     r.onclick = (e) => {
-      if (item.locked || e.target.closest("button")) return;
+      if (e.target.closest("button")) return;
+      if (item.locked) { sayNote(t("layer_fixed")); lock?.focus(); return; }
       const key = { kind: k, i };
       // (Shift / ⌘ / Ctrl-click: added, or taken out if it was in, as on the menu; §279)
       const others = (S.sels || []).filter((x) => !(x.kind === k && x.i === i));
@@ -21754,7 +21867,10 @@ function buttonStates(menu, b) {
       const colour = look.frame || look.line || look.pic || look.shape || look.mask || look.area;
       const edge = colour === "#00000000" ? null : colour;
       const fg = !b.image && b.label ? look.letters || ink : "";
-      return `<div><b>${esc(t(name))}</b><br>□ ${esc(edge || "—")}<br>A ${esc(fg || "—")}</div>`;
+      const summary = `<b>${esc(t(name))}</b><br>□ ${esc(edge || "—")}<br>A ${esc(fg || "—")}`;
+      const state = {cs_off:"normal", cs_on:"highlight", select_color:"select"}[name];
+      return is2() ? `<button type="button" class="small" data-state-jump="${state}" title="${esc(t("ink_states"))}">${summary}</button>`
+        : `<div class="hint">${summary}</div>`;
     }).join("")}</div>
     <label><input type="checkbox" data-k="hide_normal" ${b.hide_normal ? "checked" : ""}> ${esc(t("hide_normal"))}</label>`;
 }
@@ -21988,7 +22104,14 @@ function addAudioTrackBox() {
   const room = () => limitOf("audio_tracks") - (find(P()).audio_tracks || [{}]).length;
   // (a number typed and a language chosen stay as they are; before, both follow the file: §512)
   let streams = [], typed = false, spoken = false;
-  const speak = () => { if (!spoken) $("#at-lang").value = langOf(streams[Number($("#at-stream").value)]); };
+  const speak = () => {
+    const stream = Number($("#at-stream").value), key = `${$("#at-src").value}#${stream}`;
+    if (!spoken) $("#at-lang").value = langOf(streams[stream]);
+    const ok = $("#at-ok");
+    ok.disabled = have().includes(key);
+    ok.dataset.why = ok.disabled ? t("at_taken") : "";
+    sayWhyOff();
+  };
   $("#at-stream").oninput = () => { typed = true; speak(); };
   $("#at-lang").onchange = () => { spoken = true; };
   // the source's sound streams, as probed: chosen from a list, not typed (#242, §338)
@@ -22008,6 +22131,7 @@ function addAudioTrackBox() {
     speak();
     $("#at-all").disabled = first < 0; $("#at-all").dataset.why = t("why_at_all");
   };
+  speak();
   $("#at-src").onchange = () => { typed = false; streams = []; $("#at-stream").value = "0"; speak(); return fill(); };
   fill();
   $("#at-ok").onclick = () => {
@@ -22870,6 +22994,13 @@ function assistPanel(problems, fixes) {
 // are gd_<id>; where it lands is said from the app's own labels: the menu
 // path of its command, then `where` (label keys).
 const GUIDE = [
+  { id: "button_style", group: "menus", go: { need: "button", at: "#inspector select[data-k=highlight]", where: ["properties", "button", "highlight_style"] } },
+  { id: "button_ink", group: "menus", go: { need: "button", at: "#inspector input[data-k=color]", where: ["properties", "button", "text_color"] } },
+  { id: "auto_style", group: "menus", go: { need: "chapter_menu", at: "#cm-selection", where: ["properties", "chapter_menu", "cm_selection"] } },
+  { id: "level_goal", group: "sound", go: { need: "title", at: "#ti-loud", where: ["properties", "prop_title", "loudness"] } },
+  { id: "angle_track", group: "start", go: { need: "recording", at: "#add-angle", where: ["properties", "angles"] } },
+  { id: "nav_script", group: "start", go: { view: "disc", at: "#add-script", where: ["properties", "scripts"] } },
+  { id: "printed", group: "write", go: { manual: "print" } },
   { id: "frame", group: "menus", go: { need: "button", cmd: "colour_set", at: "#modal-body .cs-set" } },
   { id: "sound_gain", group: "sound", go: { need: "title", at: "#ti-gain", where: ["properties", "prop_title", "audio_gain"] } },
   { id: "sound_delay", group: "sound", go: { need: "title", at: "#ti-delay", where: ["properties", "prop_title", "audio_delay"] } },
@@ -23005,7 +23136,10 @@ function gdNeed(need) {
     : need === "chapter_menu" ? (x) => x && !!x.auto_chapter_menu && generatedMenus().some((g) => g.title === x.id) : (x) => !!x;
   const ti = [S.sel.view === "title" ? curTitle() : null, ts.find((x) => x.id === S.lastTitle), ...ts].find(fits);
   if (!ti) return need === "recording" ? (ts.length ? "gd_need_recording" : "why_no_titles") : need === "chapter_menu" ? "gd_need_chapter_menu" : "why_no_titles";
-  if (need === "chapter_menu") select("menu", generatedMenus().find((g) => g.title === ti.id).id);
+  if (need === "chapter_menu") {
+    const current = S.sel.view === "menu" && generatedMenus().find((g) => g.id === S.sel.id);
+    select("menu", current?.id || generatedMenus().find((g) => g.title === ti.id).id);
+  }
   else if (!(S.sel.view === "title" && S.sel.id === ti.id)) select("title", ti.id);
   return null;
 }
@@ -23013,8 +23147,17 @@ function gdNeed(need) {
 // where it landed, for the tests
 async function guideGo(id, go) {
   S.guideLanded = { id, ok: false };
+  if (go.need === "button" && ["button_style", "button_ink", "frame"].includes(id) && S.sel.view === "menu" && generatedMenus().some((x) => x.id === S.sel.id)) {
+    closeModal();
+    const at = id === "button_ink" ? "#cm-ink" : id === "frame" ? "#cm-colours" : "#cm-selection";
+    if ($(at)) { guideFlash($(at), at); S.guideLanded.ok = true; }
+    return;
+  }
   if (go.chart) { await guideBox("chart"); S.guideLanded.ok = !!$("#gd-chart"); return; }
   if (go.manual) { await openHelp(go.manual); S.guideLanded.ok = !!$(`#help-${CSS.escape(go.manual)}`); return; }
+  if (go.need === "button" && id === "button_ink" && S.sel.view === "menu" && S.element?.kind === "button" && curMenu()?.buttons[S.element.i]?.image) {
+    guideSay(t("image_hint")); return;
+  }
   const why = gdNeed(go.need) || (go.view && !P() ? "why_no_project" : null);
   if (why) { guideSay(t(why)); return; }
   closeModal();
@@ -23099,19 +23242,35 @@ async function guideBox(tab, said) {
     <p class="hint warn" id="gd-said" ${said ? "" : "hidden"}>${esc(said || "")}</p>
     ${tab === "tasks" ? `<div class="gd-body" id="gd-tasks"><p class="hint">${esc(t("gd_tasks_hint"))}</p>
       ${GUIDE_GROUPS.map((k) => `<section class="gd-group" data-group="${k}"><h3>${esc(t("gd_group_" + k))}</h3><ul>${GUIDE.filter((g) => g.group === k && (!g.in2 || is2())).map(entry).join("")}</ul></section>`).join("")}
-      <p class="help-none" hidden>${esc(t("help_none"))}</p></div>`
+      <p class="help-none" hidden>${esc(t("help_none"))} <button class="small" id="gd-manual"></button></p></div>`
     : `<div class="gd-body"><p class="hint">${esc(t("gd_chart_hint"))}</p><div class="gd-chart-wrap"><div class="gd-chart" id="gd-chart">${guideChartHtml()}</div></div></div>`}
   </div>`, "help-card");
   const root = $("#guide");
   root.querySelectorAll("[data-gdtab]").forEach((b) => (b.onclick = () => guideBox(b.dataset.gdtab)));
   root.querySelectorAll("[data-guide]").forEach((b) => (b.onclick = () => guideGo(b.dataset.guide, GUIDE.find((g) => g.id === b.dataset.guide).go)));
   if (tab === "tasks") {
+    const aliases = {
+      button_style: "枠を消す 枠線 非選択 選んだ時 下線 ハイライト outline underline highlight",
+      button_ink: "文字色 文字の色 非選択 選んだ時 text color text colour",
+      frame: "枠を消す 非選択 選んだ時 カラーセット 共通色 normal selected palette",
+      auto_style: "自動チャプター 枠を消す 非選択 選んだ時 文字の色 カラーセット chapter frame",
+      cut_ends: "トリミング トリム カット trim", picture_bars: "クロップ 切り抜き crop",
+      as_it_is: "エンコード 画質 encode", sound_gain: "音量 音の大きさ volume",
+      sound_delay: "音ズレ 音ずれ sync", export_queue: "キュー queue", printed: "ジャケット レーベル 印刷物 pdf",
+    };
+    $("#gd-manual").onclick = async () => {
+      const q = $("#gd-search").value.trim();
+      await openHelp();
+      const search = $("#help-search");
+      if (search) { search.value = q; search.dispatchEvent(new Event("input")); search.focus(); }
+    };
     $("#gd-search").oninput = (e) => {
       const q = e.target.value.trim().toLowerCase();
       let shown = 0;
-      root.querySelectorAll(".gd-task").forEach((b) => { const hit = !q || b.textContent.toLowerCase().includes(q) || b.dataset.guide === "cut_ends" && /トリミング|トリム|カット|trim/.test(q); b.parentElement.hidden = !hit; shown += hit; });
+      root.querySelectorAll(".gd-task").forEach((b) => { const hit = !q || b.textContent.toLowerCase().includes(q) || (aliases[b.dataset.guide] || "").includes(q); b.parentElement.hidden = !hit; shown += hit; });
       root.querySelectorAll(".gd-group").forEach((s) => (s.hidden = !s.querySelector("li:not([hidden])")));
       root.querySelector(".help-none").hidden = shown > 0;
+      if (!shown) $("#gd-manual").textContent = t("gd_manual_query", {q: e.target.value.trim()});
     };
     $("#gd-search").focus({ preventScroll: true });
   } else bindGuideChart(root);

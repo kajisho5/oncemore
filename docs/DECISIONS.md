@@ -16616,6 +16616,20 @@ had to scroll down to it each time, and called it a small but steady annoyance. 
 
 `tests/test_2_same_place_580.py`; `tests/test_walk_458.py` holds the other half.
 
+At 1280 by 720, keep a compact set of shortcuts in sight. Include counts
+for titles and distinguish individual button colours from the shared set.
+Keep the highlighted style with the three states (#340, #353). Explain
+locked layers at the row. Offer task search results for everyday words
+and pass an unmatched query to Help (#342, #366, #403). Say why an audio
+stream is already taken and show how short an angle candidate is before
+addition (#349, #351).
+
+Share the chapter selection field and its setter with the generated page.
+Return to the page that led to the details. Display the effective background
+and thumbnail state. Pause moving thumbnails on a batch background change
+as on an individual one. Count titles following the disc time, distinguishing
+explicit zero, and reset a single exception directly (#341, #387, #392).
+
 ## 581. The colours and thickness of buttons, chosen and not, for their frames and for their letters; a colour as text
 
 A person wanted thumbnails that get a yellow frame when they are chosen, and words beside them that turn yellow
