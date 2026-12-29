@@ -931,6 +931,10 @@ For a caption just below a thumbnail, enable **Align adjacent thumbnail and capt
 
 Select a framed button on a menu and open **This button · 3 states…** in Properties. Each column shows the inherited colours for the frame and the text. Enter colour numbers for the parts to change or hide a frame. Individual colours apply to Blu-ray and Web exports. DVD overlays have four pixel types including transparency, so a DVD uses the common menu colours. You can still hide the normal frame on one button or draw a permanent line on the background.
 
+**Will menu buttons still select the same sound or subtitles after I reorder the tracks?**
+
+Use the arrows in a row to move the file and its settings together. Check each affected button that should keep selecting the same track. Shared switches start unchecked because they can affect other titles. Check any numbers in scripts yourself.
+
 **Can I line up a repeated logo without changing when it appears?**
 
 Select the picture or text over the video and open **Use for other titles…**. If it appears more than once, choose the copy by time and coordinates. Select only position to keep its size and timing. Adding a new copy takes all settings.

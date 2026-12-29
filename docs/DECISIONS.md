@@ -16718,3 +16718,9 @@ and the backup comparison allow text selection in the Mac app.
 Queue entries with no export selection retain their original fields.
 Only a selected export carries the choices and the source snapshot.
 The English button state follows the existing term “Activated”.
+
+A track move lists affected menu buttons with both numbers. A switch
+on a jump to this title or one of its chapters follows the track by
+default. A switch shared across titles starts unchecked. Other titles'
+direct links, subtitle off and script text are left alone. Undo includes
+the selected switches and the track move in one step.

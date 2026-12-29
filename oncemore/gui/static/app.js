@@ -406,7 +406,7 @@ const I18N = {
     quick_fields: "Jump to a setting",
     inherit_ink: "Use the menu text colour",
     colours_for_all: "These frame and selected text settings affect every button on this menu.",
-    track_links: "Track numbers used by menu buttons may change meaning. Check audio and subtitle links after moving. Continue?",
+    track_links: "Checked buttons follow the moved track. Unchecked buttons keep their numbers. Shared switches may affect other titles. Script text stays unchanged.", track_shared: "Shared switch",
     key_bad: "Check line {n}, column {c}. Enter time, X, Y and opacity as numbers. Each time must be different. The last valid animation is still saved.",
     key_count: "Enter 2 to 98 key frames. Your previous animation is unchanged.",
     reset_tone: "Reset colours only",
@@ -1678,7 +1678,7 @@ const I18N = {
     quick_fields: "設定へ移動",
     inherit_ink: "メニューの文字色に従う",
     colours_for_all: "選択中の文字と枠はこのメニューの全ボタンに適用されます。",
-    track_links: "音声や字幕の番号を参照するメニューボタンがあります。移動後にリンクを確認してください。続けますか？",
+    track_links: "チェックしたボタンは移動後の素材に合わせて番号を変更します。外すと元の番号を保ちます。共通の切り替えは他のタイトルにも影響します。スクリプトの記述は変わりません。", track_shared: "共通の切り替え",
     key_bad: "{n} 行目の {c} 列目を確認してください。時刻、X、Y、不透明度を数値で指定し、時刻は重複させないでください。保存済みの動きはそのままです。",
     key_count: "キーフレームは2〜98行で入力します。保存された動きは変わっていません。",
     reset_tone: "色調整のみリセット",
@@ -9921,6 +9921,48 @@ async function shiftTrackBox(ti, i) {
     if (live()) { sum.textContent = errText(e); apply.title = sum.textContent; }
   }
 }
+// A switch accompanying a jump belongs to its destination. A standalone
+// switch may serve several titles, so let the editor opt in per button.
+function moveTrackBox(ti, key, i, j) {
+  const audio = key === "audio_tracks", kind = audio ? "audio" : "subtitle";
+  const swap = (n) => n === i + 1 ? j + 1 : n === j + 1 ? i + 1 : n;
+  const links = [];
+  for (const m of P().menus || []) for (const b of m.buttons || []) {
+    const action = b.action || "", direct = action.startsWith(kind + ":");
+    const dest = /^(?:title|chapter):([^:]+)/.exec(action)?.[1];
+    if (dest && dest !== ti.id) continue;
+    const n = direct ? Number(action.split(":")[1]) : b[kind];
+    if (n !== i + 1 && n !== j + 1) continue;
+    links.push({ b, direct, n, own: !!dest, name: m.id + " · " + buttonName(b) });
+  }
+  const apply = (chosen) => commit(() => {
+    const tracks = ti[key];
+    [tracks[i], tracks[j]] = [tracks[j], tracks[i]];
+    if (audio && ti.audio?.mix_tracks) ti.audio.mix_tracks = ti.audio.mix_tracks.map(swap);
+    for (const { b, direct, n } of chosen) {
+      if (direct) b.action = kind + ":" + swap(n);
+      else b[kind] = swap(n);
+    }
+  });
+  if (!links.length) return apply([]);
+  const label = (n) => {
+    const tr = ti[key][n];
+    return esc([n + 1, tr.lang, tr.file || tr.source || ti.source].filter(Boolean).join(" · "));
+  };
+  openModal(`<h2>${esc(t(audio ? "set_audio" : "set_subtitle"))} · ${esc(ti.name || ti.id)}</h2>
+    <p class="backup-line">${label(i)} ⇄ ${label(j)}</p>
+    <p class="hint">${esc(t("track_links"))}</p>
+    <div class="others-list">${links.map(({name, n, own}, k) =>
+      `<label><input type="checkbox" data-track-link="${k}" ${own ? "checked" : ""}> ${esc(name)} · ${n} → ${swap(n)}${own ? "" : " · " + esc(t("track_shared"))}</label>`).join("")}</div>
+    <div class="dlg-buttons"><button id="track-cancel">${esc(t("cancel"))}</button>
+      <button class="primary" id="track-apply">${esc(t("ep_apply"))}</button></div>`);
+  $("#track-cancel").onclick = closeModal;
+  $("#track-apply").onclick = () => {
+    const chosen = links.filter((_, k) => $(`[data-track-link="${k}"]`).checked);
+    closeModal();
+    if (P().titles.includes(ti)) apply(chosen);
+  };
+}
 function renderTitleInspector(el) {
   const ti = curTitle();
   if (!ti) { el.innerHTML = ""; return; }
@@ -10163,21 +10205,12 @@ function renderTitleInspector(el) {
         const j = i + step;
         const move = document.createElement("button");
         move.type = "button"; move.className = "small shrink";
+        move.dataset.trackStep = String(step);
         move.disabled = j < 0 || j >= list.length;
         move.textContent = step < 0 ? "↑" : "↓";
         move.title = t(step < 0 ? "move_up" : "move_down");
         move.setAttribute("aria-label", move.title + " " + (i + 1));
-        move.onclick = () => {
-          const kind = key === "audio_tracks" ? "audio" : "subtitle";
-          if (P().menus?.some((m) => m.buttons?.some((b) => b[kind] || b.action?.startsWith(kind + ":"))) && !confirm(t("track_links"))) return;
-          commit((p) => {
-            const x = find(p), tracks = x[key];
-            [tracks[i], tracks[j]] = [tracks[j], tracks[i]];
-            if (key === "audio_tracks" && x.audio?.mix_tracks) {
-              x.audio.mix_tracks = x.audio.mix_tracks.map((n) => n === i + 1 ? j + 1 : n === j + 1 ? i + 1 : n);
-            }
-          });
-        };
+        move.onclick = () => moveTrackBox(ti, key, i, j);
         button.before(move);
       }
     }

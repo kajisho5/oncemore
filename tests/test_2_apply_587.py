@@ -70,3 +70,40 @@ class Shift(Overlap):
             pg.evaluate("flushSave()")
             self.assertEqual(self.read(d)["titles"][0]["subtitles"][0]["offset"], -.5)
             self.assertEqual(sub.read_text(encoding="utf-8"), original)
+
+    def test_follow_only_the_chosen_buttons_when_reordering(self):
+        d = self.disc()
+        p = self.read(d)
+        subs = [dict(file="media/a.srt", lang="ja"),
+                dict(file="media/b.srt", lang="en", default=True, offset=.5, style=dict(size=25))]
+        for s in subs:
+            Path(d, s["file"]).write_text("1\n00:00:01,000 --> 00:00:02,000\nHi\n", encoding="utf-8")
+        p["titles"][0]["subtitles"] = subs
+        buttons = p["menus"][0]["buttons"]
+        buttons[0]["subtitle"] = 2
+        buttons[1]["action"] = "subtitle:1"
+        buttons[2]["action"] = "subtitle:off"
+        self.write(d, p)
+        with self.page(self.serve(d)) as pg:
+            pg.evaluate("select('title','t1')")
+            down = pg.locator('[data-sub="0"] [data-track-step="1"]')
+            down.click()
+            self.assertEqual(pg.locator('[data-track-link]').count(), 2)
+            self.assertTrue(pg.is_checked('[data-track-link="0"]'))
+            self.assertFalse(pg.is_checked('[data-track-link="1"]'))
+            pg.click('#track-cancel')
+            self.assertEqual(pg.evaluate('curTitle().subtitles'), subs)
+            down.click()
+            pg.click('#track-apply')
+            self.assertEqual(pg.evaluate('curTitle().subtitles'), subs[::-1])
+            moved = pg.evaluate('P().menus[0].buttons')
+            self.assertEqual(moved, [dict(buttons[0], subtitle=1), *buttons[1:]])
+            pg.evaluate('undo()')
+            self.assertEqual(pg.evaluate('P().menus[0].buttons'), buttons)
+            self.assertEqual(pg.evaluate('curTitle().subtitles'), subs)
+            down.click()
+            pg.uncheck('[data-track-link="0"]')
+            pg.check('[data-track-link="1"]')
+            pg.click('#track-apply')
+            self.assertEqual(pg.evaluate('P().menus[0].buttons'),
+                             [buttons[0], dict(buttons[1], action="subtitle:2"), buttons[2]])
