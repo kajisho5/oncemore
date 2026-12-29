@@ -16948,3 +16948,19 @@ start of a piece of audio in its title. Keep the checked uses through import.
 Show the Web player's initial subtitle choice and any forced tracks it leaves
 out. Following initial audio resolves to an explicit track when queuing a
 Web or MP4 export. The disc's track order and initial selection stay intact.
+
+## 595. Trying a menu setting and getting back
+
+Keep inactive menu choices on their owner for this edit (§582). A zero loop point or
+fade-out can be cleared even on a held menu. The check and the repair name the same
+fields. A missing end destination is called out before playback returns to a fixed
+count. With both intro times at zero, remove the delayed start and explain how to
+restore it. Show which background wins and offer the previous video while available.
+
+Give a link one transition method. An older project containing two methods offers
+both repairs. Check links go to a visible chooser even when the problem hides the
+field. Explain incompatible highlights at image selection. Round a replacement's
+display width before its height and confirm any reduction. Compare the same
+multiline text before and after a trip through vertical type, with automatic and
+explicit dimensions kept separately (#368, #369, #371, #372, #384, #385, #388,
+#391, #393).

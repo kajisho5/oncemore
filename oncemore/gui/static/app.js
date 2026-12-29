@@ -386,6 +386,29 @@ const I18N = {
     try_alone: "Leave both boxes clear to check the disc alone.",
     try_previous: "Compare with the project from the previous check",
     link_discard: "The new destination cannot use these settings: {items}. A return destination needs a title or chapter. A transition needs a destination to play. Remove these settings and change the link?",
+    hold_clear: "Clear {items} and hold the last picture",
+    hold_empty: "Zero has no effect. Clear these fields to leave them blank.",
+    intro_pause: "Without a loop point or fade-in the buttons appear immediately. Set either again during this edit to restore the delay.",
+    intro_clear: "Setting both times to zero also makes buttons appear immediately.",
+    end_pause: "Repeating forever. Set a count again during this edit to restore “{dest}”.",
+    end_lost: "“{dest}” is gone. A fixed repeat count will now end with Stop.",
+    bg_used: "Menu background in the output — {file}",
+    bg_image: "Show the image",
+    bg_restore: "Restore video “{file}”",
+    bg_choose: "Choosing an image pauses the video. You can restore it here during this edit.",
+    bg_keep: "A video takes priority. The image stays available.",
+    link_needs: "Overriding the ending needs a title or chapter. Stop has no destination for a transition.",
+    link_remove: "Remove incompatible settings ({items})",
+    use_made: "Make automatically",
+    og_link_video: "Use a video",
+    link_method: "Choose one transition per link. Switching back to automatic during this edit restores the effect and duration.",
+    keep_video: "Keep only the video",
+    keep_made: "Keep only {effect} ({s} s)",
+    image_as: "This text highlight cannot be used on an image. Switch to “{style}”?",
+    image_fix: "Use “{style}” on this image",
+    image_fit: "At this position the replacement would extend past the edge. Reduce the width from {old} to {width} px? Cancel keeps the original image and size.",
+    image_space: "There is too little space for this image. Move the button away from the edge first.",
+    box_switch: "Width and height, including automatic size, are remembered separately while editing.",
     hold_conflict: "Holding the last picture conflicts with the loop point, delayed buttons and fade out. Clear these settings? Turning Hold off will restore them during this edit.",
     ss_pick_count: "{n} selected. Click a numbered picture to remove it. Use the arrows to move it.",
     ss_range: "Shift-click another number to select a range.",
@@ -409,6 +432,7 @@ const I18N = {
     ss_no_room: "There is no free space at this time. Choose a different time or move an existing button.",
     track_dup: "Audio {n} already uses this stream. Choose another file or stream.",
     subs_conflict: "Remove the buttons over this title before adding subtitles. The player uses the subtitle layer to highlight buttons.",
+    image_auto_frame: "Images cannot be underlined. Choosing an image uses a frame. Undo restores the text button.",
     hl_image_frame: "An image button needs an outline instead of an underline. Switch to a frame?",
     loop_starts: "Playback repeats from {time} s. The fade in plays only on the first pass.",
     loop_move: "Start the loop at {n} s", loop_shorten: "Shorten the fade to {n} s", loop_clear: "Remove fade in",
@@ -1767,6 +1791,29 @@ const I18N = {
     try_alone: "どちらもオフなら、ディスク単体で検査します。",
     try_previous: "前回の検査で使ったプロジェクトと比べる",
     link_discard: "変更後は「{items}」を使えません。終了後の行き先にはタイトルか章が、切り替え効果には再生先が必要です。設定を外してリンクを変更しますか？",
+    hold_clear: "{items}を解除して最後の画面を止める",
+    hold_empty: "0秒は動作に影響しません。解除すると空欄に戻ります。",
+    intro_pause: "開始位置とフェードインが両方0秒のため、ボタンは最初から表示されます。編集中にどちらかを設定すると遅延表示を復元します。",
+    intro_clear: "開始位置とフェードインを両方0秒にすると、ボタンも最初から表示されます。",
+    end_pause: "無限に繰り返します。編集中に回数を指定すると「{dest}」を復元します。",
+    end_lost: "「{dest}」がなくなりました。回数を指定すると再生終了後は「停止」になります。",
+    bg_used: "出力に使う背景は「{file}」です。",
+    bg_image: "画像に戻す",
+    bg_restore: "動画「{file}」に戻す",
+    bg_choose: "画像を選ぶと動画を外します。編集中はここで元の動画に戻せます。",
+    bg_keep: "動画を選ぶと動画が優先され、画像の指定も残ります。",
+    link_needs: "終了後の行き先を上書きできるのはタイトルかチャプターだけです。「停止」には切り替え先がありません。",
+    link_remove: "使えない設定を外す（{items}）",
+    use_made: "自動で作る",
+    og_link_video: "用意した動画",
+    link_method: "切り替えは1リンクにつき1方式です。編集中に「自動で作る」に戻すと効果と秒数を復元します。",
+    keep_video: "動画だけを残す",
+    keep_made: "{effect}（{s}秒）だけを残す",
+    image_as: "画像には文字用のハイライトを使えません。「{style}」に変更しますか？",
+    image_fix: "画像で使える「{style}」に変更",
+    image_fit: "この位置では新しい画像が画面をはみ出します。幅を{old}pxから{width}pxに縮めますか？ キャンセルで元の画像と幅を保ちます。",
+    image_space: "画像が収まりません。ボタンを画面の端から離してください。",
+    box_switch: "編集中は自動サイズも含め、横書きの幅と縦書きの高さを別々に記憶します。",
     hold_conflict: "最後の画面を止めると、繰り返し位置・ボタンの遅延・フェードアウトは使えません。一時的に外しますか？ 編集中にオフに戻すと復元します。",
     ss_pick_count: "選択中は{n}枚です。番号付きの写真を押すと選択を解除し、矢印で順番を変更できます。",
     ss_range: "別の番号をShiftキーを押しながらクリックすると、間の写真も選べます。",
@@ -1790,6 +1837,7 @@ const I18N = {
     ss_no_room: "この時間に置ける空きがありません。時刻を変えるか、別のボタンを移動してください。",
     track_dup: "音声 {n} と同じ音声です。別のファイルかストリームを選んでください。",
     subs_conflict: "映像上のボタンを光らせるのに字幕を使います。字幕を追加するには、このタイトルのボタンを先に外してください。",
+    image_auto_frame: "画像には下線を付けられないので、画像を選ぶと枠に変わります。取り消すと文字ボタンに戻ります。",
     hl_image_frame: "画像ボタンには下線を付けられません。枠に変更しますか？",
     loop_starts: "フェードインは最初の1回だけです。実際は {time} 秒から繰り返します。",
     loop_move: "開始を {n} 秒に合わせる", loop_shorten: "フェードを {n} 秒に短縮", loop_clear: "フェードインを解除",
@@ -2789,6 +2837,7 @@ function errParams(p) {
   if (out.menu) out.menu = menuName(out.menu);
   for (const k of ["button", "a", "b"]) if (p?.menu && out[k]) { const b = own.find((x) => x.id === out[k]); if (b) out[k] = buttonName(b); }
   for (const k of ["key", "keys"]) if (out[k]) out[k] = out[k].split(", ").map((x) => (x.endsWith("transcode") ? asItIs() : settingName(x.split(".").pop()))).join(LANG === "ja" ? "、" : ", ");
+  if (out.what && /^(?:loop_point|fade_out|buttons_at_loop)(?:, (?:loop_point|fade_out|buttons_at_loop))*$/.test(out.what)) out.what = holdNames(out.what.split(", "));
   if (out.tool) out.tool = toolName(out.tool);
   return out;
 }
@@ -3257,7 +3306,7 @@ const FIELD_LABELS = { get transcode() { return is2() ? "enc_how" : "no_transcod
   fit: "fit", background_color: "background_color", picture: "picture", codec: "codec", bitrate: "bitrate", channels: "channels", passthrough: "passthrough", lpcm_bits: "lpcm_bits",
   dither: "dither", loudness: "loudness", gain_db: "audio_gain", delay_ms: "audio_delay", lang: "language", stream: "stream", page: "pages", pages: "pages", nav: "nav", override: "override",
   transition: "transition", transition_effect: "transition_effect", transition_duration: "transition_duration", highlight: "highlight_style", highlight_area: "highlight_style",
-  button_offset: "button_offset", buttons_at_loop: "buttons_at_loop", return_to: "return_to", remote_menu: "menu_key", chapter_menu: "chapter_menu", auto_chapter_menu: "chapter_menu", rom_files: "rom_files" };
+  still: "menu_still", override: "override", button_offset: "button_offset", buttons_at_loop: "buttons_at_loop", return_to: "return_to", remote_menu: "menu_key", chapter_menu: "chapter_menu", auto_chapter_menu: "chapter_menu", rom_files: "rom_files" };
 // a button the engine names by its menu, or by its transition's file, as the project lists it
 function asListed(path) {
   const s = String(path || ""), at = /^menu '([^']*)' button '([^']*)'/.exec(s), file = /^transition '([^']*)'$/.exec(s);
@@ -3986,6 +4035,7 @@ const hlName = (k, b) => t(k === "shape" && b ? (b.image ? "hl_pixels" : "hl_let
 // (nothing to its letters where they have a colour of their own when it is chosen; §581)
 const hlAlways = (k, menu) => (menu?.normal_color && k !== "drawn" && (/frame/.test(k) || !menuLit(menu).own) ? `<div class="hint">${esc(t(/frame/.test(k) ? "hl_frame_always" : "hl_colour_always"))}</div>` : "");
 
+const imageStyle = (k) => k === "text" ? "shape" : ["text_frame", "underline"].includes(k) ? "frame" : k;
 function highlightHtml(b) {
   const kinds = hlKinds(b), now = hlShown(b);
   const a = b.highlight_area, H = discH();
@@ -3993,6 +4043,7 @@ function highlightHtml(b) {
   const styled = !!hlStyleSet();
   const opts = [...(styled ? [["__none__", t("hl_menu_default", { k: hlName(hlDefault(b), b) })]] : []), ...kinds.map((k) => [k, hlName(k, b)])];
   return `<label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight", opts, styled && !b.highlight && !b.highlight_area ? "__none__" : now)}${now === "shape" && !b.image ? `<div class="hint">${esc(t("hl_letters_hint"))}</div>` : ""}${b.hide_normal ? "" : hlAlways(now, curMenu())}</label>
+    ${b.image && imageStyle(b.highlight) !== b.highlight ? `<button id="fix-image-hl" class="small">${esc(t("image_fix", {style: hlName(imageStyle(b.highlight), b)}))}</button>` : ""}
     ${a ? `<div data-nobind><div class="grid2">
       <label class="field"><span>${t("hl_form")}</span>${selectHtml("hla-form", [["rectangle", t("hl_rect")], ["ellipse", t("hl_ellipse")]], a.form || "rectangle", 'data-hla="form"')}</label>
       <label class="field"><span></span><label><input type="checkbox" data-hla="filled" ${a.filled === false ? "" : "checked"}> ${t("hl_filled")}</label></label>
@@ -4093,12 +4144,18 @@ function wordsTyped(b, was) {
 }
 // a button plays something else, by whichever way it was linked (Properties, a drop, the pick whip, the
 // Flowchart): what the new link cannot have goes. `quiet`: the caller has said it (§511)
+function incompatibleLink(b, action) {
+  const noLead = !TRANSITION_RE.test(action);
+  return [
+    !/^(title|chapter):/.test(action) && b.override && `${actionLabel(b.override)} (${b.override})`,
+    noLead && b.transition,
+    noLead && b.transition_effect && effectLabel(b.transition_effect),
+  ].filter(Boolean);
+}
+const effectLabel = (k) => t(k === "crossfade" ? k : "tr_" + k);
 function setLink(b, action, quiet = false) {
   const title = (x) => String(x || "").split(":")[1], other = title(b.action) !== title(action);
-  const removed = [
-    !/^(title|chapter):/.test(action) && b.override,
-    !TRANSITION_RE.test(action) && (b.transition || b.transition_effect),
-  ].filter(Boolean);
+  const removed = incompatibleLink(b, action);
   if (!quiet && removed.length && !confirm(t("link_discard", { items: removed.join(t("nl_fx_sep")) }))) return;
   b.action = action;
   const gone = !!b.thumbnail && !/^(title|chapter):/.test(action);
@@ -4380,6 +4437,9 @@ function bindOrder(el, listName, id) {
 // Temporary values belong to an object in the open document. They must never
 // become project keys, follow a different row, or survive Undo or a reload.
 const inactiveFields = new WeakMap();
+const holdKeys = ["loop_point", "fade_out", "buttons_at_loop"];
+const holdNames = (keys) => keys.map((k) => t("nl_fx_page", { id: t(k) })).join(t("nl_fx_sep"));
+const paused = (obj, group) => inactiveFields.get(obj)?.get(group);
 function suspendFields(obj, group, keys) {
   const store = inactiveFields.get(obj) || new Map();
   store.set(group, Object.fromEntries(keys.filter((k) => obj[k] !== undefined).map((k) => [k, obj[k]])));
@@ -6371,8 +6431,12 @@ function gotoPath(path) {
   if (!onPage(curMenu(), x)) (S.pages = S.pages || {})[to.id] = x.page || 1;
   S.activeFrame = "props";
   S.element = { kind, i: +i }; S.sels = [S.element]; renderMain(); renderInspector();
-  const field = /\]\.(highlight|image|action|label|x|y|width|height)$/.exec(to.rest);
-  if (field) flashField(`[data-k="${field[1]}"]`);
+  const field = /\]\.(highlight|image|action|label|x|y|width|height|override|transition|transition_effect|transition_duration)$/.exec(to.rest);
+  if (field) {
+    const k = field[1];
+    const target = $(`#inspector [data-k="${k}"]`) ? k : k.startsWith("transition") && $('#inspector [data-k="transition"]') ? "transition" : "action";
+    flashField(`[data-k="${target}"]`);
+  }
 }
 const pathHtml = (path) => `<span class="path" title="${esc(path)}" ${pathPlace(path) ? `data-seen="path" data-path="${esc(path)}" role="button" tabindex="0"` : ""}>${esc(pathText(path))}</span>`;
 // What a greyed button of a dialog waits for, said beside it (DECISIONS §470):
@@ -10518,7 +10582,7 @@ function putLook(mm, n, vals) {
     for (const [k, v] of Object.entries(vals)) if (v === undefined) delete own[k]; else own[k] = v;
   } else {
     let others = false;
-    if (vals.background) delete mm.background_video;
+    if (vals.background && mm.background_video) suspendFields(mm, "backdrop", ["background_video"]);
     for (const [k, v] of Object.entries(vals)) {
       if (v === undefined || v === null) delete mm[k]; else mm[k] = v;
       for (const x of mm.page_looks || []) if (x && k in x) { others = true; delete x[k]; }
@@ -13181,18 +13245,23 @@ function renderMenuInspector(el) {
           ${it.thumbnail.mask_image !== undefined ? `<label class="field"><span>${t("thumb_mask_image")}</span>${selectHtml("th-mask-image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], it.thumbnail.mask_image || "__none__", 'id="th-mask-image"')}<div class="hint">${esc(t("thumb_mask_hint"))}</div></label>` : ""}` : ""}</div>` : "";
     // (the picture was the part pressed: what is set for it comes first; §579)
     const picFirst = sel.kind === "button" && picPressed(it);
+    const badLink = sel.kind === "button" && incompatibleLink(it, it.action);
     el.innerHTML = `<h2>${sel.kind === "button" ? t("button") : t("text")}</h2>
       ${sel.kind === "button" ? `<div id="both-in-one"></div>${picFirst ? thumbHtml + `<h3>${t("button")}</h3>` : ""}<label class="field"><span>${t("text")}</span><textarea data-k="label" id="label-body" rows="${Math.min(4, Math.max(1, String(it.label ?? "").split("\n").length))}" title="${esc(t(it.thumbnail ? "label_lines" : "label_one_line"))}">${esc(it.label ?? "")}</textarea></label>
         ${nameOfferHtml(menu, it)}
         <label class="field"><span>${t("action")} ${whipHtml("action")}</span>${selectHtml("action", actionOptions(), it.action)}${it.action === "stop" ? `<div class="hint warn" id="link-none">${esc(t("link_none"))}</div>` : ""}</label>
+        ${!/^(title|chapter):/.test(it.action || "") ? `<div class="hint">${esc(t("link_needs"))}</div>` : ""}
+        ${badLink.length ? `<button class="small" id="remove-unlinked">${esc(t("link_remove", {items: badLink.join(t("nl_fx_sep"))}))}</button>` : ""}
         ${/^(title|chapter):/.test(it.action || "") ? `<label class="field"><span>${t("override")}</span>${selectHtml("override", [["__none__", t("override_none")], ...actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true, allowScripts: false })], it.override || "__none__")}<div class="hint">${esc(t("override_hint"))}</div></label>` : ""}
-        ${TRANSITION_RE.test(it.action || "") ? `<label class="field"><span>${t("transition")}</span>${selectHtml("transition", [["__none__", t("none")], ...mediaOf("video").map((x) => [x, x])], it.transition || "__none__", 'data-mk="video"')}<div class="hint">${esc(t("transition_hint"))}</div></label>` : ""}
+        ${TRANSITION_RE.test(it.action || "") ? `<label class="field"><span>${t("transition")}</span>${selectHtml("transition", [["__none__", t("none")], ["__made__", t("use_made")], ...mediaOf("video").map((x) => [x, x, "link_video"])], it.transition || (it.transition_effect ? "__made__" : "__none__"), 'data-mk="video"')}<div class="hint">${esc(t("link_method"))} ${it.transition ? esc(t("transition_hint")) : ""}</div></label>
+        ${it.transition && it.transition_effect ? `<div class="row" style="flex-wrap:wrap"><button class="small" id="keep-video">${esc(t("keep_video"))}</button>
+        <button class="small" id="keep-made">${esc(t("keep_made", {effect: effectLabel(it.transition_effect), s: it.transition_duration ?? 1}))}</button></div>` : ""}` : ""}
         ${TRANSITION_RE.test(it.action || "") && !it.transition ? `<div class="grid2"><label class="field"><span>${t("transition_effect")}</span>${selectHtml("transition_effect", [["__none__", t("none")], ["crossfade", t("crossfade")], ...TRANSITION_KINDS.map((k) => [k, t("tr_" + k)])], it.transition_effect || "__none__")}</label>
           ${it.transition_effect ? `<label class="field"><span>${t("transition_duration")}</span><input type="number" data-k="transition_duration" min="0.2" ${isBD() ? "" : 'max="1800"'} step="0.1" value="${it.transition_duration ?? 1}"></label>` : ""}</div><div class="hint">${esc(t("transition_effect_hint"))}</div>` : ""}
         ${streamsHtml(it)}
         <label class="field"><span></span><label><input type="checkbox" data-k="auto_activate" ${it.auto_activate ? "checked" : ""}> ${t("auto_activate")}</label></label>
         <label class="field" data-nobind><span>${t("image")}</span>${selectHtml("image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x])], it.image || "__none__", 'data-mk="image"')}
-          <div class="hint">${esc(t("image_hint"))}</div></label>`
+          <div class="hint">${esc(t("image_hint"))} ${!it.image && highlightOf(it, menu) === "underline" ? esc(t("image_auto_frame")) : ""}</div></label>`
         : `<label class="field"><span>${t("text")}</span><textarea data-k="text" id="text-body" rows="${Math.min(8, Math.max(2, String(it.text).split("\n").length))}">${esc(it.text)}</textarea></label>`}
       <div class="grid2">
         <label class="field"><span>X</span><input type="number" data-k="x" min="0" max="719" value="${it.x}"></label>
@@ -13211,7 +13280,7 @@ function renderMenuInspector(el) {
         <label class="field"><span>${t(it.vertical ? "box_height" : "box_width")}</span><input type="number" data-k="${it.vertical ? "height" : "width"}" id="text-box" min="1" max="${it.vertical ? 576 : 720}" value="${(it.vertical ? it.height : it.width) || ""}" placeholder="${t("box_none")}"></label>
         <label class="field"><span></span><span class="row">
           <label><input type="checkbox" data-k="vertical" ${it.vertical ? "checked" : ""}> ${t("vertical_text")}</label></span></label>
-      </div><div class="hint">${esc(t("paragraph_hint"))} ${esc(t("box_hint"))}</div>` : ""}
+      </div><div class="hint">${esc(t("paragraph_hint"))} ${esc(t("box_hint"))} ${esc(t("box_switch"))}</div>` : ""}
       ${isImage ? "" : `<h3>${t("text_style")}</h3>
       <label class="field"><span>${t("font")}</span>${selectHtml("font", fonts, it.font || "__none__")}<div class="hint">${esc(t("font_hint"))}</div></label>
       <div class="grid2" data-nobind>
@@ -13298,8 +13367,11 @@ function renderMenuInspector(el) {
         if (key === "auto_activate" && !o.auto_activate) delete o.auto_activate;
         if (key === "action") { const to = o.action; o.action = was.action; setLink(o, to); }
         if (key === "transition") {
-          if (o.transition && !was.transition) suspendFields(o, "automatic", ["transition_effect", "transition_duration"]);
-          if (!o.transition) restoreFields(o, "automatic");
+          if (o.transition === "__made__") {
+            delete o.transition;
+            restoreFields(o, "automatic");
+            o.transition_effect ||= "crossfade";
+          } else if (o.transition_effect) suspendFields(o, "automatic", ["transition_effect", "transition_duration"]);
         }                                    // a video instead
         if (!o.transition_effect || (key === "transition_duration" && o.transition_duration === 1)) delete o.transition_duration;
         if (key === "transition_duration" && Number.isFinite(o.transition_duration)) o.transition_duration = Math.min(isBD() ? Infinity : 1800, Math.max(0.2, o.transition_duration));   // (as a menu's length; §317)
@@ -13394,6 +13466,10 @@ function renderMenuInspector(el) {
         if (!has && !box.checked) { box.disabled = true; box.parentElement.title = t("no_face"); }
       }
     });
+    if ($("#remove-unlinked")) $("#remove-unlinked").onclick = () => commit(() => setLink(it, it.action, true));
+    if ($("#keep-video")) $("#keep-video").onclick = () => commit(() => suspendFields(it, "automatic", ["transition_effect", "transition_duration"]));
+    if ($("#keep-made")) $("#keep-made").onclick = () => commit(() => { delete it.transition; });
+    if ($("#fix-image-hl")) $("#fix-image-hl").onclick = () => commit(() => { it.highlight = imageStyle(it.highlight); });
     // picking an image: start at a width that keeps the whole picture on screen
     const imgSel = el.querySelector("select[data-k=image]");
     if (imgSel) imgSel.addEventListener("change", async () => {
@@ -13401,18 +13477,26 @@ function renderMenuInspector(el) {
       const path = imgSel.value === "__none__" ? null : imgSel.value;
       let width = null;
       if (path) {
-        if (was.highlight === "underline" && !confirm(t("hl_image_frame"))) {
+        const style = highlightOf(was, menu);
+        if (!oldPath && was.highlight && style !== imageStyle(style) && !confirm(style === "underline" ? t("hl_image_frame") : t("image_as", {style: hlName(imageStyle(style), {image: path})}))) {
           imgSel.value = oldPath || "__none__";
           return;
         }
         const info = await probe(path), sx = displayW() / 720;
         if (!imgSel.isConnected || imgSel.value !== path || !info || info.error) return;
         const nw = info.width || 160, nh = info.height || 160;
-        width = Math.round(Math.max(8, Math.min(oldPath && oldWidth ? oldWidth : Math.min(nw / sx, 160), 720 - it.x, Math.floor((discH() - it.y) * nw / nh / sx) - 1)));
+        // Round the display width before the height, as the menu renderer does.
+        width = Math.min(oldPath && oldWidth ? oldWidth : Math.max(8, Math.round(Math.min(nw / sx, 160))), 720 - it.x);
+        while (width > 0 && picHigh({naturalWidth: nw, naturalHeight: nh}, width) > discH() - it.y) width--;
+        if (width < 1 || (oldPath && oldWidth > width && !confirm(t("image_fit", {old: oldWidth, width})))) {
+          imgSel.value = oldPath || "__none__";
+          if (width < 1) sayNote(t("image_space"));
+          return;
+        }
       }
       commit((p) => {
         const o = find(p).buttons[sel.i];
-        if (path) { o.image = path; o.width = width; if (o.highlight === "underline") o.highlight = "frame"; if (/^text/.test(o.highlight)) o.highlight = o.highlight === "text" ? "shape" : "frame"; }
+        if (path) { o.image = path; o.width = width; if (o.highlight) o.highlight = imageStyle(o.highlight); }
         else { delete o.image; delete o.width; delete o.highlight; if (!o.label) o.label = "BUTTON"; }
       });
     });
@@ -13428,8 +13512,13 @@ function renderMenuInspector(el) {
   // (a menu that holds its picture has no loop point or fade-out: those
   // fields are greyed while it does, with the reason; one that still holds
   // a value stays open to clear it, and the clash is said under the box; §333)
-  const stillClash = menu.still ? ["loop_point", "fade_out", "buttons_at_loop"].filter((k) => menu[k]).map((k) => t("nl_fx_page", { id: t(k) })) : [];
-  const stillOff = (k) => (menu.still && !menu[k] ? `disabled title="${esc(t("still_off_hint"))}"` : "");
+  const clearable = holdKeys.filter((k) => k === "buttons_at_loop" ? menu[k] : menu[k] != null);
+  const stillClash = menu.still && clearable.filter((k) => menu[k]);
+  const stillOff = (k) => (menu.still && menu[k] == null ? `disabled title="${esc(t("still_off_hint"))}"` : "");
+  const heldEnd = paused(menu, "finite")?.end_action;
+  const lostEnd = heldEnd && !linkLeads(P())({ to: heldEnd, m: menu });
+  const video = menu.background_video, savedVideo = paused(menu, "backdrop")?.background_video;
+  const canRestore = !video && savedVideo && mediaOf("video").includes(savedVideo);
   const npages = pagesOf(menu), onlyPage = lookPage(menu);
   el.innerHTML = `<h2>${t("prop_menu")}</h2><div class="hint">${esc(t("nothing_selected"))}</div>${pagesLookHtml(menu)}
     ${namesTi ? `${namesStaleHtml(namesTi.id)}<button class="small" id="names-remake" title="${esc(t("names_remake_hint"))}">${esc(t("names_remake"))}</button>` : ""}<h3></h3>
@@ -13438,6 +13527,9 @@ function renderMenuInspector(el) {
     ${onlyPage != null ? `<div id="page-look">${lookHtml(true, pageLook(menu), menu, menuShown(menu), {}, null)}</div>` : `<label class="field"><span>${t("background")}</span>${selectHtml("background", [...none, ...mediaOf("image").map((x) => [x, x])], menu.background || "__none__", 'data-mk="image"')}</label>
     ${menu.background && menu.background_video ? `<div class="hint">${esc(t("bg_wait"))}</div>` : ""}
     <label class="field"><span>${t("background_video")}</span>${selectHtml("background_video", [...none, ...mediaOf("video").map((x) => [x, x])], menu.background_video || "__none__", 'data-mk="video"')}</label>
+    ${video || menu.background ? `<div class="hint" id="effective-bg">${esc(t("bg_used", {file: video || menu.background}))}
+      ${esc(t(video ? "bg_choose" : "bg_keep"))}</div>` : ""}
+    ${video && menu.background || canRestore ? `<button class="small" id="swap-bg">${esc(video ? t("bg_image") : t("bg_restore", {file: savedVideo}))}</button>` : ""}
     ${menu.background || menu.background_video ? `<div id="bg-adjust">${adjustHtml(menu.background_adjust)}</div>` : ""}
     <label class="field"><span>${t("background_color")}</span><input type="color" data-k="background_color" value="${esc(String(themed(menu, "background_color", "#000000")).slice(0, 7))}"></label>
     ${npages > 1 && menu.page_looks ? `<div class="hint">${esc(t("looks_differ", { p: menu.page_looks.map((x, i) => (x ? i + 1 : 0)).filter(Boolean).join(", ") }))}</div>` : ""}
@@ -13456,6 +13548,7 @@ function renderMenuInspector(el) {
     <label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight_style", [["__none__", P().disc.theme?.highlight_style ? t("hl_menu_theme", { k: t("hl_" + P().disc.theme.highlight_style) }) : t("hl_auto")], ...["frame", "shape", "underline"].map((k) => [k, t("hl_" + k)])], menu.highlight_style || "__none__", 'id="menu-hl"')}<div class="hint">${esc(t("hl_menu_hint"))}</div></label>
     <h3>${t("playback")}</h3>
     <label class="field"><span>${t("loop")}</span>${selectHtml("loop", [["forever", t("loop_forever")], ...[1, 2, 3, 5, 10].map((n) => [String(n), t("loop_n", { n })])], String(menu.loop || "forever"))}</label>
+    ${heldEnd ? `<div class="hint${lostEnd ? " warn" : ""}" id="end-paused">${esc(t(lostEnd ? "end_lost" : "end_pause", {dest: actionLabel(heldEnd) || heldEnd}))}</div>` : ""}
     ${menu.loop && menu.loop !== "forever" ? `<label class="field"><span>${t("menu_end")}</span>${selectHtml("end_action", actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true }), menu.end_action || "stop")}${menu.end_action ? "" : `<div class="hint warn" id="menu-end-unset">${esc(t("menu_end_unset"))}</div>`}</label>` : ""}
     <div class="grid2">
       <label class="field"><span>${t("loop_point")}</span><input type="number" data-k="loop_point" min="0" step="0.1" value="${menu.loop_point ?? ""}" placeholder="0" ${stillOff("loop_point")}></label>
@@ -13466,8 +13559,12 @@ function renderMenuInspector(el) {
       <button class="small" id="loop-shorten">${esc(menu.loop_point ? t("loop_shorten", {n: parseTime(menu.loop_point)}) : t("loop_clear"))}</button></div></div>` : ""}
       <label class="field"><span>${t("fade_out")}</span><input type="number" data-k="fade_out" min="0" step="0.1" value="${menu.fade_out ?? ""}" placeholder="0" ${stillOff("fade_out")}><div class="hint">${esc(t("menu_fade_hint"))}</div></label>
     </div>
-    ${menu.loop_point || menu.fade_in ? `<label class="field"><span></span><label><input type="checkbox" id="btn-at-loop" ${menu.buttons_at_loop ? "checked" : ""}> ${t("buttons_at_loop")}</label></label>` : ""}
-    <label class="field"><span></span><label><input type="checkbox" data-k="still" ${menu.still ? "checked" : ""}> ${t("menu_still")}</label><div class="hint">${esc(t("menu_still_hint"))}</div>${stillClash.length ? `<div class="hint warn" id="still-clash">${esc(t("err_still_moving", { what: stillClash.join(t("nl_fx_sep")) }))}</div>` : ""}</label>
+    ${!menu.still && (menu.loop_point || menu.fade_in) ? `<label class="field"><span></span><label><input type="checkbox" id="btn-at-loop" ${menu.buttons_at_loop ? "checked" : ""}> ${t("buttons_at_loop")}</label></label>` : ""}
+    ${!menu.still && (menu.buttons_at_loop || paused(menu, "intro")?.buttons_at_loop) ? `<div class="hint" id="intro-paused">${esc(t(menu.buttons_at_loop ? "intro_clear" : "intro_pause"))}</div>` : ""}
+    <label class="field"><span></span><label><input type="checkbox" data-k="still" ${menu.still ? "checked" : ""}> ${t("menu_still")}</label><div class="hint">${esc(t("menu_still_hint"))}</div></label>
+    ${stillClash?.length ? `<div class="hint warn" id="still-clash">${esc(t("err_still_moving", { what: holdNames(stillClash) }))}</div>` : ""}
+    ${menu.still && clearable.length && !stillClash.length ? `<div class="hint">${esc(t("hold_empty"))}</div>` : ""}
+    ${clearable.length ? `<button class="small" id="hold-clear">${esc(t("hold_clear", {items: holdNames(clearable)}))}</button>` : ""}
     ${(P().titles || []).some((ti) => ti.remote_menu === menu.id) ? `<label class="field"><span>${t("popup_shows")}</span>${selectHtml("popup_shows", [["__none__", t("popup_buttons")], ["all", t("popup_all")]], menu.popup_shows || "__none__")}<div class="hint">${esc(t("popup_shows_hint"))}</div></label>` : ""}
     ${is2() && uhdHere() ? `<label class="field"><span>${t("uhd_title")}</span>${selectHtml("dynamic_range", [["__none__", t("uhd_as_disc")], ["hdr10", "HDR10"], ["sdr", t("uhd_t_sdr")]], menu.dynamic_range || "__none__", 'id="menu-range"')}<div class="hint">${esc(t("uhd_menu_hint"))}</div></label>` : ""}
     ${isBD() ? "" : `<label class="field"><span>${t("return_to")}</span>${selectHtml("return_to", [...none, ...allMenuIds().filter((id) => id !== menu.id).map((id) => [id, t("menu_item", { m: menuName(id) })])], menu.return_to || "__none__")}<div class="hint">${esc(t("return_to_hint"))}</div></label>`}
@@ -13478,6 +13575,16 @@ function renderMenuInspector(el) {
     ${uopsHtml(menu, "menu")}
     ${orderHtml(t("order_menu"))}
     <h3></h3><button class="danger" id="del-menu">${t("delete")}</button>`;
+  if ($("#hold-clear")) $("#hold-clear").onclick = () => commit((p) => {
+    const mm = find(p);
+    mm.still = true;
+    suspendFields(mm, "motion", holdKeys);
+  });
+  if ($("#swap-bg")) $("#swap-bg").onclick = () => commit((p) => {
+    const mm = find(p);
+    if (video) suspendFields(mm, "backdrop", ["background_video"]);
+    else restoreFields(mm, "backdrop");
+  });
   bindFields(el, find, {
     numeric: ["audio_start", "audio_gain_db", "font_size", "duration", "loop_point", "fade_in", "fade_out", "button_offset"],
     onAfter: (p, key, val) => {
@@ -13509,21 +13616,30 @@ function renderMenuInspector(el) {
       if (key === "button_offset" && !mm.button_offset) delete mm.button_offset;
       if (key === "still") {
         if (!val) { delete mm.still; restoreFields(mm, "motion"); }
-        else if (mm.loop_point || mm.fade_out || mm.buttons_at_loop) {
-          if (!confirm(t("hold_conflict"))) delete mm.still;
-          else suspendFields(mm, "motion", ["loop_point", "fade_out", "buttons_at_loop"]);
+        else if (clearable.length) {
+          if (clearable.some((k) => mm[k]) && !confirm(holdNames(clearable) + "\n" + t("hold_conflict"))) delete mm.still;
+          else suspendFields(mm, "motion", holdKeys);
         }
+      }
+      if (key === "background_video") {
+        if (mm.background_video) inactiveFields.get(mm)?.delete("backdrop");
+        else if (video) { mm.background_video = video; suspendFields(mm, "backdrop", ["background_video"]); }
       }
       if (LOOK_OF_PAGE.includes(key)) putLook(mm, null, { [key]: mm[key] });
       if (key === "loop") {
         if (val === "forever") { delete mm.loop; suspendFields(mm, "finite", ["end_action"]); }
-        else { mm.loop = Number(val); restoreFields(mm, "finite"); }
+        else {
+          mm.loop = Number(val);
+          restoreFields(mm, "finite");
+          if (lostEnd) { mm.end_action = "stop"; sayNote(t("end_lost", {dest: heldEnd})); }
+        }
       }
       // (a loop point from 0, a fade-in from 0, as the fade-out; §274, §317)
       if (key === "loop_point" && Number.isFinite(val)) mm.loop_point = Math.max(0, val);
       if (key === "fade_in" && Number.isFinite(val)) mm.fade_in = inRange(val, 0, Infinity);
       if (key === "loop_point" || key === "fade_in") {
         if (!mm[key]) delete mm[key];
+        if (mm.still) return;
         if (mm.loop_point || mm.fade_in) restoreFields(mm, "intro");
         else if (mm.buttons_at_loop) suspendFields(mm, "intro", ["buttons_at_loop"]);
       }

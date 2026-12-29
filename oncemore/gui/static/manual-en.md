@@ -1609,6 +1609,14 @@ Select the button to see which normal colour takes priority. You can clear a but
 
 Right-click the original button and choose Copy style. Select the destination, right-click it and choose Paste style. Shift-click to select several destinations at once. Positions, links and labels stay in place. Image buttons skip text settings.
 
+**Can I try a menu setting and get the previous one back?**
+
+In Properties, the background names the file used for output. Switch between the image and video there. A fixed repeat count restores the ending after repeating forever. If its destination is gone, playback stops. Holding the last picture offers to clear the loop point, delayed buttons and fade-out. Turn holding off to restore them. Without a loop point or fade-in, buttons appear immediately. Set either time again to restore the delay.
+
+**How do I switch a button effect or image without losing its settings?**
+
+For a button, choose no transition, an automatic effect or a video. Returning to automatic restores the effect and duration. A link that cannot use the ending or transition lists what would be removed. Changing to an image explains how to replace a text highlight. Replacing an image keeps its position and asks before shrinking its width. Horizontal and vertical text remember their own wrapping sizes. Temporary choices last during this edit and are cleared by Undo or reopening the project.
+
 **Can I line up a repeated logo without changing when it appears?**
 
 Select the picture or text over the video and open **Use for other titles…**. If it appears more than once, choose the copy by time and coordinates. Select only position to keep its size and timing. Adding a new copy takes all settings.
