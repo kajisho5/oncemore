@@ -16831,6 +16831,13 @@ The status follows audio and subtitle changes without replacing the video.
 
 **Subtitle timing while loading.** Read the subtitle file and the sources that determine the title length in parallel. Use the latest input once both reads finish, so a quick subtitle response cannot enable Apply with a stale zero count. Keep the unknown-end message for unreadable durations.
 
+Show the differences per destination before changing remote restrictions,
+picture controls and chapter menu settings. Picture controls change the
+title, leaving each clip's and angle's overrides intact. Individual pages
+and the disc defaults remain independent when copying chapter settings.
+The first page's sample reads the actual preview labels, including the
+number-only fallback. PAL conversion lists the affected film settings.
+
 ## 588. What a fade, a trim and a new name will change
 
 The effective menu loop starts after the fade even if the saved point

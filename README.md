@@ -995,6 +995,10 @@ For an underline on a picture button, follow the problem to the highlight contro
 
 If a layer would have less than one frame left, compare its times with the proposed adjustment. Cancel keeps the video and its layers unchanged. After applying, one Undo restores both.
 
+**How do I copy just one setting to other titles?**
+
+Select the destination titles and review the changes beside their names. Picture adjustments can copy a single colour control, leaving clip and camera overrides in place. Chapter menu settings can copy just the background or include text, selection and layout. Page overrides still apply. Remote restrictions can be added, lifted or replaced. When switching to PAL, review the listed NTSC scan settings before resetting them.
+
 **Which buttons will change when I rename a title?**
 
 The list shows the menus and button IDs with matching labels. An estimate warns if the text may run past the right edge. Custom labels stay as they are. Open the menu afterwards to check the layout.
