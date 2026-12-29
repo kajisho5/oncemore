@@ -238,6 +238,8 @@ pub struct Jobs {
     /// the names dialog's readings, scene detections, exact previews and
     /// checks, by the page's id for each (§204, §289)
     pub plans: Vec<(String, Arc<CancelToken>)>,
+    /// Latest slideshow event for each active, watched project check.
+    pub check_events: Vec<(String, Json)>,
     /// stops that came before what they stop (§385)
     pub early_stops: Vec<(String, f64)>,
     /// what was measured of each file's sound (§464)
