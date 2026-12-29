@@ -1387,6 +1387,11 @@ showing track and scales with the picture. Browsers can override it. The
 inspector and Build show an illustration of the disc defaults and name
 the limits before export. Never copy a font path into the web folder.
 
+The Web remote starts in the browser language and can switch in place.
+Use the button label, or describe its action. Export the title name so
+image links to a chapter have a spoken destination. Allow focused buttons
+to handle Enter and Space in the browser.
+
 ## 80. Closed captions
 
 * A DVD carries line-21 captions inside its video: user data after every
@@ -8093,6 +8098,10 @@ A project that is not split is built as before. Test:
 recordings said to be 30 minutes long, and the app's check offering the
 split in Japanese).
 
+The Rust app copies the referenced media next to each project. The offer
+and the split both include the uncoded warning below 3 Mbit/s. Say before
+splitting when a fixed rate will stay fixed or a single title lacks a cut.
+
 ## 309. Chapter-menu labels down to size 2
 
 §228 set the floor of `auto_chapter_menu.label_size` at 6 because that was
@@ -14591,6 +14600,11 @@ the button as far as the next one, inside a large one, and of a small button
 in a row only the sign, over its corner; the words are in its tip and in the
 list. Written at a fixed width it lay over the next button. The names of the
 menus and titles lead to them, as everywhere in the app.
+
+Keep the actual comparison source and the time with each new report.
+For manual checks whose findings are all content differences, explain how
+to check the revision and read the disc by itself. Keep all individual
+codes and counts, and the burn gate.
 
 ## 497. Discs opened again
 

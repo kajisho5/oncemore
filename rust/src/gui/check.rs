@@ -163,7 +163,7 @@ impl App {
                     }
                     None => None,
                 };
-                Ok(brief(&job::try_disc(cx, rep, &disc, expect, every, Some(&base))?))
+                Ok(brief(&job::try_again(cx, rep, &disc, expect, every, Some(&base), if compare { "current" } else { "previous" })?))
             }),
             project: None,
             path: Some(path.into()),

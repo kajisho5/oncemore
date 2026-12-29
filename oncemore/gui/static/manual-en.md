@@ -1667,6 +1667,18 @@ The fade belongs to the clip leading into the join. At the end it waits. You can
 
 Shift-click the buttons and choose a made transition in Properties. Changing the effect keeps individual durations. Editing seconds changes only buttons with an automatic effect. The list explains which destinations and transition videos are left alone. Removing an effect clears its duration too.
 
+**How do I change the Web player language?**
+
+Use the language button beside the remote to switch between Japanese and English. The remote starts in the browser language when supported. The disc keeps its own labels. A button without text uses its action, such as the title name and chapter number. Switching languages keeps the current selection.
+
+**Which project did the disc check use?**
+
+The report gives the time of the check and its source. A previous check may have used a different version from the one used to build the disc. Clear both comparison boxes to check the disc alone. If only content differs, check the project version first.
+
+**Will splitting a DVD improve picture quality?**
+
+When Check warns about a low average rate you can split the show even if it fits. A fixed bitrate stays fixed, so choose automatic or increase it on the copies. A single recording needs a chapter inside the kept part. Each new project includes its own local media. Allow room for both copies.
+
 **Will a shorter replacement cut off my music?**
 
 Right-click the music or a clip on the timeline and choose Replace asset. Check the selected uses and the new file length before applying. The dialog lists affected ranges or repeat intervals. You can also select all uses and undo the replacement in one step.

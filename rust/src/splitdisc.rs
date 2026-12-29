@@ -944,7 +944,10 @@ pub fn split_with_media(s: &Split, path: &str, into: Option<&str>, texts: &Json,
                 }),
                 _ => false,
             };
-            (false, low)
+            // Below this threshold plan_bitrate gives a warning without a code.
+            // The check page offers a split for both kinds of low-rate warning.
+            let very_low = whole.get("video_bps").is_some_and(|rate| rate.f() > 0.0 && rate.f() < crate::encode::LOW_QUALITY_BPS as f64);
+            (false, low || very_low)
         }
         Err(e) if is_project_error(&e) => {
             let (_, code, _) = project_error_parts(&e);

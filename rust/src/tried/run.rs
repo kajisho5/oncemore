@@ -16,6 +16,7 @@ use crate::tools::Tools;
 pub struct Want<'a> {
     pub path: &'a str,
     pub expect: Option<Expect>,
+    pub source: &'a str,
     /// every picture decoded
     pub every: bool,
     /// the cache folder, without `tried`
@@ -262,12 +263,25 @@ pub fn check(t: &mut Tools, w: &Want, go_on: GoOn) -> Result<Json> {
         path: &path, kind: tried.kind, kind_name: tried.kind_name.clone(), size, names: &tried.names, compared: e.is_some(),
         walked: tried.walked, judged: tried.judged, menus: tried.menus, first: tried.first, pictures: there,
     };
-    let mut r = whole.json();
+    let mut r = whole.json(w.source != "build");
     if let Json::Obj(o) = &mut r {
         o.insert(1, ("id".into(), Json::str(&key)));
         let project = e.map(|e| &e.project.path);
         o.push(("project".into(), project.map_or(Json::Null, |p| Json::str(p))));
         o.push(("every_picture".into(), Json::Bool(w.every)));
+        let source = if project.is_some() { w.source } else { "alone" };
+        let checked = crate::gui::sys::now_iso();
+        let (en, ja) = match source {
+            "current" => ("Open project", "開いているプロジェクト"),
+            "previous" => ("Project from the previous check", "前回の検査で使ったプロジェクト"),
+            "build" => ("Project at build time", "作成時のプロジェクト"),
+            "alone" => ("Disc alone", "ディスク単体"),
+            _ => ("Selected project", "指定したプロジェクト"),
+        };
+        let file = project.map(|p| format!(" · {p}")).unwrap_or_default();
+        o.push(("comparison_source".into(), Json::str(source)));
+        o.push(("checked_at".into(), Json::str(&checked)));
+        o.push(("comparison".into(), say(format!("{en}{file} · Checked {checked}"), format!("{ja}{file} · 検査日時 {checked}")).json()));
     }
     crate::pyos::makedirs(&folder, true)?;
     // (the project as it was: a second try is held against it, and the page says when it has changed since)

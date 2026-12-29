@@ -94,24 +94,34 @@ pub fn empty(path: &str, kind: super::files::Kind) -> Json {
     Whole {
         path, kind: if dvd { "dvd" } else { "bluray" }, kind_name: (if dvd { "DVD" } else { "Blu-ray" }).into(), size: 0, names: &Names::default(),
         compared: false, walked: Default::default(), judged: Default::default(), menus: vec![], first: Spot::Stopped, pictures: vec![],
-    }.json()
+    }.json(false)
 }
 
 impl Whole<'_> {
-    pub fn json(&self) -> Json {
+    pub fn json(&self, manual: bool) -> Json {
         let all: Vec<&Item> = self.judged.items.iter().chain(&self.walked.items).collect();
         let of = |w: Weight| all.iter().filter(|i| i.weight == w).copied().collect::<Vec<_>>();
         let (faults, notes, unseen) = (of(Weight::Fault), of(Weight::Note), of(Weight::Unseen));
         let has = |k: String| if self.pictures.contains(&k) { Json::Str(k) } else { Json::Null };
         let (places, titles) = (self.walked.places.len(), self.judged.titles.len());
-        let line = if faults.is_empty() {
+        // Keep the individual codes and the burn gate. Differences against a
+        // project can also be the result of choosing another revision.
+        let differences = manual && self.compared && !faults.is_empty() && faults.iter().all(|item| matches!(item.code,
+            "try_length" | "try_wrong_film" | "try_wrong_place" | "try_wrong_light" | "try_wrong_stream" | "try_missing_track" | "try_no_place"));
+        let line = if differences {
+            let n = faults.len();
+            say(format!("Project differences found ({n})."), format!("比較したプロジェクトとの差が {n} 件あります。"))
+        } else if faults.is_empty() {
             say(format!("The disc was tried: {} pressed, {} read to the end.", count(places, "button or chapter", "buttons and chapters"), count(titles, "title", "titles")),
                 format!("ディスクを試しました。ボタンとチャプター {places} か所を押し、タイトル {titles} 本を最後まで読みました。"))
         } else {
             let n = faults.len();
             say(format!("{} found on the disc.", count(n, "fault was", "faults were")), format!("ディスクに問題が {n} 件見つかりました。"))
         };
-        let end = end_of(!faults.is_empty(), false);
+        let end = if differences {
+            say("Check which version of the project you selected. Try the disc alone to check readability.",
+                "比較元のプロジェクトの版を確認してください。読み取り状態はディスク単体で検査できます。")
+        } else { end_of(!faults.is_empty(), false) };
         let menus = self.menus.iter().map(|m| {
             let buttons = m.buttons.iter().map(|(id, r)| {
                 let came = self.walked.buttons.get(&(m.id.clone(), id.clone()));
@@ -173,6 +183,9 @@ pub fn faults(r: &Json) -> i64 {
 pub fn lines(r: &Json, lang: &str) -> String {
     let ja = lang.starts_with("ja");
     let mut out = vec![said(r.get("line"), lang)];
+    if let Some(source) = r.get("comparison") {
+        out.push(said(Some(source), lang));
+    }
     let mut part = |head: &str, k: &str| {
         if !items(r, k).is_empty() {
             out.push(head.to_string());
@@ -211,6 +224,9 @@ pub fn html(r: &Json, folder: &str, lang: &str) -> String {
         .faults{{border-left:4px solid #c62828;padding-left:1rem}}table{{border-collapse:collapse}}td,th{{text-align:left;padding:.2rem .8rem .2rem 0;vertical-align:top}}\n</style></head><body>\n",
         w("en", "ja"), esc(w("What was tried", "試した結果")), esc(&name));
     o += &format!("<h1>{}</h1>\n<p>{}</p>\n<p><strong>{}</strong></p>\n", esc(w("What was tried", "試した結果")), esc(&name), esc(&said(r.get("line"), lang)));
+    if let Some(source) = r.get("comparison") {
+        o += &format!("<p>{}</p>\n", esc(&said(Some(source), lang)));
+    }
     let part = |head: &str, k: &str| -> String {
         if items(r, k).is_empty() {
             return String::new();

@@ -754,6 +754,9 @@ fn build_stage(
             ("duration".to_string(), round3(&duration)),
             ("subtitles".to_string(), Json::Arr(vec![])),
         ];
+        if !crate::contract::as_1_6() && t.name.truthy() {
+            entry.push(("name".to_string(), t.name.clone()));
+        }
         let mut angles = vec![];
         if !t.angles.is_empty() {
             angles.push(s(&src));

@@ -88,6 +88,11 @@ pub fn from_build(res: &Json) -> Option<Expect> {
 
 /// The step. `every`: every picture is decoded.
 pub fn try_disc(cx: &Cx, rep: &mut Reporter, path: &str, expect: Option<Expect>, every: bool, base: Option<&str>) -> Result<Json> {
+    let source = if expect.as_ref().is_some_and(|e| e.made.is_some()) { "build" } else { "project" };
+    try_again(cx, rep, path, expect, every, base, source)
+}
+
+pub fn try_again(cx: &Cx, rep: &mut Reporter, path: &str, expect: Option<Expect>, every: bool, base: Option<&str>, source: &str) -> Result<Json> {
     crate::burn::whole_if_image(path)?;
     rep.step(&s("try"), &s("Trying the disc"), &Json::Null);
     let cache = match (&expect, base) {
@@ -96,7 +101,7 @@ pub fn try_disc(cx: &Cx, rep: &mut Reporter, path: &str, expect: Option<Expect>,
         (None, None) if cache_root().is_some() => cache(&crate::pypath::dirname(&run::disc_path(path))),
         _ => loose(),
     };
-    let w = run::Want { path, expect, every, cache: &cache };
+    let w = run::Want { path, expect, every, cache: &cache, source };
     cx.tools(|t| run::check(t, &w, &mut |f| {
         rep.progress(now(), &s("try"), f, &Json::Null, &Json::Null);
         Ok(())

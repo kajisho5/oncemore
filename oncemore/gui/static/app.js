@@ -390,6 +390,7 @@ const I18N = {
     qd_names: "Image: {file} · Disc label on older players: {label}",
     qd_use_preset: "The preset supplies the disc name. Edit the label to use a different name.",
     try_alone: "Leave both boxes clear to check the disc alone.",
+    compared_changed: "The open project changed since this comparison. Check again to compare its current contents.",
     try_previous: "Compare with the project from the previous check",
     link_discard: "The new destination cannot use these settings: {items}. A return destination needs a title or chapter. A transition needs a destination to play. Remove these settings and change the link?",
     hold_clear: "Clear {items} and hold the last picture",
@@ -542,6 +543,10 @@ const I18N = {
     ra_wrong: "Cannot read the required picture or sound. Choose another file.",
     ra_short: "The replacement is shorter ({a} → {b}). Check trim points and timing. Continue?",
     split_local: "Each new folder will also contain a copy of the media it uses. Allow extra disk space.",
+    split_fixed: "A fixed bitrate stays the same on both discs. For higher quality, switch to automatic bitrate or raise the rate on each copy.",
+    split_add: "Add a chapter inside the part you are keeping, or add another title. You can also select DVD9.",
+    split_single: "This title cannot be split at a chapter. Use separate titles or select DVD9.",
+    split_list: "A playlist crosses every possible cut. Shorten the playlist or select DVD9.",
     split_force: "Split even if the project fits on one disc",
     trim_lists: "Trimming changes chapter numbers. Review these playlists before export. Continue?",
     gd_button_style: "Change the selected button’s highlight or underline",
@@ -1849,6 +1854,7 @@ const I18N = {
     qd_names: "イメージ名の目安：{file}　従来の機器向けラベル：{label}",
     qd_use_preset: "プリセットのディスク名を使います。別の名前を付けるにはラベルを編集してください。",
     try_alone: "どちらもオフなら、ディスク単体で検査します。",
+    compared_changed: "検査時と比べてプロジェクトが変わっています。今の内容と比べるには再検査してください。",
     try_previous: "前回の検査で使ったプロジェクトと比べる",
     link_discard: "変更後は「{items}」を使えません。終了後の行き先にはタイトルか章が、切り替え効果には再生先が必要です。設定を外してリンクを変更しますか？",
     hold_clear: "{items}を解除して最後の画面を止める",
@@ -2001,6 +2007,10 @@ const I18N = {
     ra_wrong: "必要な映像または音声が読み取れません。別の素材を選んでください。",
     ra_short: "新しい素材は短くなります（{a} → {b}）。切り出し位置や時間を再確認してください。続けますか？",
     split_local: "各フォルダに使用素材もコピーします。保存先の空き容量をご確認ください。",
+    split_fixed: "固定ビットレートは分割後も同じです。画質を上げるには自動に戻すか、分割後に各ディスクのビットレートを上げてください。",
+    split_add: "残す区間の途中にチャプターを追加するか、別のタイトルを追加してください。容量をDVD9に変更する方法もあります。",
+    split_single: "このタイトルはチャプターで分割できません。タイトルを分けるか、容量をDVD9に変更してください。",
+    split_list: "プレイリストが分割位置をまたぎます。再生する範囲を短くするか、容量をDVD9に変更してください。",
     split_force: "1 枚に収まる場合も分割する",
     trim_lists: "切り出しでチャプターの番号が変わります。次のプレイリストの範囲を出力前に見直してください。続けますか？",
     gd_button_style: "選んだボタンのハイライト・枠・下線を変える",
@@ -14815,7 +14825,27 @@ async function runCheck(fullCheck = false) {
 }
 // Split into two discs (§305): offered where the check says the DVD is too
 // full (or its picture too thin); two projects beside this one, which stays
-function splitButtonHtml() { return `<button id="split-disc" title="${esc(t("split_disc_hint"))}">${esc(t("split_disc"))}</button>`; }
+function splitButtonHtml() {
+  const titles = P()?.titles || [], ti = titles[0], last = titles.at(-1);
+  const fixed = P()?.disc.video_bitrate || titles.some(x => x.video_bitrate);
+  let why = "";
+  if (ti && is2()) {
+    const crosses = P().playlists?.some(pl => {
+      const ids = new Set(pl.items?.map(it => String(it).split(":")[0]));
+      return ids.has(ti.id) && ids.has(last.id);
+    });
+    if (crosses) why = t("split_list");
+    else if (titles.length === 1) {
+      const canTrim = ti.source && !["clips","slideshow","audio_tracks","angles","picture","buttons"].some(k => k in ti)
+        && ti.transcode !== false && !ti.audio?.passthrough && ti.audio?.codec !== "dts";
+      if (!canTrim) why = t("split_single");
+      else if (!playlistChapters(ti).some(c => c.time > 0)) why = t("split_add");
+    }
+  }
+  const note = why || (fixed ? t("split_fixed") : "");
+  return `<button id="split-disc" title="${esc(why || t("split_disc_hint"))}" ${why ? `disabled data-why="${esc(why)}"` : ""}>${esc(t("split_disc"))}</button>
+    ${note ? `<span class="hint" id="split-note">${esc(note)}</span>` : ""}`;
+}
 function bindSplitButton() { const b = $("#split-disc"); if (b) b.onclick = () => splitDisc(); }
 async function splitDisc() {
   const late = dialogLate();
@@ -19255,9 +19285,10 @@ function triedView(r, changed, back) {
     ["disc", t("tried_disc")], r.notes.length && ["notes", t("tried_notes")], ["unseen", t("tried_unseen")]].filter(Boolean);
   openModal(`<div class="tried"><nav class="tried-nav" aria-label="${esc(t("tried_title"))}">${nav.map(([k, w]) => `<button data-go="${k}">${esc(w)}</button>`).join("")}</nav>
     <div class="tried-body" tabindex="0" role="region" aria-label="${esc(t("tried_title"))}"><h2>${esc(t("tried_title"))}</h2><p class="mono hint">${esc(r.path)}</p>
+      ${r.comparison ? `<p class="hint" id="tried-source" style="overflow-wrap:anywhere">${esc(saidIn(r.comparison))}</p>` : ""}
       <p id="tried-head" class="${n ? "warn" : ""}">${esc(saidIn(r.line))}</p><p>${esc(saidIn(r.end))}</p>
       ${r.kind === "dvd" && /\.iso$/i.test(r.path) ? `<p class="hint">${esc(t("dvd_open_as"))}</p>` : ""}
-      ${changed ? `<p class="warn" id="tried-changed">${esc(t("tried_changed"))}</p>` : ""}${faults}
+      ${changed ? `<p class="warn" id="tried-changed">${esc(t(r.comparison_source && r.comparison_source !== "build" ? "compared_changed" : "tried_changed"))}</p>` : ""}${faults}
       ${first ? `<section id="tr-first"><h3>${esc(t("tried_starts"))} ${disc()}</h3><figure class="tried-shot tried-one">${pic(r.first_picture, first)}<figcaption>${esc(first.charAt(0).toUpperCase() + first.slice(1))}</figcaption></figure></section>` : ""}
       ${r.menus.length ? `<p class="hint">${esc(t("tried_hint"))}</p>` : ""}${r.menus.map(menu).join("")}${r.titles.map(title).join("")}
       <section id="tr-disc"><h3>${esc(t("tried_disc"))} ${disc()}</h3><table class="tried-table"><tbody>${r.disc.map((d) => `<tr><th>${esc(saidIn(d.name))}</th><td>${esc(saidIn(d.value))}</td></tr>`).join("")}</tbody></table></section>

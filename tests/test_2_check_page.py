@@ -206,9 +206,12 @@ class Page(App):
             row.click()
             page.wait_for_selector("#td-see:not([hidden])")
             self.assertIn("It was tried before", page.inner_text("#td-chosen"))
+            page.check("#td-previous")
             page.check("#td-compare")
+            self.assertFalse(page.is_checked("#td-previous"))
             page.click("#fb-ok")
             page.wait_for_selector(".tried-card", timeout=120000)
+            self.assertIn("Open project", page.inner_text("#tried-source"))
             page.click("#tried-ok")
             # what is no disc says so where it was asked
             with open(os.path.join(os.path.dirname(iso), "empty.iso"), "wb") as f:
