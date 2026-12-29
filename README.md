@@ -959,6 +959,14 @@ If a layer would have less than one frame left, compare its times with the propo
 
 The list shows the menus and button IDs with matching labels. An estimate warns if the text may run past the right edge. Custom labels stay as they are. Open the menu afterwards to check the layout.
 
+**Where can I put computer files to share with AVCHD?**
+
+Choose AVCHD in Build to see how many items stay outside the card or ISO and their names. Tick the option to copy them to a separate .files folder. After the build, look beside the card folder or ISO. If the folder already exists, the app makes a new numbered one. Share that folder along with the AVCHD output.
+
+**Can I check the picture subtitles from an imported disc?**
+
+Open a title in Project Preview and choose the language and file under Subtitles. Check the position and any changes to the timing. Choose None to hide the subtitles. Scaling and colours can change on the finished disc.
+
 **How can I tell two tracks in the same language apart?**
 
 In Try the disc, play a title and check the track number, language and file name in the audio list. The status shows the new sound and subtitle choices immediately. If you switch while the sound is loading, the last track you picked plays with the same picture.

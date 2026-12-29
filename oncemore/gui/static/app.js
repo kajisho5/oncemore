@@ -401,7 +401,10 @@ const I18N = {
     share_omit_angles: "{name}: MP4 includes only angle 1. Use Web for all angles.",
     share_subtitles: "The browser draws Web subtitles. Font, size, colour, outline and margins may differ. If there is no default track, the first forced track starts on. Viewers can switch it off.",
     share_host: "For chapter links use a server that supports byte ranges (HTTP 206).",
-    share_rom: "AVCHD (both card and ISO) leaves out computer files. Choose DVD or Blu-ray to include them.",
+    share_rom: "AVCHD cards and ISOs use a camera layout. Computer files stay outside it. Choose DVD or Blu-ray to include them.",
+    av_files_count: "{n} items outside the AVCHD structure",
+    av_files_copy: "Copy these items into a separate .files folder beside the card folder or ISO",
+    av_files_saved: "Computer files saved separately",
     share_dts: "AVCHD accepts AC-3 or LPCM. To keep DTS choose Blu-ray.",
     share_buttons: "{format} cannot use buttons over the picture. Remove the buttons or build a DVD.",
     share_hw: "This computer will use x265. The switch is for a Mac with an HEVC encoder.",
@@ -1000,6 +1003,8 @@ const I18N = {
     pic_play_hint: "Play from here; press again to take the picture in view", pic_time_hint: "The picture's time in the title: type one, such as 1:23:45", pic_auto: "Automatic",
     sim_video: "Play the video",
     sim_from_menu: "Start at “{m}”", sim_idle: "Left alone, in {s} s: {a}", sim_quiet: "Its moving background and music are not played here. They are on the disc.", sim_pop: "On the disc the film goes on behind these buttons.",
+    sim_pictures: "Picture subtitles use the imported colours. Disc colours and scaling can differ.",
+    sim_picture_error: "This subtitle image could not be loaded. Check the track in the title’s subtitle list.",
     sim_no_sound: "The sound here is the video's own, not the audio track chosen for the disc.", sim_no_subs: "Subtitles are not shown here. They are on the disc.",
     sim_sound_only: "The sound is not played here. The preview goes on when it would end.", sim_held: "This picture is held until ▶ or ⏭, as on the disc.", sim_muted: "Playing without sound: press ▶ for sound.", sim_still: "A still of where the chapter starts: black when it starts in the dark. ▶ plays the video.",
     ch_offer_name: "Name chapter {n} and choose its thumbnail…",
@@ -1682,7 +1687,10 @@ const I18N = {
     share_omit_angles: "「{name}」はアングル1だけを収録します。全アングルを切り替えるには Web を選びます。",
     share_subtitles: "Web の字幕はブラウザーが描画します。フォント・サイズ・色・縁・余白の指定は反映されない場合があります。初期選択がなければ最初の強制字幕を表示します。視聴者はオフにできます。",
     share_host: "章のリンクには動画の範囲取得（HTTP 206）に対応したサーバーを使ってください。",
-    share_rom: "AVCHD はカード・ISO ともにパソコン向けのファイルを省きます。資料を同梱するには DVD または Blu-ray を選んでください。",
+    share_rom: "AVCHD はカメラ用の構成を保つため、カード・ISO ともにパソコン向けのファイルを省きます。資料を同梱するには DVD または Blu-ray を選んでください。",
+    av_files_count: "AVCHD に含まれない資料 {n} 件",
+    av_files_copy: "カード用フォルダーまたは ISO の隣に、資料を別フォルダー（.files）で保存する",
+    av_files_saved: "資料の保存先",
     share_dts: "AVCHD は AC-3 または LPCM に対応します。DTS を残すには Blu-ray を選んでください。",
     share_buttons: "{format} では映像上のボタンを使えません。ボタンを外すか DVD でビルドしてください。",
     share_hw: "この端末では x265 を使います。高速化は HEVC エンコーダーを備えた Mac 向けの設定です。",
@@ -2277,6 +2285,8 @@ const I18N = {
     pic_play_hint: "ここから再生。もう一度押すと、見えている場面をサムネイルにします", pic_time_hint: "サムネイルの時刻（タイトルの中の時刻）。1:23:45 のように入力できます", pic_auto: "自動に戻す",
     sim_video: "動画を再生",
     sim_from_menu: "「{m}」から始める", sim_idle: "操作しないと、あと {s} 秒で「{a}」へ進みます", sim_quiet: "動く背景と音楽は、ここでは再生しません。ディスクには入ります。", sim_pop: "ディスクでは、このボタンの後ろで映像の再生が続きます。",
+    sim_pictures: "画像字幕は取り込み時の色で表示します。ディスクでは色や縮尺が変わることがあります。",
+    sim_picture_error: "字幕の画像を読み込めません。タイトルの字幕一覧でこのトラックを確認してください。",
     sim_no_sound: "ここで鳴るのは動画そのものの音です。ディスクでは、選んだ音声トラックが鳴ります。", sim_no_subs: "字幕はここでは表示しません。ディスクでは表示されます。",
     sim_sound_only: "音はここでは鳴りません。音が終わる時間になると次へ進みます。", sim_held: "ディスクと同じように、▶ か ⏭ を押すまでこの写真で止まります。", sim_muted: "音なしで再生中です。▶ を押すと音が出ます。", sim_still: "いまの画は、チャプターの始まりの静止画です。暗転から始まるチャプターは黒く見えます。▶ で動画を再生します。",
     ch_offer_name: "チャプター {n} の名前とサムネイルを決める…",
@@ -9072,16 +9082,31 @@ async function renderSimScreen() {
     if ($("#sim-tracks")) {
       const sub = document.createElement("div");
       sub.className = "sub-now"; scr.append(sub);
+      let requested = 0;
       const show = async () => {
-        sub.textContent = ""; sub.paint = null;
+        const token = ++requested, here = () => sub.isConnected && token === requested;
         const k = Number(s.subtitle) - 1, file = own.subtitles?.[k];
-        if (!file?.file || file.stream) return;
+        const note = $("#sim-caption-note");
+        note.textContent = "";
+        sub.replaceChildren(); sub.paint = null; sub.removeAttribute("style");
+        if (!file?.file) return;
         try {
-          const r = await api("/api/subtitles?" + new URLSearchParams({ path: file.file, offset: file.offset ?? "" }));
-          if (!sub.isConnected || Number(s.subtitle) !== k + 1) return;
-          sub.paint = (now) => showSubNow(own, now, sub, { k, cues: r.cues });
+          if (file.stream) {
+            note.textContent = t("ro_pic_reading");
+            const { frame, pictures } = await picturesOf(own, file);
+            if (!here()) return;
+            note.textContent = t("sim_pictures");
+            sub.style.inset = "0";
+            sub.paint = picturePainter(sub, frame, pictures, () => {
+              if (here()) note.textContent = t("sim_picture_error");
+            });
+          } else {
+            const r = await api("/api/subtitles?" + new URLSearchParams({ path: file.file, offset: file.offset ?? "" }));
+            if (!here()) return;
+            sub.paint = (now) => showSubNow(own, now, sub, { k, cues: r.cues });
+          }
           sub.paint(scr.querySelector("video")?.currentTime ?? (ti.time ?? start) + cut.a);
-        } catch (e) { if (sub.isConnected) $("#sim-still").textContent = errText(e); }
+        } catch (e) { if (here()) note.textContent = errText(e); }
       };
       show();
       if ($("#sim-sub")) $("#sim-sub").onchange = (e) => {
@@ -9128,6 +9153,27 @@ const generatedMoves = (id) => {
   return !!g && !!(has(cm) || has(P().disc.chapter_menu));
 };
 // what of a title is not heard or seen here, as the disc will have it
+// The imported track is already a set of cropped bitmaps. Position them
+// in the original video frame and keep the node while the cue is current.
+function picturePainter(box, [w, h], pictures, failed) {
+  const cues = pictures.filter(c => !c.removed);
+  let current;
+  return (time) => {
+    const c = cues.find(x => time >= x.start && time < x.end);
+    if (c === current) return;
+    current = c;
+    box.replaceChildren();
+    if (!c) return;
+    const img = document.createElement("img");
+    img.alt = c.text;
+    Object.assign(img.style, { left: `${100 * c.x / w}%`, top: `${100 * c.y / h}%`,
+      width: `${100 * c.w / w}%`, height: `${100 * c.h / h}%` });
+    img.onerror = () => { if (img.isConnected) failed(); };
+    img.src = imgUrl("reopen_picture", { key: c.image });
+    box.append(img);
+  };
+}
+
 function simTrackControls(ti, s) {
   const tracks = ti.audio_tracks || [], subs = ti.subtitles || [];
   const options = (list) => list.map((x, i) => {
@@ -9138,7 +9184,7 @@ function simTrackControls(ti, s) {
   return `<div id="sim-tracks" class="row" data-nobind>
     ${tracks.length ? `<label>${esc(t("audio"))} ${selectHtml("sim-audio", options(tracks), String(s.audio || 1), 'id="sim-audio"')}</label>` : ""}
     ${subs.length ? `<label>${esc(t("subtitles"))} ${selectHtml("sim-sub", [["0", t("none")], ...options(subs)], String(s.subtitle || 0), 'id="sim-sub"')}</label>` : ""}
-    ${subs.some((x) => x.stream) ? `<div class="hint">${esc(t("sim_no_subs"))}</div>` : ""}
+    <div class="hint" role="status" id="sim-caption-note"></div>
   </div>`;
 }
 function simUnheard(ti, s, angle) {
@@ -13080,7 +13126,13 @@ window.addEventListener("drop", (e) => {
 function sharedTitles(fmt) {
   return (P().titles || []).filter((ti) => fmt !== "mp4" || !S.shareIDs || S.shareIDs.includes(ti.id));
 }
+// A changed attachment list needs a fresh choice, including for a queued job.
+function avFilesSelected() {
+  const files = P().disc.rom_files;
+  return files?.length && S.avFiles === JSON.stringify(files);
+}
 function shareChoices(fmt) {
+  if (is2() && fmt === "avchd" && avFilesSelected()) return { avchd_files: P().disc.rom_files.slice() };
   if (!is2() || !["web", "mp4"].includes(fmt)) return undefined;
   const titles = sharedTitles(fmt), audio = Object.create(null);
   for (const ti of titles) if (ti.audio_tracks?.length > 1) audio[ti.id] = shareTrack(ti);
@@ -13097,11 +13149,14 @@ function shareTrack(ti) {
   const choice = S.shareAudio?.get(ti.id);
   return choice?.of === JSON.stringify(ti.audio_tracks) ? choice.index : 0;
 }
-function shareWarnings(fmt) {
+function shareWarnings(fmt, report = false) {
   const titles = sharedTitles(fmt), notices = [], d = P().disc;
   if (["dvd", "avchd", "uhd"].includes(fmt) && P().menus?.some((m) => m.buttons.some((b) => b.state_colors))) notices.push(t("ink_saved"));
   if (fmt === "avchd") {
-    if (d.rom_files?.length) notices.push(t("share_rom") + " " + d.rom_files.join(", "));
+    if (d.rom_files?.length) {
+      notices.push(t("share_rom"), t("av_files_count", { n: d.rom_files.length }) + " · " + d.rom_files.join(", "));
+      if (report && avFilesSelected()) notices.push("✓ " + t("av_files_copy"));
+    }
     if (titles.some((x) => x.angles?.length)) notices.push(t("share_angles"));
   }
   if (fmt === "web") {
@@ -13117,7 +13172,7 @@ function shareWarnings(fmt) {
     if (S.hevcAvailable === false) notices.push(t("share_hw"));
     if (titles.some((ti) => uhdRange(ti) === "HDR10")) notices.push(t("share_hdr"));
   }
-  return notices.map((x) => `<p class="hint warn">${esc(x)}</p>`).join("");
+  return notices.map((x) => `<p class="hint warn" style="overflow-wrap:anywhere">${esc(x)}</p>`).join("");
 }
 function joinedOffsets(titles) {
   const offsets = new Map();
@@ -13177,7 +13232,7 @@ function joinPanel(titles, report) {
     ${S.joinHeight || S.joinRate ? `<div class="hint">${esc(t("join_fixed_hint"))}</div>` : ""}</div>`;
 }
 function sharePanel(fmt, report = false) {
-  const notices = shareWarnings(fmt);
+  const notices = shareWarnings(fmt, report);
   if (!is2() || !["mp4", "web"].includes(fmt)) return notices;
   const titles = sharedTitles(fmt), selected = new Set(titles), all = P().titles || [];
   const current = S.sel?.view === "title" ? S.sel.id : S.tl?.id;
@@ -13425,6 +13480,7 @@ function renderBuild(m, jobOnly = false) {
       ${job?.of && job.of !== JSON.stringify(S.project) ? `<p class="hint warn" id="result-older">${esc(t("result_older"))}</p>` : ""}
       <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.avchd || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
       ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
+      ${result.computer_files ? `<p id="av-files-saved">${esc(t("av_files_saved"))}<br><span class="mono">${esc(result.computer_files)}</span></p>` : ""}
       ${result.disc?.format === "avchd" ? `<p id="av-next">${esc(t(result.iso ? "av_done_disc" : "av_done_card"))}</p>` : ""}
       ${result.disc?.format === "uhd" ? `<p id="uhd-next">${esc(t("uhd_done"))}</p>` : ""}
       ${triedLineHtml(result)}
@@ -18644,7 +18700,8 @@ const avFps = () => (P().disc.standard === "PAL" ? "50" : "59.94");
 const buildKind = () => (buildFormat() === "avchd" ? S.avchdTo || "folder" : S.buildKind || "iso");
 function avchdBuildHtml() {
   const on = P().disc.avchd?.video === "progressive";
-  return `<label class="frow"><span class="fl">${t("av_motion")}</span><select id="bavchd-motion">
+  return `${P().disc.rom_files?.length ? `<label class="frow"><span><input id="av-files" type="checkbox" ${avFilesSelected() ? "checked" : ""}> ${esc(t("av_files_copy"))}</span></label>` : ""}
+    <label class="frow"><span class="fl">${t("av_motion")}</span><select id="bavchd-motion">
       <option value="usual" ${on ? "" : "selected"}>${esc(t("av_usual"))}</option>
       <option value="progressive" ${on ? "selected" : ""}>${esc(t("av_smooth", { fps: avFps() }))}</option></select></label>
     ${on ? `<div class="frow"><span class="fl"></span><span class="hint warn" role="note" id="bavchd-note">${esc(t("av_smooth_note"))}</span></div>` : ""}
@@ -18652,6 +18709,12 @@ function avchdBuildHtml() {
 }
 const avchdToHtml = () => [["folder", "av_card"], ["iso", "av_disc"]].map(([v, l]) => `<label class="frow"><span class="fl">${v === "folder" ? t("av_to") : ""}</span><span><input type="radio" name="avto" value="${v}" ${buildKind() === v ? "checked" : ""}> ${esc(t(l))}</span></label>`).join("");
 function bindAvchdBuild(m) {
+  const files = m.querySelector("#av-files");
+  if (files) files.onchange = () => {
+    S.avFiles = files.checked ? JSON.stringify(P().disc.rom_files) : null;
+    S.checkedProject = null;
+    renderSidebar();
+  };
   const sel = m.querySelector("#bavchd-motion");
   if (sel) sel.onchange = () => commit((p) => { if (sel.value === "progressive") p.disc.avchd = { video: "progressive" }; else delete p.disc.avchd; });
   m.querySelectorAll("input[name=avto]").forEach((r) => (r.onchange = () => { S.avchdTo = r.value; renderSidebar(); }));
@@ -19773,7 +19836,7 @@ async function loadRecent() {
 }
 // after File > Open / New / Save as: another project folder, a fresh start
 function projectSwitched(r) {
-  S.shareIDs = null; S.shareAudio = null; S.prefixChapters = false; S.joinHeight = S.joinRate = null; recentRGB = [];
+  S.avFiles = null; S.shareIDs = null; S.shareAudio = null; S.prefixChapters = false; S.joinHeight = S.joinRate = null; recentRGB = [];
   clearTimeout(S.saveTimer); S.saveTimer = null;     // (nothing of the project left behind is saved into this one)
   if (P() && S.dir !== r.dir) S.cameFrom = S.dir;    // (the start screen's way back; §510)
   applyState(r);
@@ -20373,7 +20436,7 @@ async function romFilesBox() {
   openModal(`<h2>${t("cmd_rom_folder")}</h2>
     <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
     <div class="fb-list" id="fb-list" aria-label="${esc(t("folders"))}"></div>
-    <label class="field"><span>${t("rom_files")}</span><textarea id="rom-list" rows="4" class="mono">${esc(cur.join("\n"))}</textarea><div class="hint">${esc(t("rom_pick"))}</div></label>
+    <label class="field"><span>${t("rom_files")}</span><textarea id="rom-list" rows="4" class="mono">${esc(cur.join("\n"))}</textarea><div class="hint">${esc(t("rom_pick"))} ${is2() ? esc(t("share_rom")) : ""}</div></label>
     <div class="dlg-buttons"><span class="hint warn" id="fb-err"></span><span class="spacer"></span><button id="rom-ok" class="primary">OK</button></div>`);
   // (files and folders anywhere, as recordings are linked from anywhere: the list goes through the folders, a tick takes
   // the file or the whole folder; §515)

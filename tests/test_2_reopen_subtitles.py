@@ -70,6 +70,37 @@ class Pictures(Discs):
         self.assertAlmostEqual(next(x[0] for x in moved if x[0] > shown[0]), 5, delta=0.05)
         self.python_refuses(d, "titles[0].subtitles[0].stream", "titles[0].subtitles[0].pictures")
 
+    def test_project_preview_of_imported_subtitles(self):
+        """Use the actual DVD bitmaps, including a retimed cue, under the normal simulator controls."""
+        to, d = self.imported(self.built("dvd"), "--title", "1")
+        title = d["titles"][0]
+        d["disc"]["first_play"] = "title:" + title["id"]
+        track = title["subtitles"][0]
+        track.update(default=True, pictures=[{"number": 1, "removed": True}, {"number": 2, "start": 1.25, "end": 2.75}])
+        self.write(to, d)
+        server = self.serve(to)
+        data = self.rows(server, title)
+        expected = data["pictures"][1]
+        with self.page(server, lang="ja-JP") as page:
+            page.evaluate("runCommand('preview')")
+            page.locator("#sim-sub").wait_for()
+            page.evaluate("() => { S.simPlay = false; return simCall('seek:1.5'); }")
+            page.select_option("#sim-sub", "1")
+            image = page.locator("#sim-screen .sub-now img")
+            image.wait_for()
+            page.wait_for_function("() => document.querySelector('#sim-screen .sub-now img')?.naturalWidth > 0")
+            self.assertIn("00002.png", image.get_attribute("src"))
+            self.assertAlmostEqual(image.evaluate("el => parseFloat(el.style.top)"), 100 * expected["y"] / data["frame"][1], places=3)
+            self.assertIn("画像字幕", page.inner_text("#sim-caption-note"))
+            page.select_option("#sim-sub", "0")
+            self.assertEqual(image.count(), 0)
+            self.assertEqual(page.inner_text("#sim-caption-note"), "")
+            page.select_option("#sim-sub", "1")
+            image.wait_for()
+            page.evaluate("simCall('seek:3.5')")
+            page.wait_for_function("() => !!document.querySelector('#sim-screen .sub-now')?.paint")
+            self.assertEqual(image.count(), 0)
+
     def test_a_blurays_pictures_on_a_dvd_and_back(self):
         """On a DVD they are drawn at its size in few colours, at their times and places; that DVD's title is then taken
         off again with its colours, and made into a DVD once more without a change."""

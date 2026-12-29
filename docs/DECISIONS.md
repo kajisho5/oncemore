@@ -6984,6 +6984,13 @@ write). Tests: `tests/test_avchd.py`.
   version; AVCHD is the command line's (and the READMEs say how to copy
   the folder).
 
+**Computer files beside AVCHD (#430).** The app shows the count and names
+before a build. The user can request copies alongside a card folder or
+ISO. This is a build choice. Compare the selected list with the actual
+project again when a queued build starts. Copy only to a new folder,
+refuse links and recursion, and report the folder on success. The card
+layout and the ISO contents do not change.
+
 ## 244. 1.6.14: the names dialog and chapter menus, for a stage videographer
 
 1.6.14 is a quick release for a person filming shows, ahead of their next
@@ -14610,6 +14617,12 @@ can name one), their picture over the preview (the rows and the timeline show th
 
 `tests/test_2_reopen_folder.py`, `_import.py`, `_subtitles.py`, `_menus.py`, `_page.py`.
 
+**Imported subtitles in Project Preview (#418).** Use the same pictures
+and edit times as the subtitle list, scaled from the source frame. Drop
+a previous track's requests when changing the selection. Hide removed
+pictures and clear the current one as soon as subtitles are turned off.
+The preview uses the imported colours before disc palette conversion.
+
 ## 498. Nothing keeps running when the app is gone
 
 The app asks "A build is running. Quit and stop it?", then sent the engine SIGTERM. The engine had nothing that
@@ -14641,6 +14654,12 @@ here (no Swift): `macos/smoke_test.sh` checks on a Mac that the engine ends when
 start removes the marks they left in the cache.
 
 `tests/test_2_encode.py` (NothingLeftRunning).
+
+**The last process can go before TERM (#457).** Match the Mac app's order
+in the shutdown test. If the group is already gone when TERM is sent, check
+the encoder PID immediately and check the build's processes. An encoder
+still alive or a failed process query is an error. Keep the final check for
+a surviving ffmpeg on both paths.
 
 ## 499. The free space asked for is what is needed
 
