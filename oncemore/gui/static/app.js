@@ -381,7 +381,11 @@ const I18N = {
     track_dup: "Audio {n} already uses this stream. Choose another file or stream.",
     subs_conflict: "Remove the buttons over this title before adding subtitles. The player uses the subtitle layer to highlight buttons.",
     hl_image_frame: "An image button needs an outline instead of an underline. Switch to a frame?",
-    loop_starts: "Buttons start repeating at {time} s, after the fade in.",
+    loop_starts: "Playback repeats from {time} s. The fade in plays only on the first pass.",
+    loop_move: "Start the loop at {n} s", loop_shorten: "Shorten the fade to {n} s", loop_clear: "Remove fade in",
+    fade_skip: "The selected fade cannot be applied. The copied streams cannot fade.",
+    fade_ignore: "No fade duration. The target alone has no effect.",
+    fade_copy_limit: "Copy mode limits what can fade.", fade_gone: "Remove", fade_keep: "Unchanged",
     share_settings: "Size, quality and audio bitrate are shared by Web and MP4. Changes here apply to both.",
     share_audio: "Choose one audio track for this export. Disc order and defaults stay the same.",
     share_primary: "Initial track",
@@ -441,7 +445,9 @@ const I18N = {
     shift_now: "Current offset", shift_before: "Source", shift_after: "After shift", shift_end: "Outside the title",
     shift_cut: "Partly outside", shift_wait: "The end of the title is unknown.", shift_bad: "Enter a non-negative number of seconds, for example 0.5.",
     shift_count: "{n} cues, {m} partly or fully outside", shift_empty: "No cues to shift.",
-    time_empty: "No part would be visible. Set the end after the start and inside the kept range.",
+    rename_count: "Matching buttons · {n}", rename_edge: "The new text may run past the right edge. Check the menu.",
+    trim_keep_layer: "Keep at least one frame ({n} ms) of each layer. Apply the proposed times with the trim? Cancel keeps the original trim and layers.",
+    trim_frame: "Allow at least one frame ({n} ms) in the kept video.",
     pal_auto: "3:2 pulldown and inverse telecine require NTSC. Reset these titles to automatic scanning and switch to PAL?",
     bg_wait: "The video is playing. Clear the background video to show this image.",
     cm_moving: "Motion thumbnails need a video. The setting will return if you choose a video again during this editing session.",
@@ -1653,7 +1659,11 @@ const I18N = {
     track_dup: "音声 {n} と同じ音声です。別のファイルかストリームを選んでください。",
     subs_conflict: "映像上のボタンを光らせるのに字幕を使います。字幕を追加するには、このタイトルのボタンを先に外してください。",
     hl_image_frame: "画像ボタンには下線を付けられません。枠に変更しますか？",
-    loop_starts: "フェードインが終わる {time} 秒から繰り返します。",
+    loop_starts: "フェードインは最初の1回だけです。実際は {time} 秒から繰り返します。",
+    loop_move: "開始を {n} 秒に合わせる", loop_shorten: "フェードを {n} 秒に短縮", loop_clear: "フェードインを解除",
+    fade_skip: "そのままコピーする映像・音声にはフェードできないため、この指定は反映されません。",
+    fade_ignore: "時間が未指定のため、対象だけを選んでも反映されません。",
+    fade_copy_limit: "そのままコピーする側にはフェードをかけません。", fade_gone: "解除", fade_keep: "変更なし",
     share_settings: "サイズ・画質・音声ビットレートは Web と MP4 の共通設定です。ここで変更すると両方に反映されます。",
     share_audio: "今回収録する音声を1本選びます。ディスクの順序と初期音声は変わりません。",
     share_primary: "初期音声",
@@ -1713,7 +1723,9 @@ const I18N = {
     shift_now: "現在のオフセット", shift_before: "元の時刻", shift_after: "補正後", shift_end: "映像の範囲外",
     shift_cut: "一部が範囲外", shift_wait: "映像の終了時刻は未確定です。", shift_bad: "0以上の秒数を入力してください（例 0.5）。",
     shift_count: "全{n}行のうち、一部または全部が範囲外になるのは{m}行です。", shift_empty: "調整できる字幕がありません。",
-    time_empty: "表示時間がなくなります。切り出し範囲内で、終了を開始より後に設定してください。",
+    rename_count: "一致したボタン {n} 個", rename_edge: "文字が右端を越えるおそれがあります。メニューで確認してください。",
+    trim_keep_layer: "表示には最低1フレーム（{n}ミリ秒）が必要です。下の時刻に調整し、映像を切り出しますか？ キャンセルすると映像も素材も元の時刻に戻ります。",
+    trim_frame: "映像の範囲内で最低1フレーム（{n}ミリ秒）空けてください。",
     pal_auto: "3:2 プルダウンと逆テレシネには NTSC が必要です。次のタイトルの走査方式を自動にして PAL に切り替えますか？",
     bg_wait: "背景には動画を使います。画像を表示するには背景動画を「なし」にしてください。",
     cm_moving: "動くサムネイルには背景動画が必要です。この編集中に動画を選び直すと元の設定に戻ります。",
@@ -2780,7 +2792,7 @@ const SAID_JA = [
   [/^a title's picture turns by 90, 180 or 270 degrees$/, () => "タイトルの映像は 90・180・270 度で回せます。"],
   [/^the recording could not be read$/, () => "録画を読めませんでした。"],
   [/^(.+): give a text or a picture \(text or file\), one of the two$/, (p) => `${saidAt(p)}：文字か画像の、どちらか 1 つを入れてください。`],
-  [/^(.+): it ends before it starts$/, (p) => `${saidAt(p)}：終了が開始より前になっています。`],
+  [/^(.+): it ends before it starts$/, (p) => `${saidAt(p)}：終了は開始より後に設定してください。`],
   [/^(.+): a picture over a title needs its width$/, (p) => `${saidAt(p)}：映像の上の画像には、幅が必要です。`],
   [/^(.+): it is outside the part of the title that plays, so it is not shown$/, (p) => `${saidAt(p)}：タイトルの再生する部分の外にあるので、表示されません。`],
   [/^(.+): it is outside the picture, so it is not seen$/, (p) => `${saidAt(p)}：映像の外にあるので、見えません。`],
@@ -7743,12 +7755,30 @@ function setTrim(ti, which, time) {
   if (clash) { alert(clash); return false; }
   const { a, b } = trimOf(ti), na = which === "in" ? time ?? 0 : a, nb = which === "out" ? time : b;
   if (nb != null && nb <= na) { alert(t("trim_order")); return false; }
-  const lost = (ti.overlays || []).filter((o) => Math.max(na, overStart(o)) >= Math.min(nb ?? Infinity, overEnd(o, Infinity)));
-  if (lost.length) { alert(t("time_empty") + "\n" + lost.map((o) => (o.file || o.text?.slice(0, 40)) + " · " + fmtTime(Math.max(na, overStart(o))) + " – " + fmtTime(Math.min(nb ?? Infinity, overEnd(o, Infinity)))).join(", ")); renderInspector(); return false; }
+  // Keep the part still visible unchanged. Offer one second inside the
+  // cut only for layers that would disappear, and show the exact edits.
+  const length = sndLength(ti) || Infinity, stop = Math.min(nb ?? Infinity, length);
+  const ms = Math.ceil(1000 / (S.tl?.fps || 25)), edits = [], lines = [];
+  for (const o of ti.overlays || []) {
+    const start = overStart(o), end = overEnd(o, Infinity);
+    const visible = Math.min(stop, end) - Math.max(na, start);
+    const beforeCut = Math.min(b ?? Infinity, length, end) - Math.max(a, start);
+    if (visible >= ms / 1000 - 1e-6 || visible >= beforeCut) continue;
+    const before = overName(o).slice(0, 40) + " · " + fmtTime(start) + " – " + (o.end == null ? t("tbtn_to_end") : fmtTime(end));
+    if (stop - na < ms / 1000 || end <= start) {
+      alert(before + "\n" + t("trim_frame", {n:ms})); renderInspector(); return false;
+    }
+    const early = which === "in";
+    const next = early ? Math.min(na + 1, stop) : Math.max(na, stop - 1);
+    edits.push([o, early ? "end" : "start", r3(next)]);
+    lines.push(before + " → " + fmtTime(early ? start : next) + " – " + (early ? fmtTime(next) : o.end == null ? t("tbtn_to_end") : fmtTime(end)));
+  }
+  if (edits.length && !confirm([t("trim_keep_layer", {n:ms}), ...lines].join("\n"))) { renderInspector(); return false; }
   const lists = (P().playlists || []).filter((pl) => pl.items.some((s) => parseItem(s).tid === ti.id));
   if (lists.length && (na !== a || nb !== b) && !confirm(t("trim_lists") + "\n" + lists.map((p) => p.name || p.id).join(", "))) return false;
   commit((p) => {
     const x = p.titles.find((y) => y.id === ti.id);
+    for (const [layer, key, value] of edits) layer[key] = value;
     if (time == null || (which === "in" && time <= 0)) delete x[which]; else x[which] = fmtTime(time);
   });
   return true;
@@ -9858,7 +9888,16 @@ function followTitleName(p, ti, was) {
   if (!was || !ti.name || ti.name === was) return;
   const linked = (p.menus || []).flatMap((m) => (m.buttons || []).filter((b) =>
     b.label === was && (b.action === "title:" + ti.id || b.action?.startsWith("chapter:" + ti.id + ":") || b.id === "to_" + ti.id)).map((b) => [m.id, b]));
-  if (linked.length && confirm(t("also_names") + "\n" + [...new Set(linked.map(([id]) => id))].join(", "))) {
+  if (!linked.length) return;
+  const places = linked.map(([id, b]) => {
+    const menu = p.menus.find((m) => m.id === id);
+    const size = b.size || themed(menu, "font_size", 32), words = oneLine(ti.name);
+    inkCss({ words, size, font: b.font, bold: b.bold, italic: b.italic }, 1);
+    const width = inkPen.measureText(words).width + (b.letter_spacing || 0) * [...words].length;
+    const edge = !b.image && width > (720 - (b.x || 0)) * displayW() / 720;
+    return id + " · " + b.id + (edge ? " · " + t("rename_edge") : "");
+  });
+  if (confirm([t("also_names"), was + " → " + ti.name, t("rename_count", {n: linked.length}), ...places].join("\n"))) {
     for (const [, b] of linked) b.label = ti.name;
   }
 }
@@ -12474,9 +12513,12 @@ function renderMenuInspector(el) {
     <div class="grid2">
       <label class="field"><span>${t("loop_point")}</span><input type="number" data-k="loop_point" min="0" step="0.1" value="${menu.loop_point ?? ""}" placeholder="0" ${stillOff("loop_point")}></label>
       <label class="field"><span>${t("fade_in")}</span><input type="number" data-k="fade_in" min="0" step="0.1" value="${menu.fade_in ?? ""}" placeholder="0"></label>
+    ${!menu.still && menu.loop !== 1 && parseTime(menu.fade_in) > parseTime(menu.loop_point ?? 0) ? `<div class="hint warn" id="loop-effective" style="grid-column:1/-1" role="status">
+      ${esc(t("loop_starts", {time: parseTime(menu.fade_in)}))}
+      <div class="row" style="flex-wrap:wrap"><button class="small" id="loop-match">${esc(t("loop_move", {n: parseTime(menu.fade_in)}))}</button>
+      <button class="small" id="loop-shorten">${esc(menu.loop_point ? t("loop_shorten", {n: parseTime(menu.loop_point)}) : t("loop_clear"))}</button></div></div>` : ""}
       <label class="field"><span>${t("fade_out")}</span><input type="number" data-k="fade_out" min="0" step="0.1" value="${menu.fade_out ?? ""}" placeholder="0" ${stillOff("fade_out")}><div class="hint">${esc(t("menu_fade_hint"))}</div></label>
     </div>
-    ${!isBD() && menu.loop_point > 0 && menu.loop_point < menu.fade_in ? `<div class="hint warn">${esc(t("loop_starts", { time: menu.fade_in }))}</div>` : ""}
     ${menu.loop_point || menu.fade_in ? `<label class="field"><span></span><label><input type="checkbox" id="btn-at-loop" ${menu.buttons_at_loop ? "checked" : ""}> ${t("buttons_at_loop")}</label></label>` : ""}
     <label class="field"><span></span><label><input type="checkbox" data-k="still" ${menu.still ? "checked" : ""}> ${t("menu_still")}</label><div class="hint">${esc(t("menu_still_hint"))}</div>${stillClash.length ? `<div class="hint warn" id="still-clash">${esc(t("err_still_moving", { what: stillClash.join(t("nl_fx_sep")) }))}</div>` : ""}</label>
     ${(P().titles || []).some((ti) => ti.remote_menu === menu.id) ? `<label class="field"><span>${t("popup_shows")}</span>${selectHtml("popup_shows", [["__none__", t("popup_buttons")], ["all", t("popup_all")]], menu.popup_shows || "__none__")}<div class="hint">${esc(t("popup_shows_hint"))}</div></label>` : ""}
@@ -12545,6 +12587,17 @@ function renderMenuInspector(el) {
   bindScope(el, "menu-scope", "menuScope");
   if (onlyPage != null) bindLook($("#page-look"), true, {}, (vals) => commit((p) => putLook(find(p), onlyPage, vals)), !!menu.background_adjust);
   bindColourSet(el, menu);
+  for (const input of el.querySelectorAll('[data-k="loop_point"],[data-k="fade_in"]')) {
+    input.addEventListener("change", () => el.querySelector("#loop-effective")?.scrollIntoView({block:"nearest"}));
+  }
+  for (const [id, key, from] of [["loop-match", "loop_point", "fade_in"], ["loop-shorten", "fade_in", "loop_point"]]) {
+    const button = el.querySelector("#" + id);
+    if (button) button.onclick = () => {
+      const input = el.querySelector(`input[data-k="${key}"]`);
+      input.value = String(parseTime(menu[from] ?? 0));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+  }
   if ($("#btn-at-loop")) $("#btn-at-loop").onchange = (e) => commit((p) => { const mm = find(p); if (e.target.checked) mm.buttons_at_loop = true; else delete mm.buttons_at_loop; });
   $("#remember-btn").onchange = (e) => commit((p) => { const mm = find(p); if (e.target.checked) delete mm.remember_button; else mm.remember_button = false; });
   bindUops(el, find);
@@ -14830,6 +14883,30 @@ function bindPicLook(el, ti) {
 }
 // "Use for other titles…": which, and what of it
 // (encode false: nothing is asked of a picture that is copied; can: which titles take part)
+// Use one calculation for the per-title comparison and the saved fade.
+function fadePlan(source, dest, keys) {
+  const fade = { ...dest.fade };
+  for (const key of keys) {
+    if (source.fade?.[key] === undefined) delete fade[key]; else fade[key] = source.fade[key];
+  }
+  const picture = dest.transcode === false, sound = sndCopied(dest), only = fade.what || "both";
+  if ((picture && only === "picture") || (sound && only === "sound") || (picture && sound))
+    return { fade: dest.fade, note: t("fade_skip") };
+  if (!(sndTime(fade.in) > 0 || sndTime(fade.out) > 0))
+    return { note: keys.length === 1 && keys[0] === "what" ? t("fade_ignore") : "" };
+  if (picture) fade.what = "sound"; else if (sound) fade.what = "picture";
+  return { fade, note: picture || sound ? t("fade_copy_limit") : "" };
+}
+function fadeSummary(source, dest, keys) {
+  const { fade, note } = fadePlan(source, dest, keys);
+  const changes = [];
+  for (const [key, title] of [["in","snd_fade_in_title"], ["out","snd_fade_out_title"], ["what","snd_fade_what"]]) {
+    const value = (f) => key === "what" ? (f ? t("snd_fade_" + (f.what || "both")) : "—") : f?.[key] == null ? "—" : sndTime(f[key]) + " s";
+    const was = value(dest.fade), next = value(fade);
+    if (was !== next) changes.push(t(title) + " " + was + " → " + (next === "—" ? t("fade_gone") : next));
+  }
+  return [changes.join(" · ") || t("fade_keep"), note].filter(Boolean).join(" ");
+}
 function titlesPicker(ti, head, parts, use, { encode = true, can = canPicture } = {}) {
   const others = P().titles.filter((x) => x.id !== ti.id && can(x));
   const shape = (x) => { const i = S.probes[x.source || x.clips?.[0]?.source]; return i?.width ? (i.width * sarOf(i)) / i.height : null; }, own = shape(ti);
@@ -14846,6 +14923,18 @@ function titlesPicker(ti, head, parts, use, { encode = true, can = canPicture } 
     body.querySelectorAll("[data-detail]").forEach((b) => (b.disabled = !part(b.dataset.detail)));
     const n = boxes.filter((b) => b.checked).length, ok = n && (!parts.length || parts.some(([k]) => part(k) && (!fields[k] || body.querySelector(`[data-detail="${k}"]:checked`))));
     $("#others-all").checked = n === boxes.length; $("#others-use").disabled = !ok; $("#others-use").title = ok ? "" : t("why_choose_title");
+    if (parts.some(([k]) => k === "fades")) {
+      const keys = [...body.querySelectorAll('[data-detail="fades"]:checked:enabled')].map((b) => b.value);
+      boxes.forEach((box, i) => {
+        let info = box.parentElement.querySelector("[data-fade-note]");
+        if (!info) {
+          info = document.createElement("div"); info.className = "hint"; info.dataset.fadeNote = box.dataset.other;
+          box.parentElement.append(info);
+        }
+        info.hidden = !keys.length;
+        if (keys.length) info.textContent = fadeSummary(ti, others[i], keys);
+      });
+    }
     body.querySelectorAll("[data-shape]").forEach((s) => (s.hidden = !part("crop") && !part("turn")));
   };
   body.querySelectorAll("input").forEach((b) => (b.onchange = () => { if (b.id === "others-all") boxes.forEach((x) => (x.checked = b.checked)); sync(); }));
@@ -15313,11 +15402,16 @@ function overInspector(el, ti, o) {
   overHints(ti, o);
 }
 function overTime(ti, i, k, v) {
-  const o = overs(ti)[i], dur = S.tl?.dur ?? Infinity, one = 1 / (S.tl?.fps || 25);
+  const o = overs(ti)[i], dur = S.tl?.dur ?? Infinity, one = Math.ceil(1000 / (S.tl?.fps || 25)) / 1000;
   if (!Number.isFinite(v)) return renderInspector();
-  const a = Math.max(sndKept(ti)[0], overStart(o)), b = Math.min(sndKept(ti)[1] || dur, overEnd(o, dur));
-  if (k === "start" ? v >= b : v <= a) { alert((o.file || o.text?.slice(0, 40) || t("ov_type")) + " · " + t("time_empty") + " " + fmtTime(k === "start" ? b : a)); return renderInspector(); }
-  overChange(ti, i, (x) => { if (k === "start") x.start = r3(Math.max(0, Math.min(v, b - one))); else x.end = r3(Math.max(a + one, Math.min(dur, v))); }, () => renderInspector());
+  const [from, to] = sndKept(ti), a = Math.max(from, overStart(o)), b = Math.min(to || dur, overEnd(o, dur));
+  if ((k === "start" ? b - Math.max(v, from) : Math.min(v, to || dur) - a) < one - 1e-6) {
+    const boundary = k === "start" ? b : a;
+    alert(overName(o).slice(0, 40) + " · " + fmtTime(a) + " – " + (Number.isFinite(b) ? fmtTime(b) : t("tbtn_to_end")) +
+      "\n" + t("trim_frame", {n:Math.ceil(one * 1000)}) + " " + fmtTime(v) + " → " + fmtTime(k === "start" ? boundary - one : boundary + one));
+    return renderInspector();
+  }
+  overChange(ti, i, (x) => { if (k === "start") x.start = r3(Math.max(0, v)); else x.end = r3(Math.min(dur, v)); }, () => renderInspector());
 }
 // what may go wrong with it on a TV: said, never refused
 function overHints(ti, o) {
@@ -16120,14 +16214,9 @@ function sndTitleBind(el, ti) {
     if (!sndCopied(x)) for (const k of ["delay_ms", "gain_db"]) if (what[k]) {
       if (a[k] === undefined) delete x.audio[k]; else x.audio[k] = a[k];
     }
-    if (what.fades) {
-      const f = { ...(x.fade || {}) };
-      for (const k of what.keys) { if (ti.fade?.[k] === undefined) delete f[k]; else f[k] = ti.fade[k]; }
-      const only = f.what || "both";
-      // (a picture that is copied keeps as it is, and so does such a sound)
-      if (x.transcode === false && sndCopied(x) || x.transcode === false && only === "picture" || sndCopied(x) && only === "sound") return sndTidy(x);
-      if (x.transcode === false) f.what = "sound"; else if (sndCopied(x)) f.what = "picture";
-      x.fade = f;
+    if (what.fades && what.keys.length) {
+      const { fade } = fadePlan(ti, x, what.keys);
+      if (fade) x.fade = fade; else delete x.fade;
     }
     sndTidy(x);
   }, { encode: false, can: (x) => is2() && !isSlot(x) }), a = sndAudio(ti);

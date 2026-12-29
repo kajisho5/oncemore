@@ -16731,3 +16731,18 @@ A pending start no longer wanted is skipped and an unused response
 is ended by ID. The simulator keeps the picture and identifies tracks
 by file name as well as language and number.
 The status follows audio and subtitle changes without replacing the video.
+
+## 588. What a fade, a trim and a new name will change
+
+The effective menu loop starts after the fade even if the saved point
+is zero. Offer both adjustments through the existing fields, including
+the handling of buttons held until the intro ends. A title fade shared
+with other titles uses one calculation for the comparison and the edit.
+Show each removal and every copy restriction at its destination.
+
+If trimming removes the last frame of a layer, show the affected times.
+Offer up to one second inside the cut. Only confirmation changes either
+time and both changes form one undo step. An individual time edit that
+leaves less than one frame is refused with the boundary and the interval.
+A rename lists each affected button and estimates room for the new label
+with the editor's font. The menu remains the place to check the result.
