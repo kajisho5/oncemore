@@ -416,6 +416,7 @@ const I18N = {
     ss_no_room: "There is no free space at this time. Choose a different time or move an existing button.",
     track_dup: "Audio {n} already uses this stream. Choose another file or stream.",
     subs_conflict: "Remove the buttons over this title before adding subtitles. The player uses the subtitle layer to highlight buttons.",
+    image_auto_frame: "Images cannot be underlined. Choosing an image uses a frame. Undo restores the text button.",
     hl_image_frame: "An image button needs an outline instead of an underline. Switch to a frame?",
     loop_starts: "Playback repeats from {time} s. The fade in plays only on the first pass.",
     loop_move: "Start the loop at {n} s", loop_shorten: "Shorten the fade to {n} s", loop_clear: "Remove fade in",
@@ -1778,6 +1779,7 @@ const I18N = {
     ss_no_room: "この時間に置ける空きがありません。時刻を変えるか、別のボタンを移動してください。",
     track_dup: "音声 {n} と同じ音声です。別のファイルかストリームを選んでください。",
     subs_conflict: "映像上のボタンを光らせるのに字幕を使います。字幕を追加するには、このタイトルのボタンを先に外してください。",
+    image_auto_frame: "画像には下線を付けられないので、画像を選ぶと枠に変わります。取り消すと文字ボタンに戻ります。",
     hl_image_frame: "画像ボタンには下線を付けられません。枠に変更しますか？",
     loop_starts: "フェードインは最初の1回だけです。実際は {time} 秒から繰り返します。",
     loop_move: "開始を {n} 秒に合わせる", loop_shorten: "フェードを {n} 秒に短縮", loop_clear: "フェードインを解除",
@@ -13034,7 +13036,7 @@ function renderMenuInspector(el) {
         ${streamsHtml(it)}
         <label class="field"><span></span><label><input type="checkbox" data-k="auto_activate" ${it.auto_activate ? "checked" : ""}> ${t("auto_activate")}</label></label>
         <label class="field" data-nobind><span>${t("image")}</span>${selectHtml("image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x])], it.image || "__none__", 'data-mk="image"')}
-          <div class="hint">${esc(t("image_hint"))}</div></label>`
+          <div class="hint">${esc(t("image_hint"))} ${!it.image && highlightOf(it, menu) === "underline" ? esc(t("image_auto_frame")) : ""}</div></label>`
         : `<label class="field"><span>${t("text")}</span><textarea data-k="text" id="text-body" rows="${Math.min(8, Math.max(2, String(it.text).split("\n").length))}">${esc(it.text)}</textarea></label>`}
       <div class="grid2">
         <label class="field"><span>X</span><input type="number" data-k="x" min="0" max="719" value="${it.x}"></label>
@@ -13250,7 +13252,7 @@ function renderMenuInspector(el) {
       let width = null;
       if (path) {
         const style = highlightOf(was, menu);
-        if (!oldPath && style !== imageStyle(style) && !confirm(style === "underline" ? t("hl_image_frame") : t("image_as", {style: hlName(imageStyle(style), {image: path})}))) {
+        if (!oldPath && was.highlight && style !== imageStyle(style) && !confirm(style === "underline" ? t("hl_image_frame") : t("image_as", {style: hlName(imageStyle(style), {image: path})}))) {
           imgSel.value = oldPath || "__none__";
           return;
         }
