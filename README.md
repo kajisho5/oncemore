@@ -1109,6 +1109,14 @@ Shift-click the buttons and choose a made transition in Properties. Changing the
 
 Use the language button beside the remote to switch between Japanese and English. The remote starts in the browser language when supported. The disc keeps its own labels. A button without text uses its action, such as the title name and chapter number. Switching languages keeps the current selection.
 
+**Why does my DVD start in a different place on my player?**
+
+In the report, expand **Playback starts in the wrong place?** Turn off resume. In VLC use Open Disc with DVD menus enabled. Compare the first screen with the report, then choose a title in the report to see its chapters. mpv bypasses menus and may pick the longest title. To check title 1 use `mpv --no-resume-playback --dvd-device=demo.iso dvd://0`. For title 2 use `dvd://1`. Omit `--start` because even `--start=0` or `--start=#1` can skip the opening frames.
+
+**Can the disc check confirm camera changes on my player?**
+
+The report lists angle counts. On a DVD or Blu-ray player, change cameras during playback and just after a chapter jump. Check that the scene continues. A DVD switches at the next switch point. For a different first frame, choose a camera in the DVD menu before playback if available. A Blu-ray may pause briefly.
+
 **Which project did the disc check use?**
 
 The report gives the time of the check and its source. A previous check may have used a different version from the one used to build the disc. Clear both comparison boxes to check the disc alone. If only content differs, check the project version first.

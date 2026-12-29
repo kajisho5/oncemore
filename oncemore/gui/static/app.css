@@ -1624,6 +1624,9 @@ button:has(> svg:only-child) { gap: 4px; }
 .tried-nav button { background: none; border: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
 .tried-nav button:hover { background: var(--c-bg-2); }
 .tried-body { flex: 1; min-width: 0; overflow: auto; padding-right: var(--sp-3); overflow-wrap: anywhere; }
+#tr-playback { padding: var(--sp-3); margin: var(--sp-3) 0; background: var(--c-bg-2); border-radius: 6px; }
+#tr-playback summary { font-weight: 600; cursor: pointer; }
+#tr-playback button { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
 .tried-body section { margin: var(--sp-5) 0; }
 .tried-body ul { margin: 0; padding-left: 18px; }
 .tried-body li { margin: var(--sp-2) 0; }
