@@ -16690,6 +16690,19 @@ build copy. The Web player checks the actual playback position after a
 chapter seek and reports a missed jump. Tests include decoded DVD highlights,
 menu music and stills, subtitle timing, joined metadata and queue edits.
 
+DTS can only be copied. Check the selected tracks against the source
+information before the user switches. Point to a codec change when the
+copy checkbox is locked. Restoring encoding, keeping the entire recording,
+dropping denoising or keeping only a picture fade are separate repairs.
+Display the noise reduction value before pausing processing. Explain the
+stereo limit before switching to LPCM (#350, #376–379, #386).
+
+A sound batch decides what can be applied per destination and per field.
+Show the differences and any exclusions. Opt in to re-encoding per title.
+Do nothing if there is no destination. The loudness comparison separates
+the target in LUFS from gain in dB, shows the expected result and keeps
+the original one-click command for the entire disc (#407, #414, #415).
+
 ## 583. One frame width across menu pages
 
 An optional disc.theme.uniform_frame_width (1–576 menu pixels) overrides
