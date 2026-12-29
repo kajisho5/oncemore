@@ -221,6 +221,15 @@ const I18N = {
     err_paste_version: "What the clipboard holds was copied by another version of oncemore.", err_paste_source_gone: "The project it was copied from is gone. Open that project and copy again.",
     err_paste_no_menu: "Open the menu to paste into first.",
     clips: "Clips", add_clip: "Add a clip…", clip_in: "In", clip_out: "Out", clip_end: "end",
+    join_follows: "The transition moves with the clip above the join. At the end it waits for another clip.",
+    join_waiting: "{name} · Fade through black ({s} s) is waiting. It will not play here.",
+    join_for: "How should {a} lead into {b}?",
+    join_keep: "Use fade ({s} s)", join_clear: "Remove waiting fade", join_sample: "Preview join",
+    ms_remove: "Remove effect and duration", ms_fixed: "A transition video is already set.",
+    ms_skip: "This destination cannot have a transition.",
+    ms_affects: "Effect applies to {n} of {total} buttons. Duration changes only the {active} with an automatic effect. A new effect starts at 1 s. Existing durations stay in place.",
+    ms_first: "Choose an automatic effect before setting its duration.",
+    ms_default: "Reset duration to 1 s",
     clips_hint: "The clips play one after another as one title. Without chapters of its own, every clip starts a chapter.",
     clip_add_drops: "Joined clips have one sound track, encoded again. This title would lose {what}. Join the clip anyway?", clip_list_sep: ", ",
     clip_drop_tracks: "its sound tracks ({n})", clip_drop_angles: "its angles ({n})", clip_drop_copy: "the AC-3 copy", clip_drop_video: "the setting that puts its picture on the disc as it is (it is encoded)", clip_drop_dts: "the DTS sound (made AC-3)",
@@ -393,6 +402,7 @@ const I18N = {
     share_settings: "Size, quality and audio bitrate are shared by Web and MP4. Changes here apply to both.",
     share_audio: "Choose one audio track for this export. Disc order and defaults stay the same.",
     share_primary: "Initial track",
+    share_follow: "Follow the initial track", share_target: "Web / MP4 audio",
     share_titles: "Include in MP4",
     share_current: "Current title only",
     share_all: "All titles",
@@ -402,7 +412,10 @@ const I18N = {
     join_size: "Joined picture", join_rate: "Joined frame rate", join_auto: "Automatic", join_before: "Expected output", join_changed: "Converted for the join", join_wait: "Check after reading the source",
     join_fixed_hint: "Fixed settings re-encode the joined picture, padding it to fit. Enlarging a small picture cannot recover detail. The project and title order stay unchanged.",
     share_omit_angles: "{name}: MP4 includes only angle 1. Use Web for all angles.",
-    share_subtitles: "If there is no default track, the first forced track starts on. Viewers can switch it off.",
+    web_forced_tip: "Web shows the track marked on at start, or the first forced track if none is set. Viewers can turn it off. Include essential translations in every language or place them as text over the video.",
+    web_initial: "Web starts with {track}.",
+    web_excluded: "These forced tracks will not appear alongside it — {tracks}.",
+    web_picture: "Web leaves out picture subtitles. Use a text subtitle file.",
     share_host: "For chapter links use a server that supports byte ranges (HTTP 206).",
     share_rom: "AVCHD cards and ISOs use a camera layout. Computer files stay outside it. Choose DVD or Blu-ray to include them.",
     av_files_count: "{n} items outside the AVCHD structure",
@@ -428,6 +441,9 @@ const I18N = {
     track_links: "Checked buttons follow the moved track. Unchecked buttons keep their numbers. Shared switches may affect other titles. Script text stays unchanged.", track_shared: "Shared switch",
     key_bad: "Check line {n}, column {c}. Enter time, X, Y and opacity as numbers. Each time must be different. The last valid animation is still saved.",
     key_count: "Enter 2 to 98 key frames. Your previous animation is unchanged.",
+    pic_previous: "{file} · Showing the previous picture. The latest preview could not load.",
+    pic_missing: "{file} · The preview could not load. Your adjustments are kept.",
+    adj_back: "Reset {name} to {value}", ov_default: "Default",
     reset_tone: "Reset colours only",
     reset_light: "Reset brightness only",
     reset_crop: "Reset crop only",
@@ -440,6 +456,12 @@ const I18N = {
     stereo_pcm: "LPCM uses stereo here. For 5.1, select AC-3 or copy a compatible DTS source.",
     others_kept: "Unchanged (same settings or unavailable)",
     sound_skip: "Noise reduction and original volume cannot be applied to slideshows. Copied sound cannot be processed.",
+    ra_all: "Select all uses", ra_lengths: "File length {a} → {b}",
+    ra_ends: "The replacement ends at {end}, before the current out point.",
+    ra_empty: "The in point is at or beyond the end of the replacement.",
+    ra_fits: "The selected source range fits.", ra_loop: "The repeat interval changes to {s}.",
+    ra_audio_end: "The audio can play up to {end} on the timeline.",
+    ra_length_only: "Check the timing of this use before applying.",
     ra_select: "Choose the uses to replace. Only compatible files are available.",
     ra_wrong: "Cannot read the required picture or sound. Choose another file.",
     ra_short: "The replacement is shorter ({a} → {b}). Check trim points and timing. Continue?",
@@ -1085,6 +1107,15 @@ const I18N = {
     remove_media_kept: "These are used in the project and stay: {x}", remove_media_all_used: "The {n} files chosen are all used in the project, so none is removed. Point their uses at other files first with File > Replace asset….",
     remove_unused_none: "Every file in the list is used in the project.",
     // 2.0 picture
+    ov_swap: "Replace only this picture",
+    ov_was: "Current picture", ov_next: "Replacement",
+    ov_aspect: "Use the new picture’s proportions at the same width",
+    ov_fixed: "Off keeps the current width and height and may stretch the picture. Position, timing, crop and effects stay in place.",
+    ov_auto: "Leave height empty to follow the picture’s proportions after cropping.",
+    ov_limited: "Blur and edge fades are available for menu pictures only.",
+    shared_type: "Font, size, bold and italic apply to every state. The player switches highlights over one label. Use text or frame colour to emphasise a state.",
+    reset_edges: "Reset edge fades", reset_blur: "Reset blur",
+    reset_all_adj: "Reset all adjustments",
     ov_text: "Text", ov_new_text: "Text", ov_head_text: "Text over the title", ov_head_picture: "Picture over the title", ov_back: "‹ The title's properties", ov_lane: "Text and pictures", seen_overs: "Choose the first of them",
     cmd_add_title_text: "Add text over the title", cmd_add_title_picture: "Add a picture over the title…", gd_picture_text: "Put text or a logo over the video",
     ov_no_pictures: "The project has no picture yet. Put one in with File › Import as › Import files…, then add it here.",
@@ -1529,6 +1560,15 @@ const I18N = {
     err_paste_version: "クリップボードの内容は別のバージョンの oncemore でコピーされたものです。", err_paste_source_gone: "コピー元のプロジェクトが見つかりません。そのプロジェクトを開いてもう一度コピーしてください。",
     err_paste_no_menu: "ペースト先のメニューを先に開いてください。",
     clips: "クリップ", add_clip: "クリップを追加…", clip_in: "イン", clip_out: "アウト", clip_end: "最後",
+    join_follows: "切り替えは前のクリップと一緒に移動します。末尾では次のクリップを追加するまで保留になります。",
+    join_waiting: "{name} の「黒を挟んでフェード」（{s}秒）は保留中です。末尾では再生されません。",
+    join_for: "{a} から {b} への切り替えを選択",
+    join_keep: "フェードを引き継ぐ（{s}秒）", join_clear: "保留中のフェードを解除", join_sample: "接続を試す",
+    ms_remove: "効果と秒数を解除", ms_fixed: "切り替え用の動画を設定済みです。",
+    ms_skip: "このリンク先には切り替えを付けられません。",
+    ms_affects: "効果の対象は{total}個中{n}個です。秒数だけを変更すると、自動効果のある{active}個に反映します。効果を変えても秒数は維持し、新規は1秒になります。",
+    ms_first: "秒数を指定するには、先に自動で作るトランジションを選びます。",
+    ms_default: "秒数を1秒に戻す",
     clips_hint: "クリップは順番に続けて 1 つのタイトルとして再生されます。チャプターを指定しなければ、クリップごとにチャプターになります。",
     clip_add_drops: "つないだクリップの音声は 1 トラックで、エンコードし直します。このタイトルの{what}はなくなります。クリップをつなぎますか？", clip_list_sep: "、",
     clip_drop_tracks: "音声トラック（{n} 本）", clip_drop_angles: "アングル（{n} 個）", clip_drop_copy: "AC-3 のそのままコピー", clip_drop_video: "映像をそのまま入れる設定（エンコードします）", clip_drop_dts: "DTS 音声（AC-3 にします）",
@@ -1701,6 +1741,7 @@ const I18N = {
     share_settings: "サイズ・画質・音声ビットレートは Web と MP4 の共通設定です。ここで変更すると両方に反映されます。",
     share_audio: "今回収録する音声を1本選びます。ディスクの順序と初期音声は変わりません。",
     share_primary: "初期音声",
+    share_follow: "初期音声に合わせる", share_target: "Web・MP4 の音声",
     share_titles: "MP4 に入れるタイトル",
     share_current: "現在のタイトルだけ",
     share_all: "すべてのタイトル",
@@ -1710,7 +1751,10 @@ const I18N = {
     join_size: "結合後のサイズ", join_rate: "結合後のフレームレート", join_auto: "自動", join_before: "出力の見込み", join_changed: "結合時に変換する映像", join_wait: "素材の読み取り後に確認",
     join_fixed_hint: "固定すると結合時に再変換し、縦横比が異なる映像には余白が付きます。小さな映像を拡大しても細部は増えません。プロジェクトとタイトル順は変わりません。",
     share_omit_angles: "「{name}」はアングル1だけを収録します。全アングルを切り替えるには Web を選びます。",
-    share_subtitles: "初期選択がなければ最初の強制字幕を表示します。視聴者はオフにできます。",
+    web_forced_tip: "Webでは「最初から表示」が優先され、未指定なら最初の強制字幕を表示します。視聴者はオフにできます。必須の訳は各言語の字幕に含めるか、映像上の文字にしてください。",
+    web_initial: "Webの初期表示は{track}です。",
+    web_excluded: "次の強制字幕は同時には表示されません。{tracks}",
+    web_picture: "Webでは画像字幕が省かれます。テキストの字幕ファイルを使ってください。",
     share_host: "章のリンクには動画の範囲取得（HTTP 206）に対応したサーバーを使ってください。",
     share_rom: "AVCHD はカメラ用の構成を保つため、カード・ISO ともにパソコン向けのファイルを省きます。資料を同梱するには DVD または Blu-ray を選んでください。",
     av_files_count: "AVCHD に含まれない資料 {n} 件",
@@ -1736,6 +1780,9 @@ const I18N = {
     track_links: "チェックしたボタンは移動後の素材に合わせて番号を変更します。外すと元の番号を保ちます。共通の切り替えは他のタイトルにも影響します。スクリプトの記述は変わりません。", track_shared: "共通の切り替え",
     key_bad: "{n} 行目の {c} 列目を確認してください。時刻、X、Y、不透明度を数値で指定し、時刻は重複させないでください。保存済みの動きはそのままです。",
     key_count: "キーフレームは2〜98行で入力します。保存された動きは変わっていません。",
+    pic_previous: "{file} · 新しいプレビューを読み込めないため、前の画像を表示しています。",
+    pic_missing: "{file} · プレビューを読み込めません。調整した値は保持しています。",
+    adj_back: "{name}を初期値の{value}に戻す", ov_default: "既定",
     reset_tone: "色調整のみリセット",
     reset_light: "明るさのみリセット",
     reset_crop: "切り抜きのみリセット",
@@ -1748,6 +1795,12 @@ const I18N = {
     stereo_pcm: "この設定の LPCM はステレオです。5.1ch には AC-3 または対応する DTS 音源のコピーを選んでください。",
     others_kept: "変更なし（同じ値、または適用対象外）",
     sound_skip: "スライドショーには雑音低減と元音量を適用できません。コピー中の音声には音声処理を適用できません。",
+    ra_all: "すべての使用箇所を選択", ra_lengths: "素材の長さ　{a} → {b}",
+    ra_ends: "素材の終わり（{end}）が現在の終了位置より手前になります。",
+    ra_empty: "使用開始位置が新しい素材の末尾以降にあり、再生できません。",
+    ra_fits: "現在の使用範囲を確保できます。", ra_loop: "繰り返しの間隔が{s}になります。",
+    ra_audio_end: "タイムライン上で音が出るのは最長で{end}までです。",
+    ra_length_only: "置換前にこの箇所のタイミングを確認してください。",
     ra_select: "置換する箇所を選んでください。用途に合う種類のファイルだけ選べます。",
     ra_wrong: "必要な映像または音声が読み取れません。別の素材を選んでください。",
     ra_short: "新しい素材は短くなります（{a} → {b}）。切り出し位置や時間を再確認してください。続けますか？",
@@ -2389,6 +2442,15 @@ const I18N = {
     remove_media_kept: "次のファイルはプロジェクトで使われているため残します：{x}", remove_media_all_used: "選んだ {n} 個のファイルはすべてプロジェクトで使われているため、削除しません。先に「ファイル」＞「アセットを置き換え…」で別のファイルに置き換えてください。",
     remove_unused_none: "一覧のファイルはすべてプロジェクトで使われています。",
     // 2.0 picture
+    ov_swap: "この画像だけを差し替え",
+    ov_was: "現在の画像", ov_next: "差し替え後",
+    ov_aspect: "幅を保ち、新しい画像の縦横比に合わせる",
+    ov_fixed: "オフにすると今の幅と高さに合わせて画像を伸縮します。位置・表示時間・切り抜き・効果は引き継ぎます。",
+    ov_auto: "高さを空欄にすると、切り抜き後の画像の縦横比に合わせます。",
+    ov_limited: "ぼかしと端のフェードはメニュー画像専用です。",
+    shared_type: "フォント・サイズ・太字・斜体は全状態で共通です。同じ文字にハイライトを重ねるため、選択中だけ強調するには文字色や枠色を変えてください。",
+    reset_edges: "端のフェードを解除", reset_blur: "ぼかしを解除",
+    reset_all_adj: "調整をすべてリセット",
     ov_text: "文字", ov_new_text: "文字", ov_head_text: "映像の上の文字", ov_head_picture: "映像の上の画像", ov_back: "‹ タイトルのプロパティへ", ov_lane: "文字と画像", seen_overs: "最初の文字か画像を選ぶ",
     cmd_add_title_text: "映像の上に文字を追加", cmd_add_title_picture: "映像の上に画像を追加…", gd_picture_text: "映像の上に文字やロゴを出したい",
     ov_no_pictures: "プロジェクトに画像がまだありません。「ファイル › 読み込み › ファイルを読み込む…」で入れてから、ここで追加してください。",
@@ -3221,51 +3283,97 @@ function adjustedUrl(path, a, w, video = false, across = 720) {
     ...(a.blur ? { bl: +(a.blur * w / across).toFixed(2) } : {}) });
 }
 // the Adjust section of a picture's or a menu background's Properties
-function adjustHtml(a) {
+function adjustHtml(a, edges = is2()) {
   a = a || {};
   const c = a.crop || { x: 0, y: 0, w: 1, h: 1 }, pc = (v) => Math.round(v * 100);
   const num = (k, v, min, max) => `<label class="field"><span>${t("adj_" + k)}</span><input type="number" data-adj="${k}" min="${min}" max="${max}" value="${v}"></label>`;
-  return `<h3>${t("adjust")}</h3><div class="hint">${esc(t("adj_hint"))}</div><div data-nobind data-adjust>
+  return `<h3>${t("adjust")}</h3><div class="hint">${esc(t("adj_hint"))}</div><div data-nobind data-adjust="${esc(JSON.stringify(a))}">
     <div class="grid2">${num("left", pc(c.x), 0, 99)}${num("top", pc(c.y), 0, 99)}${num("width", pc(c.w), 1, 100)}${num("height", pc(c.h), 1, 100)}</div>
     <label class="field"><span>${t("adj_brightness")}</span><input type="range" data-adj="brightness" min="-100" max="100" value="${pc(a.brightness ?? 0)}"></label>
     <label class="field"><span>${t("adj_contrast")}</span><input type="number" data-adj="contrast" min="-1000" max="1000" step="0.05" style="width:90px" value="${a.contrast ?? 1}"><div class="hint">${esc(t("adj_contrast_hint"))}</div></label>
     <label class="field"><span>${t("adj_saturation")}</span><input type="range" data-adj="saturation" min="0" max="300" value="${pc(a.saturation ?? 1)}"></label>
     ${is2() ? ["warmth", "tint"].map((k) => `<label class="field"><span>${t("adj_" + k)}</span><input type="range" data-adj="${k}" min="${Math.min(-100, pc(a[k] || 0))}" max="${Math.max(100, pc(a[k] || 0))}" value="${pc(a[k] || 0)}"></label>`).join("") : ""}
-    ${is2() ? softHtml(a) : ""}
-    <div class="row" style="flex-wrap:wrap">${["tone", "light", "crop"].map((k) => `<button type="button" class="small" data-reset-part="${k}">${esc(t("reset_" + k))}</button>`).join("")}</div>
-    <button class="small" data-adj-reset>${t("adj_reset")}</button></div>`;
+    ${edges ? softHtml(a) : ""}
+    <div class="row" style="flex-wrap:wrap">${["tone", "light", "crop", ...(edges ? ["edges", "blur"] : [])].map((k) => `<button type="button" class="small" data-reset-part="${k}">${esc(t("reset_" + k))}</button>`).join("")}</div>
+    <button class="small" data-adj-reset>${t("reset_all_adj")}</button></div>`;
 }
+// Use the range's bounds and commit path for the typed percentage as well.
+function percentField(range, name) {
+  const field = document.createElement("input");
+  field.type = "number";
+  field.className = "adj-percent";
+  field.setAttribute("aria-label", name + " (%)");
+  field.min = range.min;
+  field.max = range.max;
+  field.value = range.value;
+  range.addEventListener("input", () => { field.value = range.value; });
+  field.onchange = () => {
+    if (Number.isFinite(field.valueAsNumber)) {
+      const before = range.value;
+      range.value = field.value;
+      if (before !== range.value) range.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    field.value = range.value;
+  };
+  const unit = document.createElement("span");
+  unit.className = "hint";
+  unit.textContent = "%";
+  range.after(field, unit);
+}
+
 // its fields write `key` of the object find(p) returns (left out when it leaves the picture as it is)
 function bindAdjust(el, find, key) {
   const box = el.querySelector("[data-adjust]");
   if (!box) return;
-  // (contrast is the factor itself, -1000 to 1000, eq's range; the others in %: §317)
-  const val = (k) => (k === "contrast" ? Math.min(1000, Math.max(-1000, Number(box.querySelector("[data-adj=contrast]").value) || 0))
-    : Number(box.querySelector(`[data-adj=${k}]`).value) / 100);
-  // (`key` a function: it is told the adjustments, undefined for none; §494)
+  // Preserve the exact values of untouched fields, including fractional crop and fade.
   const put = typeof key === "function" ? key : (a) => commit((p) => { const o = find(p); if (a) o[key] = a; else delete o[key]; });
-  const save = () => {
-    let x = Math.min(Math.max(val("left"), 0), 0.99), y = Math.min(Math.max(val("top"), 0), 0.99);
-    const w = Math.min(Math.max(val("width"), 0.01), 1 - x), h = Math.min(Math.max(val("height"), 0.01), 1 - y);
-    const a = {};
-    if (x || y || w < 1 || h < 1) a.crop = { x, y, w: +w.toFixed(4), h: +h.toFixed(4) };
-    if (val("brightness")) a.brightness = val("brightness");
-    if (val("contrast") !== 1) a.contrast = val("contrast");
-    if (val("saturation") !== 1) a.saturation = val("saturation");
-    if (is2()) for (const k of ["warmth", "tint"]) if (val(k)) a[k] = val(k);
-    if (is2()) softOf(box, a);
-    put(Object.keys(a).length ? a : undefined);
-  };
-  box.querySelectorAll("[data-adj], [data-soft]").forEach((i) => (i.onchange = save));
+  const initial = JSON.parse(box.dataset.adjust);
+  const axes = { left: "x", top: "y", width: "w", height: "h" };
+  box.querySelectorAll("[data-adj], [data-soft]").forEach((input) => {
+    const k = input.dataset.adj || input.dataset.soft;
+    const side = input.dataset.soft && k !== "blur", axis = input.dataset.adj && axes[k];
+    const offset = axis === "w" ? initial.crop?.x : axis === "h" ? initial.crop?.y : 0;
+    const base = offset ? +((1 - offset) * 100).toFixed(6)
+      : ["width", "height", "saturation"].includes(k) ? 100 : k === "contrast" ? 1 : 0;
+    const save = (value) => {
+      const a = { ...initial };
+      if (axis) {
+        const c = { x: 0, y: 0, w: 1, h: 1, ...a.crop, [axis]: +(value / 100).toFixed(8) };
+        if (c.x + c.w > 1) c.w = +(1 - c.x).toFixed(8);
+        if (c.y + c.h > 1) c.h = +(1 - c.y).toFixed(8);
+        if (c.x || c.y || c.w < 1 || c.h < 1) a.crop = c;
+        else delete a.crop;
+      } else if (side) {
+        a.fade = { ...a.fade };
+        if (value) a.fade[k] = value / 100;
+        else delete a.fade[k];
+        if (!Object.keys(a.fade).length) delete a.fade;
+      } else if (value === base) delete a[k];
+      else a[k] = k === "contrast" || k === "blur" ? value : value / 100;
+      put(Object.keys(a).length ? a : undefined);
+    };
+    input.onchange = () => save(Math.min(+input.max, Math.max(+input.min, Number(input.value) || 0)));
+    const line = document.createElement("span"), back = document.createElement("button");
+    line.className = "adj-line";
+    input.after(line);
+    line.append(input);
+    const name = t((side ? "fade_from_" : "adj_") + k);
+    if (input.type === "range") percentField(input, name);
+    back.type = "button";
+    back.className = "small";
+    back.dataset.adjDefault = (side ? "fade-" : "") + k;
+    back.textContent = "↶ " + +base.toFixed(2) + (k === "contrast" || k === "blur" ? "" : "%");
+    back.title = t("adj_back", { name, value: back.textContent.slice(2) });
+    back.setAttribute("aria-label", back.title);
+    back.onclick = () => save(base);
+    line.append(back);
+  });
   box.querySelector("[data-adj-reset]").onclick = () => put(undefined);
   box.querySelectorAll("[data-reset-part]").forEach((b) => (b.onclick = () => {
-    const defaults = { left: 0, top: 0, width: 100, height: 100, brightness: 0, saturation: 100, contrast: 1, warmth: 0, tint: 0 };
-    const keys = { tone: LOOK_KEYS, light: ["brightness"], crop: ["left", "top", "width", "height"] };
-    for (const k of keys[b.dataset.resetPart]) {
-      const input = box.querySelector(`[data-adj="${k}"]`);
-      if (input) input.value = defaults[k];
-    }
-    save();
+    const keys = { tone: LOOK_KEYS, light: ["brightness"], crop: ["crop"], edges: ["fade"], blur: ["blur"] };
+    const next = { ...initial };
+    for (const k of keys[b.dataset.resetPart]) delete next[k];
+    put(Object.keys(next).length ? next : undefined);
   }));
 }
 
@@ -3355,12 +3463,33 @@ function clipLayout(ti) {
 }
 const STILL_RE = /\.(png|jpe?g|bmp|tiff?|webp|gif|tga)$/i;
 const isStill = (c) => STILL_RE.test(c.source || "");
+function removeClipFade(c) {
+  delete c.transition;
+  delete c.transition_duration;
+}
+function askJoin(last, next) {
+  return new Promise((answer) => {
+    let choice = null;
+    openModal(`<h2 style="overflow-wrap:anywhere">${esc(t("join_for", { a: last.source.split("/").pop(), b: next.split("/").pop() }))}</h2>
+      <p>${esc(t("join_follows"))}</p>
+      <div class="dlg-buttons" style="flex-wrap:wrap"><button id="join-cancel">${esc(t("cancel"))}</button><span class="spacer"></span>
+      <button id="join-cut">${esc(t("clip_cut"))}</button>
+      <button id="join-keep" class="primary">${esc(t("join_keep", {s: last.transition_duration ?? .5}))}</button></div>`);
+    S.onModalGone = () => answer(choice);
+    $("#join-cancel").onclick = closeModal;
+    $("#join-cut").onclick = () => { choice = "cut"; closeModal(); };
+    $("#join-keep").onclick = () => { choice = "keep"; closeModal(); };
+  });
+}
 function clipEditorHtml(ti, join) {
   const list = ti.clips || [], sound = !list.length && soundOnly(ti.source);      // (a sound is no clip: refused; §512)
   const add = selectHtml("addclip", [["", t("add_clip")], ...mediaOf("video").map((v) => [v, v.replace(/^media\//, "")]),
     ...mediaOf("image").filter((v) => STILL_RE.test(v)).map((v) => [v, `${v.replace(/^media\//, "")} (${t("clip_still")})`])], "", `id="clip-add" class="shrink" ${sound ? greyed("clip_sound_no") : ""}`);
   if (!list.length) return `<h3>${t("clips")}</h3><div class="hint">${esc(t(sound ? "clip_sound_no" : "clip_source_hint"))}</div><div class="row clip-add-row">${add}</div>`;
-  return `<h3>${t("clips")} (${list.length})</h3><div class="hint">${esc(t("clips_hint"))}</div>
+  const last = list[list.length - 1];
+  return `<h3>${t("clips")} (${list.length})</h3><div class="hint">${esc(t("clips_hint"))} ${esc(t("join_follows"))}</div>
+    ${last.transition === "fade" ? `<div id="clip-waiting" class="hint warn" style="overflow-wrap:anywhere">${esc(t("join_waiting", {name:last.source.split("/").pop(), s:last.transition_duration ?? .5}))}
+      <button id="clip-clear" class="small">${esc(t("join_clear"))}</button></div>` : ""}
     <table class="clips"><tbody>${list.map((c, i) => {
       const j = join && join.clips[i];
       return `<tr data-clip="${i}"><td class="n">${i + 1}</td>
@@ -3372,7 +3501,8 @@ function clipEditorHtml(ti, join) {
         <td><input class="mono" data-cf="out" value="${c.out != null ? fmtTime(parseTime(c.out)) : ""}" placeholder="${esc(t("clip_end"))}" title="${esc(t("clip_out"))}"></td>`}
         <td>${i + 1 < list.length ? `${selectHtml("transition", [["cut", t("clip_cut")], ["fade", t("clip_fade")]], c.transition || "cut", `data-ctr title="${esc(t("clip_join"))}"`)}${c.transition === "fade"
           ? ` <input type="number" class="mono" data-ctd min="0.1" step="0.1" style="width:60px" value="${c.transition_duration ?? ""}" placeholder="0.5" title="${esc(t("clip_fade_secs"))}">` : ""}${list.length > 2
-          ? ` <button class="small" data-ctall title="${esc(t("clip_join_all_hint"))}">${t("apply_all_short")}</button>` : ""}` : ""}</td>
+          ? ` <button class="small" data-ctall title="${esc(t("clip_join_all_hint"))}">${t("apply_all_short")}</button>` : ""}
+          <button class="small" data-join-sample>${esc(t("join_sample"))}</button>` : ""}</td>
         <td class="act"><button class="small" data-cmv="-1" ${i ? "" : greyed("why_first")} aria-label="${esc(t("move_up"))}">${ICONS.up}</button><button class="small" data-cmv="1" ${i + 1 < list.length ? "" : greyed("why_last")} aria-label="${esc(t("move_down"))}">${ICONS.down}</button><button class="small danger" data-crm ${list.length > 1 ? "" : greyed("why_only_clip")} aria-label="${esc(t("delete"))}">${ICONS.close}</button></td></tr>`;
     }).join("")}</tbody></table>
     <div class="row"><span class="spacer"></span>${add}</div>`;
@@ -3388,9 +3518,11 @@ function bindClipEditor(m, ti, seek) {
     });
     moved();
   };
+  const clear = m.querySelector("#clip-clear");
+  if (clear) clear.onclick = () => edit((x) => removeClipFade(x.clips[x.clips.length - 1]));
   const add = m.querySelector("#clip-add");
   // (`more`: the others of the files let go on the title's timeline, in the same step of Undo; §512)
-  if (add) add.onchange = (_e, more = []) => {
+  if (add) add.onchange = async (_e, more = []) => {
     const v = add.value;
     // (what a title from one video has and clips cannot: said first, kept when the person says no; §260)
     const cur = (P().titles || []).find((y) => y.id === ti.id) || ti, au = cur.audio || {};
@@ -3400,7 +3532,15 @@ function bindClipEditor(m, ti, seek) {
       cur.transcode === false && t("clip_drop_video"), au.passthrough && au.codec !== "dts" && t("clip_drop_copy"),
       au.codec === "dts" && t("clip_drop_dts")].filter(Boolean);
     if (v && drops.length && !confirm(t("clip_add_drops", { what: drops.join(t("clip_list_sep")) }))) { add.value = ""; return; }
+    const last = cur.clips?.[cur.clips.length - 1];
+    let choice;
+    if (v && last?.transition === "fade") {
+      add.value = "";
+      choice = await askJoin(last, v);
+      if (!choice || sndTitle(ti.id) !== cur || cur.clips?.[cur.clips.length - 1] !== last) return;
+    }
     if (v) edit((x) => {
+      if (choice === "cut") removeClipFade(x.clips[x.clips.length - 1]);
       if (!x.clips) {
         // the title's own video becomes the first clip; joined clips have one sound track
         x.clips = [{ source: x.source }]; delete x.source; delete x.audio_tracks; delete x.angles; delete x.angle_looks;   // (angles need one video)
@@ -3450,10 +3590,12 @@ function bindClipEditor(m, ti, seek) {
     if (cf) cf.onchange = () => edit((x) => { if (cf.value) x.clips[i].fit = cf.value; else delete x.clips[i].fit; });
     // the join to the next clip: a cut, or a fade through black of 0.1 s or
     // more (0.5 if empty); a clip too short shares its length (§317)
+    const sample = row.querySelector("[data-join-sample]");
+    if (sample) sample.onclick = () => playlistSample(ti, null, false, i);
     const ctr = row.querySelector("[data-ctr]");
     if (ctr) ctr.onchange = () => edit((x) => {
       if (ctr.value === "fade") x.clips[i].transition = "fade";
-      else { delete x.clips[i].transition; delete x.clips[i].transition_duration; }
+      else removeClipFade(x.clips[i]);
     });
     const ctd = row.querySelector("[data-ctd]");
     if (ctd) ctd.onchange = () => edit((x) => {
@@ -3948,6 +4090,28 @@ function setHighlight(o, kind, i) {
 
 // Several chosen on a menu: the lettering of the texts and text buttons among them (`its`) and how the buttons
 // (`btns`) are shown when chosen, for all of them at once. A box half ticked: some have it (§513)
+// Match the destinations allowed by the single-button editor. An explicit
+// transition movie owns the whole join and must survive a bulk effect edit.
+const automaticLink = (b) => TRANSITION_RE.test(b.action || "") && !b.transition;
+function severalTransitions(btns) {
+  const eligible = btns.filter(automaticLink), active = eligible.filter((b) => b.transition_effect);
+  const kinds = new Set(eligible.map((b) => b.transition_effect || "__none__"));
+  const times = new Set(active.map((b) => b.transition_duration ?? 1));
+  const options = [...(kinds.size > 1 ? [["", t("multi_mixed")]] : []), ["__none__", active.length ? t("ms_remove") : t("none")],
+    ["crossfade", t("crossfade")], ...TRANSITION_KINDS.map((k) => [k, t("tr_" + k)])];
+  const skipped = btns.filter((b) => !automaticLink(b));
+  return `<h3>${esc(t("transition_effect"))}</h3>
+    <div class="hint">${esc(t("ms_affects", { n:eligible.length, total:btns.length, active:active.length }))}</div>
+    <div id="ms-skip" class="hint warn" style="overflow-wrap:anywhere">${skipped.map((b) =>
+      `<div>${esc(buttonName(b))} · ${esc(t(b.transition ? "ms_fixed" : "ms_skip"))}</div>`).join("")}</div>
+    ${eligible.length ? `<label class="field"><span>${esc(t("transition_effect"))}</span>
+      ${selectHtml("ms-effect", options, kinds.size === 1 ? [...kinds][0] : "", 'id="ms-effect"')}</label>
+      <label class="field"><span>${esc(t("transition_duration"))}</span><input type="number" id="ms-seconds" min="0.2"
+        ${isBD() ? "" : 'max="1800"'} step="0.1" ${active.length ? "" : greyed("ms_first")} value="${times.size === 1 ? [...times][0] : ""}"
+        placeholder="${times.size > 1 ? esc(t("multi_mixed")) : "1"}"></label>
+      <button class="small" id="ms-reset-seconds" ${active.length ? "" : greyed("ms_first")}>${esc(t("ms_default"))}</button>` : ""}`;
+}
+
 function severalHtml(its, btns) {
   const tick = (l, k, on = (o) => o[k]) => `<input type="checkbox" data-ms="${k}" ${l.every(on) ? "checked" : l.some(on) ? "data-some" : ""}>`, box = (l, k, tag = "span", on) => `<label>${tick(l, k, on)} <${tag}>${t(k)}</${tag}></label>`;
   const row = (a) => `<label class="field"><span></span><span class="row">${a}</span></label>`, ls = its[0]?.letter_spacing || 0, one = its.every((o) => (o.letter_spacing || 0) === ls);
@@ -3966,9 +4130,31 @@ function severalHtml(its, btns) {
     ${btns.length ? `<h3>${t("buttons")}</h3><div class="hint">${esc(t("multi_btn_hint", { n: btns.length }))}</div>
       <label class="field"><span>${t("highlight_style")}</span>${selectHtml("ms-highlight", kinds, k0, 'id="ms-highlight"')}</label>
       ${row(box(btns, "auto_activate"))}
+      ${severalTransitions(btns)}
       ${pics.length ? `<h3>${t("thumb_section")}</h3>${lineHtml("ms-line", (pics.find((b) => b.thumbnail.border) || pics[0]).thumbnail.border, !pics.every((b) => b.thumbnail.border) && pics.some((b) => b.thumbnail.border))}` : ""}` : ""}</div>`;
 }
 function bindSeveral(el, its, each, eachBtn) {
+  const effect = el.querySelector("#ms-effect"), seconds = el.querySelector("#ms-seconds");
+  if (effect) {
+    effect.onchange = () => {
+      if (!effect.value) return;
+      eachBtn((b) => {
+        if (!automaticLink(b)) return;
+        if (effect.value === "__none__") { delete b.transition_effect; delete b.transition_duration; }
+        else b.transition_effect = effect.value;
+      });
+    };
+    const duration = (v) => eachBtn((b) => {
+      if (!automaticLink(b) || !b.transition_effect) return;
+      if (v === 1) delete b.transition_duration;
+      else b.transition_duration = v;
+    });
+    seconds.onchange = () => {
+      if (!Number.isFinite(seconds.valueAsNumber)) return renderInspector();
+      duration(Math.max(.2, Math.min(isBD() ? Infinity : 1800, seconds.valueAsNumber)));
+    };
+    el.querySelector("#ms-reset-seconds").onclick = () => duration(1);
+  }
   el.querySelectorAll("[data-ms]").forEach((b) => {
     const k = b.dataset.ms;
     b.indeterminate = "some" in b.dataset;
@@ -5959,7 +6145,7 @@ const SEEN = {
   source: () => gotoTitleField(seenTitle(), '[data-k="source"]'),
   // (the list of how loud the titles are: the loudness of the one pressed; §480)
   loud: (el) => gotoTitleField(el.dataset.id, '[data-k="audio.loudness"]'),
-  clips: () => { const b = $("#clip-box"); if (b) { b.scrollIntoView({ block: "center" }); b.querySelector("input, select, button")?.focus({ preventScroll: true }); } else select("title", seenTitle()); },
+  clips: () => { const b = $("#clip-box"); if (b) { b.scrollIntoView({ block: "center" }); b.querySelector(".clips input, .clips select, #clip-add")?.focus({ preventScroll: true }); } else select("title", seenTitle()); },
   // (a sound of the title's own list, or the one sound it has)
   audio: (el) => { const id = seenTitle(), ti = P().titles.find((x) => x.id === id);
     gotoTitleField(id, ti?.audio_tracks?.length && !ti.clips ? `[data-track="${el.dataset.n}"]` : '[data-k="audio.codec"]'); },
@@ -10283,6 +10469,16 @@ function moveTrackBox(ti, key, i, j) {
     if (P().titles.includes(ti)) apply(chosen);
   };
 }
+// Match the Web player's initial choice. The viewer can subsequently select another track or Off.
+function webInitial(subs) {
+  const first = subs.find((s) => s.default) || subs.find((s) => s.forced);
+  if (!first) return "";
+  const name = (s) => [subs.indexOf(s) + 1, s.lang, s.file?.split("/").pop()].filter(Boolean).join(" · ");
+  const others = subs.filter((s) => s.forced && s !== first);
+  return [t("web_initial", {track:name(first)}),
+    others.length && t("web_excluded", {tracks:others.map(name).join(" / ")}),
+    first.stream && t("web_picture")].filter(Boolean).join(" ");
+}
 function renderTitleInspector(el) {
   const ti = curTitle();
   if (!ti) { el.innerHTML = ""; return; }
@@ -10343,6 +10539,8 @@ function renderTitleInspector(el) {
     ${tracks.length ? "" : `<label class="field"><span>${t("language")}</span>${selectHtml("audio.lang", langs, audio.lang || "")}</label>`}
     <h3>${t("audio_tracks")}</h3>
     <div class="hint">${esc(t("tracks_hint"))}</div>
+    ${is2() && tracks.length > 1 ? `<div data-nobind>${shareAudioField(ti, t("share_target"))}
+      <div class="hint">${esc(t("share_audio"))}</div></div>` : ""}
     ${tracks.map((tr, i) => `<div class="row" style="margin:6px 0 4px" data-track="${i}" data-nobind><span class="shrink hint">${esc(t("audio_n", { n: i + 1 }))}</span>
         ${selectHtml("source", [["", ti.source], ...mediaOf("audio").map((a) => [a, a]), ...mediaOf("video").filter((v) => v !== ti.source).map((v) => [v, v])], tr.source || "")}
         <button class="small danger shrink" data-del-track="${i}" aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>
@@ -10358,13 +10556,15 @@ function renderTitleInspector(el) {
     ${titleButtonsHtml(ti)}
     <h3>${t("subtitles")}</h3>
     ${buildFormat() === "web" ? `<p class="hint">${esc(t("share_sub_look"))}</p>` : ""}
+    ${is2() && subs.length && (buildFormat() === "web" || subs.some((s) => s.forced)) ? `<div id="web-initial" class="hint" style="overflow-wrap:anywhere">
+      ${esc(t("web_forced_tip"))} <strong>${esc(webInitial(subs))}</strong></div>` : ""}
     ${subs.map((s, i) => s.stream ? pictureSubHtml(s, i, langs) : `<div class="row" style="margin:6px 0 4px" data-sub="${i}" data-nobind>
         ${selectHtml("file", mediaOf("subtitle").filter((f) => !/\.scc$/i.test(f)).map((f) => [f, f.replace(/^media\//, "")]), s.file)}
         <button class="small danger shrink" data-del-sub="${i}" aria-label="${esc(t("delete"))}">${ICONS.close}</button></div>
         <div class="row" style="margin:0 0 4px" data-sub="${i}" data-nobind>
         ${selectHtml("lang", langs, s.lang || "", 'class="shrink" style="width:90px"')}
         <label title="${t("default_on")}"><input type="checkbox" data-k="default" ${s.default ? "checked" : ""}> ${t("default_on")}</label>
-        <label class="shrink" title="${esc(t("sub_forced_hint"))}"><input type="checkbox" data-k="forced" ${s.forced ? "checked" : ""}> ${t("sub_forced")}</label></div>
+        <label class="shrink" title="${esc(t(buildFormat() === "web" ? "web_forced_tip" : "sub_forced_hint"))}"><input type="checkbox" data-k="forced" ${s.forced ? "checked" : ""}> ${t("sub_forced")}</label></div>
         <div class="row" style="margin:0 0 10px" data-sub="${i}" data-nobind>
         ${selectHtml("position", [["bottom", t("sub_bottom")], ["top", t("sub_top")]], s.position || "bottom", 'class="shrink" style="width:90px"')}
         <label class="shrink"><input type="checkbox" data-k="has_color" ${s.color ? "checked" : ""}> ${t("sub_color")}</label>
@@ -10471,6 +10671,7 @@ function renderTitleInspector(el) {
     const x = find(p);
     if (copy.checked) { x.transcode = false; delete x.scan; delete x.video_bitrate; } else delete x.transcode;
   });
+  bindShareAudio(el);
   el.querySelectorAll("[data-track]").forEach((row) => {
     const i = Number(row.dataset.track);
     row.querySelectorAll("[data-k]").forEach((inp) => inp.addEventListener("change", () => {
@@ -10836,21 +11037,30 @@ function playlistRange(ti, item) {
   if (ti.slideshow?.advance === "manual" || !Number.isFinite(end) || !(end > begin)) return null;
   return { start: cut.a + begin, end: cut.a + end, length: end - begin };
 }
-async function playlistSample(ti, range, tail) {
-  openModal(`<h2>${esc(t(tail ? "pl_end" : "pl_start"))} · ${esc(ti.name || ti.id)}</h2>
+async function playlistSample(ti, range, tail, joinIndex = null) {
+  openModal(`<h2>${esc(t(joinIndex != null ? "join_sample" : tail ? "pl_end" : "pl_start"))} · ${esc(ti.name || ti.id)}</h2>
     <p class="hint">${esc(t("pl_source"))}</p><div id="pl-progress" role="status"></div>
     <video id="pl-movie" controls playsinline style="width:100%;max-height:50vh"></video>`);
   const video = $("#pl-movie"), note = $("#pl-progress");
   const here = () => video.isConnected && !$("#modal").hidden;
   try {
     let path = ti.source;
-    if (ti.clips) { note.textContent = t("joining"); path = (await clipJoin(ti)).path; }
+    if (ti.clips) {
+      note.textContent = t("joining");
+      const joined = await clipJoin(ti);
+      path = joined.path;
+      if (joinIndex != null) {
+        const a = joined.clips[joinIndex], b = joined.clips[joinIndex + 1];
+        const margin = Math.max(1.5, (ti.clips[joinIndex].transition_duration ?? .5) / 2 + .5);
+        range = { start: Math.max(a.start, b.start - margin), end: b.start + Math.min(b.duration, margin) };
+      }
+    }
     if (ti.slideshow) { note.textContent = t("rendering"); path = (await slideshowReady(ti.id, here))?.path; }
     if (!here() || !path) return;
     const format = await proxyReady(path, here, (p) => { note.textContent = t("preparing", { p }); });
     if (!format || !here()) return;
     const from = tail ? Math.max(range.start, range.end - 3) : range.start;
-    const to = tail ? range.end : Math.min(range.end, range.start + 3);
+    const to = tail || joinIndex != null ? range.end : Math.min(range.end, range.start + 3);
     note.textContent = fmtTime(from) + " – " + fmtTime(to);
     video.src = imgUrl("proxy", {path, format}) + "#t=" + from + "," + to;
     video.currentTime = from;
@@ -11052,6 +11262,58 @@ function alignFramePreview(stage, menu, sx, scale) {
     node.style.setProperty("--thumb-right", (a.right - end) + "px");
   }
 }
+// A menu and its placed pictures may all use the same file with different looks.
+// Keep the last successful source per owner. Ignore replies for a discarded stage.
+const lastMenuPicture = new WeakMap();
+function watchMenuPictures(stage, menu, shown) {
+  function watch(img, owner, path) {
+    if (!img || !owner || !path) return;
+    const source = img.getAttribute("src"), key = imgUrl("file", { path });
+    const old = lastMenuPicture.get(owner);
+    const fallback = old?.key === key && old.source !== source ? old.source : null;
+    let notice;
+    const fetchPicture = (candidate) => {
+      const finish = () => {
+        candidate.onload = candidate.onerror = null;
+        if (!img.isConnected) return;
+        if (candidate.naturalWidth) {
+          if (candidate !== img) img.replaceWith(candidate);
+          lastMenuPicture.set(owner, { key, source });
+          notice?.remove();
+          return;
+        }
+        if (notice) {
+          notice.querySelector("button").disabled = false;
+          return;
+        }
+        if (fallback) img.src = fallback;
+        notice = document.createElement("div");
+        notice.className = "notice picture-retry";
+        notice.setAttribute("role", "status");
+        const message = document.createElement("span"), again = document.createElement("button");
+        message.textContent = t(fallback ? "pic_previous" : "pic_missing", { file: path.split("/").pop() });
+        again.textContent = t("probe_retry");
+        again.onclick = () => {
+          again.disabled = true;
+          const retry = img.cloneNode(false);
+          retry.src = source;
+          fetchPicture(retry);
+        };
+        notice.append(message, again);
+        stage.parentNode.before(notice);
+      };
+      if (candidate.complete) finish();
+      else candidate.onload = candidate.onerror = finish;
+    };
+    fetchPicture(img);
+  }
+  watch(stage.querySelector("img.bg"), menu, shown.background_video || shown.background);
+  for (const layer of stage.querySelectorAll(".el.image")) {
+    const item = menu.images?.[layer.dataset.i];
+    watch(layer.querySelector("img"), item, item?.file);
+  }
+}
+
 function renderMenu(m) {
   const menu = curMenu();
   const gen = generatedMenus().find((g) => g.id === S.sel.id);
@@ -11150,6 +11412,7 @@ function renderMenu(m) {
   m.querySelectorAll("[data-page]").forEach((b) => (b.onclick = () => showPage(menu, Number(b.dataset.page))));
   $("#add-page").onclick = addPage;
   const stage = $("#stage");
+  if (is2()) watchMenuPictures(stage, menu, shown);
   if (look) lookAgain(look);
   if (frameWidth()) alignFramePreview(stage, menu, sx, scale);
   // stacked as the disc draws them: what is in front there is in front here, and is what a press takes (§511)
@@ -12741,7 +13004,8 @@ function renderMenuInspector(el) {
         <label><input type="checkbox" data-k="underline" ${it.underline ? "checked" : ""}> <u>${t("underline")}</u></label>
         <label><input type="checkbox" data-k="strikethrough" ${it.strikethrough ? "checked" : ""}> <s>${t("strikethrough")}</s></label></span></label><div class="hint">${esc(t("style_hint"))}</div>
       <label class="field" data-nobind><span></span><label><input type="checkbox" id="st-kerning" ${it.kerning === false ? "" : "checked"}> ${t("kerning")}</label></label>
-      <div class="hint">${esc(t("faces_hint"))}</div>`}
+      <div class="hint">${esc(t("faces_hint"))}</div>
+      ${sel.kind === "button" ? `<div class="hint" id="button-type-note">${esc(t("shared_type"))}</div>` : ""}`}
       ${picFirst ? "" : thumbHtml}
       ${sel.kind === "button" ? highlightHtml(it) + buttonStates(menu, it) : ""}
       ${sel.kind === "button" ? `<label class="field"><span>${t("highlight_image")}</span>${selectHtml("highlight_image", [["__none__", t("auto")], ...mediaOf("image").map((x) => [x, x])], it.highlight_image || "__none__", 'data-mk="image"')}<div class="hint">${esc(t("highlight_image_hint"))}</div></label>` : ""}
@@ -13400,7 +13664,7 @@ async function filesOnTitle({ id, at, name, snd }, files, paths = []) {
     const list = document.createElement("div"), had = (find(P()).clips || []).length;
     list.innerHTML = selectHtml("addclip", clips.map((x) => [x, x]), clips[0], 'id="clip-add"');
     bindClipEditor(list, find(P()));
-    list.firstElementChild.onchange(null, clips.slice(1));
+    await list.firstElementChild.onchange(null, clips.slice(1));
     if ((find(P()).clips || []).length > had) { use(clips); renderSidebar(); renderInspector(); } else seenTo.push(...clips);      // (or the person said no)
   }
   const now = find(P()), subs = of("subtitle").filter((x) => !/\.scc$/i.test(x)), sounds = of("audio"), no = (l) => seenTo.push(...l.splice(0));
@@ -13511,9 +13775,34 @@ function shareChoices(fmt) {
     ...(fixed && S.joinRate ? {join_rate: S.joinRate} : {}),
   } : undefined;
 }
-function shareTrack(ti) {
+function audioChoice(ti) {
   const choice = S.shareAudio?.get(ti.id);
+  if (choice?.index === "initial") return "initial";
   return choice?.of === JSON.stringify(ti.audio_tracks) ? choice.index : 0;
+}
+const initialAudio = (ti) => Math.max(0, ti.audio_tracks.findIndex((a) => a.default));
+function shareTrack(ti) {
+  const choice = audioChoice(ti);
+  return choice === "initial" ? initialAudio(ti) : choice;
+}
+function shareAudioField(ti, label, report = false) {
+  const options = ti.audio_tracks.map((a, i) => [String(i), [i + 1, a.lang, a.source || ti.source, a.default && t("share_primary")].filter(Boolean).join(" · ")]);
+  const actual = options[shareTrack(ti)][1];
+  options.push(["initial", t("share_follow") + " · " + options[initialAudio(ti)][1]]);
+  const select = selectHtml("share", options, String(audioChoice(ti)), `data-share-audio="${esc(ti.id)}"`);
+  return `<label class="field"><span>${esc(label)}</span>${report ? esc(actual) : select}</label>
+    ${report ? "" : `<div class="hint" data-audio-result="${esc(ti.id)}" style="overflow-wrap:anywhere">${esc(actual)}</div>`}`;
+}
+function bindShareAudio(panel) {
+  panel.querySelectorAll("[data-share-audio]").forEach((x) => (x.onchange = () => {
+    const ti = P().titles.find((y) => y.id === x.dataset.shareAudio);
+    const index = x.value === "initial" ? x.value : Number(x.value);
+    (S.shareAudio ||= new Map()).set(ti.id, { of: JSON.stringify(ti.audio_tracks), index });
+    for (const other of document.querySelectorAll("[data-share-audio]"))
+      if (other.dataset.shareAudio === ti.id) other.value = x.value;
+    for (const result of document.querySelectorAll("[data-audio-result]"))
+      if (result.dataset.audioResult === ti.id) result.textContent = x.options[shareTrack(ti)].textContent;
+  }));
 }
 function shareWarnings(fmt, report = false) {
   const titles = sharedTitles(fmt), notices = [], d = P().disc;
@@ -13526,7 +13815,8 @@ function shareWarnings(fmt, report = false) {
     if (titles.some((x) => x.angles?.length)) notices.push(t("share_angles"));
   }
   if (fmt === "web") {
-    if (titles.some((x) => x.subtitles?.length)) notices.push(t("share_sub_look") + " " + t("share_subtitles"));
+    if (titles.some((x) => x.subtitles?.length)) notices.push(t("share_sub_look") + " " + t("web_forced_tip"));
+    for (const ti of titles) if (ti.subtitles?.some((s) => s.forced)) notices.push((ti.name || ti.id) + " · " + webInitial(ti.subtitles));
     if (P().menus?.some((m) => m.select_color) || d.theme?.select_color) notices.push(t("share_press"));
     notices.push(t("share_host"));
   }
@@ -13602,10 +13892,7 @@ function sharePanel(fmt, report = false) {
   if (!is2() || !["mp4", "web"].includes(fmt)) return notices;
   const titles = sharedTitles(fmt), selected = new Set(titles), all = P().titles || [];
   const current = S.sel?.view === "title" ? S.sel.id : S.tl?.id;
-  const sounds = titles.filter((x) => x.audio_tracks?.length > 1).map((ti) => {
-    const options = ti.audio_tracks.map((a, i) => [String(i), [i + 1, a.lang, a.source || ti.source, a.default && t("share_primary")].filter(Boolean).join(" · ")]);
-    return `<label class="field"><span>${esc(ti.name || ti.id)}</span>${report ? esc(options[shareTrack(ti)][1]) : selectHtml("share", options, String(shareTrack(ti)), `data-share-audio="${esc(ti.id)}"`)}</label>`;
-  });
+  const sounds = titles.filter((x) => x.audio_tracks?.length > 1).map((ti) => shareAudioField(ti, ti.name || ti.id, report));
   const offsets = fmt === "mp4" && S.mp4Joined ? joinedOffsets(titles) : null;
   const rows = fmt !== "mp4" ? "" : `<h3>${esc(t("share_titles"))}</h3><p class="hint">${esc(t("share_edit"))}</p>
     ${offsets ? joinPanel(titles, report) : ""}
@@ -13628,10 +13915,7 @@ function bindSharing(m) {
   if ($("#share-current")) $("#share-current").onclick = () => set([S.sel?.view === "title" ? S.sel.id : S.tl?.id]);
   panel.querySelectorAll("[data-share-title]").forEach((x) => (x.onchange = () =>
     set([...panel.querySelectorAll("[data-share-title]:checked")].map((b) => b.dataset.shareTitle))));
-  panel.querySelectorAll("[data-share-audio]").forEach((x) => (x.onchange = () => {
-    const ti = P().titles.find((y) => y.id === x.dataset.shareAudio);
-    (S.shareAudio ||= new Map()).set(ti.id, { of: JSON.stringify(ti.audio_tracks), index: Number(x.value) });
-  }));
+  bindShareAudio(panel);
 }
 function buildFormat() { return S.buildFormat || P()?.disc?.format || "dvd"; }
 // a title's scan choices: a Blu-ray keeps no fields (interlaced becomes frames), so
@@ -15908,22 +16192,73 @@ function overShift(ti, i, by) {
 }
 
 // -- its Properties, in place of the title's while it is chosen
+// An empty height uses the cropped source ratio in the engine. A linked
+// explicit height instead preserves the proportions chosen by the editor.
+const overRatios = new WeakMap(), overDetails = new WeakMap();
+function overReplacement(ti, o, file, set) {
+  const next = { ...o, file };
+  const panel = (id, label, picture) => `<div><strong>${esc(t(label))}</strong>
+    <div class="ov-sample" id="${id}" style="aspect-ratio:${discDar()}"></div>
+    <div class="hint"><input class="ov-path" readonly aria-label="${esc(t(label))}" value="${esc(picture.file)}" title="${esc(picture.file)}"> ${picture.w} × <span>${picture.h ?? esc(t("auto"))}</span></div></div>`;
+  openModal(`<h2>${esc(t("ov_swap"))}</h2>
+    <div class="ov-compare">${panel("ov-before","ov_was",o)}${panel("ov-after","ov_next",next)}</div>
+    ${o.h ? `<label><input id="ov-natural" type="checkbox" checked> ${esc(t("ov_aspect"))}</label>
+      <p class="hint">${esc(t("ov_fixed"))}</p>` : ""}
+    <div class="dlg-buttons"><button id="ov-swap-cancel">${esc(t("cancel"))}</button><span class="spacer"></span>
+    <button class="primary" disabled id="ov-swap-apply">${esc(t("ep_apply"))}</button></div>`);
+  const apply = $("#ov-swap-apply"), useRatio = $("#ov-natural");
+  for (const field of document.querySelectorAll(".ov-path")) field.onclick = () => field.select();
+  const draw = async (host, picture) => {
+    const e = overDrawn(ti, picture);
+    host.entry = e;
+    host.textContent = t("sim_loading_picture");
+    host.nextElementSibling.querySelector("span").textContent = picture.h ?? t("auto");
+    await e.wait;
+    if (!host.isConnected || host.entry !== e) return;
+    if (e.err || !e.box) host.textContent = e.err || t("ov_outside");
+    else {
+      const image = new Image(), [x,y,w,h] = e.box;
+      image.alt = overName(picture);
+      Object.assign(image.style, {left: x*100+"%", top: y*100+"%", width: w*100+"%", height: h*100+"%"});
+      image.src = e.src;
+      host.replaceChildren(image);
+    }
+    if (picture === next) { apply.disabled = !!e.err; apply.title = e.err || ""; }
+  };
+  const refresh = () => {
+    apply.disabled = true;
+    apply.title = t("sim_loading_picture");
+    if (useRatio && !useRatio.checked) next.h = o.h; else delete next.h;
+    draw($("#ov-after"), next);
+  };
+  draw($("#ov-before"), o);
+  if (useRatio) useRatio.onchange = refresh;
+  refresh();
+  $("#ov-swap-cancel").onclick = closeModal;
+  apply.onclick = () => {
+    closeModal();
+    if (pieceOver() !== o) return;
+    set((x) => { x.file = file; if (next.h == null) delete x.h; });
+  };
+}
 function overInspector(el, ti, o) {
   const i = S.piece.i, text = o.text != null, dur = S.tl?.id === ti.id ? S.tl.dur : null;
-  const num = (k, label, v, min, max, step = 1) => `<label class="field"><span>${esc(label)}</span><input type="number" data-over="${k}" min="${min}" max="${max}" step="${step}" value="${v ?? ""}"></label>`;
+  const num = (k, label, v, min, max, step = 1) => `<label class="field"><span>${esc(label)}${text && o[k] == null && ["size", "outline_width", "shadow_offset", "letter_spacing", "line_spacing"].includes(k) ? " (" + esc(t("ov_default")) + ")" : ""}</span><input type="number" data-over="${k}" min="${min}" max="${max}" step="${step}" value="${v ?? ""}"></label>`;
   const time = (k, label, v) => `<label class="field"><span>${esc(label)}</span><span class="row"><input class="mono" data-over-time="${k}" value="${esc(fmtTime(v))}"><button class="small shrink" data-over-now="${k}">${esc(t("ov_now"))}</button></span></label>`;
   const check = (k, label, on) => `<label><input type="checkbox" data-over-on="${k}" ${on ? "checked" : ""}> ${esc(label)}</label>`;
-  const color = (k, v) => `<input type="color" data-over-color="${k}" value="${esc(String(v || "#000000").slice(0, 7).toLowerCase())}">`;
+  const color = (k, v) => `<span class="row"><input type="color" id="ov-${k}-rgb" data-over-color="${k}" aria-label="${esc(t("ov_" + k))}" value="${esc(splitColour(v).rgb)}">${edgeOpacity("ov-" + k, v)}</span>`;
   const fonts = [["__none__", t("disc_font")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])];
   const others = P().titles.filter((x) => x.id !== ti.id && canPicture(x)).length;
   el.innerHTML = `<h2>${esc(t(text ? "ov_head_text" : "ov_head_picture"))}</h2><button class="small" id="ov-back">${esc(t("ov_back"))}</button>
     <div data-nobind id="over-panel">
     ${text ? `<label class="field"><span>${esc(t("ov_text"))}</span><textarea data-over-text rows="3">${esc(o.text)}</textarea></label>
       <label class="field"><span>${esc(t("font"))}</span>${selectHtml("over-font", fonts, o.font || "__none__", 'data-over-font')}</label>
-      <div class="grid2">${num("size", t("ov_size"), o.size || 30, 2, 576)}<label class="field"><span>${esc(t("ov_color"))}</span>${color("color", o.color || "#ffffff")}</label></div>
+      <div class="grid2">${num("size", t("ov_size"), o.size || 30, 2, 576)}<div class="ov-ink"><label for="ov-color-rgb">${esc(t("ov_color"))}</label>${color("color", o.color || "#ffffff")}</div></div>
       <div class="field"><span></span><div class="row">${check("bold", t("ov_bold"), o.bold)}${check("italic", t("ov_italic"), o.italic)}</div></div>
-      <div class="field"><span>${esc(t("ov_edge"))}</span><div class="row">${check("outline", t("ov_outline"), o.outline)}${o.outline ? color("outline", o.outline) + `<input type="number" data-over="outline_width" min="1" max="150" value="${o.outline_width || 2}" aria-label="${esc(t("outline_width"))}">` : ""}</div>
-      <div class="row">${check("shadow", t("ov_shadow"), o.shadow)}${o.shadow ? color("shadow", o.shadow) : ""}</div></div>
+      <h3>${esc(t("ov_edge"))}</h3>
+      <div class="ov-ink">${check("outline", t("ov_outline"), o.outline)}${o.outline ? color("outline", o.outline) : ""}</div>
+      ${o.outline ? num("outline_width", t("outline_width"), o.outline_width ?? 2, 1, 150) : ""}
+      <div class="ov-ink">${check("shadow", t("ov_shadow"), o.shadow)}${o.shadow ? color("shadow", o.shadow) : ""}</div>
       ${o.shadow ? num("shadow_offset", t("shadow_offset"), o.shadow_offset ?? 3, 0, 720) : ""}
       ${num("letter_spacing", t("letter_spacing"), o.letter_spacing || 0, -720, 720)}
       ${num("line_spacing", t("line_spacing"), o.line_spacing || 0, -576, 576)}
@@ -15931,26 +16266,58 @@ function overInspector(el, ti, o) {
       <label class="field"><span>${esc(t("para_align"))}</span>${selectHtml("over-align", [["left", t("para_left")], ["center", t("para_center")], ["right", t("para_right")]], o.align || "left", 'data-over-pick="align"')}</label>`
       : `<label class="field"><span>${esc(t("picture"))}</span>${selectHtml("overlay", [...new Set([o.file, ...mediaOf("image")])].map((s) => [s, s]), o.file, 'id="ov-file"')}</label>`}
     <div class="grid2">${num("x", "X", o.x, -2000, 2000)}${num("y", "Y", o.y, -2000, 2000)}${text ? "" : num("w", t("width"), o.w, 1, 4000) + num("h", t("height"), o.h, 1, 4000)}</div>
-    <label class="field"><span>${esc(t("opacity"))}</span><input type="range" data-over-alpha min="0" max="100" value="${Math.round((o.opacity ?? 1) * 100)}"></label>
+    ${!text ? `<label><input type="checkbox" id="ov-ratio" ${overRatios.get(o) ? "checked" : ""}> ${esc(t("keep_ratio"))}</label>
+      <div class="hint">${esc(t("ov_auto"))}</div>
+      <label class="field"><span>${esc(t("flip"))}</span>${selectHtml("over-flip", [["__none__", t("flip_none")], ["horizontal", t("flip_horizontal")], ["vertical", t("flip_vertical")], ["both", t("flip_both")]], o.flip || "__none__", 'id="ov-flip"')}</label>` : ""}
+    <label class="field"><span>${esc(t("opacity"))}</span><span class="adj-line"><input type="range" data-over-alpha min="0" max="100" value="${Math.round((o.opacity ?? 1) * 100)}"></span></label>
     ${num("rotate", t("ov_turn"), o.rotate || 0, -360, 360)}
     <h3>${esc(t("ov_when"))}</h3>
     ${time("start", t("ov_from"), overStart(o))}${time("end", t("ov_to"), o.end == null ? dur ?? 0 : overEnd(o))}
     <div class="grid2">${num("fade_in", t("ov_fade_in"), o.fade_in || 0, 0, 60, 0.1)}${num("fade_out", t("ov_fade_out"), o.fade_out || 0, 0, 60, 0.1)}</div>
-    <div class="field"><span></span><div class="row"><button class="small" id="ov-whole" ${o.start == null && o.end == null ? greyed("why_ov_whole") : ""}>${esc(t("ov_whole"))}</button>${check("hidden", t("ov_hidden"), o.hidden)}</div></div>
+    <div class="row ov-timing"><button class="small shrink" id="ov-whole" ${o.start == null && o.end == null ? greyed("why_ov_whole") : ""}>${esc(t("ov_whole"))}</button>${check("hidden", t("ov_hidden"), o.hidden)}</div>
     <div id="ov-hints"></div>
+    ${!text ? `<details id="ov-adjust" ${(overDetails.get(o) ?? o.adjust) ? "open" : ""}><summary>${esc(t("adjust"))}</summary>
+      ${adjustHtml(o.adjust, false)}<div class="hint">${esc(t("ov_limited"))}</div></details>` : ""}
     <div class="row"><button class="small" id="ov-others" ${others ? "" : greyed("why_look_alone")}>${esc(t("look_others"))}</button><button class="small danger" id="ov-del">${esc(t("ov_delete"))}</button></div></div>`;
   const q = (s) => el.querySelectorAll(s), set = (fn) => overChange(ti, i, fn, () => renderInspector());
   $("#ov-back").onclick = () => choosePiece(ti.id, null, null);
   $("#ov-del").onclick = () => OVER_DO.delete(ti, i);
   $("#ov-whole").onclick = () => set((x) => { delete x.start; delete x.end; });
-  if ($("#ov-file")) $("#ov-file").onchange = (ev) => set((x) => { x.file = ev.target.value; });
+  if (!text) {
+    const ratio = $("#ov-ratio"), high = el.querySelector('[data-over="h"]');
+    high.placeholder = t("auto");
+    const sync = () => { high.disabled = !o.h && ratio.checked; high.title = high.disabled ? t("ov_auto") : ""; };
+    ratio.onchange = () => { overRatios.set(o, ratio.checked); sync(); };
+    sync();
+    $("#ov-file").onchange = (ev) => {
+      const file = ev.target.value;
+      ev.target.value = o.file;
+      if (file !== o.file) overReplacement(ti, o, file, set);
+    };
+    $("#ov-flip").onchange = (ev) => {
+      const flip = ev.target.value;
+      set((x) => { if (flip === "__none__") delete x.flip; else x.flip = flip; });
+    };
+    const details = $("#ov-adjust");
+    details.ontoggle = () => { if (details.isConnected) overDetails.set(o, details.open); };
+    bindAdjust(el, null, (adjust) => {
+      overDetails.set(o, true);
+      set((x) => { if (adjust) x.adjust = adjust; else delete x.adjust; });
+    });
+  }
   $("#ov-others").onclick = () => copyOverlayBox(ti, o);
   q("[data-over-text]").forEach((n) => (n.onchange = () => { const v = n.value.replace(/\s+$/, ""); if (v) set((x) => { x.text = v; }); else renderInspector(); }));
   q("[data-over]").forEach((n) => (n.onchange = () => {
     const k = n.dataset.over, v = Number(n.value), whole = !k.startsWith("fade");
     if (n.value === "" && k !== "h" || !Number.isFinite(v)) return renderInspector();
     const c = Math.max(Number(n.min), Math.min(Number(n.max), whole ? Math.round(v) : v));
-    set((x) => { if ((k === "h" && !v) || (["rotate", "fade_in", "fade_out"].includes(k) && !v)) delete x[k]; else x[k] = c; });
+    set((x) => {
+      if ((k === "h" && !v) || (["rotate", "fade_in", "fade_out"].includes(k) && !v)) delete x[k];
+      else if ((k === "w" || k === "h") && x.h && overRatios.get(o)) {
+        const scale = Math.min(c / x[k], 4000 / x.w, 4000 / x.h);
+        for (const dim of ["w", "h"]) x[dim] = Math.max(1, Math.round(x[dim] * scale));
+      } else x[k] = c;
+    });
   }));
   q("[data-over-time]").forEach((n) => (n.onchange = () => overTime(ti, i, n.dataset.overTime, parseTime(n.value))));
   q("[data-over-now]").forEach((n) => (n.onclick = () => overTime(ti, i, n.dataset.overNow, S.playhead[ti.id] || 0)));
@@ -15959,10 +16326,17 @@ function overInspector(el, ti, o) {
     if (n.checked) { restoreFields(x, k); x[k] ??= k === "outline" ? "#000000" : k === "shadow" ? "#000000AA" : true; }
     else suspendFields(x, k, [k]);
   })));
-  q("[data-over-color]").forEach((n) => (n.onchange = () => set((x) => { const k = n.dataset.overColor; x[k] = n.value.toUpperCase() + String(x[k] || "").slice(7); })));
+  q("[data-over-color]").forEach((n) => {
+    const k = n.dataset.overColor, field = $("#ov-" + k + "-alpha");
+    n.onchange = field.onchange = () => {
+      const value = edgeColour(o[k], n.value, field);
+      set((x) => { x[k] = value; });
+    };
+  });
   q("[data-over-font]").forEach((n) => (n.onchange = () => set((x) => { if (n.value === "__none__") delete x.font; else x.font = n.value; })));
   q("[data-over-pick]").forEach((n) => (n.onchange = () => set((x) => { x[n.dataset.overPick] = n.value; })));
   const a = el.querySelector("[data-over-alpha]"), im = () => $(`#ov-layer [data-ov="${i}"] img`);
+  percentField(a, t("opacity"));
   a.oninput = () => { if (im()) im().style.opacity = a.value / Math.max(1, (o.opacity ?? 1) * 100); };
   a.onchange = () => set((x) => { if (a.value === "100") delete x.opacity; else x.opacity = a.value / 100; });
   overHints(ti, o);
@@ -17205,12 +17579,6 @@ function edgeCss(a) {
 const SOFT_SIDES = ["left", "right", "up", "down"];
 const softHtml = (a) => `<label class="field"><span>${t("adj_blur")}</span><input type="number" data-soft="blur" min="0" max="200" step="1" style="width:90px" value="${a.blur ?? 0}"><div class="hint" ${(a.blur || 0) >= 60 ? "" : "hidden"} id="blur-strong">${esc(t("blur_strong", { n: a.blur }))}</div></label>
     <div class="field"><span>${t("fade_edges")}</span><div class="grid2">${SOFT_SIDES.map((k) => `<label class="field"><span>${t("fade_from_" + k)}</span><input type="range" data-soft="${k}" min="0" max="100" value="${Math.round((a.fade?.[k] ?? 0) * 100)}"></label>`).join("")}</div></div>`;
-function softOf(box, a) {
-  const v = (k) => Number(box.querySelector(`[data-soft=${k}]`).value) || 0;
-  const blur = Math.min(200, Math.max(0, v("blur"))), fade = Object.fromEntries(SOFT_SIDES.map((k) => [k, v(k) / 100]).filter(([, x]) => x > 0));
-  if (blur) a.blur = blur;
-  if (Object.keys(fade).length) a.fade = fade;
-}
 // a shape that goes out to one side: which side, and how much of it stays whole
 const FADE_ARROWS = { left: "←", up: "↑", down: "↓", right: "→" };
 const fadeHtml = (it) => `<div class="field" data-nobind><span id="fade-label">${t("shape_fade")}</span><div class="row fade-dirs" role="group" aria-labelledby="fade-label">
@@ -18853,7 +19221,7 @@ const pictureSubHtml = (s, i, langs) => `<div class="row" style="margin:6px 0 4p
     <div class="row" style="margin:0 0 4px" data-sub="${i}" data-nobind>
     ${selectHtml("lang", langs, s.lang || "", 'class="shrink" style="width:90px"')}
     <label title="${t("default_on")}"><input type="checkbox" data-k="default" ${s.default ? "checked" : ""}> ${t("default_on")}</label>
-    <label class="shrink" title="${esc(t("sub_forced_hint"))}"><input type="checkbox" data-k="forced" ${s.forced ? "checked" : ""}> ${t("sub_forced")}</label></div>
+    <label class="shrink" title="${esc(t(buildFormat() === "web" ? "web_forced_tip" : "sub_forced_hint"))}"><input type="checkbox" data-k="forced" ${s.forced ? "checked" : ""}> ${t("sub_forced")}</label></div>
     <div class="row" style="margin:0 0 10px" data-sub="${i}" data-nobind><span class="shrink hint">${t("sub_offset")}</span>
     <input class="mono" data-k="offset" value="${esc(s.offset ?? "")}" placeholder="0" title="${esc(t("sub_offset_hint"))}"></div>`;
 // its pictures, with their times in the title (its offset taken off, as everywhere)
@@ -21220,6 +21588,16 @@ function buttonInkBox(menu, b) {
     };
     mode.onchange = sync;
     sync();
+    // Committing the same RGB as the inherited colour still means "this button".
+    // WebKit may consume Enter in the colour suggestions. Keep a complete hex
+    // entry in the dialog's picker as it is typed, without rewriting partial text.
+    c.addEventListener("input", (event) => {
+      const field = event.target;
+      if (!field.matches(".clr-text") || !/^#?[a-f0-9]{6}$/i.test(field.value.trim())) return;
+      picker.value = readColour(field.value).rgb;
+      mode.value = "pick";
+      sync();
+    }, true);
     picker.addEventListener("input", () => { mode.value = "pick"; });
     picker.addEventListener("change", () => { mode.value = "pick"; });
   }
@@ -23641,7 +24019,38 @@ function assetKind(file) {
 function assetNeed(u) {
   return u.keys.some((s) => ["music", "voice", "audio_tracks", "background_audio", "audio"].includes(s)) ? "audio" : assetKind(u.file);
 }
-function replaceAssetBox(from = S.selectedMedia, focus, picked) {
+function useLabel(u) {
+  const [group, index, ...rest] = u.keys, object = P()[group]?.[index], o = u.parent;
+  const head = object?.name || object?.id || t(group);
+  if (rest[0] === "audio" && ["music", "voice"].includes(rest[1]))
+    return [head, t("snd_" + rest[1]), Number(rest[2]) + 1, fmtTime(sndTime(o.start))].join(" · ");
+  if (rest[0] === "clips") {
+    const at = clipLayout(object)?.clips?.[rest[1]]?.start;
+    return [head, t("clips") + " " + (Number(rest[1]) + 1), ...(at != null ? [fmtTime(at)] : []),
+      t("clip_in") + " " + fmtTime(sndTime(o.in))].join(" · ");
+  }
+  const start = o.start ?? o.at ?? o.in;
+  return [head, ...rest.map((k) => /^\d+$/.test(k) ? +k + 1 : t(k)), start != null ? fmtTime(sndTime(start)) : ""].join(" ");
+}
+// Source time (the part of the file) is distinct from where the piece starts in a title.
+function useImpact(u, before, after) {
+  const [group, index, part, kind] = u.keys, o = u.parent;
+  if (group !== "titles") return t("ra_length_only");
+  if (part === "audio" && ["music", "voice"].includes(kind)) {
+    const from = sndTime(o.from), to = o.to == null ? before : sndTime(o.to);
+    if (from >= after) return t("ra_empty");
+    if (to <= after) return t("ra_fits");
+    const span = after - from;
+    if (kind === "music" && o.repeat) return t("ra_loop", {s:fmtTime(span)});
+    const end = Math.min(sndKept(P().titles[index])[1] || Infinity, kind === "music" && o.end != null ? sndTime(o.end) : Infinity);
+    const until = sndTime(o.start) + span;
+    return until >= end ? t("ra_fits") : t("ra_audio_end", {end:fmtTime(until)});
+  }
+  if (part !== "clips" && part !== "source") return t("ra_length_only");
+  if (sndTime(o.in) >= after) return t("ra_empty");
+  return o.out != null && sndTime(o.out) <= after ? t("ra_fits") : t("ra_ends", {end:fmtTime(after)});
+}
+function replaceAssetBox(from = S.selectedMedia, focus, picked, locations) {
   const uses = assetRefs(), have = new Set(S.media.map((m) => m.path));
   const refs = [...uses.keys()].sort((a, b) => (have.has(a) - have.has(b)) || a.localeCompare(b));   // missing first
   if (!refs.length) { openModal(`<h2>${t("cmd_replace_asset")}</h2><p class="hint">${esc(t("ra_none"))}</p>`); return; }
@@ -23650,10 +24059,12 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked) {
     <label class="field"><span>${t("ra_what")}</span><select id="ra-from">${refs.map((r) => `<option value="${esc(r)}" ${r === cur ? "selected" : ""}>${esc(r)}${have.has(r) ? "" : ` — ⚠ ${esc(t("ra_missing"))}`}</option>`).join("")}</select></label>
     <label class="field"><span>${t("ra_with")}</span><span class="row"><select id="ra-to"><option value="">${esc(t("ra_pick"))}</option>${S.media.map((m) => `<option value="${esc(m.path)}">${esc(m.path)}</option>`).join("")}</select><button class="small shrink" id="ra-choose">${esc(t("ra_choose"))}</button></span></label>
     <div class="hint" id="ra-uses"></div><div class="hint">${esc(t("ra_select"))}</div>
-    <div id="ra-list" class="others-list"></div><p id="ra-error" role="alert"></p>
+    <label><input type="checkbox" id="ra-all"> ${esc(t("ra_all"))}</label>
+    <div id="ra-list" class="others-list"></div><div id="ra-impact" role="status" class="hint" style="white-space:pre-line;overflow-wrap:anywhere"></div><p id="ra-error" role="alert"></p>
     <div class="dlg-buttons"><span class="spacer"></span><button id="ra-ok" class="primary" ${S.media.length ? "" : "disabled"} data-why="${esc(t("why_dlg_newfile"))}">OK</button></div>`);
   const list = $("#ra-list"), ok = $("#ra-ok"), to = $("#ra-to"), source = $("#ra-from");
-  let rows = [];
+  const all = $("#ra-all"), impact = $("#ra-impact");
+  let rows = [], revision = 0;
   const selected = () => rows.filter((u, i) => list.querySelector(`[data-use="${i}"]`).checked);
   function validate() {
     const chosen = selected();
@@ -23665,27 +24076,40 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked) {
     ok.disabled = !to.value || !chosen.length;
     $("#ra-uses").textContent = t("ra_uses", { n: rows.length }) + ` (${chosen.length}/${rows.length})`;
     $("#ra-error").textContent = "";
+    all.checked = chosen.length === rows.length;
+    all.indeterminate = chosen.length > 0 && !all.checked;
+    const current = ++revision;
+    impact.textContent = "";
+    if (ok.disabled || !chosen.some((u) => ["video", "audio"].includes(assetNeed(u)))) return;
+    Promise.all([have.has(source.value) ? probe(source.value) : null, probe(to.value)]).then(([old, next]) => {
+      if (current !== revision || !impact.isConnected || !(old?.duration > next?.duration)) return;
+      impact.textContent = [t("ra_lengths", {a:fmtTime(old.duration), b:fmtTime(next.duration)}),
+        ...chosen.map((u) => useLabel(u) + " · " + useImpact(u, old.duration, next.duration))].join("\n");
+    });
   }
   function show() {
     rows = assetUses(P()).filter((u) => u.file === source.value);
     list.innerHTML = rows.map((u, i) => {
-      const [group, index, ...rest] = u.keys, object = P()[group]?.[index], start = u.parent.start ?? u.parent.at ?? u.parent.in;
-      const label = [object?.name || object?.id || group, ...rest.map((k) => /^\d+$/.test(k) ? +k + 1 : t(k) || k), start != null ? fmtTime(parseTime(start)) : ""].join(" ");
-      return `<label><input type="checkbox" data-use="${i}" ${!focus || focus === u.parent ? "checked" : ""}> ${esc(label)}</label>`;
+      const label = useLabel(u);
+      return `<label><input type="checkbox" data-use="${i}" ${(locations ? locations.has(JSON.stringify(u.keys)) : !focus || focus === u.parent) ? "checked" : ""}> ${esc(label)}</label>`;
     }).join("");
     const same = S.media.find((m) => m.path !== source.value && m.path.split("/").pop() === source.value.split("/").pop());
     to.value = picked || same?.path || "";
     validate();
   }
-  source.onchange = () => { focus = picked = null; show(); };
+  source.onchange = () => { locations = focus = picked = null; show(); };
+  all.onchange = () => {
+    for (const el of list.querySelectorAll("[data-use]")) el.checked = all.checked;
+    validate();
+  };
   list.onchange = to.onchange = validate;
   show();
   $("#ra-choose").onclick = (e) => {
     e.preventDefault();
-    const was = source.value;
+    const was = source.value, locations = new Set(selected().map((u) => JSON.stringify(u.keys)));
     pickUpload("", false, ([path]) => {
       if (path === was) { closeModal(); renderAll(); return; }
-      replaceAssetBox(was, focus, path);
+      replaceAssetBox(was, focus, path, locations);
       if (!$("#ra-to").value) $("#ra-error").textContent = t("ra_wrong");
     });
   };
@@ -23700,7 +24124,8 @@ function replaceAssetBox(from = S.selectedMedia, focus, picked) {
       if (!info || info.error || needs.includes("video") && !info.width || needs.includes("audio") && !info.audio_streams) {
         validate(); $("#ra-error").textContent = t("ra_wrong"); return;
       }
-      if (info.duration < old?.duration && !confirm(t("ra_short", { a: fmtTime(old.duration), b: fmtTime(info.duration) }))) { validate(); return; }
+      if (info.duration < old?.duration && !confirm(t("ra_short", { a: fmtTime(old.duration), b: fmtTime(info.duration) }) +
+        "\n" + chosen.map((u) => useLabel(u) + " · " + useImpact(u, old.duration, info.duration)).join("\n"))) { validate(); return; }
     }
     if (chosen.some((u) => u.parent[u.key] !== a)) return;
     closeModal();

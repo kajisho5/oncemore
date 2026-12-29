@@ -78,6 +78,7 @@ T1, MAIN = "select('title', 't1'); ", "select('menu', 'main'); "
 UP = "{ latest: '99.0.0', current: S.version, notes: 'x', asset: null }"
 # the function that opens it: (what is run, what is there when it is all drawn)
 DIALOGS = {
+    "askJoin": [("askJoin({source:'media/one.mp4', transition_duration:1.2}, 'media/two.mp4')", "#join-keep")],
     "playlistSample": [(T1 + "playlistSample(curTitle(), {start:0,end:2}, false)", "#pl-movie")],
     "copyButtonStyle": [(MAIN + "copyButtonStyle(curMenu(), curMenu().buttons[0])", "#copy-btn-ok")],
     "buttonInkBox": [(MAIN + "buttonInkBox(curMenu(), {...curMenu().buttons[0],highlight:'frame'})", "#ink-states")],
@@ -158,6 +159,8 @@ LINKED = "Object.assign(LINKS, { of: JSON.stringify([S.dir, LANG, S.project]), a
 MISSING = ("[{ id: 'a', what: 'link', menu: 'main', button: 'play', label: 'Part one', was: 'BUTTON', to: 'title:t1', on: true }, { id: 'b', what: 'button', menu: 'main', label: 'Two', to: 'chapter:t1:1', on: false, why: 'play_all' }, "
            "{ id: 'c', what: 'turn', menu: 'main', page: 2, label: 'NEXT', to: 'page:next', on: true }, { id: 'd', what: 'first', to: 'menu:main', on: true }, { id: 'e', what: 'end', from: 'title:t1', to: 'menu:main', on: false, why: 'stops' }]")
 DIALOGS_2_0 = {
+    "overReplacement": [(T1 + "overReplacement(curTitle(), {file:'media/photo.png', x:36, y:48, w:144, h:64}, "
+                         "'media/photo.png', () => {})", "#ov-swap-apply:enabled")],
     "moveTrackBox": [(T1 + "const b = P().menus[0].buttons[0], was = b.action; b.action = 'subtitle:1'; moveTrackBox({id:'t1', subtitles:[{lang:'ja'},{lang:'en'}]}, 'subtitles', 0, 1); b.action = was", "#track-apply")],
     "shiftTrackBox": [(T1 + "shiftTrackBox(curTitle(), 0)", "#shift-rows td")],
     # 2.0 menus

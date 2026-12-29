@@ -1027,6 +1027,34 @@ Right-click the original button and choose Copy style. Select the destination, r
 
 Select the picture or text over the video and open **Use for other titles…**. If it appears more than once, choose the copy by time and coordinates. Select only position to keep its size and timing. Adding a new copy takes all settings.
 
+**Can I replace just one copy of a logo over the video?**
+
+Select it on the timeline and choose another imported picture in Properties. Compare both versions before applying. Keep the new proportions or, if you entered a height, stretch the replacement to the same box. The position, timing, fades, rotation and other copies stay put. Turn on Keep aspect ratio to resize both dimensions together. With automatic height the picture follows its cropped proportions.
+
+**Can I reset the brightness without losing my crop?**
+
+Type a percentage beside the slider for an exact value. In Adjust, use the arrow beside a value to restore its default. You can also reset a group, such as colours or crop. Only Reset all adjustments clears every group. If a menu picture or background fails to load, use the retry button by the picture to see the saved adjustments again.
+
+**How do I fade a shadow without fading the lettering?**
+
+Select the text over the video, enable Shadow and lower the percentage beside its colour. The outline and the letters each have their own percentage. Change the distance and line spacing while watching the same frame. On menu buttons, font, size, bold and italic are shared across states. Use the state colours to make selection stand out.
+
+**Where did my fade go when I moved a clip to the end?**
+
+The fade belongs to the clip leading into the join. At the end it waits. You can remove it there, move the clip back or choose between keeping the fade and cutting when you add a clip. Use Preview join to watch the end of one clip and the start of the next.
+
+**Can I change the transitions of several buttons without changing their links?**
+
+Shift-click the buttons and choose a made transition in Properties. Changing the effect keeps individual durations. Editing seconds changes only buttons with an automatic effect. The list explains which destinations and transition videos are left alone. Removing an effect clears its duration too.
+
+**Will a shorter replacement cut off my music?**
+
+Right-click the music or a clip on the timeline and choose Replace asset. Check the selected uses and the new file length before applying. The dialog lists affected ranges or repeat intervals. You can also select all uses and undo the replacement in one step.
+
+**Which audio and subtitles will viewers get on the Web?**
+
+In the title’s audio tracks or in Build, choose a track for Web and MP4 or follow the disc’s initial audio. This leaves the disc order intact. Web starts with the default subtitle track or, if none is set, the first forced track. The editor and Build name any forced tracks that will be missed. Viewers can turn subtitles off. Include essential translations in every language or place them as text over the video.
+
 **Will the last subtitle still fit if I delay the track by half a second?**
 
 For an external file open **Compare subtitle times…**, choose Later and enter 0.5. Check the original and adjusted times and any lines outside the title. Applying replaces the previous offset and leaves the file unchanged. You can enter the delay while the title length loads. The comparison and Apply button become available when loading finishes.
