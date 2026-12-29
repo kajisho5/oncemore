@@ -1,4 +1,5 @@
 """Editor round trips in Chromium against the native engine (§582)."""
+import math
 import shutil
 import unittest
 from pathlib import Path
@@ -145,7 +146,11 @@ class Editor(Pages):
             pg.click("#cue-back")
             pg.evaluate("""gotoPath("titles[0].end_action (script 'where')")""")
             pg.locator("#scripts .warn", has_text="title:missing").first.wait_for()
-            self.assertIn("title:t1", pg.inner_text("[data-scheck]"))
+            # A closed native select on macOS only exposes its selected text.
+            target = pg.locator('[data-scheck] option[value="title:t1"]')
+            self.assertIn("title:t1", target.text_content())
+            pg.select_option("[data-scheck] select", "title:t1")
+            self.assertEqual(pg.input_value("[data-stext]"), "play title:t1;")
 
     def test_button_appearance_and_cancel(self):
         d, p = self.show()
@@ -320,10 +325,21 @@ class Editor(Pages):
                         return f.matches(s) && !f.disabled && r.top >= 0 && r.bottom <= innerHeight;
                     }""", arg=selector)
             self.assertEqual(pg.evaluate("curTitle().auto_chapter_menu.label_size"), 31)
-            pg.click('#cm-limit [data-limit="label_size"]')
+            # Eleven chapters need three rows with 40 px thumbnails. A taller
+            # system font on macOS leaves less room for labels than the default.
+            def maximum(line):
+                available = math.floor(432.5 - 26 * max(1.45, line)) - 4 - 90
+                return max(n for n in range(2, 32) if 3 * (40 + 56 + 1.25 * max(0, n - 22)
+                           + max(0, math.ceil(n * line) - math.ceil(n * 1.45))) <= available)
+
+            self.assertEqual(maximum(1.45), 25)
+            line = pg.evaluate("async () => (await fontFaces(P().disc.font || ''))?.line || 1.45")
+            suggestion = pg.locator('#cm-limit [data-limit="label_size"]')
+            self.assertEqual(int(suggestion.inner_text().split("→")[-1]), maximum(line))
+            suggestion.click()
             pg.evaluate("flushSave()")
             pg.wait_for_function("() => !problemsNow().some(x => x.path.endsWith('.auto_chapter_menu'))")
-            self.assertEqual(pg.evaluate("curTitle().auto_chapter_menu"), dict(chapters_per_page=11, label_size=25))
+            self.assertEqual(pg.evaluate("curTitle().auto_chapter_menu"), dict(chapters_per_page=11, label_size=maximum(line)))
             pg.click("#st-issues")
             pg.click('#modal-body [data-path="titles[0].audio.delay_ms"]')
             pg.uncheck('#inspector [data-k="audio.passthrough"]')

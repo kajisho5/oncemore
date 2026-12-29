@@ -30,6 +30,9 @@ class Choices(Overlap):
             changed = [dict(buttons[0], transition_effect="wiperight", transition_duration=2.4),
                        dict(buttons[1], transition_effect="wiperight"), *buttons[2:]]
             self.assertEqual(pg.evaluate("curMenu().buttons"), changed)
+            # Tab commits before the inspector is drawn again (§511). Wait
+            # for both durations to be represented in the new field.
+            pg.wait_for_function("() => document.querySelector('#ms-seconds')?.placeholder === t('multi_mixed')")
             self.assertEqual(pg.input_value("#ms-seconds"), "")
             pg.fill("#ms-seconds", "1.7")
             pg.press("#ms-seconds", "Tab")
