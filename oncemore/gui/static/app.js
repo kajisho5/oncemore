@@ -70,6 +70,7 @@ const I18N = {
     faces_hint: "Bold and italic use those faces of the font's family: put their files next to the font (or install them). Letter spacing and kerning off draw the characters one by one.",
     no_face: "This font's family has no such face",
     highlight_image: "Highlight picture", highlight_image_hint: "Optional: a picture whose opaque pixels light up when the button is selected.",
+    script_caller: "Go to caller", script_change: "Replace this destination", script_line: "Line {n}",
     nm_wait: "Loading layouts…", nm_failed: "The layouts could not be loaded. You can still start with a blank menu.", nm_again: "Reload layouts",
     new_menu: "New menu", blank_menu: "Blank", template_hint: "Start from a layout; everything stays editable.",
     bring: "Import…", bring_hint: "Bring in a file and use it here", cm_scope: "Which pages this is for", cm_scope_all: "All {n} pages", cm_scope_page: "Only page {n}", cm_as_all: "As the other pages ({x})", cm_same_all: "As the other pages", looks_differ: "With something of their own: page {p}", cm_pages_differ: "{n} pages have one of their own. A choice here is for every page.", cm_pages_same: "All pages are the same now, those with one of their own too. Edit > Undo brings them back.", cm_colour_under: "Under the picture or the video: seen with both set to None.", ctx_background: "Background…", sim_edit: "Edit this screen", sim_edit_hint: "Opens what is on the screen to edit it (two presses on its empty part do too)",
@@ -465,7 +466,7 @@ const I18N = {
     apply_checked: "Apply to selected items",
     offset_signed: "Seconds to subtract. Use −0.5 to delay by 0.5 s, 0.5 to start earlier. The file stays unchanged. Shifted cues are read-only.",
     offset_invalid: "Enter seconds, a time or a timecode, for example −0.5 or 00:01:00.",
-    script_target: "Check the destination {id}. Available targets include",
+    script_target: "Destination not found — {id}",
     cue_back: "Return to properties",
     front_image: "Above pictures, below text",
     lock_layer: "Lock this layer",
@@ -478,6 +479,9 @@ const I18N = {
     also_names: "Update the matching button labels on these menus too? Custom labels stay unchanged.",
     normal_ink: "The normal highlight paints these letters in {color}. Turn off the normal colour or set a separate selected text colour to see this button’s text colour.",
     no_cut: "Cut labels can look alike. Make the letters smaller or use fewer chapters per page.",
+    music_head: "Hear start", music_join: "Hear loop", music_returns: "At {d} s, playback returns to {p} s in the menu.",
+    music_once: "Plays for {d} s without repeating.", music_pad: "The menu continues in silence after the music ends.",
+    music_past: "The music starts beyond the recording. Choose an earlier time.", music_err: "Cannot preview this music.",
     menu_music_in: "Start music at (s)",
     err_music_past_end: "Choose a start before the end of the music.",
     cm_limit: "Estimated fit for {n} per page, labels {l}, heading {h}, navigation {v}, margin {m}. Try a change below and check with your font.",
@@ -490,9 +494,11 @@ const I18N = {
     ink_hd: "The menu supplies the other buttons’ colours. With a custom colour only this button changes.",
     ink_saved: "Individual state colours are saved for Blu-ray and Web. This format uses the menu colours.",
     button_states: "Base text colour and normal visibility belong to this button. Highlight colours are shared across this menu. DVD has three visible pixel types. Use equal frame widths with separate text colours and mixed visibility.",
+    key_summary: "{n} points. Simple motion cannot represent intermediate positions or partial opacity.",
+    key_scale: "Start scale {n}%. Key frames omit this scale.",
     key_switch: "Switching modes restores the other version while you edit. Only the active mode is saved. Scale is available in simple mode, intermediate points and partial opacity in key frames.",
     key_add: "Add a point",
-    key_focus: "Focus a value to preview the point. Apply to save the rows below.",
+    key_focus: "Focus a row, then drag the picture or text in the menu. Apply saves the points.",
     recent_rgb: "Recent colours",
     project_rgb: "In this project",
     dvd_open_as: "Open the ISO as a DVD to check the starting point and chapter jumps. A player opening the ISO as a video file can skip the DVD navigation. In VLC use Open Disc. In mpv use dvd://0 with --dvd-device pointing to the ISO to check title 1.",
@@ -1355,6 +1361,7 @@ const I18N = {
     faces_hint: "太字・斜体には、同じフォントファミリーの太字・斜体のフォントを使います（フォントと同じ場所に置くか、インストールしてください）。文字間隔やカーニングを外したときは、1 文字ずつ描きます。",
     no_face: "このフォントファミリーにはこの書体がありません",
     highlight_image: "ハイライト画像", highlight_image_hint: "任意：不透明な部分が選択中に光る画像。",
+    script_caller: "呼び出し元へ", script_change: "この行き先を置換", script_line: "{n}行目",
     nm_wait: "レイアウトを読み込んでいます…", nm_failed: "レイアウトを読み込めませんでした。白紙からの作成はできます。", nm_again: "レイアウトを再読み込み",
     new_menu: "新しいメニュー", blank_menu: "白紙", template_hint: "レイアウトから始められます。あとから全部編集できます。",
     bring: "読み込む…", bring_hint: "ファイルを読み込んで、ここで使う", cm_scope: "どのページに使うか", cm_scope_all: "全 {n} ページ", cm_scope_page: "{n} ページ目だけ", cm_as_all: "ほかのページと同じ（{x}）", cm_same_all: "ほかのページと同じにする", looks_differ: "別の設定があるページ：{p}", cm_pages_differ: "{n} ページには別の設定があります。ここで選ぶと、すべてのページが同じになります。", cm_pages_same: "別の設定だったページも含めて、すべてのページを同じにしました（編集 > 取り消し で戻せます）。", cm_colour_under: "画像や動画の下になります。どちらも「なし」にすると見えます。", ctx_background: "背景…", sim_edit: "この画面を編集", sim_edit_hint: "表示中の画面を編集で開きます（何もないところのダブルクリックでも開きます）",
@@ -1746,7 +1753,7 @@ const I18N = {
     apply_checked: "選択した項目に適用",
     offset_signed: "秒数を引きます。-0.5 なら 0.5 秒遅く、0.5 なら早く表示します。元ファイルは変更しません。補正中の字幕は読み取り専用です。",
     offset_invalid: "秒数、時刻またはタイムコードを入力してください（例 -0.5、00:01:00）。",
-    script_target: "行き先 {id} が見つかりません。使える行き先の例",
+    script_target: "行き先 {id} が見つかりません。",
     cue_back: "プロパティに戻る",
     front_image: "画像の上、文字の下に重ねる",
     lock_layer: "このレイヤーをロック",
@@ -1759,6 +1766,9 @@ const I18N = {
     also_names: "次のメニューで旧タイトル名と一致するボタンも改名しますか？ 個別に変えた文字は維持します。",
     normal_ink: "通常時のハイライトで文字を {color} にしています。個別の文字色を出すには通常時の色を外すか、選択中の文字色を別に指定します。",
     no_cut: "省略で行き先の区別がつかなくなる場合があります。ラベルを小さくするか、1 ページの個数を減らしてください。",
+    music_head: "冒頭を試聴", music_join: "つなぎ目を試聴", music_returns: "メニューの{d}秒目から{p}秒目に戻ります。",
+    music_once: "{d}秒間再生し、繰り返しません。", music_pad: "曲が終わった後は無音です。",
+    music_past: "曲の長さより前の時刻を指定してください。", music_err: "音楽を試聴できません。",
     menu_music_in: "音楽の使い始め（秒）",
     err_music_past_end: "音楽の終了より前の時刻を指定してください。",
     cm_limit: "1ページ{n}個、ラベル{l}、見出し{h}、ナビゲーション{v}、余白{m}では収まらない見込みです。変更後に使用フォントで確認してください。",
@@ -1771,9 +1781,11 @@ const I18N = {
     ink_hd: "継承はメニューや基本文字色に連動します。個別に変えた色はこのボタンだけに反映されます。",
     ink_saved: "ボタン別の色はBlu-ray・Web用に保存されています。この形式のメニューは共通色を使います。",
     button_states: "基本文字色と非選択時の表示はこのボタンだけに適用されます。ハイライト色はメニュー共通です。DVDで使える画素は透明以外に3種類です。文字色を分けて枠の有無も混在させるときは枠の太さをそろえてください。",
+    key_summary: "現在は{n}点です。簡易設定では中間点や途中の不透明度は再現できません。",
+    key_scale: "開始倍率は{n}%です。キーフレームにはこの倍率が反映されません。",
     key_switch: "切替前の値は編集中に戻せます。ファイルには有効な側だけを保存します。倍率は簡易設定で、中間点と途中の不透明度はキーフレームで指定します。",
     key_add: "点を追加",
-    key_focus: "数値を選ぶとその時点をプレビューします。変更後は「適用」を押してください。",
+    key_focus: "数値欄を選び、メニュー上の画像や文字をドラッグして位置を調整できます。「適用」で保存します。",
     recent_rgb: "最近の色",
     project_rgb: "このプロジェクト",
     dvd_open_as: "先頭や章送りを確認するときは ISO を DVD として開いてください。動画ファイルとして開くと、DVD の再生順を無視して途中から始まる場合があります。VLC では「ディスクを開く」を使います。mpv では dvd://0 と --dvd-device で ISO を指定してタイトル 1 を確認できます。",
@@ -3067,7 +3079,10 @@ function asListed(path) {
   }
   return s;
 }
+const scriptPath = (path) => /^(.*?)\s*\(script '([^']+)'\)$/.exec(path);
 function pathText(path) {
+  const call = scriptPath(path);
+  if (call) return pathText(call[1]) + " → " + t("fx_script", { id: call[2] });
   if (!path) return "";
   const p = P() || {}, parts = [];
   const byId = (list, id) => (list || []).find((x) => x.id === id);
@@ -4926,6 +4941,8 @@ function idProblem(nid, current, taken) {
 // The grid has several independent controls. Linking to one must not
 // apply a suggested size, or require scrolling from the background (§590).
 function issueFields(issue) {
+  const call = scriptPath(issue.path);
+  if (call && pathPlace(call[1])) return `<div><button class="small" data-seen="path" data-path="${esc(call[1])}">${esc(t("script_caller"))}</button></div>`;
   const to = pathPlace(issue.path);
   if (to?.view !== "title" || to.rest !== ".auto_chapter_menu") return "";
   const cm = P().titles.find((x) => x.id === to.id)?.auto_chapter_menu;
@@ -5449,7 +5466,7 @@ function select(view, id) {
 // (an edit committed meanwhile redraws it anyway)
 function renderMainLater() {
   const a = document.activeElement, m = $("#main");
-  if (a && m && m.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
+  if (a && m && (m.contains(a) || a.matches("[data-point]")) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
     if (S.renderPending === a) return;          // (one redraw waits on the field, however many asked)
     S.renderPending = a;
     a.addEventListener("blur", () => setTimeout(() => { S.renderPending = null; if (a.isConnected) renderMainLater(); }, 0), { once: true });
@@ -5743,6 +5760,7 @@ function lockFrameFields(el) {
   }
 }
 function renderInspector() {
+  S.menuListen?.stop();
   postMenuSpec();
   $("#right-head").innerHTML = tabStrip([["props", t("properties")]], "props", "data-rt");
   renderLayers();
@@ -6665,6 +6683,40 @@ function scriptsHtml() {
 // what the server said of each script text (it reads the text alone), so a
 // redraw of the Disc panel asks only for a text it has not read yet (§297)
 const SCRIPT_CHECKS = new Map();
+// Only replace an actual play operand. A comment can mention the same ID,
+// and another branch might have its own reference to it.
+function scriptRepairs(row, text, missing, opts) {
+  const ta = row.querySelector("[data-stext]"), out = row.querySelector("[data-scheck]");
+  const code = text.replace(/#[^\n]*/g, (x) => " ".repeat(x.length));
+  for (const match of code.matchAll(/\bplay\s+((?:title|chapter|menu|playlist):[\w:-]+)/g)) {
+    const bad = match[1];
+    if (!missing.includes(bad)) continue;
+    const at = match.index + match[0].length - bad.length;
+    const line = t("script_line", {n: text.slice(0, at).split("\n").length});
+    const choices = opts.filter(([a]) => a.split(":")[0] === bad.split(":")[0]);
+    const item = document.createElement("div");
+    item.className = "script-fix";
+    item.innerHTML = `<button type="button" class="small">${esc(line)} · ${esc(bad)}</button>`;
+    item.firstChild.onclick = () => {
+      if (ta.value !== text) return;
+      ta.focus(); ta.setSelectionRange(at, at + bad.length);
+    };
+    if (choices.length) {
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", line + " " + t("script_change"));
+      select.append(new Option(t("script_change") + "…", ""));
+      for (const [value, label] of choices) select.append(new Option(value + " · " + label, value));
+      select.onchange = () => {
+        if (!select.value || ta.value !== text || !ta.isConnected) return;
+        ta.setRangeText(select.value, at, at + bad.length, "select");
+        ta.dispatchEvent(new Event("change"));
+        ta.focus(); checkScript(row);
+      };
+      item.append(select);
+    }
+    out.append(item);
+  }
+}
 async function checkScript(row) {
   const out = row.querySelector("[data-scheck]"), text = row.querySelector("[data-stext]").value;
   try {
@@ -6676,12 +6728,12 @@ async function checkScript(row) {
     }
     if (row.querySelector("[data-stext]").value !== text) return;          // (typed on since)
     if (r.ok) {
-      const opts = actionOptions({ allowLast: true }), known = new Set(opts.map(([value]) => value));
-      const missing = r.actions.filter((a) => /^(title|menu|chapter|playlist|script):/.test(a) && !known.has(a));
+      const leads = linkLeads(P());
+      const missing = r.actions.filter((a) => /^(title|menu|chapter|playlist):/.test(a) && !leads({to:a}));
       if (missing.length) {
-        const choices = opts.filter(([a]) => a.split(":")[0] === missing[0].split(":")[0]).slice(0, 8);
         out.className = "hint warn";
-        out.textContent = t("script_target", { id: missing.join(", ") }) + " " + choices.map(([a, label]) => `${a} (${label})`).join(", ");
+        out.textContent = t("script_target", { id: missing.join(", ") });
+        scriptRepairs(row, text, missing, actionOptions({ allowLast: true }));
         return;
       }
     }
@@ -6696,7 +6748,7 @@ function bindScripts(el) {
     const id = row.dataset.script, ta = row.querySelector("[data-stext]");
     let timer;
     checkScript(row);
-    ta.oninput = () => { clearTimeout(timer); timer = setTimeout(() => checkScript(row), 300); };
+    ta.oninput = () => { row.querySelector("[data-scheck]").replaceChildren(); clearTimeout(timer); timer = setTimeout(() => checkScript(row), 300); };
     ta.onchange = () => commit((p) => { p.scripts[id] = ta.value; }, { render: false });
     row.querySelector("[data-sid]").onchange = (e) => {
       const nid = e.target.value.trim(), bad = idProblem(nid, id, Object.keys(P().scripts || {}));
@@ -9147,6 +9199,68 @@ function simUnheard(ti, s, angle) {
   const other = !soundOnly(ti.source) && track && ((track.source && track.source !== ti.source) || track.stream);
   return [other ? t("sim_no_sound") : "", s.subtitle ? t("sim_no_subs") : ""].filter(Boolean).join(" ");
 }
+// The same menu interval for auditioning its music and timing the simulator.
+// A background movie sets automatic length before a separate recording does.
+async function menuInterval(menu) {
+  const start = sndTime(menu.audio_start), fade = sndTime(menu.fade_in);
+  let duration = sndTime(menu.duration) || (!menu.background_video && !menu.audio && sndTime(P().disc.theme?.menu_duration));
+  if (!duration) for (const f of [menu.background_video, menu.audio]) {
+    if (!f) continue;
+    const length = (await probe(f))?.duration;
+    if (!length) continue;
+    duration = Math.max(1, length - (f === menu.audio ? start : 0));
+    if (!isBD()) duration = Math.min(duration, 1800);
+    break;
+  }
+  duration ||= 5;
+  const point = Math.max(sndTime(menu.loop_point), fade);
+  const total = duration + ((Number(menu.loop) || 1) - 1) * Math.max(0, duration - point);
+  return { start, duration, fade, point, total,
+    out: sndTime(menu.fade_out), gain: menu.audio_gain_db || 0, path: menu.audio };
+}
+function bindMenuListen(menu, box) {
+  const hint = box.querySelector(".hint"), buttons = box.querySelectorAll("button");
+  const plan = menuInterval(menu).then(async (m) => {
+    const length = (await probe(menu.audio))?.duration;
+    if (!box.isConnected) return;
+    const loops = menu.loop !== 1 && m.point < m.duration, valid = !length || m.start < length;
+    hint.textContent = valid ? t(loops ? "music_returns" : "music_once", { d: sndRound(m.duration), p: sndRound(m.point) })
+      + (length && m.duration > length - m.start + .001 ? " " + t("music_pad") : "") : t("music_past");
+    buttons[0].hidden = !valid; buttons[1].hidden = !valid || !loops;
+    return valid ? m : null;
+  });
+  for (const button of buttons) button.onclick = async () => {
+    const same = S.menuListen?.button === button;
+    S.menuListen?.stop();
+    if (same) return;
+    const label = button.textContent, abort = new AbortController();
+    let context;
+    const stop = () => {
+      if (S.menuListen?.stop !== stop) return;
+      S.menuListen = null; abort.abort(); button.textContent = label;
+      context?.close().catch(() => {});
+    };
+    S.menuListen = { button, stop };
+    button.textContent = t("stop");
+    try {
+      context = new (window.AudioContext || window.webkitAudioContext)();
+      await context.resume();
+      const m = await plan;
+      if (!m || abort.signal.aborted) return stop();
+      const r = await fetch("/api/menu_sound", { method: "POST", signal: abort.signal,
+        headers: { "X-Oncemore-Token": S.token, "Content-Type": "application/json" },
+        body: JSON.stringify({ ...m, across: button === buttons[1] }) });
+      if (!r.ok) throw new Error(errText(await r.json()));
+      const buffer = await context.decodeAudioData(await r.arrayBuffer());
+      if (abort.signal.aborted) return;
+      const source = context.createBufferSource();
+      source.buffer = buffer; source.connect(context.destination); source.onended = stop; source.start();
+    } catch (e) {
+      if (!abort.signal.aborted) hint.textContent = t("music_err") + " " + errText(e);
+      stop();
+    }
+  };
+}
 // A menu with a number of plays goes on by itself when they are over, as on
 // the disc, whatever keys are pressed in it (§458)
 async function simWait(sim, menu) {
@@ -9155,15 +9269,10 @@ async function simWait(sim, menu) {
   if (entry) S.simMenuAt = { menu: s.menu, at: Date.now() };
   const plays = Number(menu?.loop);
   if (!plays) return;
-  const theme = P().disc.theme || {};
-  let secs = menu.duration || (!menu.background_video && !menu.audio && theme.menu_duration);
-  if (!secs) for (const f of [menu.background_video, menu.audio]) {
-    if (!f || secs) continue;
-    if (!S.probes[f]) try { await probe(f); } catch (e) { /* its length unknown: as the build does, the next */ }
-    secs = S.probes[f]?.duration ? Math.max(1, isBD() ? S.probes[f].duration : Math.min(1800, S.probes[f].duration)) : 0;
-  }
-  secs = secs || 5;
-  const until = S.simMenuAt.at + 1000 * (secs + (plays - 1) * Math.max(0, secs - (menu.loop_point || 0)));
+  const entryAt = S.simMenuAt;
+  const { total } = await menuInterval(menu);
+  if (S.simMenuAt !== entryAt || S.sim !== sim) return;
+  const until = entryAt.at + 1000 * total;
   const tick = () => {
     const box = $("#sim-idle");
     if (S.sim !== sim || !box) return;
@@ -11298,6 +11407,7 @@ const stageNode = (k) => document.querySelector(`#stage .el[data-kind="${k.kind}
 $("#main").addEventListener("pointerdown", (ev) => {
   const n = ev.target, a = document.activeElement;
   if (!n.closest?.("#stage:not(.gen)")) return;      // (a made chapter menu is clicked, not dragged)
+  if (a?.matches("[data-point]") && a.dragPoint?.(ev)) return;
   if (n.isConnected && a && !a.contains(n) && (a.isContentEditable || a.matches(TYPED))) a.blur();
   drawLeft();
   if (n.isConnected) return;
@@ -11385,7 +11495,8 @@ function animateHtml(it, kind) {
   const a = it.animate;
   return `<h3>${t("animate")}</h3><div data-nobind data-animate>
     <label class="field"><span></span><label><input type="checkbox" data-anim-on ${a ? "checked" : ""}> ${t("anim_on")}</label></label>
-    ${a ? `<label class="field"><span></span><label><input type="checkbox" data-anim-keys ${a.keys ? "checked" : ""}> ${t("anim_keys")}</label></label><div class="hint">${esc(t("key_switch"))}</div>` : ""}
+    ${a ? `<label class="field"><span></span><label><input type="checkbox" data-anim-keys ${a.keys ? "checked" : ""}> ${t("anim_keys")}</label></label><div class="hint">${esc(t("key_switch"))}
+    ${a.keys ? esc(t("key_summary", { n: a.keys.length })) : a.scale != null && a.scale !== 1 ? esc(t("key_scale", { n: sndRound(a.scale * 100) })) : ""}</div>` : ""}
     ${a && a.keys ? `<label class="field"><span>${t("anim_keys_list")}</span><textarea data-anim="keys" rows="${Math.min(8, a.keys.length + 1)}" class="mono">${esc(a.keys.map((k) => [k.t ?? 0, k.dx ?? 0, k.dy ?? 0, k.opacity ?? 1].join(" ")).join("\n"))}</textarea><div class="hint">${esc(t("anim_keys_hint"))}</div></label>` : ""}
     ${a && !a.keys ? `<div class="grid2">
       <label class="field"><span>${t("anim_start")}</span><input type="number" data-anim="start" min="0" max="1800" step="0.1" value="${a.start ?? 0}"></label>
@@ -11395,6 +11506,39 @@ function animateHtml(it, kind) {
       ${kind === "image" ? `<label class="field"><span>${t("anim_scale")}</span><input type="number" data-anim="scale" min="0.01" max="100" step="any" value="${+((a.scale ?? 1) * 100).toFixed(2)}"></label>` : ""}
       <label class="field"><span></span><label><input type="checkbox" data-anim="fade" ${a.fade ? "checked" : ""}> ${t("anim_fade")}</label></label>
     </div><div class="hint">${esc(t("anim_hint"))}</div>` : ""}</div>`;
+}
+// While a row has focus a drag belongs to that point, never to the base
+// position. Apply commits the table as a single edit just like typing does.
+function dragKeyPoint(node, stage, input, row, preview) {
+  const abort = new AbortController(), signal = abort.signal;
+  const fields = input.closest(".key-row").querySelectorAll("input");
+  input.dragPoint = (e) => {
+    if (e.button || !e.isPrimary || !node.contains(e.target)) return false;
+    e.stopImmediatePropagation(); e.preventDefault();
+    const { width, height } = stage.getBoundingClientRect(), x = +row[1], y = +row[2];
+    const change = (dx, dy) => {
+      fields[1].value = row[1] = Math.max(-1920, Math.min(1920, dx));
+      fields[2].value = row[2] = Math.max(-1080, Math.min(1080, dy));
+      preview();
+    };
+    const move = (p) => {
+      if (p.pointerId === e.pointerId) change(x + Math.round((p.clientX - e.clientX) * 720 / width),
+        y + Math.round((p.clientY - e.clientY) * discH() / height));
+    };
+    const done = (p) => {
+      if (p.pointerId !== e.pointerId) return;
+      if (p.type === "pointercancel") change(x, y);
+      node.removeEventListener("pointermove", move);
+      node.removeEventListener("lostpointercapture", done);
+      node.removeEventListener("pointercancel", done);
+    };
+    node.setPointerCapture(e.pointerId);
+    node.addEventListener("pointermove", move, {signal});
+    node.addEventListener("lostpointercapture", done, {signal});
+    node.addEventListener("pointercancel", done, {signal});
+    return true;
+  };
+  return () => { delete input.dragPoint; abort.abort(); };
 }
 function bindAnimate(el, find) {
   const box = el.querySelector("[data-animate]");
@@ -11429,12 +11573,13 @@ function bindAnimate(el, find) {
           const node = S.element && stageNode(S.element), stage = $("#stage");
           if (!node || !stage) return;
           const { translate, opacity } = node.style;
-          restore = () => Object.assign(node.style, { translate, opacity });
           const preview = () => {
             const [, x, y, alpha] = rows[input.dataset.point];
             node.style.translate = `${x * stage.clientWidth / 720}px ${y * stage.clientHeight / discH()}px`;
             node.style.opacity = String(alpha * Number(opacity || 1));
           };
+          const off = dragKeyPoint(node, stage, input, rows[input.dataset.point], preview);
+          restore = () => { off(); Object.assign(node.style, { translate, opacity }); };
           preview(); input.oninput = () => { rows[input.dataset.point][input.dataset.col] = input.value; preview(); };
         };
         input.onblur = () => restore?.();
@@ -12545,7 +12690,9 @@ function renderMenuInspector(el) {
     <label class="field"><span>${t("music")}</span>${selectHtml("audio", [...none, ...mediaOf("audio").map((x) => [x, x])], menu.audio || "__none__", 'data-mk="audio"')}</label>
     ${is2() && menu.audio ? `<div class="grid2">
       <label class="field"><span>${t("menu_music_in")}</span><input data-k="audio_start" type="number" min="0" step="0.1" value="${menu.audio_start ?? 0}"></label>
-      <label class="field"><span>${t("audio_gain")}</span><input data-k="audio_gain_db" type="number" min="-144" max="144" step="0.5" value="${menu.audio_gain_db ?? 0}"></label></div>` : ""}`}
+      <label class="field"><span>${t("audio_gain")}</span><input data-k="audio_gain_db" type="number" min="-144" max="144" step="0.5" value="${menu.audio_gain_db ?? 0}"></label></div>
+      <div id="menu-listen"><div class="hint" role="status"></div><button type="button" class="small" hidden>${t("music_head")}</button>
+      <button type="button" class="small" hidden>${t("music_join")}</button></div>` : ""}`}
     <div class="grid2">
       <label class="field"><span>${t("text_color")}</span><input type="color" data-k="text_color" value="${esc(String(themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>
       <label class="field"><span>${t("font_size")}</span><input type="number" data-k="font_size" min="2" max="576" value="${menu.font_size || ""}" placeholder="${themed(null, "font_size", 32)}"><div class="hint">${esc(t("size_hint"))}</div></label>
@@ -12630,6 +12777,7 @@ function renderMenuInspector(el) {
   });
   if ($("#psd-again")) $("#psd-again").onclick = () => { S.psdChanged = null; importPsd(menu.psd, menu.id); };
   if ($("#psd-edit")) $("#psd-edit").onclick = editPsd;
+  if ($("#menu-listen")) bindMenuListen(menu, $("#menu-listen"));
   bindScope(el, "menu-scope", "menuScope");
   if (onlyPage != null) bindLook($("#page-look"), true, {}, (vals) => commit((p) => putLook(find(p), onlyPage, vals)), !!menu.background_adjust);
   bindColourSet(el, menu);

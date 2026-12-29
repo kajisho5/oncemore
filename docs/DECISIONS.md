@@ -16779,3 +16779,20 @@ A slow list left no sign of the press and opened a dialog even after
 Escape. Show Blank immediately and reserve space for the layouts.
 Update only the list in the original, still visible dialog. A failed
 request offers a retry there while the other choices remain available.
+
+## 592. A menu loop, a point and one occurrence of a script destination
+
+The simulator and the listen buttons share the interval of an ordinary menu.
+For automatic length subtract the recording offset unless the background
+movie supplies the length. Start repeats after the fade in (§274).
+The Rust server seeks to short excerpts, applying gain and fades on the
+menu clock and padding silence. Return a bounded WAV independent of the
+streaming title preview (§543). A closed panel discards a late answer.
+
+While a key frame field is focused, intercept drags of that same element
+before the ordinary field blur (§511). Edit only that row and leave Apply
+as the single undoable edit. Tell which values the other mode omits.
+
+For a parsed script (§119), point to individual missing play operands.
+Mask comments without moving the offsets. A choice changes that occurrence
+alone, even in two branches leading to the same missing destination.

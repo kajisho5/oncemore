@@ -1725,3 +1725,6 @@ button.tried-shot:hover { color: var(--c-text); }
 #sim-tracks { flex-wrap: wrap; }
 #sim-tracks label { min-width: 0; max-width: 100%; }
 #sim-tracks select { max-width: 100%; }
+.script-fix { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 6px; }
+.script-fix button { text-align: left; overflow-wrap: anywhere; }
+.key-row:focus-within { outline: 1px solid var(--focus); outline-offset: 1px; }
