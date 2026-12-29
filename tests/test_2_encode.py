@@ -197,9 +197,19 @@ time.sleep(60)
                 self.assertEqual(os.getpgid(pid), engine)
                 self.assertNotEqual(os.getpgid(app.pid), engine)
                 os.kill(engine, signal.SIGKILL)
-                os.killpg(engine, signal.SIGTERM)
-                with contextlib.suppress(PermissionError, ProcessLookupError):   # (all of them gone at once: a Mac says so in this way)
-                    os.killpg(engine, signal.SIGCONT)
+                try:
+                    os.killpg(engine, signal.SIGTERM)
+                except (PermissionError, ProcessLookupError):
+                    # The Mac app sends CONT only when TERM reached the group.
+                    # A vanished group may already report EPERM at TERM (#457).
+                    # Never accept a refused signal to a live encoder.
+                    state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True)
+                    if state.stderr or state.returncode not in (0, 1) or state.stdout.strip()[:1] not in ("", "Z"):
+                        raise
+                    self.assertFalse(self.running(d))
+                else:
+                    with contextlib.suppress(PermissionError, ProcessLookupError):
+                        os.killpg(engine, signal.SIGCONT)
                 left = until(lambda: not self.running(d), 5) or self.running(d)
                 self.assertTrue(left is True or not [c for _, c in left.values() if "ffmpeg" in c], left)
 

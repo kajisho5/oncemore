@@ -36,6 +36,63 @@ fn selected_sources(data: &Json, choices: &Json) -> Json {
     Json::Obj(sources)
 }
 
+// Make an opt-in companion folder only after a successful AVCHD build.
+// Never write to the card, the ISO tree or a previous companion folder.
+fn finish_export(p: &Project, choices: &Json, mut result: Json) -> Result<Json> {
+    use std::fs;
+    use std::io::{Error, ErrorKind, Result as IoResult};
+    use std::path::Path;
+
+    fn copy(src: &Path, dst: &Path) -> IoResult<()> {
+        let kind = fs::symlink_metadata(src)?.file_type();
+        if kind.is_dir() {
+            fs::create_dir(dst)?;
+            for entry in fs::read_dir(src)? {
+                let entry = entry?;
+                copy(&entry.path(), &dst.join(entry.file_name()))?;
+            }
+        } else if kind.is_file() {
+            let mut out = fs::File::create_new(dst)?;
+            std::io::copy(&mut fs::File::open(src)?, &mut out)?;
+        } else {
+            return Err(Error::new(ErrorKind::InvalidInput, format!("not an ordinary file: {}", src.display())));
+        }
+        Ok(())
+    }
+
+    if choices.get("avchd_files").is_none() || result.get("avchd").is_none() && result.get("iso").is_none() { return Ok(result); }
+    let Some(out) = result.get("iso").or_else(|| result.get("root")).and_then(Json::as_str) else {
+        return raise("ValueError", "no AVCHD output for computer files");
+    };
+    let base = format!("{out}.files");
+    let mut folder = base.clone();
+    for i in 2.. {
+        match fs::create_dir(&folder) {
+            Ok(()) => break,
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => folder = format!("{base}-{i}"),
+            Err(e) => return crate::lpcmfix::os_error(e, &folder),
+        }
+    }
+    let write = || -> IoResult<()> {
+        let dir = fs::canonicalize(&folder)?;
+        for src in &p.disc.rom_files {
+            let path = Path::new(src);
+            let Some(name) = path.file_name() else { return Err(ErrorKind::InvalidInput.into()) };
+            if dir.starts_with(path.canonicalize()?) {
+                return Err(Error::new(ErrorKind::InvalidInput, "the source contains the output folder"));
+            }
+            copy(path, &dir.join(name))?;
+        }
+        Ok(())
+    };
+    if let Err(e) = write() {
+        let _ = fs::remove_dir_all(&folder);
+        return raise("ValueError", &format!("could not copy computer files to {folder}: {e}"));
+    }
+    if let Json::Obj(o) = &mut result { json::set(o, "computer_files", Json::Str(folder)); }
+    Ok(result)
+}
+
 // A selection is an instruction for one export, never a project edit. Check
 // again when a queued job starts: a removed title must not turn into "all".
 fn export_choices(p: &mut Project, fmt: Option<&str>, choices: &Json, joined: bool) -> Result<Vec<String>> {
@@ -43,7 +100,19 @@ fn export_choices(p: &mut Project, fmt: Option<&str>, choices: &Json, joined: bo
     if *choices == Json::Null {
         return Ok(ids);
     }
-    if !matches!(fmt, Some("mp4" | "web")) || !matches!(choices, Json::Obj(_)) {
+    if fmt == Some("avchd") && choices.get("avchd_files").is_some() {
+        let files = choices.get("avchd_files").and_then(Json::as_arr).map(Vec::as_slice).unwrap_or_default();
+        if files.is_empty() || files.len() != p.disc.rom_files.len() ||
+            !files.iter().zip(&p.disc.rom_files).all(|(name, src)| {
+                let Some(name) = name.as_str() else { return false };
+                let input = std::path::Path::new(&p.base_dir).join(name);
+                input.canonicalize().is_ok_and(|path| Some(path) == std::fs::canonicalize(src).ok())
+            }) {
+            return raise("ValueError", "computer files changed; choose the files again");
+        }
+        return Ok(ids);
+    }
+    if choices.get("avchd_files").is_some() || !matches!(fmt, Some("mp4" | "web")) || !matches!(choices, Json::Obj(_)) {
         return raise("ValueError", "export choices need Web or MP4");
     }
     if let Some(list) = choices.get("titles") {
@@ -443,7 +512,8 @@ impl App {
                 work::wait_until(when.as_ref(), rep)?;
                 let mut p = p.expect("a build has its project");
                 let ids = export_choices(&mut p, f.as_deref(), &choices, joined)?;
-                buildqueue::build_output(&p, &k, f.as_deref(), &mut Make { cx, rep, tries, title_ids: &ids, join_format: crate::web::JoinFormat::from_choices(&choices)? }, fast, cache, &device, joined, &cx.home)
+                let result = buildqueue::build_output(&p, &k, f.as_deref(), &mut Make { cx, rep, tries, title_ids: &ids, join_format: crate::web::JoinFormat::from_choices(&choices)? }, fast, cache, &device, joined, &cx.home)?;
+                finish_export(&p, &choices, result)
             }),
             project: Some(self.path()),
             path: None,
@@ -659,7 +729,8 @@ impl App {
                 work: Box::new(move |cx, p, rep| {
                     let mut p = p.expect("a queued build has its project");
                     let ids = export_choices(&mut p, Some(&fmt), &choices, joined)?;
-                    buildqueue::build_output(&p, &k, Some(&fmt), &mut Make { cx, rep, tries, title_ids: &ids, join_format: crate::web::JoinFormat::from_choices(&choices)? }, fast, cache, &Json::Null, joined, &cx.home)
+                    let result = buildqueue::build_output(&p, &k, Some(&fmt), &mut Make { cx, rep, tries, title_ids: &ids, join_format: crate::web::JoinFormat::from_choices(&choices)? }, fast, cache, &Json::Null, joined, &cx.home)?;
+                    finish_export(&p, &choices, result)
                 }),
                 project: Some(join(&field(&e, "dir").to_str(), PROJECT_FILENAME)),
                 path: None,
