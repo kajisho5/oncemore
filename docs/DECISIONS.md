@@ -15897,6 +15897,19 @@ by hand (which have no transitions) and chapters a person set stay where
 they were. A slideshow with transitions is encoded again once, because its key
 frames move.
 
+The editor also needs to know where each picture ends before rendering
+(#348, #390). Scale the seconds by the measured music length, respect
+the longest transition and correct the last slide as in slideshow::fit_to.
+Use that same length in the project list. Show the half-second ticks on
+both timeline rulers without truncating their labels (#474).
+Show the input weights beside fitted times and flag an overrun. A music
+replacement preserves fitting and fades. Hand advance explains the cut
+and the way back (#375). Only the chosen picture changes when replaced.
+Keep its previous image in memory for comparison. Show the margin colour
+and the effective fit on each card. Range selection, a count, per-field
+exclusions and a reset let a person work on just some pictures (#362,
+#399, #400, #413). Selection order is editable before making the title.
+
 ## 543. A sound that ends says which one
 
 A change to a title's sound while it plays ends the preview's sound and asks

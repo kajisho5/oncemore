@@ -975,6 +975,14 @@ The fade in plays only once. Move the loop point to the end of the fade or short
 
 Select the start, end and target to see the changes for each title, including settings that will be removed. Check the notices for titles that copy the video or sound unchanged.
 
+**Can I adjust a few slideshow pictures together?**
+
+Use the arrows to order numbered pictures before creating the show. In the show, click one number and Shift-click another to select a range. Copy the settings you choose from a card, skip pictures with their own values, or reset the selection. Replace a single picture and compare it with the previous one. The margin colour shows through where a fitted picture leaves space. Type a HEX value or restore black.
+
+**What happens to the timing if I change the music?**
+
+Replacing a track keeps fitting and the fade. Remove the last track and add one again during this edit to restore them. With fitting on, the seconds entered for pictures set their proportions. Check the fitted times for the result, including any extra time needed for transitions. Hand advance uses cuts and no music. Clear the checkbox to return to timed playback.
+
 **Can I estimate space before rendering a slideshow?**
 
 Check the project to see an estimate first. Start a full check to render any missing videos. The dialog shows which title is rendering and its progress. Cancel to stop. Completed videos can be reused and unfinished ones start over.
