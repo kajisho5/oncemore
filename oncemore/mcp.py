@@ -540,13 +540,15 @@ class Server:
             job = app.jobs.get(args.get("job")) if app else None
             if job is None:
                 raise ToolError("no such build (the server may have restarted: start it again)")
+            # Read completion first so a final answer includes the last event (§574).
+            done = job.done
             with job.reporter.lock:
                 events = list(job.reporter.events)
             steps = [e["message"] for e in events if e["event"] == "step"]
             progress = next((e for e in reversed(events) if e["event"] == "progress"), None)
-            out = {"done": job.done, "ok": job.ok, "steps": steps,
+            out = {"done": done, "ok": job.ok, "steps": steps,
                    "current": steps[-1] if steps else None}
-            if progress and not job.done:
+            if progress and not done:
                 out["progress"] = progress.get("fraction")
             end = next((e for e in reversed(events) if e["event"] in ("result", "error")), None)
             if end:

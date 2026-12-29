@@ -107,6 +107,26 @@ class TestProtocol(McpCase):
 
 
 class TestTools(McpCase):
+    def test_finishing_during_a_status_request(self):
+        from contextlib import contextmanager
+        from types import SimpleNamespace
+
+        @contextmanager
+        def finish_after_copy():
+            yield
+            if not job.done:
+                job.reporter.events.append({"event": "result", "iso": "disc.iso"})
+                job.done = job.ok = True
+
+        job = SimpleNamespace(reporter=SimpleNamespace(events=[], lock=finish_after_copy()), done=False, ok=None)
+        self.server.apps[self.root] = SimpleNamespace(jobs={"j": job})
+        during = self.call("build_status", folder=self.root, job="j")["structuredContent"]
+        self.assertFalse(during["done"])
+        job.reporter.lock = finish_after_copy()
+        after = self.call("build_status", folder=self.root, job="j")["structuredContent"]
+        self.assertTrue(after["done"] and after["ok"])
+        self.assertEqual(after["result"]["iso"], "disc.iso")
+
     def folder(self, name="disc"):
         return os.path.join(self.root, name)
 

@@ -937,7 +937,7 @@ Choose music in the menu properties and set its start and level. Hear start play
 
 **Can I move just one key frame without moving the picture itself?**
 
-Select a picture or text in the menu and focus a value in the key frame row. Drag the object in the menu, check X and Y and press Apply. The original position and other points stay in place. Starting scale belongs to simple motion. Switching back restores the previous values during editing. Only the active version is saved.
+Select a picture or text in the menu and focus a value in the key frame row. Drag the object in the menu, check X and Y and press Apply. The original position and other points stay in place. Starting scale belongs to simple motion. Switching back restores the previous values during editing. Only the active version is saved. While the field has focus, resizing the window keeps the position and opacity preview and lets you continue dragging the same point.
 
 **Can I repair just one occurrence of a missing script destination?**
 
@@ -1369,6 +1369,10 @@ your home folder are touched (`--root DIR`, repeatable, to allow others or
 narrow it). Nothing leaves your computer except through the assistant you
 connected. Both protocol eras are spoken: revision 2026-07-28 and the earlier
 ones that open with `initialize`.
+
+**Where is the ISO my AI assistant built?**
+
+Look in the output folder inside the project. When MCP build_status reports completion, the same reply includes the ISO path under result.iso on success or the reason under error on failure.
 
 The repository's root [`SKILL.md`](SKILL.md) is the same as a skill: when to
 use oncemore, every command and MCP tool with its options, the exit codes,

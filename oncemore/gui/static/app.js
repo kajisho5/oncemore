@@ -5500,7 +5500,14 @@ function renderMain() {
   if (!P()) return renderWelcome(m);
   const v = S.sel.view;
   if (v === "title") return renderTitle(m);
-  if (v === "menu") return renderMenu(m);
+  if (v === "menu") {
+    // Fonts and window resizes can replace the stage without rebuilding the inspector.
+    const field = document.activeElement;
+    if (field?.dragPoint && hand.free) return void letGo().then(renderMainLater);
+    renderMenu(m);
+    if (field === document.activeElement) field?.refreshPoint?.();
+    return;
+  }
   if (v === "playlist") return renderPlaylist(m);
   if (v === "flow") return renderFlow(m);
   return renderMonitorEmpty(m);
@@ -11648,6 +11655,15 @@ function bindAnimate(el, find) {
       for (const input of points.querySelectorAll("input")) {
         let restore;
         input.onfocus = () => {
+          const selected = S.element;
+          input.refreshPoint = () => {
+            restore?.();
+            if (selected !== S.element) return;
+            attach();
+          };
+          attach();
+        };
+        function attach() {
           const node = S.element && stageNode(S.element), stage = $("#stage");
           if (!node || !stage) return;
           const { translate, opacity } = node.style;
@@ -11659,8 +11675,8 @@ function bindAnimate(el, find) {
           const off = dragKeyPoint(node, stage, input, rows[input.dataset.point], preview);
           restore = () => { off(); Object.assign(node.style, { translate, opacity }); };
           preview(); input.oninput = () => { rows[input.dataset.point][input.dataset.col] = input.value; preview(); };
-        };
-        input.onblur = () => restore?.();
+        }
+        input.onblur = () => { restore?.(); delete input.refreshPoint; };
       }
       points.querySelectorAll("[data-drop-key]").forEach((b) => (b.onclick = () => { rows.splice(+b.dataset.dropKey, 1); draw(); }));
       points.querySelector("[data-add-key]").onclick = () => {

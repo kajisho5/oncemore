@@ -16432,6 +16432,10 @@ drawn again when it comes: it waits for the list and the fonts.
 write: the number could come into the middle of the address's line, and the test waited for ever
 (a part of CI, until its 90 minutes were over). Each has a pipe of its own.
 
+The MCP tool `build_status` had the same race when polling a 4K build (#461). Read the
+completion flag before taking the event snapshot in both engines. A caller that sees a
+pending build polls again. One that sees completion can already read the result or error.
+
 ## 575. What was tried in DaVinci Resolve, and what was not
 
 The script of §573 was run by a person in DaVinci Resolve Studio on Windows, from its menu: a
@@ -16817,6 +16821,10 @@ Update only the list in the original, still visible dialog. A failed
 request offers a retry there while the other choices remain available.
 
 ## 592. A menu loop, a point and one occurrence of a script destination
+
+A resize or late font can replace the stage while the key frame field still has focus (#462).
+Reattach that row's preview and drag handler to the new element. Wait for a drag in progress
+to finish before replacing the stage so it keeps pointer capture.
 
 The simulator and the listen buttons share the interval of an ordinary menu.
 For automatic length subtract the recording offset unless the background
