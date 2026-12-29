@@ -432,7 +432,14 @@ class TestSaid(Page):
     def check(self, page):
         """プロジェクトをチェック… until it has answered."""
         page.evaluate("closeModal(); void runCheck()")
-        until(page, "!document.querySelector('#modal').hidden && !document.querySelector('#check-cancel')")
+        done = "!document.querySelector('#modal').hidden && !document.querySelector('#check-cancel')"
+        until(page, done)
+        # A slideshow estimate precedes the full check on the Rust engine.
+        if page.locator("#check-full").count():
+            self.assertIn("概算", page.inner_text("#modal-body"))
+            self.assertNotIn("ビルドできます", page.inner_text("#modal-body"))
+            page.click("#check-full")
+            until(page, done + " && !document.querySelector('#check-full')")
         return page.inner_text("#modal-body")
 
     def test_every_refusal_is_in_the_page_s_language(self):
