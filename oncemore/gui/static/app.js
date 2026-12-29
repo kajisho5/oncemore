@@ -467,6 +467,25 @@ const I18N = {
     share_sub_look: "Web keeps text, timing and top/bottom placement. Colour, size, alignment, bottom margin and outline (a shadow) depend on the browser and viewer settings. Font files and line spacing do not carry over.",
     web_sub_example: "Web example · disc defaults (tracks can override these)",
     web_sub_sample: "Night at sea",
+    dts_only: "DTS is copy only. Choose AC-3 or LPCM to edit the sound.",
+    dts_wrong: "Track {n} ({source}) cannot be copied as DTS. Choose AC-3 or LPCM.",
+    dts_channels: "DTS copying requires {channels} on track {n}.",
+    dts_possible: "The source matches the DTS settings. Check the disc before building.",
+    pcm_change: "LPCM will change 5.1 to stereo. Switching back during this edit restores the channels.",
+    copy_trim: "To keep only the specified interval, encode the sound again. To keep {codec} copying, choose Keep all.",
+    copy_encode: "Encode sound with AC-3",
+    copy_off: "Stop copying AC-3 and encode the sound",
+    copy_picture: "Apply fade to picture only",
+    copy_denoise: "Remove noise reduction and keep copying",
+    copy_sound_fade: "To keep the fade times, apply them to the picture. Cancel keeps the current sound settings.",
+    audio_role: "Original level affects the recording before mixing. Gain adjusts the finished mix, after loudness.",
+    audio_skip: "Skipped {items} ({reason})",
+    audio_counts: "Apply {all} · Partial {some} · Excluded {skip}",
+    audio_no_target: "Select an eligible title, change the items or turn off copying for the destination.",
+    lv_goal: "Target for selected titles (LUFS)",
+    lv_clear: "Remove manual gain on selected titles",
+    lv_future: "{name} · target {target} LUFS · gain {gain} dB · about {result} LUFS",
+    lv_every: "Matching all titles to −23 LUFS also clears manual gain on titles that can be encoded.",
     copy_pause: "Copying cannot apply sound edits or audio fades. Temporarily set these aside? Switch back in this editing session to restore them.",
     fade_copy: "Copied sound cannot fade. Choose picture only, or encode sound using AC-3 or LPCM.",
     stereo_pcm: "LPCM uses stereo here. For 5.1, select AC-3 or copy a compatible DTS source.",
@@ -510,7 +529,7 @@ const I18N = {
     target_only: "Only the transition and its duration",
     style_keep: "Text, position and links stay unchanged. A custom highlight area or underline needs a compatible button.",
     angle_need: "Use a video at least {n} s long. Shorter or unreadable files cannot be added.",
-    lv_some: "Set selected titles to −23 LUFS and keep their gain",
+    lv_some: "Apply to selected titles",
     uop_some: "Add these restrictions to selected titles…",
     cm_some: "Copy the background to selected titles…",
     backup_diff: "Compare with this project",
@@ -1822,6 +1841,25 @@ const I18N = {
     share_sub_look: "Web には本文・表示時刻・上下の位置が引き継がれます。色・サイズ・左右揃え・下余白・縁（影で再現）はブラウザーや視聴者の設定で変わります。フォントファイルと行間は引き継がれません。",
     web_sub_example: "Web 表示例（ディスクの設定。トラックの個別指定が優先されます）",
     web_sub_sample: "夜の海",
+    dts_only: "DTSはコピー専用です。加工するには形式をAC-3かLPCMに変更してください。",
+    dts_wrong: "音声{n}（{source}）はDTSとしてコピーできません。AC-3かLPCMを選んでください。",
+    dts_channels: "音声{n}をDTSでコピーするには、チャンネルを{channels}にしてください。",
+    dts_possible: "素材の形式とチャンネルはDTSの設定に合っています。書き出す前にチェックしてください。",
+    pcm_change: "LPCMに変更すると5.1chからステレオになります。編集中に元の形式に戻すとチャンネルも戻ります。",
+    copy_trim: "開始・終了を指定した部分だけを使うため、音声を作り直す必要があります。{codec}コピーを続ける場合は「すべて使う」を選んでください。",
+    copy_encode: "AC-3に変更して音声を作り直す",
+    copy_off: "AC-3のコピーを解除して音声を作り直す",
+    copy_picture: "フェードを映像だけにする",
+    copy_denoise: "雑音低減を外してコピーする",
+    copy_sound_fade: "秒数を保つには映像だけにフェードを適用します。キャンセルで音声の設定を維持できます。",
+    audio_role: "元の音の大きさは合成前の素材に、最終音量はラウドネス調整後のミックス全体に効きます。",
+    audio_skip: "対象外の項目は{items}です（{reason}）。",
+    audio_counts: "全項目を反映 {all}件・一部を反映 {some}件・対象外 {skip}件",
+    audio_no_target: "変更できるタイトルや項目を選ぶか、対象の音声コピーを解除してください。",
+    lv_goal: "選択したタイトルの目標値（LUFS）",
+    lv_clear: "選んだタイトルの手動の音量補正を解除",
+    lv_future: "{name}・目標 {target} LUFS・音量補正 {gain} dB・見込み {result} LUFS",
+    lv_every: "全件を−23 LUFSにそろえると、音声を作り直すタイトルの手動の音量補正も解除されます。",
     copy_pause: "音声コピー中は音量・ずれ・雑音低減・ミックス・音声フェードを使えません。該当する編集を一時的に外しますか？ この編集中にコピーを解除すると戻せます。",
     fade_copy: "コピー中の音声はフェードできません。映像だけにするか、AC-3 または LPCM で音声を再エンコードしてください。",
     stereo_pcm: "この設定の LPCM はステレオです。5.1ch には AC-3 または対応する DTS 音源のコピーを選んでください。",
@@ -1865,7 +1903,7 @@ const I18N = {
     target_only: "切り替え効果と秒数だけ",
     style_keep: "文字・位置・リンクは変わりません。個別のハイライト領域と下線は対応するボタンのみで使えます。",
     angle_need: "{n} 秒以上の動画を読み込んでください。短い動画と読み込めないファイルは追加できません。",
-    lv_some: "選んだタイトルを −23 LUFS にする（ゲインは維持）",
+    lv_some: "選んだタイトルに反映",
     uop_some: "選んだタイトルにこの制限を追加…",
     cm_some: "選んだタイトルに背景だけをコピー…",
     backup_diff: "現在のプロジェクトと比較",
@@ -3358,8 +3396,10 @@ function bindAdjust(el, find, key) {
   const box = el.querySelector("[data-adjust]");
   if (!box) return;
   // Preserve the exact values of untouched fields, including fractional crop and fade.
-  const put = typeof key === "function" ? key : (a) => commit((p) => { const o = find(p); if (a) o[key] = a; else delete o[key]; });
-  const initial = JSON.parse(box.dataset.adjust);
+  const write = typeof key === "function" ? key : (a) => commit((p) => { const o = find(p); if (a) o[key] = a; else delete o[key]; });
+  // A second field can change before the deferred redraw creates new inputs.
+  let initial = JSON.parse(box.dataset.adjust);
+  const put = a => { initial = a || {}; write(a); };
   const axes = { left: "x", top: "y", width: "w", height: "h" };
   box.querySelectorAll("[data-adj], [data-soft]").forEach((input) => {
     const k = input.dataset.adj || input.dataset.soft;
@@ -6152,7 +6192,7 @@ async function gotoTitleField(tid, sel) {
   flashField(typeof sel === "function" ? sel() : sel);
 }
 function flashField(sel) {
-  const inp = $(`#inspector ${sel}`), f = inp?.closest(".field") || inp?.closest(".row") || inp;
+  const inp = $(`#inspector ${sel}`), f = inp?.closest("#snd-fade-props") || inp?.closest(".field") || inp?.closest(".row") || inp;
   if (!f) return;
   f.scrollIntoView({ block: "center" });
   f.classList.remove("flash"); void f.offsetWidth; f.classList.add("flash");
@@ -6262,6 +6302,11 @@ function gotoPath(path) {
     }
   }
   if (to.view === "title") {
+    if (is2() && /^\.fade(?:\.|$)/.test(to.rest)) return gotoTitleField(to.id, () => {
+      if ($("#fade-picture")) return "#fade-picture";
+      if ($("#encode-audio")) return "#encode-audio";
+      return to.rest === ".fade.out" ? '#snd-fade-props [data-sp="out"]' : '#snd-fade-props [data-sp="in"]';
+    });
     if (to.rest === ".audio.denoise_db") return gotoTitleField(to.id, () => {
       const field = '#snd-props [data-k="denoise_db"]';
       if ($(field)?.matches(":enabled")) return field;
@@ -8042,12 +8087,46 @@ function trimClash(ti) {
 // Sound copied as it is: not of such a title, nor of joined clips, which are encoded. Why not, or null
 const noCopy = (ti) => (ti.clips ? "why_clips" : isTrimmed(ti) ? "why_trimmed" : null);
 // (DTS is copied always: refused before it is taken)
+function encodeSound(x) {
+  const before = effAudio(x), a = x.audio ||= {};
+  if (before.codec === "dts") {
+    a.codec = "ac3";
+    changeCodec(x, before, "audio.codec", "ac3");
+  } else {
+    delete a.passthrough;
+    changeCodec(x, before, "audio.passthrough", false);
+  }
+  sndTidy(x);
+}
+const encodeSoundText = (ti) => t(ti.audio?.codec === "dts" ? "copy_encode" : "copy_off");
+function explainDts(el, ti) {
+  const note = el.querySelector("#dts-source");
+  if (!note) return;
+  if (noCopy(ti)) { note.textContent = t(noCopy(ti)); return; }
+  const tracks = ti.audio_tracks?.length ? ti.audio_tracks : [{source: ti.source}];
+  const surround = ti.audio?.codec !== "dts" || (ti.audio.channels ?? 6) > 2;
+  Promise.all(tracks.map((tr) => probe(tr.source || ti.source))).then((info) => {
+    if (!note.isConnected || info.some((r) => !r || r.error)) return;
+    const issues = [];
+    info.forEach((r, i) => {
+      const a = r.audio?.[tracks[i].stream || 0], n = i + 1;
+      const hd = isBD() && /^DTS-HD/.test(a?.profile || "");
+      if (a?.codec !== "dts" || a.profile === "DTS Express" || !(hd ? [48000,96000,192000] : [48000]).includes(a.rate))
+        issues.push(t("dts_wrong", {n, source: a ? (a.profile?.startsWith("DTS") ? a.profile : a.codec?.toUpperCase()) + " " + a.rate + " Hz" : t("lv_no_sound")}));
+      else if ((a.channels > 2) !== surround) issues.push(t("dts_channels", {n, channels: t(a.channels > 2 ? "surround" : "stereo")}));
+    });
+    note.textContent = issues.join(" ") || t("dts_possible");
+  });
+}
 function noDts(root, ti) {
+  explainDts(root, ti);
   const codec = root.querySelector('[data-k="audio.codec"]'), was = codec?.value;
   const copy = root.querySelector('[data-k="audio.passthrough"]');
   const check = (ev) => {
     const a = ti.audio || {};
-    if (!sndCopied(ti) && (sndMixed(ti) || a.gain_db || a.delay_ms || a.loudness != null || ti.fade && sndFade(ti).sound) && !confirm(t("copy_pause"))) {
+    const note = [a.denoise_db && t("less_noise") + " " + a.denoise_db + " dB",
+      ti.fade && sndFade(ti).sound && t("copy_sound_fade"), t("copy_pause")].filter(Boolean).join("\n");
+    if (!sndCopied(ti) && (sndMixed(ti) || a.gain_db || a.delay_ms || a.loudness != null || ti.fade && sndFade(ti).sound) && !confirm(note)) {
       ev.stopImmediatePropagation();
       if (ev.target === copy) copy.checked = false; else codec.value = was;
     }
@@ -8129,7 +8208,9 @@ function trimHtml(ti) {
     <button class="small" id="trim-out-here" ${off}>${t("set_end_here")}</button>
     ${!clipsHere && (ti.in != null || ti.out != null) ? `<button class="small" id="trim-clear">${t("trim_clear")}</button>` : ""}</div>
     <div class="hint">${esc(t(clipsHere ? "trim_clip_hint" : "trim_hint"))}</div>
-    ${clash ? `<div class="hint warn" id="trim-clash">${esc(clash)}</div>` : ""}
+    ${clash ? `<div class="hint warn" id="trim-clash">${esc(clash)}
+      ${sndCopied(ti) ? `${esc(t("copy_trim", {codec: ti.audio?.codec === "dts" ? "DTS" : "AC-3"}))}
+        <button class="small" id="trim-encode">${esc(encodeSoundText(ti))}</button>` : ""}</div>` : ""}
     ${n ? `<div class="hint warn" id="trim-dropped">${esc(t("trim_dropped", { n }))}</div>` : ""}</div>`;
 }
 // set the start ("in") or end ("out") at `time` (a time in the title's
@@ -8195,6 +8276,8 @@ function bindTrim(m, ti, now) {
       if (!setTrim(ti, which, x)) renderMain();
     };
   }
+  const recode = m.querySelector("#trim-encode");
+  if (recode) recode.onclick = () => commit(() => encodeSound(ti));
   const clr = m.querySelector("#trim-clear");
   if (clr) clr.onclick = () => commit((p) => { const x = p.titles.find((y) => y.id === ti.id); delete x.in; delete x.out; });
 }
@@ -10122,7 +10205,7 @@ function titleButtonLayer(ti, time) {
 // (DECISIONS §200); not for sound copied as it is
 function soundHtml(audio, own = audio) {
   const copied = audio.passthrough || audio.codec === "dts";
-  const off = copied ? "disabled" : "";
+  const off = copied ? greyed(audio.codec === "dts" ? "dts_only" : "why_snd_copied") : "";
   // (the disc gives a loudness: empty follows it, "off" is as recorded, null; §338)
   const dL = P().disc.audio?.loudness;
   const loud = dL != null && !copied ? (own.loudness === null ? "off" : own.loudness == null ? "__none__" : String(own.loudness))
@@ -10218,8 +10301,21 @@ function soundLevelsBox() {
   const rows = P().titles.flatMap((ti) => levelPlaces(ti).map((x, k) => ({ id: ti.id, k, place: x })));
   if (!rows.length) { sayNote(t("lv_none")); return; }
   openModal(`<h2>${t("lv_all_title")}</h2><div class="hint">${esc(t("lv_all_hint"))}</div><div id="lv-table"></div>
+    <label class="field"><span>${esc(t("lv_goal"))}</span><input type="number" id="lv-target" min="-70" max="-5" step="0.1" value="-23"></label>
+    <label><input type="checkbox" id="lv-reset-gain"> ${esc(t("lv_clear"))}</label>
+    <div id="lv-plan" class="hint" aria-live="polite"></div><div class="hint">${esc(t("lv_every"))} <span id="lv-removed"></span></div>
     <div class="dlg-buttons"><span id="lv-said" class="hint"></span><span class="spacer"></span><button id="lv-to" title="${esc(t("lv_all_to_hint"))}">${t("lv_all_to")}</button><button id="lv-ok" class="primary">OK</button></div>`);
-  const chosen = new Set();
+  const chosen = new Set(), target = $("#lv-target"), clear = $("#lv-reset-gain");
+  const plan = () => {
+    const l = target.valueAsNumber, valid = target.validity.valid && Number.isFinite(l);
+    $("#lv-some").disabled = !chosen.size || !valid;
+    $("#lv-some").title = !valid ? target.validationMessage || t("lv_goal") : chosen.size ? "" : t("need_level");
+    $("#lv-plan").textContent = !valid ? $("#lv-some").title : P().titles.filter((x) => chosen.has(x.id)).map((x) => {
+      const old = x.audio?.gain_db || 0, next = clear.checked ? 0 : old;
+      return t("lv_future", { name: x.name || x.id, target: l, gain: old === next ? old : old + " → 0", result: levelNumber(l + next) });
+    }).join(t("nl_fx_sep"));
+  };
+  target.oninput = clear.onchange = plan;
   $("#lv-to").insertAdjacentHTML("beforebegin", `<button id="lv-some" disabled title="${esc(t("need_level"))}">${esc(t("lv_some"))}</button>`);
   let open = true;
   const draw = () => {
@@ -10228,21 +10324,29 @@ function soundLevelsBox() {
     const on = all.map((x) => x.on).filter((v) => v !== null).sort((a, b) => a - b), mid = on[on.length >> 1];
     const word = (x) => (x.on === null || on.length < 2 ? "" : x.on <= mid - 3 ? t("lv_quiet") : x.on >= mid + 3 ? t("lv_loud") : "");
     $("#lv-table").innerHTML = `<table class="budget-table"><tr><th>${t("col_name")}</th><th>${t("lv_col_file")}</th><th>${t("lv_col_peak")}</th><th>${t("lv_col_disc")}</th><th></th></tr>${all.map((x) => `<tr data-lv="${esc(x.id)}">
-      <td><input type="checkbox" data-match-level="${esc(x.id)}" aria-label="${esc(x.ti.name || x.ti.id)}" ${levelCopied(x.ti) || x.on == null ? `disabled title="${esc(t(levelCopied(x.ti) ? "why_snd_copied" : "need_measure"))}"` : ""} ${chosen.has(x.id) ? "checked" : ""}><span ${seen("loud", "seen_edit", `data-id="${esc(x.id)}"`, x.ti.name || x.ti.id)}>${esc(x.ti.name || x.ti.id)}</span>${levelPlaces(x.ti).length > 1 ? ` <span class="hint" ${seen("loud", "seen_edit", `data-id="${esc(x.id)}"`, x.place.path)}>${esc(x.place.path.replace(/^media\//, ""))}${x.place.stream ? " #" + x.place.stream : ""}</span>` : ""}</td>
+      <td><input type="checkbox" data-match-level="${esc(x.id)}" aria-label="${esc(x.ti.name || x.ti.id)}" ${levelCopied(x.ti) || x.on == null ? `disabled title="${esc(t(levelCopied(x.ti) ? (x.ti.audio?.codec === "dts" ? "dts_only" : "why_snd_copied") : "need_measure"))}"` : ""} ${chosen.has(x.id) ? "checked" : ""}><span ${seen("loud", "seen_edit", `data-id="${esc(x.id)}"`, x.ti.name || x.ti.id)}>${esc(x.ti.name || x.ti.id)}</span>${levelPlaces(x.ti).length > 1 ? ` <span class="hint" ${seen("loud", "seen_edit", `data-id="${esc(x.id)}"`, x.place.path)}>${esc(x.place.path.replace(/^media\//, ""))}${x.place.stream ? " #" + x.place.stream : ""}</span>` : ""}</td>
       <td class="mono">${!x.r ? "…" : x.r.none ? "—" : x.r.loudness == null ? "—" : levelNumber(x.r.loudness)}</td><td class="mono">${x.r?.peak != null ? levelNumber(x.r.peak) + " dB" : ""}</td>
       <td class="mono">${x.on === null ? "" : levelNumber(x.on)}</td><td class="warn">${esc([word(x), levelCopied(x.ti) ? t("lv_copied") : ""].filter(Boolean).join(LANG === "ja" ? "、" : ", "))}</td></tr>`).join("")}</table>`;
     document.querySelectorAll("[data-match-level]").forEach((box) => (box.onchange = () => {
       if (box.checked) chosen.add(box.dataset.matchLevel); else chosen.delete(box.dataset.matchLevel);
-      $("#lv-some").disabled = !chosen.size;
-      $("#lv-some").title = chosen.size ? "" : t("need_level");
+      for (const other of document.querySelectorAll("[data-match-level]")) if (other.dataset.matchLevel === box.dataset.matchLevel && !other.disabled) other.checked = box.checked;
+      plan();
     }));
     $("#lv-said").textContent = levelJob ? levelBusyText() : on.length > 1 && all.every((x) => x.r) && !all.some(word) ? t("lv_even") : "";
+    $("#lv-removed").textContent = P().titles.filter((x) => !levelCopied(x) && x.audio?.gain_db)
+      .map((x) => (x.name || x.id) + " " + x.audio.gain_db + " dB → 0 dB").join(t("nl_fx_sep"));
     $("#lv-to").disabled = !all.some((x) => x.on !== null && !levelCopied(x.ti) && Math.abs(x.on + 23) >= 1);
   };
   S.onModalGone = () => { open = false; stopLevels(); };
   $("#lv-ok").onclick = closeModal;
   $("#lv-some").onclick = () => {
-    commit((p) => { for (const x of p.titles) if (chosen.has(x.id) && !levelCopied(x)) (x.audio ||= {}).loudness = -23; });
+    commit((p) => {
+      for (const x of p.titles) if (chosen.has(x.id) && !levelCopied(x)) {
+        (x.audio ||= {}).loudness = target.valueAsNumber;
+        if (clear.checked) delete x.audio.gain_db;
+      }
+    });
+    plan();
     draw();
   };
   $("#lv-to").onclick = () => {
@@ -10250,6 +10354,7 @@ function soundLevelsBox() {
       p.disc.audio = p.disc.audio || {}; p.disc.audio.loudness = -23;
       for (const x of p.titles) if (x.audio && !levelCopied(x)) { delete x.audio.loudness; delete x.audio.gain_db; if (!Object.keys(x.audio).length) delete x.audio; }
     });
+    plan();
     draw();
   };
   measureLevels(rows.map((x) => x.place), draw);
@@ -10644,6 +10749,8 @@ function renderTitleInspector(el) {
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", ti.transcode === false ? "disabled" : "")}</label>
       <label class="field"><span></span><label title="${esc(t(audio.codec === "dts" ? "dts_hint" : "passthrough_hint"))}"><input type="checkbox" data-k="audio.passthrough" ${audio.passthrough || audio.codec === "dts" ? "checked" : ""} ${audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : noCopy(ti) && !own.passthrough ? greyed(noCopy(ti)) : ""}> ${t(audio.codec === "dts" ? "dts_copy" : "passthrough")}</label></label>
     </div>
+    ${!ti.slideshow && ti.source ? `<div class="hint" id="dts-source">${esc(t("dts_hint"))}</div>` : ""}
+    ${audio.codec !== "lpcm" && (audio.channels ?? (audio.codec === "dts" ? 6 : 2)) === 6 ? `<div class="hint" id="pcm-change">${esc(t("pcm_change"))}</div>` : ""}
     ${buildFormat() === "avchd" ? `<div class="hint">${esc(t("share_dts"))}</div>` : ""}
     ${audio.codec === "lpcm" ? `<div class="hint">${esc(t("stereo_pcm"))}</div>` : ""}
     ${lpcmHtml(audio)}
@@ -14031,6 +14138,22 @@ function bindSharing(m) {
   panel.querySelectorAll("[data-share-title]").forEach((x) => (x.onchange = () =>
     set([...panel.querySelectorAll("[data-share-title]:checked")].map((b) => b.dataset.shareTitle))));
   bindShareAudio(panel);
+  // Undo clears the probe cache. Read any missing durations from Build
+  // too, even if the title inspector has already been closed.
+  if (buildFormat() === "mp4" && S.mp4Joined) {
+    const paths = sharedTitles("mp4").flatMap(x => [
+      x.source, ...(x.clips || []).map(c => c.source),
+      ...(x.slideshow?.fit_to_audio ? [x.slideshow.audio].flat() : []),
+    ]);
+    const missing = [...new Set(paths.filter(path => path && !S.probes[path]))];
+    const cache = S.probes;
+    if (missing.length) (async () => {
+      while (missing.length && panel.isConnected && S.probes === cache) {
+        await Promise.all(missing.splice(0, 3).map(probe));
+      }
+      if (panel.isConnected && S.probes === cache) renderSidebar();
+    })();
+  }
 }
 function buildFormat() { return S.buildFormat || P()?.disc?.format || "dvd"; }
 // a title's scan choices: a Blu-ray keeps no fields (interlaced becomes frames), so
@@ -15872,22 +15995,67 @@ function fadeSummary(source, dest, keys) {
   }
   return [changes.join(" · ") || t("fade_keep"), note].filter(Boolean).join(" ");
 }
-function titlesPicker(ti, head, parts, use, { encode = true, can = canPicture } = {}) {
+// Decide once for each property. A checked title may accept a picture fade
+// while its copied sound cannot accept gain, delay or noise reduction.
+function soundPlan(source, dest, what, recode) {
+  const copied = sndCopied(dest), allowed = !copied || recode, fields = [], skipped = [], changes = [];
+  const from = source.audio || {}, to = dest.audio || {};
+  const target = recode ? {...dest, audio: {...to, codec: "ac3", passthrough: false}} : dest;
+  for (const [part, key, label] of [["own","own_db","part_own"], ["noise","denoise_db","less_noise"], ["delay_ms","delay_ms","audio_delay"], ["gain_db","gain_db","audio_gain"]]) {
+    if (!what[part]) continue;
+    if (!allowed || dest.slideshow && (part === "own" || part === "noise")) { skipped.push(t(label)); continue; }
+    const value = (a) => a[key] === null ? t("snd_mute") : (a[key] ?? 0) + (key === "delay_ms" ? " ms" : " dB");
+    fields.push(part);
+    changes.push(t(label) + " " + value(to) + " → " + value(from));
+  }
+  if (what.fades && what.keys.length) {
+    const plan = fadePlan(source, target, what.keys);
+    if (plan.note === t("fade_skip") || plan.note === t("fade_ignore")) skipped.push(t("part_fades"));
+    else {
+      fields.push("fades");
+      if (plan.note && (source.fade?.what || "both") === "both") skipped.push(t(copied && !recode ? "snd_fade_sound" : "snd_fade_picture"));
+    }
+  }
+  if (skipped.length) changes.push(t("audio_skip", {items: skipped.join(t("nl_fx_sep")), reason: !allowed ? to.codec === "dts" ? "DTS" : "AC-3" : dest.slideshow ? t("slideshow") : t("fade_copy_limit")}));
+  return { target, fields, partial: !!skipped.length, note: changes.join(" · "), recode };
+}
+function titlesPicker(ti, head, parts, use, { encode = true, can = canPicture, sound = false } = {}) {
   const others = P().titles.filter((x) => x.id !== ti.id && can(x));
   const shape = (x) => { const i = S.probes[x.source || x.clips?.[0]?.source]; return i?.width ? (i.width * sarOf(i)) / i.height : null; }, own = shape(ti);
   const fields = { colour: LOOK_KEYS.map((k) => [k, "look_" + k]), fades: [["in", "snd_fade_in_title"], ["out", "snd_fade_out_title"], ["what", "snd_fade_what"]] };
   const detail = (k) => (fields[k] || []).map(([f, title]) => `<label><input type="checkbox" data-detail="${k}" value="${f}" checked> ${esc(t(title))}</label>`).join("");
   openModal(`<h2>${esc(head)}</h2>${parts.length ? `<div class="field"><span>${esc(t("others_what"))}</span><div class="others-what">${parts.map(([k, on]) => `<label><input type="checkbox" data-part="${k}" ${on ? "checked" : ""}> ${esc(t(k === "delay_ms" ? "audio_delay" : k === "gain_db" ? "audio_gain" : "part_" + k))}</label>${detail(k)}`).join("")}</div></div>` : ""}
     <div class="field"><span>${esc(t("others_which"))}</span><label><input type="checkbox" id="others-all"> ${esc(t("others_all"))}</label></div>
-    ${parts.some(([k]) => k === "noise") ? `<p class="hint">${esc(t("sound_skip"))}</p>` : ""}
+    ${parts.some(([k]) => k === "noise") ? `<p class="hint">${esc(t("sound_skip"))} ${esc(t("audio_role"))}</p>` : ""}
     <div class="others-list">${others.map((x) => { const s = shape(x);
-      return `<label><input type="checkbox" data-other="${esc(x.id)}"> ${esc(x.name || x.id)}${own && s && Math.abs(s / own - 1) > 0.02 ? ` <span class="muted" data-shape hidden>${esc(t("others_shape"))}</span>` : ""}${encode && x.transcode === false ? ` <span class="muted">${esc(t("others_copied"))}</span>` : ""}</label>`; }).join("")}</div>
+      const option = sound && sndCopied(x) ? `<label hidden><input type="checkbox" data-recode="${esc(x.id)}"> ${esc(encodeSoundText(x))}</label>` : "";
+      return `${sound ? "<div>" : ""}<label><input type="checkbox" data-other="${esc(x.id)}"> ${esc(x.name || x.id)}${own && s && Math.abs(s / own - 1) > 0.02 ? ` <span class="muted" data-shape hidden>${esc(t("others_shape"))}</span>` : ""}${encode && x.transcode === false ? ` <span class="muted">${esc(t("others_copied"))}</span>` : ""}</label>${sound ? `${option}<div class="hint" data-audio-note="${esc(x.id)}"></div></div>` : ""}`; }).join("")}</div>
+    ${sound ? '<div class="hint" id="others-count" aria-live="polite"></div>' : ""}
     <div class="dlg-buttons"><span class="spacer"></span><button id="others-use" class="primary" ${greyed("why_choose_title")}>${esc(t("others_use"))}</button></div>`);
   const body = $("#modal-body"), boxes = [...body.querySelectorAll("[data-other]")], part = (k) => body.querySelector(`[data-part="${k}"]`)?.checked;
+  const plans = new Map();
+  const requested = () => ({ ...Object.fromEntries(parts.map(([k]) => [k, part(k)])),
+    keys: [...body.querySelectorAll("[data-detail]:checked:enabled")].map((b) => b.value) });
   const sync = () => {
     body.querySelectorAll("[data-detail]").forEach((b) => (b.disabled = !part(b.dataset.detail)));
     const n = boxes.filter((b) => b.checked).length, ok = n && (!parts.length || parts.some(([k]) => part(k) && (!fields[k] || body.querySelector(`[data-detail="${k}"]:checked`))));
     $("#others-all").checked = n === boxes.length; $("#others-use").disabled = !ok; $("#others-use").title = ok ? "" : t("why_choose_title");
+    if (sound) {
+      const what = requested(), counts = {all: 0, some: 0, skip: 0};
+      boxes.forEach((box, i) => {
+        const row = box.parentElement.parentElement, option = row.querySelector("[data-recode]");
+        if (option) option.parentElement.hidden = !box.checked;
+        const plan = soundPlan(ti, others[i], what, !!(box.checked && option?.checked));
+        plans.set(others[i].id, plan);
+        row.querySelector("[data-audio-note]").textContent = plan.note;
+        if (box.checked) counts[!plan.fields.length ? "skip" : plan.partial ? "some" : "all"]++;
+      });
+      $("#others-count").textContent = t("audio_counts", counts);
+      const apply = $("#others-use");
+      apply.disabled = !ok || counts.all + counts.some === 0;
+      apply.dataset.why = !ok ? t("why_choose_title") : apply.disabled ? t("audio_no_target") : "";
+      sayWhyOff();
+    }
     if (parts.some(([k]) => k === "fades")) {
       const keys = [...body.querySelectorAll('[data-detail="fades"]:checked:enabled')].map((b) => b.value);
       boxes.forEach((box, i) => {
@@ -15897,7 +16065,7 @@ function titlesPicker(ti, head, parts, use, { encode = true, can = canPicture } 
           box.parentElement.append(info);
         }
         info.hidden = !keys.length;
-        if (keys.length) info.textContent = fadeSummary(ti, others[i], keys);
+        if (keys.length) info.textContent = fadeSummary(ti, plans.get(others[i].id)?.target || others[i], keys);
       });
     }
     body.querySelectorAll("[data-shape]").forEach((s) => (s.hidden = !part("crop") && !part("turn")));
@@ -15905,18 +16073,24 @@ function titlesPicker(ti, head, parts, use, { encode = true, can = canPicture } 
   body.querySelectorAll("input").forEach((b) => (b.onchange = () => { if (b.id === "others-all") boxes.forEach((x) => (x.checked = b.checked)); sync(); }));
   sync();
   $("#others-use").onclick = () => {
-    const ids = boxes.filter((b) => b.checked).map((b) => b.dataset.other), what = Object.fromEntries(parts.map(([k]) => [k, part(k)]));
-    what.keys = [...body.querySelectorAll("[data-detail]:checked:enabled")].map((b) => b.value);
+    const ids = boxes.filter((b) => b.checked).map((b) => b.dataset.other), what = requested();
     const kept = [];
     closeModal();
     commit((p) => {
       for (const x of p.titles) if (ids.includes(x.id)) {
         const was = JSON.stringify(x);
         if (encode) toEncode(x);
-        use(x, what);
+        if (sound) {
+          const plan = plans.get(x.id);
+          if (plan.fields.length) {
+            if (plan.recode) encodeSound(x);
+            use(x, {keys: what.keys, ...Object.fromEntries(plan.fields.map((k) => [k, true]))});
+          }
+        } else use(x, what);
         if (JSON.stringify(x) === was) kept.push(x.name || x.id);
       }
     });
+    if (sound && kept.length === ids.length) { sayNote(t("others_kept") + " " + kept.join(", ")); return; }
     sayNote(t("others_done", { n: ids.length - kept.length }) + (kept.length ? ` ${t("others_kept")} ${kept.join(", ")}` : ""), true);
   };
 }
@@ -16826,7 +17000,7 @@ function sndRemove(ti, kind, i) {
 // why nothing can be mixed into the title's sound (null: it can)
 const whySound = (ti = curTitle()) => (!ti || S.sel.view !== "title" ? "why_no_timeline" : sndWhy(ti));
 // (the same on the timeline, which is there beside every other view too: what is pressed on it opens its title)
-const sndWhy = (ti) => (isSlot(ti) ? "why_no_recording" : ti.slideshow?.advance === "manual" ? "drop_manual" : sndCopied(ti) ? "why_snd_copied" : S.rec && S.rec.state !== "ready" ? "rec_wait" : null);
+const sndWhy = (ti) => (isSlot(ti) ? "why_no_recording" : ti.slideshow?.advance === "manual" ? "drop_manual" : sndCopied(ti) ? (ti.audio?.codec === "dts" ? "dts_only" : "why_snd_copied") : S.rec && S.rec.state !== "ready" ? "rec_wait" : null);
 const sndFull = (ti, kind) => (sndAudio(ti)[kind] || []).length >= 99;
 // A song, or a voice from a file, put on a title (at: where; null: after the last one, a voice at the playhead)
 async function sndAdd(id, kind, file, at = null) {
@@ -17228,6 +17402,8 @@ function sndTitleHtml(ti) {
   const a = sndAudio(ti), why = whySound(ti), off = why ? greyed(why) : "", f = ti.fade || {}, k = sndClip(ti), w = k < 0 ? a : ti.clips[k], n = ti.clips || ti.slideshow ? 1 : ti.audio_tracks?.length || 1, on = a.mix_tracks || Array.from({ length: n }, (_, k) => k + 1);
   return `<h3 id="snd-head">${t("snd_both")}</h3><div id="snd-props" data-nobind>
     ${why ? `<div class="hint">${esc(t(why))}</div>` : ""}
+    ${sndCopied(ti) && a.denoise_db ? `<div class="hint warn" id="copy-noise">${esc(t("less_noise"))} ${esc(a.denoise_db)} dB
+      <button class="small" id="copy-quiet">${esc(t("copy_denoise"))}</button></div>` : ""}
     ${sndPieces(ti).map((q) => `<div class="row" style="margin:4px 0"><button class="small" data-snd-go="${q.kind}:${q.i}" title="${esc(t("snd_go_hint"))}">${q.kind === "music" ? "♪" : "●"} ${esc(sndName(q.x))}</button><span class="mono hint">${fmtTime(Math.max(0, sndTime(q.x.start)))}</span></div>`).join("")}
     <div class="row snd-wrap"><button class="small" id="snd-add-music" ${off}>＋ ${t("snd_add_music")}</button><button class="small" id="snd-add-rec" ${off}>● ${t("rec_open")}</button><button class="small" id="snd-add-voice" ${off}>${t("snd_add_voice")}</button></div>
     ${n > 1 && (a.music?.length || a.voice?.length) ? `<div class="field"><span>${t("snd_tracks")}</span><div>${Array.from({ length: n }, (_, k) => `<label class="shrink"><input type="checkbox" data-mixt="${k + 1}" ${on.includes(k + 1) ? "checked" : ""} ${off}> ${t("audio")} ${k + 1}${ti.audio_tracks[k].lang ? " · " + esc(ti.audio_tracks[k].lang) : ""}</label>`).join(" ")}<div class="hint">${esc(t("snd_tracks_hint"))}</div></div></div>` : ""}
@@ -17239,7 +17415,9 @@ function sndTitleHtml(ti) {
     <h3 id="snd-fades">${t("snd_fades")}</h3><div id="snd-fade-props" data-nobind>
     <div class="grid2">${sndField("snd_fade_in_title", "in", f.in && sndTime(f.in), { min: 0, unit: "s" })}${sndField("snd_fade_out_title", "out", f.out && sndTime(f.out), { min: 0, unit: "s" })}
       <label class="field"><span>${t("snd_fade_what")}</span>${selectHtml("fadewhat", [["both", t("snd_fade_both")], ["picture", t("snd_fade_picture")], ["sound", t("snd_fade_sound")]], sndCopied(ti) ? "picture" : ti.transcode === false ? "sound" : f.what || pendingFade.get(ti) || "both", 'id="snd-what"')}</label></div>
-    ${sndCopied(ti) ? `<div class="hint">${esc(t("fade_copy"))}</div>` : ""}
+    ${sndCopied(ti) ? `<div class="hint">${esc(t("fade_copy"))}
+      ${ti.fade && sndFade(ti).sound && ti.transcode !== false ? `<button class="small" id="fade-picture">${esc(t("copy_picture"))}</button>` : ""}
+      <button class="small" id="encode-audio">${esc(encodeSoundText(ti))}</button></div>` : ""}
     ${ti.transcode === false ? `<div class="hint">${esc(t("snd_fade_copied"))}</div>` : ""}
     ${P().titles.length > 1 ? `<div class="row"><button class="small" id="snd-fade-all">${t("snd_others")}</button></div>` : ""}</div>`;
 }
@@ -17252,6 +17430,9 @@ function sndTitleBind(el, ti) {
   });
   sndFields(box, (k, v) => own((o) => { if (v === undefined && !(clip >= 0 && k === "denoise_db")) delete o[k]; else o[k] = v || 0; }));
   if ($("#snd-of")) $("#snd-of").onchange = (e) => { S.sndClip = { title: ti.id, i: Number(e.target.value) }; renderInspector(); };
+  if ($("#encode-audio")) $("#encode-audio").onclick = () => commit(() => encodeSound(ti));
+  if ($("#copy-quiet")) $("#copy-quiet").onclick = () => commit(() => { delete ti.audio.denoise_db; });
+  if ($("#fade-picture")) $("#fade-picture").onclick = () => sndSetFade(ti, {what: "picture"});
   sndFields(fades, (k, v) => sndSetFade(ti, { [k]: v || 0 }));
   if (sndCopied(ti) || ti.transcode === false) $("#snd-what").disabled = true;
   if (sndCopied(ti) && ti.transcode === false) fades.querySelectorAll("input").forEach((o) => (o.disabled = true));
@@ -17277,7 +17458,7 @@ function sndTitleBind(el, ti) {
       if (fade) x.fade = fade; else delete x.fade;
     }
     sndTidy(x);
-  }, { encode: false, can: (x) => is2() && !isSlot(x) }), a = sndAudio(ti);
+  }, { encode: false, sound: true, can: (x) => is2() && !isSlot(x) }), a = sndAudio(ti);
   if ($("#snd-noise-all")) $("#snd-noise-all").onclick = () => pick([["noise", true], ["own", false], ["fades", false], ["delay_ms", false], ["gain_db", false]]);
   if ($("#snd-fade-all")) $("#snd-fade-all").onclick = () => pick([["fades", true], ...(ti.slideshow ? [] : [["noise", false], ["own", false]])]);
 }

@@ -951,6 +951,14 @@ Press the problem location to reach the script in the disc settings. Go to calle
 
 Choose Blank immediately. If loading fails, press Reload layouts to try again. Close the dialog with Escape to cancel. A late response leaves it closed.
 
+**How do I edit copied sound or apply just one audio setting to several titles?**
+
+Check the source notice at the audio format. DTS is copy only. To edit sound or keep a trim, choose AC-3 and turn copying off. To keep copying, use the whole recording and fade only the picture. A DVD with LPCM uses stereo. During the edit, changing back restores the previous format settings. In the list of other titles, select the items and check each change. A title may accept only part of the selection. Enable encoding for that title if needed. Original level affects the recording before mixing. Gain adjusts the finished mix.
+
+**Can I match loudness on just some titles?**
+
+In the comparison, select titles and enter a target in LUFS. The estimate includes manual gain unless you choose to clear it. Matching all titles to −23 LUFS clears manual gain for the titles being encoded. Copied sound stays as recorded.
+
 **How do I reach a chapter label that does not fit or an audio level I cannot change?**
 
 Press the problem count at the bottom of the window. In the chapter menu entry, choose the number per page, a type size or the margin. This takes you to the field and leaves its value alone. A suggestion beneath the number per page changes just the setting it names. When copying audio prevents a level or timing change, press the problem’s location to reach the copy switch. For DTS, change the codec.
