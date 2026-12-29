@@ -16655,6 +16655,15 @@ is not, in words that say which is which.
 
 `tests/test_2_colours_581.py`.
 
+A multiple selection can contain different outlines and shadows. Opening
+the dialog is a read. Apply only controls edited since it opened. Keep
+each item's original alpha byte on RGB edits. The slider and percentage
+share a value, while an eight-digit entry supplies an exact byte.
+
+Subtitle tracks show where their line pitch and outline width come from.
+Returning from disc settings checks the title, track index and file.
+Adjacent cues in the dock use the same seek and edit path as the timeline.
+
 ## 582. Keeping edits when trying settings and choosing what to export
 
 On the 2.5.0 baseline, the editor uses the current project as the record of

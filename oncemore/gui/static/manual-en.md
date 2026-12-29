@@ -1585,6 +1585,14 @@ Use the arrows in a row to move the file and its settings together. Check each a
 
 Select the rectangle in Layers, choose Bring to front and reduce the fill opacity. The band sits above pictures and thumbnails and below text. Send to back takes it behind the pictures. Layers groups rectangles by which side of the pictures they are on. Use the arrows or drag within a group to reorder it.
 
+**Can I match outline widths without changing the shadows?**
+
+Select the buttons or text and open Drop Shadow. If values differ, the first item supplies the sample. Only the fields you edit are applied. Each effect has its own opacity slider and percentage. Six hex digits keep the opacity, eight include it.
+
+**How do I compare two subtitle tracks?**
+
+Each track shows the effective outline width and line pitch. Reset either value to follow the disc. You can jump to the disc settings and return to that track. Double-click a subtitle in the timeline to type beside the picture and use Previous subtitle or Next subtitle to move between lines.
+
 **Can I change the colour and keep the exact opacity?**
 
 Paste six hex digits into the menu colour set to keep the opacity, or eight to specify it. This also works when you right-click a button and choose This button · 3 states. Switch a normal menu colour or a subtitle track colour off and back on during editing to recover it. Use Reset to white at 40% or Reset to yellow for a fresh start. Colours left off do not survive reopening the project.
