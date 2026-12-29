@@ -20,6 +20,7 @@ class ButtonInk(Overlap):
         with self.page(server) as pg:
             pg.evaluate("select('menu','top')")
             pg.locator('.stage .el[data-kind=button]').first.click()
+            self.assertIn("bold", pg.inner_text("#button-type-note"))
             pg.click("#btn-state-ink")
             self.assertIn("DVD", pg.inner_text("#modal-body"))
             pg.select_option("[data-ink=normal_frame] select", "none")

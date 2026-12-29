@@ -16861,3 +16861,18 @@ as the single undoable edit. Tell which values the other mode omits.
 For a parsed script (§119), point to individual missing play operands.
 Mask comments without moving the offsets. A choice changes that occurrence
 alone, even in two branches leading to the same missing destination.
+
+## 593. A placed picture has its own source, proportions and adjustments
+
+Preview a replacement with the title overlay renderer (§492) before committing
+one edit. Keeping the width and dropping the explicit height follows the
+cropped source. A fixed box can instead be retained. The ratio lock affects
+only how the two dimensions are edited. The file and other placements stay
+intact. The title renderer supports crop and colour but omits menu edge
+fades and blur. Say so in Properties. Keep each text colour's alpha byte
+when only the RGB channels change. The layer's opacity is separate.
+
+Edit just the selected adjustment, leaving the precision of the others
+alone. An unsuccessful menu picture request leaves the previous source for
+that placement and file revision available. Retry the requested image before
+replacing the fallback. A response for a discarded stage changes nothing.

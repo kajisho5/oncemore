@@ -1577,6 +1577,18 @@ Select the rectangle in Layers, choose Bring to front and reduce the fill opacit
 
 Select the picture or text over the video and open **Use for other titles…**. If it appears more than once, choose the copy by time and coordinates. Select only position to keep its size and timing. Adding a new copy takes all settings.
 
+**Can I replace just one copy of a logo over the video?**
+
+Select it on the timeline and choose another imported picture in Properties. Compare both versions before applying. Keep the new proportions or, if you entered a height, stretch the replacement to the same box. The position, timing, fades, rotation and other copies stay put. Turn on Keep aspect ratio to resize both dimensions together. With automatic height the picture follows its cropped proportions.
+
+**Can I reset the brightness without losing my crop?**
+
+In Adjust, use the arrow beside a value to restore its default. You can also reset a group, such as colours or crop. Only Reset all adjustments clears every group. If a menu picture or background fails to load, use the retry button by the picture to see the saved adjustments again.
+
+**How do I fade a shadow without fading the lettering?**
+
+Select the text over the video, enable Shadow and lower the percentage beside its colour. The outline and the letters each have their own percentage. Change the distance and line spacing while watching the same frame. On menu buttons, font, size, bold and italic are shared across states. Use the state colours to make selection stand out.
+
 **Will the last subtitle still fit if I delay the track by half a second?**
 
 For an external file open **Compare subtitle times…**, choose Later and enter 0.5. Check the original and adjusted times and any lines outside the title. Applying replaces the previous offset and leaves the file unchanged. You can enter the delay while the title length loads. The comparison and Apply button become available when loading finishes.

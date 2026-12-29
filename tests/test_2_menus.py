@@ -299,6 +299,40 @@ class Stage(Drawn):
             self.saved(pg)
             self.assertNotIn("fade", self.read(d)["menus"][0]["shapes"][0])
 
+    def test_adjusted_picture_and_background_can_be_retried(self):
+        d, server = self.opened({"background": "media/half.png", "images": [
+            {"file": "media/half.png", "x": 100, "y": 60, "w": 400, "h": 200}]})
+        with self.page(server) as pg:
+            self.stage(pg)
+            for target, control in [("img.bg", "#bg-adjust"), (".el.image img", "#inspector")]:
+                if target.startswith("."):
+                    pg.click("#stage .el.image")
+                picture = pg.locator("#stage " + target)
+                original = picture.get_attribute("src")
+                pg.route("**/api/adjusted?**", lambda r: r.fulfill(content_type="image/png", body=b"broken")
+                         if "b=0.01" in r.request.url and ("w=960" if target == "img.bg" else "w=720") in r.request.url
+                         else r.continue_())
+                pg.press(control + " [data-adj=brightness]", "ArrowRight")
+                again = pg.locator(".picture-retry button")
+                again.wait_for()
+                self.assertEqual(picture.get_attribute("src"), original)
+                self.assertTrue(picture.evaluate("async i => { await i.decode(); return i.naturalWidth > 0; }"))
+                pg.unroute("**/api/adjusted?**")
+                again.click()
+                again.wait_for(state="detached")
+                self.assertIn("b=0.01", picture.get_attribute("src"))
+                self.assertTrue(picture.evaluate("async i => { await i.decode(); return i.naturalWidth > 0; }"))
+            self.saved(pg)
+            menu = self.read(d)["menus"][0]
+            self.assertEqual(menu["background_adjust"], {"brightness": .01})
+            self.assertEqual(menu["images"][0]["adjust"], {"brightness": .01})
+            pg.reload()
+            self.stage(pg)
+            for target in ("img.bg", ".el.image img"):
+                picture = pg.locator("#stage " + target)
+                self.assertIn("b=0.01", picture.get_attribute("src"))
+                self.assertGreater(picture.evaluate("i => i.naturalWidth"), 0)
+
     def test_a_picture_is_blurred_and_its_edges_go_out(self):
         d, server = self.opened({"images": [{"file": "media/half.png", "x": 100, "y": 60, "w": 400, "h": 200}]})
         with self.page(server) as pg:

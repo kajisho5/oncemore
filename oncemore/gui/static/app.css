@@ -1253,7 +1253,11 @@ input.off { opacity: .45; }
 .drop-layer { position: absolute; inset: 0; z-index: 4; cursor: crosshair; }
 .drop-layer span { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); background: var(--c-bg-1); color: var(--c-text); padding: 4px 10px; border-radius: 4px; pointer-events: none; }
 #look-panel .row, #over-panel .row { flex-wrap: wrap; row-gap: var(--sp-2); margin: var(--sp-2) 0; }
-#over-panel .row label { white-space: nowrap; }
+#over-panel .row label { white-space: normal; overflow-wrap: anywhere; }
+#over-panel .ov-timing > label { flex: 1 1 max-content; }
+label.field > .adj-line { display: flex; gap: 4px; align-items: center; min-width: 0; font-variant-numeric: tabular-nums; }
+.adj-line input, #inspector .adj-line input { min-width: 0; flex: 1 1 0; margin-inline: 0; }
+.adj-line button.small { flex: none; white-space: nowrap; padding-inline: 4px; }
 .look-line { display: flex; gap: var(--sp-2); align-items: center; }
 .look-line input[type="range"] { flex: 1; min-width: 60px; }
 .look-line input[type="number"] { width: 72px; flex: none; }
@@ -1728,3 +1732,14 @@ button.tried-shot:hover { color: var(--c-text); }
 .script-fix { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 6px; }
 .script-fix button { text-align: left; overflow-wrap: anywhere; }
 .key-row:focus-within { outline: 1px solid var(--focus); outline-offset: 1px; }
+
+.ov-compare { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1em; margin: 1em 0; overflow-wrap: anywhere; }
+.ov-sample { position: relative; overflow: hidden; background: #292929; color: white; margin: .5em 0; }
+.ov-sample img { position: absolute; }
+#over-panel .ov-ink { display: grid; grid-template-columns: minmax(64px, 1fr) minmax(0, 2.5fr); align-items: center; gap: var(--sp-2); margin-block: var(--sp-2); }
+#over-panel .ov-ink .row { gap: 4px; margin: 0; }
+#over-panel .ov-ink .clr { flex: 1 1 106px; }
+#over-panel .ov-ink [data-alpha] { flex: 0 0 54px; }
+.picture-retry > span { overflow-wrap: anywhere; }
+.picture-retry button { flex-shrink: 0; }
+#ov-adjust { margin-block: .7em; }

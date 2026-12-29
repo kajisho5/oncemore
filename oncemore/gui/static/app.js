@@ -420,6 +420,9 @@ const I18N = {
     track_links: "Checked buttons follow the moved track. Unchecked buttons keep their numbers. Shared switches may affect other titles. Script text stays unchanged.", track_shared: "Shared switch",
     key_bad: "Check line {n}, column {c}. Enter time, X, Y and opacity as numbers. Each time must be different. The last valid animation is still saved.",
     key_count: "Enter 2 to 98 key frames. Your previous animation is unchanged.",
+    pic_previous: "{file} · Showing the previous picture. The latest preview could not load.",
+    pic_missing: "{file} · The preview could not load. Your adjustments are kept.",
+    adj_back: "Reset {name} to {value}", ov_default: "Default",
     reset_tone: "Reset colours only",
     reset_light: "Reset brightness only",
     reset_crop: "Reset crop only",
@@ -1077,6 +1080,15 @@ const I18N = {
     remove_media_kept: "These are used in the project and stay: {x}", remove_media_all_used: "The {n} files chosen are all used in the project, so none is removed. Point their uses at other files first with File > Replace asset….",
     remove_unused_none: "Every file in the list is used in the project.",
     // 2.0 picture
+    ov_swap: "Replace only this picture",
+    ov_was: "Current picture", ov_next: "Replacement",
+    ov_aspect: "Use the new picture’s proportions at the same width",
+    ov_fixed: "Off keeps the current width and height and may stretch the picture. Position, timing, crop and effects stay in place.",
+    ov_auto: "Leave height empty to follow the picture’s proportions after cropping.",
+    ov_limited: "Blur and edge fades are available for menu pictures only.",
+    shared_type: "Font, size, bold and italic apply to every state. The player switches highlights over one label. Use text or frame colour to emphasise a state.",
+    reset_edges: "Reset edge fades", reset_blur: "Reset blur",
+    reset_all_adj: "Reset all adjustments",
     ov_text: "Text", ov_new_text: "Text", ov_head_text: "Text over the title", ov_head_picture: "Picture over the title", ov_back: "‹ The title's properties", ov_lane: "Text and pictures", seen_overs: "Choose the first of them",
     cmd_add_title_text: "Add text over the title", cmd_add_title_picture: "Add a picture over the title…", gd_picture_text: "Put text or a logo over the video",
     ov_no_pictures: "The project has no picture yet. Put one in with File › Import as › Import files…, then add it here.",
@@ -1720,6 +1732,9 @@ const I18N = {
     track_links: "チェックしたボタンは移動後の素材に合わせて番号を変更します。外すと元の番号を保ちます。共通の切り替えは他のタイトルにも影響します。スクリプトの記述は変わりません。", track_shared: "共通の切り替え",
     key_bad: "{n} 行目の {c} 列目を確認してください。時刻、X、Y、不透明度を数値で指定し、時刻は重複させないでください。保存済みの動きはそのままです。",
     key_count: "キーフレームは2〜98行で入力します。保存された動きは変わっていません。",
+    pic_previous: "{file} · 新しいプレビューを読み込めないため、前の画像を表示しています。",
+    pic_missing: "{file} · プレビューを読み込めません。調整した値は保持しています。",
+    adj_back: "{name}を初期値の{value}に戻す", ov_default: "既定",
     reset_tone: "色調整のみリセット",
     reset_light: "明るさのみリセット",
     reset_crop: "切り抜きのみリセット",
@@ -2373,6 +2388,15 @@ const I18N = {
     remove_media_kept: "次のファイルはプロジェクトで使われているため残します：{x}", remove_media_all_used: "選んだ {n} 個のファイルはすべてプロジェクトで使われているため、削除しません。先に「ファイル」＞「アセットを置き換え…」で別のファイルに置き換えてください。",
     remove_unused_none: "一覧のファイルはすべてプロジェクトで使われています。",
     // 2.0 picture
+    ov_swap: "この画像だけを差し替え",
+    ov_was: "現在の画像", ov_next: "差し替え後",
+    ov_aspect: "幅を保ち、新しい画像の縦横比に合わせる",
+    ov_fixed: "オフにすると今の幅と高さに合わせて画像を伸縮します。位置・表示時間・切り抜き・効果は引き継ぎます。",
+    ov_auto: "高さを空欄にすると、切り抜き後の画像の縦横比に合わせます。",
+    ov_limited: "ぼかしと端のフェードはメニュー画像専用です。",
+    shared_type: "フォント・サイズ・太字・斜体は全状態で共通です。同じ文字にハイライトを重ねるため、選択中だけ強調するには文字色や枠色を変えてください。",
+    reset_edges: "端のフェードを解除", reset_blur: "ぼかしを解除",
+    reset_all_adj: "調整をすべてリセット",
     ov_text: "文字", ov_new_text: "文字", ov_head_text: "映像の上の文字", ov_head_picture: "映像の上の画像", ov_back: "‹ タイトルのプロパティへ", ov_lane: "文字と画像", seen_overs: "最初の文字か画像を選ぶ",
     cmd_add_title_text: "映像の上に文字を追加", cmd_add_title_picture: "映像の上に画像を追加…", gd_picture_text: "映像の上に文字やロゴを出したい",
     ov_no_pictures: "プロジェクトに画像がまだありません。「ファイル › 読み込み › ファイルを読み込む…」で入れてから、ここで追加してください。",
@@ -3205,51 +3229,77 @@ function adjustedUrl(path, a, w, video = false, across = 720) {
     ...(a.blur ? { bl: +(a.blur * w / across).toFixed(2) } : {}) });
 }
 // the Adjust section of a picture's or a menu background's Properties
-function adjustHtml(a) {
+function adjustHtml(a, edges = is2()) {
   a = a || {};
   const c = a.crop || { x: 0, y: 0, w: 1, h: 1 }, pc = (v) => Math.round(v * 100);
   const num = (k, v, min, max) => `<label class="field"><span>${t("adj_" + k)}</span><input type="number" data-adj="${k}" min="${min}" max="${max}" value="${v}"></label>`;
-  return `<h3>${t("adjust")}</h3><div class="hint">${esc(t("adj_hint"))}</div><div data-nobind data-adjust>
+  return `<h3>${t("adjust")}</h3><div class="hint">${esc(t("adj_hint"))}</div><div data-nobind data-adjust="${esc(JSON.stringify(a))}">
     <div class="grid2">${num("left", pc(c.x), 0, 99)}${num("top", pc(c.y), 0, 99)}${num("width", pc(c.w), 1, 100)}${num("height", pc(c.h), 1, 100)}</div>
     <label class="field"><span>${t("adj_brightness")}</span><input type="range" data-adj="brightness" min="-100" max="100" value="${pc(a.brightness ?? 0)}"></label>
     <label class="field"><span>${t("adj_contrast")}</span><input type="number" data-adj="contrast" min="-1000" max="1000" step="0.05" style="width:90px" value="${a.contrast ?? 1}"><div class="hint">${esc(t("adj_contrast_hint"))}</div></label>
     <label class="field"><span>${t("adj_saturation")}</span><input type="range" data-adj="saturation" min="0" max="300" value="${pc(a.saturation ?? 1)}"></label>
     ${is2() ? ["warmth", "tint"].map((k) => `<label class="field"><span>${t("adj_" + k)}</span><input type="range" data-adj="${k}" min="${Math.min(-100, pc(a[k] || 0))}" max="${Math.max(100, pc(a[k] || 0))}" value="${pc(a[k] || 0)}"></label>`).join("") : ""}
-    ${is2() ? softHtml(a) : ""}
-    <div class="row" style="flex-wrap:wrap">${["tone", "light", "crop"].map((k) => `<button type="button" class="small" data-reset-part="${k}">${esc(t("reset_" + k))}</button>`).join("")}</div>
-    <button class="small" data-adj-reset>${t("adj_reset")}</button></div>`;
+    ${edges ? softHtml(a) : ""}
+    <div class="row" style="flex-wrap:wrap">${["tone", "light", "crop", ...(edges ? ["edges", "blur"] : [])].map((k) => `<button type="button" class="small" data-reset-part="${k}">${esc(t("reset_" + k))}</button>`).join("")}</div>
+    <button class="small" data-adj-reset>${t("reset_all_adj")}</button></div>`;
 }
 // its fields write `key` of the object find(p) returns (left out when it leaves the picture as it is)
 function bindAdjust(el, find, key) {
   const box = el.querySelector("[data-adjust]");
   if (!box) return;
-  // (contrast is the factor itself, -1000 to 1000, eq's range; the others in %: §317)
-  const val = (k) => (k === "contrast" ? Math.min(1000, Math.max(-1000, Number(box.querySelector("[data-adj=contrast]").value) || 0))
-    : Number(box.querySelector(`[data-adj=${k}]`).value) / 100);
-  // (`key` a function: it is told the adjustments, undefined for none; §494)
+  // Preserve the exact values of untouched fields, including fractional crop and fade.
   const put = typeof key === "function" ? key : (a) => commit((p) => { const o = find(p); if (a) o[key] = a; else delete o[key]; });
-  const save = () => {
-    let x = Math.min(Math.max(val("left"), 0), 0.99), y = Math.min(Math.max(val("top"), 0), 0.99);
-    const w = Math.min(Math.max(val("width"), 0.01), 1 - x), h = Math.min(Math.max(val("height"), 0.01), 1 - y);
-    const a = {};
-    if (x || y || w < 1 || h < 1) a.crop = { x, y, w: +w.toFixed(4), h: +h.toFixed(4) };
-    if (val("brightness")) a.brightness = val("brightness");
-    if (val("contrast") !== 1) a.contrast = val("contrast");
-    if (val("saturation") !== 1) a.saturation = val("saturation");
-    if (is2()) for (const k of ["warmth", "tint"]) if (val(k)) a[k] = val(k);
-    if (is2()) softOf(box, a);
-    put(Object.keys(a).length ? a : undefined);
-  };
-  box.querySelectorAll("[data-adj], [data-soft]").forEach((i) => (i.onchange = save));
+  const initial = JSON.parse(box.dataset.adjust);
+  const axes = { left: "x", top: "y", width: "w", height: "h" };
+  box.querySelectorAll("[data-adj], [data-soft]").forEach((input) => {
+    const k = input.dataset.adj || input.dataset.soft;
+    const side = input.dataset.soft && k !== "blur", axis = input.dataset.adj && axes[k];
+    const offset = axis === "w" ? initial.crop?.x : axis === "h" ? initial.crop?.y : 0;
+    const base = offset ? +((1 - offset) * 100).toFixed(6)
+      : ["width", "height", "saturation"].includes(k) ? 100 : k === "contrast" ? 1 : 0;
+    const save = (value) => {
+      const a = { ...initial };
+      if (axis) {
+        const c = { x: 0, y: 0, w: 1, h: 1, ...a.crop, [axis]: +(value / 100).toFixed(8) };
+        if (c.x + c.w > 1) c.w = +(1 - c.x).toFixed(8);
+        if (c.y + c.h > 1) c.h = +(1 - c.y).toFixed(8);
+        if (c.x || c.y || c.w < 1 || c.h < 1) a.crop = c;
+        else delete a.crop;
+      } else if (side) {
+        a.fade = { ...a.fade };
+        if (value) a.fade[k] = value / 100;
+        else delete a.fade[k];
+        if (!Object.keys(a.fade).length) delete a.fade;
+      } else if (value === base) delete a[k];
+      else a[k] = k === "contrast" || k === "blur" ? value : value / 100;
+      put(Object.keys(a).length ? a : undefined);
+    };
+    input.onchange = () => save(Math.min(+input.max, Math.max(+input.min, Number(input.value) || 0)));
+    const line = document.createElement("span"), back = document.createElement("button");
+    line.className = "adj-line";
+    input.after(line);
+    line.append(input);
+    if (input.type === "range") {
+      const out = document.createElement("span");
+      input.oninput = () => { out.textContent = input.value + "%"; };
+      input.oninput();
+      line.append(out);
+    }
+    back.type = "button";
+    back.className = "small";
+    back.dataset.adjDefault = (side ? "fade-" : "") + k;
+    back.textContent = "↶ " + +base.toFixed(2) + (k === "contrast" || k === "blur" ? "" : "%");
+    back.title = t("adj_back", { name: t((side ? "fade_from_" : "adj_") + k), value: back.textContent.slice(2) });
+    back.setAttribute("aria-label", back.title);
+    back.onclick = () => save(base);
+    line.append(back);
+  });
   box.querySelector("[data-adj-reset]").onclick = () => put(undefined);
   box.querySelectorAll("[data-reset-part]").forEach((b) => (b.onclick = () => {
-    const defaults = { left: 0, top: 0, width: 100, height: 100, brightness: 0, saturation: 100, contrast: 1, warmth: 0, tint: 0 };
-    const keys = { tone: LOOK_KEYS, light: ["brightness"], crop: ["left", "top", "width", "height"] };
-    for (const k of keys[b.dataset.resetPart]) {
-      const input = box.querySelector(`[data-adj="${k}"]`);
-      if (input) input.value = defaults[k];
-    }
-    save();
+    const keys = { tone: LOOK_KEYS, light: ["brightness"], crop: ["crop"], edges: ["fade"], blur: ["blur"] };
+    const next = { ...initial };
+    for (const k of keys[b.dataset.resetPart]) delete next[k];
+    put(Object.keys(next).length ? next : undefined);
   }));
 }
 
@@ -11033,6 +11083,58 @@ function alignFramePreview(stage, menu, sx, scale) {
     node.style.setProperty("--thumb-right", (a.right - end) + "px");
   }
 }
+// A menu and its placed pictures may all use the same file with different looks.
+// Keep the last successful source per owner. Ignore replies for a discarded stage.
+const lastMenuPicture = new WeakMap();
+function watchMenuPictures(stage, menu, shown) {
+  function watch(img, owner, path) {
+    if (!img || !owner || !path) return;
+    const source = img.getAttribute("src"), key = imgUrl("file", { path });
+    const old = lastMenuPicture.get(owner);
+    const fallback = old?.key === key && old.source !== source ? old.source : null;
+    let notice;
+    const fetchPicture = (candidate) => {
+      const finish = () => {
+        candidate.onload = candidate.onerror = null;
+        if (!img.isConnected) return;
+        if (candidate.naturalWidth) {
+          if (candidate !== img) img.replaceWith(candidate);
+          lastMenuPicture.set(owner, { key, source });
+          notice?.remove();
+          return;
+        }
+        if (notice) {
+          notice.querySelector("button").disabled = false;
+          return;
+        }
+        if (fallback) img.src = fallback;
+        notice = document.createElement("div");
+        notice.className = "notice picture-retry";
+        notice.setAttribute("role", "status");
+        const message = document.createElement("span"), again = document.createElement("button");
+        message.textContent = t(fallback ? "pic_previous" : "pic_missing", { file: path.split("/").pop() });
+        again.textContent = t("probe_retry");
+        again.onclick = () => {
+          again.disabled = true;
+          const retry = img.cloneNode(false);
+          retry.src = source;
+          fetchPicture(retry);
+        };
+        notice.append(message, again);
+        stage.parentNode.before(notice);
+      };
+      if (candidate.complete) finish();
+      else candidate.onload = candidate.onerror = finish;
+    };
+    fetchPicture(img);
+  }
+  watch(stage.querySelector("img.bg"), menu, shown.background_video || shown.background);
+  for (const layer of stage.querySelectorAll(".el.image")) {
+    const item = menu.images?.[layer.dataset.i];
+    watch(layer.querySelector("img"), item, item?.file);
+  }
+}
+
 function renderMenu(m) {
   const menu = curMenu();
   const gen = generatedMenus().find((g) => g.id === S.sel.id);
@@ -11125,6 +11227,7 @@ function renderMenu(m) {
   m.querySelectorAll("[data-page]").forEach((b) => (b.onclick = () => showPage(menu, Number(b.dataset.page))));
   $("#add-page").onclick = addPage;
   const stage = $("#stage");
+  watchMenuPictures(stage, menu, shown);
   if (look) lookAgain(look);
   if (frameWidth()) alignFramePreview(stage, menu, sx, scale);
   // stacked as the disc draws them: what is in front there is in front here, and is what a press takes (§511)
@@ -12631,7 +12734,8 @@ function renderMenuInspector(el) {
         <label><input type="checkbox" data-k="underline" ${it.underline ? "checked" : ""}> <u>${t("underline")}</u></label>
         <label><input type="checkbox" data-k="strikethrough" ${it.strikethrough ? "checked" : ""}> <s>${t("strikethrough")}</s></label></span></label><div class="hint">${esc(t("style_hint"))}</div>
       <label class="field" data-nobind><span></span><label><input type="checkbox" id="st-kerning" ${it.kerning === false ? "" : "checked"}> ${t("kerning")}</label></label>
-      <div class="hint">${esc(t("faces_hint"))}</div>`}
+      <div class="hint">${esc(t("faces_hint"))}</div>
+      ${sel.kind === "button" ? `<div class="hint" id="button-type-note">${esc(t("shared_type"))}</div>` : ""}`}
       ${picFirst ? "" : thumbHtml}
       ${sel.kind === "button" ? highlightHtml(it) + buttonStates(menu, it) : ""}
       ${sel.kind === "button" ? `<label class="field"><span>${t("highlight_image")}</span>${selectHtml("highlight_image", [["__none__", t("auto")], ...mediaOf("image").map((x) => [x, x])], it.highlight_image || "__none__", 'data-mk="image"')}<div class="hint">${esc(t("highlight_image_hint"))}</div></label>` : ""}
@@ -15790,22 +15894,71 @@ function overShift(ti, i, by) {
 }
 
 // -- its Properties, in place of the title's while it is chosen
+// An empty height uses the cropped source ratio in the engine. A linked
+// explicit height instead preserves the proportions chosen by the editor.
+const overRatios = new WeakMap(), overDetails = new WeakMap();
+function overReplacement(ti, o, file, set) {
+  const next = { ...o, file };
+  const panel = (id, label, picture) => `<div><strong>${esc(t(label))}</strong>
+    <div class="ov-sample" id="${id}" style="aspect-ratio:${discDar()}"></div>
+    <div class="hint">${esc(picture.file)} · ${picture.w} × <span>${picture.h ?? esc(t("auto"))}</span></div></div>`;
+  openModal(`<h2>${esc(t("ov_swap"))}</h2>
+    <div class="ov-compare">${panel("ov-before","ov_was",o)}${panel("ov-after","ov_next",next)}</div>
+    ${o.h ? `<label><input id="ov-natural" type="checkbox" checked> ${esc(t("ov_aspect"))}</label>
+      <p class="hint">${esc(t("ov_fixed"))}</p>` : ""}
+    <div class="dlg-buttons"><button id="ov-swap-cancel">${esc(t("cancel"))}</button><span class="spacer"></span>
+    <button class="primary" disabled id="ov-swap-apply">${esc(t("ep_apply"))}</button></div>`);
+  const apply = $("#ov-swap-apply"), useRatio = $("#ov-natural");
+  const draw = async (host, picture) => {
+    const e = overDrawn(ti, picture);
+    host.entry = e;
+    host.textContent = t("sim_loading_picture");
+    host.nextElementSibling.querySelector("span").textContent = picture.h ?? t("auto");
+    await e.wait;
+    if (!host.isConnected || host.entry !== e) return;
+    if (e.err || !e.box) host.textContent = e.err || t("ov_outside");
+    else {
+      const image = new Image(), [x,y,w,h] = e.box;
+      image.alt = overName(picture);
+      Object.assign(image.style, {left: x*100+"%", top: y*100+"%", width: w*100+"%", height: h*100+"%"});
+      image.src = e.src;
+      host.replaceChildren(image);
+    }
+    if (picture === next) apply.disabled = !!e.err;
+  };
+  const refresh = () => {
+    apply.disabled = true;
+    if (useRatio && !useRatio.checked) next.h = o.h; else delete next.h;
+    draw($("#ov-after"), next);
+  };
+  draw($("#ov-before"), o);
+  if (useRatio) useRatio.onchange = refresh;
+  refresh();
+  $("#ov-swap-cancel").onclick = closeModal;
+  apply.onclick = () => {
+    closeModal();
+    if (pieceOver() !== o) return;
+    set((x) => { x.file = file; if (next.h == null) delete x.h; });
+  };
+}
 function overInspector(el, ti, o) {
   const i = S.piece.i, text = o.text != null, dur = S.tl?.id === ti.id ? S.tl.dur : null;
-  const num = (k, label, v, min, max, step = 1) => `<label class="field"><span>${esc(label)}</span><input type="number" data-over="${k}" min="${min}" max="${max}" step="${step}" value="${v ?? ""}"></label>`;
+  const num = (k, label, v, min, max, step = 1) => `<label class="field"><span>${esc(label)}${text && o[k] == null && ["size", "outline_width", "shadow_offset", "letter_spacing", "line_spacing"].includes(k) ? " (" + esc(t("ov_default")) + ")" : ""}</span><input type="number" data-over="${k}" min="${min}" max="${max}" step="${step}" value="${v ?? ""}"></label>`;
   const time = (k, label, v) => `<label class="field"><span>${esc(label)}</span><span class="row"><input class="mono" data-over-time="${k}" value="${esc(fmtTime(v))}"><button class="small shrink" data-over-now="${k}">${esc(t("ov_now"))}</button></span></label>`;
   const check = (k, label, on) => `<label><input type="checkbox" data-over-on="${k}" ${on ? "checked" : ""}> ${esc(label)}</label>`;
-  const color = (k, v) => `<input type="color" data-over-color="${k}" value="${esc(String(v || "#000000").slice(0, 7).toLowerCase())}">`;
+  const color = (k, v) => `<span class="row"><input type="color" data-over-color="${k}" aria-label="${esc(t("ov_" + k))}" value="${esc(splitColour(v).rgb)}">${edgeOpacity("ov-" + k, v)}</span>`;
   const fonts = [["__none__", t("disc_font")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])];
   const others = P().titles.filter((x) => x.id !== ti.id && canPicture(x)).length;
   el.innerHTML = `<h2>${esc(t(text ? "ov_head_text" : "ov_head_picture"))}</h2><button class="small" id="ov-back">${esc(t("ov_back"))}</button>
     <div data-nobind id="over-panel">
     ${text ? `<label class="field"><span>${esc(t("ov_text"))}</span><textarea data-over-text rows="3">${esc(o.text)}</textarea></label>
       <label class="field"><span>${esc(t("font"))}</span>${selectHtml("over-font", fonts, o.font || "__none__", 'data-over-font')}</label>
-      <div class="grid2">${num("size", t("ov_size"), o.size || 30, 2, 576)}<label class="field"><span>${esc(t("ov_color"))}</span>${color("color", o.color || "#ffffff")}</label></div>
+      <div class="grid2">${num("size", t("ov_size"), o.size || 30, 2, 576)}<div class="ov-ink"><span>${esc(t("ov_color"))}</span>${color("color", o.color || "#ffffff")}</div></div>
       <div class="field"><span></span><div class="row">${check("bold", t("ov_bold"), o.bold)}${check("italic", t("ov_italic"), o.italic)}</div></div>
-      <div class="field"><span>${esc(t("ov_edge"))}</span><div class="row">${check("outline", t("ov_outline"), o.outline)}${o.outline ? color("outline", o.outline) + `<input type="number" data-over="outline_width" min="1" max="150" value="${o.outline_width || 2}" aria-label="${esc(t("outline_width"))}">` : ""}</div>
-      <div class="row">${check("shadow", t("ov_shadow"), o.shadow)}${o.shadow ? color("shadow", o.shadow) : ""}</div></div>
+      <h3>${esc(t("ov_edge"))}</h3>
+      <div class="ov-ink">${check("outline", t("ov_outline"), o.outline)}${o.outline ? color("outline", o.outline) : ""}</div>
+      ${o.outline ? num("outline_width", t("outline_width"), o.outline_width ?? 2, 1, 150) : ""}
+      <div class="ov-ink">${check("shadow", t("ov_shadow"), o.shadow)}${o.shadow ? color("shadow", o.shadow) : ""}</div>
       ${o.shadow ? num("shadow_offset", t("shadow_offset"), o.shadow_offset ?? 3, 0, 720) : ""}
       ${num("letter_spacing", t("letter_spacing"), o.letter_spacing || 0, -720, 720)}
       ${num("line_spacing", t("line_spacing"), o.line_spacing || 0, -576, 576)}
@@ -15813,26 +15966,58 @@ function overInspector(el, ti, o) {
       <label class="field"><span>${esc(t("para_align"))}</span>${selectHtml("over-align", [["left", t("para_left")], ["center", t("para_center")], ["right", t("para_right")]], o.align || "left", 'data-over-pick="align"')}</label>`
       : `<label class="field"><span>${esc(t("picture"))}</span>${selectHtml("overlay", [...new Set([o.file, ...mediaOf("image")])].map((s) => [s, s]), o.file, 'id="ov-file"')}</label>`}
     <div class="grid2">${num("x", "X", o.x, -2000, 2000)}${num("y", "Y", o.y, -2000, 2000)}${text ? "" : num("w", t("width"), o.w, 1, 4000) + num("h", t("height"), o.h, 1, 4000)}</div>
-    <label class="field"><span>${esc(t("opacity"))}</span><input type="range" data-over-alpha min="0" max="100" value="${Math.round((o.opacity ?? 1) * 100)}"></label>
+    ${!text ? `<label><input type="checkbox" id="ov-ratio" ${overRatios.get(o) ? "checked" : ""}> ${esc(t("keep_ratio"))}</label>
+      <div class="hint">${esc(t("ov_auto"))}</div>
+      <label class="field"><span>${esc(t("flip"))}</span>${selectHtml("over-flip", [["__none__", t("flip_none")], ["horizontal", t("flip_horizontal")], ["vertical", t("flip_vertical")], ["both", t("flip_both")]], o.flip || "__none__", 'id="ov-flip"')}</label>` : ""}
+    <label class="field"><span>${esc(t("opacity"))}</span><span class="adj-line"><input type="range" data-over-alpha min="0" max="100" value="${Math.round((o.opacity ?? 1) * 100)}"><span id="ov-percent">${Math.round((o.opacity ?? 1) * 100)}%</span></span></label>
     ${num("rotate", t("ov_turn"), o.rotate || 0, -360, 360)}
     <h3>${esc(t("ov_when"))}</h3>
     ${time("start", t("ov_from"), overStart(o))}${time("end", t("ov_to"), o.end == null ? dur ?? 0 : overEnd(o))}
     <div class="grid2">${num("fade_in", t("ov_fade_in"), o.fade_in || 0, 0, 60, 0.1)}${num("fade_out", t("ov_fade_out"), o.fade_out || 0, 0, 60, 0.1)}</div>
-    <div class="field"><span></span><div class="row"><button class="small" id="ov-whole" ${o.start == null && o.end == null ? greyed("why_ov_whole") : ""}>${esc(t("ov_whole"))}</button>${check("hidden", t("ov_hidden"), o.hidden)}</div></div>
+    <div class="row ov-timing"><button class="small shrink" id="ov-whole" ${o.start == null && o.end == null ? greyed("why_ov_whole") : ""}>${esc(t("ov_whole"))}</button>${check("hidden", t("ov_hidden"), o.hidden)}</div>
     <div id="ov-hints"></div>
+    ${!text ? `<details id="ov-adjust" ${(overDetails.get(o) ?? o.adjust) ? "open" : ""}><summary>${esc(t("adjust"))}</summary>
+      ${adjustHtml(o.adjust, false)}<div class="hint">${esc(t("ov_limited"))}</div></details>` : ""}
     <div class="row"><button class="small" id="ov-others" ${others ? "" : greyed("why_look_alone")}>${esc(t("look_others"))}</button><button class="small danger" id="ov-del">${esc(t("ov_delete"))}</button></div></div>`;
   const q = (s) => el.querySelectorAll(s), set = (fn) => overChange(ti, i, fn, () => renderInspector());
   $("#ov-back").onclick = () => choosePiece(ti.id, null, null);
   $("#ov-del").onclick = () => OVER_DO.delete(ti, i);
   $("#ov-whole").onclick = () => set((x) => { delete x.start; delete x.end; });
-  if ($("#ov-file")) $("#ov-file").onchange = (ev) => set((x) => { x.file = ev.target.value; });
+  if (!text) {
+    const ratio = $("#ov-ratio"), high = el.querySelector('[data-over="h"]');
+    high.placeholder = t("auto");
+    const sync = () => { high.disabled = !o.h && ratio.checked; high.title = high.disabled ? t("ov_auto") : ""; };
+    ratio.onchange = () => { overRatios.set(o, ratio.checked); sync(); };
+    sync();
+    $("#ov-file").onchange = (ev) => {
+      const file = ev.target.value;
+      ev.target.value = o.file;
+      if (file !== o.file) overReplacement(ti, o, file, set);
+    };
+    $("#ov-flip").onchange = (ev) => {
+      const flip = ev.target.value;
+      set((x) => { if (flip === "__none__") delete x.flip; else x.flip = flip; });
+    };
+    const details = $("#ov-adjust");
+    details.ontoggle = () => { if (details.isConnected) overDetails.set(o, details.open); };
+    bindAdjust(el, null, (adjust) => {
+      overDetails.set(o, true);
+      set((x) => { if (adjust) x.adjust = adjust; else delete x.adjust; });
+    });
+  }
   $("#ov-others").onclick = () => copyOverlayBox(ti, o);
   q("[data-over-text]").forEach((n) => (n.onchange = () => { const v = n.value.replace(/\s+$/, ""); if (v) set((x) => { x.text = v; }); else renderInspector(); }));
   q("[data-over]").forEach((n) => (n.onchange = () => {
     const k = n.dataset.over, v = Number(n.value), whole = !k.startsWith("fade");
     if (n.value === "" && k !== "h" || !Number.isFinite(v)) return renderInspector();
     const c = Math.max(Number(n.min), Math.min(Number(n.max), whole ? Math.round(v) : v));
-    set((x) => { if ((k === "h" && !v) || (["rotate", "fade_in", "fade_out"].includes(k) && !v)) delete x[k]; else x[k] = c; });
+    set((x) => {
+      if ((k === "h" && !v) || (["rotate", "fade_in", "fade_out"].includes(k) && !v)) delete x[k];
+      else if ((k === "w" || k === "h") && x.h && overRatios.get(o)) {
+        const scale = Math.min(c / x[k], 4000 / x.w, 4000 / x.h);
+        for (const dim of ["w", "h"]) x[dim] = Math.max(1, Math.round(x[dim] * scale));
+      } else x[k] = c;
+    });
   }));
   q("[data-over-time]").forEach((n) => (n.onchange = () => overTime(ti, i, n.dataset.overTime, parseTime(n.value))));
   q("[data-over-now]").forEach((n) => (n.onclick = () => overTime(ti, i, n.dataset.overNow, S.playhead[ti.id] || 0)));
@@ -15841,11 +16026,17 @@ function overInspector(el, ti, o) {
     if (n.checked) { restoreFields(x, k); x[k] ??= k === "outline" ? "#000000" : k === "shadow" ? "#000000AA" : true; }
     else suspendFields(x, k, [k]);
   })));
-  q("[data-over-color]").forEach((n) => (n.onchange = () => set((x) => { const k = n.dataset.overColor; x[k] = n.value.toUpperCase() + String(x[k] || "").slice(7); })));
+  q("[data-over-color]").forEach((n) => {
+    const k = n.dataset.overColor, field = $("#ov-" + k + "-alpha");
+    n.onchange = field.onchange = () => {
+      const value = edgeColour(o[k], n.value, field);
+      set((x) => { x[k] = value; });
+    };
+  });
   q("[data-over-font]").forEach((n) => (n.onchange = () => set((x) => { if (n.value === "__none__") delete x.font; else x.font = n.value; })));
   q("[data-over-pick]").forEach((n) => (n.onchange = () => set((x) => { x[n.dataset.overPick] = n.value; })));
   const a = el.querySelector("[data-over-alpha]"), im = () => $(`#ov-layer [data-ov="${i}"] img`);
-  a.oninput = () => { if (im()) im().style.opacity = a.value / Math.max(1, (o.opacity ?? 1) * 100); };
+  a.oninput = () => { $("#ov-percent").textContent = a.value + "%"; if (im()) im().style.opacity = a.value / Math.max(1, (o.opacity ?? 1) * 100); };
   a.onchange = () => set((x) => { if (a.value === "100") delete x.opacity; else x.opacity = a.value / 100; });
   overHints(ti, o);
 }
@@ -17087,12 +17278,6 @@ function edgeCss(a) {
 const SOFT_SIDES = ["left", "right", "up", "down"];
 const softHtml = (a) => `<label class="field"><span>${t("adj_blur")}</span><input type="number" data-soft="blur" min="0" max="200" step="1" style="width:90px" value="${a.blur ?? 0}"><div class="hint" ${(a.blur || 0) >= 60 ? "" : "hidden"} id="blur-strong">${esc(t("blur_strong", { n: a.blur }))}</div></label>
     <div class="field"><span>${t("fade_edges")}</span><div class="grid2">${SOFT_SIDES.map((k) => `<label class="field"><span>${t("fade_from_" + k)}</span><input type="range" data-soft="${k}" min="0" max="100" value="${Math.round((a.fade?.[k] ?? 0) * 100)}"></label>`).join("")}</div></div>`;
-function softOf(box, a) {
-  const v = (k) => Number(box.querySelector(`[data-soft=${k}]`).value) || 0;
-  const blur = Math.min(200, Math.max(0, v("blur"))), fade = Object.fromEntries(SOFT_SIDES.map((k) => [k, v(k) / 100]).filter(([, x]) => x > 0));
-  if (blur) a.blur = blur;
-  if (Object.keys(fade).length) a.fade = fade;
-}
 // a shape that goes out to one side: which side, and how much of it stays whole
 const FADE_ARROWS = { left: "←", up: "↑", down: "↓", right: "→" };
 const fadeHtml = (it) => `<div class="field" data-nobind><span id="fade-label">${t("shape_fade")}</span><div class="row fade-dirs" role="group" aria-labelledby="fade-label">
