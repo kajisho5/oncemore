@@ -32,6 +32,8 @@ class Joined(Pages):
             pg.select_option("#join-size", "720")
             pg.select_option("#join-rate", "25")
             self.assertIn("1280 × 720 · 25 fps", pg.inner_text("#join-plan"))
+            self.assertNotEqual(pg.evaluate("t('join_hint')"), pg.evaluate("t('join_fixed_hint')"))
+            self.assertIn(pg.evaluate("t('join_fixed_hint')"), pg.inner_text("#join-plan"))
             opts = pg.evaluate("shareChoices('mp4')")
             self.assertEqual((opts["join_height"], opts["join_rate"]), (720, "25"))
             pg.evaluate("S.mp4Joined = false")

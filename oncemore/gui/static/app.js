@@ -396,7 +396,7 @@ const I18N = {
     share_none: "Select at least one title.",
     share_join: "Automatic follows the encoded first title ({name}). An existing first chapter name takes priority over the title name.",
     join_size: "Joined picture", join_rate: "Joined frame rate", join_auto: "Automatic", join_before: "Expected output", join_changed: "Converted for the join", join_wait: "Check after reading the source",
-    join_hint: "Fixed settings re-encode the joined picture, padding it to fit. Enlarging a small picture cannot recover detail. The project and title order stay unchanged.",
+    join_fixed_hint: "Fixed settings re-encode the joined picture, padding it to fit. Enlarging a small picture cannot recover detail. The project and title order stay unchanged.",
     share_omit_angles: "{name}: MP4 includes only angle 1. Use Web for all angles.",
     share_subtitles: "The browser draws Web subtitles. Font, size, colour, outline and margins may differ. If there is no default track, the first forced track starts on. Viewers can switch it off.",
     share_host: "For chapter links use a server that supports byte ranges (HTTP 206).",
@@ -1676,7 +1676,7 @@ const I18N = {
     share_none: "タイトルを1本以上選んでください。",
     share_join: "自動の項目は先頭の「{name}」を変換した後の値に合わせます。最初の章名がある場合、タイトル名より優先します。",
     join_size: "結合後のサイズ", join_rate: "結合後のフレームレート", join_auto: "自動", join_before: "出力の見込み", join_changed: "結合時に変換する映像", join_wait: "素材の読み取り後に確認",
-    join_hint: "固定すると結合時に再変換し、縦横比が異なる映像には余白が付きます。小さな映像を拡大しても細部は増えません。プロジェクトとタイトル順は変わりません。",
+    join_fixed_hint: "固定すると結合時に再変換し、縦横比が異なる映像には余白が付きます。小さな映像を拡大しても細部は増えません。プロジェクトとタイトル順は変わりません。",
     share_omit_angles: "「{name}」はアングル1だけを収録します。全アングルを切り替えるには Web を選びます。",
     share_subtitles: "Web の字幕はブラウザーが描画します。フォント・サイズ・色・縁・余白の指定は反映されない場合があります。初期選択がなければ最初の強制字幕を表示します。視聴者はオフにできます。",
     share_host: "章のリンクには動画の範囲取得（HTTP 206）に対応したサーバーを使ってください。",
@@ -13132,7 +13132,7 @@ function joinPanel(titles, report) {
     <b>${esc(t("join_before"))} · ${esc(size || "—")} · ${rate ? JOIN_RATES[rate] + " fps" : "—"}</b>
     ${changed.length ? `<div class="hint warn">${esc(t("join_changed"))} · ${esc(changed.join(", "))}</div>` : ""}
     ${unknown.length ? `<div class="hint">${esc(t("join_wait"))} · ${esc(unknown.join(", "))}</div>` : ""}
-    ${S.joinHeight || S.joinRate ? `<div class="hint">${esc(t("join_hint"))}</div>` : ""}</div>`;
+    ${S.joinHeight || S.joinRate ? `<div class="hint">${esc(t("join_fixed_hint"))}</div>` : ""}</div>`;
 }
 function sharePanel(fmt, report = false) {
   const notices = shareWarnings(fmt);

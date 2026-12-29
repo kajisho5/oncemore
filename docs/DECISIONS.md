@@ -16758,3 +16758,8 @@ When converting, fit each part inside the output frame. Set the cadence
 again after concatenation, as a longer audio stream can otherwise leave
 a gap of a frame at a join. Chapter positions still come from the parts.
 The 1.6 comparison retains its original filter graph.
+
+Keep the advice about ordering source files separate from the warning
+about converting titles on export. Give each its own translation key.
+The button boundary test checks both committed intervals before waiting
+for the warning to disappear on the deferred panel redraw (§511).

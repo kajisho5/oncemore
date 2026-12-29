@@ -302,7 +302,9 @@ class TestOnThePage(Overlap):
             for words, colour in PASTED.items():
                 with self.subTest(words):
                     page.evaluate("() => { P().menus[0].highlight_color = '#112233'; renderInspector(); }")
+                    text.click()
                     text.fill(words)
+                    self.assertEqual(text.input_value(), words)
                     text.press("Enter")
                     page.wait_for_function("(c) => S.project.menus[0].highlight_color === c", arg=colour)
                     self.assertEqual(text.input_value(), colour)

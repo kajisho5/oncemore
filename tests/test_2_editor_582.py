@@ -387,6 +387,9 @@ class Editor(Pages):
             stop.press("Tab")
             start.fill("5")
             start.press("Tab")
+            # Tab commits immediately, but the panel redraw waits for the focus move (§511).
+            self.assertEqual(pg.evaluate("curTitle().buttons.map(b => [b.start, b.end])"), [[0, 5], [5, 7]])
+            note.wait_for(state="detached")
             self.assertFalse(note.count())
             self.assertTrue(pg.is_disabled("#add-sub"))
             pg.evaluate("window.messages = []; window.alert = x => window.messages.push(x)")
