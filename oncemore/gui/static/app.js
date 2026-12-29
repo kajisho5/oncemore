@@ -3243,6 +3243,30 @@ function adjustHtml(a, edges = is2()) {
     <div class="row" style="flex-wrap:wrap">${["tone", "light", "crop", ...(edges ? ["edges", "blur"] : [])].map((k) => `<button type="button" class="small" data-reset-part="${k}">${esc(t("reset_" + k))}</button>`).join("")}</div>
     <button class="small" data-adj-reset>${t("reset_all_adj")}</button></div>`;
 }
+// Use the range's bounds and commit path for the typed percentage as well.
+function percentField(range, name) {
+  const field = document.createElement("input");
+  field.type = "number";
+  field.className = "adj-percent";
+  field.setAttribute("aria-label", name + " (%)");
+  field.min = range.min;
+  field.max = range.max;
+  field.value = range.value;
+  range.addEventListener("input", () => { field.value = range.value; });
+  field.onchange = () => {
+    if (Number.isFinite(field.valueAsNumber)) {
+      const before = range.value;
+      range.value = field.value;
+      if (before !== range.value) range.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    field.value = range.value;
+  };
+  const unit = document.createElement("span");
+  unit.className = "hint";
+  unit.textContent = "%";
+  range.after(field, unit);
+}
+
 // its fields write `key` of the object find(p) returns (left out when it leaves the picture as it is)
 function bindAdjust(el, find, key) {
   const box = el.querySelector("[data-adjust]");
@@ -3279,17 +3303,13 @@ function bindAdjust(el, find, key) {
     line.className = "adj-line";
     input.after(line);
     line.append(input);
-    if (input.type === "range") {
-      const out = document.createElement("span");
-      input.oninput = () => { out.textContent = input.value + "%"; };
-      input.oninput();
-      line.append(out);
-    }
+    const name = t((side ? "fade_from_" : "adj_") + k);
+    if (input.type === "range") percentField(input, name);
     back.type = "button";
     back.className = "small";
     back.dataset.adjDefault = (side ? "fade-" : "") + k;
     back.textContent = "↶ " + +base.toFixed(2) + (k === "contrast" || k === "blur" ? "" : "%");
-    back.title = t("adj_back", { name: t((side ? "fade_from_" : "adj_") + k), value: back.textContent.slice(2) });
+    back.title = t("adj_back", { name, value: back.textContent.slice(2) });
     back.setAttribute("aria-label", back.title);
     back.onclick = () => save(base);
     line.append(back);
@@ -11227,7 +11247,7 @@ function renderMenu(m) {
   m.querySelectorAll("[data-page]").forEach((b) => (b.onclick = () => showPage(menu, Number(b.dataset.page))));
   $("#add-page").onclick = addPage;
   const stage = $("#stage");
-  watchMenuPictures(stage, menu, shown);
+  if (is2()) watchMenuPictures(stage, menu, shown);
   if (look) lookAgain(look);
   if (frameWidth()) alignFramePreview(stage, menu, sx, scale);
   // stacked as the disc draws them: what is in front there is in front here, and is what a press takes (§511)
@@ -15901,7 +15921,7 @@ function overReplacement(ti, o, file, set) {
   const next = { ...o, file };
   const panel = (id, label, picture) => `<div><strong>${esc(t(label))}</strong>
     <div class="ov-sample" id="${id}" style="aspect-ratio:${discDar()}"></div>
-    <div class="hint">${esc(picture.file)} · ${picture.w} × <span>${picture.h ?? esc(t("auto"))}</span></div></div>`;
+    <div class="hint"><input class="ov-path" readonly aria-label="${esc(t(label))}" value="${esc(picture.file)}" title="${esc(picture.file)}"> ${picture.w} × <span>${picture.h ?? esc(t("auto"))}</span></div></div>`;
   openModal(`<h2>${esc(t("ov_swap"))}</h2>
     <div class="ov-compare">${panel("ov-before","ov_was",o)}${panel("ov-after","ov_next",next)}</div>
     ${o.h ? `<label><input id="ov-natural" type="checkbox" checked> ${esc(t("ov_aspect"))}</label>
@@ -15909,6 +15929,7 @@ function overReplacement(ti, o, file, set) {
     <div class="dlg-buttons"><button id="ov-swap-cancel">${esc(t("cancel"))}</button><span class="spacer"></span>
     <button class="primary" disabled id="ov-swap-apply">${esc(t("ep_apply"))}</button></div>`);
   const apply = $("#ov-swap-apply"), useRatio = $("#ov-natural");
+  for (const field of document.querySelectorAll(".ov-path")) field.onclick = () => field.select();
   const draw = async (host, picture) => {
     const e = overDrawn(ti, picture);
     host.entry = e;
@@ -15924,10 +15945,11 @@ function overReplacement(ti, o, file, set) {
       image.src = e.src;
       host.replaceChildren(image);
     }
-    if (picture === next) apply.disabled = !!e.err;
+    if (picture === next) { apply.disabled = !!e.err; apply.title = e.err || ""; }
   };
   const refresh = () => {
     apply.disabled = true;
+    apply.title = t("sim_loading_picture");
     if (useRatio && !useRatio.checked) next.h = o.h; else delete next.h;
     draw($("#ov-after"), next);
   };
@@ -15969,7 +15991,7 @@ function overInspector(el, ti, o) {
     ${!text ? `<label><input type="checkbox" id="ov-ratio" ${overRatios.get(o) ? "checked" : ""}> ${esc(t("keep_ratio"))}</label>
       <div class="hint">${esc(t("ov_auto"))}</div>
       <label class="field"><span>${esc(t("flip"))}</span>${selectHtml("over-flip", [["__none__", t("flip_none")], ["horizontal", t("flip_horizontal")], ["vertical", t("flip_vertical")], ["both", t("flip_both")]], o.flip || "__none__", 'id="ov-flip"')}</label>` : ""}
-    <label class="field"><span>${esc(t("opacity"))}</span><span class="adj-line"><input type="range" data-over-alpha min="0" max="100" value="${Math.round((o.opacity ?? 1) * 100)}"><span id="ov-percent">${Math.round((o.opacity ?? 1) * 100)}%</span></span></label>
+    <label class="field"><span>${esc(t("opacity"))}</span><span class="adj-line"><input type="range" data-over-alpha min="0" max="100" value="${Math.round((o.opacity ?? 1) * 100)}"></span></label>
     ${num("rotate", t("ov_turn"), o.rotate || 0, -360, 360)}
     <h3>${esc(t("ov_when"))}</h3>
     ${time("start", t("ov_from"), overStart(o))}${time("end", t("ov_to"), o.end == null ? dur ?? 0 : overEnd(o))}
@@ -16036,7 +16058,8 @@ function overInspector(el, ti, o) {
   q("[data-over-font]").forEach((n) => (n.onchange = () => set((x) => { if (n.value === "__none__") delete x.font; else x.font = n.value; })));
   q("[data-over-pick]").forEach((n) => (n.onchange = () => set((x) => { x[n.dataset.overPick] = n.value; })));
   const a = el.querySelector("[data-over-alpha]"), im = () => $(`#ov-layer [data-ov="${i}"] img`);
-  a.oninput = () => { $("#ov-percent").textContent = a.value + "%"; if (im()) im().style.opacity = a.value / Math.max(1, (o.opacity ?? 1) * 100); };
+  percentField(a, t("opacity"));
+  a.oninput = () => { if (im()) im().style.opacity = a.value / Math.max(1, (o.opacity ?? 1) * 100); };
   a.onchange = () => set((x) => { if (a.value === "100") delete x.opacity; else x.opacity = a.value / 100; });
   overHints(ti, o);
 }
@@ -21287,6 +21310,16 @@ function buttonInkBox(menu, b) {
     };
     mode.onchange = sync;
     sync();
+    // Committing the same RGB as the inherited colour still means "this button".
+    // WebKit may consume Enter in the colour suggestions. Keep a complete hex
+    // entry in the dialog's picker as it is typed, without rewriting partial text.
+    c.addEventListener("input", (event) => {
+      const field = event.target;
+      if (!field.matches(".clr-text") || !/^#?[a-f0-9]{6}$/i.test(field.value.trim())) return;
+      picker.value = readColour(field.value).rgb;
+      mode.value = "pick";
+      sync();
+    }, true);
     picker.addEventListener("input", () => { mode.value = "pick"; });
     picker.addEventListener("change", () => { mode.value = "pick"; });
   }

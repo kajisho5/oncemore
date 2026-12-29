@@ -1583,7 +1583,7 @@ Select it on the timeline and choose another imported picture in Properties. Com
 
 **Can I reset the brightness without losing my crop?**
 
-In Adjust, use the arrow beside a value to restore its default. You can also reset a group, such as colours or crop. Only Reset all adjustments clears every group. If a menu picture or background fails to load, use the retry button by the picture to see the saved adjustments again.
+Type a percentage beside the slider for an exact value. In Adjust, use the arrow beside a value to restore its default. You can also reset a group, such as colours or crop. Only Reset all adjustments clears every group. If a menu picture or background fails to load, use the retry button by the picture to see the saved adjustments again.
 
 **How do I fade a shadow without fading the lettering?**
 

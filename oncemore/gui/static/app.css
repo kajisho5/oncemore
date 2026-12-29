@@ -1257,6 +1257,7 @@ input.off { opacity: .45; }
 #over-panel .ov-timing > label { flex: 1 1 max-content; }
 label.field > .adj-line { display: flex; gap: 4px; align-items: center; min-width: 0; font-variant-numeric: tabular-nums; }
 .adj-line input, #inspector .adj-line input { min-width: 0; flex: 1 1 0; margin-inline: 0; }
+.adj-line input.adj-percent, #inspector .adj-line input.adj-percent { flex: 0 0 57px; width: 57px; padding-inline: 3px; }
 .adj-line button.small { flex: none; white-space: nowrap; padding-inline: 4px; }
 .look-line { display: flex; gap: var(--sp-2); align-items: center; }
 .look-line input[type="range"] { flex: 1; min-width: 60px; }
@@ -1734,7 +1735,7 @@ button.tried-shot:hover { color: var(--c-text); }
 .key-row:focus-within { outline: 1px solid var(--focus); outline-offset: 1px; }
 
 .ov-compare { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1em; margin: 1em 0; overflow-wrap: anywhere; }
-.ov-sample { position: relative; overflow: hidden; background: #292929; color: white; margin: .5em 0; }
+.ov-sample { position: relative; overflow: hidden; background: var(--c-surround); color: var(--c-text); margin: .5em 0; }
 .ov-sample img { position: absolute; }
 #over-panel .ov-ink { display: grid; grid-template-columns: minmax(64px, 1fr) minmax(0, 2.5fr); align-items: center; gap: var(--sp-2); margin-block: var(--sp-2); }
 #over-panel .ov-ink .row { gap: 4px; margin: 0; }
