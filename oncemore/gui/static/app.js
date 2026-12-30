@@ -678,7 +678,14 @@ const I18N = {
     key_focus: "Focus a row, then drag the picture or text in the menu. Apply saves the points.",
     recent_rgb: "Recent colours",
     project_rgb: "In this project",
-    dvd_open_as: "Open the ISO as a DVD to check the starting point and chapter jumps. A player opening the ISO as a video file can skip the DVD navigation. In VLC use Open Disc. In mpv use dvd://0 with --dvd-device pointing to the ISO to check title 1.",
+    dvd_open_as: "Open the ISO as a DVD. Playing it as a video file can bypass the menus and chapters.",
+    tried_playback: "Playback starts in the wrong place?",
+    tried_resume: "Turn off resume and reopen the disc. In VLC use Open Disc with DVD menus enabled. Compare the first screen and the chapter pictures below.",
+    tried_seek: "mpv skips menus and can choose the longest title. Use --dvd-device with the disc path and the title number shown below. Omit --start, even --start=0 or --start=#1. Seeking can skip the first frames.",
+    tried_angles_test: "Check angle switching on a player",
+    tried_dvd_switch: "On a hardware player, try changing cameras during playback and again after a chapter jump. The DVD switches at the next switch point. If the menu offers cameras, select one before Play to check the opening frame.",
+    tried_bd_switch: "On a hardware player, change cameras during playback and again after a chapter jump. A short pause is possible on Blu-ray. Check that playback continues at the same scene.",
+    tried_report_player: "If playback differs, note the player model or app version, how you opened the disc, the title, chapter and first picture you saw.",
     prefix_chapters: "Include the title before each named chapter",
     source_rate: "Source {n} fps",
     hw_testing: "Testing HEVC encoding on this computer…",
@@ -2160,7 +2167,14 @@ const I18N = {
     key_focus: "数値欄を選び、メニュー上の画像や文字をドラッグして位置を調整できます。「適用」で保存します。",
     recent_rgb: "最近の色",
     project_rgb: "このプロジェクト",
-    dvd_open_as: "先頭や章送りを確認するときは ISO を DVD として開いてください。動画ファイルとして開くと、DVD の再生順を無視して途中から始まる場合があります。VLC では「ディスクを開く」を使います。mpv では dvd://0 と --dvd-device で ISO を指定してタイトル 1 を確認できます。",
+    dvd_open_as: "ISO は DVD として開いてください。動画ファイルとして開くと、メニューやチャプターが無視されることがあります。",
+    tried_playback: "再生開始位置が違うとき",
+    tried_resume: "続きから再生する機能をオフにして開き直します。VLC では「ディスクを開く」で DVD メニューを有効にし、下の開始画面やチャプターの画像と見比べてください。",
+    tried_seek: "mpv はメニューを飛ばし、最長のタイトルから再生することがあります。--dvd-device にディスクのパスを指定し、下のタイトル別の番号を使います。--start=0 や --start=#1 でも冒頭が欠ける場合があるので、--start は付けません。",
+    tried_angles_test: "実機でアングル切り替えを確認する",
+    tried_dvd_switch: "再生中と章移動の直後に、リモコンでカメラを切り替えます。DVD では次の切り替え点で映像が変わります。メニューでカメラを選べる場合は、再生前に選び、冒頭からその映像が出るかも確認してください。",
+    tried_bd_switch: "再生中と章移動の直後に、リモコンでカメラを切り替えます。Blu-ray では一瞬止まることがあります。同じ場面から続くか確認してください。",
+    tried_report_player: "再生結果が違う場合は、機器名やアプリの版、ディスクの開き方、タイトルと章の番号、実際に出た最初の映像を記録してください。",
     prefix_chapters: "名前付きの各章にタイトル名も付ける",
     source_rate: "素材 {n} fps",
     hw_testing: "この端末で HEVC のエンコードを試しています…",
@@ -19432,13 +19446,30 @@ function triedView(r, changed, back) {
       <div class="tried-shots">${ti.chapters.map((c, k) => shot(c.picture, t("tried_chapter", { n: k + 1, t: c.text }), at(k + 1))).join("")}${shot(ti.last_picture, t("tried_last"), null)}</div></section>`;
   };
   const first = saidIn(r.first), n = r.faults.length, faults = says("faults", "tried_faults", r.faults), notes = says("notes", "tried_notes", r.notes);
+  const dvd = r.kind === "dvd", cameras = r.titles.some(ti => ti.angles > 1);
+  // The title number is read from the disc. A playlist's order and the
+  // current project's order need not agree with that of the disc.
+  const playback = (dvd || (r.kind === "bluray" && cameras)) ? `<details id="tr-playback">
+    <summary>${[dvd && t("tried_playback"), cameras && t("tried_angles_test")].filter(Boolean).map(esc).join(" · ")}</summary>
+    ${dvd ? `<p>${esc(t("tried_resume"))}</p>
+      ${first ? `<button class="small" data-compare-go="first">${esc(t("tried_starts"))}</button>` : ""}
+      ${r.titles.length ? `<p>${esc(t("tried_seek"))}</p>` : ""}` : ""}
+    ${cameras ? `${dvd ? `<h4>${esc(t("tried_angles_test"))}</h4>` : ""}<p>${esc(t(dvd ? "tried_dvd_switch" : "tried_bd_switch"))}</p>` : ""}
+    <ul>${r.titles.map((ti, i) => {
+      if (!dvd && !(ti.angles > 1)) return "";
+      const address = dvd && Number.isInteger(ti.number) && ti.number > 0 ? `<code>dvd://${ti.number - 1}</code>` : "";
+      const count = ti.angles > 1 ? ` · ${esc(t("tried_angles"))} × ${esc(String(ti.angles))}` : "";
+      return `<li><button class="small" data-compare-go="t${i}">${esc(saidIn(ti.name))}</button> ${address}${count}</li>`;
+    }).join("")}</ul>
+    <p class="hint">${esc(t("tried_report_player"))}</p></details>` : "";
   const nav = [n && ["faults", `${t("tried_faults")} (${n})`], first && ["first", t("tried_starts")], ...r.menus.map((m, i) => [`m${i}`, saidIn(m.name)]), ...r.titles.map((x, i) => [`t${i}`, saidIn(x.name)]),
     ["disc", t("tried_disc")], r.notes.length && ["notes", t("tried_notes")], ["unseen", t("tried_unseen")]].filter(Boolean);
   openModal(`<div class="tried"><nav class="tried-nav" aria-label="${esc(t("tried_title"))}">${nav.map(([k, w]) => `<button data-go="${k}">${esc(w)}</button>`).join("")}</nav>
     <div class="tried-body" tabindex="0" role="region" aria-label="${esc(t("tried_title"))}"><h2>${esc(t("tried_title"))}</h2><p class="mono hint">${esc(r.path)}</p>
       ${r.comparison ? `<p class="hint" id="tried-source" style="overflow-wrap:anywhere">${esc(saidIn(r.comparison))}</p>` : ""}
       <p id="tried-head" class="${n ? "warn" : ""}">${esc(saidIn(r.line))}</p><p>${esc(saidIn(r.end))}</p>
-      ${r.kind === "dvd" && /\.iso$/i.test(r.path) ? `<p class="hint">${esc(t("dvd_open_as"))}</p>` : ""}
+      ${dvd && /\.iso$/i.test(r.path) ? `<p class="hint">${esc(t("dvd_open_as"))}</p>` : ""}
+      ${playback}
       ${changed ? `<p class="warn" id="tried-changed">${esc(t(r.comparison_source && r.comparison_source !== "build" ? "compared_changed" : "tried_changed"))}</p>` : ""}${faults}
       ${first ? `<section id="tr-first"><h3>${esc(t("tried_starts"))} ${disc()}</h3><figure class="tried-shot tried-one">${pic(r.first_picture, first)}<figcaption>${esc(first.charAt(0).toUpperCase() + first.slice(1))}</figcaption></figure></section>` : ""}
       ${r.menus.length ? `<p class="hint">${esc(t("tried_hint"))}</p>` : ""}${r.menus.map(menu).join("")}${r.titles.map(title).join("")}
@@ -19454,6 +19485,12 @@ function triedView(r, changed, back) {
     return row;
   };
   box.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => box.querySelector(`#tr-${b.dataset.go}`).scrollIntoView({ block: "start" })));
+  box.querySelectorAll("[data-compare-go]").forEach((b) => (b.onclick = () => {
+    const heading = box.querySelector(`#tr-${b.dataset.compareGo} h3`);
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start" });
+  }));
   // (a button of the picture leads to its row, where what opens it in the project is)
   box.querySelectorAll(".tried-hot").forEach((b) => (b.onclick = () => { const row = mark(b.dataset.m, b.dataset.b); (row.querySelector("[data-to]") || row.querySelector("button")).focus({ preventScroll: true }); }));
   box.querySelectorAll(".linky[data-m]").forEach((b) => (b.onclick = () => mark(b.dataset.m, b.dataset.b)));

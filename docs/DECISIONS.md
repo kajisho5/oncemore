@@ -17053,3 +17053,14 @@ explicit dimensions kept separately. Wait for the engine’s line metrics before
 comparing the bounds and pixels, since they can replace the node in WebKit
 (#368, #369, #371, #372, #384, #385, #388,
 #391, #393).
+
+## 596. Compare the player's start with the finished disc (#167, #75)
+
+In the report (§496), link to the first screen and each title on the disc.
+mpv numbers DVDs from zero. Selecting a title without a starting time gave
+frame 0 on two numbered NTSC samples. Explicitly seeking to zero in mpv
+0.40.0 gave frame 18 on one and 36 on the two-camera title. This does not
+establish why a particular player starts at a different chapter. Avoid
+changing authored chapter times to compensate. Explain the hardware
+switching check for titles with multiple angles, including the difference
+between choosing a camera in a DVD menu and switching during playback.

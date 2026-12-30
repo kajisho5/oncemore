@@ -223,6 +223,32 @@ class Page(App):
             page.click("#try-other")
             page.wait_for_selector("#td-list [data-pick]")
 
+    def test_playback_uses_disc_numbers_and_only_applicable_checks(self):
+        self.app()
+        movie = TRIED["titles"][0]
+        second = dict(movie, number=2, angles=2, name={"en": "Second", "ja": "本編"})
+        report = dict(TRIED, titles=[second, movie])
+        with self.page(self.server, size=(1024, 640)) as page:
+            self.ready(page)
+            guide = page.locator("#tr-playback")
+            page.evaluate("(r) => triedView(r, null)", report)
+            guide.locator("summary").click()
+            self.assertEqual(guide.locator("code").all_text_contents(), ["dvd://1", "dvd://0"])
+            self.assertIn("--start=0", guide.inner_text())
+            self.assertIn("VLC", guide.inner_text())
+            self.assertIn("Angles × 2", guide.inner_text())
+            for key in ("t1", "first", "t0"):
+                guide.locator(f'[data-compare-go="{key}"]').click()
+                self.assertTrue(page.evaluate("(s) => document.activeElement.matches(s)", f"#tr-{key} h3"))
+            page.evaluate("(r) => triedView(r, null)", dict(report, kind="bluray"))
+            guide.locator("summary").click()
+            self.assertIn("Blu-ray", guide.inner_text())
+            self.assertNotIn("dvd://", guide.inner_text())
+            self.assertEqual(guide.locator("button").all_text_contents(), ["Second"])
+            page.evaluate("(r) => triedView(r, null)", dict(TRIED, kind="bluray"))
+            self.assertEqual(guide.count(), 0)
+            self.assertEqual(page.evaluate("S.undo.length"), 0)
+
     def test_in_japanese_and_small(self):
         iso = self.built()
         p = self.read(os.path.dirname(os.path.dirname(iso)))
@@ -234,6 +260,9 @@ class Page(App):
             page.wait_for_selector("#tried-changed")
             self.assertRegex(page.inner_text("#tried-head"), "^ディスクを試しました。")
             self.assertIn("プロジェクトが変わっています", page.inner_text("#tried-changed"))
+            page.click("#tr-playback summary")
+            self.assertIn("再生開始位置", page.inner_text("#tr-playback"))
+            self.assertIn("dvd://0", page.inner_text("#tr-playback"))
             # (names of the project may be in any script; the page's own words are Japanese)
             words = page.evaluate("""() => [...document.querySelectorAll('.tried h2, .tried h3, .tried th, .tried .hint:not(.mono), .tried-state, .tried li > span, .tried-card .dlg-buttons button:not(#tried-ok)')]
               .filter((e) => e.childElementCount === 0 && e.textContent.trim()).map((e) => e.textContent.trim())""")
