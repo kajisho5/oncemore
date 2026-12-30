@@ -17089,3 +17089,12 @@ Recipe 2.1 (§531) can still use 2.0 and 1.6.33–35 encodes. Detach
 a working copy only when an older file needs the correction, since a cache
 entry and an earlier disc can share its inode. Check both cameras through
 the playlist, including the first audio timestamp.
+
+## 598. Keep the copy count while the disc report loads (#492)
+
+A report can arrive between input and change. The new field then showed
+the old count and the writer burned two discs when three had been requested.
+Keep the draft while typing, preserve a valid start time too, and read the
+count before starting even when the replacement field never fires change.
+Hold the report until the copy field has focus in the regression test and
+count the actual calls to the stand-in writer.
