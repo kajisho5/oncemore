@@ -22145,7 +22145,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
       ${S.burnTest ? `<div class="hint" id="bi-test-hint">${esc(t("bi_test_hint"))}</div>` : ""}
       ${tryKind(info) ? `<label class="field"><span></span><span><input type="checkbox" id="try-tick" ${tryOn() ? "checked" : ""} ${off}> ${esc(t("try_tick"))}</span></label>` : ""}
       <label class="field"><span></span><span><input type="checkbox" id="bi-auto" ${S.burnAuto ? "checked" : ""} ${S.burnTest ? "disabled" : off} data-why="${esc(t(S.burnTest ? "why_bi_auto" : "why_dlg_burning"))}"> ${esc(t("bi_auto"))}</span></label>
-      ${S.burnAuto && !S.burnTest ? `<label class="field"><span>${t("bi_copies")}</span><input type="number" id="bi-copies" min="1" step="1" style="width:90px" value="${S.burnCopies || 2}" title="${esc(t("copies_hint"))}" ${off}></label>` : ""}
+      ${S.burnAuto && !S.burnTest ? `<label class="field"><span>${t("bi_copies")}</span><input type="number" id="bi-copies" min="1" step="1" style="width:90px" value="${esc(B.copiesDraft ?? String(S.burnCopies || 2))}" title="${esc(t("copies_hint"))}" ${off}></label>` : ""}
       <label class="field"><span>${t("start_at")}</span><input type="time" id="bi-at" value="${esc(S.burnAt || "")}" ${off}></label>
       <div class="hint">${esc(t("start_at_hint"))}</div>
       ${solo ? laneHtml(B.lanes[0], true)
@@ -22165,8 +22165,21 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     }));
     $("#bi-test").onchange = (e) => { S.burnTest = e.target.checked; render(); };
     $("#bi-auto").onchange = (e) => { S.burnAuto = e.target.checked; render(); };
-    if ($("#bi-copies")) $("#bi-copies").onchange = (e) => (e.target.value = S.burnCopies = Math.max(1, Math.round(Number(e.target.value)) || 2));
-    $("#bi-at").onchange = (e) => (S.burnAt = e.target.value);
+    // A drive scan or disc report may replace the fields before change (#492).
+    // Keep the text being edited separately from the numeric target.
+    const copies = $("#bi-copies");
+    if (copies) {
+      copies.oninput = () => {
+        B.copiesDraft = copies.value;
+        if (copies.value && copies.validity.valid) S.burnCopies = copies.valueAsNumber;
+      };
+      copies.onchange = () => {
+        S.burnCopies = Math.max(1, Math.round(Number(copies.value)) || 2);
+        copies.value = String(S.burnCopies);
+        delete B.copiesDraft;
+      };
+    }
+    $("#bi-at").oninput = $("#bi-at").onchange = (e) => (S.burnAt = e.target.value);
     const cancel = async (L) => { if (await cancelJob(true, L.job.id)) { L.job.cancelling = true; render(); } };
     if ($("#cancel-job")) $("#cancel-job").onclick = () => cancel(B.lanes[0]);
     $("#modal-body").querySelectorAll(".bi-cancel").forEach((b) => (b.onclick = () => cancel(B.lanes[Number(b.dataset.lane)])));
@@ -22219,6 +22232,8 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     // (a second click before the server has answered starts nothing: its
     // refusal would take the lane from the burn that runs; §263)
     if (B.starting) return;
+    // The replacement input may never emit change. Never write an old count.
+    if ($("#bi-copies")) $("#bi-copies").onchange();
     B.starting = true;
     if ($("#bi-go")) $("#bi-go").disabled = true;
     askToNotify();

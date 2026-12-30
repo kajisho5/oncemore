@@ -605,6 +605,30 @@ class TestPage(Burning):
             page.click("#menubar > button:has-text('ファイル')")
             page.locator(".popup button:has-text('完成したディスクを書き込む…')").wait_for()
 
+    def test_the_report_arrives_while_typing_the_copy_count(self):
+        """A late disc check must not change how many discs are written (#492)."""
+        with self.app() as (page, _):
+            held = []
+            page.route("**/api/try?*", lambda route: held.append(route))
+            self.choose(page, self.dvd)
+            page.check("#bi-auto")
+            # Only input has fired when the report redraws the dialog.
+            page.eval_on_selector("#bi-at", """e => {
+                e.value = '14:27'; e.dispatchEvent(new Event('input', {bubbles: true}));
+            }""")
+            page.fill("#bi-copies", "3")
+            self.assertEqual(len(held), 1)
+            held[0].continue_()
+            page.locator("#try-note").wait_for()
+            self.assertEqual(page.input_value("#bi-copies"), "3")
+            self.assertEqual(page.input_value("#bi-at"), "14:27")
+            self.assertEqual(page.evaluate("document.activeElement.id"), "bi-copies")
+            page.unroute("**/api/try?*")
+            page.fill("#bi-at", "")
+            page.click("#bi-go")
+            page.locator("#bi-state", has_text="3 copies burned").wait_for()
+            self.assertEqual(len(self.burns()), 3)
+
     def test_what_can_be_asked(self):
         """A test write; the next copies by themselves; two writers at once, one of them stopped."""
         with self.app() as (page, asked):

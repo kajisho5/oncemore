@@ -1113,6 +1113,14 @@ Use the language button beside the remote to switch between Japanese and English
 
 In the report, expand **Playback starts in the wrong place?** Turn off resume. In VLC use Open Disc with DVD menus enabled. Compare the first screen with the report, then choose a title in the report to see its chapters. mpv bypasses menus and may pick the longest title. To check title 1 use `mpv --no-resume-playback --dvd-device=demo.iso dvd://0`. For title 2 use `dvd://1`. Omit `--start` because even `--start=0` or `--start=#1` can skip the opening frames.
 
+**Why is the first sound on my Blu-ray cut short?**
+
+Some players skip the first packet of AC-3 audio when it starts just before the picture. Build the disc again from the project. oncemore aligns the first packet of the AC-3 it encodes with the first picture, including when it reuses an older encode. This leaves your source files and copied audio tracks unchanged.
+
+**Can I set the number of copies while the disc check loads?**
+
+Yes. Turn on automatic copies and enter the number to burn. You can also set a start time. The dialog keeps both values when the disc report or drive list arrives. The start time applies to the first disc. For the following copies the drive waits for a blank disc.
+
 **Can the disc check confirm camera changes on my player?**
 
 The report lists angle counts. On a DVD or Blu-ray player, change cameras during playback and just after a chapter jump. Check that the scene continues. A DVD switches at the next switch point. For a different first frame, choose a camera in the DVD menu before playback if available. A Blu-ray may pause briefly.
@@ -3013,6 +3021,8 @@ compare every file with the disc the last release makes, take pictures of a
 changed screen beside the one before, try to break it, and report what was
 seen and what was not looked at (§563). `tests/test_skill.py` keeps it to
 commands, options and files that exist.
+
+The Mac shutdown test keeps a stand-in app alive while it checks that the engine’s workers are gone. Only that app’s process ID is excluded from the worker check.
 
 ### What the app starts and reads (for contributors)
 

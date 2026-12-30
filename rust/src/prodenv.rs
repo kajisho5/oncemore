@@ -474,10 +474,10 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
 
 /// What the cache keeps is named after this, not after the program: an update throws no encoded video away (§531).
 /// Raised when the same project gives other bytes, which `tools/recipe.py` finds out.
-pub const RECIPE: &str = "2.0";
-/// The versions before it that encoded titles the same way: what they kept is used again. (The signature 1.6.33,
-/// 1.6.34 and 1.6.35 have in common.) Emptied when RECIPE is raised.
-pub const SAME_ENCODES: [&str; 1] = ["902373393aaf704a"];
+pub const RECIPE: &str = "2.1";
+/// Earlier encodes (2.0 and the signature shared by 1.6.33–35) remain usable:
+/// §597 repairs a cached Blu-ray title's opening timestamp on the work copy.
+pub const SAME_ENCODES: [&str; 2] = ["2.0", "902373393aaf704a"];
 
 impl Env for ProdEnv<'_, '_> {
     fn call(&mut self, name: &str, args: Json) -> Result<Json> {
@@ -963,7 +963,8 @@ impl ProdEnv<'_, '_> {
                 Ok(out)
             }
             "bluray.encode_title" => {
-                let mut t = self.bd_title(a)?;
+                let source = self.title(&arg(a, "title").to_str(), arg(a, "source"))?;
+                let mut t = BdTitle::of(&source, &Json::Obj(vec![]));
                 if !arg(a, "copy").truthy() {
                     (t.bd_copy, t.bd_headers) = (false, false);
                 }
@@ -1004,6 +1005,12 @@ impl ProdEnv<'_, '_> {
                 said.append(&mut e.outside);
                 for m in &said {
                     self.rep.warn(&s(m));
+                }
+                // Compare a remux with its cached picture only after both have
+                // the same opening timestamp (§493, §597). An oversized first
+                // pass retained only the measurements, not a finished title.
+                if !first || !wrote.over {
+                    crate::buildflow::bd::ac3_start(&source, &r, false)?;
                 }
                 if first {
                     return Ok(Json::Obj(vec![("bytes".into(), Json::Int(wrote.bytes)), ("over".into(), Json::Bool(wrote.over))]));

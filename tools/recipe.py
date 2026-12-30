@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "rust", "src")
 NOTED = os.path.join(ROOT, "tests", "golden", "recipe.json")
 # what makes a picture or a sound (tests/test_2_uhd_cache.py finds one that is missing here)
-MODULES = ("encode", "menu", "lpcmfix", "bluray", "bdmenu", "clips", "pulldown", "project", "pipe", "bdfit", "uhd", "bdkind", "look",
+MODULES = ("encode", "menu", "lpcmfix", "bdstart", "bluray", "bdmenu", "clips", "pulldown", "project", "pipe", "bdfit", "uhd", "bdkind", "look",
            "titleoverlay", "captions", "h264disc", "psd", "png4", "typeset", "fontfaces", "kept", "symbols", "linkfx", "navigation",
            "soundmix", "fades", "lights", "lines")
 TITLES = [

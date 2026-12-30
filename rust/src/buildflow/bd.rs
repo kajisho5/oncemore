@@ -19,6 +19,14 @@ use crate::bluray::{self, BdTitle, Parts};
 /// project.BD_ANGLES (a bdmvkit that writes angles)
 const BD_ANGLES: bool = crate::project::BD_ANGLES != 0;
 
+/// Only oncemore's AC-3 encoder adds these 256 samples (§597).
+pub(crate) fn ac3_start(t: &Title, path: &str, cached: bool) -> Result<()> {
+    if !crate::contract::as_1_6() && !t.audio_passthrough && t.audio_codec == s("ac3") {
+        crate::bdstart::align(path, t.audio_tracks.len().max(1), cached).map_err(|e| crate::pypath::os_error(&e, path))?;
+    }
+    Ok(())
+}
+
 /// The title's key that a ref file holds
 fn ref_key(store: &str, r: &str) -> Option<String> {
     let key = std::fs::read_to_string(join(store, &format!("{r}{REF_SUFFIX}"))).ok()?;
@@ -405,6 +413,7 @@ impl<'e> Build<'e> {
             return Ok(how);
         }
         if self.cache_get(r.cache, &key, out)? {
+            if !r.ahead { ac3_start(t, out, true)?; }
             let how = if r.ahead { "already transcoded" } else { "unchanged (cached)" };
             self.step("encode", format!("Title '{}' {how}", t.id), Some(&item))?;
             self.bd_note_ref(r.store, reference, &key);

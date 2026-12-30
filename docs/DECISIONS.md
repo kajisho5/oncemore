@@ -14707,6 +14707,12 @@ the encoder PID immediately and check the build's processes. An encoder
 still alive or a failed process query is an error. Keep the final check for
 a surviving ffmpeg on both paths.
 
+The stand-in app stays alive after the engine exits. It names the same
+project directory as the encoder. Exclude its PID alone when checking
+workers after the engine dies (#490). Verify before signalling that this
+still sees the running or paused encoder. Fail on a failed process listing
+and on any surviving worker, including after a successful TERM.
+
 ## 499. The free space asked for is what is needed
 
 A build asks for free space before it encodes (§188). It asked for too much: each title in the media cache and again
@@ -17064,3 +17070,36 @@ establish why a particular player starts at a different chapter. Avoid
 changing authored chapter times to compensate. Explain the hardware
 switching check for titles with multiple angles, including the difference
 between choosing a camera in a DVD menu and switching during playback.
+
+## 597. Keep the opening sound on a Blu-ray (#489)
+
+The AC-3 encoder's 256 samples of priming at 48 kHz put its first timestamp
+480 ticks before the picture on the 90 kHz clock. libbluray reading the
+playlist returned null packets for that whole PES. On a two-angle NTSC
+disc a 120 ms pulse lasted only 26 ms, although the stream on its own
+had the full pulse.
+
+For each AC-3 track encoded here, align only a first PTS with that exact
+lead. Leave later timestamps, the sound bytes, the picture and the
+playlist unchanged. Do this in the ordinary and fit-to-disc paths before
+comparing a remux to its cached picture (§493). Comparing a corrected old
+file with an uncorrected new one would needlessly encode the picture again.
+
+Recipe 2.1 (§531) can still use 2.0 and 1.6.33–35 encodes. Detach
+a working copy only when an older file needs the correction, since a cache
+entry and an earlier disc can share its inode. Check both cameras through
+the playlist, including the first audio timestamp.
+
+A cut clip can carry audio before the first picture. Test the start of
+an imported chapter on the playlist clock (§497). Comparing seeks from
+two file origins could pick different frames of identical video. Verify
+the chapter timestamp and compare the first three decoded pictures.
+
+## 598. Keep the copy count while the disc report loads (#492)
+
+A report can arrive between input and change. The new field then showed
+the old count and the writer burned two discs when three had been requested.
+Keep the draft while typing, preserve a valid start time too, and read the
+count before starting even when the replacement field never fires change.
+Hold the report until the copy field has focus in the regression test and
+count the actual calls to the stand-in writer.
