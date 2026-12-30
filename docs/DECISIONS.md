@@ -14707,6 +14707,12 @@ the encoder PID immediately and check the build's processes. An encoder
 still alive or a failed process query is an error. Keep the final check for
 a surviving ffmpeg on both paths.
 
+The stand-in app stays alive after the engine exits. It names the same
+project directory as the encoder. Exclude its PID alone when checking
+workers after the engine dies (#490). Verify before signalling that this
+still sees the running or paused encoder. Fail on a failed process listing
+and on any surviving worker, including after a successful TERM.
+
 ## 499. The free space asked for is what is needed
 
 A build asks for free space before it encodes (§188). It asked for too much: each title in the media cache and again

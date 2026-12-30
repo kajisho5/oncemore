@@ -3018,6 +3018,8 @@ changed screen beside the one before, try to break it, and report what was
 seen and what was not looked at (§563). `tests/test_skill.py` keeps it to
 commands, options and files that exist.
 
+The Mac shutdown test keeps a stand-in app alive while it checks that the engine’s workers are gone. Only that app’s process ID is excluded from the worker check.
+
 ### What the app starts and reads (for contributors)
 
 `tools/count_work.py` makes a disc of 10 menus and 30 titles, opens it in the

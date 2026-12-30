@@ -50,7 +50,7 @@ class NothingLeftRunning(Case):
     @staticmethod
     def running(folder):
         """The programs whose arguments name the folder: {pid: (state, command)}, without the engine."""
-        out = subprocess.run(["ps", "-axww", "-o", "pid=,stat=,command="], capture_output=True, text=True).stdout
+        out = subprocess.run(["ps", "-axww", "-o", "pid=,stat=,command="], capture_output=True, text=True, check=True).stdout
         got = {}
         for line in out.splitlines():
             pid, state, command = line.split(None, 2) if len(line.split(None, 2)) == 3 else (None, "Z", "")
@@ -196,6 +196,17 @@ time.sleep(60)
                 self.assertEqual(os.getpgid(engine), engine)
                 self.assertEqual(os.getpgid(pid), engine)
                 self.assertNotEqual(os.getpgid(app.pid), engine)
+
+                def workers():
+                    # The test app deliberately stays alive after wait() and
+                    # has the project folder in its arguments too (#490).
+                    left = self.running(d)
+                    left.pop(app.pid, None)
+                    return left
+
+                active = workers()
+                self.assertNotIn(app.pid, active)
+                self.assertIn(pid, active)
                 os.kill(engine, signal.SIGKILL)
                 try:
                     os.killpg(engine, signal.SIGTERM)
@@ -206,12 +217,12 @@ time.sleep(60)
                     state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True)
                     if state.stderr or state.returncode not in (0, 1) or state.stdout.strip()[:1] not in ("", "Z"):
                         raise
-                    self.assertFalse(self.running(d))
+                    self.assertFalse(workers())
                 else:
                     with contextlib.suppress(PermissionError, ProcessLookupError):
                         os.killpg(engine, signal.SIGCONT)
-                left = until(lambda: not self.running(d), 5) or self.running(d)
-                self.assertTrue(left is True or not [c for _, c in left.values() if "ffmpeg" in c], left)
+                left = until(lambda: not workers(), 5) or workers()
+                self.assertIs(left, True, left)
 
     def test_a_command(self):
         for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
