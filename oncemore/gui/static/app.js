@@ -4538,12 +4538,12 @@ function severalHtml(its, btns) {
   // (round its text: a way for all of them when one of them has a thumbnail to leave out)
   const has = (b, k) => hlKinds(b).includes(k) || (k === "text_frame" && !b.image && btns.some(picAndText)), named = (k) => hlName(k, k === "frame" && !btns.every(picAndText) ? null : alike);
   const kinds = [...(k0 ? [] : [["", t("multi_mixed")]]), ...(styled ? [["__none__", t("hl_menu_default", { k: hlName(hlDefault(btns[0] || {}), alike) })]] : []), ...HL_KINDS.filter((k) => btns.every((b) => has(b, k))).map((k) => [k, named(k)])];
-  return `<div id="several" data-nobind>${its.length ? `${looksHtml(its)}<div class="grid2">${edge("outline", "outline_width", 2, 1, 150)}${edge("shadow", "shadow_offset", 3, 0, 720)}</div>
-      ${fxHtml(its)}
-      ${row(box(its, "bold", "b") + box(its, "italic", "i"))}
+  return `<div id="several" data-nobind>${its.length ? `${looksHtml(its)}${row(box(its, "bold", "b") + box(its, "italic", "i"))}
       <label class="field"><span>${t("letter_spacing")}</span><input type="number" id="ms-tracking" min="-720" max="720" value="${one ? ls : ""}" placeholder="${one ? "" : esc(t("multi_mixed"))}"></label>
       ${row(box(its, "underline", "u") + box(its, "strikethrough", "s"))}
-      ${row(box(its, "kerning", "span", (o) => o.kerning !== false))}` : ""}
+      ${row(box(its, "kerning", "span", (o) => o.kerning !== false))}
+      <div class="grid2">${edge("outline", "outline_width", 2, 1, 150)}${edge("shadow", "shadow_offset", 3, 0, 720)}</div>
+      ${fxHtml(its)}` : ""}
     ${btns.length ? `<h3>${t("buttons")}</h3><div class="hint">${esc(t("multi_btn_hint", { n: btns.length }))}</div>
       <label class="field"><span>${t("highlight_style")}</span>${selectHtml("ms-highlight", kinds, k0, 'id="ms-highlight"')}</label>
       ${row(box(btns, "auto_activate"))}
@@ -13937,13 +13937,6 @@ function renderMenuInspector(el) {
       ${isImage ? "" : `<h3>${t("text_style")}</h3><div data-nobind>${looksHtml([it])}</div>
       <label class="field"><span>${t("font")}</span>${selectHtml("font", fonts, it.font || "__none__")}<div class="hint">${esc(t("font_hint"))}</div></label>
       <div class="grid2" data-nobind>
-        <label class="field"><span><input type="checkbox" id="st-outline" ${it.outline ? "checked" : ""}> ${t("outline")}</span>
-          <span class="row"><input type="color" id="st-outline-c" value="${esc((it.outline || "#000000").slice(0, 7))}">${edgeOpacity("st-outline", it.outline)}<input type="number" aria-label="${esc(t("outline_w"))}" title="${esc(t("outline_w"))}" id="st-outline-w" min="1" max="150" value="${it.outline_width || 2}" style="width:56px"><span class="hint shrink">px</span></span></label>
-        <label class="field"><span><input type="checkbox" id="st-shadow" ${it.shadow ? "checked" : ""}> ${t("shadow")}</span>
-          <span class="row"><input type="color" id="st-shadow-c" value="${esc((it.shadow || "#000000").slice(0, 7))}">${edgeOpacity("st-shadow", it.shadow)}<input type="number" aria-label="${esc(t("shadow_offset"))}" title="${esc(t("shadow_offset"))}" id="st-shadow-o" min="0" max="720" value="${it.shadow_offset ?? 3}" style="width:56px"><span class="hint shrink">px</span></span></label>
-      </div>
-      <div data-nobind>${fxHtml([it])}</div>
-      <div class="grid2" data-nobind>
         <label class="field"><span></span><span class="row">
           <label><input type="checkbox" id="st-bold" ${it.bold ? "checked" : ""}> <b>${t("bold")}</b></label>
           <label><input type="checkbox" id="st-italic" ${it.italic ? "checked" : ""}> <i>${t("italic")}</i></label></span></label>
@@ -13954,6 +13947,13 @@ function renderMenuInspector(el) {
         <label><input type="checkbox" data-k="strikethrough" ${it.strikethrough ? "checked" : ""}> <s>${t("strikethrough")}</s></label></span></label><div class="hint">${esc(t("style_hint"))}</div>
       <label class="field" data-nobind><span></span><label><input type="checkbox" id="st-kerning" ${it.kerning === false ? "" : "checked"}> ${t("kerning")}</label></label>
       <div class="hint">${esc(t("faces_hint"))}</div>
+      <div class="grid2" data-nobind>
+        <label class="field"><span><input type="checkbox" id="st-outline" ${it.outline ? "checked" : ""}> ${t("outline")}</span>
+          <span class="row"><input type="color" id="st-outline-c" value="${esc((it.outline || "#000000").slice(0, 7))}">${edgeOpacity("st-outline", it.outline)}<input type="number" aria-label="${esc(t("outline_w"))}" title="${esc(t("outline_w"))}" id="st-outline-w" min="1" max="150" value="${it.outline_width || 2}" style="width:56px"><span class="hint shrink">px</span></span></label>
+        <label class="field"><span><input type="checkbox" id="st-shadow" ${it.shadow ? "checked" : ""}> ${t("shadow")}</span>
+          <span class="row"><input type="color" id="st-shadow-c" value="${esc((it.shadow || "#000000").slice(0, 7))}">${edgeOpacity("st-shadow", it.shadow)}<input type="number" aria-label="${esc(t("shadow_offset"))}" title="${esc(t("shadow_offset"))}" id="st-shadow-o" min="0" max="720" value="${it.shadow_offset ?? 3}" style="width:56px"><span class="hint shrink">px</span></span></label>
+      </div>
+      <div data-nobind>${fxHtml([it])}</div>
       ${sel.kind === "button" ? `<div class="hint" id="button-type-note">${esc(t("shared_type"))}</div>` : ""}`}
       ${picFirst ? "" : thumbHtml}
 
