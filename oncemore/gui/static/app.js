@@ -4426,13 +4426,13 @@ function fxHtml(its) {
   const colour = (at, v, l) => `<input type="color" data-fx="${at}" data-cs-byte="${esc(v.slice(7).toUpperCase())}" value="${esc(v.slice(0, 7).toLowerCase())}" title="${esc(l)}" aria-label="${esc(l)}">`;
   const s = of("shadow"), g = of("glow").glow || FX_LOOKS.neon.glow, on = its.some((o) => o.glow);
   const ramp = of("gradient").gradient || ["#FFF6CF", "#E9B949"], strength = Math.round((g.strength ?? 1) * 100);
-  const toggle = (key) => `<label class="fx-toggle">${tick(key)} ${t(key)}</label>`;
+  const effectSwitch = (key) => `<label class="fx-toggle">${tick(key)} ${t(key)}</label>`;
   return `${s.shadow ? `<label class="field"><span>${t("shadow_blur")}</span><input type="number" data-fx="blur" min="0" max="720" value="${s.shadow_blur || 0}" style="width:72px"></label>` : ""}
-    ${toggle("glow")}
+    ${effectSwitch("glow")}
     <div class="field"><span>${t("color")}</span>${colour("glow", g.color, t("glow"))}</div>
     <label class="field"><span>${t("glow_size")}</span><input type="number" data-fx="glow_size" min="1" max="720" value="${g.size ?? 16}" style="width:72px" aria-label="${esc(t("glow_size"))}">${on ? `<div class="hint">${esc(t("glow_hint"))}</div>` : ""}</label>
     ${on ? `<label class="field"><span>${t("glow_strength")}</span><span class="row fx-strength"><input type="range" data-fx="strength" min="1" max="100" value="${strength}"><input type="number" data-fx-pct min="1" max="100" value="${strength}" aria-label="${esc(t("glow_strength"))} (%)">%</span></label>` : ""}
-    ${toggle("gradient")}
+    ${effectSwitch("gradient")}
     ${ramp.map((c, i) => `<div class="field fx-stop"><span>${t("grad_color", { n: i + 1 })}</span>${colour("ramp" + i, c, t("grad_color", { n: i + 1 }))}</div>`).join("")}
     <div class="row fx-stops">${ramp.length < 5 ? `<button class="small" type="button" data-fx-add>${t("grad_add")}</button>` : ""}${ramp.length > 2 ? `<button type="button" class="small" data-fx-drop>${t("grad_drop")}</button>` : ""}</div>
     <div class="hint">${esc(t("grad_hint"))}</div>`;
