@@ -17064,3 +17064,19 @@ establish why a particular player starts at a different chapter. Avoid
 changing authored chapter times to compensate. Explain the hardware
 switching check for titles with multiple angles, including the difference
 between choosing a camera in a DVD menu and switching during playback.
+
+## 597. Keep the opening sound on a Blu-ray (#489)
+
+The AC-3 encoder's 256 samples of priming at 48 kHz put its first timestamp
+480 ticks before the picture on the 90 kHz clock. libbluray reading the
+playlist returned null packets for that whole PES. On a two-angle NTSC
+disc a 120 ms pulse lasted only 26 ms, although the stream on its own
+had the full pulse.
+
+For each AC-3 track encoded here, align only a first PTS with that exact
+lead. Leave later timestamps, the sound bytes, the picture and the
+playlist unchanged. Do this in the ordinary and fit-to-disc paths, before
+caching. Recipe 2.1 (§531) can still use 2.0 and 1.6.33–35 encodes. Detach
+a working copy only when an older file needs the correction, since a cache
+entry and an earlier disc can share its inode. Check both cameras through
+the playlist, including the first audio timestamp.

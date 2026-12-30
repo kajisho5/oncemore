@@ -176,6 +176,7 @@ impl<'e> Build<'e> {
             self.bd_hardware_output(&one.t, &one.out, &one.peak)?;
         }
         self.check_end(&one.t, &one.info, &one.out)?;
+        bd::ac3_start(&one.t, &one.out, false)?;
         self.cache_put(Some(store), key, &one.out)
     }
 
@@ -226,6 +227,7 @@ impl<'e> Build<'e> {
         };
         let seconds = get(info, "duration").f();
         let how = if self.cache_get(r.cache, &key, out)? {
+            if !r.ahead { bd::ac3_start(t, out, true)?; }
             let how = if r.ahead { "already transcoded" } else { "unchanged (cached)" };
             self.step("encode", format!("Title '{}' {how}", t.id), Some(item))?;
             (one.bytes, one.file) = (size_of(out), true);
@@ -336,6 +338,7 @@ impl<'e> Build<'e> {
     fn fit_again(&mut self, one: &One, first: &First, r: &bd::TitleRun, n: i64) -> Result<()> {
         let key = bdfit::second(&one.key, n);
         if self.cache_get(r.cache, &key, &one.out)? {
+            bd::ac3_start(&one.t, &one.out, true)?;
             return self.step("fit", format!("Title '{}' unchanged (cached)", one.t.id), Some(&one.item));
         }
         let rate = first.rate(n);

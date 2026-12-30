@@ -92,6 +92,7 @@ pub mod textwrap;
 pub mod menu;
 pub mod symbols;
 // step 8b: bluray and burn (DECISIONS §420)
+mod bdstart;
 pub mod bluray;
 pub mod h264disc;
 pub mod burn;

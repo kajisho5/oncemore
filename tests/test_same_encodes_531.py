@@ -39,10 +39,21 @@ class TestAnUpdate(Case):
                                    env={**os.environ, **self.home(), "PYTHONPATH": ROOT}, capture_output=True, text=True)
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                 self.assertIn("Encoding title 't2'", r.stdout + r.stderr)
+                if fmt == "bluray":
+                    old = os.path.join(d, "old", "BDMV", "STREAM", "00001.m2ts")
+                    with open(old, "rb") as f:
+                        opening = f.read(512 * 1024)
                 said = self.cli("transcode", d, "--fast").stdout
                 self.assertNotIn("Encoding title", said)
                 said = self.cli("build", d, "-o", os.path.join(d, "new"), "--fast").stdout
                 self.assertNotIn("Encoding title", said)
+                if fmt == "bluray":
+                    # An updated title must leave the original hard link alone (§597).
+                    with open(old, "rb") as f:
+                        self.assertEqual(f.read(len(opening)), opening)
+                    streams = self.probe(os.path.join(d, "new", "BDMV", "STREAM", "00001.m2ts"))["streams"]
+                    video, audio = (next(s for s in streams if s["codec_type"] == kind) for kind in ("video", "audio"))
+                    self.assertEqual(audio["start_pts"], video["start_pts"])
 
 
 if __name__ == "__main__":

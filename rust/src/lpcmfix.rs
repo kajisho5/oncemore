@@ -26,7 +26,7 @@ pub fn frame_bytes(hdr1: u8) -> u64 {
     samples * ch * bits / 8
 }
 
-fn read_pts(b: &[u8]) -> u64 {
+pub(crate) fn read_pts(b: &[u8]) -> u64 {
     (((b[0] >> 1) & 7) as u64) << 30
         | (b[1] as u64) << 22
         | ((b[2] >> 1) as u64) << 15
@@ -35,7 +35,7 @@ fn read_pts(b: &[u8]) -> u64 {
 }
 
 /// A 33-bit PTS into the 5 bytes of `b`, keeping their 4-bit prefix.
-fn write_pts(b: &mut [u8], pts: u64) {
+pub(crate) fn write_pts(b: &mut [u8], pts: u64) {
     let pts = pts & ((1 << 33) - 1);
     b[0] = (b[0] & 0xF0) | ((pts >> 29) & 0x0E) as u8 | 1;
     b[1] = ((pts >> 22) & 0xFF) as u8;

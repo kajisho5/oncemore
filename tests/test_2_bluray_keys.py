@@ -15,9 +15,27 @@ class TestBluRay(Case):
         d = self.folder({"version": 1, "disc": {"label": "KEYS", "format": "bluray", "standard": "NTSC", "aspect": "16:9", "first_play": first},
                          "menus": menus, "titles": titles})
         self.video(os.path.join(d, "a.mp4"), seconds=9, size="640x360", rate="30000/1001")
+        if any(t.get("angles") for t in titles):
+            self.video(os.path.join(d, "b.mp4"), seconds=9, picture="testsrc2", size="640x360", rate="30000/1001")
         self.ffmpeg("-f", "lavfi", "-i", "sine=500:duration=2", os.path.join(d, "tune.wav"))
         self.cli("build", d, "-o", os.path.join(d, "out"), "--fast")
         return os.path.join(d, "out")
+
+    def test_ac3_opening_survives_playlist_playback(self):
+        # The first sound packet carries several AC-3 frames. A player
+        # discards all of them if their packet precedes the playlist (#489).
+        out = self.disc([], [{"id": "a", "source": "a.mp4", "angles": ["b.mp4"]}], first="title:a")
+        with bluray_sim.Disc(LIBBLURAY, out) as disc:
+            for angle in (0, 1):
+                data, current, _, _ = disc.read_angle(1, angle, units=350)
+                self.assertEqual(current, angle)
+                path = os.path.join(os.path.dirname(out), f"angle{angle}.m2ts")
+                with open(path, "wb") as f:
+                    f.write(data)
+                streams = self.probe(path)["streams"]
+                video, audio = (next(s for s in streams if s["codec_type"] == kind) for kind in ("video", "audio"))
+                self.assertEqual(audio["codec_name"], "ac3")
+                self.assertEqual(audio["start_pts"], video["start_pts"])
 
     def test_a_pop_up_menu_comes_in_a_film_started_at_a_chapter(self):
         main = {"id": "main", "buttons": [{"id": "c", "label": "Chapter 3", "x": 100, "y": 300, "action": "chapter:a:3"}]}
