@@ -17090,6 +17090,11 @@ a working copy only when an older file needs the correction, since a cache
 entry and an earlier disc can share its inode. Check both cameras through
 the playlist, including the first audio timestamp.
 
+A cut clip can carry audio before the first picture. Test the start of
+an imported chapter on the playlist clock (§497). Comparing seeks from
+two file origins could pick different frames of identical video. Verify
+the chapter timestamp and compare the first three decoded pictures.
+
 ## 598. Keep the copy count while the disc report loads (#492)
 
 A report can arrive between input and change. The new field then showed

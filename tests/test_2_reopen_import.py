@@ -97,10 +97,22 @@ class Imported(Discs):
         self.assertEqual(encoded, [])
         nav = self.navigation(out)["playlists"]["00001"]
         self.assertAlmostEqual(nav["items"][0]["end"] - nav["items"][0]["start"], 2.002 * 45000, delta=1600)
-        # the picture at the new title's start is the old one's at chapter 2
-        frame = lambda f, x: self.ffmpeg("-ss", x, "-i", f, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "-s", "64x36", "-")
-        new = frame(os.path.join(out, "BDMV", "STREAM", "00001.m2ts"), t["chapters"][0] + 0.02)
-        old = frame(os.path.join(disc, "BDMV", "STREAM", "00001.m2ts"), 2.002 + 0.02)
+        # The cut keeps the original video clock, but can include audio
+        # before the first picture. A seek from the file start compares
+        # different pictures. Check the actual playlist times and pixels.
+        original = self.navigation(disc)["playlists"]["00001"]
+        start = original["items"][0]["start"] + original["chapters"][1]
+        self.assertEqual(nav["items"][0]["start"], start)
+        self.assertEqual(t["chapters"][0], 0)
+
+        def pictures(folder):
+            clip = os.path.join(folder, "BDMV", "STREAM", "00001.m2ts")
+            # Playlists count 45 kHz ticks and video timestamps count 90 kHz.
+            return self.ffmpeg("-copyts", "-i", clip, "-vf", rf"settb=1/90000,select=gte(pts\,{2 * start})",
+                               "-frames:v", "3", "-f", "rawvideo", "-pix_fmt", "gray", "-s", "64x36", "-")
+
+        new, old = pictures(out), pictures(disc)
+        self.assertEqual((len(new), len(old)), (3 * 64 * 36,) * 2)
         self.assertLess(max(abs(a - b) for a, b in zip(new, old)), 12)
 
     def test_parts_joined(self):
