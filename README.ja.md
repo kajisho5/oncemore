@@ -43,6 +43,8 @@ Intel ビルドのままです。一方、DVD-Video の必須コーデックは�
 
 ## インストール
 
+[2.5.2 の変更点](docs/release-notes/v2.5.2.md#メニューの調整)
+
 oncemore は、Rust の標準ライブラリだけで書いた 1 つのプログラムです。DVD-Video の構造（IFO、ナビゲーションパック、ボタンと字幕のサブピクチャ）は同梱の [vtskit](https://github.com/kajisho5/vtskit) が、ディスクイメージは同梱の [udfkit](https://github.com/kajisho5/udfkit) が、クローズドキャプションは同梱の [dvdcc](https://github.com/kajisho5/dvdcc) が、Blu-ray のナビゲーションファイルと字幕は同梱の [bdmvkit](https://github.com/kajisho5/bdmvkit) が書きます。外部プログラムを呼び出します（[Mac アプリ](#mac-アプリ)は ffmpeg と ffprobe を同梱しているので、どれも入れる必要はありません）：
 
 | プログラム | 用途 |
