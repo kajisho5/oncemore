@@ -20,7 +20,7 @@ use crate::bluray::{self, BdTitle, Parts};
 const BD_ANGLES: bool = crate::project::BD_ANGLES != 0;
 
 /// Only oncemore's AC-3 encoder adds these 256 samples (§597).
-pub(super) fn ac3_start(t: &Title, path: &str, cached: bool) -> Result<()> {
+pub(crate) fn ac3_start(t: &Title, path: &str, cached: bool) -> Result<()> {
     if !crate::contract::as_1_6() && !t.audio_passthrough && t.audio_codec == s("ac3") {
         crate::bdstart::align(path, t.audio_tracks.len().max(1), cached).map_err(|e| crate::pypath::os_error(&e, path))?;
     }
@@ -480,7 +480,6 @@ impl<'e> Build<'e> {
             self.bd_hardware_output(t, out, &vbps)?;
         }
         self.check_end(t, info, out)?;
-        ac3_start(t, out, false)?;
         self.cache_put(Some(r.store), &key, out)?;
         self.note_picture(r.store, picture.as_deref(), &key);
         self.bd_note_ref(r.store, reference, &key);

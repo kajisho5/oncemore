@@ -17081,8 +17081,11 @@ had the full pulse.
 
 For each AC-3 track encoded here, align only a first PTS with that exact
 lead. Leave later timestamps, the sound bytes, the picture and the
-playlist unchanged. Do this in the ordinary and fit-to-disc paths, before
-caching. Recipe 2.1 (§531) can still use 2.0 and 1.6.33–35 encodes. Detach
+playlist unchanged. Do this in the ordinary and fit-to-disc paths before
+comparing a remux to its cached picture (§493). Comparing a corrected old
+file with an uncorrected new one would needlessly encode the picture again.
+
+Recipe 2.1 (§531) can still use 2.0 and 1.6.33–35 encodes. Detach
 a working copy only when an older file needs the correction, since a cache
 entry and an earlier disc can share its inode. Check both cameras through
 the playlist, including the first audio timestamp.

@@ -176,7 +176,6 @@ impl<'e> Build<'e> {
             self.bd_hardware_output(&one.t, &one.out, &one.peak)?;
         }
         self.check_end(&one.t, &one.info, &one.out)?;
-        bd::ac3_start(&one.t, &one.out, false)?;
         self.cache_put(Some(store), key, &one.out)
     }
 

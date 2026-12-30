@@ -963,7 +963,8 @@ impl ProdEnv<'_, '_> {
                 Ok(out)
             }
             "bluray.encode_title" => {
-                let mut t = self.bd_title(a)?;
+                let source = self.title(&arg(a, "title").to_str(), arg(a, "source"))?;
+                let mut t = BdTitle::of(&source, &Json::Obj(vec![]));
                 if !arg(a, "copy").truthy() {
                     (t.bd_copy, t.bd_headers) = (false, false);
                 }
@@ -1004,6 +1005,12 @@ impl ProdEnv<'_, '_> {
                 said.append(&mut e.outside);
                 for m in &said {
                     self.rep.warn(&s(m));
+                }
+                // Compare a remux with its cached picture only after both have
+                // the same opening timestamp (§493, §597). An oversized first
+                // pass retained only the measurements, not a finished title.
+                if !first || !wrote.over {
+                    crate::buildflow::bd::ac3_start(&source, &r, false)?;
                 }
                 if first {
                     return Ok(Json::Obj(vec![("bytes".into(), Json::Int(wrote.bytes)), ("over".into(), Json::Bool(wrote.over))]));
