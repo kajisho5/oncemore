@@ -17111,3 +17111,36 @@ Keep 2.6.0 for the text effects work. Update the Python package, the Rust
 engine and the committed contract together. The release notes tell people
 to rebuild affected Blu-rays (§597), including when using a cached encode.
 The player checks in §596 still need a set-top player and the reported DVD.
+
+## 600. A light, a soft shadow and colours from top to foot on a menu's text; a light round the selected button
+
+The owner asked for text that shines "and other effects", after a menu someone wanted had a soft light round the
+button that is selected. Two things that look alike are made in two ways: what a text always has is drawn into the
+menu's picture, and what shows while a button is selected is laid over it by the player.
+
+* **On the text**: `glow` (colour, size, strength), `shadow_blur` for the shadow there is, `gradient` (2 to 5 colours,
+  each line from the top of its letters to their foot). They are in the picture, so a DVD, a Blu-ray and the web
+  version show the same. The order from the back: shadow, glow, outline, letters. The size is counted as an outline's
+  is, 2.25 times as large on a Blu-ray. The letters of a lit button are in the highlight's colour, as before.
+* **The engine draws these itself** (`textfx.rs`): ffmpeg gives the letters as a white mask, the blur and the colours
+  are worked out in Rust, and the result is laid on as one picture. The colours need the rows each line's letters take
+  up, which no filter of ffmpeg tells, and so it is the same picture on every ffmpeg. A text with none of the three is
+  drawn by `drawtext`, by the same command as ever, so that no disc made before changes.
+* **One press**: *Neon*, *Shadow*, *Gold*, *Silver* and *None* write those same settings; there is no name of a look in
+  the project. They leave the outline alone.
+* **`highlight_glow`** (a menu's or the theme's): a light round the frame, the line or the letters of the button
+  selected, in its colour. A Blu-ray's buttons have 255 colours, each with its own opacity; the light uses up to 48 shades per colour from the spare entries. It ends
+  half way to the next button, so that no area grows into another.
+* **None on a DVD.** A DVD's highlight is four colours for a button, one of them clear. A light in two steps was tried;
+  enlarged, it looks rough, and the owner chose to leave it out. The project keeps the number, the web version of it
+  shines, and the page says at the field that a DVD does not.
+
+Not made: a light that blinks or runs along the letters (a highlight cannot move, and a menu would have to), effects on
+subtitles and on the buttons over a title's picture.
+
+Use the same state palette for the simulator, Web and Blu-ray. Index 4 can
+already hold a letter colour (§581). Allocate the glow after all the exact
+colours, including per-button overrides. Entering a colour with alpha keeps
+its byte. A shared size edit leaves individual colours and strength alone.
+
+`tests/test_2_effects_600.py`.

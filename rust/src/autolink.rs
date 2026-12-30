@@ -935,8 +935,8 @@ fn button_id(menu: &[(String, Json)], to: &str) -> String {
 }
 
 /// What a new button takes of the look of one that is there
-const LOOK: [&str; 16] = [
-    "size", "color", "font", "outline", "outline_width", "shadow", "shadow_offset", "bold", "italic", "letter_spacing", "kerning", "underline", "strikethrough", "transition", "transition_effect",
+const LOOK: [&str; 19] = [
+    "size", "color", "font", "outline", "outline_width", "shadow", "shadow_offset", "shadow_blur", "glow", "gradient", "bold", "italic", "letter_spacing", "kerning", "underline", "strikethrough", "transition", "transition_effect",
     "transition_duration",
 ];
 

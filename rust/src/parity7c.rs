@@ -1226,6 +1226,7 @@ fn layouts(root: &str, v: &Json) -> X<Vec<(String, videots::Layout)>> {
                         stroke: 3,
                         idle: None,
                         words: vec![],
+                        light: (0.0, 0.0),
                     })
                 })
                 .collect::<X<Vec<_>>>()?;

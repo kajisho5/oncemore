@@ -693,8 +693,8 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
   a page now gone opens the last one.
 * Click to select; Shift-click (or ⌘-click) or a box dragged around objects
   selects several. ⌘A selects all. With several selected, Properties changes
-  all of them at once: size, colour, font, outline, shadow, bold, italic,
-  underline, strikethrough, letter spacing and kerning, and for the buttons
+  all of them at once: size, colour, font, outline, shadow, glow, gradient,
+  bold, italic, underline, strikethrough, letter spacing and kerning, and for the buttons
   *Highlight* and *Run on selection*. A box with a dash in it is ticked for
   some of them only.
 * Drag to move; Shift-drag moves in a straight line, Alt (⌥)-drag leaves a
@@ -755,11 +755,18 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
   it). A text or a button left without words gets its old ones back: to take
   it away, choose it and press Delete. Ctrl + right click (⌘-Control-click on a Mac) lists the objects under
   the pointer, to pick one that is covered.
-* The words of a text or a button: font, size, colour, outline, shadow, bold,
-  italic, underline, strikethrough, letter spacing and kerning. A text also has
+* The words of a text or a button: font, size, colour, outline, shadow, glow,
+  gradient, bold, italic, underline, strikethrough, letter spacing and kerning. A text also has
   several lines aligned left, centred or right (one line alone needs a **Box
   width** for that). **My styles**
   in the Library saves a look under a name for any project.
+* **Neon**, **Shadow**, **Gold** and **Silver** change the look of the words with
+  one press. **None** clears glow, gradient and shadow. **Undo** restores the previous settings. Use the fields
+  below: **Glow** (its colour, size and strength), **Shadow blur** (there once
+  the text has a shadow; 0 is a hard edge) and **Gradient** (colours from the
+  top of the letters to their foot, 2 to 5 colours). Type a colour code including opacity or set glow strength from 1 to 100%. They go with an outline. The words always
+  look so on DVD, Blu-ray, 4K Blu-ray and Web. A glow larger
+  than half the text's size makes the letters hard to read.
 * **Layers**: the eye switches an object off; it stays in the project but is
   not on the disc. A link to a button that is off opens the button's menu
   meanwhile.
@@ -790,6 +797,7 @@ the *Activated colour*. *Highlight* is the shape that lights up, and the
   follows the text when you change it. For a larger one choose **A shape I
   draw** and drag its corner on the menu. To give several buttons the same
   frame, select them together and change *Highlight*.
+* **Highlight glow** in the selected state of the colour set adds light around the frame or letters on Blu-ray, 4K Blu-ray and Web. Leave it blank to inherit the default or enter 0 to turn it off. The closest pair of buttons limits the glow across the menu. DVD highlights have four colours including transparency, so they omit this glow. The text's own **Glow** works on DVD.
 * **Colour set** (a button's Properties, or **Menu > Edit menu colour set…**):
   the colour of the frame, the colour of the text and the width of the frame,
   first while the button is **Selected**, then while it is **Not selected**, and
@@ -2046,6 +2054,10 @@ Select the button that has the picture. At the top of Properties press **Only ar
 
 To have a frame only on the selected button, click a button and untick **Frame colour, not selected** in the **Colour set** in Properties. To have none at all, choose **Only the text (no frame)** under **Highlight** too. Then only the colour of the text changes, so choose one that differs from the text's own. See [Button highlights and colours](#highlights).
 
+**Can a text glow?**
+
+Yes. Click the text or the button and press **Neon** in Properties; **Glow** below it has the colour and the size. For a light only around the button selected, put a number in **Highlight glow** in the menu's Properties. That one works on Blu-ray, 4K Blu-ray and Web. See [Button highlights and colours](#highlights).
+
 **The frame of PLAY, which has a thumbnail, is larger than the others. Can they be the same?**
 
 Yes. Click PLAY and press **Only around its text** at the top of Properties. For the other buttons, choose **Frame around it** under **Highlight**. With the same text size the frames are the same size. In 2.3.1, **Only around its text** drew a slightly larger frame. See [Button highlights and colours](#highlights).
@@ -2627,9 +2639,8 @@ and building](#build).
 
 ## Known limits {#limits}
 
-* Highlights on a DVD have hard edges and one colour for each state (normal,
-  selected, activated); a Blu-ray shows the same shapes in any colour and
-  opacity.
+* DVD highlights have four colours including transparency. Blu-ray supports colour and
+  opacity, and the **Highlight glow** too.
 * Subtitles use one font for the whole disc (each track can have its own size,
   margin and alignment); emoji are not drawn.
 * Sound track *n* and subtitle track *n* have one language on the whole disc.

@@ -40,6 +40,7 @@ pub mod space;
 pub mod splitdisc;
 pub mod subtitles;
 pub mod templates;
+pub mod textfx;
 pub mod typeset;
 pub mod unicode;
 pub mod uops;

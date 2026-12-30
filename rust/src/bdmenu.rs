@@ -98,6 +98,10 @@ impl Map {
         st.shadow_offset =
             if st.shadow_offset.truthy() { at_least(1, rnd(num(&st.shadow_offset, self.ky)?)?) } else { Json::Int(0) };
         st.letter_spacing = rnd(num(&st.letter_spacing, self.ky)?)?;
+        st.shadow_blur *= self.ky;
+        if let Some(g) = st.glow.as_mut() {
+            g.size *= self.ky;
+        }
         Ok(())
     }
 }
@@ -515,7 +519,7 @@ fn loop_start(menu: &Menu, (num, den): (i64, i64)) -> f64 {
 pub type States = [(crate::png4::Canvas, Vec<[i64; 4]>); 3];
 
 fn states(mb: &crate::menu::MenuBuilder, menu: &Menu, geoms: &[crate::menu::ButtonGeom], popup: bool) -> Result<Option<States>> {
-    let more = menu.highlight_text_color.truthy() || menu.buttons.iter().any(|b| b.state_colors.truthy()) || geoms.iter().any(|g| g.idle.is_some());
+    let more = geoms.iter().any(|g| g.light.1 > 0.0) || menu.highlight_text_color.truthy() || menu.buttons.iter().any(|b| b.state_colors.truthy()) || geoms.iter().any(|g| g.idle.is_some());
     if !more && !(popup && menu.normal_color.truthy()) {
         return Ok(None);
     }
