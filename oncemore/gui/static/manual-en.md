@@ -1093,7 +1093,8 @@ The **Build** panel (next to Project) checks and builds the disc.
   Press **Burn this image again…** beside the error: it is written as it
   is, and nothing is built again.
 * **Cancel** (beside Build while it runs, and beside a transcode in the
-  status bar) stops a build, a transcode or a burn after asking. The titles
+  status bar) stops a build, a transcode or a burn after asking. If another job starts
+  while you are deciding, pressing **Stop** leaves that job running. The titles
   already encoded stay in the cache and are used next time; the image or
   folder being written is removed, and the one made before stays as it was.
   A burn stopped half way leaves a disc that is probably unusable.

@@ -17144,3 +17144,10 @@ colours, including per-button overrides. Entering a colour with alpha keeps
 its byte. A shared size edit leaves individual colours and strength alone.
 
 `tests/test_2_effects_600.py`.
+
+## 601. Stop the job named when the question opened (#495)
+
+A build or a transcode could finish while the question waited (§293). An empty
+cancel request then picked up whatever was running. Send its id as for a burn
+(§232) and show Stopping only if the same job is still on view. The server
+continues to accept an empty request from older clients. `tests/test_app_293.py`.

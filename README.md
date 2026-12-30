@@ -2808,7 +2808,8 @@ By hand:
   Cancel's question (*Stop this job?*, *Stop burning?*) is asked in the
   page, over the burn dialog when it is open, with **Keep going** (also
   Esc) and **Stop**: while it waits, the progress goes on being shown and
-  the next copy of a burn still starts by itself (§293). While a job runs
+  the next copy of a burn still starts by itself (§293). **Stop** applies only to the job
+  that was running when you opened the question (§601). While a job runs
   you can go on editing the project, and it is saved as usual; only opening or
   making another project, Save As and removing a file from `media/` wait until the job ends. A build or a
   transcode reads the project once, as it was saved when it was started

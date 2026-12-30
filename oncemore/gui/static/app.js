@@ -5565,7 +5565,10 @@ function renderStatus() {
   const ps = $("#st-pause");
   kept();
   if (ps) ps.onclick = async () => { const r = await pauseJob(!S.transcoding.paused); if (r != null && S.transcoding) { S.transcoding.paused = r; renderStatus(); } };
-  if (stop) stop.onclick = async () => { if (await cancelJob(false) && S.transcoding) { S.transcoding.cancelling = true; renderStatus(); } };
+  if (stop) stop.onclick = async () => {
+    const job = S.transcoding;
+    if (job && await cancelJob(false, job.id) && S.transcoding === job && !job.done) { job.cancelling = true; renderStatus(); }
+  };
   S.faults = issues; buildWhy();
 }
 // a word in the status bar for ten seconds (where the paste's goes): why a
@@ -15301,7 +15304,10 @@ function renderBuild(m, jobOnly = false) {
       finally { button.disabled = false; }
     };
     if ($("#cancel-job")) $("#cancel-job").onclick = async () => {
-      if (await cancelJob(/^burn/.test(steps.at(-1)?.step || "")) && S.job) { S.job.cancelling = true; renderSidebar(); }
+      const job = S.job;
+      if (job && await cancelJob(/^burn/.test(steps.at(-1)?.step || ""), job.id) && S.job === job && !job.done) {
+        job.cancelling = true; renderSidebar();
+      }
     };
     if ($("#pause-job")) $("#pause-job").onclick = async () => {
       const r = await pauseJob(!S.job.paused);
@@ -15513,9 +15519,9 @@ const jobSay = (text) => jobAsk(text, t("ok"));
 const jobAskStop = (burning) => jobAsk(t(burning ? "cancel_burn_confirm" : "cancel_confirm"), t("job_ask_stop"), t("job_ask_keep"));
 // Cancel (a build, a transcode, a burn), after asking
 async function cancelJob(burning, id) {
-  if (!(await jobAskStop(burning))) return false;
-  // (a burn among several names its job: §232)
-  try { await api("/api/job/cancel", { method: "POST", body: id ? { job: id } : {} }); return true; }
+  // Keep the job the person chose, even when another starts while the question is open (§601).
+  if (!id || !(await jobAskStop(burning))) return false;
+  try { await api("/api/job/cancel", { method: "POST", body: { job: id } }); return true; }
   catch (e) { jobSay(errText(e)); return false; }
 }
 // Pause / Resume (a build or a transcode; never a burn: §236)

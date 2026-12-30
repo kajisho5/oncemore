@@ -123,9 +123,29 @@ class TestJobAsk(unittest.TestCase):
             page.click("#job-ask-yes")
             page.wait_for_function("() => $('#cancel-job')?.textContent === 'Stopping…'", timeout=3000)
             self.assertEqual(self.calls(page, "/api/job/cancel"), 1)
+            self.assertEqual(page.evaluate("() => window.__bodies['/api/job/cancel']"), [{"job": "j1"}])
             self.assertEqual(dialogs, [])
             self.assertEqual(errors, [])
             page.evaluate("() => { S.job.done = true; }")
+            browser.close()
+
+    def test_cancel_stays_with_the_job_that_asked(self):
+        with sync_playwright() as p:
+            browser, page, errors, dialogs = self.open(p)
+            page.evaluate(STUB, {"/api/job/cancel": {"job": "old", "cancelling": True}})
+            for key, button in [("job", "#cancel-job"), ("transcoding", "#st-cancel")]:
+                page.evaluate("""key => {
+                  S[key] = { id: "old", done: false, text: "Old" };
+                  if (key === "job") { S.jobEvents = []; select("build"); } else renderStatus();
+                }""", key)
+                page.click(button)
+                page.locator(".job-ask").wait_for()
+                page.evaluate("key => { S[key] = { id: 'new', done: false, text: 'New' }; }", key)
+                page.click("#job-ask-yes")
+                self.assertEqual(page.evaluate("() => window.__bodies['/api/job/cancel'].at(-1)"), {"job": "old"})
+                self.assertFalse(page.evaluate("key => !!S[key].cancelling", key))
+            self.assertEqual(self.calls(page, "/api/job/cancel"), 2)
+            self.assertEqual((errors, dialogs), ([], []))
             browser.close()
 
     def test_queue_cancel_asked_in_page(self):
