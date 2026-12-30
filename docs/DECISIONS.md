@@ -17103,3 +17103,11 @@ Keep the draft while typing, preserve a valid start time too, and read the
 count before starting even when the replacement field never fires change.
 Hold the report until the copy field has focus in the regression test and
 count the actual calls to the stand-in writer.
+
+## 599. Release the editor and playback fixes as 2.5.2
+
+Ship the fixes through §598 together after the frame controls in 2.5.1.
+Keep 2.6.0 for the text effects work. Update the Python package, the Rust
+engine and the committed contract together. The release notes tell people
+to rebuild affected Blu-rays (§597), including when using a cached encode.
+The player checks in §596 still need a set-top player and the reported DVD.

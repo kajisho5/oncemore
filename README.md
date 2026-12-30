@@ -49,6 +49,8 @@ the whole job. oncemore is that tool — with no copy protection, ever.
 
 ## Install
 
+[What changed in 2.5.2](docs/release-notes/v2.5.2.md)
+
 oncemore is one program, in Rust with nothing but its standard library; the DVD-Video
 structure (IFO files, navigation packs, button and subtitle subpictures) is
 written by its own copy of [vtskit](https://github.com/kajisho5/vtskit), and

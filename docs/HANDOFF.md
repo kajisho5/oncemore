@@ -1,10 +1,11 @@
-# 引き継ぎ（2026-12-29）
+# 引き継ぎ（2026-12-30）
 
-oncemore 2.5.0 を公開した時点の状態。これだけ読めば、別の人や別の AI が続けられるように書いた。リポジトリの決まりは `CLAUDE.md`、決定とその理由は `docs/DECISIONS.md`。
+oncemore 2.5.2 の公開準備時点の状態。これだけ読めば、別の人や別の AI が続けられるように書いた。リポジトリの決まりは `CLAUDE.md`、決定とその理由は `docs/DECISIONS.md`。
 
 ## いまの状態
 
-- 公開済みの最新は **2.5.0**（main は `523a3e4`、#367）。作りかけで main に入っていないものは、次の行だけ。
+- [2.5.1](release-notes/v2.5.1.md) で枠線の一括設定を公開。[2.5.2](release-notes/v2.5.2.md) は #488・#491 までの修正を収録。公開状況は GitHub Releases で確認する。
+- #75 は家庭用プレーヤーでのアングル切り替え、#167 は報告元の Mac と ISO での DVD 開始位置の確認が残っている。
 - **文字のエフェクト**（2.6.0 の予定）の作りかけは、ブランチ `kajisho5/project-thread-xs3ll9-effects`。
 - **vtskit 1.1.0** は公開済み（kajisho5/vtskit#59）で、取り込んである（`oncemore/_vendor/vtskit` と `rust/vendor/vtskit`）。
 
@@ -45,10 +46,10 @@ gh api -X POST repos/kajisho5/oncemore/actions/workflows/release.yml/dispatches 
 - 4K と Web の新しい色は、編集画面と同じ絵の処理を使うことをコードで見ただけ。
 - 設定の組み合わせを総当たりでは試していない。
 
-## 次にやること（2.5.0 のあと）
+## 次にやること（2.5.2 のあと）
 
 1. **文字のエフェクト**：光、影のぼかし、グラデーション、ひと押しの見た目（なし・ネオン・影・金・銀）、ハイライトの光（Blu-ray・4K・Web だけ。DVD には付けない）。作る承認は出ている。設計は `docs/plans/effects-design.md`、見本は `effects-mock.jpg`、仕上がりは `effects-result.jpg`。
-   - 作りかけのブランチは 2.4.0 の途中から分かれている。2.5.0 の main に載せ直し、DECISIONS の番号を振り直す。`highlight_glow` は `rust/src/lights.rs` と合わせる必要がある。
+   - 作りかけのブランチは 2.4.0 の途中から分かれている。最新の main に載せ直し、DECISIONS の番号を振り直す。`highlight_glow` は `rust/src/lights.rs` と合わせる必要がある。
    - 分かっている失敗：`test_no_word_of_its_fields_is_broken`、`test_press_menus_485`（`tests/press_all.py` に `highlight_glow` を足す）。
 2. **ジャケットとディスクレーベル**：文字の色を選べるようにし、CMYK の PDF でも出せるようにする。いまは `rust/src/printables.rs`（§239）で RGB の PDF、文字の色は決め打ち。最初の設定は RGB のまま。貼った CMYK の数字は印刷でそのまま出す。先に設計書と、画面と PDF の見本を 1 枚ずつ見せて、承認をもらう。
 3. **1 つのメニューの見た目を、全部のメニューに適用**：先に見本と、適用されるもの・されないものの一覧を見せて、承認をもらう。ディスクのテーマ（§163）との関係で迷わない見せ方にする。取り消しは 1 回。
