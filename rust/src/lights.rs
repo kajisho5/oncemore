@@ -122,3 +122,47 @@ pub fn draw_idle(c: &mut Canvas, g: &ButtonGeom, colour: i64) -> Result<()> {
     }
     draw(c, &g.words, 1, 0)
 }
+
+/// One opacity ramp per distinct colour. Share it across all buttons of that
+/// colour, dividing only the spare entries of the indexed overlay (§600).
+pub type Ramps = std::collections::BTreeMap<u8, Vec<u8>>;
+
+pub fn ramps(palette: &mut Vec<[i64; 4]>, sources: &[u8]) -> Ramps {
+    use crate::textfx::{lit, LEVELS};
+    let mut result = Ramps::new();
+    let levels = LEVELS as usize;
+    let steps = levels.min((256 - palette.len()) / sources.len().max(1));
+    if steps == 0 {
+        return result;
+    }
+    for &ink in sources {
+        let Some(&color) = palette.get(ink as usize) else { continue };
+        let base = palette.len();
+        for i in 1..=steps {
+            palette.push(lit(color, (i * levels / steps) as u8));
+        }
+        result.insert(ink, (1..=levels).map(|level| {
+            let step = (level * steps + levels / 2) / levels;
+            if step == 0 { 0 } else { (base + step - 1) as u8 }
+        }).collect());
+    }
+    result
+}
+
+/// The light round what a lit button has drawn into `c`, inside its area
+pub fn shine(c: &mut Canvas, g: &ButtonGeom, ink: u8, ramp: &[u8]) {
+    let [x0, y0, x1, y1] = g.rect.map(|v| v.max(0) as usize);
+    if ramp.is_empty() || ink == 0 || x1 < x0 || y1 < y0 || x1 >= c.width as usize || y1 >= c.height as usize {
+        return;
+    }
+    let (w, wide) = (x1 + 1 - x0, c.width as usize);
+    let own = |y: usize| (y0 + y) * wide + x0;
+    let shape: Vec<bool> = (0..=y1 - y0).flat_map(|y| c.pixels[own(y)..own(y) + w].iter().map(|p| *p == ink)).collect();
+    for (y, row) in crate::textfx::light(&shape, w, g.light).chunks(w).enumerate() {
+        for (p, level) in c.pixels[own(y)..own(y) + w].iter_mut().zip(row) {
+            if *level > 0 && *p == 0 {
+                *p = ramp[*level as usize - 1];
+            }
+        }
+    }
+}

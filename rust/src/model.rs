@@ -664,6 +664,16 @@ impl Animate {
     }
 }
 
+/// A light round the letters (DECISIONS §600)
+#[derive(Clone, Debug, PartialEq)]
+pub struct Glow {
+    pub color: String,
+    /// how far it reaches, in lines of the menu's height
+    pub size: f64,
+    /// 0 to 1
+    pub strength: f64,
+}
+
 /// The text style of a Text and a Button (`style()` of the builder).
 #[derive(Clone, Debug)]
 pub struct Style {
@@ -672,12 +682,37 @@ pub struct Style {
     pub outline_width: Json,
     pub shadow: Json,
     pub shadow_offset: Json,
+    /// 2.6 (DECISIONS §600): 0, None and none leave the text as drawtext draws it
+    pub shadow_blur: f64,
+    pub glow: Option<Glow>,
+    pub gradient: Vec<String>,
     pub bold: bool,
     pub italic: bool,
     pub letter_spacing: Json,
     pub kerning: bool,
     pub rotate: f64,
     pub flip: Json,
+}
+
+impl Style {
+    /// Whether the engine draws its letters itself (textfx.rs), not ffmpeg's drawtext
+    pub fn effects(&self) -> bool {
+        self.glow.is_some() || !self.gradient.is_empty() || (self.shadow.truthy() && self.shadow_blur > 0.0)
+    }
+
+    /// (only when set: what the menus made before are kept under stays)
+    fn effects_json(&self, out: &mut Json) {
+        let Json::Obj(o) = out else { return };
+        if self.shadow_blur > 0.0 {
+            o.push(("shadow_blur".into(), Json::Float(self.shadow_blur)));
+        }
+        if let Some(g) = &self.glow {
+            o.push(("glow".into(), Json::Arr(vec![s(&g.color), Json::Float(g.size), Json::Float(g.strength)])));
+        }
+        if !self.gradient.is_empty() {
+            o.push(("gradient".into(), arr(&self.gradient, |c| s(c))));
+        }
+    }
 }
 
 impl Default for Style {
@@ -688,6 +723,9 @@ impl Default for Style {
             outline_width: Json::Int(2),
             shadow: Json::Null,
             shadow_offset: Json::Int(3),
+            shadow_blur: 0.0,
+            glow: None,
+            gradient: vec![],
             bold: false,
             italic: false,
             letter_spacing: Json::Int(0),
@@ -740,7 +778,7 @@ impl Text {
 
     fn to_json(&self) -> Json {
         let st = &self.style;
-        obj(vec![
+        let mut out = obj(vec![
             ("text", self.text.clone()),
             ("x", self.x.clone()),
             ("y", self.y.clone()),
@@ -766,7 +804,9 @@ impl Text {
             ("underline", Json::Bool(self.underline)),
             ("strikethrough", Json::Bool(self.strikethrough)),
             ("animate", opt(&self.animate, |a| a.to_json())),
-        ])
+        ]);
+        st.effects_json(&mut out);
+        out
     }
 }
 
@@ -1041,6 +1081,7 @@ impl Button {
                 o.push(("hide_normal".into(), Json::Bool(true)));
             }
         }
+        st.effects_json(&mut out);
         out
     }
 }
@@ -1079,6 +1120,8 @@ pub struct Menu {
     /// how thick the frames and lines are while their button is not chosen (Null: as thick as when it is; §581)
     pub normal_width: Json,
     pub themed_normal: bool,
+    /// how far the light round the lit button reaches, in lines of the menu's height; 0: none (§600)
+    pub highlight_glow: f64,
     pub buttons_at_loop: bool,
     pub loop_pgc: i64,
     pub prohibit: Vec<String>,
@@ -1176,6 +1219,9 @@ impl Menu {
             ("popup_shows", self.popup_shows.clone()),
         ]);
         if let Json::Obj(o) = &mut made {
+            if self.highlight_glow > 0.0 {
+                o.push(("highlight_glow".into(), Json::Float(self.highlight_glow)));
+            }
             if self.uniform_frames {
                 o.push(("uniform_frames".into(), Json::Bool(true)));
                 o.push(("align_thumbnail_frames".into(), Json::Bool(self.align_thumbnail_frames)));

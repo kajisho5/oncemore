@@ -280,6 +280,7 @@
             "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181), up to the PAL frame's height (DECISIONS §310); a width that makes buttons overlap is an error on a menu laid out by hand (DECISIONS §191)."},
             "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline). A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
             "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
+            "highlight_glow": {"type": "integer", "minimum": 0, "maximum": 720, "description": "How far the light round the selected button (its frame, line or letters, in the highlight colour, and in the select colour when pressed) reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray); 0 or nothing: no light. It stops half way to the nearest button. On a Blu-ray, an Ultra HD Blu-ray and in the web version; a DVD has too few colours for it and leaves it out (DECISIONS §600)."},
             "highlight_style": {"enum": ["underline", "shape", "frame"], "description": "The highlight of a button that gives none: underline, shape (the letters) or frame (default: underline for text, frame for a picture; a picture button never takes underline; DECISIONS §338)."}
           }
         },
@@ -537,6 +538,7 @@
                   },
                   "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline); null: whatever the theme says. A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
                   "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3 (DECISIONS §581)."},
+                  "highlight_glow": {"type": "integer", "minimum": 0, "maximum": 720, "description": "Light around the selected button on Blu-ray and Web. Defaults to the theme."},
                   "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: the theme's, else as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
                   "text_color": {
                     "$ref": "#/$defs/color"
@@ -600,6 +602,7 @@
         },
         "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline); null: whatever the theme says. A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
         "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3 (DECISIONS §581)."},
+        "highlight_glow": {"type": "integer", "minimum": 0, "maximum": 720, "description": "Light around the selected button on Blu-ray and Web. Defaults to the theme."},
         "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: the theme's, else as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
         "text_color": {
           "$ref": "#/$defs/color"
@@ -1320,6 +1323,31 @@
           "default": 3,
           "description": "How far the shadow falls right and down, in pixels: 0 (right under the letters) to 720, the frame's width (DECISIONS §310)."
         },
+        "shadow_blur": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 720,
+          "default": 0,
+          "description": "How soft the shadow is, in pixels: 0 (hard edges) to 720. Used with shadow (DECISIONS §600)."
+        },
+        "glow": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["color"],
+          "description": "A light round the letters, always there, drawn into the menu's picture: smooth on every kind of disc and in the web version (DECISIONS §600). The light of the selected button is the menu's highlight_glow.",
+          "properties": {
+            "color": {"$ref": "#/$defs/color"},
+            "size": {"type": "integer", "minimum": 1, "maximum": 720, "default": 16, "description": "How far it reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray). Much more than half the text's size makes the letters hard to read."},
+            "strength": {"type": "number", "minimum": 0.01, "maximum": 1, "default": 1, "description": "How bright it is: 0.01 to 1."}
+          }
+        },
+        "gradient": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {"$ref": "#/$defs/color"},
+          "description": "2 to 5 colours the letters go through from their top to their foot, evenly apart, each line on its own (vertical text: all of it once), in place of color. The letters of a lit button are in the highlight colour (DECISIONS §600)."
+        },
         "bold": {
           "type": "boolean",
           "default": false,
@@ -1588,6 +1616,31 @@
           "maximum": 720,
           "default": 3,
           "description": "How far the shadow falls right and down, in pixels: 0 (right under the letters) to 720, the frame's width (DECISIONS §310)."
+        },
+        "shadow_blur": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 720,
+          "default": 0,
+          "description": "How soft the shadow is, in pixels: 0 (hard edges) to 720. Used with shadow (DECISIONS §600)."
+        },
+        "glow": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["color"],
+          "description": "A light round the letters, always there, drawn into the menu's picture: smooth on every kind of disc and in the web version (DECISIONS §600). The light of the selected button is the menu's highlight_glow.",
+          "properties": {
+            "color": {"$ref": "#/$defs/color"},
+            "size": {"type": "integer", "minimum": 1, "maximum": 720, "default": 16, "description": "How far it reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray). Much more than half the text's size makes the letters hard to read."},
+            "strength": {"type": "number", "minimum": 0.01, "maximum": 1, "default": 1, "description": "How bright it is: 0.01 to 1."}
+          }
+        },
+        "gradient": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {"$ref": "#/$defs/color"},
+          "description": "2 to 5 colours the letters go through from their top to their foot, evenly apart, each line on its own (vertical text: all of it once), in place of color. The letters of a lit button are in the highlight colour (DECISIONS §600)."
         },
         "bold": {
           "type": "boolean",
@@ -1975,6 +2028,12 @@
         },
         "highlight_text_color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "description": "The colour a chosen button's letters take, apart from its frame or line, which take highlight_color (select_color when it is pressed, both). Not chosen, they have their own colour, and normal_color is for the frames and lines alone. Without it the letters keep their colour, or take highlight_color where they are the highlight themselves (shape, text, underline); null: whatever the theme says. A DVD has one highlight colour at a time: where the frames change too, the letters take the frames' colour there (DECISIONS §581)."},
         "normal_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the frames and lines are while their button is not chosen (normal_color; highlight_width is for a chosen one). Default: the theme's, else as thick as highlight_width. On a DVD a chosen button's are never thinner than these (DECISIONS §581)."},
+        "highlight_glow": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 720,
+          "description": "How far the light round the selected button (its frame, line or letters, in the highlight colour, and in the select colour when pressed) reaches, in pixels, 1 to 720 (drawn 2.25 times as far on a Blu-ray); 0 or nothing: no light. It stops half way to the nearest button. On a Blu-ray, an Ultra HD Blu-ray and in the web version; a DVD has too few colours for it and leaves it out (DECISIONS §600). Default: the theme's, else none."
+        },
         "highlight_style": {
           "enum": ["underline", "shape", "frame"],
           "description": "The highlight of this menu's buttons that give none (default: the theme's highlight_style; a picture button never takes underline; DECISIONS §338)."

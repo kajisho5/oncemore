@@ -10,7 +10,7 @@ use crate::pypath::{basename, dirname, join, splitext};
 use crate::usertemplates::{dump, get_or, id_ok, join_any, load_json, no_attr, or, realpath, same, slug};
 
 /// What a style carries (a shape uses its colour only).
-pub const PROPS: [&str; 13] = [
+pub const PROPS: [&str; 16] = [
     "font",
     "size",
     "color",
@@ -18,6 +18,9 @@ pub const PROPS: [&str; 13] = [
     "outline_width",
     "shadow",
     "shadow_offset",
+    "shadow_blur",
+    "glow",
+    "gradient",
     "bold",
     "italic",
     "letter_spacing",

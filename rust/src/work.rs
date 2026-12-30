@@ -842,6 +842,7 @@ impl web::Menus for WebMenus<'_, '_, '_, '_> {
         let Some(t) = self.t.take() else { return raise("RuntimeError", "one menu renderer a build") };
         let mut mb = MenuBuilder::new(self.p, work, true, font.as_str(), t, &crate::gui::sys::SysFc, self.cx.candidates())?;
         mb.longest = None; // (no DVD file to fit: as long as its music; §317)
+        mb.lights = true; // (a browser has every colour, whatever the disc is; §600)
         self.mb = Some(mb);
         (self.out, self.work, self.fast) = (out_dir.to_string(), work.to_string(), fast);
         Ok(())

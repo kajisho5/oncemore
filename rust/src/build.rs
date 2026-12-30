@@ -2767,12 +2767,23 @@ impl Builder<'_> {
         let font = self.file(&format!("{at}.font"), &getn(spec, "font"));
         let ls = getn(spec, "letter_spacing");
         let (rotate, flip) = Self::transform(spec)?;
+        let glow = match spec.get("glow") {
+            Some(g @ Json::Obj(_)) => Some(Glow {
+                color: str_of(&getn(g, "color")),
+                size: float(&get_or(g, "size", Json::Int(16)))?,
+                strength: float(&get_or(g, "strength", Json::Int(1)))?,
+            }),
+            _ => None,
+        };
         Ok(Style {
             font,
             outline: getn(spec, "outline"),
             outline_width: get_or(spec, "outline_width", Json::Int(2)),
             shadow: getn(spec, "shadow"),
             shadow_offset: get_or(spec, "shadow_offset", Json::Int(3)),
+            shadow_blur: float(&get_or(spec, "shadow_blur", Json::Int(0)))?,
+            glow,
+            gradient: arr_of(spec.get("gradient")).iter().map(str_of).collect(),
             bold: get_or(spec, "bold", Json::Bool(false)).truthy(),
             italic: get_or(spec, "italic", Json::Bool(false)).truthy(),
             letter_spacing: int(&if ls.truthy() { ls } else { Json::Int(0) })?,
@@ -3620,6 +3631,7 @@ impl Builder<'_> {
             highlight_text_color: self.lit_words(&m),
             normal_width: get_or(&m, "normal_width", self.themed("normal_width")),
             themed_normal: !has(&m, "normal_width"),
+            highlight_glow: float(&get_or(&m, "highlight_glow", self.themed_or("highlight_glow", Json::Int(0))))?,
             texts,
             buttons,
             still,
@@ -4285,6 +4297,7 @@ impl Builder<'_> {
                 highlight_text_color: self.lit_words(page),
                 normal_width: get_or(page, "normal_width", self.themed("normal_width")),
                 themed_normal: !has(page, "normal_width"),
+                highlight_glow: float(&get_or(page, "highlight_glow", self.themed_or("highlight_glow", Json::Int(0))))?,
                 texts: vec![heading_text],
                 buttons,
                 generated: true,
