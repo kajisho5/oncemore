@@ -9,7 +9,7 @@ import unittest
 from oncemore import tools
 
 from .engine20 import main
-from .test_2_overlap_576 import ROW, Overlap
+from .test_2_overlap_576 import LONE, ROW, Overlap
 
 WORDS = {"text": "SAMPLE", "x": 80, "y": 60, "size": 60, "color": "#FFFFFF"}
 GLOW = {"color": "#3FA9FF"}
@@ -119,8 +119,10 @@ class TestOnTheDisc(Pictures):
 @unittest.skipUnless(tools.find("ffmpeg"), "needs ffmpeg")
 class TestTheSelectedButton(Pictures):
     LOOK = {"highlight_color": "#FF0000", "select_color": "#00FF00", "highlight_glow": 14}
-    BUTTONS = [{**b, "highlight": "frame"} for b in ROW[1:]]
-    LEFT, RIGHT = (440, 310, 556, 400), (560, 310, 700, 400)
+    # The nearest pair limits the glow on the whole menu. The system font on a
+    # Mac makes the original overlap example too tight even for the bare frame.
+    BUTTONS = [dict(b, x=x, font="media/" + LONE, highlight="frame") for b, x in zip(ROW[1:], (410, 570))]
+    LEFT, RIGHT = (375, 310, 545, 400), (550, 310, 700, 400)
 
     def red(self, d, box, *args):
         return [c for c in self.part(self.picture(d, *args), box) if c[0] > c[1] + 30 and c[0] > c[2] + 30]
@@ -131,6 +133,10 @@ class TestTheSelectedButton(Pictures):
         self.assertGreater(len(self.red(lit, self.LEFT, *args)), len(self.red(dim, self.LEFT, *args)) * 2)
         # the one beside it is not lit, whatever the light's reach: it ends before
         self.assertEqual(self.red(lit, self.RIGHT, *args), [])
+        wide = self.menu("bluray", (), self.BUTTONS, **dict(self.LOOK, highlight_glow=720))
+        self.cli("validate", wide)
+        self.assertGreaterEqual(len(self.red(wide, self.LEFT, *args)), len(self.red(lit, self.LEFT, *args)))
+        self.assertEqual(self.red(wide, self.RIGHT, *args), [])
         # nor is there any before it is chosen
         self.assertEqual(self.red(lit, self.LEFT, "--button", "making", "--state", "normal"), [])
         self.cli("validate", lit)
@@ -159,7 +165,7 @@ class TestTheSelectedButton(Pictures):
             self.assertGreater(len({c[3] for c in rgba if c[:3] == rgb}), 4)
 
     def test_letters_alone(self):
-        buttons = [{**b, "highlight": "text"} for b in ROW[1:]]
+        buttons = [{**b, "highlight": "text"} for b in self.BUTTONS]
         args = ("--button", "making", "--state", "highlight")
         dim, lit = (self.menu("bluray", (), buttons, **{**self.LOOK, "highlight_glow": n}) for n in (0, 14))
         self.assertGreater(len(self.red(lit, self.LEFT, *args)), len(self.red(dim, self.LEFT, *args)) * 2)

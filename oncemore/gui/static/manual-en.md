@@ -797,7 +797,7 @@ the *Activated colour*. *Highlight* is the shape that lights up, and the
   follows the text when you change it. For a larger one choose **A shape I
   draw** and drag its corner on the menu. To give several buttons the same
   frame, select them together and change *Highlight*.
-* **Highlight glow** in the selected state of the colour set adds light around the frame or letters on Blu-ray, 4K Blu-ray and Web. Leave it blank to inherit the default or enter 0 to turn it off. The closest pair of buttons limits the glow across the menu. DVD highlights have four colours including transparency, so they omit this glow. The text's own **Glow** works on DVD.
+* **Highlight glow** in the selected state of the colour set adds light around the frame or letters on Blu-ray, 4K Blu-ray and Web. Leave it blank to inherit the default or enter 0 to turn it off. The closest pair of buttons limits the glow across the menu. If the glow disappears, move those buttons farther apart. DVD highlights have four colours including transparency, so they omit this glow. The text's own **Glow** works on DVD.
 * **Colour set** (a button's Properties, or **Menu > Edit menu colour set…**):
   the colour of the frame, the colour of the text and the width of the frame,
   first while the button is **Selected**, then while it is **Not selected**, and
